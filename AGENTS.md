@@ -1,7 +1,7 @@
 # MoneyTown 개발 규칙
 
 - 작업 전 README.md, docs/game-design.md, docs/development-log.md를 확인한다.
-- 주 개발 대상은 `unity/`의 Unity 6.3 LTS·C# Android 게임이다. 사용자 지시 없이 Kotlin 또는 웹 구현을 주 개발 대상으로 되돌리지 않는다.
+- 주 개발 대상은 `unity/`의 Unity 6.3 LTS·C# PC 게임이다. 새 기획은 docs/reboot-concept.md를 우선하며 출시 스토어와 지원 OS는 미정이다. 사용자 지시 없이 Kotlin 또는 웹 구현을 주 개발 대상으로 되돌리지 않는다.
 - 요청받은 범위에서 가장 작은 동작 가능한 변경을 만든다. 다른 엔진은 필요성이 확인되기 전에 설치하지 않는다.
 - 신규 기능은 간단한 계획을 먼저 제시한 후 구현한다.
 - 금액은 정수 게임머니로 계산한다. 거래 입력, 잔액, 보유 수량, 저장 데이터와 수수료를 검증한다.

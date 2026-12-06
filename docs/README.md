@@ -1,5 +1,7 @@
 # MoneyTown 자료실
 
+새 PC 게임의 [기획 방향](reboot-concept.md)과 [유통 경로 조사](pc-distribution.md)를 먼저 확인하세요. 아래 가이드와 화면은 기존 버전 기준입니다.
+
 [프로젝트 첫 화면](../README.md) · [실제 게임 화면](gallery.md) · [개발 노트](development-log.md)
 
 처음 보는 사람은 플레이 가이드부터, 코드를 실행하려면 개발 가이드부터 읽으면 됩니다.
