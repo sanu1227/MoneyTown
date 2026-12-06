@@ -1,5 +1,7 @@
 # MoneyTown 자료실
 
+[Steam 유료 인디게임 43,914개 분석](steam-market-analysis.md) · [시장조사 DB 사용법](../scripts/market/README.md)
+
 [첫 장면이 끝난 뒤에도 해보고 싶은 게임인가?](concept-exploration.md)에서 시장조사의 반례와 같은 소재로 서로 다른 재미를 시험하는 방법을 살펴봅니다.
 
 **[PC 인디게임 시장조사 종합](market-research-summary.md)**에서 네 조사 결과와 스토브 데모에 적용할 질문을 한눈에 볼 수 있습니다.

@@ -1,5 +1,7 @@
 # PC 인디게임 시장조사 종합
 
+[Steam 유료 인디게임 43,914개 분석](steam-market-analysis.md) · [시장조사 DB 사용법](../scripts/market/README.md)
+
 2026-12-07 KST · [현재 기획](reboot-concept.md) · [스토브 출시 준비](pc-distribution.md)
 
 **확정된 사항은 PC 게임 제작과 스토브 데모 출시 두 가지다.** 소재·장르·핵심 재미·가격·개발 기간·정식 출시 여부는 열어 둔다. 아래는 기존 조사 결과와 그 결과를 토대로 만든 검증 제안이다.
