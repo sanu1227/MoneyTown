@@ -1,21 +1,25 @@
 # MoneyTown PC 유통 경로 조사
 
-2026-12-07 KST · PC 제작 확정 · 지원 운영체제, 판매처, 가격, 출시 언어 미정
+2026-12-07 KST · 첫 공개는 스토브 PC 데모로 확정 · 정식판 판매처와 가격 미정
 
-## 어떤 순서로 결정할까
+## 1차 목표 — 스토브 데모 공개
 
-첫 시제품은 Windows를 기준으로 검토한다. 기존 프로젝트에 Windows 빌드 경험이 있어 초기 제작 부담을 줄일 수 있다. 유통처를 정하기 전에 특정 런처 없이 실행되는 빌드 하나로 테스트하는 방안을 권한다.
+아래는 프로젝트의 준비 목록이다. 스토브 스튜디오에서 실제 상품에 적용되는 요건은 제출 전에 다시 확인한다.
 
-1. **초기 반응 확인** — 직접 모집한 테스터에게 itch.io 제한 공개 페이지로 배포한다. 검색에 노출되지 않으므로 이 단계에서는 게임의 이해도와 재플레이 의향을 확인한다. 시장 수요를 추정하기는 어렵다.
-2. **구매 의향 확인** — 한국어 우선이면 STOVE, 영어권까지 함께 시험하면 Steam을 첫 공개 후보로 둔다. 같은 소개 문구와 플레이 영상으로 어느 지점에서 구매 의사가 생기는지 확인한다. 가격을 공개한 뒤에도 관심이 유지되는지 묻는다.
-3. **판매처 확장** — 첫 판매처에서 업데이트와 저장 호환을 안정적으로 관리할 수 있을 때 추가 스토어를 검토한다. 별도 패키징, 업적 연동, 고객 지원 비용을 고려한다.
+- [ ] 목표 이용자와 한 문장 소개를 정하고 [핵심 재미](reboot-concept.md)를 체험할 데모의 시작과 끝을 정한다.
+- [ ] PC에서 첫 투자, 결과 확인, 재투자까지 이어지는 빌드를 만들고 처음 접하는 사람의 플레이를 관찰한다.
+- [ ] 스토브 스튜디오에서 Demo 상품을 준비한다. [공식 가격 안내](https://developers.onstove.com/docs/stove-studio/release/product/pricing)에 따라 Demo 가격은 자동으로 무료가 된다. 지원 환경, 소개문, 실제 화면과 피드백 경로를 준비한다.
+- [ ] 공개 국가와 Demo 유형에 적용되는 이용등급 및 검수 절차를 확인하고 필요한 절차를 마친다.
+- [ ] 공개 후 일반 이용자 환경에서 상점 접근, 다운로드, 설치, 실행과 재투자까지 확인하고 상점 주소와 검증한 버전을 기록한다.
+
+Windows 우선 검증은 기존 빌드 경험을 활용하는 제안이다. 다른 스토어 가입이나 사전 공개는 이번 목표의 선행 조건이 아니다.
 
 ## 유통처별 비교
 
 | 유통처 | 공식 자료로 확인한 조건 | 이 프로젝트에서의 쓰임 |
 | --- | --- | --- |
 | itch.io | [페이지 생성과 업로드 무료](https://itch.io/docs/creators/faq). [다운로드 키 또는 비밀번호로 접근 제한](https://itch.io/docs/creators/access-control). 유료 판매 시 [배분율 설정과 결제 비용](https://itch.io/docs/creators/payments)을 구분한다. | 소수 테스트와 직접 판매 모두 가능하다. 제한 공개 시 참여자는 직접 모집해야 한다. |
-| STOVE | [한국 출시용 이용등급 등록 및 심사 경로](https://developers.onstove.com/docs/stove-studio/release/age-rating)가 있다. [데모 등록 사례](https://store.onstove.com/ko/games/103642)도 있다. | 한국어판 우선 공개 후보. 입점비와 판매 수수료는 확인하지 못했으므로 계약 전 문의한다. |
+| STOVE | [한국 출시용 이용등급 등록 및 심사 경로](https://developers.onstove.com/docs/stove-studio/release/age-rating)가 있다. [데모 등록 사례](https://store.onstove.com/ko/games/103642)도 있다. | [스토브인디 안내](https://stibee.com/api/v1.0/emails/share/7obpBKDXUMxtqfCTGixUTd1PyUjDuPM)에 따르면 데모와 정식 게임 모두 등록비가 없다. 유료 판매 수수료는 별도 확인한다. |
 | Steam | [제품당 100달러](https://partner.steamgames.com/doc/gettingstarted/appfee). 조정 총매출 1,000달러 이상이면 정산 시 회수한다. [데모](https://partner.steamgames.com/doc/store/application/demos)와 [Playtest](https://partner.steamgames.com/doc/features/playtest)를 지원한다. | 공개 상점 페이지와 플레이테스트를 한곳에서 운영할 때 유리하다. |
 | Epic Games Store | [게임당 회수 가능한 제출 비용 100달러](https://store.epicgames.com/distribution/). [제품별 연간 순매출 첫 100만 달러까지 개발사 몫 100%, 초과분 88%](https://store.epicgames.com/distribution/revenue-programs/revenue-share). | 배분 조건이 매력적이다. 실제로 구매자를 확보할 경로를 함께 검토한다. |
 | GOG | [DRM 없는 게임 제출 안내](https://lp.gog.com/submit-your-game/en). | 오프라인 독립 실행을 보장할 수 있을 때 입점을 제안한다. 선정은 미정이다. |

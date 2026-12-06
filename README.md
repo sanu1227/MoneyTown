@@ -1,3 +1,5 @@
+> **새 PC 게임의 1차 목표는 스토브 무료 데모 출시입니다.** 현재 [기획 단계](docs/reboot-concept.md)입니다. 아래 소개와 화면은 기존 버전 기준입니다.
+
 <div align="center">
   <img src="assets/branding/banner.svg" alt="MoneyTown — 정보를 읽고, 당신의 판단으로 투자하세요" width="100%" />
   <p><strong>뉴스 속 단서를 해석하고, 가상 기업에 투자해 자산을 키우는 싱글 플레이 투자 게임.</strong></p>
