@@ -1,5 +1,7 @@
 # MoneyTown 자료실
 
+[Steam 이용자의 인디게임 발견과 구매 결정](steam-player-purchase-research.md)에서 발견 경로, 리뷰와 가격의 역할, 보류와 포기를 구분하는 방법을 확인할 수 있습니다.
+
 [소규모 Steam 게임 4쌍의 판매 성과 비교](steam-sales-comparison.md)에서 공개 판매량, 상업적 목표 미달과 데모 운영 사례를 확인할 수 있습니다.
 
 [소규모 팀의 Steam 흥행작 8개 비교](small-team-steam-research.md)에서 개발 인원과 기간, 판매량, 그래픽과 콘텐츠 규모를 확인할 수 있습니다.
