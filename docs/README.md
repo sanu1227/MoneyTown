@@ -1,5 +1,7 @@
 # MoneyTown 자료실
 
+[2026년 Steam 인디 흥행작 20선](steam-indie-2026.md)에서 장르별 사례와 판매·이용 지표를 비교할 수 있습니다.
+
 새 PC 게임의 [기획 방향](reboot-concept.md)과 [유통 경로 조사](pc-distribution.md)를 먼저 확인하세요. 아래 가이드와 화면은 기존 버전 기준입니다.
 
 [프로젝트 첫 화면](../README.md) · [실제 게임 화면](gallery.md) · [개발 노트](development-log.md)
