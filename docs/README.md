@@ -1,5 +1,7 @@
 # MoneyTown 자료실
 
+**[PC 인디게임 시장조사 종합](market-research-summary.md)**에서 네 조사 결과와 스토브 데모에 적용할 질문을 한눈에 볼 수 있습니다.
+
 [Steam 이용자의 인디게임 발견과 구매 결정](steam-player-purchase-research.md)에서 발견 경로, 리뷰와 가격의 역할, 보류와 포기를 구분하는 방법을 확인할 수 있습니다.
 
 [소규모 Steam 게임 4쌍의 판매 성과 비교](steam-sales-comparison.md)에서 공개 판매량, 상업적 목표 미달과 데모 운영 사례를 확인할 수 있습니다.
