@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실력겜 · 아트 콘셉트</title>
+<style>
+* { box-sizing:border-box }
+:root { --navy:#11223f; --red:#ce1734; --muted:#4c627d; --ice:#eef3fa; --mint:#98ffe7 }
+body { margin:0; background:var(--ice); color:var(--navy); font:16px/1.45 'Malgun Gothic',sans-serif; word-break:keep-all }
+button,select,a { font:inherit; font-weight:700; cursor:pointer; color:inherit; -webkit-tap-highlight-color:transparent }
+button { border:0; padding:0; background:none }
+:focus-visible { outline:3px solid #2681fa; outline-offset:4px }
+header { background:var(--navy); color:white }
+.bar,main { width:min(94%,1860px); margin:auto }
+.bar,nav,h1,.caption,.tools,footer { display:flex; align-items:center; gap:1rem }
+.bar,.tools,footer { justify-content:space-between }
+h1 { margin:0; font-size:18px; letter-spacing:-.04em }
+.logo { position:relative; transform:skew(-13deg); background:var(--red); font-size:28px; font-weight:1000; letter-spacing:-.09em; padding:0 16px 3px 12px; margin:0 12px 0 5px; text-shadow:1px 0 white }
+.logo:after { position:absolute; content:''; left:calc(100% + 3px); border-inline:4px solid var(--red); height:100%; width:3px }
+nav { gap:clamp(14px,2vw,36px) }
+nav button { padding:22px 0 18px; font-size:15px; border-block:4px solid transparent }
+nav button[aria-pressed=true] { color:var(--mint); border-bottom-color:currentColor }
+nav button:hover { color:var(--mint) }
+main { padding:clamp(16px,3vh,32px) 0 12px }
+#art { display:grid; gap:clamp(16px,2.5vh,32px) clamp(12px,1.4vw,28px); grid-template-columns:repeat(3,minmax(0,1fr)) }
+.shot { display:block; text-align:left; width:100% }
+img { aspect-ratio:1672/941; width:100%; display:block; height:auto; background:var(--navy) }
+.shot:hover img { outline:3px solid var(--red); outline-offset:2px }
+.caption { margin-top:10px; gap:12px; font-size:clamp(16px,1.17vw,22px); letter-spacing:-.045em }
+.num { min-width:2.3em; text-align:center; padding:2px 7px; margin-left:3px; transform:skew(-12deg); font:1.02em/1.2 Impact,'Arial Black',sans-serif; letter-spacing:.04em; background:var(--navy); color:white }
+.shot:hover .num { background:var(--red) }
+.zoom { margin-left:auto; width:20px; height:20px; color:var(--muted) }
+footer { margin-top:clamp(18px,3vh,42px); padding:14px 0; border-top:2px solid #ccd7e6; color:var(--muted); font-size:14px; flex-wrap:wrap; gap:8px }
+.tools { margin-bottom:14px; flex-wrap:wrap; gap:10px }
+select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; font-size:15px; color:var(--navy); text-decoration:none }
+.control:hover { background:var(--navy); color:white }
+.tools a { font-size:14px; text-underline-offset:4px }
+#art.pair { grid-template-columns:repeat(2,minmax(0,1fr)); padding-top:2vh }
+#art.single { display:block; margin:auto; width:min(100%,max(500px,calc((100dvh - 236px)*1.777))) }
+#art.single .caption { margin:0 auto 0 0 }
+.single .control { padding:7px 12px }
+.single + footer { margin-top:12px; padding:8px 0 0 }
+.pair .caption { margin-top:0 }
+.hint { margin:12px 0 0; font-size:15px; color:var(--muted) }
+@media(max-width:1050px) {
+  #art { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  h1 { font-size:16px }
+}
+@media(max-width:720px) {
+  .bar { flex-direction:column; padding:14px 0 0; gap:4px }
+  nav { width:100%; justify-content:space-around }
+  nav button { font-size:14px; padding:8px 0 }
+  #art,#art.pair { grid-template-columns:1fr; gap:22px; padding-top:0 }
+  .single .caption { width:100%; margin-bottom:4px }
+  .single .tools { justify-content:flex-start }
+  .single .tools a { margin-left:auto }
+  .logo { font-size:22px }
+  .pair + footer { margin-top:14px; padding:8px 0 0 }
+  footer,.hint { font-size:13px }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><span class="logo">실력겜</span> 아트 콘셉트</h1>
+    <nav aria-label="비교 방식">
+      <button id="grid">모아 보기</button>
+      <button id="compare">나란히 비교</button>
+      <button id="camera">중계 전후</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <div id="art" aria-live="polite"></div>
+  <footer><span id="guide"></span><span>콘셉트 이미지 7장 · 1672 × 941</span></footer>
+</main>
+<script>
+const names = ["말랑한 3D","손그림 카툰","픽셀 아트","클레이 미니어처","e스포츠 결승전","미니어처 생중계","미니어처 전경"];
+const files = ["01-soft-3d.png","02-ink-cartoon.png","03-pixel.png","04-clay.png","05-stadium.png","06-miniature-live.png","06b-wide-view.png"];
+const notes = [
+  '매끈한 장난감 표면과 무표정한 얼굴이 돋보인다.',
+  '보스를 살린 선수만 태연하다. 나머지 셋의 반응은 굵은 선으로 과장했다.',
+  '공중에 뜬 토끼와 회복 궤적을 큰 픽셀 덩어리로 구분했다.',
+  '찰흙에 남은 손자국과 펠트 바닥의 바느질이 보인다.',
+  '어두운 경기장에서 회복 궤적과 사고를 친 선수의 얼굴이 빛난다.',
+  '보스 회복 직후. 오른쪽 위 중계창이 빨간 선수의 표정을 잡는다.',
+  '회복 직전. 경기장 전체에서 네 선수와 발판의 위치를 볼 수 있다.'
+];
+const art = document.querySelector('#art');
+const guide = document.querySelector('#guide');
+const number = i => i === 6 ? '06B' : '0' + (i+1);
+const label = (i,icon='') => '<span class="caption"><span class="num">'+number(i)+'</span><strong>'+names[i]+'</strong>'+icon+'</span>';
+const image = i => '<img src="'+files[i]+'" alt="'+names[i]+' — '+notes[i]+'">';
+const zoom = '<svg class="zoom" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6"/></svg>';
+const original = i => '<a href="'+files[i]+'" target="_blank" rel="noopener">원본 열기</a>';
+const shot = i => '<button class="shot" data-index="'+i+'" aria-label="'+names[i]+' 크게 보기">'+image(i)+'</button>';
+let mode = 'grid', current = 0, back = 'grid';
+const selected = [4,5];
+function panel(i, side) {
+  const options = names.map((name,j) => '<option value="'+j+'" '+(i===j?'selected':'')+'>'+number(j)+' · '+name+'</option>').join('');
+  const heading = mode === 'camera' ? label(i) :
+    '<select data-side="'+side+'" aria-label="'+(side===0?'왼쪽':'오른쪽')+' 시안">'+options+'</select>';
+  return '<section><div class="tools">'+heading+original(i)+'</div>'+shot(i)+'<p class="hint">'+notes[i]+'</p></section>';
+}
+function render(next) {
+  mode=next;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===mode));
+  if(mode==='grid') {
+    art.className='';
+    art.innerHTML=names.slice(0,6).map((name,i) => '<button class="shot" data-index="'+i+'" aria-label="'+name+' 크게 보기">'+image(i)+label(i,zoom)+'</button>').join('');
+    guide.textContent='보스 체력 +999  ·  원하는 그림을 누르면 크게 볼 수 있어요.';
+  } else if(mode==='single') {
+    art.className='single';
+    art.innerHTML='<div class="tools">'+label(current)+'<button class="control" id="prev">← 이전</button><button class="control" id="next">다음 →</button><button class="control" id="back">돌아가기</button>'+original(current)+'</div>'+image(current)+'<p class="hint">'+notes[current]+'</p>';
+    guide.textContent='← →  시안 전환　 /　 1~6  그림체 선택　 /　 7  전경　 /　 Esc  돌아가기';
+  } else {
+    art.className='pair';
+    art.innerHTML=(mode==='camera'?[6,5]:selected).map(panel).join('');
+    guide.textContent=mode==='camera'?'같은 경기에서 평소 시야와 중계 시야를 비교해 보세요.':'양쪽에서 시안을 하나씩 선택하세요. 이미지를 누르면 크게 볼 수 있어요.';
+  }
+}
+function openShot(i) {
+  if(mode!=='single') back=mode;
+  current=(i+files.length)%files.length;
+  render('single');
+  document.querySelector('#back').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function closeShot() {
+  render(back);
+  (art.querySelector('[data-index="'+current+'"]') || document.getElementById(back)).focus();
+}
+document.querySelector('nav').onclick=e=>{if(e.target.matches('button')) render(e.target.id)};
+art.onclick=e=>{
+  const b=e.target.closest('button');
+  if(!b) return;
+  if(b.id==='back') closeShot();
+  else if(b.id==='prev'||b.id==='next') {
+    openShot(current+(b.id==='next'?1:-1));
+    document.getElementById(b.id).focus({preventScroll:true});
+  } else openShot(Number(b.dataset.index));
+};
+art.onchange=e=>{
+  const side=Number(e.target.dataset.side);
+  selected[side]=Number(e.target.value);
+  render('compare');
+  art.querySelector('[data-side="'+side+'"]').focus({preventScroll:true});
+};
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select')) return;
+  if(/^[1-7]$/.test(e.key)) openShot(Number(e.key)-1);
+  else if(mode==='single' && e.key==='Escape') closeShot();
+  else if(mode==='single' && ['ArrowRight','ArrowLeft'].includes(e.key)) {
+    e.preventDefault();
+    openShot(current+(e.key==='ArrowRight'?1:-1));
+  }
+});
+render('grid');
+</script>
+</body>
+</html>
