@@ -13,7 +13,7 @@ namespace Sillyeok
                 var s=game;
                 var lead=Body(s.Actor);
                 int hue=s.Double?Sun:s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
-                float t=1-Mathf.Clamp01(wind/(s.Spotlight?38:s.Streak>0?10:17));
+                float t=1-Mathf.Clamp01(wind/Technique.Windup(s.Cause,s.Spotlight));
                 float r=lead.Size*(1.25f-.25f*t);
                 var at=lead.Ground;
                 float opacity=.60f+.37f*t;
@@ -106,20 +106,25 @@ namespace Sillyeok
             var s=game;
             bool flying=beat.Hit!=null && !beat.Landed;
             int actor=flying?beat.Hit.From:s.Actor;
+            int partner=flying?beat.Hit.Partner:s.Partner;
             bool gold=flying?beat.Hit.Double:s.Double;
             bool heal=flying?beat.Hit.Delta>=0:s.Healing;
-            int step=flying?beat.Hit.Order:s.Streak;
             int cause=flying?beat.Hit.Cause:s.Cause;
-            int band=gold?Sun:heal?0x85ffab:0xff6371;
-            string name=cause==6?"끝장":NameOf(actor);
-            string action=cause==6?"추첨":(heal?"회복":"공격")+(gold?"  ×2":"");
-            float length=s.Spotlight?38:step>0?10:17;
+            int band=gold || cause==Technique.Opener?Sun:heal?0x85ffab:0xff6371;
+            string name=cause==Technique.Overtime?"끝장":partner>=0?Pair(actor,partner):NameOf(actor);
+            string action=cause==Technique.Overtime?"추첨":(heal?"회복":"공격")+(gold?"  ×2":cause==Technique.Opener?"  ×3":"");
+            if(cause==Technique.Echo) action="뒷북";
+            if(cause==Technique.Bloom) action="꽃 회복";
+            float length=Technique.Windup(cause,s.Spotlight);
             float left=flying?0:Mathf.Clamp01(wind/length);
             ui.Box(22,83,306,52,Ink,11);
             ui.Box(24,85,114,44,band,9);
             ui.Words(action,30,83,100,45,21,Ink);
-            ui.Words("다음",134,83,59,45,17,Slate);
-            ui.Words(name,193,83,124,45,23,gold?Sun:White);
+            if(partner>=0) ui.Words(name,140,83,175,45,22,Sun);
+            else {
+                ui.Words("다음",134,83,59,45,17,Slate);
+                ui.Words(name,193,83,124,45,23,gold?Sun:White);
+            }
             ui.Box(26,129,294*left,5,band,2);
         }
     }

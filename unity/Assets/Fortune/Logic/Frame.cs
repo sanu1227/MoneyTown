@@ -20,8 +20,9 @@ namespace Sillyeok
     [Serializable]
     public sealed class Impact
     {
-        // -1 is the current opponent. Cause -1 = base roll, 0..5 = seal, 6 = overtime.
+        // -1 is the current opponent, or no partner. Cause values live in Technique.
         public int From, To, Delta, Cause, At, Root, Order, Verb, Focus;
+        public int Partner=-1, ChargeBefore;
         public bool Double;
         public bool Blunder { get { return From >= 0 && (To < 0 ? Delta > 0 : Delta < 0); } }
     }
@@ -34,6 +35,8 @@ namespace Sillyeok
         public Phase Phase;
         public int Now, Since, Stage, Rule, Team, MaxTeam, Enemy, MaxEnemy, Favorite = -1;
         public int BasicCount, Roll, PhaseTicks, Streak, Best, TargetAt, Actor, Cause, Verb, SlowAt = -999;
+        public int Partner=-1, Charge;
+        public int Capacity => Count+1;
         public bool Frenzy, Spotlight, Won, Healing, Double;
         public Fighter[] Players;
         public List<Impact> Hits = new List<Impact>(16);

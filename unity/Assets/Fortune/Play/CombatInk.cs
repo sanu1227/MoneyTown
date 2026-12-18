@@ -181,11 +181,12 @@ namespace Sillyeok
             if(shout && beat.Motion<6)
                 ui.Words(Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
-            string text=h.Delta==0?"가득":h.Delta>0?"+"+h.Delta:h.Delta.ToString();
+            string text=Roster.Change(h);
             ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                 TextAnchor.MiddleCenter,4,fade,rotation:angle);
-            if(h.Order>0)
-                ui.Words(Roster.Seals[h.Cause],x-75,y+27,150,40,21,Aqua,TextAnchor.MiddleCenter,3,fade);
+            if(h.Order>0 || h.Partner>=0 || h.Cause==Technique.Coin)
+                ui.Words(h.Cause==Technique.Coin?(boss?"뒷면":"앞면"):Technique.Name(h.Cause),
+                    x-89,y+27,178,40,21,h.Partner>=0?Sun:Aqua,TextAnchor.MiddleCenter,3,fade);
         }
     }
 }

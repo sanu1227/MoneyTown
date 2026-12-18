@@ -9,7 +9,7 @@ namespace Sillyeok
         public const float Flight=2f;
         public const float LiveFinish=14f;
         public readonly Impact Hit;
-        public readonly int Start,Index,Team,Enemy;
+        public readonly int Start,Index,Team,Enemy,Charge;
         public readonly bool Recap,Finisher,Heavy;
         public readonly float Age;
         public bool Damaging => Hit!=null && Hit.Delta<0;
@@ -38,6 +38,7 @@ namespace Sillyeok
         {
             Team=frame.Team;
             Enemy=frame.Enemy;
+            Charge=frame.Charge;
             bool final=frame.Phase==Phase.Replay;
             int last=frame.Hits.Count-1;
             Index=Start=last;
@@ -56,10 +57,12 @@ namespace Sillyeok
             Hit=Index<0?null:frame.Hits[Index];
             Finisher=final && last>=0 && Index==last && (frame.Enemy==0 || frame.Team==0);
             Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Double || Hit.Order>=2 ||
+                Hit.Cause==Technique.Duet || Hit.Cause==Technique.Echo || Hit.Cause==Technique.Bite ||
                 -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));
             // Keep both gauges and their numbers on the visible hit, including between chain links.
             for(int i=last;i>=0 && (i>Index || (i==Index && Age<0));i--) {
                 var later=frame.Hits[i];
+                Charge=later.ChargeBefore;
                 if(later.To<0) Enemy-=later.Delta;
                 else Team-=later.Delta;
             }

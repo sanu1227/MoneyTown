@@ -29,23 +29,43 @@ namespace Sillyeok
         public Seat[] Seats;
         public Frame State;
 
-        static bool ValidHit(Impact h,Frame s)
+        static bool ValidAction(int stage,int count,int actor,int partner,int cause,int order,bool ticket)
         {
-            return h!=null && h.From>=-1 && h.From<s.Count && h.To>=-1 && h.To<s.Count &&
-                h.Order>=0 && h.Order<=3 && (h.Order==0 || (h.Cause>=0 && h.Cause<Roster.Seals.Length)) &&
-                h.At>=0 && h.At<=s.Now && h.Cause>=-1 && h.Cause<=6 && h.Delta>=-80 && h.Delta<=80 &&
-                h.Verb>=0 && h.Verb<=8 && (!h.Double || h.Cause==-1);
+            if(actor< -1 || actor>=count || order<0 || order>3 || (ticket && cause!=Technique.Basic)) return false;
+            if(cause==Technique.Duet) return order==0 && actor>=0 && partner>=0 && partner<count && actor!=partner;
+            if(partner!=-1) return false;
+            if(Technique.IsSeal(cause)) return order>0 && actor>=0;
+            if(cause==Technique.Basic) return order==0;
+            if(actor!=-1) return false;
+            switch(cause) {
+                case Technique.Coin: return stage==0 && order==0;
+                case Technique.Drum: return stage==1 && order==0;
+                case Technique.Echo: return stage==1 && order==1;
+                case Technique.Opener: case Technique.Bite: return stage==2 && order==0;
+                case Technique.Bloom: return stage==2 && order==1;
+                case Technique.Overtime: return order==0;
+                default: return false;
+            }
+        }
+
+        static bool ValidHit(Impact h,Frame s,int stage)
+        {
+            return h!=null && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
+                h.Delta>=-80 && h.Delta<=80 && h.Verb>=0 && h.Verb<=8 &&
+                h.ChargeBefore>=0 && h.ChargeBefore<=s.Capacity &&
+                (h.Cause!=Technique.Duet || h.ChargeBefore==s.Capacity) &&
+                ValidAction(stage,s.Count,h.From,h.Partner,h.Cause,h.Order,h.Double);
         }
 
         static bool ValidMoment(Moment m,int stage,Frame s)
         {
-            if(m==null || m.Stage!=stage || m.Rule<0 || m.Rule>4 || m.MaxEnemy!=(stage==0?6:stage==1?8:12)*s.Count ||
+            if(m==null || m.Stage!=stage || m.Rule<0 || m.Rule>4 || m.MaxEnemy!=Technique.Health(stage,s.Count) ||
                 m.Hits==null || m.Hits.Count<1 || m.Hits.Count>4 || m.Feet==null || m.Feet.Count!=s.Count*2*m.Hits.Count ||
                 m.Team<0 || m.Team>s.MaxTeam || m.Enemy<0 || m.Enemy>m.MaxEnemy) return false;
             int hp=m.Team,boss=m.Enemy;
             for(int i=m.Hits.Count-1;i>=0;i--) {
                 var h=m.Hits[i];
-                if(!ValidHit(h,s) || h.Order!=i) return false;
+                if(!ValidHit(h,s,stage) || h.Order!=i) return false;
                 if(i+1<m.Hits.Count && (h.Root!=m.Hits[i+1].Root || h.At>=m.Hits[i+1].At)) return false;
                 if(h.To<0) boss-=h.Delta;
                 else hp-=h.Delta;
@@ -72,8 +92,10 @@ namespace Sillyeok
             if(!Playing) return true;
             var s=State;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
-               s.Rule<0 || s.Rule>4 || s.Actor< -1 || s.Actor>=s.Count || s.Cause< -1 || s.Cause>6 ||
-               s.Hits==null || s.Hits.Count>12 || s.MaxTeam!=20*s.Count || s.MaxEnemy<=0 || s.MaxEnemy>48 || (uint)s.Phase>3 ||
+               s.Rule<0 || s.Rule>4 || s.Charge<0 || s.Charge>s.Capacity ||
+               !ValidAction(s.Stage,s.Count,s.Actor,s.Partner,s.Cause,s.Streak,s.Double) ||
+               (s.Phase==Phase.Fight && s.Cause==Technique.Duet && s.Charge!=s.Capacity) ||
+               s.Hits==null || s.Hits.Count>12 || s.MaxTeam!=20*s.Count || s.MaxEnemy!=Technique.Health(s.Stage,s.Count) || (uint)s.Phase>3 ||
                s.Team<0 || s.Team>s.MaxTeam || s.Enemy<0 || s.Enemy>s.MaxEnemy || s.Since<0 || s.Since>s.Now ||
                ((s.Phase==Phase.Replay || s.Phase==Phase.Result) && s.Hits.Count==0) ||
                s.Favorite< -1 || s.Favorite>=s.Count || s.Verb<0 || s.Verb>8) return false;
@@ -84,7 +106,7 @@ namespace Sillyeok
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }
-            foreach(var h in s.Hits) if(!ValidHit(h,s)) return false;
+            foreach(var h in s.Hits) if(!ValidHit(h,s,s.Stage)) return false;
             if(s.Phase==Phase.Result) {
                 if(s.Star<0 || s.Star>=s.Count || s.Prize< -1 || s.Prize>=Roster.Awards.Length ||
                     s.Moments==null || s.Moments.Count!=s.Stage+1) return false;
@@ -97,9 +119,9 @@ namespace Sillyeok
     public static class Wire
     {
         public const int Port=17627;
-        // Missing on pre-highlight clients. Never default a deserialized request to this value.
-        public const int Protocol=2;
-        public const string Health="silryeok-room-v2";
+        // Protocol 3 carries team charge, partners and multi-hit rival moves.
+        public const int Protocol=3;
+        public const string Health="silryeok-room-v3";
         public const string VersionError="게임과 중계소 버전이 달라. 모두 같은 압축본을 풀고 새 중계소로 접속해 줘.";
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";

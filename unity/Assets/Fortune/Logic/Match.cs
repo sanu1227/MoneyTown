@@ -29,7 +29,7 @@ namespace Sillyeok
         readonly DrawBag[] feet;
         readonly int[] schedule, hands;
         int next, used, value, target, enemyMoves, previousSlow = -999;
-        int doubleAt;
+        int doubleAt, nextSpecial;
         Moment candidate;
         readonly List<Moment> highlights=new List<Moment>(3);
         readonly List<int> choices = new List<int>(8);
@@ -38,7 +38,6 @@ namespace Sillyeok
         // Keep smaller parties on both sides of the ring, even when both pick left-side heroes.
         int StartingSpot(int seat) => State.Count==4 ? State.Players[seat].Hero :
             seat==0 ? 0 : seat==1 ? 2 : State.Players[seat].Hero==1 ? 1 : 3;
-        static readonly int[] Health = { 6, 8, 12 };
 
         public Match(uint seed, params int[] heroes)
         {
@@ -66,12 +65,15 @@ namespace Sillyeok
             var s=State;
             s.Stage=stage;
             s.Rule=stage==0 ? 0 : 2*stage-1+fortune.Pick(2);
-            s.Enemy=s.MaxEnemy=Health[stage]*s.Count;
+            s.Enemy=s.MaxEnemy=Technique.Health(stage,s.Count);
             s.Frenzy=false;
             s.Favorite=-1;
             s.Hits.Clear();
             s.Spotlight=false;
             s.Double=s.Healing=false;
+            s.Partner=-1;
+            s.Cause=Technique.Basic;
+            s.Streak=0;
             // Each stage hides one double ticket among its 3rd to 6th basic draws.
             doubleAt=s.BasicCount+3+tickets.Pick(4);
             s.SlowAt=-999;
@@ -80,6 +82,7 @@ namespace Sillyeok
             s.PhaseTicks=0;
             next=schedule.Length;
             enemyMoves=0;
+            nextSpecial=1;
             for(int i=0; i<s.Count; i++) {
                 var f=s.Players[i];
                 int zone=StartingSpot(i);
@@ -105,7 +108,7 @@ namespace Sillyeok
             Move(seat,verb);
             f.Inputs++;
             if(hands[seat]==0) hands[seat]=verb;
-            if(s.Actor==seat && s.Cause==-1) { s.Verb=verb; hands[seat]=0; }
+            if(s.Actor==seat && Technique.IsBasic(s.Cause)) { s.Verb=verb; hands[seat]=0; }
             return true;
         }
 
@@ -169,16 +172,17 @@ namespace Sillyeok
             used=0;
             s.Roll++;
             s.Streak=0;
-            s.Cause=-1;
+            s.Cause=Technique.Basic;
+            s.Partner=-1;
             s.Verb=0;
             s.Double=s.Healing=false;
             if(s.PhaseTicks>=Frame.Limit) {
                 s.Actor=-1;
-                s.Cause=6;
+                s.Cause=Technique.Overtime;
                 target=fortune.Pick(2)==0 ? -1 : fortune.Pick(s.Count);
                 value=-(target<0?s.Enemy:s.Team);
                 s.Spotlight=true;
-                s.TargetAt=s.PhaseTicks+32;
+                s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,true);
                 return;
             }
             if(next==schedule.Length) {
@@ -195,39 +199,84 @@ namespace Sillyeok
                 s.Verb=hands[s.Actor];
                 hands[s.Actor]=0;
             }
-            int face=1+fortune.Pick(10);
-            bool own=face>=7 && face<=9;
-            bool hitsPlayers=(s.Actor>=0)==own;
-            target=hitsPlayers?fortune.Pick(s.Count):-1;
-            value=(face>=9?1:-1)*(1+fortune.Pick(2))*(s.Actor<0?s.Count:2);
-            bool opener=s.Actor<0 && enemyMoves++==0 && s.Rule==4;
-            if(opener) value*=3;
-            // Avoid a sixfold first strike. Only the base action can consume the ticket.
+            bool rival=s.Actor<0;
+            bool opener=rival && ++enemyMoves==1 && s.Rule==4;
+            // Only a normal draw can take a double. An opener delays the ticket,
+            // and a ticket delays a signature move or a charged team strike.
             if(s.BasicCount+1==doubleAt) {
                 if(opener) doubleAt++;
-                else { s.Double=true; value*=2; }
+                else s.Double=true;
+            }
+            s.Spotlight=true;
+            if(rival && !opener && !s.Double && enemyMoves>=nextSpecial) {
+                nextSpecial=enemyMoves+2;
+                Signature();
+            } else {
+                int face=1+fortune.Pick(10);
+                bool own=face>=7 && face<=9;
+                bool hitsPlayers=(s.Actor>=0)==own;
+                target=hitsPlayers?fortune.Pick(s.Count):-1;
+                int amount=(1+fortune.Pick(2))*(rival?s.Count:2);
+                if(opener) { s.Cause=Technique.Opener; amount*=3; }
+                else if(s.Double) amount*=2;
+                else if(!rival && s.Charge==s.Capacity) {
+                    s.Cause=Technique.Duet;
+                    s.Partner=(s.Actor+1+fortune.Pick(s.Count-1))%s.Count;
+                    amount+=2;
+                } else s.Spotlight=face==10 || (face==8 && !rival);
+                value=face>=9?amount:-amount;
             }
             s.Healing=value>0;
-            s.Spotlight=s.Double || face==10 || (face==8 && s.Actor>=0) || opener;
-            s.TargetAt=s.PhaseTicks+(s.Spotlight?38:17);
+            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,s.Spotlight);
+        }
+
+        int StrikeTarget() => fortune.Pick(4)==0?-1:fortune.Pick(State.Count);
+
+        void Signature()
+        {
+            var s=State;
+            if(s.Stage==0) {
+                s.Cause=Technique.Coin;
+                target=fortune.Pick(2)==0?-1:fortune.Pick(s.Count);
+                value=target<0?-s.Count:-2*s.Count;
+            } else {
+                s.Cause=s.Stage==1?Technique.Drum:Technique.Bite;
+                target=StrikeTarget();
+                value=s.Stage==1?-s.Count:-(s.Count+1);
+            }
+        }
+
+        // The two beats share a root. A lethal first beat has already ended the round.
+        void SecondBeat(Impact hit)
+        {
+            var s=State;
+            bool drum=hit.Cause==Technique.Drum;
+            s.Cause=drum?Technique.Echo:Technique.Bloom;
+            s.Spotlight=false;
+            s.Healing=!drum;
+            s.Streak=1;
+            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,false);
+            target=drum?StrikeTarget():hit.To<0?fortune.Pick(s.Count):-1;
+            value=drum?-s.Count:-hit.Delta;
         }
 
         void Resolve()
         {
             var s=State;
-            if(s.Cause==-1 && target>=0 && s.Rule==2) target=s.Favorite;
-            if(s.Cause==-1) {
+            bool basic=Technique.IsBasic(s.Cause);
+            if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==2) target=s.Favorite;
+            if(basic) {
                 s.BasicCount++;
                 if(s.Actor>=0 && s.Verb==0 && s.Now-s.Players[s.Actor].MoveAt>10) Move(s.Actor,0);
             }
-            if(s.Frenzy && value<0 && s.Cause>=0 && s.Cause<6) value*=2;
+            if(s.Frenzy && value<0 && Technique.IsSeal(s.Cause)) value*=2;
             if(s.Rule==1 && value>0) value*=2;
             int before=target<0?s.Enemy:s.Team;
             int after=Math.Max(0,Math.Min(target<0?s.MaxEnemy:s.MaxTeam,before+value));
             int delta=after-before;
             if(target<0) s.Enemy=after; else s.Team=after;
             if(s.Rule==3 && s.Enemy*2<=s.MaxEnemy) s.Frenzy=true;
-            if(s.Actor>=0 && s.Cause!=6) {
+            if(s.Actor>=0) {
                 var a=s.Players[s.Actor];
                 if(s.Stage==2 && target<0 && delta>0) a.HealedTiger=true;
                 if(s.Double && (target<0 ? delta>0 : delta<0)) a.DoubleBlunder=true;
@@ -236,9 +285,12 @@ namespace Sillyeok
                 } else {
                     if(target<0) a.Dealt-=delta; else a.Friendly-=delta;
                 }
-                if(s.Cause>=0) a.Triggers++;
+                if(Technique.IsSeal(s.Cause)) a.Triggers++;
             }
-            var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double};
+            var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,
+                Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double,Partner=s.Partner,ChargeBefore=s.Charge};
+            if(s.Cause==Technique.Duet) s.Charge=0;
+            else if(basic && s.Actor>=0) s.Charge=Math.Min(s.Capacity,s.Charge+(hit.Blunder?2:1));
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             if(hit.Order==0) candidate=new Moment();
@@ -253,7 +305,8 @@ namespace Sillyeok
                 return;
             }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
-            if(delta!=0 && s.Streak<3 && Chain(hit)) return;
+            if(hit.Cause==Technique.Drum || hit.Cause==Technique.Bite) { SecondBeat(hit); return; }
+            if(s.Streak<3 && Chain(hit)) return;
             Prepare();
         }
 
@@ -261,10 +314,10 @@ namespace Sillyeok
         {
             var s=State;
             choices.Clear();
-            if(hit.To>=0) {
-                if(hit.Delta<0) { Consider(hit.To,0); Consider(hit.To,1); }
-                else { Consider(hit.To,2); Consider(hit.To,3); }
-            }
+            // Both targets get a chance to react, including when a full health bar
+            // absorbed the second beat. A seal appears only once in this lottery.
+            if(Technique.IsExtra(hit.Cause)) ConsiderTarget(s.Hits[s.Hits.Count-2]);
+            ConsiderTarget(hit);
             if(hit.From>=0) {
                 if(hit.To<0 && hit.Delta>0) Consider(hit.From,4);
                 if(hit.To>=0 && hit.From!=hit.To && hit.Delta<0) Consider(hit.From,5);
@@ -274,10 +327,11 @@ namespace Sillyeok
             used |= 1<<pick;
             s.Actor=pick/6;
             s.Cause=pick%6;
+            s.Partner=-1;
             s.Verb=0;
             s.Spotlight=false;
             s.Streak++;
-            s.TargetAt=s.PhaseTicks+10;
+            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,false);
             switch(s.Cause) {
                 case 0: case 2: target=fortune.Pick(s.Count+1)-1; value=s.Cause==0?-2:-4; break;
                 case 1: case 4: target=fortune.Pick(s.Count); value=s.Cause==1?2:4; break;
@@ -288,10 +342,16 @@ namespace Sillyeok
             s.Double=false;
             return true;
         }
+        void ConsiderTarget(Impact hit)
+        {
+            if(hit.To<0 || hit.Delta==0) return;
+            if(hit.Delta<0) { Consider(hit.To,0); Consider(hit.To,1); }
+            else { Consider(hit.To,2); Consider(hit.To,3); }
+        }
         void Consider(int seat,int seal)
         {
             int index=seat*6+seal;
-            if(State.Players[seat].Has(seal) && (used & (1<<index))==0) choices.Add(index);
+            if(State.Players[seat].Has(seal) && (used & (1<<index))==0 && !choices.Contains(index)) choices.Add(index);
         }
     }
 }

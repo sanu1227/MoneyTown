@@ -14,6 +14,7 @@ static void Verify(int count)
 {
     var hub=new Rooms(()=>300u);
     Check(hub.Enter(Wire.Decode<Request>("{\"Op\":\"create\"}")).error==Wire.VersionError && hub.Count==0,"legacy hello creates no room");
+    Check(hub.Enter(new Request { Op="create",Protocol=2 }).error==Wire.VersionError && hub.Count==0,"pre-duet client creates no room");
     var slots=new List<(Rooms.Client seat,long id)>();
     string code=null;
     for(int i=0;i<count;i++) {
@@ -71,6 +72,17 @@ static void Verify(int count)
     corrupt.State.Hits.Add(new Impact { Order=1, Cause=6 });
     Check(!corrupt.IsValid(),"invalid seal index");
     corrupt=Snapshot(0);
+    corrupt.State.Charge=corrupt.State.Capacity+1;
+    Check(!corrupt.IsValid(),"overflowing charge");
+    corrupt=Snapshot(0);
+    corrupt.State.Latest.Cause=Technique.Duet;
+    corrupt.State.Latest.ChargeBefore=corrupt.State.Capacity;
+    corrupt.State.Latest.From=corrupt.State.Latest.Partner=0;
+    Check(!corrupt.IsValid(),"single actor pretending to be a pair");
+    corrupt=Snapshot(0);
+    corrupt.State.Latest.Cause=Technique.Bloom;
+    Check(!corrupt.IsValid(),"foreign stage move");
+    corrupt=Snapshot(0);
     corrupt.State.Phase=Phase.Replay;
     corrupt.State.Hits.Clear();
     Check(!corrupt.IsValid(),"empty replay");
@@ -93,7 +105,20 @@ static void Verify(int count)
     Check(returned.error==null && !Tell(0,"press",1),"stale socket rejected");
     slots[0]=(returned.player,returned.id);
     Check(Snapshot(0).Self==0 && Wire.Encode(Snapshot(0).State)==Wire.Encode(Snapshot(1).State),"exact restore");
-    for(int tick=0;tick<7400;tick++) hub.Tick();
+    int duets=0,beats=0;
+    for(int tick=0;tick<7400;tick++) {
+        hub.Tick();
+        if(tick%5!=0) continue;
+        var frame=Snapshot(0);
+        Check(frame.IsValid(),"live move deserialized");
+        if(frame.State.Phase==Phase.Result) break;
+        var h=frame.State.Latest;
+        if(h==null || frame.State.Now-h.At>=5) continue;
+        if(h.Partner>=0) duets++;
+        if(Technique.IsExtra(h.Cause)) beats++;
+        Check(Wire.Encode(frame.State)==Wire.Encode(Snapshot(1).State),"same live cues on both clients");
+    }
+    Check(duets>0 && beats>0,"room transmits duet and second beat");
     var finished=Snapshot(0);
     Check(finished.IsValid() && Wire.Utf8.GetByteCount(Wire.Encode(finished))<32768,"result size");
     finished.State.Moments[0].Feet.Clear();

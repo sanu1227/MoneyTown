@@ -32,6 +32,11 @@ namespace Sillyeok
         public static readonly string[] Taunts = {
             "내 동전 떨어지면 주워서 다시 넣어라!", "네 징이랑 내 북, 오늘 누가 먼저 울까?", "열 번째 우승 사진엔 꼭 꽃을 달고 싶구나!"
         };
+        public static readonly string[] SignatureInfo = {
+            "앞면은 우리 편, 뒷면은 엽전통이 맞는다.",
+            "북을 두 번 친다. 맞을 사람은 매번 다시 뽑는다.",
+            "한쪽에서 뺏은 체력을 다른 쪽에 꽃으로 건넨다."
+        };
         public static readonly string[] Seals = { "반사 신경", "응급처치", "과충전", "나눔의 미덕", "수상한 보상", "뒤늦은 사과" };
         public static readonly string[] Effects = {
             "맞으면 아무나 2 피해", "맞으면 우리 편 2 회복", "회복되면 아무나 4 피해",
@@ -59,15 +64,20 @@ namespace Sillyeok
 
         public static string Describe(Impact hit, Frame frame)
         {
-            return Describe(hit,Actor(hit.From,frame),Actor(hit.To,frame));
+            return Describe(hit,Actor(hit.From,frame),Actor(hit.To,frame),hit.Partner<0?null:Actor(hit.Partner,frame));
         }
-        public static string Describe(Impact hit,string subject,string target)
+        public static string Describe(Impact hit,string subject,string target,string partner=null)
         {
-            if(hit.Cause==6) subject="끝장 추첨";
+            if(hit.Cause==Technique.Overtime) subject="끝장 추첨";
+            if(partner!=null) return subject+" + "+partner+"  ›  "+target+" "+Change(hit);
+            if(hit.Cause==Technique.Coin) return (hit.To<0?"뒷면! ":"앞면! ")+target+" "+Change(hit);
+            if(Technique.IsExtra(hit.Cause) || hit.Cause==Technique.Drum || hit.Cause==Technique.Bite)
+                return Technique.Name(hit.Cause)+"! "+target+" "+Change(hit);
             string amount = Math.Abs(hit.Delta).ToString();
             if (hit.Delta == 0) return subject + "의 회복! " + target + " 체력은 이미 가득";
             if (hit.From == hit.To) return subject + (hit.Delta > 0 ? " 자가 회복 +" : " 자폭 -") + amount;
             return subject + (hit.Delta > 0 ? "의 회복! " : "의 일격! ") + target + (hit.Delta > 0 ? " +" : " -") + amount;
         }
+        public static string Change(Impact hit) => hit.Delta==0?"가득":hit.Delta>0?"+"+hit.Delta:hit.Delta.ToString();
     }
 }

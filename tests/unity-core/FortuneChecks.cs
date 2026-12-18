@@ -166,6 +166,7 @@ static class FortuneChecks
         for(int n=2;n<=4;n++) {
             int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
             int[] actors=new int[n];
+            int duets=0,duetMiss=0,duetHeal=0,coinSides=0,drums=0,swaps=0,bites=0,turnarounds=0,openers=0;
             for(uint seed=1;seed<=runs;seed++) {
                 for(int i=0;i<n;i++) actors[i]=((int)seed+i)%4;
                 var idle=new Match(seed,actors);
@@ -174,12 +175,13 @@ static class FortuneChecks
                 Frame a=idle.State,b=frantic.State;
                 Must(Keepsakes.Earned(a,0)==0,"no early stickers");
                 int[] events=new int[n];
-                Must(a.Team==n*20 && a.Enemy==n*6 && a.Phase==Phase.Draw,"start");
+                Must(a.Team==n*20 && a.Enemy==n*7 && a.Phase==Phase.Draw,"start");
                 int zones=0;
                 foreach(var p in a.Players) zones|=1<<((p.X>800?2:0)+(p.Y>600?0:1));
                 Must((zones&5)==5 && (n!=4 || zones==15),"both sides occupied");
                 int lastStage=-1,oldHp=a.Team,oldEnemy=0,used=0,root=0;
                 int stageRolls=0;
+                int charge=0,basics=0;
                 bool spent=false,promisedHeal=false,promisedDouble=false;
                 int[] prior=new int[n];
                 Impact last=null;
@@ -187,14 +189,17 @@ static class FortuneChecks
                 while(a.Phase!=Phase.Result) {
                     Must(a.Now<3*(Frame.Limit+Frame.IntroTicks+Frame.ReplayTicks+160),"bounded round");
                     Must(a.Phase==b.Phase && a.Team==b.Team && a.Enemy==b.Enemy && a.Stage==b.Stage &&
-                        a.Actor==b.Actor && a.TargetAt==b.TargetAt && a.Favorite==b.Favorite && a.Roll==b.Roll,"input/timing independence");
+                        a.Actor==b.Actor && a.TargetAt==b.TargetAt && a.Favorite==b.Favorite && a.Roll==b.Roll &&
+                        a.Charge==b.Charge && a.Partner==b.Partner && a.Cause==b.Cause,"input/timing independence");
+                    if(a.Phase==Phase.Fight && a.Cause==Technique.Duet)
+                        Must(a.Charge==n+1 && a.Actor>=0 && a.Partner>=0 && a.Actor!=a.Partner,"two friends wind up together");
                     if(lastStage!=a.Stage) {
                         spent=false;
                         stageRolls=0;
                         Must(a.Phase==Phase.Draw && a.Team==oldHp && a.Stage==lastStage+1 && a.Hits.Count==0,"health carry");
                         lastStage=a.Stage;
                         seenRules |= 1<<a.Rule;
-                        oldEnemy=n*new[]{6,8,12}[lastStage];
+                        oldEnemy=n*new[]{7,8,12}[lastStage];
                         Must(a.Enemy==oldEnemy && a.MaxEnemy==a.Enemy,"enemy reset");
                         for(int i=0;i<n;i++) {
                             var player=a.Players[i];
@@ -205,11 +210,62 @@ static class FortuneChecks
                     }
                     var h=a.Latest;
                     if(h!=null && h!=last) {
+                        var prev=last;
                         last=h;
                         var feet=new int[n*2];
                         for(int i=0;i<n;i++) { feet[2*i]=b.Players[i].X; feet[2*i+1]=b.Players[i].Y; }
                         trace.Add(b.Now,(b.Latest,b.Team,b.Enemy,feet));
-                        if(h.Cause==-1) stageRolls++;
+                        if(Technique.IsBasic(h.Cause)) { stageRolls++; basics++; }
+                        Must(a.BasicCount==basics && h.ChargeBefore==charge && b.Latest.ChargeBefore==charge,"only primary actions spend a turn");
+                        Must(h.Partner==b.Latest.Partner && a.Capacity==n+1,"same partner and capacity");
+                        if(h.Cause==Technique.Duet) {
+                            Must(charge==n+1 && !h.Double && h.Order==0 && h.Focus==1,"full charge and separate ticket");
+                            Must(h.From>=0 && h.Partner>=0 && h.Partner<n && h.Partner!=h.From,"two different players");
+                            int cap=h.To<0?a.MaxEnemy-oldEnemy:a.MaxTeam-oldHp;
+                            if(h.Delta<0) cap=h.To<0?oldEnemy:oldHp;
+                            int unit=h.Delta>=0 && a.Rule==1?2:1;
+                            int amount=Math.Abs(h.Delta);
+                            Must(amount==Math.Min(4*unit,cap) || amount==Math.Min(6*unit,cap),"duet contribution and clamp");
+                            charge=0;
+                            duets++;
+                            if(h.Blunder) duetMiss++;
+                            if(h.Delta>0) duetHeal++;
+                        } else {
+                            Must(h.Partner==-1,"no stray partner");
+                            if(h.Cause==Technique.Basic && h.From>=0) {
+                                Must(h.Double || charge<n+1,"next available teammate must spend charge");
+                                charge=Math.Min(n+1,charge+(h.Blunder?2:1));
+                            }
+                        }
+                        Must(a.Charge==charge,"only regular team draws charge the meter");
+                        if(h.Cause==Technique.Coin) {
+                            Must(a.Stage==0 && h.From<0 && h.Delta==-Math.Min(h.To<0?oldEnemy:oldHp,h.To<0?n:n*2),"two coin faces");
+                            coinSides|=h.To<0?1:2;
+                        }
+                        if(h.Cause==Technique.Drum || h.Cause==Technique.Echo)
+                            Must(a.Stage==1 && h.From<0 && h.Delta==-Math.Min(h.To<0?oldEnemy:oldHp,n),"drum weight");
+                        if(h.Cause==Technique.Bite)
+                            Must(a.Stage==2 && h.From<0 && h.Delta==-Math.Min(h.To<0?oldEnemy:oldHp,n+1),"petal cost");
+                        if(h.Cause==Technique.Opener) {
+                            Must(a.Rule==4 && h.From<0 && !h.Double && h.Order==0,"separate opener"); openers++;
+                        }
+                        if(h.Cause==Technique.Drum || h.Cause==Technique.Bite) {
+                            if(a.Phase==Phase.Fight) Must(a.Cause==(h.Cause==Technique.Drum?Technique.Echo:Technique.Bloom)
+                                && a.Streak==1 && a.Roll==h.Root && a.TargetAt-a.PhaseTicks==13,"announce the second beat");
+                            else Must(a.Enemy==0 || a.Team==0,"lethal first beat cancels follow-up");
+                        }
+                        if(Technique.IsExtra(h.Cause)) {
+                            Must(h.From<0 && h.Order==1 && prev.Root==h.Root && h.At-prev.At>=13,"linked bonus");
+                            if(h.Cause==Technique.Echo) {
+                                Must(prev.Cause==Technique.Drum,"drum pair"); drums++;
+                                if(prev.To!=h.To) swaps++;
+                            } else {
+                                Must(prev.Cause==Technique.Bite && (prev.To<0)!=(h.To<0),"opposite side gets the flowers");
+                                Must(h.Delta==Math.Min(-prev.Delta,h.To<0?a.MaxEnemy-oldEnemy:a.MaxTeam-oldHp),"transfer exact injury");
+                                bites++;
+                                if(h.To>=0 && h.Delta>0) turnarounds++;
+                            }
+                        }
                         Must(h.Double==b.Latest.Double && h.Double==promisedDouble && (h.Delta>=0)==promisedHeal,"announced ticket");
                         if(h.Double) {
                             Must(!spent && h.Cause==-1 && h.Order==0 && h.Focus==1 && stageRolls>=3 && stageRolls<=7,"one double per stage");
@@ -231,7 +287,8 @@ static class FortuneChecks
                             seenTraits|=1<<h.Cause;
                         }
                         if(h.Cause==6) inactive++;
-                        if(h.Cause==-1 && a.Rule==2 && h.To>=0) Must(h.To==a.Favorite,"popular");
+                        if((Technique.IsBasic(h.Cause) || h.Cause==Technique.Echo) && a.Rule==2 && h.To>=0)
+                            Must(h.To==a.Favorite,"popular");
                         var before=new HitBeat(a,h.At+HitBeat.Flight-.05f);
                         var landed=new HitBeat(a,h.At+HitBeat.Flight);
                         Must(!before.Landed && before.Team==oldHp && before.Enemy==oldEnemy,"no early health change");
@@ -271,6 +328,11 @@ static class FortuneChecks
                 }
                 Must(a.Won==b.Won && a.Won==(a.Stage==2 && a.Enemy==0) && (a.Won || a.Team==0),"team result");
                 int stop=a.Now;
+                int procs=0;
+                foreach(var p in a.Players) procs+=p.Triggers;
+                int expectedProcs=0;
+                foreach(var t in trace.Values) if(Technique.IsSeal(t.Hit.Cause)) expectedProcs++;
+                Must(procs==expectedProcs,"special moves never inflate seal awards");
                 idle.Tick();
                 Must(stop==a.Now && !idle.Press(0,1),"frozen result");
                 Must(frantic.State.Players[0].Inputs>0,"controls worked");
@@ -311,6 +373,9 @@ static class FortuneChecks
                 time+=a.Now;
             }
             Console.WriteLine($"{n}P x {runs} matched seed pairs | wins {wins} | mean {time/(double)runs/Frame.Rate:F1}s | overtime {inactive}");
+            Must(duets>duetMiss && duetMiss>0 && duetHeal>0 && coinSides==3 && drums>swaps && swaps>0 &&
+                bites>turnarounds && turnarounds>0 && openers>0,"all combat variations");
+            Console.WriteLine($"Duets {duets} | blunders {duetMiss} | healing {duetHeal} | drums {drums} | petal transfers {bites} | lucky reversals {turnarounds}");
             Must(backfires>0 && heals>0 && doubled>heals,"mixed double outcomes");
             Console.WriteLine($"Double tickets {doubled} | mishaps {backfires} | healing draws {heals}");
             Must(wins>0 && wins<runs,"reachable outcomes");

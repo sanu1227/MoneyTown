@@ -163,7 +163,7 @@ namespace Sillyeok
         IEnumerator CheckFriends()
         {
             // This run has a real Hongsi -> Jangdan mishap. The healing showcase need not have one.
-            Practice(1);
+            Practice(9);
             PracticeRate=0;
             displayAt=Clock+30;
             var singer=game.Players[1];
@@ -179,6 +179,45 @@ namespace Sillyeok
             Shot("friends");
             PracticeRate=1;
             Debug.Log("FESTIVAL_FRIENDS_OK");
+        }
+
+        IEnumerator CheckSpecials()
+        {
+            // One unmodified practice run contains both directions of the tiger's transfer,
+            // two different drummers' targets, an own goal and a clean two-player strike.
+            Practice(8);
+            PracticeRate=0;
+            displayAt=Clock+60;
+            var end=new WaitForEndOfFrame();
+            var shots=new System.Collections.Generic.HashSet<string>();
+            while(game.Phase!=Phase.Result && game.Now<7400) {
+                local.Tick();
+                if(!InFight) continue;
+                var h=game.Latest;
+                int wind=game.TargetAt-game.PhaseTicks;
+                string image=null;
+                if(wind==11 && game.Cause==Technique.Coin) image="coin";
+                if(wind==11 && game.Cause==Technique.Drum) image="drums";
+                if(wind==11 && game.Cause==Technique.Bite) image="tiger";
+                if(wind==11 && game.Cause==Technique.Duet && game.Stage==2 && game.Actor==0) image="duet-ready";
+                if(h!=null && h.At+2==game.Now) {
+                    if(h.Cause==Technique.Echo) image="echo";
+                    if(h.Cause==Technique.Bloom && h.Delta>0) image=h.To<0?"flowers":"refund";
+                    if(h.Cause==Technique.Duet && game.Stage==2 && h.Delta<0) image=h.Blunder?"duet-miss":"duet";
+                    if(h.Order==3) image="relay";
+                }
+                if(image==null || !shots.Add(image)) continue;
+                var before=Wire.Encode(game);
+                yield return end;
+                CheckThat(Wire.Encode(game)==before,"rendering never changes the draw");
+                if(image=="duet" || image=="duet-miss") {
+                    CheckThat(h.Partner!=h.From && game.Charge==0 && h.ChargeBefore==game.Capacity,"duet meter spent at contact");
+                }
+                Shot(image);
+            }
+            CheckThat(shots.Count==10 && game.Phase==Phase.Result,"all signature shots");
+            PracticeRate=1;
+            Debug.Log("FESTIVAL_TECHNIQUE_OK count="+shots.Count);
         }
 
         IEnumerator CheckFilm(bool all)
@@ -368,6 +407,7 @@ namespace Sillyeok
                 Debug.Log("FESTIVAL_BUFFER_OK");
                 yield return CheckStrike(win);
                 yield return CheckFriends();
+                yield return CheckSpecials();
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;

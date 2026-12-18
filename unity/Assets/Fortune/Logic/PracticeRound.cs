@@ -38,9 +38,9 @@ namespace Sillyeok
 
             var hit=s.Latest;
             for(int i=0;i<4;i++) {
-                if(i==human || s.Age<nextMove[i] || s.Actor==i) continue;
+                if(i==human || s.Age<nextMove[i] || s.Actor==i || s.Partner==i) continue;
                 // Let the last attack land and the characters recoil before moving away.
-                if(hit!=null && s.Now-hit.At<12 && (hit.From==i || hit.To==i)) continue;
+                if(hit!=null && s.Now-hit.At<12 && (hit.From==i || hit.To==i || hit.Partner==i)) continue;
                 if(!match.Press(i,1+timing.Pick(4))) continue;
                 nextMove[i]=s.Age+49+timing.Pick(42);
             }

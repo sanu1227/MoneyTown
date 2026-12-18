@@ -27,7 +27,8 @@ namespace Sillyeok
         }
 
         static int Interest(Impact h) =>
-            (h.Blunder?(h.To<0?22:h.To==h.From?10:15):0)+(h.Double?9:0)+Math.Abs(h.Delta);
+            (h.Blunder?(h.To<0?22:h.To==h.From?10:15):0)+(h.Double?9:0)+
+            (h.Cause==Technique.Duet?11:Technique.IsExtra(h.Cause)?4:0)+Math.Abs(h.Delta);
         public Impact Headline {
             get {
                 var best=Hits[0];

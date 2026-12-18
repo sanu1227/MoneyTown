@@ -122,11 +122,11 @@ namespace Sillyeok
             } else ui.Actor(Roster.Art[game.Players[hit.From].Hero],2,x+69,y+135,122);
             ui.Box(x+11,y+8,38,37,Ink,4);
             ui.Words((index+1).ToString(),x+12,y+6,36,38,22,Sun);
-            string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"곱빼기":"한 방";
+            string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"곱빼기":hit.Partner>=0?"합동기":"한 방";
             ui.Words(Roster.Rounds[clip.Stage]+" 명장면    /    "+tag,x+147,y+15,302,40,21,hot?Aqua:Sun,TextAnchor.MiddleLeft);
             string subject=hit.From<0?Roster.Beasts[clip.Stage]:NameOf(hit.From);
             string target=hit.To<0?Roster.Beasts[clip.Stage]:NameOf(hit.To);
-            string caption=Roster.Describe(hit,subject,target).Replace("! ","!\n");
+            string caption=Roster.Describe(hit,subject,target,hit.Partner<0?null:NameOf(hit.Partner)).Replace("! ","!\n").Replace("  ›  ","\n");
             ui.Words(caption,x+147,y+53,282,77,23,White,TextAnchor.MiddleLeft);
             ui.Words("›",x+423,y+42,44,62,44,Aqua);
         }
