@@ -55,6 +55,12 @@ select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; 
 .hint { margin:12px 0 0; font-size:15px; color:var(--muted) }
 .pair .hint { margin:10px 0 0 }
 .utility { grid-column:1/-1; display:flex; gap:10px; justify-content:center; flex-wrap:wrap }
+.pair .utility { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); width:min(100%,1120px); margin:auto; gap:6px }
+.pair .utility .control { padding:7px 3px; font-size:14px }
+@media(max-width:1100px) {
+  .pair .utility .control span { display:none }
+  .pair .utility { width:min(100%,500px) }
+}
 .control[aria-pressed=true] { background:var(--navy); color:white }
 .single .tools { gap:8px }
 .single .tools a { margin-left:4px }
@@ -103,6 +109,12 @@ select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; 
 </main>
 <script>
 const directions = [
+  ["g","bowling","유령 볼링단","흑백 고무호스 만화","해골 선수가 공은 그대로 두고 자기 머리를 굴렸다.","빨간 표식은 몸을 따라간다. 어지러워하는 얼굴은 중계창에서 볼 수 있다."],
+  ["h","airmail","종이별 특급우편","입체 종이 공예","여우 우체부가 날린 종이비행기에 병아리 동료가 매달려 우체통 보스에게 날아간다.","편지봉투가 경기장이고 우표가 중계창이다. 빨간 리본이 비행 궤적을 그린다."],
+  ["i","dunk","길거리 덩크왕","Y2K 스트리트 그래픽","덩크 직전 농구공이 수박으로 바뀌었다.","수박이 터져 스피커 보스가 흠뻑 젖었다. 바닥의 원은 공중에 뜬 선수의 위치를 알려 준다."],
+  ["j","pirate","낚시왕 해적단","복고풍 로우폴리 3D","선장이 건져 올린 보물상자는 거대한 소라게의 집이었다.","낚싯줄이 선장과 보스를 잇는다. 오른쪽 위 망원경으로 선장의 표정을 볼 수 있다."],
+  ["k","rain","장마철 구조대","수채화와 색연필","개구리의 잎사귀 우산이 뒤집히며 생쥐와 벌이 공중으로 튀어 올랐다.","버섯 보스는 태연히 차를 마신다. 물웅덩이에 비친 그림자가 동료들의 위치를 알려 준다."],
+  ["l","relic","성검의 주인","바로크 유화","기사가 제단에서 뽑은 성검은 갓 구운 바게트였다.","빵에 쏟아지는 빛과 동료들의 시선이 만난다. 어두운 성당에서는 옷 가장자리를 밝혀 네 사람을 구분했다."],
   ["a","tiger","도깨비 장원전","민화와 먹선","도깨비가 방망이를 휘두르자 호랑이 머리 위에 커다란 모란이 피었다.","모래판을 가로지르는 꽃가지가 호랑이를 회복시켰다. 해설을 맡은 까치도 놀랐다."],
   ["b","overtime","퇴근 결승전","펜 드로잉과 리소 인쇄","거위가 퇴근 도장을 내리찍은 곳은 복사기 보스의 복사 버튼이었다.","보스가 두 대로 늘었다. 동료들은 도망치고, 중계 카메라는 범인을 잡았다."],
   ["c","summoner","전설의 소환사","90년대 셀 애니메이션","비장한 소환 주문 끝에 평범한 닭 한 마리가 나타났다.","용도 소환사도 말문이 막혔다. 푸른 마법진이 하얀 닭에 시선을 모은다."],
@@ -151,8 +163,8 @@ function shot(id,withTitle=false) {
   return '<button class="shot" data-shot="'+id+'" aria-label="'+item.name+' '+groups[item.group]+' 크게 보기">'+image(item)+(withTitle?label(item,zoom):'')+'</button>';
 }
 
-let mode='grid', current='a', back='grid';
-let selected=['a','a-play'];
+let mode='grid', current=sets.grid[0], back='grid';
+let selected=[sets.grid[0],sets.play[0]];
 function panel(id,side) {
   const options = Object.keys(sets).map(group=>{
     const choices=sets[group].map(k=>'<option value="'+k+'" '+(id===k?'selected':'')+'>'+items[k].code+' · '+items[k].name+' / '+groups[group]+'</option>').join('');
@@ -177,15 +189,16 @@ function render(next) {
     format.textContent=groups[item.group]+' · '+(item.group==='grid'?'1536 × 1024':'1672 × 941');
   } else if(mode==='compare') {
     art.className='pair';
-    const quick=directions.map(([key,,name])=>'<button class="control" data-pair="'+key+'" aria-pressed="'+(selected[0]===key && selected[1]===key+'-play')+'">'+key.toUpperCase()+' · '+name+'</button>').join('');
+    const quick=directions.map(([key,,name])=>'<button class="control" data-pair="'+key+'" aria-label="'+key.toUpperCase()+' '+name+' 비교" aria-pressed="'+(selected[0]===key && selected[1]===key+'-play')+'">'+key.toUpperCase()+'<span> · '+name+'</span></button>').join('');
     art.innerHTML='<div class="utility">'+quick+'</div>'+selected.map(panel).join('');
     guide.textContent='위에서 같은 안의 두 장을 보거나 양쪽 목록에서 서로 다른 그림을 골라 보세요.';
   } else {
     art.className=mode==='grid'?'boards':'';
-    art.innerHTML=sets[mode].slice(0,6).map(id=>shot(id,true)).join('');
+    const visible=mode==='legacy'?sets.legacy.slice(0,6):sets[mode];
+    art.innerHTML=visible.map(id=>shot(id,true)).join('');
     if(mode==='legacy') art.insertAdjacentHTML('beforeend','<div class="utility"><button class="control" id="camera">06 중계 전후 비교</button></div>');
-    guide.textContent=mode==='legacy'?'1~6  확대 시안　 /　 7  경기장 전경':'그림을 누르면 크게 볼 수 있어요.　 A~F  시안 선택';
-    format.textContent=mode==='legacy'?'1차 시안 7장':'설정 원화 6장 · 전투 구도 6장';
+    guide.textContent=mode==='legacy'?'1~6  확대 시안　 /　 7  경기장 전경':'그림을 누르면 크게 볼 수 있어요.　 A~L  시안 선택';
+    format.textContent=mode==='legacy'?'1차 시안 7장':'설정 원화 '+sets.grid.length+'장 · 전투 구도 '+sets.play.length+'장';
   }
 }
 function openShot(id,focus='back') {
@@ -241,8 +254,8 @@ art.onchange=e=>{
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select')||e.isComposing) return;
   const group=mode==='single'?items[current].group:mode;
-  const key=/^Key[A-FV]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
-  if(/^[a-f]$/.test(key)) openShot(group==='play'?key+'-play':key);
+  const key=/^Key[A-Z]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
+  if(sets.grid.includes(key)) openShot(group==='play'?key+'-play':key);
   else if(/^[1-7]$/.test(key) && group==='legacy') openShot('legacy'+(Number(key)-1));
   else if(mode==='single' && key==='escape') closeShot();
   else if(mode==='single' && key==='v') switchView();
