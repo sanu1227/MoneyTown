@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../server/FortuneRelay/FortuneRelay.csproj" />
+    <Compile Include="../../unity/Assets/Fortune/Net/RoomLink.cs" Link="RoomLink.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,158 @@
+using System.Security.Cryptography;
+using Sillyeok;
+
+namespace FestivalRelay;
+
+public sealed class Rooms
+{
+    public sealed class Client
+    {
+        internal Room Room;
+        internal string Ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        internal readonly Seat Public = new Seat { Online=true };
+        internal long Connection;
+        internal long LimitAt;
+        internal int Requests;
+        public string Code => Room.Code;
+    }
+
+    internal sealed class Room
+    {
+        internal string Code;
+        internal int Run;
+        internal Match Session;
+        internal long EmptySince;
+        internal readonly List<Client> Clients = new();
+        internal bool Finished => Session?.State.Phase==Phase.Result;
+        internal bool Empty => Clients.All(c=>!c.Public.Online);
+    }
+
+    const string Alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    readonly Dictionary<string,Room> active=new();
+    readonly object gate=new();
+    long clock,serial;
+    readonly Func<uint> seed;
+
+    public Rooms(Func<uint> random=null) {
+        seed=random ?? (()=>BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4)));
+    }
+
+    public int Count { get { lock(gate) return active.Count; } }
+    public void Tick()
+    {
+        lock(gate) {
+            clock++;
+            foreach(var r in active.Values) {
+                if(r.Empty && clock-r.EmptySince>=30*Frame.Rate) {
+                    active.Remove(r.Code);
+                    continue;
+                }
+                r.Session?.Tick();
+            }
+        }
+    }
+
+    string Code()
+    {
+        string code;
+        do {
+            code=new string(Enumerable.Range(0,6).Select(_=>Alphabet[RandomNumberGenerator.GetInt32(Alphabet.Length)]).ToArray());
+        } while(active.ContainsKey(code));
+        return code;
+    }
+
+    public (Client player,long id,string error) Enter(Request packet)
+    {
+        lock(gate) {
+            if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
+            Room room;
+            if(packet.Op=="create") {
+                if(active.Count>=64) return (null,0,"비어 있는 경기장이 없어.");
+                room=new Room { Code=Code() };
+                active.Add(room.Code,room);
+            } else {
+                if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
+                    return (null,0,"방 코드를 다시 확인해 줘.");
+                if(packet.Op=="resume") {
+                    if(string.IsNullOrEmpty(packet.Ticket)) return (null,0,"복귀할 때 쓴 입장권이 필요해.");
+                    var seat=room.Clients.Find(c=>c.Ticket==packet.Ticket);
+                    if(seat==null) return (null,0,"돌아갈 자리가 없어. 다시 참가해 줘.");
+                    seat.Connection=++serial;
+                    seat.Public.Online=true;
+                    return (seat,seat.Connection,null);
+                }
+                if(packet.Op!="join") return (null,0,"입장 정보를 확인해 줘.");
+                if(room.Session!=null) return (null,0,"이미 경기가 시작됐어.");
+                if(room.Clients.Count>=4) return (null,0,"네 자리가 모두 찼어.");
+            }
+            int hero=packet.Hero;
+            while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
+            var client=new Client { Room=room,Connection=++serial };
+            client.Public.Hero=hero;
+            client.Public.Name=Wire.IsName(packet.Name)?packet.Name:Roster.Names[hero];
+            room.Clients.Add(client);
+            return (client,client.Connection,null);
+        }
+    }
+
+    bool Connected(Client c,long id) => c!=null && c.Public.Online && c.Connection==id && active.ContainsKey(c.Code);
+
+    void TryStart(Room r)
+    {
+        if(r.Session!=null && !r.Finished) return;
+        if(r.Clients.Any(c=>c.Public.Online && !c.Public.Ready) || r.Empty) return;
+        r.Clients.RemoveAll(c=>!c.Public.Online);
+        if(r.Clients.Count<2) {
+            r.Session=null;
+            return;
+        }
+        r.Session=new Match(seed(),r.Clients.Select(c=>c.Public.Hero).ToArray());
+        r.Run++;
+        foreach(var p in r.Clients) p.Public.Ready=false;
+    }
+
+    public bool Receive(Client c,long id,Request msg)
+    {
+        lock(gate) {
+            if(!Connected(c,id) || msg==null) return false;
+            if(clock>=c.LimitAt) { c.Requests=0; c.LimitAt=clock+Frame.Rate; }
+            if(++c.Requests>40) return false;
+            var r=c.Room;
+            if(msg.Op=="leave") { Exit(c,id,true); return false; }
+            if(msg.Op=="ready" && (r.Session==null || r.Finished)) {
+                c.Public.Ready=msg.Value==1;
+                TryStart(r);
+            }
+            if(msg.Op=="press" && r.Session!=null) r.Session.Press(r.Clients.IndexOf(c),msg.Value);
+            return true;
+        }
+    }
+
+    public void Exit(Client c,long id,bool explicitLeave=false)
+    {
+        lock(gate) {
+            if(!Connected(c,id)) return;
+            var r=c.Room;
+            c.Public.Online=c.Public.Ready=false;
+            if(explicitLeave) c.Ticket=null;
+            if(r.Session==null) r.Clients.Remove(c);
+            if(r.Empty) {
+                r.EmptySince=clock;
+                if(explicitLeave || r.Session==null) active.Remove(r.Code);
+            } else TryStart(r);
+        }
+    }
+
+    public string Snapshot(Client c,long id)
+    {
+        lock(gate) {
+            if(!Connected(c,id)) return null;
+            var room=c.Room;
+            return Wire.Encode(new Report {
+                Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
+                Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
+                State=room.Session?.State
+            });
+        }
+    }
+}

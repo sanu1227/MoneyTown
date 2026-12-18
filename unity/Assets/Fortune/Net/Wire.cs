@@ -1,0 +1,110 @@
+using System;
+using System.Text;
+
+namespace Sillyeok
+{
+    [Serializable]
+    public sealed class Request
+    {
+        public string Op, Code, Ticket, Name;
+        public int Hero, Value;
+    }
+
+    [Serializable]
+    public sealed class Seat
+    {
+        public string Name;
+        public int Hero;
+        public bool Online, Ready;
+    }
+
+    [Serializable]
+    public sealed class Report
+    {
+        public string Code, Ticket, Error;
+        public int Self, Run;
+        public bool Playing;
+        public Seat[] Seats;
+        public Frame State;
+
+        public bool IsValid()
+        {
+            if(!string.IsNullOrEmpty(Error)) return false;
+            if(Code==null || Code.Length!=6 || Seats==null || Seats.Length<1 || Seats.Length>4 ||
+                Self<0 || Self>=Seats.Length) return false;
+            int occupied=0;
+            for(int i=0;i<Seats.Length;i++) {
+                var p=Seats[i];
+                if(p==null || p.Hero<0 || p.Hero>3 || !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
+                occupied|=1<<p.Hero;
+            }
+            if(!Playing) return true;
+            var s=State;
+            if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
+               s.Rule<0 || s.Rule>4 || s.Actor< -1 || s.Actor>=s.Count || s.Cause< -1 || s.Cause>6 ||
+               s.Hits==null || s.Hits.Count>12 || s.MaxTeam<=0 || s.MaxEnemy<=0 || (uint)s.Phase>3 ||
+               s.Favorite< -1 || s.Favorite>=s.Count || s.Verb<0 || s.Verb>8) return false;
+            for(int i=0;i<s.Count;i++) {
+                var p=s.Players[i];
+                if(p==null || p.Hero!=Seats[i].Hero || p.LastSeal<0 || p.LastSeal>5 ||
+                   p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900) return false;
+            }
+            foreach(var h in s.Hits) {
+                if(h==null || h.From< -1 || h.From>=s.Count || h.To< -1 || h.To>=s.Count ||
+                   h.Cause< -1 || h.Cause>6 || h.Delta< -80 || h.Delta>80 || h.Verb<0 || h.Verb>8) return false;
+            }
+            return true;
+        }
+    }
+
+    public static class Wire
+    {
+        public const int Port=17627;
+        public const string Path="/festival";
+        public const string Local="127.0.0.1:17627";
+        public static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
+        public static bool IsName(string name)
+        {
+            if(string.IsNullOrEmpty(name) || name.Length>10) return false;
+            foreach(char ch in name) if(!char.IsLetterOrDigit(ch) && ch!='_' && ch!='-') return false;
+            return true;
+        }
+
+        public static bool TryAddress(string text,out Uri endpoint)
+        {
+            endpoint=null;
+            if(string.IsNullOrWhiteSpace(text) || text.Length>164) return false;
+            text=text.Trim();
+            if(text.IndexOf("://",StringComparison.Ordinal)<0) text="ws://"+text;
+            if(!Uri.TryCreate(text,UriKind.Absolute,out var uri) || (uri.Scheme!="ws" && uri.Scheme!="wss") ||
+                uri.UserInfo!="" || uri.Fragment!="" || uri.Query!="" ||
+                (uri.AbsolutePath!="/" && uri.AbsolutePath!=Path) || uri.Port==0) return false;
+            var address=new UriBuilder(uri) {Path=Path};
+            if(uri.IsDefaultPort && uri.Scheme=="ws" && !uri.Authority.Contains(":")) address.Port=Port;
+            endpoint=address.Uri;
+            return true;
+        }
+
+        public static string Encode<T>(T packet)
+        {
+#if UNITY_5_3_OR_NEWER
+            return UnityEngine.JsonUtility.ToJson(packet);
+#else
+            return System.Text.Json.JsonSerializer.Serialize(packet,Options);
+#endif
+        }
+        public static T Decode<T>(string data)
+        {
+#if UNITY_5_3_OR_NEWER
+            return UnityEngine.JsonUtility.FromJson<T>(data);
+#else
+            return System.Text.Json.JsonSerializer.Deserialize<T>(data,Options);
+#endif
+        }
+#if !UNITY_5_3_OR_NEWER
+        static readonly System.Text.Json.JsonSerializerOptions Options=new System.Text.Json.JsonSerializerOptions {
+            IncludeFields=true,IgnoreReadOnlyProperties=true
+        };
+#endif
+    }
+}

@@ -1,0 +1,129 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using Sillyeok;
+using FestivalRelay;
+
+static void Check(bool value, string reason) {
+    if(!value) throw new Exception(reason);
+}
+static Report View(Rooms hub, Rooms.Client seat,long id) =>
+    Wire.Decode<Report>(hub.Snapshot(seat,id));
+
+static void Verify(int count)
+{
+    var hub=new Rooms(()=>300u);
+    var slots=new List<(Rooms.Client seat,long id)>();
+    string code=null;
+    for(int i=0;i<count;i++) {
+        var j=hub.Enter(new Request {Op=i==0?"create":"join",Code=code,Hero=0,Name=i==0?"첫째":"둘째"});
+        Check(j.error==null && j.player!=null,"join");
+        code=j.player.Code;
+        slots.Add((j.player,j.id));
+    }
+    Report Snapshot(int seat) => View(hub,slots[seat].seat,slots[seat].id);
+    bool Tell(int i,string op,int value) =>
+        hub.Receive(slots[i].seat,slots[i].id,new Request{Op=op,Value=value});
+    var o=Snapshot(0);
+    Check(code.Length==6 && o.IsValid() && o.Seats.Select(s=>s.Hero).Distinct().Count()==count,"unique heroes");
+    Check(o.Seats[0].Name=="첫째" && o.Ticket!=Snapshot(1).Ticket,"private ticket");
+    if(count==4) Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no fifth");
+    for(int i=0;i<count;i++) {
+        Check(!Snapshot(i).Playing,"wait until all ready");
+        Tell(i,"ready",1);
+    }
+    Check(Snapshot(0).Playing && Snapshot(0).Run==1,"start");
+    Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no late joins");
+    for(int tick=0;tick<175;tick++) hub.Tick();
+    Tell(0,"press",5);
+    Check(Snapshot(1).State.Players[0].Inputs==1,"remote input");
+    hub.Exit(slots[0].seat,slots[0].id);
+    int now=Snapshot(1).State.Now;
+    for(int tick=0;tick<100;tick++) hub.Tick();
+    Check(Snapshot(1).State.Now==now+100 && !Snapshot(1).Seats[0].Online,"continues without creator");
+    Check(hub.Enter(new Request {Op="resume",Code=code,Ticket="wrong"}).error!=null,"resume auth");
+    var returned=hub.Enter(new Request {Op="resume",Code=code,Ticket=o.Ticket});
+    Check(returned.error==null && !Tell(0,"press",1),"stale socket rejected");
+    slots[0]=(returned.player,returned.id);
+    Check(Snapshot(0).Self==0 && Wire.Encode(Snapshot(0).State)==Wire.Encode(Snapshot(1).State),"exact restore");
+    for(int tick=0;tick<7400;tick++) hub.Tick();
+    for(int i=0;i<count;i++){
+        var r=Snapshot(i);
+        Check(r.IsValid() && r.State.Phase==Phase.Result && Wire.Encode(r.State)==Wire.Encode(Snapshot(0).State),"same result");
+        Tell(i,"ready",1);
+    }
+    Check(Snapshot(0).Run==2 && Snapshot(1).State.Now==0 && Snapshot(0).Code==code,"rematch");
+    hub.Exit(slots[0].seat,slots[0].id,true);
+    Check(hub.Enter(new Request {Op="resume",Code=code,Ticket=o.Ticket}).error!=null,"retired ticket");
+    Check(hub.Enter(new Request {Op="resume",Code=code}).error!=null,"no null ticket");
+    for(int i=1;i<count;i++) hub.Exit(slots[i].seat,slots[i].id);
+    for(int tick=0;tick<=610;tick++) hub.Tick();
+    Check(hub.Count==0,"abandoned rooms expire");
+}
+
+static async Task<Report> Until(RoomLink link,Func<Report,bool> predicate)
+{
+    var limit=Stopwatch.StartNew();
+    while(limit.ElapsedMilliseconds<12000) {
+        string msg=link.Take();
+        if(msg!=null) {
+            var r=Wire.Decode<Report>(msg);
+            if(predicate(r)) return r;
+        }
+        if(link.Closed) throw new Exception("Connection closed "+link.Failure);
+        await Task.Delay(15);
+    }
+    throw new Exception("No matching snapshot");
+}
+
+for(int i=2;i<=4;i++) Verify(i);
+Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
+Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
+       wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");
+Console.WriteLine("ROOMS PASS | 2,3,4 | auth, vacancy, continuation, history, rematch, expiry");
+
+using var reservation=new TcpListener(IPAddress.Loopback,0);
+reservation.Start();
+int port=((IPEndPoint)reservation.LocalEndpoint).Port;
+reservation.Stop();
+string address="127.0.0.1:"+port;
+Check(Wire.TryAddress(address,out var endpoint),"loopback URI");
+var info=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+info.ArgumentList.Add(typeof(Rooms).Assembly.Location);
+info.ArgumentList.Add("--urls");
+info.ArgumentList.Add("http://"+address);
+using var proc=Process.Start(info);
+try {
+    using var http=new HttpClient(new HttpClientHandler {UseProxy=false}) {Timeout=TimeSpan.FromSeconds(2)};
+    bool healthy=false;
+    for(int i=0;i<60;i++) {
+        if(proc.HasExited) throw new Exception(await proc.StandardError.ReadToEndAsync());
+        try { healthy=await http.GetStringAsync("http://"+address+"/health")=="silryeok-room-v1"; }
+        catch(HttpRequestException) { }
+        catch(TaskCanceledException) { }
+        if(healthy) break;
+        await Task.Delay(120);
+    }
+    Check(healthy,"server available");
+    var clients=new List<RoomLink>();
+    var views=new List<Report>();
+    for(int i=0;i<4;i++) {
+        var link=new RoomLink(endpoint,new Request{ Op=i==0?"create":"join",Hero=i,Code=i==0?null:views[0].Code });
+        clients.Add(link);
+        views.Add(await Until(link,r=>r.IsValid() && r.Self==i));
+    }
+    foreach(var c in clients) await c.Command("ready",1);
+    foreach(var c in clients) await Until(c,r=>r.Playing && r.State.Phase==Phase.Fight);
+    await clients[2].Command("press",7);
+    var live=await Until(clients[3],r=>r.State.Players[2].Inputs==1);
+    clients[0].Dispose();
+    await Until(clients[1],r=>!r.Seats[0].Online);
+    clients[0]=new RoomLink(endpoint,new Request {Op="resume",Ticket=views[0].Ticket,Code=views[0].Code});
+    var again=await Until(clients[0],r=>r.Self==0 && r.Playing && r.State.Now>live.State.Now);
+    Check(again.State.Players[2].Inputs==1 && again.IsValid(),"socket restore");
+    foreach(var c in clients) await c.Leave();
+    Console.WriteLine("NETWORK PASS | 4 real WebSocket peers, input, loss, resume");
+} finally {
+    if(!proc.HasExited) proc.Kill();
+    await proc.WaitForExitAsync();
+}

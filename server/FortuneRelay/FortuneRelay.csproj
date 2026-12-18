@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" Link="Logic/%(Filename)%(Extension)" />
+    <Compile Include="../../unity/Assets/Fortune/Net/Wire.cs" Link="Net/Wire.cs" />
+  </ItemGroup>
+</Project>
