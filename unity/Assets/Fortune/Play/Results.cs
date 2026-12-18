@@ -93,13 +93,14 @@ namespace Sillyeok
 
             Button("again",network?(waiting?"준비 취소":"재경기 준비"):"다시 한판",923,775,335,80,Sun,31);
             Button("exit","처음으로",1276,775,243,80,White,27);
+            Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Milk,25);
             if(network) {
                 int ready=0,online=0;
                 foreach(var seat in room.Seats) if(seat.Online) { online++; if(seat.Ready) ready++; }
-                ui.Words("재경기 준비  "+ready+" / "+online+"     ·     모두 준비하면 다시 출발!",74,775,806,80,25,Milk,TextAnchor.MiddleLeft);
+                ui.Words("재경기 준비  "+ready+" / "+online+"    ·    모두 준비하면 출발!",393,775,510,80,23,Milk,TextAnchor.MiddleLeft);
             } else {
                 Button("redraft","선수 바꾸기",70,775,269,80,Milk,25);
-                ui.Words("숫자 키나 클릭으로 명장면 다시 보기",377,777,514,74,22,Slate,TextAnchor.MiddleLeft);
+                ui.Words("1~3   명장면 보기",684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
             }
             for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
         }

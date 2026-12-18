@@ -57,6 +57,7 @@ namespace Sillyeok
             readStory=PlayerPrefs.GetInt("festival.story",0)>0;
             Go(Page.Home);
             StartChecks();
+            ReadAlbum();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
         void OnDestroy() { link?.Dispose(); }
@@ -65,6 +66,8 @@ namespace Sillyeok
         {
             page=next;
             film=null;
+            albumOpen=false;
+            if(next==Page.Game) fresh=0;
             if(next==Page.Opening) {
                 openingAt=Clock;
                 gongStruck=false;
@@ -105,7 +108,8 @@ namespace Sillyeok
             if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
             if(page==Page.Game) Advance();
             Soundtrack();
-            switch(page) {
+            if(albumOpen) Album();
+            else switch(page) {
                 case Page.Home: Home(); break;
                 case Page.Opening: Opening(); break;
                 case Page.Book: Book(); break;
@@ -143,6 +147,7 @@ namespace Sillyeok
             }
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
                 if(edit!="") { edit=""; return; }
+                if(albumOpen) { Activate("closeAlbum"); return; }
                 if(film!=null) { Activate("return"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
                 if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) ExitRoom();
@@ -151,7 +156,7 @@ namespace Sillyeok
                 return;
             }
             bool typing=edit!="";
-            if(!menu && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+            if(!menu && !albumOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
                 if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
                 for(int i=0;i<game.Moments.Count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
                     Activate("film"+i);
@@ -239,7 +244,7 @@ namespace Sillyeok
                 lastPhase=phase;
                 if(game.Phase==Phase.Draw) Tone(3);
                 if(game.Phase==Phase.Fight) Tone(4);
-                if(game.Phase==Phase.Result) Tone(game.Won?6:7);
+                if(game.Phase==Phase.Result) { Collect(); Tone(game.Won?6:7); }
             }
         }
 
@@ -283,6 +288,8 @@ namespace Sillyeok
                     if(page==Page.Draft) focus=selected;
                     break;
                 case "book": book=selected; market=false; Go(Page.Book); break;
+                case "album": albumOpen=true; focus=0; ClearChoices(options); break;
+                case "closeAlbum": albumOpen=false; fresh=0; focus=0; ClearChoices(options); break;
                 case "market": market=!market; book=market?0:selected; break;
                 case "bookPrev": book=(book+3)%4;break;
                 case "bookNext": book=(book+1)%4;break;

@@ -110,6 +110,8 @@ static class FortuneChecks
         BadRoster(new[]{0,1,2,3,4});
         int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0,films=0;
         int[] prizes=new int[Roster.Awards.Length];
+        int[] stickers=new int[Keepsakes.Count];
+        Must(Keepsakes.Earned(null,0)==0 && Keepsakes.Total(1<<Keepsakes.Count)==0,"invalid keepsake data");
         const int runs=1000;
         for(int n=2;n<=4;n++) {
             int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
@@ -120,6 +122,8 @@ static class FortuneChecks
                 Array.Reverse(actors);
                 var frantic=new Match(seed,actors);
                 Frame a=idle.State,b=frantic.State;
+                Must(Keepsakes.Earned(a,0)==0,"no early stickers");
+                int[] events=new int[n];
                 Must(a.Team==n*20 && a.Enemy==n*6 && a.Phase==Phase.Draw,"start");
                 int zones=0;
                 foreach(var p in a.Players) zones|=1<<((p.X>800?2:0)+(p.Y>600?0:1));
@@ -186,6 +190,10 @@ static class FortuneChecks
                         contacts++;
                         if(h.To>=0) oldHp+=h.Delta; else oldEnemy+=h.Delta;
                         if(h.From>=0 && h.To==-1 && h.Delta>0) miracles++;
+                        if(h.From>=0 && h.Cause!=6) {
+                            if(a.Stage==2 && h.To<0 && h.Delta>0) events[h.From]|=16;
+                            if(h.Double && ((h.To>=0 && h.Delta<0) || (h.To<0 && h.Delta>0))) events[h.From]|=32;
+                        }
                         if(h.From>=0 && h.To>=0 && h.From!=h.To && h.Delta<0) friendly++;
                         Must(oldHp==a.Team && oldEnemy==a.Enemy,"actual clamped impact");
                         Must(a.Team>=0 && a.Team<=a.MaxTeam && a.Enemy>=0 && a.Enemy<=a.MaxEnemy,"clamp");
@@ -216,6 +224,14 @@ static class FortuneChecks
                 idle.Tick();
                 Must(stop==a.Now && !idle.Press(0,1),"frozen result");
                 Must(frantic.State.Players[0].Inputs>0,"controls worked");
+                Must(Keepsakes.Earned(a,-1)==0 && Keepsakes.Earned(a,n)==0,"invalid seat");
+                for(int seat=0;seat<n;seat++) {
+                    int got=Keepsakes.Earned(a,seat);
+                    Must(got==Keepsakes.Earned(b,seat) && (got&48)==events[seat],"stickers follow real events and seat");
+                    Must((got&7)==(a.Won?7:(1<<a.Stage)-1),"cleared arenas only");
+                    Must(((got&128)!=0)==(a.Won && a.Team<=a.MaxTeam/10),"narrow win");
+                    for(int k=0;k<stickers.Length;k++) if((got&(1<<k))!=0) stickers[k]++;
+                }
                 int who;
                 Must(a.Award(out who).Length>0 && who>=0 && who<n,"real award");
                 Must(a.Star==b.Star && a.Prize==b.Prize && b.Moments.Count==b.Stage+1,"reel count and award independence");
@@ -250,6 +266,8 @@ static class FortuneChecks
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");
+        Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");
+        Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
         Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
         Must(seenRules==31 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
         Console.WriteLine($"Fortune checks passed | 6 seals | 4 rules | longest {longest} | boss heals {miracles} | friendly fire {friendly} | contacts {contacts}");

@@ -1,10 +1,26 @@
 # 실력겜 · 복작시장 장원전 제작 원화
 
-내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 15장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
+내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 16장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
 
 [타이틀 화면](../../unity/Assets/Fortune/Art/Poster.png) · [세계와 등장인물](../fortune-world.md)
 
 선수 그림은 왼쪽 위부터 가로 순서로 대기, 달리기, 공격, 피격이다. 중간 상대 둘은 행마다 한 명씩 대기와 공격이 한 쌍이다. 범장원은 대기, 공격, 피격, 모란을 단 회복 자세로 구성했다. 중계 효과는 까랑, 모란, 타격, 팀 체력 순이다.
+
+## [기념 딱지](../../unity/Assets/Fortune/Art/Keepsakes.png)
+
+세로 가로 세 칸씩, 왼쪽 위에서 오른쪽으로 읽는다. 윗줄은 예선·준결승·결승에서 만나는 상대다. 가운데는 아군 오발·호랑이 회복·곱빼기 실수, 아래는 4연쇄·한 끗 차이 우승·도장 발동 기록이다. 해금 조건은 [기념 딱지 규칙](../../unity/Assets/Fortune/Logic/Keepsakes.cs)에서 확인할 수 있다.
+
+<details>
+<summary>Keepsakes · 내장 image_gen 요청문</summary>
+
+```text
+Use case: stylized game asset, TRANSPARENT sprite atlas, exactly square 1:1. Make nine separate die-cut vinyl sticker illustrations in EXACTLY 3 columns and 3 rows, each centered in its own equal square cell without a visible grid. Each sticker fits well within its cell, about 74 percent of its cell width and height, with a transparent gutter on all four edges of every cell. Centers at 16.667%,50%,83.333% uniformly in both directions. Use all nine locations only. No drop shadows or other objects. Thick continuous off-white die-cut border around EACH sticker. Strong crisp black comic contour and graphic cel shadow inside each white border, high-contrast saturated colors, tiny glints, vibrant modern y2k Korean sports manhwa mixed with Korean folk art motifs. All similar scale. Cohesive collectible game icons. Clear at tiny size. Strictly no writing, Hangul, letters, numbers, faces except the animal heads, copyright or watermark. Nothing peeks outside its cell. No background or backing sheet.
+TOP left: shiny traditional Korean brass coin with a square hole and jaunty teal tassel. TOP middle: vivid red Korean pungmul barrel drum with two crossed wooden drumsticks. TOP right: mischievous grinning orange Korean folk tiger head with a small magenta peony on one ear.
+MIDDLE left: cracked scarlet heart mended with a beige crossed band-aid. MIDDLE center: vivid pink peony blossom with green leaves and a bright lime green plus symbol. MIDDLE right: fan of two golden raffle tickets each with a stylized red five-point star and scalloped edges.
+BOTTOM left: exactly FOUR chunky silver-and-blue interlocking chain links with a gold electric spark. BOTTOM center: bright red high-top sneaker with yellow highlights white laces and a small speed wing. BOTTOM right: elegant traditional Korean handmade red and blue decorative lucky knot with two short red tassels. Transparent background, strong white outer key line, perfectly spaced icons without boxes.
+```
+
+</details>
 
 ## 경기장 세 곳
 

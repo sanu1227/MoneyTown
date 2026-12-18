@@ -25,7 +25,7 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
-            if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" && kind!="clip") return;
+            if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" && kind!="clip" && kind!="album") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
@@ -187,13 +187,33 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="clip") {
+            if(kind=="album") {
+                int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
+                CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
+                Select("book");
+                yield return end;
+                Select("album");
+                yield return end;
+                Shot("loaded");
+                for(int i=0;i<Keepsakes.Count;i++) PlayerPrefs.SetInt(AlbumKey(i),i==1?-1:2);
+                ReadAlbum();
+                CheckThat(collected==0,"ignore malformed album flags");
+                for(int i=0;i<Keepsakes.Count;i++) PlayerPrefs.DeleteKey(AlbumKey(i));
+                PlayerPrefs.Save();
+                Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
+            } else if(kind=="clip") {
                 yield return Arg("court")=="yes" ? RecordCourt() : RecordPreview();
             } else if(kind=="solo") {
                 Shot("home");
                 Select("book");
                 yield return end;
                 Shot("book");
+                Select("album");
+                yield return end;
+                CheckThat(albumOpen && collected==0 && fresh==0,"empty album isolated from other profiles");
+                Shot("blank");
+                Select("closeAlbum");
+                yield return end;
                 Select("origin");
                 yield return end;
                 CheckThat(page==Page.Opening && !gongStruck,"book opens fresh comic");
@@ -339,12 +359,21 @@ namespace Sillyeok
                     yield return end;
                     Shot(run==0?"win":"loss");
                     if(run==0) {
+                        Select("album");
+                        yield return end;
+                        CheckThat(albumOpen && collected>0 && collected==fresh && collected==Keepsakes.Earned(game,me),"local player awards");
+                        Shot("album");
+                        Select("closeAlbum");
+                        yield return end;
+                        Collect();
+                        CheckThat(!albumOpen && fresh==0,"collect each sticker only once");
                         yield return CheckFilm(true);
                         Select("again");
                         yield return end;
                         CheckThat(game.Stage==0 && game.Phase==Phase.Draw,"retry");
                     }
                 }
+                File.WriteAllText(Path.Combine(folder,"album.txt"),collected.ToString());
                 Select("redraft");
                 yield return end;
                 CheckThat(page==Page.Draft && game==null && local==null,"new hero after a loss");
@@ -447,6 +476,11 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    Select("album");
+                    yield return end;
+                    CheckThat(albumOpen && collected==Keepsakes.Earned(game,me),"online personal stickers");
+                    Select("closeAlbum");
+                    yield return end;
                     yield return CheckFilm(false);
                     Select("again");
                     until=Clock+15;

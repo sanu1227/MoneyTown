@@ -229,6 +229,8 @@ namespace Sillyeok
             if(s.Rule==3 && s.Enemy*2<=s.MaxEnemy) s.Frenzy=true;
             if(s.Actor>=0 && s.Cause!=6) {
                 var a=s.Players[s.Actor];
+                if(s.Stage==2 && target<0 && delta>0) a.HealedTiger=true;
+                if(s.Double && (target<0 ? delta>0 : delta<0)) a.DoubleBlunder=true;
                 if(delta>0) {
                     if(target<0) a.EnemyHeal+=delta; else a.Saved+=delta;
                 } else {

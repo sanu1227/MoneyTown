@@ -33,7 +33,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK)').Line
 }
 try {
     if ($Mode -in 'Clip','Court') {
@@ -49,6 +49,8 @@ try {
     if ($Mode -ne 'Network') {
         $solo=Start-FestivalProbe 'solo' @()
         Confirm-FestivalProbe $solo 'solo' 185
+        $album=Start-FestivalProbe 'album' @()
+        Confirm-FestivalProbe $album 'album' 60
     }
     if ($Mode -ne 'Solo') {
         $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)

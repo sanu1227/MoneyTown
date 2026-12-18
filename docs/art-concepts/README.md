@@ -4,7 +4,7 @@
 
 2026-12-18 KST · [기준 원화 원본](shortlist/tiger-i.png) · [갤러리](index.html) · [기획서](../reboot-concept.md)
 
-[수선대에서 생긴 일](play/opening.png) · [넓어진 씨름판](play/arena.png) · [깡쇠의 강타](play/smash.png) · [모란 회복](play/peony.png) · [선수 선택](play/draft.png) · [도장과 사건 기록](play/history.png) · [게임용 원화 13장](festival-assets.md)
+[수선대에서 생긴 일](play/opening.png) · [넓어진 씨름판](play/arena.png) · [깡쇠의 강타](play/smash.png) · [모란 회복](play/peony.png) · [선수 선택](play/draft.png) · [도장과 사건 기록](play/history.png) · [게임용 원화 16장](festival-assets.md)
 
 [![한복과 운동화를 입은 도깨비가 호랑이 보스를 회복시키고, 오른쪽 위 중계창에서 까치가 놀란다.](shortlist/tiger-i.png)](shortlist/tiger-i.png)
 

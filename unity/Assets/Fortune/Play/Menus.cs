@@ -11,7 +11,7 @@ namespace Sillyeok
             ui.Words("복작시장   /   장원전",42,419,355,50,26,Aqua,TextAnchor.MiddleLeft,2);
             MainEntry("solo","연습 경기","01",48,487,367,Sun);
             MainEntry("multi","친구랑 한판","02",38,581,344,White);
-            MainEntry("book","선수 수첩","03",28,675,320,White);
+            MainEntry("book","수첩과 딱지","03",28,675,320,White);
             Button("mute",silent?"소리 켜기":"소리 끄기",26,807,145,52,Indigo,20);
             Button("pause","끝내기",180,807,114,52,Indigo,20);
         }
@@ -147,6 +147,7 @@ namespace Sillyeok
             Button("bookPrev","이전 인물",87,766,205,67,White,24);
             Button("bookNext","다음 인물",308,766,205,67,Aqua,24);
             Button("market",market?"우리 선수들":"장터 사람들",535,766,251,67,Sun,24);
+            Button("album",AlbumTitle,808,766,339,67,Milk,24);
             Button("origin","출전 사연 보기",1235,55,260,62,Milk,24);
             Button("back","돌아가기",1250,766,256,67,Sun,26);
         }

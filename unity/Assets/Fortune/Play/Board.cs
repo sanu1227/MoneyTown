@@ -162,7 +162,8 @@ namespace Sillyeok
             var atlas=textures[name];
             image.texture=atlas;
             Rect uv=new Rect(0,0,1,1);
-            if(cell>=0) {
+            if(cell>=0 && name=="Keepsakes") uv=new Rect((cell%3)/3f,(2-cell/3)/3f,1f/3f,1f/3f);
+            else if(cell>=0) {
                 float split=name=="Rivals"?600f/atlas.width:name=="RivalHit"?608f/atlas.width:.5f;
                 uv=new Rect((cell&1)==0?0:split,cell<2?.5f:0,(cell&1)==0?split:1-split,.5f);
             }

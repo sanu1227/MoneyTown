@@ -11,6 +11,7 @@ namespace Sillyeok
     {
         public int Hero, X, Y, StartX, StartY, MoveAt = -100, Verb, LastSeal;
         public int Seals, Dealt, Friendly, Saved, EnemyHeal, Triggers, Inputs;
+        public bool HealedTiger, DoubleBlunder;
         public int Cheer, CheerAt;
         public bool Has(int index) { return (Seals & (1 << index)) != 0; }
         public int Stat(int column) => column==0?Dealt:column==1?EnemyHeal:column==2?Friendly:column==3?Saved:Triggers;
