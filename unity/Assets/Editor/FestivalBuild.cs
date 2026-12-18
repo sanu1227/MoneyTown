@@ -42,10 +42,18 @@ namespace Sillyeok.Editor
 
         static void Run(bool verify)
         {
-            MoneyTown.Editor.ProjectSetup.Check();
             if(!File.Exists(PathToScene)) Open();
+            var stage=EditorSceneManager.OpenScene(PathToScene);
+            var controller=UnityEngine.Object.FindFirstObjectByType<FestivalGame>();
+            if(!stage.IsValid() || !controller || !Camera.main || controller.atlas.Length!=Art.Length)
+                throw new InvalidOperationException("경기장, 카메라 또는 원화 목록을 확인하세요.");
+            for(int i=0;i<Art.Length;i++)
+                if(!controller.atlas[i] || controller.atlas[i].name!=Art[i]) throw new FileNotFoundException(Art[i]);
             string folder=verify?"FestivalQA":"Festival";
-            string exe=Path.GetFullPath(Path.Combine("..","dist",folder,"Sillyeok.exe"));
+            var args=Environment.GetCommandLineArgs();
+            int output=Array.IndexOf(args,"-festivalOutput");
+            string dest=output>=0 ? args[output+1] : Path.Combine("..","dist",folder);
+            string exe=Path.GetFullPath(Path.Combine(dest,"Sillyeok.exe"));
             Directory.CreateDirectory(Path.GetDirectoryName(exe));
             string company=PlayerSettings.companyName,product=PlayerSettings.productName,version=PlayerSettings.bundleVersion;
             int width=PlayerSettings.defaultScreenWidth,height=PlayerSettings.defaultScreenHeight;

@@ -25,6 +25,10 @@ $logs = Join-Path $PSScriptRoot 'unity\Logs'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $log = Join-Path $logs "build-$Target.log"
 $project = Join-Path $PSScriptRoot 'unity'
+if ($Target -in @('Festival','FestivalQA')) {
+    $project = & (Join-Path $PSScriptRoot 'scripts\Prepare-FestivalPlayer.ps1')
+    $dest = Join-Path $PSScriptRoot "dist\$Target"
+}
 if ($Target -eq 'Editor') {
     Start-Process -FilePath $UnityPath -ArgumentList @('-projectPath',"`"$project`"")
     return
@@ -32,11 +36,11 @@ if ($Target -eq 'Editor') {
 $args = @('-batchmode','-quit','-projectPath',"`"$project`"",'-executeMethod',$method,'-logFile',"`"$log`"")
 if ($Target -eq 'Android') { $args += @('-buildTarget','Android') }
 if ($Target -in @('Windows','Verification','Festival','FestivalQA')) { $args += @('-buildTarget','Win64') }
+if ($Target -in @('Festival','FestivalQA')) { $args += @('-festivalOutput',('"' + $dest + '"')) }
 $process = Start-Process -FilePath $UnityPath -ArgumentList $args -WindowStyle Hidden -Wait -PassThru
 if ($process.ExitCode -eq 198) { throw "Unity 라이선스를 인식하지 못했습니다. Unity Hub를 정상 실행해 기존 라이선스를 갱신한 뒤 다시 빌드하세요. 로그: $log" }
 if ($process.ExitCode -ne 0) { throw "Unity 검증 또는 빌드 실패. 로그: $log" }
 if ($Target -in @('Festival','FestivalQA')) {
-    $dest = Join-Path $PSScriptRoot "dist\$Target"
     if (-not (Select-String -LiteralPath $log -SimpleMatch 'SILLYEOK_BUILD_OK' -Quiet)) { throw "빌드 기록을 확인하세요. $log" }
     dotnet publish (Join-Path $PSScriptRoot 'server\FortuneRelay\FortuneRelay.csproj') -c Release -r win-x64 --self-contained true --nologo -o (Join-Path $dest 'Relay')
     if ($LASTEXITCODE -ne 0) { throw '실력겜 중계소 빌드 실패' }
