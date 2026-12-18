@@ -55,24 +55,27 @@ namespace Sillyeok
             int stage=game.Stage;
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.21f);
-            ui.Box(-280,0,1200,899,Ink,194,.92f);
-            ui.Box(-248,0,1185,899,Ink,194,.34f);
+            ui.Box(-244,0,1222,900,Ink,166,.94f);
+            ui.Box(-242,0,1237,900,Ink,166,.34f);
             for(int j=0;j<3;j++) {
-                float left=68+228*j;
-                ui.Badge(left,46,228,60,stage==j?Sun:stage>j?Aqua:Indigo);
-                ui.Words("0"+(j+1)+"   "+Roster.Streets[j],left+8,47,210,54,24,stage>=j?Ink:Slate);
+                float left=62+228*j;
+                ui.Badge(left,27,228,54,stage==j?Sun:stage>j?Aqua:Indigo);
+                ui.Words("0"+(j+1)+"   "+Roster.Streets[j],left+8,28,210,50,24,stage>=j?Ink:Slate);
             }
-            ui.Words(Roster.Beasts[stage],67,122,753,112,87,White,TextAnchor.MiddleLeft,3);
-            ui.Words("“"+Roster.Taunts[stage]+"”",75,236,744,61,33,Milk,TextAnchor.MiddleLeft,lettering:lettering);
-            ui.Badge(69,332,227,53,Aqua);
-            ui.Words(Roster.Rules[game.Rule],69,331,224,52,26,Ink);
-            ui.Words(Roster.RuleInfo[game.Rule],76,391,727,61,26,White,TextAnchor.UpperLeft);
-            ui.Words("상대 기술",76,459,126,42,24,Sun,TextAnchor.MiddleLeft);
-            ui.Words(Roster.SignatureInfo[stage],204,459,644,42,23,Milk,TextAnchor.MiddleLeft);
+            ui.Words(Roster.Beasts[stage],64,85,791,94,72,White,TextAnchor.MiddleLeft,3);
+            ui.Words("“"+Roster.Taunts[stage]+"”",68,167,792,51,31,Milk,TextAnchor.MiddleLeft,lettering:lettering);
+            ui.Badge(58,225,180,49,Aqua,11);
+            ui.Words(Roster.Rules[game.Rule],60,225,174,48,23,Ink);
+            ui.Words(Roster.RuleInfo[game.Rule],253,225,620,48,23,White,TextAnchor.MiddleLeft);
+            ui.Badge(58,282,180,49,Sun,11);
+            ui.Words(Roster.Signatures[stage],60,282,174,48,23,Ink);
+            ui.Words(signatureOdds,253,282,610,48,23,Milk,TextAnchor.MiddleLeft);
+            ActionChances();
             float intro=Mathf.Clamp01(game.Age/12f);
             float offset=(1-intro)*(1-intro)*280;
-            ui.Oval(1199+offset,487,466,48,Ink,0,.28f);
-            DrawBeast(1199+offset,493,454,0,feedback>0?6*Mathf.Sin(game.Age*.15f):0);
+            ui.Oval(1210+offset,494,438,45,Ink,0,.28f);
+            DrawBeast(1210+offset,502,stage==2?458:373,0,feedback>0?6*Mathf.Sin(game.Age*.15f):0);
+            WinForecast();
             float w=Mathf.Min(357,1400f/game.Count);
             for(int i=0;i<game.Count;i++) {
                 var p=game.Players[i];
@@ -90,8 +93,9 @@ namespace Sillyeok
             float pct=Mathf.Clamp01(game.Age/(float)Frame.IntroTicks);
             ui.Box(0,794,1600,106,Ink,0,.96f);
             ui.Box(0,794,1600*pct,7,Aqua);
-            ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,67,814,290,68,26,Aqua,TextAnchor.MiddleLeft);
-            string guide=stage==0?"우리 패 한 칸, 오발은 두 칸! 가득 차면 합동기가 나간다.":stage==1?"합동기는 둘이 같이 쳐. 친구를 맞혀도 위력은 그대로야.":"연쇄가 눈 깜짝할 새에 지나갔다면 Tab을 꾹 눌러 봐.";
+            ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,67,808,270,40,26,Aqua,TextAnchor.MiddleLeft);
+            ui.Words("합동기  "+game.Charge+" / "+game.Capacity,67,849,270,37,22,Sun,TextAnchor.MiddleLeft);
+            string guide=stage==0?"우리 패 한 칸, 오발은 두 칸! 가득 차면 합동기가 나간다.":stage==1?"합동기는 둘이 같이 쳐. 친구를 맞혀도 위력은 그대로야.":"범장원은 뺏은 체력을 반대편에 꽃으로 건넨다.";
             ui.Words(guide,344,814,network?870:744,68,23);
             int seconds=Mathf.CeilToInt((Frame.IntroTicks-game.Age)/(float)Frame.Rate);
             if(network) ui.Words(seconds+"초 뒤 시작",1229,814,291,68,27,Sun,TextAnchor.MiddleRight);
@@ -153,7 +157,7 @@ namespace Sillyeok
                 string title=s.Rule>0?Roster.Rules[s.Rule]+(s.Frenzy?" 발동":""):Roster.Streets[0];
                 ui.Words(Roster.Rounds[s.Stage]+"   /   "+title,36,18,267,55,23,Sun);
                 Forecast(beat,wind);
-                // The two record panels replace the floating captions, leaving the ring visible.
+                // Keep the opening estimate separate from the live health bars.
                 if(ShowingHistory) {
                     ui.Words("Tab 키를 놓으면 닫기",1145,30,426,52,22,White,TextAnchor.MiddleCenter,3);
                     SealList();
@@ -290,7 +294,7 @@ namespace Sillyeok
                 for(int i=0;i<6;i++) if(p.Has(i)) mine+=(mine==""?"":"   /   ")+Roster.Seals[i];
                 int verb=buffered!=0?buffered:localVerb;
                 string action=(verb==7?"Q  ":verb==8?"E  ":"")+Roster.Calls[verb];
-                string status=buffered!=0?action+" 대기":Clock-lastInput<.6f?action+" 시도":"Tab  도장과 사건 기록";
+                string status=buffered!=0?action+" 대기":Clock-lastInput<.6f?action+" 시도":"Tab  확률 · 도장 · 기록";
                 ui.Words("내 도장   "+(s.Stage+1)+"개     ·     "+status,1088,819,492,35,18,Sun,TextAnchor.MiddleRight);
                 ui.Words(mine,1081,852,499,39,21,White,TextAnchor.MiddleRight);
             }
@@ -298,6 +302,7 @@ namespace Sillyeok
 
         void SealList()
         {
+            OddsRecap();
             ui.Box(22,143,504,629,Ink,10,.96f);
             ui.Words("이번 판의 도장",51,154,437,49,30,Sun,TextAnchor.MiddleLeft);
             for(int seat=0; seat<game.Count;seat++) {

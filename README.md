@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전
 
-**Windows 64비트 개발판 0.4.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
+**Windows 64비트 개발판 0.4.1** · [플레이와 빌드 방법](docs/fortune-play.md) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
 
 ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습하거나 방 코드로 2~4명이 함께할 수 있다.
 
@@ -17,6 +17,7 @@ ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습
 | 장면 | 해 볼 일 |
 |---|---|
 | [장터 입구에서 4인 출전](docs/art-concepts/play/cheer.png) | 대기실에서 서로의 선수를 눌러 교환한다. 전투 중에는 숫자 1~4로 웃고 사과하고 칭찬하고 항의할 수 있다. |
+| [결승 직전 확률표](docs/art-concepts/play/opening-odds.png) | 상대를 칠 확률은 60%, 우리 편을 칠 확률은 20%. 지금 남은 체력과 도장으로 이번 상대를 이길 확률도 미리 본다. 전투 중에는 Tab을 누르고 있자. |
 | [풍물마당에서 터진 아군 오발](docs/art-concepts/play/friends.png) | 연습에선 자동 선수도 항의와 사과를 주고받는다. 곱빼기 복권이 뜨면 피해도 회복도 두 배다. |
 | [금줄로 만난 두 사람](docs/art-concepts/play/duet-ready.png) | Q로 파고들거나 E로 내려찍어 보자. 합동기 짝과 각자 다른 동작을 골라도 맞을 사람은 추첨으로 뽑는다. |
 | [범장원의 꽃값](docs/art-concepts/play/flowers.png) | 홍시에게서 뺏은 체력 5가 모란을 따라 호랑이에게 넘어간다. 운이 좋으면 거꾸로 흐른다. |

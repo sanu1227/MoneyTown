@@ -145,6 +145,7 @@ namespace Sillyeok
                         if(page!=Page.Lobby) Go(Page.Lobby);
                     } else {
                         if(page!=Page.Game || sentRun!=room.Run) {
+                            if(sentRun!=room.Run) ClearOdds();
                             sentRun=room.Run;
                             lastPhase=lastShot=-1;
                             Go(Page.Game);
@@ -215,6 +216,7 @@ namespace Sillyeok
             startingRelay=false;
             network=false;
             sentRun=0;
+            ClearOdds();
             Go(Page.Home);
         }
 

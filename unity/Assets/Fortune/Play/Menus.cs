@@ -182,7 +182,7 @@ namespace Sillyeok
             GuideRow(453,"Space","회피 시도");
             GuideRow(524,"Q  /  E","파고들기  /  내려찍기");
             GuideRow(595,"1 ~ 4","웃음 · 사과 · 칭찬 · 억울");
-            GuideRow(666,"Tab 꾹","도장과 최근 사건 보기");
+            GuideRow(666,"Tab 꾹","전투 전 확률, 도장과 최근 사건 보기");
             ui.Box(744,251,4,384,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.

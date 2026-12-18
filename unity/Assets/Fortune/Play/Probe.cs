@@ -53,6 +53,15 @@ namespace Sillyeok
             CheckThat(options.Exists(c=>c.Id==id && c.Active),"No active button "+id);
             Activate(id);
         }
+        void CheckOdds()
+        {
+            CheckThat(oddsStage==game.Stage && openingWins>=0 && openingWins<=Match.RoundOdds.Trials &&
+                estimate==Match.RoundOdds.Estimate(openingWins) && signatureOdds==Roster.SignatureInfo(game.Stage),
+                "current round prediction and opponent odds");
+            CheckThat(OddsValues[0]=="60%" && OddsValues[1]=="20%" && OddsValues[2]=="10%" &&
+                OddsValues[3]=="10%","odds labels match roll table");
+        }
+
         void Shot(string title)
         {
             // A hidden Windows player may skip presenting its swap chain. Render the live camera
@@ -415,18 +424,24 @@ namespace Sillyeok
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;
-                    int intros=0,battles=0,replays=0;
+                    int intros=0,battles=0,replays=0,lastEstimate=-1;
                     bool flower=false,combo=false,preview=false,history=false,ticket=false,prize=false;
                     float limit=Clock+128;
                     while(game.Phase!=Phase.Result) {
                         yield return end;
                         CheckThat(Clock<=limit && page==Page.Game,"end timeout");
                         int stage=game.Stage;
-                        if(game.Phase==Phase.Draw && intros==stage && game.Age>34) {
+                        if(game.Phase==Phase.Draw && intros==stage && game.Age>34 && openingWins>=0) {
+                            CheckOdds();
+                            lastEstimate=openingWins;
                             intros++;
-                            if(run==0) Shot("event"+stage);
+                            if(run==0) {
+                                Debug.Log("FESTIVAL_ODDS_OK stage="+stage+" team="+game.Team+" wins="+openingWins+" odds="+estimate);
+                                Shot("event"+stage);
+                            }
                         }
                         if(game.Phase==Phase.Fight) {
+                            CheckThat(intros==stage+1 && lastEstimate==openingWins,"opening estimate persists in fight");
                             TryPlay(1+game.BasicCount%8);
                             var h=game.Latest;
                             int ago=h==null?200:game.Now-h.At;
@@ -458,6 +473,7 @@ namespace Sillyeok
                                 inspecting=true;
                                 history=true;
                             } else if(inspecting) {
+                                CheckOdds();
                                 Shot("history");
                                 inspecting=false;
                             }
@@ -571,13 +587,23 @@ namespace Sillyeok
                     CheckThat(room.Seats[me].Name==nickname && room.Seats[me].Want==0,"kept name");
                     Shot("traded");
                 }
+                int[] forecasts={-1,-1,-1};
+                void CaptureForecast()
+                {
+                    if(page!=Page.Game || game==null || game.Phase!=Phase.Draw || game.Age<28 ||
+                       forecasts[game.Stage]>=0 || openingWins<0) return;
+                    CheckOdds();
+                    forecasts[game.Stage]=openingWins;
+                    if(game.Stage==0 || kind=="host") Shot("odds"+game.Stage);
+                }
                 Select("ready");
                 while(!InFight) {
                     yield return end;
+                    CaptureForecast();
                     CheckThat(!CanSkip && !options.Exists(c=>c.Id=="skip"),"no online fast forward");
                     CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
                 }
-                CheckThat(game.Count==people && selected==targetHero,"seats");
+                CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0,"seats and forecast");
                 int initialSeat=me;
                 SendCheer(targetHero+1);
                 while(Array.Exists(game.Players,p=>p.Cheer!=p.Hero+1)) {
@@ -605,6 +631,8 @@ namespace Sillyeok
                     Select("resume");
                     while(!InFight) { yield return end; CheckThat(Clock<until && page!=Page.Lost,"resume"); }
                     CheckThat(me==initialSeat && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
+                    CheckOdds();
+                    CheckThat(openingWins==forecasts[game.Stage],"preserve opening estimate on reconnect");
                     File.WriteAllText(Path.Combine(folder,"returned.txt"),"ok");
                     yield return new WaitForSecondsRealtime(.7f);
                 } else {
@@ -615,13 +643,16 @@ namespace Sillyeok
                     yield return new WaitForSecondsRealtime(.3f);
                     CheckThat(Array.Exists(room.Seats,p=>p.Hero==0 && p.Online && p.Name=="밤샘배달"),"partner did not return");
                 }
+                string rematch="";
                 if(Arg("full")=="yes") {
                     until=Clock+380;
                     while(game.Phase!=Phase.Result) {
                         CheckThat(Clock<until && page==Page.Game,"online result "+problem);
+                        CaptureForecast();
                         if(InFight) TryPlay(1+(targetHero+game.BasicCount)%8);
                         yield return end;
                     }
+                    for(int stage=0;stage<=game.Stage;stage++) CheckThat(forecasts[stage]>=0,"missed stage forecast");
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
@@ -639,7 +670,12 @@ namespace Sillyeok
                     }
                     CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw,"same-room rematch");
                     yield return new WaitForSecondsRealtime(.6f);
+                    while(openingWins<0 && game.Phase==Phase.Draw && Clock<until) yield return end;
+                    CheckOdds();
+                    CheckThat(game.Phase==Phase.Draw,"rematch forecast before starting");
+                    rematch=" rematch="+openingWins;
                 }
+                File.WriteAllText(Path.Combine(folder,kind+"-odds.txt"),string.Join(",",forecasts)+rematch);
                 if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
                 ExitRoom();
                 yield return end;

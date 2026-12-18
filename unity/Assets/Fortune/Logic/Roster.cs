@@ -32,11 +32,15 @@ namespace Sillyeok
         public static readonly string[] Taunts = {
             "내 동전 떨어지면 주워서 다시 넣어라!", "네 징이랑 내 북, 오늘 누가 먼저 울까?", "열 번째 우승 사진엔 꼭 꽃을 달고 싶구나!"
         };
-        public static readonly string[] SignatureInfo = {
-            "앞면은 우리 편, 뒷면은 엽전통이 맞는다.",
-            "북을 두 번 친다. 맞을 사람은 매번 다시 뽑는다.",
-            "한쪽에서 뺏은 체력을 다른 쪽에 꽃으로 건넨다."
-        };
+        public static readonly string[] Signatures = { "엽전 뒤집기", "두드림", "꽃값 뜯기" };
+        public static string SignatureInfo(int stage)
+        {
+            int self=ActionOdds.SelfHitPercent(stage);
+            string team="우리 편 "+(100-self)+"%",boss=Beasts[stage]+" "+self+"%";
+            if(stage==0) return "맞는 쪽   ·   앞면 "+team+"    /    뒷면 "+boss;
+            if(stage==1) return "맞는 쪽 (두 번 추첨)   ·   "+team+"    /    "+boss;
+            return "체력을 뺏길 쪽   ·   "+team+"    /    "+boss;
+        }
         public static readonly string[] Seals = { "반사 신경", "응급처치", "과충전", "나눔의 미덕", "수상한 보상", "뒤늦은 사과" };
         public static readonly string[] Effects = {
             "맞으면 아무나 2 피해", "맞으면 우리 편 2 회복", "회복되면 아무나 4 피해",
