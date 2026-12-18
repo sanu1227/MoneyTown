@@ -40,10 +40,11 @@ app.Map(Wire.Path,async ctx=>{
         session=info.id;
         life.CancelAfter(Timeout.Infinite);
         async Task Transmit() {
+            var peer=new Peer(client,session);
             while(!life.IsCancellationRequested) {
-                string snapshot=rooms.Snapshot(client,session);
+                string snapshot=peer.Snapshot(rooms);
                 if(snapshot==null) return;
-                await Send(socket,snapshot,life.Token);
+                if(snapshot.Length>0) await Send(socket,snapshot,life.Token);
                 await Task.Delay(75,life.Token);
             }
         }

@@ -205,6 +205,8 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj
 dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/FestivalQA/Relay/FortuneRelay.exe
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Internet -Width 1280 -Height 720
 # 로컬 검사
+# 실제 시간으로 2·3·4인 방을 동시에 돌린다. 분 단위이며 마지막 판은 끝까지 본다.
+dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak 120
 .\scripts\Test-Festival.ps1 -Mode Solo -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode All -Players 2 -FullMatch -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Network -Players 3 -FullMatch -Width 1024 -Height 768

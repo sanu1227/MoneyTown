@@ -94,23 +94,6 @@ internal static class InternetGame
         }
     }
 
-    sealed class Peer(Rooms.Client player,long id)
-    {
-        public readonly Rooms.Client Player=player;
-        public readonly long Id=id;
-        string last;
-        long heartbeat;
-
-        public string Snapshot(Rooms rooms)
-        {
-            var next=rooms.Snapshot(Player,Id);
-            if(next==null) return null;
-            if(next==last && Environment.TickCount64<heartbeat) return "";
-            heartbeat=Environment.TickCount64+1500;
-            return last=next;
-        }
-    }
-
     static async Task Host(Request hello,string code,Process transit,StreamReader input,Task<string> local)
     {
         var rooms=new Rooms(invite:code);

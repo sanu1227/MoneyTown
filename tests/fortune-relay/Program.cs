@@ -422,6 +422,33 @@ try {
         await Task.Delay(120);
     }
     Check(healthy,"server available");
+    if(args.Length==2 && args[0]=="--soak") {
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
+        await Endurance.Run(endpoint,proc,args[1]);
+        return;
+    }
+    // Read from both sides for at least two 1.5 s heartbeat periods.
+    // A quiet room still needs a pulse, and a change should not wait for it.
+    using(var observer=new RoomLink(endpoint,new Request {Protocol=Wire.Protocol,Op="create"})) {
+        var host=await Until(observer,r=>r.IsValid());
+        using var joiner=new RoomLink(endpoint,new Request {Protocol=Wire.Protocol,Op="join",Code=host.Code});
+        await Until(observer,r=>r.Seats.Length==2);
+        await Until(joiner,r=>r.IsValid());
+        var timer=Stopwatch.StartNew();
+        int count=0;
+        while(timer.ElapsedMilliseconds<3400) {
+            await Task.Delay(20);
+            if(observer.Take()!=null) count++;
+        }
+        Check(count is >=1 and <=3,"a quiet room receives only heartbeat updates");
+        await joiner.Command("ready",1);
+        await Until(observer,r=>r.Seats[1].Ready);
+        await joiner.Leave();
+        await Until(observer,r=>r.Seats.Length==1);
+        await observer.Leave();
+        Console.WriteLine($"QUIET PASS | {count} pulses in 3400ms, readiness and exit forwarded");
+    }
     using(var oldLink=new RoomLink(endpoint,new Request {Op="create"})) {
         var refusal=await Until(oldLink,r=>r.Error==Wire.VersionError);
         Check(refusal.Ticket==null && refusal.Code==null,"no ticket for a legacy client");
