@@ -67,7 +67,7 @@ namespace Sillyeok
             } else if(Start<CountIn || Start>Age+CountIn || Age>=Start+Duration+Tail ||
                 (!Started && !Multiple)) return false;
             for(int seat=0;seat<4;seat++) {
-                if(Contains(seat) && (!seats[seat].Online || seats[seat].Ready)) return false;
+                if(Contains(seat) && (!seats[seat].Online || seats[seat].Ready || seats[seat].Lobby)) return false;
                 if(Cheers[seat]==0) {
                     if(Sent[seat]!=0) return false;
                 } else if(!Contains(seat) || !Started || Cheers[seat]<1 || Cheers[seat]>Roster.Cheers.Length ||

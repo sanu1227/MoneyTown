@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests;
-        internal bool HasName;
+        internal bool HasName, SupportsLobby;
         public string Code => Room.Code;
     }
 
@@ -29,6 +29,7 @@ public sealed partial class Rooms
         internal long EmptySince;
         internal readonly List<Client> Clients = new();
         internal bool Finished => Session?.State.Phase==Phase.Result;
+        internal bool CanRegroup => Finished && Clients.All(c=>c.SupportsLobby);
         internal bool Empty => Clients.All(c=>!c.Public.Online);
     }
 
@@ -97,6 +98,7 @@ public sealed partial class Rooms
             int hero=packet.Hero;
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
             var client=new Client { Room=room,Connection=++serial };
+            client.SupportsLobby=packet.SupportsLobby;
             client.Public.Hero=hero;
             client.HasName=Wire.IsName(packet.Name);
             client.Public.Name=client.HasName?packet.Name:Roster.Names[hero];
@@ -110,17 +112,22 @@ public sealed partial class Rooms
     void TryStart(Room r)
     {
         if(r.Session!=null && !r.Finished) return;
-        if(r.Clients.Any(c=>c.Public.Online && !c.Public.Ready) || r.Empty) return;
+        if(r.Empty) return;
+        bool lobby=r.CanRegroup && r.Clients.All(c=>!c.Public.Online || c.Public.Lobby);
+        if(!lobby && r.Clients.Any(c=>c.Public.Online && !c.Public.Ready)) return;
         r.Show=null;
         r.Readers=default;
         r.Clients.RemoveAll(c=>!c.Public.Online);
-        if(r.Clients.Count<2) {
+        if(lobby || r.Clients.Count<2) {
+            // Keep the join code, tickets, nicknames and chosen heroes. Leave
+            // the completed run number intact so old result votes expire here.
+            if(r.Finished) foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
             r.Session=null;
             return;
         }
         r.Session=new Match(seed(),r.Clients.Select(c=>c.Public.Hero).ToArray());
         r.Run++;
-        foreach(var p in r.Clients) p.Public.Ready=false;
+        foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
 
     static void ReleaseRequests(Room room,Client client)
@@ -171,7 +178,18 @@ public sealed partial class Rooms
                 ScreenCommand(r,c,msg);
                 return true;
             }
-            if(msg.Op=="ready" && (r.Session==null || r.Finished)) {
+            // Each person may switch votes until every connected player agrees.
+            // A late result command can neither ready a new lobby nor vote for
+            // the next game's result. Older rooms keep the original ready op.
+            if(msg.Op=="next") {
+                if(!r.CanRegroup || msg.Run!=r.Run || (uint)msg.Value>2 ||
+                   r.Show?.Contains(r.Clients.IndexOf(c))==true) return true;
+                c.Public.Ready=msg.Value==1;
+                c.Public.Lobby=msg.Value==2;
+                TryStart(r);
+                return true;
+            }
+            if(msg.Op=="ready" && (r.Session==null || (r.Finished && !r.CanRegroup))) {
                 if(r.Show?.Contains(r.Clients.IndexOf(c))==true) return true;
                 ReleaseRequests(r,c);
                 c.Public.Ready=msg.Value==1;
@@ -191,7 +209,7 @@ public sealed partial class Rooms
             int seat=r.Clients.IndexOf(c);
             r.Readers.Confirmed&=~(1<<seat);
             LeaveScreen(r,seat);
-            c.Public.Online=c.Public.Ready=false;
+            c.Public.Online=c.Public.Ready=c.Public.Lobby=false;
             ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
             if(r.Session==null) r.Clients.Remove(c);
@@ -210,7 +228,7 @@ public sealed partial class Rooms
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
-                State=room.Session?.State, Readers=room.Readers,
+                State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
             });
         }

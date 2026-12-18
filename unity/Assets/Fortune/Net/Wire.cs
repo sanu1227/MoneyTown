@@ -9,6 +9,8 @@ namespace Sillyeok
     {
         public string Op, Code, Ticket, Name;
         public int Hero, Value, Protocol, Run, Screen;
+        // Optional protocol-6 capability advertised with the first hello.
+        public bool SupportsLobby;
 
         public static bool FilmCommand(string op) =>
             op=="inviteFilm" || op=="joinFilm" || op=="exitFilm" || op=="cheerFilm";
@@ -18,7 +20,7 @@ namespace Sillyeok
         public Request GuestCommand()
         {
             if(FilmCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run, Screen=Screen };
-            if(Reading.IsCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run };
+            if(Reading.IsCommand(Op) || Op=="next") return new Request { Op=Op, Value=Value, Run=Run };
             if(Op=="leave" || Op=="choose" || Op=="ready" || Op=="react" || Op=="press")
                 return new Request { Op=Op, Value=Value };
             return null;
@@ -32,7 +34,7 @@ namespace Sillyeok
         public int Hero;
         // Zero = no request. Otherwise a 1-based hero number requested for a trade.
         public int Want;
-        public bool Online, Ready;
+        public bool Online, Ready, Lobby;
     }
 
     [Serializable]
@@ -40,7 +42,7 @@ namespace Sillyeok
     {
         public string Code, Ticket, Error;
         public int Self, Run, Protocol;
-        public bool Playing, Retry;
+        public bool Playing, Retry, CanRegroup;
         public Seat[] Seats;
         public Frame State;
         public Reading Readers;
@@ -162,11 +164,13 @@ namespace Sillyeok
             if((!Wire.IsCode(Code) && !Wire.IsInvite(Code)) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
+            if(CanRegroup && (!Playing || State?.Phase!=Phase.Result || Run<1)) return false;
             int occupied=0;
             for(int i=0;i<Seats.Length;i++) {
                 var p=Seats[i];
                 if(p==null || p.Hero<0 || p.Hero>3 || p.Want<0 || p.Want>4 || p.Want==p.Hero+1 ||
                    !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
+                if(p.Lobby && (!CanRegroup || !p.Online || p.Ready)) return false;
                 occupied|=1<<p.Hero;
             }
             if(!Readers.Valid(Playing?State:null,Seats)) return false;

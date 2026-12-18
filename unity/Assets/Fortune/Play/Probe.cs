@@ -26,7 +26,7 @@ namespace Sillyeok
         {
             kind=Arg("probe");
             if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
-                kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
+                kind!="latejoin" && kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
@@ -1008,6 +1008,13 @@ namespace Sillyeok
                     CheckThat(Clock<until && page!=Page.Lost,"lobby "+problem);
                 }
                 if(external) CheckThat(Wire.IsInvite(code) && invite==Wire.ShowInvite(code) && Hosting==(kind=="host"),"private invitation");
+                if(kind=="latejoin") {
+                    yield return ReopenedGame(people);
+                    ExitRoom();
+                    yield return end;
+                    FinishProbe();
+                    yield break;
+                }
                 if(kind=="host") File.WriteAllText(Path.Combine(folder,"join.txt"),code);
                 while(room.Seats.Length<people) {
                     yield return end;
@@ -1201,21 +1208,24 @@ namespace Sillyeok
                     yield return end;
                     yield return CheckFilm(false);
                     yield return CheckScreening(people);
-                    Select("again");
-                    until=Clock+15;
-                    while(room.Run==1) {
-                        yield return end;
-                        CheckThat(Clock<until && page==Page.Game,"rematch "+problem);
+                    if(Arg("regroup")=="yes") yield return CheckRegroup(people);
+                    else {
+                        Select("again");
+                        until=Clock+15;
+                        while(room.Run==1) {
+                            yield return end;
+                            CheckThat(Clock<until && page==Page.Game,"rematch "+problem);
+                        }
+                        CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw &&
+                            !Readers.Used && Readers.Count==0,"same-room rematch");
+                        CheckThat(HasCard && new BingoView(game.Bingo).Marked==0 && !bingoOpen &&
+                            roundForecasts[1]==null && roundForecasts[2]==null && titleForecasts[1]==null &&
+                            titleForecasts[2]==null && sheets[1]==null && sheets[2]==null,"empty rematch card and fresh forecasts");
+                        yield return new WaitForSecondsRealtime(.6f);
+                        while(openingWins<0 && game.Phase==Phase.Draw && Clock<until) yield return end;
+                        CheckOdds();
+                        CheckThat(game.Phase==Phase.Draw,"rematch forecast before starting");
                     }
-                    CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw &&
-                        !Readers.Used && Readers.Count==0,"same-room rematch");
-                    CheckThat(HasCard && new BingoView(game.Bingo).Marked==0 && !bingoOpen &&
-                        roundForecasts[1]==null && roundForecasts[2]==null && titleForecasts[1]==null &&
-                        titleForecasts[2]==null && sheets[1]==null && sheets[2]==null,"empty rematch card and fresh forecasts");
-                    yield return new WaitForSecondsRealtime(.6f);
-                    while(openingWins<0 && game.Phase==Phase.Draw && Clock<until) yield return end;
-                    CheckOdds();
-                    CheckThat(game.Phase==Phase.Draw,"rematch forecast before starting");
                     rematch=" rematch="+openingWins+"/"+titleWins;
                 }
                 File.WriteAllText(Path.Combine(folder,kind+"-odds.txt"),string.Join(",",forecasts)+" titles="+string.Join(",",titles)+" events="+string.Join(",",details)+rematch);
@@ -1223,6 +1233,11 @@ namespace Sillyeok
                 ExitRoom();
                 yield return end;
             }
+            FinishProbe();
+        }
+
+        void FinishProbe()
+        {
             CheckThat(!failed,"unhandled error");
             Debug.Log("FESTIVAL_PROBE_OK "+kind+" "+Screen.width+"x"+Screen.height);
             Application.Quit(0);

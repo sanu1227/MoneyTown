@@ -42,7 +42,7 @@ public sealed partial class Rooms
             var clip=Screening.Resolve(room.Session.State,cmd.Value,out _,out _);
             if(clip==null) return;
             player.NextInvite=clock+Screening.OfferGap;
-            player.Public.Ready=false;
+            player.Public.Ready=player.Public.Lobby=false;
             room.Show=new Screening {
                 Id=++room.ScreenId,Owner=seat,Pick=cmd.Value,Viewers=1<<seat,
                 Duration=Screening.Length(clip)
@@ -52,7 +52,7 @@ public sealed partial class Rooms
         if(show==null || cmd.Screen!=show.Id) return;
         if(cmd.Op=="joinFilm" && !show.Started) {
             show.Viewers|=1<<seat;
-            player.Public.Ready=false;
+            player.Public.Ready=player.Public.Lobby=false;
             if(show.Start<0 && show.Multiple) show.Start=show.Age+Screening.CountIn;
         } else if(cmd.Op=="exitFilm") LeaveScreen(room,seat);
         else if(cmd.Op=="cheerFilm" && show.Started && show.Contains(seat) &&

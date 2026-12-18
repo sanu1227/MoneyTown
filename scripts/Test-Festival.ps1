@@ -6,11 +6,15 @@ param(
     [ValidateRange(1,360)][int]$Minutes=30,
     [switch]$Internet,
     [switch]$LateReturn,
+    [switch]$Regroup,
     [switch]$FullMatch
 )
 $ErrorActionPreference='Stop'
 if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
     throw 'LateReturn requires Network or All with FullMatch'
+}
+if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
+    throw 'Regroup requires Network or All with FullMatch'
 }
 $base=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA'
 $exe=Join-Path $base 'Sillyeok.exe'
@@ -53,13 +57,17 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Kind -match '^(host|guest[0-9]*)$' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_READY_OK ' -Quiet)) {
         throw "Missing shared draw check for $Kind"
     }
+    if($Regroup -and $Kind -match '^(host|guest[0-9]*|latejoin)$' -and
+       !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REGROUP_OK ' -Quiet)) {
+        throw "Missing regroup confirmation for $Kind"
+    }
     if($Kind -eq 'guest') {
         $witness=if($LateReturn){'auto=False dial=0'}else{'auto=True dial=1'}
         if(!(Select-String -LiteralPath $log -SimpleMatch "FESTIVAL_REJOIN_OK $witness" -Quiet)){
             throw "Missing recovery witness in $Kind"
         }
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
     if ($Mode -eq 'Sound') {
@@ -138,6 +146,7 @@ try {
         }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
+        if ($Regroup) { $common+=@('--festival-regroup','yes') }
         $creator=Start-FestivalProbe 'host' $common
         $join=Join-Path $out 'join.txt'
         $timer=[Diagnostics.Stopwatch]::StartNew()
@@ -154,6 +163,15 @@ try {
             $others[$key]=Start-FestivalProbe $key $common
         }
         $seconds=if ($FullMatch) { 525 } else { 135 }
+        if ($Regroup -and $Players -lt 4) {
+            $reopened=Join-Path $out 'reopened.ok'
+            while (-not (Test-Path -LiteralPath $reopened)) {
+                if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt $seconds -or
+                    ($others.Values | Where-Object HasExited)) { throw "Reopened lobby unavailable. See $out" }
+                Start-Sleep -Milliseconds 150
+            }
+            $others['latejoin']=Start-FestivalProbe 'latejoin' $common
+        }
         foreach ($key in $others.Keys) { Confirm-FestivalProbe $others[$key] $key $seconds }
         Confirm-FestivalProbe $creator 'host' 20
         $forecasts=@(Get-ChildItem -LiteralPath $out -Filter '*-odds.txt')
@@ -168,7 +186,16 @@ try {
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
             $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
             if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent match result between players' }
-            Write-Output "Matched $Players final frames. Rejoin and rematch passed."
+            if ($Regroup) {
+                $size=[Math]::Min(4,$Players+1)
+                $votes=@(Get-ChildItem -LiteralPath $out -Filter '*-vote.ok')
+                $second=@(Get-ChildItem -LiteralPath $out -Filter '*-second.txt')
+                $values=@($second | Get-Content | Select-Object -Unique)
+                if($votes.Count -ne $Players -or $second.Count -ne $size -or $values.Count -ne 1) {
+                    throw 'Inconsistent votes or second match'
+                }
+                Write-Output "Matched $Players final frames, split vote, trade, regroup, same code and $size new forecasts."
+            } else { Write-Output "Matched $Players final frames. Rejoin and rematch passed." }
             if($LateReturn) {
                 $return=Select-String -Path "$out/guest.log" -Pattern '^FESTIVAL_LATE_OK '
                 if(!$return){ throw 'Missing late return witness' }

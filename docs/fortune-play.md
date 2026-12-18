@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.9.0
+# 실력겜 · Windows 개발판 0.10.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [원화 제작 기록](art-concepts/festival-assets.md) · [동봉 안내](fortune-start.txt)
 
@@ -225,17 +225,27 @@
 
 ### 각자 집에서 인터넷 방 열기
 
-모두 같은 **0.9.0** 압축본을 풀고 **친구랑 한판**을 누른다. 통신 규약은 6이다. 0.7.0 이하와는 함께 접속할 수 없다. 별도 가입이나 공유기 설정이 필요 없다. 연결 프로그램은 게임이 자동으로 실행한다.
+모두 같은 **0.10.0** 압축본을 풀고 **친구랑 한판**을 누른다. 통신 규약은 6이다. 0.7.0 이하와는 함께 접속할 수 없다. 별도 가입이나 공유기 설정이 필요 없다. 연결 프로그램은 게임이 자동으로 실행한다.
 
 1. 한 명이 **방 만들기 → 방 코드 복사**를 누르고 친구에게 코드를 보낸다.
 2. 나머지는 **붙여넣기 → 참가하기**를 누른다. **Ctrl+V → Enter**도 된다. 직접 입력할 때는 붙임표와 대소문자를 무시한다. 영문과 숫자 12자리에 0, 1, I, O는 쓰지 않는다.
-3. 대기실에서 선수를 골라 마지막 친구가 들어오면 모두 **준비 완료**를 누른다. 둘부터 시작할 수 있다. 경기 시작 후에는 새로 입장할 수 없다.
+3. 대기실에서 선수를 골라 마지막 친구가 들어오면 모두 **준비 완료**를 누른다. 둘부터 시작할 수 있다. 경기 중 새 친구가 오면 결산까지 기다렸다가 같은 방 대기실에서 합류한다.
 
 [방 만들기와 코드 입력](art-concepts/play/internet.png) · [네 명이 모인 대기실](art-concepts/play/internet-lobby.png)
 
 화면 속 코드는 촬영용 예시다. 실제 방 코드는 참가할 친구에게만 보낸다.
 
-**인터넷 방장이 나가면 방이 닫힌다.** 친구가 들어왔을 때는 **방 닫기**를 한 번 더 눌러야 한다. 결산에서 모두 재경기를 준비하면 같은 방에서 다음 판이 열린다.
+**인터넷 방장이 나가면 방이 닫힌다.** 친구가 들어왔을 때는 **방 닫기**를 한 번 더 눌러야 한다. 방장이 혼자 남아도 대기실로 돌아가면 같은 코드로 친구를 다시 부를 수 있다.
+
+### 한 판 끝났는데 친구가 더 온다면
+
+[결산 아래 두 버튼](art-concepts/play/lobby-choice.png)에서 지금 접속한 친구들이 같은 쪽을 고른다. 선수 이름 옆에 각자의 선택이 뜬다.
+
+- **재경기**를 모두 고르면 지금 선수들로 바로 다음 판을 시작한다.
+- **대기실**을 모두 고르면 [같은 코드로 다시 모인다](art-concepts/play/lobby-return.png). 친구에게 기존 코드를 보내면 빈자리에 참가할 수 있다. 남은 사람은 별명과 선수를 유지한다. 서로의 선수를 눌러 교환할 수 있다. 새 친구까지 준비를 마치면 다음 판이 시작된다.
+- 선택이 갈리면 결산에 머문다. 같은 버튼을 다시 누르면 취소하고 다른 버튼을 누르면 바꾼다. 명장면을 같이 보면 참여자의 선택을 해제한다. 연결이 끊긴 자리는 대기실에 돌아가거나 다음 판이 열리면 비운다.
+
+통신 규약 6의 이전 버전과 같이 할 때는 기존 재경기 버튼이 나온다. 대기실로 돌아가려면 방을 만들 때부터 중계소와 참가자 모두 0.10.0 이상을 사용한다.
 
 ### 연결이 끊겼다면
 
@@ -310,7 +320,7 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalPlayer-*`에 복사한다. 이전 게임의 전체 Resources를 묶지 않도록 분리한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.9.0-preview.zip`이다. 패키지 스크립트가 안내문, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.10.0-preview.zip`이다. 패키지 스크립트가 안내문, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
@@ -322,6 +332,8 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/Fe
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Internet -Width 1280 -Height 720
 # 손님이 다음 경기의 시작 화면을 건너뛰고 돌아온 뒤 승률과 결산을 다시 비교
 .\scripts\Test-Festival.ps1 -Mode Network -Players 2 -FullMatch -LateReturn -Width 960 -Height 540
+# 2명으로 결산 후 선택을 갈랐다가 대기실로 돌아간다. 선수 교환, 3번째 친구 입장, 새 출전까지 본다.
+.\scripts\Test-Festival.ps1 -Mode Network -Players 2 -Internet -FullMatch -Regroup -Width 1280 -Height 720
 # 로컬 검사
 # 실제 시간으로 2·3·4인 방을 동시에 돌린다. 분 단위이며 마지막 판은 끝까지 본다.
 dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak 120

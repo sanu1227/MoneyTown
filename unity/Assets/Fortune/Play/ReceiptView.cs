@@ -19,7 +19,7 @@ namespace Sillyeok
             for(int i=0;i<game.Count;i++) {
                 float y=250+i*row+(row-58)*.5f;
                 bool hot=Area("slipWho"+(i+1),600,y,238,58,true);
-                ui.Words("›",798,y-3,36,60,36,hot?Sun:Aqua);
+                ui.Words("›",network && room.CanRegroup?810:798,y-3,36,60,36,hot?Sun:Aqua);
                 if(hot) ui.Box(619,y+53,201,4,Sun);
             }
         }
@@ -201,7 +201,7 @@ namespace Sillyeok
             }
             ui.Words("기본 행동과 합동기만 셌어.   도장과 추가타로 바뀐 체력은 결산표에 더해져.",
                 72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
-            if(network) ui.Words(room.Seats[me].Ready?"재경기 준비 중":"친구의 초대는 G로 수락",
+            if(network) ui.Words(room.Seats[me].Ready?"재경기 준비 중":room.Seats[me].Lobby?"대기실 복귀 선택":"친구의 초대는 G로 수락",
                 1178,770,350,75,22,Aqua,TextAnchor.MiddleRight);
         }
     }

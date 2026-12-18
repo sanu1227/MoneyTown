@@ -85,7 +85,8 @@ namespace Sillyeok
             noticeUntil=0;
             link?.Dispose();
             var request=new Request {
-                Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,Ticket=resuming?room.Ticket:null
+                Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
+                Ticket=resuming?room.Ticket:null,SupportsLobby=true
             };
             if(internet) link=new FriendsLink(RelayPath,request);
             else link=new RoomLink(uri,request);
@@ -155,7 +156,10 @@ namespace Sillyeok
                     float shown=page==Page.Game && sentRun==room.Run?Present:0;
                     displayAt=Clock;
                     if(!room.Playing) {
-                        if(page!=Page.Lobby) Go(Page.Lobby);
+                        if(page!=Page.Lobby) {
+                            if(game!=null) { game=null; ClearOdds(); }
+                            Go(Page.Lobby);
+                        }
                     } else {
                         if(page!=Page.Game || sentRun!=room.Run) {
                             if(sentRun!=room.Run) ClearOdds();
@@ -252,10 +256,14 @@ namespace Sillyeok
             Go(Page.Home);
         }
 
-        void Ready()
+        void Ready(bool lobby=false)
         {
             if(room==null || link==null) return;
-            _=link.Command("ready",room.Seats[me].Ready?0:1);
+            var mine=room.Seats[me];
+            if(room.CanRegroup) {
+                bool undo=lobby?mine.Lobby:mine.Ready;
+                _=link.Command("next",undo?0:lobby?2:1,room.Run);
+            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1);
         }
 
         void OnlineAction(string id)
@@ -266,6 +274,7 @@ namespace Sillyeok
                 case "join": BeginLink("join"); break;
                 case "lan": StartLocalRelay(); break;
                 case "ready": Ready(); break;
+                case "regroup": Ready(true); break;
                 case "copy":
                     GUIUtility.systemCopyBuffer=invite;
                     Say(internet?"방 코드 복사 완료! 친구에게 붙여넣어 줘.":"중계소 주소와 방 코드를 복사했어."); break;
