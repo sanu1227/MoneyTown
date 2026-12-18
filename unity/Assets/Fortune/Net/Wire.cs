@@ -200,7 +200,7 @@ namespace Sillyeok
                     s.Moments==null || s.Moments.Count!=s.Stage+1) return false;
                 for(int i=0;i<s.Moments.Count;i++) if(!ValidMoment(s.Moments[i],i,s)) return false;
             }
-            if(!ValidIncidents(s)) return false;
+            if(!ValidIncidents(s) || !RoundReceipt.Valid(s)) return false;
             if(s.Phase==Phase.Result)
                 for(int i=0;i<s.Bingo.Length;i++)
                     if(s.Bingo[i].At>0 && Bingo.Replay(s,i,out _)==null) return false;

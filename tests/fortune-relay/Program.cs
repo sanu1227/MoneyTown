@@ -34,6 +34,21 @@ static void VerifyMarketReports()
                 largest=Math.Max(largest,System.Text.Encoding.UTF8.GetByteCount(packet));
                 if(s.Phase==Phase.Result) {
                     finals++;
+                    Check(RoundReceipt.Available(copy.State),"published receipts");
+                    var receipt=copy.State.Receipts[0];
+                    int assists=receipt.Assists;
+                    receipt.Assists++;
+                    Check(!copy.IsValid(),"orphan assist");
+                    receipt.Assists=assists;
+                    int[] hits=receipt.Hits;
+                    receipt.Hits=Array.Empty<int>();
+                    Check(!copy.IsValid(),"missing target");
+                    receipt.Hits=hits;
+                    int saved=receipt.Restored[0];
+                    receipt.Restored[0]=int.MaxValue;
+                    Check(!copy.IsValid(),"overflowing recovery");
+                    receipt.Restored[0]=saved;
+                    Check(copy.IsValid(),"restored receipt");
                     var earned=Array.FindIndex(copy.State.Bingo,x=>x.At>0);
                     if(earned>=0) {
                         copy.State.Bingo[earned].At=1;

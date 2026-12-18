@@ -397,6 +397,41 @@ static class FortuneChecks
         Console.WriteLine("Opening odds passed | face counts, rival odds, public inputs, detached forecast, live result");
     }
 
+    static void CheckReceipts(Frame s,List<(int stage,Impact h,bool heal)> draws)
+    {
+        Must(RoundReceipt.Available(s) && RoundReceipt.Valid(s) && RoundReceipt.Read(s,-1,0)==null &&
+            RoundReceipt.Read(s,s.Stage+1,0)==null && RoundReceipt.Read(s,0,s.Count)==null,"receipts at results");
+        for(int stage=0;stage<=s.Stage;stage++) for(int who=-1;who<s.Count;who++) {
+            int[] hits=new int[s.Count+1],heals=new int[s.Count+1],damage=new int[s.Count+1],saved=new int[s.Count+1];
+            int total=0,duos=0,assists=0,full=0,doubles=0,miss=0,aid=0;
+            foreach(var draw in draws) {
+                if(draw.stage!=stage) continue;
+                var h=draw.h;
+                if(h.Partner>=0 && (who<0 || h.Partner==who)) assists++;
+                if(who>=0 && h.From!=who) continue;
+                total++;
+                if(h.Cause==Technique.Duet) duos++;
+                if(h.Double) doubles++;
+                int to=h.To<0?s.Count:h.To;
+                if(draw.heal) {
+                    if(h.To>=0) aid++;
+                    heals[to]++;
+                    saved[to]+=h.Delta;
+                    if(h.Delta==0) full++;
+                } else {
+                    if(h.To>=0) miss++;
+                    hits[to]++;
+                    damage[to]-=h.Delta;
+                }
+            }
+            var actual=RoundReceipt.Read(s,stage,who);
+            Must(actual.Rolls==total && actual.Misfires==miss && actual.Saves==aid && actual.Duets==duos &&
+                actual.Assists==assists && actual.Doubles==doubles && actual.FullHealth==full,"four-way draw receipt");
+            for(int i=0;i<=s.Count;i++) Must(actual.Hits[i]==hits[i] && actual.Heals[i]==heals[i] &&
+                actual.Damage[i]==damage[i] && actual.Restored[i]==saved[i],"receipt matches every target");
+        }
+    }
+
     public static void Run()
     {
         CheckBingo();
@@ -412,6 +447,7 @@ static class FortuneChecks
         BadRoster(new[]{0,1,2,3,4});
         int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0,films=0;
         var openingFaces=new int[Roster.Rules.Length,3,4];
+        int receipts=0,fullHealth=0;
         int[] prizes=new int[Roster.Awards.Length];
         int[] stickers=new int[Keepsakes.Count];
         Must(Keepsakes.Earned(null,0)==0 && Keepsakes.Total(1<<Keepsakes.Count)==0,"invalid keepsake data");
@@ -429,6 +465,7 @@ static class FortuneChecks
                 Array.Reverse(actors);
                 var frantic=new Match(seed,actors);
                 Frame a=idle.State,b=frantic.State;
+                var draws=new List<(int stage,Impact h,bool heal)>();
                 Must(Bingo.Valid(a) && new BingoView(a.Bingo).Marked==0 && a.Incidents==null &&
                     Bingo.Replay(a,0,out _)==null,"fresh card");
                 var dealt=(BingoStamp[])a.Bingo.Clone();
@@ -473,6 +510,13 @@ static class FortuneChecks
                     }
                     var h=a.Latest;
                     if(h!=null && h!=last) {
+                        Must(a.Receipts==null && b.Receipts==null,"no private counters during a live match");
+                        if(h.Order==0 && h.From>=0) {
+                            Must(h.Cause==Technique.Basic || h.Cause==Technique.Duet,"only team basic actions count");
+                            draws.Add((a.Stage,h,promisedHeal));
+                            receipts++;
+                            if(promisedHeal && h.Delta==0) fullHealth++;
+                        }
                         var prev=last;
                         last=h;
                         if(a.Stage==0 && (h.Cause==Technique.Basic || h.Cause==Technique.Duet)) {
@@ -651,6 +695,8 @@ static class FortuneChecks
                 }
                 Must(!owed && nextTwin<0 && nextGift<0 && a.Cue==SealCue.None,"no interrupted market effects");
                 Must(a.Won==b.Won && a.Won==(a.Stage==2 && a.Enemy==0) && (a.Won || a.Team==0),"team result");
+                CheckReceipts(a,draws);
+                CheckReceipts(b,draws);
                 Must(Bingo.Valid(a) && Bingo.Valid(b),"final bingo card");
                 var seenFilms=new HashSet<Moment>();
                 Must(Bingo.Replay(b,-1,out _)==null && Bingo.Replay(b,Bingo.Count,out _)==null,"outside card");
@@ -755,6 +801,8 @@ static class FortuneChecks
         Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
         Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
         Must(seenRules==(1<<Roster.Rules.Length)-1 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
+        Must(receipts>0 && fullHealth>0,"zero gain heals still count");
+        Console.WriteLine($"Receipts passed | {receipts} team draws | {fullHealth} full health heals");
         Console.WriteLine($"Fortune checks passed | 6 seals | {Roster.Rules.Length} rules | longest {longest} | boss heals {miracles} | friendly fire {friendly} | contacts {contacts}");
     }
 }

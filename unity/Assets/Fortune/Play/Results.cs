@@ -205,7 +205,7 @@ namespace Sillyeok
             ui.Words("“"+quote+"”",80,480,428,43,22,Ink,lettering:lettering);
 
             ui.Box(562,168,979,380,Ink,16,.97f);
-            ui.Words("선수",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
+            if(!RoundReceipt.Available(s)) ui.Words("선수",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
             for(int j=0;j<5;j++) ui.Words(Roster.Stats[j],845+j*129,186,122,47,21,s.Prize==j?Sun:Slate);
             ui.Box(605,242,887,2,Indigo);
             float row=278f/s.Count;
@@ -214,7 +214,7 @@ namespace Sillyeok
                 float y=250+i*row+(row-58)*.5f;
                 if(i==winner) ui.Box(594,y,907,58,Indigo,10);
                 ui.Box(607,y+10,8,38,Colors[p.Hero]);
-                ui.Words((me==i?"나  ":"")+NameOf(i),630,y,209,56,24,me==i?Sun:White,TextAnchor.MiddleLeft);
+                ui.Words((me==i?"나  ":"")+NameOf(i),630,y,166,56,24,me==i?Sun:White,TextAnchor.MiddleLeft);
                 for(int j=0;j<5;j++) {
                     int value=p.Stat(j),color=value==0?Slate:j==2?0xff95a3:j==3?Aqua:White;
                     float x=845+j*129;
@@ -239,6 +239,7 @@ namespace Sillyeok
                 Button("bingo","B    "+BingoTitle(lines),1031,31,302,68,lines>0?Sun:Milk,24);
             }
             for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
+            ReceiptButtons();
             if(Invited) Invitation(false);
             else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
             else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);

@@ -50,6 +50,7 @@ namespace Sillyeok
             else if(game.Phase==Phase.Result) {
                 if(film!=null) DrawFilm();
                 else if(bingoOpen && HasCard) BingoResults();
+                else if(receiptOpen) ReceiptView();
                 else Results();
             }
             else Arena(Present);

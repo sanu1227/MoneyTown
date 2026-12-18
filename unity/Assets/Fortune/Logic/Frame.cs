@@ -55,6 +55,7 @@ namespace Sillyeok
         public List<Moment> Moments = new List<Moment>(3);
         // At results only. A chain shared with a round highlight is not sent twice.
         public Moment[] Incidents;
+        public RoundReceipt[] Receipts;
         public int Prize,Star;
         public int Age { get { return Now - Since; } }
         public Impact Latest { get { return Hits.Count == 0 ? null : Hits[Hits.Count-1]; } }

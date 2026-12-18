@@ -49,6 +49,14 @@ namespace Sillyeok
             selected=stats.Runs%4;
             var idle=new Match(seed,0,1,2,3);
             Practice(seed);
+            keys.Reset((stats.Runs&1)==1);
+            keys.ToggleHistory=(stats.Runs&2)!=0;
+            ControlHints();
+            KeyCode tap=KeyCode.None,walk=KeyCode.None,cheer=KeyCode.None;
+            bool record=false,lastRecord=false;
+            Func<KeyCode,bool> down=k=>k==tap || k==cheer || (k==keys[FightKeys.History] && record!=lastRecord);
+            Func<KeyCode,bool> held=k=>k==walk || (k==keys[FightKeys.History] && record);
+            int studied=-1;
             int input=0,nextPress=0,nextCall=0,at=-1;
             bool paused=false;
             double started=stats.Elapsed;
@@ -65,7 +73,18 @@ namespace Sillyeok
                 if(game.Latest!=null && game.Latest.At!=at) { at=game.Latest.At; stats.Contacts++; }
                 inspecting=false;
                 if(game.Phase==Phase.Result) break;
-                if(!InFight) continue;
+                if(!InFight) {
+                    record=lastRecord=false;
+                    if(CanRead && game.Stage!=studied && game.Age>=Reading.Settled) {
+                        studied=game.Stage;
+                        int frozen=game.Now;
+                        Select("readMore");
+                        for(int f=0;f<9;f++) yield return end;
+                        CheckThat(studyOdds && game.Now==frozen,"reading clock");
+                        Select((stats.Runs+studied)%3==1?"skip":"readMore");
+                    }
+                    continue;
+                }
                 if(!paused && game.Age>=50) {
                     int stopped=game.Now;
                     Toggle(true);
@@ -74,17 +93,22 @@ namespace Sillyeok
                     Toggle();
                     paused=true;
                 }
-                int press=0;
+                tap=cheer=KeyCode.None;
                 if(game.Now>=nextPress) {
-                    press=1+input++%8;
+                    int slot=4+input++%4;
+                    tap=keys[slot==4 && (input&4)!=0?FightKeys.ExtraAttack:slot];
                     nextPress=game.Now+6;
                 }
-                CombatInput(press,1+(input+stats.Runs)%4);
+                walk=keys[(input+stats.Runs)%4];
                 if(game.Now>=nextCall) {
-                    SendCheer(1+(input+game.Stage)%4);
+                    cheer=keys[FightKeys.Cheer+(input+game.Stage)%4];
                     nextCall=game.Now+83;
                 }
-                inspecting=game.Age%207>=173;
+                record=game.Age%207>=173;
+                ReadFightControls(down,held);
+                CheckThat(ShowingHistory==record,"mapped history control");
+                inspecting=record;
+                lastRecord=record;
             }
             CheckThat(paused && game.Players[me].Inputs>0 && game.Won==idle.State.Won &&
                 game.Prize==idle.State.Prize && game.Star==idle.State.Star &&
@@ -97,6 +121,18 @@ namespace Sillyeok
                 for(int j=0;j<a.Count;j++) CheckThat(SameContact(a[j],b[j]),"highlight changed with input");
             }
             var baseline=Wire.Encode(game);
+            CheckThat(RoundReceipt.Available(game) && RoundReceipt.Valid(game),"complete receipt");
+            for(int j=0;j<game.Receipts.Length;j++)
+                CheckThat(Wire.Encode(game.Receipts[j])==Wire.Encode(idle.State.Receipts[j]),"receipt changed with input");
+            Select("readSlip");
+            yield return end;
+            Select("slipRound0");
+            yield return end;
+            Select("slipWho0");
+            yield return end;
+            CheckThat(receiptStage==0 && receiptSeat==-1 && receiptOpen,"team receipt");
+            Select("closeSlip");
+            yield return end;
             stats.Inputs+=game.Players[me].Inputs;
             if(game.Won) stats.Wins++;
             Select("bingo");

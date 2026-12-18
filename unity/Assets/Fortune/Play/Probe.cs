@@ -858,6 +858,7 @@ namespace Sillyeok
                     if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history && ticket && prize,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");
+                    yield return CheckReceipt(run==0?"receipt":"receipt-loss");
                     for(int i=0;i<=game.Stage;i++) CheckThat(roundForecasts[i]!=null && titleForecasts[i]!=null,"all visited rounds in the results");
                     yield return CheckCard(run==0?"bingo":"bingo-loss");
                     if(run==0) {
@@ -1100,6 +1101,7 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    yield return CheckReceipt("receipt");
                     yield return CheckCard("bingo");
                     Select("album");
                     yield return end;

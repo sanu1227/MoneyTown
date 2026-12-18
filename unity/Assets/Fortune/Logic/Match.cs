@@ -34,6 +34,7 @@ namespace Sillyeok
         Moment candidate;
         readonly List<Moment> highlights=new List<Moment>(3);
         List<Moment> incidents;
+        readonly RoundReceipt[] receipts;
         readonly List<int> choices = new List<int>(8);
         static readonly int[] CentersX = { 366, 252, 1182, 1348 };
         static readonly int[] CentersY = { 727, 433, 727, 433 };
@@ -66,6 +67,7 @@ namespace Sillyeok
                 State.Bingo=Bingo.Deal(seed);
                 State.Starts=new List<RoundStart>(3);
                 incidents=new List<Moment>(Bingo.Count);
+                receipts=new RoundReceipt[3*State.Count];
                 Begin(0);
             }
         }
@@ -104,6 +106,7 @@ namespace Sillyeok
             SetRound(stage,MarketRule.Draw(stage,fortune));
             for(int i=0; i<s.Count; i++) {
                 var f=s.Players[i];
+                if(receipts!=null) receipts[stage*s.Count+i]=new RoundReceipt(s.Count);
                 int zone=StartingSpot(i);
                 f.X=f.StartX=CentersX[zone];
                 f.Y=f.StartY=CentersY[zone];
@@ -178,6 +181,8 @@ namespace Sillyeok
                         s.Moments.AddRange(highlights);
                         incidents.RemoveAll(highlights.Contains);
                         s.Incidents=incidents.ToArray();
+                        s.Receipts=new RoundReceipt[(s.Stage+1)*s.Count];
+                        Array.Copy(receipts,s.Receipts,s.Receipts.Length);
                         s.PresentAward(tickets);
                     } else Begin(s.Stage+1);
                 }
@@ -349,6 +354,7 @@ namespace Sillyeok
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             if(trialHits==null) {
+                RoundReceipt.Record(receipts,s,hit);
                 if(hit.Order==0) candidate=new Moment();
                 candidate.Append(s,hit);
                 // Keep the whole chain even if the stamp was earned on its first hit.

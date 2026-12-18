@@ -38,6 +38,14 @@ namespace Sillyeok
                 Select("bingo");
                 yield return end;
             }
+            if(kind=="guest") {
+                Select("readSlip");
+                yield return end;
+                Select("slipWho0");
+                yield return end;
+                Select("slipRound0");
+                yield return end;
+            }
             float cursor=film==null?-1:FilmProgress;
             bool frozen=pausedAt>=0;
             var previous=film;
@@ -109,6 +117,11 @@ namespace Sillyeok
             }
             CheckThat(captured && !Watching && previous==film && bingoOpen==skip && before==Wire.Encode(game),
                 "return to previous view without changing the result");
+            if(kind=="guest") {
+                CheckThat(receiptOpen && receiptStage==0 && receiptSeat==-1,"return to same receipt");
+                Select("closeSlip");
+                yield return end;
+            }
             if(frozen) CheckThat(FilmProgress==cursor && pausedAt>=0,"keep exact private position");
             if(film!=null) {
                 Select("return");

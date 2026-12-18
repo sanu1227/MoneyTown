@@ -70,6 +70,7 @@ namespace Sillyeok
         {
             ClearScreening();
             page=next;
+            receiptOpen=false;
             studyOdds=false;
             film=null;
             review=null;
@@ -176,7 +177,7 @@ namespace Sillyeok
                 Activate("coach");
                 return;
             }
-            if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && !bingoOpen && film==null && (page==Page.Home || page==Page.Game)) {
+            if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && !bingoOpen && !receiptOpen && film==null && (page==Page.Home || page==Page.Game)) {
                 Activate("settings");
                 return;
             }
@@ -192,6 +193,7 @@ namespace Sillyeok
                 if(page==Page.Lost && recovery.Queued) { CancelRecovery(); return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(bingoOpen) { Activate("closeBingo"); return; }
+                if(receiptOpen && film==null) { Activate("closeSlip"); return; }
                 if(confirmingErase) { Activate("keepFilm"); return; }
                 if(swapPlay!=null) { Activate("cancelSwap"); return; }
                 if(film!=null) { Activate(Watching?"exitShow":"return"); return; }
@@ -209,7 +211,8 @@ namespace Sillyeok
                 return;
             }
             if(!menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
-               HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
+               !receiptOpen && HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
+            if(ReceiptKeys()) return;
             if(!menu && !albumOpen && Watching) {
                 for(int i=0;i<Roster.Cheers.Length;i++)
                     if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) { CheerFilm(i+1); return; }
@@ -245,7 +248,7 @@ namespace Sillyeok
                     return;
                 }
                 bool squares=bingoOpen || filmCell>=0;
-                int count=squares?Bingo.Count:game.Moments.Count;
+                int count=receiptOpen && film==null?0:squares?Bingo.Count:game.Moments.Count;
                 for(int i=0;i<count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
                     if(squares && Bingo.Replay(game,i,out _)==null) return;
                     Activate((squares?"stamp":"film")+i);
@@ -409,6 +412,14 @@ namespace Sillyeok
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
             if(id.StartsWith("stamp",StringComparison.Ordinal)) { OpenStamp(id[5]-'0'); return; }
             if(id.StartsWith("beat",StringComparison.Ordinal)) { SeekFilm(id[4]-'0'); return; }
+            if(id.StartsWith("slipWho",StringComparison.Ordinal)) {
+                SelectReceipt(receiptOpen?receiptStage:game.Stage,id[7]-'1');
+                return;
+            }
+            if(id.StartsWith("slipRound",StringComparison.Ordinal)) {
+                SelectReceipt(id[9]-'0',receiptSeat);
+                return;
+            }
             if(id.StartsWith("saved",StringComparison.Ordinal)) { PlaySaved(id[5]-'0'); return; }
             switch(id) {
                 case "multi": RoomBrowser(true); break;
@@ -439,6 +450,8 @@ namespace Sillyeok
                 case "nextShelf": FlipShelf(shelfPage+1); break;
                 case "album": albumOpen=true; focus=0; ClearChoices(options); break;
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
+                case "readSlip": SelectReceipt(game.Stage,me); break;
+                case "closeSlip": receiptOpen=false; focus=0; ClearChoices(options); break;
                 case "closeBingo": bingoOpen=false; focus=0; ClearChoices(options); break;
                 case "closeAlbum": albumOpen=false; fresh=0; focus=0; ClearChoices(options); break;
                 case "market": market=!market; book=market?0:selected; break;
