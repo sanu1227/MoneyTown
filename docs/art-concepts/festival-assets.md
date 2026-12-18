@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전 제작 원화
 
-내장 이미지 생성 도구로 만든 이번 PC 플레이 버전의 그림 10장이다. 각 요청은 [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 스타일과 캐릭터의 참고 그림으로 삼았다. 세 컷 만화는 타이틀 원화도 함께 참고했다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
+내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 10장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
 
 [타이틀 화면](../../unity/Assets/Fortune/Art/Poster.png) · [세계와 등장인물](../fortune-world.md)
 
@@ -21,7 +21,28 @@ Stage all action at the RIGHT 62% of the canvas with an edge of bold diagonal wh
 
 </details>
 
-## [출전 사연 세 컷 만화](../../unity/Assets/Fortune/Art/Prologue.png)
+## [출전 사연 · 수선대](../../unity/Assets/Fortune/Art/ShoeStall.png)
+
+[Windows 실행 화면](play/opening.png)에서 볼 수 있듯이 책상 앞에 네 친구를 함께 그렸다. 깡쇠가 턱을 괴고 있는 사이 장단 혼자 웃으면서 징을 친다. 대사와 말풍선은 Unity가 그린다. 징 소리와 마지막 조건 사이에 0.8초를 둔다.
+
+말풍선에는 [직지소프트의 개구쟁이 굵은 글꼴](https://github.com/google/fonts/tree/main/ofl/gaegu)을 사용한다. 원본 글꼴과 [SIL Open Font License 1.1 고지](../../unity/Assets/Fortune/Art/Gaegu-OFL.txt)를 보관하고 Windows 묶음에도 고지를 포함한다.
+
+<details>
+<summary>ShoeStall · 내장 image_gen 요청문</summary>
+
+```text
+Use case: illustration-story. A single landscape 16:9, edge to edge comic panel for the opening of an original Korean co-op game. Reference image is ONLY for the identities, colors and costumes of our four heroes. Draw a brand new cinematic group illustration. Absolutely no text, no captions, no borders, no balloons, no characters or fonts anywhere on the props, no cards or UI.
+SCENE: a candid moment of deadpan comedy at a neighborhood sneaker repair stall in an old Korean street market. A single continuous horizontal wooden workbench ties the four friends together. Waist-up group, eye level, tightly cropped at their waists by the bench, casually overlapping, different sizes. One uninterrupted scene, not a lineup of separate panels. The tallest head/ear reaches 24% down from the top. Leave the TOP QUARTER unusually empty, mostly warm unprinted cream sky for adding dialogue later.
+LEFT: the largest, a young mint-green goblin with unruly short black curls, one little yellow horn, a scarlet tied headband, tiny lower fang, charcoal hanbok with a red collar. Slumped cheek propped on one fist, he stares with exhausted half-lidded eyes at ONE red high-top sneaker resting on the counter in front of him. Its thin white rubber sole is coming unstuck at the toe and drooping like a flap. Simple clear profile, three neat white laces. It is just a shoe.
+JUST LEFT OF CENTER: much shorter round little orange persimmon boy in yellow hanbok, a sprig of green leaves atop his round fruit head. Squints seriously down at a single tiny pale yellow ticket, both tiny mitten paws hold it at the edges, the ticket has only a plain red sneaker pictogram.
+RIGHT OF CENTER: exuberant white rabbit with two long swept-back ears wears royal blue hanbok. Beaming closed-eye grin with one tooth, has just STRUCK a single small round solid brass hand gong suspended from a short red loop in his left paw. One short wooden mallet with a red padded end in his other paw, just bounced off center. Two crisp black vibrating marks at the gong.
+FAR RIGHT: one Korean white crane peering over the rabbit's shoulder with a red cap, black and white S-neck, purple vest, long ochre beak. Glancing down at the rabbit with a perfectly still, narrow-eyed look of utter disbelief. Wings folded. The bird's head is clearly separate from the rabbit ears.
+ART: the confident loose linework of a funny 1990s Korean weekly print manhwa. Bold varied real ink nib contours with dry, broken ends, flat screen-printed spot colors. Very distinctive, chunky, economical silhouettes. Large clean areas of matte color. Rough provincial ink drawing with subtle, sparse halftone dots just on shadows, solid blacks and warm cream paper whites. Only a few distant hanok eaves, awnings and a utility pole in very light muted blue ink behind them, like a hand-drawn location sketch. No gradients, no airbrush, no glossy shine, no glow, no digital effects, no starbursts, no rim light, no tears, no sparkles, no ornamental fabric patterns, no distracting details or decoration. Underplay it; the only one whose mouth is open is the happy rabbit. No extra people or animals. Preserve empty space for later lettering above them.
+```
+
+</details>
+
+### [이전 세 컷 시안 · 빌드 제외](previous/Prologue.png)
 
 <details>
 <summary>Prologue · 불투명 배경 요청문</summary>

@@ -110,6 +110,14 @@ namespace Sillyeok
                 Select("book");
                 yield return end;
                 Shot("book");
+                Select("origin");
+                yield return end;
+                CheckThat(page==Page.Opening && !gongStruck,"book opens fresh comic");
+                Shot("opening-first");
+                Select("continue");
+                yield return end;
+                CheckThat(page==Page.Book && book==0,"early exit returns to book");
+                readStory=false;
                 for(int i=0;i<4;i++) { Select("bookNext"); yield return end; }
                 CheckThat(book==0,"book wrap");
                 Select("market");
@@ -125,14 +133,22 @@ namespace Sillyeok
                 Select("solo");
                 yield return end;
                 CheckThat(page==Page.Opening,"opening");
+                yield return new WaitForSecondsRealtime(EnrollAt+.13f);
+                yield return end;
+                CheckThat(gongStruck,"enrolment gong");
+                Shot("opening-gong");
+                yield return new WaitForSecondsRealtime(ConditionAt-EnrollAt);
+                yield return end;
                 Shot("opening");
                 Select("continue");
                 yield return end;
                 CheckThat(page==Page.Draft,"continue to draft");
                 Select("origin");
                 yield return end;
+                CheckThat(page==Page.Opening && !gongStruck,"replay resets comic");
                 Select("continue");
                 yield return end;
+                CheckThat(page==Page.Draft && readStory,"replay returns to draft");
                 for(int i=0;i<4;i++) { Select("hero"+i); yield return end; }
                 Select("hero0");
                 yield return end;

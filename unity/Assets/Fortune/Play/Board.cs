@@ -71,7 +71,6 @@ namespace Sillyeok
                 g.rectTransform.anchorMin=g.rectTransform.anchorMax=Vector2.up;
                 list.Add(g);
                 if(g is Text t) {
-                    t.font=font;
                     t.supportRichText=false;
                     t.horizontalOverflow=HorizontalWrapMode.Wrap;
                     t.verticalOverflow=VerticalWrapMode.Truncate;
@@ -122,11 +121,15 @@ namespace Sillyeok
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
         public void Words(string value,float x,float y,float w,float h,int size,int rgb=White,
-            TextAnchor anchor=TextAnchor.MiddleCenter,int border=0,float opacity=1,bool bold=true)
+            TextAnchor anchor=TextAnchor.MiddleCenter,int border=0,float opacity=1,bool bold=true,
+            Font lettering=null,float rotation=0)
         {
             if(string.IsNullOrEmpty(value)) return;
-            var text=Take(labels,ref textCount,x,y,w,h,rgb,opacity,0);
-            text.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            var text=Take(labels,ref textCount,x,y,w,h,rgb,opacity,rotation);
+            // Labels are shared between scenes. Reset typography even when the previous line was a shout.
+            text.font=lettering?lettering:font;
+            text.lineSpacing=lettering ? .86f : 1f;
+            text.fontStyle=bold && !lettering?FontStyle.Bold:FontStyle.Normal;
             text.fontSize=size;
             text.resizeTextMaxSize=size;
             text.alignment=anchor;
@@ -134,6 +137,11 @@ namespace Sillyeok
             edge.enabled=border!=0;
             if(border!=0) edge.effectDistance=new Vector2(border,-border);
             if(text.text!=value) text.text=value;
+        }
+        public void Balloon(float x,float y,float w,float h,float tailX,float tailY,bool shout=false)
+        {
+            var shape=Take(plates,ref shapeCount,x,y,w,h,0x211b1a,1,0);
+            shape.Balloon(new Vector2(tailX-x-w/2,y+h/2-tailY),shout);
         }
         public void Art(string name,int cell,float x,float y,float width,float height,
             bool flip=false,float opacity=1,float rotation=0)

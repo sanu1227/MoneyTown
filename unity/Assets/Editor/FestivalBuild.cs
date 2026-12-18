@@ -10,7 +10,8 @@ namespace Sillyeok.Editor
     public static class FestivalBuild
     {
         const string PathToScene="Assets/Scenes/Festival.unity";
-        static readonly string[] Art={"Poster","Festival","Club","Gong","Fan","Wing","Rivals","Tiger","Broadcast","Prologue"};
+        const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
+        static readonly string[] Art={"Poster","Festival","Club","Gong","Fan","Wing","Rivals","Tiger","Broadcast","ShoeStall"};
 
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()
@@ -28,6 +29,7 @@ namespace Sillyeok.Editor
             camera.backgroundColor=new Color32(12,11,28,255);
             camera.gameObject.AddComponent<AudioListener>();
             var game=new GameObject("복작시장 장원전").AddComponent<FestivalGame>();
+            game.lettering=AssetDatabase.LoadAssetAtPath<Font>(Lettering);
             game.atlas=new Texture2D[Art.Length];
             for(int i=0;i<Art.Length;i++) {
                 var path="Assets/Fortune/Art/"+Art[i]+".png";
@@ -47,6 +49,7 @@ namespace Sillyeok.Editor
             var controller=UnityEngine.Object.FindFirstObjectByType<FestivalGame>();
             if(!stage.IsValid() || !controller || !Camera.main || controller.atlas.Length!=Art.Length)
                 throw new InvalidOperationException("경기장, 카메라 또는 원화 목록을 확인하세요.");
+            if(!controller.lettering) throw new FileNotFoundException(Lettering);
             for(int i=0;i<Art.Length;i++)
                 if(!controller.atlas[i] || controller.atlas[i].name!=Art[i]) throw new FileNotFoundException(Art[i]);
             string folder=verify?"FestivalQA":"Festival";

@@ -12,6 +12,7 @@ if ([IO.File]::ReadAllLines((Join-Path $game 'Sillyeok_Data\app.info'))[1] -ne '
 }
 [void][IO.Directory]::CreateDirectory($notice)
 Copy-Item -LiteralPath (Join-Path $repo 'unity\Assets\Resources\OFL.txt') -Destination (Join-Path $notice 'NotoSansCJK-OFL.txt') -Force
+Copy-Item -LiteralPath (Join-Path $repo 'unity\Assets\Fortune\Art\Gaegu-OFL.txt') -Destination (Join-Path $notice 'Gaegu-OFL.txt') -Force
 Copy-Item -LiteralPath (Join-Path $repo 'docs\fortune-start.txt') -Destination (Join-Path $game '시작하기.txt') -Force
 
 # Use notices from the versions actually published by the SDK.

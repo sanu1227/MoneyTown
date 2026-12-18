@@ -71,23 +71,31 @@ namespace Sillyeok
             Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
         }
 
+        float openingAt;
+        bool gongStruck;
+        const float EnrollAt=1.25f,ConditionAt=2.05f;
+
         void Opening()
         {
-            ui.Art("Prologue",-1,0,0,1600,900);
-            ui.Badge(38,32,364,61,Sun);
-            ui.Words("복작시장    /    장원전의 시작",48,31,344,61,23,Ink);
-            ui.Box(0,711,1600,189,Ink,0,.96f);
-            ui.Box(0,707,1600,5,Milk);
-            ui.Box(0,710,480,6,Chili);
-            ui.Box(480,710,536,6,Sun);
-            ui.Box(1016,710,584,6,Aqua);
-            ui.Words("깡쇠    “우리 신발, 다 터졌어!”",34,720,434,63,27,Milk,TextAnchor.MiddleLeft);
-            ui.Words("홍시    “네 켤레 공짜래. 근데 우승해야…”",479,720,535,63,26,Sun);
-            ui.Words("장단    “참가요!”     휘영    “잠깐!”",1026,720,552,63,27,Aqua);
-            ui.Box(36,789,1527,2,Slate,0,.42f);
-            ui.Words("징은 이미 울렸다. 복권 한 장에 묶인 네 친구, 팀 이름은 ‘끈 하나’. 체력도 운도 같이 쓴다.",
-                37,805,1116,65,24,White,TextAnchor.MiddleLeft);
-            Button("continue",afterStory==Page.Book?"수첩으로":"선수 선택   ›",1241,806,311,67,Sun,27);
+            float time=Clock-openingAt;
+            ui.Art("ShoeStall",-1,0,0,1600,900);
+            const int charcoal=0x211b1a;
+            ui.Balloon(56,89,326,181,264,342);
+            ui.Words("세 걸음.\n딱 세 걸음.",77,94,284,165,47,charcoal,lettering:lettering,rotation:3);
+            if(time>=.42f) {
+                ui.Balloon(407,163,417,211,675,473);
+                ui.Words("야, 장원전 나가면\n운동화 네 켤레 준대.",426,167,379,192,44,charcoal,lettering:lettering);
+            }
+            if(time>=EnrollAt) {
+                if(!gongStruck) { gongStruck=true; Tone(3); }
+                ui.Balloon(826,38,385,253,1051,402,true);
+                ui.Words("저희\n네 명이요!",871,52,295,209,57,charcoal,lettering:lettering,rotation:6);
+            }
+            if(time>=ConditionAt) {
+                ui.Balloon(1237,70,318,163,1292,261);
+                ui.Words("이기면.\n호랑이한테.",1257,72,278,149,42,charcoal,lettering:lettering,rotation:-2);
+            }
+            Button("continue",afterStory==Page.Book?"수첩으로":"선수 선택   ›",1344,805,217,65,Sun,27);
         }
 
         static readonly string[] Neighbors={"엽전통","둥둥장군","범장원","까랑"};

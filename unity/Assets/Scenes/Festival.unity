@@ -148,6 +148,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae5e6a3fdc264b3994431fa23cb005bf, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Sillyeok.FestivalGame
+  lettering: {fileID: 12800000, guid: be6f8c50aa6f4e20865097d41ed37a19, type: 3}
   atlas:
   - {fileID: 2800000, guid: 26545db6a3184679bfbcbf66516ecdba, type: 3}
   - {fileID: 2800000, guid: 2bac7fb10c8d4ad2a32599b59ffd97f2, type: 3}

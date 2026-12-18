@@ -8,6 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame : MonoBehaviour
     {
         public Texture2D[] atlas;
+        public Font lettering;
         enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost }
         sealed class Choice
         {
@@ -59,6 +60,10 @@ namespace Sillyeok
         void Go(Page next)
         {
             page=next;
+            if(next==Page.Opening) {
+                openingAt=Clock;
+                gongStruck=false;
+            }
             focus=0;
             focusMouse=false;
             menu=false;

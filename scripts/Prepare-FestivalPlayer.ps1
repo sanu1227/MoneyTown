@@ -11,7 +11,7 @@ $items=@(
     'Packages\manifest.json','Packages\packages-lock.json'
 )
 $items+=Get-ChildItem -LiteralPath (Join-Path $unity 'Assets\Fortune') -File -Recurse |
-    Where-Object { $_.Extension -in '.meta','.cs','.png' } |
+    Where-Object { $_.Extension -in '.meta','.cs','.png','.ttf','.txt' } |
     ForEach-Object { $_.FullName.Substring($unity.Length+1) }
 $items+=Get-ChildItem -LiteralPath (Join-Path $unity 'ProjectSettings') -File |
     Where-Object { $_.Extension -eq '.asset' -or $_.Name -eq 'ProjectVersion.txt' } |
