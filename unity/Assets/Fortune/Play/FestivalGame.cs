@@ -29,7 +29,11 @@ namespace Sillyeok
         Match local;
         Frame game;
         int me;
+#if FESTIVAL_PROBE
+        float Clock => movieFrame>=0 ? movieFrame/(float)MovieFps:Time.unscaledTime;
+#else
         float Clock => Time.unscaledTime;
+#endif
         float Present => game==null ? 0 : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,1.5f);
         int LiveTick => game!=null?game.Now:0;
         bool InFight => page==Page.Game && game!=null && game.Phase==Phase.Fight;
@@ -41,12 +45,14 @@ namespace Sillyeok
             Application.targetFrameRate=60;
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;
+            if(Application.isBatchMode) AudioListener.volume=0;
             ui=new Board(transform,atlas);
             previousMouse=ui.Pointer();
             BuildSounds();
             readStory=PlayerPrefs.GetInt("festival.story",0)>0;
             Go(Page.Home);
             StartChecks();
+            Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
         void OnDestroy() { link?.Dispose(); }
 

@@ -122,6 +122,9 @@ namespace Sillyeok
             speaker.pitch=index==0 || index==1 || index==2 ? .96f+.08f*(float)variation.NextDouble():1;
             speaker.clip=tones[index];
             speaker.Play();
+#if FESTIVAL_PROBE
+            WriteCue(speaker,index);
+#endif
             if(index>=3) duck=index>=6?1.15f:.47f;
         }
         void SetVolume()
@@ -133,6 +136,9 @@ namespace Sillyeok
         void Soundtrack()
         {
             float dt=Time.unscaledDeltaTime;
+#if FESTIVAL_PROBE
+            if(movieFrame>=0) dt=1f/MovieFps;
+#endif
             duck=Mathf.Max(0,duck-dt);
             float intensity=!menu && InFight?(game.Stage==2?1f:.72f):0;
             drums=Mathf.MoveTowards(drums,intensity,dt*1.8f);

@@ -25,7 +25,8 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
-            if(kind!="solo" && kind!="host" && kind!="guest") return;
+            if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" && kind!="clip") return;
+            if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
             folder=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Checks",tag));
@@ -34,7 +35,7 @@ namespace Sillyeok
                 if(type==LogType.Error || type==LogType.Exception || type==LogType.Assert) failed=true;
             };
             AudioListener.volume=0;
-            readStory=kind!="solo";
+            readStory=kind!="solo" && kind!="clip";
             StartCoroutine(Check());
         }
 
@@ -69,7 +70,8 @@ namespace Sillyeok
                 tex.ReadPixels(new Rect(0,0,buffer.width,buffer.height),0,0);
                 tex.Apply();
                 CheckThat(tex.GetPixel(15,15)!=tex.GetPixel(buffer.width/2,buffer.height/2),"empty frame "+title);
-                File.WriteAllBytes(Path.Combine(folder,kind+"-"+title+".png"),tex.EncodeToPNG());
+                if(kind=="clip") File.WriteAllBytes(Path.Combine(folder,"frames",title+".jpg"),tex.EncodeToJPG(97));
+                else File.WriteAllBytes(Path.Combine(folder,kind+"-"+title+".png"),tex.EncodeToPNG());
             } finally {
                 camera.targetTexture=saved;
                 RenderTexture.active=previous;
@@ -101,7 +103,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="solo") {
+            if(kind=="clip") {
+                yield return RecordPreview();
+            } else if(kind=="solo") {
                 Shot("home");
                 Select("book");
                 yield return end;
@@ -207,22 +211,24 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(page==Page.Home,"exit");
             } else {
+                int people=int.Parse(Arg("people"));
+                int targetHero=kind=="host"?0:kind=="guest"?2:kind=="guest2"?1:3;
                 Select("multi");
                 yield return end;
-                Select(kind=="host"?"hero0":"hero2");
+                Select("hero"+targetHero);
                 yield return end;
                 Select("start");
                 yield return end;
                 address="127.0.0.1:"+int.Parse(Arg("port"));
                 if(kind=="host") { Shot("connect"); Select("open"); }
                 else { code=Arg("code"); Select("join"); }
-                float until=Clock+35;
+                float until=Clock+55;
                 while(page!=Page.Lobby) {
                     yield return end;
                     CheckThat(Clock<until && page!=Page.Lost,"lobby "+problem);
                 }
                 if(kind=="host") File.WriteAllText(Path.Combine(folder,"join.txt"),code);
-                while(room.Seats.Length<2) {
+                while(room.Seats.Length<people) {
                     yield return end;
                     CheckThat(Clock<until && page==Page.Lobby,"partner");
                 }
@@ -232,8 +238,9 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
                 }
-                CheckThat(game.Count==2 && selected==(kind=="host"?0:2),"seats");
-                while(game.BasicCount<2 || game.Players[0].Inputs<1 || game.Players[1].Inputs<1) {
+                CheckThat(game.Count==people && selected==targetHero,"seats");
+                int initialSeat=me;
+                while(game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs<1)) {
                     TryPlay(7);
                     yield return end;
                     CheckThat(Clock<until && InFight,"network move "+problem);
@@ -245,7 +252,7 @@ namespace Sillyeok
                     Shot("lost");
                     Select("resume");
                     while(!InFight) { yield return end; CheckThat(Clock<until && page!=Page.Lost,"resume"); }
-                    CheckThat(me==1 && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
+                    CheckThat(me==initialSeat && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
                     File.WriteAllText(Path.Combine(folder,"returned.txt"),"ok");
                     yield return new WaitForSecondsRealtime(.7f);
                 } else {
@@ -254,7 +261,26 @@ namespace Sillyeok
                         CheckThat(Clock<until,"wait for resume");
                     }
                     yield return new WaitForSecondsRealtime(.3f);
-                    CheckThat(room.Seats[1].Online,"partner did not return");
+                    CheckThat(Array.Exists(room.Seats,p=>p.Hero==2 && p.Online),"partner did not return");
+                }
+                if(Arg("full")=="yes") {
+                    until=Clock+380;
+                    while(game.Phase!=Phase.Result) {
+                        CheckThat(Clock<until && page==Page.Game,"online result "+problem);
+                        if(InFight) TryPlay(1+(targetHero+game.BasicCount)%8);
+                        yield return end;
+                    }
+                    // Persist only the final gameplay frame, never the handshake or rejoin ticket.
+                    File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
+                    Shot("result");
+                    Select("again");
+                    until=Clock+15;
+                    while(room.Run==1) {
+                        yield return end;
+                        CheckThat(Clock<until && page==Page.Game,"rematch "+problem);
+                    }
+                    CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw,"same-room rematch");
+                    yield return new WaitForSecondsRealtime(.6f);
                 }
                 ExitRoom();
                 yield return end;

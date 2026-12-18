@@ -1,7 +1,9 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network')][string]$Mode='All'
+    [ValidateSet('All','Solo','Network','Clip')][string]$Mode='All',
+    [ValidateRange(2,4)][int]$Players=2,
+    [switch]$FullMatch
 )
 $ErrorActionPreference='Stop'
 $base=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA'
@@ -34,6 +36,14 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES)').Line
 }
 try {
+    if ($Mode -eq 'Clip') {
+        $preview=Start-FestivalProbe 'clip' @()
+        Confirm-FestivalProbe $preview 'clip' 360
+        $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
+        if ($frames -ne 840 -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
+        Write-Output "Recorded $frames live camera frames"
+        return
+    }
     if ($Mode -ne 'Network') {
         $solo=Start-FestivalProbe 'solo' @()
         Confirm-FestivalProbe $solo 'solo' 185
@@ -52,7 +62,9 @@ try {
                 if ($check -eq 'silryeok-room-v1') { break }
             } catch { Start-Sleep -Milliseconds 100 }
         }
-        $creator=Start-FestivalProbe 'host' @('--festival-port',$port)
+        $common=@('--festival-port',$port,'--festival-people',$Players)
+        if ($FullMatch) { $common+=@('--festival-full','yes') }
+        $creator=Start-FestivalProbe 'host' $common
         $join=Join-Path $out 'join.txt'
         $timer.Restart()
         while (-not (Test-Path -LiteralPath $join) -or (Get-Item -LiteralPath $join).Length -lt 6) {
@@ -61,9 +73,20 @@ try {
         }
         $code=[IO.File]::ReadAllText($join)
         if ($code -notmatch '^[A-Z0-9]{6}$') { throw 'Invalid invitation' }
-        $guest=Start-FestivalProbe 'guest' @('--festival-port',$port,'--festival-code',$code)
-        Confirm-FestivalProbe $guest 'guest' 55
+        $others=[ordered]@{}
+        foreach ($number in 1..($Players-1)) {
+            $key=if ($number -eq 1) { 'guest' } else { "guest$number" }
+            $others[$key]=Start-FestivalProbe $key ($common+@('--festival-code',$code))
+        }
+        $seconds=if ($FullMatch) { 455 } else { 75 }
+        foreach ($key in $others.Keys) { Confirm-FestivalProbe $others[$key] $key $seconds }
         Confirm-FestivalProbe $creator 'host' 20
+        if ($FullMatch) {
+            $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
+            $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
+            if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent match result between players' }
+            Write-Output "Matched $Players final frames. Rejoin and rematch passed."
+        }
     }
     Write-Output ("Captured {0} Unity frames" -f (Get-ChildItem -LiteralPath $out -Filter '*.png').Count)
 } finally {
