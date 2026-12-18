@@ -85,13 +85,19 @@ namespace Sillyeok
             for(uint seed=1;seed<2000;seed++) {
                 var m=new Match(seed,0,1,2,3);
                 var s=m.State;
-                bool flowers=false;
+                bool strike=false;
+                int flowers=0,finalStart=0;
                 for(int n=0;n<7400 && s.Phase!=Phase.Result;n++) {
                     m.Tick();
                     var h=s.Latest;
-                    if(s.Stage==2 && h!=null && h.From==0 && h.To<0 && h.Delta>0) flowers=true;
+                    if(s.Stage==1 && h!=null && h.From==0 && h.To<0 && h.Delta<=-4 && h.Order==0 && s.Phase==Phase.Fight) strike=true;
+                    if(s.Stage==2 && s.Phase==Phase.Fight) finalStart=s.Since;
+                    if(s.Stage==2 && h!=null && h.From==0 && h.To<0 && h.Delta>0) flowers=h.At;
                 }
-                if(s.Phase==Phase.Result && (win?s.Won && flowers && s.Best>=3:!s.Won)) return seed;
+                int replay=s.Now-Frame.ReplayTicks;
+                int action=Math.Max(finalStart,Math.Min(flowers-48,replay-9*Frame.Rate));
+                if(s.Phase==Phase.Result && (win?s.Won && strike && flowers>action && flowers<action+6*Frame.Rate &&
+                    action+9*Frame.Rate<=replay && s.Best>=3:!s.Won)) return seed;
             }
             return 0;
         }
@@ -250,7 +256,7 @@ namespace Sillyeok
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;
                     int intros=0,battles=0,replays=0;
-                    bool flower=false,combo=false,preview=false,history=false;
+                    bool flower=false,combo=false,preview=false,history=false,ticket=false,prize=false;
                     float limit=Clock+128;
                     while(game.Phase!=Phase.Result) {
                         yield return end;
@@ -276,7 +282,15 @@ namespace Sillyeok
                                 Shot("peony");
                                 flower=true;
                             }
-                            if(run==0 && !combo && ago<8 && h.Order>=2) {
+                            if(run==0 && !ticket && game.Double && game.TargetAt-game.PhaseTicks<21 && game.TargetAt-game.PhaseTicks>6) {
+                                Shot("ticket");
+                                ticket=true;
+                            }
+                            if(run==0 && !prize && ago>=2 && ago<12 && h.Double) {
+                                Shot("double");
+                                prize=true;
+                            }
+                            if(run==0 && !combo && ago>=2 && ago<9 && h.Order>=2) {
                                 Shot("combo");
                                 combo=true;
                             }
@@ -294,7 +308,7 @@ namespace Sillyeok
                         }
                     }
                     CheckThat(game.Won==(run==0) && game.Players[me].Inputs>0,"outcome");
-                    if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history,"missing showcase");
+                    if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history && ticket && prize,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");
                     if(run==0) {

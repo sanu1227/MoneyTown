@@ -110,7 +110,7 @@ static class FortuneChecks
         int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0;
         const int runs=1000;
         for(int n=2;n<=4;n++) {
-            int wins=0,time=0,inactive=0;
+            int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
             int[] actors=new int[n];
             for(uint seed=1;seed<=runs;seed++) {
                 for(int i=0;i<n;i++) actors[i]=((int)seed+i)%4;
@@ -123,6 +123,8 @@ static class FortuneChecks
                 foreach(var p in a.Players) zones|=1<<((p.X>800?2:0)+(p.Y>600?0:1));
                 Must((zones&5)==5 && (n!=4 || zones==15),"both sides occupied");
                 int lastStage=-1,oldHp=a.Team,oldEnemy=0,used=0,root=0;
+                int stageRolls=0;
+                bool spent=false,promisedHeal=false,promisedDouble=false;
                 int[] prior=new int[n];
                 Impact last=null;
                 while(a.Phase!=Phase.Result) {
@@ -130,6 +132,8 @@ static class FortuneChecks
                     Must(a.Phase==b.Phase && a.Team==b.Team && a.Enemy==b.Enemy && a.Stage==b.Stage &&
                         a.Actor==b.Actor && a.TargetAt==b.TargetAt && a.Favorite==b.Favorite && a.Roll==b.Roll,"input/timing independence");
                     if(lastStage!=a.Stage) {
+                        spent=false;
+                        stageRolls=0;
                         Must(a.Phase==Phase.Draw && a.Team==oldHp && a.Stage==lastStage+1 && a.Hits.Count==0,"health carry");
                         lastStage=a.Stage;
                         seenRules |= 1<<a.Rule;
@@ -145,6 +149,18 @@ static class FortuneChecks
                     var h=a.Latest;
                     if(h!=null && h!=last) {
                         last=h;
+                        if(h.Cause==-1) stageRolls++;
+                        Must(h.Double==b.Latest.Double && h.Double==promisedDouble && (h.Delta>=0)==promisedHeal,"announced ticket");
+                        if(h.Double) {
+                            Must(!spent && h.Cause==-1 && h.Order==0 && h.Focus==1 && stageRolls>=3 && stageRolls<=7,"one double per stage");
+                            spent=true;
+                            doubled++;
+                            if(h.Blunder) backfires++;
+                            if(promisedHeal) heals++;
+                            int max=(h.From<0?4*n:8)*(a.Rule==1 && promisedHeal?2:1);
+                            Must(Math.Abs(h.Delta)<=max,"no stacked opener");
+                        }
+                        if(stageRolls>=7) Must(spent,"ticket was not lost");
                         Must(h.From==b.Latest.From && h.To==b.Latest.To && h.Delta==b.Latest.Delta && h.Cause==b.Latest.Cause,"hit identity");
                         Must(h.Order>=0 && h.Order<=3 && a.Hits.Count<=12,"chain limit");
                         if(h.Root!=root) { root=h.Root; used=0; Must(h.Order==0,"first effect"); }
@@ -171,6 +187,9 @@ static class FortuneChecks
                     }
                     if(a.Phase==Phase.Replay) Must(a.Latest==last && oldHp==a.Team && oldEnemy==a.Enemy,"no replay damage");
                     int seat=a.Now%n;
+                    promisedHeal=a.Healing;
+                    promisedDouble=a.Double;
+                    Must(a.Healing==b.Healing && a.Double==b.Double,"same forecast");
                     if(frantic.Press(seat,1+a.Now%8)) {
                         var moving=b.Players[seat];
                         Must(Ring.Contains(moving.X,moving.Y,b.Stage),"safe arena bounds");
@@ -194,6 +213,8 @@ static class FortuneChecks
                 time+=a.Now;
             }
             Console.WriteLine($"{n}P x {runs} matched seed pairs | wins {wins} | mean {time/(double)runs/Frame.Rate:F1}s | overtime {inactive}");
+            Must(backfires>0 && heals>0 && doubled>heals,"mixed double outcomes");
+            Console.WriteLine($"Double tickets {doubled} | mishaps {backfires} | healing draws {heals}");
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
         Must(seenRules==31 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");

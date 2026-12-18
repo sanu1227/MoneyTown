@@ -55,7 +55,7 @@ namespace Sillyeok
             } else Age=last<0?999:now-frame.Latest.At-Flight;
             Hit=Index<0?null:frame.Hits[Index];
             Finisher=final && last>=0 && Index==last;
-            Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Order>=2 ||
+            Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Double || Hit.Order>=2 ||
                 -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));
             // Keep both gauges and their numbers on the visible hit, including between chain links.
             for(int i=last;i>=0 && (i>Index || (i==Index && Age<0));i--) {

@@ -1,10 +1,27 @@
 # 실력겜 · 복작시장 장원전 제작 원화
 
-내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 13장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
+내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 15장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
 
 [타이틀 화면](../../unity/Assets/Fortune/Art/Poster.png) · [세계와 등장인물](../fortune-world.md)
 
 선수 그림은 왼쪽 위부터 가로 순서로 대기, 달리기, 공격, 피격이다. 중간 상대 둘은 행마다 한 명씩 대기와 공격이 한 쌍이다. 범장원은 대기, 공격, 피격, 모란을 단 회복 자세로 구성했다. 중계 효과는 까랑, 모란, 타격, 팀 체력 순이다.
+
+## 경기장 세 곳
+
+[꽃씨름판](../../unity/Assets/Fortune/Art/Festival.png)의 밧줄과 시점을 유지한 채 두 장소를 새로 그렸다. [장터 입구](../../unity/Assets/Fortune/Art/MarketGate.png)는 아침 햇살과 초록 차일, 엽전 간판을 쓴다. [풍물마당](../../unity/Assets/Fortune/Art/DrumCourt.png)은 양쪽 북과 등불, 달빛이 드는 흙바닥으로 구분한다. 바닥 안쪽은 선수와 눈에 띄는 타격 효과를 위해 비워 두었다.
+
+<details>
+<summary>MarketGate와 DrumCourt · 공통 구도와 장소별 요청문</summary>
+
+```text
+Use case: stylized-concept, high quality edit of a Korean comic 2D PC game battle background, landscape 16:9 edge-to-edge. Use the input empty arena as the exact camera and blocking template. Change this location to the following new district in the same story. Preserve the exact location and contour of the braided ring rope, center of the distant rope at 21% from top, far left and right at edges, lower rope touching bottom frame. Same depth and open play area. Keep 80 percent of the illustration negative space, a very calm even empty lightly textured floor. No gameplay characters, text or typography, emblems, letters, gameplay UI, symbols, logos, signage, markings, patterns, center circles, objects on the ground, creatures, characters inside the ring, panels or borders. Decorate only beyond the rope and in the very corners. Match the supplied hand-inked, joyful Korean folk sports manhwa look, varied black brush contours, clean cel shading, vivid limited palette, high polish, lively detail drawn by a single confident hand.
+
+Redraw the scenery as a fresh spring morning at the entrance of a busy OLD KOREAN STREET MARKET under vivid sky blue. A ring of low market stalls behind the rope with jade green and creamy canvas awnings and little red hanging tassels, neat baskets of persimmons, hanging dried fish, a single oversized round yellow-gold traditional brass coin with square hole above the market arch at back center, tiled Korean rooftops, green mountains, small ink lined cheering market folk in hanbok BEHIND stalls at edges only. A couple of tender green spring tree branches framing the extreme corners. Change rope to vivid teal and yellow twisted cord. The entire playable floor is a luminous pale, warm butter-yellow packed earth with VERY subtle paper texture, lightly brushed scuffs as in reference, flat even light, no strong shadows. Let the huge quiet ground plane dominate. No grandstands or palace left. No writing anywhere.
+
+Transform the background into the nighttime Korean pungmul percussion festival, the deep indigo hour just after sundown. The distant scenery confined to the top fifth and far corners. An exquisite pavilion with dark navy curved Korean tile eaves, golden orange and red Korean paper lanterns strung in graceful arcs casting delicate golden glows, big traditional barrel drums mounted on wooden stands on both extreme sides, small joyful drummers and spectators far behind the rope, fine distant blue mountains and a few tiny distant fireworks in the top strip of violet sky. Loops of satin red, yellow, blue ribbons framing extreme outer corners. The entire playable ground is a smooth luminous LIGHT cool periwinkle-blue moonlit clay surface, just bright enough to set off black-outlined characters we will add later, very subtle even grain, sparse soft lavender scuffs. Soft warm lantern reflections restricted to perimeter of floor. No dark pools, stripes, tiles, engravings, drum in the center, symbols or spotlights. Dark indigo and hot scarlet braided rope. Absolutely clear, wide floor all the way to the top fifth. No writing.
+```
+
+</details>
 
 ## [타이틀](../../unity/Assets/Fortune/Art/Poster.png)
 

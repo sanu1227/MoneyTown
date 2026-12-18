@@ -25,10 +25,11 @@ namespace Sillyeok
     public sealed class Match
     {
         public readonly Frame State = new Frame();
-        readonly DrawBag fortune;
+        readonly DrawBag fortune, tickets;
         readonly DrawBag[] feet;
         readonly int[] schedule, hands;
         int next, used, value, target, enemyMoves, previousSlow = -999;
+        int doubleAt;
         readonly List<int> choices = new List<int>(8);
         static readonly int[] CentersX = { 366, 252, 1182, 1348 };
         static readonly int[] CentersY = { 727, 433, 727, 433 };
@@ -41,6 +42,7 @@ namespace Sillyeok
         {
             if (heroes == null || heroes.Length < 2 || heroes.Length > 4) throw new ArgumentException("2~4 players");
             fortune = new DrawBag(seed);
+            tickets = new DrawBag(seed ^ 0x78f24b31u);
             feet = new DrawBag[heroes.Length];
             hands = new int[heroes.Length];
             schedule = new int[heroes.Length + 1];
@@ -67,6 +69,9 @@ namespace Sillyeok
             s.Favorite=-1;
             s.Hits.Clear();
             s.Spotlight=false;
+            s.Double=s.Healing=false;
+            // Each stage hides one double ticket among its 3rd to 6th basic draws.
+            doubleAt=s.BasicCount+3+tickets.Pick(4);
             s.SlowAt=-999;
             s.Phase=Phase.Draw;
             s.Since=s.Now;
@@ -149,6 +154,7 @@ namespace Sillyeok
             s.Streak=0;
             s.Cause=-1;
             s.Verb=0;
+            s.Double=s.Healing=false;
             if(s.PhaseTicks>=Frame.Limit) {
                 s.Actor=-1;
                 s.Cause=6;
@@ -177,8 +183,15 @@ namespace Sillyeok
             bool hitsPlayers=(s.Actor>=0)==own;
             target=hitsPlayers?fortune.Pick(s.Count):-1;
             value=(face>=9?1:-1)*(1+fortune.Pick(2))*(s.Actor<0?s.Count:2);
-            if(s.Actor<0 && enemyMoves++==0 && s.Rule==4) value*=3;
-            s.Spotlight=(face==10 || (face==8 && s.Actor>=0) || (s.Actor<0 && Math.Abs(value)>s.Count*2));
+            bool opener=s.Actor<0 && enemyMoves++==0 && s.Rule==4;
+            if(opener) value*=3;
+            // Avoid a sixfold first strike. Only the base action can consume the ticket.
+            if(s.BasicCount+1==doubleAt) {
+                if(opener) doubleAt++;
+                else { s.Double=true; value*=2; }
+            }
+            s.Healing=value>0;
+            s.Spotlight=s.Double || face==10 || (face==8 && s.Actor>=0) || opener;
             s.TargetAt=s.PhaseTicks+(s.Spotlight?38:17);
         }
 
@@ -206,7 +219,7 @@ namespace Sillyeok
                 }
                 if(s.Cause>=0) a.Triggers++;
             }
-            var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,Verb=s.Verb,Focus=s.Spotlight?1:0};
+            var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double};
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             s.Best=Math.Max(s.Best,s.Streak+1);
@@ -248,6 +261,8 @@ namespace Sillyeok
                 case 3: target=(s.Actor+1+fortune.Pick(s.Count-1))%s.Count; value=2; break;
                 default: target=hit.To; value=2; break;
             }
+            s.Healing=value>0;
+            s.Double=false;
             return true;
         }
         void Consider(int seat,int seal)

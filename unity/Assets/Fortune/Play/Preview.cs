@@ -79,7 +79,7 @@ namespace Sillyeok
         {
             var frameEnd=new WaitForEndOfFrame();
             BeginRecording(CourtFrames,out var melody,out var rhythm);
-            Practice(1096);
+            Practice(41);
             while(game.Phase!=Phase.Result && !(game.Stage==2 && InFight)) local.Tick();
             CheckThat(InFight,"court match reached final");
             int start=game.Now,minX=1600,maxX=0,minY=900,maxY=0;

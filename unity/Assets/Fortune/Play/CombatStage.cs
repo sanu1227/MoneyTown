@@ -150,7 +150,8 @@ namespace Sillyeok
                 float t=beat.Age;
                 ui.ArenaOffset=shake*(push*(8*Mathf.Cos(t*5.1f))+Behind(push)*(5*Mathf.Sin(t*4.3f)));
             }
-            ui.Art("Festival",-1,-24,-13.5f,1648,927);
+            ui.Art(Venue,-1,-24,-13.5f,1648,927);
+            DrawFloor(beat,tick,wind);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
             KeepInside();
