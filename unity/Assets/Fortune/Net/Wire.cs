@@ -108,6 +108,7 @@ namespace Sillyeok
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }
+            if(!Bingo.Valid(s)) return false;
             foreach(var h in s.Hits) if(!ValidHit(h,s,s.Stage)) return false;
             if(s.Phase==Phase.Result) {
                 if(s.Star<0 || s.Star>=s.Count || s.Prize< -1 || s.Prize>=Roster.Awards.Length ||

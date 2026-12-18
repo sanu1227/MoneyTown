@@ -60,6 +60,21 @@ static void Verify(int count)
     }
     Check(Snapshot(0).Playing && Snapshot(0).Run==1,"start");
     var intro=Snapshot(0);
+    Check(intro.State.Bingo.Length==Bingo.Count && new BingoView(intro.State.Bingo).Marked==0 &&
+        Wire.Encode(intro.State.Bingo)==Wire.Encode(Snapshot(1).State.Bingo),"same fresh ticket");
+    var invalid=Snapshot(1);
+    invalid.State.Bingo[1]=invalid.State.Bingo[0];
+    Check(!invalid.IsValid(),"reject duplicate bingo tile");
+    invalid=Snapshot(1);
+    invalid.State.Bingo[0].At=invalid.State.Now+1;
+    Check(!invalid.IsValid(),"reject future stamp");
+    invalid=Snapshot(1);
+    invalid.State.Bingo[0].From=count;
+    Check(!invalid.IsValid(),"reject missing actor on card");
+    invalid.State.Bingo=new BingoStamp[8];
+    Check(!invalid.IsValid(),"reject truncated bingo");
+    invalid.State.Bingo=null;
+    Check(invalid.IsValid(),"older protocol 3 room has no card");
     var opening=new Match.RoundOdds(intro.State);
     int expected=opening.CountWins();
     for(int seat=1;seat<count;seat++)
@@ -167,6 +182,7 @@ static void Verify(int count)
         Tell(i,"ready",1);
     }
     Check(Snapshot(0).Run==2 && Snapshot(1).State.Now==0 && Snapshot(0).Code==code,"rematch");
+    Check(new BingoView(Snapshot(1).State.Bingo).Marked==0,"rematch clears stamps");
     hub.Exit(slots[0].seat,slots[0].id,true);
     Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="resume",Code=code,Ticket=o.Ticket}).error!=null,"retired ticket");
     Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="resume",Code=code}).error!=null,"no null ticket");

@@ -60,7 +60,10 @@ namespace Sillyeok
             }
             State.Team=State.MaxTeam=20*State.Count;
             if(preview) trialHits=new[]{new Impact(),new Impact(),new Impact(),new Impact()};
-            else Begin(0);
+            else {
+                State.Bingo=Bingo.Deal(seed);
+                Begin(0);
+            }
         }
 
         void SetRound(int stage,int rule)
@@ -321,6 +324,7 @@ namespace Sillyeok
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             if(trialHits==null) {
+                Bingo.Record(s,hit);
                 if(hit.Order==0) candidate=new Moment();
                 candidate.Append(s,hit);
                 if(highlights.Count==s.Stage) highlights.Add(candidate);

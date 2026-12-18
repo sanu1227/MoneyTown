@@ -213,6 +213,54 @@ static class FortuneChecks
         Console.WriteLine("Duet gestures passed | both commands survive held movement without changing the roll");
     }
 
+    static void CheckBingo()
+    {
+        var card=new BingoStamp[9];
+        // Check all possible boards, including both diagonals and a simultaneous stamp.
+        for(int mask=0;mask<512;mask++) {
+            for(int i=0;i<9;i++) card[i].At=(mask&(1<<i))!=0?24:0;
+            var before=new BingoView(card,23);
+            var onHit=new BingoView(card,24);
+            int count=0,complete=0;
+            void Check(int a,int b,int c)
+            {
+                int line=(1<<a)|(1<<b)|(1<<c);
+                if((line&mask)==line) { count++; complete|=line; }
+            }
+            for(int i=0;i<3;i++) { Check(3*i,3*i+1,3*i+2); Check(i,i+3,i+6); }
+            Check(0,4,8);
+            Check(2,4,6);
+            Must(before.Marked==0 && before.Total==0 && onHit.Marked==mask &&
+                onHit.Total==count && onHit.NewLines==count && onHit.Complete==complete,"bingo visible on contact");
+        }
+        card[4].At=27;
+        var last=new BingoView(card);
+        Must(last.LastMask==16 && last.NewLines==4 && last.Total==8,"one square closes four lines");
+        var s=new Match(73,0,1).State;
+        s.Bingo=card;
+        for(int i=0;i<9;i++) card[i]=new BingoStamp {Kind=i};
+        var heal=new Impact {From=0,To=-1,Delta=0,At=30,Double=true};
+        Bingo.Record(s,heal);
+        Must(new BingoView(card).Marked==0,"no credit for healing full health");
+        heal.At=60;
+        heal.Delta=3;
+        Bingo.Record(s,heal);
+        heal.At=90;
+        Bingo.Record(s,heal);
+        Must(card[Bingo.Doctor].At==60 && card[Bingo.Double].At==60 &&
+            new BingoView(card).LastMask==((1<<Bingo.Doctor)|(1<<Bingo.Double)),"same first incident kept");
+        var pair=new Impact {From=-1,To=0,At=100,Delta=-2,Cause=Technique.Drum};
+        var echo=new Impact {From=-1,To=1,At=113,Delta=-2,Cause=Technique.Echo,Order=1};
+        s.Hits.Add(pair);
+        s.Hits.Add(echo);
+        Bingo.Record(s,echo);
+        Must(card[Bingo.Drums].At==0,"two different drum victims");
+        echo.To=0;
+        Bingo.Record(s,echo);
+        Must(card[Bingo.Drums].At==113,"same drum victim");
+        Console.WriteLine("Bingo passed | 512 boards, first witness, two beats and simultaneous lines");
+    }
+
     static void CheckOpeningOdds()
     {
         void Reject(Frame frame)
@@ -295,6 +343,7 @@ static class FortuneChecks
 
     public static void Run()
     {
+        CheckBingo();
         CheckOpeningOdds();
         HitTiming();
         PairedGestures();
@@ -312,6 +361,7 @@ static class FortuneChecks
         const int runs=1000;
         for(int n=2;n<=4;n++) {
             int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
+            int gotLine=0,fullCard=0,seenBingo=0;
             int[] actors=new int[n];
             int duets=0,duetMiss=0,duetHeal=0,coinSides=0,drums=0,swaps=0,bites=0,turnarounds=0,openers=0;
             for(uint seed=1;seed<=runs;seed++) {
@@ -320,6 +370,8 @@ static class FortuneChecks
                 Array.Reverse(actors);
                 var frantic=new Match(seed,actors);
                 Frame a=idle.State,b=frantic.State;
+                Must(Bingo.Valid(a) && new BingoView(a.Bingo).Marked==0,"fresh card");
+                var dealt=(BingoStamp[])a.Bingo.Clone();
                 Must(Keepsakes.Earned(a,0)==0,"no early stickers");
                 int[] events=new int[n];
                 Must(a.Team==n*20 && a.Enemy==n*7 && a.Phase==Phase.Draw,"start");
@@ -475,6 +527,19 @@ static class FortuneChecks
                     frantic.Tick();
                 }
                 Must(a.Won==b.Won && a.Won==(a.Stage==2 && a.Enemy==0) && (a.Won || a.Team==0),"team result");
+                Must(Bingo.Valid(a) && Bingo.Valid(b),"final bingo card");
+                for(int i=0;i<dealt.Length;i++) {
+                    var stamp=a.Bingo[i];
+                    Must(stamp.Kind==dealt[i].Kind && stamp.Equals(b.Bingo[i]),"same card despite gestures and hero order");
+                    if(stamp.At==0) continue;
+                    seenBingo|=1<<stamp.Kind;
+                    var eventHit=trace[stamp.At].Hit;
+                    Must(eventHit.From==stamp.From && eventHit.Partner==stamp.Partner &&
+                         eventHit.To==stamp.To && eventHit.Delta==stamp.Delta,"stamp belongs to actual impact");
+                }
+                int lines=new BingoView(a.Bingo).Total;
+                if(lines>0) gotLine++;
+                if(lines==8) fullCard++;
                 int stop=a.Now;
                 int procs=0;
                 foreach(var p in a.Players) procs+=p.Triggers;
@@ -526,6 +591,8 @@ static class FortuneChecks
             Console.WriteLine($"Duets {duets} | blunders {duetMiss} | healing {duetHeal} | drums {drums} | petal transfers {bites} | lucky reversals {turnarounds}");
             Must(backfires>0 && heals>0 && doubled>heals,"mixed double outcomes");
             Console.WriteLine($"Double tickets {doubled} | mishaps {backfires} | healing draws {heals}");
+            Must(gotLine>0 && gotLine<runs && seenBingo==(1<<Bingo.Names.Length)-1,"all events and both card outcomes");
+            Console.WriteLine($"Bingo {n}p | one or more lines {gotLine} | filled card {fullCard}");
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");

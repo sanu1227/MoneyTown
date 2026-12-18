@@ -39,6 +39,7 @@ namespace Sillyeok
         public int Capacity => Count+1;
         public bool Frenzy, Spotlight, Won, Healing, Double;
         public Fighter[] Players;
+        public BingoStamp[] Bingo;
         public List<Impact> Hits = new List<Impact>(16);
         public List<Moment> Moments = new List<Moment>(3);
         public int Prize,Star;
