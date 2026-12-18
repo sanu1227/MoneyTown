@@ -12,8 +12,8 @@ namespace Sillyeok
         static float Slider(int level) => level*level*.01f;
         float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
-        const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=27;
-        const int Mistake=28,WrongMedicine=29,FloorSound=30,FirstChime=31,Voices=9;
+        const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=DuetCall+Duo.Count;
+        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,FloorSound=BingoCall+3,FirstChime=BingoCall+4,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
         readonly AudioClip[] tones=new AudioClip[FirstChime+Roster.Cheers.Length];
@@ -92,6 +92,7 @@ namespace Sillyeok
                 Note(bells,.26f,1175,.44f,.30f,2);
                 return Clip("사고 빙고",bells);
             }
+            if(k>=DuetCall) return PairCall(k-DuetCall);
             if(k>=CoinCall) return TechniqueCall(k);
             if(k>=Rush || k==2) return CombatClip(k);
             float[] s=new float[(int)(Hz*(k<2?.23f:k<6?.82f:1.48f))];

@@ -393,6 +393,8 @@ namespace Sillyeok
             int was=feedback;
             PracticeRate=0;
             feedback=2;
+            bool quiet=silent;
+            silent=false;
             int all=(1<<Duo.Count)-1,ready=0,hurt=0,healed=0,rivals=0,blunders=0;
             for(uint seed=1;seed<=90 && (ready&hurt&healed)!=all;seed++) {
                 Practice(seed);
@@ -406,7 +408,14 @@ namespace Sillyeok
                         if((ready&(1<<upcoming))!=0) continue;
                         ready|=1<<upcoming;
                         var waiting=Wire.Encode(game);
+                        int sent=voice;
                         yield return end;
+                        yield return end;
+                        int pairCalls=0;
+                        // A jump from Draw may play a start gong on the same frame.
+                        for(int call=sent;call<voice;call++)
+                            if(cues[call%Voices].clip==tones[DuetCall+upcoming]) pairCalls++;
+                        CheckThat(pairCalls==1 && lastCall==game.Roll,"one correct cue on repeated frames "+upcoming);
                         Shot("duo-"+upcoming+"-ready");
                         CheckThat(Wire.Encode(game)==waiting,"cord and call do not change a draw");
                     }
@@ -437,7 +446,8 @@ namespace Sillyeok
             }
             CheckThat((ready&hurt&healed)==all && rivals!=0 && blunders!=0,
                 "all duet marks with attacks and healing "+ready+"/"+hurt+"/"+healed);
-            Debug.Log("FESTIVAL_DUOS_OK pairs="+Duo.Count+" windup, strike, recovery, reduced motion");
+            silent=quiet;
+            Debug.Log("FESTIVAL_DUOS_OK pairs="+Duo.Count+" instrument pair, windup, strike, recovery, reduced motion");
             PracticeRate=1;
             feedback=was;
         }

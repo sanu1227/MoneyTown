@@ -21,7 +21,10 @@ namespace Sillyeok
                     case Technique.Coin: Tone(CoinCall); break;
                     case Technique.Drum: Tone(DrumCall); break;
                     case Technique.Bite: Tone(TigerCall); break;
-                    case Technique.Duet: Tone(DuetCall); break;
+                    case Technique.Duet:
+                        int id=DuoId(game.Actor,game.Partner);
+                        if(id>=0) Tone(DuetCall+id,1,1,(StagePan(game.Actor)+StagePan(game.Partner))*.5f);
+                        break;
                 }
             }
             bool upcoming=!Replay && wind<=1.9f && game.Cause!=Technique.Overtime;
@@ -105,14 +108,52 @@ namespace Sillyeok
                     Note(s,.05f,64,.64f,.52f,3);
                     Note(s,.21f,49,.5f,.34f,1);
                     break;
-                case DuetCall:
-                    Note(s,0,392,.35f,.41f);
-                    Note(s,.105f,587,.41f,.41f);
-                    Note(s,.21f,784,.48f,.32f,2);
-                    Note(s,.21f,392,.47f,.28f);
-                    break;
             }
             return Clip("장원전 예고 "+k,s);
+        }
+
+        // Each pair trades a short call on the same 120 BPM grid. One clip
+        // per pair keeps the attack synchronized and uses just one voice.
+        static AudioClip PairCall(int pair)
+        {
+            var s=new float[Hz*7/8];
+            void Pound(float at,float note)
+            {
+                Note(s,at,note,.29f,.39f,1);
+                Note(s,at+.005f,note*3,.077f,.16f,1);
+            }
+            void Bell(float at,float note)
+            {
+                Note(s,at,note,.46f,.37f,2);
+                Note(s,at+.009f,note*.5f,.41f,.22f);
+            }
+            void Fold(float at,float note)
+            {
+                Note(s,at,note,.119f,.15f,3);
+                Note(s,at+.035f,note,.23f,.35f);
+                Note(s,at+.095f,note*1.5f,.20f,.25f);
+            }
+            void Wing(float at,float note)
+            {
+                Note(s,at,note,.23f,.28f);
+                Note(s,at+.0625f,note*1.5f,.20f,.27f);
+                Note(s,at+.125f,note*2,.19f,.20f);
+            }
+            switch(pair) {
+                case Duo.Mallet:
+                    Pound(0,147); Pound(.125f,196); Bell(.25f,784); break;
+                case Duo.Powder:
+                    Pound(0,196); Fold(.125f,392); Pound(.375f,147); break;
+                case Duo.Parcel:
+                    Wing(0,392); Pound(.25f,196); Pound(.375f,147); break;
+                case Duo.Plum:
+                    Fold(0,392); Bell(.1875f,784); Fold(.3125f,587); break;
+                case Duo.Dawn:
+                    Bell(0,587); Wing(.1875f,392); Bell(.375f,880); break;
+                case Duo.Gale:
+                    Fold(0,587); Wing(.125f,392); Wing(.3125f,587); break;
+            }
+            return Clip(Duo.Name(pair),s);
         }
 
         // Synthesize once at startup. Separate the rush of air, the material of the hit and its weight.

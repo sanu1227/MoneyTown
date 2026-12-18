@@ -97,6 +97,30 @@ namespace Sillyeok
             PracticeRate=0;
         }
 
+        void CheckPairSounds()
+        {
+            var ids=new System.Collections.Generic.HashSet<int>();
+            var calls=new System.Collections.Generic.HashSet<string>();
+            for(int a=0;a<4;a++) for(int b=0;b<4;b++) {
+                int index=Duo.Find(a,b);
+                CheckThat(a!=b?(index>=0 && index<Duo.Count && index==Duo.Find(b,a)):index==-1,"duet costumes");
+                if(b<=a) continue;
+                CheckThat(ids.Add(index) && calls.Add(Duo.Name(index)),"distinct duet voices");
+                var clip=tones[DuetCall+index];
+                CheckThat(clip!=null && clip.name==Duo.Name(index) && clip.frequency==Hz,"duet audio bank");
+                var samples=new float[clip.samples];
+                CheckThat(clip.GetData(samples,0),"read duet samples");
+                float peak=0,energy=0;
+                foreach(float value in samples) {
+                    peak=Mathf.Max(peak,Mathf.Abs(value));
+                    energy+=value*value;
+                }
+                CheckThat(peak>.1f && peak<.95f && energy>2 && samples[0]==0 &&
+                    Mathf.Abs(samples[samples.Length-1])<.001f,"clean duet clip "+index+" peak="+peak);
+            }
+            CheckThat(ids.Count==Duo.Count && Duo.Find(-1,0)<0 && Duo.Find(0,4)<0,"all and only pairs");
+        }
+
         // Two full tournaments with different outcomes. Use the live arena to trigger every cue.
         // The listener stays muted, so this measures the stereo mix before hardware and OS effects.
         IEnumerator RecordSound()
@@ -116,6 +140,7 @@ namespace Sillyeok
             CheckThat(frames>=120*MovieFps && frames<=360*MovieFps,"representative duration");
             BeginRecording(frames,out var melody,out var rhythm);
             int stages=0,contacts=0,instruments=0;
+            CheckPairSounds();
             int[] played=new int[tones.Length];
             cueCounts=played;
             movieFrame=0;
@@ -153,10 +178,13 @@ namespace Sillyeok
             }
             SaveMix();
             CheckThat(stages==7 && contacts>50 && peak>.02f && !float.IsNaN(peak),"missing match audio");
+            int paired=0;
+            for(int i=0;i<Duo.Count;i++) paired+=played[DuetCall+i];
+            CheckThat(paired>0,"live duet call coverage");
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
                 " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
                 " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+played[FloorSound]+
-                " laughter="+played[FirstChime]+" praise="+played[FirstChime+2]);
+                " laughter="+played[FirstChime]+" praise="+played[FirstChime+2]+" duos="+paired+" bank="+Duo.Count);
             CheckThat(played[FirstChime]>=6 && played[FirstChime+2]>=6,"chime coverage");
             CheckThat(played[FloorSound]>=8 && played[FloorSound]<=12,"finishing falls in mix");
             CheckThat(instruments==15 && played[Mistake]>0 && played[WrongMedicine]>0,"instrument and cue coverage");
