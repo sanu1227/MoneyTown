@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전
 
-**Windows 64비트 개발판 0.4.1** · [플레이와 빌드 방법](docs/fortune-play.md) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
+**Windows 64비트 개발판 0.5.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
 
 ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습하거나 방 코드로 2~4명이 함께할 수 있다.
 
@@ -21,7 +21,9 @@ ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습
 | [풍물마당에서 터진 아군 오발](docs/art-concepts/play/friends.png) | 연습에선 자동 선수도 항의와 사과를 주고받는다. 곱빼기 복권이 뜨면 피해도 회복도 두 배다. |
 | [금줄로 만난 두 사람](docs/art-concepts/play/duet-ready.png) | Q로 파고들거나 E로 내려찍어 보자. 합동기 짝과 각자 다른 동작을 골라도 맞을 사람은 추첨으로 뽑는다. |
 | [범장원의 꽃값](docs/art-concepts/play/flowers.png) | 홍시에게서 뺏은 체력 5가 모란을 따라 호랑이에게 넘어간다. 운이 좋으면 거꾸로 흐른다. |
-| [결산과 명장면](docs/art-concepts/play/result.png) | 수상 부문은 추첨으로 뽑는다. 결산에서 숫자 1~3으로 치른 경기의 명장면을 다시 본다. |
+| [한 번에 두 줄!](docs/art-concepts/play/team-bingo.png) | 범장원이 휘영에게 체력 5를 줬다. ‘상대의 선물’과 ‘꽃값 환불’이 같이 찍혔다. Tab을 누르고 다음 한 줄을 기다려 보자. |
+| [결산과 예상 승률](docs/art-concepts/play/stage-results.png) | 예상 승률 49.5%로 준결승을 이긴 우리 팀. 결승은 어땠을까? B로 우리 팀 빙고도 펼쳐 보자. |
+| [한 타씩 다시 보기](docs/art-concepts/play/review-hit.png) | 결산에서 숫자 1~3으로 장면을 고른다. Space로 정지하고 좌우 방향키로 누가 누구를 때리거나 살렸는지 짚어 본다. |
 | [기념 딱지 수첩](docs/art-concepts/play/album.png) | 호랑이를 치료해도 딱지를 받는다. 아홉 종을 다 모아도 승률은 그대로다. |
 
 [플레이와 빌드 방법](docs/fortune-play.md) · [세계관과 여덟 인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [제작 원화 16장](docs/art-concepts/festival-assets.md) · [개발 기록](docs/development-log.md)
