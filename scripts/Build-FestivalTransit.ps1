@@ -8,7 +8,7 @@ $tool=Join-Path $root 'build\festival-rust'
 $target=Join-Path $root 'build\festival-transit'
 $manifest=Join-Path $root 'server\FestivalTransit\Cargo.toml'
 $before=@{}
-foreach($key in 'PATH','CARGO_HOME','CARGO_TARGET_DIR','CARGO_BUILD_JOBS') {
+foreach($key in 'PATH','CARGO_HOME','CARGO_TARGET_DIR','CARGO_BUILD_JOBS','RUSTFLAGS') {
     $before[$key]=[Environment]::GetEnvironmentVariable($key)
 }
 try {
@@ -25,7 +25,10 @@ try {
     $hostPlatform=(& rustc -vV | Select-String -SimpleMatch 'host: ').Line
     if($hostPlatform -ne "host: $triple") { throw 'Use the Windows x64 MSVC Rust toolchain.' }
 
-    $options=@('--manifest-path',$manifest,'--release','--locked')
+    # Ship a standalone connection helper, even on PCs without VC Redist.
+    # Pass a target explicitly so host-side proc macros still link normally.
+    $env:RUSTFLAGS=("$env:RUSTFLAGS -C target-feature=+crt-static").Trim()
+    $options=@('--manifest-path',$manifest,'--release','--locked','--target',$triple)
     if($Check) {
         & cargo test @options
         if($LASTEXITCODE -ne 0) { throw 'FestivalTransit tests failed' }
@@ -33,7 +36,7 @@ try {
     & cargo build @options
     if($LASTEXITCODE -ne 0) { throw 'FestivalTransit build failed' }
     [void][IO.Directory]::CreateDirectory($OutputDirectory)
-    Copy-Item -LiteralPath (Join-Path $target 'release\FestivalTransit.exe') -Destination $OutputDirectory -Force
+    Copy-Item -LiteralPath (Join-Path $target "$triple\release\FestivalTransit.exe") -Destination $OutputDirectory -Force
 
     # Generate notices from the actual Windows dependency closure, with no local paths.
     $metadata=& cargo metadata --manifest-path $manifest --locked --format-version 1 --filter-platform $triple

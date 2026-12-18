@@ -4,6 +4,8 @@
 
 2026-12-18 KST · [기준 원화 원본](shortlist/tiger-i.png) · [갤러리](index.html) · [기획서](../reboot-concept.md)
 
+0.3.0의 [인터넷 방 만들기와 참가](play/internet.png), [4인 대기실](play/internet-lobby.png)은 Windows 검사판에서 촬영했다. 화면의 초대 코드는 촬영용 예시다.
+
 [수선대에서 생긴 일](play/opening.png) · [넓어진 씨름판](play/arena.png) · [깡쇠의 강타](play/smash.png) · [모란 회복](play/peony.png) · [선수 선택](play/draft.png) · [도장과 사건 기록](play/history.png) · [게임용 원화 16장](festival-assets.md)
 
 0.2.0에서 장터 입구는 [네 친구의 말풍선](play/cheer.png), 풍물마당은 [홍시와 장단의 실랑이](play/friends.png), 꽃씨름판은 [범장원이 모란을 뒤집어쓴 순간](play/peony.png)으로 확인할 수 있다. 세 장면은 실제 Windows 검사판의 게임 카메라에서 저장했다.

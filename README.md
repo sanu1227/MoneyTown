@@ -4,7 +4,9 @@
 
 ![Windows 플레이 화면. 깡쇠가 범장원을 회복시키고 까랑이 중계하는 결승전](docs/art-concepts/play/peony.png)
 
-**Windows 64비트 개발판 0.2.0** · 2~4인 실시간 협동 · 혼자 연습 가능
+**Windows 64비트 개발판 0.3.0** · 방 코드로 2~4인 인터넷 협동 · 혼자 연습 가능
+
+**각자 집에서 만나기**  모두 같은 압축본을 풀고 `Sillyeok.exe`에서 **친구랑 한판**을 누른다. 한 명이 **방 만들기 → 방 코드 복사**로 코드를 보내면 친구들은 **Ctrl+V → Enter**로 참가한다. 마지막 친구가 들어오면 다 같이 **준비 완료**를 누른다. 방장이 나가면 방도 닫힌다.
 
 네 친구는 체력 하나를 나눠 쓴다. WASD를 누르고 있으면 [씨름판](docs/art-concepts/play/arena.png)을 가로질러 상대 앞뒤를 누빈다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
 
@@ -19,7 +21,9 @@
 
 [플레이와 빌드 방법](docs/fortune-play.md) · [세계관과 여덟 인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [제작 원화 16장](docs/art-concepts/festival-assets.md) · [개발 기록](docs/development-log.md)
 
-Unity 6.3 LTS와 .NET SDK가 준비된 Windows에서 PowerShell로 `./Build-Unity.ps1 -Target Festival`을 실행한다. 결과는 `dist/Festival/Sillyeok.exe`다. 친구와 같은 사설망에서 방을 열거나 함께 접속할 수 있는 중계소를 지정한다. 게임과 중계소 모두 0.2.0 압축본을 쓴다. 공용 서버 운영과 스토브 공개는 추후 단계다.
+인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 사용량 제한이나 장애 시 연결이 지연될 수 있다. 같은 사설망이라면 **LAN · 직접 연결**도 가능하다.
+
+소스에서 만들 때는 Unity 6.3 LTS, .NET 10 SDK, Rust MSVC x64가 설치된 Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행한다. 결과는 `dist/Festival/Sillyeok.exe`다. 친구에게는 [압축본 만드는 법](docs/fortune-play.md)에 따라 묶은 ZIP을 전한다.
 
 ---
 

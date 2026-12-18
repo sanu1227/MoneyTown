@@ -4,7 +4,7 @@ $repo=Split-Path -Parent $PSScriptRoot
 $dist=Join-Path $repo 'dist'
 $game=Join-Path $dist 'Festival'
 $notice=Join-Path $game 'Licenses'
-foreach ($relative in 'Sillyeok.exe','UnityPlayer.dll','Sillyeok_Data\level0','Relay\FortuneRelay.exe') {
+foreach ($relative in 'Sillyeok.exe','UnityPlayer.dll','Sillyeok_Data\level0','Relay\FortuneRelay.exe','Relay\FestivalTransit.exe','Relay\FestivalTransit-NOTICES.txt') {
     if (-not (Test-Path -LiteralPath (Join-Path $game $relative))) { throw 'Run Build-Unity.ps1 -Target Festival first.' }
 }
 if ([IO.File]::ReadAllLines((Join-Path $game 'Sillyeok_Data\app.info'))[1] -ne '실력겜') {
@@ -35,7 +35,7 @@ foreach ($key in $deps.libraries.PSObject.Properties.Name) {
 if ($copied -ne 2) { throw 'Runtime notices were not found' }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive=Join-Path $dist 'Sillyeok-PC-0.2.0-preview.zip'
+$archive=Join-Path $dist 'Sillyeok-PC-0.3.0-preview.zip'
 $temp=Join-Path $dist ('Festival-'+[guid]::NewGuid().ToString('N')+'.tmp')
 $files=@(foreach ($item in 'D3D12','MonoBleedingEdge','Sillyeok_Data','Relay','Licenses') {
     if (Test-Path -LiteralPath (Join-Path $game $item)) {
