@@ -196,7 +196,8 @@ namespace Sillyeok
             VolumeRow("music","배경 음악",musicLevel,315);
             VolumeRow("effects","효과음",effectsLevel,390);
             Button("feedback","V     "+FeedbackText,798,482,622,61,Milk,22);
-            Button("screen",Screen.fullScreen?"F11     창 모드로":"F11     전체 화면으로",798,562,622,61,Milk,23);
+            Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",798,562,291,61,Milk,22);
+            Button("recent",showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,562,319,61,showHands?Aqua:Milk,22);
             Button("keyEdit","키 바꾸기",274,234,179,57,Sun,23);
             Button("coach",GuideLabel,472,234,227,57,coaching?Aqua:Milk,22);
         }

@@ -38,6 +38,9 @@ namespace Sillyeok
             string original=keys.Serialize();
             Select("settings");
             yield return end;
+            Select("recent");
+            yield return end;
+            CheckThat(!showHands && PlayerPrefs.GetInt(HandsKey)==0,"remember key hints");
             Select("keyEdit");
             yield return end;
             CheckThat(keyEditor && options.Count==19 && !options.Exists(c=>c.Id=="pause"),"keyboard sheet");
@@ -146,6 +149,10 @@ namespace Sillyeok
                 keys.Serialize()==PlayerPrefs.GetString(BindingId),"restore saved controls after relaunch");
             Select("settings");
             yield return end;
+            CheckThat(!showHands,"restore key hints after relaunch");
+            Select("recent");
+            yield return end;
+            CheckThat(showHands,"switch to recent actions");
             Select("keyEdit");
             yield return end;
             Select("keyDefault");
@@ -157,6 +164,7 @@ namespace Sillyeok
             Select("pause");
             yield return end;
             PlayerPrefs.DeleteKey(BindingId);
+            PlayerPrefs.DeleteKey(HandsKey);
             PlayerPrefs.Save();
             Debug.Log("FESTIVAL_BIND_LOAD_OK relaunch, default, clean");
         }

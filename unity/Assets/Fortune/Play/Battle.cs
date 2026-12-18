@@ -166,7 +166,7 @@ namespace Sillyeok
                 if(ShowingHistory) {
                     ui.Box(1158,18,426,58,Ink,12,.94f);
                     ui.Words(historyClose,1158,19,426,55,23,Milk);
-                    SealList();
+                    SealList(beat.VisibleCount);
                     PauseButton();
                     return;
                 }
@@ -369,8 +369,11 @@ namespace Sillyeok
                 ChargeMeter(beat);
                 if(coaching) LessonStrip();
                 else {
-                    ui.Words(fightHelp,24,816,466,34,19,White,TextAnchor.MiddleLeft);
-                    ui.Words(cheerHelp,24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
+                    if(HandsVisible(beat)) RecentHands(beat,tick);
+                    else {
+                        ui.Words(fightHelp,24,816,466,34,19,White,TextAnchor.MiddleLeft);
+                        ui.Words(cheerHelp,24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
+                    }
                     float fill=Mathf.Clamp01((Clock-lastInput)/.35f);
                     ui.Box(26,884,434,5,Indigo);
                     ui.Box(26,884,434*fill,5,Aqua);
@@ -395,7 +398,7 @@ namespace Sillyeok
         readonly string[] historyLabels=new string[7],historyEvents=new string[7];
         int historyTick=-1;
 
-        void SealList()
+        void SealList(int shown)
         {
             OddsRecap();
             if(HasCard) QuickCard();
@@ -413,8 +416,6 @@ namespace Sillyeok
             ui.Box(1039,143,539,629,Ink,10,.96f);
             ui.Words("까랑의 중계 기록",1068,154,476,49,30,Sun,TextAnchor.MiddleLeft);
             ui.Words("최신순",1428,157,108,46,20,Slate,TextAnchor.MiddleRight);
-            int shown=game.Hits.Count;
-            if(shown>0 && Present-game.Latest.At<HitBeat.Flight) shown--;
             if(shown==0)
                 ui.Words("첫 추첨을 기다리는 중",1064,351,478,56,24);
             // One visible contact per tick. New network reports contain fresh

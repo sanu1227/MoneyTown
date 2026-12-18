@@ -15,6 +15,21 @@ namespace Sillyeok
         public readonly int Start,Index,Team,Enemy,Charge;
         public readonly bool Recap,Finisher,Heavy;
         public readonly float Age;
+        public int VisibleCount => Index<0?0:Index+(Landed?1:0);
+
+        public Impact LatestBy(Frame frame,int seat)
+        {
+            // The room keeps twelve impacts, the newest of which may still be in
+            // flight. Limit both sides of contact to the same eleven public hits.
+            if((uint)seat>=frame.Count) return null;
+            int first=Math.Max(0,VisibleCount-11);
+            for(int i=VisibleCount-1;i>=first;i--) {
+                var h=frame.Hits[i];
+                if(h.From==seat || h.Partner==seat) return h;
+            }
+            return null;
+        }
+
         public bool Damaging => Hit!=null && Hit.Delta<0;
         public bool Landed => Age>=0 && Hit!=null;
         public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;

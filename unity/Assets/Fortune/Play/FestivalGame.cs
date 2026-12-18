@@ -61,6 +61,7 @@ namespace Sillyeok
             StartChecks();
             ReadAlbum();
             ReadCoach();
+            showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
@@ -406,6 +407,7 @@ namespace Sillyeok
             if(id=="exitShow") { LeaveFilm(); return; }
             if(Watching) return;
             if(id=="coach") { ToggleCoach(); return; }
+            if(id=="recent") { ToggleHands(); return; }
             if(id.StartsWith("key",StringComparison.Ordinal)) { KeyAction(id); return; }
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }

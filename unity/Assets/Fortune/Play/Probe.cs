@@ -162,6 +162,9 @@ namespace Sillyeok
             var impact=cast[BossSlot];
             CheckThat(voice==before+sounds && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White,
                 "one contact per weapon plus bass");
+            var recent=new HitBeat(game,Present);
+            CheckThat(HandsVisible(recent) && recent.LatestBy(game,game.Latest.From)==game.Latest &&
+                (!duet || recent.LatestBy(game,game.Latest.Partner)==game.Latest),"live actor and duet hand");
             Shot(prefix+"smash");
             feedback=0;
             yield return end;
@@ -242,6 +245,12 @@ namespace Sillyeok
         }
         IEnumerator CheckFriends()
         {
+            var labels=new string[4];
+            CompactNames(new[]{"밤샘배달조장","밤샘기획조장","밤샘디자인조장","나"},labels,4);
+            CheckThat(labels[0]=="1P 밤" && labels[1]=="2P 밤" && labels[2]=="3P 밤" && labels[3]=="4P 나",
+                "distinguish colliding abbreviations and reserved labels");
+            CompactNames(new[]{"떡볶이대장","범장원"},labels,2);
+            CheckThat(labels[0]=="떡볶이대장" && labels[1]=="2P 범","duo names and opponent alias");
             // This run has a real Hongsi -> Jangdan mishap. The healing showcase need not have one.
             Practice(Showcase.Friends());
             PracticeRate=0;
@@ -254,8 +263,23 @@ namespace Sillyeok
             yield return new WaitForEndOfFrame();
             CheckThat(game.Players[me].Cheer==0 && game.Players[me].Inputs==0,"player stays in control");
             Shot("friends");
+            var recent=new HitBeat(game,Present);
+            var mistake=recent.LatestBy(game,2);
+            CheckThat(HandsVisible(recent) && mistake!=null && mistake.Blunder && mistake.To==1 &&
+                handChange[2]==Roster.Change(mistake),"friends keep actual mishap");
+            Toggle(true);
+            yield return new WaitForEndOfFrame();
+            Select("recent");
+            yield return new WaitForEndOfFrame();
+            Select("pause");
+            yield return new WaitForEndOfFrame();
+            CheckThat(!HandsVisible(recent) && !showHands,"prefer keys");
+            Shot("friends-keys");
+            ToggleHands();
+            yield return new WaitForEndOfFrame();
+            CheckThat(HandsVisible(recent) && handChange[2]==Roster.Change(mistake),"restore same hand");
             PracticeRate=1;
-            Debug.Log("FESTIVAL_FRIENDS_OK");
+            Debug.Log("FESTIVAL_FRIENDS_OK hands, duet, aliases, apology, key hints");
         }
 
         IEnumerator CheckSpecials()
@@ -1016,6 +1040,7 @@ namespace Sillyeok
                 CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0,"seats and forecast");
                 CheckThat(HasCard && Bingo.Valid(game),"network bingo card");
                 int initialSeat=me;
+                coaching=false;
                 SendCheer(targetHero+1);
                 while(Array.Exists(game.Players,p=>p.Cheer!=p.Hero+1)) {
                     yield return end;
@@ -1088,10 +1113,15 @@ namespace Sillyeok
                 string rematch="";
                 if(Arg("full")=="yes") {
                     until=Clock+380;
+                    bool readHands=false;
                     while(game.Phase!=Phase.Result) {
                         CheckThat(Clock<until && page==Page.Game,"online result "+problem);
                         CaptureForecast();
                         if(InFight) TryPlay(1+(targetHero+game.BasicCount)%8);
+                        if(InFight && !readHands && game.BasicCount>=6 && HandsVisible(new HitBeat(game,Present))) {
+                            Shot("hands");
+                            readHands=true;
+                        }
                         yield return end;
                     }
                     for(int stage=0;stage<=game.Stage;stage++) {

@@ -86,6 +86,37 @@ static class FortuneChecks
         Console.WriteLine("Hit timing passed | travel, normal, heavy, healing, finisher, 4-link replay and recovery");
     }
 
+    static void FriendStrip()
+    {
+        var s=new Match(4,0,1,2,3).State;
+        var empty=new HitBeat(s,0);
+        Must(empty.VisibleCount==0 && empty.LatestBy(s,0)==null,"no speculative opening results");
+        s.Phase=Phase.Fight;
+        var duet=new Impact {At=7,From=0,Partner=3,To=2,Delta=-6,Cause=Technique.Duet};
+        var second=new Impact {At=16,From=3,To=-1,Delta=0};
+        s.Hits.Add(duet);
+        var before=new HitBeat(s,8.99f);
+        Must(before.VisibleCount==0 && before.LatestBy(s,0)==null && before.LatestBy(s,3)==null,"pending duet hidden");
+        s.Hits.Add(second);
+        var pending=new HitBeat(s,17.9f);
+        Must(pending.VisibleCount==1 && pending.LatestBy(s,0)==duet && pending.LatestBy(s,3)==duet &&
+            pending.LatestBy(s,2)==null,"one pair result, no early overwrite");
+        var next=new HitBeat(s,18);
+        Must(next.VisibleCount==2 && next.LatestBy(s,3)==second && next.LatestBy(s,0)==duet,
+            "show capped heal, keep other player's result");
+        for(int i=0;i<10;i++) s.Hits.Add(new Impact {At=24+8*i,From=-1,To=i%4,Delta=-1});
+        var previous=new HitBeat(s,s.Latest.At);
+        Must(previous.VisibleCount==11 && previous.LatestBy(s,0)==duet,"oldest public hit survives windup");
+        var advanced=new HitBeat(s,s.Latest.At+2);
+        Must(advanced.LatestBy(s,0)==null && advanced.LatestBy(s,3)==second,"bounded public history");
+        s.Hits.RemoveAt(0);
+        s.Hits.Add(new Impact {At=110,From=0,To=-1,Delta=2});
+        var resync=new HitBeat(s,110);
+        Must(resync.LatestBy(s,0)==null && resync.LatestBy(s,3)==second,"same result after queue shifts");
+        s.Hits.Clear();
+        Must(new HitBeat(s,120).VisibleCount==0,"no actions from previous stage");
+    }
+
     static void CourtMovement()
     {
         // Hold the same movement key with all players. No hand-picked destinations.
@@ -452,6 +483,7 @@ static class FortuneChecks
         CheckBingo();
         CheckOpeningOdds();
         HitTiming();
+        FriendStrip();
         PairedGestures();
         CourtMovement();
         PracticeFriends();
