@@ -81,7 +81,7 @@ namespace Sillyeok
             shelfNoteUntil=0;
             bingoOpen=false;
             albumOpen=false;
-            if(next==Page.Game) { fresh=0; Array.Clear(lastCueSide,0,lastCueSide.Length); }
+            if(next==Page.Game) { fresh=0; ClearReactions(); }
             if(next==Page.Opening) {
                 openingAt=Clock;
                 gongStruck=false;

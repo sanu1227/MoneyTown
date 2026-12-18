@@ -861,6 +861,7 @@ namespace Sillyeok
                 yield return CheckStrike(false);
                 yield return CheckStrike(true);
                 yield return CheckFriends();
+                yield return CheckChorus();
                 yield return CheckSpecials();
                 yield return CheckOpeningTables();
                 yield return CheckMarket();
@@ -1105,10 +1106,18 @@ namespace Sillyeok
                 CheckThat(HasCard && Bingo.Valid(game),"network bingo card");
                 int initialSeat=me;
                 coaching=false;
-                SendCheer(targetHero+1);
-                while(Array.Exists(game.Players,p=>p.Cheer!=p.Hero+1)) {
+                bool together=Arg("chorus")=="yes";
+                SendCheer(together?3:targetHero+1);
+                while(Array.Exists(game.Players,p=>p.Cheer!=(together?3:p.Hero+1))) {
                     yield return end;
                     CheckThat(Clock<until && InFight,"shared reaction");
+                }
+                if(together) {
+                    yield return end;
+                    var group=Chorus.Read(game,3,Present);
+                    CheckThat(group.Count==people && group.Members==(1<<people)-1 && chimesPlayed==1,
+                        "all clients have the same cheering party");
+                    Debug.Log("FESTIVAL_CHORUS_OK online="+group.Count+" joined="+group.Started);
                 }
                 Shot("cheer");
                 Debug.Log("FESTIVAL_CHEER_OK "+people);

@@ -172,6 +172,36 @@ namespace Sillyeok
             }
         }
 
+        readonly int[] lastChorus=new int[Roster.Cheers.Length];
+
+        void ClearReactions()
+        {
+            System.Array.Clear(lastCueSide,0,lastCueSide.Length);
+            for(int i=0;i<lastChorus.Length;i++) lastChorus[i]=-Frame.CheerTicks;
+        }
+
+        // A single chime for the group, including when several reports arrive
+        // in a burst or an extra player joins a pair that's already ringing.
+        void Chime(int cue,Chorus group,float tick)
+        {
+            int index=cue-1;
+            if(group.Started-lastChorus[index]<Frame.CheerTicks) return;
+            lastChorus[index]=group.Started;
+            if(menu || tick-group.Started>=5) return;
+            float sum=0;
+            for(int j=0;j<game.Count;j++) if((group.Members&(1<<j))!=0) sum+=spots[j].x;
+            Tone(FirstChime+index,.57f,1,PanAt(sum/group.Count));
+        }
+
+        static int ChorusPaper(int cue) => cue==1?0xffdf3f:cue==2?0xffb7b9:cue==3?0x80ffe3:0xd5bbff;
+        void ChorusMark(Rect space,bool right,int count)
+        {
+            float w=space.width*.305f,h=space.height*.315f;
+            float x=right?space.xMax-w-1:space.x+1,y=space.y+2;
+            ui.Box(x,y,w,h,Ink,6);
+            ui.Words(count==2?"2명":count==3?"3명":"4명",x+2,y-1,w-4,h,19,White);
+        }
+
         void Reaction(int i,float tick)
         {
             var f=game.Players[i];
@@ -184,15 +214,22 @@ namespace Sillyeok
             var pos=space.center;
             lastCueSide[i]=labelSpace.Kind;
             lastCueAt[i]=f.CheerAt;
-            float grow=feedback==0?1:1+.12f*Hop(age/4);
-            float w=space.width*.85f*grow,h=space.height*.81f*grow;
-            var box=balloons[i]=new Rect(pos.x-w*.5f,pos.y-h*.5f,w,h);
+            var group=Chorus.Read(game,f.Cheer,tick);
+            bool together=group.Count>=2;
+            if(together && group.Leader==i) Chime(f.Cheer,group,tick);
+            float pop=together?tick-group.Started:age;
+            float grow=feedback==0?1:1+.12f*Hop(pop/4);
+            float w=space.width*(together?.79f:.85f)*grow,h=space.height*.81f*grow;
+            var box=new Rect(pos.x-w*.5f,pos.y-h*.5f,w,h);
+            balloons[i]=together?space:box;
             var target=new Vector2(Mathf.Clamp(pos.x,tag.xMin,tag.xMax),Mathf.Clamp(pos.y,tag.yMin,tag.yMax-8));
             var d=target-pos;
             float radius=2*Mathf.Sqrt(d.x*d.x/(w*w)+d.y*d.y/(h*h));
             var tail=pos+d*Mathf.Min(1,1.8f/radius);
-            ui.Balloon(box.x,box.y,w,h,tail.x,tail.y);
-            ui.Words(Roster.Cheers[f.Cheer-1],pos.x-w*.43f,pos.y-h*.43f,w*.86f,h*.86f,36,Ink,
+            ui.Balloon(box.x,box.y,w,h,tail.x,tail.y,together,together?ChorusPaper(f.Cheer):0xfffef8);
+            if(together) ChorusMark(space,pos.x>=x,group.Count);
+            float inner=together?.36f:.43f;
+            ui.Words(Roster.Cheers[f.Cheer-1],pos.x-w*inner,pos.y-h*inner,w*2*inner,h*2*inner,36,Ink,
                 lettering:lettering,rotation:pos.x>x?4:-4);
         }
     }

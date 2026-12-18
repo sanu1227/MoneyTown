@@ -88,10 +88,12 @@ namespace Sillyeok
             }
         }
 
-        public void Balloon(Vector2 point,bool shout)
+        int paper;
+        public void Balloon(Vector2 point,bool shout,int fill)
         {
             int kind=shout?4:3;
-            if(mode==kind && tip==point) return;
+            if(mode==kind && tip==point && paper==fill) return;
+            paper=fill;
             mode=kind;
             tip=point;
             SetVerticesDirty();
@@ -102,7 +104,7 @@ namespace Sillyeok
         {
             bool shout=mode==4;
             int n=shout?36:80;
-            var fill=new Color32(255,254,248,255);
+            var fill=new Color32((byte)(paper>>16),(byte)(paper>>8),(byte)paper,255);
             var radius=r.size*.5f;
             float start=Mathf.Atan2(tip.y/radius.y,tip.x/radius.x);
             mesh.AddVert(Vector2.zero,fill,Vector2.zero);

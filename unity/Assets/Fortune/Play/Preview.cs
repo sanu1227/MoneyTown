@@ -130,6 +130,7 @@ namespace Sillyeok
                     if(InFight) {
                         stages|=1<<game.Stage;
                         if(frame%30==12) CombatInput(1+frame/30%8,0);
+                        if(frame%180==18) SendCheer(frame%360==18?1:3);
                         if(game.Latest!=null && game.Latest.At!=last) { last=game.Latest.At; contacts++; }
                     }
                     yield return end;
@@ -154,7 +155,9 @@ namespace Sillyeok
             CheckThat(stages==7 && contacts>50 && peak>.02f && !float.IsNaN(peak),"missing match audio");
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
                 " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
-                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+played[FloorSound]);
+                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+played[FloorSound]+
+                " laughter="+played[FirstChime]+" praise="+played[FirstChime+2]);
+            CheckThat(played[FirstChime]>=6 && played[FirstChime+2]>=6,"chime coverage");
             CheckThat(played[FloorSound]>=8 && played[FloorSound]<=12,"finishing falls in mix");
             CheckThat(instruments==15 && played[Mistake]>0 && played[WrongMedicine]>0,"instrument and cue coverage");
             CheckThat(clipped==0 && peak<.89f && stereo>=Hz,"headroom and directional contact");

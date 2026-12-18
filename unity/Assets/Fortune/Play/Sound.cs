@@ -13,10 +13,10 @@ namespace Sillyeok
         float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=27;
-        const int Mistake=28,WrongMedicine=29,FloorSound=30,Voices=9;
+        const int Mistake=28,WrongMedicine=29,FloorSound=30,FirstChime=31,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
-        readonly AudioClip[] tones=new AudioClip[FloorSound+1];
+        readonly AudioClip[] tones=new AudioClip[FirstChime+Roster.Cheers.Length];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -66,8 +66,23 @@ namespace Sillyeok
                 samples[(first+i)%samples.Length]+=(float)(wave*env*gain);
             }
         }
+        static AudioClip ChimeSound(int cue)
+        {
+            // Two plucked voices answer one another. Avoid the low thump of
+            // contact and the longer, brighter bell used by the bingo card.
+            float a=cue==1?784:cue==2?659:cue==3?587:494;
+            float b=cue==1?988:cue==2?494:cue==3?880:392;
+            var s=new float[Hz*2/5];
+            Note(s,0,a,.19f,.31f);
+            Note(s,.0625f,b,.29f,.36f);
+            Note(s,.0625f,b*.5f,.25f,.20f);
+            if(cue==1 || cue==4) Note(s,.125f,a,.17f,.22f);
+            return Clip(Roster.Cheers[cue-1]+" 맞장구",s);
+        }
+
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstChime) return ChimeSound(k-FirstChime+1);
             if(k==FloorSound) return LandingSound();
             if(k==Mistake || k==WrongMedicine) return BlunderSound(k);
             if(k==BingoCall) {
@@ -143,18 +158,19 @@ namespace Sillyeok
             var speaker=cues[channel];
             cueGain[channel]=gain;
             speaker.panStereo=pan;
-            bool vary=index<=2 || index>=Rush;
+            bool vary=index<=2 || (index>=Rush && index<FirstChime);
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
             speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];
             speaker.Play();
 #if FESTIVAL_PROBE
+            if(index>=FirstChime) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
             if(index==6 || index==7) duck=1.15f;
             else if(index==FinishSound) duck=.7f;
             else if(index==2 || index==WrongMedicine || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);
-            else if(index>=Smack) duck=Mathf.Max(duck,.19f);
+            else if(index>=Smack && index<FirstChime) duck=Mathf.Max(duck,.19f);
         }
         void SetVolume()
         {

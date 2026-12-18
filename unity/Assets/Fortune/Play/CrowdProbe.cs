@@ -39,7 +39,8 @@ namespace Sillyeok
                     if(game.Phase!=Phase.Fight) continue;
                     for(int i=0;i<count;i++) {
                         if((game.Now+i*3)%8==0) match.Press(i,1+(i*3+game.Now/8)%8);
-                        match.React(i,1+(i+game.Now/Frame.CheerTicks)%4);
+                        int voiceGroup=k<groups.Length?i:k%3==0?0:k%3==1?i%2:i;
+                        match.React(i,1+(voiceGroup+game.Now/Frame.CheerTicks)%4);
                     }
                     if(game.Now%4!=0) continue;
                     displayAt=Clock+60;

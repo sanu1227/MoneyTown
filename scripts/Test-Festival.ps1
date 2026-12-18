@@ -8,6 +8,7 @@ param(
     [switch]$Internet,
     [switch]$LateReturn,
     [switch]$Regroup,
+    [switch]$Chorus,
     [switch]$FullMatch
 )
 $ErrorActionPreference='Stop'
@@ -58,6 +59,10 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Kind -match '^(host|guest[0-9]*)$' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_READY_OK ' -Quiet)) {
         throw "Missing shared draw check for $Kind"
     }
+    if(($Kind -eq 'solo' -or ($Chorus -and $Kind -match '^(host|guest[0-9]*)$')) -and
+       !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CHORUS_OK ' -Quiet)) {
+        throw "Missing same-phrase cheer for $Kind"
+    }
     if($Regroup -and $Kind -match '^(host|guest[0-9]*|latejoin)$' -and
        !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REGROUP_OK ' -Quiet)) {
         throw "Missing regroup confirmation for $Kind"
@@ -68,7 +73,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
             throw "Missing recovery witness in $Kind"
         }
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
     if ($Mode -eq 'Crowd') {
@@ -156,6 +161,7 @@ try {
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
         if ($Regroup) { $common+=@('--festival-regroup','yes') }
+        if ($Chorus) { $common+=@('--festival-chorus','yes') }
         $creator=Start-FestivalProbe 'host' $common
         $join=Join-Path $out 'join.txt'
         $timer=[Diagnostics.Stopwatch]::StartNew()

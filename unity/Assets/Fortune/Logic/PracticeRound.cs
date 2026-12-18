@@ -8,7 +8,8 @@ namespace Sillyeok
     {
         readonly Match match;
         readonly int human;
-        readonly DrawBag timing;
+        readonly DrawBag timing,echo,banter;
+        int echoCue,echoAt;
         readonly int[] nextMove=new int[4];
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
@@ -18,11 +19,36 @@ namespace Sillyeok
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
             human=seat;
             timing=new DrawBag(seed^0xbb67ae85u);
+            echo=new DrawBag(seed^0x3c6ef372u);
+            banter=new DrawBag(seed^0xa54ff53au);
             match=new Match(seed,0,1,2,3);
         }
 
         public bool Press(int value) => match.Press(human,value);
-        public bool React(int cue) => match.React(human,cue);
+        public bool React(int cue)
+        {
+            if(!match.React(human,cue)) return false;
+            // Only laugh and praise freely. Apologies and protests still belong
+            // to the actual culprit and victim of a resolved hit.
+            if(cue==1 || cue==3) {
+                echoCue=cue;
+                echoAt=State.Now+6+echo.Pick(5);
+            }
+            return true;
+        }
+
+        void Answer(Frame s)
+        {
+            if(echoCue==0 || s.Now<echoAt) return;
+            int cue=echoCue;
+            echoCue=0;
+            if(Chorus.Read(s,cue,s.Now).Count>1) return;
+            int first=echo.Pick(3);
+            for(int j=0;j<3;j++) {
+                int actor=(human+1+(first+j)%3)%4;
+                if(actor!=replyFrom && match.React(actor,cue)) return;
+            }
+        }
 
         public void Tick()
         {
@@ -31,7 +57,7 @@ namespace Sillyeok
             if(s.Phase!=Phase.Fight) return;
             if(s.Age==0) {
                 for(int i=0;i<4;i++) nextMove[i]=14+i*9+timing.Pick(9);
-                nextChat=0;
+                nextChat=echoCue=0;
                 replyFrom=-1;
                 return;
             }
@@ -48,10 +74,14 @@ namespace Sillyeok
                 match.React(replyFrom,2);
                 replyFrom=-1;
             }
+            if(echoCue!=0) {
+                // Give spontaneous remarks priority at the contact beat.
+                if(hit==null || s.Now-hit.At!=5) Answer(s);
+            }
             // Contact is at tick 2. Speak at ticks 5 and 9, before any follow-up at tick 10.
             if(hit==null || s.Now-hit.At!=5 || s.Now<nextChat || hit.Delta==0) return;
             int from=hit.From,to=hit.To;
-            int friend=(human+1+timing.Pick(3))%4;
+            int friend=(human+1+banter.Pick(3))%4;
             bool sent=false;
             if(from>=0 && to>=0 && hit.Delta<0 && from!=to) {
                 if(to!=human) sent=match.React(to,4);

@@ -158,6 +158,75 @@ static class FortuneChecks
         Console.WriteLine($"Ring checks passed | {steps} steps | {stuck} blocked | X {minX}..{maxX} Y {minY}..{maxY} | foreground and rear routes");
     }
 
+    static void ChorusChecks()
+    {
+        var source=new Match(7,2,0,3,1);
+        var s=source.State;
+        Must(!source.React(0,1) && Chorus.Read(s,1,0).Count==0,"no cheer before fight");
+        while(s.Phase==Phase.Draw) source.Tick();
+        int first=s.Now;
+        Must(source.React(0,3) && source.React(3,1),"different cheers");
+        for(int i=0;i<6;i++) source.Tick();
+        Must(source.React(2,3) && source.React(1,1),"two simultaneous pairs");
+        var praise=Chorus.Read(s,3,s.Now);
+        var laugh=Chorus.Read(s,1,s.Now);
+        Must(praise.Members==5 && praise.Count==2 && praise.Started==first+6 && praise.Leader==0,"praise seats");
+        Must(laugh.Members==10 && laugh.Count==2 && laugh.Started==first+6 && laugh.Leader==1,"laugh seats");
+        Must(Chorus.Read(s,3,first+5.99f).Count==1 && Chorus.Read(s,3,first+27.99f).Count==2 &&
+            Chorus.Read(s,3,first+28).Members==4 && Chorus.Read(s,3,first+34).Count==0,"fractional cheer boundaries");
+        Must(Chorus.Read(s,0,s.Now).Count==0 && Chorus.Read(s,5,s.Now).Count==0,"no invalid group");
+        s.Phase=Phase.Replay;
+        Must(Chorus.Read(s,3,s.Now).Count==0,"no live cheers in replay");
+
+        int calls=0,answers=0,hits=0,positions=0,bySeat=0;
+        for(uint seed=1;seed<=160;seed++) {
+            int human=(int)(seed%4);
+            var plain=new PracticeRound(seed,human);
+            var chat=new PracticeRound(seed,human);
+            var a=plain.State;
+            var b=chat.State;
+            int due=-1;
+            while(a.Phase!=Phase.Result) {
+                plain.Tick();
+                chat.Tick();
+                Must(a.Team==b.Team && a.Enemy==b.Enemy && a.Now==b.Now && a.Phase==b.Phase && a.Actor==b.Actor &&
+                    a.TargetAt==b.TargetAt && a.Roll==b.Roll && a.Charge==b.Charge && a.Stage==b.Stage,"cheers preserve draws");
+                if(a.Latest!=null && a.Latest.At==a.Now) {
+                    var h=a.Latest;
+                    var j=b.Latest;
+                    Must(j!=null && h.At==j.At && h.From==j.From && h.To==j.To && h.Partner==j.Partner &&
+                        h.Cause==j.Cause && h.Delta==j.Delta && h.Order==j.Order,"cheers preserve impacts");
+                    hits++;
+                }
+                for(int i=0;i<a.Count;i++) {
+                    var p=a.Players[i];
+                    var q=b.Players[i];
+                    Must(p.Inputs==q.Inputs && p.MoveAt==q.MoveAt && p.X==q.X && p.Y==q.Y && p.Seals==q.Seals,
+                        "cheers preserve companion paths and growth");
+                    if(p.MoveAt==a.Now) positions++;
+                }
+                if(b.Phase!=Phase.Fight) { due=-1; continue; }
+                var self=b.Players[human];
+                if(b.Age%36==0) {
+                    int cue=1+(b.Age/36+human)%4;
+                    Must(chat.React(cue) && !chat.React(cue==1?3:1) && self.Cheer==cue,"accept one human cheer");
+                    if(cue==1 || cue==3) { calls++; due=b.Now+11; }
+                }
+                if(b.Now==due) {
+                    var group=Chorus.Read(b,self.Cheer,b.Now);
+                    if(group.Count>=2) {
+                        Must((group.Members&(1<<human))!=0,"answer includes actual user");
+                        answers++;
+                        bySeat|=1<<human;
+                    }
+                }
+            }
+            Must(a.Won==b.Won && a.Prize==b.Prize && a.Star==b.Star,"cheers preserve result");
+        }
+        Must(calls>1000 && answers*10>=calls*9 && bySeat==15 && positions>1000,"companions join every player");
+        Console.WriteLine($"Chorus checks passed | {answers}/{calls} answers | {positions} moves | {hits} matched contacts");
+    }
+
     static void PracticeFriends()
     {
         int moves=0,reactions=0,cues=0,pairs=0;
@@ -499,6 +568,7 @@ static class FortuneChecks
         PairedGestures();
         CourtMovement();
         PracticeFriends();
+        ChorusChecks();
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});

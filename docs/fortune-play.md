@@ -104,6 +104,12 @@
 
 숫자 1~4로 웃고 사과하고 칭찬하고 항의할 수 있다. 설정에서 바꾼 키를 써도 친구의 화면에 같은 대사가 뜬다.
 
+### 친구와 맞장구
+
+대사가 보이는 1.4초 안에 친구와 같은 반응을 보내 보자. [둘은 웃고 둘은 칭찬하면](art-concepts/play/chorus-pairs.png) 같은 반응끼리 노란색과 민트색 말풍선이 터진다. 사과는 분홍, 항의는 보라색이다. [같이 외친 인원](art-concepts/play/chorus-team.png)이 옆에 적히고 짧은 화음이 한 번 난다. 먼저 말한 사람부터 차례로 말풍선이 사라진다.
+
+연습에서는 1번 웃음과 3번 칭찬에 동료가 한 박자 늦게 따라 할 때가 있다. 동료가 이미 사과 중이라면 그 말부터 마친다. 반응은 이동과 따로 보낼 수 있고, 팀 체력이나 추첨에는 영향이 없다.
+
 ### 친구의 최근 행동
 
 [왼쪽 아래 네 칸](art-concepts/play/recent-team.png)은 선수 색과 순서를 유지한다. ‘홍시 → 장단 −8’은 홍시가 장단을 쳐서 팀 체력이 8 줄었다는 뜻이다. 적에게 약을 줬는데 이미 체력이 꽉 찼다면 ‘가득’으로 표시한다.
@@ -353,6 +359,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Sound -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Crowd -CrowdSets 8 -Width 800 -Height 450
+.\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 

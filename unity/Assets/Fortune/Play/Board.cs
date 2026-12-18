@@ -202,10 +202,10 @@ namespace Sillyeok
             if(border!=0) edge.effectDistance=new Vector2(border,-border);
             if(text.text!=value) text.text=value;
         }
-        public void Balloon(float x,float y,float w,float h,float tailX,float tailY,bool shout=false)
+        public void Balloon(float x,float y,float w,float h,float tailX,float tailY,bool shout=false,int paper=0xfffef8)
         {
             var shape=Take(active.Plates,ref active.ShapeCount,x,y,w,h,0x211b1a,1,0);
-            shape.Balloon(new Vector2(tailX-x-w/2,y+h/2-tailY),shout);
+            shape.Balloon(new Vector2(tailX-x-w/2,y+h/2-tailY),shout,paper);
         }
         public void Art(string name,int cell,float x,float y,float width,float height,
             bool flip=false,float opacity=1,float rotation=0,int tint=White)
