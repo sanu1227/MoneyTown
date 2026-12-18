@@ -232,6 +232,12 @@ static class FortuneChecks
             Check(2,4,6);
             Must(before.Marked==0 && before.Total==0 && onHit.Marked==mask &&
                 onHit.Total==count && onHit.NewLines==count && onHit.Complete==complete,"bingo visible on contact");
+            for(int i=0;i<9;i++) {
+                int saved=card[i].At;
+                card[i].At=27;
+                Must(count+onHit.Gain(i)==new BingoView(card).Total,"only missing squares can finish a line");
+                card[i].At=saved;
+            }
         }
         card[4].At=27;
         var last=new BingoView(card);

@@ -68,6 +68,7 @@ namespace Sillyeok
         {
             page=next;
             film=null;
+            bingoOpen=false;
             albumOpen=false;
             if(next==Page.Game) fresh=0;
             if(next==Page.Opening) {
@@ -142,7 +143,7 @@ namespace Sillyeok
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
-            if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && film==null && (page==Page.Home || page==Page.Game)) {
+            if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && !bingoOpen && film==null && (page==Page.Home || page==Page.Game)) {
                 Activate("settings");
                 return;
             }
@@ -154,6 +155,7 @@ namespace Sillyeok
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
                 if(edit!="") { edit=""; return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
+                if(bingoOpen) { Activate("closeBingo"); return; }
                 if(film!=null) { Activate("return"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
                 if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) RequestExit();
@@ -167,7 +169,9 @@ namespace Sillyeok
                 OnlineAction("paste");
                 return;
             }
-            if(!menu && !albumOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+            if(!menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
+               HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
+            if(!menu && !albumOpen && !bingoOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
                 if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
                 for(int i=0;i<game.Moments.Count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
                     Activate("film"+i);
@@ -331,6 +335,8 @@ namespace Sillyeok
                     break;
                 case "book": book=selected; market=false; Go(Page.Book); break;
                 case "album": albumOpen=true; focus=0; ClearChoices(options); break;
+                case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
+                case "closeBingo": bingoOpen=false; focus=0; ClearChoices(options); break;
                 case "closeAlbum": albumOpen=false; fresh=0; focus=0; ClearChoices(options); break;
                 case "market": market=!market; book=market?0:selected; break;
                 case "bookPrev": book=(book+3)%4;break;

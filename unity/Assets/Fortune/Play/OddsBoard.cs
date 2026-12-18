@@ -13,11 +13,16 @@ namespace Sillyeok
         static readonly int[] OddsColors={Sun,0xff887e,Aqua,0xe6acff};
         static readonly string SampleSize=Match.RoundOdds.Trials.ToString("N0",CultureInfo.InvariantCulture);
         Task<int> oddsJob;
+        readonly string[] roundForecasts=new string[3];
         int oddsStage=-1,openingWins=-1;
         string estimate,sampleLine,signatureOdds;
 
-        void ClearOdds()
+        void ClearOdds(bool newRun=true)
         {
+            if(newRun) {
+                System.Array.Clear(roundForecasts,0,roundForecasts.Length);
+                lastChime=0;
+            }
             oddsJob=null;
             oddsStage=openingWins=-1;
             estimate=sampleLine=signatureOdds=null;
@@ -25,7 +30,8 @@ namespace Sillyeok
 
         void StartOdds()
         {
-            ClearOdds();
+            ClearOdds(false);
+            bingoHint=CardHint();
             oddsStage=game.Stage;
             signatureOdds=Roster.SignatureInfo(game.Stage);
             estimate="계산 중";
@@ -42,6 +48,7 @@ namespace Sillyeok
             if(oddsJob.Status==TaskStatus.RanToCompletion) {
                 openingWins=oddsJob.Result;
                 estimate=Match.RoundOdds.Estimate(openingWins);
+                roundForecasts[oddsStage]=estimate;
                 sampleLine="모의전 "+SampleSize+"판 중 "+openingWins.ToString("N0",CultureInfo.InvariantCulture)+"승";
             } else {
                 if(oddsJob.Exception!=null) Debug.LogException(oddsJob.Exception);

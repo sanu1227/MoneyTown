@@ -45,7 +45,9 @@ namespace Sillyeok
             if(game==null) return;
             if(game.Phase==Phase.Draw) Reveal();
             else if(game.Phase==Phase.Result) {
-                if(film!=null) DrawFilm(); else Results();
+                if(film!=null) DrawFilm();
+                else if(bingoOpen && HasCard) BingoResults();
+                else Results();
             }
             else Arena(Present);
         }
@@ -96,7 +98,8 @@ namespace Sillyeok
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,67,808,270,40,26,Aqua,TextAnchor.MiddleLeft);
             ui.Words("합동기  "+game.Charge+" / "+game.Capacity,67,849,270,37,22,Sun,TextAnchor.MiddleLeft);
             string guide=stage==0?"우리 패 한 칸, 오발은 두 칸! 가득 차면 합동기가 나간다.":stage==1?"합동기는 둘이 같이 쳐. 친구를 맞혀도 위력은 그대로야.":"범장원은 뺏은 체력을 반대편에 꽃으로 건넨다.";
-            ui.Words(guide,344,814,network?870:744,68,23);
+            ui.Words(guide,344,bingoHint==null?814:804,network?870:744,bingoHint==null?68:43,23);
+            if(bingoHint!=null) ui.Words(bingoHint,344,845,network?870:744,45,21,Aqua);
             int seconds=Mathf.CeilToInt((Frame.IntroTicks-game.Age)/(float)Frame.Rate);
             if(network) ui.Words(seconds+"초 뒤 시작",1229,814,291,68,27,Sun,TextAnchor.MiddleRight);
             else {
@@ -132,7 +135,8 @@ namespace Sillyeok
             int chainEnd=VisibleChainEnd(beat,tick);
             if(!ShowingHistory)
                 for(int i=0;i<s.Count;i++) Tag(i,chainEnd>=0);
-            Bars(beat);
+            Bars(beat,tick);
+            if(!beat.Recap) BingoContact(tick);
             if(beat.Recap) {
                 int count=s.Hits.Count-beat.Start;
                 ui.Badge(25,19,286,57,Chili);
@@ -262,7 +266,7 @@ namespace Sillyeok
             ui.Words(Roster.Cheers[f.Cheer-1],cx-w*.43f,cy-h*.43f,w*.86f,h*.86f,36,Ink,lettering:lettering,rotation:cx>x?4:-4);
         }
 
-        void Bars(HitBeat beat)
+        void Bars(HitBeat beat,float tick)
         {
             var s=game;
             int enemy=beat.Enemy,team=beat.Team;
@@ -294,15 +298,19 @@ namespace Sillyeok
                 for(int i=0;i<6;i++) if(p.Has(i)) mine+=(mine==""?"":"   /   ")+Roster.Seals[i];
                 int verb=buffered!=0?buffered:localVerb;
                 string action=(verb==7?"Q  ":verb==8?"E  ":"")+Roster.Calls[verb];
-                string status=buffered!=0?action+" 대기":Clock-lastInput<.6f?action+" 시도":"Tab  확률 · 도장 · 기록";
-                ui.Words("내 도장   "+(s.Stage+1)+"개     ·     "+status,1088,819,492,35,18,Sun,TextAnchor.MiddleRight);
-                ui.Words(mine,1081,852,499,39,21,White,TextAnchor.MiddleRight);
+                string status=buffered!=0?action+" 대기":Clock-lastInput<.6f?action+" 시도":"확률 · 도장 · 기록";
+                if(HasCard) BingoMeter(tick,status,mine);
+                else {
+                    ui.Words("Tab     ·     "+status,1088,819,492,35,20,Sun,TextAnchor.MiddleRight);
+                    ui.Words(mine,1081,852,499,39,21,White,TextAnchor.MiddleRight);
+                }
             }
         }
 
         void SealList()
         {
             OddsRecap();
+            if(HasCard) QuickCard();
             ui.Box(22,143,504,629,Ink,10,.96f);
             ui.Words("이번 판의 도장",51,154,437,49,30,Sun,TextAnchor.MiddleLeft);
             for(int seat=0; seat<game.Count;seat++) {

@@ -52,7 +52,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,8,s.Won?Sun:Chili);
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
             ui.Words(s.Won?"장원 등극!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
-            ui.Words(s.Won?"잠깐, 전부 왼발이잖아!":"참가상은 신발 끈 한 가닥",337,23,905,86,54,White,TextAnchor.MiddleLeft,2);
+            ui.Words(s.Won?"잠깐, 전부 왼발이잖아!":"참가상은 신발 끈 한 가닥",337,23,665,86,53,White,TextAnchor.MiddleLeft,2);
             ui.Words(s.Won?"까랑   “오른발은 다음 장날!”":"까랑   “잠깐! 그거 당기면 다 풀려!”",
                 72,110,777,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
             ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
@@ -102,6 +102,10 @@ namespace Sillyeok
                 Button("redraft","선수 바꾸기",70,775,269,80,Milk,25);
                 ui.Words("1~3   명장면 보기",684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
             }
+            if(HasCard) {
+                int lines=new BingoView(s.Bingo).Total;
+                Button("bingo","B    "+BingoTitle(lines),1031,31,302,68,lines>0?Sun:Milk,24);
+            }
             for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
         }
 
@@ -123,12 +127,17 @@ namespace Sillyeok
             ui.Box(x+11,y+8,38,37,Ink,4);
             ui.Words((index+1).ToString(),x+12,y+6,36,38,22,Sun);
             string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"곱빼기":hit.Partner>=0?"합동기":"한 방";
-            ui.Words(Roster.Rounds[clip.Stage]+" 명장면    /    "+tag,x+147,y+15,302,40,21,hot?Aqua:Sun,TextAnchor.MiddleLeft);
+            ui.Words(Roster.Rounds[clip.Stage]+" 명장면    /    "+tag,x+147,y+5,302,38,21,hot?Aqua:Sun,TextAnchor.MiddleLeft);
             string subject=hit.From<0?Roster.Beasts[clip.Stage]:NameOf(hit.From);
             string target=hit.To<0?Roster.Beasts[clip.Stage]:NameOf(hit.To);
             string caption=Roster.Describe(hit,subject,target,hit.Partner<0?null:NameOf(hit.Partner)).Replace("! ","!\n").Replace("  ›  ","\n");
-            ui.Words(caption,x+147,y+53,282,77,23,White,TextAnchor.MiddleLeft);
-            ui.Words("›",x+423,y+42,44,62,44,Aqua);
+            ui.Words(caption,x+147,y+38,282,64,22,White,TextAnchor.MiddleLeft);
+            bool won=clip.Stage<game.Stage || game.Won;
+            string prediction=roundForecasts[clip.Stage];
+            ui.Box(x+143,y+104,294,36,won?Aqua:Chili,7);
+            ui.Words((prediction==null?"":("예상 "+prediction+"    /    "))+(won?"승리":"패배"),
+                x+150,y+103,276,36,21,won?Ink:White);
+            ui.Words("›",x+423,y+36,44,62,44,Aqua);
         }
     }
 }

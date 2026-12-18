@@ -58,6 +58,7 @@ namespace Sillyeok
             CheckThat(oddsStage==game.Stage && openingWins>=0 && openingWins<=Match.RoundOdds.Trials &&
                 estimate==Match.RoundOdds.Estimate(openingWins) && signatureOdds==Roster.SignatureInfo(game.Stage),
                 "current round prediction and opponent odds");
+            CheckThat(roundForecasts[game.Stage]==estimate,"keep the correct opening forecast");
             CheckThat(OddsValues[0]=="60%" && OddsValues[1]=="20%" && OddsValues[2]=="10%" &&
                 OddsValues[3]=="10%","odds labels match roll table");
         }
@@ -233,6 +234,59 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TECHNIQUE_OK count="+shots.Count);
         }
 
+        IEnumerator CheckCard(string title)
+        {
+            var end=new WaitForEndOfFrame();
+            var before=Wire.Encode(game);
+            Select("bingo");
+            yield return end;
+            CheckThat(bingoOpen && !albumOpen && options.Count==1 && HasCard &&
+                bestBingo>=new BingoView(game.Bingo).Total,"personal best and shared card");
+            Shot(title);
+            Select("closeBingo");
+            yield return end;
+            CheckThat(!bingoOpen && Wire.Encode(game)==before,"card is read-only");
+        }
+
+        IEnumerator CheckFullCard()
+        {
+            // Run an actual seed through the normal combat code. No hand-written awards.
+            var end=new WaitForEndOfFrame();
+            Practice(42);
+            PracticeRate=0;
+            bool simultaneous=false;
+            while(game.Phase!=Phase.Result && game.Now<8000) {
+                local.Tick();
+                if(game.Phase==Phase.Draw && game.Age==1) {
+                    yield return end;
+                    float limit=Clock+6;
+                    while(openingWins<0 && Clock<limit) yield return end;
+                    CheckOdds();
+                }
+                if(game.Phase==Phase.Fight && game.Age==0) yield return end;
+                if(game.Latest?.At!=game.Now || game.Phase!=Phase.Fight || simultaneous) continue;
+                var now=new BingoView(game.Bingo);
+                if(now.NewLines<2 || now.LastAt!=game.Now) continue;
+                CheckThat(VisibleBingo(game.Now+HitBeat.Flight-.1f).Total==now.Total-now.NewLines &&
+                    VisibleBingo(game.Now+HitBeat.Flight).Total==now.Total,"bingo contact cutoff");
+                for(int i=0;i<5;i++) local.Tick();
+                yield return end;
+                CheckThat(lastChime==now.LastAt,"line chime at visible stamp");
+                CheckThat(ribbonX==0 || FreeRibbon(ribbonX),"bingo leaves players and numbers visible");
+                Shot("bingo-hit");
+                inspecting=true;
+                yield return end;
+                Shot("bingo-live");
+                inspecting=false;
+                simultaneous=true;
+            }
+            yield return end;
+            CheckThat(simultaneous && game.Phase==Phase.Result && bestBingo==8,"complete card");
+            yield return CheckCard("bingo-full");
+            Debug.Log("FESTIVAL_BINGO_OK lines=8 simultaneous=true");
+            PracticeRate=1;
+        }
+
         IEnumerator CheckFilm(bool all)
         {
             var end=new WaitForEndOfFrame();
@@ -271,14 +325,17 @@ namespace Sillyeok
             if(kind=="album") {
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
                 CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
+                CheckThat(bestBingo==8,"saved bingo record");
                 Select("book");
                 yield return end;
                 Select("album");
                 yield return end;
                 Shot("loaded");
                 for(int i=0;i<Keepsakes.Count;i++) PlayerPrefs.SetInt(AlbumKey(i),i==1?-1:2);
+                PlayerPrefs.SetInt(ProfileKey("bingo"),99);
                 ReadAlbum();
-                CheckThat(collected==0,"ignore malformed album flags");
+                CheckThat(collected==0 && bestBingo==0,"ignore malformed album flags and card record");
+                PlayerPrefs.DeleteKey(ProfileKey("bingo"));
                 for(int i=0;i<Keepsakes.Count;i++) PlayerPrefs.DeleteKey(AlbumKey(i));
                 PlayerPrefs.Save();
                 Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
@@ -488,6 +545,8 @@ namespace Sillyeok
                     if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history && ticket && prize,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");
+                    for(int i=0;i<=game.Stage;i++) CheckThat(roundForecasts[i]!=null,"all visited rounds in the results");
+                    yield return CheckCard(run==0?"bingo":"bingo-loss");
                     if(run==0) {
                         Select("album");
                         yield return end;
@@ -500,9 +559,11 @@ namespace Sillyeok
                         yield return CheckFilm(true);
                         Select("again");
                         yield return end;
-                        CheckThat(game.Stage==0 && game.Phase==Phase.Draw,"retry");
+                        CheckThat(game.Stage==0 && game.Phase==Phase.Draw && roundForecasts[1]==null &&
+                            roundForecasts[2]==null && new BingoView(game.Bingo).Marked==0,"fresh retry");
                     }
                 }
+                yield return CheckFullCard();
                 File.WriteAllText(Path.Combine(folder,"album.txt"),collected.ToString());
                 Select("redraft");
                 yield return end;
@@ -604,6 +665,7 @@ namespace Sillyeok
                     CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
                 }
                 CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0,"seats and forecast");
+                CheckThat(HasCard && Bingo.Valid(game),"network bingo card");
                 int initialSeat=me;
                 SendCheer(targetHero+1);
                 while(Array.Exists(game.Players,p=>p.Cheer!=p.Hero+1)) {
@@ -656,6 +718,7 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    yield return CheckCard("bingo");
                     Select("album");
                     yield return end;
                     CheckThat(albumOpen && collected==Keepsakes.Earned(game,me),"online personal stickers");
@@ -669,6 +732,8 @@ namespace Sillyeok
                         CheckThat(Clock<until && page==Page.Game,"rematch "+problem);
                     }
                     CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw,"same-room rematch");
+                    CheckThat(HasCard && new BingoView(game.Bingo).Marked==0 && !bingoOpen &&
+                        roundForecasts[1]==null && roundForecasts[2]==null,"empty rematch card and fresh forecasts");
                     yield return new WaitForSecondsRealtime(.6f);
                     while(openingWins<0 && game.Phase==Phase.Draw && Clock<until) yield return end;
                     CheckOdds();

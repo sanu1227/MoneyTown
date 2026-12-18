@@ -119,6 +119,14 @@ namespace Sillyeok
         public bool Has(int i) => (Marked&(1<<i))!=0;
         public bool InLine(int i) => (Complete&(1<<i))!=0;
         public bool Recent(int i) => (LastMask&(1<<i))!=0;
+        public int Gain(int i)
+        {
+            if((uint)i>=Bingo.Count || Has(i)) return 0;
+            int add=0;
+            foreach(int line in Lines)
+                if((line & ~Marked)==(1<<i)) add++;
+            return add;
+        }
 
         // A client's cutoff is the last visible impact, not the latest server tick.
         public BingoView(BingoStamp[] card,int through=int.MaxValue)

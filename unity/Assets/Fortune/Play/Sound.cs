@@ -11,9 +11,9 @@ namespace Sillyeok
         int musicLevel,effectsLevel;
         float EffectVolume => silent?0:EffectsGain*effectsLevel*.1f;
         const int Rush=8,Smack=15,FinishSound=22;
-        const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26;
+        const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=27;
         readonly AudioSource[] cues=new AudioSource[9];
-        readonly AudioClip[] tones=new AudioClip[DuetCall+1];
+        readonly AudioClip[] tones=new AudioClip[BingoCall+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -65,6 +65,13 @@ namespace Sillyeok
         }
         static AudioClip MakeCue(int k)
         {
+            if(k==BingoCall) {
+                var bells=new float[Hz*3/4];
+                Note(bells,.06f,784,.19f,.24f);
+                Note(bells,.16f,988,.21f,.23f);
+                Note(bells,.26f,1175,.44f,.30f,2);
+                return Clip("사고 빙고",bells);
+            }
             if(k>=CoinCall) return TechniqueCall(k);
             if(k>=Rush || k==2) return CombatClip(k);
             float[] s=new float[(int)(Hz*(k<2?.23f:k<6?.82f:1.48f))];
