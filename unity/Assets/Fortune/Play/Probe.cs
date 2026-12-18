@@ -95,6 +95,57 @@ namespace Sillyeok
             }
             return 0;
         }
+        // Advance an actual strong strike one match tick at a time. Re-render contact twice
+        // to catch duplicated sound on a fast display and check that reduced effects keep recoil.
+        IEnumerator CheckStrike(uint seed)
+        {
+            var end=new WaitForEndOfFrame();
+            int previous=feedback;
+            bool quiet=silent;
+            silent=false;
+            feedback=2;
+            Practice(seed);
+            PracticeRate=0;
+            displayAt=Clock+30;
+            while(game.Phase!=Phase.Result && game.Now<7400) {
+                local.Tick();
+                var h=game.Latest;
+                if(game.Phase==Phase.Fight && game.Stage==1 && h!=null && h.At==game.Now &&
+                    h.From==0 && h.To<0 && h.Delta<=-4 && h.Order==0) break;
+            }
+            CheckThat(game.Phase==Phase.Fight && game.Stage==1 && game.Now<7400,"find club strike");
+            yield return end;
+            CheckThat(cast[0].Pose==4 && cast[BossSlot].Pose==0,"windup");
+            Shot("windup");
+            int before=voice;
+            local.Tick();
+            yield return end;
+            CheckThat(voice==before && cast[BossSlot].Pose==0,"no early hit sound");
+            local.Tick();
+            yield return end;
+            var impact=cast[BossSlot];
+            CheckThat(voice==before+2 && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White,"contact and bass");
+            Shot("smash");
+            feedback=0;
+            yield return end;
+            CheckThat(voice==before+2 && cast[BossSlot].Tint==Board.White && cast[BossSlot].Ground==impact.Ground,"contact once without flash");
+            Shot("smash-quiet");
+            local.Tick();
+            yield return end;
+            CheckThat(cast[BossSlot].Ground==impact.Ground,"hold contact");
+            for(int i=0;i<3;i++) local.Tick();
+            yield return end;
+            CheckThat(cast[BossSlot].Ground.x>impact.Ground.x && cast[BossSlot].Lift>0 && cast[0].Pose==2,"directional recoil");
+            Shot("recoil");
+            local.Tick();
+            yield return end;
+            CheckThat(cast[0].Pose==5 && voice==before+2,"follow-through");
+            Shot("follow");
+            feedback=previous;
+            silent=quiet;
+            PracticeRate=1;
+            Debug.Log("FESTIVAL_STRIKE_OK");
+        }
         IEnumerator Check()
         {
             var end=new WaitForEndOfFrame();
@@ -158,14 +209,43 @@ namespace Sillyeok
                 CheckThat(game.Phase==Phase.Draw && game.Count==4,"practice");
                 Select("pause");
                 int freeze=LiveTick;
+                float still=Present;
                 yield return new WaitForSecondsRealtime(.23f);
                 yield return end;
-                CheckThat(menu && freeze==LiveTick,"pause");
+                CheckThat(menu && freeze==LiveTick && still==Present,"pause");
                 Shot("pause");
+                int original=feedback;
+                for(int i=1;i<=3;i++) {
+                    Select("feedback");
+                    yield return end;
+                    CheckThat(feedback==(original+6-i)%3 && freeze==LiveTick,"shake and flash setting");
+                    if(feedback==0) Shot("reduced");
+                }
                 Select("pause");
                 uint win=FindSeed(true),loss=FindSeed(false);
                 CheckThat(win!=0 && loss!=0,"catalog");
                 Debug.Log("FESTIVAL_MATCHES "+win+" / "+loss);
+                // Hold movement, tap a special and then attack within the same cooldown.
+                Practice(win);
+                while(game.Phase==Phase.Draw) local.Tick();
+                yield return end;
+                CombatInput(0,1);
+                CombatInput(7,1);
+                CombatInput(5,1);
+                var user=game.Players[me];
+                CheckThat(buffered==5 && user.Inputs==1 && user.Verb==1,"one pending action");
+                float untilSwing=Clock+1.4f;
+                while(user.Inputs<2 && Clock<untilSwing) {
+                    yield return end;
+                    CombatInput(0,1);
+                }
+                CheckThat(user.Inputs==2 && user.Verb==5 && buffered==0,"attack before held movement");
+                CombatInput(8,1);
+                Toggle();
+                CheckThat(buffered==0,"menu clears pending tap");
+                Toggle();
+                Debug.Log("FESTIVAL_BUFFER_OK");
+                yield return CheckStrike(win);
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;
@@ -200,7 +280,7 @@ namespace Sillyeok
                                 Shot("combo");
                                 combo=true;
                             }
-                            if(run==0 && game.Stage==2 && !history && game.Hits.Count>=7) {
+                            if(run==0 && game.Stage==2 && !history && game.Hits.Count>=7 && ago>=2) {
                                 inspecting=true;
                                 history=true;
                             } else if(inspecting) {
@@ -214,7 +294,7 @@ namespace Sillyeok
                         }
                     }
                     CheckThat(game.Won==(run==0) && game.Players[me].Inputs>0,"outcome");
-                    if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview,"missing showcase");
+                    if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");
                     if(run==0) {

@@ -151,16 +151,20 @@ namespace Sillyeok
             Button("back","돌아가기",1250,766,256,67,Sun,26);
         }
 
+        string FeedbackText => feedback==0?"화면 흔들림 끔  ·  섬광 끔":feedback==1?
+            "화면 흔들림 50%  ·  섬광 약하게":"화면 흔들림 100%  ·  섬광 기본";
+
         void Overlay()
         {
             ui.Box(0,0,1600,900,Ink,0,.72f);
-            ui.Badge(419,278,762,340,Milk,32);
+            ui.Badge(419,278,762,401,Milk,32);
             bool home=page==Page.Home;
             ui.Words(home?"오늘 장사는 여기까지?":network?"경기는 계속되는 중!":"잠시 쉬어 가자",458,317,684,85,44,Ink);
             ui.Words(home?"실력겜을 종료할까?":network?"나가면 내 자리의 추첨은 자동으로 이어져.":"연습 경기의 시간이 멈췄어.",457,410,681,45,24,Indigo);
             Button("pause",home?"취소":"계속",481,492,198,72,Sun,27);
             Button("mute",silent?"소리 켜기":"소리 끄기",700,492,200,72,White,24);
             Button(home?"quit":"exit",home?"게임 종료":"경기 나가기",920,492,204,72,Chili,24);
+            Button("feedback","V     "+FeedbackText,480,587,645,57,White,23);
         }
     }
 }

@@ -1,0 +1,185 @@
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        // The first four styles belong to the players, the next three to their opponents.
+        static readonly int[] Stain={0xde1821,0x125cbd,0xef700b,0x712bca,0xd85715,0xb92636,0xc11f15};
+        static readonly int[] Spark={0xffdc35,0x84fcff,0xffed71,0xf1ceff,0xffd13a,0xffdd71,0xffb83b};
+        static readonly string[] Letter={ "쿵!", "쨍!", "팍!", "퍽!", "꽝!", "둥!", "쩍!" };
+        int Weapon(int seat) => seat<0 ? 4+game.Stage : game.Players[seat].Hero;
+
+        void Slash(Vector2 a,Vector2 c,Vector2 b,float width,int style,float alpha)
+        {
+            ui.Stroke(a,c,b,width+5,Ink,alpha);
+            ui.Stroke(a,c,b,width,Stain[style],alpha);
+            ui.Stroke(a,c,b,width*.63f,Spark[style],alpha);
+            ui.Stroke(a,c,b,width*.23f,White,alpha);
+        }
+
+        void WeaponTrail(Figure f,int hero,float t)
+        {
+            // Carry the curve from the weapon tip into the follow-through.
+            float sign=f.Left?-1:1;
+            Vector2 At(float u,float v) => f.Chest+new Vector2(sign*u,v)*f.Size;
+            float alpha=1-Smooth((t-.48f)*2);
+            if(hero==1) {
+                var bell=At(.32f,-.095f);
+                float r=(.13f+.42f*t)*f.Size;
+                ui.Oval(bell.x,bell.y,r,r,Ink,7,alpha);
+                ui.Oval(bell.x,bell.y,r,r,Aqua,4,alpha);
+                ui.Oval(bell.x,bell.y,r*.72f,r*.72f,White,3,alpha);
+            } else if(hero==0) {
+                Slash(At(-.20f+.74f*t,-.51f),At(.68f,-.63f+.53f*t),At(.49f,-.21f+.77f*t),22,hero,alpha);
+            } else if(hero==2) {
+                for(int i=0;i<3;i++) {
+                    float k=i*.1f;
+                    Slash(At(.13f,-.41f+k),At(.89f,-.31f+k),At(.44f,.04f+.37f*t+k),10-i,hero,alpha);
+                }
+            } else {
+                Slash(At(-.08f,.26f),At(.36f,.16f),At(.59f,-.24f-.1f*t),18,hero,alpha);
+                ui.Stroke(At(.05f,.31f),At(.4f,.21f),At(.53f,-.05f),6,White,alpha);
+            }
+        }
+
+        void DrawStrike(HitBeat beat,Vector2 point,Vector2 push)
+        {
+            var h=beat.Hit;
+            var a=Body(h.From);
+            var b=Body(h.To);
+            int style=Weapon(h.From);
+            Vector2 from=a.Chest;
+            if(h.From!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
+            if(!beat.Damaging) {
+                Petals(beat,from,point);
+            } else {
+                float t=beat.Motion;
+                if(h.From!=h.To && t<4 && beat.FlightProgress>0)
+                    SendStrike(beat,style,from,point,push);
+                if(beat.Landed && t<6) Splinters(beat,style,point,push);
+                if(t>5 && t<10) {
+                    float slide=(t-5)/5;
+                    for(int i=0;i<4;i++) {
+                        float dir=(i%2==0?1:-1);
+                        Vector2 p=b.Ground+new Vector2(dir*(.21f*b.Size+slide*54),-i*4);
+                        var end=p+new Vector2(dir*(40+i*7),-34*slide);
+                        ui.Stroke(p,(p+end)*.5f+Vector2.down*19,end,14,Milk,1-slide);
+                    }
+                }
+            }
+            if(beat.Landed && !ShowingHistory) Number(beat,b,push,style);
+        }
+
+        void SendStrike(HitBeat beat,int style,Vector2 from,Vector2 point,Vector2 push)
+        {
+            float power=beat.Power,travel=beat.FlightProgress;
+            float fade=1-Smooth(beat.Motion/4);
+            Vector2 end=Vector2.Lerp(from,point,travel);
+            Vector2 dir=Behind(push);
+            from=Vector2.Lerp(from,point,1-fade);
+            if(style==6) {
+                // Three claws cross the target, parallel to the fall of the tiger's paw.
+                var down=new Vector2(push.x>0?1:-1,1.23f).normalized;
+                for(int i=-1;i<=1;i++) {
+                    Vector2 tip=end+Behind(down)*i*33;
+                    Slash(tip-down*155,tip+push*44,tip+down*72,22,style,fade);
+                }
+            } else {
+                float bow=Mathf.Min(83,Vector2.Distance(from,end)*.18f);
+                if(beat.Hit.From>=0 && beat.Hit.To>=0 && from.y<430 && point.y<430) bow=-123;
+                var mid=(from+end)*.5f+Vector2.down*bow;
+                Slash(from,mid,end,(style==3?18:29)*power,style,fade);
+                if(style==1 || style==5) {
+                    for(int i=0;i<3;i++) {
+                        float u=.3f+i*.29f;
+                        Vector2 p=Vector2.Lerp(from,end,u)+Vector2.down*(bow*Hop(u)*.5f);
+                        float r=(56+i*26)*power;
+                        ui.Oval(p.x,p.y,r,r,Ink,8,fade);
+                        ui.Oval(p.x,p.y,r,r,Spark[style],5,fade);
+                    }
+                } else if(style==4 && travel<1) {
+                    ui.Oval(end.x,end.y,69,69,Ink);
+                    ui.Oval(end.x,end.y,62,62,Sun);
+                    ui.Box(end.x-9,end.y-9,18,18,Ink,0,1,travel*170);
+                } else if(style==2 || style==3) {
+                    for(int i=-1;i<=1;i+=2)
+                        ui.Stroke(from+dir*i*19,mid+dir*i*47,end+dir*i*12,9,White,fade);
+                }
+            }
+        }
+
+        void Splinters(HitBeat beat,int style,Vector2 p,Vector2 push)
+        {
+            float life=beat.Motion/6;
+            float size=beat.Power*(beat.Hit.To<0?1:.78f);
+            int n=beat.Heavy?13:7;
+            float alpha=1-life*life;
+            for(int i=0;i<n;i++) {
+                float angle=i*2.4f+beat.Hit.At*.21f;
+                var dir=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+                float dist=(42+(i*79)%61+life*83)*size;
+                var a=p+dir*(dist*life);
+                var b=p+dir*dist+push*(36*size);
+                float width=(i%3==0?16:9)*size;
+                ui.Stroke(a,(a+b)/2,b,width+4,Ink,alpha);
+                ui.Stroke(a,(a+b)/2,b,width,i%3==1?White:Spark[style],alpha);
+            }
+            float burst=(178+64*Hop(life))*size;
+            if(beat.Motion<4.5f)
+                ui.Art("Broadcast",2,p.x-burst/2,p.y-burst/2,burst,burst,false,1-Smooth(beat.Motion/4.5f),13*(beat.Hit.At%7));
+            if(beat.Heavy && beat.Motion<4 && feedback>0) {
+                float r=155+122*Smooth(beat.Motion/4);
+                ui.Oval(p.x,p.y,r,r,Milk,7-1.3f*beat.Motion,.65f*alpha*feedback*.5f);
+            }
+        }
+
+        void Petals(HitBeat beat,Vector2 from,Vector2 to)
+        {
+            float fade=1-Smooth((beat.Age-8)/6);
+            if(beat.Hit.From==beat.Hit.To) {
+                if(beat.Landed) Cross(to.x+61,to.y-47-beat.Age*5,fade);
+                return;
+            }
+            float arc=Mathf.Min(110f,(to-from).magnitude*.32f);
+            float travel=beat.FlightProgress;
+            Vector2 OnPath(float t) => Vector2.Lerp(from,to,t)+Vector2.down*(Hop(t)*arc);
+            var end=OnPath(travel);
+            Vector2 bend=Vector2.Lerp(from,(from+to)*.5f+Vector2.down*(2*arc),travel);
+            ui.Stroke(from,bend,end,26,0xfa2673,fade);
+            ui.Stroke(from,bend,end,9,Milk,fade);
+            for(int i=0;i<4;i++) {
+                float t=.10f+i*.215f+.08f*Mathf.Clamp01(beat.Age/9);
+                if(t>travel) break;
+                Vector2 p=OnPath(t);
+                float r=35-3*i;
+                ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,10*i+beat.Age*2);
+                if(i<3) Cross(p.x+(from.x<to.x?1:-1)*48,p.y+22,fade);
+            }
+        }
+
+        void Number(HitBeat beat,Figure b,Vector2 push,int style)
+        {
+            var h=beat.Hit;
+            bool boss=h.To<0;
+            float age=beat.Age,fade=1-Smooth((age-8)/6);
+            float side=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
+            float x=Mathf.Clamp(b.Ground.x+side*b.Size*(boss?.45f:.56f),95,1505);
+            float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
+            bool shout=beat.Heavy && h.Order==0;
+            y=Mathf.Clamp(y,shout?(boss?221:255):boss?170:214,679);
+            float pop=Hop(Mathf.Clamp01((age+.6f)/4));
+            int size=Mathf.RoundToInt((beat.Heavy?82:61)+pop*19);
+            float angle=beat.Heavy?side*(6+5*pop):0;
+            if(shout && beat.Motion<6)
+                ui.Words(Letter[style],x-94,y-104,188,80,66,Spark[style],TextAnchor.MiddleCenter,4,
+                    1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
+            string text=h.Delta==0?"가득":h.Delta>0?"+"+h.Delta:h.Delta.ToString();
+            ui.Words(text,x-96,y-61,192,122,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
+                TextAnchor.MiddleCenter,5,fade,rotation:angle);
+            if(h.Order>0)
+                ui.Words(Roster.Seals[h.Cause],x-95,y+39,190,46,24,Aqua,TextAnchor.MiddleCenter,3,fade);
+        }
+    }
+}

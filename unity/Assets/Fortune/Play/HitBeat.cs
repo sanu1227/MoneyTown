@@ -1,0 +1,68 @@
+using System;
+
+namespace Sillyeok
+{
+    // Read-only presentation in match ticks. A hit travels for two ticks before contact.
+    // Only these poses hold. Input, RNG, the room clock and the player's menus never stop.
+    internal readonly struct HitBeat
+    {
+        public const float Flight=2f;
+        const float LiveFinish=14f;
+        public readonly Impact Hit;
+        public readonly int Start,Index,Team,Enemy;
+        public readonly bool Recap,Finisher,Heavy;
+        public readonly float Age;
+        public bool Damaging => Hit!=null && Hit.Delta<0;
+        public bool Landed => Age>=0 && Hit!=null;
+        public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;
+        public float Motion => Age<0 ? Age : Math.Max(0,Age-Freeze);
+        public float FlightProgress => Ease(1+Age/Flight);
+        public float Thrust => FlightProgress*(1-Ease(Motion/6.1f));
+        public float Knock {
+            get {
+                if(!Damaging || Age<0) return 0;
+                float t=Motion;
+                return t<2.5f ? 1-(1-t/2.5f)*(1-t/2.5f) : 1-Ease((t-2.5f)/5.7f);
+            }
+        }
+        public float Shock => !Damaging || Age<0 ? 0 : 1-Ease(Age/(Finisher?6:Heavy?5:3.5f));
+        public float Power => Finisher?1.35f:Heavy?1:.68f;
+        public float BarTrail => !Damaging || Age<0?0:1-Ease((Motion-1.5f)/6);
+        static float Ease(float t)
+        {
+            t=Math.Max(0,Math.Min(1,t));
+            return t*t*(3-2*t);
+        }
+
+        public HitBeat(Frame frame,float now)
+        {
+            Team=frame.Team;
+            Enemy=frame.Enemy;
+            bool final=frame.Phase==Phase.Replay;
+            int last=frame.Hits.Count-1;
+            Index=Start=last;
+            if(final && last>=0)
+                while(Start>0 && frame.Hits[Start-1].Root==frame.Latest.Root) Start--;
+            // Show the live finishing blow before cutting back to the start of the last chain.
+            Recap=final && last>=0 && now-frame.Since>=LiveFinish;
+            if(Recap) {
+                int count=last+1-Start;
+                float play=(now-frame.Since-LiveFinish)*count/(Frame.ReplayTicks-LiveFinish);
+                play=Math.Min(count-.0001f,play);
+                int step=(int)play;
+                Index=Start+step;
+                Age=(play-step)*18-4;
+            } else Age=last<0?999:now-frame.Latest.At-Flight;
+            Hit=Index<0?null:frame.Hits[Index];
+            Finisher=final && last>=0 && Index==last;
+            Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Order>=2 ||
+                -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));
+            // Keep both gauges and their numbers on the visible hit, including between chain links.
+            for(int i=last;i>=0 && (i>Index || (i==Index && Age<0));i--) {
+                var later=frame.Hits[i];
+                if(later.To<0) Enemy-=later.Delta;
+                else Team-=later.Delta;
+            }
+        }
+    }
+}

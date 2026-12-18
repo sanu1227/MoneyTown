@@ -6,9 +6,11 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         const int Hz=24000;
+        const float EffectsGain=.46f;
         AudioSource tune,beat;
-        readonly AudioSource[] cues=new AudioSource[6];
-        readonly AudioClip[] tones=new AudioClip[8];
+        const int Rush=8,Smack=15,FinishSound=22;
+        readonly AudioSource[] cues=new AudioSource[9];
+        readonly AudioClip[] tones=new AudioClip[FinishSound+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -60,11 +62,11 @@ namespace Sillyeok
         }
         static AudioClip MakeCue(int k)
         {
-            float[] s=new float[(int)(Hz*(k<2?.23f:k==2?.42f:k<6?.82f:1.48f))];
+            if(k>=Rush || k==2) return CombatClip(k);
+            float[] s=new float[(int)(Hz*(k<2?.23f:k<6?.82f:1.48f))];
             switch(k) {
                 case 0: Note(s,0,880,.105f,.33f); Note(s,.05f,1175,.13f,.28f); break;
                 case 1: Note(s,0,390,.12f,.26f,3); Note(s,.033f,192,.14f,.31f,1); break;
-                case 2: Note(s,0,190,.15f,.53f,3); Note(s,.02f,88,.39f,.61f,1); break;
                 case 3: Note(s,0,392,.76f,.51f,2); Note(s,.13f,587,.62f,.22f,2); break;
                 case 4:
                     Note(s,0,101,.38f,.46f,1); Note(s,.155f,137,.4f,.43f,1); Note(s,.32f,295,.47f,.53f,2); break;
@@ -115,21 +117,26 @@ namespace Sillyeok
             tune.PlayScheduled(when);
             beat.PlayScheduled(when);
         }
-        void Tone(int index)
+        void Tone(int index,float gain=1,float pitch=1)
         {
             if(silent) return;
             var speaker=cues[voice++%cues.Length];
-            speaker.pitch=index==0 || index==1 || index==2 ? .96f+.08f*(float)variation.NextDouble():1;
+            bool vary=index<=2 || index>=Rush;
+            speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
+            speaker.volume=EffectsGain*gain;
             speaker.clip=tones[index];
             speaker.Play();
 #if FESTIVAL_PROBE
             WriteCue(speaker,index);
 #endif
-            if(index>=3) duck=index>=6?1.15f:.47f;
+            if(index==6 || index==7) duck=1.15f;
+            else if(index==FinishSound) duck=.7f;
+            else if(index==2 || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);
+            else if(index>=Smack) duck=Mathf.Max(duck,.19f);
         }
         void SetVolume()
         {
-            foreach(var s in cues) s.volume=silent?0:.52f;
+            foreach(var s in cues) s.volume=silent?0:EffectsGain;
             PlayerPrefs.SetInt("festival.quiet",silent?1:0);
             Soundtrack();
         }

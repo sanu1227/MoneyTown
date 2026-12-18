@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전 제작 원화
 
-내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 10장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
+내장 이미지 생성 도구로 만든 PC 플레이 버전의 그림 13장이다. [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 미술 기준으로 삼았다. 수선대 원화는 [선수 선택 화면](play/draft.png)으로 네 친구의 인상과 복장을 맞췄다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
 
 [타이틀 화면](../../unity/Assets/Fortune/Art/Poster.png) · [세계와 등장인물](../fortune-world.md)
 
@@ -56,6 +56,60 @@ LEFT PANEL: Korean outdoor street market shoe repair table. Close up on the extr
 MIDDLE PANEL: Tight reaction close-up of the tiny persimmon fruit hero, perfectly round orange fruit head with green leaves, yellow Korean hanbok and tiny hands. Eyes popping as he inspects the back of a GOLD LOTTERY TICKET the size of his hand with a small magnifying glass. On the ticket, draw a single simple red sneaker pictogram on a radiant golden starburst, a tiny trophy icon in the corner. No writing. Comedy panic sweat, hot pink speed lines and sunray rays.
 RIGHT PANEL: Dynamic white rabbit hero in a cobalt-blue hanbok leaps and HARD STRIKES a small hand-held circular shiny brass gong with a wooden mallet in a huge bursting golden impact, eyes squeezed shut with joy. Immediately behind her the beautiful white crane hero in a purple hanbok, its long yellow beak wide open, is desperately stretching out one wing too late to stop her. Korea's green, red and ultramarine painted festival pavilion in background, gold confetti, blue sky. Keep the beak separate from the rabbit.
 No boss or tiger, no humans, no shoes on any heads, no shadow duplicates, no additional characters. Each hero only in its own stated panel. Full color polished retail-game quality.
+```
+
+</details>
+
+## [힘을 모으는 자세](../../unity/Assets/Fortune/Art/Windup.png)
+
+위는 깡쇠와 장단, 아래는 홍시와 휘영이다. 왼쪽 위부터 선수 선택 순서로 읽는다.
+
+<details>
+<summary>Windup · 내장 image_gen 요청문</summary>
+
+```text
+Use case: identity-preserve. This is a companion ANIMATION sprite atlas for our own fighting game. See the FOUR attached character model sheets. Produce a single perfect SQUARE transparent PNG with 4 separate new full-body sprites, one different hero in each quadrant of a 2x2 grid. Reference 1 is ONLY the character in the top LEFT quadrant of the result. Reference 2 is ONLY top RIGHT. Reference 3 is ONLY bottom LEFT. Reference 4 ONLY bottom RIGHT. Preserve each design, species, outfit, prop, face, proportions and costume colors. Same punchy Korean folktale sports manhwa, thick black cel ink, dark interior shadows, vivid flat shapes. All four seen from FRONT-SIDE 3/4 FACING RIGHT looking right at their opponent. Energetic cartoon animation key drawings cut out on true transparent background. Each entirely inside its own cell, with a wide empty continuous transparent gutter down the canvas center both horizontally and vertically. No overlap, no frame lines. Square layout. Centers at (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each character fills ~42% of the total image in each dimension. Entire body head to sneakers of each character fully visible. No lettering, scenery, ground shapes, motion trails, shadows, special effects, stars, motion lines, hit bursts or balls of light. Just the four individual characters, each with exactly TWO legs in distinctive sneakers. Anatomy must be clear for each hero.
+For this sheet draw a tense, exaggerated ANTICIPATION pose for every character, a split second BEFORE each strike. Coiled, weight LOW, weapons pulled back, intense focus. Not running, no striking yet.
+TOP LEFT: reference 1 mint-faced, one-horned goblin with black curly hair, red headband, black-and-red hanbok, red sneakers. Crouched low, both hands together hauling his one gold studded wooden bat up and BACK over his head towards the LEFT, ready to slam it down to the RIGHT. Face to the right, clenched teeth, wide rooted stance.
+TOP RIGHT: reference 2 white long-eared rabbit in blue hanbok, blue sneakers. Plant both feet at a wide stance. Fierce narrowed eyes, one long paw holds a brass gong forward by its red string to screen RIGHT. Other paw holds his single small short mallet drawn BACK raised high toward screen LEFT, ready to strike the gong. Ears trailing back.
+BOTTOM LEFT: reference 3 round orange persimmon head, green leafy sprig on head, yellow hanbok, yellow sneakers. Head forward, body twisted RIGHT leaning low, one arm draws his ivory fan with red plum flowers far BACK to the LEFT like winding up for a forehand, other short hand aims right. Both legs planted in a very low stance.
+BOTTOM RIGHT: reference 4 slender white red-crowned crane, long gold beak facing right, purple and gold vest, black wing tips, purple sneakers. TWO wings extended folded slightly BACK and up, standing on one bent leg with the other tucked high, charging a powerful front kick. Two avian legs only, no arms.
+```
+
+</details>
+
+## [공격 직후 자세](../../unity/Assets/Fortune/Art/Finish.png)
+
+네 선수의 공격을 마친 자세다. 기존 공격 원화와 준비 자세 사이에 이어 붙여 떡메와 발이 멈춘 뒤 몸이 따라가도록 했다.
+
+<details>
+<summary>Finish · 내장 image_gen 요청문</summary>
+
+```text
+Use case: identity-preserve. This is a companion ANIMATION sprite atlas for our own fighting game. See the FOUR attached character model sheets. Produce a single perfect SQUARE transparent PNG with 4 separate new full-body sprites, one different hero in each quadrant of a 2x2 grid. Reference 1 is ONLY the character in the top LEFT quadrant of the result. Reference 2 is ONLY top RIGHT. Reference 3 is ONLY bottom LEFT. Reference 4 ONLY bottom RIGHT. Preserve each design, species, outfit, prop, face, proportions and costume colors. Same punchy Korean folktale sports manhwa, thick black cel ink, dark interior shadows, vivid flat shapes. All four seen from FRONT-SIDE 3/4 FACING RIGHT looking right at their opponent. Energetic cartoon animation key drawings cut out on true transparent background. Each entirely inside its own cell, with a wide empty continuous transparent gutter down the canvas center both horizontally and vertically. No overlap, no frame lines. Square layout. Centers at (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each character fills ~42% of the total image in each dimension. Entire body head to sneakers of each character fully visible. No lettering, scenery, ground shapes, motion trails, shadows, special effects, stars, motion lines, hit bursts or balls of light. Just the four individual characters, each with exactly TWO legs in distinctive sneakers. Anatomy must be clear for each hero.
+All four poses are the FOLLOW THROUGH after a massive attack towards the right. Thrown their whole weight into it, wide lunges, forward momentum and stretched line of action. Each is completing the arc of their big attack and trying to regain their balance. Still facing RIGHT. Eyes on target. No other characters or effects.
+TOP LEFT: reference 1 mint-faced one-horned goblin with black curly hair, red headband, black-and-red hanbok, red sneakers. SWUNG DOWN his single gold studded wooden club in a huge two-handed smash. He lunges forward, front leg bent, rear leg stretched out behind him to the LEFT, body pitched forward to the RIGHT, both hands clearly GRIPPING the same handle in front, heavy head of bat touching the ground far forward LOW in the RIGHT corner of his quadrant. Mouth open with exertion, trailing red scarf.
+TOP RIGHT: reference 2 white long-eared rabbit in blue hanbok, blue sneakers. Just BASHED the small brass hand gong in front of him. Laughing eyes squeezed shut, teeth gritted, ears blown back, leans BACK towards left with his front leg stretched forward to regain balance, one paw extended presenting the single brass gong dangling on a red string at screen RIGHT. The other paw swung the small mallet far out to his left.
+BOTTOM LEFT: reference 3 round orange persimmon head, green leafy sprig, yellow hanbok, yellow sneakers. A huge sweeping fan attack. Leaning far forward toward the RIGHT with one arm fully outstretched, the wide-open ivory fan with plum flower design LOW far to the RIGHT of his side, knees bent. Other hand thrown back to balance. Focused puckered face.
+BOTTOM RIGHT: reference 4 slender white red-crowned crane, long gold beak facing right, purple and gold vest, black wing tips, purple sneakers. Just landed after completing a kick, very low crouch with one purple shoe extended RIGHT, one bird leg bent, gold beak and long neck stretched out forward, two wings swept up and back behind for balance. Exactly two legs and two wings.
+```
+
+</details>
+
+## [엽전통과 둥둥장군의 피격](../../unity/Assets/Fortune/Art/RivalHit.png)
+
+위는 엽전통, 아래는 둥둥장군이다. 왼쪽은 얻어맞은 직후, 오른쪽은 뒤로 튕기는 순간이다.
+
+<details>
+<summary>RivalHit · 내장 image_gen 요청문</summary>
+
+```text
+Use case: identity-preserve. Build a companion 2 by 2 square sprite atlas for our own Korean market fighting game. Re-draw the EXACT two original characters in the attached 2 by 2 PNG on a TRUE TRANSPARENT background. Same silhouettes, proportions, sneakers, colors, contours and intricate linework as the source. New ANIMATION KEY POSES for getting HIT during combat. No additional characters, scenery, text, stars, sparks, speed lines, ground contact shadows or action effects; those are added by our engine. Only full intact character sprites on transparent pixels.
+Exact constraints: square PNG 1:1. Four independent complete figures in quadrants centered at (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each sprite takes about 42% of the canvas on each axis. Each ENTIRE body fits in its cell with a continuous empty transparent gutter at the 50% axes. No clipping. Black cel outlines, 1990s Korean sports manhwa action freeze frames, bold cartoon exaggeration but solid volume. All face three-quarters LEFT, being hit from the left. Each one has just TWO legs, each with ONE sneaker. No one is hurt for real. Comical.
+TOP LEFT: mint-green round ceramic piggy bank spirit with red rope, small gold nose ring, round coin pendant and red sneakers. Startled and knocked backward, head flicked up sharply, one cheek bunched up, eyes squeezed shut, one heel kicked up. No arms.
+TOP RIGHT: the identical pig. A huge comic reaction pose: fallen onto its rounded rump, eyes spinning, mouth wide open in disbelief. Both shoes pointing up in the air towards screen left, rope and coin still attached. No arms. No extra coins.
+BOTTOM LEFT: the same red anthropomorphic barrel drum in blue sneakers, gold tassel, blue eyebrows and two short arms clutching its pair of padded sticks. Mid recoil flinch, eyes tightly shut, teeth clenched and both mallets turning inwards towards the face, lifted slightly off the ground.
+BOTTOM RIGHT: same exact drum spirit, landing on its butt from a heavy blow. Dazed goofy startled expression on its front drumhead, both arms flung up and back while still holding one mallet in each hand. Both blue shoes thrust forward. Keep clear transparent space around all four sprites.
 ```
 
 </details>

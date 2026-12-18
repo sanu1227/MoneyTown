@@ -33,14 +33,14 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK)').Line
 }
 try {
     if ($Mode -eq 'Clip') {
         $preview=Start-FestivalProbe 'clip' @()
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
-        if ($frames -ne 840 -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
+        if ($frames -ne 1680 -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
         Write-Output "Recorded $frames live camera frames"
         return
     }

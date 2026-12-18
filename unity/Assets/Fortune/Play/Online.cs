@@ -91,6 +91,7 @@ namespace Sillyeok
                     room=report;
                     selected=room.Seats[room.Self].Hero;
                     me=room.Self;
+                    float shown=page==Page.Game && sentRun==room.Run?Present:0;
                     displayAt=Clock;
                     if(!room.Playing) {
                         if(page!=Page.Lobby) Go(Page.Lobby);
@@ -101,6 +102,8 @@ namespace Sillyeok
                             Go(Page.Game);
                         }
                         game=room.State;
+                        // A packet one tick behind the fractional view must not replay contact.
+                        displayAt-=Mathf.Clamp(shown-game.Now,0,1.5f)/Frame.Rate;
                     }
                 } catch(Exception) { Lost("중계 자료 형식이 달라. 같은 버전인지 확인해 줘.",false); return; }
             }

@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Include="../../unity/Assets/Scripts/Core/*.cs" />
     <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/HitBeat.cs" />
     <Compile Include="FortuneChecks.cs" />
     <Compile Include="Program.cs" />
     <EmbeddedResource Include="../../unity/Assets/Resources/information-catalog.txt" LogicalName="information-catalog" />

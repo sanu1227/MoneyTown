@@ -26,7 +26,7 @@ namespace Sillyeok
         string notice="",edit="";
         float noticeUntil,carry,lastInput=-10,displayAt;
         Vector2 previousMouse;
-        int sentRun,lastPhase=-1,lastShot=-1;
+        int sentRun,lastPhase=-1,lastShot=-1,localVerb,feedback;
         Match local;
         Frame game;
         int me;
@@ -35,11 +35,13 @@ namespace Sillyeok
 #else
         float Clock => Time.unscaledTime;
 #endif
-        float Present => game==null ? 0 : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,1.5f);
+        int buffered;
+        float pressedAt;
+        float Present => game==null ? 0 : !network && PracticeRate>0 ?
+            game.Now+carry*Frame.Rate : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,1.5f);
         int LiveTick => game!=null?game.Now:0;
         bool InFight => page==Page.Game && game!=null && game.Phase==Phase.Fight;
         static readonly KeyCode[] Keys = { KeyCode.W,KeyCode.A,KeyCode.S,KeyCode.D,KeyCode.Mouse0,KeyCode.Space,KeyCode.Q,KeyCode.E };
-        static readonly string[] KeysText={"W","A","S","D","공격","Space","Q","E"};
 
         void Start()
         {
@@ -50,6 +52,7 @@ namespace Sillyeok
             ui=new Board(transform,atlas);
             previousMouse=ui.Pointer();
             BuildSounds();
+            feedback=Mathf.Clamp(PlayerPrefs.GetInt("festival.feedback",2),0,2);
             readStory=PlayerPrefs.GetInt("festival.story",0)>0;
             Go(Page.Home);
             StartChecks();
@@ -71,6 +74,9 @@ namespace Sillyeok
             edit="";
             ClearChoices(options);
             lastInput=-10;
+            localVerb=0;
+            buffered=0;
+            if(next==Page.Game) lastShot=lastSwing=-1;
         }
 
         void ClearChoices(List<Choice> list)
@@ -138,6 +144,7 @@ namespace Sillyeok
             bool typing=edit!="";
             if(typing) Typing();
             else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
+            else if(Input.GetKeyDown(KeyCode.V) && (page==Page.Game || menu)) Activate("feedback");
             if(!typing && options.Count>0) {
                 int step=0;
                 if(Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow)) step=1;
@@ -165,21 +172,35 @@ namespace Sillyeok
             if(!menu && page==Page.Draft) {
                 for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Activate("hero"+i);
             }
-            if(!menu && InFight && Clock-lastInput>=.35f) {
-                for(int i=Keys.Length-1;i>=0;i--) {
-                    if(i==4 && options.Exists(c=>c.Bounds.Contains(pos))) continue;
-                    if(Input.GetKeyDown(Keys[i]) || (i<=3 && Input.GetKey(Keys[i]))) { TryPlay(i+1); break; }
-                }
-            }
+            if(menu || !InFight) { buffered=0; return; }
+            int press=0,held=0;
+            for(int i=Keys.Length-1;i>=4;i--)
+                if(Input.GetKeyDown(Keys[i])) { press=i+1; break; }
+            for(int i=3;i>=0;i--)
+                if(Input.GetKey(Keys[i])) { held=i+1; break; }
+            CombatInput(press,held);
         }
 
-        void TryPlay(int value)
+        void CombatInput(int press,int held)
         {
-            if(!InFight || Clock-lastInput<.35f) return;
+            // A tap during recovery takes priority over held movement. Only one tap can carry over.
+            if(press!=0) { buffered=press; pressedAt=Clock; }
+            if(Clock-pressedAt>.42f) buffered=0;
+            if(buffered!=0) {
+                if(TryPlay(buffered)) buffered=0;
+            } else if(held!=0) TryPlay(held);
+        }
+
+        bool TryPlay(int value)
+        {
+            if(!InFight || menu || Clock-lastInput<.35f) return false;
             if(network) _=link.Command("press",value);
-            else if(!local.Press(me,value)) return;
+            else if(!local.Press(me,value)) return false;
             lastInput=Clock;
-            Tone(1);
+            localVerb=value;
+            if(IsSwing(value)) SwingSound(game.Players[me].Hero);
+            else Tone(1);
+            return true;
         }
 
         void Advance()
@@ -189,22 +210,17 @@ namespace Sillyeok
                 while(carry>=1f/Frame.Rate) {
                     local.Tick();
                     carry-=1f/Frame.Rate;
-                    displayAt=Clock;
                 }
             }
             if(game==null) return;
             int phase=(int)game.Phase;
             if(phase!=lastPhase) {
                 focus=0;
+                buffered=0;
                 lastPhase=phase;
                 if(game.Phase==Phase.Draw) Tone(3);
                 if(game.Phase==Phase.Fight) Tone(4);
                 if(game.Phase==Phase.Result) Tone(game.Won?6:7);
-            }
-            var latest=game.Latest;
-            if(latest!=null && latest.At!=lastShot) {
-                lastShot=latest.At;
-                Tone(latest.Delta>0?5:2);
             }
         }
 
@@ -222,6 +238,7 @@ namespace Sillyeok
 
         void Toggle()
         {
+            buffered=0;
             menu=!menu;
             focus=0;
             ClearChoices(options);
@@ -251,6 +268,11 @@ namespace Sillyeok
                 case "start": if(network) Go(Page.Connect); else Practice(); break;
                 case "back": if(page==Page.Connect) Go(Page.Draft); else Go(Page.Home); break;
                 case "mute": silent=!silent; SetVolume(); break;
+                case "feedback":
+                    feedback=(feedback+2)%3;
+                    PlayerPrefs.SetInt("festival.feedback",feedback);
+                    if(!menu) Say(FeedbackText);
+                    break;
                 case "again": if(network) Ready(); else Practice(); break;
                 case "exit": ExitRoom(); break;
                 case "quit": Application.Quit(); break;

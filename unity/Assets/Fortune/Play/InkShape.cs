@@ -9,6 +9,36 @@ namespace Sillyeok
         int mode;
         float amount;
         Vector2 tip;
+        Vector2 start,bend;
+        public void Brush(Vector2 a,Vector2 b,Vector2 c,float width)
+        {
+            if(mode==5 && start==a && bend==b && tip==c && amount==width) return;
+            mode=5;
+            start=a;
+            bend=b;
+            tip=c;
+            amount=width;
+            SetVerticesDirty();
+        }
+
+        // One tapered quadratic stroke. Short straight ones double as comic ink splinters.
+        void DrawBrush(VertexHelper mesh)
+        {
+            int segments=(bend-(start+tip)*.5f).sqrMagnitude<1?4:22;
+            for(int i=0;i<=segments;i++) {
+                float t=(float)i/segments;
+                Vector2 a=Vector2.Lerp(start,bend,t),b=Vector2.Lerp(bend,tip,t);
+                var p=Vector2.Lerp(a,b,t);
+                var normal=new Vector2(a.y-b.y,b.x-a.x).normalized;
+                var side=normal*(amount*.5f*(4*t*(1-t))*(.45f+t));
+                mesh.AddVert(p+side,color,Vector2.zero);
+                mesh.AddVert(p-side,color,Vector2.zero);
+                if(i==0) continue;
+                int v=i*2;
+                mesh.AddTriangle(v-2,v-1,v);
+                mesh.AddTriangle(v,v-1,v+1);
+            }
+        }
         public void Balloon(Vector2 point,bool shout)
         {
             int kind=shout?4:3;
@@ -59,6 +89,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==5) {
+                DrawBrush(mesh);
+                return;
+            }
             if(mode==3 || mode==4) {
                 DrawBalloon(mesh,r);
                 return;

@@ -15,14 +15,57 @@ static class FortuneChecks
         throw new Exception("invalid roster accepted");
     }
 
+    static void HitTiming()
+    {
+        var s=new Match(9,0,1,2,3).State;
+        s.Phase=Phase.Fight;
+        s.Team=78;
+        var h=new Impact {From=0,To=1,Delta=-2,At=24,Root=2};
+        s.Hits.Add(h);
+        var launch=new HitBeat(s,24);
+        var contact=new HitBeat(s,26);
+        Must(launch.Team==80 && !launch.Landed && launch.Thrust==0,"windup");
+        Must(contact.Team==78 && contact.Landed && !contact.Heavy && contact.Freeze==1,"normal contact");
+        Must(contact.Knock==0 && new HitBeat(s,27).Knock==0 && new HitBeat(s,28).Knock>0,"held contact");
+        var rest=new HitBeat(s,40);
+        Must(rest.Shock==0 && rest.Knock==0 && rest.Thrust==0 && rest.BarTrail==0,"settle");
+        h.Delta=-4;
+        s.Team=76;
+        Must(new HitBeat(s,26).Freeze==1.8f,"heavy hold");
+        h.Delta=2;
+        s.Team=78;
+        var heal=new HitBeat(s,26);
+        Must(heal.Freeze==0 && heal.Shock==0 && heal.BarTrail==0 && heal.Team==78,"heal without hit");
+        s.Phase=Phase.Replay;
+        s.Hits.Add(new Impact {From=1,To=-1,Delta=-3,At=34,Root=2,Order=1});
+        s.Hits.Add(new Impact {From=2,To=3,Delta=-4,At=44,Root=2,Order=2});
+        s.Hits.Add(new Impact {From=3,To=-1,Delta=-1,At=54,Root=2,Order=3});
+        s.Since=54;
+        s.Enemy=0;
+        s.Team=74;
+        var finish=new HitBeat(s,56);
+        Must(finish.Finisher && finish.Heavy && finish.Freeze==2.4f && !finish.Recap && finish.Enemy==0,"show winning blow first");
+        int shown=0;
+        for(float t=68;t<122;t+=.25f) {
+            var replay=new HitBeat(s,t);
+            Must(replay.Recap && replay.Index>=0 && replay.Index<4,"valid replay");
+            if(!replay.Landed) continue;
+            shown|=1<<replay.Index;
+            Must(replay.Team==(replay.Index<2?78:74) && replay.Enemy==(replay.Index==0?4:replay.Index==3?0:1),"replay gauges");
+        }
+        Must(shown==15 && s.Team==74 && s.Enemy==0 && s.Hits.Count==4,"recap is read only");
+        Console.WriteLine("Hit timing passed | travel, normal, heavy, healing, finisher, 4-link replay and recovery");
+    }
+
     public static void Run()
     {
+        HitTiming();
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});
         BadRoster(new[]{0,4});
         BadRoster(new[]{0,1,2,3,4});
-        int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0;
+        int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0;
         const int runs=1000;
         for(int n=2;n<=4;n++) {
             int wins=0,time=0,inactive=0;
@@ -71,6 +114,12 @@ static class FortuneChecks
                         }
                         if(h.Cause==6) inactive++;
                         if(h.Cause==-1 && a.Rule==2 && h.To>=0) Must(h.To==a.Favorite,"popular");
+                        var before=new HitBeat(a,h.At+HitBeat.Flight-.05f);
+                        var landed=new HitBeat(a,h.At+HitBeat.Flight);
+                        Must(!before.Landed && before.Team==oldHp && before.Enemy==oldEnemy,"no early health change");
+                        Must(landed.Landed && landed.Team==a.Team && landed.Enemy==a.Enemy,"health at contact");
+                        Must((landed.Shock>0)==(h.Delta<0) && (landed.Freeze>0)==(h.Delta<0),"impact only on damage");
+                        contacts++;
                         if(h.To>=0) oldHp+=h.Delta; else oldEnemy+=h.Delta;
                         if(h.From>=0 && h.To==-1 && h.Delta>0) miracles++;
                         if(h.From>=0 && h.To>=0 && h.From!=h.To && h.Delta<0) friendly++;
@@ -104,6 +153,6 @@ static class FortuneChecks
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
         Must(seenRules==31 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
-        Console.WriteLine($"Fortune checks passed | 6 seals | 4 rules | longest {longest} | boss heals {miracles} | friendly fire {friendly}");
+        Console.WriteLine($"Fortune checks passed | 6 seals | 4 rules | longest {longest} | boss heals {miracles} | friendly fire {friendly} | contacts {contacts}");
     }
 }

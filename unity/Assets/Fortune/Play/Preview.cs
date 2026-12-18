@@ -9,7 +9,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        const int MovieFps=30, TotalFrames=28*MovieFps;
+        const int MovieFps=60, TotalFrames=28*MovieFps;
         int movieFrame=-1;
         float[][] sounds;
         float[] mix;
@@ -67,17 +67,18 @@ namespace Sillyeok
             Directory.CreateDirectory(Path.Combine(folder,"frames"));
             uint seed=FindSeed(true);
             var locate=new Match(seed,0,1,2,3);
-            int lastIntro=0,peony=0;
+            int[] round=new int[3];
+            int peony=0;
             while(locate.State.Phase!=Phase.Result) {
                 locate.Tick();
                 var s=locate.State;
-                if(s.Stage!=2) continue;
-                if(s.Phase==Phase.Draw) lastIntro=s.Since;
-                if(s.Latest is Impact h && h.From==0 && h.To==-1 && h.Delta>0) peony=h.At;
+                if(s.Phase==Phase.Draw) round[s.Stage]=s.Since+Frame.IntroTicks;
+                if(s.Stage==2 && s.Latest is Impact h && h.From==0 && h.To==-1 && h.Delta>0) peony=h.At;
             }
             int finish=locate.State.Now, replay=finish-Frame.ReplayTicks;
-            int action=Math.Max(lastIntro+Frame.IntroTicks,Math.Min(peony-6*Frame.Rate,replay-13*Frame.Rate));
-            CheckThat(peony>action && peony<action+13*Frame.Rate && action+13*Frame.Rate<=replay,"highlight timing");
+            int action=Math.Max(round[2],Math.Min(peony-48,replay-9*Frame.Rate));
+            CheckThat(peony>action && peony<action+6*Frame.Rate && action+9*Frame.Rate<=replay,"highlight timing");
+            feedback=2;
             silent=false;
             SetVolume();
             sounds=Array.ConvertAll(tones,ReadMono);
@@ -85,26 +86,28 @@ namespace Sillyeok
             var melody=ReadMono(tune.clip);
             var rhythm=ReadMono(beat.clip);
             PracticeRate=0;
-            Debug.Log("FESTIVAL_PREVIEW "+seed+" intro "+lastIntro+" fight "+action+" peony "+peony+" replay "+replay);
-            // Normal-speed extracts from one match. The only cuts skip two earlier rounds
-            // and uneventful time around the highlight. No HP or randomness is edited.
+            Debug.Log("FESTIVAL_PREVIEW "+seed+" rounds "+string.Join(",",round)+" fight "+action+" peony "+peony+" replay "+replay);
+            // Three opponents, one uninterrupted simulation. Only the viewing clock cuts forward.
+            int[] cuts={390,570,810,1170,1350,1554};
+            int[] ticks={round[0]+3,round[1]+3,action,replay-3*Frame.Rate,replay,finish};
+            int segment=0;
+            int[] attempts={5,1,6,7,5,8,4,5};
             for(movieFrame=0;movieFrame<TotalFrames;movieFrame++) {
                 int n=movieFrame;
-                if(n==45) Select("solo");
-                if(n==120) Select("continue");
-                if(n==131) Select("hero1");
-                if(n==143) Select("hero2");
-                if(n==155) Select("hero3");
-                if(n==167) Select("hero0");
-                if(n==180) Practice(seed);
-                if(n>=180) {
-                    int start=n<258?180:n<648?258:n<750?648:750;
-                    int first=n<258?lastIntro+56:n<648?action:n<750?replay:finish;
-                    float exact=first+(n-start)*(float)Frame.Rate/MovieFps;
+                if(n==60) Select("solo");
+                if(n==300) Select("continue");
+                if(n==320) Select("hero1");
+                if(n==337) Select("hero2");
+                if(n==354) Select("hero3");
+                if(n==371) Select("hero0");
+                if(n==cuts[0]) Practice(seed);
+                if(n>=cuts[0]) {
+                    if(segment+1<cuts.Length && n==cuts[segment+1]) segment++;
+                    float exact=ticks[segment]+(n-cuts[segment])*(float)Frame.Rate/MovieFps;
                     int at=Math.Min(finish,(int)exact);
                     while(game.Now<at) local.Tick();
                     displayAt=Clock-(exact-(int)exact)/Frame.Rate;
-                    if(n>=258 && n<648 && (n-258)%17==0) TryPlay(1+((n-258)/17)%8);
+                    if(n<cuts[4] && (n-cuts[0])%33==0) TryPlay(attempts[(n-cuts[0])/33%attempts.Length]);
                 }
                 yield return frameEnd;
                 CheckThat(!menu,"preview interrupted");

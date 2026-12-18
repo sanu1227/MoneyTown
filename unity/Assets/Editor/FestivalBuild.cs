@@ -11,7 +11,8 @@ namespace Sillyeok.Editor
     {
         const string PathToScene="Assets/Scenes/Festival.unity";
         const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
-        static readonly string[] Art={"Poster","Festival","Club","Gong","Fan","Wing","Rivals","Tiger","Broadcast","ShoeStall"};
+        static readonly string[] Art={"Poster","Festival","Club","Gong","Fan","Wing","Rivals","Tiger","Broadcast","ShoeStall",
+            "Windup","Finish","RivalHit"};
 
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()
@@ -65,7 +66,7 @@ namespace Sillyeok.Editor
             try {
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.1.0";
+                PlayerSettings.bundleVersion="0.1.1";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

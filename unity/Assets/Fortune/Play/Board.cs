@@ -17,6 +17,7 @@ namespace Sillyeok
         readonly List<Outline> borders=new List<Outline>();
         int shapeCount,imageCount,textCount,order;
         public float Scale {get; private set;}
+        public Vector2 ArenaOffset {get;set;}
         public const int Ink=0x13132a, Milk=0xfff6df, Aqua=0x67f5ec, Sun=0xffdb36, White=0xffffff,
             Chili=0xf12e49, Indigo=0x25245b, Slate=0xb5c6ea;
         public static readonly int[] Colors={0xff3a45,0x2787ff,0xffbc00,0xbe54ff};
@@ -50,6 +51,7 @@ namespace Sillyeok
         public void Begin()
         {
             Resize();
+            ArenaOffset=Vector2.zero;
             shapeCount=imageCount=textCount=order=0;
         }
         public void End()
@@ -88,7 +90,7 @@ namespace Sillyeok
             order++;
             var size=new Vector2(w,h);
             if(rt.sizeDelta!=size) rt.sizeDelta=size;
-            var pos=new Vector2(x+w/2,-y-h/2);
+            var pos=new Vector2(x+w/2+ArenaOffset.x,-y-h/2-ArenaOffset.y);
             if(rt.anchoredPosition!=pos) rt.anchoredPosition=pos;
             var angle=Quaternion.Euler(0,0,rotation);
             if(rt.localRotation!=angle) rt.localRotation=angle;
@@ -120,6 +122,16 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        public void Stroke(Vector2 a,Vector2 bend,Vector2 b,float width,int c,float opacity=1)
+        {
+            if(width<=.05f || opacity<=0 || (b-a).sqrMagnitude<1) return;
+            var min=Vector2.Min(a,Vector2.Min(bend,b))-Vector2.one*width;
+            var max=Vector2.Max(a,Vector2.Max(bend,b))+Vector2.one*width;
+            var center=(min+max)*.5f;
+            var shape=Take(plates,ref shapeCount,min.x,min.y,max.x-min.x,max.y-min.y,c,opacity,0);
+            Vector2 Local(Vector2 p) => new Vector2(p.x-center.x,center.y-p.y);
+            shape.Brush(Local(a),Local(bend),Local(b),width);
+        }
         public void Words(string value,float x,float y,float w,float h,int size,int rgb=White,
             TextAnchor anchor=TextAnchor.MiddleCenter,int border=0,float opacity=1,bool bold=true,
             Font lettering=null,float rotation=0)
@@ -144,25 +156,28 @@ namespace Sillyeok
             shape.Balloon(new Vector2(tailX-x-w/2,y+h/2-tailY),shout);
         }
         public void Art(string name,int cell,float x,float y,float width,float height,
-            bool flip=false,float opacity=1,float rotation=0)
+            bool flip=false,float opacity=1,float rotation=0,int tint=White)
         {
-            var image=Take(drawings,ref imageCount,x,y,width,height,White,opacity,rotation);
+            var image=Take(drawings,ref imageCount,x,y,width,height,tint,opacity,rotation);
             var atlas=textures[name];
             image.texture=atlas;
             Rect uv=new Rect(0,0,1,1);
             if(cell>=0) {
-                float split=name=="Rivals"?600f/atlas.width:.5f;
+                float split=name=="Rivals"?600f/atlas.width:name=="RivalHit"?608f/atlas.width:.5f;
                 uv=new Rect((cell&1)==0?0:split,cell<2?.5f:0,(cell&1)==0?split:1-split,.5f);
             }
             if(flip) { uv.x+=uv.width; uv.width=-uv.width; }
             image.uvRect=uv;
         }
-        public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0)
+        public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0,
+            float tilt=0,int tint=White,float opacity=1)
         {
             float baseLine=name=="Gong"?.955f:name=="Fan"?.915f:name=="Tiger"?(cell==0?.845f:.93f):
+                name=="Windup"?.96f:name=="Finish"?.89f:name=="RivalHit"?(cell==1?.91f:.955f):
                 name=="Rivals"?(cell==1?.83f:cell==2?.96f:.93f):.938f;
-            float ratio=name=="Rivals"?((cell&1)==0?600f:654f)/627f:1;
-            Art(name,cell,cx-size*ratio*.5f,feet-size*baseLine-lift,size*ratio,size,flip);
+            float half=name=="Rivals"?600:name=="RivalHit"?608:627;
+            float ratio=((cell&1)==0?half:1254-half)/627f;
+            Art(name,cell,cx-size*ratio*.5f,feet-size*baseLine-lift,size*ratio,size,flip,opacity,tilt,tint);
         }
         public void Backdrop()
         {
