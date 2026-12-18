@@ -23,6 +23,7 @@ public sealed partial class Rooms
         internal string Code;
         internal int Run;
         internal Match Session;
+        internal Reading Readers;
         internal Screening Show;
         internal int ScreenId;
         internal long EmptySince;
@@ -53,7 +54,7 @@ public sealed partial class Rooms
                     active.Remove(r.Code);
                     continue;
                 }
-                r.Session?.Tick();
+                AdvanceMatch(r);
                 TickScreen(r);
             }
         }
@@ -111,6 +112,7 @@ public sealed partial class Rooms
         if(r.Session!=null && !r.Finished) return;
         if(r.Clients.Any(c=>c.Public.Online && !c.Public.Ready) || r.Empty) return;
         r.Show=null;
+        r.Readers=default;
         r.Clients.RemoveAll(c=>!c.Public.Online);
         if(r.Clients.Count<2) {
             r.Session=null;
@@ -161,6 +163,10 @@ public sealed partial class Rooms
             var r=c.Room;
             if(msg.Op=="leave") { Exit(c,id,true); return false; }
             if(msg.Op=="choose") Choose(r,c,msg.Value);
+            if(Reading.IsCommand(msg.Op)) {
+                ReadOdds(r,c,msg);
+                return true;
+            }
             if(Request.FilmCommand(msg.Op)) {
                 ScreenCommand(r,c,msg);
                 return true;
@@ -182,7 +188,9 @@ public sealed partial class Rooms
         lock(gate) {
             if(!Connected(c,id)) return;
             var r=c.Room;
-            LeaveScreen(r,r.Clients.IndexOf(c));
+            int seat=r.Clients.IndexOf(c);
+            r.Readers.Confirmed&=~(1<<seat);
+            LeaveScreen(r,seat);
             c.Public.Online=c.Public.Ready=false;
             ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
@@ -202,7 +210,7 @@ public sealed partial class Rooms
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
-                State=room.Session?.State,
+                State=room.Session?.State, Readers=room.Readers,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
             });
         }

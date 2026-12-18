@@ -64,6 +64,7 @@ static void Verify(int count)
     Check(hub.Enter(new Request { Op="create",Protocol=2 }).error==Wire.VersionError && hub.Count==0,"pre-duet client creates no room");
     Check(hub.Enter(new Request { Op="create",Protocol=3 }).error==Wire.VersionError && hub.Count==0,"pre-market client creates no room");
     Check(hub.Enter(new Request { Op="create",Protocol=4 }).error==Wire.VersionError && hub.Count==0,"fixed odds client creates no room");
+    Check(hub.Enter(new Request { Op="create",Protocol=5 }).error==Wire.VersionError && hub.Count==0,"fixed timer client creates no room");
     var slots=new List<(Rooms.Client seat,long id)>();
     string code=null;
     for(int i=0;i<count;i++) {
@@ -414,6 +415,7 @@ for(int i=2;i<=4;i++) Verify(i);
 ShelfChecks.Run();
 VerifyMarketReports();
 ScreeningChecks.Run();
+ReadingChecks.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
        wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");

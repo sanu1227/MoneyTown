@@ -8,5 +8,6 @@
     <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" Link="Logic/%(Filename)%(Extension)" />
     <Compile Include="../../unity/Assets/Fortune/Net/Wire.cs" Link="Net/Wire.cs" />
     <Compile Include="../../unity/Assets/Fortune/Net/Screening.cs" Link="Net/Screening.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Net/Reading.cs" Link="Net/Reading.cs" />
   </ItemGroup>
 </Project>

@@ -18,6 +18,7 @@ namespace Sillyeok
         public Request GuestCommand()
         {
             if(FilmCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run, Screen=Screen };
+            if(Reading.IsCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run };
             if(Op=="leave" || Op=="choose" || Op=="ready" || Op=="react" || Op=="press")
                 return new Request { Op=Op, Value=Value };
             return null;
@@ -42,6 +43,7 @@ namespace Sillyeok
         public bool Playing, Retry;
         public Seat[] Seats;
         public Frame State;
+        public Reading Readers;
         // Unity JsonUtility can materialize a null inline class as an empty
         // object. Encode the optional screening as zero or one actual items.
         public Screening[] Screenings=Array.Empty<Screening>();
@@ -167,6 +169,7 @@ namespace Sillyeok
                    !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
                 occupied|=1<<p.Hero;
             }
+            if(!Readers.Valid(Playing?State:null,Seats)) return false;
             if(!Playing) return Show==null;
             var s=State;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
@@ -208,9 +211,9 @@ namespace Sillyeok
     public static class Wire
     {
         public const int Port=17627;
-        // Protocol 5 changes the opening draw table used for both gameplay and forecasts.
-        public const int Protocol=5;
-        public const string Health="silryeok-room-v5";
+        // Protocol 6 shares one extension and the ready votes for this round only.
+        public const int Protocol=6;
+        public const string Health="silryeok-room-v6";
         public const string VersionError="게임과 중계소 버전이 달라. 모두 같은 압축본을 풀고 새 중계소로 접속해 줘.";
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";

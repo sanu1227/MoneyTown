@@ -94,22 +94,9 @@ namespace Sillyeok
                 ui.Words((me==i?"나  /  ":"")+NameOf(i),x+38,y+3,w-65,56,24,me==i?Sun:White);
                 ui.Words(Roster.Seals[p.LastSeal],x+12,y+67,w-24,65,32,Ink);
                 ui.Words(Roster.Effects[p.LastSeal],x+13,y+131,w-26,45,21,Indigo);
+                ReadingMarker(i,x,y,w);
             }
-            float pct=Mathf.Clamp01(game.Age/(float)Frame.IntroTicks);
-            ui.Box(0,794,1600,106,Ink,0,.96f);
-            ui.Box(0,794,1600*pct,7,Aqua);
-            ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,67,808,270,40,26,Aqua,TextAnchor.MiddleLeft);
-            ui.Words(chargeText.Show("합동기",game.Charge,game.Capacity,"  "),67,849,270,37,22,Sun,TextAnchor.MiddleLeft);
-            string guide=stage==0?"우리 패 한 칸, 오발은 두 칸! 가득 차면 합동기가 나간다.":stage==1?"합동기는 둘이 같이 쳐. 친구를 맞혀도 위력은 그대로야.":"범장원은 뺏은 체력을 반대편에 꽃으로 건넨다.";
-            if(changedOdds) guide="처음 맞은 우리 편은 도장 발동!    /    오발은 합동기 두 칸.";
-            ui.Words(guide,344,bingoHint==null?814:804,network?870:744,bingoHint==null?68:43,23);
-            if(bingoHint!=null) ui.Words(bingoHint,344,845,network?870:744,45,21,Aqua);
-            int seconds=Mathf.CeilToInt((Frame.IntroTicks-game.Age)/(float)Frame.Rate);
-            if(network) ui.Words(seconds+"초 뒤 시작",1229,814,291,68,27,Sun,TextAnchor.MiddleRight);
-            else {
-                ui.Words(seconds+"초",1094,814,99,68,25,White);
-                Button("skip","Space   바로 시작",1209,818,321,62,Sun,24);
-            }
+            ReadingBar();
             PauseButton();
         }
 

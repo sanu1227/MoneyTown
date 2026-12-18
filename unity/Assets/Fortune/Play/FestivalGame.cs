@@ -70,6 +70,7 @@ namespace Sillyeok
         {
             ClearScreening();
             page=next;
+            studyOdds=false;
             film=null;
             review=null;
             filmCell=markedHit=-1;
@@ -179,7 +180,8 @@ namespace Sillyeok
                 Activate("settings");
                 return;
             }
-            if(CanSkip && Input.GetKeyDown(KeyCode.Space)) { Activate("skip"); return; }
+            if(CanRead && Input.GetKeyDown(KeyCode.Space)) { Activate(network?"readReady":"skip"); return; }
+            if(CanRead && Input.GetKeyDown(KeyCode.R)) { Activate("readMore"); return; }
             if(page==Page.Opening && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))) {
                 Activate("continue");
                 return;
@@ -319,7 +321,7 @@ namespace Sillyeok
 
         void Advance()
         {
-            if(!network && !menu && local!=null) {
+            if(!network && !menu && !studyOdds && local!=null) {
                 carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
                 while(carry>=1f/Frame.Rate) {
                     local.Tick();
@@ -358,10 +360,11 @@ namespace Sillyeok
             Activate(page==Page.Draft && id=="hero"+selected?"start":id);
         }
 
-        bool CanSkip => !network && !menu && page==Page.Game && local!=null && game.Phase==Phase.Draw;
+        bool CanSkip => CanRead && !network && local!=null;
         void SkipReveal()
         {
             if(!CanSkip) return;
+            studyOdds=false;
             // Step through the ordinary draw. Stop before the first fighting tick.
             int remaining=Frame.IntroTicks-game.Age;
             for(int i=0;i<remaining;i++) local.Tick();
@@ -446,6 +449,8 @@ namespace Sillyeok
                 case "settings": Toggle(true); break;
                 case "screen": ToggleScreen(); break;
                 case "skip": SkipReveal(); break;
+                case "readMore": ReadLonger(); break;
+                case "readReady": AcknowledgeOdds(); break;
                 case "feedback":
                     feedback=(feedback+2)%3;
                     PlayerPrefs.SetInt("festival.feedback",feedback);

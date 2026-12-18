@@ -739,7 +739,30 @@ namespace Sillyeok
                 // Hold movement, tap a special and then attack within the same cooldown.
                 Practice(win);
                 yield return end;
+                Select("readMore");
+                yield return end;
+                int studied=LiveTick;
+                float studyUntil=Clock+8;
+                while(openingWins<0 && Clock<studyUntil) yield return end;
+                CheckOdds();
+                yield return new WaitForSecondsRealtime(.32f);
+                yield return end;
+                CheckThat(studyOdds && studied==LiveTick && game.Age>=Reading.Settled && CanSkip,"study full cards");
+                Shot("study");
+                Select("pause");
+                yield return end;
+                CheckThat(studyOdds && !CanRead && LiveTick==studied,"hold through settings");
+                Select("pause");
+                yield return end;
+                Select("readMore");
+                yield return new WaitForSecondsRealtime(.14f);
+                yield return end;
+                CheckThat(!studyOdds && LiveTick>studied,"resume draw countdown");
+                Select("readMore");
+                yield return end;
                 Select("skip");
+                CheckThat(!studyOdds,"start from held draw");
+                Debug.Log("FESTIVAL_READING_OK hold, guide, resume, start");
                 var ordinary=new Match(win,0,1,2,3);
                 while(ordinary.State.Phase==Phase.Draw) ordinary.Tick();
                 CheckThat(Wire.Encode(ordinary.State)==Wire.Encode(game) && !CanSkip && InFight,"identical first fighting tick");
@@ -957,7 +980,7 @@ namespace Sillyeok
                             continue;
                         }
                         if(i==game.Stage && game.Phase==Phase.Draw) {
-                            if(game.Age<28) continue;
+                            if(game.Age<Reading.Settled) continue;
                             CheckOdds();
                             if(i==0 || kind=="host") Shot("odds"+i);
                         } else CheckThat(i>0 && roundForecasts[i]!=null && titleForecasts[i]!=null,
@@ -967,12 +990,27 @@ namespace Sillyeok
                     }
                 }
                 Select("ready");
+                bool requested=false,readTogether=false;
                 while(!InFight) {
                     yield return end;
                     CaptureForecast();
-                    CheckThat(!CanSkip && !options.Exists(c=>c.Id=="skip"),"no online fast forward");
+                    CheckThat(!CanSkip && !options.Exists(c=>c.Id=="skip"),"no solo fast forward in room");
+                    if(CanRead && kind=="host" && !requested) {
+                        Select("readMore");
+                        requested=true;
+                    }
+                    if(CanRead && Readers.Used && !readTogether && forecasts[0]>=0 && game.Age>=Reading.Settled &&
+                        (kind!="host" || Readers.Count==people-1 && Readers.Remaining<Reading.Extra-8)) {
+                        CheckThat(Readers.Reader==1 && !Readers.Ready(me) && Readers.Remaining>0 &&
+                            !options.Exists(c=>c.Id=="readMore" && c.Active),"one shared extension");
+                        if(kind=="host") Shot("reading");
+                        Select("readReady");
+                        readTogether=true;
+                    }
                     CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
                 }
+                CheckThat(readTogether && !Readers.Used && Readers.Count==0,"unanimous start and clear votes");
+                Debug.Log("FESTIVAL_READY_OK extension, votes, start, slots="+people);
                 CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0,"seats and forecast");
                 CheckThat(HasCard && Bingo.Valid(game),"network bingo card");
                 int initialSeat=me;
@@ -1076,7 +1114,8 @@ namespace Sillyeok
                         yield return end;
                         CheckThat(Clock<until && page==Page.Game,"rematch "+problem);
                     }
-                    CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw,"same-room rematch");
+                    CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw &&
+                        !Readers.Used && Readers.Count==0,"same-room rematch");
                     CheckThat(HasCard && new BingoView(game.Bingo).Marked==0 && !bingoOpen &&
                         roundForecasts[1]==null && roundForecasts[2]==null && titleForecasts[1]==null &&
                         titleForecasts[2]==null,"empty rematch card and fresh forecasts");
