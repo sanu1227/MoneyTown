@@ -214,8 +214,8 @@ internal static class InternetGame
             if(local.IsCompleted) {
                 var request=Decode(await local);
                 if(request==null) return;
-                if(request.Op is "leave" or "choose" or "ready" or "react" or "press")
-                    pipe.WriteLine("1 "+Wire.Encode(new Request { Op=request.Op,Value=request.Value }));
+                var command=request.GuestCommand();
+                if(command!=null) pipe.WriteLine("1 "+Wire.Encode(command));
                 if(request.Op=="leave") return;
                 local=input.ReadLineAsync();
             }

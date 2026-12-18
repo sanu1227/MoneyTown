@@ -9,7 +9,7 @@ namespace Sillyeok
         void SwingSound(int style,int verb=5) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f);
         void ExchangeSound(HitBeat beat,float wind)
         {
-            if(menu && !network) return;
+            if((menu && !network) || (Watching && !Show.Started)) return;
             var h=beat.Hit;
             // Deduplicate by event, not by object identity. Online frames are freshly deserialized.
             if(!Replay && game.Spotlight && lastCall!=game.Roll && wind>=12 &&

@@ -10,7 +10,7 @@ namespace Sillyeok
         bool Closed { get; }
         string Failure { get; }
         string Take();
-        Task Command(string op,int value=0);
+        Task Command(string op,int value=0,int run=0,int screen=0);
         Task Leave();
     }
 
@@ -71,10 +71,10 @@ namespace Sillyeok
             } finally { serial.Release(); }
         }
 
-        public Task Command(string op,int value=0)
+        public Task Command(string op,int value=0,int run=0,int screen=0)
         {
             if(closed || leaving) return Task.CompletedTask;
-            return Send(Wire.Encode(new Request { Op=op, Value=value }));
+            return Send(Wire.Encode(new Request { Op=op, Value=value, Run=run, Screen=screen }));
         }
 
         async Task Send(string text)

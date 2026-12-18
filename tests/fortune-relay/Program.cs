@@ -392,6 +392,7 @@ if(args.Length==2 && args[0]=="--friends") {
 }
 for(int i=2;i<=4;i++) Verify(i);
 VerifyMarketReports();
+ScreeningChecks.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
        wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");

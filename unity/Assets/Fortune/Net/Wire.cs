@@ -8,7 +8,20 @@ namespace Sillyeok
     public sealed class Request
     {
         public string Op, Code, Ticket, Name;
-        public int Hero, Value, Protocol;
+        public int Hero, Value, Protocol, Run, Screen;
+
+        public static bool FilmCommand(string op) =>
+            op=="inviteFilm" || op=="joinFilm" || op=="exitFilm" || op=="cheerFilm";
+
+        // Once admitted, a remote guest only needs the command arguments.
+        // Never forward a second hello, ticket or code as a gameplay action.
+        public Request GuestCommand()
+        {
+            if(FilmCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run, Screen=Screen };
+            if(Op=="leave" || Op=="choose" || Op=="ready" || Op=="react" || Op=="press")
+                return new Request { Op=Op, Value=Value };
+            return null;
+        }
     }
 
     [Serializable]
@@ -29,6 +42,10 @@ namespace Sillyeok
         public bool Playing, Retry;
         public Seat[] Seats;
         public Frame State;
+        // Unity JsonUtility can materialize a null inline class as an empty
+        // object. Encode the optional screening as zero or one actual items.
+        public Screening[] Screenings=Array.Empty<Screening>();
+        public Screening Show => Screenings?.Length==1?Screenings[0]:null;
 
         static bool ValidAction(int stage,int count,int actor,int partner,int partnerVerb,int cause,int order,bool ticket)
         {
@@ -125,6 +142,7 @@ namespace Sillyeok
         public bool IsValid()
         {
             if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error)) return false;
+            if(Screenings==null || Screenings.Length>1 || (Screenings.Length==1 && Show==null)) return false;
             if((!Wire.IsCode(Code) && !Wire.IsInvite(Code)) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
@@ -135,7 +153,7 @@ namespace Sillyeok
                    !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
                 occupied|=1<<p.Hero;
             }
-            if(!Playing) return true;
+            if(!Playing) return Show==null;
             var s=State;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
                !MarketRule.Allowed(s.Stage,s.Rule) || s.Charge<0 || s.Charge>s.Capacity ||
@@ -169,7 +187,7 @@ namespace Sillyeok
             if(s.Phase==Phase.Result)
                 for(int i=0;i<s.Bingo.Length;i++)
                     if(s.Bingo[i].At>0 && Bingo.Replay(s,i,out _)==null) return false;
-            return true;
+            return Show==null || Show.Valid(s,Seats);
         }
     }
 

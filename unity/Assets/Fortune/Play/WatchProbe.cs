@@ -1,0 +1,125 @@
+#if FESTIVAL_PROBE
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        IEnumerator CheckScreening(int people)
+        {
+            var end=new WaitForEndOfFrame();
+            var before=Wire.Encode(game);
+            bool host=kind=="host", skip=kind=="guest3", reading=kind=="guest2";
+            int square=-1,longest=0;
+            if(host) {
+                for(int i=0;i<game.Bingo.Length;i++) {
+                    var clip=Bingo.Replay(game,i,out _);
+                    if(clip!=null && clip.Hits.Count>longest) {
+                        longest=clip.Hits.Count;
+                        square=i;
+                    }
+                }
+                if(square>=0) {
+                    Select("bingo");
+                    yield return end;
+                    Select("stamp"+square);
+                } else Select("film0");
+                yield return end;
+            }
+            if(reading) {
+                Select("film0");
+                yield return end;
+                Select("beat0");
+                yield return end;
+            }
+            if(skip) {
+                Select("bingo");
+                yield return end;
+            }
+            float cursor=film==null?-1:FilmProgress;
+            bool frozen=pausedAt>=0;
+            var previous=film;
+            File.WriteAllText(Path.Combine(folder,kind+"-watch.ready"),"ready");
+            float until=Clock+28;
+            while(Directory.GetFiles(folder,"*-watch.ready").Length<people) {
+                CheckThat(Clock<until && page==Page.Game,"wait for each private film");
+                yield return end;
+            }
+            if(host) {
+                Shot("offer");
+                Select("offerShow");
+            }
+            while(Show==null) {
+                CheckThat(Clock<until && page==Page.Game,"wait for invitation");
+                yield return end;
+            }
+            if(!host) {
+                CheckThat(!Watching && previous==film && Invited,"invitation never takes over a screen");
+                Shot("invite");
+                yield return new WaitForSecondsRealtime(.4f);
+                Select(skip?"hideShow":"joinShow");
+            }
+            if(skip) {
+                yield return end;
+                CheckThat(!Invited && bingoOpen && !Watching,"dismiss and keep browsing");
+            } else {
+                while(!Watching || Show.Start<0) {
+                    CheckThat(Clock<until && page==Page.Game && Show!=null,"screening start");
+                    yield return end;
+                }
+                CheckThat(!room.Seats[me].Ready && !options.Exists(c=>c.Id=="hold" || c.Id=="beat0"),
+                    "screening clock stays with room");
+                Shot("count-in");
+            }
+            while(Show!=null && !Show.Started) {
+                CheckThat(Clock<until && page==Page.Game,"wait for countdown");
+                yield return end;
+            }
+            int viewers=people==4?3:people;
+            CheckThat(Show!=null && Show.Count==viewers && Show.Contains(me)!=skip && Watching!=skip,
+                "only viewers who accepted are seated");
+            var original=Screening.Resolve(game,Show.Pick,out int cell,out int mark);
+            CheckThat(original!=null,"source exists");
+            if(!skip) {
+                CheckThat(filmCell==cell && markedHit==mark && film.Hits[markedHit].At==original.Hits[mark].At,
+                    "same recorded contact on every screen");
+                Select("clap"+me);
+            }
+            string signature=Show.Pick+","+Show.Start+","+Show.Duration+","+original.Hits[mark].At+","+viewers;
+            File.WriteAllText(Path.Combine(folder,kind+"-screen.txt"),signature);
+            int last=-1;
+            bool captured=false;
+            while(Show!=null) {
+                CheckThat(page==Page.Game && Clock<until && Show.Age>=last,"uninterrupted room clock");
+                last=Show.Age;
+                if(skip) CheckThat(bingoOpen && !Watching && !Show.Contains(me),"independent card browsing");
+                else {
+                    float progress=Mathf.Clamp01((Show.Age-Show.Start)/(float)Show.Duration);
+                    CheckThat(FilmProgress>=progress-.001f && FilmProgress<=progress+.11f,"shared cursor tracks relay");
+                }
+                int voices=0;
+                for(int i=0;i<people;i++) if(Show.Cheers[i]==i+1) voices++;
+                if(!captured && voices==viewers && Show.Age-Show.Start>=12) {
+                    Shot(skip?"browsing":"cinema");
+                    captured=true;
+                }
+                yield return end;
+            }
+            CheckThat(captured && !Watching && previous==film && bingoOpen==skip && before==Wire.Encode(game),
+                "return to previous view without changing the result");
+            if(frozen) CheckThat(FilmProgress==cursor && pausedAt>=0,"keep exact private position");
+            if(film!=null) {
+                Select("return");
+                yield return end;
+            }
+            if(bingoOpen) {
+                Select("closeBingo");
+                yield return end;
+            }
+            Debug.Log("FESTIVAL_SCREEN_OK viewers="+viewers+" cell="+cell+" contact="+mark+" skipped="+skip);
+        }
+    }
+}
+#endif

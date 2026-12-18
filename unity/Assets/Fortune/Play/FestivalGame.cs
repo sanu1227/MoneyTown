@@ -66,6 +66,7 @@ namespace Sillyeok
 
         void Go(Page next)
         {
+            ClearScreening();
             page=next;
             film=null;
             review=null;
@@ -105,6 +106,7 @@ namespace Sillyeok
         {
             ui.Begin();
             UpdateLink();
+            UpdateScreening();
             Actions();
             bool activeName=page==Page.Connect && edit=="nick";
             naming=activeName;
@@ -158,7 +160,7 @@ namespace Sillyeok
                 if(edit!="") { edit=""; return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(bingoOpen) { Activate("closeBingo"); return; }
-                if(film!=null) { Activate("return"); return; }
+                if(film!=null) { Activate(Watching?"exitShow":"return"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
                 if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) RequestExit();
                 else if(page==Page.Connect) ExitRoom();
@@ -173,7 +175,16 @@ namespace Sillyeok
             }
             if(!menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
                HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
-            if(!menu && !albumOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+            if(!menu && !albumOpen && Watching) {
+                for(int i=0;i<Roster.Cheers.Length;i++)
+                    if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) { CheerFilm(i+1); return; }
+            }
+            if(!menu && !albumOpen && !Watching && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+                if(Input.GetKeyDown(KeyCode.G)) {
+                    if(Invited) AcceptFilm();
+                    else OfferFilm();
+                    return;
+                }
                 if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
                 if(film!=null && Input.GetKeyDown(KeyCode.Space)) { Activate("hold"); return; }
                 if(film!=null && Input.GetKeyDown(KeyCode.LeftArrow)) { SeekFilm(FilmIndex-1); return; }
@@ -324,6 +335,12 @@ namespace Sillyeok
                 return;
             }
             Tone(0);
+            if(id.StartsWith("clap",StringComparison.Ordinal)) { CheerFilm(1+id[4]-'0'); return; }
+            if(id=="offerShow") { OfferFilm(); return; }
+            if(id=="joinShow") { AcceptFilm(); return; }
+            if(id=="hideShow") { DeclineFilm(); return; }
+            if(id=="exitShow") { LeaveFilm(); return; }
+            if(Watching) return;
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }

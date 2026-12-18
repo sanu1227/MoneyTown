@@ -35,7 +35,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK)').Line
 }
 try {
     if ($Mode -in 'Clip','Court','Combat') {
@@ -97,6 +97,10 @@ try {
         if ($forecasts.Count -ne $Players -or $predictions.Count -ne 1) { throw 'Inconsistent opening estimates' }
         Write-Output "Matched opening estimates on $Players players. Trial wins by stage $predictions"
         if ($FullMatch) {
+            $films=@(Get-ChildItem -LiteralPath $out -Filter '*-screen.txt')
+            $group=@($films | Get-Content | Select-Object -Unique)
+            if ($films.Count -ne $Players -or $group.Count -ne 1) { throw 'Inconsistent screening markers' }
+            Write-Output "Matched screening time, contact and audience across $Players clients."
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
             $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
             if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent match result between players' }

@@ -3,7 +3,7 @@ using Sillyeok;
 
 namespace FestivalRelay;
 
-public sealed class Rooms
+public sealed partial class Rooms
 {
     public sealed class Client
     {
@@ -12,6 +12,7 @@ public sealed class Rooms
         internal readonly Seat Public = new Seat { Online=true };
         internal long Connection;
         internal long LimitAt;
+        internal long NextInvite;
         internal int Requests;
         internal bool HasName;
         public string Code => Room.Code;
@@ -22,6 +23,8 @@ public sealed class Rooms
         internal string Code;
         internal int Run;
         internal Match Session;
+        internal Screening Show;
+        internal int ScreenId;
         internal long EmptySince;
         internal readonly List<Client> Clients = new();
         internal bool Finished => Session?.State.Phase==Phase.Result;
@@ -51,6 +54,7 @@ public sealed class Rooms
                     continue;
                 }
                 r.Session?.Tick();
+                TickScreen(r);
             }
         }
     }
@@ -106,6 +110,7 @@ public sealed class Rooms
     {
         if(r.Session!=null && !r.Finished) return;
         if(r.Clients.Any(c=>c.Public.Online && !c.Public.Ready) || r.Empty) return;
+        r.Show=null;
         r.Clients.RemoveAll(c=>!c.Public.Online);
         if(r.Clients.Count<2) {
             r.Session=null;
@@ -156,7 +161,12 @@ public sealed class Rooms
             var r=c.Room;
             if(msg.Op=="leave") { Exit(c,id,true); return false; }
             if(msg.Op=="choose") Choose(r,c,msg.Value);
+            if(Request.FilmCommand(msg.Op)) {
+                ScreenCommand(r,c,msg);
+                return true;
+            }
             if(msg.Op=="ready" && (r.Session==null || r.Finished)) {
+                if(r.Show?.Contains(r.Clients.IndexOf(c))==true) return true;
                 ReleaseRequests(r,c);
                 c.Public.Ready=msg.Value==1;
                 TryStart(r);
@@ -172,6 +182,7 @@ public sealed class Rooms
         lock(gate) {
             if(!Connected(c,id)) return;
             var r=c.Room;
+            LeaveScreen(r,r.Clients.IndexOf(c));
             c.Public.Online=c.Public.Ready=false;
             ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
@@ -191,7 +202,8 @@ public sealed class Rooms
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
-                State=room.Session?.State
+                State=room.Session?.State,
+                Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
             });
         }
     }

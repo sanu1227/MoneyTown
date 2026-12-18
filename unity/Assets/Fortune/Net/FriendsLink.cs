@@ -79,10 +79,10 @@ namespace Sillyeok
             }
         }
 
-        public Task Command(string op,int value=0)
+        public Task Command(string op,int value=0,int run=0,int screen=0)
         {
             if(!closed) {
-                try { outbox.TryAdd(Wire.Encode(new Request { Op=op,Value=value })); }
+                try { outbox.TryAdd(Wire.Encode(new Request { Op=op,Value=value,Run=run,Screen=screen })); }
                 catch(InvalidOperationException) { }
             }
             return Task.CompletedTask;

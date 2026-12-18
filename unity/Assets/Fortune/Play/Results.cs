@@ -10,7 +10,7 @@ namespace Sillyeok
         int filmCell=-1,markedHit=-1;
         float filmStart,pausedAt=-1;
         float FilmLength => film.Hits.Count==1?2.3f:film.Hits.Count*1.35f;
-        float FilmProgress => pausedAt>=0?pausedAt:Mathf.Clamp01((Clock-filmStart)/FilmLength);
+        float FilmProgress => Watching?GroupProgress:pausedAt>=0?pausedAt:Mathf.Clamp01((Clock-filmStart)/FilmLength);
         float FilmTick => review.Since+Mathf.Lerp(HitBeat.LiveFinish,Frame.ReplayTicks,FilmProgress);
         int FilmIndex => new HitBeat(review,FilmTick).Index;
         static readonly string[] AwardLines={
@@ -82,7 +82,7 @@ namespace Sillyeok
             lastSwing=(h.Root*8+h.Order)*2+1;
         }
 
-        void FilmControls(HitBeat beat)
+        void PrivateControls(HitBeat beat)
         {
             Button("return",filmCell<0?"결산   Esc":"빙고   Esc",335,20,111,55,White,19);
             Button("hold",FilmProgress>=1?"Space   처음부터":pausedAt<0?"Space   정지":"Space   이어보기",
@@ -93,14 +93,19 @@ namespace Sillyeok
             if(filmCell>=0) guide+="     /     1~9   빙고 칸 선택";
             else if(session.Moments.Count>1) guide+="     /     1~"+session.Moments.Count+"   경기 선택";
             ui.Words(guide,34,852,457,37,20,Milk,TextAnchor.MiddleLeft);
+        }
 
+        void FilmControls(HitBeat beat)
+        {
+            if(Watching) SharedControls(beat);
+            else PrivateControls(beat);
             // Each block is a time marker and a mouse target, even after playback stops.
             int count=film.Hits.Count;
             float width=Mathf.Min(219,681f/count);
             for(int i=0;i<count;i++) {
                 var hit=film.Hits[i];
                 float x=800+(i-count*.5f)*width;
-                bool hot=Area("beat"+i,x,96,width-3,51),current=i==beat.Index;
+                bool hot=!Watching && Area("beat"+i,x,96,width-3,51),current=i==beat.Index;
                 bool revealed=i<beat.Index || current && beat.Landed;
                 int rim=hot?Aqua:current?Sun:Ink;
                 ui.Box(x,97,width-3,48,rim,9);
@@ -109,6 +114,7 @@ namespace Sillyeok
                 ui.Words(label,x+8,96,width-19,48,21,current?Ink:revealed?Aqua:Slate);
                 if(i==markedHit) ui.Box(x+9,140,width-25,6,Chili,2);
             }
+            if(!Watching) FilmInvite();
         }
 
         void DrawFilm()
@@ -121,7 +127,7 @@ namespace Sillyeok
             finally { screenView=null; }
             ui.Box(0,807,1600,6,Indigo);
             ui.Box(0,807,1600*progress,6,Sun);
-            if(progress>=1 || pausedAt>=0) {
+            if(!Watching && (progress>=1 || pausedAt>=0)) {
                 ui.Box(21,90,198,46,Ink,9,.95f);
                 ui.Words(progress>=1?"재생 끝":"일시 정지",24,89,192,45,22,Sun);
             }
@@ -139,11 +145,13 @@ namespace Sillyeok
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
             ui.Words(s.Won?"장원 등극!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
             ui.Words(s.Won?"잠깐, 전부 왼발이잖아!":"참가상은 신발 끈 한 가닥",337,23,665,86,53,White,TextAnchor.MiddleLeft,2);
-            ui.Words(s.Won?"까랑   “오른발은 다음 장날!”":"까랑   “잠깐! 그거 당기면 다 풀려!”",
-                72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
-            TitlePath();
-            ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
-                851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
+            if(!Invited) {
+                ui.Words(s.Won?"까랑   “오른발은 다음 장날!”":"까랑   “잠깐! 그거 당기면 다 풀려!”",
+                    72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
+                TitlePath();
+                ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
+                    851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
+            }
             ui.Art("Broadcast",0,1365,-12,203,183);
 
             // The patch on the left and the matching number on the right refer to the same record.
@@ -194,6 +202,9 @@ namespace Sillyeok
                 Button("bingo","B    "+BingoTitle(lines),1031,31,302,68,lines>0?Sun:Milk,24);
             }
             for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
+            if(Invited) Invitation(false);
+            else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
+            else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);
         }
 
         void FilmCard(Moment clip,int index)

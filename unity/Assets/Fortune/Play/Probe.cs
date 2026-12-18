@@ -816,6 +816,7 @@ namespace Sillyeok
                     Select("closeAlbum");
                     yield return end;
                     yield return CheckFilm(false);
+                    yield return CheckScreening(people);
                     Select("again");
                     until=Clock+15;
                     while(room.Run==1) {

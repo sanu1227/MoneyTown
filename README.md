@@ -26,6 +26,7 @@ ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습
 | [범장원의 꽃값](docs/art-concepts/play/flowers.png) | 홍시에게서 뺏은 체력 5가 모란을 따라 호랑이에게 넘어간다. 운이 좋으면 거꾸로 흐른다. |
 | [한 번에 두 줄!](docs/art-concepts/play/team-bingo.png) | 범장원이 휘영에게 체력 5를 줬다. ‘상대의 선물’과 ‘꽃값 환불’이 같이 찍혔다. Tab을 누르고 다음 한 줄을 기다려 보자. |
 | [결산과 예상 승률](docs/art-concepts/play/stage-results.png) | 예상 승률 49.5%로 준결승을 이긴 우리 팀. 결승은 어땠을까? B로 우리 팀 빙고도 펼쳐 보자. |
+| [같이 보기](docs/fortune-play.md#친구와-같이-보기) | 누가 범장원을 살렸어? 명장면에서 G로 친구를 불러 같은 순간을 보고 1~4로 반응하자. |
 | [한 타씩 다시 보기](docs/art-concepts/play/review-hit.png) | 결산에서 숫자 1~3으로 장면을 고른다. Space로 정지하고 좌우 방향키로 누가 누구를 때리거나 살렸는지 짚어 본다. |
 | [기념 딱지 수첩](docs/art-concepts/play/album.png) | 호랑이를 치료해도 딱지를 받는다. 아홉 종을 다 모아도 승률은 그대로다. |
 
