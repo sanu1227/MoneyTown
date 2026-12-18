@@ -122,6 +122,12 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        public void Rays(Vector2 focus,float progress,float opacity)
+        {
+            if(opacity<=0 || progress>=1) return;
+            Take(plates,ref shapeCount,-24,-13.5f,1648,927,Ink,opacity,0)
+                .Rays(new Vector2(focus.x-800,450-focus.y),progress);
+        }
         public void Stroke(Vector2 a,Vector2 bend,Vector2 b,float width,int c,float opacity=1)
         {
             if(width<=.05f || opacity<=0 || (b-a).sqrMagnitude<1) return;

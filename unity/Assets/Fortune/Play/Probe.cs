@@ -140,6 +140,11 @@ namespace Sillyeok
             CheckThat(game.Phase==Phase.Fight && game.Stage==1 && game.Now<7400,"find club strike");
             yield return end;
             CheckThat(cast[0].Pose==4 && cast[BossSlot].Pose==0,"windup");
+            Vector2 toFriend=cast[1].Chest-cast[0].Chest;
+            var step=ClearLunge(0,toFriend);
+            CheckThat(step.magnitude<=toFriend.magnitude && (toFriend-step).magnitude>=
+                Mathf.Min(toFriend.magnitude,(cast[0].Size+cast[1].Size)*.37f)-.01f,"swing leaves friend visible");
+            CheckThat(ClearLunge(0,Vector2.zero)==Vector2.zero,"stationary swing");
             Shot("windup");
             int before=voice;
             local.Tick();
@@ -254,7 +259,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             Practice(42);
             PracticeRate=0;
-            bool simultaneous=false;
+            bool simultaneous=false,decisive=false;
             while(game.Phase!=Phase.Result && game.Now<8000) {
                 local.Tick();
                 if(game.Phase==Phase.Draw && game.Age==1) {
@@ -264,6 +269,13 @@ namespace Sillyeok
                     CheckOdds();
                 }
                 if(game.Phase==Phase.Fight && game.Age==0) yield return end;
+                if(game.Stage==2 && game.Phase==Phase.Replay && game.Age==4) {
+                    yield return end;
+                    var contact=new HitBeat(game,Present);
+                    CheckThat(contact.Burst && contact.Receipt && !contact.Recap,"live finisher with visible HP change");
+                    Shot("decisive");
+                    decisive=true;
+                }
                 if(game.Latest?.At!=game.Now || game.Phase!=Phase.Fight || simultaneous) continue;
                 var now=new BingoView(game.Bingo);
                 if(now.NewLines<2 || now.LastAt!=game.Now) continue;
@@ -281,7 +293,7 @@ namespace Sillyeok
                 simultaneous=true;
             }
             yield return end;
-            CheckThat(simultaneous && game.Phase==Phase.Result && bestBingo==8,"complete card");
+            CheckThat(simultaneous && decisive && game.Phase==Phase.Result && bestBingo==8,"complete card");
             yield return CheckCard("bingo-full");
             Debug.Log("FESTIVAL_BINGO_OK lines=8 simultaneous=true");
             PracticeRate=1;
@@ -297,13 +309,38 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(film!=null && film.Stage==i && screenView==null && game.Phase==Phase.Result,"open review");
                 var moment=film;
-                float length=film.Hits.Count==1?2.3f:film.Hits.Count*1.35f;
+                float length=FilmLength;
                 int j=film.Hits.IndexOf(film.Headline);
                 filmStart=Clock-length*(j+.36f)/film.Hits.Count;
                 yield return end;
                 Shot("film"+i);
+                Select("hold");
+                float still=FilmProgress;
+                yield return end;
+                yield return end;
+                CheckThat(pausedAt>=0 && FilmProgress==still,"pause holds one exact instant");
+                for(int k=0;k<film.Hits.Count;k++) {
+                    Select("beat"+k);
+                    yield return end;
+                    var beat=new HitBeat(review,FilmTick);
+                    CheckThat(pausedAt>=0 && FilmIndex==k && beat.Landed && beat.Hit.At==film.Hits[k].At &&
+                        Mathf.Abs(beat.Age-4)<.01f && lastShot==beat.Hit.At*2+1,"inspect landed strike");
+                    if(all && i==2 && k==film.Hits.Count-1) Shot("film-step");
+                }
+                SeekFilm(film.Hits.Count);
+                CheckThat(FilmIndex==film.Hits.Count-1,"stay on last hit");
+                SeekFilm(-1);
+                CheckThat(FilmIndex==0,"stay on first hit");
+                float resume=FilmProgress;
+                Select("hold");
+                yield return end;
+                CheckThat(pausedAt<0 && FilmProgress>resume,"resume playback");
                 filmStart=Clock-length-.1f;
                 yield return end;
+                CheckThat(FilmProgress==1 && FilmIndex==film.Hits.Count-1,"end on last hit");
+                Select("hold");
+                yield return end;
+                CheckThat(FilmProgress<1 && pausedAt<0,"restart finished clip");
                 Select("repeat");
                 yield return end;
                 CheckThat(film==moment || film.Headline.At==moment.Headline.At,"same chain");

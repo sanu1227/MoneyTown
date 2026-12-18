@@ -25,11 +25,12 @@ static class FortuneChecks
         s.Hits.Add(h);
         var launch=new HitBeat(s,24);
         var contact=new HitBeat(s,26);
-        Must(launch.Team==80 && !launch.Landed && launch.Thrust==0,"windup");
+        Must(launch.Team==80 && !launch.Landed && launch.Thrust==0 && !launch.Receipt && !launch.Burst,"windup");
+        Must(contact.Receipt && !contact.Burst && contact.HealingTrail==0,"ordinary damage feedback");
         Must(contact.Team==78 && contact.Landed && !contact.Heavy && contact.Freeze==1,"normal contact");
         Must(contact.Knock==0 && new HitBeat(s,27).Knock==0 && new HitBeat(s,28).Knock>0,"held contact");
         var rest=new HitBeat(s,40);
-        Must(rest.Shock==0 && rest.Knock==0 && rest.Thrust==0 && rest.BarTrail==0,"settle");
+        Must(rest.Shock==0 && rest.Knock==0 && rest.Thrust==0 && rest.BarTrail==0 && !rest.Receipt,"settle");
         h.Delta=-4;
         s.Team=76;
         Must(new HitBeat(s,26).Freeze==1.8f,"heavy hold");
@@ -37,6 +38,11 @@ static class FortuneChecks
         s.Team=78;
         var heal=new HitBeat(s,26);
         Must(heal.Freeze==0 && heal.Shock==0 && heal.BarTrail==0 && heal.Team==78,"heal without hit");
+        Must(heal.HealingTrail==1 && !heal.Burst && heal.Receipt && new HitBeat(s,25).HealingTrail==0 &&
+            new HitBeat(s,34).HealingTrail==0,"healing appears only on contact");
+        h.Delta=0;
+        Must(!new HitBeat(s,26).Receipt && new HitBeat(s,26).HealingTrail==0,"full HP gets no added health");
+        h.Delta=2;
         s.Phase=Phase.Replay;
         s.Hits.Add(new Impact {From=1,To=-1,Delta=-3,At=34,Root=2,Order=1});
         s.Hits.Add(new Impact {From=2,To=3,Delta=-4,At=44,Root=2,Order=2});
@@ -46,6 +52,13 @@ static class FortuneChecks
         s.Team=74;
         var finish=new HitBeat(s,56);
         Must(finish.Finisher && finish.Heavy && finish.Freeze==2.4f && !finish.Recap && finish.Enemy==0,"show winning blow first");
+        Must(finish.Burst && !new HitBeat(s,55).Burst,"decisive blow never exposed ahead of contact");
+        for(int index=0;index<4;index++) {
+            float t=s.Since+HitBeat.LiveFinish+HitBeat.Inspect(index,4)*(Frame.ReplayTicks-HitBeat.LiveFinish);
+            var paused=new HitBeat(s,t);
+            Must(paused.Index==index && paused.Recap && paused.Receipt && Math.Abs(paused.Age-4)<.001f,"inspect each contact");
+            Must(paused.Burst==(index>=2),"strong chain focus");
+        }
         int shown=0;
         for(float t=68;t<122;t+=.25f) {
             var replay=new HitBeat(s,t);

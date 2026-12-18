@@ -205,17 +205,43 @@ namespace Sillyeok
         }
 
         Rect numberRect;
+        int numberAt=-1;
+        float numberSide;
+
+        // Leave the victim and nearby players' faces visible. Pick a side once at
+        // contact so the figure stays on that side through knockback and recovery.
+        float Crowd(float x,float y,int victim)
+        {
+            float cost=0;
+            for(int i=-1;i<game.Count;i++) {
+                var actor=Body(i);
+                var offset=actor.Chest-new Vector2(x,y);
+                float dx=actor.Size*.4f+53-Mathf.Abs(offset.x);
+                float dy=actor.Size*.39f+56-Mathf.Abs(offset.y);
+                if(dx>0 && dy>0) cost+=dx*dy*(i==victim?2:1);
+            }
+            return cost;
+        }
+
         void Number(HitBeat beat,Figure b,Vector2 push,int style)
         {
             var h=beat.Hit;
             bool boss=h.To<0;
             float age=beat.Age,fade=1-Smooth((age-8)/6);
-            float side=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
-            if(!boss && (b.Ground.x<164 || b.Ground.x>1436)) side=-side;
-            float x=Mathf.Clamp(b.Ground.x+side*(b.Size*.49f+32),86,1514);
             float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
             bool shout=beat.Heavy && h.Order==0;
-            y=Mathf.Clamp(y,shout?(boss?221:255):boss?170:214,679);
+            y=Mathf.Clamp(y,shout?(boss?242:255):boss?195:214,679);
+            int stamp=h.At*2+(beat.Recap?1:0);
+            float radius=b.Size*.49f+35;
+            if(stamp!=numberAt) {
+                numberAt=stamp;
+                float preferred=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
+                float left=Crowd(Mathf.Max(90,b.Ground.x-radius),y,h.To);
+                float right=Crowd(Mathf.Min(1510,b.Ground.x+radius),y,h.To);
+                numberSide=Mathf.Abs(left-right)<180?preferred:left<right?-1:1;
+            }
+            float side=numberSide;
+            float x=Mathf.Clamp(b.Ground.x+side*radius,90,1510);
             float pop=Hop(Mathf.Clamp01((age+.6f)/4));
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             float angle=beat.Heavy?side*(6+5*pop):0;

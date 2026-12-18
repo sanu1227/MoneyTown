@@ -8,6 +8,9 @@ namespace Sillyeok
     {
         public const float Flight=2f;
         public const float LiveFinish=14f;
+        const float ReplaySpan=18f,ReplayLead=4f;
+        // Position the cursor four ticks after a chosen contact, with all later changes hidden.
+        public static float Inspect(int index,int count) => (index+(ReplayLead+4)/ReplaySpan)/count;
         public readonly Impact Hit;
         public readonly int Start,Index,Team,Enemy,Charge;
         public readonly bool Recap,Finisher,Heavy;
@@ -28,6 +31,9 @@ namespace Sillyeok
         public float Shock => !Damaging || Age<0 ? 0 : 1-Ease(Age/(Finisher?6:Heavy?5:3.5f));
         public float Power => Finisher?1.35f:Heavy?1:.68f;
         public float BarTrail => !Damaging || Age<0?0:1-Ease((Motion-1.5f)/6);
+        public float HealingTrail => !Landed || Hit.Delta<=0?0:1-Ease((Age-2)/6);
+        public bool Receipt => Landed && Age<14 && Hit.Delta!=0;
+        public bool Burst => Landed && Damaging && Heavy && (Finisher || Hit.Double || Hit.Order>=2 || Hit.Partner>=0);
         static float Ease(float t)
         {
             t=Math.Max(0,Math.Min(1,t));
@@ -52,7 +58,7 @@ namespace Sillyeok
                 play=Math.Min(count-.0001f,play);
                 int step=(int)play;
                 Index=Start+step;
-                Age=(play-step)*18-4;
+                Age=(play-step)*ReplaySpan-ReplayLead;
             } else Age=last<0?999:now-frame.Latest.At-Flight;
             Hit=Index<0?null:frame.Hits[Index];
             Finisher=final && last>=0 && Index==last && (frame.Enemy==0 || frame.Team==0);

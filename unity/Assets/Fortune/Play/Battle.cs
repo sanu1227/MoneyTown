@@ -8,6 +8,7 @@ namespace Sillyeok
         readonly Vector2[] spots=new Vector2[4];
         readonly float[] sizes=new float[4];
         readonly float[] lifts=new float[4];
+        readonly Rect[] nameplates=new Rect[4];
         const float OpponentX=Ring.Center, OpponentY=517;
         bool inspecting;
         static readonly string[] Excuses={
@@ -134,7 +135,7 @@ namespace Sillyeok
             ui.ArenaOffset=Vector2.zero;
             int chainEnd=VisibleChainEnd(beat,tick);
             if(!ShowingHistory)
-                for(int i=0;i<s.Count;i++) Tag(i,chainEnd>=0);
+                for(int i=0;i<s.Count;i++) Tag(i,chainEnd>=0 || beat.Recap);
             Bars(beat,tick);
             if(!beat.Recap) BingoContact(tick);
             if(beat.Recap) {
@@ -144,12 +145,18 @@ namespace Sillyeok
                 ui.Words(heading+"    "+(beat.Index-beat.Start+1)+" / "+count,34,19,268,56,23);
                 ui.Badge(1143,22,431,66,Ink);
                 ui.Words(beat.Landed?Describe(hit):NameOf(hit.From)+"의 한 수",1155,24,407,60,24,Sun);
-                ui.Words("발동   /   "+Reason(hit),34,822,432,61,26,Aqua,TextAnchor.MiddleLeft);
                 if(screenView!=null) {
-                    Button("return","결산   Esc",335,20,111,55,White,19);
-                    Button("repeat","R    다시 보기",1297,824,263,57,Sun,23);
+                    FilmControls(beat);
                     return;
                 }
+                if(beat.Finisher && beat.Landed) {
+                    bool won=beat.Enemy==0;
+                    string estimate=roundForecasts[s.Stage];
+                    string verdict=(estimate==null?"":"예상 "+estimate+"    /    ")+Roster.Rounds[s.Stage]+(won?" 승리!":" 패배");
+                    ui.Badge(596,97,408,47,won?Sun:Chili,13);
+                    ui.Words(verdict,609,96,382,47,23,won?Ink:White);
+                }
+                ui.Words("발동   /   "+Reason(hit),34,822,432,61,26,Aqua,TextAnchor.MiddleLeft);
                 for(int step=0;step<count;step++) {
                     float left=1535-(count-1-step)*71;
                     int current=beat.Index-beat.Start;
@@ -214,8 +221,10 @@ namespace Sillyeok
             bool below=p.y>OpponentY && Mathf.Abs(p.x-OpponentX)<cast[BossSlot].Size*.58f;
             if(x+w*.5f>1100 && y<167) below=true;
             if(x-w*.5f<330 && y<141) below=true;
-            if(chainVisible && x+w*.5f>444 && x-w*.5f<1156 && y<141) below=true;
+            if(chainVisible && x+w*.5f>444 && x-w*.5f<1156 && y<151) below=true;
             if(numberRect.Overlaps(new Rect(x-w*.5f,y,w,44))) below=true;
+            for(int j=0;j<i;j++)
+                if(nameplates[j].Overlaps(new Rect(x-w*.5f,y,w,44))) below=true;
             for(int j=0;j<game.Count;j++)
                 if(i!=j && Mathf.Abs(p.x-spots[j].x)<w*.5f+sizes[j]*.36f &&
                     spots[j].y>=y-10 && spots[j].y<y+80) below=true;
@@ -225,11 +234,18 @@ namespace Sillyeok
                     float side=x<numberRect.center.x?-1:1;
                     x=Mathf.Clamp(numberRect.center.x+side*(numberRect.width+w+8)*.5f,w/2+10,1590-w/2);
                 }
+                for(int j=0;j<i;j++) {
+                    Rect tag=nameplates[j];
+                    if(!tag.Overlaps(new Rect(x-w*.5f,y,w,31))) continue;
+                    float left=tag.xMin-w*.5f-4,right=tag.xMax+w*.5f+4;
+                    x=right+w*.5f>1590 || (x<tag.center.x && left-w*.5f>=10)?left:right;
+                }
             }
             else {
                 ui.Pointer(x,y+43,25,17,Ink);
                 ui.Pointer(x,y+39,16,11,shade);
             }
+            nameplates[i]=new Rect(x-w*.5f-4,y-3,w+(warning?39:8),below?36:48);
             ui.Box(x-w*.5f,y,w,29,Ink,6,.93f);
             ui.Box(x-w*.5f+6,y+4,4,21,shade,2);
             ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,i==me||star?Sun:White);
@@ -266,26 +282,43 @@ namespace Sillyeok
             ui.Words(Roster.Cheers[f.Cheer-1],cx-w*.43f,cy-h*.43f,w*.86f,h*.86f,36,Ink,lettering:lettering,rotation:cx>x?4:-4);
         }
 
+        void ChangeBadge(Impact h,float x,float top,float width)
+        {
+            ui.Box(x,top,width,36,Ink,9,.94f);
+            string who=h.To<0?"":NameOf(h.To)+"  ";
+            ui.Words(who+Roster.Change(h),x+7,top-1,width-14,35,22,h.Delta>0?0xbaff60:0xff9978);
+        }
+
         void Bars(HitBeat beat,float tick)
         {
             var s=game;
             int enemy=beat.Enemy,team=beat.Team;
             float trail=beat.BarTrail;
+            var h=beat.Hit;
+            bool received=beat.Receipt && h.To>=0;
+            float gain=feedback>0?beat.HealingTrail:0;
             ui.Badge(457,24,686,67,Milk,22);
             ui.Box(476,39,646,37,Ink,13);
-            if(trail>0 && beat.Hit.To<0) ui.Box(478,41,642f*(enemy-beat.Hit.Delta*trail)/s.MaxEnemy,33,Milk,11);
+            if(trail>0 && h.To<0) ui.Box(478,41,642f*(enemy-h.Delta*trail)/s.MaxEnemy,33,Milk,11);
             ui.Box(478,41,(642f*enemy/s.MaxEnemy),33,Chili,11);
+            if(gain>0 && h.To<0) ui.Box(478+642f*(enemy-h.Delta)/s.MaxEnemy,41,642f*h.Delta/s.MaxEnemy,33,0xbaff60,6,gain);
             ui.Box(482,43,637f*enemy/s.MaxEnemy,7,White,4,.38f);
+            if(enemy>0 && enemy*4<=s.MaxEnemy) ui.Words("막판!",504,35,114,41,22,Sun,TextAnchor.MiddleCenter,2);
             ui.Words(Roster.Beasts[s.Stage]+"     "+enemy+" / "+s.MaxEnemy,493,23,614,65,27,White,TextAnchor.MiddleCenter,2);
+            if(beat.Receipt && h.To<0) ChangeBadge(h,993,39,110);
             ui.Box(0,810,1600,90,Ink,0,.96f);
             ui.Box(0,810,1600,4,White);
             float top=Replay?835:822;
             ui.Box(548,top,513,40,Indigo,10);
-            if(trail>0 && beat.Hit.To>=0) ui.Box(548,top,513f*(team-beat.Hit.Delta*trail)/s.MaxTeam,40,0xff784c,10);
+            if(trail>0 && h.To>=0) ui.Box(548,top,513f*(team-h.Delta*trail)/s.MaxTeam,40,0xff784c,10);
             ui.Box(548,top,513f*team/s.MaxTeam,40,0x09cead,10);
+            if(gain>0 && h.To>=0) ui.Box(548+513f*(team-h.Delta)/s.MaxTeam,top,513f*h.Delta/s.MaxTeam,40,0xbaff60,6,gain);
             ui.Box(550,top+2,508f*team/s.MaxTeam,7,Aqua,3);
             ui.Art("Broadcast",3,491,805,91,91);
-            ui.Words("팀 체력     "+team+" / "+s.MaxTeam,591,top-11,452,58,25,White,TextAnchor.MiddleCenter,2);
+            bool danger=team>0 && team*4<=s.MaxTeam;
+            ui.Words((danger?"팀 위기!":"팀 체력")+"     "+team+" / "+s.MaxTeam,661,top-11,220,58,25,
+                danger?Sun:White,TextAnchor.MiddleCenter,2);
+            if(received) ChangeBadge(h,886,top+2,168);
             if(!Replay) {
                 ChargeMeter(beat);
                 ui.Words("WASD 이동   클릭 공격   Space 회피   Q 파고들기   E 찍기",24,816,466,34,19,White,TextAnchor.MiddleLeft);

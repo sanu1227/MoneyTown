@@ -39,6 +39,55 @@ namespace Sillyeok
                 mesh.AddTriangle(v,v-1,v+1);
             }
         }
+        public void Rays(Vector2 point,float progress)
+        {
+            if(mode==6 && tip==point && amount==progress) return;
+            mode=6;
+            tip=point;
+            amount=progress;
+            SetVerticesDirty();
+        }
+
+        static void Wedge(VertexHelper mesh,Vector2 root,Vector2 side,Vector2 end,Color32 tint)
+        {
+            int first=mesh.currentVertCount;
+            mesh.AddVert(root+side,tint,Vector2.zero);
+            mesh.AddVert(root-side,tint,Vector2.zero);
+            mesh.AddVert(end,tint,Vector2.zero);
+            mesh.AddTriangle(first,first+1,first+2);
+        }
+
+        // One mesh for the entire border. Keep the centre clear, and never draw new
+        // random numbers each frame: a held impact must be a still comic panel.
+        void DrawRays(VertexHelper mesh,Rect r)
+        {
+            Color32 outline=color;
+            var light=new Color32(255,245,198,outline.a);
+            for(int edge=0;edge<4;edge++) {
+                bool horizontal=edge<2;
+                Vector2 axis=horizontal?Vector2.right:Vector2.up;
+                int count=horizontal?18:11;
+                for(int i=0;i<count;i++) {
+                    int id=17*edge+7*i;
+                    float u=(i+.16f+.05f*(id%13))/count;
+                    Vector2 root=horizontal?
+                        new Vector2(Mathf.Lerp(r.xMin,r.xMax,u),edge==0?r.yMin:r.yMax):
+                        new Vector2(edge==2?r.xMin:r.xMax,Mathf.Lerp(r.yMin,r.yMax,u));
+                    Vector2 d=tip-root;
+                    float span=d.magnitude;
+                    if(span<=225) continue;
+                    float depth=Mathf.Min(1-210/span,(.15f+(id*5%17)*.012f)*(1-.58f*amount));
+                    float width=(3+id*3%10)*(1-.48f*amount);
+                    Wedge(mesh,root,axis*width,root+d*depth,outline);
+                    Wedge(mesh,root,axis*width*.48f,root+d*(depth*.84f),light);
+                    if(id%3==0) {
+                        Vector2 twin=root+axis*(width+9);
+                        Wedge(mesh,twin,axis*3,Vector2.Lerp(twin,tip,depth*.77f),outline);
+                    }
+                }
+            }
+        }
+
         public void Balloon(Vector2 point,bool shout)
         {
             int kind=shout?4:3;
@@ -89,6 +138,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==6) {
+                DrawRays(mesh,r);
+                return;
+            }
             if(mode==5) {
                 DrawBrush(mesh);
                 return;

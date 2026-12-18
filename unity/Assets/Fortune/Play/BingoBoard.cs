@@ -48,9 +48,11 @@ namespace Sillyeok
 
         bool FreeRibbon(float x)
         {
-            if(numberRect.Overlaps(new Rect(x-225,705,450,105))) return false;
+            Rect zone=new Rect(x-225,716,450,94);
+            if(numberRect.Overlaps(zone)) return false;
             for(int i=0;i<game.Count;i++)
-                if(spots[i].y>688 && Mathf.Abs(spots[i].x-x)<220+sizes[i]*.51f) return false;
+                if(nameplates[i].Overlaps(zone) ||
+                   (spots[i].y>688 && Mathf.Abs(spots[i].x-x)<220+sizes[i]*.51f)) return false;
             return true;
         }
 

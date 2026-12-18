@@ -98,8 +98,33 @@ namespace Sillyeok
             strokes[seat]=-1;
         }
 
-        // Both hands share a contact time. The supporter's shorter step keeps two
-        // close-range actors from stacking on top of the same target.
+        // Stop the drawn lunge before another face. Only shorten the animation.
+        // The weapon trail still reaches the rolled target at exactly the same tick.
+        Vector2 ClearLunge(int seat,Vector2 move)
+        {
+            float length=move.magnitude;
+            if(length<1) return move;
+            var actor=Body(seat);
+            Vector2 direction=move/length;
+            float limit=length;
+            for(int i=-1;i<game.Count;i++) {
+                if(i==seat) continue;
+                var other=Body(i);
+                Vector2 offset=other.Chest-actor.Chest;
+                float along=Vector2.Dot(offset,direction);
+                if(along<=0) continue;
+                float gap=(actor.Size+other.Size)*(i<0?.34f:.37f);
+                float across=Mathf.Abs(Vector2.Dot(offset,Behind(direction)));
+                if(across>=gap) continue;
+                float contact=Mathf.Max(0,along-Mathf.Sqrt(gap*gap-across*across));
+                // Ease past a glancing obstruction instead of snapping sideways.
+                float glance=Smooth((across/gap-.72f)/.28f);
+                limit=Mathf.Min(limit,Mathf.Lerp(contact,length,glance));
+            }
+            return direction*limit;
+        }
+
+        // Both hands share a contact time. The supporter's step is shorter.
         void Swing(int seat,HitBeat beat,Vector2 point,bool support)
         {
             if(seat==beat.Hit.To && beat.Landed) return;
@@ -119,10 +144,6 @@ namespace Sillyeok
             if(!beat.Damaging) reach=24;
             float spacing=f.Size*.39f+(beat.Hit.Partner>=0?Body(beat.Hit.To).Size*.31f:0);
             float distance=Mathf.Min(reach,Mathf.Max(0,path.magnitude-spacing));
-            if(seat!=beat.Hit.To) {
-                f.Ground.x+=direction.x*(distance*beat.Thrust-11*(1-beat.FlightProgress));
-                f.Ground.y+=Mathf.Clamp(direction.y*distance*.49f,-82,64)*beat.Thrust;
-            }
             f.Lift=(hero==3?34:hero==0?17:9)*beat.Thrust;
             if(verb==7) {
                 f.Tilt=(f.Left?-1:1)*9*beat.Thrust;
@@ -133,6 +154,11 @@ namespace Sillyeok
             } else if(verb==6) {
                 f.Ground.x-=direction.x*33*beat.Thrust;
                 f.Lift+=23*beat.Thrust;
+            }
+            if(seat!=beat.Hit.To) {
+                Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
+                f.Ground+=ClearLunge(seat,move)*beat.Thrust;
+                f.Ground.x-=direction.x*11*(1-beat.FlightProgress);
             }
         }
 
@@ -199,6 +225,10 @@ namespace Sillyeok
             DrawFloor(beat,tick,wind);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
+            if(feedback==2 && !ShowingHistory && beat.Burst) {
+                float progress=Smooth(beat.Motion/(beat.Finisher?8:5));
+                ui.Rays(point,progress,(beat.Finisher?.98f:.77f)*(1-progress));
+            }
             KeepInside();
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;

@@ -7,7 +7,11 @@ namespace Sillyeok
     {
         Moment film;
         Frame review;
-        float filmStart;
+        float filmStart,pausedAt=-1;
+        float FilmLength => film.Hits.Count==1?2.3f:film.Hits.Count*1.35f;
+        float FilmProgress => pausedAt>=0?pausedAt:Mathf.Clamp01((Clock-filmStart)/FilmLength);
+        float FilmTick => review.Since+Mathf.Lerp(HitBeat.LiveFinish,Frame.ReplayTicks,FilmProgress);
+        int FilmIndex => new HitBeat(review,FilmTick).Index;
         static readonly string[] AwardLines={
             "상대가 아직도 신발 자국을 세고 있대.",
             "환자분, 다음 경기도 예약해 드릴까요?",
@@ -22,23 +26,73 @@ namespace Sillyeok
             film=game.Moments[stage];
             review=film.View(game.Players);
             filmStart=Clock;
+            pausedAt=-1;
             focus=0;
-            lastSwing=lastShot=-1;
+            lastSwing=lastShot=numberAt=-1;
             ClearChoices(options);
+        }
+
+        void ToggleFilm()
+        {
+            if(FilmProgress>=1) { PlayFilm(film.Stage); return; }
+            if(pausedAt<0) pausedAt=FilmProgress;
+            else {
+                filmStart=Clock-pausedAt*FilmLength;
+                pausedAt=-1;
+            }
+        }
+
+        void SeekFilm(int index)
+        {
+            index=Mathf.Clamp(index,0,film.Hits.Count-1);
+            var h=film.Hits[index];
+            pausedAt=HitBeat.Inspect(index,film.Hits.Count);
+            numberAt=-1;
+            lastShot=h.At*2+1;
+            lastSwing=(h.Root*8+h.Order)*2+1;
+        }
+
+        void FilmControls(HitBeat beat)
+        {
+            Button("return","결산   Esc",335,20,111,55,White,19);
+            Button("hold",FilmProgress>=1?"Space   처음부터":pausedAt<0?"Space   정지":"Space   이어보기",
+                1081,822,246,61,Sun,22);
+            Button("repeat","R   다시 보기",1336,822,225,61,Milk,22);
+            ui.Words(Reason(beat.Hit),34,815,457,40,24,Aqua,TextAnchor.MiddleLeft);
+            string guide=film.Hits.Count==1?"한 타짜리 명장면":"←  →   한 타씩";
+            if(session.Moments.Count>1) guide+="     /     1~"+session.Moments.Count+"   경기 선택";
+            ui.Words(guide,34,852,457,37,20,Milk,TextAnchor.MiddleLeft);
+
+            // Each block is a time marker and a mouse target, even after playback stops.
+            int count=film.Hits.Count;
+            float width=Mathf.Min(219,681f/count);
+            for(int i=0;i<count;i++) {
+                var hit=film.Hits[i];
+                float x=800+(i-count*.5f)*width;
+                bool hot=Area("beat"+i,x,96,width-3,51),current=i==beat.Index;
+                bool revealed=i<beat.Index || current && beat.Landed;
+                int rim=hot?Aqua:current?Sun:Ink;
+                ui.Box(x,97,width-3,48,rim,9);
+                if(!current) ui.Box(x+3,100,width-9,42,Ink,7);
+                string label=revealed?NameOf(hit.To)+" "+Roster.Change(hit):(i+1)+"타";
+                ui.Words(label,x+8,96,width-19,48,21,current?Ink:revealed?Aqua:Slate);
+            }
         }
 
         void DrawFilm()
         {
             // The network updates the result normally. Only drawing uses a separate replay clock.
-            float seconds=film.Hits.Count==1?2.3f:film.Hits.Count*1.35f;
-            float progress=Mathf.Clamp01((Clock-filmStart)/seconds);
-            float at=review.Since+Mathf.Lerp(HitBeat.LiveFinish,Frame.ReplayTicks-.01f,progress);
+            float progress=FilmProgress;
+            float at=FilmTick;
             screenView=review;
             try { Arena(at); }
             finally { screenView=null; }
             ui.Box(0,807,1600,6,Indigo);
             ui.Box(0,807,1600*progress,6,Sun);
-            if(progress>=1) ui.Words("재생 끝",1086,825,184,54,22,Milk);
+            if(progress>=1 || pausedAt>=0) {
+                ui.Box(21,90,198,46,Ink,9,.95f);
+                ui.Words(progress>=1?"재생 끝":"일시 정지",24,89,192,45,22,Sun);
+            }
         }
 
         void Results()
