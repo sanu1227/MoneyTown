@@ -25,7 +25,8 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
-            if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" && kind!="clip" && kind!="album") return;
+            if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
+                kind!="clip" && kind!="album" && kind!="profile") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
@@ -470,7 +471,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="album") {
+            if(kind=="profile") {
+                yield return CheckPerformance();
+            } else if(kind=="album") {
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
                 CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
                 CheckThat(bestBingo==8,"saved bingo record");

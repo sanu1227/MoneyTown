@@ -6,6 +6,34 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         Moment film;
+        Frame renderedResult;
+        Vector2 drawnPointer;
+        bool drawnMouse,drawnCard;
+        int drawnFocus;
+        float drawnScale;
+
+        // Unity retains the previous Canvas and its button rectangles. A room
+        // report replaces the complete Frame, including ready/online changes.
+        // Never retain a countdown, playback, notice, menu or pending forecast.
+        bool KeepResults()
+        {
+            if(page!=Page.Game || session?.Phase!=Phase.Result || menu || albumOpen || film!=null ||
+                Show!=null || Clock<noticeUntil || Clock<closeUntil ||
+                pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null) {
+                renderedResult=null;
+                return false;
+            }
+            bool keep=renderedResult==session && options.Count>0 && drawnFocus==focus &&
+                drawnMouse==focusMouse && (!focusMouse || previousMouse==drawnPointer) &&
+                drawnCard==bingoOpen && drawnScale==ui.Scale;
+            renderedResult=session;
+            drawnFocus=focus;
+            drawnMouse=focusMouse;
+            drawnPointer=previousMouse;
+            drawnCard=bingoOpen;
+            drawnScale=ui.Scale;
+            return keep;
+        }
         Frame review;
         int filmCell=-1,markedHit=-1;
         float filmStart,pausedAt=-1;

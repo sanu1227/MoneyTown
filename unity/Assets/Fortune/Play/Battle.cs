@@ -99,7 +99,7 @@ namespace Sillyeok
             ui.Box(0,794,1600,106,Ink,0,.96f);
             ui.Box(0,794,1600*pct,7,Aqua);
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,67,808,270,40,26,Aqua,TextAnchor.MiddleLeft);
-            ui.Words("합동기  "+game.Charge+" / "+game.Capacity,67,849,270,37,22,Sun,TextAnchor.MiddleLeft);
+            ui.Words(chargeText.Show("합동기",game.Charge,game.Capacity,"  "),67,849,270,37,22,Sun,TextAnchor.MiddleLeft);
             string guide=stage==0?"우리 패 한 칸, 오발은 두 칸! 가득 차면 합동기가 나간다.":stage==1?"합동기는 둘이 같이 쳐. 친구를 맞혀도 위력은 그대로야.":"범장원은 뺏은 체력을 반대편에 꽃으로 건넨다.";
             ui.Words(guide,344,bingoHint==null?814:804,network?870:744,bingoHint==null?68:43,23);
             if(bingoHint!=null) ui.Words(bingoHint,344,845,network?870:744,45,21,Aqua);
@@ -303,6 +303,48 @@ namespace Sillyeok
             ui.Words(who+Roster.Change(h),x+7,top-1,width-14,35,22,h.Delta>0?0xbaff60:0xff9978,TextAnchor.MiddleCenter,2);
         }
 
+        // Numbers stay constant for many rendered frames, including the
+        // interval between a network update and the visible impact.
+        struct GaugeText
+        {
+            string prefix,spacing,caption;
+            int value,limit;
+
+            public string Show(string label,int current,int capacity,string gap="     ")
+            {
+                if(current!=value || capacity!=limit || prefix!=label || spacing!=gap) {
+                    prefix=label;
+                    spacing=gap;
+                    value=current;
+                    limit=capacity;
+                    caption=label+gap+current+" / "+capacity;
+                }
+                return caption;
+            }
+        }
+        GaugeText enemyText,teamText,chargeText;
+        int visibleSeals=-1;
+        string sealText;
+
+        string HeldSeals(Fighter player)
+        {
+            if(visibleSeals==player.Seals) return sealText;
+            visibleSeals=player.Seals;
+            sealText="";
+            for(int i=0;i<Roster.Seals.Length;i++) if(player.Has(i))
+                sealText+=(sealText==""?"":"   /   ")+Roster.Seals[i];
+            return sealText;
+        }
+
+        static string[] InputLabels(string suffix)
+        {
+            var labels=new string[Roster.Calls.Length];
+            for(int verb=0;verb<labels.Length;verb++)
+                labels[verb]=(verb==7?"Q  ":verb==8?"E  ":"")+Roster.Calls[verb]+suffix;
+            return labels;
+        }
+        static readonly string[] queuedInput=InputLabels(" 대기"),lastGesture=InputLabels(" 시도");
+
         void Bars(HitBeat beat,float tick)
         {
             var s=game;
@@ -318,7 +360,7 @@ namespace Sillyeok
             if(gain>0 && h.To<0) ui.Box(478+642f*(enemy-h.Delta)/s.MaxEnemy,41,642f*h.Delta/s.MaxEnemy,33,0xbaff60,6,gain);
             ui.Box(482,43,637f*enemy/s.MaxEnemy,7,White,4,.38f);
             if(enemy>0 && enemy*4<=s.MaxEnemy) ui.Words("막판!",504,35,114,41,22,Sun,TextAnchor.MiddleCenter,2);
-            ui.Words(Roster.Beasts[s.Stage]+"     "+enemy+" / "+s.MaxEnemy,493,23,614,65,27,White,TextAnchor.MiddleCenter,2);
+            ui.Words(enemyText.Show(Roster.Beasts[s.Stage],enemy,s.MaxEnemy),493,23,614,65,27,White,TextAnchor.MiddleCenter,2);
             if(beat.Receipt && h.To<0) ChangeBadge(h,993,39,110);
             ui.Box(0,810,1600,90,Ink,0,.96f);
             ui.Box(0,810,1600,4,White);
@@ -330,7 +372,7 @@ namespace Sillyeok
             ui.Box(550,top+2,508f*team/s.MaxTeam,7,Aqua,3);
             ui.Art("Broadcast",3,491,805,91,91);
             bool danger=team>0 && team*4<=s.MaxTeam;
-            ui.Words((danger?"팀 위기!":"팀 체력")+"     "+team+" / "+s.MaxTeam,661,top-11,220,58,25,
+            ui.Words(teamText.Show(danger?"팀 위기!":"팀 체력",team,s.MaxTeam),661,top-11,220,58,25,
                 danger?Sun:White,TextAnchor.MiddleCenter,2);
             if(received) ChangeBadge(h,886,top+2,168);
             if(!Replay) {
@@ -343,12 +385,8 @@ namespace Sillyeok
                     ui.Box(26,884,434,5,Indigo);
                     ui.Box(26,884,434*fill,5,Aqua);
                 }
-                var p=s.Players[me];
-                string mine="";
-                for(int i=0;i<6;i++) if(p.Has(i)) mine+=(mine==""?"":"   /   ")+Roster.Seals[i];
-                int verb=buffered!=0?buffered:localVerb;
-                string action=(verb==7?"Q  ":verb==8?"E  ":"")+Roster.Calls[verb];
-                string status=buffered!=0?action+" 대기":Clock-lastInput<.6f?action+" 시도":"확률 · 도장 · 기록";
+                string mine=HeldSeals(s.Players[me]);
+                string status=buffered!=0?queuedInput[buffered]:Clock-lastInput<.6f?lastGesture[localVerb]:"확률 · 도장 · 기록";
                 if(HasCard) BingoMeter(tick,status,mine);
                 else {
                     ui.Words("Tab     ·     "+status,1088,819,492,35,20,Sun,TextAnchor.MiddleRight);
@@ -356,6 +394,16 @@ namespace Sillyeok
                 }
             }
         }
+
+        static string[] SealPhrases()
+        {
+            var names=new string[Roster.Seals.Length];
+            for(int i=0;i<names.Length;i++) names[i]=Roster.Seals[i]+"    "+Roster.Effects[i];
+            return names;
+        }
+        static readonly string[] legend=SealPhrases();
+        readonly string[] historyLabels=new string[7],historyEvents=new string[7];
+        int historyTick=-1;
 
         void SealList()
         {
@@ -369,7 +417,7 @@ namespace Sillyeok
                 ui.Words(NameOf(seat),52,y,436,31,21,Aqua,TextAnchor.MiddleLeft);
                 for(int t=0;t<6;t++) if(p.Has(t)) {
                     y+=28;
-                    ui.Words(Roster.Seals[t]+"    "+Roster.Effects[t],52,y,438,31,19,White,TextAnchor.MiddleLeft);
+                    ui.Words(legend[t],52,y,438,31,19,White,TextAnchor.MiddleLeft);
                 }
             }
             ui.Box(1039,143,539,629,Ink,10,.96f);
@@ -379,13 +427,20 @@ namespace Sillyeok
             if(shown>0 && Present-game.Latest.At<HitBeat.Flight) shown--;
             if(shown==0)
                 ui.Words("첫 추첨을 기다리는 중",1064,351,478,56,24);
-            for(int i=0;i<7 && i<shown;i++) {
+            // One visible contact per tick. New network reports contain fresh
+            // objects but can't change the names or outcome of an old contact.
+            int latest=shown==0?-1:game.Hits[shown-1].At;
+            for(int i=0;i<historyLabels.Length && i<shown;i++) {
                 var hit=game.Hits[shown-i-1];
                 float y=214+77*i;
-                string reason=(hit.Order>0?(hit.Order+1)+"연쇄  /  ":"")+Reason(hit);
-                ui.Words(reason,1070,y,472,31,17,hit.Blunder?Sun:Aqua,TextAnchor.MiddleLeft);
-                ui.Words(Describe(hit),1070,y+28,470,37,22,White,TextAnchor.MiddleLeft);
+                if(latest!=historyTick) {
+                    historyLabels[i]=(hit.Order>0?(hit.Order+1)+"연쇄  /  ":"")+Reason(hit);
+                    historyEvents[i]=Describe(hit);
+                }
+                ui.Words(historyLabels[i],1070,y,472,31,17,hit.Blunder?Sun:Aqua,TextAnchor.MiddleLeft);
+                ui.Words(historyEvents[i],1070,y+28,470,37,22,White,TextAnchor.MiddleLeft);
             }
+            historyTick=latest;
         }
         void Broadcast(string label,string action,bool pendingResult,string reply=null)
         {

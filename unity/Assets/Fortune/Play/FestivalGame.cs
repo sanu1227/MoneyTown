@@ -105,6 +105,9 @@ namespace Sillyeok
 
         void Update()
         {
+#if FESTIVAL_PROBE
+            if(profiling) BeginSample();
+#endif
             ui.Begin();
             UpdateLink();
             UpdateScreening();
@@ -116,6 +119,14 @@ namespace Sillyeok
             if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
             if(page==Page.Game) Advance();
             Soundtrack();
+            if(!KeepResults()) PaintPage();
+#if FESTIVAL_PROBE
+            if(profiling) EndSample();
+#endif
+        }
+
+        void PaintPage()
+        {
             if(albumOpen) Album();
             else switch(page) {
                 case Page.Home: Home(); break;

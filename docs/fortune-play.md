@@ -228,9 +228,18 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Clip -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Court -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Combat -Width 1600 -Height 900
+.\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
 ```
 
 검사용 플레이어는 별도 설정을 쓴다. 숨겨진 창에서 실행하고 게임 카메라로 그린 프레임을 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. Clip은 한 판을 28초로 발췌하고 Court는 결승에서 12초간 이동한다. Combat은 한 연습 경기에서 엽전, 뒷북, 합동기와 꽃값을 포함한 여섯 장면을 25초로 기록한다. 세 모드 모두 60fps 이미지와 게임 내 음원을 재생 시점에 맞춘 WAV를 만든다. 일반판에는 이 검사 코드가 들어가지 않는다.
+
+### 프레임 측정
+
+Profile은 검사판의 숨은 창에서만 수직 동기화와 프레임 제한을 풀고, 화면 캡처 없이 6개 장면을 세 차례 그린다. 각 장면은 72프레임 예열 뒤 720프레임, 전투는 Combat의 여섯 구간 1,500프레임을 쓴다. 다른 창의 프레임 제한이나 사용자 설정을 건드리지 않는다.
+
+- `avg`, `p95`, `p99`는 실제 프레임 사이 시간(ms), `slow`는 16.67ms를 넘긴 횟수다. `update`는 게임 Update의 평균 시간이다. `cpu95`, `render95`, `gpu95`는 Unity가 반환한 표본만 쓰고, 값이 없으면 -1을 남긴다.
+- `gc`는 장면 전체의 0세대 수집 횟수 변화다. `alloc`은 Update 한 번당 바이트다. 시작할 때 1MiB를 할당해 계측을 확인한다. `memory=heap-estimate`에서는 다른 스레드를 포함한 관리 힙 증감의 근사치다. 수집이 걸리거나 음수가 나온 표본은 제외한다.
+- 0.6.0 작업 중 Windows 1600×900, Ryzen 5 7500F, RTX 4060, D3D11로 전후 비교했다. 세 번의 수집 횟수 합이 전투 18→11, 기록 27→1, 결산 26→0, 빙고 21→0이었다. 전투 p95의 중앙값은 1.782→1.802ms로 비슷했다. D3D11과 D3D12 모두 GPU와 렌더 스레드 시간은 얻지 못했다. 숨은 창에서 확인한 수치이며 실제 전체 화면 성능이나 최소 사양의 근거로 쓰지 않는다.
 
 ### 0.5.0 검증 기록 · 2026-12-19 KST
 

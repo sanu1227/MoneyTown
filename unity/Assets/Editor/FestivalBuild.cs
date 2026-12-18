@@ -62,6 +62,7 @@ namespace Sillyeok.Editor
             string company=PlayerSettings.companyName,product=PlayerSettings.productName,version=PlayerSettings.bundleVersion;
             int width=PlayerSettings.defaultScreenWidth,height=PlayerSettings.defaultScreenHeight;
             bool resize=PlayerSettings.resizableWindow,background=PlayerSettings.runInBackground;
+            bool timings=PlayerSettings.enableFrameTimingStats;
             var mode=PlayerSettings.fullScreenMode;
             try {
                 PlayerSettings.companyName="Bokjak";
@@ -72,6 +73,7 @@ namespace Sillyeok.Editor
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
                 PlayerSettings.resizableWindow=true;
                 PlayerSettings.runInBackground=true;
+                if(verify) PlayerSettings.enableFrameTimingStats=true;
                 var result=BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                     scenes=new[]{PathToScene},locationPathName=exe,target=BuildTarget.StandaloneWindows64,
                     options=BuildOptions.None,
@@ -88,6 +90,7 @@ namespace Sillyeok.Editor
                 PlayerSettings.fullScreenMode=mode;
                 PlayerSettings.resizableWindow=resize;
                 PlayerSettings.runInBackground=background;
+                PlayerSettings.enableFrameTimingStats=timings;
                 AssetDatabase.SaveAssets();
             }
         }

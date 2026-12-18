@@ -28,7 +28,7 @@ namespace Sillyeok
         {
             int n=game.Capacity;
             bool full=beat.Charge==n;
-            string label=full?(game.Partner>=0?"합동 발동!":"합동 준비!"):"합동기  "+beat.Charge+" / "+n;
+            string label=full?(game.Partner>=0?"합동 발동!":"합동 준비!"):chargeText.Show("합동기",beat.Charge,n,"  ");
             ui.Words(label,581,861,141,36,19,full?Sun:White);
             float w=332f/n;
             for(int i=0;i<n;i++) {

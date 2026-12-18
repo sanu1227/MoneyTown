@@ -10,7 +10,16 @@ namespace Sillyeok
         float ribbonX;
         string bingoHint;
         bool HasCard => game?.Bingo!=null && game.Bingo.Length==Bingo.Count;
-        static string BingoTitle(int lines) => lines==8?"황금 빙고  8줄":"사고 빙고  "+lines+"줄";
+        static readonly string[] BingoLabels=LineLabels();
+        static readonly string[] ExtraLines={"·  ·  ·","+1줄","+2줄","+3줄","+4줄"};
+        static string[] LineLabels()
+        {
+            var titles=new string[9];
+            for(int i=0;i<8;i++) titles[i]="사고 빙고  "+i+"줄";
+            titles[8]="황금 빙고  8줄";
+            return titles;
+        }
+        static string BingoTitle(int lines) => BingoLabels[lines];
         static int StampColor(BingoView view,int i) => view.InLine(i)?Sun:view.Has(i)?Aqua:0x383761;
 
         string Witness(BingoStamp stamp)
@@ -151,7 +160,7 @@ namespace Sillyeok
                 } else {
                     int gain=view.Gain(i);
                     bool missed=cell.Kind==Bingo.Drums && game.Stage==2;
-                    string label=missed?"마감":gain>0?"+"+gain+"줄":"·  ·  ·";
+                    string label=missed?"마감":ExtraLines[gain];
                     ui.Words(label,x+5,y+42,130,36,19,!missed && gain>0?Sun:Slate);
                 }
             }

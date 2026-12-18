@@ -21,6 +21,7 @@ namespace Sillyeok
 
         void ClearOdds()
         {
+            historyTick=-1;
             System.Array.Clear(pendingOdds,0,pendingOdds.Length);
             System.Array.Clear(roundForecasts,0,roundForecasts.Length);
             System.Array.Clear(titleForecasts,0,titleForecasts.Length);

@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [switch]$Internet,
     [switch]$LateReturn,
@@ -48,6 +48,17 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -eq 'Profile') {
+        $run=Start-FestivalProbe 'profile' @()
+        Confirm-FestivalProbe $run 'profile' 420
+        $profileLog=Join-Path $out 'profile.log'
+        $frames=@(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_FRAME ')
+        if ($frames.Count -ne 18 -or !(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_PROFILE_OK ' -Quiet)) {
+            throw "Missing profile passes. See $profileLog"
+        }
+        Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
+        return
+    }
     if ($Mode -in 'Clip','Court','Combat') {
         $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} else {1680}
         $special=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
