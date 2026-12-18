@@ -38,7 +38,7 @@ namespace Sillyeok
             public RoundOdds(Frame opening)
             {
                 if(opening==null || opening.Phase!=Phase.Draw || opening.Players==null ||
-                   opening.Count<2 || opening.Count>4 || (uint)opening.Stage>2 || (uint)opening.Rule>4 ||
+                   opening.Count<2 || opening.Count>4 || !MarketRule.Allowed(opening.Stage,opening.Rule) ||
                    opening.Team<=0 || opening.Team>20*opening.Count || (uint)opening.Charge>opening.Capacity ||
                    opening.Enemy!=Technique.Health(opening.Stage,opening.Count))
                     throw new ArgumentException("A round opening is required",nameof(opening));

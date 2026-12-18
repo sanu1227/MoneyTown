@@ -56,6 +56,16 @@ namespace Sillyeok
             int style=Weapon(h.From);
             Vector2 from=a.Chest;
             if(origin!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
+            if(h.Cause==Technique.Pouch) {
+                if(!beat.Landed) {
+                    float travel=beat.FlightProgress;
+                    var gift=Vector2.Lerp(from,point,travel);
+                    if(feedback>0) gift.y-=Hop(travel)*66;
+                    DrawPouch(gift,1);
+                    return;
+                }
+                ScatterCoins(beat,point);
+            }
             if(h.Partner>=0 && h.Partner!=h.To) {
                 var friend=Body(h.Partner);
                 Vector2 assist=friend.Chest+Vector2.ClampMagnitude(point-friend.Chest,friend.Size*.29f);
@@ -67,7 +77,7 @@ namespace Sillyeok
                 Petals(beat,from,point,origin==h.To);
             } else {
                 float t=beat.Motion;
-                if(h.From!=h.To && t<4 && beat.FlightProgress>0)
+                if(h.From!=h.To && t<4 && beat.FlightProgress>0 && h.Cause!=Technique.Pouch)
                     SendStrike(beat,style,from,point,push);
                 if(beat.Landed && t<6) {
                     if(h.Partner>=0) TwinImpact(beat,point);

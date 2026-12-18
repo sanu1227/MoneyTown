@@ -35,7 +35,7 @@ for(int n=2;n<=4;n++) {
                 if(h==null || h.At!=f.Now) continue;
                 seal|=Technique.IsSeal(h.Cause);
                 four|=h.Order==3;
-                extra|=h.Opening;
+                extra|=h.Cue!=SealCue.None || h.Cause==Technique.Pouch;
                 if(h.Cause==Technique.Overtime) overtime++;
             }
             if(!rounds.TryGetValue(f.Rule,out var stage)) rounds[f.Rule]=stage=new Round();

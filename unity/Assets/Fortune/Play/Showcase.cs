@@ -47,13 +47,72 @@ namespace Sillyeok
             throw new InvalidOperationException("No simultaneous lines on a fully stamped card");
         }
 
+        public const int MarketCount=7;
+        public static string MarketStill(Frame f)
+        {
+            if(f.Rule!=MarketRule.Twin && f.Rule!=MarketRule.Pouch) return null;
+            if(f.Phase==Phase.Draw && f.Age==40) return f.Stage==1?"twin-rules":"pouch-rules";
+            if(f.Phase!=Phase.Fight) return null;
+            int left=f.TargetAt-f.PhaseTicks;
+            if(left==7 && f.Cue==SealCue.Twin && f.Streak==1) return "twin-ready";
+            if(left==6 && f.Cause==Technique.Pouch) return "pouch-ready";
+            var h=f.Latest;
+            if(h==null || h.At+4!=f.Now) return null;
+            if(h.Cue==SealCue.Twin && h.Order==2) return "twin-pair";
+            if(h.Cause!=Technique.Pouch) return null;
+            if(h.Delta>=5) return "pouch-heal";
+            return h.Delta<=-5?"pouch-hit":null;
+        }
+
+        public static uint Market()
+        {
+            var shots=new HashSet<string>();
+            for(uint seed=1;seed<2048;seed++) {
+                var m=new Match(seed,0,1,2,3);
+                shots.Clear();
+                while(m.State.Phase!=Phase.Result) {
+                    m.Tick();
+                    var image=MarketStill(m.State);
+                    if(image!=null) shots.Add(image);
+                }
+                if(shots.Count==MarketCount) return seed;
+            }
+            throw new InvalidOperationException("No market preview covering both partner effects");
+        }
+
+        public static uint Court(int ticks)
+        {
+            for(uint seed=1;seed<1024;seed++) {
+                var p=new PracticeRound(seed,0);
+                var f=p.State;
+                while(f.Phase!=Phase.Result && !(f.Stage==2 && f.Phase==Phase.Fight)) p.Tick();
+                int minX=1600,minY=900,maxX=0,maxY=0;
+                bool front=false,back=false;
+                for(int i=0;i<ticks && f.Phase==Phase.Fight;i++) {
+                    if(i!=0 && i%8==0) p.Press(1);
+                    var actor=f.Players[0];
+                    minX=Math.Min(minX,actor.X);
+                    minY=Math.Min(minY,actor.Y);
+                    maxX=Math.Max(maxX,actor.X);
+                    maxY=Math.Max(maxY,actor.Y);
+                    if(Math.Abs(actor.X-Ring.Center)<190) {
+                        front|=actor.Y>600;
+                        back|=actor.Y<320;
+                    }
+                    p.Tick();
+                }
+                if(f.Phase==Phase.Fight && front && back && maxX-minX>1100 && maxY-minY>410) return seed;
+            }
+            throw new InvalidOperationException("No continuous court traversal");
+        }
+
         public const int ShotCount=12;
         public static string Still(Frame f)
         {
             if(f.Phase!=Phase.Fight) return null;
             var h=f.Latest;
             int wind=f.TargetAt-f.PhaseTicks;
-            if(wind==7 && f.Opening && f.Cause>=2) return "opening-ready";
+            if(wind==7 && f.Cue==SealCue.Guest && f.Cause>=2) return "opening-ready";
             if(wind==11) {
                 if(f.Cause==Technique.Coin) return "coin";
                 if(f.Cause==Technique.Drum) return "drums";
@@ -61,7 +120,7 @@ namespace Sillyeok
                 if(f.Cause==Technique.Duet && f.Stage==2 && f.Actor==0) return "duet-ready";
             }
             if(h==null || h.At+2!=f.Now) return null;
-            if(h.Opening && h.Cause>=2) return "opening-stamp";
+            if(h.Cue==SealCue.Guest && h.Cause>=2) return "opening-stamp";
             if(h.Cause==Technique.Echo) return "echo";
             if(h.Cause==Technique.Bloom && h.Delta>0) return h.To<0?"flowers":"refund";
             if(h.Cause==Technique.Duet && f.Stage==2 && h.Delta<0 && h.From!=h.To && h.Partner!=h.To)
@@ -91,7 +150,7 @@ namespace Sillyeok
         static bool Scene(int i,Frame f,Impact root,Impact hit)
         {
             switch(i) {
-                case 0: return hit.Opening && hit.Cause>=2;
+                case 0: return hit.Cue==SealCue.Guest && hit.Cause>=2;
                 case 1: return hit.Cause==Technique.Coin;
                 case 2: return hit.Cause==Technique.Echo && hit.To!=root.To;
                 case 3: return hit.Order==3 && root.Cause==Technique.Duet && root.Delta<0 && root.To>=0;

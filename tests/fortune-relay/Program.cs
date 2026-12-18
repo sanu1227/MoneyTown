@@ -10,11 +10,59 @@ static void Check(bool value, string reason) {
 static Report View(Rooms hub, Rooms.Client seat,long id) =>
     Wire.Decode<Report>(hub.Snapshot(seat,id));
 
+static void VerifyMarketReports()
+{
+    int guests=0,twins=0,pouches=0,finals=0,largest=0;
+    for(int n=2;n<=4;n++) {
+        int[] heroes=Enumerable.Range(0,n).ToArray();
+        var report=new Report {
+            Playing=true, Protocol=Wire.Protocol, Code="ABCD23",Ticket=new string('0',32), Run=1,
+            Seats=heroes.Select(i=>new Seat {Hero=i,Name=Roster.Names[i],Online=true}).ToArray()
+        };
+        for(uint seed=1;seed<=128;seed++) {
+            var m=new Match(unchecked(seed*2654435761u),heroes);
+            var s=report.State=m.State;
+            do {
+                m.Tick();
+                if(s.Latest?.At!=s.Now && s.Phase!=Phase.Result) continue;
+                Check(report.IsValid(),"valid event on live 12-hit window");
+                var h=s.Latest;
+                if(s.Phase!=Phase.Result && h.Cue==SealCue.None && h.Cause!=Technique.Pouch) continue;
+                string packet=Wire.Encode(report);
+                var copy=Wire.Decode<Report>(packet);
+                Check(copy.IsValid(),"round-trip market report");
+                largest=Math.Max(largest,System.Text.Encoding.UTF8.GetByteCount(packet));
+                if(s.Phase==Phase.Result) {
+                    finals++;
+                    var earned=Array.FindIndex(copy.State.Bingo,x=>x.At>0);
+                    if(earned>=0) {
+                        copy.State.Bingo[earned].At=1;
+                        Check(!copy.IsValid(),"result must contain the exact witness");
+                    }
+                    continue;
+                }
+                var hit=copy.State.Latest;
+                if(h.Cue==SealCue.Guest) guests++;
+                else if(h.Cue==SealCue.Twin) twins++;
+                else pouches++;
+                hit.From=(hit.From+1)%n;
+                Check(!copy.IsValid(),"a different seat cannot claim a partner event");
+                hit.From=h.From;
+                hit.Cue=(SealCue)99;
+                Check(!copy.IsValid(),"unknown event type");
+            } while(s.Phase!=Phase.Result);
+        }
+    }
+    Check(largest<32768 && guests>0 && twins>0 && pouches>0,"event coverage and relay limit");
+    Console.WriteLine($"MARKET PASS | {guests} guests, {twins} twin stamps, {pouches} pouches, {finals} results, max {largest} B");
+}
+
 static void Verify(int count)
 {
     var hub=new Rooms(()=>300u);
     Check(hub.Enter(Wire.Decode<Request>("{\"Op\":\"create\"}")).error==Wire.VersionError && hub.Count==0,"legacy hello creates no room");
     Check(hub.Enter(new Request { Op="create",Protocol=2 }).error==Wire.VersionError && hub.Count==0,"pre-duet client creates no room");
+    Check(hub.Enter(new Request { Op="create",Protocol=3 }).error==Wire.VersionError && hub.Count==0,"pre-market client creates no room");
     var slots=new List<(Rooms.Client seat,long id)>();
     string code=null;
     for(int i=0;i<count;i++) {
@@ -74,7 +122,10 @@ static void Verify(int count)
     invalid.State.Bingo=new BingoStamp[8];
     Check(!invalid.IsValid(),"reject truncated bingo");
     invalid.State.Bingo=null;
-    Check(invalid.IsValid(),"older protocol 3 room has no card");
+    Check(!invalid.IsValid(),"every protocol 4 room needs a complete card");
+    invalid=Snapshot(0);
+    invalid.State.Rule=MarketRule.Twin;
+    Check(!invalid.IsValid(),"no semifinal rule in the qualifier");
     var opening=new Match.RoundOdds(intro.State);
     var expected=opening.Simulate();
     for(int seat=1;seat<count;seat++) {
@@ -93,7 +144,7 @@ static void Verify(int count)
     intro.State.Team=0;
     Check(!intro.IsValid(),"opening needs a surviving team");
     intro=Snapshot(0);
-    intro.State.Opening=true;
+    intro.State.Cue=SealCue.Guest;
     Check(!intro.IsValid(),"no automatic seal before contact");
     Tell(0,"choose",0);
     Tell(1,"choose",1);
@@ -112,7 +163,7 @@ static void Verify(int count)
     corrupt.State.Hits.Add(new Impact { Order=1, Cause=6 });
     Check(!corrupt.IsValid(),"invalid seal index");
     corrupt=Snapshot(0);
-    corrupt.State.Hits[0].Opening=true;
+    corrupt.State.Hits[0].Cue=SealCue.Guest;
     corrupt.State.Hits[0].Order=0;
     Check(!corrupt.IsValid(),"opening seal cannot be a root action");
     corrupt=Snapshot(0);
@@ -208,7 +259,7 @@ static void Verify(int count)
     finished=Snapshot(0);
     finished.State.Incidents=null;
     finished.State.Bingo=null;
-    Check(finished.IsValid(),"result from a previous protocol 3 host");
+    Check(!finished.IsValid(),"reject missing team card");
     finished=Snapshot(0);
     finished.State.Moments[0].Feet.Clear();
     Check(!finished.IsValid(),"reject truncated replay");
@@ -340,6 +391,7 @@ if(args.Length==2 && args[0]=="--friends") {
     return;
 }
 for(int i=2;i<=4;i++) Verify(i);
+VerifyMarketReports();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
        wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");

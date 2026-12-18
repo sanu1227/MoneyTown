@@ -4,6 +4,7 @@ using System.Collections.Generic;
 namespace Sillyeok
 {
     public enum Phase { Draw, Fight, Replay, Result }
+    public enum SealCue { None, Guest, Twin }
 
     // All gameplay time is expressed in 50 ms ticks on one authoritative clock.
     [Serializable]
@@ -30,7 +31,8 @@ namespace Sillyeok
         // -1 is the current opponent, or no partner. Cause values live in Technique.
         public int From, To, Delta, Cause, At, Root, Order, Verb, Focus;
         public int Partner=-1, PartnerVerb, ChargeBefore;
-        public bool Double,Opening;
+        public bool Double;
+        public SealCue Cue;
         public bool Blunder { get { return From >= 0 && (To < 0 ? Delta > 0 : Delta < 0); } }
     }
 
@@ -44,7 +46,8 @@ namespace Sillyeok
         public int BasicCount, Roll, PhaseTicks, Streak, Best, TargetAt, Actor, Cause, Verb, SlowAt = -999;
         public int Partner=-1, PartnerVerb, Charge;
         public int Capacity => Count+1;
-        public bool Frenzy, Spotlight, Won, Healing, Double, Opening;
+        public bool Frenzy, Spotlight, Won, Healing, Double;
+        public SealCue Cue;
         public Fighter[] Players;
         public BingoStamp[] Bingo;
         public List<Impact> Hits = new List<Impact>(16);

@@ -25,7 +25,8 @@ namespace Sillyeok
         static string FinishName(int verb) => verb<5?"기본":Roster.Calls[verb];
         static string Reason(Impact h)
         {
-            if(h.Opening) return "첫 손님 · "+Technique.Name(h.Cause);
+            if(h.Cue==SealCue.Guest) return "첫 손님 · "+Technique.Name(h.Cause);
+            if(h.Cue==SealCue.Twin) return "쌍도장 · "+Technique.Name(h.Cause);
             if(h.Double) return "곱빼기 복권  ×2";
             if(h.Partner>=0 && (h.Verb>=5 || h.PartnerVerb>=5))
                 return "합동기  ·  "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb);
@@ -184,8 +185,12 @@ namespace Sillyeok
                 bool announce=s.Spotlight && wind>3 && (hit==null || beat.Landed) &&
                     (!beat.Landed || age>=((s.Double || s.Cause!=Technique.Basic)?9:18));
                 bool report=!announce && beat.Landed && age<18 && (hit.Focus!=0 || hit.Order>0 || hit.Blunder);
-                if(s.Opening && beat.Landed && age>=6) {
-                    Broadcast("첫 손님   "+NameOf(s.Actor),Technique.Name(s.Cause)+"  발동!",true);
+                if(s.Cue!=SealCue.None && beat.Landed && age>=6) {
+                    string cue=s.Cue==SealCue.Guest?"첫 손님":"쌍도장 "+s.Streak+"/2";
+                    Broadcast(cue+"   "+NameOf(s.Actor),Technique.Name(s.Cause)+"  발동!",true);
+                }
+                else if(s.Cause==Technique.Pouch && beat.Landed && age>=6) {
+                    Broadcast(NameOf(s.Actor)+"의 복주머니","피해 8  /  회복 8",true);
                 }
                 else if(report) {
                     string reply=null;
@@ -194,10 +199,12 @@ namespace Sillyeok
                         reply=NameOf(hit.From)+"   “"+(hit.To<0?Roster.Blunders[hero]:Excuses[hero])+"”";
                     }
                     if(hit.Partner>=0) Broadcast("합동   "+Pair(hit.From,hit.Partner),NameOf(hit.To)+"  "+Roster.Change(hit),false,reply);
+                    else if(hit.Cause==Technique.Pouch)
+                        Broadcast(NameOf(hit.From)+"의 복주머니",NameOf(hit.To)+"  "+Roster.Change(hit),false,reply);
                     else if(hit.Cause>=Technique.Coin && hit.Cause<=Technique.Bloom)
                         Broadcast(Technique.Name(hit.Cause),hit.Cause==Technique.Coin?Describe(hit):NameOf(hit.To)+"  "+Roster.Change(hit),false);
                     else {
-                        string label=hit.Opening?Reason(hit):hit.Order>0?(hit.Order+1)+"연쇄  ·  "+Reason(hit):
+                        string label=hit.Cue!=SealCue.None?Reason(hit):hit.Order>0?(hit.Order+1)+"연쇄  ·  "+Reason(hit):
                             hit.Double || hit.Cause!=Technique.Basic?Reason(hit):hit.Blunder?"완벽한 팀워크!":"까랑의 특별 중계";
                         Broadcast(label,Describe(hit),false,reply);
                     }

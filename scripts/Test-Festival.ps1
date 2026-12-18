@@ -35,7 +35,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK)').Line
 }
 try {
     if ($Mode -in 'Clip','Court','Combat') {
@@ -68,7 +68,7 @@ try {
                 if ($relay.HasExited -or $timer.Elapsed.TotalSeconds -gt 15) { throw 'Local relay unavailable' }
                 try {
                     $check=Invoke-RestMethod -Uri "$endpoint/health" -TimeoutSec 2
-                    if ($check -eq 'silryeok-room-v3') { break }
+                    if ($check -eq 'silryeok-room-v4') { break }
                 } catch { Start-Sleep -Milliseconds 100 }
             }
             $common=@('--festival-port',$port,'--festival-people',$Players)

@@ -36,6 +36,7 @@ namespace Sillyeok
             if(lastShot==stamp) return;
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
+            if(h.Cause==Technique.Pouch) Tone(CoinCall,.42f,beat.Damaging?.78f:1.15f);
             if(!beat.Damaging) { Tone(5,h.Delta>0?1:.36f); return; }
             float pitch=beat.Recap?.885f:1;
             if(h.Cause==Technique.Drum) pitch*=1.24f;

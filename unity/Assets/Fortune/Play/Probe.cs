@@ -228,6 +228,36 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TECHNIQUE_OK count="+shots.Count);
         }
 
+        IEnumerator CheckMarket()
+        {
+            var end=new WaitForEndOfFrame();
+            var shots=new System.Collections.Generic.HashSet<string>();
+            Practice(Showcase.Market());
+            PracticeRate=0;
+            displayAt=Clock+60;
+            while(game.Phase!=Phase.Result && game.Now<8000) {
+                local.Tick();
+                var image=Showcase.MarketStill(game);
+                if(image==null || !shots.Add(image)) continue;
+                var state=Wire.Encode(game);
+                yield return end;
+                if(game.Phase==Phase.Draw) {
+                    float limit=Clock+6;
+                    while(openingWins<0 && Clock<limit) yield return end;
+                    CheckOdds();
+                }
+                if(image=="pouch-ready") {
+                    CheckThat(!game.Healing && game.Latest.Partner==game.Actor &&
+                        game.Latest.Cause==Technique.Duet,"only the partner knows whose gift it is");
+                }
+                CheckThat(state==Wire.Encode(game),"market UI cannot alter a draw");
+                Shot(image);
+            }
+            CheckThat(shots.Count==Showcase.MarketCount && game.Phase==Phase.Result,"twin and gift outcome captures");
+            Debug.Log("FESTIVAL_MARKET_OK count="+shots.Count);
+            PracticeRate=1;
+        }
+
         IEnumerator CheckCard(string title)
         {
             var end=new WaitForEndOfFrame();
@@ -535,6 +565,7 @@ namespace Sillyeok
                 yield return CheckStrike(win);
                 yield return CheckFriends();
                 yield return CheckSpecials();
+                yield return CheckMarket();
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;

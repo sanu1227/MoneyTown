@@ -46,13 +46,15 @@ namespace Sillyeok
             "맞으면 아무나 2 피해", "맞으면 우리 편 2 회복", "회복되면 아무나 4 피해",
             "회복되면 다른 친구 2 회복", "상대를 살리면 우리 편 4 회복", "친구를 때리면 그 친구 2 회복"
         };
-        public static readonly string[] Rules = { "첫 손님", "과잉 진료", "인기 폭발", "막판 뒤집기", "첫인상" };
+        public static readonly string[] Rules = { "첫 손님", "과잉 진료", "인기 폭발", "막판 뒤집기", "첫인상", "쌍도장", "복주머니" };
         public static readonly string[] RuleInfo = {
             "처음 맞은 우리 편은 조건 없이 도장이 한 번 터져!",
             "약방에서 약을 쏟았다! 모두 회복량 두 배.",
             "5초마다 한 명에게 우리 편을 향한 기본 효과가 몰린다.",
             "범장원 체력이 절반까지 내려가면 모든 도장 피해가 두 배.",
-            "범장원이 첫 동작에 힘을 쏟는다. 첫 효과만 세 배!"
+            "범장원이 첫 동작에 힘을 쏟는다. 첫 효과만 세 배!",
+            "첫 합동기 뒤 두 사람의 새 도장이 차례로 터져!",
+            "합동기마다 짝꿍이 던져! 아무나 피해 8 또는 회복 8, 반반."
         };
         public static readonly string[] Calls = { "자동", "앞으로", "왼쪽", "뒤로", "오른쪽", "공격", "회피", "파고들기", "내려찍기" };
         public static readonly string[] Story = {
@@ -75,6 +77,7 @@ namespace Sillyeok
             if(hit.Cause==Technique.Overtime) subject="끝장 추첨";
             if(partner!=null) return subject+" + "+partner+"  ›  "+target+" "+Change(hit);
             if(hit.Cause==Technique.Coin) return (hit.To<0?"뒷면! ":"앞면! ")+target+" "+Change(hit);
+            if(hit.Cause==Technique.Pouch) return subject+"의 복주머니! "+target+" "+Change(hit);
             if(Technique.IsExtra(hit.Cause) || hit.Cause==Technique.Drum || hit.Cause==Technique.Bite)
                 return Technique.Name(hit.Cause)+"! "+target+" "+Change(hit);
             string amount = Math.Abs(hit.Delta).ToString();

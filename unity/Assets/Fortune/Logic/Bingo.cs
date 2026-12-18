@@ -121,10 +121,8 @@ namespace Sillyeok
 
         public static bool Valid(Frame s)
         {
-            // Older protocol 3 rooms do not send this optional spectator data.
             var card=s.Bingo;
-            if(card==null || card.Length==0) return true;
-            if(card.Length!=Count) return false;
+            if(card==null || card.Length!=Count) return false;
             int seen=0;
             foreach(var cell in card) {
                 if((uint)cell.Kind>=Names.Length || (seen&(1<<cell.Kind))!=0) return false;

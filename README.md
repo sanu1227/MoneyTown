@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전
 
-**Windows 64비트 개발판 0.5.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
+**Windows 64비트 개발판 0.6.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [시장 사건](docs/fortune-play.md#시장-사건) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
 
 ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습하거나 방 코드로 2~4명이 함께할 수 있다.
 

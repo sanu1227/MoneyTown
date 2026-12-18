@@ -397,6 +397,7 @@ static class FortuneChecks
             int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
             int gotLine=0,fullCard=0,seenBingo=0;
             int firstSeals=0,firstGuests=0;
+            int twins=0,twinKinds=0,gifts=0,giftTypes=0;
             int[] actors=new int[n];
             int duets=0,duetMiss=0,duetHeal=0,coinSides=0,drums=0,swaps=0,bites=0,turnarounds=0,openers=0;
             for(uint seed=1;seed<=runs;seed++) {
@@ -418,6 +419,8 @@ static class FortuneChecks
                 int stageRolls=0;
                 int charge=0,basics=0;
                 bool injured=false,owed=false;
+                bool usedTwin=false;
+                int nextTwin=-1,nextGift=-1;
                 bool spent=false,promisedHeal=false,promisedDouble=false;
                 int[] prior=new int[n];
                 Impact last=null;
@@ -427,7 +430,7 @@ static class FortuneChecks
                     Must(a.Phase==b.Phase && a.Team==b.Team && a.Enemy==b.Enemy && a.Stage==b.Stage &&
                         a.Actor==b.Actor && a.TargetAt==b.TargetAt && a.Favorite==b.Favorite && a.Roll==b.Roll &&
                         a.Charge==b.Charge && a.Partner==b.Partner && a.Cause==b.Cause &&
-                        a.Opening==b.Opening,"input/timing independence");
+                        a.Cue==b.Cue,"input/timing independence");
                     if(a.Phase==Phase.Fight && a.Cause==Technique.Duet)
                         Must(a.Charge==n+1 && a.Actor>=0 && a.Partner>=0 && a.Actor!=a.Partner,"two friends wind up together");
                     if(lastStage!=a.Stage) {
@@ -449,7 +452,7 @@ static class FortuneChecks
                     if(h!=null && h!=last) {
                         var prev=last;
                         last=h;
-                        Must(h.Opening==owed && b.Latest.Opening==owed,"opening seal only after first damage");
+                        Must(h.Cue==b.Latest.Cue && (h.Cue==SealCue.Guest)==owed,"opening seal only after first damage");
                         if(owed) {
                             int gap=h.At-prev.At;
                             Must(a.Stage==0 && h.Order==1 && h.Root==prev.Root && h.From==prev.To &&
@@ -463,7 +466,44 @@ static class FortuneChecks
                             Must(a.Actor==h.To && a.Streak==1 && a.Cause==a.Players[h.To].LastSeal &&
                                 a.TargetAt-a.PhaseTicks==18,"announce the victim's assigned seal");
                         }
-                        Must(a.Opening==owed,"opening cannot repeat");
+                        Must((a.Cue==SealCue.Guest)==owed,"opening cannot repeat");
+                        Must((h.Cue==SealCue.Twin)==(nextTwin>=0),"only the first non-lethal duet triggers twin seals");
+                        if(nextTwin>=0) {
+                            var lead=a.Hits[a.Hits.Count-1-h.Order];
+                            Must(a.Stage==1 && a.Rule==MarketRule.Twin && h.From==nextTwin && h.Order>=1 && h.Order<=2 &&
+                                h.Cause==a.Players[nextTwin].LastSeal && h.At-prev.At>=18 && lead.Root==h.Root &&
+                                lead.Cause==Technique.Duet,"both new seals fire in duet order");
+                            nextTwin=h.Order==1 && a.Phase==Phase.Fight?lead.Partner:-1;
+                            twinKinds|=1<<h.Cause;
+                            if(h.Order==2) twins++;
+                        }
+                        if(!usedTwin && a.Rule==MarketRule.Twin && h.Cause==Technique.Duet && a.Phase==Phase.Fight) {
+                            usedTwin=true;
+                            nextTwin=h.From;
+                        }
+                        Must((a.Cue==SealCue.Twin)==(nextTwin>=0) && (nextTwin<0 ||
+                            a.Actor==nextTwin && a.Cause==a.Players[nextTwin].LastSeal),"next twin seal is announced");
+                        Must((h.Cause==Technique.Pouch)==(nextGift>=0),"every surviving pouch duet gets one gift");
+                        if(nextGift>=0) {
+                            int hp=h.To<0?oldEnemy:oldHp,maximum=h.To<0?a.MaxEnemy:a.MaxTeam;
+                            int cap=h.Delta<0?hp:maximum-hp;
+                            Must(h.From==nextGift && a.Rule==MarketRule.Pouch && prev.Cause==Technique.Duet &&
+                                prev.Root==h.Root && h.At-prev.At>=18 && h.Order==1 && !h.Double && !promisedHeal &&
+                                Math.Abs(h.Delta)==Math.Min(cap,Technique.PouchValue),"partner throws a sealed gift");
+                            giftTypes|=1<<((h.Delta<0?0:2)+(h.To<0?0:1));
+                            gifts++;
+                            nextGift=-1;
+                        }
+                        if(h.Cause==Technique.Duet && a.Rule==MarketRule.Pouch && a.Phase==Phase.Fight) {
+                            nextGift=h.Partner;
+                            Must(a.Cause==Technique.Pouch && a.Actor==nextGift && !a.Healing && !a.Spotlight &&
+                                a.Partner==-1 && a.TargetAt-a.PhaseTicks==18,"neutral pouch countdown");
+                        }
+                        if(h.Cause==5 && prev?.Cause==Technique.Pouch) {
+                            var source=h.From==prev.From?prev:a.Hits[a.Hits.Count-3];
+                            Must(source.From==h.From && source.To==h.To && source.To>=0 && source.Delta<0,
+                                "apology reaches the friend that actor injured");
+                        }
                         var feet=new int[n*2];
                         for(int i=0;i<n;i++) { feet[2*i]=b.Players[i].X; feet[2*i+1]=b.Players[i].Y; }
                         trace.Add(b.Now,(b.Latest,b.Team,b.Enemy,feet));
@@ -506,7 +546,7 @@ static class FortuneChecks
                                 && a.Streak==1 && a.Roll==h.Root && a.TargetAt-a.PhaseTicks==13,"announce the second beat");
                             else Must(a.Enemy==0 || a.Team==0,"lethal first beat cancels follow-up");
                         }
-                        if(Technique.IsExtra(h.Cause)) {
+                        if(h.Cause==Technique.Echo || h.Cause==Technique.Bloom) {
                             Must(h.From<0 && h.Order==1 && prev.Root==h.Root && h.At-prev.At>=13,"linked bonus");
                             if(h.Cause==Technique.Echo) {
                                 Must(prev.Cause==Technique.Drum,"drum pair"); drums++;
@@ -518,7 +558,8 @@ static class FortuneChecks
                                 if(h.To>=0 && h.Delta>0) turnarounds++;
                             }
                         }
-                        Must(h.Double==b.Latest.Double && h.Double==promisedDouble && (h.Delta>=0)==promisedHeal,"announced ticket");
+                        Must(h.Double==b.Latest.Double && h.Double==promisedDouble &&
+                            (h.Cause==Technique.Pouch || (h.Delta>=0)==promisedHeal),"announced ticket");
                         if(h.Double) {
                             Must(!spent && h.Cause==-1 && h.Order==0 && h.Focus==1 && stageRolls>=3 && stageRolls<=7,"one double per stage");
                             spent=true;
@@ -579,7 +620,7 @@ static class FortuneChecks
                     idle.Tick();
                     frantic.Tick();
                 }
-                Must(!owed && !a.Opening,"no interrupted opening seal");
+                Must(!owed && nextTwin<0 && nextGift<0 && a.Cue==SealCue.None,"no interrupted market effects");
                 Must(a.Won==b.Won && a.Won==(a.Stage==2 && a.Enemy==0) && (a.Won || a.Team==0),"team result");
                 Must(Bingo.Valid(a) && Bingo.Valid(b),"final bingo card");
                 var seenFilms=new HashSet<Moment>();
@@ -662,13 +703,15 @@ static class FortuneChecks
             Console.WriteLine($"Bingo {n}p | one or more lines {gotLine} | filled card {fullCard}");
             Must(firstSeals==63 && firstGuests>0 && firstGuests<runs,"all six opening seals and clean sweeps");
             Console.WriteLine($"First customer {n}p | {firstGuests} immediate seals | {runs-firstGuests} untouched");
+            Must(twins>0 && twinKinds==63 && gifts>0 && giftTypes==15,"both new rules cover every outcome");
+            Console.WriteLine($"Market {n}p | {twins} complete twin stamps | {gifts} partner pouches");
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");
         Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");
         Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
         Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
-        Must(seenRules==31 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
-        Console.WriteLine($"Fortune checks passed | 6 seals | 4 rules | longest {longest} | boss heals {miracles} | friendly fire {friendly} | contacts {contacts}");
+        Must(seenRules==(1<<Roster.Rules.Length)-1 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
+        Console.WriteLine($"Fortune checks passed | 6 seals | {Roster.Rules.Length} rules | longest {longest} | boss heals {miracles} | friendly fire {friendly} | contacts {contacts}");
     }
 }

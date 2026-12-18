@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 
 namespace Sillyeok
@@ -36,6 +37,7 @@ namespace Sillyeok
                 (partnerVerb==0 || (partnerVerb>=5 && partnerVerb<=8));
             if(partner!=-1 || partnerVerb!=0) return false;
             if(Technique.IsSeal(cause)) return order>0 && actor>=0;
+            if(cause==Technique.Pouch) return stage==2 && order==1 && actor>=0;
             if(cause==Technique.Basic) return order==0;
             if(actor!=-1) return false;
             switch(cause) {
@@ -49,26 +51,48 @@ namespace Sillyeok
             }
         }
 
-        static bool ValidHit(Impact h,Frame s,int stage)
+        // An old root may have scrolled off the 12-impact live window. Full
+        // highlight films and pending actions always have the root in scope.
+        static bool ValidEvent(List<Impact> hits,int index,int rule,int actor,int cause,int order,SealCue cue)
         {
+            if(cue==SealCue.None && cause!=Technique.Pouch) return true;
+            int start=index-order;
+            var root=start>=0 && start<hits.Count?hits[start]:null;
+            if(start>=0 && (root==null || root.Order!=0)) return false;
+            if(cause==Technique.Pouch)
+                return rule==MarketRule.Pouch && cue==SealCue.None &&
+                    (start<0 || root.Cause==Technique.Duet && root.Partner==actor);
+            if(!Technique.IsSeal(cause)) return false;
+            if(cue==SealCue.Guest)
+                return rule==MarketRule.First && order==1 && (start<0 || root.Delta<0 && root.To==actor);
+            if(cue!=SealCue.Twin || rule!=MarketRule.Twin || order<1 || order>2) return false;
+            if(order==2 && index>0 && hits[index-1]?.Cue!=SealCue.Twin) return false;
+            return start<0 || root.Cause==Technique.Duet && (order==1?root.From:root.Partner)==actor;
+        }
+
+        static bool ValidHit(List<Impact> hits,int index,Frame s,int stage,int rule)
+        {
+            var h=hits[index];
             return h!=null && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
                 h.Delta>=-80 && h.Delta<=80 && h.Verb>=0 && h.Verb<=8 &&
-                (!h.Opening || stage==0 && h.Order==1 && Technique.IsSeal(h.Cause)) &&
                 h.ChargeBefore>=0 && h.ChargeBefore<=s.Capacity &&
                 (h.Cause!=Technique.Duet || h.ChargeBefore==s.Capacity) &&
-                ValidAction(stage,s.Count,h.From,h.Partner,h.PartnerVerb,h.Cause,h.Order,h.Double);
+                (h.Cause!=Technique.Pouch || Math.Abs(h.Delta)<=Technique.PouchValue) &&
+                ValidAction(stage,s.Count,h.From,h.Partner,h.PartnerVerb,h.Cause,h.Order,h.Double) &&
+                (!Technique.IsSeal(h.Cause) || s.Players[h.From].Has(h.Cause)) &&
+                (stage!=s.Stage || h.Cue==SealCue.None || h.From>=0 && s.Players[h.From].LastSeal==h.Cause) &&
+                ValidEvent(hits,index,rule,h.From,h.Cause,h.Order,h.Cue);
         }
 
         static bool ValidMoment(Moment m,int stage,Frame s)
         {
-            if(m==null || m.Stage!=stage || m.Rule<0 || m.Rule>4 || m.MaxEnemy!=Technique.Health(stage,s.Count) ||
+            if(m==null || m.Stage!=stage || !MarketRule.Allowed(stage,m.Rule) || m.MaxEnemy!=Technique.Health(stage,s.Count) ||
                 m.Hits==null || m.Hits.Count<1 || m.Hits.Count>4 || m.Feet==null || m.Feet.Count!=s.Count*2*m.Hits.Count ||
                 m.Team<0 || m.Team>s.MaxTeam || m.Enemy<0 || m.Enemy>m.MaxEnemy) return false;
             int hp=m.Team,boss=m.Enemy;
             for(int i=m.Hits.Count-1;i>=0;i--) {
                 var h=m.Hits[i];
-                if(!ValidHit(h,s,stage) || h.Order!=i) return false;
-                if(h.Opening && (m.Hits[i-1]==null || m.Hits[i-1].To!=h.From || m.Hits[i-1].Delta>=0)) return false;
+                if(!ValidHit(m.Hits,i,s,stage,m.Rule) || h.Order!=i) return false;
                 if(i+1<m.Hits.Count && (h.Root!=m.Hits[i+1].Root || h.At>=m.Hits[i+1].At)) return false;
                 if(h.To<0) boss-=h.Delta;
                 else hp-=h.Delta;
@@ -114,7 +138,7 @@ namespace Sillyeok
             if(!Playing) return true;
             var s=State;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
-               s.Rule<0 || s.Rule>4 || s.Charge<0 || s.Charge>s.Capacity ||
+               !MarketRule.Allowed(s.Stage,s.Rule) || s.Charge<0 || s.Charge>s.Capacity ||
                !ValidAction(s.Stage,s.Count,s.Actor,s.Partner,s.PartnerVerb,s.Cause,s.Streak,s.Double) ||
                (s.Phase==Phase.Fight && s.Cause==Technique.Duet && s.Charge!=s.Capacity) ||
                s.Hits==null || s.Hits.Count>12 || s.MaxTeam!=20*s.Count || s.MaxEnemy!=Technique.Health(s.Stage,s.Count) || (uint)s.Phase>3 ||
@@ -129,25 +153,32 @@ namespace Sillyeok
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }
-            if(s.Opening && (s.Stage!=0 || s.Phase!=Phase.Fight || !Technique.IsSeal(s.Cause) ||
-                s.Streak!=1 || s.Latest==null || s.Latest.To!=s.Actor || s.Latest.Delta>=0)) return false;
+            if(s.Cue!=SealCue.None && (s.Phase!=Phase.Fight || s.Actor<0 ||
+                s.Players[s.Actor].LastSeal!=s.Cause)) return false;
+            if(s.Phase==Phase.Fight && (s.Hits.Count<s.Streak ||
+                !ValidEvent(s.Hits,s.Hits.Count,s.Rule,s.Actor,s.Cause,s.Streak,s.Cue))) return false;
             if(!Bingo.Valid(s)) return false;
-            foreach(var h in s.Hits) if(!ValidHit(h,s,s.Stage)) return false;
+            for(int i=0;i<s.Hits.Count;i++)
+                if(!ValidHit(s.Hits,i,s,s.Stage,s.Rule)) return false;
             if(s.Phase==Phase.Result) {
                 if(s.Star<0 || s.Star>=s.Count || s.Prize< -1 || s.Prize>=Roster.Awards.Length ||
                     s.Moments==null || s.Moments.Count!=s.Stage+1) return false;
                 for(int i=0;i<s.Moments.Count;i++) if(!ValidMoment(s.Moments[i],i,s)) return false;
             }
-            return ValidIncidents(s);
+            if(!ValidIncidents(s)) return false;
+            if(s.Phase==Phase.Result)
+                for(int i=0;i<s.Bingo.Length;i++)
+                    if(s.Bingo[i].At>0 && Bingo.Replay(s,i,out _)==null) return false;
+            return true;
         }
     }
 
     public static class Wire
     {
         public const int Port=17627;
-        // Protocol 3 carries team charge, partners and multi-hit rival moves.
-        public const int Protocol=3;
-        public const string Health="silryeok-room-v3";
+        // Protocol 4 requires complete incident witnesses and the new market rules.
+        public const int Protocol=4;
+        public const string Health="silryeok-room-v4";
         public const string VersionError="게임과 중계소 버전이 달라. 모두 같은 압축본을 풀고 새 중계소로 접속해 줘.";
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";
