@@ -1,0 +1,243 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+#if !FESTIVAL_PROBE
+        const float PracticeRate=1;
+        void StartChecks() { }
+#else
+        // Only compiled in the isolated FestivalQA player. No debug input or seed override ships.
+        float PracticeRate=1;
+        string folder,kind;
+        bool failed;
+
+        static string Arg(string key)
+        {
+            string[] args=Environment.GetCommandLineArgs();
+            int index=Array.IndexOf(args,"--festival-"+key);
+            return index<0 || index+1>=args.Length ? "" : args[index+1];
+        }
+        void StartChecks()
+        {
+            kind=Arg("probe");
+            if(kind!="solo" && kind!="host" && kind!="guest") return;
+            string tag=Arg("session");
+            if(!Wire.IsName(tag)) tag="one";
+            folder=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Checks",tag));
+            Directory.CreateDirectory(folder);
+            Application.logMessageReceived+=(line,trace,type)=>{
+                if(type==LogType.Error || type==LogType.Exception || type==LogType.Assert) failed=true;
+            };
+            AudioListener.volume=0;
+            StartCoroutine(Check());
+        }
+
+        void CheckThat(bool condition,string reason)
+        {
+            if(condition && !failed) return;
+            if(failed) reason="earlier player error before "+reason;
+            Debug.LogError("FESTIVAL_PROBE_FAIL "+kind+" "+reason);
+            Application.Quit(1);
+            throw new InvalidOperationException(reason);
+        }
+
+        void Select(string id)
+        {
+            CheckThat(options.Exists(c=>c.Id==id && c.Active),"No active button "+id);
+            Activate(id);
+        }
+        void Shot(string title)
+        {
+            // A hidden Windows player may skip presenting its swap chain. Render the live camera
+            // to a same-size target so the test never reads a minimized window or the desktop.
+            var camera=Camera.main;
+            var saved=camera.targetTexture;
+            var previous=RenderTexture.active;
+            var buffer=RenderTexture.GetTemporary(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
+            var tex=new Texture2D(buffer.width,buffer.height,TextureFormat.RGB24,false);
+            try {
+                camera.targetTexture=buffer;
+                Canvas.ForceUpdateCanvases();
+                camera.Render();
+                RenderTexture.active=buffer;
+                tex.ReadPixels(new Rect(0,0,buffer.width,buffer.height),0,0);
+                tex.Apply();
+                CheckThat(tex.GetPixel(15,15)!=tex.GetPixel(buffer.width/2,buffer.height/2),"empty frame "+title);
+                File.WriteAllBytes(Path.Combine(folder,kind+"-"+title+".png"),tex.EncodeToPNG());
+            } finally {
+                camera.targetTexture=saved;
+                RenderTexture.active=previous;
+                RenderTexture.ReleaseTemporary(buffer);
+                Destroy(tex);
+            }
+        }
+        // Find real matches with the reference gag and a contrasting loss. No roll is injected.
+        static uint FindSeed(bool win)
+        {
+            for(uint seed=1;seed<2000;seed++) {
+                var m=new Match(seed,0,1,2,3);
+                var s=m.State;
+                bool flowers=false;
+                for(int n=0;n<7400 && s.Phase!=Phase.Result;n++) {
+                    m.Tick();
+                    var h=s.Latest;
+                    if(s.Stage==2 && h!=null && h.From==0 && h.To<0 && h.Delta>0) flowers=true;
+                }
+                if(s.Phase==Phase.Result && (win?s.Won && flowers && s.Best>=3:!s.Won)) return seed;
+            }
+            return 0;
+        }
+        IEnumerator Check()
+        {
+            var end=new WaitForEndOfFrame();
+            // Unity can run startup coroutines before the first Update while showing its splash.
+            while(!UnityEngine.Rendering.SplashScreen.isFinished || options.Count==0) yield return null;
+            yield return null;
+            yield return end;
+            CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
+            if(kind=="solo") {
+                Shot("home");
+                Select("book");
+                yield return end;
+                Shot("book");
+                for(int i=0;i<4;i++) { Select("bookNext"); yield return end; }
+                CheckThat(book==0,"book wrap");
+                Select("back");
+                yield return end;
+                Select("solo");
+                yield return end;
+                for(int i=0;i<4;i++) { Select("hero"+i); yield return end; }
+                Select("hero0");
+                yield return end;
+                Shot("draft");
+                Select("start");
+                yield return end;
+                CheckThat(game.Phase==Phase.Draw && game.Count==4,"practice");
+                Select("pause");
+                int freeze=LiveTick;
+                yield return new WaitForSecondsRealtime(.23f);
+                yield return end;
+                CheckThat(menu && freeze==LiveTick,"pause");
+                Shot("pause");
+                Select("pause");
+                uint win=FindSeed(true),loss=FindSeed(false);
+                CheckThat(win!=0 && loss!=0,"catalog");
+                Debug.Log("FESTIVAL_MATCHES "+win+" / "+loss);
+                for(int run=0;run<2;run++) {
+                    Practice(run==0?win:loss);
+                    PracticeRate=run==0?4f:10f;
+                    int intros=0,battles=0,replays=0;
+                    bool flower=false,combo=false,preview=false;
+                    float limit=Clock+128;
+                    while(game.Phase!=Phase.Result) {
+                        yield return end;
+                        CheckThat(Clock<=limit && page==Page.Game,"end timeout");
+                        int stage=game.Stage;
+                        if(game.Phase==Phase.Draw && intros==stage && game.Age>34) {
+                            intros++;
+                            if(run==0) Shot("event"+stage);
+                        }
+                        if(game.Phase==Phase.Fight) {
+                            TryPlay(1+game.BasicCount%8);
+                            var h=game.Latest;
+                            int ago=h==null?200:game.Now-h.At;
+                            if(run==0 && battles==stage && game.Age>14) {
+                                Shot("arena"+stage);
+                                battles++;
+                            }
+                            if(run==0 && !preview && game.Spotlight && game.TargetAt-game.PhaseTicks>12) {
+                                Shot("broadcast");
+                                preview=true;
+                            }
+                            if(run==0 && !flower && stage==2 && ago>=2 && ago<9 && h.From==0 && h.To<0 && h.Delta>0) {
+                                Shot("peony");
+                                flower=true;
+                            }
+                            if(run==0 && !combo && ago<8 && h.Order>=2) {
+                                Shot("combo");
+                                combo=true;
+                            }
+                        }
+                        if(game.Phase==Phase.Replay && replays==stage && game.Age>28) {
+                            if(run==0) Shot("replay"+stage);
+                            replays++;
+                        }
+                    }
+                    CheckThat(game.Won==(run==0) && game.Players[me].Inputs>0,"outcome");
+                    if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview,"missing showcase");
+                    yield return end;
+                    Shot(run==0?"win":"loss");
+                    if(run==0) {
+                        Select("again");
+                        yield return end;
+                        CheckThat(game.Stage==0 && game.Phase==Phase.Draw,"retry");
+                    }
+                }
+                Select("exit");
+                yield return end;
+                CheckThat(page==Page.Home,"exit");
+            } else {
+                Select("multi");
+                yield return end;
+                Select(kind=="host"?"hero0":"hero2");
+                yield return end;
+                Select("start");
+                yield return end;
+                address="127.0.0.1:"+int.Parse(Arg("port"));
+                if(kind=="host") { Shot("connect"); Select("open"); }
+                else { code=Arg("code"); Select("join"); }
+                float until=Clock+35;
+                while(page!=Page.Lobby) {
+                    yield return end;
+                    CheckThat(Clock<until && page!=Page.Lost,"lobby "+problem);
+                }
+                if(kind=="host") File.WriteAllText(Path.Combine(folder,"join.txt"),code);
+                while(room.Seats.Length<2) {
+                    yield return end;
+                    CheckThat(Clock<until && page==Page.Lobby,"partner");
+                }
+                Shot("lobby");
+                Select("ready");
+                while(!InFight) {
+                    yield return end;
+                    CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
+                }
+                CheckThat(game.Count==2 && selected==(kind=="host"?0:2),"seats");
+                while(game.BasicCount<2 || game.Players[0].Inputs<1 || game.Players[1].Inputs<1) {
+                    TryPlay(7);
+                    yield return end;
+                    CheckThat(Clock<until && InFight,"network move "+problem);
+                }
+                Shot("match");
+                if(kind=="guest") {
+                    link.Dispose();
+                    while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"disconnect"); }
+                    Shot("lost");
+                    Select("resume");
+                    while(!InFight) { yield return end; CheckThat(Clock<until && page!=Page.Lost,"resume"); }
+                    CheckThat(me==1 && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
+                    File.WriteAllText(Path.Combine(folder,"returned.txt"),"ok");
+                    yield return new WaitForSecondsRealtime(.7f);
+                } else {
+                    while(!File.Exists(Path.Combine(folder,"returned.txt"))) {
+                        yield return end;
+                        CheckThat(Clock<until,"wait for resume");
+                    }
+                    yield return new WaitForSecondsRealtime(.3f);
+                    CheckThat(room.Seats[1].Online,"partner did not return");
+                }
+                ExitRoom();
+                yield return end;
+            }
+            CheckThat(!failed,"unhandled error");
+            Debug.Log("FESTIVAL_PROBE_OK "+kind+" "+Screen.width+"x"+Screen.height);
+            Application.Quit(0);
+        }
+#endif
+    }
+}

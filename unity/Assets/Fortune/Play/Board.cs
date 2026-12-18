@@ -1,0 +1,164 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sillyeok
+{
+    // 1600x900 design surface. Retained graphics are pooled; no object churn when a hit expires.
+    public sealed class Board
+    {
+        readonly RectTransform paper;
+        readonly Font font;
+        readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>();
+        readonly List<InkShape> plates=new List<InkShape>();
+        readonly List<RawImage> drawings=new List<RawImage>();
+        readonly List<Text> labels=new List<Text>();
+        readonly List<Outline> borders=new List<Outline>();
+        int shapeCount,imageCount,textCount,order;
+        public float Scale {get; private set;}
+        public const int Ink=0x13132a, Milk=0xfff6df, Aqua=0x67f5ec, Sun=0xffdb36, White=0xffffff,
+            Chili=0xf12e49, Indigo=0x25245b, Slate=0xb5c6ea;
+        public static readonly int[] Colors={0xff3a45,0x2787ff,0xffbc00,0xbe54ff};
+
+        public Board(Transform parent,Texture2D[] art)
+        {
+            foreach(var t in art) textures.Add(t.name,t);
+            font=Resources.Load<Font>("KoreanFont");
+            if(!font) throw new InvalidOperationException("KoreanFont missing");
+            var canvas=new GameObject("복작시장",typeof(Canvas)).GetComponent<Canvas>();
+            canvas.transform.SetParent(parent,false);
+            canvas.renderMode=RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera=Camera.main;
+            canvas.planeDistance=1;
+            paper=new GameObject("16x9",typeof(RectTransform),typeof(RectMask2D)).GetComponent<RectTransform>();
+            paper.SetParent(canvas.transform,false);
+            paper.sizeDelta=new Vector2(1600,900);
+            Resize();
+        }
+
+        public void Resize()
+        {
+            Scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            paper.localScale=Vector3.one*Scale;
+        }
+        public Vector2 Pointer()
+        {
+            Vector3 pos=Input.mousePosition;
+            return new Vector2(800+(pos.x-Screen.width*.5f)/Scale,450-(pos.y-Screen.height*.5f)/Scale);
+        }
+        public void Begin()
+        {
+            Resize();
+            shapeCount=imageCount=textCount=order=0;
+        }
+        public void End()
+        {
+            Hide(plates,shapeCount);
+            Hide(drawings,imageCount);
+            Hide(labels,textCount);
+        }
+        static void Hide<T>(List<T> list,int start) where T:Graphic
+        {
+            for(int i=start;i<list.Count;i++) if(list[i].enabled) list[i].enabled=false;
+        }
+        T Take<T>(List<T> list, ref int index,float x,float y,float w,float h,int rgb,float alpha,float rotation) where T:Graphic
+        {
+            if(index==list.Count) {
+                var g=new GameObject(typeof(T).Name,typeof(RectTransform),typeof(CanvasRenderer),typeof(T)).GetComponent<T>();
+                g.transform.SetParent(paper,false);
+                g.raycastTarget=false;
+                g.rectTransform.anchorMin=g.rectTransform.anchorMax=Vector2.up;
+                list.Add(g);
+                if(g is Text t) {
+                    t.font=font;
+                    t.supportRichText=false;
+                    t.horizontalOverflow=HorizontalWrapMode.Wrap;
+                    t.verticalOverflow=VerticalWrapMode.Truncate;
+                    t.resizeTextForBestFit=true;
+                    t.resizeTextMinSize=10;
+                    var outline=t.gameObject.AddComponent<Outline>();
+                    outline.effectColor=new Color32(15,10,32,255);
+                    borders.Add(outline);
+                }
+            }
+            T graphic=list[index++];
+            var rt=graphic.rectTransform;
+            if(!graphic.enabled) graphic.enabled=true;
+            if(rt.GetSiblingIndex()!=order) rt.SetSiblingIndex(order);
+            order++;
+            var size=new Vector2(w,h);
+            if(rt.sizeDelta!=size) rt.sizeDelta=size;
+            var pos=new Vector2(x+w/2,-y-h/2);
+            if(rt.anchoredPosition!=pos) rt.anchoredPosition=pos;
+            var angle=Quaternion.Euler(0,0,rotation);
+            if(rt.localRotation!=angle) rt.localRotation=angle;
+            graphic.color=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,(byte)Mathf.RoundToInt(255*Mathf.Clamp01(alpha)));
+            return graphic;
+        }
+
+        public void Box(float x,float y,float w,float h,int c,float skew=0,float opacity=1,float rotation=0)
+        {
+            if(w<.1f || h<.1f) return;
+            Take(plates,ref shapeCount,x,y,w,h,c,opacity,rotation).Set(0,skew);
+        }
+        public void Badge(float x,float y,float w,float h,int color,float slant=15)
+        {
+            Box(x+2,y+5,w,h,Ink,slant);
+            Box(x,y,w,h,Ink,slant);
+            Box(x+4,y+4,w-8,h-8,color,slant);
+        }
+        public void Oval(float cx,float cy,float w,float h,int c,float line=0,float opacity=1)
+        {
+            Take(plates,ref shapeCount,cx-w/2,cy-h/2,w,h,c,opacity,0).Set(1,line);
+        }
+        public void Pointer(float x,float y,float w,float h,int c)
+        {
+            Take(plates,ref shapeCount,x-w/2,y-h,w,h,c,1,0).Set(2,0);
+        }
+        public void Line(Vector2 a,Vector2 b,float width,int c,float opacity=1)
+        {
+            Vector2 d=b-a;
+            Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+        }
+        public void Words(string value,float x,float y,float w,float h,int size,int rgb=White,
+            TextAnchor anchor=TextAnchor.MiddleCenter,int border=0,float opacity=1,bool bold=true)
+        {
+            if(string.IsNullOrEmpty(value)) return;
+            var text=Take(labels,ref textCount,x,y,w,h,rgb,opacity,0);
+            text.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            text.fontSize=size;
+            text.resizeTextMaxSize=size;
+            text.alignment=anchor;
+            var edge=borders[textCount-1];
+            edge.enabled=border!=0;
+            if(border!=0) edge.effectDistance=new Vector2(border,-border);
+            if(text.text!=value) text.text=value;
+        }
+        public void Art(string name,int cell,float x,float y,float width,float height,
+            bool flip=false,float opacity=1,float rotation=0)
+        {
+            var image=Take(drawings,ref imageCount,x,y,width,height,White,opacity,rotation);
+            var atlas=textures[name];
+            image.texture=atlas;
+            Rect uv=new Rect(0,0,1,1);
+            if(cell>=0) {
+                float split=name=="Rivals"?600f/atlas.width:.5f;
+                uv=new Rect((cell&1)==0?0:split,cell<2?.5f:0,(cell&1)==0?split:1-split,.5f);
+            }
+            if(flip) { uv.x+=uv.width; uv.width=-uv.width; }
+            image.uvRect=uv;
+        }
+        public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0)
+        {
+            float baseLine=name=="Gong"?.955f:name=="Fan"?.925f:name=="Tiger"?.90f:.946f;
+            float ratio=name=="Rivals"?((cell&1)==0?600f:654f)/627f:1;
+            Art(name,cell,cx-size*ratio*.5f,feet-size*baseLine-lift,size*ratio,size,flip);
+        }
+        public void Backdrop()
+        {
+            Art("Festival",-1,0,0,1600,900);
+            Box(0,0,1600,900,0x14143b,0,.81f);
+        }
+    }
+}

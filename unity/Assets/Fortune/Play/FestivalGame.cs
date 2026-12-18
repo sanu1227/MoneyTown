@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame : MonoBehaviour
+    {
+        public Texture2D[] atlas;
+        enum Page { Home, Book, Draft, Connect, Waiting, Lobby, Game, Lost }
+        sealed class Choice
+        {
+            public string Id;
+            public bool Active;
+            public Rect Bounds;
+        }
+        readonly List<Choice> options=new List<Choice>();
+        readonly List<Choice> pending=new List<Choice>();
+        readonly Stack<Choice> spare=new Stack<Choice>();
+        Page page;
+        Board ui;
+        int selected,focus,book;
+        bool menu,silent,network,focusMouse;
+        string notice="",edit="";
+        float noticeUntil,carry,lastInput=-10,displayAt;
+        Vector2 previousMouse;
+        int sentRun,lastPhase=-1,lastShot=-1;
+        Match local;
+        Frame game;
+        int me;
+        float Clock => Time.unscaledTime;
+        float Present => game==null ? 0 : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,1.5f);
+        int LiveTick => game!=null?game.Now:0;
+        bool InFight => page==Page.Game && game!=null && game.Phase==Phase.Fight;
+        static readonly KeyCode[] Keys = { KeyCode.W,KeyCode.A,KeyCode.S,KeyCode.D,KeyCode.Mouse0,KeyCode.Space,KeyCode.Q,KeyCode.E };
+        static readonly string[] KeysText={"W","A","S","D","공격","Space","Q","E"};
+
+        void Start()
+        {
+            Application.targetFrameRate=60;
+            Application.runInBackground=true;
+            QualitySettings.vSyncCount=0;
+            ui=new Board(transform,atlas);
+            previousMouse=ui.Pointer();
+            BuildSounds();
+            Go(Page.Home);
+            StartChecks();
+        }
+        void OnDestroy() { link?.Dispose(); }
+
+        void Go(Page next)
+        {
+            page=next;
+            focus=0;
+            focusMouse=false;
+            menu=false;
+            edit="";
+            ClearChoices(options);
+            lastInput=-10;
+        }
+
+        void ClearChoices(List<Choice> list)
+        {
+            foreach(var c in list) spare.Push(c);
+            list.Clear();
+        }
+        void Say(string text)
+        {
+            notice=text;
+            noticeUntil=Clock+2.7f;
+        }
+
+        void Update()
+        {
+            ui.Begin();
+            UpdateLink();
+            Actions();
+            if(page==Page.Game) Advance();
+            Soundtrack();
+            switch(page) {
+                case Page.Home: Home(); break;
+                case Page.Book: Book(); break;
+                case Page.Draft: Draft(); break;
+                case Page.Connect: Connect(); break;
+                case Page.Waiting: case Page.Lost: Signal(); break;
+                case Page.Lobby: Lobby(); break;
+                case Page.Game: DrawMatch(); break;
+            }
+            if(menu) {
+                ClearChoices(pending);
+                Overlay();
+            }
+            if(Clock<noticeUntil) {
+                ui.Badge(420,800,760,62,Sun,15);
+                ui.Words(notice,440,801,720,58,25,Ink);
+            }
+            if(focus>=pending.Count) focus=0;
+            ClearChoices(options);
+            options.AddRange(pending);
+            pending.Clear();
+            ui.End();
+        }
+
+        void Actions()
+        {
+            Vector2 pos=ui.Pointer();
+            if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
+            previousMouse=pos;
+            if(Input.GetKeyDown(KeyCode.F11))
+                Screen.fullScreenMode=Screen.fullScreen?FullScreenMode.Windowed:FullScreenMode.FullScreenWindow;
+            if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
+                if(edit!="") { edit=""; return; }
+                if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
+                if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) ExitRoom();
+                else if(page==Page.Connect) Go(Page.Draft);
+                else Go(Page.Home);
+                return;
+            }
+            bool typing=edit!="";
+            if(typing) Typing();
+            else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
+            if(!typing && options.Count>0) {
+                int step=0;
+                if(Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow)) step=1;
+                if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow)) step=-1;
+                if(step!=0) {
+                    focusMouse=false;
+                    for(int i=0;i<options.Count;i++) {
+                        focus=(focus+step+options.Count)%options.Count;
+                        if(options[focus].Active) break;
+                    }
+                    Tone(0);
+                }
+                if((Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0)) && focus<options.Count) {
+                    var o=options[focus];
+                    if(o.Active) { Activate(o.Id); return; }
+                }
+            }
+            if(Input.GetMouseButtonDown(0)) {
+                edit="";
+                for(int i=options.Count-1;i>=0;i--) if(options[i].Bounds.Contains(pos)) {
+                    if(options[i].Active) Activate(options[i].Id);
+                    return;
+                }
+            }
+            if(!menu && page==Page.Draft) {
+                for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Activate("hero"+i);
+            }
+            if(!menu && InFight && Clock-lastInput>=.35f) {
+                for(int i=Keys.Length-1;i>=0;i--) {
+                    if(i==4 && options.Exists(c=>c.Bounds.Contains(pos))) continue;
+                    if(Input.GetKeyDown(Keys[i]) || (i<=3 && Input.GetKey(Keys[i]))) { TryPlay(i+1); break; }
+                }
+            }
+        }
+
+        void TryPlay(int value)
+        {
+            if(!InFight || Clock-lastInput<.35f) return;
+            if(network) _=link.Command("press",value);
+            else if(!local.Press(me,value)) return;
+            lastInput=Clock;
+            Tone(1);
+        }
+
+        void Advance()
+        {
+            if(!network && !menu && local!=null) {
+                carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
+                while(carry>=1f/Frame.Rate) {
+                    local.Tick();
+                    carry-=1f/Frame.Rate;
+                    displayAt=Clock;
+                }
+            }
+            if(game==null) return;
+            int phase=(int)game.Phase;
+            if(phase!=lastPhase) {
+                focus=0;
+                lastPhase=phase;
+                if(game.Phase==Phase.Draw) Tone(3);
+                if(game.Phase==Phase.Fight) Tone(4);
+                if(game.Phase==Phase.Result) Tone(game.Won?6:7);
+            }
+            var latest=game.Latest;
+            if(latest!=null && latest.At!=lastShot) {
+                lastShot=latest.At;
+                Tone(latest.Delta>0?5:2);
+            }
+        }
+
+        void Practice(uint seed=0)
+        {
+            network=false;
+            me=selected;
+            carry=0;
+            local=new Match(seed!=0?seed:BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0),0,1,2,3);
+            game=local.State;
+            lastPhase=lastShot=-1;
+            displayAt=Clock;
+            Go(Page.Game);
+        }
+
+        void Toggle()
+        {
+            menu=!menu;
+            focus=0;
+            ClearChoices(options);
+        }
+
+        void Activate(string id)
+        {
+            Tone(0);
+            if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
+            switch(id) {
+                case "solo": case "multi": network=id=="multi"; Go(Page.Draft); focus=selected; break;
+                case "book": book=selected; Go(Page.Book); break;
+                case "bookPrev": book=(book+3)%4;break;
+                case "bookNext": book=(book+1)%4;break;
+                case "start": if(network) Go(Page.Connect); else Practice(); break;
+                case "back": if(page==Page.Connect) Go(Page.Draft); else Go(Page.Home); break;
+                case "mute": silent=!silent; SetVolume(); break;
+                case "again": if(network) Ready(); else Practice(); break;
+                case "exit": ExitRoom(); break;
+                case "quit": Application.Quit(); break;
+                case "pause": Toggle(); break;
+                default: OnlineAction(id); break;
+            }
+        }
+
+        bool Area(string id, float x,float y,float w,float h,bool active=true)
+        {
+            var choice=spare.Count==0 ? new Choice() : spare.Pop();
+            choice.Bounds=new Rect(x,y,w,h);
+            choice.Id=id;
+            choice.Active=active;
+            bool hover=active && (focusMouse?choice.Bounds.Contains(previousMouse):focus==pending.Count);
+            if(hover && focusMouse && !menu) focus=pending.Count;
+            pending.Add(choice);
+            return hover;
+        }
+
+        void Button(string id,string text,float x,float y,float w,float h,int color=White,int size=29,bool active=true)
+        {
+            bool hot=Area(id,x,y,w,h,active);
+            if(hot) {
+                ui.Box(x-6,y-5,w+12,h+13,Aqua,14);
+                y-=3;
+            }
+            ui.Badge(x,y,w,h,active?(hot?Sun:color):Indigo,13);
+            ui.Words(text,x+12,y,w-24,h-2,size,!active?Slate:hot?Ink:color==Chili||color==Indigo?White:Ink);
+        }
+    }
+}
