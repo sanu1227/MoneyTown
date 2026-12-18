@@ -55,6 +55,7 @@ namespace Sillyeok
             focus=0;
             focusMouse=false;
             menu=false;
+            inspecting=false;
             edit="";
             ClearChoices(options);
             lastInput=-10;

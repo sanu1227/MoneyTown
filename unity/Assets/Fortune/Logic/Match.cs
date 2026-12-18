@@ -30,8 +30,11 @@ namespace Sillyeok
         readonly int[] schedule, hands;
         int next, used, value, target, enemyMoves, previousSlow = -999;
         readonly List<int> choices = new List<int>(8);
-        static readonly int[] CentersX = { 395, 295, 1110, 1345 };
-        static readonly int[] CentersY = { 728, 483, 727, 487 };
+        static readonly int[] CentersX = { 366, 252, 1182, 1348 };
+        static readonly int[] CentersY = { 727, 433, 727, 433 };
+        // Keep smaller parties on both sides of the ring, even when both pick left-side heroes.
+        int Zone(int seat) => State.Count==4 ? State.Players[seat].Hero :
+            seat==0 ? 0 : seat==1 ? 2 : State.Players[seat].Hero==1 ? 1 : 3;
         static readonly int[] Health = { 6, 8, 12 };
 
         public Match(uint seed, params int[] heroes)
@@ -72,8 +75,10 @@ namespace Sillyeok
             enemyMoves=0;
             for(int i=0; i<s.Count; i++) {
                 var f=s.Players[i];
-                f.X=f.StartX=CentersX[f.Hero];
-                f.Y=f.StartY=CentersY[f.Hero];
+                int zone=Zone(i);
+                f.X=f.StartX=CentersX[zone];
+                f.Y=f.StartY=CentersY[zone];
+                f.Verb=0;
                 f.MoveAt=-100;
                 hands[i]=0;
                 do { f.LastSeal=fortune.Pick(6); } while(f.Has(f.LastSeal));
@@ -102,8 +107,10 @@ namespace Sillyeok
             var dice=feet[seat];
             f.StartX=f.X;
             f.StartY=f.Y;
-            f.X=CentersX[f.Hero]+dice.Pick(281)-140;
-            f.Y=CentersY[f.Hero]+dice.Pick(99)-49;
+            int zone=Zone(seat);
+            bool front=zone%2==0;
+            f.X=CentersX[zone]+(front?dice.Pick(239)-119:dice.Pick(197)-98);
+            f.Y=CentersY[zone]+dice.Pick(57)-28;
             f.MoveAt=State.Now;
             f.Verb=verb;
         }

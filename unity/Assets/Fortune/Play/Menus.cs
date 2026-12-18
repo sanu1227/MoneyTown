@@ -33,8 +33,8 @@ namespace Sillyeok
         {
             ui.Backdrop();
             ui.Box(0,0,1600,8,Aqua);
-            ui.Badge(66,52,235,57,Sun);
-            ui.Words(tag,76,50,212,58,25,Ink);
+            ui.Badge(66,52,292,57,Sun);
+            ui.Words(tag,81,50,262,58,25,Ink);
             ui.Words(title,74,115,1280,86,56,White,TextAnchor.MiddleLeft,2);
             ui.Words(sub,78,207,1420,48,24,Milk,TextAnchor.MiddleLeft);
         }

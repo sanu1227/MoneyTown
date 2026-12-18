@@ -34,6 +34,9 @@ static class FortuneChecks
                 var frantic=new Match(seed,actors);
                 Frame a=idle.State,b=frantic.State;
                 Must(a.Team==n*20 && a.Enemy==n*6 && a.Phase==Phase.Draw,"start");
+                int zones=0;
+                foreach(var p in a.Players) zones|=1<<((p.X>800?2:0)+(p.Y>600?0:1));
+                Must((zones&5)==5 && (n!=4 || zones==15),"both sides occupied");
                 int lastStage=-1,oldHp=a.Team,oldEnemy=0,used=0,root=0;
                 int[] prior=new int[n];
                 Impact last=null;
@@ -77,7 +80,11 @@ static class FortuneChecks
                     }
                     if(a.Phase==Phase.Replay) Must(a.Latest==last && oldHp==a.Team && oldEnemy==a.Enemy,"no replay damage");
                     int seat=a.Now%n;
-                    if(frantic.Press(seat,1+a.Now%8)) Must(!frantic.Press(seat,5),"shared cooldown");
+                    if(frantic.Press(seat,1+a.Now%8)) {
+                        var moving=b.Players[seat];
+                        Must(moving.X>=150 && moving.X<=1450 && moving.Y>=405 && moving.Y<=755,"safe arena bounds");
+                        Must(!frantic.Press(seat,5),"shared cooldown");
+                    }
                     Must(!idle.Press(-1,1) && !idle.Press(n,2) && !idle.Press(0,99),"reject invalid input");
                     idle.Tick();
                     frantic.Tick();

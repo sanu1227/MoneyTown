@@ -132,7 +132,7 @@ namespace Sillyeok
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;
                     int intros=0,battles=0,replays=0;
-                    bool flower=false,combo=false,preview=false;
+                    bool flower=false,combo=false,preview=false,history=false;
                     float limit=Clock+128;
                     while(game.Phase!=Phase.Result) {
                         yield return end;
@@ -161,6 +161,13 @@ namespace Sillyeok
                             if(run==0 && !combo && ago<8 && h.Order>=2) {
                                 Shot("combo");
                                 combo=true;
+                            }
+                            if(run==0 && game.Stage==2 && !history && game.Hits.Count>=7) {
+                                inspecting=true;
+                                history=true;
+                            } else if(inspecting) {
+                                Shot("history");
+                                inspecting=false;
                             }
                         }
                         if(game.Phase==Phase.Replay && replays==stage && game.Age>28) {

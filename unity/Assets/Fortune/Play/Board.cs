@@ -151,7 +151,8 @@ namespace Sillyeok
         }
         public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0)
         {
-            float baseLine=name=="Gong"?.955f:name=="Fan"?.925f:name=="Tiger"?.90f:.946f;
+            float baseLine=name=="Gong"?.955f:name=="Fan"?.915f:name=="Tiger"?(cell==0?.845f:.93f):
+                name=="Rivals"?(cell==1?.83f:cell==2?.96f:.93f):.938f;
             float ratio=name=="Rivals"?((cell&1)==0?600f:654f)/627f:1;
             Art(name,cell,cx-size*ratio*.5f,feet-size*baseLine-lift,size*ratio,size,flip);
         }
