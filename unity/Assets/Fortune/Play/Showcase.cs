@@ -17,6 +17,29 @@ namespace Sillyeok
                 s.Latest.From==2 && s.Latest.To==1 && s.Latest.Delta<0;
         }
 
+        public static bool ClubContact(Frame f,bool duet)
+        {
+            var h=f.Latest;
+            if(f.Phase!=Phase.Fight || f.Stage!=1 || h==null || h.At!=f.Now || h.Order!=0 ||
+                h.From!=0 || h.To>=0 || h.Delta> -4 || (h.Partner>=0)!=duet || f.Players[0].X>650 ||
+                f.Cause!=Technique.Basic) return false;
+            // Keep the bingo jingle separate from this weapon-layer count.
+            var card=new BingoView(f.Bingo);
+            return card.LastAt!=h.At || card.NewLines==0;
+        }
+
+        public static uint Club(bool duet)
+        {
+            for(uint seed=1;seed<512;seed++) {
+                var round=new PracticeRound(seed,0);
+                while(round.State.Phase!=Phase.Result && round.State.Stage<2) {
+                    round.Tick();
+                    if(ClubContact(round.State,duet)) return seed;
+                }
+            }
+            throw new InvalidOperationException("No clean club strike");
+        }
+
         public static uint Friends()
         {
             for(uint seed=1;seed<256;seed++) {

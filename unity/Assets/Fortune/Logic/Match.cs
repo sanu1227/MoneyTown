@@ -77,7 +77,7 @@ namespace Sillyeok
             s.Rule=rule;
             s.Enemy=s.MaxEnemy=Technique.Health(stage,s.Count);
             s.Frenzy=false;
-            firstEvent=rule==MarketRule.First || rule==MarketRule.Twin;
+            firstEvent=stage==0 || rule==MarketRule.Twin;
             s.Cue=SealCue.None;
             s.Favorite=-1;
             s.Hits.Clear();
@@ -244,8 +244,9 @@ namespace Sillyeok
                 nextSpecial=enemyMoves+2;
                 Signature();
             } else {
+                var odds=rival?ActionOdds.Standard:ActionOdds.ForTeam(s.Rule);
                 int face=1+fortune.Pick(ActionOdds.Faces);
-                bool own=ActionOdds.OwnSide(face);
+                bool own=odds.OwnSide(face);
                 bool hitsPlayers=(s.Actor>=0)==own;
                 target=hitsPlayers?fortune.Pick(s.Count):-1;
                 int amount=(1+fortune.Pick(2))*(rival?s.Count:2);
@@ -258,8 +259,8 @@ namespace Sillyeok
                     // Only a deliberate gesture is spent on the assist.
                     if(hands[s.Partner]>=5) s.PartnerVerb=TakeGesture(s.Partner);
                     amount+=2;
-                } else s.Spotlight=face==ActionOdds.Faces || (face==ActionOdds.Attack+ActionOdds.Misfire && !rival);
-                value=ActionOdds.Heals(face)?amount:-amount;
+                } else s.Spotlight=face==ActionOdds.Faces || (face==odds.Attack+odds.Misfire && !rival);
+                value=odds.Heals(face)?amount:-amount;
             }
             s.Healing=value>0;
             s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,s.Spotlight);
@@ -374,7 +375,7 @@ namespace Sillyeok
         {
             var s=State;
             choices.Clear();
-            if(firstEvent && s.Rule==MarketRule.First && hit.Order==0 && hit.To>=0 && hit.Delta<0) {
+            if(firstEvent && s.Stage==0 && hit.Order==0 && hit.To>=0 && hit.Delta<0) {
                 firstEvent=false;
                 s.Cue=SealCue.Guest;
                 Consider(hit.To,s.Players[hit.To].LastSeal);

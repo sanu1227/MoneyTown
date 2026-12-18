@@ -4,12 +4,26 @@ using System.Globalization;
 namespace Sillyeok
 {
     // Faces are in seeded roll order. Both the fight and the odds board use these weights.
-    public static class ActionOdds
+    public readonly struct ActionOdds
     {
-        public const int Attack=6, Misfire=2, Heal=1, Gift=1;
-        public const int Faces=Attack+Misfire+Heal+Gift;
-        public static bool OwnSide(int face) => face>Attack && face<=Faces-Gift;
-        public static bool Heals(int face) => face>Attack+Misfire;
+        public const int Faces=10;
+        public readonly int Attack,Misfire,Heal,Gift;
+        public static readonly ActionOdds Standard=new ActionOdds(6,2,1);
+        static readonly ActionOdds Tangled=new ActionOdds(4,4,1);
+        static readonly ActionOdds Medicine=new ActionOdds(5,1,2);
+
+        ActionOdds(int attack,int misfire,int heal)
+        {
+            Attack=attack; Misfire=misfire; Heal=heal;
+            Gift=Faces-attack-misfire-heal;
+        }
+
+        // Only the team's ordinary moves and duets use a market variant.
+        // A rival's basic draw still reads the standard table from its own side.
+        public static ActionOdds ForTeam(int rule) =>
+            rule==MarketRule.Knot?Tangled:rule==MarketRule.Tonic?Medicine:Standard;
+        public bool OwnSide(int face) => face>Attack && face<=Faces-Gift;
+        public bool Heals(int face) => face>Attack+Misfire;
         public static int Percent(int faces) => 100*faces/Faces;
 
         // Exactly one face makes the rival hit itself, including each separate drum beat.

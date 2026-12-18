@@ -17,15 +17,26 @@ for(int n=2;n<=4;n++) {
     int[] heroes=Enumerable.Range(0,n).ToArray();
     var rounds=new SortedDictionary<int,Round>();
     var estimates=new[]{new Calibration(),new Calibration(),new Calibration()};
+    var openers=new SortedDictionary<int,Calibration>();
     int wins=0,overtime=0,lines=0;
     long total=0;
     var distribution=new int[games];
     for(int run=0;run<games;run++) {
         var match=new Match(unchecked((uint)(run+1)*2654435761u),heroes);
         var f=match.State;
+        int first=f.Rule;
         while(f.Phase!=Phase.Result) {
             if(f.Phase!=Phase.Draw || f.Age!=0) throw new InvalidOperationException("잘못된 경기 시작");
-            if(run<forecast) estimates[f.Stage].Read(f);
+            if(run<forecast) {
+                var draw=new Match.RoundOdds(f).Simulate();
+                if(draw.Titles>draw.Wins || (f.Stage==2 && draw.Wins!=draw.Titles))
+                    throw new InvalidOperationException("잘못된 우승 수");
+                estimates[f.Stage].Read(draw);
+                if(f.Stage==0) {
+                    if(!openers.ContainsKey(first)) openers[first]=new Calibration();
+                    openers[first].Read(draw);
+                }
+            }
             while(f.Phase==Phase.Draw) match.Tick();
             int start=f.Now;
             bool seal=false,four=false,extra=false;
@@ -43,6 +54,7 @@ for(int n=2;n<=4;n++) {
             while(f.Phase==Phase.Replay) match.Tick();
         }
         if(run<forecast) {
+            openers[first].Observe(f.Stage>0 || f.Won,f.Won);
             for(int i=0;i<=f.Stage;i++) estimates[i].Observe(i<f.Stage || f.Won,f.Won);
         }
         if(f.Won) wins++;
@@ -55,6 +67,7 @@ for(int n=2;n<=4;n++) {
     Console.WriteLine($"{n}인  우승 {(double)wins/games:P2}  평균 {(double)total/games/Frame.Rate:F1}초  " +
         $"90백분위 {p90:F1}초  빙고 {(double)lines/games:P2}  끝장 추첨 {overtime:N0}회");
     foreach(var pair in rounds) Console.WriteLine($"  {Roster.Rules[pair.Key]}  {pair.Value}");
+    foreach(var pair in openers) Console.WriteLine($"  확률표 · {Roster.Rules[pair.Key]}  {pair.Value}");
     for(int i=0;i<estimates.Length;i++) if(estimates[i].Count!=0)
         Console.WriteLine($"  {Roster.Rounds[i]}  {estimates[i]}");
 }
@@ -84,11 +97,8 @@ sealed class Calibration
     public int Count { get; private set; }
     long expectedRound,expectedTitle;
     int rounds,titles;
-    public void Read(Frame opening)
+    public void Read(Match.RoundOdds.Forecast forecast)
     {
-        var forecast=new Match.RoundOdds(opening).Simulate();
-        if(forecast.Titles>forecast.Wins || (opening.Stage==2 && forecast.Wins!=forecast.Titles))
-            throw new InvalidOperationException("잘못된 우승 수");
         expectedRound+=forecast.Wins;
         expectedTitle+=forecast.Titles;
     }

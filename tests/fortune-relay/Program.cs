@@ -63,6 +63,7 @@ static void Verify(int count)
     Check(hub.Enter(Wire.Decode<Request>("{\"Op\":\"create\"}")).error==Wire.VersionError && hub.Count==0,"legacy hello creates no room");
     Check(hub.Enter(new Request { Op="create",Protocol=2 }).error==Wire.VersionError && hub.Count==0,"pre-duet client creates no room");
     Check(hub.Enter(new Request { Op="create",Protocol=3 }).error==Wire.VersionError && hub.Count==0,"pre-market client creates no room");
+    Check(hub.Enter(new Request { Op="create",Protocol=4 }).error==Wire.VersionError && hub.Count==0,"fixed odds client creates no room");
     var slots=new List<(Rooms.Client seat,long id)>();
     string code=null;
     for(int i=0;i<count;i++) {
@@ -108,6 +109,12 @@ static void Verify(int count)
     }
     Check(Snapshot(0).Playing && Snapshot(0).Run==1,"start");
     var intro=Snapshot(0);
+    Check(MarketRule.Allowed(0,intro.State.Rule) && intro.State.Rule==Snapshot(1).State.Rule,"shared first table");
+    var wrongTable=Snapshot(1);
+    wrongTable.State.Rule=wrongTable.State.Rule==MarketRule.Knot?MarketRule.Tonic:MarketRule.Knot;
+    Check(!wrongTable.IsValid(),"opening record and displayed rule must agree");
+    wrongTable.State.Starts[0].Rule=wrongTable.State.Rule=MarketRule.Twin;
+    Check(!wrongTable.IsValid(),"semifinal table rejected in qualifier");
     Check(intro.State.Bingo.Length==Bingo.Count && new BingoView(intro.State.Bingo).Marked==0 &&
         Wire.Encode(intro.State.Bingo)==Wire.Encode(Snapshot(1).State.Bingo),"same fresh ticket");
     var invalid=Snapshot(1);
@@ -122,7 +129,7 @@ static void Verify(int count)
     invalid.State.Bingo=new BingoStamp[8];
     Check(!invalid.IsValid(),"reject truncated bingo");
     invalid.State.Bingo=null;
-    Check(!invalid.IsValid(),"every protocol 4 room needs a complete card");
+    Check(!invalid.IsValid(),"every room needs a complete card");
     invalid=Snapshot(0);
     invalid.State.Rule=MarketRule.Twin;
     Check(!invalid.IsValid(),"no semifinal rule in the qualifier");
@@ -463,7 +470,8 @@ try {
         await observer.Leave();
         Console.WriteLine($"QUIET PASS | {count} pulses in 3400ms, readiness and exit forwarded");
     }
-    using(var oldLink=new RoomLink(endpoint,new Request {Op="create"})) {
+    foreach(int legacy in new[]{0,4})
+    using(var oldLink=new RoomLink(endpoint,new Request {Op="create",Protocol=legacy})) {
         var refusal=await Until(oldLink,r=>r.Error==Wire.VersionError);
         Check(refusal.Ticket==null && refusal.Code==null,"no ticket for a legacy client");
     }

@@ -63,8 +63,12 @@ namespace Sillyeok
             CheckThat(titleWins>=0 && titleWins<=openingWins && (game.Stage!=2 || titleWins==openingWins) &&
                 titleEstimate==Match.RoundOdds.Estimate(titleWins) && titleForecasts[game.Stage]==titleEstimate,
                 "championship odds follow the surviving teams");
-            CheckThat(OddsValues[0]=="60%" && OddsValues[1]=="20%" && OddsValues[2]=="10%" &&
-                OddsValues[3]=="10%","odds labels match roll table");
+            var labels=game.Rule==MarketRule.Knot?"40%/40%/10%/10%":
+                game.Rule==MarketRule.Tonic?"50%/10%/20%/20%":"60%/20%/10%/10%";
+            CheckThat(string.Join("/",OddsValues)==labels && changedOdds==(game.Stage==0 && game.Rule!=MarketRule.First),
+                "odds labels match roll table");
+            for(int i=0;i<4;i++) CheckThat(OddsValues[i]==(10*OddsFaces[i])+"%" &&
+                OddsFaces[i]-oddsShift[i]==(i==0?6:i==1?2:1),"ten markers and arrows");
         }
 
         void Shot(string title)
@@ -125,23 +129,20 @@ namespace Sillyeok
         }
         // Advance an actual strong strike one match tick at a time. Re-render contact twice
         // to catch duplicated sound on a fast display and check that reduced effects keep recoil.
-        IEnumerator CheckStrike(uint seed)
+        IEnumerator CheckStrike(bool duet)
         {
             var end=new WaitForEndOfFrame();
             int previous=feedback;
             bool quiet=silent;
             silent=false;
             feedback=2;
-            Practice(seed);
+            Practice(Showcase.Club(duet));
             PracticeRate=0;
             displayAt=Clock+30;
-            while(game.Phase!=Phase.Result && game.Now<7400) {
-                local.Tick();
-                var h=game.Latest;
-                if(game.Phase==Phase.Fight && game.Stage==1 && h!=null && h.At==game.Now &&
-                    h.From==0 && h.To<0 && h.Delta<=-4 && h.Order==0) break;
-            }
-            CheckThat(game.Phase==Phase.Fight && game.Stage==1 && game.Now<7400,"find club strike");
+            while(game.Phase!=Phase.Result && game.Now<7400 && !Showcase.ClubContact(game,duet)) local.Tick();
+            CheckThat(Showcase.ClubContact(game,duet),"find club strike");
+            int sounds=duet?3:2;
+            string prefix=duet?"paired-":"";
             yield return end;
             CheckThat(cast[0].Pose==4 && cast[BossSlot].Pose==0,"windup");
             Vector2 toFriend=cast[1].Chest-cast[0].Chest;
@@ -149,7 +150,7 @@ namespace Sillyeok
             CheckThat(step.magnitude<=toFriend.magnitude && (toFriend-step).magnitude>=
                 Mathf.Min(toFriend.magnitude,(cast[0].Size+cast[1].Size)*.37f)-.01f,"swing leaves friend visible");
             CheckThat(ClearLunge(0,Vector2.zero)==Vector2.zero,"stationary swing");
-            Shot("windup");
+            Shot(prefix+"windup");
             int before=voice;
             local.Tick();
             yield return end;
@@ -157,27 +158,28 @@ namespace Sillyeok
             local.Tick();
             yield return end;
             var impact=cast[BossSlot];
-            CheckThat(voice==before+2 && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White,"contact and bass");
-            Shot("smash");
+            CheckThat(voice==before+sounds && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White,
+                "one contact per weapon plus bass");
+            Shot(prefix+"smash");
             feedback=0;
             yield return end;
-            CheckThat(voice==before+2 && cast[BossSlot].Tint==Board.White && cast[BossSlot].Ground==impact.Ground,"contact once without flash");
-            Shot("smash-quiet");
+            CheckThat(voice==before+sounds && cast[BossSlot].Tint==Board.White && cast[BossSlot].Ground==impact.Ground,"contact once without flash");
+            Shot(prefix+"smash-quiet");
             local.Tick();
             yield return end;
             CheckThat(cast[BossSlot].Ground==impact.Ground,"hold contact");
             for(int i=0;i<3;i++) local.Tick();
             yield return end;
             CheckThat(cast[BossSlot].Ground.x>impact.Ground.x && cast[BossSlot].Lift>0 && cast[0].Pose==2,"directional recoil");
-            Shot("recoil");
+            Shot(prefix+"recoil");
             local.Tick();
             yield return end;
-            CheckThat(cast[0].Pose==5 && voice==before+2,"follow-through");
-            Shot("follow");
+            CheckThat(cast[0].Pose==5 && voice==before+sounds,"follow-through");
+            Shot(prefix+"follow");
             feedback=previous;
             silent=quiet;
             PracticeRate=1;
-            Debug.Log("FESTIVAL_STRIKE_OK");
+            Debug.Log("FESTIVAL_STRIKE_OK duet="+duet+" layers="+sounds);
         }
         IEnumerator CheckFriends()
         {
@@ -257,6 +259,37 @@ namespace Sillyeok
             CheckThat(shots.Count==Showcase.MarketCount && game.Phase==Phase.Result,"twin and gift outcome captures");
             Debug.Log("FESTIVAL_MARKET_OK count="+shots.Count);
             PracticeRate=1;
+        }
+
+        IEnumerator CheckOpeningTables()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            foreach(int rule in new[]{MarketRule.First,MarketRule.Knot,MarketRule.Tonic}) {
+                uint seed=1;
+                while(seed<512 && new Match(seed,0,1,2,3).State.Rule!=rule) seed++;
+                CheckThat(seed<512,"find a natural opening");
+                Practice(seed);
+                displayAt=Clock+30;
+                for(int t=0;t<42;t++) local.Tick();
+                var before=Wire.Encode(game);
+                yield return end;
+                float limit=Clock+10;
+                while(openingWins<0 && Clock<limit) yield return end;
+                CheckOdds();
+                CheckThat(before==Wire.Encode(game),"odds preview must not advance the room");
+                string name=rule==MarketRule.First?"plain":rule==MarketRule.Knot?"knot":"tonic";
+                Shot("ticket-"+name);
+                SkipReveal();
+                inspecting=true;
+                yield return end;
+                CheckThat(ShowingHistory && InFight,"history opens at the first exchange");
+                CheckOdds();
+                if(rule!=MarketRule.First) Shot("history-"+name);
+                inspecting=false;
+            }
+            PracticeRate=1;
+            Debug.Log("FESTIVAL_TABLES_OK standard, knot, tonic, live history, rollback");
         }
 
         IEnumerator CheckCard(string title)
@@ -655,9 +688,11 @@ namespace Sillyeok
                 CheckThat(buffered==0,"menu clears pending tap");
                 Toggle();
                 Debug.Log("FESTIVAL_BUFFER_OK");
-                yield return CheckStrike(win);
+                yield return CheckStrike(false);
+                yield return CheckStrike(true);
                 yield return CheckFriends();
                 yield return CheckSpecials();
+                yield return CheckOpeningTables();
                 yield return CheckMarket();
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);

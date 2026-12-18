@@ -81,7 +81,7 @@ namespace Sillyeok
                     (start<0 || root.Cause==Technique.Duet && root.Partner==actor);
             if(!Technique.IsSeal(cause)) return false;
             if(cue==SealCue.Guest)
-                return rule==MarketRule.First && order==1 && (start<0 || root.Delta<0 && root.To==actor);
+                return MarketRule.Allowed(0,rule) && order==1 && (start<0 || root.Delta<0 && root.To==actor);
             if(cue!=SealCue.Twin || rule!=MarketRule.Twin || order<1 || order>2) return false;
             if(order==2 && index>0 && hits[index-1]?.Cue!=SealCue.Twin) return false;
             return start<0 || root.Cause==Technique.Duet && (order==1?root.From:root.Partner)==actor;
@@ -208,9 +208,9 @@ namespace Sillyeok
     public static class Wire
     {
         public const int Port=17627;
-        // Protocol 4 requires complete incident witnesses and the new market rules.
-        public const int Protocol=4;
-        public const string Health="silryeok-room-v4";
+        // Protocol 5 changes the opening draw table used for both gameplay and forecasts.
+        public const int Protocol=5;
+        public const string Health="silryeok-room-v5";
         public const string VersionError="게임과 중계소 버전이 달라. 모두 같은 압축본을 풀고 새 중계소로 접속해 줘.";
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";

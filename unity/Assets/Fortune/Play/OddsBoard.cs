@@ -8,8 +8,9 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         static readonly string[] OddsLabels={"상대 공격","아군 오발","아군 회복","상대 회복"};
-        static readonly int[] OddsFaces={ActionOdds.Attack,ActionOdds.Misfire,ActionOdds.Heal,ActionOdds.Gift};
-        static readonly string[] OddsValues=System.Array.ConvertAll(OddsFaces,n=>ActionOdds.Percent(n)+"%");
+        readonly int[] OddsFaces=new int[4],oddsShift=new int[4];
+        readonly string[] OddsValues=new string[4];
+        bool changedOdds;
         static readonly int[] OddsColors={Sun,0xff887e,Aqua,0xe6acff};
         static readonly string SampleSize=Match.RoundOdds.Trials.ToString("N0",CultureInfo.InvariantCulture);
         readonly Task<Match.RoundOdds.Forecast>[] pendingOdds=new Task<Match.RoundOdds.Forecast>[3];
@@ -18,6 +19,25 @@ namespace Sillyeok
         readonly int[] stagedWins={-1,-1,-1},stagedTitles={-1,-1,-1};
         int oddsStage=-1,openingWins=-1,titleWins=-1;
         string estimate,sampleLine,signatureOdds,titleEstimate;
+
+        void SetWeight(int column,int faces,int normal)
+        {
+            OddsFaces[column]=faces;
+            OddsValues[column]=ActionOdds.Percent(faces)+"%";
+            oddsShift[column]=faces-normal;
+            changedOdds|=faces!=normal;
+        }
+
+        void SetChances(int rule)
+        {
+            var current=ActionOdds.ForTeam(rule);
+            var normal=ActionOdds.Standard;
+            changedOdds=false;
+            SetWeight(0,current.Attack,normal.Attack);
+            SetWeight(1,current.Misfire,normal.Misfire);
+            SetWeight(2,current.Heal,normal.Heal);
+            SetWeight(3,current.Gift,normal.Gift);
+        }
 
         void ClearOdds()
         {
@@ -37,6 +57,7 @@ namespace Sillyeok
             // Use the original public slips. Never simulate from remaining HP.
             bingoHint=CardHint();
             oddsStage=game.Stage;
+            SetChances(game.Rule);
             signatureOdds=Roster.SignatureInfo(game.Stage);
             estimate=titleEstimate="계산 중";
             sampleLine="모의전 "+SampleSize+"판";
@@ -103,7 +124,8 @@ namespace Sillyeok
         {
             const float left=65,width=768,cell=width/4;
             ui.Words("우리 팀 행동 확률",left,346,267,49,29,White,TextAnchor.MiddleLeft);
-            ui.Words("기본 행동 · 합동기   /   아군은 나 포함",left+284,351,width-284,43,22,Slate,TextAnchor.MiddleRight);
+            ui.Words(changedOdds?"기본 행동 · 합동기    /    ↑↓ 평소와 다른 확률":"기본 행동 · 합동기   /   아군은 나 포함",
+                left+272,351,width-272,43,22,changedOdds?Milk:Slate,TextAnchor.MiddleRight);
             const float mark=(cell-26)/ActionOdds.Faces;
             for(int i=0;i<OddsFaces.Length;i++) {
                 int color=OddsColors[i];
@@ -112,7 +134,9 @@ namespace Sillyeok
                 for(int j=0;j<ActionOdds.Faces;j++)
                     ui.Box(column+14+j*mark,400,mark-3,12,j<OddsFaces[i]?color:0x43435f,3);
                 if(i>0) ui.Box(column,432,2,65,0x43435f);
-                ui.Words(OddsValues[i],column,413,cell,63,46,color);
+                bool shifted=oddsShift[i]!=0;
+                ui.Words(OddsValues[i],column-(shifted?13:0),413,cell,63,46,color);
+                if(shifted) ui.Words(oddsShift[i]>0?"↑":"↓",column+127,414,44,63,32,color);
                 ui.Words(OddsLabels[i],column,474,cell,38,23,White);
             }
         }
@@ -135,11 +159,13 @@ namespace Sillyeok
                 ui.Words(estimate,833,y,155,50,34,Sun,TextAnchor.MiddleRight);
                 y+=55;
             }
-            ui.Words("우리 기본 행동 · 합동기",573,y,418,38,21,Slate,TextAnchor.MiddleLeft);
+            ui.Words("우리 기본 행동 · 합동기",573,y,275,38,21,Slate,TextAnchor.MiddleLeft);
+            if(changedOdds) ui.Words(Roster.Rules[game.Rule],843,y,133,38,21,Aqua,TextAnchor.MiddleRight);
             for(int i=0;i<OddsFaces.Length;i++) {
                 float x=573+(i%2)*221,line=y+37+i/2*36;
                 ui.Words(OddsLabels[i],x,line,120,37,21,White,TextAnchor.MiddleLeft);
                 ui.Words(OddsValues[i],x+115,line,68,37,23,OddsColors[i],TextAnchor.MiddleRight);
+                if(oddsShift[i]!=0) ui.Words(oddsShift[i]>0?"↑":"↓",x+183,line,30,37,20,OddsColors[i]);
             }
         }
 

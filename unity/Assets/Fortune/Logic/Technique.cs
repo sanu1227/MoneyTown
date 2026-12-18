@@ -4,8 +4,9 @@ namespace Sillyeok
     public static class MarketRule
     {
         public const int First=0, Clinic=1, Popular=2, Frenzy=3, Entrance=4, Twin=5, Pouch=6;
+        public const int Knot=7, Tonic=8;
         static readonly int[][] Draws={
-            new[]{First},new[]{Clinic,Popular,Twin},new[]{Frenzy,Entrance,Pouch}
+            new[]{First,Knot,Tonic},new[]{Clinic,Popular,Twin},new[]{Frenzy,Entrance,Pouch}
         };
 
         public static bool Allowed(int stage,int rule) =>
@@ -14,7 +15,7 @@ namespace Sillyeok
         internal static int Draw(int stage,DrawBag fortune)
         {
             var choices=Draws[stage];
-            return choices.Length==1?choices[0]:choices[fortune.Pick(choices.Length)];
+            return choices[fortune.Pick(choices.Length)];
         }
     }
 

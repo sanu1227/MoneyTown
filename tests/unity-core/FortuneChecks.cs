@@ -303,14 +303,21 @@ static class FortuneChecks
         invalid.Phase=Phase.Fight;
         Reject(invalid);
 
-        var counts=new int[4];
-        for(int face=1;face<=ActionOdds.Faces;face++) {
-            int index=ActionOdds.Heals(face)?(ActionOdds.OwnSide(face)?2:3):(ActionOdds.OwnSide(face)?1:0);
-            counts[index]++;
+        for(int rule=0;rule<Roster.Rules.Length;rule++) {
+            var odds=ActionOdds.ForTeam(rule);
+            var counts=new int[4];
+            for(int face=1;face<=ActionOdds.Faces;face++) {
+                int index=odds.Heals(face)?(odds.OwnSide(face)?2:3):(odds.OwnSide(face)?1:0);
+                counts[index]++;
+            }
+            int[] weights={odds.Attack,odds.Misfire,odds.Heal,odds.Gift};
+            int[] percent=rule==MarketRule.Knot?new[]{40,40,10,10}:
+                rule==MarketRule.Tonic?new[]{50,10,20,20}:new[]{60,20,10,10};
+            for(int i=0;i<4;i++) Must(counts[i]==weights[i] && ActionOdds.Percent(counts[i])==percent[i],
+                "ten faces for each public rule");
         }
-        int[] weights={ActionOdds.Attack,ActionOdds.Misfire,ActionOdds.Heal,ActionOdds.Gift};
-        int[] percent={60,20,10,10};
-        for(int i=0;i<4;i++) Must(counts[i]==weights[i] && ActionOdds.Percent(counts[i])==percent[i],"roll table and board");
+        Must(!MarketRule.Allowed(1,MarketRule.Knot) && !MarketRule.Allowed(2,MarketRule.Tonic),
+            "opening variants cannot carry into the next round");
         Must(ActionOdds.SelfHitPercent(0)==50 && ActionOdds.SelfHitPercent(1)==25 &&
             ActionOdds.SelfHitPercent(2)==25,"rival target chances");
         Must(Match.RoundOdds.Estimate(0)=="<0.1%" && Match.RoundOdds.Estimate(Match.RoundOdds.Trials)==">99.9%" &&
@@ -404,6 +411,7 @@ static class FortuneChecks
         BadRoster(new[]{0,4});
         BadRoster(new[]{0,1,2,3,4});
         int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0,films=0;
+        var openingFaces=new int[Roster.Rules.Length,3,4];
         int[] prizes=new int[Roster.Awards.Length];
         int[] stickers=new int[Keepsakes.Count];
         Must(Keepsakes.Earned(null,0)==0 && Keepsakes.Total(1<<Keepsakes.Count)==0,"invalid keepsake data");
@@ -467,6 +475,12 @@ static class FortuneChecks
                     if(h!=null && h!=last) {
                         var prev=last;
                         last=h;
+                        if(a.Stage==0 && (h.Cause==Technique.Basic || h.Cause==Technique.Duet)) {
+                            int group=h.From<0?2:h.Cause==Technique.Duet?1:0;
+                            bool own=(h.From<0)==(h.To<0);
+                            int outcome=promisedHeal?(own?2:3):(own?1:0);
+                            openingFaces[a.Rule,group,outcome]++;
+                        }
                         Must(h.Cue==b.Latest.Cue && (h.Cue==SealCue.Guest)==owed,"opening seal only after first damage");
                         if(owed) {
                             int gap=h.At-prev.At;
@@ -721,6 +735,20 @@ static class FortuneChecks
             Must(twins>0 && twinKinds==63 && gifts>0 && giftTypes==15,"both new rules cover every outcome");
             Console.WriteLine($"Market {n}p | {twins} complete twin stamps | {gifts} partner pouches");
             Must(wins>0 && wins<runs,"reachable outcomes");
+        }
+        foreach(int rule in new[]{MarketRule.First,MarketRule.Knot,MarketRule.Tonic}) {
+            for(int group=0;group<3;group++) {
+                var odds=group==2?ActionOdds.Standard:ActionOdds.ForTeam(rule);
+                int[] weights={odds.Attack,odds.Misfire,odds.Heal,odds.Gift};
+                int total=0;
+                for(int k=0;k<4;k++) total+=openingFaces[rule,group,k];
+                Must(total>=1000,"exercise the rule in ordinary, team and rival draws");
+                for(int k=0;k<4;k++) {
+                    double p=weights[k]/(double)ActionOdds.Faces;
+                    double deviation=Math.Abs(openingFaces[rule,group,k]-total*p);
+                    Must(deviation<=5*Math.Sqrt(total*p*(1-p)),"actual outcomes follow the right side's table");
+                }
+            }
         }
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");
         Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");

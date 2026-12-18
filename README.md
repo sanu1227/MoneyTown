@@ -19,6 +19,7 @@ ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습
 | 장면 | 해 볼 일 |
 |---|---|
 | [장터 입구에서 4인 출전](docs/art-concepts/play/cheer.png) | 대기실에서 서로의 선수를 눌러 교환한다. 전투 중에는 숫자 1~4로 웃고 사과하고 칭찬하고 항의할 수 있다. |
+| [오늘의 예선](docs/fortune-play.md#예선에-무슨-일이) | ‘꼬인 끈’이 뜨면 상대 공격과 아군 오발이 40%씩이다. [한약 시음](docs/art-concepts/play/tonic-table.png) 날엔 상대를 치료할 확률도 두 배로 오른다. |
 | [결승 직전 확률표](docs/art-concepts/play/opening-odds.png) | 상대를 칠 확률은 60%, 우리 편을 칠 확률은 20%. 지금 남은 체력과 도장으로 이번 상대를 이길 확률도 미리 본다. 전투 중에는 Tab을 누르고 있자. |
 | [최종 우승 확률](docs/art-concepts/play/title-odds.png) | 지금 상대를 이길 확률과 범장원까지 쓰러뜨릴 확률을 나란히 확인한다. [결산표](docs/art-concepts/play/title-path.png)에 경기별 우승 전망이 남는다. |
 | [풍물마당에서 터진 아군 오발](docs/art-concepts/play/friends.png) | 연습에선 자동 선수도 항의와 사과를 주고받는다. 곱빼기 복권이 뜨면 피해도 회복도 두 배다. |
