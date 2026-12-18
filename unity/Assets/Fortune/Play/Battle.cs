@@ -10,6 +10,10 @@ namespace Sillyeok
         readonly float[] lifts=new float[4];
         const float OpponentX=806, OpponentY=517;
         bool inspecting;
+        static readonly string[] Excuses={
+            "좋아. 손목은 풀렸네.", "박자 맞추랬지, 친구 맞추랬나?",
+            "잠깐, 방금 누구 장부였지?", "배송지는 정확했는데."
+        };
         bool Replay => game.Phase==Phase.Replay;
         string NameOf(int seat) => seat<0 ? Roster.Beasts[game.Stage] :
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
@@ -136,10 +140,19 @@ namespace Sillyeok
             for(int i=0;i<s.Count;i++) Tag(i);
             Bars(team,enemy);
             if(Replay) {
-                ui.Badge(25,19,258,57,Chili);
-                ui.Words("결정적 장면",25,19,256,56,24);
-                ui.Badge(450,579,700,75,Ink);
-                ui.Words((visible-start+1)+" / "+count+"     "+Roster.Describe(hit,s),472,580,656,70,29,Sun);
+                ui.Badge(25,19,286,57,Chili);
+                ui.Words("결정적 장면    "+(visible-start+1)+" / "+count,34,19,268,56,23);
+                ui.Badge(1143,22,431,66,Ink);
+                ui.Words(Roster.Describe(hit,s),1155,24,407,60,24,Sun);
+                string why=hit.Order>0?Roster.Seals[hit.Cause]:hit.Cause==6?"끝장 추첨":
+                    hit.From<0?"상대 행동":hit.Verb==0?"자동 추첨":Roster.Calls[hit.Verb]+" 시도";
+                ui.Words("발동   /   "+why,34,822,432,61,26,Aqua,TextAnchor.MiddleLeft);
+                for(int step=0;step<count;step++) {
+                    float left=1535-(count-1-step)*71;
+                    bool current=step==visible-start;
+                    ui.Box(left-38,830,60,49,current?Sun:step<visible-start?Aqua:Indigo,10);
+                    ui.Words((step+1).ToString(),left-38,828,60,49,23,step<=visible-start?Ink:White);
+                }
             } else {
                 ui.Badge(24,18,296,56,Ink,14);
                 ui.Words(Roster.Rounds[s.Stage]+"    /    "+Roster.Streets[s.Stage],36,18,267,55,24,Sun);
@@ -158,12 +171,27 @@ namespace Sillyeok
                 if(s.Spotlight && s.Actor>=0 && wind>6)
                     ui.Words("!",spots[s.Actor].x-110,spots[s.Actor].y-212,64,80,62,Sun,TextAnchor.MiddleCenter,3);
                 if(hit!=null && hit.Blunder && hit.To<0 && age<19) {
-                    ui.Badge(557,561,486,62,Milk);
-                    ui.Words(NameOf(hit.From)+"   “"+Roster.Blunders[s.Players[hit.From].Hero]+"”",568,561,464,61,22,Ink);
+                    Quip(NameOf(hit.From)+"   “"+Roster.Blunders[s.Players[hit.From].Hero]+"”");
+                } else if(hit!=null && hit.Blunder && hit.From!=hit.To && hit.Focus!=0 && age<19) {
+                    Quip(NameOf(hit.From)+"   “"+Excuses[s.Players[hit.From].Hero]+"”");
                 }
             }
             PauseButton();
             if(!Replay && !menu && (inspecting || Input.GetKey(KeyCode.Tab))) SealList();
+        }
+
+        void Quip(string line)
+        {
+            float left=0,right=1600;
+            for(int i=0;i<game.Count;i++) if(spots[i].y>600) {
+                if(spots[i].x<800) left=spots[i].x+sizes[i]*.46f+14;
+                else right=spots[i].x-sizes[i]*.46f-14;
+            }
+            if(right-left<224) return;
+            float w=Mathf.Min(480,right-left);
+            float x=Mathf.Clamp(800-w/2,left,right-w);
+            ui.Badge(x,572,w,65,Milk);
+            ui.Words(line,x+12,572,w-24,63,22,Ink);
         }
 
         void Tag(int i)
@@ -238,7 +266,7 @@ namespace Sillyeok
                 var hit=game.Hits[game.Hits.Count-i-1];
                 float y=214+77*i;
                 string reason=hit.Order>0?(hit.Order+1)+"연쇄  /  "+Roster.Seals[hit.Cause]:
-                    hit.Cause==6?"끝장 추첨":hit.From<0?"상대 행동":Roster.Calls[hit.Verb]+" 시도";
+                    hit.Cause==6?"끝장 추첨":hit.From<0?"상대 행동":hit.Verb==0?"자동 추첨":Roster.Calls[hit.Verb]+" 시도";
                 ui.Words(reason,1070,y,472,31,17,hit.Blunder?Sun:Aqua,TextAnchor.MiddleLeft);
                 ui.Words(Roster.Describe(hit,game),1070,y+28,470,37,22,White,TextAnchor.MiddleLeft);
             }
@@ -297,7 +325,7 @@ namespace Sillyeok
             float x=h.To<0?(heal?992:954):to.x+(to.x<800?1:-1)*sizes[h.To]*.56f;
             float y=Mathf.Max(120,to.y-46-age*2.6f);
             if(h.To<0 && !heal) y-=83;
-            if(h.To>=0 && spots[h.To].y>600) y+=18;
+            if(h.To>=0) y+=spots[h.To].y>600?18:41;
             ui.Words((heal?"+":"")+h.Delta,x-80,y,160,80,57,heal?0xafff55:Sun,TextAnchor.MiddleCenter,4,intensity);
             if(h.Order>0) ui.Words(Roster.Seals[h.Cause],x-94,y+72,188,46,23,Aqua,TextAnchor.MiddleCenter,2,intensity);
         }

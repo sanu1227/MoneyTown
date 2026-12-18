@@ -17,25 +17,32 @@ namespace Sillyeok
         bool startingRelay,resuming,replace;
         static string ThisHost()
         {
+            string local=Wire.Local;
             try {
                 foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()) {
                     if(nic.OperationalStatus!=OperationalStatus.Up || nic.NetworkInterfaceType==NetworkInterfaceType.Loopback) continue;
-                    foreach(var u in nic.GetIPProperties().UnicastAddresses) {
+                    var properties=nic.GetIPProperties();
+                    foreach(var u in properties.UnicastAddresses) {
                         var ip=u.Address;
                         if(ip.AddressFamily!=AddressFamily.InterNetwork) continue;
                         var bytes=ip.GetAddressBytes();
-                        if(bytes[0]==10 || (bytes[0]==192 && bytes[1]==168) || (bytes[0]==172 && bytes[1]>=16 && bytes[1]<=31))
-                            return ip+":"+Wire.Port;
+                        if(bytes[0]==10 || (bytes[0]==192 && bytes[1]==168) || (bytes[0]==172 && bytes[1]>=16 && bytes[1]<=31)) {
+                            string candidate=ip+":"+Wire.Port;
+                            if(local==Wire.Local) local=candidate;
+                            foreach(var gateway in properties.GatewayAddresses)
+                                if(gateway.Address.AddressFamily==AddressFamily.InterNetwork && !gateway.Address.Equals(System.Net.IPAddress.Any))
+                                    return candidate;
+                        }
                     }
                 }
             } catch(Exception) { }
-            return Wire.Local;
+            return local;
         }
 
         void BeginLink(string operation)
         {
             if(!Wire.TryAddress(address,out Uri uri)) { Say("중계소 주소를 확인해 줘."); return; }
-            if(operation=="join" && code.Length!=6) { Say("6자리 방 코드를 입력해 줘."); return; }
+            if(operation=="join" && !Wire.IsCode(code)) { Say("6자리 방 코드를 확인해 줘. 0, 1, I, O는 쓰지 않아."); return; }
             resuming=operation=="resume";
             link?.Dispose();
             link=new RoomLink(uri,new Request {
@@ -155,7 +162,7 @@ namespace Sillyeok
                     var clip=GUIUtility.systemCopyBuffer.Trim();
                     int split=clip.LastIndexOf('#');
                     string key=split<0?clip:clip.Substring(split+1);
-                    if(key.Length!=6 || !Wire.IsName(key)) { Say("복사한 초대 정보가 올바르지 않아."); break; }
+                    if(!Wire.IsCode(key)) { Say("복사한 초대 정보가 올바르지 않아."); break; }
                     if(split>0) {
                         var addr=clip.Substring(0,split);
                         if(!Wire.TryAddress(addr,out _)) { Say("중계소 주소를 확인해 줘."); break; }

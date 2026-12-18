@@ -30,7 +30,8 @@ namespace Sillyeok
         public bool IsValid()
         {
             if(!string.IsNullOrEmpty(Error)) return false;
-            if(Code==null || Code.Length!=6 || Seats==null || Seats.Length<1 || Seats.Length>4 ||
+            if(!Wire.IsCode(Code) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
+                Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
             int occupied=0;
             for(int i=0;i<Seats.Length;i++) {
@@ -42,15 +43,20 @@ namespace Sillyeok
             var s=State;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
                s.Rule<0 || s.Rule>4 || s.Actor< -1 || s.Actor>=s.Count || s.Cause< -1 || s.Cause>6 ||
-               s.Hits==null || s.Hits.Count>12 || s.MaxTeam<=0 || s.MaxEnemy<=0 || (uint)s.Phase>3 ||
+               s.Hits==null || s.Hits.Count>12 || s.MaxTeam!=20*s.Count || s.MaxEnemy<=0 || s.MaxEnemy>48 || (uint)s.Phase>3 ||
+               s.Team<0 || s.Team>s.MaxTeam || s.Enemy<0 || s.Enemy>s.MaxEnemy || s.Since<0 || s.Since>s.Now ||
+               ((s.Phase==Phase.Replay || s.Phase==Phase.Result) && s.Hits.Count==0) ||
                s.Favorite< -1 || s.Favorite>=s.Count || s.Verb<0 || s.Verb>8) return false;
             for(int i=0;i<s.Count;i++) {
                 var p=s.Players[i];
                 if(p==null || p.Hero!=Seats[i].Hero || p.LastSeal<0 || p.LastSeal>5 ||
-                   p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900) return false;
+                   p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
+                   p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }
             foreach(var h in s.Hits) {
                 if(h==null || h.From< -1 || h.From>=s.Count || h.To< -1 || h.To>=s.Count ||
+                   h.Order<0 || h.Order>3 || (h.Order>0 && (h.Cause<0 || h.Cause>=Roster.Seals.Length)) ||
+                   h.At<0 || h.At>s.Now ||
                    h.Cause< -1 || h.Cause>6 || h.Delta< -80 || h.Delta>80 || h.Verb<0 || h.Verb>8) return false;
             }
             return true;
@@ -62,7 +68,14 @@ namespace Sillyeok
         public const int Port=17627;
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";
+        public const string Alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
         public static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
+        public static bool IsCode(string key)
+        {
+            if(key==null || key.Length!=6) return false;
+            foreach(char ch in key) if(Alphabet.IndexOf(char.ToUpperInvariant(ch))<0) return false;
+            return true;
+        }
         public static bool IsName(string name)
         {
             if(string.IsNullOrEmpty(name) || name.Length>10) return false;

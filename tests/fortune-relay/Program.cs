@@ -35,6 +35,17 @@ static void Verify(int count)
     Check(Snapshot(0).Playing && Snapshot(0).Run==1,"start");
     Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no late joins");
     for(int tick=0;tick<175;tick++) hub.Tick();
+    var corrupt=Snapshot(0);
+    Check(corrupt.IsValid(),"live arena");
+    corrupt.State.Team=corrupt.State.MaxTeam+1;
+    Check(!corrupt.IsValid(),"invalid health");
+    corrupt=Snapshot(0);
+    corrupt.State.Hits.Add(new Impact { Order=1, Cause=6 });
+    Check(!corrupt.IsValid(),"invalid seal index");
+    corrupt=Snapshot(0);
+    corrupt.State.Phase=Phase.Replay;
+    corrupt.State.Hits.Clear();
+    Check(!corrupt.IsValid(),"empty replay");
     Tell(0,"press",5);
     Check(Snapshot(1).State.Players[0].Inputs==1,"remote input");
     hub.Exit(slots[0].seat,slots[0].id);
@@ -80,6 +91,7 @@ for(int i=2;i<=4;i++) Verify(i);
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
        wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");
+Check(Wire.IsCode("ab38hZ") && !Wire.IsCode("0O2345") && !Wire.IsCode("12") && !Wire.IsCode(null),"invitation alphabet");
 Console.WriteLine("ROOMS PASS | 2,3,4 | auth, vacancy, continuation, history, rematch, expiry");
 
 using var reservation=new TcpListener(IPAddress.Loopback,0);

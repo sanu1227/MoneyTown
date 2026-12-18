@@ -27,7 +27,6 @@ public sealed class Rooms
         internal bool Empty => Clients.All(c=>!c.Public.Online);
     }
 
-    const string Alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     readonly Dictionary<string,Room> active=new();
     readonly object gate=new();
     long clock,serial;
@@ -56,7 +55,7 @@ public sealed class Rooms
     {
         string code;
         do {
-            code=new string(Enumerable.Range(0,6).Select(_=>Alphabet[RandomNumberGenerator.GetInt32(Alphabet.Length)]).ToArray());
+            code=new string(Enumerable.Range(0,6).Select(_=>Wire.Alphabet[RandomNumberGenerator.GetInt32(Wire.Alphabet.Length)]).ToArray());
         } while(active.ContainsKey(code));
         return code;
     }
