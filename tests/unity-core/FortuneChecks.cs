@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sillyeok;
 
 static class FortuneChecks
@@ -107,7 +108,8 @@ static class FortuneChecks
         BadRoster(new[]{0,0});
         BadRoster(new[]{0,4});
         BadRoster(new[]{0,1,2,3,4});
-        int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0;
+        int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0,films=0;
+        int[] prizes=new int[Roster.Awards.Length];
         const int runs=1000;
         for(int n=2;n<=4;n++) {
             int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
@@ -127,6 +129,7 @@ static class FortuneChecks
                 bool spent=false,promisedHeal=false,promisedDouble=false;
                 int[] prior=new int[n];
                 Impact last=null;
+                var trace=new Dictionary<int,(Impact Hit,int HP,int Enemy,int[] Feet)>();
                 while(a.Phase!=Phase.Result) {
                     Must(a.Now<3*(Frame.Limit+Frame.IntroTicks+Frame.ReplayTicks+160),"bounded round");
                     Must(a.Phase==b.Phase && a.Team==b.Team && a.Enemy==b.Enemy && a.Stage==b.Stage &&
@@ -149,6 +152,9 @@ static class FortuneChecks
                     var h=a.Latest;
                     if(h!=null && h!=last) {
                         last=h;
+                        var feet=new int[n*2];
+                        for(int i=0;i<n;i++) { feet[2*i]=b.Players[i].X; feet[2*i+1]=b.Players[i].Y; }
+                        trace.Add(b.Now,(b.Latest,b.Team,b.Enemy,feet));
                         if(h.Cause==-1) stageRolls++;
                         Must(h.Double==b.Latest.Double && h.Double==promisedDouble && (h.Delta>=0)==promisedHeal,"announced ticket");
                         if(h.Double) {
@@ -212,6 +218,28 @@ static class FortuneChecks
                 Must(frantic.State.Players[0].Inputs>0,"controls worked");
                 int who;
                 Must(a.Award(out who).Length>0 && who>=0 && who<n,"real award");
+                Must(a.Star==b.Star && a.Prize==b.Prize && b.Moments.Count==b.Stage+1,"reel count and award independence");
+                if(a.Prize>=0) {
+                    prizes[a.Prize]++;
+                    int score=a.Players[who].Stat(a.Prize);
+                    Must(score>0 && Array.TrueForAll(a.Players,p=>p.Stat(a.Prize)<=score),"real category leader");
+                }
+                foreach(var m in b.Moments) {
+                    var view=m.View(b.Players);
+                    Must(m.Hits.Count>=1 && m.Hits.Count<=4 && view.Stage==m.Stage &&
+                        m.Headline.At==a.Moments[m.Stage].Headline.At,"one matching highlight per arena");
+                    for(int i=0;i<m.Hits.Count;i++) {
+                        var original=trace[m.Hits[i].At];
+                        float tick=view.Since+HitBeat.LiveFinish+(Frame.ReplayTicks-HitBeat.LiveFinish)*(i+.44f)/m.Hits.Count;
+                        var beat=new HitBeat(view,tick);
+                        Must(beat.Recap && beat.Landed && beat.Hit==original.Hit && beat.Index==i &&
+                            beat.Team==original.HP && beat.Enemy==original.Enemy,"recorded contact and gauges");
+                        m.Place(view,i);
+                        for(int j=0;j<n;j++) Must(view.Players[j]!=b.Players[j] && view.Players[j].X==original.Feet[2*j] &&
+                            view.Players[j].Y==original.Feet[2*j+1],"original landing, independent view");
+                    }
+                    films++;
+                }
                 if(a.Won) wins++;
                 longest=Math.Max(longest,a.Best);
                 time+=a.Now;
@@ -221,6 +249,8 @@ static class FortuneChecks
             Console.WriteLine($"Double tickets {doubled} | mishaps {backfires} | healing draws {heals}");
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
+        Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");
+        Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
         Must(seenRules==31 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
         Console.WriteLine($"Fortune checks passed | 6 seals | 4 rules | longest {longest} | boss heals {miracles} | friendly fire {friendly} | contacts {contacts}");
     }

@@ -30,6 +30,8 @@ namespace Sillyeok
         readonly int[] schedule, hands;
         int next, used, value, target, enemyMoves, previousSlow = -999;
         int doubleAt;
+        Moment candidate;
+        readonly List<Moment> highlights=new List<Moment>(3);
         readonly List<int> choices = new List<int>(8);
         static readonly int[] CentersX = { 366, 252, 1182, 1348 };
         static readonly int[] CentersY = { 727, 433, 727, 433 };
@@ -138,6 +140,8 @@ namespace Sillyeok
                         s.Won=s.Enemy==0;
                         s.Phase=Phase.Result;
                         s.Since=s.Now;
+                        s.Moments.AddRange(highlights);
+                        s.PresentAward(tickets);
                     } else Begin(s.Stage+1);
                 }
                 return;
@@ -235,6 +239,10 @@ namespace Sillyeok
             var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double};
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
+            if(hit.Order==0) candidate=new Moment();
+            candidate.Append(s,hit);
+            if(highlights.Count==s.Stage) highlights.Add(candidate);
+            else if(candidate.Score>highlights[s.Stage].Score) highlights[s.Stage]=candidate;
             s.Best=Math.Max(s.Best,s.Streak+1);
             if(after==0) {
                 s.Phase=Phase.Replay;

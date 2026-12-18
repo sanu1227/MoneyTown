@@ -34,8 +34,10 @@ namespace Sillyeok
         {
             if(game==null) return;
             if(game.Phase==Phase.Draw) Reveal();
-            else if(game.Phase==Phase.Result) Results();
-            else Arena();
+            else if(game.Phase==Phase.Result) {
+                if(film!=null) DrawFilm(); else Results();
+            }
+            else Arena(Present);
         }
 
         void Reveal()
@@ -95,11 +97,11 @@ namespace Sillyeok
             Button("pause","메뉴",play?328:1463,19,108,50,White,21);
         }
 
-        void Arena()
+        void Arena(float tick)
         {
             var s=game;
-            float tick=Present;
             var beat=new HitBeat(s,tick);
+            if(screenView!=null) film.Place(s,beat.Index);
             var hit=beat.Hit;
             float age=beat.Age;
             float wind=Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
@@ -112,12 +114,18 @@ namespace Sillyeok
             if(beat.Recap) {
                 int count=s.Hits.Count-beat.Start;
                 ui.Badge(25,19,286,57,Chili);
-                ui.Words("결정적 장면    "+(beat.Index-beat.Start+1)+" / "+count,34,19,268,56,23);
+                string heading=screenView!=null?Roster.Rounds[s.Stage]+" 명장면":"결정적 장면";
+                ui.Words(heading+"    "+(beat.Index-beat.Start+1)+" / "+count,34,19,268,56,23);
                 ui.Badge(1143,22,431,66,Ink);
                 ui.Words(beat.Landed?Describe(hit):NameOf(hit.From)+"의 한 수",1155,24,407,60,24,Sun);
-                string why=hit.Order>0?Roster.Seals[hit.Cause]:hit.Cause==6?"끝장 추첨":
+                string why=hit.Double?"곱빼기 복권  ×2":hit.Order>0?Roster.Seals[hit.Cause]:hit.Cause==6?"끝장 추첨":
                     hit.From<0?"상대 행동":hit.Verb==0?"자동 추첨":Roster.Calls[hit.Verb]+" 시도";
                 ui.Words("발동   /   "+why,34,822,432,61,26,Aqua,TextAnchor.MiddleLeft);
+                if(screenView!=null) {
+                    Button("return","결산   Esc",335,20,111,55,White,19);
+                    Button("repeat","R    다시 보기",1297,824,263,57,Sun,23);
+                    return;
+                }
                 for(int step=0;step<count;step++) {
                     float left=1535-(count-1-step)*71;
                     int current=beat.Index-beat.Start;

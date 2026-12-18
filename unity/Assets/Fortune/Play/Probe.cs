@@ -152,6 +152,33 @@ namespace Sillyeok
             PracticeRate=1;
             Debug.Log("FESTIVAL_STRIKE_OK");
         }
+        IEnumerator CheckFilm(bool all)
+        {
+            var end=new WaitForEndOfFrame();
+            var baseline=Wire.Encode(game);
+            int n=all?game.Moments.Count:1;
+            for(int i=0;i<n;i++) {
+                Select("film"+i);
+                yield return end;
+                CheckThat(film!=null && film.Stage==i && screenView==null && game.Phase==Phase.Result,"open review");
+                var moment=film;
+                float length=film.Hits.Count==1?2.3f:film.Hits.Count*1.35f;
+                int j=film.Hits.IndexOf(film.Headline);
+                filmStart=Clock-length*(j+.36f)/film.Hits.Count;
+                yield return end;
+                Shot("film"+i);
+                filmStart=Clock-length-.1f;
+                yield return end;
+                Select("repeat");
+                yield return end;
+                CheckThat(film==moment || film.Headline.At==moment.Headline.At,"same chain");
+                Select("return");
+                yield return end;
+                CheckThat(film==null && baseline==Wire.Encode(game),"review never mutates the actual result");
+            }
+            Debug.Log("FESTIVAL_FILM_OK count="+n);
+        }
+
         IEnumerator Check()
         {
             var end=new WaitForEndOfFrame();
@@ -312,12 +339,16 @@ namespace Sillyeok
                     yield return end;
                     Shot(run==0?"win":"loss");
                     if(run==0) {
+                        yield return CheckFilm(true);
                         Select("again");
                         yield return end;
                         CheckThat(game.Stage==0 && game.Phase==Phase.Draw,"retry");
                     }
                 }
-                Select("exit");
+                Select("redraft");
+                yield return end;
+                CheckThat(page==Page.Draft && game==null && local==null,"new hero after a loss");
+                Select("back");
                 yield return end;
                 CheckThat(page==Page.Home,"exit");
             } else {
@@ -416,6 +447,7 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    yield return CheckFilm(false);
                     Select("again");
                     until=Clock+15;
                     while(room.Run==1) {

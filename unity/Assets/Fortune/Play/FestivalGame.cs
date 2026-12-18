@@ -28,7 +28,8 @@ namespace Sillyeok
         Vector2 previousMouse;
         int sentRun,lastPhase=-1,lastShot=-1,localVerb,feedback;
         Match local;
-        Frame game;
+        Frame session,screenView;
+        Frame game { get => screenView??session; set => session=value; }
         int me;
 #if FESTIVAL_PROBE
         float Clock => movieFrame>=0 ? movieFrame/(float)MovieFps:Time.unscaledTime;
@@ -63,6 +64,7 @@ namespace Sillyeok
         void Go(Page next)
         {
             page=next;
+            film=null;
             if(next==Page.Opening) {
                 openingAt=Clock;
                 gongStruck=false;
@@ -141,6 +143,7 @@ namespace Sillyeok
             }
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
                 if(edit!="") { edit=""; return; }
+                if(film!=null) { Activate("return"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
                 if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) ExitRoom();
                 else if(page==Page.Connect) Go(Page.Draft);
@@ -148,6 +151,13 @@ namespace Sillyeok
                 return;
             }
             bool typing=edit!="";
+            if(!menu && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+                if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
+                for(int i=0;i<game.Moments.Count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    Activate("film"+i);
+                    return;
+                }
+            }
             if(typing) Typing();
             else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
             else if(Input.GetKeyDown(KeyCode.V) && (page==Page.Game || menu)) Activate("feedback");
@@ -258,6 +268,7 @@ namespace Sillyeok
             Tone(0);
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
+            if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
             switch(id) {
                 case "solo": case "multi":
                     network=id=="multi";
@@ -284,6 +295,9 @@ namespace Sillyeok
                     if(!menu) Say(FeedbackText);
                     break;
                 case "again": if(network) Ready(); else Practice(); break;
+                case "repeat": PlayFilm(film.Stage); break;
+                case "return": film=null; focus=0; ClearChoices(options); break;
+                case "redraft": game=null; local=null; Go(Page.Draft); focus=selected; break;
                 case "exit": ExitRoom(); break;
                 case "quit": Application.Quit(); break;
                 case "pause": Toggle(); break;

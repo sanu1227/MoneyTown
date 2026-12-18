@@ -6,6 +6,8 @@ namespace Sillyeok
     {
         public static readonly string[] Names = { "깡쇠", "장단", "홍시", "휘영" };
         public static readonly string[] Cheers = { "ㅋㅋㅋ", "미안!", "최고!", "억울해!" };
+        public static readonly string[] Stats = { "상대 피해", "상대 회복", "아군 피해", "아군 회복", "도장 발동" };
+        public static readonly string[] Awards = { "장터의 해결사", "상대 전담 주치의", "우정 파괴자", "시장 명의", "도장 수집왕" };
         public static readonly string[] Art = { "Club", "Gong", "Fan", "Wing" };
         public static readonly string[] Jobs = { "떡집 도깨비", "방송반 토끼", "과일전 장부꾼", "지붕을 나는 배달부" };
         public static readonly string[] Bios = {

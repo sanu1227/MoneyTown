@@ -13,6 +13,7 @@ namespace Sillyeok
         public int Seals, Dealt, Friendly, Saved, EnemyHeal, Triggers, Inputs;
         public int Cheer, CheerAt;
         public bool Has(int index) { return (Seals & (1 << index)) != 0; }
+        public int Stat(int column) => column==0?Dealt:column==1?EnemyHeal:column==2?Friendly:column==3?Saved:Triggers;
     }
 
     [Serializable]
@@ -35,19 +36,35 @@ namespace Sillyeok
         public bool Frenzy, Spotlight, Won, Healing, Double;
         public Fighter[] Players;
         public List<Impact> Hits = new List<Impact>(16);
+        public List<Moment> Moments = new List<Moment>(3);
+        public int Prize,Star;
         public int Age { get { return Now - Since; } }
         public Impact Latest { get { return Hits.Count == 0 ? null : Hits[Hits.Count-1]; } }
         public int Count { get { return Players.Length; } }
 
+        // Pick a category with a real contribution, then choose fairly among tied leaders.
+        internal void PresentAward(DrawBag draw)
+        {
+            Prize=-1;
+            int available=0;
+            for(int k=0;k<Roster.Awards.Length;k++) {
+                int record=0,tied=0,seat=0;
+                for(int i=0;i<Count;i++) {
+                    int score=Players[i].Stat(k);
+                    if(score==0 || score<record) continue;
+                    if(score>record) { record=score; tied=0; }
+                    if(draw.Pick(++tied)==0) seat=i;
+                }
+                if(record>0 && draw.Pick(++available)==0) { Prize=k; Star=seat; }
+            }
+            if(Prize<0) Star=draw.Pick(Count);
+        }
+
         public string Award(out int seat)
         {
-            seat = 0;
-            for (int i = 1; i < Count; i++) if (Players[i].EnemyHeal > Players[seat].EnemyHeal) seat = i;
-            if (Players[seat].EnemyHeal > 0) return "상대 전담 주치의  ·  회복 " + Players[seat].EnemyHeal;
-            for (int i = 1; i < Count; i++) if (Players[i].Friendly > Players[seat].Friendly) seat = i;
-            if (Players[seat].Friendly > 0) return "우정 파괴자  ·  아군 피해 " + Players[seat].Friendly;
-            for (int i = 1; i < Count; i++) if (Players[i].Dealt > Players[seat].Dealt) seat = i;
-            return "장터의 해결사  ·  상대 피해 " + Players[seat].Dealt;
+            seat=Star;
+            if(Prize<0) return "운도 실력상  ·  전원 무기록";
+            return Roster.Awards[Prize]+"  ·  "+Roster.Stats[Prize]+" "+Players[seat].Stat(Prize);
         }
     }
 }

@@ -29,6 +29,33 @@ namespace Sillyeok
         public Seat[] Seats;
         public Frame State;
 
+        static bool ValidHit(Impact h,Frame s)
+        {
+            return h!=null && h.From>=-1 && h.From<s.Count && h.To>=-1 && h.To<s.Count &&
+                h.Order>=0 && h.Order<=3 && (h.Order==0 || (h.Cause>=0 && h.Cause<Roster.Seals.Length)) &&
+                h.At>=0 && h.At<=s.Now && h.Cause>=-1 && h.Cause<=6 && h.Delta>=-80 && h.Delta<=80 &&
+                h.Verb>=0 && h.Verb<=8 && (!h.Double || h.Cause==-1);
+        }
+
+        static bool ValidMoment(Moment m,int stage,Frame s)
+        {
+            if(m==null || m.Stage!=stage || m.Rule<0 || m.Rule>4 || m.MaxEnemy!=(stage==0?6:stage==1?8:12)*s.Count ||
+                m.Hits==null || m.Hits.Count<1 || m.Hits.Count>4 || m.Feet==null || m.Feet.Count!=s.Count*2*m.Hits.Count ||
+                m.Team<0 || m.Team>s.MaxTeam || m.Enemy<0 || m.Enemy>m.MaxEnemy) return false;
+            int hp=m.Team,boss=m.Enemy;
+            for(int i=m.Hits.Count-1;i>=0;i--) {
+                var h=m.Hits[i];
+                if(!ValidHit(h,s) || h.Order!=i) return false;
+                if(i+1<m.Hits.Count && (h.Root!=m.Hits[i+1].Root || h.At>=m.Hits[i+1].At)) return false;
+                if(h.To<0) boss-=h.Delta;
+                else hp-=h.Delta;
+                if(hp<=0 || hp>s.MaxTeam || boss<=0 || boss>m.MaxEnemy) return false;
+            }
+            for(int i=0;i<m.Feet.Count;i+=2)
+                if(!Ring.Contains(m.Feet[i],m.Feet[i+1],m.Stage)) return false;
+            return true;
+        }
+
         public bool IsValid()
         {
             if(!string.IsNullOrEmpty(Error)) return false;
@@ -57,11 +84,11 @@ namespace Sillyeok
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }
-            foreach(var h in s.Hits) {
-                if(h==null || h.From< -1 || h.From>=s.Count || h.To< -1 || h.To>=s.Count ||
-                   h.Order<0 || h.Order>3 || (h.Order>0 && (h.Cause<0 || h.Cause>=Roster.Seals.Length)) ||
-                   h.At<0 || h.At>s.Now ||
-                   h.Cause< -1 || h.Cause>6 || h.Delta< -80 || h.Delta>80 || h.Verb<0 || h.Verb>8) return false;
+            foreach(var h in s.Hits) if(!ValidHit(h,s)) return false;
+            if(s.Phase==Phase.Result) {
+                if(s.Star<0 || s.Star>=s.Count || s.Prize< -1 || s.Prize>=Roster.Awards.Length ||
+                    s.Moments==null || s.Moments.Count!=s.Stage+1) return false;
+                for(int i=0;i<s.Moments.Count;i++) if(!ValidMoment(s.Moments[i],i,s)) return false;
             }
             return true;
         }

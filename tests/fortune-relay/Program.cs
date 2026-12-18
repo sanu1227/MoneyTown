@@ -88,6 +88,16 @@ static void Verify(int count)
     slots[0]=(returned.player,returned.id);
     Check(Snapshot(0).Self==0 && Wire.Encode(Snapshot(0).State)==Wire.Encode(Snapshot(1).State),"exact restore");
     for(int tick=0;tick<7400;tick++) hub.Tick();
+    var finished=Snapshot(0);
+    Check(finished.IsValid() && Wire.Utf8.GetByteCount(Wire.Encode(finished))<32768,"result size");
+    finished.State.Moments[0].Feet.Clear();
+    Check(!finished.IsValid(),"reject truncated replay");
+    finished=Snapshot(0);
+    finished.State.Moments[0].Hits[0].From=count;
+    Check(!finished.IsValid(),"reject invalid cast");
+    finished=Snapshot(0);
+    finished.State.Star=count;
+    Check(!finished.IsValid(),"reject invalid prize");
     for(int i=0;i<count;i++){
         var r=Snapshot(i);
         Check(r.IsValid() && r.State.Phase==Phase.Result && Wire.Encode(r.State)==Wire.Encode(Snapshot(0).State),"same result");

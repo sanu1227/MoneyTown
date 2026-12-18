@@ -7,7 +7,7 @@ namespace Sillyeok
     internal readonly struct HitBeat
     {
         public const float Flight=2f;
-        const float LiveFinish=14f;
+        public const float LiveFinish=14f;
         public readonly Impact Hit;
         public readonly int Start,Index,Team,Enemy;
         public readonly bool Recap,Finisher,Heavy;
@@ -54,7 +54,7 @@ namespace Sillyeok
                 Age=(play-step)*18-4;
             } else Age=last<0?999:now-frame.Latest.At-Flight;
             Hit=Index<0?null:frame.Hits[Index];
-            Finisher=final && last>=0 && Index==last;
+            Finisher=final && last>=0 && Index==last && (frame.Enemy==0 || frame.Team==0);
             Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Double || Hit.Order>=2 ||
                 -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));
             // Keep both gauges and their numbers on the visible hit, including between chain links.
