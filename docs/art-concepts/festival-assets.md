@@ -1,0 +1,162 @@
+# 실력겜 · 복작시장 장원전 제작 원화
+
+내장 이미지 생성 도구로 만든 이번 PC 플레이 버전의 그림 9장이다. 각 요청은 [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 스타일과 캐릭터의 참고 그림으로 삼았다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
+
+[타이틀 화면](../../unity/Assets/Fortune/Art/Poster.png) · [세계와 등장인물](../fortune-world.md)
+
+선수 그림은 왼쪽 위부터 가로 순서로 대기, 달리기, 공격, 피격이다. 중간 상대 둘은 행마다 한 명씩 대기와 공격이 한 쌍이다. 범장원은 대기, 공격, 피격, 모란을 단 회복 자세로 구성했다. 중계 효과는 까랑, 모란, 타격, 팀 체력 순이다.
+
+## [타이틀](../../unity/Assets/Fortune/Art/Poster.png)
+
+<details>
+<summary>Poster · 불투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. 16:9 wide, cinematic full bleed Korean indie game title screen background with hand-lettered logo and exceptional full-color dynamic key art. Based on the same 4 original costume designs and orange tiger from this reference, but draw an entirely new exciting low eye-level close action composition, not a gameplay screenshot! Vibrant Korean folktale meets Y2K hyperkinetic street sports manhwa, stunning virtuoso hand-lined anime key art, thick black brush shapes, sunny apricot and bright saturated cyan sky, deep blue pines, plum and yellow speed lines, comic halftone, confetti peony petals, laser crisp highlights, highly professional graphic packaging with diagonal kinetic energy. No borders. No bars/hud/icons/controls/arrows/rings/ground markers. Only five main figures and ONE game title.
+
+LAYOUT IS CRITICAL. Divide the canvas asymmetrically: the left 38 percent is an indigo inky halftone graphic wedge with a few elegant cyan diagonal speedlines; the upper-left quadrant contains an impactful huge bold Hangul game logo EXACTLY "실력겜" in 3 Korean syllables, horizontal word like hand-cut slanted athletic Korean display lettering with a bright butter yellow to tangerine fill and crisp white slash highlights, black inline and bold white keyline, scarlet 3D shadow. Make this word easy to read and absolutely correct, three fully readable separated syllables, taking up the left third, centered at x=21%, y=27%. Do not include any other letters, signage, copy, English words, symbols or tagline. Keep the LOWER LEFT 38 percent from halfway down to the bottom graphically dark and quiet, totally empty of subjects for our future menu.
+
+Stage all action at the RIGHT 62% of the canvas with an edge of bold diagonal white dividing ink. An enormous laughing majestic orange folk tiger with spiral whiskers and a crazy huge peony on its head surges from behind, jaws wide in joy. Four friends running toward camera laughing/panicking on the loose in an open-air ramshackle tournament ring with Korean blue dancheong tile rooftops and blazing sky behind their heads. Very front center-right THE turquoise horned dokkaebi with curly black hair and flying red headband, baggy black hanbok streetwear trousers, glowing gold studded wooden bat in one hand, chunky red sneakers, looking utterly alarmed, dynamic foreshortened sneaker toward us. Flanking him on RIGHT exactly one white rabbit in blue hanbok ringing her shiny brass gong, one short orange persimmon-head mascot in yellow with a green leaf crown and his red floral folding fan, ONE elegant white crane in purple hanbok with long yellow beak, purple sneakers. They must all read clearly as distinct silhouettes. Use stepped depth, overlap with clarity. A burst of flying hot pink peony petals and streaks of sunlight shows the chase. Energetic mischievous slapstick. No additional protagonists or duplicates. No lightning inset, no bars, no UI, no other text. No characters or bright shapes in the lower left third. Premium game box art, perfectly composed.
+```
+
+</details>
+
+## [씨름판](../../unity/Assets/Fortune/Art/Festival.png)
+
+<details>
+<summary>Festival · 불투명 배경 요청문</summary>
+
+```text
+Use case: game-background. Create the clean playable arena background layer for our original Korean co-op video game. Use our attached battle concept as the art director's exact style and camera reference. SINGLE 16:9 extra-wide finished landscape game environment painting, full bleed. NO HUD. NO main characters, no tiger, no heroes or items on the play field. EMPTY sand. No text, letters, symbols, score, portraits, panels, cutins, bars, floating flowers, arrows, rings, confetti, marks or effects. This is a fresh hand-inked arena background asset for our game with characters painted separately.
+
+A high, very wide 3/4 looking-down view of a crowded Korean traditional ssireum arena at the climax of a summer festival, a huge OPEN warm pale golden peach sand wrestling ring. Its oval boundary of chunky braided red-blue rope tied at posts stays VERY close to the edges of the frame. People and buildings confined to the upper 22 percent, edge framing at sides and bottom 6 percent only. Fill the center and most foreground with absolutely CLEAR continuous pale warm flat sand up to y=93%. The sand is calm and spacious, minimal directional ink scuffs and subtle paper texture. The field must accommodate many moving character sprites. Clear flat value grouping, no big cast shadows on the playable floor. Keep a flat strip of sand underneath the back edge. Vivid red and blue dancheong tile-roofed spectator galleries with tiny cheerful faces and pennants framing top left and top right. Mountain ridges, rich cyan sky and dynamic white clouds, a traditional central tiled entrance gate far in the distance, a few traditional dark-green pines in the corners and red and blue fabric streamers, red-pink peonies and low rocks cropped just at extreme bottom corners. Punchy Y2K street comic anime, folkloric Korean tournament festival, precise black nib outlines, cel shadow shapes, indigo accents and restrained printed halftone, like the reference. Intentionally pull contrast and color on crowd and stands slightly below the reference to let the characters we add later pop. Absolutely nothing else on the sand. Full bleed 16:9.
+```
+
+</details>
+
+## [깡쇠](../../unity/Assets/Fortune/Art/Club.png)
+
+<details>
+<summary>Club · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Single square transparent RGBA gameplay sprite atlas, 2 columns × 2 rows of FOUR poses of EXACTLY THE SAME original character from our attached art-direction reference. Only this character: the little one-horn turquoise-blue-green Korean dokkaebi goblin at the lower left. Single small gold horn centered above red bandana, wild curly black hair, thick eyebrows, small white fangs, a red headband with two long tails, short red-black Korean embroidered hanbok over a white tee, black baggy trousers with cream cloud print, chunky white/red basketball sneakers. He always wields ONE short ochre wooden Korean goblin club with gold studs. Do not draw the environment, spectators, other characters, shadows, comic borders, trails, halos, letters, text, icons, name tags, floor, backdrop, circles or UI. True transparent negative space. Meticulous cel animation ink artwork, Korean folklore fused with extreme Y2K street sports graphic manga. Strong chunky BLACK variable-width ink contours, vibrant flat local color, confident black cel shadow shapes, sharp highlights and bold clear silhouettes. Each pose shows a COMPLETE FULL BODY in three-quarter profile facing RIGHT. Precise art-ready export. Keep the distinctive face, costume, sneakers and main prop identical across the four drawings. Anatomically coherent hands, feet and prop.
+
+Imagine the canvas divided into FOUR EQUAL QUADRANTS. ONE full complete figure centered entirely within EACH quadrant: centers 25%,25% ; 75%,25% ; 25%,75% ; 75%,75%. Fill each cell with the same character scale, and 8 percent breathing space from every edge of its cell. Wide clear transparent cross-shaped gutter at both horizontal and vertical center lines of sheet. Full limbs and prop from head to shoes completely visible. No intersections or touching between figures. No grid lines. No separate small accessories. No shadows on floor, no frame.
+
+Top left: confident READY athletic stance, relaxed mischievous smile, feet planted wide.
+Top right: RUNNING to the right in mid-stride, leaning forward dynamically, prop trailing behind.
+Bottom left: ATTACK action, launches his one golden-studded wooden club diagonally up to the RIGHT with both hands firmly gripping the handle, legs braced. A fierce expressive shout. No added visual effects or magic.
+Bottom right: RECOIL. Accidentally hit, arms and prop flung upward, both feet up as if stumbling, jaw and eyes comic shock. Retain a compact composition with the whole body visible, no symbols.
+Output as one transparent square 2x2 atlas. Each design must remain clear even when scaled down to 150px.
+```
+
+</details>
+
+## [장단](../../unity/Assets/Fortune/Art/Gong.png)
+
+<details>
+<summary>Gong · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Single square transparent RGBA gameplay sprite atlas, 2 columns × 2 rows of FOUR poses of EXACTLY THE SAME original character from our attached art-direction reference. Only this character: the anthropomorphic WHITE long-eared rabbit at the middle left. Two long white ears swept back with coral pink inner ear, black friendly eyes, cream rabbit muzzle, cobalt BLUE baggy hanbok, white collar, white cord knot, white cloud embroidery over dark navy athletic leggings, blue and white chunky basketball sneakers. Carries one small golden round Korean hand gong suspended by its red string in the left paw, a single short drum mallet with a round end in the right paw. Do not draw the environment, spectators, other characters, shadows, comic borders, trails, halos, letters, text, icons, name tags, floor, backdrop, circles or UI. True transparent negative space. Meticulous cel animation ink artwork, Korean folklore fused with extreme Y2K street sports graphic manga. Strong chunky BLACK variable-width ink contours, vibrant flat local color, confident black cel shadow shapes, sharp highlights and bold clear silhouettes. Each pose shows a COMPLETE FULL BODY in three-quarter profile facing RIGHT. Precise art-ready export. Keep the distinctive face, costume, sneakers and main prop identical across the four drawings. Anatomically coherent hands, feet and prop.
+
+Imagine the canvas divided into FOUR EQUAL QUADRANTS. ONE full complete figure centered entirely within EACH quadrant: centers 25%,25% ; 75%,25% ; 25%,75% ; 75%,75%. Fill each cell with the same character scale, and 8 percent breathing space from every edge of its cell. Wide clear transparent cross-shaped gutter at both horizontal and vertical center lines of sheet. Full limbs and prop from head to shoes completely visible. No intersections or touching between figures. No grid lines. No separate small accessories. No shadows on floor, no frame.
+
+Top left: confident READY athletic stance, relaxed mischievous smile, feet planted wide.
+Top right: RUNNING to the right in mid-stride, leaning forward dynamically, prop trailing behind.
+Bottom left: ATTACK action, twisting in mid air to strike the shiny gong with the drumstick, ears streaming back. A fierce expressive shout. No added visual effects or magic.
+Bottom right: RECOIL. Accidentally hit, arms and prop flung upward, both feet up as if stumbling, jaw and eyes comic shock. Retain a compact composition with the whole body visible, no symbols.
+Output as one transparent square 2x2 atlas. Each design must remain clear even when scaled down to 150px.
+```
+
+</details>
+
+## [홍시](../../unity/Assets/Fortune/Art/Fan.png)
+
+<details>
+<summary>Fan · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Single square transparent RGBA gameplay sprite atlas, 2 columns × 2 rows of FOUR poses of EXACTLY THE SAME original character from our attached art-direction reference. Only this character: the little round orange persimmon-headed dancer at center bottom. Short round fruit childlike mascot with tiny dark eyes, glowing cheek blush, a dark brown fruit stalk and green leafy calyx hair growing directly on top, golden yellow silk hanbok, white trim, baggy white breeches with black trim, chunky yellow white sneakers. One elegant open ivory folding fan with small red plum blossom design in one hand. Adorable, expressive, round orange head much larger than body, no human hair. Do not draw the environment, spectators, other characters, shadows, comic borders, trails, halos, letters, text, icons, name tags, floor, backdrop, circles or UI. True transparent negative space. Meticulous cel animation ink artwork, Korean folklore fused with extreme Y2K street sports graphic manga. Strong chunky BLACK variable-width ink contours, vibrant flat local color, confident black cel shadow shapes, sharp highlights and bold clear silhouettes. Each pose shows a COMPLETE FULL BODY in three-quarter profile facing RIGHT. Precise art-ready export. Keep the distinctive face, costume, sneakers and main prop identical across the four drawings. Anatomically coherent hands, feet and prop.
+
+Imagine the canvas divided into FOUR EQUAL QUADRANTS. ONE full complete figure centered entirely within EACH quadrant: centers 25%,25% ; 75%,25% ; 25%,75% ; 75%,75%. Fill each cell with the same character scale, and 8 percent breathing space from every edge of its cell. Wide clear transparent cross-shaped gutter at both horizontal and vertical center lines of sheet. Full limbs and prop from head to shoes completely visible. No intersections or touching between figures. No grid lines. No separate small accessories. No shadows on floor, no frame.
+
+Top left: confident READY athletic stance, relaxed mischievous smile, feet planted wide.
+Top right: RUNNING to the right in mid-stride, leaning forward dynamically, prop trailing behind.
+Bottom left: ATTACK action, fan dancer spins in a ballet kick to the right and thrusts forward with the open fan. A fierce expressive shout. No added visual effects or magic.
+Bottom right: RECOIL. Accidentally hit, arms and prop flung upward, both feet up as if stumbling, jaw and eyes comic shock. Retain a compact composition with the whole body visible, no symbols.
+Output as one transparent square 2x2 atlas. Each design must remain clear even when scaled down to 150px.
+```
+
+</details>
+
+## [휘영](../../unity/Assets/Fortune/Art/Wing.png)
+
+<details>
+<summary>Wing · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Single square transparent RGBA gameplay sprite atlas, 2 columns × 2 rows of FOUR poses of EXACTLY THE SAME original character from our attached art-direction reference. Only this character: the anthropomorphic elegant long-necked WHITE Korean red-crowned crane from the far right. Single slender S shaped white and black neck, red crown, long golden beak, two feathered white wings with sweeping black flight tips as arms, purple traditional hanbok vest with gold belt detail, thin long gold bird legs in chunky purple white and gold sneakers. Hands are the tips of wings, no other arms. Keep black-and-white feathers and dark eyes. Do not draw the environment, spectators, other characters, shadows, comic borders, trails, halos, letters, text, icons, name tags, floor, backdrop, circles or UI. True transparent negative space. Meticulous cel animation ink artwork, Korean folklore fused with extreme Y2K street sports graphic manga. Strong chunky BLACK variable-width ink contours, vibrant flat local color, confident black cel shadow shapes, sharp highlights and bold clear silhouettes. Each pose shows a COMPLETE FULL BODY in three-quarter profile facing RIGHT. Precise art-ready export. Keep the distinctive face, costume, sneakers and main prop identical across the four drawings. Anatomically coherent hands, feet and prop.
+
+Imagine the canvas divided into FOUR EQUAL QUADRANTS. ONE full complete figure centered entirely within EACH quadrant: centers 25%,25% ; 75%,25% ; 25%,75% ; 75%,75%. Fill each cell with the same character scale, and 8 percent breathing space from every edge of its cell. Wide clear transparent cross-shaped gutter at both horizontal and vertical center lines of sheet. Full limbs and prop from head to shoes completely visible. No intersections or touching between figures. No grid lines. No separate small accessories. No shadows on floor, no frame.
+
+Top left: confident READY athletic stance, relaxed mischievous smile, feet planted wide.
+Top right: RUNNING to the right in mid-stride, leaning forward dynamically, prop trailing behind.
+Bottom left: ATTACK action, a dramatic flying martial-arts kick toward the right with one purple sneaker held high, white and black wings spread, sharp focused beak. A fierce expressive shout. No added visual effects or magic.
+Bottom right: RECOIL. Accidentally hit, arms and prop flung upward, both feet up as if stumbling, jaw and eyes comic shock. Retain a compact composition with the whole body visible, no symbols.
+Output as one transparent square 2x2 atlas. Each design must remain clear even when scaled down to 150px.
+```
+
+</details>
+
+## [엽전통과 둥둥장군](../../unity/Assets/Fortune/Art/Rivals.png)
+
+<details>
+<summary>Rivals · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Make a pristine square TRANSPARENT RGBA game sprite sheet with a strictly spaced grid of FOUR FULL-BODY transparent cutout drawings in 2 columns by 2 rows. This is the opposing pair of market spirit mini-bosses for our original Korean game. Use the reference's bold hand-inked outline, exuberant expressive Korean folklore sports manga style, hard graphic cel-shadows, and vibrant saturated colors. Draw completely NEW characters. Do not copy the heroes or tiger. All face us with a slight turn to the LEFT. Korean dancheong cloud and lotus motifs, black dynamic ink and Y2K street sneaker attitude.
+
+TOP ROW contains two poses of the same FIRST mini-boss: a massive glossy rounded Korean jade-green ceramic PIGGY BANK SPIRIT, with a friendly double chin, boastful smile, pig ears, golden snout ring, one traditional round gold yeopjeon coin with a SQUARE hole tied to its neck on an enormous RED knotted cord with a red tassel, a coin slot in the spine, short stout legs wearing crimson and gold sneakers. TOP LEFT, proud stocky braced sparring pose, arrogant eyebrows and smile. TOP RIGHT, same pig lunging airborne, charging snout first to the left, teeth clenched in a hilariously serious snarl, ears and tassel flying back.
+
+BOTTOM ROW contains two poses of the same SECOND mini-boss: a sentient huge traditional upright RED korean festival BARREL DRUM monster with a round pale ivory leather drumhead as the face facing the viewer. Joyful fierce demon mask features actually painted on the drum skin, angry electric blue flame eyebrows rising, navy rope trim, brass studs, two arms wielding matching chunky wooden drum mallets, two small legs with navy sneakers. BOTTOM LEFT waiting with two sticks up in a salute, cheeky toothy grin. BOTTOM RIGHT airborne and furious, bashing both drumsticks down, wild expression. Drums have NO pig features.
+
+Imagine fixed equal quadrants centered around (25%,25%), (75%,25%), (25%,75%), (75%,75%). Each quadrant contains exactly one full character, sized to 83 percent of cell. Leave a clear TRANSPARENT vertical and horizontal cross of negative space around the midpoint of sheet, margins on outside too. Keep poses compact. All limbs, mallets and shoes fully contained, no overlapping cutouts, no loose items. No lettering, text, labels, grids, panels, shadows, signs, symbols, floating effects, ground, backdrop, auras, HUD or backgrounds; use transparent negative space. Exactly FOUR figures. Production quality, gorgeous cel-animated Korean action comedy.
+```
+
+</details>
+
+## [범장원](../../unity/Assets/Fortune/Art/Tiger.png)
+
+<details>
+<summary>Tiger · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Make a SQUARE RGBA TRANSPARENT 2x2 sprite atlas of only the massive tiger boss from the supplied original Korean game concept image. FOUR separated complete drawings of the EXACT SAME tiger in four distinct poses. Preserve majestic bright orange and black stripes, curling white Korean minhwa eyebrows and white swirl cheek whiskers, warm white chubby fat belly, giant padded paws, silly eyes, fangs, pompom ears, thick short arched tail. No other figures or environment. Bright Korean Y2K sports manhwa style, bold BLACK varying ink outlines, vivid cel shadows and sharp highlights consistent with the attached tiger. Friendly overconfident trickster with the physical presence of a huge wrestling champion. Anatomically coherent powerful quadruped. All poses face three-quarters left toward viewer, body coiled compact.
+
+TOP LEFT: crouching set to pounce, both paws side by side, self-satisfied smirk, curling tail. No flower.
+TOP RIGHT: attacking, leaning forward with a giant forepaw swinging out at us, open fanged roaring mouth, furious and focused. No flower.
+BOTTOM LEFT: wincing with closed eyes and ears folded back, flinching in comic shock, one paw on tender cheek, toppling onto rear. No flower.
+BOTTOM RIGHT: replicate the reference's very distinctive wide-eyed laughing pose, leaning back, one enormous paw with pink pads cheerfully raised. Healed accidentally, ONE sumptuous hot pink peony already sitting like a big crown on its head. No other flowers, green crosses or flying effects.
+
+Arrange drawings in 4 STRICTLY ISOLATED and equally sized quadrants. Image centered inside each cell at 25% or 75% across, 25% or 75% down. Scale them to occupy 82% of each quadrant. Generous whitespace between and around sprites, no crossing the horizontal or vertical center of the sheet, no clipping any part. Transparent empty gaps. NO floor, labels, text, frames, shadows, borders, other characters, speed streaks, crosses, backgrounds or watermarks. Absolutely no green signs. Each isolated figure completely visible.
+```
+
+</details>
+
+## [까랑과 효과](../../unity/Assets/Fortune/Art/Broadcast.png)
+
+<details>
+<summary>Broadcast · 투명 배경 요청문</summary>
+
+```text
+Use case: stylized-concept. Provide a square, TRUE TRANSPARENT RGBA atlas of FOUR distinct isolated graphic assets for the combat layer of the Korean party video game shown in our sample. Match the reference's Korean sports manhwa / Y2K high energy, hand-inked with clean BLACK keylines, rich saturated flats, sharp rim highlights, punchy readable graphic shapes. 2 × 2 SQUARE regular grid of individual full icons with broad transparent gutters. EXACTLY one object inside each quadrant. Each ICON occupies 83 percent of its cell and must not extend beyond its quadrant. No grid lines. No text, no glyphs, no numbers, no names, no shadow grounded to a floor. No overall background or game screenshot. Do not draw any item more than once.
+
+TOP LEFT: A die-cut angular lightning-edged comic commentator reaction panel as in the upper right of our attached image. The SAME bobbing black-and-white magpie announcer with big chartreuse headphones, eyes bugging out in surprise, squawking gold beak wide open facing LEFT, a single sweat drop, vivid violet and white starburst backing contained INSIDE the heavy black and white graphic angular torn lightning-shaped jagged polygon border; entire badge kept separate like a cutout.
+TOP RIGHT: one lush frontal Korean fuchsia PINK peony blossom from the reference, gold center, glossy illustrated petals and a few dark green leaves behind it; isolated compact single flower. No stem.
+BOTTOM LEFT: a compact bright comic book impact flash to overlay where a punch lands, explosive angular star-like inked burst with a bright white center, yellow middle, red-orange trim and radiating spikes. No characters within. No letters.
+BOTTOM RIGHT: one stunning glossy red puffy game heart with a white highlight, black outline and gold edging, a tiny traditional Korean knotted red lucky cord under its tip with a small tassel; needs to read as shared health icon, strong silhouette. Keep all four assets separate like die-cut stickers on a transparent sheet. Absolutely NO extra objects.
+```
+
+</details>
