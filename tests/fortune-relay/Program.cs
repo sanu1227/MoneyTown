@@ -398,6 +398,7 @@ static void VerifyInvites()
 }
 
 VerifyInvites();
+RejoinChecks.Run();
 if(args.Length==2 && args[0]=="--friends") {
     await VerifyInternet(args[1]);
     return;

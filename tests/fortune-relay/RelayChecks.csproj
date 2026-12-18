@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="../../server/FortuneRelay/FortuneRelay.csproj" />
     <Compile Include="../../unity/Assets/Fortune/Net/RoomLink.cs" Link="RoomLink.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Net/Rejoin.cs" Link="Rejoin.cs" />
     <Compile Include="../../unity/Assets/Fortune/Net/FriendsLink.cs" Link="FriendsLink.cs" />
   </ItemGroup>
 </Project>

@@ -67,6 +67,8 @@ namespace Sillyeok
 
         void BeginLink(string operation)
         {
+            if(operation=="resume" && (room==null || Hosting || link!=null)) return;
+            if(operation!="resume") recovery.Reset();
             Uri uri=null;
             if(!internet && !Wire.TryAddress(address,out uri)) { Say("중계소 주소를 확인해 줘."); return; }
             if(operation=="join" && !(internet?Wire.IsInvite(code):Wire.IsCode(code))) {
@@ -111,6 +113,10 @@ namespace Sillyeok
 
         void UpdateLink()
         {
+            if(page==Page.Lost && room!=null && recovery.BeginIfDue(Clock)) {
+                BeginLink("resume");
+                if(link==null) recovery.Cancel();
+            }
             if(startingRelay && link==null && Clock>=retryAt) BeginLink("create");
             if(link==null) return;
             string raw=link.Take();
@@ -126,6 +132,13 @@ namespace Sillyeok
                             internet && resuming && report?.Retry==true);
                         return;
                     }
+                    if(resuming && !Rejoin.SameSeat(room,report)) {
+                        Lost("원래 자리를 확인하지 못했어. 방장에게 새 코드를 받아 줘.",false);
+                        return;
+                    }
+                    reportAt=Clock;
+                    recovery.Received(Clock);
+                    if(resuming) recoveredUntil=Clock+2.4f;
                     startingRelay=false;
                     resuming=false;
                     if(room==null) {
@@ -160,6 +173,12 @@ namespace Sillyeok
                 Lost("연결이 오래 걸려. 인터넷 상태를 확인하고 다시 시도해 줘.",true);
                 return;
             }
+            // Internet guests receive a heartbeat at least every 1.5 s, even
+            // at results. An open pipe alone doesn't mean the room is alive.
+            if(link!=null && internet && !Hosting && page==Page.Game && Clock-reportAt>=8) {
+                Lost("중계 소식이 멈췄어. 연결을 다시 확인해 줘.",true);
+                return;
+            }
             if(link!=null && link.Closed) {
                 if(startingRelay && Clock<launchingUntil) {
                     link.Dispose();
@@ -174,6 +193,7 @@ namespace Sillyeok
 
         void Lost(string why,bool canReturn)
         {
+            bool retry=page==Page.Game || recovery.Dialing;
             startingRelay=false;
             link?.Dispose();
             link=null;
@@ -181,6 +201,11 @@ namespace Sillyeok
                 room=null;
                 if(internet && creating) code="";
             }
+            if(room==null) recovery.Reset();
+            else if(retry) recovery.Queue(Clock);
+            else recovery.Cancel();
+            resuming=false;
+            recoveredUntil=0;
             problem=why;
             Go(Page.Lost);
         }
@@ -188,7 +213,11 @@ namespace Sillyeok
         void RequestExit()
         {
             if(page==Page.Waiting) {
-                if(resuming) { Lost("복귀를 취소했어. 경기 중에 다시 시도할 수 있어.",true); return; }
+                if(resuming) {
+                    recovery.Cancel();
+                    Lost("복귀를 취소했어. 경기 중에 다시 시도할 수 있어.",true);
+                    return;
+                }
                 link?.Dispose();
                 link=null;
                 startingRelay=false;
@@ -206,6 +235,9 @@ namespace Sillyeok
 
         void ExitRoom()
         {
+            recovery.Reset();
+            resuming=false;
+            recoveredUntil=0;
             closeUntil=noticeUntil=0;
             code=invite="";
             if(link!=null) _=link.Leave();
@@ -240,7 +272,8 @@ namespace Sillyeok
                 case "copyCode":
                     GUIUtility.systemCopyBuffer=code;
                     Say("방 코드 여섯 자리를 복사했어."); break;
-                case "resume": BeginLink("resume"); break;
+                case "resume": recovery.Cancel(); BeginLink("resume"); break;
+                case "cancelRecovery": CancelRecovery(); break;
                 case "retry": Go(Page.Connect); focus=1; break;
                 case "code": case "host": case "nick": edit=id; replace=true; break;
                 case "paste":
@@ -382,14 +415,15 @@ namespace Sillyeok
 
         void Signal()
         {
+            if(room!=null) { ReturnPanel(); return; }
             bool wait=page==Page.Waiting;
-            string progress=resuming?"원래 자리로 돌아가는 중":internet?(creating?"방을 여는 중":"친구 방을 찾는 중"):
+            string progress=internet?(creating?"방을 여는 중":"친구 방을 찾는 중"):
                 startingRelay?"내 PC에서 중계소 여는 중":"중계소에 연결 중";
             string sub=internet?"iroh 공개 중계망에 연결하고 있어. 잠시만 기다려 줘.":address;
-            Title(internet?"친구랑 한판":"중계석",wait?progress+new string('.',1+(int)(Clock*3)%3):room!=null?"연결이 끊겼어":"입장 안내",
+            Title(internet?"친구랑 한판":"중계석",wait?progress+new string('.',1+(int)(Clock*3)%3):"입장 안내",
                 wait?sub:problem);
             ui.Art("Broadcast",0,625,282,350,350);
-            if(!wait) Button(room!=null?"resume":"retry",room!=null?"원래 자리로 복귀":internet?"인터넷 방으로":"주소 다시 입력",493,705,377,79,Sun);
+            if(!wait) Button("retry",internet?"인터넷 방으로":"주소 다시 입력",493,705,377,79,Sun);
             Button("exit",wait?"연결 취소":"처음으로",wait?631:901,705,313,79,White);
         }
 

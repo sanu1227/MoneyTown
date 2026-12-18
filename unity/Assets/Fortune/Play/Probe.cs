@@ -789,19 +789,29 @@ namespace Sillyeok
                     link.Dispose();
                     while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"disconnect"); }
                     Shot("lost");
-                    if(external) {
+                    CheckThat(recovery.Queued && room!=null,"automatic return offered");
+                    if(late) {
+                        Select("cancelRecovery");
+                        yield return end;
+                        CheckThat(page==Page.Lost && !recovery.Queued && !recovery.Dialing,"cancel auto retry");
+                        Shot("cancelled");
                         Select("resume");
                         RequestExit();
                         yield return end;
-                        CheckThat(page==Page.Lost && room!=null && room.Self==initialSeat,"cancel preserves seat for retry");
-                    }
-                    if(late) {
+                        CheckThat(page==Page.Lost && room!=null && room.Self==initialSeat && !recovery.Queued,
+                            "cancel preserves seat for retry");
                         while(!File.Exists(nextFight)) {
                             CheckThat(page==Page.Lost && Clock<until,"remain away through a whole draw");
                             yield return end;
                         }
+                        Select("resume");
+                    } else {
+                        while(page==Page.Lost) {
+                            CheckThat(recovery.Queued && Clock<until,"automatic return started");
+                            yield return end;
+                        }
+                        CheckThat(recovery.Attempts==1,"automatic recovery consumed only one dial");
                     }
-                    Select("resume");
                     while(page!=Page.Game || openingWins<0 || (game.Phase!=Phase.Result && !InFight)) {
                         yield return end;
                         CaptureForecast();
@@ -811,9 +821,10 @@ namespace Sillyeok
                     CheckThat(me==initialSeat && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
                     CheckOdds();
                     CheckThat(openingWins==forecasts[game.Stage] && titleWins==titles[game.Stage],"preserve opening estimates on reconnect");
+                    Shot("recovered");
+                    Debug.Log("FESTIVAL_REJOIN_OK auto="+!late+" dial="+recovery.Attempts);
                     if(late) {
                         CheckThat(game.Stage>0 || game.Phase==Phase.Result,"waited through the next draw");
-                        Shot("recovered");
                         Debug.Log("FESTIVAL_LATE_OK stage="+game.Stage+" opening="+openingWins+" titles="+titleWins);
                     }
                     File.WriteAllText(Path.Combine(folder,"returned.txt"),"ok");

@@ -130,6 +130,7 @@ namespace Sillyeok
                 ClearChoices(pending);
                 Overlay();
             }
+            RoomStatus();
             if(Clock<noticeUntil) {
                 ui.Badge(420,800,760,62,Sun,15);
                 ui.Words(notice,440,801,720,58,25,Ink);
@@ -158,6 +159,7 @@ namespace Sillyeok
             }
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
                 if(edit!="") { edit=""; return; }
+                if(page==Page.Lost && recovery.Queued) { CancelRecovery(); return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(bingoOpen) { Activate("closeBingo"); return; }
                 if(film!=null) { Activate(Watching?"exitShow":"return"); return; }
