@@ -70,6 +70,7 @@ namespace Sillyeok
             Button("start","출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
+            Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
         }
 
         float openingAt;
@@ -193,6 +194,7 @@ namespace Sillyeok
             VolumeRow("effects","효과음",effectsLevel,390);
             Button("feedback","V     "+FeedbackText,798,482,622,61,Milk,22);
             Button("screen",Screen.fullScreen?"F11     창 모드로":"F11     전체 화면으로",798,562,622,61,Milk,23);
+            Button("coach",GuideLabel,404,234,292,57,coaching?Aqua:Milk,22);
         }
 
         void GuideRow(int y,string key,string action)

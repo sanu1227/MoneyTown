@@ -401,6 +401,67 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_FILM_OK count="+n);
         }
 
+        IEnumerator CheckTrainer(uint seed)
+        {
+            var end=new WaitForEndOfFrame();
+            Practice(seed);
+            yield return end;
+            SkipReveal();
+            yield return end;
+            CheckThat(InFight && coaching && learned==0,"no unprompted lesson credit");
+            Shot("coach-start");
+            CombatInput(0,1);
+            CombatInput(7,0);
+            yield return end;
+            CheckThat((learned&1)==1 && (learned&8)==0 && buffered==7,"observe movement but no queued Q yet");
+            float deadline=Clock+21;
+            while((learned&8)==0) {
+                CheckThat(Clock<deadline,"first confirmed special");
+                yield return end;
+            }
+            Shot("coach-step");
+            ToggleCoach();
+            CheckThat(!coaching && (learned&9)==9,"hide guide");
+            ReadCoach();
+            CheckThat(!coaching && (learned&9)==9,"remember dismissed guide");
+            ToggleCoach();
+            foreach(int gesture in new[]{5,6,8}) {
+                while(!TryPlay(gesture)) {
+                    CheckThat(Clock<deadline && InFight,"gesture on court");
+                    yield return end;
+                }
+                yield return end;
+                CheckThat((learned&(1<<(gesture-4)))!=0,"confirmed lesson out of order");
+            }
+            SendCheer(4);
+            yield return end;
+            CheckThat((learned&63)==63,"movement, swing, evade, Q/E, reaction");
+            while((learned&128)==0) {
+                CheckThat(Clock<deadline && InFight,"actual roll");
+                yield return end;
+            }
+            CheckThat(!string.IsNullOrEmpty(receipt),"observed contact");
+            Shot("coach-draw");
+            inspecting=true;
+            yield return end;
+            CheckThat((learned&64)==0,"no credit for an instant tab");
+            yield return new WaitForSecondsRealtime(.39f);
+            yield return end;
+            inspecting=false;
+            yield return end;
+            CheckThat(coaching && learned==Finished,"all eight cues");
+            Shot("coach-finish");
+            yield return new WaitForSecondsRealtime(2.9f);
+            yield return end;
+            CheckThat(!coaching,"guide closes on completion");
+            ReadCoach();
+            CheckThat(!coaching && learned==Finished,"completed tutorial stays closed");
+            ToggleCoach();
+            CheckThat(coaching && learned==0,"can replay guide");
+            ToggleCoach();
+            Debug.Log("FESTIVAL_COACH_OK 8 steps | buffered input, live receipt, hold, restart");
+        }
+
         IEnumerator Check()
         {
             var end=new WaitForEndOfFrame();
@@ -433,6 +494,10 @@ namespace Sillyeok
                 Select("settings");
                 yield return end;
                 CheckThat(menu && showGuide && !options.Exists(c=>c.Id=="solo"),"guide cannot click through");
+                CheckThat(coaching && learned==0,"new players see the input guide");
+                Select("coach");
+                yield return end;
+                CheckThat(!coaching,"settings toggle");
                 if(silent) { Select("mute"); yield return end; }
                 for(int i=0;i<10;i++) {
                     AdjustAudio("musicDown");
@@ -514,6 +579,11 @@ namespace Sillyeok
                 Select("hero0");
                 yield return end;
                 Shot("draft");
+                Select("coach");
+                yield return end;
+                yield return CheckTrainer(1);
+                Activate("redraft");
+                yield return end;
                 Confirm("hero"+selected);
                 yield return end;
                 CheckThat(game.Phase==Phase.Draw && game.Count==4,"practice");

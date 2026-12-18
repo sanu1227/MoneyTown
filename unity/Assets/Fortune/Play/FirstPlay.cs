@@ -1,0 +1,123 @@
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    // The coach reads the same visible events as a spectator. In particular a
+    // local key in the input buffer is not evidence that a gesture happened.
+    public sealed partial class FestivalGame
+    {
+        const int Steps=8,EnabledFlag=1<<Steps,Finished=EnabledFlag-1;
+        static readonly string[] LessonKeys={"WASD","클릭","Space","Q","E","1~4","Tab","추첨"};
+        static readonly string[] LessonTips={
+            "한 키를 눌러 달려 봐","마당을 눌러 공격해 봐","옆으로 훌쩍 피해 봐","파고들기를 해 봐",
+            "힘껏 내려찍어 봐","친구에게 한마디!","꾹 눌러 기록을 봐","내 차례를 지켜봐"
+        };
+        static readonly string[] LessonHelp={
+            "움직일 방향은 그때그때 뽑아.","동작은 바로, 적중은 추첨!","피하는 동작도 결과는 운이야.","내 차례에 이 동작이 나가.",
+            "어디에 맞을지는 운에 맡겨.","웃음 · 사과 · 칭찬 · 억울","시작 승률과 빙고를 볼 수 있어.","가만히 있어도 추첨은 계속돼."
+        };
+        static readonly string[] LessonDone={
+            "달리기 성공","공격 동작 성공","회피 동작 성공","파고들기 성공",
+            "내려찍기 성공","말풍선을 보냈어","기록 확인 완료","내 추첨 결과"
+        };
+        bool coaching;
+        int learned,lastLesson=-1;
+        float lessonUntil,tabSince=-1;
+        string receipt;
+        string LessonKey => ProfileKey("hands");
+        string GuideLabel => coaching?"T   조작 안내 끄기":"T   조작 안내 켜기";
+
+        void ReadCoach()
+        {
+            int saved=PlayerPrefs.GetInt(LessonKey,readStory?0:EnabledFlag);
+            if((uint)saved>EnabledFlag+Finished) saved=0;
+            learned=saved&Finished;
+            coaching=learned!=Finished && (saved&EnabledFlag)!=0;
+#if FESTIVAL_PROBE
+            if(kind=="clip") coaching=false;
+#endif
+            lastLesson=-1;
+            lessonUntil=tabSince=-1;
+        }
+
+        void RememberCoach()
+        {
+#if FESTIVAL_PROBE
+            if(kind!="solo") return;
+#endif
+            PlayerPrefs.SetInt(LessonKey,learned|(coaching?EnabledFlag:0));
+        }
+
+        void ToggleCoach()
+        {
+            coaching=!coaching;
+            if(coaching && learned==Finished) learned=0;
+            lastLesson=-1;
+            lessonUntil=tabSince=-1;
+            RememberCoach();
+        }
+
+        void Learn(int step)
+        {
+            if(!coaching || (uint)step>=Steps || (learned&(1<<step))!=0) return;
+            learned|=1<<step;
+            lastLesson=step;
+            lessonUntil=Clock+(learned==Finished?2.8f:step==7?1.8f:1.05f);
+            RememberCoach();
+            if(learned==Finished) Tone(3);
+        }
+
+        void LearnByPlaying(HitBeat beat)
+        {
+            if(!coaching || !InFight || menu || beat.Recap) {
+                tabSince=-1;
+                return;
+            }
+            if(learned==Finished) {
+                if(Clock>=lessonUntil) ToggleCoach();
+                return;
+            }
+            var p=game.Players[me];
+            if(p.Inputs>0 && p.MoveAt>=0 && game.Now-p.MoveAt<=7 && p.Verb>0)
+                Learn(p.Verb<=4?0:p.Verb-4);
+            if(p.Cheer>0) Learn(5);
+            if(ShowingHistory) {
+                if(tabSince<0) tabSince=Clock;
+                if(Clock-tabSince>=.32f) Learn(6);
+            } else tabSince=-1;
+
+            var h=beat.Hit;
+            if((learned&(1<<7))==0 && beat.Landed && h!=null &&
+                (h.From==me || h.Partner==me) && Technique.IsBasic(h.Cause)) {
+                receipt=NameOf(h.To)+"  "+Roster.Change(h);
+                Learn(7);
+            }
+        }
+
+        // Fit in the existing left part of the footer. Nothing covers targets,
+        // partner outcomes, the shared health bar or the board.
+        void LessonStrip()
+        {
+            int step=-1;
+            for(int i=0;i<Steps;i++) {
+                if((learned&(1<<i))==0) { step=i; break; }
+            }
+            bool complete=learned==Finished;
+            bool confirm=lastLesson>=0 && Clock<lessonUntil;
+            if(confirm) step=lastLesson;
+            bool success=confirm || complete;
+            string key=complete?"완료":LessonKeys[step];
+            string title=complete?"이제 손 풀렸지?":confirm?LessonDone[step]:LessonTips[step];
+            string help=confirm && step==7?receipt:complete?"T 키로 다시 볼 수 있어.":LessonHelp[step];
+            ui.Badge(25,824,100,51,success?Aqua:Sun,9);
+            ui.Words(key,28,822,92,52,23,Ink);
+            ui.Words(title,137,814,266,38,24,success?Aqua:White,TextAnchor.MiddleLeft);
+            ui.Words(help,137,849,326,35,20,Milk,TextAnchor.MiddleLeft);
+            ui.Words("T 닫기",398,817,72,34,19,Sun,TextAnchor.MiddleRight);
+            ui.Box(25,877,100*Mathf.Clamp01((Clock-lastInput)/.35f),3,Aqua,1);
+            for(int i=0;i<Steps;i++)
+                ui.Box(25+i*56,886,51,6,(learned&(1<<i))!=0?Aqua:i==step?Sun:Indigo,2);
+        }
+    }
+}

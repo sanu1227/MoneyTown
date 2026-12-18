@@ -60,6 +60,7 @@ namespace Sillyeok
             Go(Page.Home);
             StartChecks();
             ReadAlbum();
+            ReadCoach();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
         void OnDestroy() { link?.Dispose(); }
@@ -148,6 +149,12 @@ namespace Sillyeok
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
+            if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
+                (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
+                page==Page.Game && game!=null && game.Phase==Phase.Draw))) {
+                Activate("coach");
+                return;
+            }
             if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && !bingoOpen && film==null && (page==Page.Home || page==Page.Game)) {
                 Activate("settings");
                 return;
@@ -344,6 +351,7 @@ namespace Sillyeok
             if(id=="hideShow") { DeclineFilm(); return; }
             if(id=="exitShow") { LeaveFilm(); return; }
             if(Watching) return;
+            if(id=="coach") { ToggleCoach(); return; }
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }

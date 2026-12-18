@@ -138,6 +138,7 @@ namespace Sillyeok
             int chainEnd=VisibleChainEnd(beat,tick);
             if(!ShowingHistory)
                 for(int i=0;i<s.Count;i++) Tag(i,chainEnd>=0 || beat.Recap);
+            LearnByPlaying(beat);
             Bars(beat,tick);
             if(!beat.Recap) BingoContact(tick);
             if(beat.Recap) {
@@ -334,11 +335,14 @@ namespace Sillyeok
             if(received) ChangeBadge(h,886,top+2,168);
             if(!Replay) {
                 ChargeMeter(beat);
-                ui.Words("WASD 이동   클릭 공격   Space 회피   Q 파고들기   E 찍기",24,816,466,34,19,White,TextAnchor.MiddleLeft);
-                ui.Words("1  ㅋㅋㅋ      2  미안!      3  최고!      4  억울해!",24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
-                float fill=Mathf.Clamp01((Clock-lastInput)/.35f);
-                ui.Box(26,884,434,5,Indigo);
-                ui.Box(26,884,434*fill,5,Aqua);
+                if(coaching) LessonStrip();
+                else {
+                    ui.Words("WASD 이동   클릭 공격   Space 회피   Q 파고들기   E 찍기",24,816,466,34,19,White,TextAnchor.MiddleLeft);
+                    ui.Words("1 ㅋㅋㅋ    2 미안!    3 최고!    4 억울해!     T 조작 안내",24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
+                    float fill=Mathf.Clamp01((Clock-lastInput)/.35f);
+                    ui.Box(26,884,434,5,Indigo);
+                    ui.Box(26,884,434*fill,5,Aqua);
+                }
                 var p=s.Players[me];
                 string mine="";
                 for(int i=0;i<6;i++) if(p.Has(i)) mine+=(mine==""?"":"   /   ")+Roster.Seals[i];
