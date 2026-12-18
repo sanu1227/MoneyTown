@@ -74,6 +74,9 @@ try {
         Confirm-FestivalProbe $solo 'solo' 185
         $album=Start-FestivalProbe 'album' @()
         Confirm-FestivalProbe $album 'album' 60
+        if (!(Select-String -LiteralPath (Join-Path $out 'album.log') -Pattern '^FESTIVAL_SHELF_OK ' -Quiet)) {
+            throw 'Missing replay recovery after relaunch'
+        }
     }
     if ($Mode -ne 'Solo') {
         if ($Internet) {

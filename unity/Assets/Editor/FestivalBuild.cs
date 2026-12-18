@@ -67,7 +67,7 @@ namespace Sillyeok.Editor
             try {
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.6.0";
+                PlayerSettings.bundleVersion="0.7.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

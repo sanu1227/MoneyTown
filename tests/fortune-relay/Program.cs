@@ -404,6 +404,7 @@ if(args.Length==2 && args[0]=="--friends") {
     return;
 }
 for(int i=2;i<=4;i++) Verify(i);
+ShelfChecks.Run();
 VerifyMarketReports();
 ScreeningChecks.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");

@@ -9,7 +9,7 @@ namespace Sillyeok
     {
         public Texture2D[] atlas;
         public Font lettering;
-        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost }
+        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost, Shelf }
         sealed class Choice
         {
             public string Id;
@@ -72,6 +72,9 @@ namespace Sillyeok
             film=null;
             review=null;
             filmCell=markedHit=-1;
+            confirmingErase=false;
+            swapPlay=null;
+            shelfNoteUntil=0;
             bingoOpen=false;
             albumOpen=false;
             if(next==Page.Game) fresh=0;
@@ -132,6 +135,7 @@ namespace Sillyeok
                 case Page.Home: Home(); break;
                 case Page.Opening: Opening(); break;
                 case Page.Book: Book(); break;
+                case Page.Shelf: DrawShelf(); break;
                 case Page.Draft: Draft(); break;
                 case Page.Connect: Connect(); break;
                 case Page.Waiting: case Page.Lost: Signal(); break;
@@ -180,7 +184,10 @@ namespace Sillyeok
                 if(page==Page.Lost && recovery.Queued) { CancelRecovery(); return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(bingoOpen) { Activate("closeBingo"); return; }
+                if(confirmingErase) { Activate("keepFilm"); return; }
+                if(swapPlay!=null) { Activate("cancelSwap"); return; }
                 if(film!=null) { Activate(Watching?"exitShow":"return"); return; }
+                if(page==Page.Shelf) { Activate("leaveShelf"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
                 if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) RequestExit();
                 else if(page==Page.Connect) ExitRoom();
@@ -199,16 +206,36 @@ namespace Sillyeok
                 for(int i=0;i<Roster.Cheers.Length;i++)
                     if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) { CheerFilm(i+1); return; }
             }
-            if(!menu && !albumOpen && !Watching && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+            if(!menu && !albumOpen && Input.GetKeyDown(KeyCode.F) && (page==Page.Home || page==Page.Book)) {
+                Activate("shelf");
+                return;
+            }
+            if(page==Page.Shelf && film==null) {
+                if(Input.GetKeyDown(KeyCode.PageUp)) { FlipShelf(shelfPage-1); return; }
+                if(Input.GetKeyDown(KeyCode.PageDown)) { FlipShelf(shelfPage+1); return; }
+                for(int i=0;i<PerLeaf;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    PlaySaved(i);
+                    return;
+                }
+            }
+            if(swapPlay!=null) {
+                if(Input.GetKeyDown(KeyCode.LeftArrow)) { SwapSelection(-1); return; }
+                if(Input.GetKeyDown(KeyCode.RightArrow)) { SwapSelection(1); return; }
+            }
+            if(!menu && !albumOpen && !Watching && !confirmingErase && swapPlay==null && film!=null) {
+                if(page==Page.Game && Input.GetKeyDown(KeyCode.F)) { Activate("storeFilm"); return; }
+                if(page==Page.Shelf && Input.GetKeyDown(KeyCode.Delete)) { Activate("askErase"); return; }
+                if(Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
+                if(Input.GetKeyDown(KeyCode.Space)) { Activate("hold"); return; }
+                if(Input.GetKeyDown(KeyCode.LeftArrow)) { SeekFilm(FilmIndex-1); return; }
+                if(Input.GetKeyDown(KeyCode.RightArrow)) { SeekFilm(FilmIndex+1); return; }
+            }
+            if(!menu && !albumOpen && !Watching && swapPlay==null && page==Page.Game && game!=null && game.Phase==Phase.Result) {
                 if(Input.GetKeyDown(KeyCode.G)) {
                     if(Invited) AcceptFilm();
                     else OfferFilm();
                     return;
                 }
-                if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
-                if(film!=null && Input.GetKeyDown(KeyCode.Space)) { Activate("hold"); return; }
-                if(film!=null && Input.GetKeyDown(KeyCode.LeftArrow)) { SeekFilm(FilmIndex-1); return; }
-                if(film!=null && Input.GetKeyDown(KeyCode.RightArrow)) { SeekFilm(FilmIndex+1); return; }
                 bool squares=bingoOpen || filmCell>=0;
                 int count=squares?Bingo.Count:game.Moments.Count;
                 for(int i=0;i<count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
@@ -368,6 +395,7 @@ namespace Sillyeok
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
             if(id.StartsWith("stamp",StringComparison.Ordinal)) { OpenStamp(id[5]-'0'); return; }
             if(id.StartsWith("beat",StringComparison.Ordinal)) { SeekFilm(id[4]-'0'); return; }
+            if(id.StartsWith("saved",StringComparison.Ordinal)) { PlaySaved(id[5]-'0'); return; }
             switch(id) {
                 case "multi": RoomBrowser(true); break;
                 case "solo":
@@ -383,6 +411,18 @@ namespace Sillyeok
                     if(page==Page.Draft) focus=selected;
                     break;
                 case "book": book=selected; market=false; Go(Page.Book); break;
+                case "shelf": BrowseShelf(); break;
+                case "storeFilm": StoreFilm(); break;
+                case "cancelSwap": AnswerSwap(false); break;
+                case "confirmSwap": AnswerSwap(true); break;
+                case "prevSwap": SwapSelection(-1); break;
+                case "nextSwap": SwapSelection(1); break;
+                case "askErase": AskErase(); break;
+                case "keepFilm": AnswerErase(false); break;
+                case "eraseFilm": AnswerErase(true); break;
+                case "leaveShelf": Go(shelfOrigin); break;
+                case "prevShelf": FlipShelf(shelfPage-1); break;
+                case "nextShelf": FlipShelf(shelfPage+1); break;
                 case "album": albumOpen=true; focus=0; ClearChoices(options); break;
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
                 case "closeBingo": bingoOpen=false; focus=0; ClearChoices(options); break;

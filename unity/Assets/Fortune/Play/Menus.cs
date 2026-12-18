@@ -9,24 +9,26 @@ namespace Sillyeok
         {
             ui.Art("Poster",-1,0,0,1600,900);
             ui.Words("복작시장   /   장원전",42,419,355,50,26,Aqua,TextAnchor.MiddleLeft,2);
-            MainEntry("solo","연습 경기","01",48,487,367,Sun);
-            MainEntry("multi","친구랑 한판","02",38,581,344,White);
-            MainEntry("book","수첩과 딱지","03",28,675,320,White);
+            MainEntry("solo","연습 경기","01",50,478,368,Sun);
+            MainEntry("multi","친구랑 한판","02",40,557,350,White);
+            MainEntry("book","수첩과 딱지","03",30,636,332,White);
+            MainEntry("shelf","명장면 보관함","F",20,715,314,Milk);
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
             Button("pause","끝내기",204,807,100,52,Indigo,20);
         }
         void MainEntry(string id,string title,string index,float x,float y,float w,int color)
         {
-            bool hot=Area(id,x,y,w,77);
+            const float h=65;
+            bool hot=Area(id,x,y,w,h);
             if(hot) {
                 x+=9;
-                ui.Box(x-5,y-5,w+10,91,Aqua,20);
+                ui.Box(x-5,y-5,w+10,h+13,Aqua,20);
             }
-            ui.Badge(x,y,w,77,hot?Sun:color,20);
-            ui.Box(x+11,y+4,68,69,Ink,18);
-            ui.Words(index,x+11,y+1,60,73,23,hot?Sun:White);
-            ui.Words(title,x+84,y,w-116,74,33,Ink,TextAnchor.MiddleLeft);
-            ui.Words("›",x+w-52,y-3,35,70,40,Ink);
+            ui.Badge(x,y,w,h,hot?Sun:color,20);
+            ui.Box(x+11,y+4,60,h-8,Ink,18);
+            ui.Words(index,x+11,y,53,h-2,22,hot?Sun:White);
+            ui.Words(title,x+77,y,w-112,h-2,30,Ink,TextAnchor.MiddleLeft);
+            ui.Words("›",x+w-48,y-3,35,h-2,38,Ink);
         }
 
         void Title(string tag,string title,string sub)
@@ -150,6 +152,7 @@ namespace Sillyeok
             Button("bookNext","다음 인물",308,766,205,67,Aqua,24);
             Button("market",market?"우리 선수들":"장터 사람들",535,766,251,67,Sun,24);
             Button("album",AlbumTitle,808,766,339,67,Milk,24);
+            Button("shelf","F   명장면 보관함",898,55,303,62,Aqua,24);
             Button("origin","출전 사연 보기",1235,55,260,62,Milk,24);
             Button("back","돌아가기",1250,766,256,67,Sun,26);
         }

@@ -70,7 +70,9 @@ namespace Sillyeok
             filmCell=square;
             markedHit=mark;
             film=scene;
-            review=film.View(game.Players);
+            swapPlay=null;
+            review=film.View(page==Page.Shelf?shelf[shelfIndex].Cast():game.Players);
+            shelfNoteUntil=0;
             filmStart=Clock;
             pausedAt=-1;
             focus=0;
@@ -81,9 +83,11 @@ namespace Sillyeok
         void CloseFilm()
         {
             film=null;
+            swapPlay=null;
             review=null;
             bingoOpen=filmCell>=0;
-            focus=0;
+            shelfNoteUntil=0;
+            focus=page==Page.Shelf?shelfIndex%PerLeaf:0;
             if(bingoOpen)
                 for(int i=0;i<filmCell;i++) if(Bingo.Replay(game,i,out _)!=null) focus++;
             filmCell=markedHit=-1;
@@ -112,13 +116,14 @@ namespace Sillyeok
 
         void PrivateControls(HitBeat beat)
         {
-            Button("return",filmCell<0?"결산   Esc":"빙고   Esc",335,20,111,55,White,19);
+            Button("return",page==Page.Shelf?"목록   Esc":filmCell<0?"결산   Esc":"빙고   Esc",335,20,111,55,White,19);
             Button("hold",FilmProgress>=1?"Space   처음부터":pausedAt<0?"Space   정지":"Space   이어보기",
                 1081,822,246,61,Sun,22);
             Button("repeat","R   처음부터",1336,822,225,61,Milk,22);
             ui.Words(Reason(beat.Hit),34,815,457,40,24,Aqua,TextAnchor.MiddleLeft);
             string guide=film.Hits.Count==1?"한 타짜리 명장면":"←  →   한 타씩";
-            if(filmCell>=0) guide+="     /     1~9   빙고 칸 선택";
+            if(page==Page.Shelf) guide+="     /     보관함 "+(shelfIndex+1)+"번";
+            else if(filmCell>=0) guide+="     /     1~9   빙고 칸 선택";
             else if(session.Moments.Count>1) guide+="     /     1~"+session.Moments.Count+"   경기 선택";
             ui.Words(guide,34,852,457,37,20,Milk,TextAnchor.MiddleLeft);
         }
@@ -142,7 +147,10 @@ namespace Sillyeok
                 ui.Words(label,x+8,96,width-19,48,21,current?Ink:revealed?Aqua:Slate);
                 if(i==markedHit) ui.Box(x+9,140,width-25,6,Chili,2);
             }
-            if(!Watching) FilmInvite();
+            if(!Watching) {
+                ShelfFilmButton();
+                FilmInvite();
+            }
         }
 
         void DrawFilm()
@@ -159,6 +167,7 @@ namespace Sillyeok
                 ui.Box(21,90,198,46,Ink,9,.95f);
                 ui.Words(progress>=1?"재생 끝":"일시 정지",24,89,192,45,22,Sun);
             }
+            if(swapPlay!=null) DrawSwap();
         }
 
         void Results()

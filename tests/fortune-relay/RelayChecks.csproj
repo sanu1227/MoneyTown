@@ -2,6 +2,8 @@
   <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../server/FortuneRelay/FortuneRelay.csproj" />
+    <Compile Include="../../unity/Assets/Fortune/Play/ClipShelf.cs" Link="ClipShelf.cs" />
+    <None Update="fixtures/plays-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../unity/Assets/Fortune/Net/RoomLink.cs" Link="RoomLink.cs" />
     <Compile Include="../../unity/Assets/Fortune/Net/Rejoin.cs" Link="Rejoin.cs" />
     <Compile Include="../../unity/Assets/Fortune/Net/FriendsLink.cs" Link="FriendsLink.cs" />

@@ -101,6 +101,20 @@ namespace Sillyeok
                 ValidEvent(hits,index,rule,h.From,h.Cause,h.Order,h.Cue);
         }
 
+        // Local replays carry a cast, never a Report or an online session.
+        // Bound the animation clock and audio ids before a saved film can run.
+        public static bool ValidRecording(Moment scene,Fighter[] cast)
+        {
+            if(scene==null || (uint)scene.Stage>2 || cast==null || cast.Length<2 || cast.Length>4) return false;
+            foreach(var p in cast)
+                if(p==null || (uint)p.Hero>=Roster.Names.Length || !p.ValidSeals(scene.Stage)) return false;
+            var view=new Frame {Stage=scene.Stage,Players=cast,MaxTeam=20*cast.Length,Now=Frame.Limit*6};
+            if(!ValidMoment(scene,scene.Stage,view)) return false;
+            foreach(var hit in scene.Hits)
+                if(hit.Root<1 || hit.Root>hit.At || (uint)hit.Focus>1) return false;
+            return true;
+        }
+
         static bool ValidMoment(Moment m,int stage,Frame s)
         {
             if(m==null || m.Stage!=stage || !MarketRule.Allowed(stage,m.Rule) || m.MaxEnemy!=Technique.Health(stage,s.Count) ||

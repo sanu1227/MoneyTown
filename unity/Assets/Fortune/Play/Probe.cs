@@ -283,6 +283,10 @@ namespace Sillyeok
                     contact.Landed && contact.Hit.At==stamp.At && contact.Hit.From==stamp.From &&
                     contact.Hit.To==stamp.To && contact.Hit.Delta==stamp.Delta,"correct bingo witness");
                 if(title=="bingo-full" && stamp.Kind==Bingo.Flowers) Shot("bingo-step");
+                if(title=="bingo-full" && shelf.Count<ClipShelf.Limit) {
+                    Select("storeFilm");
+                    CheckThat(shelf[0].Mark==markedHit || shelfNote==WriteMessage(ShelfWrite.Already),"save bingo impact");
+                }
                 int chosen=markedHit;
                 var first=film.Hits[0].At;
                 Select("repeat");
@@ -365,6 +369,7 @@ namespace Sillyeok
                 filmStart=Clock-length*(j+.36f)/film.Hits.Count;
                 yield return end;
                 Shot("film"+i);
+                CheckStore();
                 Select("hold");
                 float still=FilmProgress;
                 yield return end;
@@ -376,7 +381,12 @@ namespace Sillyeok
                     var beat=new HitBeat(review,FilmTick);
                     CheckThat(pausedAt>=0 && FilmIndex==k && beat.Landed && beat.Hit.At==film.Hits[k].At &&
                         Mathf.Abs(beat.Age-4)<.01f && lastShot==beat.Hit.At*2+1,"inspect landed strike");
-                    if(all && i==2 && k==film.Hits.Count-1) Shot("film-step");
+                    if(all && i==2 && k==film.Hits.Count-1) {
+                        Shot("film-step");
+                        CheckStore();
+                        yield return end;
+                        Shot("stored");
+                    }
                 }
                 SeekFilm(film.Hits.Count);
                 CheckThat(FilmIndex==film.Hits.Count-1,"stay on last hit");
@@ -477,6 +487,7 @@ namespace Sillyeok
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
                 CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
                 CheckThat(bestBingo==8,"saved bingo record");
+                yield return CheckShelfReboot();
                 Select("book");
                 yield return end;
                 Select("album");
@@ -533,6 +544,13 @@ namespace Sillyeok
                 Select("book");
                 yield return end;
                 Shot("book");
+                Select("shelf");
+                yield return end;
+                CheckThat(page==Page.Shelf && shelf.Writable && shelf.Count==0,"empty local shelf");
+                Shot("shelf-empty");
+                Select("leaveShelf");
+                yield return end;
+                CheckThat(page==Page.Book,"shelf returns to book");
                 Select("album");
                 yield return end;
                 CheckThat(albumOpen && collected==0 && fresh==0,"empty album isolated from other profiles");
@@ -726,6 +744,8 @@ namespace Sillyeok
                     }
                 }
                 yield return CheckFullCard();
+                yield return CheckFullShelf();
+                File.WriteAllText(Path.Combine(folder,"first-clip.json"),Wire.Encode(shelf[0]));
                 File.WriteAllText(Path.Combine(folder,"album.txt"),collected.ToString());
                 Select("redraft");
                 yield return end;
