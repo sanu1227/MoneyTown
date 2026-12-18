@@ -71,7 +71,7 @@ namespace Sillyeok
         {
             ClearScreening();
             page=next;
-            receiptOpen=false;
+            receiptOpen=detailsOpen=false;
             studyOdds=false;
             film=null;
             review=null;
@@ -183,6 +183,7 @@ namespace Sillyeok
                 return;
             }
             if(CanRead && Input.GetKeyDown(KeyCode.Space)) { Activate(network?"readReady":"skip"); return; }
+            if(CanInspect && Input.GetKeyDown(KeyCode.P)) { Activate("oddsMore"); return; }
             if(CanRead && Input.GetKeyDown(KeyCode.R)) { Activate("readMore"); return; }
             if(page==Page.Opening && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))) {
                 Activate("continue");
@@ -194,6 +195,7 @@ namespace Sillyeok
                 if(page==Page.Lost && recovery.Queued) { CancelRecovery(); return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(bingoOpen) { Activate("closeBingo"); return; }
+                if(detailsOpen && CanInspect) { Activate("oddsMore"); return; }
                 if(receiptOpen && film==null) { Activate("closeSlip"); return; }
                 if(confirmingErase) { Activate("keepFilm"); return; }
                 if(swapPlay!=null) { Activate("cancelSwap"); return; }
@@ -338,6 +340,7 @@ namespace Sillyeok
                 focus=0;
                 buffered=0;
                 lastPhase=phase;
+                if(!receiptOpen) detailsOpen=false;
                 if(oddsStage!=game.Stage) StartOdds();
                 if(game.Phase==Phase.Draw) Tone(3);
                 if(game.Phase==Phase.Fight) Tone(4);
@@ -453,7 +456,8 @@ namespace Sillyeok
                 case "album": albumOpen=true; focus=0; ClearChoices(options); break;
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
                 case "readSlip": SelectReceipt(game.Stage,me); break;
-                case "closeSlip": receiptOpen=false; focus=0; ClearChoices(options); break;
+                case "oddsMore": ToggleDetails(); break;
+                case "closeSlip": receiptOpen=detailsOpen=false; focus=0; ClearChoices(options); break;
                 case "closeBingo": bingoOpen=false; focus=0; ClearChoices(options); break;
                 case "closeAlbum": albumOpen=false; fresh=0; focus=0; ClearChoices(options); break;
                 case "market": market=!market; book=market?0:selected; break;

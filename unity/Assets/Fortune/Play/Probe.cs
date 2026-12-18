@@ -74,8 +74,26 @@ namespace Sillyeok
             }
         }
 
+        void CheckSheet(int stage)
+        {
+            var sheet=sheets[stage];
+            CheckThat(sheet!=null && sheet.Sample.Stage==stage && sheet.Sample.Wins==stagedWins[stage] &&
+                sheet.Sample.Titles==stagedTitles[stage],"opening sample preserved");
+            int total=0;
+            for(int i=0;i<4;i++) {
+                total+=sheet.Ends[i];
+                CheckThat((i>=stage || sheet.Ends[i]==0) && sheet.Ends[i]>=0 &&
+                          sheet.Percent[i]==Match.RoundOdds.Estimate(sheet.Ends[i]),"valid tournament exits");
+            }
+            CheckThat(total==Match.RoundOdds.Trials && sheet.Ends[3]==stagedTitles[stage] &&
+                sheet.Ends[stage]+stagedWins[stage]==total,"each simulated party counted once");
+            for(int i=0;i<6;i++) CheckThat(sheet.Rates[i]==Match.RoundOdds.Estimate(sheet.Occurred[i]),
+                "round event rate");
+        }
         void CheckOdds()
         {
+            CheckSheet(game.Stage);
+            CheckThat(string.Join("/",sheets[game.Stage].Draw)==string.Join("/",OddsValues),"matched single draws");
             CheckThat(oddsStage==game.Stage && openingWins>=0 && openingWins<=Match.RoundOdds.Trials &&
                 estimate==Match.RoundOdds.Estimate(openingWins) && signatureOdds==Roster.SignatureInfo(game.Stage),
                 "current round prediction and opponent odds");
@@ -791,6 +809,13 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(studyOdds && studied==LiveTick && game.Age>=Reading.Settled && CanSkip,"study full cards");
                 Shot("study");
+                Select("oddsMore");
+                yield return end;
+                CheckThat(detailsOpen && studyOdds && LiveTick==studied && CanSkip,"details in held draw");
+                Shot("odds-detail");
+                Select("oddsMore");
+                yield return end;
+                CheckThat(!detailsOpen && studyOdds && LiveTick==studied,"back to stamps");
                 Select("pause");
                 yield return end;
                 CheckThat(studyOdds && !CanRead && LiveTick==studied,"hold through settings");
@@ -802,6 +827,8 @@ namespace Sillyeok
                 CheckThat(!studyOdds && LiveTick>studied,"resume draw countdown");
                 Select("readMore");
                 yield return end;
+                Select("oddsMore");
+                yield return end;
                 Select("skip");
                 CheckThat(!studyOdds,"start from held draw");
                 Debug.Log("FESTIVAL_READING_OK hold, guide, resume, start");
@@ -810,6 +837,7 @@ namespace Sillyeok
                 CheckThat(Wire.Encode(ordinary.State)==Wire.Encode(game) && !CanSkip && InFight,"identical first fighting tick");
                 Debug.Log("FESTIVAL_GUIDE_OK");
                 yield return end;
+                CheckThat(!detailsOpen && !CanInspect,"automatic close when the fight begins");
                 CombatInput(0,1);
                 CombatInput(7,1);
                 CombatInput(5,1);
@@ -1011,6 +1039,7 @@ namespace Sillyeok
                 }
                 int[] forecasts={-1,-1,-1};
                 int[] titles={-1,-1,-1};
+                var details=new string[3];
                 bool late=Arg("late")=="yes";
                 string nextFight=Path.Combine(folder,"next-fight.ready");
                 void CaptureForecast()
@@ -1031,6 +1060,8 @@ namespace Sillyeok
                             "only a later round may be restored after the start");
                         forecasts[i]=stagedWins[i];
                         titles[i]=stagedTitles[i];
+                        CheckSheet(i);
+                        details[i]=string.Join("/",sheets[i].Occurred)+"-"+string.Join("/",sheets[i].Ends);
                     }
                 }
                 Select("ready");
@@ -1047,7 +1078,13 @@ namespace Sillyeok
                         (kind!="host" || Readers.Count==people-1 && Readers.Remaining<Reading.Extra-8)) {
                         CheckThat(Readers.Reader==1 && !Readers.Ready(me) && Readers.Remaining>0 &&
                             !options.Exists(c=>c.Id=="readMore" && c.Active),"one shared extension");
-                        if(kind=="host") Shot("reading");
+                        if(kind=="host") {
+                            Shot("reading");
+                            Select("oddsMore");
+                            yield return end;
+                            CheckThat(detailsOpen && Readers.Used && !Readers.Ready(me),"shared extra time in details");
+                            Shot("odds-detail");
+                        }
                         Select("readReady");
                         readTogether=true;
                     }
@@ -1055,7 +1092,7 @@ namespace Sillyeok
                 }
                 CheckThat(readTogether && !Readers.Used && Readers.Count==0,"unanimous start and clear votes");
                 Debug.Log("FESTIVAL_READY_OK extension, votes, start, slots="+people);
-                CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0,"seats and forecast");
+                CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0 && !detailsOpen,"seats and forecast");
                 CheckThat(HasCard && Bingo.Valid(game),"network bingo card");
                 int initialSeat=me;
                 coaching=false;
@@ -1174,14 +1211,14 @@ namespace Sillyeok
                         !Readers.Used && Readers.Count==0,"same-room rematch");
                     CheckThat(HasCard && new BingoView(game.Bingo).Marked==0 && !bingoOpen &&
                         roundForecasts[1]==null && roundForecasts[2]==null && titleForecasts[1]==null &&
-                        titleForecasts[2]==null,"empty rematch card and fresh forecasts");
+                        titleForecasts[2]==null && sheets[1]==null && sheets[2]==null,"empty rematch card and fresh forecasts");
                     yield return new WaitForSecondsRealtime(.6f);
                     while(openingWins<0 && game.Phase==Phase.Draw && Clock<until) yield return end;
                     CheckOdds();
                     CheckThat(game.Phase==Phase.Draw,"rematch forecast before starting");
                     rematch=" rematch="+openingWins+"/"+titleWins;
                 }
-                File.WriteAllText(Path.Combine(folder,kind+"-odds.txt"),string.Join(",",forecasts)+" titles="+string.Join(",",titles)+rematch);
+                File.WriteAllText(Path.Combine(folder,kind+"-odds.txt"),string.Join(",",forecasts)+" titles="+string.Join(",",titles)+" events="+string.Join(",",details)+rematch);
                 if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
                 ExitRoom();
                 yield return end;

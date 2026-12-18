@@ -350,7 +350,10 @@ namespace Sillyeok
             hit.PartnerVerb=s.PartnerVerb; hit.ChargeBefore=s.Charge;
             if(s.Cause==Technique.Duet) s.Charge=0;
             else if(basic && s.Actor>=0) s.Charge=Math.Min(s.Capacity,s.Charge+(hit.Blunder?2:1));
-            if(trialHits!=null && hit.Order==0) s.Hits.Clear();
+            if(trialHits!=null && hit.Order==0) {
+                s.Hits.Clear();
+                trialEvents|=RoundReceipt.Flags(hit,s.Healing);
+            }
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             if(trialHits==null) {

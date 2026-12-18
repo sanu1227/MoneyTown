@@ -27,7 +27,7 @@ namespace Sillyeok
         void SelectReceipt(int stage,int seat)
         {
             if(!RoundReceipt.Available(game) || stage<0 || stage>game.Stage || seat< -1 || seat>=game.Count) return;
-            if(!receiptOpen) focus=0;
+            if(!receiptOpen) { focus=0; detailsOpen=false; }
             receiptOpen=true;
             receiptStage=stage;
             receiptSeat=seat;
@@ -44,6 +44,7 @@ namespace Sillyeok
                 Activate("slipRound"+((receiptStage+(Down(KeyCode.RightArrow)?1:n-1))%n));
                 return true;
             }
+            if(detailsOpen) return false;
             for(int i=0;i<=game.Count;i++) if(Down((KeyCode)((int)KeyCode.Alpha0+i))) {
                 Activate("slipWho"+i);
                 return true;
@@ -130,19 +131,28 @@ namespace Sillyeok
         void ReceiptView()
         {
             var slip=RoundReceipt.Read(game,receiptStage,receiptSeat);
-            if(slip==null) { receiptOpen=false; Results(); return; }
+            if(slip==null) { receiptOpen=detailsOpen=false; Results(); return; }
             bool team=receiptSeat<0;
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.86f);
             ui.Badge(64,27,308,75,Sun);
-            ui.Words("운빨 영수증",60,24,312,75,41,Ink);
-            Button("closeSlip","Esc   결산으로",1279,32,255,65,Milk,25);
+            ui.Words(detailsOpen?"까랑의 모의전":"운빨 영수증",60,24,312,75,detailsOpen?38:41,Ink);
+            if(detailsOpen) Button("oddsMore","P   영수증",1279,32,255,65,Aqua,25);
+            else Button("closeSlip","Esc   결산으로",1279,32,255,65,Milk,25);
             for(int stage=0;stage<3;stage++) {
                 string title=Roster.Rounds[stage]+"   "+Roster.Beasts[stage];
                 int x=405+282*stage;
                 bool chosen=receiptStage==stage;
                 Button("slipRound"+stage,title,x,32,259,65,chosen?Sun:Indigo,25,stage<=game.Stage);
                 if(chosen) ui.Box(x+6,101,237,4,Sun);
+            }
+            if(detailsOpen) {
+                OddsDetail(receiptStage,true);
+                if(Invited) Invitation(true);
+                else ui.Words("← →   경기 변경      /      P   영수증      /      L   결산으로",69,766,1435,61,26,White,TextAnchor.MiddleLeft);
+                ui.Words("경기 전에 공개한 예측이야.   실제 횟수는 우리 팀 전체의 기본 행동과 합동기를 셌어.",
+                    72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
+                return;
             }
             float w=(1470-17*game.Count)/(float)(game.Count+1);
             for(int j=0;j<=game.Count;j++) {
@@ -184,8 +194,11 @@ namespace Sillyeok
             PrintActions(slip);
             PrintTargets(slip);
             if(Invited) Invitation(true);
-            else ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  선수 선택",
-                70,773,893,68,26,White,TextAnchor.MiddleLeft);
+            else {
+                ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  선수 선택",
+                    70,773,840,68,26,White,TextAnchor.MiddleLeft);
+                Button("oddsMore","P   모의전",947,779,212,57,Sun,22);
+            }
             ui.Words("기본 행동과 합동기만 셌어.   도장과 추가타로 바뀐 체력은 결산표에 더해져.",
                 72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
             if(network) ui.Words(room.Seats[me].Ready?"재경기 준비 중":"친구의 초대는 G로 수락",

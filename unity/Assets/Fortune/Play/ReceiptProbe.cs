@@ -20,6 +20,23 @@ namespace Sillyeok
             for(int stage=game.Stage;stage>=0;stage--) {
                 Select("slipRound"+stage);
                 yield return end;
+                int selectedSeat=receiptSeat;
+                CheckSheet(stage);
+                Select("oddsMore");
+                yield return end;
+                CheckThat(receiptOpen && detailsOpen && receiptStage==stage && receiptSeat==selectedSeat &&
+                    !options.Exists(c=>c.Id.StartsWith("slipWho") || c.Id=="again"),"team odds from any seat");
+                Shot(sample+"-odds"+stage);
+                if(stage>0) {
+                    Select("slipRound0");
+                    yield return end;
+                    CheckThat(detailsOpen && receiptStage==0 && receiptSeat==selectedSeat,"browse previous forecast");
+                    Select("slipRound"+stage);
+                    yield return end;
+                }
+                Select("oddsMore");
+                yield return end;
+                CheckThat(!detailsOpen && receiptSeat==selectedSeat && receiptStage==stage,"back to same receipt");
                 int subtotal=0;
                 for(int seat=game.Count-1;seat>=-1;seat--) {
                     Select("slipWho"+(seat+1));

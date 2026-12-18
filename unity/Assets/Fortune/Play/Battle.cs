@@ -60,6 +60,17 @@ namespace Sillyeok
         {
             int stage=game.Stage;
             ui.Art(Venue,-1,0,0,1600,900);
+            if(detailsOpen) {
+                ui.Box(0,0,1600,900,Ink,0,.86f);
+                ui.Badge(64,27,308,75,Sun);
+                ui.Words("까랑의 모의전",60,24,312,75,38,Ink);
+                ui.Words(Roster.Beasts[stage]+"   /   이번 경기부터 결승까지",417,25,730,77,30,Milk,TextAnchor.MiddleLeft);
+                OddsDetail(stage,false);
+                ReadingBar();
+                Button("oddsMore","P   도장 보기",1172,30,245,65,Aqua,25);
+                PauseButton();
+                return;
+            }
             ui.Box(0,0,1600,900,Ink,0,.21f);
             ui.Box(-244,0,1222,900,Ink,166,.94f);
             ui.Box(-242,0,1237,900,Ink,166,.34f);
@@ -98,6 +109,7 @@ namespace Sillyeok
                 ReadingMarker(i,x,y,w);
             }
             ReadingBar();
+            Button("oddsMore","P   상세",1442,90,141,56,Aqua,22);
             PauseButton();
         }
 

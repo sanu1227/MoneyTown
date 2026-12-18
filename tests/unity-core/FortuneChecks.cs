@@ -388,7 +388,19 @@ static class FortuneChecks
                 Must(prediction.Titles>0 && (a.Stage==2?prediction.Titles==wins:prediction.Titles<wins),
                     "title requires winning every remaining match");
                 var copy=new Match.RoundOdds(b).Simulate();
-                Must(copy.Wins==wins && copy.Titles==prediction.Titles,"independent opening samples agree");
+                Must(copy.Equals(prediction) && prediction.Stage==a.Stage,"independent opening samples agree");
+                int all=0;
+                for(int place=0;place<4;place++) {
+                    int count=prediction.FinishCount(place);
+                    Must(count>=0 && (place>=a.Stage || count==0),"only possible finishing stages");
+                    all+=count;
+                }
+                Must(all==Match.RoundOdds.Trials && prediction.FinishCount(a.Stage)+wins==all &&
+                    prediction.FinishCount(3)==prediction.Titles &&
+                    prediction.FinishCount(2)+prediction.Titles==prediction.Finalists,"complete elimination distribution");
+                foreach(int rolls in new[]{prediction.Attacks,prediction.Misfires,prediction.Saves,
+                    prediction.Gifts,prediction.Duets,prediction.Doubles})
+                    Must((uint)rolls<=all,"at most one occurrence per simulated match");
                 var source=a.Players[0];
                 int held=source.Seals;
                 source.Seals=63;
@@ -429,7 +441,7 @@ static class FortuneChecks
         Must(stages==3 && live.State.Won==control.State.Won,"all three round previews");
         for(int i=0;i<3;i++) {
             var recovered=RoundStart.Estimate(live.State,i).Simulate();
-            Must(recovered.Wins==published[i].Wins && recovered.Titles==published[i].Titles,
+            Must(recovered.Equals(published[i]),
                 "all missed draws reconstructed after the final contact");
         }
         var last=live.State.Starts[2];
@@ -558,8 +570,13 @@ static class FortuneChecks
                     var h=a.Latest;
                     if(h!=null && h!=last) {
                         Must(a.Receipts==null && b.Receipts==null,"no private counters during a live match");
+                        int observed=RoundReceipt.Flags(h,promisedHeal);
+                        if(h.Order!=0 || h.From<0) Must(observed==0,"never forecast seals or rival moves as team draws");
                         if(h.Order==0 && h.From>=0) {
                             Must(h.Cause==Technique.Basic || h.Cause==Technique.Duet,"only team basic actions count");
+                            int face=h.To>=0?(promisedHeal?4:2):(promisedHeal?8:1);
+                            Must(observed==face+(h.Cause==Technique.Duet?16:0)+(h.Double?32:0),
+                                "forecast flags match team action and modifiers");
                             draws.Add((a.Stage,h,promisedHeal));
                             receipts++;
                             if(promisedHeal && h.Delta==0) fullHealth++;

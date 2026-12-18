@@ -32,9 +32,21 @@ namespace Sillyeok
             return total;
         }
 
+        internal static bool Listed(Impact hit) => hit.From>=0 && hit.Order==0 &&
+            (hit.Cause==Technique.Basic || hit.Cause==Technique.Duet);
+
+        // The same four categories as the opening table, plus duet and double.
+        // A heal at full health is still a healing roll.
+        internal static int Flags(Impact hit,bool healing)
+        {
+            if(!Listed(hit)) return 0;
+            int kind=hit.To<0?(healing?3:0):(healing?2:1);
+            return (1<<kind) | (hit.Partner>=0?1<<4:0) | (hit.Double?1<<5:0);
+        }
+
         internal static void Record(RoundReceipt[] rows,Frame s,Impact hit)
         {
-            if(hit.From<0 || hit.Order!=0 || (hit.Cause!=Technique.Basic && hit.Cause!=Technique.Duet)) return;
+            if(!Listed(hit)) return;
             int first=s.Stage*s.Count;
             var row=rows[first+hit.From];
             int to=hit.To<0?s.Count:hit.To;

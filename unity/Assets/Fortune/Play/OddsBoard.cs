@@ -42,6 +42,8 @@ namespace Sillyeok
         void ClearOdds()
         {
             historyTick=-1;
+            detailsOpen=false;
+            System.Array.Clear(sheets,0,sheets.Length);
             System.Array.Clear(pendingOdds,0,pendingOdds.Length);
             System.Array.Clear(roundForecasts,0,roundForecasts.Length);
             System.Array.Clear(titleForecasts,0,titleForecasts.Length);
@@ -88,6 +90,7 @@ namespace Sillyeok
                 if(job==null || !job.IsCompleted) continue;
                 pendingOdds[i]=null;
                 if(job.Status==TaskStatus.RanToCompletion) {
+                    sheets[i]=new TrialSheet(job.Result,session.Starts[i].Rule);
                     stagedWins[i]=job.Result.Wins;
                     stagedTitles[i]=job.Result.Titles;
                     roundForecasts[i]=Match.RoundOdds.Estimate(stagedWins[i]);
