@@ -98,6 +98,12 @@
 
 팀 체력 옆에 맞거나 회복한 선수와 실제 변화량이 뜬다. [곱빼기 공격](art-concepts/play/double-hit.png)처럼 큰 타격에는 집중선이 생긴다. 체력이 4분의 1 이하일 때 상대 쪽엔 ‘막판!’, 우리 쪽엔 ‘팀 위기!’가 표시된다. V로 연출을 약하게 하거나 끄면 집중선도 사라진다.
 
+### 말풍선이 겹칠 때
+
+친구가 옆에서 같은 순간에 말해도 [누가 무슨 말을 했는지](art-concepts/play/cheer-close.png) 볼 수 있다. 한쪽에 네 명이 모이면 [선수 위로 올라가거나 조금 작아진다](art-concepts/play/cheer-four.png). 작은 색깔 띠와 바닥 원의 색이 같다. 이름표가 옆으로 비켜났다면 선수에게 이어진 선을 보면 된다.
+
+숫자 1~4로 웃고 사과하고 칭찬하고 항의할 수 있다. 설정에서 바꾼 키를 써도 친구의 화면에 같은 대사가 뜬다.
+
 ### 친구의 최근 행동
 
 [왼쪽 아래 네 칸](art-concepts/play/recent-team.png)은 선수 색과 순서를 유지한다. ‘홍시 → 장단 −8’은 홍시가 장단을 쳐서 팀 체력이 8 줄었다는 뜻이다. 적에게 약을 줬는데 이미 체력이 꽉 찼다면 ‘가득’으로 표시한다.
@@ -346,12 +352,15 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Combat -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Sound -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
+.\scripts\Test-Festival.ps1 -Mode Crowd -CrowdSets 8 -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
 검사용 플레이어는 별도 설정을 쓴다. 숨겨진 창에서 실행하고 게임 카메라로 그린 프레임을 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. Clip은 한 판을 28초로 발췌하고 Court는 결승에서 12초간 이동한다. Combat은 한 연습 경기에서 엽전, 뒷북, 합동기와 꽃값을 포함한 여섯 장면을 25초로 기록한다. 세 모드 모두 60fps 이미지와 게임 내 음원을 재생 시점에 맞춘 WAV를 만든다. 일반판에는 이 검사 코드가 들어가지 않는다.
 
 Sound는 같은 추첨 번호와 입력 순서를 써서 우승 한 판과 패배 한 판을 이어서 기록한다. 화면 캡처를 생략하고 게임이 재생한 음원을 60분의 1초마다 합쳐 24kHz 스테레오 `sound.wav`에 담는다. `FESTIVAL_SOUND_OK`에 샘플 수, 타격 횟수, 저장 전 최대 진폭과 범위를 벗어난 샘플 수가 남는다. 실제 스피커 출력과 운영체제의 음향 효과는 포함하지 않는다.
+
+Crowd는 중계에 접속하지 않고 2~4인 경기를 아홉 판씩 진행한다. 여섯 글자 별명, 이동·공격과 네 가지 반응, 연출 강도를 섞어 4틱마다 실제 경기 화면을 그린다. 기본 1세트는 9판, 8세트는 72판이다. 같은 9판의 전투 화면 3,443장면에서 말풍선 12,144개를 조사했다. 배치 전후의 말풍선끼리 영역 겹침은 305→0건, 말풍선과 이름표는 357→0건, 말풍선과 체력 변화 숫자는 29→0건이었다. UI의 사각 영역끼리 비교한 값으로 글자별 가독성이나 실제 사람의 반응은 따로 확인해야 한다.
 
 ### 연속 플레이 검사
 

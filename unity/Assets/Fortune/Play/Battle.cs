@@ -8,7 +8,7 @@ namespace Sillyeok
         readonly Vector2[] spots=new Vector2[4];
         readonly float[] sizes=new float[4];
         readonly float[] lifts=new float[4];
-        readonly Rect[] nameplates=new Rect[4];
+        readonly Rect[] nameplates=new Rect[4],balloons=new Rect[4];
         const float OpponentX=Ring.Center, OpponentY=517;
         bool inspecting;
         static readonly string[] Excuses={
@@ -139,7 +139,7 @@ namespace Sillyeok
             ui.NextGroup();
             int chainEnd=VisibleChainEnd(beat,tick);
             if(!ShowingHistory)
-                for(int i=0;i<s.Count;i++) Tag(i,chainEnd>=0 || beat.Recap);
+                PlayerLabels(chainEnd>=0 || beat.Recap,tick);
             LearnByPlaying(beat);
             ui.NextGroup();
             Bars(beat,tick);
@@ -221,83 +221,6 @@ namespace Sillyeok
                 }
             }
             PauseButton();
-        }
-
-        void Tag(int i,bool chainVisible)
-        {
-            var p=spots[i];
-            float size=sizes[i];
-            int shade=Colors[game.Players[i].Hero];
-            bool away=network && !room.Seats[i].Online;
-            bool star=!Replay && game.Favorite==i;
-            bool warning=!Replay && game.Spotlight && (game.Actor==i || game.Partner==i) && game.TargetAt-game.PhaseTicks>6;
-            string name=PlayerCaption(i,away,star);
-            float w=Mathf.Clamp(26+name.Length*16,65,223);
-            float x=Mathf.Clamp(p.x,w/2+10,1590-w/2);
-            float y=Mathf.Max(102,p.y-size*.92f-lifts[i]-46);
-            // Avoid placing a name over a rival's paw or a friend's shoes.
-            bool below=p.y>OpponentY && Mathf.Abs(p.x-OpponentX)<cast[BossSlot].Size*.58f;
-            if(x+w*.5f>1100 && y<167) below=true;
-            if(x-w*.5f<330 && y<141) below=true;
-            if(chainVisible && x+w*.5f>444 && x-w*.5f<1156 && y<151) below=true;
-            if(numberRect.Overlaps(new Rect(x-w*.5f,y,w,44))) below=true;
-            for(int j=0;j<i;j++)
-                if(nameplates[j].Overlaps(new Rect(x-w*.5f,y,w,44))) below=true;
-            for(int j=0;j<game.Count;j++)
-                if(i!=j && Mathf.Abs(p.x-spots[j].x)<w*.5f+sizes[j]*.36f &&
-                    spots[j].y>=y-10 && spots[j].y<y+80) below=true;
-            if(below) {
-                y=Mathf.Min(p.y+15,777);
-                if(numberRect.Overlaps(new Rect(x-w*.5f,y,w,31))) {
-                    float side=x<numberRect.center.x?-1:1;
-                    x=Mathf.Clamp(numberRect.center.x+side*(numberRect.width+w+8)*.5f,w/2+10,1590-w/2);
-                }
-                for(int j=0;j<i;j++) {
-                    Rect tag=nameplates[j];
-                    if(!tag.Overlaps(new Rect(x-w*.5f,y,w,31))) continue;
-                    float left=tag.xMin-w*.5f-4,right=tag.xMax+w*.5f+4;
-                    x=right+w*.5f>1590 || (x<tag.center.x && left-w*.5f>=10)?left:right;
-                }
-            }
-            else {
-                ui.Pointer(x,y+43,25,17,Ink);
-                ui.Pointer(x,y+39,16,11,shade);
-            }
-            nameplates[i]=new Rect(x-w*.5f-4,y-3,w+(warning?39:8),below?36:48);
-            ui.Box(x-w*.5f,y,w,29,Ink,6,.93f);
-            ui.Box(x-w*.5f+6,y+4,4,21,shade,2);
-            ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,i==me||star?Sun:White);
-            if(warning) {
-                int verb=game.Actor==i?game.Verb:game.PartnerVerb;
-                string sign=verb==7?dashKey:verb==8?slamKey:"!";
-                ui.Words(sign,x+w/2-2,y-16,38,55,sign=="!"?42:31,Sun,TextAnchor.MiddleCenter,3);
-            }
-            if(!Replay) Reaction(i,x,y,w,warning);
-        }
-
-        void Reaction(int i,float x,float y,float tagWidth,bool warning)
-        {
-            var f=game.Players[i];
-            float age=Present-f.CheerAt;
-            if(f.Cheer==0 || age<0 || age>=Frame.CheerTicks) return;
-            // Keep the name visible. Prefer the clear side at the same height, including near the HUD.
-            float cy=Mathf.Clamp(y+10,175,770);
-            float best=float.MaxValue,cx=x;
-            for(int k=0;k<2;k++) {
-                float dir=(x<800)==(k==0)?1:-1;
-                float test=x+dir*(tagWidth*.5f+94+(dir>0 && warning?27:0));
-                if(test<84 || test>1516) continue;
-                float penalty=0;
-                if(numberRect.Overlaps(new Rect(test-80,cy-36,160,72))) penalty+=7;
-                if(Mathf.Abs(test-OpponentX)<cast[BossSlot].Size*.5f+65 && cy>OpponentY-cast[BossSlot].Size && cy<OpponentY+40) penalty+=2;
-                for(int j=0;j<game.Count;j++) if(i!=j && Mathf.Abs(spots[j].x-test)<144 &&
-                    spots[j].y>cy-49 && spots[j].y<cy+sizes[j]+80) penalty+=4;
-                if(penalty<best) { best=penalty; cx=test; }
-            }
-            float grow=feedback==0?1:1+.12f*Hop(age/4);
-            float w=143*grow,h=68*grow;
-            ui.Balloon(cx-w*.5f,cy-h*.5f,w,h,x+(cx>x?1:-1)*(tagWidth*.5f+3),y+16);
-            ui.Words(Roster.Cheers[f.Cheer-1],cx-w*.43f,cy-h*.43f,w*.86f,h*.86f,36,Ink,lettering:lettering,rotation:cx>x?4:-4);
         }
 
         void ChangeBadge(Impact h,float x,float top,float width)

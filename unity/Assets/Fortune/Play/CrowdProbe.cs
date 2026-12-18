@@ -1,0 +1,101 @@
+#if FESTIVAL_PROBE
+using System.Collections;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        // Stress the in-game camera with real draws and movements, and the
+        // maximum frequency of four simultaneous six-letter speakers.
+        IEnumerator CheckCrowd()
+        {
+            var end=new WaitForEndOfFrame();
+            Application.targetFrameRate=120;
+            var names=new[]{"복작시장단골","왼발만네켤레","풀린끈수선공","징치고도망감"};
+            int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
+            int shown=0,distant=0,compact=0;
+            float maxTail=0,maxOffset=0;
+            float longest=0;
+            int[] groups={2,3,4,4,4,4,3,4,2};
+            int sets=int.TryParse(Arg("crowds"),out int n)?Mathf.Clamp(n,1,24):1;
+            for(int k=0;k<groups.Length*sets;k++) {
+                int count=groups[k%groups.Length];
+                var heroes=new int[count];
+                for(int i=0;i<count;i++) heroes[i]=i;
+                var match=new Match(9u+37u*(uint)k,heroes);
+                network=true;
+                local=null;
+                game=match.State;
+                room=new Report {Playing=true,State=game,Seats=new Seat[count],Self=me=k%count};
+                for(int i=0;i<count;i++) room.Seats[i]=new Seat {Hero=i,Name=names[i],Online=true};
+                Go(Page.Game);
+                ClearOdds();
+                lastPhase=-1;
+                coaching=false;
+                feedback=k%3;
+                while(game.Phase!=Phase.Result) {
+                    match.Tick();
+                    if(game.Phase!=Phase.Fight) continue;
+                    for(int i=0;i<count;i++) {
+                        if((game.Now+i*3)%8==0) match.Press(i,1+(i*3+game.Now/8)%8);
+                        match.React(i,1+(i+game.Now/Frame.CheerTicks)%4);
+                    }
+                    if(game.Now%4!=0) continue;
+                    displayAt=Clock+60;
+                    yield return end;
+                    frames++;
+                    int flags=0;
+                    for(int i=0;i<count;i++) {
+                        var box=balloons[i];
+                        CheckThat(box.width>0 && box.height>0,"all speakers visible");
+                        var tag=nameplates[i];
+                        float gap=Vector2.Distance(box.center,tag.center);
+                        float dx=Mathf.Max(0,Mathf.Abs(box.center.x-tag.center.x)-(box.width+tag.width)*.5f);
+                        float dy=Mathf.Max(0,Mathf.Abs(box.center.y-tag.center.y)-(box.height+tag.height)*.5f);
+                        float tail=Mathf.Sqrt(dx*dx+dy*dy);
+                        float offset=Mathf.Abs(spots[i].x-tag.center.x);
+                        if(box.width<128) compact++;
+                        if(tail>maxTail) {
+                            if(maxTail<=45 && tail>45) Shot("tail-"+frames);
+                            maxTail=tail;
+                        }
+                        if(offset>maxOffset) {
+                            if(maxOffset<=140 && offset>140) Shot("offset-"+frames);
+                            maxOffset=offset;
+                        }
+                        if(gap>longest) longest=gap;
+                        if(gap>242) {
+                            if(distant==0) Shot("long-tail");
+                            distant++;
+                        }
+                        visible++;
+                        if(box.yMin<129 || box.yMax>808 || box.xMin<0 || box.xMax>1600) { outside++; flags|=8; }
+                        if(box.Overlaps(numberRect)) { overHit++; flags|=4; }
+                        if(nameplates[i].Overlaps(numberRect)) { tagHit++; flags|=16; }
+                        for(int j=0;j<count;j++) {
+                            if(box.Overlaps(nameplates[j])) { overTags++; flags|=1; }
+                            if(j>=i) continue;
+                            if(box.Overlaps(balloons[j])) { overTalk++; flags|=2; }
+                            if(nameplates[i].Overlaps(nameplates[j])) { tagTag++; flags|=32; }
+                        }
+                    }
+                    if((flags&~shown)!=0 || frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
+                        frames==258 || frames==286 || frames==711 || frames==765) {
+                        shown|=flags;
+                        Debug.Log("FESTIVAL_CROWD_FRAME n="+frames+" flags="+flags+" players="+count);
+                        Shot("case-"+frames);
+                    }
+                }
+            }
+            string stats="frames="+frames+" bubbles="+visible+" vsNames="+overTags+" vsSpeech="+overTalk+
+                " vsNumbers="+overHit+" bounds="+outside+" nameName="+tagTag+" nameNumber="+tagHit+
+                " far="+distant+" centerGap="+longest.ToString("F1")+" compact="+compact+
+                " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1");
+            CheckThat(frames>0 && visible>2*frames,"varied exercise");
+            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit==0,stats);
+            Debug.Log("FESTIVAL_CROWD_OK "+stats);
+        }
+    }
+}
+#endif
