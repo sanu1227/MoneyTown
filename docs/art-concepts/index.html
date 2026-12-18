@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>실력겜 · 그림체와 전투 구도</title>
+<title>실력겜 · 호랑이전 I안과 아트 콘셉트</title>
 <style>
 * { box-sizing:border-box }
 :root { --navy:#11223f; --red:#ce1734; --muted:#4c627d; --ice:#eef3fa; --mint:#98ffe7 }
@@ -31,7 +31,7 @@ img { width:100%; display:block; height:auto; background:var(--navy) }
 .shot:hover img { outline:3px solid var(--red); outline-offset:2px }
 .caption { margin-top:10px; gap:12px; font-size:clamp(16px,1.17vw,22px); letter-spacing:-.045em }
 .num { min-width:1.9em; text-align:center; padding:2px 7px; margin-left:3px; transform:skew(-12deg); font:1.02em/1.2 Impact,'Arial Black',sans-serif; letter-spacing:.04em; background:var(--navy); color:white }
-.shot:hover .num { background:var(--red) }
+.shot:hover .num,.num.chosen { background:var(--red) }
 .zoom { margin-left:auto; width:20px; height:20px; color:var(--muted) }
 .medium { color:var(--muted); font-weight:500; font-size:14px; letter-spacing:-.04em }
 .tags { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:10px }
@@ -103,7 +103,7 @@ select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; 
   <div class="bar">
     <h1><span class="logo">실력겜</span> 아트 콘셉트</h1>
     <nav aria-label="비교 방식">
-      <button id="gia"><span>후보 </span>G·I·A</button>
+      <button id="gia">호랑이전<span> 모음</span></button>
       <button id="grid"><span>설정 </span>원화</button>
       <button id="play">전투<span> 구도</span></button>
       <button id="compare"><span>나란히 </span>비교</button>
@@ -160,7 +160,7 @@ names.forEach((name,index)=>{
 });
 const shortlist = [
   ['g','흑백 고무호스 만화','빨간 꽃길','도깨비의 머리띠와 호랑이까지 이어지는 꽃길에 빨간색을 남겼다.','shortlist/tiger-g.png'],
-  ['i','Y2K 스트리트 그래픽','속도선과 중계창','도깨비의 방망이에서 꽃이 튀어나온다. 오른쪽 위에는 놀란 까치가 잡혔다.','shortlist/tiger-i.png'],
+  ['i','Y2K 스트리트 그래픽 · 확정','호랑이전','도깨비의 방망이에서 뻗어 나온 꽃길이 호랑이를 회복시켰다. 오른쪽 위 중계창에 놀란 까치가 잡혔다.','shortlist/tiger-i.png'],
   ['a','민화와 먹선','도깨비 장원전 원본','도깨비가 호랑이를 때리려다 머리 위에 모란을 피워 체력을 회복시켰다.',items['a-play'].file],
   ['m','조합안','민화 무대와 과장된 몸짓','옅은 민화 배경에 동료들의 몸짓을 크게 그렸다. 붉은 꽃길과 까치 중계창으로 회복 사고를 강조했다.','shortlist/tiger-mix.png']
 ];
@@ -175,14 +175,15 @@ const guide = document.querySelector('#guide');
 const format = document.querySelector('#format');
 const zoom = '<svg class="zoom" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6"/></svg>';
 const image = ({file,note,group}) => '<img src="'+file+'" alt="'+note+'" '+(group==='grid'?'width="1536" height="1024"':'width="1672" height="941"')+'>';
-const label = (item,icon='') => '<span class="caption"><span class="num">'+item.code+'</span><span class="tags"><strong>'+item.name+'</strong><span class="medium">'+item.medium+'</span></span>'+icon+'</span>';
+const reference='gia-i';
+const label = (item,icon='') => '<span class="caption"><span class="num'+(item===items[reference]?' chosen':'')+'">'+item.code+'</span><span class="tags"><strong>'+item.name+'</strong><span class="medium">'+(icon?item.medium:'')+'</span></span>'+icon+'</span>';
 const original = item => '<a href="'+item.file+'" target="_blank" rel="noopener">원본 열기</a>';
 function shot(id,withTitle=false) {
   const item=items[id];
   return '<button class="shot" data-shot="'+id+'" aria-label="'+item.name+' '+groups[item.group]+' 크게 보기">'+image(item)+(withTitle?label(item,zoom):'')+'</button>';
 }
 
-let mode='gia', current=sets.gia[0], back='gia';
+let mode='single', current=reference, back='gia';
 let selected=[sets.grid[0],sets.play[0]];
 const matches=[['g','i'],['a','g'],['a','i'],['g','m'],['i','m'],['a','m']].map(pair=>pair.map(letter=>'gia-'+letter));
 function pairChoices() {
@@ -208,23 +209,24 @@ function render(next) {
   mode=next;
   const active=mode==='single'?items[current].group:mode;
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===active));
-  format.textContent='콘셉트 이미지 · 미술 방향 검토용';
+  format.textContent='콘셉트 이미지 · 비교 기록';
   if(mode==='single') {
     const item=items[current];
     art.className='single';
     art.style.setProperty('--ratio',item.group==='grid'?1.5:1.777);
     const toggle=item.key?'<button class="control" id="switch">'+(item.group==='grid'?'전투 보기':'원화 보기')+'</button>':'';
-    const pairLabel=item.group==='gia'?(current==='gia-a'?'조합안과 비교':'A와 비교'):'두 장 비교';
+    const pairLabel=item.group==='gia'?(current===reference?'A와 비교':'확정안과 비교'):'두 장 비교';
     const pair=item.group==='legacy'?'':'<button class="control" id="both">'+pairLabel+'</button>';
-    art.innerHTML='<div class="tools">'+label({...item,medium:''})+'<div class="methods"><button class="control" id="prev" aria-label="이전 시안">←</button><button class="control" id="next" aria-label="다음 시안">→</button>'+toggle+pair+'<button class="control" id="back">돌아가기</button></div>'+original(item)+'</div>'+image(item)+'<p class="hint">'+item.note+'</p>';
-    guide.textContent='← →  시안 전환　 /　 Esc  돌아가기'+(item.key?'　 /　 V  원화와 전투 전환':'');
+    const backLabel=back==='gia'?'모아 보기':'돌아가기';
+    art.innerHTML='<div class="tools">'+label(item)+'<div class="methods"><button class="control" id="prev" aria-label="이전 시안">←</button><button class="control" id="next" aria-label="다음 시안">→</button>'+toggle+pair+'<button class="control" id="back">'+backLabel+'</button></div>'+original(item)+'</div>'+image(item)+'<p class="hint">'+item.note+'</p>';
+    guide.textContent='← →  시안 전환　 /　 Esc  '+backLabel+(item.key?'　 /　 V  원화와 전투 전환':'');
     if(item.group==='gia') guide.textContent+='　 /　 G · I · A · M  같은 장면 전환';
     format.textContent=groups[item.group]+' · '+(item.group==='grid'?'1536 × 1024':'1672 × 941');
   } else if(mode==='gia') {
     art.className='shortlist';
     art.innerHTML=sets.gia.map(id=>shot(id,true)).join('');
     guide.textContent='도깨비가 호랑이 보스를 회복시켰다.　 G · I · A · M 키로 한 장씩 보기';
-    format.textContent='같은 장면 · 후보 3종과 조합안';
+    format.textContent='미술 기준 · 호랑이전 I안';
   } else if(mode==='compare') {
     art.className='pair';
     art.innerHTML=pairChoices()+selected.map(panel).join('');
@@ -260,7 +262,7 @@ function compare(a,b) {
 }
 function compareCurrent() {
   const item=items[current];
-  if(item.group==='gia') compare('gia-a',current==='gia-a'?'gia-m':current);
+  if(item.group==='gia') compare(current===reference?'gia-a':current,reference);
   else if(item.key) compare(item.key,item.key+'-play');
   else render('compare');
 }
@@ -272,7 +274,7 @@ document.querySelector('nav').onclick=e=>{
   const tab=e.target.closest('button');
   if(!tab) return;
   if(tab.id==='compare' && mode==='single') compareCurrent();
-  else if(tab.id==='compare' && mode==='gia') compare('gia-a','gia-m');
+  else if(tab.id==='compare' && mode==='gia') compare('gia-a',reference);
   else render(tab.id);
 };
 art.onclick=e=>{
@@ -314,7 +316,7 @@ document.addEventListener('keydown',e=>{
     step(key==='arrowright'?1:-1);
   }
 });
-render('gia');
+render(mode);
 </script>
 </body>
 </html>
