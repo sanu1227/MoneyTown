@@ -74,6 +74,9 @@ namespace Sillyeok
                         Offer(right,top+rise,1,43,soft,12);
                         Offer(left,top+rise,-1,43,soft,12);
                     }
+                    // Near the broadcast at the back of the arena a wide
+                    // warning may squeeze the speaker diagonally downwards.
+                    if(pass==0 && Cost<float.MaxValue && (Best.center-tag.center).sqrMagnitude>240*240) continue;
                     if(Cost<float.MaxValue) break;
                 }
                 if(Cost==float.MaxValue) {

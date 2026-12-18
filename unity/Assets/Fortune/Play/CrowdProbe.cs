@@ -88,13 +88,17 @@ namespace Sillyeok
                         Shot("case-"+frames);
                     }
                 }
+                if((k+1)%groups.Length==0)
+                    Debug.Log("FESTIVAL_CROWD_SET done="+((k+1)/groups.Length)+" frames="+frames+
+                        " bubbles="+visible+" collisions="+(overTags+overTalk+overHit+outside+tagTag+tagHit)+
+                        " distant="+distant+" centerGap="+longest.ToString("F1"));
             }
             string stats="frames="+frames+" bubbles="+visible+" vsNames="+overTags+" vsSpeech="+overTalk+
                 " vsNumbers="+overHit+" bounds="+outside+" nameName="+tagTag+" nameNumber="+tagHit+
                 " far="+distant+" centerGap="+longest.ToString("F1")+" compact="+compact+
                 " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1");
             CheckThat(frames>0 && visible>2*frames,"varied exercise");
-            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit==0,stats);
+            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit+distant==0,stats);
             Debug.Log("FESTIVAL_CROWD_OK "+stats);
         }
     }
