@@ -8,6 +8,8 @@ namespace Sillyeok
         const int Hz=24000;
         const float EffectsGain=.46f;
         AudioSource tune,beat;
+        int musicLevel,effectsLevel;
+        float EffectVolume => silent?0:EffectsGain*effectsLevel*.1f;
         const int Rush=8,Smack=15,FinishSound=22;
         readonly AudioSource[] cues=new AudioSource[9];
         readonly AudioClip[] tones=new AudioClip[FinishSound+1];
@@ -112,6 +114,8 @@ namespace Sillyeok
             beat.clip=Clip("꽃씨름판",percussion);
             tune.loop=beat.loop=true;
             silent=PlayerPrefs.GetInt("festival.quiet",0)!=0;
+            musicLevel=Mathf.Clamp(PlayerPrefs.GetInt("festival.music",10),0,10);
+            effectsLevel=Mathf.Clamp(PlayerPrefs.GetInt("festival.effects",10),0,10);
             SetVolume();
             double when=AudioSettings.dspTime+.09;
             tune.PlayScheduled(when);
@@ -119,11 +123,11 @@ namespace Sillyeok
         }
         void Tone(int index,float gain=1,float pitch=1)
         {
-            if(silent) return;
+            if(silent || effectsLevel==0) return;
             var speaker=cues[voice++%cues.Length];
             bool vary=index<=2 || index>=Rush;
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
-            speaker.volume=EffectsGain*gain;
+            speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];
             speaker.Play();
 #if FESTIVAL_PROBE
@@ -136,9 +140,20 @@ namespace Sillyeok
         }
         void SetVolume()
         {
-            foreach(var s in cues) s.volume=silent?0:EffectsGain;
-            PlayerPrefs.SetInt("festival.quiet",silent?1:0);
+            foreach(var s in cues) s.volume=EffectVolume;
             Soundtrack();
+        }
+        void AdjustAudio(string id)
+        {
+            int delta=id.EndsWith("Up",System.StringComparison.Ordinal)?1:-1;
+            if(id=="mute") silent=!silent;
+            else if(id.StartsWith("music",System.StringComparison.Ordinal)) musicLevel=Mathf.Clamp(musicLevel+delta,0,10);
+            else effectsLevel=Mathf.Clamp(effectsLevel+delta,0,10);
+            PlayerPrefs.SetInt("festival.quiet",silent?1:0);
+            PlayerPrefs.SetInt("festival.music",musicLevel);
+            PlayerPrefs.SetInt("festival.effects",effectsLevel);
+            SetVolume();
+            if(id=="mute" || id.StartsWith("effects",System.StringComparison.Ordinal)) Tone(0);
         }
         void Soundtrack()
         {
@@ -150,6 +165,7 @@ namespace Sillyeok
             float intensity=!menu && InFight?(game.Stage==2?1f:.72f):0;
             drums=Mathf.MoveTowards(drums,intensity,dt*1.8f);
             float bed=silent?0:menu?.08f:.27f-.14f*Mathf.Clamp01(duck*3);
+            bed*=musicLevel*.1f;
             tune.volume=bed;
             beat.volume=bed*drums;
         }

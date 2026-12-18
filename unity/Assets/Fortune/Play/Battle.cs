@@ -80,8 +80,13 @@ namespace Sillyeok
             ui.Box(0,794,1600*pct,7,Aqua);
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,67,814,290,68,26,Aqua,TextAnchor.MiddleLeft);
             string guide=stage==0?"공격일까, 회복일까?   왼쪽 위에서 뽑힌 패부터 확인해.":stage==1?"곱빼기 복권이 뜨면 피해도 회복도 두 배!":"친구가 무슨 일을 저질렀는지 궁금하면 Tab을 꾹 눌러 봐.";
-            ui.Words(guide,360,814,870,68,24);
-            ui.Words(Mathf.CeilToInt((Frame.IntroTicks-game.Age)/(float)Frame.Rate)+"초 뒤 시작",1229,814,291,68,27,Sun,TextAnchor.MiddleRight);
+            ui.Words(guide,344,814,network?870:744,68,23);
+            int seconds=Mathf.CeilToInt((Frame.IntroTicks-game.Age)/(float)Frame.Rate);
+            if(network) ui.Words(seconds+"초 뒤 시작",1229,814,291,68,27,Sun,TextAnchor.MiddleRight);
+            else {
+                ui.Words(seconds+"초",1094,814,99,68,25,White);
+                Button("skip","Space   바로 시작",1209,818,321,62,Sun,24);
+            }
             PauseButton();
         }
 

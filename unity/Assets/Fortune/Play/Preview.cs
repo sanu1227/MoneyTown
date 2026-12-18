@@ -66,6 +66,7 @@ namespace Sillyeok
             Directory.CreateDirectory(Path.Combine(folder,"frames"));
             feedback=2;
             silent=false;
+            effectsLevel=musicLevel=10;
             SetVolume();
             sounds=Array.ConvertAll(tones,ReadMono);
             mix=new float[frames*Hz/MovieFps];

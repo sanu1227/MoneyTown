@@ -12,8 +12,8 @@ namespace Sillyeok
             MainEntry("solo","연습 경기","01",48,487,367,Sun);
             MainEntry("multi","친구랑 한판","02",38,581,344,White);
             MainEntry("book","수첩과 딱지","03",28,675,320,White);
-            Button("mute",silent?"소리 켜기":"소리 끄기",26,807,145,52,Indigo,20);
-            Button("pause","끝내기",180,807,114,52,Indigo,20);
+            Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
+            Button("pause","끝내기",204,807,100,52,Indigo,20);
         }
         void MainEntry(string id,string title,string index,float x,float y,float w,int color)
         {
@@ -65,7 +65,8 @@ namespace Sillyeok
                 ui.Words(Roster.Names[i],x+20,y+271,306,72,43,Ink);
                 ui.Words(Roster.Jobs[i],x+20,y+344,306,45,24,Indigo);
             }
-            ui.Words("“"+Roster.Intros[selected]+"”",75,727,908,90,29,White,TextAnchor.MiddleLeft);
+            ui.Words("“"+Roster.Intros[selected]+"”",75,729,936,60,29,White,TextAnchor.MiddleLeft);
+            ui.Words("1~4   선수 선택      /      Enter   "+(network?"대기실로":"출전하기"),83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
             Button("start",network?"대기실로":"출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
@@ -157,15 +158,57 @@ namespace Sillyeok
 
         void Overlay()
         {
-            ui.Box(0,0,1600,900,Ink,0,.72f);
-            ui.Badge(419,278,762,401,Milk,32);
+            ui.Box(0,0,1600,900,Ink,0,.79f);
             bool home=page==Page.Home;
-            ui.Words(home?"오늘 장사는 여기까지?":network?"경기는 계속되는 중!":"잠시 쉬어 가자",458,317,684,85,44,Ink);
-            ui.Words(home?"실력겜을 종료할까?":network?"나가면 내 자리의 추첨은 자동으로 이어져.":"연습 경기의 시간이 멈췄어.",457,410,681,45,24,Indigo);
-            Button("pause",home?"취소":"계속",481,492,198,72,Sun,27);
-            Button("mute",silent?"소리 켜기":"소리 끄기",700,492,200,72,White,24);
-            Button(home?"quit":"exit",home?"게임 종료":"경기 나가기",920,492,204,72,Chili,24);
-            Button("feedback","V     "+FeedbackText,480,587,645,57,White,23);
+            if(home && !showGuide) {
+                ui.Badge(456,286,688,328,Milk,28);
+                ui.Words("오늘 장사는 여기까지?",470,326,653,85,44,Ink);
+                ui.Words("실력겜을 종료할까?",470,408,653,45,24,Indigo);
+                Button("pause","취소",544,493,227,72,Sun,27);
+                Button("quit","게임 종료",802,493,230,72,Chili,26);
+                return;
+            }
+            ui.Box(93,83,1414,745,Ink,25);
+            ui.Box(91,75,1414,745,Milk,25);
+            ui.Box(97,81,1402,733,Ink,23);
+            ui.Badge(157,121,238,58,Sun);
+            ui.Words("조작과 설정",155,117,242,61,29,Ink);
+            ui.Words(home?"방향은 뽑기, 체력은 다 같이!":network?"온라인 경기는 계속 진행 중이야.":"연습 경기를 잠시 멈췄어.",
+                432,112,973,70,34,White,TextAnchor.MiddleLeft);
+            ui.Box(152,211,1292,4,Indigo);
+            ui.Words("경기 조작",163,230,562,66,32,Aqua,TextAnchor.MiddleLeft);
+            GuideRow(311,"W A S D","뽑힌 방향으로 이동");
+            GuideRow(382,"왼쪽 클릭","공격 시도");
+            GuideRow(453,"Space","회피 시도");
+            GuideRow(524,"Q  /  E","선수 특수기");
+            GuideRow(595,"1 ~ 4","웃음 · 사과 · 칭찬 · 억울");
+            GuideRow(666,"Tab 꾹","도장과 최근 사건 보기");
+            ui.Box(744,251,4,384,Indigo);
+            ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
+            // Default selection stays on the safe way out.
+            Button("pause",home?"돌아가기":"경기 계속",799,674,home?618:298,76,Sun,29);
+            if(!home) Button("exit","경기 나가기",1117,674,300,76,Chili,26);
+            Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
+            VolumeRow("music","배경 음악",musicLevel,315);
+            VolumeRow("effects","효과음",effectsLevel,390);
+            Button("feedback","V     "+FeedbackText,798,482,622,61,Milk,22);
+            Button("screen",Screen.fullScreen?"F11     창 모드로":"F11     전체 화면으로",798,562,622,61,Milk,23);
+        }
+
+        void GuideRow(int y,string key,string action)
+        {
+            ui.Box(160,y,189,54,Indigo,7);
+            ui.Words(key,162,y-1,185,54,24,White);
+            ui.Words(action,373,y-1,370,54,24,Milk,TextAnchor.MiddleLeft);
+        }
+
+        void VolumeRow(string id,string label,int value,int y)
+        {
+            ui.Words(label,802,y,137,53,23,White,TextAnchor.MiddleLeft);
+            Button(id+"Down","-",949,y,71,55,White,31,value>0);
+            for(int i=0;i<10;i++) ui.Box(1034+21*i,y+15,16,26,i<value?(silent?Slate:Aqua):Indigo,2);
+            ui.Words((value*10)+"%",1246,y-1,86,57,21,silent?Slate:White);
+            Button(id+"Up","+",1346,y,74,55,White,31,value<10);
         }
     }
 }

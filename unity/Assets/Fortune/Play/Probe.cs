@@ -69,7 +69,15 @@ namespace Sillyeok
                 RenderTexture.active=buffer;
                 tex.ReadPixels(new Rect(0,0,buffer.width,buffer.height),0,0);
                 tex.Apply();
-                CheckThat(tex.GetPixel(15,15)!=tex.GetPixel(buffer.width/2,buffer.height/2),"empty frame "+title);
+                // The pause panel and the mat can share the same ink at the centre and corner.
+                // Sample the whole camera output and reject flat or nearly blank captures.
+                float dark=1,light=0;
+                for(int y=1;y<24;y+=2) for(int x=1;x<40;x+=2) {
+                    float level=tex.GetPixel(buffer.width*x/40,buffer.height*y/24).grayscale;
+                    dark=Mathf.Min(dark,level);
+                    light=Mathf.Max(light,level);
+                }
+                CheckThat(light-dark>.25f,"empty frame "+title+" range="+(light-dark));
                 if(kind=="clip") File.WriteAllBytes(Path.Combine(folder,"frames",title+".jpg"),tex.EncodeToJPG(97));
                 else File.WriteAllBytes(Path.Combine(folder,kind+"-"+title+".png"),tex.EncodeToPNG());
             } finally {
@@ -205,6 +213,38 @@ namespace Sillyeok
                 yield return Arg("court")=="yes" ? RecordCourt() : RecordPreview();
             } else if(kind=="solo") {
                 Shot("home");
+                Select("settings");
+                yield return end;
+                CheckThat(menu && showGuide && !options.Exists(c=>c.Id=="solo"),"guide cannot click through");
+                if(silent) { Select("mute"); yield return end; }
+                for(int i=0;i<10;i++) {
+                    AdjustAudio("musicDown");
+                    AdjustAudio("effectsDown");
+                }
+                yield return end;
+                CheckThat(musicLevel==0 && effectsLevel==0 && tune.volume==0 && EffectVolume==0,"both audio floors");
+                for(int i=0;i<7;i++) { Select("effectsUp"); yield return end; }
+                CheckThat(tune.volume==0 && EffectVolume>0,"independent effects");
+                for(int i=0;i<4;i++) { Select("musicUp"); yield return end; }
+                CheckThat(tune.volume>0 && Mathf.Abs(EffectVolume-EffectsGain*.7f)<.001f,"independent music");
+                Shot("settings");
+                Select("mute");
+                yield return end;
+                CheckThat(silent && tune.volume==0 && EffectVolume==0 && musicLevel==4 && effectsLevel==7,"temporary mute");
+                Select("mute");
+                yield return end;
+                for(int i=0;i<10;i++) {
+                    AdjustAudio("musicUp");
+                    AdjustAudio("effectsUp");
+                }
+                CheckThat(!silent && PlayerPrefs.GetInt("festival.effects")==10 && PlayerPrefs.GetInt("festival.music")==10,"audio ceilings");
+                Select("pause");
+                yield return end;
+                Select("pause");
+                yield return end;
+                CheckThat(menu && !showGuide && options.Exists(c=>c.Id=="quit"),"home exit confirmation");
+                Select("pause");
+                yield return end;
                 Select("book");
                 yield return end;
                 Shot("book");
@@ -257,7 +297,7 @@ namespace Sillyeok
                 Select("hero0");
                 yield return end;
                 Shot("draft");
-                Select("start");
+                Confirm("hero"+selected);
                 yield return end;
                 CheckThat(game.Phase==Phase.Draw && game.Count==4,"practice");
                 Select("pause");
@@ -267,6 +307,8 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(menu && freeze==LiveTick && still==Present,"pause");
                 Shot("pause");
+                SkipReveal();
+                CheckThat(game.Phase==Phase.Draw && LiveTick==freeze && !CanSkip,"cannot skip while paused");
                 int original=feedback;
                 for(int i=1;i<=3;i++) {
                     Select("feedback");
@@ -280,7 +322,12 @@ namespace Sillyeok
                 Debug.Log("FESTIVAL_MATCHES "+win+" / "+loss);
                 // Hold movement, tap a special and then attack within the same cooldown.
                 Practice(win);
-                while(game.Phase==Phase.Draw) local.Tick();
+                yield return end;
+                Select("skip");
+                var ordinary=new Match(win,0,1,2,3);
+                while(ordinary.State.Phase==Phase.Draw) ordinary.Tick();
+                CheckThat(Wire.Encode(ordinary.State)==Wire.Encode(game) && !CanSkip && InFight,"identical first fighting tick");
+                Debug.Log("FESTIVAL_GUIDE_OK");
                 yield return end;
                 CombatInput(0,1);
                 CombatInput(7,1);
@@ -432,6 +479,7 @@ namespace Sillyeok
                 Select("ready");
                 while(!InFight) {
                     yield return end;
+                    CheckThat(!CanSkip && !options.Exists(c=>c.Id=="skip"),"no online fast forward");
                     CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
                 }
                 CheckThat(game.Count==people && selected==targetHero,"seats");

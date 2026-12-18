@@ -22,7 +22,7 @@ namespace Sillyeok
         Page page,afterStory;
         Board ui;
         int selected,focus,book;
-        bool menu,silent,network,focusMouse,market,readStory,naming;
+        bool menu,showGuide,silent,network,focusMouse,market,readStory,naming;
         string notice="",edit="";
         float noticeUntil,carry,lastInput=-10,displayAt;
         Vector2 previousMouse;
@@ -75,6 +75,7 @@ namespace Sillyeok
             focus=0;
             focusMouse=false;
             menu=false;
+            showGuide=false;
             inspecting=false;
             edit="";
             ClearChoices(options);
@@ -139,8 +140,12 @@ namespace Sillyeok
             Vector2 pos=ui.Pointer();
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
-            if(Input.GetKeyDown(KeyCode.F11))
-                Screen.fullScreenMode=Screen.fullScreen?FullScreenMode.Windowed:FullScreenMode.FullScreenWindow;
+            if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
+            if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && film==null && (page==Page.Home || page==Page.Game)) {
+                Activate("settings");
+                return;
+            }
+            if(CanSkip && Input.GetKeyDown(KeyCode.Space)) { Activate("skip"); return; }
             if(page==Page.Opening && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))) {
                 Activate("continue");
                 return;
@@ -176,11 +181,12 @@ namespace Sillyeok
                         focus=(focus+step+options.Count)%options.Count;
                         if(options[focus].Active) break;
                     }
+                    if(page==Page.Draft && focus<4) selected=focus;
                     Tone(0);
                 }
                 if((Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0)) && focus<options.Count) {
                     var o=options[focus];
-                    if(o.Active) { Activate(o.Id); return; }
+                    if(o.Active) { Confirm(o.Id); return; }
                 }
             }
             if(Input.GetMouseButtonDown(0)) {
@@ -260,16 +266,43 @@ namespace Sillyeok
             Go(Page.Game);
         }
 
-        void Toggle()
+        void Confirm(string id)
+        {
+            Activate(page==Page.Draft && id=="hero"+selected?"start":id);
+        }
+
+        bool CanSkip => !network && !menu && page==Page.Game && local!=null && game.Phase==Phase.Draw;
+        void SkipReveal()
+        {
+            if(!CanSkip) return;
+            // Step through the ordinary draw. Stop before the first fighting tick.
+            int remaining=Frame.IntroTicks-game.Age;
+            for(int i=0;i<remaining;i++) local.Tick();
+            carry=0;
+            ClearChoices(options);
+        }
+
+        static void ToggleScreen()
+        {
+            Screen.fullScreenMode=Screen.fullScreen?FullScreenMode.Windowed:FullScreenMode.FullScreenWindow;
+        }
+
+        void Toggle(bool guide=false)
         {
             buffered=0;
             menu=!menu;
+            showGuide=menu && guide;
+            if(!menu) PlayerPrefs.Save();
             focus=0;
             ClearChoices(options);
         }
 
         void Activate(string id)
         {
+            if(id=="mute" || id=="effectsUp" || id=="effectsDown" || id=="musicUp" || id=="musicDown") {
+                AdjustAudio(id);
+                return;
+            }
             Tone(0);
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
@@ -295,7 +328,9 @@ namespace Sillyeok
                 case "bookNext": book=(book+1)%4;break;
                 case "start": if(network) Go(Page.Connect); else Practice(); break;
                 case "back": if(page==Page.Connect) Go(Page.Draft); else Go(Page.Home); break;
-                case "mute": silent=!silent; SetVolume(); break;
+                case "settings": Toggle(true); break;
+                case "screen": ToggleScreen(); break;
+                case "skip": SkipReveal(); break;
                 case "feedback":
                     feedback=(feedback+2)%3;
                     PlayerPrefs.SetInt("festival.feedback",feedback);

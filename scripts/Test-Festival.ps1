@@ -33,7 +33,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK)').Line
 }
 try {
     if ($Mode -in 'Clip','Court') {
