@@ -6,7 +6,9 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int lastSwing=-1,lastCall=-1;
-        void SwingSound(int style,int verb=5) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f);
+        static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
+        float StagePan(int seat) => PanAt(Body(seat).Chest.x);
+        void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
         void ExchangeSound(HitBeat beat,float wind)
         {
             if((menu && !network) || (Watching && !Show.Started)) return;
@@ -28,7 +30,7 @@ namespace Sillyeok
                 int id=upcoming?(game.Roll*8+game.Streak)*2:(h.Root*8+h.Order)*2+1;
                 if(lastSwing!=id) {
                     lastSwing=id;
-                    if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f) SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb);
+                    if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f) SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb,StagePan(actor));
                 }
             }
             if(!beat.Landed) return;
@@ -36,14 +38,35 @@ namespace Sillyeok
             if(lastShot==stamp) return;
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
-            if(h.Cause==Technique.Pouch) Tone(CoinCall,.42f,beat.Damaging?.78f:1.15f);
-            if(!beat.Damaging) { Tone(5,h.Delta>0?1:.36f); return; }
+            float pan=StagePan(h.To);
+            if(h.Cause==Technique.Pouch) Tone(CoinCall,.42f,beat.Damaging?.78f:1.15f,pan);
+            if(!beat.Damaging) {
+                Tone(h.From>=0 && h.To<0?WrongMedicine:5,h.Delta>0?1:.36f,1,pan);
+                return;
+            }
             float pitch=beat.Recap?.885f:1;
             if(h.Cause==Technique.Drum) pitch*=1.24f;
             if(h.Cause==Technique.Echo) pitch*=.79f;
-            Tone(Smack+Weapon(h.From),h.Partner>=0?.74f:beat.Heavy?.93f:.81f,pitch);
-            if(h.Partner>=0) Tone(Smack+Weapon(h.Partner),.56f,pitch*(h.PartnerVerb==8?.84f:1.12f));
-            if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,.78f,pitch);
+            Tone(Smack+Weapon(h.From),h.Partner>=0?.69f:beat.Heavy?.88f:.81f,pitch,pan);
+            if(h.Partner>=0) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
+            if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,.72f,pitch);
+            if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
+        }
+
+        static AudioClip BlunderSound(int k)
+        {
+            var samples=new float[Hz*2/3];
+            if(k==Mistake) {
+                // The wood block waits until after the weapon transient.
+                Note(samples,.077f,817,.15f,.52f,1);
+                Note(samples,.179f,432,.28f,.47f,1);
+                return Clip("아차",samples);
+            }
+            // The usual healing call goes up. Handing medicine to the other side falls a fifth.
+            Note(samples,0,880,.25f,.38f);
+            Note(samples,.093f,587,.34f,.42f);
+            Note(samples,.193f,294,.44f,.48f,2);
+            return Clip("약 잘못 줬다",samples);
         }
 
         static AudioClip TechniqueCall(int k)

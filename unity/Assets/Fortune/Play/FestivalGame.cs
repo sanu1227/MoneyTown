@@ -304,7 +304,7 @@ namespace Sillyeok
             else if(!local.Press(value)) return false;
             lastInput=Clock;
             localVerb=value;
-            if(IsSwing(value)) SwingSound(game.Players[me].Hero,value);
+            if(IsSwing(value)) SwingSound(game.Players[me].Hero,value,PanAt(game.Players[me].X));
             else Tone(1);
             return true;
         }

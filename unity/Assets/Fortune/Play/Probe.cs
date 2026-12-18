@@ -557,15 +557,25 @@ namespace Sillyeok
                     AdjustAudio("effectsDown");
                 }
                 yield return end;
-                CheckThat(musicLevel==0 && effectsLevel==0 && tune.volume==0 && EffectVolume==0,"both audio floors");
+                CheckThat(musicLevel==0 && effectsLevel==0 && tune.volume==0 && EffectVolume==0 &&
+                    Array.TrueForAll(cues,s=>s.volume==0) && Array.TrueForAll(parts,s=>s.volume==0),"both audio floors");
+                CheckThat(Slider(0)==0 && Slider(5)==.25f && Slider(10)==1 &&
+                    CloseScore(false,25,100,100,100) && CloseScore(true,34,100,100,100) &&
+                    !CloseScore(false,34,100,100,100) && !CloseScore(true,80,100,36,100) &&
+                    CloseScore(false,75,100,5,20),"gain curve and tension thresholds");
+                foreach(var part in parts) {
+                    CheckThat(part.loop && part.clip.samples==tune.clip.samples && part.clip.frequency==Hz &&
+                        part.isPlaying,"synchronized looping part");
+                }
                 for(int i=0;i<7;i++) { Select("effectsUp"); yield return end; }
                 CheckThat(tune.volume==0 && EffectVolume>0,"independent effects");
                 for(int i=0;i<4;i++) { Select("musicUp"); yield return end; }
-                CheckThat(tune.volume>0 && Mathf.Abs(EffectVolume-EffectsGain*.7f)<.001f,"independent music");
+                CheckThat(tune.volume>0 && Mathf.Abs(EffectVolume-EffectsGain*.49f)<.001f,"independent music");
                 Shot("settings");
                 Select("mute");
                 yield return end;
-                CheckThat(silent && tune.volume==0 && EffectVolume==0 && musicLevel==4 && effectsLevel==7,"temporary mute");
+                CheckThat(silent && tune.volume==0 && EffectVolume==0 && musicLevel==4 && effectsLevel==7 &&
+                    Array.TrueForAll(cues,s=>s.volume==0) && Array.TrueForAll(parts,s=>s.volume==0),"temporary mute");
                 Select("mute");
                 yield return end;
                 for(int i=0;i<10;i++) {
@@ -573,6 +583,7 @@ namespace Sillyeok
                     AdjustAudio("effectsUp");
                 }
                 CheckThat(!silent && PlayerPrefs.GetInt("festival.effects")==10 && PlayerPrefs.GetInt("festival.music")==10,"audio ceilings");
+                Debug.Log("FESTIVAL_MIX_OK timing, thresholds, gain, mute");
                 Select("pause");
                 yield return end;
                 Select("pause");

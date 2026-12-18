@@ -11,7 +11,9 @@ namespace Sillyeok
     {
         const int MovieFps=60, TotalFrames=28*MovieFps, CourtFrames=12*MovieFps;
         int movieFrame=-1;
-        float[][] sounds;
+        int[] cueCounts;
+        float[][] sounds,extraParts;
+        const float Center=.70710678f;
         float[] mix;
 
         // Export the very same generated clips at the instant the game plays each cue. AudioListener
@@ -20,13 +22,17 @@ namespace Sillyeok
         {
             if(movieFrame<0) return;
             var samples=sounds[index];
+            if(cueCounts!=null) cueCounts[index]++;
             int offset=movieFrame*Hz/MovieFps;
-            float pitch=player.pitch,gain=player.volume;
-            for(int j=0;offset+j<mix.Length;j++) {
+            float pitch=player.pitch,pan=player.panStereo,gain=player.volume;
+            float left=gain*Mathf.Sqrt(.5f*(1-pan)),right=gain*Mathf.Sqrt(.5f*(1+pan));
+            for(int j=0;offset+j<mix.Length/2;j++) {
                 float sample=j*pitch;
                 int baseIndex=(int)sample;
                 if(baseIndex<0 || baseIndex>=samples.Length-1) break;
-                mix[offset+j]+=gain*Mathf.Lerp(samples[baseIndex],samples[baseIndex+1],sample-baseIndex);
+                float value=Mathf.Lerp(samples[baseIndex],samples[baseIndex+1],sample-baseIndex);
+                mix[2*(offset+j)]+=left*value;
+                mix[2*(offset+j)+1]+=right*value;
             }
         }
         static float[] ReadMono(AudioClip clip)
@@ -37,9 +43,22 @@ namespace Sillyeok
         }
         void WriteBed(float[] melody,float[] rhythm)
         {
+            float song=tune.volume,drum=beat.volume;
             for(int n=movieFrame*Hz/MovieFps;n<(movieFrame+1)*Hz/MovieFps;n++) {
                 int phase=n%melody.Length;
-                mix[n]+=melody[phase]*tune.volume+rhythm[phase]*beat.volume;
+                float value=(melody[phase]*song+rhythm[phase]*drum)*Center;
+                mix[2*n]+=value;
+                mix[2*n+1]+=value;
+            }
+            for(int i=0;i<extraParts.Length;i++) {
+                float gain=parts[i].volume*Center;
+                if(gain==0) continue;
+                var samples=extraParts[i];
+                for(int n=movieFrame*Hz/MovieFps;n<(movieFrame+1)*Hz/MovieFps;n++) {
+                    float value=samples[n%samples.Length]*gain;
+                    mix[2*n]+=value;
+                    mix[2*n+1]+=value;
+                }
             }
         }
         void SaveMix()
@@ -50,15 +69,15 @@ namespace Sillyeok
             w.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
             w.Write(16);
             w.Write((short)1);
-            w.Write((short)1);
-            w.Write(Hz);
-            w.Write(Hz*2);
             w.Write((short)2);
+            w.Write(Hz);
+            w.Write(Hz*4);
+            w.Write((short)4);
             w.Write((short)16);
             w.Write(Encoding.ASCII.GetBytes("data"));
             w.Write(mix.Length*2);
             for(int i=0;i<mix.Length;i++) {
-                float tail=Mathf.Clamp01((mix.Length-i)/(.38f*Hz));
+                float tail=Mathf.Clamp01((mix.Length-i)/(.38f*Hz*2));
                 w.Write((short)Mathf.RoundToInt(32767*Mathf.Clamp(mix[i]*tail,-1,1)));
             }
         }
@@ -71,14 +90,15 @@ namespace Sillyeok
             effectsLevel=musicLevel=10;
             SetVolume();
             sounds=Array.ConvertAll(tones,ReadMono);
-            mix=new float[frames*Hz/MovieFps];
+            extraParts=Array.ConvertAll(parts,part=>ReadMono(part.clip));
+            mix=new float[frames*(Hz/MovieFps)*2];
             melody=ReadMono(tune.clip);
             rhythm=ReadMono(beat.clip);
             PracticeRate=0;
         }
 
         // Two full tournaments with different outcomes. Use the live arena to trigger every cue.
-        // The listener stays muted, so this measures the mono mix before hardware and OS effects.
+        // The listener stays muted, so this measures the stereo mix before hardware and OS effects.
         IEnumerator RecordSound()
         {
             var end=new WaitForEndOfFrame();
@@ -95,7 +115,9 @@ namespace Sillyeok
             }
             CheckThat(frames>=120*MovieFps && frames<=360*MovieFps,"representative duration");
             BeginRecording(frames,out var melody,out var rhythm);
-            int stages=0,contacts=0;
+            int stages=0,contacts=0,instruments=0;
+            int[] played=new int[tones.Length];
+            cueCounts=played;
             movieFrame=0;
             selected=0;
             for(int i=0;i<seeds.Length;i++) {
@@ -111,14 +133,19 @@ namespace Sillyeok
                         if(game.Latest!=null && game.Latest.At!=last) { last=game.Latest.At; contacts++; }
                     }
                     yield return end;
+                    for(int p=0;p<parts.Length;p++)
+                        if(parts[p].volume>.03f) instruments|=1<<p;
                     WriteBed(melody,rhythm);
                 }
                 CheckThat(game.Phase==Phase.Result && game.Won==(i==0),"mix honors original match");
                 Debug.Log("FESTIVAL_SOUND_MATCH frames="+movieFrame+" total="+frames+" contacts="+contacts);
             }
             movieFrame=-1;
+            cueCounts=null;
             float peak=0;
             int clipped=0;
+            int stereo=0;
+            for(int i=0;i<mix.Length;i+=2) if(Mathf.Abs(mix[i]-mix[i+1])>.005f) stereo++;
             foreach(float value in mix) {
                 if(Mathf.Abs(value)>=1) clipped++;
                 peak=Mathf.Max(peak,Mathf.Abs(value));
@@ -126,7 +153,10 @@ namespace Sillyeok
             SaveMix();
             CheckThat(stages==7 && contacts>50 && peak>.02f && !float.IsNaN(peak),"missing match audio");
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
-                " peak="+peak.ToString("F4")+" clipped="+clipped);
+                " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
+                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]);
+            CheckThat(instruments==15 && played[Mistake]>0 && played[WrongMedicine]>0,"instrument and cue coverage");
+            CheckThat(clipped==0 && peak<.89f && stereo>=Hz,"headroom and directional contact");
         }
 
         // One uncut run around the tiger, using only ordinary movement attempts.

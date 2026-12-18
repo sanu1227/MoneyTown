@@ -6,14 +6,17 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         const int Hz=24000;
-        const float EffectsGain=.46f;
+        const float EffectsGain=.41f,MusicGain=.25f;
         AudioSource tune,beat;
         int musicLevel,effectsLevel;
-        float EffectVolume => silent?0:EffectsGain*effectsLevel*.1f;
+        static float Slider(int level) => level*level*.01f;
+        float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=27;
-        readonly AudioSource[] cues=new AudioSource[9];
-        readonly AudioClip[] tones=new AudioClip[BingoCall+1];
+        const int Mistake=28,WrongMedicine=29,Voices=9;
+        readonly AudioSource[] cues=new AudioSource[Voices];
+        readonly float[] cueGain=new float[Voices];
+        readonly AudioClip[] tones=new AudioClip[WrongMedicine+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -65,6 +68,7 @@ namespace Sillyeok
         }
         static AudioClip MakeCue(int k)
         {
+            if(k==Mistake || k==WrongMedicine) return BlunderSound(k);
             if(k==BingoCall) {
                 var bells=new float[Hz*3/4];
                 Note(bells,.06f,784,.19f,.24f);
@@ -100,9 +104,8 @@ namespace Sillyeok
             for(int i=0;i<tones.Length;i++) tones[i]=MakeCue(i);
             const float step=.125f;
             float[] song=new float[Hz*16], percussion=new float[Hz*16];
-            float[] notes={196,220,294,330,392,440,587,659,784};
-            int[] figure={2,4,5,4, 2,1,0,1, 2,2,4,6, 5,4,2,1,
-                          4,5,6,5, 4,2,4,1, 2,0,1,2, 4,1,2,2};
+            var notes=ScaleNotes;
+            var figure=MarketMotif;
             for(int bar=0;bar<8;bar++) {
                 int pos=bar*16;
                 for(int j=0;j<4;j++) {
@@ -122,6 +125,7 @@ namespace Sillyeok
             tune.clip=Clip("복작시장",song);
             beat.clip=Clip("꽃씨름판",percussion);
             tune.loop=beat.loop=true;
+            BuildParts();
             silent=PlayerPrefs.GetInt("festival.quiet",0)!=0;
             musicLevel=Mathf.Clamp(PlayerPrefs.GetInt("festival.music",10),0,10);
             effectsLevel=Mathf.Clamp(PlayerPrefs.GetInt("festival.effects",10),0,10);
@@ -129,11 +133,15 @@ namespace Sillyeok
             double when=AudioSettings.dspTime+.09;
             tune.PlayScheduled(when);
             beat.PlayScheduled(when);
+            foreach(var part in parts) part.PlayScheduled(when);
         }
-        void Tone(int index,float gain=1,float pitch=1)
+        void Tone(int index,float gain=1,float pitch=1,float pan=0)
         {
             if(silent || effectsLevel==0) return;
-            var speaker=cues[voice++%cues.Length];
+            int channel=voice++%Voices;
+            var speaker=cues[channel];
+            cueGain[channel]=gain;
+            speaker.panStereo=pan;
             bool vary=index<=2 || index>=Rush;
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
             speaker.volume=EffectVolume*gain;
@@ -144,12 +152,12 @@ namespace Sillyeok
 #endif
             if(index==6 || index==7) duck=1.15f;
             else if(index==FinishSound) duck=.7f;
-            else if(index==2 || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);
+            else if(index==2 || index==WrongMedicine || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);
             else if(index>=Smack) duck=Mathf.Max(duck,.19f);
         }
         void SetVolume()
         {
-            foreach(var s in cues) s.volume=EffectVolume;
+            for(int i=0;i<Voices;i++) cues[i].volume=EffectVolume*cueGain[i];
             Soundtrack();
         }
         void AdjustAudio(string id)
@@ -163,20 +171,6 @@ namespace Sillyeok
             PlayerPrefs.SetInt("festival.effects",effectsLevel);
             SetVolume();
             if(id=="mute" || id.StartsWith("effects",System.StringComparison.Ordinal)) Tone(0);
-        }
-        void Soundtrack()
-        {
-            float dt=Time.unscaledDeltaTime;
-#if FESTIVAL_PROBE
-            if(movieFrame>=0) dt=1f/MovieFps;
-#endif
-            duck=Mathf.Max(0,duck-dt);
-            float intensity=!menu && InFight?(game.Stage==2?1f:.72f):0;
-            drums=Mathf.MoveTowards(drums,intensity,dt*1.8f);
-            float bed=silent?0:menu?.08f:.27f-.14f*Mathf.Clamp01(duck*3);
-            bed*=musicLevel*.1f;
-            tune.volume=bed;
-            beat.volume=bed*drums;
         }
     }
 }
