@@ -51,6 +51,10 @@ namespace Sillyeok
             get {
                 if(Draw) return TeamHit?"끝장 추첨에 발목 잡힌 우리 팀":"마지막 추첨에 쓰러진 "+Rival;
                 if(Delta==0) return "배부른 "+Recipient+" 앞에 또 한 그릇";
+                if(Cause==Technique.Payback) {
+                    if(Healed) return Self?Recipient+", 약 한 사발 더 들이켰다":"돌려받은 약 한 사발";
+                    return AllyFire?"친구 때린 만큼 고스란히 돌려받아":"친구끼리 다퉜는데 왜 장군이?";
+                }
                 if(AllyFire && Last) return "오발 한 방에 우리 팀 탈락";
                 if(AllyFire && Partner>=0) return "손발이 척척, 과녁은 우리 편";
                 if(AllyFire && Self) return Cause==Technique.Pouch?"복주머니가 내 손에서 터졌다":"힘껏 쳤더니 내가 맞았다";
@@ -74,6 +78,8 @@ namespace Sillyeok
             get {
                 if(Draw) return "시간 다 됐으니\n제비 뽑겠습니다!";
                 if(Delta==0) return "더는 안 들어가요!";
+                if(Cause==Technique.Payback) return Healed?"약값은 이걸로\n퉁치시죠.":AllyFire?
+                    "주인한테 잘\n돌아갔네요.":"북은 또 무슨\n죄랍니까?";
                 if(AllyFire && Partner>=0) return "호흡만큼은\n만점 드립니다.";
                 if(AllyFire && Self) return "범인도 피해자도\n여기 계시네요.";
                 if(AllyFire) return "사과는 경기 끝나고\n받겠습니다.";

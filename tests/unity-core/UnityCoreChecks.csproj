@@ -6,6 +6,7 @@
     <Compile Include="../../unity/Assets/Fortune/Play/HitBeat.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/NewsCut.cs" />
     <Compile Include="FortuneChecks.cs" />
+    <Compile Include="PaybackChecks.cs" />
     <Compile Include="Program.cs" />
     <EmbeddedResource Include="../../unity/Assets/Resources/information-catalog.txt" LogicalName="information-catalog" />
     <EmbeddedResource Include="../../unity/Assets/Resources/information-catalog-v1.txt" LogicalName="information-catalog-v1" />

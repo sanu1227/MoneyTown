@@ -79,6 +79,13 @@ namespace Sillyeok
             var sheet=sheets[stage];
             CheckThat(sheet!=null && sheet.Sample.Stage==stage && sheet.Sample.Wins==stagedWins[stage] &&
                 sheet.Sample.Titles==stagedTitles[stage],"opening sample preserved");
+            bool returns=game.Starts[stage].Rule==MarketRule.Payback;
+            var f=sheet.Sample;
+            CheckThat((sheet.Returns!=null)==returns && (!returns || game.AllowPayback) &&
+                f.PaidDamage<=f.Misfires && f.PaidHeal<=f.Gifts &&
+                f.PaidBoth>=0 && f.PaidBoth<=Math.Min(f.PaidDamage,f.PaidHeal) &&
+                f.PaidDamage+f.PaidHeal-f.PaidBoth<=Match.RoundOdds.Trials &&
+                (returns || f.PaidDamage+f.PaidHeal==0),"payback forecasts follow the opening rule");
             int total=0;
             for(int i=0;i<4;i++) {
                 total+=sheet.Ends[i];
@@ -377,6 +384,75 @@ namespace Sillyeok
             }
             CheckThat(shots.Count==Showcase.MarketCount && game.Phase==Phase.Result,"twin and gift outcome captures");
             Debug.Log("FESTIVAL_MARKET_OK count="+shots.Count);
+            PracticeRate=1;
+        }
+
+        IEnumerator CheckReturns()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            int recorded=0;
+            foreach(bool rival in new[]{false,true}) {
+                Practice(Showcase.ReturnPair(rival));
+                displayAt=Clock+60;
+                while(game.Stage==0 && game.Phase!=Phase.Result) local.Tick();
+                CheckThat(game.Rule==MarketRule.Payback && game.Stage==1,"entered payback semifinal");
+                for(int t=0;t<44;t++) local.Tick();
+                yield return end;
+                float limit=Clock+10;
+                while(openingWins<0 && Clock<limit) yield return end;
+                CheckOdds();
+                var sheet=sheets[1];
+                CheckThat(sheet.Returns!=null && sheet.Sample.PaidBoth>0 &&
+                    sheet.Sample.PaidBoth<=Math.Min(sheet.Sample.PaidDamage,sheet.Sample.PaidHeal),
+                    "effective return estimates");
+                if(!rival) {
+                    Shot("pay-rules");
+                    ToggleDetails();
+                    yield return end;
+                    CheckThat(detailsOpen,"details open on payback");
+                    Shot("pay-odds");
+                    ToggleDetails();
+                }
+                int shown=0;
+                while(game.Stage==1 && game.Phase!=Phase.Result) {
+                    local.Tick();
+                    if(game.Phase!=Phase.Fight || game.Latest==null) continue;
+                    var hit=game.Latest;
+                    var beat=new HitBeat(game,game.Now);
+                    bool wind=game.Cause==Technique.Payback;
+                    if(!wind && hit.Cause!=Technique.Payback) continue;
+                    int dt=game.Now-hit.At;
+                    if(wind && dt<HitBeat.Flight) {
+                        CheckThat(VisibleReturns(beat)==shown,"keep stamp until source lands");
+                        continue;
+                    }
+                    if(wind && dt==HitBeat.Flight) {
+                        int bit=Technique.PaybackKind(hit);
+                        CheckThat(bit!=0 && (shown&bit)==0,"each effective source only once");
+                        shown|=bit;
+                    }
+                    CheckThat(VisibleReturns(beat)==shown,"two public payback stamps");
+                    if(!(wind?dt==11:dt==1 || dt==5)) continue;
+                    var original=Wire.Encode(game);
+                    bool healing=wind?game.Healing:hit.From<0;
+                    string stem="pay-"+(rival?"rival-":"team-")+(healing?"heal-":"hit-");
+                    if(!wind) {
+                        CheckThat((hit.To<0)==rival && beat.Landed==(dt==5),"keep recipient until contact");
+                        if(dt==1) CheckThat(beat.Team==(rival?game.Team:game.Team-hit.Delta) &&
+                            beat.Enemy==(rival?game.Enemy-hit.Delta:game.Enemy),"no early HP update");
+                    }
+                    yield return end;
+                    if(wind) CheckThat(drumRect.width>0 && !drumRect.Overlaps(numberRect),
+                        "the waiting drum must leave the original amount visible");
+                    Shot(stem+(wind?"ready":dt==1?"flight":"land"));
+                    recorded++;
+                    CheckThat(original==Wire.Encode(game),"drawing returns must not change match state");
+                }
+                CheckThat(shown==3 && (game.Stage==1 || game.Repaid==0),"reset on entering final");
+            }
+            CheckThat(recorded==12,"two signs, two sides, three times");
+            Debug.Log("FESTIVAL_PAYBACK_OK shots="+(recorded+2)+" source, hidden HP, odds, both recipients");
             PracticeRate=1;
         }
 
@@ -868,6 +944,7 @@ namespace Sillyeok
                 yield return CheckSpecials();
                 yield return CheckOpeningTables();
                 yield return CheckMarket();
+                yield return CheckReturns();
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;
@@ -1075,6 +1152,11 @@ namespace Sillyeok
                         titles[i]=stagedTitles[i];
                         CheckSheet(i);
                         details[i]=string.Join("/",sheets[i].Occurred)+"-"+string.Join("/",sheets[i].Ends);
+                        if(sheets[i].Returns!=null) {
+                            var f=sheets[i].Sample;
+                            details[i]+="-return/"+f.PaidDamage+"/"+f.PaidHeal+"/"+f.PaidBoth;
+                            Debug.Log("FESTIVAL_RETURN_ODDS damage="+f.PaidDamage+" heal="+f.PaidHeal+" both="+f.PaidBoth);
+                        }
                     }
                 }
                 Select("ready");

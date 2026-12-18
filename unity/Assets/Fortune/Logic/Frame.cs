@@ -47,6 +47,8 @@ namespace Sillyeok
         public int Partner=-1, PartnerVerb, Charge;
         public int Capacity => Count+1;
         public bool Frenzy, Spotlight, Won, Healing, Double;
+        public bool AllowPayback;
+        public int Repaid;
         public SealCue Cue;
         public Fighter[] Players;
         public List<RoundStart> Starts;

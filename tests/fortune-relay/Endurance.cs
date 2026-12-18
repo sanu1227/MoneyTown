@@ -83,7 +83,7 @@ sealed class Endurance
     {
         for(int i=0;i<people;i++) {
             sockets[i]=new RoomLink(address,new Request {
-                Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=view[0]?.Code,Hero=i,SupportsLobby=true
+                Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=view[0]?.Code,Hero=i,SupportsLobby=true,SupportsPayback=true
             });
             await Wait(()=>view[i]!=null,"entry");
         }
@@ -101,7 +101,7 @@ sealed class Endurance
             view[observer].State.Now>=before.State.Now+Frame.Rate,"offline");
         last[seat]=0;
         sockets[seat]=new RoomLink(address,new Request {
-            Op="resume", Protocol=Wire.Protocol, Code=before.Code, Ticket=before.Ticket, SupportsLobby=true
+            Op="resume", Protocol=Wire.Protocol, Code=before.Code, Ticket=before.Ticket, SupportsLobby=true, SupportsPayback=true
         });
         await Wait(()=>view[seat]!=before && view.All(r=>r.Seats[seat].Online),"resume");
         var after=view[seat];

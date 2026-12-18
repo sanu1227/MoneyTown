@@ -10,7 +10,7 @@ namespace Sillyeok
         public string Op, Code, Ticket, Name;
         public int Hero, Value, Protocol, Run, Screen;
         // Optional protocol-6 capability advertised with the first hello.
-        public bool SupportsLobby;
+        public bool SupportsLobby, SupportsPayback;
 
         public static bool FilmCommand(string op) =>
             op=="inviteFilm" || op=="joinFilm" || op=="exitFilm" || op=="cheerFilm";
@@ -59,6 +59,7 @@ namespace Sillyeok
             if(partner!=-1 || partnerVerb!=0) return false;
             if(Technique.IsSeal(cause)) return order>0 && actor>=0;
             if(cause==Technique.Pouch) return stage==2 && order==1 && actor>=0;
+            if(cause==Technique.Payback) return stage==1 && order==1;
             if(cause==Technique.Basic) return order==0;
             if(actor!=-1) return false;
             switch(cause) {
@@ -76,10 +77,19 @@ namespace Sillyeok
         // highlight films and pending actions always have the root in scope.
         static bool ValidEvent(List<Impact> hits,int index,int rule,int actor,int cause,int order,SealCue cue)
         {
-            if(cue==SealCue.None && cause!=Technique.Pouch) return true;
+            if(cue==SealCue.None && cause!=Technique.Pouch && cause!=Technique.Payback) return true;
             int start=index-order;
             var root=start>=0 && start<hits.Count?hits[start]:null;
             if(start>=0 && (root==null || root.Order!=0)) return false;
+            if(cause==Technique.Payback) {
+                if(rule!=MarketRule.Payback || cue!=SealCue.None) return false;
+                if(root!=null && (Technique.PaybackKind(root)==0 || root.To!=actor)) return false;
+                if(index==hits.Count) return root!=null;
+                var hit=hits[index];
+                if(hit.Verb!=0 || (actor<0?hit.Delta<0:hit.Delta>=0) || Math.Abs(hit.Delta)>8) return false;
+                return root==null || (hit.Root==root.Root && (hit.To<0 || hit.To==root.From) &&
+                    (actor<0?hit.Delta<=root.Delta:hit.Delta>=root.Delta));
+            }
             if(cause==Technique.Pouch)
                 return rule==MarketRule.Pouch && cue==SealCue.None &&
                     (start<0 || root.Cause==Technique.Duet && root.Partner==actor);
@@ -129,6 +139,12 @@ namespace Sillyeok
                 var h=m.Hits[i];
                 if(!ValidHit(m.Hits,i,s,stage,m.Rule) || h.Order!=i) return false;
                 if(i+1<m.Hits.Count && (h.Root!=m.Hits[i+1].Root || h.At>=m.Hits[i+1].At)) return false;
+                if(h.Cause==Technique.Payback) {
+                    int after=h.To<0?boss:hp;
+                    int max=h.To<0?m.MaxEnemy:s.MaxTeam;
+                    int raw=m.Hits[i-1].Delta;
+                    if(after!=Math.Max(0,Math.Min(max,after-h.Delta+raw))) return false;
+                }
                 if(h.To<0) boss-=h.Delta;
                 else hp-=h.Delta;
                 if(hp<=0 || hp>s.MaxTeam || boss<=0 || boss>m.MaxEnemy) return false;
@@ -197,8 +213,20 @@ namespace Sillyeok
             if(s.Phase==Phase.Fight && (s.Hits.Count<s.Streak ||
                 !ValidEvent(s.Hits,s.Hits.Count,s.Rule,s.Actor,s.Cause,s.Streak,s.Cue))) return false;
             if(!Bingo.Valid(s) || !RoundStart.Valid(s)) return false;
-            for(int i=0;i<s.Hits.Count;i++)
+            if((uint)s.Repaid>3 || (s.Repaid!=0 && (s.Rule!=MarketRule.Payback || s.Phase==Phase.Draw)))
+                return false;
+            if(s.Cause==Technique.Payback && s.Phase==Phase.Fight &&
+                (s.Healing!=(s.Actor<0) || s.Verb!=0 || s.Spotlight ||
+                (s.Repaid&(s.Actor<0?Technique.ReturnHeal:Technique.ReturnDamage))==0)) return false;
+            int seen=0;
+            for(int i=0;i<s.Hits.Count;i++) {
                 if(!ValidHit(s.Hits,i,s,s.Stage,s.Rule)) return false;
+                var hit=s.Hits[i];
+                if(hit.Cause!=Technique.Payback) continue;
+                int kind=hit.From<0?Technique.ReturnHeal:Technique.ReturnDamage;
+                if((s.Repaid&kind)==0 || (seen&kind)!=0) return false;
+                seen|=kind;
+            }
             if(s.Phase==Phase.Result) {
                 if(s.Star<0 || s.Star>=s.Count || s.Prize< -1 || s.Prize>=Roster.Awards.Length ||
                     s.Moments==null || s.Moments.Count!=s.Stage+1) return false;

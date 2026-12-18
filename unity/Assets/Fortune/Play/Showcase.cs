@@ -87,6 +87,28 @@ namespace Sillyeok
             return h.Delta<=-5?"pouch-hit":null;
         }
 
+        // One match returns both packets to the initiating teammate.
+        // In the other the drum general receives both, including its own heal.
+        public static uint ReturnPair(bool toRival)
+        {
+            for(uint seed=1;seed<=2048;seed++) {
+                var match=new Match(seed,0,1,2,3);
+                var f=match.State;
+                while(f.Stage==0 && f.Phase!=Phase.Result) match.Tick();
+                if(f.Stage!=1 || f.Rule!=MarketRule.Payback) continue;
+                int both=0;
+                while(f.Stage==1 && f.Phase!=Phase.Result) {
+                    match.Tick();
+                    var h=f.Latest;
+                    if(h==null || h.At!=f.Now || h.Cause!=Technique.Payback ||
+                        (h.To<0)!=toRival || h.Delta==0 || f.Phase!=Phase.Fight) continue;
+                    both|=h.From<0?Technique.ReturnHeal:Technique.ReturnDamage;
+                    if(both==3) return seed;
+                }
+            }
+            throw new InvalidOperationException("Both natural returns not found");
+        }
+
         public static uint Market()
         {
             var shots=new HashSet<string>();

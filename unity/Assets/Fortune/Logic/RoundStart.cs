@@ -23,6 +23,7 @@ namespace Sillyeok
             for(int stage=0;stage<=s.Stage;stage++) {
                 var slip=s.Starts[stage];
                 if(slip==null || !MarketRule.Allowed(stage,slip.Rule) || slip.Team<1 ||
+                   (slip.Rule==MarketRule.Payback && !s.AllowPayback) ||
                     slip.Team>20*s.Count || (uint)slip.Charge>s.Capacity ||
                     slip.Stamps==null || slip.Stamps.Length!=s.Count) return false;
                 if(stage==0 && (slip.Team!=20*s.Count || slip.Charge!=0)) return false;
@@ -51,6 +52,7 @@ namespace Sillyeok
             var slip=s.Starts[stage];
             var opening=new Frame {
                 Phase=Phase.Draw, Stage=stage, Team=slip.Team, Rule=slip.Rule, Charge=slip.Charge,
+                AllowPayback=s.AllowPayback,
                 Enemy=Technique.Health(stage,s.Count), Players=new Fighter[s.Count]
             };
             for(int i=0;i<s.Count;i++) {

@@ -33,7 +33,7 @@ internal static class ReadingChecks
         var links=new long[n];
         string code=null;
         for(int i=0;i<n;i++) {
-            var joined=server.Enter(new Request{Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=code,Hero=i});
+            var joined=server.Enter(new Request{Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=code,Hero=i,SupportsPayback=true});
             Check(joined.player!=null,"enter");
             clients[i]=joined.player;
             links[i]=joined.id;
@@ -86,7 +86,7 @@ internal static class ReadingChecks
             Check(!pending.Readers.Ready(1) && pending.Readers.Used,"drop vote on disconnect, retain shared limit");
             pending.Readers.Confirmed|=2;
             Check(!pending.IsValid(),"impossible offline vote");
-            var back=server.Enter(new Request {Op="resume",Code=code,Ticket=lost.Ticket,Protocol=Wire.Protocol});
+            var back=server.Enter(new Request {Op="resume",Code=code,Ticket=lost.Ticket,Protocol=Wire.Protocol,SupportsPayback=true});
             Check(back.player==clients[1],"restore seat");
             links[1]=back.id;
             Send(0,Reading.Done);

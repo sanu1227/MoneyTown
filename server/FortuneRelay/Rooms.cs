@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests;
-        internal bool HasName, SupportsLobby;
+        internal bool HasName, SupportsLobby, SupportsPayback;
         public string Code => Room.Code;
     }
 
@@ -87,6 +87,10 @@ public sealed partial class Rooms
                     if(string.IsNullOrEmpty(packet.Ticket)) return (null,0,"복귀할 때 쓴 입장권이 필요해.");
                     var seat=room.Clients.Find(c=>c.Ticket==packet.Ticket);
                     if(seat==null) return (null,0,"돌아갈 자리가 없어. 다시 참가해 줘.");
+                    // A resumed client must still understand the active match.
+                    if(room.Session?.State.AllowPayback==true && !packet.SupportsPayback)
+                        return (null,0,Wire.VersionError);
+                    seat.SupportsPayback=packet.SupportsPayback;
                     seat.Connection=++serial;
                     seat.Public.Online=true;
                     return (seat,seat.Connection,null);
@@ -99,6 +103,7 @@ public sealed partial class Rooms
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
             var client=new Client { Room=room,Connection=++serial };
             client.SupportsLobby=packet.SupportsLobby;
+            client.SupportsPayback=packet.SupportsPayback;
             client.Public.Hero=hero;
             client.HasName=Wire.IsName(packet.Name);
             client.Public.Name=client.HasName?packet.Name:Roster.Names[hero];
@@ -125,7 +130,8 @@ public sealed partial class Rooms
             r.Session=null;
             return;
         }
-        r.Session=new Match(seed(),r.Clients.Select(c=>c.Public.Hero).ToArray());
+        r.Session=Match.ForRoom(seed(),r.Clients.Select(c=>c.Public.Hero).ToArray(),
+            r.Clients.All(c=>c.SupportsPayback));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }

@@ -14,7 +14,8 @@ namespace Sillyeok
             Application.targetFrameRate=120;
             var names=new[]{"복작시장단골","왼발만네켤레","풀린끈수선공","징치고도망감"};
             int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
-            int shown=0,distant=0,compact=0;
+            int shown=0,distant=0,compact=0,drums=0,covered=0;
+            float farDrum=0;
             float maxTail=0,maxOffset=0;
             float longest=0;
             int[] groups={2,3,4,4,4,4,3,4,2};
@@ -47,6 +48,16 @@ namespace Sillyeok
                     yield return end;
                     frames++;
                     int flags=0;
+                    bool waiting=game.Cause==Technique.Payback && game.Latest!=null &&
+                        game.Now-game.Latest.At>=4+HitBeat.Flight;
+                    if(waiting) {
+                        drums++;
+                        farDrum=Mathf.Max(farDrum,Vector2.Distance(drumRect.center,Body(game.Actor).Chest));
+                        if(drumRect.width<=0 || drumRect.Overlaps(numberRect) ||
+                            drumRect.yMin<142 || drumRect.yMax>805 || drumRect.xMin<0 || drumRect.xMax>1600) {
+                            covered++; flags|=64;
+                        }
+                    }
                     for(int i=0;i<count;i++) {
                         var box=balloons[i];
                         CheckThat(box.width>0 && box.height>0,"all speakers visible");
@@ -73,6 +84,9 @@ namespace Sillyeok
                         visible++;
                         if(box.yMin<129 || box.yMax>808 || box.xMin<0 || box.xMax>1600) { outside++; flags|=8; }
                         if(box.Overlaps(numberRect)) { overHit++; flags|=4; }
+                        if(waiting && (box.Overlaps(drumRect) || tag.Overlaps(drumRect))) {
+                            covered++; flags|=64;
+                        }
                         if(nameplates[i].Overlaps(numberRect)) { tagHit++; flags|=16; }
                         for(int j=0;j<count;j++) {
                             if(box.Overlaps(nameplates[j])) { overTags++; flags|=1; }
@@ -95,10 +109,11 @@ namespace Sillyeok
             }
             string stats="frames="+frames+" bubbles="+visible+" vsNames="+overTags+" vsSpeech="+overTalk+
                 " vsNumbers="+overHit+" bounds="+outside+" nameName="+tagTag+" nameNumber="+tagHit+
+                " drums="+drums+" covered="+covered+" farDrum="+farDrum.ToString("F1")+
                 " far="+distant+" centerGap="+longest.ToString("F1")+" compact="+compact+
                 " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1");
             CheckThat(frames>0 && visible>2*frames,"varied exercise");
-            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit+distant==0,stats);
+            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered==0,stats);
             Debug.Log("FESTIVAL_CROWD_OK "+stats);
         }
     }

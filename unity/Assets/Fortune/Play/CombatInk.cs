@@ -56,6 +56,10 @@ namespace Sillyeok
             int style=Weapon(h.From);
             Vector2 from=a.Chest;
             if(origin!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
+            if(h.Cause==Technique.Payback && !beat.Landed) {
+                SendReturn(beat,a,point);
+                return;
+            }
             if(h.Cause==Technique.Pouch) {
                 if(!beat.Landed) {
                     float travel=beat.FlightProgress;
@@ -77,7 +81,7 @@ namespace Sillyeok
                 Petals(beat,from,point,origin==h.To);
             } else {
                 float t=beat.Motion;
-                if(h.From!=h.To && t<4 && beat.FlightProgress>0 && h.Cause!=Technique.Pouch)
+                if(h.From!=h.To && t<4 && beat.FlightProgress>0 && h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback)
                     SendStrike(beat,style,from,point,push);
                 if(beat.Landed && t<6) {
                     if(h.Partner>=0) TwinImpact(beat,point);

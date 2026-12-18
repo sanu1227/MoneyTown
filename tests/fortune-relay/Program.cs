@@ -12,7 +12,7 @@ static Report View(Rooms hub, Rooms.Client seat,long id) =>
 
 static void VerifyMarketReports()
 {
-    int guests=0,twins=0,pouches=0,finals=0,largest=0;
+    int guests=0,twins=0,pouches=0,paybacks=0,finals=0,largest=0;
     for(int n=2;n<=4;n++) {
         int[] heroes=Enumerable.Range(0,n).ToArray();
         var report=new Report {
@@ -27,7 +27,7 @@ static void VerifyMarketReports()
                 if(s.Latest?.At!=s.Now && s.Phase!=Phase.Result) continue;
                 Check(report.IsValid(),"valid event on live 12-hit window");
                 var h=s.Latest;
-                if(s.Phase!=Phase.Result && h.Cue==SealCue.None && h.Cause!=Technique.Pouch) continue;
+                if(s.Phase!=Phase.Result && h.Cue==SealCue.None && h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) continue;
                 string packet=Wire.Encode(report);
                 var copy=Wire.Decode<Report>(packet);
                 Check(copy.IsValid(),"round-trip market report");
@@ -59,7 +59,20 @@ static void VerifyMarketReports()
                 var hit=copy.State.Latest;
                 if(h.Cue==SealCue.Guest) guests++;
                 else if(h.Cue==SealCue.Twin) twins++;
-                else pouches++;
+                else if(h.Cause==Technique.Payback) {
+                    paybacks++;
+                    var live=copy.State;
+                    live.Repaid=0;
+                    Check(!copy.IsValid(),"unrecorded return");
+                    live.Repaid=s.Repaid;
+                    live.AllowPayback=false;
+                    Check(!copy.IsValid(),"old pool cannot add returns");
+                    live.AllowPayback=true;
+                    hit.Delta=h.From<0?-1:1;
+                    Check(!copy.IsValid(),"return direction follows original transfer");
+                    hit.Delta=h.Delta;
+                    Check(copy.IsValid(),"restored return");
+                } else pouches++;
                 hit.From=(hit.From+1)%n;
                 Check(!copy.IsValid(),"a different seat cannot claim a partner event");
                 hit.From=h.From;
@@ -68,8 +81,8 @@ static void VerifyMarketReports()
             } while(s.Phase!=Phase.Result);
         }
     }
-    Check(largest<32768 && guests>0 && twins>0 && pouches>0,"event coverage and relay limit");
-    Console.WriteLine($"MARKET PASS | {guests} guests, {twins} twin stamps, {pouches} pouches, {finals} results, max {largest} B");
+    Check(largest<32768 && guests>0 && twins>0 && pouches>0 && paybacks>0,"event coverage and relay limit");
+    Console.WriteLine($"MARKET PASS | {guests} guests, {twins} twin stamps, {pouches} pouches, {paybacks} returns, {finals} results, max {largest} B");
 }
 
 static void Verify(int count)
@@ -432,6 +445,7 @@ VerifyMarketReports();
 ScreeningChecks.Run();
 ReadingChecks.Run();
 RegroupChecks.Run();
+PaybackRooms.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
        wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");

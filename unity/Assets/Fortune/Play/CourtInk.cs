@@ -172,7 +172,7 @@ namespace Sillyeok
             string action=cause==Technique.Overtime?"추첨":(heal?"회복":"공격")+(gold?"  ×2":cause==Technique.Opener?"  ×3":"");
             if(cause==Technique.Echo) action="뒷북";
             if(cause==Technique.Bloom) action="꽃 회복";
-            if(cause==Technique.Pouch) action="복주머니";
+            if(cause==Technique.Pouch || cause==Technique.Payback) action=Technique.Name(cause);
             float length=Technique.Windup(cause,s.Spotlight,cue);
             float left=flying?0:Mathf.Clamp01(wind/length);
             ui.Box(22,83,306,52,Ink,11);

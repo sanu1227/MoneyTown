@@ -43,6 +43,7 @@ namespace Sillyeok
             public const int Trials=4096;
             public readonly int Stage,Rule,Team,Charge;
             readonly int[] heroes,seals,newest;
+            readonly bool allowPayback;
 
             // A tournament ends in exactly one round. Events can overlap, but
             // each counts at most once in the opening round of each simulation.
@@ -50,12 +51,18 @@ namespace Sillyeok
             {
                 public readonly int Stage,Wins,Finalists,Titles;
                 public readonly int Attacks,Misfires,Saves,Gifts,Duets,Doubles;
+                public readonly int PaidDamage,PaidHeal,PaidBoth;
 
-                internal Forecast(int stage,int wins,int finalists,int titles,int[] events)
+                internal Forecast(int stage,int wins,int finalists,int titles,int[] events,int[] paid)
                 {
                     Stage=stage; Wins=wins; Finalists=finalists; Titles=titles;
                     Attacks=events[0]; Misfires=events[1]; Saves=events[2]; Gifts=events[3];
                     Duets=events[4]; Doubles=events[5];
+                    if(paid!=null) {
+                        PaidBoth=paid[Technique.ReturnDamage|Technique.ReturnHeal];
+                        PaidDamage=paid[Technique.ReturnDamage]+PaidBoth;
+                        PaidHeal=paid[Technique.ReturnHeal]+PaidBoth;
+                    } else PaidDamage=PaidHeal=PaidBoth=0;
                 }
 
                 // 0..2 = eliminated at the specified stage, 3 = champions.
@@ -76,6 +83,7 @@ namespace Sillyeok
                    opening.Team<=0 || opening.Team>20*opening.Count || (uint)opening.Charge>opening.Capacity ||
                    opening.Enemy!=Technique.Health(opening.Stage,opening.Count))
                     throw new ArgumentException("A round opening is required",nameof(opening));
+                allowPayback=opening.AllowPayback;
                 Stage=opening.Stage;
                 Rule=opening.Rule;
                 Team=opening.Team;
@@ -92,10 +100,11 @@ namespace Sillyeok
 
             public Forecast Simulate()
             {
-                var trial=new Match(0x953ed69bu,heroes,true);
+                var trial=new Match(0x953ed69bu,heroes,true,allowPayback);
                 var s=trial.State;
                 int wins=0,finalists=0,titles=0;
                 var events=new int[6];
+                var paid=Rule==MarketRule.Payback?new int[4]:null;
                 for(int run=0;run<Trials;run++) {
                     // Only the public opening repeats. Later rules and seals are drawn
                     // afresh. Keep each survivor's real HP, charge and owned seals.
@@ -112,8 +121,10 @@ namespace Sillyeok
                     while(true) {
                         s.Now=s.Since+Frame.IntroTicks-1;
                         do { trial.Tick(); } while(s.Phase==Phase.Fight);
-                        if(s.Stage==Stage)
+                        if(s.Stage==Stage) {
                             for(int i=0;i<events.Length;i++) events[i]+=(trial.trialEvents>>i)&1;
+                            if(paid!=null) paid[s.Repaid]++;
+                        }
                         if(s.Stage==2) finalists++;
                         if(s.Enemy!=0) break;
                         if(s.Stage==Stage) wins++;
@@ -122,7 +133,7 @@ namespace Sillyeok
                         trial.Begin(s.Stage+1);
                     }
                 }
-                return new Forecast(Stage,wins,finalists,titles,events);
+                return new Forecast(Stage,wins,finalists,titles,events,paid);
             }
 
             public static string Estimate(int wins)

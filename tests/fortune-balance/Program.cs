@@ -23,6 +23,7 @@ for(int n=2;n<=4;n++) {
     var rounds=new SortedDictionary<int,Round>();
     var estimates=Enumerable.Range(0,3).Select(_=>new Calibration(bands)).ToArray();
     var openers=new SortedDictionary<int,Calibration>();
+    var paid=new PaybackForecasts();
     int wins=0,overtime=0,lines=0;
     long total=0;
     var distribution=new int[games];
@@ -32,8 +33,9 @@ for(int n=2;n<=4;n++) {
         int first=f.Rule;
         while(f.Phase!=Phase.Result) {
             if(f.Phase!=Phase.Draw || f.Age!=0) throw new InvalidOperationException("잘못된 경기 시작");
+            Match.RoundOdds.Forecast draw=default;
             if(run<forecast) {
-                var draw=new Match.RoundOdds(f).Simulate();
+                draw=new Match.RoundOdds(f).Simulate();
                 if(draw.Titles>draw.Wins || (f.Stage==2 && draw.Wins!=draw.Titles))
                     throw new InvalidOperationException("잘못된 우승 수");
                 estimates[f.Stage].Read(draw);
@@ -45,17 +47,24 @@ for(int n=2;n<=4;n++) {
             while(f.Phase==Phase.Draw) match.Tick();
             int start=f.Now;
             bool seal=false,four=false,extra=false;
+            int paybacks=0,mask=0;
             while(f.Phase==Phase.Fight) {
                 match.Tick();
                 var h=f.Latest;
                 if(h==null || h.At!=f.Now) continue;
                 seal|=Technique.IsSeal(h.Cause);
                 four|=h.Order==3;
-                extra|=h.Cue!=SealCue.None || h.Cause==Technique.Pouch;
+                extra|=h.Cue!=SealCue.None || h.Cause==Technique.Pouch || h.Cause==Technique.Payback;
+                if(h.Cause==Technique.Payback) {
+                    mask|=h.From<0?Technique.ReturnHeal:Technique.ReturnDamage;
+                    paybacks++;
+                }
                 if(h.Cause==Technique.Overtime) overtime++;
             }
             if(!rounds.TryGetValue(f.Rule,out var stage)) rounds[f.Rule]=stage=new Round();
-            stage.Add(f.Team>0,f.Now-start,seal,four,extra);
+            stage.Add(f.Team>0,f.Now-start,seal,four,extra,paybacks);
+            if(mask!=f.Repaid) throw new InvalidOperationException("실제 되갚기와 사용한 도장이 다릅니다.");
+            if(run<forecast && f.Rule==MarketRule.Payback) paid.Record(draw,mask);
             while(f.Phase==Phase.Replay) match.Tick();
         }
         if(run<forecast) {
@@ -73,6 +82,7 @@ for(int n=2;n<=4;n++) {
         $"90백분위 {p90:F1}초  빙고 {(double)lines/games:P2}  끝장 추첨 {overtime:N0}회");
     foreach(var pair in rounds) Console.WriteLine($"  {Roster.Rules[pair.Key]}  {pair.Value}");
     foreach(var pair in openers) Console.WriteLine($"  확률표 · {Roster.Rules[pair.Key]}  {pair.Value}");
+    paid.Print();
     for(int i=0;i<estimates.Length;i++) if(estimates[i].Count!=0) {
         Console.WriteLine($"  {Roster.Rounds[i]}  {estimates[i]}");
         estimates[i].PrintBands(i<2);
@@ -82,21 +92,49 @@ return 0;
 
 sealed class Round
 {
-    int count,success,seals,full,bonus;
+    int count,success,seals,full,bonus,one,both;
     long ticks;
-    public void Add(bool won,int time,bool seal,bool four,bool extra)
+    public void Add(bool won,int time,bool seal,bool four,bool extra,int paybacks)
     {
         count++;
         if(won) success++;
         if(seal) seals++;
         if(four) full++;
         if(extra) bonus++;
+        if(paybacks>=1) one++;
+        if(paybacks==2) both++;
+        if(paybacks>2) throw new InvalidOperationException("되갚기 횟수 초과");
         ticks+=time;
     }
     public override string ToString() =>
         $"{count:N0}판  통과 {(double)success/count:P2}  전투 {(double)ticks/count/Frame.Rate:F1}초  " +
         $"도장 {(double)seals/count:P1}  4연쇄 {(double)full/count:P1}"+
-        (bonus==0?"":$"  특별 발동 {(double)bonus/count:P1}");
+        (bonus==0?"":$"  특별 발동 {(double)bonus/count:P1}")+
+        (one==0?"":$"  되갚기 {one:N0}판  두 번 다 {both:N0}판 ({(double)both/count:P2})");
+}
+
+// The three displayed probabilities refer to the same set of semifinals.
+sealed class PaybackForecasts
+{
+    readonly long[] expected=new long[4];
+    readonly int[] happened=new int[4];
+    int samples;
+    public void Record(Match.RoundOdds.Forecast f,int mask)
+    {
+        samples++;
+        expected[Technique.ReturnDamage]+=f.PaidDamage;
+        expected[Technique.ReturnHeal]+=f.PaidHeal;
+        expected[Technique.ReturnDamage|Technique.ReturnHeal]+=f.PaidBoth;
+        for(int i=1;i<=3;i++) if((mask&i)==i) happened[i]++;
+    }
+
+    public void Print()
+    {
+        if(samples==0) return;
+        string[] labels={"","친구 오발","상대 회복","두 번 다"};
+        for(int i=1;i<=3;i++) Console.WriteLine($"  되갚기 · {labels[i]}  {samples:N0}판  "+
+            $"예상 {expected[i]/((double)samples*Match.RoundOdds.Trials):P2}  실제 {(double)happened[i]/samples:P2}");
+    }
 }
 
 sealed class Calibration

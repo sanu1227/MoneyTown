@@ -44,7 +44,10 @@ namespace Sillyeok
 
         public Match(uint seed, params int[] heroes) : this(seed,heroes,false) { }
 
-        Match(uint seed,int[] heroes,bool preview)
+        public static Match ForRoom(uint seed,int[] heroes,bool allowPayback) =>
+            new Match(seed,heroes,false,allowPayback);
+
+        Match(uint seed,int[] heroes,bool preview,bool allowPayback=true)
         {
             if (heroes == null || heroes.Length < 2 || heroes.Length > 4) throw new ArgumentException("2~4 players");
             fortune = new DrawBag(seed);
@@ -61,6 +64,7 @@ namespace Sillyeok
                 State.Players[i]=new Fighter { Hero=hero };
                 feet[i]=new DrawBag(seed ^ ((uint)(i+1)*0x2c9277b5u));
             }
+            State.AllowPayback=allowPayback;
             State.Team=State.MaxTeam=20*State.Count;
             if(preview) trialHits=new[]{new Impact(),new Impact(),new Impact(),new Impact()};
             else {
@@ -79,6 +83,7 @@ namespace Sillyeok
             s.Rule=rule;
             s.Enemy=s.MaxEnemy=Technique.Health(stage,s.Count);
             s.Frenzy=false;
+            s.Repaid=0;
             firstEvent=stage==0 || rule==MarketRule.Twin;
             s.Cue=SealCue.None;
             s.Favorite=-1;
@@ -103,7 +108,7 @@ namespace Sillyeok
         void Begin(int stage)
         {
             var s=State;
-            SetRound(stage,MarketRule.Draw(stage,fortune));
+            SetRound(stage,MarketRule.Draw(stage,fortune,State.AllowPayback));
             for(int i=0; i<s.Count; i++) {
                 var f=s.Players[i];
                 if(receipts!=null) receipts[stage*s.Count+i]=new RoundReceipt(s.Count);
@@ -312,6 +317,26 @@ namespace Sillyeok
             value=drum?-s.Count:-hit.Delta;
         }
 
+        bool Payback(Impact hit)
+        {
+            var s=State;
+            int due=Technique.PaybackKind(hit);
+            if(due==0 || (s.Repaid&due)!=0) return false;
+            s.Repaid|=due;
+            s.Actor=hit.To;
+            s.Partner=-1;
+            s.Verb=s.PartnerVerb=0;
+            s.Cause=Technique.Payback;
+            s.Streak=1;
+            s.Spotlight=s.Double=false;
+            s.Healing=hit.Delta>0;
+            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,false);
+            // One fresh coin: the original instigator or the drum general.
+            target=fortune.Pick(2)==0?-1:hit.From;
+            value=hit.Delta;
+            return true;
+        }
+
         void Resolve()
         {
             var s=State;
@@ -374,6 +399,7 @@ namespace Sillyeok
                 return;
             }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
+            if(s.Rule==MarketRule.Payback && Payback(hit)) return;
             if(hit.Cause==Technique.Drum || hit.Cause==Technique.Bite ||
                (s.Rule==MarketRule.Pouch && hit.Cause==Technique.Duet)) { SecondBeat(hit); return; }
             if(s.Streak<3 && Chain(hit)) return;
@@ -418,9 +444,9 @@ namespace Sillyeok
                 case 1: case 4: target=fortune.Pick(s.Count); value=s.Cause==1?2:4; break;
                 case 3: target=(s.Actor+1+fortune.Pick(s.Count-1))%s.Count; value=2; break;
                 default:
-                    // An apology follows the friend hurt by that actor, even if
-                    // the partner's intervening throw reached someone else.
-                    var previous=hit.Cause==Technique.Pouch?s.Hits[s.Hits.Count-2]:hit;
+                    // The original blow and a return blow can each cause an
+                    // apology. Resolve it against the right aggressor.
+                    var previous=Technique.IsExtra(hit.Cause)?s.Hits[s.Hits.Count-2]:hit;
                     target=previous.From==s.Actor?previous.To:hit.To;
                     value=2;
                     break;

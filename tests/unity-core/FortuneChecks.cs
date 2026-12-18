@@ -470,6 +470,9 @@ static class FortuneChecks
                 foreach(int rolls in new[]{prediction.Attacks,prediction.Misfires,prediction.Saves,
                     prediction.Gifts,prediction.Duets,prediction.Doubles})
                     Must((uint)rolls<=all,"at most one occurrence per simulated match");
+                if(a.Rule!=MarketRule.Payback)
+                    Must(prediction.PaidDamage==0 && prediction.PaidHeal==0 && prediction.PaidBoth==0,
+                        "later rounds never leak into first-round return counts");
                 var source=a.Players[0];
                 int held=source.Seals;
                 source.Seals=63;
@@ -569,6 +572,7 @@ static class FortuneChecks
         CourtMovement();
         PracticeFriends();
         ChorusChecks();
+        PaybackChecks.Run();
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});
@@ -950,8 +954,8 @@ static class FortuneChecks
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");
         Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");
         Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
-        Must(cutKinds==65535,"all public techniques appear in the press");
-        Console.WriteLine($"Press checks passed | {frontPages} printed contacts | 16 causes");
+        Must(cutKinds==(1<<(Technique.Payback+2))-1,"all public techniques appear in the press");
+        Console.WriteLine($"Press checks passed | {frontPages} printed contacts | {Technique.Payback+2} causes");
         Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
         Must(seenRules==(1<<Roster.Rules.Length)-1 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
         Must(receipts>0 && fullHealth>0,"zero gain heals still count");

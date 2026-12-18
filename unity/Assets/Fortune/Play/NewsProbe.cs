@@ -54,14 +54,15 @@ namespace Sillyeok
         IEnumerator CheckPress()
         {
             var end=new WaitForEndOfFrame();
-            int causes=0,kinds=0,plates=0;
+            const int all=(1<<(Technique.Payback+2))-1;
+            int causes=0,kinds=0,returns=0,plates=0;
             bool stepped=false,checkedWriteError=false;
             selected=0;
             Practice(117u);
             PracticeRate=0;
             local=null;
             for(int n=2;n<=4;n++) for(uint seed=1;seed<=1000;seed++) {
-                if(causes==65535 && kinds==255) break;
+                if(causes==all && kinds==255 && returns==31) break;
                 int[] heroes=new int[n];
                 for(int i=0;i<n;i++) heroes[i]=((int)seed+i)%4;
                 var match=new Match(seed,heroes);
@@ -77,7 +78,10 @@ namespace Sillyeok
                         (h.Partner>=0 && h.To>=0 && h.To!=h.From && h.To!=h.Partner?16:0) |
                         (scene.Hits.Count==4?32:0) | (scene.Stage==2 && h.To<0 && h.From>=0 && h.Delta>0?64:0) |
                         (h.From>=0 && h.To>=0 && h.Delta<0 && scene.Team==0 && i==scene.Hits.Count-1?128:0);
-                    if((causes&cause)!=0 && (flags&~kinds)==0) continue;
+                    int reply=h.Cause!=Technique.Payback?0:h.Delta==0?16:
+                        1<<((h.From<0?2:0)+(h.To<0?1:0));
+                    if((causes&cause)!=0 && (flags&~kinds)==0 && (reply&~returns)==0) continue;
+                    returns|=reply;
                     kinds|=flags;
                     causes|=cause;
                     string label="cut-"+plates+"-c"+(h.Cause+1)+"-m"+flags;
@@ -115,10 +119,11 @@ namespace Sillyeok
                     CloseFilm();
                 }
             }
-            CheckThat(causes==65535 && kinds==255 && stepped && checkedWriteError,"press coverage "+causes+" / "+kinds);
+            CheckThat(causes==all && kinds==255 && returns==31 && stepped && checkedWriteError,
+                "press coverage "+causes+" / "+kinds+" / "+returns);
             CheckThat(Directory.GetFiles(PrintDirectory).Length==plates &&
                 Directory.GetFiles(PrintDirectory,"*.png").Length==plates,"no staging files left");
-            Debug.Log("FESTIVAL_PRESS_OK png="+plates+" causes=16 flags=8 checkedRGB="+(1600L*900*plates));
+            Debug.Log("FESTIVAL_PRESS_OK png="+plates+" causes="+(Technique.Payback+2)+" flags=8 returns=5 checkedRGB="+(1600L*900*plates));
         }
     }
 }

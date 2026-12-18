@@ -53,6 +53,9 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LANDINGS_OK ' -Quiet)) {
         throw 'Missing finisher landing check'
     }
+    if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAYBACK_OK ' -Quiet)) {
+        throw 'Missing payback source, flight and recipient checks'
+    }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_READING_OK ' -Quiet)) {
         throw 'Missing practice draw pause test'
     }

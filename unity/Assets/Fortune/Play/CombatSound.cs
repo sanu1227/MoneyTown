@@ -30,7 +30,10 @@ namespace Sillyeok
                 int id=upcoming?(game.Roll*8+game.Streak)*2:(h.Root*8+h.Order)*2+1;
                 if(lastSwing!=id) {
                     lastSwing=id;
-                    if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f) SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb,StagePan(actor));
+                    if((upcoming?game.Cause:h.Cause)==Technique.Payback)
+                        Tone(DrumCall,.41f,1.64f,StagePan(actor));
+                    else if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f)
+                        SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb,StagePan(actor));
                 }
             }
             if(!beat.Landed) return;
@@ -45,6 +48,7 @@ namespace Sillyeok
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
             if(h.Cause==Technique.Pouch) Tone(CoinCall,.42f,beat.Damaging?.78f:1.15f,pan);
+            if(h.Cause==Technique.Payback) Tone(Smack+5,.52f,beat.Damaging?1.14f:1.28f,pan);
             if(!beat.Damaging) {
                 Tone(h.From>=0 && h.To<0?WrongMedicine:5,h.Delta>0?1:.36f,1,pan);
                 return;

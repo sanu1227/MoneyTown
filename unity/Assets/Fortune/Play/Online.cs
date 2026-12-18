@@ -86,7 +86,7 @@ namespace Sillyeok
             link?.Dispose();
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
-                Ticket=resuming?room.Ticket:null,SupportsLobby=true
+                Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true
             };
             if(internet) link=new FriendsLink(RelayPath,request);
             else link=new RoomLink(uri,request);

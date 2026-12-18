@@ -83,7 +83,10 @@ namespace Sillyeok
             ui.Words("“"+Roster.Taunts[stage]+"”",68,167,792,51,31,Milk,TextAnchor.MiddleLeft,lettering:lettering);
             ui.Badge(58,225,180,49,Aqua,11);
             ui.Words(Roster.Rules[game.Rule],60,225,174,48,23,Ink);
-            ui.Words(Roster.RuleInfo[game.Rule],253,225,620,48,23,White,TextAnchor.MiddleLeft);
+            if(game.Rule==MarketRule.Payback) {
+                ui.Words(Roster.RuleInfo[game.Rule],253,217,620,31,21,White,TextAnchor.MiddleLeft);
+                ui.Words("돌려받는 쪽   ·   처음 행동한 선수 50%   /   둥둥장군 50%",253,246,620,31,22,Aqua,TextAnchor.MiddleLeft);
+            } else ui.Words(Roster.RuleInfo[game.Rule],253,225,620,48,23,White,TextAnchor.MiddleLeft);
             ui.Badge(58,282,180,49,Sun,11);
             ui.Words(Roster.Signatures[stage],60,282,174,48,23,Ink);
             ui.Words(signatureOdds,253,282,610,48,23,Milk,TextAnchor.MiddleLeft);
@@ -138,8 +141,11 @@ namespace Sillyeok
             ui.ArenaOffset=Vector2.zero;
             ui.NextGroup();
             int chainEnd=VisibleChainEnd(beat,tick);
-            if(!ShowingHistory)
+            drumRect=default;
+            if(!ShowingHistory) {
                 PlayerLabels(chainEnd>=0 || beat.Recap,tick);
+                HoldReturn(beat,wind);
+            }
             LearnByPlaying(beat);
             ui.NextGroup();
             Bars(beat,tick);
@@ -174,7 +180,8 @@ namespace Sillyeok
                 }
             } else {
                 ui.Badge(24,18,296,56,Ink,14);
-                ui.Words(RoundHeading(),36,18,267,55,23,Sun);
+                if(s.Rule==MarketRule.Payback && !ShowingHistory) PaybackTitle(beat);
+                else ui.Words(RoundHeading(),36,18,267,55,23,Sun);
                 Forecast(beat,wind);
                 // Keep the opening estimate separate from the live health bars.
                 if(ShowingHistory) {
@@ -194,6 +201,10 @@ namespace Sillyeok
                     string cue=s.Cue==SealCue.Guest?"첫 손님":"쌍도장 "+s.Streak+"/2";
                     Broadcast(cue+"   "+NameOf(s.Actor),Technique.Name(s.Cause)+"  발동!",true);
                 }
+                else if(s.Cause==Technique.Payback && beat.Landed && age>=6 && hit.From>=0) {
+                    Broadcast(NameOf(s.Actor)+"의 되갚기  "+Roster.Change(hit),
+                        NameOf(hit.From)+"  /  둥둥장군  반반!",true);
+                }
                 else if(s.Cause==Technique.Pouch && beat.Landed && age>=6) {
                     Broadcast(NameOf(s.Actor)+"의 복주머니","피해 8  /  회복 8",true);
                 }
@@ -204,8 +215,8 @@ namespace Sillyeok
                         reply=NameOf(hit.From)+"   “"+(hit.To<0?Roster.Blunders[hero]:Excuses[hero])+"”";
                     }
                     if(hit.Partner>=0) Broadcast("합동   "+Pair(hit.From,hit.Partner),Caption(hit).Target,false,reply);
-                    else if(hit.Cause==Technique.Pouch)
-                        Broadcast(NameOf(hit.From)+"의 복주머니",Caption(hit).Target,false,reply);
+                    else if(hit.Cause==Technique.Pouch || hit.Cause==Technique.Payback)
+                        Broadcast(NameOf(hit.From)+"의 "+Technique.Name(hit.Cause),Caption(hit).Target,false,reply);
                     else if(hit.Cause>=Technique.Coin && hit.Cause<=Technique.Bloom)
                         Broadcast(Technique.Name(hit.Cause),hit.Cause==Technique.Coin?Describe(hit):Caption(hit).Target,false);
                     else {

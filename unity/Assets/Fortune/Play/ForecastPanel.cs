@@ -17,12 +17,16 @@ namespace Sillyeok
         {
             public readonly Match.RoundOdds.Forecast Sample;
             public readonly int[] Occurred,Ends=new int[4];
+            public readonly string Returns;
             public readonly string[] Rates=new string[6],Totals=new string[4],Percent=new string[4];
             public readonly string[] Draw=new string[4],Counts=new string[4];
 
             public TrialSheet(Match.RoundOdds.Forecast f,int rule)
             {
                 Sample=f;
+                if(rule==MarketRule.Payback)
+                    Returns="되갚기 예상    오발 "+Match.RoundOdds.Estimate(f.PaidDamage)+
+                        "     회복 "+Match.RoundOdds.Estimate(f.PaidHeal)+"     둘 다 "+Match.RoundOdds.Estimate(f.PaidBoth);
                 Occurred=new[]{f.Attacks,f.Misfires,f.Saves,f.Gifts,f.Duets,f.Doubles};
                 var odds=ActionOdds.ForTeam(rule);
                 int[] faces={odds.Attack,odds.Misfire,odds.Heal,odds.Gift};
@@ -91,7 +95,7 @@ namespace Sillyeok
                 ui.Words(sheet.Rates[4+i],x+113,589,145,66,28,Aqua);
                 ui.Words(actual==null?"한 번 이상":(i==0?actual.Duets:actual.Doubles)+"번",x+253,589,109,66,19,Milk);
             }
-            ui.Words("같은 행동이 세 번 나와도 ‘한 번 이상’에선 한 판으로 세.",95,665,785,54,22,Ink);
+            ui.Words(sheet.Returns??"같은 행동이 세 번 나와도 ‘한 번 이상’에선 한 판으로 세.",95,665,785,54,22,Ink);
 
             ExitChart(sheet,after);
         }
