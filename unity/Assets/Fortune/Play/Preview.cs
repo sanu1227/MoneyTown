@@ -89,6 +89,8 @@ namespace Sillyeok
                 while(game.Now<(int)exact) local.Tick();
                 displayAt=Clock-(exact-(int)exact)/Frame.Rate;
                 if(movieFrame!=0 && movieFrame%24==0) CombatInput(0,1);
+                if(movieFrame==163) SendCheer(1);
+                if(movieFrame==512) SendCheer(3);
                 yield return frameEnd;
                 CheckThat(InFight && !menu,"continuous court run");
                 var p=game.Players[me];
@@ -149,6 +151,8 @@ namespace Sillyeok
                     while(game.Now<at) local.Tick();
                     displayAt=Clock-(exact-(int)exact)/Frame.Rate;
                     if(n<cuts[4] && (n-cuts[0])%33==0) TryPlay(attempts[(n-cuts[0])/33%attempts.Length]);
+                    if(n==495) SendCheer(3);
+                    if(at==peony+4 && n<cuts[3]) SendCheer(2);
                 }
                 yield return frameEnd;
                 CheckThat(!menu,"preview interrupted");

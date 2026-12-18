@@ -11,6 +11,7 @@ namespace Sillyeok
     {
         public int Hero, X, Y, StartX, StartY, MoveAt = -100, Verb, LastSeal;
         public int Seals, Dealt, Friendly, Saved, EnemyHeal, Triggers, Inputs;
+        public int Cheer, CheerAt;
         public bool Has(int index) { return (Seals & (1 << index)) != 0; }
     }
 
@@ -27,6 +28,7 @@ namespace Sillyeok
     public sealed class Frame
     {
         public const int Rate = 20, IntroTicks = 108, ReplayTicks = 68, Limit = 100*Rate;
+        public const int CheerTicks=28;
         public Phase Phase;
         public int Now, Since, Stage, Rule, Team, MaxTeam, Enemy, MaxEnemy, Favorite = -1;
         public int BasicCount, Roll, PhaseTicks, Streak, Best, TargetAt, Actor, Cause, Verb, SlowAt = -999;

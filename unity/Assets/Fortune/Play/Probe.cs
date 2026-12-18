@@ -330,6 +330,15 @@ namespace Sillyeok
                 Select("start");
                 yield return end;
                 address="127.0.0.1:"+int.Parse(Arg("port"));
+                if(kind=="host" || kind=="guest") {
+                    Select("nick");
+                    yield return end;
+                    CheckThat(naming,"nickname field focus");
+                    EnterNickname(kind=="host"?"떡볶이대장":"밤샘배달",true);
+                    CheckThat(Wire.IsName(nickname),"nickname entered");
+                    edit="";
+                    yield return end;
+                }
                 if(kind=="host") { Shot("connect"); Select("open"); }
                 else { code=Arg("code"); Select("join"); }
                 float until=Clock+55;
@@ -343,6 +352,23 @@ namespace Sillyeok
                     CheckThat(Clock<until && page==Page.Lobby,"partner");
                 }
                 Shot("lobby");
+                if(kind=="host" || kind=="guest") {
+                    if(kind=="guest") {
+                        while(room.Seats[0].Want!=3) {
+                            yield return end;
+                            CheckThat(Clock<until && page==Page.Lobby,"wait for trade");
+                        }
+                        Shot("offer");
+                    }
+                    targetHero=kind=="host"?2:0;
+                    Select("pick"+targetHero);
+                    while(selected!=targetHero) {
+                        yield return end;
+                        CheckThat(Clock<until && page==Page.Lobby,"trade");
+                    }
+                    CheckThat(room.Seats[me].Name==nickname && room.Seats[me].Want==0,"kept name");
+                    Shot("traded");
+                }
                 Select("ready");
                 while(!InFight) {
                     yield return end;
@@ -350,6 +376,13 @@ namespace Sillyeok
                 }
                 CheckThat(game.Count==people && selected==targetHero,"seats");
                 int initialSeat=me;
+                SendCheer(targetHero+1);
+                while(Array.Exists(game.Players,p=>p.Cheer!=p.Hero+1)) {
+                    yield return end;
+                    CheckThat(Clock<until && InFight,"shared reaction");
+                }
+                Shot("cheer");
+                Debug.Log("FESTIVAL_CHEER_OK "+people);
                 while(game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs<1)) {
                     TryPlay(7);
                     yield return end;
@@ -371,7 +404,7 @@ namespace Sillyeok
                         CheckThat(Clock<until,"wait for resume");
                     }
                     yield return new WaitForSecondsRealtime(.3f);
-                    CheckThat(Array.Exists(room.Seats,p=>p.Hero==2 && p.Online),"partner did not return");
+                    CheckThat(Array.Exists(room.Seats,p=>p.Hero==0 && p.Online && p.Name=="밤샘배달"),"partner did not return");
                 }
                 if(Arg("full")=="yes") {
                     until=Clock+380;

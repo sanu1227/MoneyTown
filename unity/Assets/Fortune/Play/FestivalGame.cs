@@ -22,7 +22,7 @@ namespace Sillyeok
         Page page,afterStory;
         Board ui;
         int selected,focus,book;
-        bool menu,silent,network,focusMouse,market,readStory;
+        bool menu,silent,network,focusMouse,market,readStory,naming;
         string notice="",edit="";
         float noticeUntil,carry,lastInput=-10,displayAt;
         Vector2 previousMouse;
@@ -95,6 +95,12 @@ namespace Sillyeok
             ui.Begin();
             UpdateLink();
             Actions();
+            bool activeName=page==Page.Connect && edit=="nick";
+            if(naming!=activeName) {
+                naming=activeName;
+                Input.imeCompositionMode=naming?IMECompositionMode.On:IMECompositionMode.Auto;
+            }
+            if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
             if(page==Page.Game) Advance();
             Soundtrack();
             switch(page) {
@@ -169,8 +175,11 @@ namespace Sillyeok
                     return;
                 }
             }
-            if(!menu && page==Page.Draft) {
-                for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) Activate("hero"+i);
+            if(!menu && (page==Page.Draft || page==Page.Lobby || InFight)) {
+                for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    if(InFight) SendCheer(i+1);
+                    else Activate((page==Page.Draft?"hero":"pick")+i);
+                }
             }
             if(menu || !InFight) { buffered=0; return; }
             int press=0,held=0;
@@ -248,6 +257,7 @@ namespace Sillyeok
         {
             Tone(0);
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
+            if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             switch(id) {
                 case "solo": case "multi":
                     network=id=="multi";

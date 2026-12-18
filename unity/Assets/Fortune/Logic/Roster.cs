@@ -5,6 +5,7 @@ namespace Sillyeok
     public static class Roster
     {
         public static readonly string[] Names = { "깡쇠", "장단", "홍시", "휘영" };
+        public static readonly string[] Cheers = { "ㅋㅋㅋ", "미안!", "최고!", "억울해!" };
         public static readonly string[] Art = { "Club", "Gong", "Fan", "Wing" };
         public static readonly string[] Jobs = { "떡집 도깨비", "방송반 토끼", "과일전 장부꾼", "지붕을 나는 배달부" };
         public static readonly string[] Bios = {
@@ -56,8 +57,11 @@ namespace Sillyeok
 
         public static string Describe(Impact hit, Frame frame)
         {
-            string subject = hit.Cause == 6 ? "끝장 추첨" : Actor(hit.From, frame);
-            string target = Actor(hit.To, frame);
+            return Describe(hit,Actor(hit.From,frame),Actor(hit.To,frame));
+        }
+        public static string Describe(Impact hit,string subject,string target)
+        {
+            if(hit.Cause==6) subject="끝장 추첨";
             string amount = Math.Abs(hit.Delta).ToString();
             if (hit.Delta == 0) return subject + "의 회복! " + target + " 체력은 이미 가득";
             if (hit.From == hit.To) return subject + (hit.Delta > 0 ? " 자가 회복 +" : " 자폭 -") + amount;

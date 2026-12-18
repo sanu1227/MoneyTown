@@ -15,6 +15,8 @@ namespace Sillyeok
     {
         public string Name;
         public int Hero;
+        // Zero = no request. Otherwise a 1-based hero number requested for a trade.
+        public int Want;
         public bool Online, Ready;
     }
 
@@ -36,7 +38,8 @@ namespace Sillyeok
             int occupied=0;
             for(int i=0;i<Seats.Length;i++) {
                 var p=Seats[i];
-                if(p==null || p.Hero<0 || p.Hero>3 || !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
+                if(p==null || p.Hero<0 || p.Hero>3 || p.Want<0 || p.Want>4 || p.Want==p.Hero+1 ||
+                   !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
                 occupied|=1<<p.Hero;
             }
             if(!Playing) return true;
@@ -50,6 +53,7 @@ namespace Sillyeok
             for(int i=0;i<s.Count;i++) {
                 var p=s.Players[i];
                 if(p==null || p.Hero!=Seats[i].Hero || p.LastSeal<0 || p.LastSeal>5 ||
+                   p.Cheer<0 || p.Cheer>Roster.Cheers.Length || p.CheerAt<0 || p.CheerAt>s.Now ||
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }

@@ -84,6 +84,7 @@ namespace Sillyeok
                 f.X=f.StartX=CentersX[zone];
                 f.Y=f.StartY=CentersY[zone];
                 f.Verb=0;
+                f.Cheer=f.CheerAt=0;
                 f.MoveAt=-100;
                 hands[i]=0;
                 do { f.LastSeal=fortune.Pick(6); } while(f.Has(f.LastSeal));
@@ -103,6 +104,18 @@ namespace Sillyeok
             f.Inputs++;
             if(hands[seat]==0) hands[seat]=verb;
             if(s.Actor==seat && s.Cause==-1) { s.Verb=verb; hands[seat]=0; }
+            return true;
+        }
+
+        // Reactions have their own cooldown. They never enqueue a move or spend a draw.
+        public bool React(int seat,int cue)
+        {
+            var s=State;
+            if(s.Phase!=Phase.Fight || seat<0 || seat>=s.Count || cue<1 || cue>Roster.Cheers.Length) return false;
+            var f=s.Players[seat];
+            if(f.Cheer!=0 && s.Now-f.CheerAt<Frame.CheerTicks) return false;
+            f.CheerAt=s.Now;
+            f.Cheer=cue;
             return true;
         }
 

@@ -13,6 +13,8 @@ namespace Sillyeok
         RoomLink link;
         Report room;
         string address=Wire.Local,code="",problem="",invite="";
+        string nickname="";
+        const int MaxNickname=6;
         float launchingUntil,retryAt;
         bool startingRelay,resuming,replace;
         static string ThisHost()
@@ -46,7 +48,7 @@ namespace Sillyeok
             resuming=operation=="resume";
             link?.Dispose();
             link=new RoomLink(uri,new Request {
-                Op=operation,Code=code,Hero=selected,Ticket=resuming?room.Ticket:null
+                Op=operation,Code=code,Hero=selected,Name=nickname,Ticket=resuming?room.Ticket:null
             });
             Go(Page.Waiting);
         }
@@ -160,7 +162,7 @@ namespace Sillyeok
                     Say("방 코드 여섯 자리를 복사했어."); break;
                 case "resume": BeginLink("resume"); break;
                 case "retry": Go(Page.Connect); break;
-                case "code": case "host": edit=id; replace=true; break;
+                case "code": case "host": case "nick": edit=id; replace=true; break;
                 case "paste":
                     var clip=GUIUtility.systemCopyBuffer.Trim();
                     int split=clip.LastIndexOf('#');
@@ -181,6 +183,14 @@ namespace Sillyeok
         void Typing()
         {
             bool host=edit=="host";
+            if(edit=="nick") {
+                if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)) { edit=""; return; }
+                bool clip=Input.GetKeyDown(KeyCode.V) && (Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl));
+                if(Input.GetKeyDown(KeyCode.Backspace) && string.IsNullOrEmpty(Input.compositionString))
+                    nickname=replace || nickname.Length==0?"":nickname.Substring(0,nickname.Length-1);
+                EnterNickname(clip?GUIUtility.systemCopyBuffer.Trim():Input.inputString,clip);
+                return;
+            }
             string value=host?address:code;
             if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)) { edit="";return; }
             bool paste=Input.GetKeyDown(KeyCode.V) && (Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl));
@@ -198,6 +208,19 @@ namespace Sillyeok
             if(host) address=value; else code=value.ToUpperInvariant();
         }
 
+        void EnterNickname(string text,bool pasted)
+        {
+            if(pasted && (!Wire.IsName(text) || text.Length>MaxNickname)) {
+                Say("별명은 글자와 숫자, 밑줄과 붙임표로 여섯 자까지 써 줘.");
+                return;
+            }
+            foreach(char c in text) {
+                if(!char.IsLetterOrDigit(c) && c!='-' && c!='_') continue;
+                if(replace || pasted) { nickname=""; replace=pasted=false; }
+                if(nickname.Length<MaxNickname) nickname+=c;
+            }
+        }
+
         void Field(string id,string text,string hint,float x,float y,float width)
         {
             bool active=Area(id,x,y,width,72) || edit==id;
@@ -211,6 +234,9 @@ namespace Sillyeok
         void Connect()
         {
             Title("친구랑 한판","어디서 만날까?","같은 중계소에 접속하고 6자리 방 코드를 나누면 돼. 친구와 같은 버전으로 시작해 줘.");
+            ui.Words("내 별명",913,106,137,65,25,Aqua);
+            string composing=edit=="nick"?Input.compositionString:"";
+            Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 선수 이름  ·  최대 6자",1059,102,452);
             ui.Box(73,283,1452,397,Ink,14,.90f);
             ui.Words("중계소 주소",115,311,611,54,28,Aqua,TextAnchor.MiddleLeft);
             Field("host",address,"주소:포트 또는 wss://주소",111,384,700);
@@ -238,24 +264,48 @@ namespace Sillyeok
             Button("exit",wait?"연결 취소":"처음으로",wait?631:901,705,313,79,White);
         }
 
+        void ChooseHero(int hero)
+        {
+            if(page!=Page.Lobby || room==null || link==null || room.Seats[me].Ready) return;
+            if(Array.Exists(room.Seats,p=>p.Hero==hero && p.Ready)) { Say("이미 준비를 마친 선수야."); return; }
+            _=link.Command("choose",hero);
+        }
+
         void Lobby()
         {
+            var mine=room.Seats[me];
             Title("대기실  /  끈 하나","방 코드   "+room.Code,
-                "2명 이상이 모두 준비하면 출발!    "+invite);
-            for(int i=0;i<4;i++) {
-                float x=78+i*368;
-                ui.Box(x,300,333,370,Ink,14);
-                if(i>=room.Seats.Length) {
-                    ui.Words("친구 기다리는 중",x+12,429,308,83,26,Slate);
-                    continue;
-                }
-                var p=room.Seats[i];
-                ui.Box(x+7,308,319,239,Colors[p.Hero],12);
-                ui.Actor(Roster.Art[p.Hero],p.Ready?2:0,x+165,552,245,i>1);
-                ui.Words((i==me?"나  /  ":"")+p.Name,x+15,552,300,63,31);
-                ui.Words(p.Ready?"준비 완료":"준비 중",x+12,610,304,49,22,p.Ready?Aqua:Slate);
+                "2명 이상 모두 준비하면 출발!    "+invite);
+            int ready=0;
+            foreach(var p in room.Seats) if(p.Ready) ready++;
+            ui.Badge(1166,98,347,73,Ink);
+            ui.Words("준비   "+ready+" / "+room.Seats.Length+"명",1175,100,323,64,31,Aqua);
+            Button("ready",mine.Ready?"준비 취소":"준비 완료",84,746,290,80,Sun);
+            for(int hero=0;hero<4;hero++) {
+                float x=78+hero*368;
+                Seat owner=null;
+                foreach(var candidate in room.Seats) if(candidate.Hero==hero) owner=candidate;
+                bool self=owner==mine,offer=owner!=null && owner.Want==mine.Hero+1;
+                bool free=owner==null,asked=mine.Want==hero+1;
+                bool hot=Area("pick"+hero,x,281,333,366,!mine.Ready && (free || !owner.Ready));
+                int edge=offer || hot?Aqua:self || asked?Sun:Ink;
+                ui.Box(x+2,288,333,366,Ink,15);
+                ui.Box(x,281,333,366,edge,15);
+                ui.Box(x+6,287,321,354,Ink,12);
+                ui.Box(x+7,289,319,226,free?Indigo:Colors[hero],12);
+                ui.Actor(Roster.Art[hero],!free && owner.Ready?2:0,x+168,519,225,hero>1,opacity:free?.52f:1);
+                ui.Box(x+8,294,124,44,Ink,7);
+                ui.Words((hero+1)+"    "+Roster.Names[hero],x+11,293,117,43,20,White);
+                string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
+                ui.Words(who,x+15,516,300,61,29,self?Sun:White);
+                string status=free?(mine.Ready?"참가 가능":"선택하기"):owner.Ready?"준비 완료":
+                    offer?"교환 수락":asked?"요청 취소":self?"내 선수":mine.Ready?"준비 중":"교환 요청";
+                ui.Words(status,x+12,576,304,48,23,asked?Sun:offer || (!free && owner.Ready)?Aqua:Slate);
             }
-            Button("ready",room.Seats[me].Ready?"준비 취소":"준비 완료",84,746,290,80,Sun);
+            string hint=mine.Ready?"준비를 취소하면 선수를 바꿀 수 있어.":mine.Want>0?
+                Roster.Names[mine.Want-1]+" 선수에게 교환 요청을 보냈어. 준비하면 요청이 취소돼.":
+                "숫자 1~4 또는 클릭으로 선수 선택    ·    서로의 선수를 고르면 자리가 바뀌어.";
+            ui.Words(hint,77,667,1442,53,23,mine.Want>0?Sun:Milk);
             Button("copy","초대 복사",399,746,252,80,Aqua,26);
             Button("copyCode","코드만 복사",676,746,244,80,White,24);
             Button("exit","나가기",1285,746,233,80,White,26);

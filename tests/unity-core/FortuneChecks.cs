@@ -187,6 +187,10 @@ static class FortuneChecks
                     }
                     if(a.Phase==Phase.Replay) Must(a.Latest==last && oldHp==a.Team && oldEnemy==a.Enemy,"no replay damage");
                     int seat=a.Now%n;
+                    if(a.Phase==Phase.Fight && a.Age%Frame.CheerTicks==0) {
+                        Must(frantic.React(seat,1+a.Now%4) && !frantic.React(seat,2),"reactions on separate cooldown");
+                        Must(!frantic.React(-1,2) && !frantic.React(seat,5),"reject invalid reaction");
+                    }
                     promisedHeal=a.Healing;
                     promisedDouble=a.Double;
                     Must(a.Healing==b.Healing && a.Double==b.Double,"same forecast");

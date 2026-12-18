@@ -13,6 +13,7 @@ public sealed class Rooms
         internal long Connection;
         internal long LimitAt;
         internal int Requests;
+        internal bool HasName;
         public string Code => Room.Code;
     }
 
@@ -88,7 +89,8 @@ public sealed class Rooms
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
             var client=new Client { Room=room,Connection=++serial };
             client.Public.Hero=hero;
-            client.Public.Name=Wire.IsName(packet.Name)?packet.Name:Roster.Names[hero];
+            client.HasName=Wire.IsName(packet.Name);
+            client.Public.Name=client.HasName?packet.Name:Roster.Names[hero];
             room.Clients.Add(client);
             return (client,client.Connection,null);
         }
@@ -110,6 +112,37 @@ public sealed class Rooms
         foreach(var p in r.Clients) p.Public.Ready=false;
     }
 
+    static void ReleaseRequests(Room room,Client client)
+    {
+        client.Public.Want=0;
+        foreach(var p in room.Clients)
+            if(p.Public.Want==client.Public.Hero+1) p.Public.Want=0;
+    }
+
+    static void Assign(Client c,int hero)
+    {
+        c.Public.Hero=hero;
+        if(!c.HasName) c.Public.Name=Roster.Names[hero];
+    }
+
+    static void Choose(Room room,Client c,int hero)
+    {
+        if(room.Session!=null || c.Public.Ready || hero<0 || hero>3) return;
+        var recipient=room.Clients.Find(p=>p.Public.Hero==hero);
+        if(recipient==c) { c.Public.Want=0; return; }
+        if(recipient!=null) {
+            if(recipient.Public.Ready) return;
+            if(recipient.Public.Want!=c.Public.Hero+1) {
+                c.Public.Want=c.Public.Want==hero+1 ? 0 : hero+1;
+                return;
+            }
+            ReleaseRequests(room,recipient);
+        }
+        ReleaseRequests(room,c);
+        if(recipient!=null) Assign(recipient,c.Public.Hero);
+        Assign(c,hero);
+    }
+
     public bool Receive(Client c,long id,Request msg)
     {
         lock(gate) {
@@ -118,11 +151,14 @@ public sealed class Rooms
             if(++c.Requests>40) return false;
             var r=c.Room;
             if(msg.Op=="leave") { Exit(c,id,true); return false; }
+            if(msg.Op=="choose") Choose(r,c,msg.Value);
             if(msg.Op=="ready" && (r.Session==null || r.Finished)) {
+                ReleaseRequests(r,c);
                 c.Public.Ready=msg.Value==1;
                 TryStart(r);
             }
             if(msg.Op=="press" && r.Session!=null) r.Session.Press(r.Clients.IndexOf(c),msg.Value);
+            if(msg.Op=="react" && r.Session!=null) r.Session.React(r.Clients.IndexOf(c),msg.Value);
             return true;
         }
     }
@@ -133,6 +169,7 @@ public sealed class Rooms
             if(!Connected(c,id)) return;
             var r=c.Room;
             c.Public.Online=c.Public.Ready=false;
+            ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
             if(r.Session==null) r.Clients.Remove(c);
             if(r.Empty) {

@@ -27,12 +27,34 @@ static void Verify(int count)
     var o=Snapshot(0);
     Check(code.Length==6 && o.IsValid() && o.Seats.Select(s=>s.Hero).Distinct().Count()==count,"unique heroes");
     Check(o.Seats[0].Name=="첫째" && o.Ticket!=Snapshot(1).Ticket,"private ticket");
+    Tell(0,"choose",-1);
+    Tell(0,"choose",4);
+    Check(Snapshot(0).Seats[0].Hero==0,"invalid hero ignored");
+    if(count<4) {
+        Tell(0,"choose",3);
+        Check(Snapshot(1).Seats[0].Hero==3,"choose vacant hero");
+        Tell(0,"choose",0);
+    }
+    Tell(0,"choose",1);
+    Check(Snapshot(1).Seats[0].Want==2 && Snapshot(1).Seats[0].Hero==0,"trade requires consent");
+    Tell(1,"ready",1);
+    Tell(0,"choose",1);
+    Check(Snapshot(0).Seats[0].Want==0 && Snapshot(0).Seats[1].Hero==1,"ready player locked");
+    Tell(1,"ready",0);
+    Tell(1,"choose",0);
+    Tell(0,"choose",1);
+    var swap=Snapshot(1);
+    Check(swap.IsValid() && swap.Seats[0].Hero==1 && swap.Seats[1].Hero==0 &&
+        swap.Seats[0].Name=="첫째" && swap.Seats.All(c=>c.Want==0),"reciprocal trade, original identity");
     if(count==4) Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no fifth");
     for(int i=0;i<count;i++) {
         Check(!Snapshot(i).Playing,"wait until all ready");
         Tell(i,"ready",1);
     }
     Check(Snapshot(0).Playing && Snapshot(0).Run==1,"start");
+    Tell(0,"choose",0);
+    Tell(1,"choose",1);
+    Check(Snapshot(0).Seats[0].Hero==1,"frozen roster");
     Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no late joins");
     for(int tick=0;tick<175;tick++) hub.Tick();
     var corrupt=Snapshot(0);
@@ -46,6 +68,14 @@ static void Verify(int count)
     corrupt.State.Phase=Phase.Replay;
     corrupt.State.Hits.Clear();
     Check(!corrupt.IsValid(),"empty replay");
+    Tell(0,"react",5);
+    Check(Snapshot(1).State.Players[0].Cheer==0,"invalid reaction");
+    Tell(0,"react",2);
+    Tell(0,"react",4);
+    var reaction=Snapshot(1);
+    Check(reaction.IsValid() && reaction.State.Players[0].Cheer==2 && reaction.State.Players[0].CheerAt==reaction.State.Now,"one reaction");
+    reaction.State.Players[0].Cheer=7;
+    Check(!reaction.IsValid(),"invalid cue rejected");
     Tell(0,"press",5);
     Check(Snapshot(1).State.Players[0].Inputs==1,"remote input");
     hub.Exit(slots[0].seat,slots[0].id);
@@ -127,14 +157,15 @@ try {
     foreach(var c in clients) await c.Command("ready",1);
     foreach(var c in clients) await Until(c,r=>r.Playing && r.State.Phase==Phase.Fight);
     await clients[2].Command("press",7);
-    var live=await Until(clients[3],r=>r.State.Players[2].Inputs==1);
+    await clients[2].Command("react",3);
+    var live=await Until(clients[3],r=>r.State.Players[2].Inputs==1 && r.State.Players[2].Cheer==3);
     clients[0].Dispose();
     await Until(clients[1],r=>!r.Seats[0].Online);
     clients[0]=new RoomLink(endpoint,new Request {Op="resume",Ticket=views[0].Ticket,Code=views[0].Code});
     var again=await Until(clients[0],r=>r.Self==0 && r.Playing && r.State.Now>live.State.Now);
     Check(again.State.Players[2].Inputs==1 && again.IsValid(),"socket restore");
     foreach(var c in clients) await c.Leave();
-    Console.WriteLine("NETWORK PASS | 4 real WebSocket peers, input, loss, resume");
+    Console.WriteLine("NETWORK PASS | 4 real WebSocket peers, trades, reaction, input, loss, resume");
 } finally {
     if(!proc.HasExited) proc.Kill();
     await proc.WaitForExitAsync();
