@@ -8,7 +8,7 @@ namespace Sillyeok
         readonly Vector2[] spots=new Vector2[4];
         readonly float[] sizes=new float[4];
         readonly float[] lifts=new float[4];
-        const float OpponentX=806, OpponentY=517;
+        const float OpponentX=Ring.Center, OpponentY=517;
         bool inspecting;
         static readonly string[] Excuses={
             "좋아. 손목은 풀렸네.", "박자 맞추랬지, 친구 맞추랬나?",
@@ -85,7 +85,7 @@ namespace Sillyeok
             // Keep name tags, gauges, broadcast and buttons steady even when a hit moves the ring.
             ui.ArenaOffset=Vector2.zero;
             if(!ShowingHistory)
-                for(int i=0;i<s.Count;i++) Tag(i,beat);
+                for(int i=0;i<s.Count;i++) Tag(i);
             Bars(beat);
             if(beat.Recap) {
                 int count=s.Hits.Count-beat.Start;
@@ -117,63 +117,50 @@ namespace Sillyeok
                     return;
                 }
                 bool report=beat.Landed && age<18 && (hit.Focus!=0 || hit.Order>0 || hit.Blunder);
-                if(report)
-                    Broadcast(hit.Order>0?Roster.Seals[hit.Cause]+"  ×"+(hit.Order+1):hit.Blunder?"완벽한 팀워크!":"까랑의 특별 중계",Roster.Describe(hit,s),false);
+                if(report) {
+                    string reply=null;
+                    if(hit.Blunder && (hit.To<0 || (hit.From!=hit.To && hit.Focus!=0))) {
+                        int hero=s.Players[hit.From].Hero;
+                        reply=NameOf(hit.From)+"   “"+(hit.To<0?Roster.Blunders[hero]:Excuses[hero])+"”";
+                    }
+                    Broadcast(hit.Order>0?Roster.Seals[hit.Cause]+"  ×"+(hit.Order+1):hit.Blunder?"완벽한 팀워크!":"까랑의 특별 중계",Roster.Describe(hit,s),false,reply);
+                }
                 else if(s.Spotlight && wind>6) Broadcast(s.Cause==6?"끝장 추첨":NameOf(s.Actor)+"의 한 수", "결과는 잠시 후!",true);
                 else if(beat.Landed && age<18) {
                     ui.Box(1145,30,426,52,Ink,16,.91f);
                     ui.Words(Roster.Describe(hit,s),1153,32,408,48,22);
                 }
-                if(s.Spotlight && s.Actor>=0 && wind>6)
-                    ui.Words("!",spots[s.Actor].x-110,spots[s.Actor].y-212,64,80,62,Sun,TextAnchor.MiddleCenter,3);
-                if(beat.Landed && hit.Blunder && hit.To<0 && age<19) {
-                    Quip(NameOf(hit.From)+"   “"+Roster.Blunders[s.Players[hit.From].Hero]+"”");
-                } else if(beat.Landed && hit.Blunder && hit.From!=hit.To && hit.Focus!=0 && age<19) {
-                    Quip(NameOf(hit.From)+"   “"+Excuses[s.Players[hit.From].Hero]+"”");
-                }
             }
             PauseButton();
         }
 
-        void Quip(string line)
-        {
-            float left=0,right=1600;
-            for(int i=0;i<game.Count;i++) if(spots[i].y>600) {
-                if(spots[i].x<800) left=spots[i].x+sizes[i]*.46f+14;
-                else right=spots[i].x-sizes[i]*.46f-14;
-            }
-            if(right-left<224) return;
-            float w=Mathf.Min(480,right-left);
-            float x=Mathf.Clamp(800-w/2,left,right-w);
-            ui.Badge(x,572,w,65,Milk);
-            ui.Words(line,x+12,572,w-24,63,22,Ink);
-        }
-
-        void Tag(int i,HitBeat beat)
+        void Tag(int i)
         {
             var p=spots[i];
             float size=sizes[i];
-            bool front=game.Players[i].Y>600;
             int shade=Colors[game.Players[i].Hero];
             bool away=network && !room.Seats[i].Online;
-            string name=(i==me?"나  ":"")+NameOf(i)+(away?"  자동":"");
             bool star=!Replay && game.Favorite==i;
-            float w=Mathf.Clamp(44+name.Length*18,99,239);
-            float x=front?p.x:p.x+(p.x>800?-1:1)*(size*.45f+w*.5f);
-            // When a back-row attacker leaps toward the middle, leave the striking limb visible.
-            if(!front && beat.Hit!=null && beat.Hit.From==i && beat.Thrust>0) {
-                float outside=p.x+(p.x>800?1:-1)*(size*.45f+w*.5f);
-                if(outside>w/2+8 && outside<1592-w/2) x=outside;
+            bool warning=!Replay && game.Spotlight && game.Actor==i && game.TargetAt-game.PhaseTicks>6;
+            string name=(i==me?"나 ":"")+NameOf(i)+(away?"  자동":"")+(star?"  인기 폭발":"");
+            float w=Mathf.Clamp(26+name.Length*16,65,223);
+            float x=Mathf.Clamp(p.x,w/2+10,1590-w/2);
+            float y=Mathf.Max(102,p.y-size*.92f-lifts[i]-46);
+            // Avoid placing a name over a rival's paw or a friend's shoes.
+            bool below=p.y>OpponentY && Mathf.Abs(p.x-OpponentX)<cast[BossSlot].Size*.58f;
+            if(x+w*.5f>1100 && y<167) below=true;
+            for(int j=0;j<game.Count;j++)
+                if(i!=j && Mathf.Abs(p.x-spots[j].x)<w*.5f+sizes[j]*.36f &&
+                    spots[j].y>=y-10 && spots[j].y<y+80) below=true;
+            if(below) y=p.y+15;
+            else {
+                ui.Pointer(x,y+43,25,17,Ink);
+                ui.Pointer(x,y+39,16,11,shade);
             }
-            x=Mathf.Clamp(x,w/2+9,1591-w/2);
-            float y=front?Mathf.Min(767,p.y+11):Mathf.Max(144,p.y-size*.79f);
-            ui.Box(x-w/2,y,w,36,Ink,8);
-            ui.Box(x-w/2+7,y+5,5,26,shade);
-            ui.Words(name,x-w/2+12,y-1,w-19,34,20,i==me?Sun:White);
-            float arrow=p.y-size*.92f-lifts[i];
-            ui.Pointer(p.x,arrow,39,27,Ink);
-            ui.Pointer(p.x,arrow-6,26,18,shade);
-            if(star) ui.Words("인기 폭발",p.x-84,arrow-62,168,33,20,Sun,TextAnchor.MiddleCenter,2);
+            ui.Box(x-w*.5f,y,w,29,Ink,6,.93f);
+            ui.Box(x-w*.5f+6,y+4,4,21,shade,2);
+            ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,i==me||star?Sun:White);
+            if(warning) ui.Words("!",x+w/2-2,y-16,38,55,42,Sun,TextAnchor.MiddleCenter,3);
         }
 
         void Bars(HitBeat beat)
@@ -240,21 +227,26 @@ namespace Sillyeok
                 ui.Words(Roster.Describe(hit,game),1070,y+28,470,37,22,White,TextAnchor.MiddleLeft);
             }
         }
-        void Broadcast(string label,string action,bool pendingResult)
+        void Broadcast(string label,string action,bool pendingResult,string reply=null)
         {
             ui.Art("Broadcast",0,1384,-17,228,208);
-            ui.Badge(1161,24,255,53,pendingResult?Sun:Chili);
-            ui.Words(label,1175,24,227,49,21,pendingResult?Ink:White);
-            ui.Box(1084,87,339,56,Ink,13);
-            ui.Words(action,1096,89,315,50,21);
+            ui.Badge(1161,20,255,45,pendingResult?Sun:Chili);
+            ui.Words(label,1175,20,227,42,21,pendingResult?Ink:White);
+            ui.Box(1139,72,284,42,Ink,12);
+            ui.Words(action,1148,71,266,42,21);
+            // Keep the reply beside its cause, clear of the entire playing surface.
+            if(reply!=null) {
+                ui.Badge(1107,117,433,42,Milk,10);
+                ui.Words(reply,1115,117,417,40,20,Ink);
+            }
         }
 
         void Cross(float x,float y,float a)
         {
-            ui.Box(x-19,y-8,38,16,Ink,0,a);
-            ui.Box(x-8,y-19,16,38,Ink,0,a);
-            ui.Box(x-16,y-5,32,10,0xacff29,0,a);
-            ui.Box(x-5,y-16,10,32,0xacff29,0,a);
+            ui.Box(x-14,y-6,28,12,Ink,0,a);
+            ui.Box(x-6,y-14,12,28,Ink,0,a);
+            ui.Box(x-12,y-4,24,8,0xacff29,0,a);
+            ui.Box(x-4,y-12,8,24,0xacff29,0,a);
         }
     }
 }

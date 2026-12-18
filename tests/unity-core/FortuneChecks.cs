@@ -57,9 +57,51 @@ static class FortuneChecks
         Console.WriteLine("Hit timing passed | travel, normal, heavy, healing, finisher, 4-link replay and recovery");
     }
 
+    static void CourtMovement()
+    {
+        // Hold the same movement key with all players. No hand-picked destinations.
+        int minX=1600,maxX=0,minY=900,maxY=0,back=0,front=0,crossed=0,steps=0,stuck=0;
+        for(uint seed=1;seed<=80;seed++) {
+            var game=new Match(seed,0,1,2,3);
+            var s=game.State;
+            while(s.Phase!=Phase.Result) {
+                game.Tick();
+                if(s.Phase!=Phase.Fight || s.Age%7!=0) continue;
+                for(int seat=0;seat<s.Count;seat++) {
+                    var p=s.Players[seat];
+                    int x=p.X,y=p.Y;
+                    if(!game.Press(seat,1)) continue;
+                    Must(p.StartX==x && p.StartY==y,"continuous step");
+                    Must(Ring.Contains(p.X,p.Y,s.Stage),"outside the ropes");
+                    int dx=p.X-x,dy=p.Y-y;
+                    Must(dx*dx+dy*dy<=205*205,"step length");
+                    if(dx==0 && dy==0) stuck++;
+                    steps++;
+                    foreach(var other in s.Players) if(other!=p) {
+                        int sx=other.X-p.X,sy=other.Y-p.Y;
+                        Must(sx*sx+sy*sy>=148*148,"readable landing positions");
+                    }
+                    minX=Math.Min(minX,p.X);
+                    maxX=Math.Max(maxX,p.X);
+                    minY=Math.Min(minY,p.Y);
+                    maxY=Math.Max(maxY,p.Y);
+                    if((x<Ring.Center)!=(p.X<Ring.Center)) {
+                        crossed|=1<<seat;
+                        if(p.Y<400) back|=1<<s.Stage;
+                        if(p.Y>600) front|=1<<s.Stage;
+                    }
+                }
+            }
+        }
+        Must(crossed==15 && back==7 && front==7,"open lanes around all three rivals");
+        Must(maxX-minX>=1300 && maxY-minY>=455 && stuck==0,"open floor even near crowded corners");
+        Console.WriteLine($"Ring checks passed | {steps} steps | {stuck} blocked | X {minX}..{maxX} Y {minY}..{maxY} | foreground and rear routes");
+    }
+
     public static void Run()
     {
         HitTiming();
+        CourtMovement();
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});
@@ -131,7 +173,9 @@ static class FortuneChecks
                     int seat=a.Now%n;
                     if(frantic.Press(seat,1+a.Now%8)) {
                         var moving=b.Players[seat];
-                        Must(moving.X>=150 && moving.X<=1450 && moving.Y>=405 && moving.Y<=755,"safe arena bounds");
+                        Must(Ring.Contains(moving.X,moving.Y,b.Stage),"safe arena bounds");
+                        int dx=moving.X-moving.StartX,dy=moving.Y-moving.StartY;
+                        Must(dx*dx+dy*dy<=210*210,"no teleport");
                         Must(!frantic.Press(seat,5),"shared cooldown");
                     }
                     Must(!idle.Press(-1,1) && !idle.Press(n,2) && !idle.Press(0,99),"reject invalid input");

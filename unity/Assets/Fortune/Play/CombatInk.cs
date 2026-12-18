@@ -13,7 +13,8 @@ namespace Sillyeok
 
         void Slash(Vector2 a,Vector2 c,Vector2 b,float width,int style,float alpha)
         {
-            ui.Stroke(a,c,b,width+5,Ink,alpha);
+            width*=.70f;
+            ui.Stroke(a,c,b,width+4,Ink,alpha);
             ui.Stroke(a,c,b,width,Stain[style],alpha);
             ui.Stroke(a,c,b,width*.63f,Spark[style],alpha);
             ui.Stroke(a,c,b,width*.23f,White,alpha);
@@ -83,19 +84,23 @@ namespace Sillyeok
                 // Three claws cross the target, parallel to the fall of the tiger's paw.
                 var down=new Vector2(push.x>0?1:-1,1.23f).normalized;
                 for(int i=-1;i<=1;i++) {
-                    Vector2 tip=end+Behind(down)*i*33;
-                    Slash(tip-down*155,tip+push*44,tip+down*72,22,style,fade);
+                    Vector2 tip=end+Behind(down)*i*22;
+                    Slash(tip-down*103,tip+push*31,tip+down*49,22,style,fade);
                 }
             } else {
                 float bow=Mathf.Min(83,Vector2.Distance(from,end)*.18f);
-                if(beat.Hit.From>=0 && beat.Hit.To>=0 && from.y<430 && point.y<430) bow=-123;
+                // A misfire crossing the ring should pass above or below the rival's face.
+                if(beat.Hit.From>=0 && beat.Hit.To>=0 && (from.x-OpponentX)*(point.x-OpponentX)<0) {
+                    float pathY=Mathf.Lerp(from.y,point.y,Mathf.InverseLerp(from.x,point.x,OpponentX));
+                    if(pathY>316 && pathY<485) bow=-Mathf.Min(255,2*(485-pathY));
+                }
                 var mid=(from+end)*.5f+Vector2.down*bow;
                 Slash(from,mid,end,(style==3?18:29)*power,style,fade);
                 if(style==1 || style==5) {
                     for(int i=0;i<3;i++) {
                         float u=.3f+i*.29f;
                         Vector2 p=Vector2.Lerp(from,end,u)+Vector2.down*(bow*Hop(u)*.5f);
-                        float r=(56+i*26)*power;
+                        float r=(40+i*19)*power;
                         ui.Oval(p.x,p.y,r,r,Ink,8,fade);
                         ui.Oval(p.x,p.y,r,r,Spark[style],5,fade);
                     }
@@ -113,7 +118,7 @@ namespace Sillyeok
         void Splinters(HitBeat beat,int style,Vector2 p,Vector2 push)
         {
             float life=beat.Motion/6;
-            float size=beat.Power*(beat.Hit.To<0?1:.78f);
+            float size=beat.Power*(beat.Hit.To<0?.69f:.50f);
             int n=beat.Heavy?13:7;
             float alpha=1-life*life;
             for(int i=0;i<n;i++) {
@@ -130,7 +135,7 @@ namespace Sillyeok
             if(beat.Motion<4.5f)
                 ui.Art("Broadcast",2,p.x-burst/2,p.y-burst/2,burst,burst,false,1-Smooth(beat.Motion/4.5f),13*(beat.Hit.At%7));
             if(beat.Heavy && beat.Motion<4 && feedback>0) {
-                float r=155+122*Smooth(beat.Motion/4);
+                float r=109+91*Smooth(beat.Motion/4);
                 ui.Oval(p.x,p.y,r,r,Milk,7-1.3f*beat.Motion,.65f*alpha*feedback*.5f);
             }
         }
@@ -142,20 +147,20 @@ namespace Sillyeok
                 if(beat.Landed) Cross(to.x+61,to.y-47-beat.Age*5,fade);
                 return;
             }
-            float arc=Mathf.Min(110f,(to-from).magnitude*.32f);
+            float arc=Mathf.Min(87f,(to-from).magnitude*.29f);
             float travel=beat.FlightProgress;
             Vector2 OnPath(float t) => Vector2.Lerp(from,to,t)+Vector2.down*(Hop(t)*arc);
             var end=OnPath(travel);
             Vector2 bend=Vector2.Lerp(from,(from+to)*.5f+Vector2.down*(2*arc),travel);
-            ui.Stroke(from,bend,end,26,0xfa2673,fade);
-            ui.Stroke(from,bend,end,9,Milk,fade);
+            ui.Stroke(from,bend,end,18,0xfa2673,fade);
+            ui.Stroke(from,bend,end,6,Milk,fade);
             for(int i=0;i<4;i++) {
                 float t=.10f+i*.215f+.08f*Mathf.Clamp01(beat.Age/9);
                 if(t>travel) break;
                 Vector2 p=OnPath(t);
-                float r=35-3*i;
+                float r=25-2*i;
                 ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,10*i+beat.Age*2);
-                if(i<3) Cross(p.x+(from.x<to.x?1:-1)*48,p.y+22,fade);
+                if(i<3) Cross(p.x+(from.x<to.x?1:-1)*36,p.y+17,fade);
             }
         }
 
@@ -165,21 +170,22 @@ namespace Sillyeok
             bool boss=h.To<0;
             float age=beat.Age,fade=1-Smooth((age-8)/6);
             float side=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
-            float x=Mathf.Clamp(b.Ground.x+side*b.Size*(boss?.45f:.56f),95,1505);
+            if(!boss && (b.Ground.x<164 || b.Ground.x>1436)) side=-side;
+            float x=Mathf.Clamp(b.Ground.x+side*(b.Size*.49f+24),77,1523);
             float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
             bool shout=beat.Heavy && h.Order==0;
             y=Mathf.Clamp(y,shout?(boss?221:255):boss?170:214,679);
             float pop=Hop(Mathf.Clamp01((age+.6f)/4));
-            int size=Mathf.RoundToInt((beat.Heavy?82:61)+pop*19);
+            int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             float angle=beat.Heavy?side*(6+5*pop):0;
             if(shout && beat.Motion<6)
-                ui.Words(Letter[style],x-94,y-104,188,80,66,Spark[style],TextAnchor.MiddleCenter,4,
+                ui.Words(Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
             string text=h.Delta==0?"가득":h.Delta>0?"+"+h.Delta:h.Delta.ToString();
-            ui.Words(text,x-96,y-61,192,122,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
-                TextAnchor.MiddleCenter,5,fade,rotation:angle);
+            ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
+                TextAnchor.MiddleCenter,4,fade,rotation:angle);
             if(h.Order>0)
-                ui.Words(Roster.Seals[h.Cause],x-95,y+39,190,46,24,Aqua,TextAnchor.MiddleCenter,3,fade);
+                ui.Words(Roster.Seals[h.Cause],x-75,y+27,150,40,21,Aqua,TextAnchor.MiddleCenter,3,fade);
         }
     }
 }

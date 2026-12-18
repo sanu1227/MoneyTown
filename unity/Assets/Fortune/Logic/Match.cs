@@ -33,7 +33,7 @@ namespace Sillyeok
         static readonly int[] CentersX = { 366, 252, 1182, 1348 };
         static readonly int[] CentersY = { 727, 433, 727, 433 };
         // Keep smaller parties on both sides of the ring, even when both pick left-side heroes.
-        int Zone(int seat) => State.Count==4 ? State.Players[seat].Hero :
+        int StartingSpot(int seat) => State.Count==4 ? State.Players[seat].Hero :
             seat==0 ? 0 : seat==1 ? 2 : State.Players[seat].Hero==1 ? 1 : 3;
         static readonly int[] Health = { 6, 8, 12 };
 
@@ -75,7 +75,7 @@ namespace Sillyeok
             enemyMoves=0;
             for(int i=0; i<s.Count; i++) {
                 var f=s.Players[i];
-                int zone=Zone(i);
+                int zone=StartingSpot(i);
                 f.X=f.StartX=CentersX[zone];
                 f.Y=f.StartY=CentersY[zone];
                 f.Verb=0;
@@ -104,13 +104,7 @@ namespace Sillyeok
         void Move(int seat,int verb)
         {
             var f=State.Players[seat];
-            var dice=feet[seat];
-            f.StartX=f.X;
-            f.StartY=f.Y;
-            int zone=Zone(seat);
-            bool front=zone%2==0;
-            f.X=CentersX[zone]+(front?dice.Pick(239)-119:dice.Pick(197)-98);
-            f.Y=CentersY[zone]+dice.Pick(57)-28;
+            Ring.Step(State,f,feet[seat],verb);
             f.MoveAt=State.Now;
             f.Verb=verb;
         }
