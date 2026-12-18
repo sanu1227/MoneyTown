@@ -14,7 +14,9 @@ sealed class Endurance
     readonly int[] pressAt, cheerAt;
     readonly Stopwatch timer=new();
     readonly long[] gaps=new long[101];
-    int largest,completed,recovered,screened,commands;
+    int largest,completed,recovered,screened,commands,regrouped,studied;
+    bool traded;
+    int Hero(int seat) => seat<2 && traded ? 1-seat : seat;
     long maxGap,frames,traffic;
 
     Endurance(Uri endpoint,int count)
@@ -42,12 +44,14 @@ sealed class Endurance
         var r=Wire.Decode<Report>(raw);
         var prev=view[i];
         Require(r!=null && r.IsValid() && r.Self==i && r.Seats[i].Online &&
-            r.Seats[i].Hero==i && r.Seats.Length<=people,"invalid seat or state");
+            (!r.Playing || r.Seats[i].Hero==Hero(i)) && r.Seats.Length<=people,"invalid seat or state");
         long now=timer.ElapsedMilliseconds;
         if(prev!=null) {
             Require(prev.Code==r.Code && prev.Run<=r.Run && prev.Ticket==r.Ticket,"different room or seat");
-            if(prev.Playing && prev.Run==r.Run) {
-                Require(r.Playing && r.State.Now>=prev.State.Now,"time went backwards");
+            if(prev.Playing && !r.Playing) {
+                Require(prev.State.Phase==Phase.Result && r.Run==prev.Run && !r.CanRegroup,"left a running round");
+            } else if(prev.Playing && prev.Run==r.Run) {
+                Require(r.State.Now>=prev.State.Now,"time went backwards");
                 if(last[i]>0 && prev.State.Phase!=Phase.Result) {
                     long gap=now-last[i];
                     gaps[Math.Min(gap/10,gaps.Length-1)]++;
@@ -79,7 +83,7 @@ sealed class Endurance
     {
         for(int i=0;i<people;i++) {
             sockets[i]=new RoomLink(address,new Request {
-                Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=view[0]?.Code,Hero=i
+                Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=view[0]?.Code,Hero=i,SupportsLobby=true
             });
             await Wait(()=>view[i]!=null,"entry");
         }
@@ -97,7 +101,7 @@ sealed class Endurance
             view[observer].State.Now>=before.State.Now+Frame.Rate,"offline");
         last[seat]=0;
         sockets[seat]=new RoomLink(address,new Request {
-            Op="resume", Protocol=Wire.Protocol, Code=before.Code, Ticket=before.Ticket
+            Op="resume", Protocol=Wire.Protocol, Code=before.Code, Ticket=before.Ticket, SupportsLobby=true
         });
         await Wait(()=>view[seat]!=before && view.All(r=>r.Seats[seat].Online),"resume");
         var after=view[seat];
@@ -106,12 +110,40 @@ sealed class Endurance
         recovered++;
     }
 
+    // Every second run returns to the original lobby, with the same clients
+    // but a different pair of heroes. Other runs take the fast rematch.
+    async Task Regroup()
+    {
+        int run=view[0].Run;
+        Require(view.All(r=>r.CanRegroup),"missing lobby vote");
+        for(int i=0;i<people;i++) await sockets[i].Command("next",i==0?1:2,run);
+        await Wait(()=>view.All(r=>r.CanRegroup && r.Seats[0].Ready && r.Seats.Skip(1).All(p=>p.Lobby)),"split");
+        await sockets[0].Command("next",2,run);
+        await Wait(()=>view.All(r=>!r.Playing && r.Run==run && r.Seats.All(p=>!p.Ready && !p.Lobby)),"back to lobby");
+        // A late vote for the finished run must never ready the new lobby.
+        await sockets[0].Command("next",1,run);
+        await sockets[0].Command("choose",Hero(1));
+        await Wait(()=>view.All(r=>r.Seats[0].Want==Hero(1)+1 && !r.Seats[0].Ready),"offer trade");
+        await sockets[1].Command("choose",Hero(0));
+        traded=!traded;
+        await Wait(()=>view.All(r=>r.Seats[0].Hero==Hero(0) && r.Seats[1].Hero==Hero(1) &&
+            r.Seats.All(p=>p.Want==0 && !p.Ready)),"trade accepted");
+        regrouped++;
+    }
+
     async Task Fight()
     {
         int game=completed+1;
-        foreach(var s in sockets) await s.Command("ready",1);
+        bool rematch=view[0].Playing;
+        foreach(var s in sockets) await s.Command(rematch?"next":"ready",1,completed);
         await Wait(()=>view.All(r=>r.Playing && r.Run==game && r.State.Phase==Phase.Draw &&
-            r.Show==null && r.Seats.All(c=>c.Online && !c.Ready)),"fresh run");
+            r.Show==null && r.Seats.All(c=>c.Online && !c.Ready && !c.Lobby)),"fresh run");
+        int caller=completed%people;
+        await sockets[caller].Command(Reading.Extend,0,game);
+        await Wait(()=>view.All(r=>r.Readers.Reader==caller+1 && r.Readers.Remaining>0),"shared time");
+        foreach(var s in sockets) await s.Command(Reading.Done,0,game);
+        await Wait(()=>view.All(r=>r.State.Phase==Phase.Fight && !r.Readers.Used),"confirmed");
+        studied++;
         Array.Clear(pressAt);
         Array.Clear(cheerAt);
         bool tested=false;
@@ -183,9 +215,10 @@ sealed class Endurance
                 if(stop.IsCancellationRequested) return;
                 await Fight();
                 await Watch();
+                if(completed%2==0) await Regroup();
                 completed++;
                 Console.WriteLine($"SOAK {people}P t={timer.Elapsed.TotalSeconds:F1}s games={completed} resumes={recovered} " +
-                    $"shows={screened} frames={frames} MiB={traffic/1048576.0:F1} max={largest}B " +
+                    $"shows={screened} lobbies={regrouped} extended={studied} frames={frames} MiB={traffic/1048576.0:F1} max={largest}B " +
                     $"p95<{Percentile95()}ms maxGap={maxGap}ms");
             } while(timer.Elapsed<duration);
         } catch {
@@ -208,6 +241,7 @@ sealed class Endurance
         relay.Refresh();
         Console.WriteLine($"ENDURANCE PASS | {rooms.Sum(r=>r.completed)} games, {rooms.Sum(r=>r.recovered)} resumes, " +
             $"{rooms.Sum(r=>r.screened)} screenings, {rooms.Sum(r=>r.commands)} presses, " +
+            $"{rooms.Sum(r=>r.regrouped)} lobbies, {rooms.Sum(r=>r.studied)} extensions, " +
             $"{rooms.Sum(r=>r.frames)} samples, largest {rooms.Max(r=>r.largest)} B, " +
             $"relay peak {relay.PeakWorkingSet64/1048576.0:F1} MiB, CPU {relay.TotalProcessorTime.TotalSeconds:F1}s");
     }
