@@ -38,8 +38,10 @@ namespace Sillyeok
 #endif
         int buffered;
         float pressedAt;
+        // Allow a guest to animate through a full 100 ms report interval.
+        float ReportWindow => internet && me!=0 ? 2.25f : 1.5f;
         float Present => game==null ? 0 : !network && PracticeRate>0 ?
-            game.Now+carry*Frame.Rate : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,1.5f);
+            game.Now+carry*Frame.Rate : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow);
         int LiveTick => game!=null?game.Now:0;
         bool InFight => page==Page.Game && game!=null && game.Phase==Phase.Fight;
         static readonly KeyCode[] Keys = { KeyCode.W,KeyCode.A,KeyCode.S,KeyCode.D,KeyCode.Mouse0,KeyCode.Space,KeyCode.Q,KeyCode.E };
@@ -102,10 +104,9 @@ namespace Sillyeok
             UpdateLink();
             Actions();
             bool activeName=page==Page.Connect && edit=="nick";
-            if(naming!=activeName) {
-                naming=activeName;
-                Input.imeCompositionMode=naming?IMECompositionMode.On:IMECompositionMode.Auto;
-            }
+            naming=activeName;
+            var inputMode=naming?IMECompositionMode.On:page==Page.Connect?IMECompositionMode.Off:IMECompositionMode.Auto;
+            if(Input.imeCompositionMode!=inputMode) Input.imeCompositionMode=inputMode;
             if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
             if(page==Page.Game) Advance();
             Soundtrack();
@@ -155,12 +156,17 @@ namespace Sillyeok
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(film!=null) { Activate("return"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
-                if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) ExitRoom();
-                else if(page==Page.Connect) Go(Page.Draft);
+                if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) RequestExit();
+                else if(page==Page.Connect) ExitRoom();
                 else Go(Page.Home);
                 return;
             }
             bool typing=edit!="";
+            if(!typing && page==Page.Connect && Input.GetKeyDown(KeyCode.V) &&
+                (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))) {
+                OnlineAction("paste");
+                return;
+            }
             if(!menu && !albumOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
                 if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
                 for(int i=0;i<game.Moments.Count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
@@ -308,8 +314,9 @@ namespace Sillyeok
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
             switch(id) {
-                case "solo": case "multi":
-                    network=id=="multi";
+                case "multi": RoomBrowser(true); break;
+                case "solo":
+                    network=false;
                     if(!readStory) { afterStory=Page.Draft; Go(Page.Opening); }
                     else { Go(Page.Draft); focus=selected; }
                     break;
@@ -326,8 +333,8 @@ namespace Sillyeok
                 case "market": market=!market; book=market?0:selected; break;
                 case "bookPrev": book=(book+3)%4;break;
                 case "bookNext": book=(book+1)%4;break;
-                case "start": if(network) Go(Page.Connect); else Practice(); break;
-                case "back": if(page==Page.Connect) Go(Page.Draft); else Go(Page.Home); break;
+                case "start": Practice(); break;
+                case "back": if(page==Page.Connect) ExitRoom(); else Go(Page.Home); break;
                 case "settings": Toggle(true); break;
                 case "screen": ToggleScreen(); break;
                 case "skip": SkipReveal(); break;
@@ -340,7 +347,7 @@ namespace Sillyeok
                 case "repeat": PlayFilm(film.Stage); break;
                 case "return": film=null; focus=0; ClearChoices(options); break;
                 case "redraft": game=null; local=null; Go(Page.Draft); focus=selected; break;
-                case "exit": ExitRoom(); break;
+                case "exit": RequestExit(); break;
                 case "quit": Application.Quit(); break;
                 case "pause": Toggle(); break;
                 default: OnlineAction(id); break;

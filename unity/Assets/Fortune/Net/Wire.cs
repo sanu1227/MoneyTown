@@ -25,7 +25,7 @@ namespace Sillyeok
     {
         public string Code, Ticket, Error;
         public int Self, Run, Protocol;
-        public bool Playing;
+        public bool Playing, Retry;
         public Seat[] Seats;
         public Frame State;
 

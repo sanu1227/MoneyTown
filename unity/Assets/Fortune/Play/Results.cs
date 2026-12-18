@@ -92,7 +92,7 @@ namespace Sillyeok
             }
 
             Button("again",network?(waiting?"준비 취소":"재경기 준비"):"다시 한판",923,775,335,80,Sun,31);
-            Button("exit","처음으로",1276,775,243,80,White,27);
+            Button("exit",Hosting?ExitLabel:"처음으로",1276,775,243,80,White,27);
             Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Milk,25);
             if(network) {
                 int ready=0,online=0;

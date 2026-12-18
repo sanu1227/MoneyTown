@@ -16,7 +16,9 @@ internal static class InternetGame
     const string Missing="인터넷 연결 파일이 없어. 게임 압축을 폴더째 다시 풀어 줘.";
     const string Unavailable="인터넷 연결을 시작하지 못했어. 게임 폴더와 인터넷 연결을 확인해 줘.";
 
-    static string Fail(string reason) => Wire.Encode(new Report { Protocol=Wire.Protocol,Error=reason });
+    static string Fail(string reason) => Wire.Encode(new Report {
+        Protocol=Wire.Protocol,Error=reason,Retry=reason is Offline or Unavailable or NoRoom
+    });
 
     static string NewCode() => new(Enumerable.Range(0,Wire.InviteLength)
         .Select(_=>Wire.Alphabet[RandomNumberGenerator.GetInt32(Wire.Alphabet.Length)]).ToArray());
@@ -117,6 +119,7 @@ internal static class InternetGame
         var self=new Peer(owner.player,owner.id);
         var friends=new Dictionary<int,Peer>();
         var pipe=transit.StandardInput;
+        bool changed=false;
         Console.WriteLine(self.Snapshot(rooms));
 
         void Remove(int index,bool close)
@@ -131,6 +134,7 @@ internal static class InternetGame
             var packet=Decode(text);
             if(friends.TryGetValue(index,out var seat)) {
                 if(packet==null || !rooms.Receive(seat.Player,seat.Id,packet)) Remove(index,true);
+                else if(packet.Op!="ping") changed=true;
                 return;
             }
             if(packet==null || packet.Op is not ("join" or "resume") || packet.Code!=code) {
@@ -157,6 +161,7 @@ internal static class InternetGame
             if(local.IsCompleted) {
                 var request=Decode(await local);
                 if(request==null || request.Op=="leave" || !rooms.Receive(self.Player,self.Id,request)) break;
+                changed=true;
                 local=input.ReadLineAsync();
             }
             if(incoming.IsCompleted) {
@@ -171,7 +176,10 @@ internal static class InternetGame
                 rooms.Tick();
                 var mine=self.Snapshot(rooms);
                 if(!string.IsNullOrEmpty(mine)) Console.WriteLine(mine);
-                if(++frame%2!=0) continue;
+                // Push input on the next tick. Between inputs, 10 snapshots/s are sufficient.
+                frame++;
+                if(!changed && frame%2!=0) continue;
+                changed=false;
                 foreach(var (index,p) in friends.ToArray()) {
                     var snapshot=p.Snapshot(rooms);
                     if(snapshot==null) Remove(index,true);

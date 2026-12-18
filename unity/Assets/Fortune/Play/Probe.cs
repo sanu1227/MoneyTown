@@ -453,13 +453,17 @@ namespace Sillyeok
             } else {
                 int people=int.Parse(Arg("people"));
                 int targetHero=kind=="host"?0:kind=="guest"?2:kind=="guest2"?1:3;
+                bool external=Arg("internet")=="yes";
                 Select("multi");
                 yield return end;
-                Select("hero"+targetHero);
-                yield return end;
-                Select("start");
-                yield return end;
-                address="127.0.0.1:"+int.Parse(Arg("port"));
+                CheckThat(page==Page.Connect && internet && !options.Exists(c=>c.Id=="host"),"code-only default");
+                selected=targetHero;
+                if(!external) {
+                    Select("mode");
+                    yield return end;
+                    CheckThat(!internet && options.Exists(c=>c.Id=="host"),"manual server still available");
+                    address="127.0.0.1:"+int.Parse(Arg("port"));
+                }
                 if(kind=="host" || kind=="guest") {
                     Select("nick");
                     yield return end;
@@ -469,19 +473,43 @@ namespace Sillyeok
                     edit="";
                     yield return end;
                 }
-                if(kind=="host") { Shot("connect"); Select("open"); }
-                else { code=Arg("code"); Select("join"); }
-                float until=Clock+55;
+                if(kind=="host") {
+                    Shot("connect");
+                    if(external) {
+                        Select("join");
+                        CheckThat(page==Page.Connect && link==null,"missing code rejected");
+                    }
+                    Select("open");
+                } else {
+                    string key=File.ReadAllText(Path.Combine(folder,"join.txt"));
+                    if(external) {
+                        PasteInternet("  "+Wire.ShowInvite(key).ToLowerInvariant()+"  ");
+                        CheckThat(code==key && options[focus].Id=="join","paste invitation and focus join");
+                        yield return end;
+                        Shot("code");
+                    } else code=key;
+                    Select("join");
+                }
+                float until=Clock+(external?110:55);
+                yield return end;
+                if(external && page==Page.Waiting) Shot("waiting");
                 while(page!=Page.Lobby) {
                     yield return end;
                     CheckThat(Clock<until && page!=Page.Lost,"lobby "+problem);
                 }
+                if(external) CheckThat(Wire.IsInvite(code) && invite==Wire.ShowInvite(code) && Hosting==(kind=="host"),"private invitation");
                 if(kind=="host") File.WriteAllText(Path.Combine(folder,"join.txt"),code);
                 while(room.Seats.Length<people) {
                     yield return end;
                     CheckThat(Clock<until && page==Page.Lobby,"partner");
                 }
                 Shot("lobby");
+                if(external && kind=="host") {
+                    Select("exit");
+                    yield return end;
+                    CheckThat(page==Page.Lobby && Clock<closeUntil,"host closure needs a second press");
+                    closeUntil=noticeUntil=0;
+                }
                 if(kind=="host" || kind=="guest") {
                     if(kind=="guest") {
                         while(room.Seats[0].Want!=3) {
@@ -524,6 +552,12 @@ namespace Sillyeok
                     link.Dispose();
                     while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"disconnect"); }
                     Shot("lost");
+                    if(external) {
+                        Select("resume");
+                        RequestExit();
+                        yield return end;
+                        CheckThat(page==Page.Lost && room!=null && room.Self==initialSeat,"cancel preserves seat for retry");
+                    }
                     Select("resume");
                     while(!InFight) { yield return end; CheckThat(Clock<until && page!=Page.Lost,"resume"); }
                     CheckThat(me==initialSeat && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
@@ -562,6 +596,7 @@ namespace Sillyeok
                     CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw,"same-room rematch");
                     yield return new WaitForSecondsRealtime(.6f);
                 }
+                if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
                 ExitRoom();
                 yield return end;
             }

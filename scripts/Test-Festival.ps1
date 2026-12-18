@@ -3,6 +3,7 @@ param(
     [ValidateRange(450,1600)][int]$Height=810,
     [ValidateSet('All','Solo','Network','Clip','Court')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
+    [switch]$Internet,
     [switch]$FullMatch
 )
 $ErrorActionPreference='Stop'
@@ -16,6 +17,7 @@ $tag=[Guid]::NewGuid().ToString('N').Substring(0,10)
 $out=Join-Path $base "Checks\$tag"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 Write-Output "QA $out"
+$join=$null
 $owned=[System.Collections.Generic.List[System.Diagnostics.Process]]::new()
 function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $log=Join-Path $out "$Kind.log"
@@ -33,7 +35,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK)').Line
 }
 try {
     if ($Mode -in 'Clip','Court') {
@@ -53,36 +55,41 @@ try {
         Confirm-FestivalProbe $album 'album' 60
     }
     if ($Mode -ne 'Solo') {
-        $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
-        try { $listener.Start(); $port=$listener.LocalEndpoint.Port } finally { $listener.Stop() }
-        $endpoint="http://127.0.0.1:$port"
-        $relay=Start-Process -FilePath $hub -ArgumentList @('--urls',$endpoint,'--temporary') -WindowStyle Hidden -WorkingDirectory (Split-Path -Parent $hub) -PassThru
-        $owned.Add($relay)
-        $timer=[Diagnostics.Stopwatch]::StartNew()
-        while ($true) {
-            if ($relay.HasExited -or $timer.Elapsed.TotalSeconds -gt 15) { throw 'Local relay unavailable' }
-            try {
-                $check=Invoke-RestMethod -Uri "$endpoint/health" -TimeoutSec 2
-                if ($check -eq 'silryeok-room-v2') { break }
-            } catch { Start-Sleep -Milliseconds 100 }
+        if ($Internet) {
+            $common=@('--festival-internet','yes','--festival-people',$Players)
+        } else {
+            $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+            try { $listener.Start(); $port=$listener.LocalEndpoint.Port } finally { $listener.Stop() }
+            $endpoint="http://127.0.0.1:$port"
+            $relay=Start-Process -FilePath $hub -ArgumentList @('--urls',$endpoint,'--temporary') -WindowStyle Hidden -WorkingDirectory (Split-Path -Parent $hub) -PassThru
+            $owned.Add($relay)
+            $timer=[Diagnostics.Stopwatch]::StartNew()
+            while ($true) {
+                if ($relay.HasExited -or $timer.Elapsed.TotalSeconds -gt 15) { throw 'Local relay unavailable' }
+                try {
+                    $check=Invoke-RestMethod -Uri "$endpoint/health" -TimeoutSec 2
+                    if ($check -eq 'silryeok-room-v2') { break }
+                } catch { Start-Sleep -Milliseconds 100 }
+            }
+            $common=@('--festival-port',$port,'--festival-people',$Players)
         }
-        $common=@('--festival-port',$port,'--festival-people',$Players)
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         $creator=Start-FestivalProbe 'host' $common
         $join=Join-Path $out 'join.txt'
-        $timer.Restart()
+        $timer=[Diagnostics.Stopwatch]::StartNew()
         while (-not (Test-Path -LiteralPath $join) -or (Get-Item -LiteralPath $join).Length -lt 6) {
-            if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt 30) { throw "Host did not create room. See $out\host.log" }
+            if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt 55) { throw "Host did not create room. See $out\host.log" }
             Start-Sleep -Milliseconds 150
         }
         $code=[IO.File]::ReadAllText($join)
-        if ($code -notmatch '^[A-Z0-9]{6}$') { throw 'Invalid invitation' }
+        $format=if ($Internet) { '^[2-9A-HJ-NP-Z]{12}$' } else { '^[2-9A-HJ-NP-Z]{6}$' }
+        if ($code -cnotmatch $format) { throw 'Invalid invitation' }
         $others=[ordered]@{}
         foreach ($number in 1..($Players-1)) {
             $key=if ($number -eq 1) { 'guest' } else { "guest$number" }
-            $others[$key]=Start-FestivalProbe $key ($common+@('--festival-code',$code))
+            $others[$key]=Start-FestivalProbe $key $common
         }
-        $seconds=if ($FullMatch) { 455 } else { 75 }
+        $seconds=if ($FullMatch) { 525 } else { 135 }
         foreach ($key in $others.Keys) { Confirm-FestivalProbe $others[$key] $key $seconds }
         Confirm-FestivalProbe $creator 'host' 20
         if ($FullMatch) {
@@ -98,4 +105,5 @@ try {
         if (-not $child.HasExited) { $child.Kill(); $child.WaitForExit(5000) | Out-Null }
         $child.Dispose()
     }
+    if ($join -and (Test-Path -LiteralPath $join)) { Remove-Item -LiteralPath $join -Force }
 }

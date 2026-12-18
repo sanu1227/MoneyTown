@@ -41,8 +41,8 @@ namespace Sillyeok
 
         void Draft()
         {
-            Title(network?"온라인  /  2~4인":"연습 경기  /  4인","누구의 끈을 묶을까?",
-                network?"희망 선수를 고르자. 먼저 온 친구와 겹치면 빈자리로 배정돼.":"한 명은 직접 조작하고 세 명은 자동 출전해. 네 명 모두 추첨 확률은 같아.");
+            Title("연습 경기  /  4인","누구의 끈을 묶을까?",
+                "한 명은 직접 조작하고 세 명은 자동 출전해. 네 명 모두 추첨 확률은 같아.");
             for(int i=0;i<4;i++) {
                 float x=70+i*370;
                 bool chosen=i==selected;
@@ -66,8 +66,8 @@ namespace Sillyeok
                 ui.Words(Roster.Jobs[i],x+20,y+344,306,45,24,Indigo);
             }
             ui.Words("“"+Roster.Intros[selected]+"”",75,729,936,60,29,White,TextAnchor.MiddleLeft);
-            ui.Words("1~4   선수 선택      /      Enter   "+(network?"대기실로":"출전하기"),83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
-            Button("start",network?"대기실로":"출전하기",1060,753,277,86,Sun,34);
+            ui.Words("1~4   선수 선택      /      Enter   출전하기",83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
+            Button("start","출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
         }
@@ -187,7 +187,7 @@ namespace Sillyeok
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.
             Button("pause",home?"돌아가기":"경기 계속",799,674,home?618:298,76,Sun,29);
-            if(!home) Button("exit","경기 나가기",1117,674,300,76,Chili,26);
+            if(!home) Button("exit",Hosting?ExitLabel:"경기 나가기",1117,674,300,76,Chili,26);
             Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
             VolumeRow("music","배경 음악",musicLevel,315);
             VolumeRow("effects","효과음",effectsLevel,390);

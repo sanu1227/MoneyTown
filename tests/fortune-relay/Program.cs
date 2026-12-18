@@ -171,7 +171,7 @@ static async Task VerifyInternet(string path)
         }
         using(var other=new FriendsLink(exe,Join(lobby.Code,new string('0',32)))) {
             var refused=await Until(other,r=>r.Error?.Contains("자리가 없어")==true);
-            Check(refused.Ticket==null,"reject a forged resume");
+            Check(refused.Ticket==null && !refused.Retry,"reject a forged resume");
         }
         foreach(var p in clients) await p.Command("ready",1);
         foreach(var p in clients) await Until(p,r=>r.Playing && r.IsValid() && r.State.Phase==Phase.Fight);
@@ -193,7 +193,7 @@ static async Task VerifyInternet(string path)
         await owner.Leave();
         for(int i=1;i<=2;i++) await Until(clients[i],r=>r.Error?.Contains("방장이 방을 닫았어")==true);
         using(var stale=new FriendsLink(exe,Join(lobby.Code))) {
-            await Until(stale,r=>r.Error?.Contains("방을 찾을 수 없어")==true);
+            await Until(stale,r=>r.Retry && r.Error?.Contains("방을 찾을 수 없어")==true);
         }
         Console.WriteLine("INTERNET PASS | 4 players, full room, ticket rejection, leave, resume, host shutdown, expired code");
     } finally {

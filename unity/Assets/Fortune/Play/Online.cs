@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Text;
 using UnityEngine;
 using static Sillyeok.Board;
 
@@ -10,13 +9,38 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        RoomLink link;
+        IRoomLink link;
         Report room;
         string address=Wire.Local,code="",problem="",invite="";
         string nickname="";
         const int MaxNickname=6;
         float launchingUntil,retryAt;
-        bool startingRelay,resuming,replace;
+        bool startingRelay,resuming,replace,creating;
+        bool internet=true;
+        float waitingSince,closeUntil;
+        bool Hosting => network && internet && room!=null && room.Self==0;
+        string ExitLabel => Hosting?(Clock<closeUntil?"정말 닫기":"방 닫기"):"나가기";
+        string RelayPath => Path.GetFullPath(Path.Combine(Application.dataPath,"..","Relay","FortuneRelay.exe"));
+
+        string DisplayInvite(string value)
+        {
+#if FESTIVAL_PROBE
+            // Keep short-lived test credentials out of captured screens.
+            if(!string.IsNullOrEmpty(kind) && Wire.IsInvite(value)) return "ABCD-2345-WXYZ";
+#endif
+            return Wire.ShowInvite(value);
+        }
+
+        void RoomBrowser(bool online)
+        {
+            network=true;
+            internet=online;
+            code=invite=problem="";
+            closeUntil=0;
+            Go(Page.Connect);
+            focus=1;
+        }
+
         static string ThisHost()
         {
             string local=Wire.Local;
@@ -43,19 +67,32 @@ namespace Sillyeok
 
         void BeginLink(string operation)
         {
-            if(!Wire.TryAddress(address,out Uri uri)) { Say("중계소 주소를 확인해 줘."); return; }
-            if(operation=="join" && !Wire.IsCode(code)) { Say("6자리 방 코드를 확인해 줘. 0, 1, I, O는 쓰지 않아."); return; }
+            Uri uri=null;
+            if(!internet && !Wire.TryAddress(address,out uri)) { Say("중계소 주소를 확인해 줘."); return; }
+            if(operation=="join" && !(internet?Wire.IsInvite(code):Wire.IsCode(code))) {
+                Say(internet?"방 코드 12자리를 확인해 줘. 0, 1, I, O는 쓰지 않아.":"LAN 방 코드 6자리를 확인해 줘.");
+                return;
+            }
+            if(internet && (!File.Exists(RelayPath) || !File.Exists(Path.Combine(Path.GetDirectoryName(RelayPath),"FestivalTransit.exe")))) {
+                Say("연결 파일이 없어. 압축을 폴더째 풀고 실행해 줘.");
+                return;
+            }
             resuming=operation=="resume";
+            creating=operation=="create";
+            waitingSince=Clock;
+            noticeUntil=0;
             link?.Dispose();
-            link=new RoomLink(uri,new Request {
-                Protocol=Wire.Protocol,Op=operation,Code=code,Hero=selected,Name=nickname,Ticket=resuming?room.Ticket:null
-            });
+            var request=new Request {
+                Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,Ticket=resuming?room.Ticket:null
+            };
+            if(internet) link=new FriendsLink(RelayPath,request);
+            else link=new RoomLink(uri,request);
             Go(Page.Waiting);
         }
 
         void StartLocalRelay()
         {
-            string exe=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Relay","FortuneRelay.exe"));
+            string exe=RelayPath;
             if(!File.Exists(exe)) { Say("중계소 폴더가 없어. 주소로 접속하거나 PC 빌드를 사용해 줘."); return; }
             address=Wire.Local;
             try {
@@ -84,14 +121,19 @@ namespace Sillyeok
                         Lost(Wire.VersionError,false);
                         return;
                     }
-                    if(report==null || !report.IsValid()) {
-                        Lost(string.IsNullOrEmpty(report?.Error)?"중계소 응답을 읽지 못했어.":report.Error,false);
+                    if(report==null || !report.IsValid() || internet!=Wire.IsInvite(report.Code)) {
+                        Lost(string.IsNullOrEmpty(report?.Error)?"중계소 응답을 읽지 못했어.":report.Error,
+                            internet && resuming && report?.Retry==true);
                         return;
                     }
                     startingRelay=false;
+                    resuming=false;
                     if(room==null) {
-                        string host=(address==Wire.Local || address=="localhost") ? ThisHost() : address;
-                        invite=host+"#"+report.Code;
+                        if(internet) invite=Wire.ShowInvite(report.Code);
+                        else {
+                            string host=(address==Wire.Local || address=="localhost") ? ThisHost() : address;
+                            invite=host+"#"+report.Code;
+                        }
                     }
                     code=report.Code;
                     room=report;
@@ -109,15 +151,22 @@ namespace Sillyeok
                         }
                         game=room.State;
                         // A packet one tick behind the fractional view must not replay contact.
-                        displayAt-=Mathf.Clamp(shown-game.Now,0,1.5f)/Frame.Rate;
+                        displayAt-=Mathf.Clamp(shown-game.Now,0,ReportWindow)/Frame.Rate;
                     }
                 } catch(Exception) { Lost("중계 자료 형식이 달라. 같은 버전인지 확인해 줘.",false); return; }
+            }
+            if(link!=null && internet && page==Page.Waiting && Clock-waitingSince>32) {
+                Lost("연결이 오래 걸려. 인터넷 상태를 확인하고 다시 시도해 줘.",true);
+                return;
             }
             if(link!=null && link.Closed) {
                 if(startingRelay && Clock<launchingUntil) {
                     link.Dispose();
                     link=null;
                     retryAt=Clock+.65f;
+                } else if(internet) {
+                    Lost(Hosting?"인터넷 연결이 끊겨 방이 닫혔어. 새 방을 만들어 줘.":
+                        room!=null?"방장과 연결이 끊겼어. 인터넷 연결을 확인해 줘.":"인터넷 방에 연결할 수 없어. 다시 시도해 줘.",true);
                 } else Lost(room!=null?"중계가 끊겼어. 다시 접속해 봐.":"연결 실패. 주소와 중계소 실행을 확인해 줘.",true);
             }
         }
@@ -127,13 +176,37 @@ namespace Sillyeok
             startingRelay=false;
             link?.Dispose();
             link=null;
-            if(!canReturn || room==null || !room.Playing) room=null;
+            if(!canReturn || room==null || !room.Playing || Hosting) {
+                room=null;
+                if(internet && creating) code="";
+            }
             problem=why;
             Go(Page.Lost);
         }
 
+        void RequestExit()
+        {
+            if(page==Page.Waiting) {
+                if(resuming) { Lost("복귀를 취소했어. 경기 중에 다시 시도할 수 있어.",true); return; }
+                link?.Dispose();
+                link=null;
+                startingRelay=false;
+                Go(Page.Connect);
+                focus=1;
+                return;
+            }
+            if(Hosting && room.Seats.Length>1 && Clock>=closeUntil) {
+                closeUntil=Clock+3;
+                Say("친구들도 나가게 돼. 닫으려면 한 번 더 눌러 줘.");
+                return;
+            }
+            ExitRoom();
+        }
+
         void ExitRoom()
         {
+            closeUntil=noticeUntil=0;
+            code=invite="";
             if(link!=null) _=link.Leave();
             link=null;
             room=null;
@@ -154,21 +227,23 @@ namespace Sillyeok
         void OnlineAction(string id)
         {
             switch(id) {
+                case "mode": RoomBrowser(!internet); break;
                 case "open": BeginLink("create"); break;
                 case "join": BeginLink("join"); break;
                 case "lan": StartLocalRelay(); break;
                 case "ready": Ready(); break;
                 case "copy":
                     GUIUtility.systemCopyBuffer=invite;
-                    Say("중계소 주소와 방 코드를 복사했어."); break;
+                    Say(internet?"방 코드 복사 완료! 친구에게 붙여넣어 줘.":"중계소 주소와 방 코드를 복사했어."); break;
                 case "copyCode":
                     GUIUtility.systemCopyBuffer=code;
                     Say("방 코드 여섯 자리를 복사했어."); break;
                 case "resume": BeginLink("resume"); break;
-                case "retry": Go(Page.Connect); break;
+                case "retry": Go(Page.Connect); focus=1; break;
                 case "code": case "host": case "nick": edit=id; replace=true; break;
                 case "paste":
-                    var clip=GUIUtility.systemCopyBuffer.Trim();
+                    var clip=(GUIUtility.systemCopyBuffer??"").Trim();
+                    if(internet) { PasteInternet(clip); break; }
                     int split=clip.LastIndexOf('#');
                     string key=split<0?clip:clip.Substring(split+1);
                     if(!Wire.IsCode(key)) { Say("복사한 초대 정보가 올바르지 않아."); break; }
@@ -184,6 +259,20 @@ namespace Sillyeok
             }
         }
 
+        void PasteInternet(string text)
+        {
+            if(!Wire.ReadInvite(text,out var key)) {
+                Say(Wire.IsCode(text)?"6자리 코드는 아래 LAN · 직접 연결에서 써 줘.":"친구에게 받은 방 코드 12자리를 복사해 줘.");
+                return;
+            }
+            code=key;
+            edit="";
+            focus=options.FindIndex(c=>c.Id=="join");
+            if(focus<0) focus=0;
+            focusMouse=false;
+            noticeUntil=0;
+        }
+
         void Typing()
         {
             bool host=edit=="host";
@@ -196,7 +285,10 @@ namespace Sillyeok
                 return;
             }
             string value=host?address:code;
-            if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)) { edit="";return; }
+            if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)) {
+                if(!host) BeginLink("join"); else edit="";
+                return;
+            }
             bool paste=Input.GetKeyDown(KeyCode.V) && (Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl));
             if(paste && !host) { OnlineAction("paste"); return; }
             if(Input.GetKeyDown(KeyCode.Backspace)) {
@@ -207,7 +299,7 @@ namespace Sillyeok
             foreach(char c in typed) {
                 if(c>126 || !(char.IsLetterOrDigit(c) || (host && ":./[]-_".Contains(c.ToString())))) continue;
                 if(replace || paste) { value="";replace=false;paste=false; }
-                if(value.Length<(host?128:6)) value+=c;
+                if(value.Length<(host?128:internet?Wire.InviteLength:6)) value+=c;
             }
             if(host) address=value; else code=value.ToUpperInvariant();
         }
@@ -237,10 +329,39 @@ namespace Sillyeok
 
         void Connect()
         {
-            Title("친구랑 한판","어디서 만날까?","같은 중계소에 접속하고 6자리 방 코드를 나누면 돼. 친구와 같은 버전으로 시작해 줘.");
+            Title(internet?"인터넷  /  2~4인":"LAN  /  직접 연결",internet?"친구랑 한판":"중계소로 접속",
+                internet?"한 명이 방을 열고, 친구들은 방 코드만 입력하면 돼.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
             ui.Words("내 별명",913,106,137,65,25,Aqua);
             string composing=edit=="nick"?Input.compositionString:"";
             Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 선수 이름  ·  최대 6자",1059,102,452);
+            if(internet) InternetPanel(); else LocalPanel();
+            Button("mode",internet?"LAN · 직접 연결":"인터넷 방으로",79,768,268,67,Indigo,22);
+            if(internet) ui.Words("친구와 같은 버전으로 접속해 줘.    ·    v"+Application.version,384,769,871,63,22,Milk);
+            BackButton("back");
+        }
+
+        void InternetPanel()
+        {
+            ui.Box(67,302,690,405,Ink,15,.96f);
+            ui.Box(67,291,690,9,Sun,1);
+            ui.Words("친구 초대",118,334,414,64,38,Sun,TextAnchor.MiddleLeft);
+            ui.Words("방을 열면 코드가 나와.",118,420,378,56,25,White,TextAnchor.MiddleLeft);
+            ui.Words("방장이 나가면 방도 닫혀.",118,476,391,56,23,Slate,TextAnchor.MiddleLeft);
+            ui.Actor(Roster.Art[0],2,598,561,238,true,Mathf.Sin(Clock*3)*4);
+            Button("open","방 만들기",115,578,583,82,Sun,32);
+
+            ui.Box(804,302,710,405,Ink,15,.96f);
+            ui.Box(804,291,710,9,Aqua,1);
+            ui.Words("방 코드",856,334,412,64,38,Aqua,TextAnchor.MiddleLeft);
+            ui.Words("영문과 숫자 12자리",1123,345,337,48,22,Slate,TextAnchor.MiddleRight);
+            Field("code",DisplayInvite(code),"XXXX-XXXX-XXXX",850,431,405);
+            Button("paste","붙여넣기",1278,429,184,76,White,24);
+            ui.Words("Ctrl+V로 붙여넣고 Enter로 바로 참가",855,506,604,49,21,Slate,TextAnchor.MiddleLeft);
+            Button("join","참가하기",852,578,605,82,Aqua,32);
+        }
+
+        void LocalPanel()
+        {
             ui.Box(73,283,1452,397,Ink,14,.90f);
             ui.Words("중계소 주소",115,311,611,54,28,Aqua,TextAnchor.MiddleLeft);
             Field("host",address,"주소:포트 또는 wss://주소",111,384,700);
@@ -253,7 +374,6 @@ namespace Sillyeok
             Button("paste","초대 붙여넣기",1256,385,220,68,White,23);
             Button("join","참가하기",913,489,557,72,Sun);
             ui.Words("다른 PC라면 초대 주소까지 붙여넣어 줘.",918,576,548,76,21,Milk,TextAnchor.MiddleLeft);
-            BackButton("back");
         }
 
         void BackButton(string id) { Button(id,"뒤로",1318,768,205,67,White,24); }
@@ -261,10 +381,13 @@ namespace Sillyeok
         void Signal()
         {
             bool wait=page==Page.Waiting;
-            Title("중계석",wait?(startingRelay?"내 PC에서 중계소 여는 중":resuming?"원래 자리로 돌아가는 중":"중계소에 연결 중"):"잠시 중계가 끊겼어",
-                wait?address:problem);
+            string progress=resuming?"원래 자리로 돌아가는 중":internet?(creating?"방을 여는 중":"친구 방을 찾는 중"):
+                startingRelay?"내 PC에서 중계소 여는 중":"중계소에 연결 중";
+            string sub=internet?"iroh 공개 중계망에 연결하고 있어. 잠시만 기다려 줘.":address;
+            Title(internet?"친구랑 한판":"중계석",wait?progress+new string('.',1+(int)(Clock*3)%3):room!=null?"연결이 끊겼어":"입장 안내",
+                wait?sub:problem);
             ui.Art("Broadcast",0,625,282,350,350);
-            if(!wait) Button(room!=null?"resume":"retry",room!=null?"원래 자리로 복귀":"주소 다시 입력",493,705,377,79,Sun);
+            if(!wait) Button(room!=null?"resume":"retry",room!=null?"원래 자리로 복귀":internet?"인터넷 방으로":"주소 다시 입력",493,705,377,79,Sun);
             Button("exit",wait?"연결 취소":"처음으로",wait?631:901,705,313,79,White);
         }
 
@@ -278,8 +401,8 @@ namespace Sillyeok
         void Lobby()
         {
             var mine=room.Seats[me];
-            Title("대기실  /  끈 하나","방 코드   "+room.Code,
-                "2명 이상 모두 준비하면 출발!    "+invite);
+            Title(internet?"인터넷  /  대기실":"대기실  /  끈 하나","방 코드   "+(internet?DisplayInvite(room.Code):room.Code),
+                internet?"두 명 이상 모여 모두 준비하면 출발!    ·    방장이 나가면 방이 닫혀.":"2명 이상 모두 준비하면 출발!    "+invite);
             int ready=0;
             foreach(var p in room.Seats) if(p.Ready) ready++;
             ui.Badge(1166,98,347,73,Ink);
@@ -300,6 +423,10 @@ namespace Sillyeok
                 ui.Actor(Roster.Art[hero],!free && owner.Ready?2:0,x+168,519,225,hero>1,opacity:free?.52f:1);
                 ui.Box(x+8,294,124,44,Ink,7);
                 ui.Words((hero+1)+"    "+Roster.Names[hero],x+11,293,117,43,20,White);
+                if(internet && owner==room.Seats[0]) {
+                    ui.Box(x+235,294,84,44,Ink,7);
+                    ui.Words("방장",x+235,293,84,43,20,Sun);
+                }
                 string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
                 ui.Words(who,x+15,516,300,61,29,self?Sun:White);
                 string status=free?(mine.Ready?"참가 가능":"선택하기"):owner.Ready?"준비 완료":
@@ -310,9 +437,12 @@ namespace Sillyeok
                 Roster.Names[mine.Want-1]+" 선수에게 교환 요청을 보냈어. 준비하면 요청이 취소돼.":
                 "숫자 1~4 또는 클릭으로 선수 선택    ·    서로의 선수를 고르면 자리가 바뀌어.";
             ui.Words(hint,77,667,1442,53,23,mine.Want>0?Sun:Milk);
-            Button("copy","초대 복사",399,746,252,80,Aqua,26);
-            Button("copyCode","코드만 복사",676,746,244,80,White,24);
-            Button("exit","나가기",1285,746,233,80,White,26);
+            if(internet) Button("copy","방 코드 복사",399,746,300,80,Aqua,27);
+            else {
+                Button("copy","초대 복사",399,746,252,80,Aqua,26);
+                Button("copyCode","코드만 복사",676,746,244,80,White,24);
+            }
+            Button("exit",ExitLabel,1285,746,233,80,Clock<closeUntil?Chili:White,26);
         }
     }
 }
