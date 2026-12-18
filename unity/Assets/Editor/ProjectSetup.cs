@@ -55,7 +55,19 @@ namespace MoneyTown.Editor
             Debug.Log("MoneyTown project prepared. Open Assets/Scenes/Main.unity and press Play.");
         }
         [MenuItem("MoneyTown/Run Core Checks")]
-        public static void Check() { InformationCatalog.Load(Resources.Load<TextAsset>("information-catalog").text,Resources.Load<TextAsset>("information-catalog-v1").text,Resources.Load<TextAsset>("information-catalog-v2").text); Debug.Log($"MoneyTown C# core checks: {CoreChecks.Run()} passed."); }
+        public static void Check()
+        {
+            InformationCatalog.Load(Resources.Load<TextAsset>("information-catalog").text,Resources.Load<TextAsset>("information-catalog-v1").text,Resources.Load<TextAsset>("information-catalog-v2").text);
+            Debug.Log($"MoneyTown C# core checks: {CoreChecks.Run()} passed.");
+            var round = new Sillyeok.Match(301u, 0, 1, 2, 3);
+            for (int t=0; t<7400 && round.State.Phase!=Sillyeok.Phase.Result; t++) {
+                round.Press(0,1);
+                round.Tick();
+            }
+            if(round.State.Phase!=Sillyeok.Phase.Result || round.State.Players[0].Inputs==0)
+                throw new InvalidOperationException("실력겜 첫 경기 검사 실패");
+            Debug.Log("Fortune match complete: " + round.State.BasicCount);
+        }
         [MenuItem("MoneyTown/Build Android APK")]
         public static void BuildAndroid()
         {

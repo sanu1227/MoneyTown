@@ -6,3 +6,4 @@ using var second = typeof(MoneyTown.CoreChecks).Assembly.GetManifestResourceStre
 using var secondReader = new System.IO.StreamReader(second);
 MoneyTown.InformationCatalog.Load(reader.ReadToEnd(),previousReader.ReadToEnd(),secondReader.ReadToEnd());
 System.Console.WriteLine($"MoneyTown Unity C# core: {MoneyTown.CoreChecks.Run()} checks passed.");
+FortuneChecks.Run();
