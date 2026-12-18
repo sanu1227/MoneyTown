@@ -14,7 +14,7 @@ sealed class Endurance
     readonly int[] pressAt, cheerAt;
     readonly Stopwatch timer=new();
     readonly long[] gaps=new long[101];
-    int largest,completed,recovered,screened,commands,regrouped,studied;
+    int largest,completed,recovered,screened,commands,applied,regrouped,studied;
     bool traded;
     int Hero(int seat) => seat<2 && traded ? 1-seat : seat;
     long maxGap,frames,traffic;
@@ -144,6 +144,7 @@ sealed class Endurance
         foreach(var s in sockets) await s.Command(Reading.Done,0,game);
         await Wait(()=>view.All(r=>r.State.Phase==Phase.Fight && !r.Readers.Used),"confirmed");
         studied++;
+        var sent=new int[people];
         Array.Clear(pressAt);
         Array.Clear(cheerAt);
         bool tested=false;
@@ -155,7 +156,10 @@ sealed class Endurance
                 if(f.Phase!=Phase.Fight) continue;
                 if(f.Now>=pressAt[i]) {
                     await sockets[i].Command("press",1+(commands++ +i)%8);
-                    pressAt[i]=f.Now+8+i;
+                    // Alternate early and late delivery by seat, up to four ticks
+                    // apart from the nominal 0.35 s. Missed reports can add more.
+                    int shift=(++sent[i]&1)==1?-(i+1):i+1;
+                    pressAt[i]=f.Now+Frame.MoveTicks+shift;
                 }
                 if(f.Now>=cheerAt[i]) {
                     await sockets[i].Command("react",1+(i+f.Now/40)%Roster.Cheers.Length);
@@ -171,6 +175,11 @@ sealed class Endurance
             await Task.Delay(32);
         }
         Require(tested && view.All(v=>v.State.Count==people),"outage not exercised");
+        for(int i=0;i<people;i++) {
+            int executed=view[0].State.Players[i].Inputs;
+            Require(executed>0 && executed<=sent[i],"missing player or duplicate actions");
+            applied+=executed;
+        }
     }
 
     async Task Watch()
@@ -219,7 +228,7 @@ sealed class Endurance
                 completed++;
                 Console.WriteLine($"SOAK {people}P t={timer.Elapsed.TotalSeconds:F1}s games={completed} resumes={recovered} " +
                     $"shows={screened} lobbies={regrouped} extended={studied} frames={frames} MiB={traffic/1048576.0:F1} max={largest}B " +
-                    $"p95<{Percentile95()}ms maxGap={maxGap}ms");
+                    $"p95<{Percentile95()}ms maxGap={maxGap}ms applied={applied}/{commands}");
             } while(timer.Elapsed<duration);
         } catch {
             stop.Cancel();
@@ -240,7 +249,7 @@ sealed class Endurance
         await Task.WhenAll(rooms.Select(room=>room.Play(TimeSpan.FromMinutes(minutes),stop)));
         relay.Refresh();
         Console.WriteLine($"ENDURANCE PASS | {rooms.Sum(r=>r.completed)} games, {rooms.Sum(r=>r.recovered)} resumes, " +
-            $"{rooms.Sum(r=>r.screened)} screenings, {rooms.Sum(r=>r.commands)} presses, " +
+            $"{rooms.Sum(r=>r.screened)} screenings, {rooms.Sum(r=>r.applied)}/{rooms.Sum(r=>r.commands)} presses, " +
             $"{rooms.Sum(r=>r.regrouped)} lobbies, {rooms.Sum(r=>r.studied)} extensions, " +
             $"{rooms.Sum(r=>r.frames)} samples, largest {rooms.Max(r=>r.largest)} B, " +
             $"relay peak {relay.PeakWorkingSet64/1048576.0:F1} MiB, CPU {relay.TotalProcessorTime.TotalSeconds:F1}s");

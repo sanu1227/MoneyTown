@@ -68,7 +68,9 @@ namespace Sillyeok
             for(int i=FightKeys.Slam;i>=FightKeys.Attack;i--)
                 if(down(keys[i])) { press=i+1; break; }
             if(press==0 && down(keys[FightKeys.ExtraAttack])) press=FightKeys.Attack+1;
-            for(int i=3;i>=0;i--)
+            for(int i=3;i>=0 && press==0;i--)
+                if(down(keys[i])) press=i+1;
+            for(int i=3;i>=0 && press==0;i--)
                 if(held(keys[i])) { walk=i+1; break; }
             CombatInput(press,walk);
         }

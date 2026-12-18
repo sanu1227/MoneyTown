@@ -998,6 +998,7 @@ namespace Sillyeok
                 CombatInput(0,1);
                 CombatInput(7,1);
                 CombatInput(5,1);
+                ReadFightControls(k=>k==keys[2],k=>false);
                 var user=game.Players[me];
                 CheckThat(buffered==5 && user.Inputs==1 && user.Verb==1,"one pending action");
                 float untilSwing=Clock+1.4f;
@@ -1006,11 +1007,21 @@ namespace Sillyeok
                     CombatInput(0,1);
                 }
                 CheckThat(user.Inputs==2 && user.Verb==5 && buffered==0,"attack before held movement");
-                CombatInput(8,1);
+                ReadFightControls(k=>k==keys[0],k=>false);
+                ReadFightControls(k=>k==keys[3],k=>false);
+                CheckThat(buffered==4,"latest movement tap remembered");
+                float untilStep=Clock+1.4f;
+                while(user.Inputs<3 && Clock<untilStep) {
+                    yield return end;
+                    ReadFightControls(k=>false,k=>false);
+                }
+                CheckThat(user.Inputs==3 && user.Verb==4 && buffered==0,"one released tap");
+                ReadFightControls(k=>k==keys[3] || k==keys[FightKeys.Slam],k=>true);
+                CheckThat(buffered==8,"simultaneous movement and special");
                 Toggle();
                 CheckThat(buffered==0,"menu clears pending tap");
                 Toggle();
-                Debug.Log("FESTIVAL_BUFFER_OK");
+                Debug.Log("FESTIVAL_BUFFER_OK released, priority, replace, cancel");
                 yield return CheckAttempts();
                 yield return CheckLandings();
                 yield return CheckStrike(false);

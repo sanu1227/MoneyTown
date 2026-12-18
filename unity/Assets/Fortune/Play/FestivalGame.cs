@@ -308,9 +308,13 @@ namespace Sillyeok
 
         void CombatInput(int press,int held)
         {
-            // A tap during recovery takes priority over held movement. Only one tap can carry over.
-            if(press!=0) { buffered=press; pressedAt=Clock; }
+            // One tap survives recovery, even if the player releases a movement key.
+            // A step must neither replace a deliberate gesture nor refresh its lifetime.
             if(Clock-pressedAt>.42f) buffered=0;
+            if(press!=0 && Match.PreferGesture(buffered,press)==press) {
+                buffered=press;
+                pressedAt=Clock;
+            }
             if(buffered!=0) {
                 if(TryPlay(buffered)) buffered=0;
             } else if(held!=0) TryPlay(held);
@@ -318,7 +322,7 @@ namespace Sillyeok
 
         bool TryPlay(int value)
         {
-            if(!InFight || menu || Clock-lastInput<.35f) return false;
+            if(!InFight || menu || Clock-lastInput<Frame.MoveTicks/(float)Frame.Rate) return false;
             if(network) _=link.Command("press",value);
             else if(!local.Press(value)) return false;
             lastInput=Clock;

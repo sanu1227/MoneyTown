@@ -446,6 +446,7 @@ ScreeningChecks.Run();
 ReadingChecks.Run();
 RegroupChecks.Run();
 PaybackRooms.Run();
+BufferedChecks.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&
        wss.Scheme=="wss" && wss.AbsolutePath==Wire.Path,"address validation");

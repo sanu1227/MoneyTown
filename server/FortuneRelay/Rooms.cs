@@ -13,7 +13,7 @@ public sealed partial class Rooms
         internal long Connection;
         internal long LimitAt;
         internal long NextInvite;
-        internal int Requests;
+        internal int Requests, BufferedPress;
         internal bool HasName, SupportsLobby, SupportsPayback;
         public string Code => Room.Code;
     }
@@ -56,6 +56,7 @@ public sealed partial class Rooms
                     continue;
                 }
                 AdvanceMatch(r);
+                FlushPresses(r);
                 TickScreen(r);
             }
         }
@@ -91,6 +92,7 @@ public sealed partial class Rooms
                     if(room.Session?.State.AllowPayback==true && !packet.SupportsPayback)
                         return (null,0,Wire.VersionError);
                     seat.SupportsPayback=packet.SupportsPayback;
+                    seat.BufferedPress=0;
                     seat.Connection=++serial;
                     seat.Public.Online=true;
                     return (seat,seat.Connection,null);
@@ -201,9 +203,29 @@ public sealed partial class Rooms
                 c.Public.Ready=msg.Value==1;
                 TryStart(r);
             }
-            if(msg.Op=="press" && r.Session!=null) r.Session.Press(r.Clients.IndexOf(c),msg.Value);
+            if(msg.Op=="press") Press(c,msg.Value);
             if(msg.Op=="react" && r.Session!=null) r.Session.React(r.Clients.IndexOf(c),msg.Value);
             return true;
+        }
+    }
+
+    // A packet sent exactly on cooldown can arrive one server tick early.
+    // Keep just one intent. Walking never replaces a deliberate gesture.
+    static void Press(Client c,int verb)
+    {
+        var r=c.Room;
+        if(verb<1 || verb>8 || r.Session?.State.Phase!=Phase.Fight) return;
+        if(r.Session.Press(r.Clients.IndexOf(c),verb)) c.BufferedPress=0;
+        else c.BufferedPress=Match.PreferGesture(c.BufferedPress,verb);
+    }
+
+    static void FlushPresses(Room r)
+    {
+        for(int i=0;i<r.Clients.Count;i++) {
+            var c=r.Clients[i];
+            if(c.BufferedPress==0) continue;
+            if(!c.Public.Online || r.Session?.State.Phase!=Phase.Fight ||
+               r.Session.Press(i,c.BufferedPress)) c.BufferedPress=0;
         }
     }
 
@@ -216,6 +238,7 @@ public sealed partial class Rooms
             r.Readers.Confirmed&=~(1<<seat);
             LeaveScreen(r,seat);
             c.Public.Online=c.Public.Ready=c.Public.Lobby=false;
+            c.BufferedPress=0;
             ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
             if(r.Session==null) r.Clients.Remove(c);

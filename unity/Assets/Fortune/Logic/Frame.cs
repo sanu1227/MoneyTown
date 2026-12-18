@@ -40,7 +40,7 @@ namespace Sillyeok
     public sealed class Frame
     {
         public const int Rate = 20, IntroTicks = 108, ReplayTicks = 68, Limit = 100*Rate;
-        public const int CheerTicks=28;
+        public const int MoveTicks=7, CheerTicks=28;
         public Phase Phase;
         public int Now, Since, Stage, Rule, Team, MaxTeam, Enemy, MaxEnemy, Favorite = -1;
         public int BasicCount, Roll, PhaseTicks, Streak, Best, TargetAt, Actor, Cause, Verb, SlowAt = -999;

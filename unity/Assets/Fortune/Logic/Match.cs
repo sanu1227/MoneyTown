@@ -132,18 +132,18 @@ namespace Sillyeok
             var s=State;
             if(s.Phase!=Phase.Fight || seat<0 || seat>=s.Count || verb<1 || verb>8) return false;
             var f=s.Players[seat];
-            if(s.Now-f.MoveAt<7) return false;
+            if(s.Now-f.MoveAt<Frame.MoveTicks) return false;
             Move(seat,verb);
             f.Inputs++;
-            if(s.Actor==seat && Technique.IsBasic(s.Cause)) s.Verb=Gesture(s.Verb,verb);
+            if(s.Actor==seat && Technique.IsBasic(s.Cause)) s.Verb=PreferGesture(s.Verb,verb);
             else if(s.Partner==seat && verb>=5) s.PartnerVerb=verb;
-            else hands[seat]=Gesture(hands[seat],verb);
+            else hands[seat]=PreferGesture(hands[seat],verb);
             return true;
         }
 
         // A held movement key may take the next step, but it cannot overwrite a
         // deliberate attack, dodge or trick. The last deliberate gesture wins.
-        static int Gesture(int previous,int incoming) => previous>=5 && incoming<5?previous:incoming;
+        public static int PreferGesture(int previous,int incoming) => previous>=5 && incoming<5?previous:incoming;
 
         int TakeGesture(int seat)
         {
