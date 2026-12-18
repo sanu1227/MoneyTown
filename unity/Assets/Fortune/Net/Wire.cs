@@ -29,11 +29,12 @@ namespace Sillyeok
         public Seat[] Seats;
         public Frame State;
 
-        static bool ValidAction(int stage,int count,int actor,int partner,int cause,int order,bool ticket)
+        static bool ValidAction(int stage,int count,int actor,int partner,int partnerVerb,int cause,int order,bool ticket)
         {
             if(actor< -1 || actor>=count || order<0 || order>3 || (ticket && cause!=Technique.Basic)) return false;
-            if(cause==Technique.Duet) return order==0 && actor>=0 && partner>=0 && partner<count && actor!=partner;
-            if(partner!=-1) return false;
+            if(cause==Technique.Duet) return order==0 && actor>=0 && partner>=0 && partner<count && actor!=partner &&
+                (partnerVerb==0 || (partnerVerb>=5 && partnerVerb<=8));
+            if(partner!=-1 || partnerVerb!=0) return false;
             if(Technique.IsSeal(cause)) return order>0 && actor>=0;
             if(cause==Technique.Basic) return order==0;
             if(actor!=-1) return false;
@@ -54,7 +55,7 @@ namespace Sillyeok
                 h.Delta>=-80 && h.Delta<=80 && h.Verb>=0 && h.Verb<=8 &&
                 h.ChargeBefore>=0 && h.ChargeBefore<=s.Capacity &&
                 (h.Cause!=Technique.Duet || h.ChargeBefore==s.Capacity) &&
-                ValidAction(stage,s.Count,h.From,h.Partner,h.Cause,h.Order,h.Double);
+                ValidAction(stage,s.Count,h.From,h.Partner,h.PartnerVerb,h.Cause,h.Order,h.Double);
         }
 
         static bool ValidMoment(Moment m,int stage,Frame s)
@@ -93,7 +94,7 @@ namespace Sillyeok
             var s=State;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
                s.Rule<0 || s.Rule>4 || s.Charge<0 || s.Charge>s.Capacity ||
-               !ValidAction(s.Stage,s.Count,s.Actor,s.Partner,s.Cause,s.Streak,s.Double) ||
+               !ValidAction(s.Stage,s.Count,s.Actor,s.Partner,s.PartnerVerb,s.Cause,s.Streak,s.Double) ||
                (s.Phase==Phase.Fight && s.Cause==Technique.Duet && s.Charge!=s.Capacity) ||
                s.Hits==null || s.Hits.Count>12 || s.MaxTeam!=20*s.Count || s.MaxEnemy!=Technique.Health(s.Stage,s.Count) || (uint)s.Phase>3 ||
                s.Team<0 || s.Team>s.MaxTeam || s.Enemy<0 || s.Enemy>s.MaxEnemy || s.Since<0 || s.Since>s.Now ||

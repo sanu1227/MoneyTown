@@ -21,8 +21,15 @@ namespace Sillyeok
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
         string Describe(Impact h) => Roster.Describe(h,NameOf(h.From),NameOf(h.To),h.Partner<0?null:NameOf(h.Partner));
         string Pair(int actor,int partner) => NameOf(actor)+" + "+NameOf(partner);
-        string Reason(Impact h) => h.Double?"곱빼기 복권  ×2":h.Cause!=Technique.Basic?Technique.Name(h.Cause):
-            h.From<0?"상대 행동":h.Verb==0?"자동 추첨":Roster.Calls[h.Verb]+" 시도";
+        static string FinishName(int verb) => verb<5?"기본":Roster.Calls[verb];
+        static string Reason(Impact h)
+        {
+            if(h.Double) return "곱빼기 복권  ×2";
+            if(h.Partner>=0 && (h.Verb>=5 || h.PartnerVerb>=5))
+                return "합동기  ·  "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb);
+            if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
+            return h.From<0?"상대 행동":h.Verb==0?"자동 추첨":Roster.Calls[h.Verb]+" 시도";
+        }
 
         void SendCheer(int cue)
         {
@@ -154,7 +161,11 @@ namespace Sillyeok
                     return;
                 }
                 if(chainEnd>=0) ChainStrip(chainEnd);
-                bool report=beat.Landed && age<18 && (hit.Focus!=0 || hit.Order>0 || hit.Blunder);
+                // A long chain already has its own strip. Hand the announcer back to the
+                // next signature in time to see it coming, without revealing its victim.
+                bool announce=s.Spotlight && wind>3 && (hit==null || beat.Landed) &&
+                    (!beat.Landed || age>=((s.Double || s.Cause!=Technique.Basic)?9:18));
+                bool report=!announce && beat.Landed && age<18 && (hit.Focus!=0 || hit.Order>0 || hit.Blunder);
                 if(report) {
                     string reply=null;
                     if(hit.Blunder && (hit.To<0 || (hit.From!=hit.To && hit.Focus!=0))) {
@@ -170,7 +181,7 @@ namespace Sillyeok
                         Broadcast(label,Describe(hit),false,reply);
                     }
                 }
-                else if(s.Spotlight && wind>6 && (hit==null || beat.Landed)) Announce();
+                else if(announce) Announce();
                 else if(beat.Landed && age<18) {
                     ui.Box(1145,30,426,52,Ink,16,.91f);
                     ui.Words(Describe(hit),1153,32,408,48,22);
@@ -196,10 +207,17 @@ namespace Sillyeok
             if(x+w*.5f>1100 && y<167) below=true;
             if(x-w*.5f<330 && y<141) below=true;
             if(chainVisible && x+w*.5f>444 && x-w*.5f<1156 && y<141) below=true;
+            if(numberRect.Overlaps(new Rect(x-w*.5f,y,w,44))) below=true;
             for(int j=0;j<game.Count;j++)
                 if(i!=j && Mathf.Abs(p.x-spots[j].x)<w*.5f+sizes[j]*.36f &&
                     spots[j].y>=y-10 && spots[j].y<y+80) below=true;
-            if(below) y=p.y+15;
+            if(below) {
+                y=Mathf.Min(p.y+15,777);
+                if(numberRect.Overlaps(new Rect(x-w*.5f,y,w,31))) {
+                    float side=x<numberRect.center.x?-1:1;
+                    x=Mathf.Clamp(numberRect.center.x+side*(numberRect.width+w+8)*.5f,w/2+10,1590-w/2);
+                }
+            }
             else {
                 ui.Pointer(x,y+43,25,17,Ink);
                 ui.Pointer(x,y+39,16,11,shade);
@@ -207,7 +225,11 @@ namespace Sillyeok
             ui.Box(x-w*.5f,y,w,29,Ink,6,.93f);
             ui.Box(x-w*.5f+6,y+4,4,21,shade,2);
             ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,i==me||star?Sun:White);
-            if(warning) ui.Words("!",x+w/2-2,y-16,38,55,42,Sun,TextAnchor.MiddleCenter,3);
+            if(warning) {
+                int verb=game.Actor==i?game.Verb:game.PartnerVerb;
+                string sign=verb==7?"Q":verb==8?"E":"!";
+                ui.Words(sign,x+w/2-2,y-16,38,55,sign=="!"?42:31,Sun,TextAnchor.MiddleCenter,3);
+            }
             if(!Replay) Reaction(i,x,y,w,warning);
         }
 
@@ -224,6 +246,7 @@ namespace Sillyeok
                 float test=x+dir*(tagWidth*.5f+94+(dir>0 && warning?27:0));
                 if(test<84 || test>1516) continue;
                 float penalty=0;
+                if(numberRect.Overlaps(new Rect(test-80,cy-36,160,72))) penalty+=7;
                 if(Mathf.Abs(test-OpponentX)<cast[BossSlot].Size*.5f+65 && cy>OpponentY-cast[BossSlot].Size && cy<OpponentY+40) penalty+=2;
                 for(int j=0;j<game.Count;j++) if(i!=j && Mathf.Abs(spots[j].x-test)<144 &&
                     spots[j].y>cy-49 && spots[j].y<cy+sizes[j]+80) penalty+=4;
@@ -257,7 +280,7 @@ namespace Sillyeok
             ui.Words("팀 체력     "+team+" / "+s.MaxTeam,591,top-11,452,58,25,White,TextAnchor.MiddleCenter,2);
             if(!Replay) {
                 ChargeMeter(beat);
-                ui.Words("WASD  이동     클릭  공격     Space  회피     Q E  특수",24,816,466,34,19,White,TextAnchor.MiddleLeft);
+                ui.Words("WASD 이동   클릭 공격   Space 회피   Q 파고들기   E 찍기",24,816,466,34,19,White,TextAnchor.MiddleLeft);
                 ui.Words("1  ㅋㅋㅋ      2  미안!      3  최고!      4  억울해!",24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
                 float fill=Mathf.Clamp01((Clock-lastInput)/.35f);
                 ui.Box(26,884,434,5,Indigo);
@@ -266,7 +289,7 @@ namespace Sillyeok
                 string mine="";
                 for(int i=0;i<6;i++) if(p.Has(i)) mine+=(mine==""?"":"   /   ")+Roster.Seals[i];
                 int verb=buffered!=0?buffered:localVerb;
-                string action=verb>=7?Roster.Tricks[p.Hero]:Roster.Calls[verb];
+                string action=(verb==7?"Q  ":verb==8?"E  ":"")+Roster.Calls[verb];
                 string status=buffered!=0?action+" 대기":Clock-lastInput<.6f?action+" 시도":"Tab  도장과 사건 기록";
                 ui.Words("내 도장   "+(s.Stage+1)+"개     ·     "+status,1088,819,492,35,18,Sun,TextAnchor.MiddleRight);
                 ui.Words(mine,1081,852,499,39,21,White,TextAnchor.MiddleRight);

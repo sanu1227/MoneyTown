@@ -72,6 +72,7 @@ namespace Sillyeok
             s.Spotlight=false;
             s.Double=s.Healing=false;
             s.Partner=-1;
+            s.PartnerVerb=0;
             s.Cause=Technique.Basic;
             s.Streak=0;
             // Each stage hides one double ticket among its 3rd to 6th basic draws.
@@ -107,9 +108,21 @@ namespace Sillyeok
             if(s.Now-f.MoveAt<7) return false;
             Move(seat,verb);
             f.Inputs++;
-            if(hands[seat]==0) hands[seat]=verb;
-            if(s.Actor==seat && Technique.IsBasic(s.Cause)) { s.Verb=verb; hands[seat]=0; }
+            if(s.Actor==seat && Technique.IsBasic(s.Cause)) s.Verb=Gesture(s.Verb,verb);
+            else if(s.Partner==seat && verb>=5) s.PartnerVerb=verb;
+            else hands[seat]=Gesture(hands[seat],verb);
             return true;
+        }
+
+        // A held movement key may take the next step, but it cannot overwrite a
+        // deliberate attack, dodge or trick. The last deliberate gesture wins.
+        static int Gesture(int previous,int incoming) => previous>=5 && incoming<5?previous:incoming;
+
+        int TakeGesture(int seat)
+        {
+            int verb=hands[seat];
+            hands[seat]=0;
+            return verb;
         }
 
         // Reactions have their own cooldown. They never enqueue a move or spend a draw.
@@ -174,6 +187,7 @@ namespace Sillyeok
             s.Streak=0;
             s.Cause=Technique.Basic;
             s.Partner=-1;
+            s.PartnerVerb=0;
             s.Verb=0;
             s.Double=s.Healing=false;
             if(s.PhaseTicks>=Frame.Limit) {
@@ -195,10 +209,7 @@ namespace Sillyeok
                 next=0;
             }
             s.Actor=schedule[next++];
-            if(s.Actor>=0) {
-                s.Verb=hands[s.Actor];
-                hands[s.Actor]=0;
-            }
+            if(s.Actor>=0) s.Verb=TakeGesture(s.Actor);
             bool rival=s.Actor<0;
             bool opener=rival && ++enemyMoves==1 && s.Rule==4;
             // Only a normal draw can take a double. An opener delays the ticket,
@@ -222,6 +233,9 @@ namespace Sillyeok
                 else if(!rival && s.Charge==s.Capacity) {
                     s.Cause=Technique.Duet;
                     s.Partner=(s.Actor+1+fortune.Pick(s.Count-1))%s.Count;
+                    // A step still suppresses the partner's next automatic shuffle.
+                    // Only a deliberate gesture is spent on the assist.
+                    if(hands[s.Partner]>=5) s.PartnerVerb=TakeGesture(s.Partner);
                     amount+=2;
                 } else s.Spotlight=face==10 || (face==8 && !rival);
                 value=face>=9?amount:-amount;
@@ -288,7 +302,7 @@ namespace Sillyeok
                 if(Technique.IsSeal(s.Cause)) a.Triggers++;
             }
             var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,
-                Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double,Partner=s.Partner,ChargeBefore=s.Charge};
+                Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double,Partner=s.Partner,PartnerVerb=s.PartnerVerb,ChargeBefore=s.Charge};
             if(s.Cause==Technique.Duet) s.Charge=0;
             else if(basic && s.Actor>=0) s.Charge=Math.Min(s.Capacity,s.Charge+(hit.Blunder?2:1));
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
@@ -328,6 +342,7 @@ namespace Sillyeok
             s.Actor=pick/6;
             s.Cause=pick%6;
             s.Partner=-1;
+            s.PartnerVerb=0;
             s.Verb=0;
             s.Spotlight=false;
             s.Streak++;

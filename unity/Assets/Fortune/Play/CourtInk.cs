@@ -9,7 +9,7 @@ namespace Sillyeok
         void DrawFloor(HitBeat beat,float tick,float wind)
         {
             if(ShowingHistory || beat.Recap) return;
-            if(!Replay) {
+            if(!Replay && (beat.Hit==null || beat.Landed)) {
                 var s=game;
                 var lead=Body(s.Actor);
                 int hue=s.Double?Sun:s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
@@ -19,6 +19,7 @@ namespace Sillyeok
                 float opacity=.60f+.37f*t;
                 ui.Oval(at.x,at.y,r,r*.29f,Ink,8,opacity);
                 ui.Oval(at.x,at.y,r,r*.29f,hue,4,opacity);
+                if(s.Partner>=0) BindPair(lead,Body(s.Partner),t,hue);
                 if(s.Double) {
                     float flare=feedback>0?Hop(t):.55f;
                     for(int i=0;i<7;i++) {
@@ -29,7 +30,7 @@ namespace Sillyeok
                     }
                 }
                 if(s.Actor<0 && s.Cause!=6 && !s.Healing && feedback>0) {
-                    float charge=Smooth(1-wind/(s.Spotlight?22:14));
+                    float charge=Smooth(1-wind/Technique.Windup(s.Cause,s.Spotlight));
                     if(charge>0) ChargeBoss(at,charge);
                 }
             }
@@ -73,9 +74,61 @@ namespace Sillyeok
             }
         }
 
+        // The strand joins the two attackers' shoes. It never previews the result's destination.
+        void BindPair(Figure a,Figure b,float t,int hue)
+        {
+            float r=b.Size*(1.25f-.25f*t);
+            var end=b.Ground;
+            ui.Oval(end.x,end.y,r,r*.29f,Ink,8);
+            ui.Oval(end.x,end.y,r,r*.29f,hue,4);
+            var start=a.Ground;
+            float bend=Mathf.Min(102,Vector2.Distance(start,end)*.18f);
+            if(start.y+end.y>1120) bend=-bend;
+            var mid=(start+end)*.5f+Vector2.up*bend;
+            float alpha=.45f+.51f*Smooth(t*3);
+            ui.Stroke(start,mid,end,12,Ink,alpha);
+            ui.Stroke(start,mid,end,7,Sun,alpha);
+            ui.Stroke(start,mid,end,2,Milk,alpha);
+            if(feedback==0) return;
+            for(int i=0;i<2;i++) {
+                int color=Colors[game.Players[i==0?game.Actor:game.Partner].Hero];
+                var at=i==0?start:end;
+                float width=(i==0?a.Size:b.Size)*.58f;
+                float swell=Hop(t)*feedback*.5f;
+                for(int k=0;k<5;k++) {
+                    float angle=k*2*Mathf.PI/5+t*3;
+                    Vector2 p=at+new Vector2(Mathf.Cos(angle)*width,Mathf.Sin(angle)*width*.24f);
+                    Vector2 q=p+new Vector2(9*Mathf.Cos(angle),-(57+k%3*17)*swell);
+                    ui.Stroke(p,(p+q)*.5f+Vector2.right*8,q,11,Ink,alpha);
+                    ui.Stroke(p,(p+q)*.5f+Vector2.right*8,q,7,Sun,alpha);
+                }
+                for(int k=0;k<3;k++) {
+                    float u=Mathf.Repeat(2*t+.33f*k,1);
+                    Vector2 pos=Vector2.Lerp(at,i==0?end:start,u)+Vector2.up*(.5f*bend*Hop(u));
+                    float size=9+10*Hop(u);
+                    ui.Box(pos.x-size*.5f,pos.y-size*.5f,size,size,Ink,0,alpha,45);
+                    ui.Box(pos.x-size*.33f,pos.y-size*.33f,size*.66f,size*.66f,color,0,alpha,45);
+                }
+            }
+        }
+
         void ChargeBoss(Vector2 at,float t)
         {
-            if(game.Stage==0) {
+            if(game.Cause==Technique.Coin) {
+                // Flip a blank brass coin. The two faces remain indistinguishable in flight.
+                float lift=Hop(t),y=at.y-158-115*lift,x=at.x-34+68*t;
+                float width=14+59*Mathf.Abs(Mathf.Cos(t*10.5f));
+                ui.Oval(x,y,width+8,82,Ink);
+                ui.Oval(x,y,width,74,0xe87f18);
+                ui.Oval(x+2,y-3,width*.88f,68,Sun);
+                ui.Oval(x+2,y-3,width*.69f,57,0xbf6118,3);
+                ui.Box(x-width*.13f,y-14,width*.30f,22,Ink,0,1,16);
+                for(int i=-1;i<=1;i+=2) {
+                    var edge=new Vector2(x+i*49,y+2);
+                    ui.Line(edge,edge+new Vector2(8*i,56*lift),5,Milk,lift);
+                    ui.Line(edge+new Vector2(8*i,20),edge+new Vector2(18*i,90*lift),3,Sun,lift);
+                }
+            } else if(game.Stage==0) {
                 for(int k=0;k<3;k++) {
                     float alpha=Mathf.Clamp01(t*4-k*.54f);
                     float a=(k-1)*.99f+t*.54f;
@@ -87,10 +140,26 @@ namespace Sillyeok
             } else if(game.Stage==1) {
                 for(int i=0;i<3;i++) {
                     float w=220+96*(1-t)+43*i;
+                    bool encore=game.Cause==Technique.Echo;
                     ui.Oval(at.x,at.y,w,w*.35f,0x472365,8,t*.70f);
-                    ui.Oval(at.x,at.y,w,w*.35f,0xffcf59,4,t);
+                    ui.Oval(at.x,at.y,w,w*.35f,encore?0xfb5873:0xffcf59,4,t);
+                }
+                if(game.Cause==Technique.Drum || game.Cause==Technique.Echo) {
+                    float side=game.Cause==Technique.Drum?-1:1;
+                    for(int i=0;i<4;i++) {
+                        var p=at+new Vector2(side*86,-134);
+                        var d=new Vector2(side*Mathf.Cos(.65f*i),-Mathf.Sin(.65f*i));
+                        ui.Line(p+d*31,p+d*(58+47*t),10,Ink,t);
+                        ui.Line(p+d*31,p+d*(53+47*t),5,Sun,t);
+                    }
                 }
             } else {
+                if(game.Cause==Technique.Bite) for(int i=0;i<6;i++) {
+                    float a=i*Mathf.PI/3+t*1.6f;
+                    var pos=at+new Vector2(Mathf.Cos(a)*(211-45*t),Mathf.Sin(a)*119-121);
+                    float size=28+12*t;
+                    ui.Art("Broadcast",1,pos.x-size/2,pos.y-size/2,size,size,false,t,t*90+i*38);
+                }
                 for(int k=-1;k<=1;k++) {
                     var p=at+new Vector2(24*k,-80);
                     ui.Stroke(p+new Vector2(156,-137*t),p+new Vector2(160,-36),p+new Vector2(149,27),12,Ink,t);

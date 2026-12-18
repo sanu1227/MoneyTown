@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [switch]$Internet,
     [switch]$FullMatch
@@ -35,12 +35,12 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|COMBAT_OK)').Line
 }
 try {
-    if ($Mode -in 'Clip','Court') {
-        $expected=if ($Mode -eq 'Court') {720} else {1680}
-        $special=if ($Mode -eq 'Court') {@('--festival-court','yes')} else {@()}
+    if ($Mode -in 'Clip','Court','Combat') {
+        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} else {1680}
+        $special=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $special
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count

@@ -10,7 +10,7 @@ namespace Sillyeok
             var s=game;
             string label=Technique.Name(s.Cause),detail;
             switch(s.Cause) {
-                case Technique.Coin: detail="앞면은 우리, 뒷면은 자기!"; break;
+                case Technique.Coin: detail="앞면은 우리, 뒷면은 엽전통!"; break;
                 case Technique.Drum: detail="두 번째는 누가 맞을까?"; break;
                 case Technique.Bite: detail="꽃값은 누가 낼까?"; break;
                 case Technique.Duet: detail=Pair(s.Actor,s.Partner); break;

@@ -50,7 +50,7 @@ namespace Sillyeok
             "범장원 체력이 절반까지 내려가면 모든 도장 피해가 두 배.",
             "범장원이 첫 동작에 힘을 쏟는다. 첫 효과만 세 배!"
         };
-        public static readonly string[] Calls = { "자동", "앞으로", "왼쪽", "뒤로", "오른쪽", "공격", "회피", "필살기", "비기" };
+        public static readonly string[] Calls = { "자동", "앞으로", "왼쪽", "뒤로", "오른쪽", "공격", "회피", "파고들기", "내려찍기" };
         public static readonly string[] Story = {
             "복작시장 수선대에 맡긴 우리 운동화 네 켤레가 몽땅 터졌다.",
             "복권 앞면엔 ‘운동화 네 켤레 증정’. 뒷면엔 아주 작게 ‘장원전 우승 시’.",

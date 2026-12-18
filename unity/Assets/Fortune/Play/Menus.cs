@@ -180,7 +180,7 @@ namespace Sillyeok
             GuideRow(311,"W A S D","뽑힌 방향으로 이동");
             GuideRow(382,"왼쪽 클릭","공격 시도");
             GuideRow(453,"Space","회피 시도");
-            GuideRow(524,"Q  /  E","선수 특수기");
+            GuideRow(524,"Q  /  E","파고들기  /  내려찍기");
             GuideRow(595,"1 ~ 4","웃음 · 사과 · 칭찬 · 억울");
             GuideRow(666,"Tab 꾹","도장과 최근 사건 보기");
             ui.Box(744,251,4,384,Indigo);

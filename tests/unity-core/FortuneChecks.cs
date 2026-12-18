@@ -148,9 +148,75 @@ static class FortuneChecks
         Console.WriteLine($"Practice checks passed | 160 paired runs | {moves} moves, {reactions} reactions, {pairs} exchanges");
     }
 
+    static void QueuedDuet(int[] roster,bool walking)
+    {
+        // Find a duet directly after an opponent. Both players act just
+        // before the preview and neither can have spent the gesture yet.
+        for(uint seed=1;seed<=16;seed++) {
+            var match=new Match(seed,roster);
+            var s=match.State;
+            while(s.Phase!=Phase.Result) {
+                bool waiting=s.Phase==Phase.Fight && s.Actor<0 && s.PhaseTicks+1==s.TargetAt;
+                if(waiting)
+                    for(int i=0;i<s.Count;i++) match.Press(i,walking?1:7+i%2);
+                match.Tick();
+                if(!waiting || s.Phase!=Phase.Fight || s.Cause!=Technique.Duet) continue;
+                int partner=s.Partner;
+                int assist=walking?0:7+partner%2;
+                Must(s.Verb==(walking?1:7+s.Actor%2) && s.PartnerVerb==assist,"both queued gestures start the duet");
+                do { match.Tick(); } while(s.Phase==Phase.Fight && s.Cause==Technique.Duet);
+                Must(s.Latest.PartnerVerb==assist,"queued assist survives contact");
+                while(s.Phase==Phase.Fight) {
+                    if(s.Actor==partner && Technique.IsBasic(s.Cause)) {
+                        Must(s.Verb==(walking?1:0),"assist spends a gesture, never a step");
+                        return;
+                    }
+                    match.Tick();
+                }
+                break;
+            }
+        }
+        Must(false,"duet followed by the partner's own draw");
+    }
+
+    static void PairedGestures()
+    {
+        for(int count=2;count<=4;count++) {
+            int[] roster=new int[count];
+            for(int i=0;i<count;i++) roster[i]=i;
+            QueuedDuet(roster,false);
+            QueuedDuet(roster,true);
+            var control=new Match(8,roster);
+            var duo=new Match(8,roster);
+            var s=duo.State;
+            void Advance(int ticks) {
+                for(int i=0;i<ticks;i++) { control.Tick(); duo.Tick(); }
+            }
+            while(s.Cause!=Technique.Duet && s.Phase!=Phase.Result) Advance(1);
+            Must(s.Phase==Phase.Fight && s.Actor!=s.Partner,"duet appears");
+            int lead=s.Actor,partner=s.Partner;
+            Advance(8);
+            Must(duo.Press(lead,5) && duo.Press(partner,6),"choose both gestures");
+            Advance(7);
+            Must(duo.Press(lead,7) && duo.Press(partner,8),"override deliberate gestures");
+            Advance(7);
+            Must(duo.Press(lead,1) && duo.Press(partner,4),"keep moving");
+            Must(s.Verb==7 && s.PartnerVerb==8,"walking never erases the two finishes");
+            while(s.Cause==Technique.Duet && s.Phase==Phase.Fight) Advance(1);
+            var h=s.Latest;
+            Must(h.Cause==Technique.Duet && h.Verb==7 && h.PartnerVerb==8 && h.From==lead && h.Partner==partner,
+                "capture the two gestures for playback");
+            Must(h.At==control.State.Latest.At && h.Delta==control.State.Latest.Delta && h.To==control.State.Latest.To,
+                "gestures never change targets, damage or timing");
+            Must(s.Phase!=Phase.Fight || s.PartnerVerb==0,"no stale assist on the next draw");
+        }
+        Console.WriteLine("Duet gestures passed | both commands survive held movement without changing the roll");
+    }
+
     public static void Run()
     {
         HitTiming();
+        PairedGestures();
         CourtMovement();
         PracticeFriends();
         BadRoster(null);
@@ -292,6 +358,7 @@ static class FortuneChecks
                         var before=new HitBeat(a,h.At+HitBeat.Flight-.05f);
                         var landed=new HitBeat(a,h.At+HitBeat.Flight);
                         Must(!before.Landed && before.Team==oldHp && before.Enemy==oldEnemy,"no early health change");
+                        Must(before.Charge==h.ChargeBefore && landed.Charge==a.Charge,"charge changes on contact");
                         Must(landed.Landed && landed.Team==a.Team && landed.Enemy==a.Enemy,"health at contact");
                         Must((landed.Shock>0)==(h.Delta<0) && (landed.Freeze>0)==(h.Delta<0),"impact only on damage");
                         contacts++;

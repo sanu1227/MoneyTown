@@ -80,6 +80,9 @@ static void Verify(int count)
     corrupt.State.Latest.From=corrupt.State.Latest.Partner=0;
     Check(!corrupt.IsValid(),"single actor pretending to be a pair");
     corrupt=Snapshot(0);
+    corrupt.State.PartnerVerb=9;
+    Check(!corrupt.IsValid(),"invalid support gesture");
+    corrupt=Snapshot(0);
     corrupt.State.Latest.Cause=Technique.Bloom;
     Check(!corrupt.IsValid(),"foreign stage move");
     corrupt=Snapshot(0);
@@ -105,20 +108,39 @@ static void Verify(int count)
     Check(returned.error==null && !Tell(0,"press",1),"stale socket rejected");
     slots[0]=(returned.player,returned.id);
     Check(Snapshot(0).Self==0 && Wire.Encode(Snapshot(0).State)==Wire.Encode(Snapshot(1).State),"exact restore");
-    int duets=0,beats=0;
+    int duets=0,beats=0,gestureRoll=-1;
+    bool sawGestures=false;
     for(int tick=0;tick<7400;tick++) {
         hub.Tick();
         if(tick%5!=0) continue;
         var frame=Snapshot(0);
         Check(frame.IsValid(),"live move deserialized");
         if(frame.State.Phase==Phase.Result) break;
+        var state=frame.State;
+        if(gestureRoll<0 && state.Phase==Phase.Fight && state.Cause==Technique.Duet &&
+           state.Now-state.Players[state.Actor].MoveAt>=7 && state.Now-state.Players[state.Partner].MoveAt>=7) {
+            Tell(state.Actor,"press",7);
+            Tell(state.Partner,"press",8);
+            var forecast=Snapshot(state.Partner);
+            Check(forecast.IsValid() && forecast.State.Verb==7 && forecast.State.PartnerVerb==8 &&
+                Wire.Encode(forecast.State)==Wire.Encode(Snapshot(state.Actor).State),"both clients see the two gestures");
+            gestureRoll=state.Roll;
+            forecast.State.PartnerVerb=1;
+            Check(!forecast.IsValid(),"walking is not an assist gesture");
+            // Press changes both fighters immediately. Compare the post-input snapshots.
+            frame=Snapshot(0);
+        }
         var h=frame.State.Latest;
         if(h==null || frame.State.Now-h.At>=5) continue;
+        if(h.Order==0 && h.Root==gestureRoll) {
+            Check(h.Cause==Technique.Duet && h.Verb==7 && h.PartnerVerb==8,"duet gestures arrive together");
+            sawGestures=true;
+        }
         if(h.Partner>=0) duets++;
         if(Technique.IsExtra(h.Cause)) beats++;
         Check(Wire.Encode(frame.State)==Wire.Encode(Snapshot(1).State),"same live cues on both clients");
     }
-    Check(duets>0 && beats>0,"room transmits duet and second beat");
+    Check(duets>0 && beats>0 && sawGestures,"room transmits duet, gestures and second beat");
     var finished=Snapshot(0);
     Check(finished.IsValid() && Wire.Utf8.GetByteCount(Wire.Encode(finished))<32768,"result size");
     finished.State.Moments[0].Feet.Clear();

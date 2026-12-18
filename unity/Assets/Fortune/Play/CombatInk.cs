@@ -48,18 +48,31 @@ namespace Sillyeok
         void DrawStrike(HitBeat beat,Vector2 point,Vector2 push)
         {
             var h=beat.Hit;
-            var a=Body(h.From);
+            // Flowers fly back from the one who paid. When the tiger pays itself
+            // the previous victim is the tiger, not the eventual beneficiary.
+            int origin=h.Cause==Technique.Bloom && beat.Index>0?game.Hits[beat.Index-1].To:h.From;
+            var a=Body(origin);
             var b=Body(h.To);
             int style=Weapon(h.From);
             Vector2 from=a.Chest;
-            if(h.From!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
+            if(origin!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
+            if(h.Partner>=0 && h.Partner!=h.To) {
+                var friend=Body(h.Partner);
+                Vector2 assist=friend.Chest+Vector2.ClampMagnitude(point-friend.Chest,friend.Size*.29f);
+                if(!beat.Damaging) Petals(beat,assist,point,false);
+                else if(beat.Motion<4 && beat.FlightProgress>0)
+                    SendStrike(beat,Weapon(h.Partner),assist,point,(point-assist).normalized,true);
+            }
             if(!beat.Damaging) {
-                Petals(beat,from,point);
+                Petals(beat,from,point,origin==h.To);
             } else {
                 float t=beat.Motion;
                 if(h.From!=h.To && t<4 && beat.FlightProgress>0)
                     SendStrike(beat,style,from,point,push);
-                if(beat.Landed && t<6) Splinters(beat,style,point,push);
+                if(beat.Landed && t<6) {
+                    if(h.Partner>=0) TwinImpact(beat,point);
+                    Splinters(beat,style,point,push);
+                }
                 if(t>5 && t<10) {
                     float slide=(t-5)/5;
                     for(int i=0;i<4;i++) {
@@ -73,7 +86,7 @@ namespace Sillyeok
             if(beat.Landed && !ShowingHistory) Number(beat,b,push,style);
         }
 
-        void SendStrike(HitBeat beat,int style,Vector2 from,Vector2 point,Vector2 push)
+        void SendStrike(HitBeat beat,int style,Vector2 from,Vector2 point,Vector2 push,bool assist=false)
         {
             float power=beat.Power,travel=beat.FlightProgress;
             float fade=1-Smooth(beat.Motion/4);
@@ -89,6 +102,10 @@ namespace Sillyeok
                 }
             } else {
                 float bow=Mathf.Min(83,Vector2.Distance(from,end)*.18f);
+                int verb=assist?beat.Hit.PartnerVerb:beat.Hit.Verb;
+                if(verb==7) bow*=.16f;
+                if(verb==8) bow=Mathf.Min(188,Vector2.Distance(from,end)*.43f);
+                if(assist && verb!=8) bow=-bow;
                 // A misfire crossing the ring should pass above or below the rival's face.
                 if(beat.Hit.From>=0 && beat.Hit.To>=0 && (from.x-OpponentX)*(point.x-OpponentX)<0) {
                     float pathY=Mathf.Lerp(from.y,point.y,Mathf.InverseLerp(from.x,point.x,OpponentX));
@@ -96,6 +113,13 @@ namespace Sillyeok
                 }
                 var mid=(from+end)*.5f+Vector2.down*bow;
                 Slash(from,mid,end,(style==3?18:29)*power,style,fade);
+                if(verb==7 && feedback>0) for(int i=-1;i<=1;i+=2)
+                    ui.Stroke(from+dir*i*27,mid+dir*i*19,end+dir*i*8,6,Spark[style],fade*.86f);
+                if(verb==8 && feedback>0 && beat.Landed) {
+                    float r=44+Smooth(beat.Motion/4)*152;
+                    ui.Oval(point.x,point.y,r,r*.26f,Ink,9,fade);
+                    ui.Oval(point.x,point.y,r,r*.26f,Sun,5,fade);
+                }
                 if(style==1 || style==5) {
                     for(int i=0;i<3;i++) {
                         float u=.3f+i*.29f;
@@ -111,6 +135,22 @@ namespace Sillyeok
                 } else if(style==2 || style==3) {
                     for(int i=-1;i<=1;i+=2)
                         ui.Stroke(from+dir*i*19,mid+dir*i*47,end+dir*i*12,9,White,fade);
+                }
+            }
+        }
+
+        void TwinImpact(HitBeat beat,Vector2 p)
+        {
+            if(feedback==0) return;
+            float t=Smooth(beat.Motion/6),opacity=(1-t)*feedback*.5f;
+            float r=(49+87*t)*(beat.Hit.To<0?1:.73f);
+            for(int i=0;i<2;i++) {
+                int style=Weapon(i==0?beat.Hit.From:beat.Hit.Partner);
+                var dir=new Vector2(.86f,i==0?.51f:-.51f);
+                for(int j=-1;j<=1;j+=2) {
+                    Vector2 a=p+dir*(j*r*(.12f+.83f*t));
+                    Vector2 b=p+dir*(j*r*1.32f);
+                    Slash(a,(a+b)*.5f+Behind(dir)*j*9,b,26*(1-t),style,opacity);
                 }
             }
         }
@@ -140,10 +180,10 @@ namespace Sillyeok
             }
         }
 
-        void Petals(HitBeat beat,Vector2 from,Vector2 to)
+        void Petals(HitBeat beat,Vector2 from,Vector2 to,bool self)
         {
             float fade=1-Smooth((beat.Age-8)/6);
-            if(beat.Hit.From==beat.Hit.To) {
+            if(self) {
                 if(beat.Landed) Cross(to.x+61,to.y-47-beat.Age*5,fade);
                 return;
             }
@@ -164,6 +204,7 @@ namespace Sillyeok
             }
         }
 
+        Rect numberRect;
         void Number(HitBeat beat,Figure b,Vector2 push,int style)
         {
             var h=beat.Hit;
@@ -171,7 +212,7 @@ namespace Sillyeok
             float age=beat.Age,fade=1-Smooth((age-8)/6);
             float side=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
             if(!boss && (b.Ground.x<164 || b.Ground.x>1436)) side=-side;
-            float x=Mathf.Clamp(b.Ground.x+side*(b.Size*.49f+24),77,1523);
+            float x=Mathf.Clamp(b.Ground.x+side*(b.Size*.49f+32),86,1514);
             float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
             bool shout=beat.Heavy && h.Order==0;
             y=Mathf.Clamp(y,shout?(boss?221:255):boss?170:214,679);
@@ -179,14 +220,16 @@ namespace Sillyeok
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             float angle=beat.Heavy?side*(6+5*pop):0;
             if(shout && beat.Motion<6)
-                ui.Words(Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
+                ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
             string text=Roster.Change(h);
             ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                 TextAnchor.MiddleCenter,4,fade,rotation:angle);
-            if(h.Order>0 || h.Partner>=0 || h.Cause==Technique.Coin)
+            bool detail=h.Order>0 || h.Cause==Technique.Coin;
+            numberRect=Rect.MinMaxRect(x-(detail?87:68),y-(shout?86:45),x+(detail?87:68),y+(detail?65:40));
+            if(detail)
                 ui.Words(h.Cause==Technique.Coin?(boss?"뒷면":"앞면"):Technique.Name(h.Cause),
-                    x-89,y+27,178,40,21,h.Partner>=0?Sun:Aqua,TextAnchor.MiddleCenter,3,fade);
+                    x-89,y+31,178,40,21,Aqua,TextAnchor.MiddleCenter,3,fade);
         }
     }
 }

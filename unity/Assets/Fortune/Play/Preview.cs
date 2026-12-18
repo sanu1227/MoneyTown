@@ -113,6 +113,40 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_COURT_OK steps="+game.Players[me].Inputs+" bounds="+minX+","+minY+".."+maxX+","+maxY);
         }
 
+        // The same actual run used by the signature checks. Cut between exchanges,
+        // never within the four-part mishap or a rival's two-beat move.
+        IEnumerator RecordCombat()
+        {
+            var end=new WaitForEndOfFrame();
+            const int frames=25*MovieFps;
+            BeginRecording(frames,out var melody,out var rhythm);
+            Practice(8);
+            int[] cuts={0,192,420,606,1062,1284};
+            int[] at={150,507,845,1369,1766,1857};
+            int[] expected={Technique.Coin,Technique.Echo,Technique.Duet,Technique.Bloom,Technique.Duet,Technique.Bloom};
+            int segment=0,seen=0;
+            for(movieFrame=0;movieFrame<frames;movieFrame++) {
+                if(segment+1<cuts.Length && movieFrame==cuts[segment+1]) segment++;
+                float exact=at[segment]+(movieFrame-cuts[segment])*(float)Frame.Rate/MovieFps;
+                while(game.Now<(int)exact && game.Phase!=Phase.Result) local.Tick();
+                displayAt=Clock-(exact-(int)exact)/Frame.Rate;
+                if(movieFrame==468) TryPlay(7);
+                if(movieFrame==1110) TryPlay(8);
+                if(movieFrame==749) SendCheer(4);
+                if(movieFrame==1185) SendCheer(3);
+                yield return end;
+                CheckThat(InFight && !menu,"combat clip is in arena");
+                var h=game.Latest;
+                if(h!=null && h.Cause==expected[segment] && game.Now==h.At+2) seen|=1<<segment;
+                Shot("shot"+movieFrame.ToString("D4"));
+                WriteBed(melody,rhythm);
+            }
+            movieFrame=-1;
+            CheckThat(seen==(1<<cuts.Length)-1,"combat clip contains all planned contacts");
+            SaveMix();
+            Debug.Log("FESTIVAL_COMBAT_OK scenes="+cuts.Length);
+        }
+
         IEnumerator RecordPreview()
         {
             var frameEnd=new WaitForEndOfFrame();

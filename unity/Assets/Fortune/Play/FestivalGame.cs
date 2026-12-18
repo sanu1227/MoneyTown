@@ -84,7 +84,7 @@ namespace Sillyeok
             lastInput=-10;
             localVerb=0;
             buffered=0;
-            if(next==Page.Game) lastShot=lastSwing=-1;
+            if(next==Page.Game) lastShot=lastSwing=lastCall=-1;
         }
 
         void ClearChoices(List<Choice> list)
@@ -234,7 +234,7 @@ namespace Sillyeok
             else if(!local.Press(value)) return false;
             lastInput=Clock;
             localVerb=value;
-            if(IsSwing(value)) SwingSound(game.Players[me].Hero);
+            if(IsSwing(value)) SwingSound(game.Players[me].Hero,value);
             else Tone(1);
             return true;
         }

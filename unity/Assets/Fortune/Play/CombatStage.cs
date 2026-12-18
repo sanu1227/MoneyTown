@@ -35,7 +35,7 @@ namespace Sillyeok
                 var f=s.Players[i];
                 ref var actor=ref cast[i];
                 float elapsed=beat.Recap?20:Mathf.Max(0,tick-f.MoveAt);
-                if(hit!=null && (hit.From==i || hit.To==i) && beat.Landed) {
+                if(hit!=null && (hit.From==i || hit.To==i || hit.Partner==i) && beat.Landed) {
                     float caught=Mathf.Min(beat.Freeze,beat.Age)*(1-Smooth(beat.Motion/6));
                     elapsed=Mathf.Max(0,elapsed-caught);
                 }
@@ -58,8 +58,14 @@ namespace Sillyeok
                 if(IsSwing(verb) && action<6.5f) {
                     float side=actor.Left?-1:1;
                     actor.Pose=action<1.6f?4:action<3.9f?2:5;
-                    actor.Ground.x+=side*(-11*Hop(action/2.2f)+25*Hop((action-1.45f)/5));
+                    float surge=Hop((action-1.45f)/5);
+                    actor.Ground.x+=side*(-11*Hop(action/2.2f)+(verb==7?46:25)*surge);
                     actor.Lift=(f.Hero==3?24:7)*Hop((action-1.2f)/4.9f);
+                    if(verb==7) actor.Tilt=side*10*Hop((action-1.35f)/3);
+                    if(verb==8) {
+                        actor.Lift+=42*Hop(action/4.1f);
+                        actor.Tilt=side*(-14*Hop(action/3.8f)+9*Hop((action-3.3f)/2.8f));
+                    }
                     strokes[i]=(action-1.3f)/4;
                 } else if(elapsed<7) {
                     actor.Pose=1;
@@ -68,18 +74,66 @@ namespace Sillyeok
                 }
             }
 
-            if(!Replay && wind<=4.5f && s.Cause!=6) LeanBack(s.Actor,Smooth((4.5f-wind)/3));
-            if(beat.Recap && beat.Age<-2) LeanBack(hit.From,Smooth((4+beat.Age)/2));
+            if(!Replay && wind<=4.5f && s.Cause!=Technique.Overtime) {
+                float t=Smooth((4.5f-wind)/3);
+                LeanBack(s.Actor,s.Verb,t);
+                if(s.Partner>=0) LeanBack(s.Partner,s.PartnerVerb,t);
+            }
+            if(beat.Recap && beat.Age<-2) {
+                float t=Smooth((4+beat.Age)/2);
+                LeanBack(hit.From,hit.Verb,t);
+                if(hit.Partner>=0) LeanBack(hit.Partner,hit.PartnerVerb,t);
+            }
         }
 
-        void LeanBack(int seat,float t)
+        void LeanBack(int seat,int verb,float t)
         {
             ref var actor=ref Body(seat);
             actor.Ground.x+=(actor.Left?1:-1)*t*(seat<0?19:13);
             actor.Tilt=(actor.Left?-1:1)*5*t;
             if(seat<0) { actor.Lift-=12*t; return; }
+            if(verb==8) actor.Lift=Mathf.Lerp(actor.Lift,58,t);
+            if(verb==7) actor.Ground.x+=(actor.Left?18:-18)*t;
             actor.Pose=4;
             strokes[seat]=-1;
+        }
+
+        // Both hands share a contact time. The supporter's shorter step keeps two
+        // close-range actors from stacking on top of the same target.
+        void Swing(int seat,HitBeat beat,Vector2 point,bool support)
+        {
+            if(seat==beat.Hit.To && beat.Landed) return;
+            ref var f=ref Body(seat);
+            int hero=game.Players[seat].Hero;
+            int verb=support?beat.Hit.PartnerVerb:beat.Hit.Verb;
+            Vector2 path=point-f.Chest;
+            var direction=path.normalized;
+            if(Mathf.Abs(direction.x)>.23f && seat!=beat.Hit.To) f.Left=direction.x<0;
+            f.Pose=beat.Age<-.9f?4:beat.Motion<2.4f?2:5;
+            strokes[seat]=(beat.Motion+1.5f)/5.6f;
+            f.Tilt=0;
+            float reach=hero==0?245:hero==3?204:hero==2?94:51;
+            if(verb==7) reach+=82;
+            if(verb==6) reach=0;
+            if(support) reach*=.59f;
+            if(!beat.Damaging) reach=24;
+            float spacing=f.Size*.39f+(beat.Hit.Partner>=0?Body(beat.Hit.To).Size*.31f:0);
+            float distance=Mathf.Min(reach,Mathf.Max(0,path.magnitude-spacing));
+            if(seat!=beat.Hit.To) {
+                f.Ground.x+=direction.x*(distance*beat.Thrust-11*(1-beat.FlightProgress));
+                f.Ground.y+=Mathf.Clamp(direction.y*distance*.49f,-82,64)*beat.Thrust;
+            }
+            f.Lift=(hero==3?34:hero==0?17:9)*beat.Thrust;
+            if(verb==7) {
+                f.Tilt=(f.Left?-1:1)*9*beat.Thrust;
+                f.Ground.x-=(f.Left?-18:18)*(1-beat.FlightProgress);
+            } else if(verb==8) {
+                f.Lift+=58*(1-beat.FlightProgress);
+                f.Tilt=(f.Left?-1:1)*(-12+21*beat.FlightProgress)*(1-Smooth(beat.Motion/5));
+            } else if(verb==6) {
+                f.Ground.x-=direction.x*33*beat.Thrust;
+                f.Lift+=23*beat.Thrust;
+            }
         }
 
         void DrawExchange(HitBeat beat,float tick,float wind)
@@ -93,6 +147,7 @@ namespace Sillyeok
                 ref var b=ref Body(h.To);
                 bool same=h.From==h.To;
                 push=same?new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
+                if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
                 point=b.Chest;
                 if(!same) point-=push*b.Size*(h.To<0?.265f:.34f);
                 if(h.To<0 && beat.Damaging) point.y+=b.Size*.065f;
@@ -101,26 +156,16 @@ namespace Sillyeok
                     point.y=b.Ground.y-b.Size*(same?.32f:height)-b.Lift;
                 }
                 if(h.To<0 && !beat.Damaging) point=b.Ground-b.Size*new Vector2(.087f,game.Stage==2?.68f:.75f);
-                if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=6 && !(same && beat.Landed)) {
-                    float thrust=beat.Thrust;
-                    if(Mathf.Abs(push.x)>.23f && !same) a.Left=push.x<0;
+                if(h.Partner>=0 && h.To<0 && beat.Damaging)
+                    point=b.Ground-new Vector2(16*push.x,b.Size*.24f);
+                if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=Technique.Overtime) {
                     if(h.From>=0) {
-                        int hero=game.Players[h.From].Hero;
-                        a.Pose=beat.Age<-.9f?4:beat.Motion<2.4f?2:5;
-                        strokes[h.From]=(beat.Motion+1.5f)/5.6f;
-                        a.Tilt=0;
-                        float reach=hero==0?245:hero==3?204:hero==2?94:51;
-                        if(!beat.Damaging) reach=24;
-                        float distance=Mathf.Min(reach,Mathf.Max(0,Vector2.Distance(a.Chest,point)-a.Size*.39f));
-                        if(!same) {
-                            a.Ground.x+=push.x*(distance*thrust-11*(1-beat.FlightProgress));
-                            a.Ground.y+=Mathf.Clamp(push.y*distance*.49f,-82,64)*thrust;
-                        }
-                        a.Lift=(hero==3?34:hero==0?17:9)*thrust;
-                    } else {
+                        Swing(h.From,beat,point,false);
+                        if(h.Partner>=0) Swing(h.Partner,beat,point,true);
+                    } else if(!(same && beat.Landed)) {
                         a.Pose=1;
                         a.Left=push.x<0;
-                        a.Ground+=new Vector2(push.x*98,push.y*58)*thrust;
+                        a.Ground+=new Vector2(push.x*98,push.y*58)*beat.Thrust;
                         a.Lift=Hop(beat.FlightProgress)*(game.Stage==1?45:22);
                     }
                 }
@@ -156,11 +201,12 @@ namespace Sillyeok
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
             KeepInside();
             // Order by the actual feet as players cross lanes. Draw a striking player last.
-            int attacking=h!=null && beat.Thrust>.06f?h.From:-1;
+            bool striking=h!=null && beat.Thrust>.06f;
             int count=0;
             for(int seat=-1;seat<game.Count;seat++) {
                 int at=count++;
-                float depth=seat>=0 && seat==attacking?float.MaxValue:Body(seat).Ground.y;
+                bool lead=striking && seat>=0 && (seat==h.From || seat==h.Partner);
+                float depth=lead?float.MaxValue:Body(seat).Ground.y;
                 while(at>0 && depth<orderDepth[at-1]) {
                     orderDepth[at]=orderDepth[at-1];
                     orderSeat[at]=orderSeat[at-1];
@@ -172,6 +218,7 @@ namespace Sillyeok
             for(int i=0;i<count;i++)
                 if(orderSeat[i]<0) DrawOpponent(beat);
                 else DrawFighter(orderSeat[i]);
+            numberRect=default;
             if(h!=null && beat.Age<15) DrawStrike(beat,point,push);
         }
 

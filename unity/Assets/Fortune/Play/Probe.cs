@@ -184,7 +184,7 @@ namespace Sillyeok
         IEnumerator CheckSpecials()
         {
             // One unmodified practice run contains both directions of the tiger's transfer,
-            // two different drummers' targets, an own goal and a clean two-player strike.
+            // two different drum targets, an own goal and a clean two-player strike.
             Practice(8);
             PracticeRate=0;
             displayAt=Clock+60;
@@ -212,6 +212,10 @@ namespace Sillyeok
                 CheckThat(Wire.Encode(game)==before,"rendering never changes the draw");
                 if(image=="duet" || image=="duet-miss") {
                     CheckThat(h.Partner!=h.From && game.Charge==0 && h.ChargeBefore==game.Capacity,"duet meter spent at contact");
+                    CheckThat(cast[h.From].Pose==2 && cast[h.Partner].Pose==2 && Body(h.To).Pose==3,"both players strike together");
+                    int sounded=voice;
+                    yield return end;
+                    CheckThat(voice==sounded,"no repeat on held duet pose");
                 }
                 Shot(image);
             }
@@ -270,7 +274,7 @@ namespace Sillyeok
                 PlayerPrefs.Save();
                 Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
             } else if(kind=="clip") {
-                yield return Arg("court")=="yes" ? RecordCourt() : RecordPreview();
+                yield return Arg("combat")=="yes"?RecordCombat():Arg("court")=="yes"?RecordCourt():RecordPreview();
             } else if(kind=="solo") {
                 Shot("home");
                 Select("settings");

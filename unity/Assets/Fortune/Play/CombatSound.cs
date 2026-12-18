@@ -5,20 +5,30 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        int lastSwing=-1;
-        void SwingSound(int style) => Tone(Rush+style,.47f);
+        int lastSwing=-1,lastCall=-1;
+        void SwingSound(int style,int verb=5) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f);
         void ExchangeSound(HitBeat beat,float wind)
         {
             if(menu && !network) return;
             var h=beat.Hit;
             // Deduplicate by event, not by object identity. Online frames are freshly deserialized.
-            bool upcoming=!Replay && wind<=1.9f && game.Cause!=6;
+            if(!Replay && game.Spotlight && lastCall!=game.Roll && wind>=12 &&
+                wind<=Technique.Windup(game.Cause,true)-8) {
+                lastCall=game.Roll;
+                switch(game.Cause) {
+                    case Technique.Coin: Tone(CoinCall); break;
+                    case Technique.Drum: Tone(DrumCall); break;
+                    case Technique.Bite: Tone(TigerCall); break;
+                    case Technique.Duet: Tone(DuetCall); break;
+                }
+            }
+            bool upcoming=!Replay && wind<=1.9f && game.Cause!=Technique.Overtime;
             if(upcoming || (beat.Recap && !beat.Landed)) {
                 int actor=upcoming?game.Actor:h.From;
                 int id=upcoming?(game.Roll*8+game.Streak)*2:(h.Root*8+h.Order)*2+1;
                 if(lastSwing!=id) {
                     lastSwing=id;
-                    if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f) SwingSound(Weapon(actor));
+                    if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f) SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb);
                 }
             }
             if(!beat.Landed) return;
@@ -28,8 +38,37 @@ namespace Sillyeok
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             if(!beat.Damaging) { Tone(5,h.Delta>0?1:.36f); return; }
             float pitch=beat.Recap?.885f:1;
-            Tone(Smack+Weapon(h.From),beat.Heavy?.93f:.81f,pitch);
+            if(h.Cause==Technique.Drum) pitch*=1.24f;
+            if(h.Cause==Technique.Echo) pitch*=.79f;
+            Tone(Smack+Weapon(h.From),h.Partner>=0?.74f:beat.Heavy?.93f:.81f,pitch);
+            if(h.Partner>=0) Tone(Smack+Weapon(h.Partner),.56f,pitch*(h.PartnerVerb==8?.84f:1.12f));
             if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,.78f,pitch);
+        }
+
+        static AudioClip TechniqueCall(int k)
+        {
+            var s=new float[Hz*3/4];
+            switch(k) {
+                case CoinCall:
+                    for(int i=0;i<5;i++) Note(s,i*.086f,1337-i*95,.22f,.33f-i*.034f,2);
+                    break;
+                case DrumCall:
+                    Note(s,0,174,.25f,.5f,1);
+                    Note(s,.19f,112,.39f,.57f,1);
+                    break;
+                case TigerCall:
+                    Note(s,0,85,.59f,.45f,1);
+                    Note(s,.05f,64,.64f,.52f,3);
+                    Note(s,.21f,49,.5f,.34f,1);
+                    break;
+                case DuetCall:
+                    Note(s,0,392,.35f,.41f);
+                    Note(s,.105f,587,.41f,.41f);
+                    Note(s,.21f,784,.48f,.32f,2);
+                    Note(s,.21f,392,.47f,.28f);
+                    break;
+            }
+            return Clip("장원전 예고 "+k,s);
         }
 
         // Synthesize once at startup. Separate the rush of air, the material of the hit and its weight.
