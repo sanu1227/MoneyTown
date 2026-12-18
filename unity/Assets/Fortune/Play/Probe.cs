@@ -785,6 +785,7 @@ namespace Sillyeok
                 Toggle();
                 Debug.Log("FESTIVAL_BUFFER_OK");
                 yield return CheckAttempts();
+                yield return CheckLandings();
                 yield return CheckStrike(false);
                 yield return CheckStrike(true);
                 yield return CheckFriends();

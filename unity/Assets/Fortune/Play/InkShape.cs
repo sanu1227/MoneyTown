@@ -187,6 +187,23 @@ namespace Sillyeok
             }
         }
 
+        // Two nested five-point stars. A plus sign would mean healing.
+        void DrawStar(VertexHelper mesh,Rect r)
+        {
+            for(int layer=0;layer<2;layer++) {
+                Color32 tint=layer==0?new Color32(19,19,42,(byte)(color.a*255)):(Color32)color;
+                float radius=r.width*(layer==0?.5f:.32f);
+                int hub=mesh.currentVertCount;
+                mesh.AddVert(r.center,tint,Vector2.zero);
+                for(int i=0;i<10;i++) {
+                    float a=i*(Mathf.PI/5);
+                    float length=(i&1)==0?radius:.48f*radius;
+                    mesh.AddVert(r.center+new Vector2(Mathf.Sin(a),Mathf.Cos(a))*length,tint,Vector2.zero);
+                }
+                for(int i=0;i<10;i++) mesh.AddTriangle(hub,hub+1+i,hub+1+(i+1)%10);
+            }
+        }
+
         public void Set(int kind,float value)
         {
             if(kind==mode && value==amount) return;
@@ -198,6 +215,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==8) {
+                DrawStar(mesh,r);
+                return;
+            }
             if(mode==7) {
                 DrawDust(mesh,r);
                 return;

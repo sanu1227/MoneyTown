@@ -5,7 +5,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        int lastSwing=-1,lastCall=-1;
+        int lastSwing=-1,lastCall=-1,lastFall=-1;
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
@@ -35,6 +35,11 @@ namespace Sillyeok
             }
             if(!beat.Landed) return;
             int stamp=h.At*2+(beat.Recap?1:0);
+            if(beat.Thrown && beat.FloorAge>=0 && lastFall!=stamp) {
+                lastFall=stamp;
+                if(beat.FloorAge<2 && (film==null || pausedAt<0))
+                    Tone(FloorSound,.67f,(beat.Recap?.91f:1)*(h.To<0?1.1f-game.Stage*.1f:1.28f),StagePan(h.To));
+            }
             if(lastShot==stamp) return;
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
@@ -51,6 +56,17 @@ namespace Sillyeok
             if(h.Partner>=0) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
             if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,.72f,pitch);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
+        }
+
+        static AudioClip LandingSound()
+        {
+            var samples=new float[Hz/2];
+            // A short thump, sand hitting the floor, and a small second bounce.
+            Note(samples,0,76,.42f,.59f,1);
+            Note(samples,.014f,218,.19f,.26f,3);
+            Note(samples,.048f,432,.17f,.12f,3);
+            Note(samples,.103f,102,.28f,.21f,1);
+            return Clip("모래판",samples);
         }
 
         static AudioClip BlunderSound(int k)

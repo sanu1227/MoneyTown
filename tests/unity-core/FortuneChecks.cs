@@ -53,6 +53,21 @@ static class FortuneChecks
         var finish=new HitBeat(s,56);
         Must(finish.Finisher && finish.Heavy && finish.Freeze==2.4f && !finish.Recap && finish.Enemy==0,"show winning blow first");
         Must(finish.Burst && !new HitBeat(s,55).Burst,"decisive blow never exposed ahead of contact");
+        Must(finish.Thrown && finish.Air==0 && finish.Slide==0 && finish.Slam==0,"contact before lift");
+        float launchTick=56+finish.Freeze;
+        float floor=launchTick+HitBeat.ToFloor;
+        var apex=new HitBeat(s,launchTick+HitBeat.ToFloor*.5f);
+        var ground=new HitBeat(s,floor+.001f);
+        var hop=new HitBeat(s,floor+.5f*HitBeat.ToFloor*HitBeat.Restitution);
+        Must(apex.Air>.999f && apex.Slam==0 && ground.Air<.001f && ground.Slam>.999f,"first landing");
+        Must(Math.Abs(hop.Air-HitBeat.Restitution*HitBeat.Restitution)<.001f,"rebound height");
+        float previous=0;
+        for(int n=0;n<120;n++) {
+            var f=new HitBeat(s,56+n*.1f);
+            Must(f.Thrown && f.Air>=0 && f.Air<=1 && f.Slide>=previous && f.Slide<=1,"forward flight path");
+            previous=f.Slide;
+        }
+        Must(previous>.999f && new HitBeat(s,67.99f).Air==0 && !contact.Thrown && !heal.Thrown,"grounded before recap");
         for(int index=0;index<4;index++) {
             float t=s.Since+HitBeat.LiveFinish+HitBeat.Inspect(index,4)*(Frame.ReplayTicks-HitBeat.LiveFinish);
             var paused=new HitBeat(s,t);

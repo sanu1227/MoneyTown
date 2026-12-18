@@ -27,15 +27,17 @@ namespace Sillyeok
         {
             var s=game;
             var hit=beat.Hit;
+            float poseAt=beat.Thrown?hit.At+HitBeat.Flight:tick;
             cast[BossSlot]=new Figure {
                 Ground=new Vector2(OpponentX,OpponentY),Size=s.Stage==2?318:s.Stage==1?222:214,
-                Lift=3*Mathf.Sin(tick*.21f),Left=true,Tint=White
+                Lift=3*Mathf.Sin(poseAt*.21f),Left=true,Tint=White
             };
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
                 ref var actor=ref cast[i];
-                float elapsed=beat.Recap?20:Mathf.Max(0,tick-f.MoveAt);
-                if(hit!=null && (hit.From==i || hit.To==i || hit.Partner==i) && beat.Landed) {
+                bool thrown=beat.Thrown && (hit.To==i || hit.From==i || hit.Partner==i);
+                float elapsed=beat.Recap?20:Mathf.Max(0,(thrown?poseAt:tick)-f.MoveAt);
+                if(!beat.Thrown && hit!=null && (hit.From==i || hit.To==i || hit.Partner==i) && beat.Landed) {
                     float caught=Mathf.Min(beat.Freeze,beat.Age)*(1-Smooth(beat.Motion/6));
                     elapsed=Mathf.Max(0,elapsed-caught);
                 }
@@ -55,6 +57,7 @@ namespace Sillyeok
                 bool left=moving && f.X!=f.StartX?f.X<f.StartX:ground.x>Ring.Center;
                 actor=new Figure { Ground=ground,Size=size,Tint=White,Left=left,Step=verb,StepAge=action };
                 strokes[i]=-1;
+                if(thrown) continue;
                 if(IsSwing(verb) && action<6.5f) {
                     float side=actor.Left?-1:1;
                     actor.Pose=action<1.6f?4:action<3.9f?2:5;
@@ -198,7 +201,8 @@ namespace Sillyeok
                         a.Lift=Hop(beat.FlightProgress)*(game.Stage==1?45:22);
                     }
                 }
-                if(beat.Landed && beat.Motion<8.2f) {
+                if(beat.Thrown) ThrowBody(beat,push);
+                else if(beat.Landed && beat.Motion<8.2f) {
                     if(beat.Damaging) {
                         b.Pose=3;
                         b.Step=0;
@@ -225,9 +229,12 @@ namespace Sillyeok
                 float t=beat.Age;
                 ui.ArenaOffset=shake*(push*(8*Mathf.Cos(t*5.1f))+Behind(push)*(5*Mathf.Sin(t*4.3f)));
             }
+            if(beat.Slam>0 && feedback>0 && !ShowingHistory)
+                ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             ui.Art(Venue,-1,-24,-13.5f,1648,927);
             KeepInside();
             DrawFloor(beat,wind);
+            LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
             if(feedback==2 && !ShowingHistory && beat.Burst) {
@@ -252,6 +259,7 @@ namespace Sillyeok
             for(int i=0;i<count;i++)
                 if(orderSeat[i]<0) DrawOpponent(beat);
                 else DrawFighter(orderSeat[i]);
+            LandingBurst(beat);
             numberRect=default;
             if(h!=null && beat.Age<15) DrawStrike(beat,point,push);
         }

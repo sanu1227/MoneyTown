@@ -44,6 +44,9 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_RECEIPT_OK ' -Quiet)) {
         throw "Missing receipt confirmations for $Kind"
     }
+    if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LANDINGS_OK ' -Quiet)) {
+        throw 'Missing finisher landing check'
+    }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_READING_OK ' -Quiet)) {
         throw 'Missing practice draw pause test'
     }
@@ -56,7 +59,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
             throw "Missing recovery witness in $Kind"
         }
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
     if ($Mode -eq 'Sound') {

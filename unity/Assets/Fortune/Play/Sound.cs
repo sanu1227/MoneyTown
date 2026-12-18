@@ -13,10 +13,10 @@ namespace Sillyeok
         float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=27;
-        const int Mistake=28,WrongMedicine=29,Voices=9;
+        const int Mistake=28,WrongMedicine=29,FloorSound=30,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
-        readonly AudioClip[] tones=new AudioClip[WrongMedicine+1];
+        readonly AudioClip[] tones=new AudioClip[FloorSound+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -68,6 +68,7 @@ namespace Sillyeok
         }
         static AudioClip MakeCue(int k)
         {
+            if(k==FloorSound) return LandingSound();
             if(k==Mistake || k==WrongMedicine) return BlunderSound(k);
             if(k==BingoCall) {
                 var bells=new float[Hz*3/4];

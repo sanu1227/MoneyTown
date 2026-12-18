@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.8.0
+# 실력겜 · Windows 개발판 0.9.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [원화 제작 기록](art-concepts/festival-assets.md) · [동봉 안내](fortune-start.txt)
 
@@ -85,6 +85,10 @@
 떡메가 꽂히면 둥둥장군이 잠깐 멈췄다가 뒤로 튕긴다. 징은 파동, 부채는 세 갈래 바람, 발차기는 보라색 궤적을 남긴다. 모란과 초록색 십자가가 뜨면 회복이다. 맨 위가 상대 체력, 아래 하트가 팀 전체의 체력이다. 피해를 받으면 방금 깎인 구간이 잠깐 남아 있다가 줄어든다.
 
 팀 체력 옆에 맞거나 회복한 선수와 실제 변화량이 뜬다. [곱빼기 공격](art-concepts/play/double-hit.png)처럼 큰 타격에는 집중선이 생긴다. 체력이 4분의 1 이하일 때 상대 쪽엔 ‘막판!’, 우리 쪽엔 ‘팀 위기!’가 표시된다. V로 연출을 약하게 하거나 끄면 집중선도 사라진다.
+
+### 결정타
+
+[마지막 한 방](art-concepts/play/last-hit.png)에 맞은 쪽은 공중에 떴다가 모래판에 한 번 더 튄다. 첫 착지와 함께 [엽전통은 엽전](art-concepts/play/last-coins.png), [둥둥장군은 색동 띠](art-concepts/play/last-ribbons.png), [범장원은 모란](art-concepts/play/last-flowers.png)이 흩어진다. [우리 편이 넘어지면 별이 뜬다.](art-concepts/play/last-stars.png) 넘어지는 소리가 한 번 더 들려도 추가 피해는 없다. V로 효과를 끄면 크게 날아가는 동작을 줄이고 먼지와 화면 흔들림을 숨긴다.
 
 ### 장단으로 듣는 경기
 
@@ -200,7 +204,7 @@
 
 ### 각자 집에서 인터넷 방 열기
 
-모두 같은 **0.8.0** 압축본을 풀고 **친구랑 한판**을 누른다. 통신 규약은 6이다. 0.7.0 이하와는 함께 접속할 수 없다. 별도 가입이나 공유기 설정이 필요 없다. 연결 프로그램은 게임이 자동으로 실행한다.
+모두 같은 **0.9.0** 압축본을 풀고 **친구랑 한판**을 누른다. 통신 규약은 6이다. 0.7.0 이하와는 함께 접속할 수 없다. 별도 가입이나 공유기 설정이 필요 없다. 연결 프로그램은 게임이 자동으로 실행한다.
 
 1. 한 명이 **방 만들기 → 방 코드 복사**를 누르고 친구에게 코드를 보낸다.
 2. 나머지는 **붙여넣기 → 참가하기**를 누른다. **Ctrl+V → Enter**도 된다. 직접 입력할 때는 붙임표와 대소문자를 무시한다. 영문과 숫자 12자리에 0, 1, I, O는 쓰지 않는다.
@@ -264,7 +268,7 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalPlayer-*`에 복사한다. 이전 게임의 전체 Resources를 묶지 않도록 분리한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.8.0-preview.zip`이다. 패키지 스크립트가 안내문, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.9.0-preview.zip`이다. 패키지 스크립트가 안내문, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사

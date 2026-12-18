@@ -21,6 +21,32 @@ namespace Sillyeok
         public float Motion => Age<0 ? Age : Math.Max(0,Age-Freeze);
         public float FlightProgress => Ease(1+Age/Flight);
         public float Thrust => FlightProgress*(1-Ease(Motion/6.1f));
+        // Both live and rewound finishers reach the floor before their cut.
+        // The short second flight uses the same gravity with less rebound speed.
+        public const float ToFloor=5.6f,Restitution=.36f;
+        public bool Thrown => Finisher && Damaging && Landed;
+        public float FloorAge => Motion-ToFloor;
+        public float Air {
+            get {
+                if(!Thrown) return 0;
+                float t=Motion/ToFloor;
+                if(t<1) return 4*t*(1-t);
+                float u=Math.Min(1,(t-1)/Restitution);
+                return 4*u*(1-u)*Restitution*Restitution;
+            }
+        }
+        public float Slide {
+            get {
+                if(!Thrown) return 0;
+                // Lose horizontal speed to the sand at each contact.
+                if(FloorAge<0) return .78f*Motion/ToFloor;
+                float second=FloorAge/(ToFloor*Restitution);
+                if(second<1) return .78f+.16f*second;
+                float drag=Math.Min(1,(second-1)*1.2f);
+                return .94f+.06f*drag*(2-drag);
+            }
+        }
+        public float Slam => !Thrown || FloorAge<0?0:1-Ease(FloorAge/2.2f);
         public float Knock {
             get {
                 if(!Damaging || Age<0) return 0;

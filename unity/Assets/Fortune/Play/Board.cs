@@ -122,6 +122,10 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        public void Star(Vector2 p,float size,float angle,float opacity)
+        {
+            Take(plates,ref shapeCount,p.x-size/2,p.y-size/2,size,size,Sun,opacity,angle).Set(8,0);
+        }
         public void Dust(float tail,float ground,float side,float width,float height,float opacity)
         {
             if(width<4 || height<4 || opacity<=0) return;

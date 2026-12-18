@@ -154,7 +154,8 @@ namespace Sillyeok
             CheckThat(stages==7 && contacts>50 && peak>.02f && !float.IsNaN(peak),"missing match audio");
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
                 " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
-                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]);
+                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+played[FloorSound]);
+            CheckThat(played[FloorSound]>=8 && played[FloorSound]<=12,"finishing falls in mix");
             CheckThat(instruments==15 && played[Mistake]>0 && played[WrongMedicine]>0,"instrument and cue coverage");
             CheckThat(clipped==0 && peak<.89f && stereo>=Hz,"headroom and directional contact");
         }

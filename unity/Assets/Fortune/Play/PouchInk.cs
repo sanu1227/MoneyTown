@@ -33,6 +33,14 @@ namespace Sillyeok
             ui.Words("복",center.x-17*scale,center.y-12*scale,34*scale,34*scale,Mathf.RoundToInt(22*scale),Ink);
         }
 
+        void TossCoin(Vector2 coin,float phase,float fade)
+        {
+            float w=9+10*Mathf.Abs(Mathf.Cos(phase));
+            ui.Oval(coin.x,coin.y,w+6,26,Ink,0,fade);
+            ui.Oval(coin.x,coin.y,w,20,Sun,0,fade);
+            ui.Box(coin.x-w*.16f,coin.y-3,w*.32f,6,Ink,0,fade);
+        }
+
         void ScatterCoins(HitBeat beat,Vector2 point)
         {
             if(feedback==0 || beat.Motion>9) return;
@@ -43,10 +51,7 @@ namespace Sillyeok
                 float spread=45+(72+17*(i%3))*(1-(1-t)*(1-t));
                 var coin=point+new Vector2(Mathf.Sin(a),Mathf.Cos(a)*.66f)*spread;
                 coin.y+=95*t*t-72*t;
-                float w=9+10*Mathf.Abs(Mathf.Cos(a+t*7));
-                ui.Oval(coin.x,coin.y,w+6,26,Ink,0,fade);
-                ui.Oval(coin.x,coin.y,w,20,Sun,0,fade);
-                ui.Box(coin.x-w*.16f,coin.y-3,w*.32f,6,Ink,0,fade);
+                TossCoin(coin,a+t*7,fade);
             }
         }
     }

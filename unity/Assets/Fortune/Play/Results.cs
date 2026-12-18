@@ -76,7 +76,7 @@ namespace Sillyeok
             filmStart=Clock;
             pausedAt=-1;
             focus=0;
-            lastSwing=lastShot=numberAt=-1;
+            lastSwing=lastShot=lastFall=numberAt=-1;
             ClearChoices(options);
         }
 
@@ -111,6 +111,7 @@ namespace Sillyeok
             pausedAt=HitBeat.Inspect(index,film.Hits.Count);
             numberAt=-1;
             lastShot=h.At*2+1;
+            lastFall=-1;
             lastSwing=(h.Root*8+h.Order)*2+1;
         }
 

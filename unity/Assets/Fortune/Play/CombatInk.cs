@@ -83,7 +83,7 @@ namespace Sillyeok
                     if(h.Partner>=0) TwinImpact(beat,point);
                     Splinters(beat,style,point,push);
                 }
-                if(t>5 && t<10) {
+                if(!beat.Thrown && t>5 && t<10) {
                     float slide=(t-5)/5;
                     for(int i=0;i<4;i++) {
                         float dir=(i%2==0?1:-1);
