@@ -381,6 +381,7 @@ static class FortuneChecks
         for(int n=2;n<=4;n++) {
             int wins=0,time=0,inactive=0,doubled=0,backfires=0,heals=0;
             int gotLine=0,fullCard=0,seenBingo=0;
+            int firstSeals=0,firstGuests=0;
             int[] actors=new int[n];
             int duets=0,duetMiss=0,duetHeal=0,coinSides=0,drums=0,swaps=0,bites=0,turnarounds=0,openers=0;
             for(uint seed=1;seed<=runs;seed++) {
@@ -401,6 +402,7 @@ static class FortuneChecks
                 int lastStage=-1,oldHp=a.Team,oldEnemy=0,used=0,root=0;
                 int stageRolls=0;
                 int charge=0,basics=0;
+                bool injured=false,owed=false;
                 bool spent=false,promisedHeal=false,promisedDouble=false;
                 int[] prior=new int[n];
                 Impact last=null;
@@ -409,7 +411,8 @@ static class FortuneChecks
                     Must(a.Now<3*(Frame.Limit+Frame.IntroTicks+Frame.ReplayTicks+160),"bounded round");
                     Must(a.Phase==b.Phase && a.Team==b.Team && a.Enemy==b.Enemy && a.Stage==b.Stage &&
                         a.Actor==b.Actor && a.TargetAt==b.TargetAt && a.Favorite==b.Favorite && a.Roll==b.Roll &&
-                        a.Charge==b.Charge && a.Partner==b.Partner && a.Cause==b.Cause,"input/timing independence");
+                        a.Charge==b.Charge && a.Partner==b.Partner && a.Cause==b.Cause &&
+                        a.Opening==b.Opening,"input/timing independence");
                     if(a.Phase==Phase.Fight && a.Cause==Technique.Duet)
                         Must(a.Charge==n+1 && a.Actor>=0 && a.Partner>=0 && a.Actor!=a.Partner,"two friends wind up together");
                     if(lastStage!=a.Stage) {
@@ -431,6 +434,21 @@ static class FortuneChecks
                     if(h!=null && h!=last) {
                         var prev=last;
                         last=h;
+                        Must(h.Opening==owed && b.Latest.Opening==owed,"opening seal only after first damage");
+                        if(owed) {
+                            int gap=h.At-prev.At;
+                            Must(a.Stage==0 && h.Order==1 && h.Root==prev.Root && h.From==prev.To &&
+                                 h.Cause==a.Players[h.From].LastSeal && gap>=18 && gap<=29,"opening response owner and timing");
+                            firstSeals|=1<<h.Cause;
+                            firstGuests++;
+                        }
+                        owed=!injured && a.Stage==0 && h.To>=0 && h.Delta<0 && a.Team>0;
+                        if(owed) {
+                            injured=true;
+                            Must(a.Actor==h.To && a.Streak==1 && a.Cause==a.Players[h.To].LastSeal &&
+                                a.TargetAt-a.PhaseTicks==18,"announce the victim's assigned seal");
+                        }
+                        Must(a.Opening==owed,"opening cannot repeat");
                         var feet=new int[n*2];
                         for(int i=0;i<n;i++) { feet[2*i]=b.Players[i].X; feet[2*i+1]=b.Players[i].Y; }
                         trace.Add(b.Now,(b.Latest,b.Team,b.Enemy,feet));
@@ -546,6 +564,7 @@ static class FortuneChecks
                     idle.Tick();
                     frantic.Tick();
                 }
+                Must(!owed && !a.Opening,"no interrupted opening seal");
                 Must(a.Won==b.Won && a.Won==(a.Stage==2 && a.Enemy==0) && (a.Won || a.Team==0),"team result");
                 Must(Bingo.Valid(a) && Bingo.Valid(b),"final bingo card");
                 var seenFilms=new HashSet<Moment>();
@@ -626,6 +645,8 @@ static class FortuneChecks
             Console.WriteLine($"Double tickets {doubled} | mishaps {backfires} | healing draws {heals}");
             Must(gotLine>0 && gotLine<runs && seenBingo==(1<<Bingo.Names.Length)-1,"all events and both card outcomes");
             Console.WriteLine($"Bingo {n}p | one or more lines {gotLine} | filled card {fullCard}");
+            Must(firstSeals==63 && firstGuests>0 && firstGuests<runs,"all six opening seals and clean sweeps");
+            Console.WriteLine($"First customer {n}p | {firstGuests} immediate seals | {runs-firstGuests} untouched");
             Must(wins>0 && wins<runs,"reachable outcomes");
         }
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");

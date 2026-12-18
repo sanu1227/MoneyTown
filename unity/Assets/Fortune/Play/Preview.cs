@@ -113,31 +113,35 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_COURT_OK steps="+game.Players[me].Inputs+" bounds="+minX+","+minY+".."+maxX+","+maxY);
         }
 
-        // The same actual run used by the signature checks. Cut between exchanges,
+        // One real match, starting with the first customer's seal. Cut between exchanges,
         // never within the four-part mishap or a rival's two-beat move.
         IEnumerator RecordCombat()
         {
             var end=new WaitForEndOfFrame();
             const int frames=25*MovieFps;
             BeginRecording(frames,out var melody,out var rhythm);
-            Practice(8);
-            int[] cuts={0,192,420,606,1062,1284};
-            int[] at={150,507,845,1369,1766,1857};
-            int[] expected={Technique.Coin,Technique.Echo,Technique.Duet,Technique.Bloom,Technique.Duet,Technique.Bloom};
+            Practice(Showcase.Reel(out var at,out var contacts));
+            var cuts=new int[at.Length];
+            int total=0;
+            for(int i=0;i<cuts.Length;i++) {
+                cuts[i]=total;
+                total+=Showcase.Duration[i]*MovieFps/Frame.Rate;
+            }
+            CheckThat(total==frames,"complete reel");
             int segment=0,seen=0;
             for(movieFrame=0;movieFrame<frames;movieFrame++) {
                 if(segment+1<cuts.Length && movieFrame==cuts[segment+1]) segment++;
                 float exact=at[segment]+(movieFrame-cuts[segment])*(float)Frame.Rate/MovieFps;
                 while(game.Now<(int)exact && game.Phase!=Phase.Result) local.Tick();
                 displayAt=Clock-(exact-(int)exact)/Frame.Rate;
-                if(movieFrame==468) TryPlay(7);
-                if(movieFrame==1110) TryPlay(8);
-                if(movieFrame==749) SendCheer(4);
-                if(movieFrame==1185) SendCheer(3);
+                if(movieFrame==cuts[2]+48) TryPlay(7);
+                if(movieFrame==cuts[4]+48) TryPlay(8);
+                if(movieFrame==cuts[3]+125) SendCheer(4);
+                if(movieFrame==cuts[5]+150) SendCheer(3);
                 yield return end;
                 CheckThat(InFight && !menu,"combat clip is in arena");
                 var h=game.Latest;
-                if(h!=null && h.Cause==expected[segment] && game.Now==h.At+2) seen|=1<<segment;
+                if(h!=null && h.At==contacts[segment] && game.Now==h.At+HitBeat.Flight) seen|=1<<segment;
                 Shot("shot"+movieFrame.ToString("D4"));
                 WriteBed(melody,rhythm);
             }

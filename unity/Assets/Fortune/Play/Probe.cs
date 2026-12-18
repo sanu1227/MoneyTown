@@ -178,17 +178,14 @@ namespace Sillyeok
         IEnumerator CheckFriends()
         {
             // This run has a real Hongsi -> Jangdan mishap. The healing showcase need not have one.
-            Practice(9);
+            Practice(Showcase.Friends());
             PracticeRate=0;
             displayAt=Clock+30;
-            var singer=game.Players[1];
-            var fruit=game.Players[2];
             while(game.Phase!=Phase.Result && game.Now<7400) {
                 local.Tick();
-                if(game.Phase==Phase.Fight && singer.Cheer==4 && fruit.Cheer==2 && fruit.CheerAt==game.Now &&
-                   fruit.CheerAt-singer.CheerAt==4) break;
+                if(Showcase.Apology(game)) break;
             }
-            CheckThat(game.Phase==Phase.Fight && game.Latest.From==2 && game.Latest.To==1 && game.Latest.Delta<0,"argument follows friendly fire");
+            CheckThat(Showcase.Apology(game),"argument follows friendly fire");
             yield return new WaitForEndOfFrame();
             CheckThat(game.Players[me].Cheer==0 && game.Players[me].Inputs==0,"player stays in control");
             Shot("friends");
@@ -200,7 +197,7 @@ namespace Sillyeok
         {
             // One unmodified practice run contains both directions of the tiger's transfer,
             // two different drum targets, an own goal and a clean two-player strike.
-            Practice(8);
+            Practice(Showcase.Signatures());
             PracticeRate=0;
             displayAt=Clock+60;
             var end=new WaitForEndOfFrame();
@@ -209,18 +206,7 @@ namespace Sillyeok
                 local.Tick();
                 if(!InFight) continue;
                 var h=game.Latest;
-                int wind=game.TargetAt-game.PhaseTicks;
-                string image=null;
-                if(wind==11 && game.Cause==Technique.Coin) image="coin";
-                if(wind==11 && game.Cause==Technique.Drum) image="drums";
-                if(wind==11 && game.Cause==Technique.Bite) image="tiger";
-                if(wind==11 && game.Cause==Technique.Duet && game.Stage==2 && game.Actor==0) image="duet-ready";
-                if(h!=null && h.At+2==game.Now) {
-                    if(h.Cause==Technique.Echo) image="echo";
-                    if(h.Cause==Technique.Bloom && h.Delta>0) image=h.To<0?"flowers":"refund";
-                    if(h.Cause==Technique.Duet && game.Stage==2 && h.Delta<0) image=h.Blunder?"duet-miss":"duet";
-                    if(h.Order==3) image="relay";
-                }
+                string image=Showcase.Still(game);
                 if(image==null || !shots.Add(image)) continue;
                 var before=Wire.Encode(game);
                 yield return end;
@@ -234,7 +220,7 @@ namespace Sillyeok
                 }
                 Shot(image);
             }
-            CheckThat(shots.Count==10 && game.Phase==Phase.Result,"all signature shots");
+            CheckThat(shots.Count==Showcase.ShotCount && game.Phase==Phase.Result,"all signature shots");
             PracticeRate=1;
             Debug.Log("FESTIVAL_TECHNIQUE_OK count="+shots.Count);
         }
@@ -283,7 +269,7 @@ namespace Sillyeok
         {
             // Run an actual seed through the normal combat code. No hand-written awards.
             var end=new WaitForEndOfFrame();
-            Practice(42);
+            Practice(Showcase.FullCard());
             PracticeRate=0;
             bool simultaneous=false,decisive=false;
             while(game.Phase!=Phase.Result && game.Now<8000) {

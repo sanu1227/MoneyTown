@@ -12,10 +12,10 @@ namespace Sillyeok
         public static bool IsBasic(int cause) => cause==Basic || cause==Duet || cause==Opener ||
             cause==Coin || cause==Drum || cause==Bite;
         public static int Health(int stage,int count) => (stage==0?7:stage==1?8:12)*count;
-        public static int Windup(int cause,bool spotlight)
+        public static int Windup(int cause,bool spotlight,bool opening=false)
         {
             if(IsExtra(cause)) return 13;
-            if(IsSeal(cause)) return 10;
+            if(IsSeal(cause)) return opening?18:10;
             if(cause==Overtime || cause==Duet) return 32;
             if(cause==Coin || cause==Drum || cause==Bite) return 28;
             return spotlight?32:15;

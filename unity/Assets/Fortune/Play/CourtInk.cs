@@ -13,12 +13,13 @@ namespace Sillyeok
                 var s=game;
                 var lead=Body(s.Actor);
                 int hue=s.Double?Sun:s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
-                float t=1-Mathf.Clamp01(wind/Technique.Windup(s.Cause,s.Spotlight));
+                float t=1-Mathf.Clamp01(wind/Technique.Windup(s.Cause,s.Spotlight,s.Opening));
                 float r=lead.Size*(1.25f-.25f*t);
                 var at=lead.Ground;
                 float opacity=.60f+.37f*t;
                 ui.Oval(at.x,at.y,r,r*.29f,Ink,8,opacity);
                 ui.Oval(at.x,at.y,r,r*.29f,hue,4,opacity);
+                if(s.Opening) OpeningSeal(at,lead.Size,t);
                 if(s.Partner>=0) BindPair(lead,Body(s.Partner),t,hue);
                 if(s.Double) {
                     float flare=feedback>0?Hop(t):.55f;
@@ -169,6 +170,23 @@ namespace Sillyeok
         }
 
         // A partial reveal. Target and actual change remain unknown until contact.
+        // A first-customer stamp belongs to the injured player. Never point to its
+        // random destination until the ordinary lunge and contact have played.
+        void OpeningSeal(Vector2 at,float size,float t)
+        {
+            float rise=feedback>0?Smooth(t*2):1;
+            float d=size*(1.45f+.24f*rise);
+            ui.Oval(at.x,at.y,d,d*.32f,Ink,12,.84f);
+            ui.Oval(at.x,at.y,d,d*.32f,Chili,8);
+            ui.Oval(at.x,at.y,d-12,d*.32f-7,Sun,3);
+            for(int i=0;i<8;i++) {
+                float a=(i+.5f)*Mathf.PI/4;
+                var point=at+new Vector2(Mathf.Cos(a),.32f*Mathf.Sin(a))*(d*.5f);
+                ui.Box(point.x-6,point.y-6,12,12,Ink,0,1,45);
+                ui.Box(point.x-4,point.y-4,8,8,Sun,0,1,45);
+            }
+        }
+
         void Forecast(HitBeat beat,float wind)
         {
             if(Replay || ShowingHistory) return;
@@ -179,20 +197,21 @@ namespace Sillyeok
             bool gold=flying?beat.Hit.Double:s.Double;
             bool heal=flying?beat.Hit.Delta>=0:s.Healing;
             int cause=flying?beat.Hit.Cause:s.Cause;
+            bool opening=flying?beat.Hit.Opening:s.Opening;
             int band=gold || cause==Technique.Opener?Sun:heal?0x85ffab:0xff6371;
             string name=cause==Technique.Overtime?"끝장":partner>=0?Pair(actor,partner):NameOf(actor);
             string action=cause==Technique.Overtime?"추첨":(heal?"회복":"공격")+(gold?"  ×2":cause==Technique.Opener?"  ×3":"");
             if(cause==Technique.Echo) action="뒷북";
             if(cause==Technique.Bloom) action="꽃 회복";
-            float length=Technique.Windup(cause,s.Spotlight);
+            float length=Technique.Windup(cause,s.Spotlight,opening);
             float left=flying?0:Mathf.Clamp01(wind/length);
             ui.Box(22,83,306,52,Ink,11);
             ui.Box(24,85,114,44,band,9);
             ui.Words(action,30,83,100,45,21,Ink);
             if(partner>=0) ui.Words(name,140,83,175,45,22,Sun);
             else {
-                ui.Words("다음",134,83,59,45,17,Slate);
-                ui.Words(name,193,83,124,45,23,gold?Sun:White);
+                ui.Words(opening?"도장":"다음",134,83,59,45,17,opening?Sun:Slate);
+                ui.Words(name,193,83,124,45,23,gold || opening?Sun:White);
             }
             ui.Box(26,129,294*left,5,band,2);
         }

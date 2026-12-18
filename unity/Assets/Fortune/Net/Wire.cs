@@ -53,6 +53,7 @@ namespace Sillyeok
         {
             return h!=null && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
                 h.Delta>=-80 && h.Delta<=80 && h.Verb>=0 && h.Verb<=8 &&
+                (!h.Opening || stage==0 && h.Order==1 && Technique.IsSeal(h.Cause)) &&
                 h.ChargeBefore>=0 && h.ChargeBefore<=s.Capacity &&
                 (h.Cause!=Technique.Duet || h.ChargeBefore==s.Capacity) &&
                 ValidAction(stage,s.Count,h.From,h.Partner,h.PartnerVerb,h.Cause,h.Order,h.Double);
@@ -67,6 +68,7 @@ namespace Sillyeok
             for(int i=m.Hits.Count-1;i>=0;i--) {
                 var h=m.Hits[i];
                 if(!ValidHit(h,s,stage) || h.Order!=i) return false;
+                if(h.Opening && (m.Hits[i-1]==null || m.Hits[i-1].To!=h.From || m.Hits[i-1].Delta>=0)) return false;
                 if(i+1<m.Hits.Count && (h.Root!=m.Hits[i+1].Root || h.At>=m.Hits[i+1].At)) return false;
                 if(h.To<0) boss-=h.Delta;
                 else hp-=h.Delta;
@@ -127,6 +129,8 @@ namespace Sillyeok
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;
             }
+            if(s.Opening && (s.Stage!=0 || s.Phase!=Phase.Fight || !Technique.IsSeal(s.Cause) ||
+                s.Streak!=1 || s.Latest==null || s.Latest.To!=s.Actor || s.Latest.Delta>=0)) return false;
             if(!Bingo.Valid(s)) return false;
             foreach(var h in s.Hits) if(!ValidHit(h,s,s.Stage)) return false;
             if(s.Phase==Phase.Result) {

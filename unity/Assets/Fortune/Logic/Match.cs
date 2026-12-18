@@ -30,6 +30,7 @@ namespace Sillyeok
         readonly int[] schedule, hands;
         int next, used, value, target, enemyMoves, previousSlow = -999;
         int doubleAt, nextSpecial;
+        bool firstCustomer;
         Moment candidate;
         readonly List<Moment> highlights=new List<Moment>(3);
         List<Moment> incidents;
@@ -75,6 +76,8 @@ namespace Sillyeok
             s.Rule=rule;
             s.Enemy=s.MaxEnemy=Technique.Health(stage,s.Count);
             s.Frenzy=false;
+            firstCustomer=stage==0;
+            s.Opening=false;
             s.Favorite=-1;
             s.Hits.Clear();
             s.Spotlight=false;
@@ -320,6 +323,8 @@ namespace Sillyeok
             var hit=trialHits==null?new Impact():trialHits[s.Streak];
             hit.From=s.Actor; hit.To=target; hit.Delta=delta; hit.Cause=s.Cause;
             hit.At=s.Now; hit.Root=s.Roll; hit.Order=s.Streak; hit.Verb=s.Verb;
+            hit.Opening=s.Opening;
+            s.Opening=false;
             hit.Focus=s.Spotlight?1:0; hit.Double=s.Double; hit.Partner=s.Partner;
             hit.PartnerVerb=s.PartnerVerb; hit.ChargeBefore=s.Charge;
             if(s.Cause==Technique.Duet) s.Charge=0;
@@ -353,15 +358,23 @@ namespace Sillyeok
         {
             var s=State;
             choices.Clear();
-            // Both targets get a chance to react, including when a full health bar
-            // absorbed the second beat. A seal appears only once in this lottery.
-            if(Technique.IsExtra(hit.Cause)) ConsiderTarget(s.Hits[s.Hits.Count-2]);
-            ConsiderTarget(hit);
-            if(hit.From>=0) {
-                if(hit.To<0 && hit.Delta>0) Consider(hit.From,4);
-                if(hit.To>=0 && hit.From!=hit.To && hit.Delta<0) Consider(hit.From,5);
+            if(firstCustomer && hit.Order==0 && hit.To>=0 && hit.Delta<0) {
+                // The first injured teammate gets a demonstration of their one starting
+                // seal. Use the same bit mask in practice, online and forecast trials.
+                firstCustomer=false;
+                s.Opening=true;
+                for(int i=0;i<6;i++) Consider(hit.To,i);
+            } else {
+                // Both targets get a chance to react, including when a full health bar
+                // absorbed the second beat. A seal appears only once in this lottery.
+                if(Technique.IsExtra(hit.Cause)) ConsiderTarget(s.Hits[s.Hits.Count-2]);
+                ConsiderTarget(hit);
+                if(hit.From>=0) {
+                    if(hit.To<0 && hit.Delta>0) Consider(hit.From,4);
+                    if(hit.To>=0 && hit.From!=hit.To && hit.Delta<0) Consider(hit.From,5);
+                }
             }
-            if(choices.Count==0) return false;
+            if(choices.Count==0) { s.Opening=false; return false; }
             int pick=choices[fortune.Pick(choices.Count)];
             used |= 1<<pick;
             s.Actor=pick/6;
@@ -371,7 +384,7 @@ namespace Sillyeok
             s.Verb=0;
             s.Spotlight=false;
             s.Streak++;
-            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,false);
+            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,false,s.Opening);
             switch(s.Cause) {
                 case 0: case 2: target=fortune.Pick(s.Count+1)-1; value=s.Cause==0?-2:-4; break;
                 case 1: case 4: target=fortune.Pick(s.Count); value=s.Cause==1?2:4; break;

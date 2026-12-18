@@ -84,6 +84,9 @@ static void Verify(int count)
     intro=Snapshot(0);
     intro.State.Team=0;
     Check(!intro.IsValid(),"opening needs a surviving team");
+    intro=Snapshot(0);
+    intro.State.Opening=true;
+    Check(!intro.IsValid(),"no automatic seal before contact");
     Tell(0,"choose",0);
     Tell(1,"choose",1);
     Check(Snapshot(0).Seats[0].Hero==1,"frozen roster");
@@ -100,6 +103,10 @@ static void Verify(int count)
     corrupt=Snapshot(0);
     corrupt.State.Hits.Add(new Impact { Order=1, Cause=6 });
     Check(!corrupt.IsValid(),"invalid seal index");
+    corrupt=Snapshot(0);
+    corrupt.State.Hits[0].Opening=true;
+    corrupt.State.Hits[0].Order=0;
+    Check(!corrupt.IsValid(),"opening seal cannot be a root action");
     corrupt=Snapshot(0);
     corrupt.State.Charge=corrupt.State.Capacity+1;
     Check(!corrupt.IsValid(),"overflowing charge");
