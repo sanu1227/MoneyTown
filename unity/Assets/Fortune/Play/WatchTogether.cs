@@ -175,7 +175,7 @@ namespace Sillyeok
             Button("exitShow","나가기  Esc",329,20,120,55,White,18);
             Audience();
             ui.Words("같이 보기   ·   "+s.Count+"명",34,813,442,41,25,Aqua,TextAnchor.MiddleLeft);
-            ui.Words(s.Started?Reason(beat.Hit):"다 보고 나면 다시 준비해 줘!",
+            ui.Words(s.Started?CauseAt(beat.Index):"다 보고 나면 다시 준비해 줘!",
                 34,850,442,37,20,Milk,TextAnchor.MiddleLeft);
             for(int i=0;i<Roster.Cheers.Length;i++) {
                 float x=1073+i*126;

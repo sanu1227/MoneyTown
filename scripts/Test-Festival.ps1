@@ -56,6 +56,9 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAYBACK_OK ' -Quiet)) {
         throw 'Missing payback source, flight and recipient checks'
     }
+    if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CHAIN_OK ' -Quiet)) {
+        throw 'Missing causal chain and replay checks'
+    }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_READING_OK ' -Quiet)) {
         throw 'Missing practice draw pause test'
     }

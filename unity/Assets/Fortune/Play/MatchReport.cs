@@ -53,26 +53,69 @@ namespace Sillyeok
             return (building || h.Order>0) && tick-h.At<39 ? last:-1;
         }
 
+        static readonly string[] shortSeals={"반사","치료","과충전","나눔","보상","사과"};
+        static readonly string[] beatNames={"1타","2타","3타","4타"};
+        static readonly string[] beatDigits={"1","2","3","4"};
+        readonly (int Mask,int Actor,int Cause,SealCue Cue,string Note)[] chainHelp=
+            new (int,int,int,SealCue,string)[4];
+
+        string CauseAt(int index)
+        {
+            var h=game.Hits[index];
+            int mask=ChainNotes.Sources(game.Hits,index);
+            if(mask==0) return Reason(h);
+            ref var last=ref chainHelp[h.Order];
+            if(last.Mask!=mask || last.Actor!=h.From || last.Cause!=h.Cause || last.Cue!=h.Cue)
+                last=(mask,h.From,h.Cause,h.Cue,ChainNotes.Explain(h,mask));
+            return last.Note??Reason(h);
+        }
+
+        // Let a pair of six-letter aliases share a wider first cell.
+        static float StripWidth(int count) => Mathf.Min(681,count*226);
+        static float FirstBonus(Impact first,int count) =>
+            count==4 && first.Partner>=0?51:0;
+
+        // The upper line is the person who acted. The lower one is the
+        // result. Highlight only the actions that could open the next seal.
+        void LinkCell(Impact h,float x,float width,bool current,bool source,bool hot,bool marked,bool shown)
+        {
+            int header=hot?Aqua:current?Sun:source?Aqua:Indigo;
+            float inner=width-4;
+            ui.Box(x,95,inner,54,Ink,6,.97f);
+            if(!shown) {
+                ui.Words(beatNames[h.Order]+(current?"  ·  추첨 중":""),x+6,94,inner-12,54,21,
+                    hot || current?header:Slate);
+                if(hot || current) ui.Box(x+8,95,inner-16,4,header,2);
+            } else {
+                bool lit=hot || current || source;
+                ui.Box(x+2,96,inner-4,24,header,4);
+                ui.Box(x+6,96,25,24,lit?Ink:Slate,3);
+                ui.Words(beatDigits[h.Order],x+6,94,24,26,18,lit?header:Ink);
+                ref var label=ref Caption(h);
+                int hue=h.Delta==0?Milk:h.Delta<0?(h.To<0?Sun:0xff9380):0xa9ff86;
+                string lead=label.Lead.Length*14>inner-37?label.ShortLead:label.Lead;
+                ui.Words(lead,x+32,94,inner-37,26,19,lit?Ink:Milk);
+                ui.Words(label.Link,x+6,118,inner-12,30,21,hue);
+            }
+            if(marked) ui.Box(x+9,146,inner-18,5,Chili,3);
+        }
+
         void ChainStrip(int last)
         {
             var hits=game.Hits;
-            int start=last;
-            while(start>0 && hits[start-1].Root==hits[last].Root) start--;
-            var origin=hits[start];
-            int count=last-start+1;
-            string lead=origin.Partner>=0?Pair(origin.From,origin.Partner):NameOf(origin.From);
-            float header=origin.Partner>=0?185:124;
-            float cell=Mathf.Min(157,(684-header)/count);
-            float x=800-(header+count*cell)*.5f;
-            ui.Box(x-4,94,header+cell*count+8,43,Ink,11,.97f);
-            ui.Box(x,97,header,36,Sun,8);
-            ui.Words(lead,x+8,95,header-16,37,21,Ink);
+            int count=hits[last].Order+1;
+            int start=last-count+1;
+            if(start<0 || hits[start].Root!=hits[last].Root) return;
+            int sources=ChainNotes.Sources(hits,last);
+            float width=StripWidth(count);
+            float extra=FirstBonus(hits[start],count);
+            float cell=(width-extra)/count;
+            float x=802-width*.5f;
             for(int i=start;i<=last;i++) {
-                var h=hits[i];
-                float left=x+header+(i-start)*cell;
-                int tone=h.Delta<0?(h.To<0?Sun:0xff9380):0xa9ff86;
-                ui.Words("›",left-3,93,25,39,26,Slate);
-                ui.Words(Caption(h).Link,left+17,95,cell-22,37,21,tone);
+                float w=cell+(i==start?extra:0);
+                bool source=(sources&(1<<hits[i].Order))!=0;
+                LinkCell(hits[i],x,w,i==last,source,false,false,true);
+                x+=w;
             }
         }
     }

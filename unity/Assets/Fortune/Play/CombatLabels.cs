@@ -7,7 +7,7 @@ namespace Sillyeok
         struct HitWords
         {
             (string,string,string,int,int,bool,bool) key;
-            public string Amount,Target,Badge,Link,Description;
+            public string Amount,Target,Badge,Link,Description,Lead,ShortLead;
 
             public void Read(Impact h,string from,string to,string mate)
             {
@@ -18,6 +18,12 @@ namespace Sillyeok
                 Target=to+"  "+Amount;
                 Badge=h.To<0?Amount:Target;
                 Link=to+" "+Amount;
+                Lead=ShortLead=mate==null?from:from+" + "+mate;
+                if(h.Order>0) {
+                    string skill=h.Cause==Technique.Echo?"뒷북":h.Cause==Technique.Bloom?"꽃값":Technique.Name(h.Cause);
+                    Lead=from+" · "+skill;
+                    ShortLead=from.Length>4?from:from+" "+(Technique.IsSeal(h.Cause)?shortSeals[h.Cause]:skill);
+                }
                 Description=Roster.Describe(h,from,to,mate);
             }
         }

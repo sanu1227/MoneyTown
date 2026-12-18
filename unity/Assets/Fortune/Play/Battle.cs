@@ -171,7 +171,7 @@ namespace Sillyeok
                     ui.Badge(596,97,408,47,won?Sun:Chili,13);
                     ui.Words(verdict,609,96,382,47,23,won?Ink:White);
                 }
-                ui.Words("발동   /   "+Reason(hit),34,822,432,61,26,Aqua,TextAnchor.MiddleLeft);
+                ui.Words(CauseAt(beat.Index),34,822,432,61,25,Aqua,TextAnchor.MiddleLeft);
                 for(int step=0;step<count;step++) {
                     float left=1535-(count-1-step)*71;
                     int current=beat.Index-beat.Start;
@@ -372,10 +372,10 @@ namespace Sillyeok
                 var hit=game.Hits[shown-i-1];
                 float y=214+77*i;
                 if(latest!=historyTick) {
-                    historyLabels[i]=(hit.Order>0?(hit.Order+1)+"연쇄  /  ":"")+Reason(hit);
+                    historyLabels[i]=(hit.Order>0?(hit.Order+1)+"연쇄  /  ":"")+CauseAt(shown-i-1);
                     historyEvents[i]=Describe(hit);
                 }
-                ui.Words(historyLabels[i],1070,y,472,31,17,hit.Blunder?Sun:Aqua,TextAnchor.MiddleLeft);
+                ui.Words(historyLabels[i],1070,y,472,31,19,hit.Blunder?Sun:Aqua,TextAnchor.MiddleLeft);
                 ui.Words(historyEvents[i],1070,y+28,470,37,22,White,TextAnchor.MiddleLeft);
             }
             historyTick=latest;

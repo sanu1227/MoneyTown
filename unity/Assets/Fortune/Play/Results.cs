@@ -123,7 +123,7 @@ namespace Sillyeok
                 1075,822,177,61,Sun,21);
             Button("repeat","R  처음",1260,822,133,61,Milk,21);
             Button("newspaper","C  신문",1402,822,159,61,Aqua,22);
-            ui.Words(Reason(beat.Hit),34,815,457,40,24,Aqua,TextAnchor.MiddleLeft);
+            ui.Words(CauseAt(beat.Index),34,815,457,40,24,Aqua,TextAnchor.MiddleLeft);
             string guide=film.Hits.Count==1?"한 타짜리 명장면":"←  →   한 타씩";
             if(page==Page.Shelf) guide+="     /     보관함 "+(shelfIndex+1)+"번";
             else if(filmCell>=0) guide+="     /     1~9   빙고 칸 선택";
@@ -137,18 +137,18 @@ namespace Sillyeok
             else PrivateControls(beat);
             // Each block is a time marker and a mouse target, even after playback stops.
             int count=film.Hits.Count;
-            float width=Mathf.Min(219,681f/count);
+            float width=StripWidth(count);
+            float extra=FirstBonus(film.Hits[0],count);
+            float cell=(width-extra)/count;
+            float x=802-width*.5f;
+            int sources=ChainNotes.Sources(film.Hits,beat.Index);
             for(int i=0;i<count;i++) {
                 var hit=film.Hits[i];
-                float x=800+(i-count*.5f)*width;
-                bool hot=!Watching && Area("beat"+i,x,96,width-3,51),current=i==beat.Index;
+                float w=cell+(i==0?extra:0);
+                bool hot=!Watching && Area("beat"+i,x,95,w-3,54),current=i==beat.Index;
                 bool revealed=i<beat.Index || current && beat.Landed;
-                int rim=hot?Aqua:current?Sun:Ink;
-                ui.Box(x,97,width-3,48,rim,9);
-                if(!current) ui.Box(x+3,100,width-9,42,Ink,7);
-                string label=revealed?NameOf(hit.To)+" "+Roster.Change(hit):(i+1)+"타";
-                ui.Words(label,x+8,96,width-19,48,21,current?Ink:revealed?Aqua:Slate);
-                if(i==markedHit) ui.Box(x+9,140,width-25,6,Chili,2);
+                LinkCell(hit,x,w,current,(sources&(1<<i))!=0,hot,i==markedHit,revealed);
+                x+=w;
             }
             if(!Watching) {
                 ShelfFilmButton();

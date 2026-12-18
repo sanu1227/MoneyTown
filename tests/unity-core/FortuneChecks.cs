@@ -573,6 +573,8 @@ static class FortuneChecks
         PracticeFriends();
         ChorusChecks();
         PaybackChecks.Run();
+        ChainNoteChecks.Examples();
+        int explained=0,filmNotes=0;
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});
@@ -644,6 +646,7 @@ static class FortuneChecks
                     var h=a.Latest;
                     if(h!=null && h!=last) {
                         Must(a.Receipts==null && b.Receipts==null,"no private counters during a live match");
+                        if(ChainNoteChecks.Read(a.Hits,a.Hits.Count-1)) explained++;
                         int observed=RoundReceipt.Flags(h,promisedHeal);
                         if(h.Order!=0 || h.From<0) Must(observed==0,"never forecast seals or rival moves as team draws");
                         if(h.Order==0 && h.From>=0) {
@@ -898,6 +901,7 @@ static class FortuneChecks
                         Must(beat.Recap && beat.Landed && beat.Hit==original.Hit && beat.Index==i &&
                             beat.Team==original.HP && beat.Enemy==original.Enemy,"recorded contact and gauges");
                         var cut=new NewsCut(view,i);
+                        if(ChainNoteChecks.Read(view.Hits,i)) filmNotes++;
                         var impact=original.Hit;
                         int pool=impact.To<0?original.Enemy:original.HP;
                         Must(cut.After==pool && cut.Before==pool-impact.Delta && cut.Delta==impact.Delta &&
@@ -955,6 +959,8 @@ static class FortuneChecks
         Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");
         Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
         Must(cutKinds==(1<<(Technique.Payback+2))-1,"all public techniques appear in the press");
+        Must(explained>0 && filmNotes>0,"live and replay chain coverage");
+        Console.WriteLine($"Chain notes passed | {explained} live and {filmNotes} replay links");
         Console.WriteLine($"Press checks passed | {frontPages} printed contacts | {Technique.Payback+2} causes");
         Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
         Must(seenRules==(1<<Roster.Rules.Length)-1 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");

@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전
 
-**Windows 64비트 개발판 0.11.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [전투 키 바꾸기](docs/fortune-play.md#전투-키-바꾸기) · [시장 사건](docs/fortune-play.md#시장-사건) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [운빨 영수증](docs/fortune-play.md#운빨-영수증) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
+**Windows 64비트 개발판 0.12.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [전투 키 바꾸기](docs/fortune-play.md#전투-키-바꾸기) · [시장 사건](docs/fortune-play.md#시장-사건) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [운빨 영수증](docs/fortune-play.md#운빨-영수증) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
 
 ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습하거나 방 코드로 2~4명이 함께할 수 있다.
 
@@ -10,7 +10,7 @@ ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습
 
 **각자 집에서 만나기**  모두 같은 버전으로 **친구랑 한판**을 누른다. 한 명이 **방 만들기 → 방 코드 복사**로 코드를 보내면 친구들은 **Ctrl+V → Enter**로 참가한다. 마지막 친구가 들어오면 다 같이 **준비 완료**를 누른다. 방장이 나가면 방도 닫힌다.
 
-네 친구는 체력 하나를 나눠 쓴다. WASD를 누르고 있으면 [씨름판](docs/art-concepts/play/arena.png)을 가로질러 상대 앞뒤를 누빈다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
+네 친구는 체력 하나를 나눠 쓴다. WASD를 누르고 있으면 [씨름판](docs/art-concepts/play/arena.png)을 가로질러 상대 앞뒤를 누빈다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. [노란 칸은 지금 터진 효과, 하늘색 칸은 원인이 된 타격](docs/fortune-play.md#누구-도장이-터졌지)이다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
 
 예선에서 맨 먼저 맞은 선수가 [첫 손님](docs/art-concepts/play/first-customer.png)이다. 그 선수의 도장이 조건 없이 한 번 발동한다. 나를 때린 친구를 내가 살릴 수도 있다.
 

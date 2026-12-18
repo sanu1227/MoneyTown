@@ -5,6 +5,8 @@
     <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/HitBeat.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/NewsCut.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/ChainNotes.cs" />
+    <Compile Include="ChainNoteChecks.cs" />
     <Compile Include="FortuneChecks.cs" />
     <Compile Include="PaybackChecks.cs" />
     <Compile Include="Program.cs" />

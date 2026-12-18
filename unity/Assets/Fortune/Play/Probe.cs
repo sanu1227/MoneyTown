@@ -387,6 +387,82 @@ namespace Sillyeok
             PracticeRate=1;
         }
 
+        // Run natural examples with both drum strikes, a pouch, a payback and
+        // the tiger's transfer. No future answer is passed into the label.
+        IEnumerator CheckChainNotes()
+        {
+            var end=new WaitForEndOfFrame();
+            var seen=new System.Collections.Generic.HashSet<string>();
+            PracticeRate=0;
+            bool filmShown=false,historyShown=false;
+            foreach(uint seed in new uint[]{1,2,3,5,7,8,39,70}) {
+                Practice(seed);
+                displayAt=Clock+60;
+                while(game.Phase!=Phase.Result) {
+                    local.Tick();
+                    var hit=game.Latest;
+                    if(game.Phase!=Phase.Fight || hit==null || hit.Order!=2 || game.Now!=hit.At+4) continue;
+                    int last=game.Hits.Count-1;
+                    int extra=game.Hits[last-1].Cause;
+                    if(!Technique.IsExtra(extra) && hit.Cue!=SealCue.Twin) continue;
+                    int mask=ChainNotes.Sources(game.Hits,last);
+                    string id=hit.Cue==SealCue.Twin?"twin":extra+"-"+mask;
+                    if(!seen.Add(id)) continue;
+                    var before=new HitBeat(game,hit.At+1);
+                    CheckThat(before.VisibleCount==last && VisibleChainEnd(before,hit.At+1)==last-1,
+                        "withhold the third destination");
+                    var text=ChainNotes.Explain(hit,mask);
+                    CheckThat(text!=null && CauseAt(last)==text && object.ReferenceEquals(CauseAt(last),CauseAt(last)),
+                        "stable cause and seal");
+                    var original=Wire.Encode(game);
+                    yield return end;
+                    CheckThat(VisibleChainEnd(new HitBeat(game,game.Now),game.Now)==last,
+                        "complete third contact");
+                    Shot("reason-"+id);
+                    if(mask==3 && !historyShown) {
+                        inspecting=true;
+                        yield return end;
+                        float limit=Clock+8;
+                        while(openingWins<0 && Clock<limit) yield return end;
+                        CheckThat(ShowingHistory && openingWins>=0 && historyLabels[0].EndsWith(text),
+                            "history names both triggers");
+                        Shot("reason-history");
+                        inspecting=false;
+                        historyShown=true;
+                    }
+                    CheckThat(original==Wire.Encode(game),"read-only cause strip");
+                }
+                if(filmShown) continue;
+                var scenes=new System.Collections.Generic.List<Moment>(game.Moments);
+                scenes.AddRange(game.Incidents);
+                foreach(var scene in scenes) {
+                    if(scene.Hits.Count!=4 || ChainNotes.Sources(scene.Hits,2)!=3) continue;
+                    var original=Wire.Encode(scene);
+                    StartFilm(scene);
+                    SeekFilm(2);
+                    yield return end;
+                    CheckThat(FilmIndex==2 && ChainNotes.Sources(review.Hits,2)==3,
+                        "third contact in a real four-hit film");
+                    Shot("reason-film");
+                    Select("beat0");
+                    yield return end;
+                    CheckThat(FilmIndex==0,"first source remains clickable");
+                    Select("beat1");
+                    yield return end;
+                    CheckThat(FilmIndex==1,"second source remains clickable");
+                    Select("beat3");
+                    yield return end;
+                    CheckThat(FilmIndex==3 && Wire.Encode(scene)==original,"fourth contact and immutable replay");
+                    CloseFilm();
+                    filmShown=true;
+                    break;
+                }
+            }
+            CheckThat(seen.Count==11 && filmShown && historyShown,"all chain presentations "+seen.Count);
+            Debug.Log("FESTIVAL_CHAIN_OK cases="+seen.Count+" earlier, later, both, forced, read-only film");
+            PracticeRate=1;
+        }
+
         IEnumerator CheckReturns()
         {
             var end=new WaitForEndOfFrame();
@@ -1032,6 +1108,9 @@ namespace Sillyeok
                             new BingoView(game.Bingo).Marked==0,"fresh retry");
                     }
                 }
+                // A replay fixture reaches its own result. Check the first-match
+                // awards above before allowing another game to earn stickers.
+                yield return CheckChainNotes();
                 yield return CheckFullCard();
                 yield return CheckFullShelf();
                 File.WriteAllText(Path.Combine(folder,"first-clip.json"),Wire.Encode(shelf[0]));
