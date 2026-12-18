@@ -9,7 +9,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        const int MovieFps=60, TotalFrames=28*MovieFps;
+        const int MovieFps=60, TotalFrames=28*MovieFps, CourtFrames=12*MovieFps;
         int movieFrame=-1;
         float[][] sounds;
         float[] mix;
@@ -61,10 +61,58 @@ namespace Sillyeok
             }
         }
 
+        void BeginRecording(int frames,out float[] melody,out float[] rhythm)
+        {
+            Directory.CreateDirectory(Path.Combine(folder,"frames"));
+            feedback=2;
+            silent=false;
+            SetVolume();
+            sounds=Array.ConvertAll(tones,ReadMono);
+            mix=new float[frames*Hz/MovieFps];
+            melody=ReadMono(tune.clip);
+            rhythm=ReadMono(beat.clip);
+            PracticeRate=0;
+        }
+
+        // One uncut run around the tiger, using only ordinary movement attempts.
+        IEnumerator RecordCourt()
+        {
+            var frameEnd=new WaitForEndOfFrame();
+            BeginRecording(CourtFrames,out var melody,out var rhythm);
+            Practice(1096);
+            while(game.Phase!=Phase.Result && !(game.Stage==2 && InFight)) local.Tick();
+            CheckThat(InFight,"court match reached final");
+            int start=game.Now,minX=1600,maxX=0,minY=900,maxY=0;
+            bool front=false,back=false;
+            for(movieFrame=0;movieFrame<CourtFrames;movieFrame++) {
+                float exact=start+movieFrame*(float)Frame.Rate/MovieFps;
+                while(game.Now<(int)exact) local.Tick();
+                displayAt=Clock-(exact-(int)exact)/Frame.Rate;
+                if(movieFrame!=0 && movieFrame%24==0) CombatInput(0,1);
+                yield return frameEnd;
+                CheckThat(InFight && !menu,"continuous court run");
+                var p=game.Players[me];
+                minX=Math.Min(minX,p.X);
+                maxX=Math.Max(maxX,p.X);
+                minY=Math.Min(minY,p.Y);
+                maxY=Math.Max(maxY,p.Y);
+                if(Math.Abs(p.X-Ring.Center)<190) {
+                    front|=p.Y>600;
+                    back|=p.Y<320;
+                }
+                CheckThat(cast[me].Size<174 && cast[BossSlot].Size<=318,"wide arena scale");
+                Shot("shot"+movieFrame.ToString("D4"));
+                WriteBed(melody,rhythm);
+            }
+            movieFrame=-1;
+            SaveMix();
+            CheckThat(front && back && maxX-minX>1100 && maxY-minY>410,"cross both sides and depths");
+            Debug.Log("FESTIVAL_COURT_OK steps="+game.Players[me].Inputs+" bounds="+minX+","+minY+".."+maxX+","+maxY);
+        }
+
         IEnumerator RecordPreview()
         {
             var frameEnd=new WaitForEndOfFrame();
-            Directory.CreateDirectory(Path.Combine(folder,"frames"));
             uint seed=FindSeed(true);
             var locate=new Match(seed,0,1,2,3);
             int[] round=new int[3];
@@ -78,14 +126,7 @@ namespace Sillyeok
             int finish=locate.State.Now, replay=finish-Frame.ReplayTicks;
             int action=Math.Max(round[2],Math.Min(peony-48,replay-9*Frame.Rate));
             CheckThat(peony>action && peony<action+6*Frame.Rate && action+9*Frame.Rate<=replay,"highlight timing");
-            feedback=2;
-            silent=false;
-            SetVolume();
-            sounds=Array.ConvertAll(tones,ReadMono);
-            mix=new float[TotalFrames*Hz/MovieFps];
-            var melody=ReadMono(tune.clip);
-            var rhythm=ReadMono(beat.clip);
-            PracticeRate=0;
+            BeginRecording(TotalFrames,out var melody,out var rhythm);
             Debug.Log("FESTIVAL_PREVIEW "+seed+" rounds "+string.Join(",",round)+" fight "+action+" peony "+peony+" replay "+replay);
             // Three opponents, one uninterrupted simulation. Only the viewing clock cuts forward.
             int[] cuts={390,570,810,1170,1350,1554};

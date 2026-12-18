@@ -155,7 +155,7 @@ namespace Sillyeok
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
             if(kind=="clip") {
-                yield return RecordPreview();
+                yield return Arg("court")=="yes" ? RecordCourt() : RecordPreview();
             } else if(kind=="solo") {
                 Shot("home");
                 Select("book");

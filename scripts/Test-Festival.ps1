@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [switch]$FullMatch
 )
@@ -33,14 +33,16 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK)').Line
+    Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK)').Line
 }
 try {
-    if ($Mode -eq 'Clip') {
-        $preview=Start-FestivalProbe 'clip' @()
+    if ($Mode -in 'Clip','Court') {
+        $expected=if ($Mode -eq 'Court') {720} else {1680}
+        $special=if ($Mode -eq 'Court') {@('--festival-court','yes')} else {@()}
+        $preview=Start-FestivalProbe 'clip' $special
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
-        if ($frames -ne 1680 -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
+        if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
         Write-Output "Recorded $frames live camera frames"
         return
     }

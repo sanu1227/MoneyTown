@@ -4,9 +4,9 @@
 
 ![Windows 플레이 화면. 깡쇠가 범장원을 회복시키고 까랑이 중계하는 결승전](docs/art-concepts/play/peony.png)
 
-**Windows 64비트 개발판 0.1.1** · 2~4인 실시간 협동 · 혼자 연습 가능
+**Windows 64비트 개발판 0.1.2** · 2~4인 실시간 협동 · 혼자 연습 가능
 
-네 친구는 체력 하나를 나눠 쓴다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
+네 친구는 체력 하나를 나눠 쓴다. WASD를 누르고 있으면 [씨름판](docs/art-concepts/play/arena.png)을 가로질러 상대 앞뒤를 누빈다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
 
 [플레이와 빌드 방법](docs/fortune-play.md) · [세계관과 여덟 인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [제작 원화 13장](docs/art-concepts/festival-assets.md) · [개발 기록](docs/development-log.md)
 
