@@ -48,15 +48,17 @@ namespace Sillyeok
             Chili=0xf12e49, Indigo=0x25245b, Slate=0xb5c6ea;
         public static readonly int[] Colors={0xff3a45,0x2787ff,0xffbc00,0xbe54ff};
 
-        public Board(Transform parent,Texture2D[] art)
+        readonly bool fixedSize;
+        public Board(Transform parent,Texture2D[] art,Camera printCamera=null)
         {
+            fixedSize=printCamera!=null;
             foreach(var t in art) textures.Add(t.name,t);
             font=Resources.Load<Font>("KoreanFont");
             if(!font) throw new InvalidOperationException("KoreanFont missing");
             var canvas=new GameObject("복작시장",typeof(Canvas)).GetComponent<Canvas>();
             canvas.transform.SetParent(parent,false);
             canvas.renderMode=RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera=Camera.main;
+            canvas.worldCamera=fixedSize?printCamera:Camera.main;
             canvas.planeDistance=1;
             paper=new GameObject("16x9",typeof(RectTransform),typeof(RectMask2D)).GetComponent<RectTransform>();
             paper.SetParent(canvas.transform,false);
@@ -66,7 +68,7 @@ namespace Sillyeok
 
         public void Resize()
         {
-            float next=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            float next=fixedSize?1:Mathf.Min(Screen.width/1600f,Screen.height/900f);
             if(Scale==next) return;
             Scale=next;
             paper.localScale=Vector3.one*Scale;
@@ -206,6 +208,12 @@ namespace Sillyeok
         {
             var shape=Take(active.Plates,ref active.ShapeCount,x,y,w,h,0x211b1a,1,0);
             shape.Balloon(new Vector2(tailX-x-w/2,y+h/2-tailY),shout,paper);
+        }
+        public void Print(Texture2D image,float x,float y,float w,float h)
+        {
+            var rect=Take(active.Drawings,ref active.ImageCount,x,y,w,h,White,1,0);
+            rect.texture=image;
+            rect.uvRect=new Rect(0,0,1,1);
         }
         public void Art(string name,int cell,float x,float y,float width,float height,
             bool flip=false,float opacity=1,float rotation=0,int tint=White)

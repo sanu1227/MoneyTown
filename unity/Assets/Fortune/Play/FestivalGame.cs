@@ -65,10 +65,11 @@ namespace Sillyeok
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
-        void OnDestroy() { link?.Dispose(); }
+        void OnDestroy() { DropNews(); link?.Dispose(); }
 
         void Go(Page next)
         {
+            DropNews();
             ClearScreening();
             page=next;
             receiptOpen=detailsOpen=false;
@@ -172,6 +173,7 @@ namespace Sillyeok
             previousMouse=pos;
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
+            if(news) { NewsKeys(pos); return; }
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
                 page==Page.Game && game!=null && game.Phase==Phase.Draw))) {
@@ -237,6 +239,7 @@ namespace Sillyeok
                 if(Input.GetKeyDown(KeyCode.RightArrow)) { SwapSelection(1); return; }
             }
             if(!menu && !albumOpen && !Watching && !confirmingErase && swapPlay==null && film!=null) {
+                if(Input.GetKeyDown(KeyCode.C)) { Activate("newspaper"); return; }
                 if(page==Page.Game && Input.GetKeyDown(KeyCode.F)) { Activate("storeFilm"); return; }
                 if(page==Page.Shelf && Input.GetKeyDown(KeyCode.Delete)) { Activate("askErase"); return; }
                 if(Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
@@ -403,6 +406,8 @@ namespace Sillyeok
                 return;
             }
             Tone(0);
+            if(news) { NewsAction(id); return; }
+            if(id=="newspaper") { OpenNews(); return; }
             if(id.StartsWith("clap",StringComparison.Ordinal)) { CheerFilm(1+id[4]-'0'); return; }
             if(id=="offerShow") { OfferFilm(); return; }
             if(id=="joinShow") { AcceptFilm(); return; }

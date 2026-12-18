@@ -26,7 +26,7 @@ namespace Sillyeok
         {
             kind=Arg("probe");
             if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
-                kind!="crowd" && kind!="latejoin" && kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
+                kind!="press" && kind!="crowd" && kind!="latejoin" && kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
@@ -527,6 +527,7 @@ namespace Sillyeok
                 yield return end;
                 yield return end;
                 CheckThat(pausedAt>=0 && FilmProgress==still,"pause holds one exact instant");
+                if(all && i==0) yield return ProbeNews("news",false);
                 for(int k=0;k<film.Hits.Count;k++) {
                     Select("beat"+k);
                     yield return end;
@@ -633,7 +634,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="crowd") {
+            if(kind=="press") {
+                yield return CheckPress();
+            } else if(kind=="crowd") {
                 yield return CheckCrowd();
             } else if(kind=="sound") {
                 yield return RecordSound();

@@ -574,7 +574,7 @@ static class FortuneChecks
         BadRoster(new[]{0,0});
         BadRoster(new[]{0,4});
         BadRoster(new[]{0,1,2,3,4});
-        int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0,films=0;
+        int seenRules=0,seenTraits=0,longest=0,miracles=0,friendly=0,contacts=0,films=0,frontPages=0,cutKinds=0;
         var openingFaces=new int[Roster.Rules.Length,3,4];
         int receipts=0,fullHealth=0;
         int[] prizes=new int[Roster.Awards.Length];
@@ -893,6 +893,23 @@ static class FortuneChecks
                         var beat=new HitBeat(view,tick);
                         Must(beat.Recap && beat.Landed && beat.Hit==original.Hit && beat.Index==i &&
                             beat.Team==original.HP && beat.Enemy==original.Enemy,"recorded contact and gauges");
+                        var cut=new NewsCut(view,i);
+                        var impact=original.Hit;
+                        int pool=impact.To<0?original.Enemy:original.HP;
+                        Must(cut.After==pool && cut.Before==pool-impact.Delta && cut.Delta==impact.Delta &&
+                            cut.Before>0 && cut.After>=0 && cut.Last==(pool==0),"front page health for selected contact");
+                        Must(cut.Number==i+1 && cut.Count==n && cut.Stage==m.Stage && cut.Rule==m.Rule &&
+                            cut.Cause==impact.Cause && cut.Stamp==impact.Cue && cut.Double==impact.Double &&
+                            cut.Source==(impact.From<0?-1:b.Players[impact.From].Hero) &&
+                            cut.Target==(impact.To<0?-1:b.Players[impact.To].Hero) &&
+                            cut.Partner==(impact.Partner<0?-1:b.Players[impact.Partner].Hero),"front page anonymous cast");
+                        Must(cut.CauseName.Length>0 && cut.Headline.Length>0 && cut.Comment.Length>0 &&
+                            cut.Recipient==Roster.Actor(impact.To,view) &&
+                            cut.Change==Roster.Change(impact),"printed action and caption");
+                        if(cut.Self && cut.Healed) Must(cut.Headline.StartsWith(cut.Recipient+","),
+                            "self-healing headline credits actual recipient");
+                        frontPages++;
+                        cutKinds|=1<<(1+cut.Cause);
                         m.Place(view,i);
                         for(int j=0;j<n;j++) Must(view.Players[j]!=b.Players[j] && view.Players[j].X==original.Feet[2*j] &&
                             view.Players[j].Y==original.Feet[2*j+1],"original landing, independent view");
@@ -933,6 +950,8 @@ static class FortuneChecks
         Must(Array.TrueForAll(prizes,p=>p>0),"all five awards reachable");
         Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");
         Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
+        Must(cutKinds==65535,"all public techniques appear in the press");
+        Console.WriteLine($"Press checks passed | {frontPages} printed contacts | 16 causes");
         Console.WriteLine($"Recorded highlights {films} | awards {string.Join("/",prizes)}");
         Must(seenRules==(1<<Roster.Rules.Length)-1 && seenTraits==63 && longest==4 && miracles>0 && friendly>0,"all content reachable");
         Must(receipts>0 && fullHealth>0,"zero gain heals still count");

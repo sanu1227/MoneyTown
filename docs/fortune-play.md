@@ -210,6 +210,16 @@
 
 [준결승 명장면](art-concepts/play/highlight.png)에서 장단은 과충전으로 휘영에게 피해 4를 줬다. 이 장면처럼 한 번에 여러 도장이 이어졌을 때는 왼쪽 위 숫자가 현재 몇 번째 효과인지 알려 준다. [기념 딱지](art-concepts/play/album.png)를 열면 이번 판에 처음 겪은 일에 노란 표시가 붙는다. 화면이 흔들려서 동작을 놓쳤다면 [F1 설정](art-concepts/play/settings.png)에서 흔들림과 섬광을 줄일 수 있다.
 
+## 복작일보
+
+친구가 기껏 깎아 놓은 범장원 체력을 홍시가 다시 채웠다면? 결산에서 그 경기의 명장면이나 빙고 칸을 열고 **C**를 누른다. [범장원 주치의는 우리 팀](art-concepts/play/paper-doctor.png)처럼 까랑이 호외를 낸다. 보관함에서 예전 장면을 꺼내도 된다.
+
+- **← →**로 기사의 주인공이 되는 한 타를 바꾼다. [길게 이어진 사고](art-concepts/play/paper-chain.png)라면 아래에서 누가 시작했는지, 어느 쪽 체력이 올랐는지 함께 읽어 보자. 오른쪽 숫자는 고른 타격 직전과 직후다. 가운데 그림은 그때 참여한 캐릭터를 다시 배치해 그린다.
+- **S**로 [미리보기](art-concepts/play/paper-preview.png) 한 장을 1600×900 PNG로 저장한다. 저장 뒤 **폴더 열기**를 누르면 해당 파일을 찾을 수 있다. 별명 대신 캐릭터 이름이 찍힌다. 게임은 방 코드와 접속 정보를 그림에 넣거나 파일을 전송하지 않는다.
+- **Esc**로 닫는다. 다른 한 타를 골랐다면 그 위치에서 멈추고, 그대로 닫으면 보던 곳으로 돌아간다. 친구와 같이 보는 동안에는 먼저 Esc로 나와서 개인 다시 보기를 연다.
+
+파일은 `%USERPROFILE%\AppData\LocalLow\Bokjak\실력겜\FrontPages`에 있다. 원본 장면을 보관함에서 지워도 이미 만든 PNG는 남는다.
+
 ## 명장면 보관함
 
 “아까 그거 한 번만 더 보자.” 친구랑 본 장면을 남기려면 같이 보기에서 나온 뒤 결산에서 해당 장면을 열고 **F**를 누른다. 연습 경기와 빙고판에서도 된다.
@@ -359,6 +369,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Sound -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Crowd -CrowdSets 8 -Width 800 -Height 450
+.\scripts\Test-Festival.ps1 -Mode Press -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```

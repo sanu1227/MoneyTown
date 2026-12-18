@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile','Marathon','Sound','Crowd')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile','Marathon','Sound','Crowd','Press')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -76,6 +76,14 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -eq 'Press') {
+        $run=Start-FestivalProbe 'press' @()
+        Confirm-FestivalProbe $run 'press' 240
+        $summary=Select-String -LiteralPath (Join-Path $out 'press.log') -Pattern '^FESTIVAL_PRESS_OK '
+        if (!$summary -or $summary.Count -ne 1) { throw 'Missing newspaper check' }
+        Write-Output $summary.Line
+        return
+    }
     if ($Mode -eq 'Crowd') {
         $run=Start-FestivalProbe 'crowd' @('--festival-crowds',$CrowdSets)
         Confirm-FestivalProbe $run 'crowd' ($CrowdSets*240+180)

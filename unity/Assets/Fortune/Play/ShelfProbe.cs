@@ -86,6 +86,7 @@ namespace Sillyeok
             Select("saved0");
             yield return end;
             CheckThat(shelfIndex==PerLeaf && film!=null && game==null && review!=null,"open second page without a match");
+            yield return ProbeNews("news-shelf",false);
             Select("return");
             yield return end;
             Select("prevShelf");

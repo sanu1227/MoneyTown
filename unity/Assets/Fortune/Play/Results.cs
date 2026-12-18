@@ -66,6 +66,7 @@ namespace Sillyeok
 
         void StartFilm(Moment scene,int square=-1,int mark=-1)
         {
+            DropNews();
             bingoOpen=false;
             filmCell=square;
             markedHit=mark;
@@ -118,9 +119,10 @@ namespace Sillyeok
         void PrivateControls(HitBeat beat)
         {
             Button("return",page==Page.Shelf?"목록   Esc":filmCell<0?"결산   Esc":"빙고   Esc",335,20,111,55,White,19);
-            Button("hold",FilmProgress>=1?"Space   처음부터":pausedAt<0?"Space   정지":"Space   이어보기",
-                1081,822,246,61,Sun,22);
-            Button("repeat","R   처음부터",1336,822,225,61,Milk,22);
+            Button("hold",FilmProgress>=1?"Space  재생":pausedAt<0?"Space  정지":"Space  계속",
+                1075,822,177,61,Sun,21);
+            Button("repeat","R  처음",1260,822,133,61,Milk,21);
+            Button("newspaper","C  신문",1402,822,159,61,Aqua,22);
             ui.Words(Reason(beat.Hit),34,815,457,40,24,Aqua,TextAnchor.MiddleLeft);
             string guide=film.Hits.Count==1?"한 타짜리 명장면":"←  →   한 타씩";
             if(page==Page.Shelf) guide+="     /     보관함 "+(shelfIndex+1)+"번";
@@ -156,6 +158,7 @@ namespace Sillyeok
 
         void DrawFilm()
         {
+            if(news) { DrawNews(); return; }
             // The network updates the result normally. Only drawing uses a separate replay clock.
             float progress=FilmProgress;
             float at=FilmTick;
