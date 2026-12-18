@@ -6,23 +6,28 @@ using Sillyeok;
 var format=(CultureInfo)CultureInfo.InvariantCulture.Clone();
 format.NumberFormat.PercentPositivePattern=1;
 CultureInfo.CurrentCulture=format;
-int games=10_000,forecast=0;
-if(args.Length>2 || (args.Length>0 && (!int.TryParse(args[0],out games) || games<1 || games>1_000_000)) ||
-   (args.Length>1 && (!int.TryParse(args[1],out forecast) || forecast<0 || forecast>games))) {
-    Console.Error.WriteLine("사용법  FortuneBalance [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수]");
+int games=10_000,forecast=0,skip=0;
+bool bands=args.Length>=3 && args[2]=="--bands";
+if(args.Length>4 || (args.Length>=3 && !bands) ||
+   (args.Length>0 && (!int.TryParse(args[0],out games) || games<1 || games>1_000_000)) ||
+   (args.Length>1 && (!int.TryParse(args[1],out forecast) || forecast<0 || forecast>games)) ||
+   (bands && forecast==0) ||
+   (args.Length==4 && (!int.TryParse(args[3],out skip) || skip<0 || skip>int.MaxValue-games))) {
+    Console.Error.WriteLine("사용법  FortuneBalance [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수] [--bands [건너뛸 판 수]]");
     return 2;
 }
+if(bands) Console.WriteLine($"추첨 순번 {skip+1:N0}~{skip+games:N0} · 10%p 간격, 하한 포함 · 100%는 마지막 구간에 포함");
 Console.WriteLine($"인원별 {games:N0}판  ·  앞 {forecast:N0}판에 확률표 적용  ·  모의전 {Match.RoundOdds.Trials:N0}회");
 for(int n=2;n<=4;n++) {
     int[] heroes=Enumerable.Range(0,n).ToArray();
     var rounds=new SortedDictionary<int,Round>();
-    var estimates=new[]{new Calibration(),new Calibration(),new Calibration()};
+    var estimates=Enumerable.Range(0,3).Select(_=>new Calibration(bands)).ToArray();
     var openers=new SortedDictionary<int,Calibration>();
     int wins=0,overtime=0,lines=0;
     long total=0;
     var distribution=new int[games];
     for(int run=0;run<games;run++) {
-        var match=new Match(unchecked((uint)(run+1)*2654435761u),heroes);
+        var match=new Match(unchecked((uint)(skip+run+1)*2654435761u),heroes);
         var f=match.State;
         int first=f.Rule;
         while(f.Phase!=Phase.Result) {
@@ -68,8 +73,10 @@ for(int n=2;n<=4;n++) {
         $"90백분위 {p90:F1}초  빙고 {(double)lines/games:P2}  끝장 추첨 {overtime:N0}회");
     foreach(var pair in rounds) Console.WriteLine($"  {Roster.Rules[pair.Key]}  {pair.Value}");
     foreach(var pair in openers) Console.WriteLine($"  확률표 · {Roster.Rules[pair.Key]}  {pair.Value}");
-    for(int i=0;i<estimates.Length;i++) if(estimates[i].Count!=0)
+    for(int i=0;i<estimates.Length;i++) if(estimates[i].Count!=0) {
         Console.WriteLine($"  {Roster.Rounds[i]}  {estimates[i]}");
+        estimates[i].PrintBands(i<2);
+    }
 }
 return 0;
 
@@ -95,15 +102,37 @@ sealed class Round
 sealed class Calibration
 {
     public int Count { get; private set; }
+    readonly ForecastBands byRound,byTitle;
+    Match.RoundOdds.Forecast pending;
+    bool awaiting;
+    public Calibration(bool bands=false)
+    {
+        if(bands) {
+            byRound=new ForecastBands();
+            byTitle=new ForecastBands();
+        }
+    }
+    public void PrintBands(bool beforeFinal)
+    {
+        byRound?.Print("승리",Count,expectedRound,rounds);
+        if(beforeFinal) byTitle?.Print("우승",Count,expectedTitle,titles);
+    }
     long expectedRound,expectedTitle;
     int rounds,titles;
     public void Read(Match.RoundOdds.Forecast forecast)
     {
+        if(awaiting) throw new InvalidOperationException("결과를 받기 전 중복 예측");
+        awaiting=true;
+        pending=forecast;
         expectedRound+=forecast.Wins;
         expectedTitle+=forecast.Titles;
     }
     public void Observe(bool won,bool title)
     {
+        if(!awaiting) throw new InvalidOperationException("대조할 예측이 없습니다.");
+        awaiting=false;
+        byRound?.Add(pending.Wins,won);
+        byTitle?.Add(pending.Titles,title);
         Count++;
         if(won) rounds++;
         if(title) titles++;
