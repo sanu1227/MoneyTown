@@ -140,9 +140,10 @@ namespace Sillyeok
             ui.Words(s.Won?"장원 등극!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
             ui.Words(s.Won?"잠깐, 전부 왼발이잖아!":"참가상은 신발 끈 한 가닥",337,23,665,86,53,White,TextAnchor.MiddleLeft,2);
             ui.Words(s.Won?"까랑   “오른발은 다음 장날!”":"까랑   “잠깐! 그거 당기면 다 풀려!”",
-                72,110,777,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
+                72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
+            TitlePath();
             ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
-                654,103,656,52,24,Aqua,TextAnchor.MiddleRight);
+                851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
             ui.Art("Broadcast",0,1365,-12,203,183);
 
             // The patch on the left and the matching number on the right refer to the same record.

@@ -78,7 +78,7 @@ namespace Sillyeok
             float intro=Mathf.Clamp01(game.Age/12f);
             float offset=(1-intro)*(1-intro)*280;
             ui.Oval(1210+offset,494,438,45,Ink,0,.28f);
-            DrawBeast(1210+offset,502,stage==2?458:373,0,feedback>0?6*Mathf.Sin(game.Age*.15f):0);
+            DrawBeast(1210+offset,502,stage==2?458:stage==1?344:356,0,feedback>0?6*Mathf.Sin(game.Age*.15f):0);
             WinForecast();
             float w=Mathf.Min(357,1400f/game.Count);
             for(int i=0;i<game.Count;i++) {

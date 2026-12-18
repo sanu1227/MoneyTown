@@ -1,0 +1,107 @@
+using System.Globalization;
+using Sillyeok;
+
+// Replay a fixed prefix of full runs for each party size. Optional calibration
+// simulates only the requested prefix so ordinary balance checks stay cheap.
+var format=(CultureInfo)CultureInfo.InvariantCulture.Clone();
+format.NumberFormat.PercentPositivePattern=1;
+CultureInfo.CurrentCulture=format;
+int games=10_000,forecast=0;
+if(args.Length>2 || (args.Length>0 && (!int.TryParse(args[0],out games) || games<1 || games>1_000_000)) ||
+   (args.Length>1 && (!int.TryParse(args[1],out forecast) || forecast<0 || forecast>games))) {
+    Console.Error.WriteLine("사용법  FortuneBalance [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수]");
+    return 2;
+}
+Console.WriteLine($"인원별 {games:N0}판  ·  앞 {forecast:N0}판에 확률표 적용  ·  모의전 {Match.RoundOdds.Trials:N0}회");
+for(int n=2;n<=4;n++) {
+    int[] heroes=Enumerable.Range(0,n).ToArray();
+    var rounds=new SortedDictionary<int,Round>();
+    var estimates=new[]{new Calibration(),new Calibration(),new Calibration()};
+    int wins=0,overtime=0,lines=0;
+    long total=0;
+    var distribution=new int[games];
+    for(int run=0;run<games;run++) {
+        var match=new Match(unchecked((uint)(run+1)*2654435761u),heroes);
+        var f=match.State;
+        while(f.Phase!=Phase.Result) {
+            if(f.Phase!=Phase.Draw || f.Age!=0) throw new InvalidOperationException("잘못된 경기 시작");
+            if(run<forecast) estimates[f.Stage].Read(f);
+            while(f.Phase==Phase.Draw) match.Tick();
+            int start=f.Now;
+            bool seal=false,four=false,extra=false;
+            while(f.Phase==Phase.Fight) {
+                match.Tick();
+                var h=f.Latest;
+                if(h==null || h.At!=f.Now) continue;
+                seal|=Technique.IsSeal(h.Cause);
+                four|=h.Order==3;
+                extra|=h.Opening;
+                if(h.Cause==Technique.Overtime) overtime++;
+            }
+            if(!rounds.TryGetValue(f.Rule,out var stage)) rounds[f.Rule]=stage=new Round();
+            stage.Add(f.Team>0,f.Now-start,seal,four,extra);
+            while(f.Phase==Phase.Replay) match.Tick();
+        }
+        if(run<forecast) {
+            for(int i=0;i<=f.Stage;i++) estimates[i].Observe(i<f.Stage || f.Won,f.Won);
+        }
+        if(f.Won) wins++;
+        if(new BingoView(f.Bingo).Total>0) lines++;
+        distribution[run]=f.Now;
+        total+=f.Now;
+    }
+    Array.Sort(distribution);
+    double p90=distribution[(games*9-1)/10]/(double)Frame.Rate;
+    Console.WriteLine($"{n}인  우승 {(double)wins/games:P2}  평균 {(double)total/games/Frame.Rate:F1}초  " +
+        $"90백분위 {p90:F1}초  빙고 {(double)lines/games:P2}  끝장 추첨 {overtime:N0}회");
+    foreach(var pair in rounds) Console.WriteLine($"  {Roster.Rules[pair.Key]}  {pair.Value}");
+    for(int i=0;i<estimates.Length;i++) if(estimates[i].Count!=0)
+        Console.WriteLine($"  {Roster.Rounds[i]}  {estimates[i]}");
+}
+return 0;
+
+sealed class Round
+{
+    int count,success,seals,full,bonus;
+    long ticks;
+    public void Add(bool won,int time,bool seal,bool four,bool extra)
+    {
+        count++;
+        if(won) success++;
+        if(seal) seals++;
+        if(four) full++;
+        if(extra) bonus++;
+        ticks+=time;
+    }
+    public override string ToString() =>
+        $"{count:N0}판  통과 {(double)success/count:P2}  전투 {(double)ticks/count/Frame.Rate:F1}초  " +
+        $"도장 {(double)seals/count:P1}  4연쇄 {(double)full/count:P1}"+
+        (bonus==0?"":$"  특별 발동 {(double)bonus/count:P1}");
+}
+
+sealed class Calibration
+{
+    public int Count { get; private set; }
+    long expectedRound,expectedTitle;
+    int rounds,titles;
+    public void Read(Frame opening)
+    {
+        var forecast=new Match.RoundOdds(opening).Simulate();
+        if(forecast.Titles>forecast.Wins || (opening.Stage==2 && forecast.Wins!=forecast.Titles))
+            throw new InvalidOperationException("잘못된 우승 수");
+        expectedRound+=forecast.Wins;
+        expectedTitle+=forecast.Titles;
+    }
+    public void Observe(bool won,bool title)
+    {
+        Count++;
+        if(won) rounds++;
+        if(title) titles++;
+    }
+    public override string ToString()
+    {
+        double samples=(double)Count*Match.RoundOdds.Trials;
+        return $"{Count:N0}판  승리 예상 {expectedRound/samples:P2} 실제 {(double)rounds/Count:P2}  " +
+            $"우승 예상 {expectedTitle/samples:P2} 실제 {(double)titles/Count:P2}";
+    }
+}

@@ -124,7 +124,7 @@ namespace Sillyeok
                s.Favorite< -1 || s.Favorite>=s.Count || s.Verb<0 || s.Verb>8) return false;
             for(int i=0;i<s.Count;i++) {
                 var p=s.Players[i];
-                if(p==null || p.Hero!=Seats[i].Hero || p.LastSeal<0 || p.LastSeal>5 ||
+                if(p==null || p.Hero!=Seats[i].Hero || !p.ValidSeals(s.Stage) ||
                    p.Cheer<0 || p.Cheer>Roster.Cheers.Length || p.CheerAt<0 || p.CheerAt>s.Now ||
                    p.Verb<0 || p.Verb>8 || p.X<0 || p.X>1600 || p.Y<0 || p.Y>900 ||
                    p.StartX<0 || p.StartX>1600 || p.StartY<0 || p.StartY>900) return false;

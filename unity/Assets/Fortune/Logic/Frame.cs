@@ -14,6 +14,13 @@ namespace Sillyeok
         public bool HealedTiger, DoubleBlunder;
         public int Cheer, CheerAt;
         public bool Has(int index) { return (Seals & (1 << index)) != 0; }
+        public bool ValidSeals(int stage)
+        {
+            if((uint)stage>2 || (uint)Seals>=64 || (uint)LastSeal>=6 || !Has(LastSeal)) return false;
+            int count=0;
+            for(int mask=Seals;mask!=0;mask&=mask-1) count++;
+            return count==stage+1;
+        }
         public int Stat(int column) => column==0?Dealt:column==1?EnemyHeal:column==2?Friendly:column==3?Saved:Triggers;
     }
 

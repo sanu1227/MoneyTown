@@ -327,14 +327,29 @@ static class FortuneChecks
             var b=control.State;
             if(a.Phase==Phase.Draw && a.Age==0) {
                 var forecast=new Match.RoundOdds(a);
-                int wins=forecast.CountWins();
+                var prediction=forecast.Simulate();
+                int wins=prediction.Wins;
                 Must(wins>=0 && wins<=Match.RoundOdds.Trials && a.Hits.Count==0 && a.Age==0,"clean opening");
+                Must(prediction.Titles>0 && (a.Stage==2?prediction.Titles==wins:prediction.Titles<wins),
+                    "title requires winning every remaining match");
+                var copy=new Match.RoundOdds(b).Simulate();
+                Must(copy.Wins==wins && copy.Titles==prediction.Titles,"independent opening samples agree");
+                var source=a.Players[0];
+                int held=source.Seals;
+                source.Seals=63;
+                bool blocked=false;
+                try { new Match.RoundOdds(a); } catch(ArgumentException) { blocked=true; }
+                source.Seals=held;
+                Must(blocked,"a malformed full deck cannot block future draws");
                 stages++;
                 if(a.Stage==2) {
                     var other=new Match(975,3,2,1,0).State;
                     other.Stage=a.Stage; other.Rule=a.Rule; other.Team=a.Team; other.Charge=a.Charge;
                     other.Enemy=other.MaxEnemy=a.MaxEnemy; other.Now=37;
-                    for(int seat=0;seat<a.Count;seat++) other.Players[seat].Seals=a.Players[seat].Seals;
+                    for(int seat=0;seat<a.Count;seat++) {
+                        other.Players[seat].Seals=a.Players[seat].Seals;
+                        other.Players[seat].LastSeal=a.Players[seat].LastSeal;
+                    }
                     var captured=new Match.RoundOdds(other);
                     other.Team=1;
                     Must(captured.CountWins()==wins,"same opening on another client, immutable snapshot");
@@ -346,7 +361,7 @@ static class FortuneChecks
                     other.Rule=a.Rule==3?4:3;
                     Must(new Match.RoundOdds(other).CountWins()!=wins,"active rule matters");
                     other.Rule=a.Rule;
-                    foreach(var player in other.Players) player.Seals=7;
+                    foreach(var player in other.Players) { player.Seals=7; player.LastSeal=2; }
                     Must(new Match.RoundOdds(other).CountWins()!=wins,"existing seal combinations matter");
                 }
             }

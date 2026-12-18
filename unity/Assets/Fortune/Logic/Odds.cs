@@ -27,7 +27,13 @@ namespace Sillyeok
         {
             public const int Trials=4096;
             public readonly int Stage,Rule,Team,Charge;
-            readonly int[] heroes,seals;
+            readonly int[] heroes,seals,newest;
+
+            public readonly struct Forecast
+            {
+                public readonly int Wins,Titles;
+                internal Forecast(int wins,int titles) { Wins=wins; Titles=titles; }
+            }
 
             public RoundOdds(Frame opening)
             {
@@ -40,29 +46,44 @@ namespace Sillyeok
                 Rule=opening.Rule;
                 Team=opening.Team;
                 Charge=opening.Charge;
+                // Future draws must have space for one new, non-duplicate seal.
+                foreach(var p in opening.Players)
+                    if(p==null || !p.ValidSeals(Stage)) throw new ArgumentException("Invalid opening seals",nameof(opening));
                 heroes=Array.ConvertAll(opening.Players,p=>p.Hero);
                 seals=Array.ConvertAll(opening.Players,p=>p.Seals);
+                newest=Array.ConvertAll(opening.Players,p=>p.LastSeal);
             }
 
-            public int CountWins()
+            public int CountWins() => Simulate().Wins;
+
+            public Forecast Simulate()
             {
                 var trial=new Match(0x953ed69bu,heroes,true);
                 var s=trial.State;
-                for(int i=0;i<seals.Length;i++) s.Players[i].Seals=seals[i];
-                int wins=0;
+                int wins=0,titles=0;
                 for(int run=0;run<Trials;run++) {
-                    // Reuse storage, continuing the two private streams between trials.
-                    // Play through the same opening, timing, chain and overtime rules.
+                    // Only the public opening repeats. Later rules and seals are drawn
+                    // afresh. Keep each survivor's real HP, charge and owned seals.
+                    for(int i=0;i<seals.Length;i++) {
+                        s.Players[i].Seals=seals[i];
+                        s.Players[i].LastSeal=newest[i];
+                    }
                     s.Team=Team;
                     s.Charge=Charge;
                     s.Now=s.BasicCount=s.Roll=0;
                     trial.previousSlow=-999;
                     trial.SetRound(Stage,Rule);
-                    s.Now=Frame.IntroTicks-1;
-                    do { trial.Tick(); } while(s.Phase==Phase.Fight);
-                    if(s.Enemy==0) wins++;
+                    while(true) {
+                        s.Now=s.Since+Frame.IntroTicks-1;
+                        do { trial.Tick(); } while(s.Phase==Phase.Fight);
+                        if(s.Enemy!=0) break;
+                        if(s.Stage==Stage) wins++;
+                        if(s.Stage==2) { titles++; break; }
+                        s.Now+=Frame.ReplayTicks;
+                        trial.Begin(s.Stage+1);
+                    }
                 }
-                return wins;
+                return new Forecast(wins,titles);
             }
 
             public static string Estimate(int wins)

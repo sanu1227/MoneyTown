@@ -12,20 +12,22 @@ namespace Sillyeok
         static readonly string[] OddsValues=System.Array.ConvertAll(OddsFaces,n=>ActionOdds.Percent(n)+"%");
         static readonly int[] OddsColors={Sun,0xff887e,Aqua,0xe6acff};
         static readonly string SampleSize=Match.RoundOdds.Trials.ToString("N0",CultureInfo.InvariantCulture);
-        Task<int> oddsJob;
+        Task<Match.RoundOdds.Forecast> oddsJob;
         readonly string[] roundForecasts=new string[3];
-        int oddsStage=-1,openingWins=-1;
-        string estimate,sampleLine,signatureOdds;
+        readonly string[] titleForecasts=new string[3];
+        int oddsStage=-1,openingWins=-1,titleWins=-1;
+        string estimate,sampleLine,signatureOdds,titleEstimate;
 
         void ClearOdds(bool newRun=true)
         {
             if(newRun) {
                 System.Array.Clear(roundForecasts,0,roundForecasts.Length);
+                System.Array.Clear(titleForecasts,0,titleForecasts.Length);
                 lastChime=0;
             }
             oddsJob=null;
-            oddsStage=openingWins=-1;
-            estimate=sampleLine=signatureOdds=null;
+            oddsStage=openingWins=titleWins=-1;
+            estimate=sampleLine=signatureOdds=titleEstimate=null;
         }
 
         void StartOdds()
@@ -34,25 +36,28 @@ namespace Sillyeok
             bingoHint=CardHint();
             oddsStage=game.Stage;
             signatureOdds=Roster.SignatureInfo(game.Stage);
-            estimate="계산 중";
+            estimate=titleEstimate="계산 중";
             sampleLine="모의전 "+SampleSize+"판";
             // Start once on entry, not on every network snapshot. The worker has no
             // reference to the player. Skipping the intro or retrying never waits for it.
             var snapshot=new Match.RoundOdds(game);
-            oddsJob=Task.Run(snapshot.CountWins);
+            oddsJob=Task.Run(snapshot.Simulate);
         }
 
         void UpdateOdds()
         {
             if(oddsJob==null || !oddsJob.IsCompleted) return;
             if(oddsJob.Status==TaskStatus.RanToCompletion) {
-                openingWins=oddsJob.Result;
+                openingWins=oddsJob.Result.Wins;
+                titleWins=oddsJob.Result.Titles;
                 estimate=Match.RoundOdds.Estimate(openingWins);
+                titleEstimate=Match.RoundOdds.Estimate(titleWins);
                 roundForecasts[oddsStage]=estimate;
+                titleForecasts[oddsStage]=titleEstimate;
                 sampleLine="모의전 "+SampleSize+"판 중 "+openingWins.ToString("N0",CultureInfo.InvariantCulture)+"승";
             } else {
                 if(oddsJob.Exception!=null) Debug.LogException(oddsJob.Exception);
-                estimate="–";
+                estimate=titleEstimate="–";
                 sampleLine="예측을 불러오지 못했어";
             }
             oddsJob=null;
@@ -65,7 +70,13 @@ namespace Sillyeok
             ui.Box(918,23,510,120,Ink,24);
             ui.Box(923,28,500,110,Sun,23);
             ui.Box(926,31,272,104,Ink,22);
-            ui.Words("이번 경기 예상 승률",943,41,232,47,26,Sun);
+            if(oddsStage<2) {
+                ui.Box(936,139,459,47,Ink,10);
+                ui.Box(947,176,432,4,Aqua,1);
+                ui.Words("최종 우승 확률",965,137,208,41,23,Aqua,TextAnchor.MiddleLeft);
+                ui.Words(titleEstimate,1187,133,177,48,31,Aqua,TextAnchor.MiddleRight);
+            }
+            ui.Words(oddsStage==2?"결승 예상 승률":"이번 경기 예상 승률",943,41,232,47,26,Sun);
             ui.Words(sampleLine,938,88,224,36,19,White);
             ui.Words(estimate,1198,30,199,100,openingWins<0?39:65,Ink);
         }
@@ -94,8 +105,15 @@ namespace Sillyeok
             bool available=oddsStage==game.Stage;
             ui.Box(547,143,476,available?197:142,Ink,9,.96f);
             int y=155;
-            if(available) {
-                ui.Words("시작 전 예상 승률",573,y,275,50,26,Sun,TextAnchor.MiddleLeft);
+            if(available && oddsStage<2) {
+                ui.Words("시작 전 · 이번 경기",563,149,218,35,20,Sun);
+                ui.Words("시작 전 · 최종 우승",787,149,218,35,20,Aqua);
+                ui.Words(estimate,563,176,218,44,32,Sun);
+                ui.Words(titleEstimate,787,176,218,44,32,Aqua);
+                ui.Box(783,159,2,55,Indigo);
+                y=219;
+            } else if(available) {
+                ui.Words("시작 전 · 결승 승률",573,y,275,50,26,Sun,TextAnchor.MiddleLeft);
                 ui.Words(estimate,833,y,155,50,34,Sun,TextAnchor.MiddleRight);
                 y+=55;
             }
@@ -105,6 +123,14 @@ namespace Sillyeok
                 ui.Words(OddsLabels[i],x,line,120,37,21,White,TextAnchor.MiddleLeft);
                 ui.Words(OddsValues[i],x+115,line,68,37,23,OddsColors[i],TextAnchor.MiddleRight);
             }
+        }
+
+        void TitlePath()
+        {
+            if(titleForecasts[0]==null) return;
+            string path=titleForecasts[0];
+            for(int i=1;i<=game.Stage;i++) path+="  ›  "+(titleForecasts[i]??"–");
+            ui.Words("우승 전망   "+path,443,104,398,50,22,Sun);
         }
     }
 }

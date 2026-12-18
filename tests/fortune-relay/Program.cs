@@ -76,9 +76,17 @@ static void Verify(int count)
     invalid.State.Bingo=null;
     Check(invalid.IsValid(),"older protocol 3 room has no card");
     var opening=new Match.RoundOdds(intro.State);
-    int expected=opening.CountWins();
-    for(int seat=1;seat<count;seat++)
-        Check(new Match.RoundOdds(Snapshot(seat).State).CountWins()==expected,"identical pre-fight forecast");
+    var expected=opening.Simulate();
+    for(int seat=1;seat<count;seat++) {
+        var forecast=new Match.RoundOdds(Snapshot(seat).State).Simulate();
+        Check(forecast.Wins==expected.Wins && forecast.Titles==expected.Titles,"identical pre-fight and title forecasts");
+    }
+    var malformed=Snapshot(0);
+    malformed.State.Players[0].Seals=63;
+    Check(!malformed.IsValid(),"invalid full deck");
+    malformed=Snapshot(0);
+    malformed.State.Players[0].LastSeal=(malformed.State.Players[0].LastSeal+1)%6;
+    Check(!malformed.IsValid(),"newest seal not owned");
     intro.State.Enemy--;
     Check(!intro.IsValid(),"opening cannot start with an injured rival");
     intro=Snapshot(0);

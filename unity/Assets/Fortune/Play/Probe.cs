@@ -59,6 +59,9 @@ namespace Sillyeok
                 estimate==Match.RoundOdds.Estimate(openingWins) && signatureOdds==Roster.SignatureInfo(game.Stage),
                 "current round prediction and opponent odds");
             CheckThat(roundForecasts[game.Stage]==estimate,"keep the correct opening forecast");
+            CheckThat(titleWins>=0 && titleWins<=openingWins && (game.Stage!=2 || titleWins==openingWins) &&
+                titleEstimate==Match.RoundOdds.Estimate(titleWins) && titleForecasts[game.Stage]==titleEstimate,
+                "championship odds follow the surviving teams");
             CheckThat(OddsValues[0]=="60%" && OddsValues[1]=="20%" && OddsValues[2]=="10%" &&
                 OddsValues[3]=="10%","odds labels match roll table");
         }
@@ -280,7 +283,12 @@ namespace Sillyeok
                     while(openingWins<0 && Clock<limit) yield return end;
                     CheckOdds();
                 }
-                if(game.Phase==Phase.Fight && game.Age==0) yield return end;
+                if(game.Phase==Phase.Fight && game.Age==0) {
+                    inspecting=game.Stage==0;
+                    yield return end;
+                    if(inspecting) Shot("title-history");
+                    inspecting=false;
+                }
                 if(game.Stage==2 && game.Phase==Phase.Replay && game.Age==4) {
                     yield return end;
                     var contact=new HitBeat(game,Present);
@@ -542,7 +550,7 @@ namespace Sillyeok
                             lastEstimate=openingWins;
                             intros++;
                             if(run==0) {
-                                Debug.Log("FESTIVAL_ODDS_OK stage="+stage+" team="+game.Team+" wins="+openingWins+" odds="+estimate);
+                                Debug.Log("FESTIVAL_ODDS_OK stage="+stage+" team="+game.Team+" wins="+openingWins+" odds="+estimate+" title="+titleEstimate);
                                 Shot("event"+stage);
                             }
                         }
@@ -594,7 +602,7 @@ namespace Sillyeok
                     if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history && ticket && prize,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");
-                    for(int i=0;i<=game.Stage;i++) CheckThat(roundForecasts[i]!=null,"all visited rounds in the results");
+                    for(int i=0;i<=game.Stage;i++) CheckThat(roundForecasts[i]!=null && titleForecasts[i]!=null,"all visited rounds in the results");
                     yield return CheckCard(run==0?"bingo":"bingo-loss");
                     if(run==0) {
                         Select("album");
@@ -609,7 +617,8 @@ namespace Sillyeok
                         Select("again");
                         yield return end;
                         CheckThat(game.Stage==0 && game.Phase==Phase.Draw && roundForecasts[1]==null &&
-                            roundForecasts[2]==null && new BingoView(game.Bingo).Marked==0,"fresh retry");
+                            roundForecasts[2]==null && titleForecasts[1]==null && titleForecasts[2]==null &&
+                            new BingoView(game.Bingo).Marked==0,"fresh retry");
                     }
                 }
                 yield return CheckFullCard();
@@ -698,12 +707,14 @@ namespace Sillyeok
                     Shot("traded");
                 }
                 int[] forecasts={-1,-1,-1};
+                int[] titles={-1,-1,-1};
                 void CaptureForecast()
                 {
                     if(page!=Page.Game || game==null || game.Phase!=Phase.Draw || game.Age<28 ||
                        forecasts[game.Stage]>=0 || openingWins<0) return;
                     CheckOdds();
                     forecasts[game.Stage]=openingWins;
+                    titles[game.Stage]=titleWins;
                     if(game.Stage==0 || kind=="host") Shot("odds"+game.Stage);
                 }
                 Select("ready");
@@ -743,7 +754,7 @@ namespace Sillyeok
                     while(!InFight) { yield return end; CheckThat(Clock<until && page!=Page.Lost,"resume"); }
                     CheckThat(me==initialSeat && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
                     CheckOdds();
-                    CheckThat(openingWins==forecasts[game.Stage],"preserve opening estimate on reconnect");
+                    CheckThat(openingWins==forecasts[game.Stage] && titleWins==titles[game.Stage],"preserve opening estimates on reconnect");
                     File.WriteAllText(Path.Combine(folder,"returned.txt"),"ok");
                     yield return new WaitForSecondsRealtime(.7f);
                 } else {
@@ -782,14 +793,15 @@ namespace Sillyeok
                     }
                     CheckThat(room.Run==2 && game.Count==people && game.Stage==0 && game.Phase==Phase.Draw,"same-room rematch");
                     CheckThat(HasCard && new BingoView(game.Bingo).Marked==0 && !bingoOpen &&
-                        roundForecasts[1]==null && roundForecasts[2]==null,"empty rematch card and fresh forecasts");
+                        roundForecasts[1]==null && roundForecasts[2]==null && titleForecasts[1]==null &&
+                        titleForecasts[2]==null,"empty rematch card and fresh forecasts");
                     yield return new WaitForSecondsRealtime(.6f);
                     while(openingWins<0 && game.Phase==Phase.Draw && Clock<until) yield return end;
                     CheckOdds();
                     CheckThat(game.Phase==Phase.Draw,"rematch forecast before starting");
-                    rematch=" rematch="+openingWins;
+                    rematch=" rematch="+openingWins+"/"+titleWins;
                 }
-                File.WriteAllText(Path.Combine(folder,kind+"-odds.txt"),string.Join(",",forecasts)+rematch);
+                File.WriteAllText(Path.Combine(folder,kind+"-odds.txt"),string.Join(",",forecasts)+" titles="+string.Join(",",titles)+rematch);
                 if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
                 ExitRoom();
                 yield return end;

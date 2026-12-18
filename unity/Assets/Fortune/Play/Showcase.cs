@@ -53,8 +53,8 @@ namespace Sillyeok
             if(f.Phase!=Phase.Fight) return null;
             var h=f.Latest;
             int wind=f.TargetAt-f.PhaseTicks;
+            if(wind==7 && f.Opening && f.Cause>=2) return "opening-ready";
             if(wind==11) {
-                if(f.Opening && f.Cause>=2) return "opening-ready";
                 if(f.Cause==Technique.Coin) return "coin";
                 if(f.Cause==Technique.Drum) return "drums";
                 if(f.Cause==Technique.Bite) return "tiger";
