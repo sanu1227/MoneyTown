@@ -1,5 +1,11 @@
 # MoneyTown 자료실
 
+## 실력겜 · 복작시장 장원전
+
+[Windows 개발판 실행과 친구 초대](fortune-play.md) · [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [실제 플레이 화면](art-concepts/play/peony.png) · [미술 방향](art-concepts/README.md) · [제작 원화](art-concepts/festival-assets.md) · [개발 기록](development-log.md)
+
+## 시장조사와 이전 자료
+
 [Steam 유료 인디게임 43,914개 분석](steam-market-analysis.md) · [시장조사 DB 사용법](../scripts/market/README.md)
 
 [첫 장면이 끝난 뒤에도 해보고 싶은 게임인가?](concept-exploration.md)에서 시장조사의 반례와 같은 소재로 서로 다른 재미를 시험하는 방법을 살펴봅니다.
