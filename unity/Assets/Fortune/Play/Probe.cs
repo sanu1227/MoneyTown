@@ -34,6 +34,7 @@ namespace Sillyeok
                 if(type==LogType.Error || type==LogType.Exception || type==LogType.Assert) failed=true;
             };
             AudioListener.volume=0;
+            readStory=kind!="solo";
             StartCoroutine(Check());
         }
 
@@ -107,9 +108,26 @@ namespace Sillyeok
                 Shot("book");
                 for(int i=0;i<4;i++) { Select("bookNext"); yield return end; }
                 CheckThat(book==0,"book wrap");
+                Select("market");
+                yield return end;
+                for(int i=0;i<4;i++) {
+                    if(i==2 || i==3) Shot("market"+i);
+                    Select("bookNext");
+                    yield return end;
+                }
+                CheckThat(market && book==0,"market wrap");
                 Select("back");
                 yield return end;
                 Select("solo");
+                yield return end;
+                CheckThat(page==Page.Opening,"opening");
+                Shot("opening");
+                Select("continue");
+                yield return end;
+                CheckThat(page==Page.Draft,"continue to draft");
+                Select("origin");
+                yield return end;
+                Select("continue");
                 yield return end;
                 for(int i=0;i<4;i++) { Select("hero"+i); yield return end; }
                 Select("hero0");

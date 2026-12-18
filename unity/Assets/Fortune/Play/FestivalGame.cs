@@ -8,7 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame : MonoBehaviour
     {
         public Texture2D[] atlas;
-        enum Page { Home, Book, Draft, Connect, Waiting, Lobby, Game, Lost }
+        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost }
         sealed class Choice
         {
             public string Id;
@@ -18,10 +18,10 @@ namespace Sillyeok
         readonly List<Choice> options=new List<Choice>();
         readonly List<Choice> pending=new List<Choice>();
         readonly Stack<Choice> spare=new Stack<Choice>();
-        Page page;
+        Page page,afterStory;
         Board ui;
         int selected,focus,book;
-        bool menu,silent,network,focusMouse;
+        bool menu,silent,network,focusMouse,market,readStory;
         string notice="",edit="";
         float noticeUntil,carry,lastInput=-10,displayAt;
         Vector2 previousMouse;
@@ -44,6 +44,7 @@ namespace Sillyeok
             ui=new Board(transform,atlas);
             previousMouse=ui.Pointer();
             BuildSounds();
+            readStory=PlayerPrefs.GetInt("festival.story",0)>0;
             Go(Page.Home);
             StartChecks();
         }
@@ -81,6 +82,7 @@ namespace Sillyeok
             Soundtrack();
             switch(page) {
                 case Page.Home: Home(); break;
+                case Page.Opening: Opening(); break;
                 case Page.Book: Book(); break;
                 case Page.Draft: Draft(); break;
                 case Page.Connect: Connect(); break;
@@ -110,6 +112,10 @@ namespace Sillyeok
             previousMouse=pos;
             if(Input.GetKeyDown(KeyCode.F11))
                 Screen.fullScreenMode=Screen.fullScreen?FullScreenMode.Windowed:FullScreenMode.FullScreenWindow;
+            if(page==Page.Opening && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))) {
+                Activate("continue");
+                return;
+            }
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
                 if(edit!="") { edit=""; return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
@@ -215,8 +221,20 @@ namespace Sillyeok
             Tone(0);
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             switch(id) {
-                case "solo": case "multi": network=id=="multi"; Go(Page.Draft); focus=selected; break;
-                case "book": book=selected; Go(Page.Book); break;
+                case "solo": case "multi":
+                    network=id=="multi";
+                    if(!readStory) { afterStory=Page.Draft; Go(Page.Opening); }
+                    else { Go(Page.Draft); focus=selected; }
+                    break;
+                case "origin": afterStory=page; Go(Page.Opening); break;
+                case "continue":
+                    readStory=true;
+                    PlayerPrefs.SetInt("festival.story",1);
+                    Go(afterStory);
+                    if(page==Page.Draft) focus=selected;
+                    break;
+                case "book": book=selected; market=false; Go(Page.Book); break;
+                case "market": market=!market; book=market?0:selected; break;
                 case "bookPrev": book=(book+3)%4;break;
                 case "bookNext": book=(book+1)%4;break;
                 case "start": if(network) Go(Page.Connect); else Practice(); break;

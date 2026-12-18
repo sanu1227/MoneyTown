@@ -10,7 +10,7 @@ namespace Sillyeok.Editor
     public static class FestivalBuild
     {
         const string PathToScene="Assets/Scenes/Festival.unity";
-        static readonly string[] Art={"Poster","Festival","Club","Gong","Fan","Wing","Rivals","Tiger","Broadcast"};
+        static readonly string[] Art={"Poster","Festival","Club","Gong","Fan","Wing","Rivals","Tiger","Broadcast","Prologue"};
 
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()

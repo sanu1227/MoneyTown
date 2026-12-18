@@ -1,6 +1,6 @@
 # 실력겜 · 복작시장 장원전 제작 원화
 
-내장 이미지 생성 도구로 만든 이번 PC 플레이 버전의 그림 9장이다. 각 요청은 [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 스타일과 캐릭터의 참고 그림으로 삼았다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
+내장 이미지 생성 도구로 만든 이번 PC 플레이 버전의 그림 10장이다. 각 요청은 [프로젝트의 호랑이전 I안](shortlist/tiger-i.png)을 스타일과 캐릭터의 참고 그림으로 삼았다. 세 컷 만화는 타이틀 원화도 함께 참고했다. 사용자 첨부 파일은 빌드에 넣지 않았다. 배경과 선수는 독립된 이미지다. 원본 크기와 투명도를 유지하고 렌더링할 때 필요한 칸을 읽는다.
 
 [타이틀 화면](../../unity/Assets/Fortune/Art/Poster.png) · [세계와 등장인물](../fortune-world.md)
 
@@ -17,6 +17,24 @@ Use case: stylized-concept. 16:9 wide, cinematic full bleed Korean indie game ti
 LAYOUT IS CRITICAL. Divide the canvas asymmetrically: the left 38 percent is an indigo inky halftone graphic wedge with a few elegant cyan diagonal speedlines; the upper-left quadrant contains an impactful huge bold Hangul game logo EXACTLY "실력겜" in 3 Korean syllables, horizontal word like hand-cut slanted athletic Korean display lettering with a bright butter yellow to tangerine fill and crisp white slash highlights, black inline and bold white keyline, scarlet 3D shadow. Make this word easy to read and absolutely correct, three fully readable separated syllables, taking up the left third, centered at x=21%, y=27%. Do not include any other letters, signage, copy, English words, symbols or tagline. Keep the LOWER LEFT 38 percent from halfway down to the bottom graphically dark and quiet, totally empty of subjects for our future menu.
 
 Stage all action at the RIGHT 62% of the canvas with an edge of bold diagonal white dividing ink. An enormous laughing majestic orange folk tiger with spiral whiskers and a crazy huge peony on its head surges from behind, jaws wide in joy. Four friends running toward camera laughing/panicking on the loose in an open-air ramshackle tournament ring with Korean blue dancheong tile rooftops and blazing sky behind their heads. Very front center-right THE turquoise horned dokkaebi with curly black hair and flying red headband, baggy black hanbok streetwear trousers, glowing gold studded wooden bat in one hand, chunky red sneakers, looking utterly alarmed, dynamic foreshortened sneaker toward us. Flanking him on RIGHT exactly one white rabbit in blue hanbok ringing her shiny brass gong, one short orange persimmon-head mascot in yellow with a green leaf crown and his red floral folding fan, ONE elegant white crane in purple hanbok with long yellow beak, purple sneakers. They must all read clearly as distinct silhouettes. Use stepped depth, overlap with clarity. A burst of flying hot pink peony petals and streaks of sunlight shows the chase. Energetic mischievous slapstick. No additional protagonists or duplicates. No lightning inset, no bars, no UI, no other text. No characters or bright shapes in the lower left third. Premium game box art, perfectly composed.
+```
+
+</details>
+
+## [출전 사연 세 컷 만화](../../unity/Assets/Fortune/Art/Prologue.png)
+
+<details>
+<summary>Prologue · 불투명 배경 요청문</summary>
+
+```text
+Make a completely new, full bleed wide landscape 16:9 silent three-panel prologue comic page for this ORIGINAL Korean party videogame. Match the provided art's saturated Korean folk-painting, irreverent Y2K manhwa, bold black variable brush outlines, graphic cel-shading, a few halftone hatch marks, bright sun-streaks and crisp silhouette separation. Keep the same four hero identities and their exact outfits, weapons and proportions from the two visual references. The first reference is character and world reference ONLY, the second reference shows their model designs close up. No text, numerals, letters, logo, words, writing, speech bubbles, typographic symbols, UI or captions anywhere. All tickets only have graphic shoe pictograms.
+
+This is one continuous landscape comic triptych of THREE equal-width, tall, energetic panels. Each goes all the way from top edge to bottom edge. Two thin BLACK separators with white highlights at one third and two thirds, slightly tilted. Rich vibrant art fills all borders. Place critical faces, props and story beats in the top TWO THIRDS of the image. The lower 28% can have legs, scenery and trailing action as the game will overlay captions later.
+
+LEFT PANEL: Korean outdoor street market shoe repair table. Close up on the extremely distressed SMALL turquoise-green dokkaebi boy wearing his red headband, ONE yellow horn and curly black hair. Tear of disbelief. He holds his one big battered red high-top sneaker in both hands in front of him, its white sole has COMPLETELY peeled away at the front like a gaping laughing mouth. Loose shoelace dangling. Shop shelves, vivid blue Korean tiled roof in back. Focus on the split sneaker and his face.
+MIDDLE PANEL: Tight reaction close-up of the tiny persimmon fruit hero, perfectly round orange fruit head with green leaves, yellow Korean hanbok and tiny hands. Eyes popping as he inspects the back of a GOLD LOTTERY TICKET the size of his hand with a small magnifying glass. On the ticket, draw a single simple red sneaker pictogram on a radiant golden starburst, a tiny trophy icon in the corner. No writing. Comedy panic sweat, hot pink speed lines and sunray rays.
+RIGHT PANEL: Dynamic white rabbit hero in a cobalt-blue hanbok leaps and HARD STRIKES a small hand-held circular shiny brass gong with a wooden mallet in a huge bursting golden impact, eyes squeezed shut with joy. Immediately behind her the beautiful white crane hero in a purple hanbok, its long yellow beak wide open, is desperately stretching out one wing too late to stop her. Korea's green, red and ultramarine painted festival pavilion in background, gold confetti, blue sky. Keep the beak separate from the rabbit.
+No boss or tiger, no humans, no shoes on any heads, no shadow duplicates, no additional characters. Each hero only in its own stated panel. Full color polished retail-game quality.
 ```
 
 </details>
