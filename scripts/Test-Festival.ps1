@@ -1,8 +1,9 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile','Marathon')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
+    [ValidateRange(1,360)][int]$Minutes=30,
     [switch]$Internet,
     [switch]$LateReturn,
     [switch]$FullMatch
@@ -48,6 +49,16 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -eq 'Marathon') {
+        $run=Start-FestivalProbe 'marathon' @('--festival-minutes',$Minutes)
+        Confirm-FestivalProbe $run 'marathon' ($Minutes*60+510)
+        $log=Join-Path $out 'marathon.log'
+        if (!(Select-String -LiteralPath $log -SimpleMatch 'FESTIVAL_MARATHON_OK ' -Quiet)) {
+            throw "Missing comparison across real-time matches. See $log"
+        }
+        Write-Output (Select-String -LiteralPath $log -Pattern '^FESTIVAL_MARATHON').Line
+        return
+    }
     if ($Mode -eq 'Profile') {
         $run=Start-FestivalProbe 'profile' @()
         Confirm-FestivalProbe $run 'profile' 420

@@ -240,9 +240,16 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Court -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Combat -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
+.\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
 검사용 플레이어는 별도 설정을 쓴다. 숨겨진 창에서 실행하고 게임 카메라로 그린 프레임을 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. Clip은 한 판을 28초로 발췌하고 Court는 결승에서 12초간 이동한다. Combat은 한 연습 경기에서 엽전, 뒷북, 합동기와 꽃값을 포함한 여섯 장면을 25초로 기록한다. 세 모드 모두 60fps 이미지와 게임 내 음원을 재생 시점에 맞춘 WAV를 만든다. 일반판에는 이 검사 코드가 들어가지 않는다.
+
+### 연속 플레이 검사
+
+Marathon은 검사판 하나에서 네 캐릭터를 돌아가며 실제 속도로 여러 판을 진행한다. 지정 시간은 1~360분이다. 시간이 차면 진행 중인 판의 결산과 보관함 검사까지 마친다. 판마다 같은 추첨 번호로 아무도 입력하지 않는 대조 경기를 돌린다. 화면에 그리는 쪽에는 동작, 말풍선, 기록 열기와 일시 정지를 넣는다. 판정, 타격 순서, 체력, 시상, 빙고와 명장면이 대조 경기와 다르면 검사를 멈춘다. 결산마다 한 장면을 검사 전용 폴더에 보관하고 첫 화면에서 불러온다.
+
+`marathon.log`의 각 행에는 누적 경기와 우승 수, 접촉과 입력 수, 전투를 포함한 경기 중 프레임의 시간 분포와 결산을 마친 직후의 메모리 표본이 남는다. 시간 분포에서 메뉴를 열어 둔 구간과 개인 보관함은 뺀다. 서로 다른 기기의 연결 품질은 이 검사로 판단할 수 없다.
 
 ### 프레임 측정
 

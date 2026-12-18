@@ -26,7 +26,7 @@ namespace Sillyeok
         {
             kind=Arg("probe");
             if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
-                kind!="clip" && kind!="album" && kind!="profile") return;
+                kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
@@ -481,7 +481,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="profile") {
+            if(kind=="marathon") {
+                yield return CheckMarathon();
+            } else if(kind=="profile") {
                 yield return CheckPerformance();
             } else if(kind=="album") {
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
