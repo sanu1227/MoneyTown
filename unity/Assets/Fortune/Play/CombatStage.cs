@@ -241,6 +241,7 @@ namespace Sillyeok
                 float progress=Smooth(beat.Motion/(beat.Finisher?8:5));
                 ui.Rays(point,progress,(beat.Finisher?.98f:.77f)*(1-progress));
             }
+            ui.NextGroup();
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;
             int count=0;
@@ -259,6 +260,7 @@ namespace Sillyeok
             for(int i=0;i<count;i++)
                 if(orderSeat[i]<0) DrawOpponent(beat);
                 else DrawFighter(orderSeat[i]);
+            ui.NextGroup();
             LandingBurst(beat);
             numberRect=default;
             if(h!=null && beat.Age<15) DrawStrike(beat,point,push);

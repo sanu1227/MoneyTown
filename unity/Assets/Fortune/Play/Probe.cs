@@ -56,6 +56,24 @@ namespace Sillyeok
             CheckThat(options.Exists(c=>c.Id==id && c.Active),"No active button "+id);
             Activate(id);
         }
+        void CheckCaption(Impact h)
+        {
+            var text=Caption(h);
+            string to=NameOf(h.To),amount=Roster.Change(h);
+            string source=Roster.Describe(h,NameOf(h.From),to,h.Partner<0?null:NameOf(h.Partner));
+            CheckThat(text.Amount==amount && text.Target==to+"  "+amount && text.Link==to+" "+amount &&
+                text.Badge==(h.To<0?amount:text.Target) && text.Description==source,"caption matches actual hit");
+            CheckThat(object.ReferenceEquals(text.Description,Caption(h).Description),"reuse unmodified words");
+            string venue=game.Rule>0?Roster.Rules[game.Rule]+(game.Frenzy?" 발동":""):Roster.Streets[0];
+            CheckThat(RoundHeading()==Roster.Rounds[game.Stage]+"   /   "+venue,"round and active rule");
+            for(int i=0;i<game.Count;i++) {
+                bool away=network && !room.Seats[i].Online;
+                bool popular=game.Favorite==i && !Replay;
+                string expected=(i==me?"나 ":"")+NameOf(i)+(away?"  자동":"")+(popular?"  인기 폭발":"");
+                CheckThat(PlayerCaption(i,away,popular)==expected,"player badge");
+            }
+        }
+
         void CheckOdds()
         {
             CheckThat(oddsStage==game.Stage && openingWins>=0 && openingWins<=Match.RoundOdds.Trials &&
@@ -1114,10 +1132,15 @@ namespace Sillyeok
                 if(Arg("full")=="yes") {
                     until=Clock+380;
                     bool readHands=false;
+                    int checkedAt=-1;
                     while(game.Phase!=Phase.Result) {
                         CheckThat(Clock<until && page==Page.Game,"online result "+problem);
                         CaptureForecast();
                         if(InFight) TryPlay(1+(targetHero+game.BasicCount)%8);
+                        if(game.Latest!=null && game.Latest.At!=checkedAt) {
+                            CheckCaption(game.Latest);
+                            checkedAt=game.Latest.At;
+                        }
                         if(InFight && !readHands && game.BasicCount>=6 && HandsVisible(new HitBeat(game,Present))) {
                             Shot("hands");
                             readHands=true;

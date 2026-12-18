@@ -258,7 +258,7 @@ namespace Sillyeok
             if(shout && beat.Motion<6)
                 ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
-            string text=Roster.Change(h);
+            string text=Caption(h).Amount;
             ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                 TextAnchor.MiddleCenter,4,fade,rotation:angle);
             bool detail=h.Order>0 || h.Cause==Technique.Coin;

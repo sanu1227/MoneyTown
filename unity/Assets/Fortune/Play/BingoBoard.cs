@@ -137,7 +137,7 @@ namespace Sillyeok
                 } else status="빙고 도장    /    "+view.Total+"줄";
                 mine=Witness(stamp)+"    ·    "+Bingo.Names[stamp.Kind];
                 if(added>1) mine+=" 외 "+(added-1)+"칸";
-            } else status=historyKey+"  빙고 "+view.Total+"줄    ·    "+status;
+            } else status=CardStatus(view.Total,status);
             ui.Words(status,1090,818,372,37,21,color,TextAnchor.MiddleRight);
             ui.Words(mine,1087,853,384,38,21,White,TextAnchor.MiddleRight);
         }

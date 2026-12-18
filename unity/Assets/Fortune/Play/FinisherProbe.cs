@@ -9,7 +9,7 @@ namespace Sillyeok
         IEnumerator CheckLandings()
         {
             var end=new WaitForEndOfFrame();
-            int old=selected,level=feedback,falls=0;
+            int old=selected,level=feedback,falls=0,contacts=0;
             bool quiet=silent,friend=false;
             selected=0;
             silent=false;
@@ -19,6 +19,10 @@ namespace Sillyeok
                 Practice(seed);
                 displayAt=Clock+90;
                 while(game.Phase!=Phase.Result && game.Now<7400) {
+                    if(game.Latest!=null && game.Latest.At==game.Now) {
+                        CheckCaption(game.Latest);
+                        contacts++;
+                    }
                     if(game.Phase!=Phase.Replay) { local.Tick(); continue; }
                     int target=game.Latest.To;
                     string label=target<0?game.Stage.ToString():"friend";
@@ -71,7 +75,7 @@ namespace Sillyeok
             feedback=level;
             silent=quiet;
             PracticeRate=1;
-            Debug.Log("FESTIVAL_LANDINGS_OK falls="+falls);
+            Debug.Log("FESTIVAL_LANDINGS_OK falls="+falls+" captions="+contacts);
         }
     }
 }

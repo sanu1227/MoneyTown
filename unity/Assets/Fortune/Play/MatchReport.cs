@@ -72,7 +72,7 @@ namespace Sillyeok
                 float left=x+header+(i-start)*cell;
                 int tone=h.Delta<0?(h.To<0?Sun:0xff9380):0xa9ff86;
                 ui.Words("›",left-3,93,25,39,26,Slate);
-                ui.Words(NameOf(h.To)+" "+Roster.Change(h),left+17,95,cell-22,37,21,tone);
+                ui.Words(Caption(h).Link,left+17,95,cell-22,37,21,tone);
             }
         }
     }

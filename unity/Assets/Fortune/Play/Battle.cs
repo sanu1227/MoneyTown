@@ -20,7 +20,7 @@ namespace Sillyeok
         bool ShowingHistory => !Replay && !menu && (inspecting || historyOpen);
         string NameOf(int seat) => seat<0 ? Roster.Beasts[game.Stage] :
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
-        string Describe(Impact h) => Roster.Describe(h,NameOf(h.From),NameOf(h.To),h.Partner<0?null:NameOf(h.Partner));
+        string Describe(Impact h) => Caption(h).Description;
         string Pair(int actor,int partner) => NameOf(actor)+" + "+NameOf(partner);
         static string FinishName(int verb) => verb<5?"기본":Roster.Calls[verb];
         static string Reason(Impact h)
@@ -124,11 +124,14 @@ namespace Sillyeok
             DrawExchange(beat,tick,wind);
             // Keep name tags, gauges, broadcast and buttons steady even when a hit moves the ring.
             ui.ArenaOffset=Vector2.zero;
+            ui.NextGroup();
             int chainEnd=VisibleChainEnd(beat,tick);
             if(!ShowingHistory)
                 for(int i=0;i<s.Count;i++) Tag(i,chainEnd>=0 || beat.Recap);
             LearnByPlaying(beat);
+            ui.NextGroup();
             Bars(beat,tick);
+            ui.NextGroup();
             if(!beat.Recap) BingoContact(tick);
             if(beat.Recap) {
                 int count=s.Hits.Count-beat.Start;
@@ -159,8 +162,7 @@ namespace Sillyeok
                 }
             } else {
                 ui.Badge(24,18,296,56,Ink,14);
-                string title=s.Rule>0?Roster.Rules[s.Rule]+(s.Frenzy?" 발동":""):Roster.Streets[0];
-                ui.Words(Roster.Rounds[s.Stage]+"   /   "+title,36,18,267,55,23,Sun);
+                ui.Words(RoundHeading(),36,18,267,55,23,Sun);
                 Forecast(beat,wind);
                 // Keep the opening estimate separate from the live health bars.
                 if(ShowingHistory) {
@@ -189,11 +191,11 @@ namespace Sillyeok
                         int hero=s.Players[hit.From].Hero;
                         reply=NameOf(hit.From)+"   “"+(hit.To<0?Roster.Blunders[hero]:Excuses[hero])+"”";
                     }
-                    if(hit.Partner>=0) Broadcast("합동   "+Pair(hit.From,hit.Partner),NameOf(hit.To)+"  "+Roster.Change(hit),false,reply);
+                    if(hit.Partner>=0) Broadcast("합동   "+Pair(hit.From,hit.Partner),Caption(hit).Target,false,reply);
                     else if(hit.Cause==Technique.Pouch)
-                        Broadcast(NameOf(hit.From)+"의 복주머니",NameOf(hit.To)+"  "+Roster.Change(hit),false,reply);
+                        Broadcast(NameOf(hit.From)+"의 복주머니",Caption(hit).Target,false,reply);
                     else if(hit.Cause>=Technique.Coin && hit.Cause<=Technique.Bloom)
-                        Broadcast(Technique.Name(hit.Cause),hit.Cause==Technique.Coin?Describe(hit):NameOf(hit.To)+"  "+Roster.Change(hit),false);
+                        Broadcast(Technique.Name(hit.Cause),hit.Cause==Technique.Coin?Describe(hit):Caption(hit).Target,false);
                     else {
                         string label=hit.Cue!=SealCue.None?Reason(hit):hit.Order>0?(hit.Order+1)+"연쇄  ·  "+Reason(hit):
                             hit.Double || hit.Cause!=Technique.Basic?Reason(hit):hit.Blunder?"완벽한 팀워크!":"까랑의 특별 중계";
@@ -217,7 +219,7 @@ namespace Sillyeok
             bool away=network && !room.Seats[i].Online;
             bool star=!Replay && game.Favorite==i;
             bool warning=!Replay && game.Spotlight && (game.Actor==i || game.Partner==i) && game.TargetAt-game.PhaseTicks>6;
-            string name=(i==me?"나 ":"")+NameOf(i)+(away?"  자동":"")+(star?"  인기 폭발":"");
+            string name=PlayerCaption(i,away,star);
             float w=Mathf.Clamp(26+name.Length*16,65,223);
             float x=Mathf.Clamp(p.x,w/2+10,1590-w/2);
             float y=Mathf.Max(102,p.y-size*.92f-lifts[i]-46);
@@ -289,8 +291,7 @@ namespace Sillyeok
         void ChangeBadge(Impact h,float x,float top,float width)
         {
             ui.Box(x,top+4,width,28,Ink,8,.38f);
-            string who=h.To<0?"":NameOf(h.To)+"  ";
-            ui.Words(who+Roster.Change(h),x+7,top-1,width-14,35,22,h.Delta>0?0xbaff60:0xff9978,TextAnchor.MiddleCenter,2);
+            ui.Words(Caption(h).Badge,x+7,top-1,width-14,35,22,h.Delta>0?0xbaff60:0xff9978,TextAnchor.MiddleCenter,2);
         }
 
         // Numbers stay constant for many rendered frames, including the

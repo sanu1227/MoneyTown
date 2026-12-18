@@ -11,11 +11,37 @@ namespace Sillyeok
         readonly RectTransform paper;
         readonly Font font;
         readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>();
-        readonly List<InkShape> plates=new List<InkShape>();
-        readonly List<RawImage> drawings=new List<RawImage>();
-        readonly List<Text> labels=new List<Text>();
-        readonly List<Outline> borders=new List<Outline>();
-        int shapeCount,imageCount,textCount,order;
+        // Keep the render order local to each group. When a burst of sand fades,
+        // labels and health bars in later groups stay in the same places in the pool.
+        sealed class Group
+        {
+            public readonly RectTransform Root;
+            public readonly List<InkShape> Plates=new List<InkShape>();
+            public readonly List<RawImage> Drawings=new List<RawImage>();
+            public readonly List<Text> Labels=new List<Text>();
+            public readonly List<Outline> Borders=new List<Outline>();
+            public int ShapeCount,ImageCount,TextCount,Order;
+
+            public Group(RectTransform parent)
+            {
+                Root=new GameObject("Layer",typeof(RectTransform)).GetComponent<RectTransform>();
+                Root.SetParent(parent,false);
+                Root.anchorMin=Vector2.zero;
+                Root.anchorMax=Vector2.one;
+                Root.sizeDelta=Vector2.zero;
+            }
+
+            public void Reset() => ShapeCount=ImageCount=TextCount=Order=0;
+            public void End()
+            {
+                Hide(Plates,ShapeCount);
+                Hide(Drawings,ImageCount);
+                Hide(Labels,TextCount);
+            }
+        }
+        readonly List<Group> groups=new List<Group>(6);
+        Group active;
+        int used;
         public float Scale {get; private set;}
         public Vector2 ArenaOffset {get;set;}
         public const int Ink=0x13132a, Milk=0xfff6df, Aqua=0x67f5ec, Sun=0xffdb36, White=0xffffff,
@@ -40,7 +66,9 @@ namespace Sillyeok
 
         public void Resize()
         {
-            Scale=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            float next=Mathf.Min(Screen.width/1600f,Screen.height/900f);
+            if(Scale==next) return;
+            Scale=next;
             paper.localScale=Vector3.one*Scale;
         }
         public Vector2 Pointer()
@@ -52,23 +80,32 @@ namespace Sillyeok
         {
             Resize();
             ArenaOffset=Vector2.zero;
-            shapeCount=imageCount=textCount=order=0;
+            used=0;
+            NextGroup();
+        }
+        public void NextGroup()
+        {
+            if(used==groups.Count) groups.Add(new Group(paper));
+            active=groups[used++];
+            active.Reset();
         }
         public void End()
         {
-            Hide(plates,shapeCount);
-            Hide(drawings,imageCount);
-            Hide(labels,textCount);
+            for(int i=0;i<groups.Count;i++) {
+                if(i>=used) groups[i].Reset();
+                groups[i].End();
+            }
         }
         static void Hide<T>(List<T> list,int start) where T:Graphic
         {
-            for(int i=start;i<list.Count;i++) if(list[i].enabled) list[i].enabled=false;
+            // A pool has a contiguous enabled prefix. Stop at the first spare.
+            for(int i=start;i<list.Count && list[i].enabled;i++) list[i].enabled=false;
         }
         T Take<T>(List<T> list, ref int index,float x,float y,float w,float h,int rgb,float alpha,float rotation) where T:Graphic
         {
             if(index==list.Count) {
                 var g=new GameObject(typeof(T).Name,typeof(RectTransform),typeof(CanvasRenderer),typeof(T)).GetComponent<T>();
-                g.transform.SetParent(paper,false);
+                g.transform.SetParent(active.Root,false);
                 g.raycastTarget=false;
                 g.rectTransform.anchorMin=g.rectTransform.anchorMax=Vector2.up;
                 list.Add(g);
@@ -80,14 +117,14 @@ namespace Sillyeok
                     t.resizeTextMinSize=10;
                     var outline=t.gameObject.AddComponent<Outline>();
                     outline.effectColor=new Color32(15,10,32,255);
-                    borders.Add(outline);
+                    active.Borders.Add(outline);
                 }
             }
             T graphic=list[index++];
             var rt=graphic.rectTransform;
             if(!graphic.enabled) graphic.enabled=true;
-            if(rt.GetSiblingIndex()!=order) rt.SetSiblingIndex(order);
-            order++;
+            if(rt.GetSiblingIndex()!=active.Order) rt.SetSiblingIndex(active.Order);
+            active.Order++;
             var size=new Vector2(w,h);
             if(rt.sizeDelta!=size) rt.sizeDelta=size;
             var pos=new Vector2(x+w/2+ArenaOffset.x,-y-h/2-ArenaOffset.y);
@@ -101,7 +138,7 @@ namespace Sillyeok
         public void Box(float x,float y,float w,float h,int c,float skew=0,float opacity=1,float rotation=0)
         {
             if(w<.1f || h<.1f) return;
-            Take(plates,ref shapeCount,x,y,w,h,c,opacity,rotation).Set(0,skew);
+            Take(active.Plates,ref active.ShapeCount,x,y,w,h,c,opacity,rotation).Set(0,skew);
         }
         public void Badge(float x,float y,float w,float h,int color,float slant=15)
         {
@@ -111,11 +148,11 @@ namespace Sillyeok
         }
         public void Oval(float cx,float cy,float w,float h,int c,float line=0,float opacity=1)
         {
-            Take(plates,ref shapeCount,cx-w/2,cy-h/2,w,h,c,opacity,0).Set(1,line);
+            Take(active.Plates,ref active.ShapeCount,cx-w/2,cy-h/2,w,h,c,opacity,0).Set(1,line);
         }
         public void Pointer(float x,float y,float w,float h,int c)
         {
-            Take(plates,ref shapeCount,x-w/2,y-h,w,h,c,1,0).Set(2,0);
+            Take(active.Plates,ref active.ShapeCount,x-w/2,y-h,w,h,c,1,0).Set(2,0);
         }
         public void Line(Vector2 a,Vector2 b,float width,int c,float opacity=1)
         {
@@ -124,17 +161,17 @@ namespace Sillyeok
         }
         public void Star(Vector2 p,float size,float angle,float opacity)
         {
-            Take(plates,ref shapeCount,p.x-size/2,p.y-size/2,size,size,Sun,opacity,angle).Set(8,0);
+            Take(active.Plates,ref active.ShapeCount,p.x-size/2,p.y-size/2,size,size,Sun,opacity,angle).Set(8,0);
         }
         public void Dust(float tail,float ground,float side,float width,float height,float opacity)
         {
             if(width<4 || height<4 || opacity<=0) return;
-            Take(plates,ref shapeCount,side<0?tail-width:tail,ground-height,width,height,Ink,opacity,0).Set(7,side);
+            Take(active.Plates,ref active.ShapeCount,side<0?tail-width:tail,ground-height,width,height,Ink,opacity,0).Set(7,side);
         }
         public void Rays(Vector2 focus,float progress,float opacity)
         {
             if(opacity<=0 || progress>=1) return;
-            Take(plates,ref shapeCount,-24,-13.5f,1648,927,Ink,opacity,0)
+            Take(active.Plates,ref active.ShapeCount,-24,-13.5f,1648,927,Ink,opacity,0)
                 .Rays(new Vector2(focus.x-800,450-focus.y),progress);
         }
         public void Stroke(Vector2 a,Vector2 bend,Vector2 b,float width,int c,float opacity=1)
@@ -143,7 +180,7 @@ namespace Sillyeok
             var min=Vector2.Min(a,Vector2.Min(bend,b))-Vector2.one*width;
             var max=Vector2.Max(a,Vector2.Max(bend,b))+Vector2.one*width;
             var center=(min+max)*.5f;
-            var shape=Take(plates,ref shapeCount,min.x,min.y,max.x-min.x,max.y-min.y,c,opacity,0);
+            var shape=Take(active.Plates,ref active.ShapeCount,min.x,min.y,max.x-min.x,max.y-min.y,c,opacity,0);
             Vector2 Local(Vector2 p) => new Vector2(p.x-center.x,center.y-p.y);
             shape.Brush(Local(a),Local(bend),Local(b),width);
         }
@@ -152,7 +189,7 @@ namespace Sillyeok
             Font lettering=null,float rotation=0)
         {
             if(string.IsNullOrEmpty(value)) return;
-            var text=Take(labels,ref textCount,x,y,w,h,rgb,opacity,rotation);
+            var text=Take(active.Labels,ref active.TextCount,x,y,w,h,rgb,opacity,rotation);
             // Labels are shared between scenes. Reset typography even when the previous line was a shout.
             text.font=lettering?lettering:font;
             text.lineSpacing=lettering ? .86f : 1f;
@@ -160,20 +197,20 @@ namespace Sillyeok
             text.fontSize=size;
             text.resizeTextMaxSize=size;
             text.alignment=anchor;
-            var edge=borders[textCount-1];
+            var edge=active.Borders[active.TextCount-1];
             edge.enabled=border!=0;
             if(border!=0) edge.effectDistance=new Vector2(border,-border);
             if(text.text!=value) text.text=value;
         }
         public void Balloon(float x,float y,float w,float h,float tailX,float tailY,bool shout=false)
         {
-            var shape=Take(plates,ref shapeCount,x,y,w,h,0x211b1a,1,0);
+            var shape=Take(active.Plates,ref active.ShapeCount,x,y,w,h,0x211b1a,1,0);
             shape.Balloon(new Vector2(tailX-x-w/2,y+h/2-tailY),shout);
         }
         public void Art(string name,int cell,float x,float y,float width,float height,
             bool flip=false,float opacity=1,float rotation=0,int tint=White)
         {
-            var image=Take(drawings,ref imageCount,x,y,width,height,tint,opacity,rotation);
+            var image=Take(active.Drawings,ref active.ImageCount,x,y,width,height,tint,opacity,rotation);
             var atlas=textures[name];
             image.texture=atlas;
             Rect uv=new Rect(0,0,1,1);
