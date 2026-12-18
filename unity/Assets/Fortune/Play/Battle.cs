@@ -17,7 +17,7 @@ namespace Sillyeok
         };
         bool Replay => game.Phase==Phase.Replay;
         string Venue => game.Stage==0?"MarketGate":game.Stage==1?"DrumCourt":"Festival";
-        bool ShowingHistory => !Replay && !menu && (inspecting || Input.GetKey(KeyCode.Tab));
+        bool ShowingHistory => !Replay && !menu && (inspecting || historyOpen);
         string NameOf(int seat) => seat<0 ? Roster.Beasts[game.Stage] :
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
         string Describe(Impact h) => Roster.Describe(h,NameOf(h.From),NameOf(h.To),h.Partner<0?null:NameOf(h.Partner));
@@ -176,7 +176,8 @@ namespace Sillyeok
                 Forecast(beat,wind);
                 // Keep the opening estimate separate from the live health bars.
                 if(ShowingHistory) {
-                    ui.Words("Tab 키를 놓으면 닫기",1145,30,426,52,22,White,TextAnchor.MiddleCenter,3);
+                    ui.Box(1158,18,426,58,Ink,12,.94f);
+                    ui.Words(historyClose,1158,19,426,55,23,Milk);
                     SealList();
                     PauseButton();
                     return;
@@ -266,7 +267,7 @@ namespace Sillyeok
             ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,i==me||star?Sun:White);
             if(warning) {
                 int verb=game.Actor==i?game.Verb:game.PartnerVerb;
-                string sign=verb==7?"Q":verb==8?"E":"!";
+                string sign=verb==7?dashKey:verb==8?slamKey:"!";
                 ui.Words(sign,x+w/2-2,y-16,38,55,sign=="!"?42:31,Sun,TextAnchor.MiddleCenter,3);
             }
             if(!Replay) Reaction(i,x,y,w,warning);
@@ -337,14 +338,14 @@ namespace Sillyeok
             return sealText;
         }
 
-        static string[] InputLabels(string suffix)
+        string[] InputLabels(string suffix)
         {
             var labels=new string[Roster.Calls.Length];
             for(int verb=0;verb<labels.Length;verb++)
-                labels[verb]=(verb==7?"Q  ":verb==8?"E  ":"")+Roster.Calls[verb]+suffix;
+                labels[verb]=(verb==7?dashKey+"  ":verb==8?slamKey+"  ":"")+Roster.Calls[verb]+suffix;
             return labels;
         }
-        static readonly string[] queuedInput=InputLabels(" 대기"),lastGesture=InputLabels(" 시도");
+
 
         void Bars(HitBeat beat,float tick)
         {
@@ -380,8 +381,8 @@ namespace Sillyeok
                 ChargeMeter(beat);
                 if(coaching) LessonStrip();
                 else {
-                    ui.Words("WASD 이동   클릭 공격   Space 회피   Q 파고들기   E 찍기",24,816,466,34,19,White,TextAnchor.MiddleLeft);
-                    ui.Words("1 ㅋㅋㅋ    2 미안!    3 최고!    4 억울해!     T 조작 안내",24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
+                    ui.Words(fightHelp,24,816,466,34,19,White,TextAnchor.MiddleLeft);
+                    ui.Words(cheerHelp,24,847,466,34,18,Slate,TextAnchor.MiddleLeft);
                     float fill=Mathf.Clamp01((Clock-lastInput)/.35f);
                     ui.Box(26,884,434,5,Indigo);
                     ui.Box(26,884,434*fill,5,Aqua);
@@ -390,7 +391,7 @@ namespace Sillyeok
                 string status=buffered!=0?queuedInput[buffered]:Clock-lastInput<.6f?lastGesture[localVerb]:"확률 · 도장 · 기록";
                 if(HasCard) BingoMeter(tick,status,mine);
                 else {
-                    ui.Words("Tab     ·     "+status,1088,819,492,35,20,Sun,TextAnchor.MiddleRight);
+                    ui.Words(historyKey+"     ·     "+status,1088,819,492,35,20,Sun,TextAnchor.MiddleRight);
                     ui.Words(mine,1081,852,499,39,21,White,TextAnchor.MiddleRight);
                 }
             }

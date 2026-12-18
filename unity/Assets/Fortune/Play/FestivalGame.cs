@@ -44,7 +44,7 @@ namespace Sillyeok
             game.Now+carry*Frame.Rate : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow);
         int LiveTick => game!=null?game.Now:0;
         bool InFight => page==Page.Game && game!=null && game.Phase==Phase.Fight;
-        static readonly KeyCode[] Keys = { KeyCode.W,KeyCode.A,KeyCode.S,KeyCode.D,KeyCode.Mouse0,KeyCode.Space,KeyCode.Q,KeyCode.E };
+
 
         void Start()
         {
@@ -61,6 +61,7 @@ namespace Sillyeok
             StartChecks();
             ReadAlbum();
             ReadCoach();
+            ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
         void OnDestroy() { link?.Dispose(); }
@@ -85,6 +86,8 @@ namespace Sillyeok
             focus=0;
             focusMouse=false;
             menu=false;
+            keyEditor=false;
+            historyOpen=false;
             showGuide=false;
             inspecting=false;
             edit="";
@@ -144,7 +147,8 @@ namespace Sillyeok
             }
             if(menu) {
                 ClearChoices(pending);
-                Overlay();
+                if(keyEditor) ControlSheet();
+                else Overlay();
             }
             RoomStatus();
             if(Clock<noticeUntil) {
@@ -163,6 +167,7 @@ namespace Sillyeok
             Vector2 pos=ui.Pointer();
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
+            if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
@@ -181,6 +186,7 @@ namespace Sillyeok
             }
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
                 if(edit!="") { edit=""; return; }
+                if(historyOpen && keys.ToggleHistory && InFight) { historyOpen=false; return; }
                 if(page==Page.Lost && recovery.Queued) { CancelRecovery(); return; }
                 if(albumOpen) { Activate("closeAlbum"); return; }
                 if(bingoOpen) { Activate("closeBingo"); return; }
@@ -247,10 +253,24 @@ namespace Sillyeok
             if(typing) Typing();
             else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
             else if(Input.GetKeyDown(KeyCode.V) && (page==Page.Game || menu)) Activate("feedback");
+            if(Navigate(pos,typing)) return;
+            if(!menu && (page==Page.Draft || page==Page.Lobby)) {
+                for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    Activate((page==Page.Draft?"hero":"pick")+i);
+                    return;
+                }
+            }
+            if(menu || !InFight) { buffered=0; historyOpen=false; return; }
+            ReadFightControls(Down,Held);
+        }
+
+        bool Navigate(Vector2 pos,bool typing)
+        {
             if(!typing && options.Count>0) {
                 int step=0;
-                if(Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow)) step=1;
-                if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow)) step=-1;
+                bool choosing=menu || !InFight;
+                if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
+                if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
                 if(step!=0) {
                     focusMouse=false;
                     for(int i=0;i<options.Count;i++) {
@@ -262,29 +282,17 @@ namespace Sillyeok
                 }
                 if((Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0)) && focus<options.Count) {
                     var o=options[focus];
-                    if(o.Active) { Confirm(o.Id); return; }
+                    if(o.Active) { Confirm(o.Id); return true; }
                 }
             }
             if(Input.GetMouseButtonDown(0)) {
                 edit="";
                 for(int i=options.Count-1;i>=0;i--) if(options[i].Bounds.Contains(pos)) {
                     if(options[i].Active) Activate(options[i].Id);
-                    return;
+                    return true;
                 }
             }
-            if(!menu && (page==Page.Draft || page==Page.Lobby || InFight)) {
-                for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
-                    if(InFight) SendCheer(i+1);
-                    else Activate((page==Page.Draft?"hero":"pick")+i);
-                }
-            }
-            if(menu || !InFight) { buffered=0; return; }
-            int press=0,held=0;
-            for(int i=Keys.Length-1;i>=4;i--)
-                if(Input.GetKeyDown(Keys[i])) { press=i+1; break; }
-            for(int i=3;i>=0;i--)
-                if(Input.GetKey(Keys[i])) { held=i+1; break; }
-            CombatInput(press,held);
+            return false;
         }
 
         void CombatInput(int press,int held)
@@ -369,6 +377,8 @@ namespace Sillyeok
         void Toggle(bool guide=false)
         {
             buffered=0;
+            keyEditor=false;
+            historyOpen=false;
             menu=!menu;
             showGuide=menu && guide;
             if(!menu) PlayerPrefs.Save();
@@ -390,6 +400,7 @@ namespace Sillyeok
             if(id=="exitShow") { LeaveFilm(); return; }
             if(Watching) return;
             if(id=="coach") { ToggleCoach(); return; }
+            if(id.StartsWith("key",StringComparison.Ordinal)) { KeyAction(id); return; }
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }

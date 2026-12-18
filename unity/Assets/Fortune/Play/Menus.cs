@@ -180,13 +180,13 @@ namespace Sillyeok
             ui.Words(home?"방향은 뽑기, 체력은 다 같이!":network?"온라인 경기는 계속 진행 중이야.":"연습 경기를 잠시 멈췄어.",
                 432,112,973,70,34,White,TextAnchor.MiddleLeft);
             ui.Box(152,211,1292,4,Indigo);
-            ui.Words("경기 조작",163,230,562,66,32,Aqua,TextAnchor.MiddleLeft);
-            GuideRow(311,"W A S D","뽑힌 방향으로 이동");
-            GuideRow(382,"왼쪽 클릭","공격 시도");
-            GuideRow(453,"Space","회피 시도");
-            GuideRow(524,"Q  /  E","파고들기  /  내려찍기");
-            GuideRow(595,"1 ~ 4","웃음 · 사과 · 칭찬 · 억울");
-            GuideRow(666,"Tab 꾹","확률, 사고 빙고, 도장과 최근 사건");
+            ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
+            GuideRow(311,moveKey,"뽑힌 방향으로 이동");
+            GuideRow(382,attackKey,"공격 시도");
+            GuideRow(453,dodgeKey,"회피 시도");
+            GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
+            GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
+            GuideRow(666,historyHint,"확률, 사고 빙고, 도장과 최근 사건");
             ui.Box(744,251,4,384,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.
@@ -197,7 +197,8 @@ namespace Sillyeok
             VolumeRow("effects","효과음",effectsLevel,390);
             Button("feedback","V     "+FeedbackText,798,482,622,61,Milk,22);
             Button("screen",Screen.fullScreen?"F11     창 모드로":"F11     전체 화면으로",798,562,622,61,Milk,23);
-            Button("coach",GuideLabel,404,234,292,57,coaching?Aqua:Milk,22);
+            Button("keyEdit","키 바꾸기",274,234,179,57,Sun,23);
+            Button("coach",GuideLabel,472,234,227,57,coaching?Aqua:Milk,22);
         }
 
         void GuideRow(int y,string key,string action)

@@ -580,6 +580,7 @@ namespace Sillyeok
             } else if(kind=="profile") {
                 yield return CheckPerformance();
             } else if(kind=="album") {
+                yield return CheckBindingRestore();
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
                 CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
                 CheckThat(bestBingo==8,"saved bingo record");
@@ -863,6 +864,7 @@ namespace Sillyeok
                 Select("back");
                 yield return end;
                 CheckThat(page==Page.Home,"exit");
+                yield return CheckBindings();
             } else {
                 int people=int.Parse(Arg("people"));
                 int targetHero=kind=="host"?0:kind=="guest"?2:kind=="guest2"?1:3;

@@ -31,7 +31,7 @@ namespace Sillyeok
         string CardHint()
         {
             if(!HasCard) return null;
-            if(game.Stage==0) return "사고 빙고    /    우리 팀이 겪은 일에 자동으로 표시돼. 전투 중 Tab을 꾹!";
+            if(game.Stage==0) return "사고 빙고    /    우리 팀이 겪은 일에 자동으로 표시돼. 전투 중 "+historyHint+"!";
             var view=new BingoView(game.Bingo);
             int best=-1,lines=0;
             for(int i=0;i<Bingo.Count;i++) {
@@ -40,7 +40,7 @@ namespace Sillyeok
                 int more=view.Gain(i);
                 if(more>lines) { best=i; lines=more; }
             }
-            if(best<0) return BingoTitle(view.Total)+"    /    전투 중 Tab으로 확인";
+            if(best<0) return BingoTitle(view.Total)+"    /    전투 중 "+historyHint+"!";
             return "사고 빙고    /    ‘"+Bingo.Names[game.Bingo[best].Kind]+"’ 나오면  +"+lines+"줄!";
         }
 
@@ -137,7 +137,7 @@ namespace Sillyeok
                 } else status="빙고 도장    /    "+view.Total+"줄";
                 mine=Witness(stamp)+"    ·    "+Bingo.Names[stamp.Kind];
                 if(added>1) mine+=" 외 "+(added-1)+"칸";
-            } else status="Tab  빙고 "+view.Total+"줄    ·    "+status;
+            } else status=historyKey+"  빙고 "+view.Total+"줄    ·    "+status;
             ui.Words(status,1090,818,372,37,21,color,TextAnchor.MiddleRight);
             ui.Words(mine,1087,853,384,38,21,White,TextAnchor.MiddleRight);
         }

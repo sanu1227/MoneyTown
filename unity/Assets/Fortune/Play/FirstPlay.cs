@@ -8,9 +8,9 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         const int Steps=8,EnabledFlag=1<<Steps,Finished=EnabledFlag-1;
-        static readonly string[] LessonKeys={"WASD","클릭","Space","Q","E","1~4","Tab","추첨"};
+        readonly string[] LessonKeys={"","","","","","","","추첨"};
         static readonly string[] LessonTips={
-            "한 키를 눌러 달려 봐","마당을 눌러 공격해 봐","옆으로 훌쩍 피해 봐","파고들기를 해 봐",
+            "한 키를 눌러 달려 봐","공격을 시도해 봐","옆으로 훌쩍 피해 봐","파고들기를 해 봐",
             "힘껏 내려찍어 봐","친구에게 한마디!","꾹 눌러 기록을 봐","내 차례를 지켜봐"
         };
         static readonly string[] LessonHelp={
@@ -108,14 +108,16 @@ namespace Sillyeok
             if(confirm) step=lastLesson;
             bool success=confirm || complete;
             string key=complete?"완료":LessonKeys[step];
-            string title=complete?"이제 손 풀렸지?":confirm?LessonDone[step]:LessonTips[step];
+            string title=complete?"이제 손 풀렸지?":confirm?LessonDone[step]:
+                step==6 && keys.ToggleHistory?"한 번 눌러 기록을 봐":LessonTips[step];
             string help=confirm && step==7?receipt:complete?"T 키로 다시 볼 수 있어.":LessonHelp[step];
-            ui.Badge(25,824,100,51,success?Aqua:Sun,9);
-            ui.Words(key,28,822,92,52,23,Ink);
-            ui.Words(title,137,814,266,38,24,success?Aqua:White,TextAnchor.MiddleLeft);
-            ui.Words(help,137,849,326,35,20,Milk,TextAnchor.MiddleLeft);
+            float keyWidth=key.Length>6?145:100;
+            ui.Badge(25,824,keyWidth,51,success?Aqua:Sun,9);
+            ui.Words(key,28,822,keyWidth-8,52,23,Ink);
+            ui.Words(title,37+keyWidth,814,366-keyWidth,38,24,success?Aqua:White,TextAnchor.MiddleLeft);
+            ui.Words(help,37+keyWidth,849,426-keyWidth,35,20,Milk,TextAnchor.MiddleLeft);
             ui.Words("T 닫기",398,817,72,34,19,Sun,TextAnchor.MiddleRight);
-            ui.Box(25,877,100*Mathf.Clamp01((Clock-lastInput)/.35f),3,Aqua,1);
+            ui.Box(25,877,keyWidth*Mathf.Clamp01((Clock-lastInput)/.35f),3,Aqua,1);
             for(int i=0;i<Steps;i++)
                 ui.Box(25+i*56,886,51,6,(learned&(1<<i))!=0?Aqua:i==step?Sun:Indigo,2);
         }

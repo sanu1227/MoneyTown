@@ -1,0 +1,228 @@
+using System;
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        readonly FightKeys keys=new FightKeys();
+        readonly FightKeys pendingKeys=new FightKeys();
+        static readonly Func<KeyCode,bool> Down=Input.GetKeyDown,Held=Input.GetKey;
+        bool keyEditor,historyOpen;
+        int listening=-1;
+        KeyCode contested;
+        string keyWarning;
+        string moveKey,attackKey,dodgeKey,dashKey,slamKey,cheerKeys,historyKey,historyHint,historyClose;
+        string fightHelp,cheerHelp;
+        string[] queuedInput,lastGesture;
+        string BindingId {
+            get {
+#if FESTIVAL_PROBE
+                return ProfileKey("controls.v1");
+#else
+                return "festival.controls.v1";
+#endif
+            }
+        }
+        void ReadControls()
+        {
+            keys.Reset(false);
+            keys.Load(PlayerPrefs.GetString(BindingId,""));
+            ControlHints();
+        }
+        void ControlHints()
+        {
+            moveKey=keys.Four(0);
+            attackKey=keys.Key(FightKeys.Attack)+" / "+keys.Key(FightKeys.ExtraAttack);
+            dodgeKey=keys.Key(FightKeys.Dodge);
+            dashKey=keys.Key(FightKeys.Dash);
+            slamKey=keys.Key(FightKeys.Slam);
+            cheerKeys=keys.Four(FightKeys.Cheer);
+            historyKey=keys.Key(FightKeys.History);
+            historyHint=historyKey+(keys.ToggleHistory?" 한 번":" 꾹");
+            historyClose=keys.ToggleHistory?historyKey+" 다시 눌러 닫기":historyKey+" 놓으면 닫기";
+            queuedInput=InputLabels(" 대기");
+            lastGesture=InputLabels(" 시도");
+            LessonKeys[0]=moveKey;
+            LessonKeys[1]=attackKey;
+            LessonKeys[2]=dodgeKey;
+            LessonKeys[3]=dashKey;
+            LessonKeys[4]=slamKey;
+            LessonKeys[5]=cheerKeys;
+            LessonKeys[6]=historyKey;
+            fightHelp=moveKey+" 이동   "+attackKey+" 공격   "+dodgeKey+" 회피   "+dashKey+" 파고들기   "+slamKey+" 찍기";
+            cheerHelp=keys.Key(8)+" ㅋㅋㅋ   "+keys.Key(9)+" 미안!   "+keys.Key(10)+" 최고!   "+keys.Key(11)+" 억울해!   T 조작 안내";
+        }
+
+        void ReadFightControls(Func<KeyCode,bool> down,Func<KeyCode,bool> held)
+        {
+            if(keys.ToggleHistory) {
+                if(down(keys[FightKeys.History])) historyOpen=!historyOpen;
+            } else historyOpen=held(keys[FightKeys.History]);
+            for(int i=0;i<4;i++) if(down(keys[FightKeys.Cheer+i])) {
+                SendCheer(i+1);
+                break;
+            }
+            int press=0,walk=0;
+            for(int i=FightKeys.Slam;i>=FightKeys.Attack;i--)
+                if(down(keys[i])) { press=i+1; break; }
+            if(press==0 && down(keys[FightKeys.ExtraAttack])) press=FightKeys.Attack+1;
+            for(int i=3;i>=0;i--)
+                if(held(keys[i])) { walk=i+1; break; }
+            CombatInput(press,walk);
+        }
+
+        void ResetCapture(int nextFocus)
+        {
+            focus=nextFocus;
+            listening=-1;
+            contested=KeyCode.None;
+            keyWarning="";
+            ClearChoices(options);
+        }
+
+        void KeyAction(string id)
+        {
+            if(id=="keyEdit") {
+                keyEditor=true;
+                pendingKeys.CopyFrom(keys);
+                ResetCapture(0);
+            } else if(id=="keySave" || id=="keyDiscard") {
+                if(id=="keySave") {
+                    keys.CopyFrom(pendingKeys);
+                    PlayerPrefs.SetString(BindingId,keys.Serialize());
+                    PlayerPrefs.Save();
+                    ControlHints();
+                    if(page==Page.Game && game?.Phase==Phase.Draw) bingoHint=CardHint();
+                }
+                keyEditor=false;
+                ResetCapture(0);
+            } else if(id=="keyDefault" || id=="keyArrows") {
+                bool keep=id=="keyArrows" && pendingKeys.ToggleHistory;
+                pendingKeys.Reset(id=="keyArrows");
+                pendingKeys.ToggleHistory=keep;
+            } else if(id=="keyHistory") {
+                pendingKeys.ToggleHistory=!pendingKeys.ToggleHistory;
+            } else if(id=="keyKeep" || id=="keySwap") {
+                if(id=="keySwap" && contested!=KeyCode.None) pendingKeys.Assign(listening,contested,true);
+                ResetCapture(Array.IndexOf(KeyOrder,listening));
+            } else {
+                int slot=Array.IndexOf(KeyIds,id);
+                if(slot<0) return;
+                ResetCapture(0);
+                listening=slot;
+            }
+        }
+
+        void ListenForKey(KeyCode code)
+        {
+            if(listening<0) return;
+            if(pendingKeys.Assign(listening,code)) {
+                ResetCapture(Array.IndexOf(KeyOrder,listening));
+            } else if(pendingKeys.Owner(code)>=0) {
+                contested=code;
+                focus=0;
+                ClearChoices(options);
+            } else {
+                keyWarning="그 키는 쓸 수 없어.  M · T · V와 메뉴 키는 남겨 둬.";
+            }
+        }
+
+        static int MoveInControls(int current,int horizontal,int vertical)
+        {
+            // Two columns of seven actions, then the row of presets and save/cancel.
+            if(current>=KeyOrder.Length) {
+                if(horizontal!=0) return 14+(current-14+horizontal+5)%5;
+                int column=current<17?0:7;
+                return column+(vertical>0?0:6);
+            }
+            if(horizontal!=0) return current<7?current+7:current-7;
+            int row=current%7+vertical;
+            return row<0 || row>6?(current<7?14:18):current+vertical;
+        }
+
+        bool NavigateSheet()
+        {
+            if(listening>=0 || options.Count!=KeyOrder.Length+5) return false;
+            int dx=Down(KeyCode.RightArrow)?1:Down(KeyCode.LeftArrow)?-1:0;
+            int dy=Down(KeyCode.DownArrow)?1:Down(KeyCode.UpArrow)?-1:0;
+            if(dx==0 && dy==0) return false;
+            focusMouse=false;
+            focus=MoveInControls(focus,dx,dy);
+            Tone(0);
+            return true;
+        }
+
+        void EditControls(Vector2 pos)
+        {
+            if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.F1) || Input.GetKeyDown(KeyCode.JoystickButton1)) {
+                Activate(listening>=0?"keyKeep":"keyDiscard");
+                return;
+            }
+            if(listening>=0 && contested==KeyCode.None) {
+                if(Input.GetMouseButtonDown(0) && options.Count==1 && options[0].Bounds.Contains(pos))
+                    Activate("keyKeep");
+                else if(Input.anyKeyDown) ListenForKey(FightKeys.PressedKey());
+                return;
+            }
+            if(!NavigateSheet()) Navigate(pos,false);
+        }
+
+        static readonly string[] KeyIds={
+            "keyUp","keyLeft","keyDown","keyRight","keyHit","keyDodge","keyDash","keySlam",
+            "keyLaugh","keySorry","keyBravo","keyNo","keyHistoryKey","keyExtra"
+        };
+        static readonly int[] KeyOrder={0,1,2,3,4,13,5,6,7,8,9,10,11,12};
+
+        void ControlSheet()
+        {
+            ui.Box(0,0,1600,900,Ink,0,.88f);
+            ui.Box(96,53,1408,806,Ink,24);
+            ui.Box(92,44,1416,808,Milk,24);
+            ui.Box(98,50,1404,796,Ink,22);
+            ui.Badge(158,83,245,60,Sun);
+            ui.Words("전투 키 바꾸기",159,81,245,61,29,Ink);
+            ui.Words(network && page==Page.Game?"온라인 경기 진행 중   ·   저장하면 바로 적용돼.":
+                "동작을 고르고 새 키를 눌러 줘.  메뉴 키는 그대로야.",438,74,1011,74,28,White,TextAnchor.MiddleLeft);
+            ui.Box(153,165,1294,3,Indigo);
+            ui.Box(798,202,3,411,Indigo);
+            for(int i=0;i<KeyOrder.Length;i++) {
+                int slot=KeyOrder[i];
+                int x=i<7?169:865;
+                int y=190+i%7*62;
+                int hue=i<4?Aqua:i<9?Sun:slot==FightKeys.History?Aqua:Milk;
+                ui.Box(x,y+10,7,31,hue,2);
+                ui.Words(FightKeys.Names[slot],x+25,y,230,53,25,White,TextAnchor.MiddleLeft);
+                Button(KeyIds[slot],FightKeys.Display(pendingKeys[slot]),x+263,y,286,51,Milk,24);
+            }
+            ui.Box(153,640,1294,3,Indigo);
+            Button("keyDefault","기본 배치",161,672,202,62,Milk,25);
+            Button("keyArrows","방향키 배치",382,672,221,62,Milk,25);
+            Button("keyHistory",pendingKeys.ToggleHistory?"기록   누를 때마다 열기·닫기":"기록   누르는 동안 열기",623,672,390,62,Aqua,23);
+            Button("keyDiscard","취소",1037,672,167,62,Indigo,26);
+            Button("keySave","저장",1224,672,205,62,Sun,27);
+            ui.Words("공격은 두 키 중 하나만 누르면 돼.     /     Esc  취소     ·     방향키로 선택     ·     Enter  결정",153,750,1294,62,22,Slate);
+            if(listening<0) return;
+
+            ClearChoices(pending);
+            ui.Box(0,0,1600,900,Ink,0,.81f);
+            ui.Badge(313,248,974,400,Milk,24);
+            string title=FightKeys.Names[listening];
+            if(contested==KeyCode.None) {
+                ui.Words("‘"+title+"’에 쓸 키를 눌러 줘",353,280,894,76,39,Ink);
+                ui.Words("지금은  "+FightKeys.Display(pendingKeys[listening]),356,357,888,56,28,Indigo);
+                ui.Words(keyWarning!=""?keyWarning:"글자 · 숫자 · 방향키 · Space · Tab · Shift · Ctrl · 마우스",
+                    347,423,906,60,24,keyWarning!=""?0xac2032:Indigo);
+                Button("keyKeep","Esc   취소",602,514,396,73,Sun,28);
+            } else {
+                int other=pendingKeys.Owner(contested);
+                ui.Words("이미 쓰는 키야. 서로 바꿀까?",354,280,892,76,38,Ink);
+                ui.Words(title+"    →    "+FightKeys.Display(contested),355,363,890,56,28,Indigo);
+                ui.Words(FightKeys.Names[other]+"    →    "+FightKeys.Display(pendingKeys[listening]),356,419,888,56,28,Indigo);
+                Button("keyKeep","취소",454,514,312,73,Milk,28);
+                Button("keySwap","맞바꾸기",833,514,312,73,Sun,28);
+            }
+        }
+    }
+}
