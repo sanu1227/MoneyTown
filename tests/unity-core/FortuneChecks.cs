@@ -99,10 +99,60 @@ static class FortuneChecks
         Console.WriteLine($"Ring checks passed | {steps} steps | {stuck} blocked | X {minX}..{maxX} Y {minY}..{maxY} | foreground and rear routes");
     }
 
+    static void PracticeFriends()
+    {
+        int moves=0,reactions=0,cues=0,pairs=0;
+        for(uint seed=1;seed<=160;seed++) {
+            int human=(int)seed%4;
+            var plain=new Match(seed,0,1,2,3);
+            var solo=new PracticeRound(seed,human);
+            var a=plain.State;
+            var b=solo.State;
+            while(a.Phase!=Phase.Result) {
+                plain.Tick();
+                solo.Tick();
+                Must(a.Team==b.Team && a.Enemy==b.Enemy && a.Phase==b.Phase && a.Roll==b.Roll &&
+                    a.Actor==b.Actor && a.TargetAt==b.TargetAt && a.Stage==b.Stage && a.Best==b.Best,"companion timing");
+                var h=b.Latest;
+                if(h!=null && h.At==b.Now)
+                    Must(h.To==a.Latest.To && h.From==a.Latest.From && h.Delta==a.Latest.Delta,"companion impact");
+                for(int i=0;i<4;i++) {
+                    var p=b.Players[i];
+                    if(i==human) {
+                        Must(p.Inputs==0 && p.Cheer==0,"never move or talk as the human");
+                        continue;
+                    }
+                    if(p.MoveAt==b.Now) Must(Ring.Contains(p.X,p.Y,b.Stage),"friend in bounds");
+                    if(p.Cheer==0 || p.CheerAt!=b.Now) continue;
+                    Must(b.Phase==Phase.Fight && h!=null && b.Now-h.At>=HitBeat.Flight && b.Now-h.At<10,"reaction before next hit");
+                    if(p.Cheer==2) Must(h.From==i && (h.To<0?h.Delta>0:h.Delta<0),"apology by culprit only");
+                    if(p.Cheer==4) Must(h.To==i && h.Delta<0,"protest by victim only");
+                    reactions++;
+                    cues|=1<<p.Cheer;
+                    for(int j=0;j<4;j++) {
+                        var other=b.Players[j];
+                        if(p.Cheer==2 && other.Cheer==4 && p.CheerAt-other.CheerAt==4) pairs++;
+                    }
+                }
+            }
+            Must(a.Prize==b.Prize && a.Star==b.Star && a.Won==b.Won && a.Now==b.Now,"unchanged final result");
+            for(int i=0;i<4;i++) {
+                moves+=b.Players[i].Inputs;
+                Must(Keepsakes.Earned(a,i)==Keepsakes.Earned(b,i),"same stickers");
+            }
+            int frozen=b.Now;
+            solo.Tick();
+            Must(b.Now==frozen,"practice stops at results");
+        }
+        Must(moves>0 && reactions>0 && cues==30 && pairs>0,"active friends and all responses");
+        Console.WriteLine($"Practice checks passed | 160 paired runs | {moves} moves, {reactions} reactions, {pairs} exchanges");
+    }
+
     public static void Run()
     {
         HitTiming();
         CourtMovement();
+        PracticeFriends();
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});

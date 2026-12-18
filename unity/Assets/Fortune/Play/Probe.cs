@@ -160,6 +160,27 @@ namespace Sillyeok
             PracticeRate=1;
             Debug.Log("FESTIVAL_STRIKE_OK");
         }
+        IEnumerator CheckFriends()
+        {
+            // This run has a real Hongsi -> Jangdan mishap. The healing showcase need not have one.
+            Practice(1);
+            PracticeRate=0;
+            displayAt=Clock+30;
+            var singer=game.Players[1];
+            var fruit=game.Players[2];
+            while(game.Phase!=Phase.Result && game.Now<7400) {
+                local.Tick();
+                if(game.Phase==Phase.Fight && singer.Cheer==4 && fruit.Cheer==2 && fruit.CheerAt==game.Now &&
+                   fruit.CheerAt-singer.CheerAt==4) break;
+            }
+            CheckThat(game.Phase==Phase.Fight && game.Latest.From==2 && game.Latest.To==1 && game.Latest.Delta<0,"argument follows friendly fire");
+            yield return new WaitForEndOfFrame();
+            CheckThat(game.Players[me].Cheer==0 && game.Players[me].Inputs==0,"player stays in control");
+            Shot("friends");
+            PracticeRate=1;
+            Debug.Log("FESTIVAL_FRIENDS_OK");
+        }
+
         IEnumerator CheckFilm(bool all)
         {
             var end=new WaitForEndOfFrame();
@@ -346,6 +367,7 @@ namespace Sillyeok
                 Toggle();
                 Debug.Log("FESTIVAL_BUFFER_OK");
                 yield return CheckStrike(win);
+                yield return CheckFriends();
                 for(int run=0;run<2;run++) {
                     Practice(run==0?win:loss);
                     PracticeRate=run==0?4f:10f;
@@ -402,6 +424,7 @@ namespace Sillyeok
                         }
                     }
                     CheckThat(game.Won==(run==0) && game.Players[me].Inputs>0,"outcome");
+                    if(run==0) CheckThat(game.Players[me].Cheer==0 && Array.TrueForAll(game.Players,p=>p.Inputs>0),"automatic teammates");
                     if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history && ticket && prize,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");

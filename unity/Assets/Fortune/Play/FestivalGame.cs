@@ -27,7 +27,7 @@ namespace Sillyeok
         float noticeUntil,carry,lastInput=-10,displayAt;
         Vector2 previousMouse;
         int sentRun,lastPhase=-1,lastShot=-1,localVerb,feedback;
-        Match local;
+        PracticeRound local;
         Frame session,screenView;
         Frame game { get => screenView??session; set => session=value; }
         int me;
@@ -225,7 +225,7 @@ namespace Sillyeok
         {
             if(!InFight || menu || Clock-lastInput<.35f) return false;
             if(network) _=link.Command("press",value);
-            else if(!local.Press(me,value)) return false;
+            else if(!local.Press(value)) return false;
             lastInput=Clock;
             localVerb=value;
             if(IsSwing(value)) SwingSound(game.Players[me].Hero);
@@ -259,7 +259,7 @@ namespace Sillyeok
             network=false;
             me=selected;
             carry=0;
-            local=new Match(seed!=0?seed:BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0),0,1,2,3);
+            local=new PracticeRound(seed!=0?seed:BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0),me);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;

@@ -27,7 +27,7 @@ namespace Sillyeok
             var p=game.Players[me];
             if(p.Cheer!=0 && game.Now-p.CheerAt<Frame.CheerTicks) return;
             if(network) _=link.Command("react",cue);
-            else local.React(me,cue);
+            else local.React(cue);
         }
 
         void DrawMatch()
