@@ -1,16 +1,25 @@
 # 실력겜 · 복작시장 장원전
 
-운동화 네 켤레가 걸린 장원전. 깡쇠가 떡메를 휘둘렀다. 호랑이 머리에 모란이 피더니 **상대 체력이 2 올랐다.**
+운동화 네 켤레가 걸린 장원전. 깡쇠가 떡메를 휘둘렀다. 호랑이 머리에 모란이 피더니 **상대 체력이 4 올랐다.**
 
 ![Windows 플레이 화면. 깡쇠가 범장원을 회복시키고 까랑이 중계하는 결승전](docs/art-concepts/play/peony.png)
 
-**Windows 64비트 개발판 0.1.2** · 2~4인 실시간 협동 · 혼자 연습 가능
+**Windows 64비트 개발판 0.2.0** · 2~4인 실시간 협동 · 혼자 연습 가능
 
 네 친구는 체력 하나를 나눠 쓴다. WASD를 누르고 있으면 [씨름판](docs/art-concepts/play/arena.png)을 가로질러 상대 앞뒤를 누빈다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
 
-[플레이와 빌드 방법](docs/fortune-play.md) · [세계관과 여덟 인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [제작 원화 13장](docs/art-concepts/festival-assets.md) · [개발 기록](docs/development-log.md)
+### 이번 장날에 생긴 일
 
-Unity 6.3 LTS와 .NET SDK가 준비된 Windows에서 PowerShell로 `./Build-Unity.ps1 -Target Festival`을 실행한다. 결과는 `dist/Festival/Sillyeok.exe`다. 친구와 같은 사설망에서 방을 열거나 함께 접속할 수 있는 중계소를 지정한다. 공용 서버 운영과 스토브 공개는 추후 단계다.
+| 장면 | 해 볼 일 |
+|---|---|
+| [장터 입구에서 4인 출전](docs/art-concepts/play/cheer.png) | 대기실에서 서로의 선수를 눌러 교환한다. 전투 중에는 숫자 1~4로 웃고 사과하고 칭찬하고 항의할 수 있다. |
+| [풍물마당에서 터진 아군 오발](docs/art-concepts/play/friends.png) | 연습에선 자동 선수도 항의와 사과를 주고받는다. 곱빼기 복권이 뜨면 피해도 회복도 두 배다. |
+| [결산과 명장면](docs/art-concepts/play/result.png) | 수상 부문은 추첨으로 뽑는다. 결산에서 숫자 1~3으로 치른 경기의 명장면을 다시 본다. |
+| [기념 딱지 수첩](docs/art-concepts/play/album.png) | 호랑이를 치료해도 딱지를 받는다. 아홉 종을 다 모아도 승률은 그대로다. |
+
+[플레이와 빌드 방법](docs/fortune-play.md) · [세계관과 여덟 인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [제작 원화 16장](docs/art-concepts/festival-assets.md) · [개발 기록](docs/development-log.md)
+
+Unity 6.3 LTS와 .NET SDK가 준비된 Windows에서 PowerShell로 `./Build-Unity.ps1 -Target Festival`을 실행한다. 결과는 `dist/Festival/Sillyeok.exe`다. 친구와 같은 사설망에서 방을 열거나 함께 접속할 수 있는 중계소를 지정한다. 게임과 중계소 모두 0.2.0 압축본을 쓴다. 공용 서버 운영과 스토브 공개는 추후 단계다.
 
 ---
 

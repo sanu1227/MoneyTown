@@ -65,6 +65,7 @@ public sealed class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
+            if(packet.Protocol!=Wire.Protocol) return (null,0,Wire.VersionError);
             Room room;
             if(packet.Op=="create") {
                 if(active.Count>=64) return (null,0,"비어 있는 경기장이 없어.");
@@ -185,7 +186,7 @@ public sealed class Rooms
             if(!Connected(c,id)) return null;
             var room=c.Room;
             return Wire.Encode(new Report {
-                Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
+                Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State
             });

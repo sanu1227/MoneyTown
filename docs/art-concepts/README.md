@@ -6,6 +6,10 @@
 
 [수선대에서 생긴 일](play/opening.png) · [넓어진 씨름판](play/arena.png) · [깡쇠의 강타](play/smash.png) · [모란 회복](play/peony.png) · [선수 선택](play/draft.png) · [도장과 사건 기록](play/history.png) · [게임용 원화 16장](festival-assets.md)
 
+0.2.0에서 장터 입구는 [네 친구의 말풍선](play/cheer.png), 풍물마당은 [홍시와 장단의 실랑이](play/friends.png), 꽃씨름판은 [범장원이 모란을 뒤집어쓴 순간](play/peony.png)으로 확인할 수 있다. 세 장면은 실제 Windows 검사판의 게임 카메라에서 저장했다.
+
+[조작과 설정](play/settings.png) · [결산과 시상](play/result.png) · [4인전의 우정 파괴자](play/coop-result.png) · [준결승 다시 보기](play/highlight.png) · [기념 딱지](play/album.png)
+
 [![한복과 운동화를 입은 도깨비가 호랑이 보스를 회복시키고, 오른쪽 위 중계창에서 까치가 놀란다.](shortlist/tiger-i.png)](shortlist/tiger-i.png)
 
 한국적인 무대와 복식에 Y2K 스트리트 만화의 선과 색을 더한다. 다음 그림을 검토할 때는 이 원화를 기준으로 세 가지를 살핀다.

@@ -48,7 +48,7 @@ namespace Sillyeok
             resuming=operation=="resume";
             link?.Dispose();
             link=new RoomLink(uri,new Request {
-                Op=operation,Code=code,Hero=selected,Name=nickname,Ticket=resuming?room.Ticket:null
+                Protocol=Wire.Protocol,Op=operation,Code=code,Hero=selected,Name=nickname,Ticket=resuming?room.Ticket:null
             });
             Go(Page.Waiting);
         }
@@ -80,6 +80,10 @@ namespace Sillyeok
             if(raw!=null) {
                 try {
                     var report=Wire.Decode<Report>(raw);
+                    if(report!=null && report.Protocol!=Wire.Protocol) {
+                        Lost(Wire.VersionError,false);
+                        return;
+                    }
                     if(report==null || !report.IsValid()) {
                         Lost(string.IsNullOrEmpty(report?.Error)?"중계소 응답을 읽지 못했어.":report.Error,false);
                         return;

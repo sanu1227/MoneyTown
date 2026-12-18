@@ -13,7 +13,7 @@ var app=builder.Build();
 var rooms=new Rooms();
 bool temporary=args.Contains("--temporary");
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval=TimeSpan.FromSeconds(10) });
-app.MapGet("/health",()=>"silryeok-room-v1");
+app.MapGet("/health",()=>Wire.Health);
 app.Map(Wire.Path,async ctx=>{
     if(!ctx.WebSockets.IsWebSocketRequest || ctx.Request.Headers.ContainsKey("Origin")) {
         ctx.Response.StatusCode=400;
@@ -28,7 +28,7 @@ app.Map(Wire.Path,async ctx=>{
         var hello=await Read(socket,life.Token);
         var info=rooms.Enter(hello);
         if(info.error!=null) {
-            await Send(socket,Wire.Encode(new Report { Error=info.error }),life.Token);
+            await Send(socket,Wire.Encode(new Report { Protocol=Wire.Protocol,Error=info.error }),life.Token);
             return;
         }
         client=info.player;

@@ -63,7 +63,7 @@ try {
             if ($relay.HasExited -or $timer.Elapsed.TotalSeconds -gt 15) { throw 'Local relay unavailable' }
             try {
                 $check=Invoke-RestMethod -Uri "$endpoint/health" -TimeoutSec 2
-                if ($check -eq 'silryeok-room-v1') { break }
+                if ($check -eq 'silryeok-room-v2') { break }
             } catch { Start-Sleep -Milliseconds 100 }
         }
         $common=@('--festival-port',$port,'--festival-people',$Players)

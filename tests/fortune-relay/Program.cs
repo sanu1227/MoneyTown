@@ -13,10 +13,11 @@ static Report View(Rooms hub, Rooms.Client seat,long id) =>
 static void Verify(int count)
 {
     var hub=new Rooms(()=>300u);
+    Check(hub.Enter(Wire.Decode<Request>("{\"Op\":\"create\"}")).error==Wire.VersionError && hub.Count==0,"legacy hello creates no room");
     var slots=new List<(Rooms.Client seat,long id)>();
     string code=null;
     for(int i=0;i<count;i++) {
-        var j=hub.Enter(new Request {Op=i==0?"create":"join",Code=code,Hero=0,Name=i==0?"첫째":"둘째"});
+        var j=hub.Enter(new Request {Protocol=Wire.Protocol,Op=i==0?"create":"join",Code=code,Hero=0,Name=i==0?"첫째":"둘째"});
         Check(j.error==null && j.player!=null,"join");
         code=j.player.Code;
         slots.Add((j.player,j.id));
@@ -27,6 +28,11 @@ static void Verify(int count)
     var o=Snapshot(0);
     Check(code.Length==6 && o.IsValid() && o.Seats.Select(s=>s.Hero).Distinct().Count()==count,"unique heroes");
     Check(o.Seats[0].Name=="첫째" && o.Ticket!=Snapshot(1).Ticket,"private ticket");
+    var old=Snapshot(0);
+    old.Protocol=0;
+    Check(!old.IsValid(),"missing relay protocol");
+    Check(hub.Enter(new Request {Op="join",Code=code,Protocol=99}).error==Wire.VersionError &&
+        Snapshot(0).Seats.Length==count,"incompatible clients take no seat");
     Tell(0,"choose",-1);
     Tell(0,"choose",4);
     Check(Snapshot(0).Seats[0].Hero==0,"invalid hero ignored");
@@ -46,7 +52,7 @@ static void Verify(int count)
     var swap=Snapshot(1);
     Check(swap.IsValid() && swap.Seats[0].Hero==1 && swap.Seats[1].Hero==0 &&
         swap.Seats[0].Name=="첫째" && swap.Seats.All(c=>c.Want==0),"reciprocal trade, original identity");
-    if(count==4) Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no fifth");
+    if(count==4) Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="join",Code=code}).error!=null,"no fifth");
     for(int i=0;i<count;i++) {
         Check(!Snapshot(i).Playing,"wait until all ready");
         Tell(i,"ready",1);
@@ -55,7 +61,7 @@ static void Verify(int count)
     Tell(0,"choose",0);
     Tell(1,"choose",1);
     Check(Snapshot(0).Seats[0].Hero==1,"frozen roster");
-    Check(hub.Enter(new Request {Op="join",Code=code}).error!=null,"no late joins");
+    Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="join",Code=code}).error!=null,"no late joins");
     for(int tick=0;tick<175;tick++) hub.Tick();
     var corrupt=Snapshot(0);
     Check(corrupt.IsValid(),"live arena");
@@ -82,8 +88,8 @@ static void Verify(int count)
     int now=Snapshot(1).State.Now;
     for(int tick=0;tick<100;tick++) hub.Tick();
     Check(Snapshot(1).State.Now==now+100 && !Snapshot(1).Seats[0].Online,"continues without creator");
-    Check(hub.Enter(new Request {Op="resume",Code=code,Ticket="wrong"}).error!=null,"resume auth");
-    var returned=hub.Enter(new Request {Op="resume",Code=code,Ticket=o.Ticket});
+    Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="resume",Code=code,Ticket="wrong"}).error!=null,"resume auth");
+    var returned=hub.Enter(new Request {Protocol=Wire.Protocol,Op="resume",Code=code,Ticket=o.Ticket});
     Check(returned.error==null && !Tell(0,"press",1),"stale socket rejected");
     slots[0]=(returned.player,returned.id);
     Check(Snapshot(0).Self==0 && Wire.Encode(Snapshot(0).State)==Wire.Encode(Snapshot(1).State),"exact restore");
@@ -105,8 +111,8 @@ static void Verify(int count)
     }
     Check(Snapshot(0).Run==2 && Snapshot(1).State.Now==0 && Snapshot(0).Code==code,"rematch");
     hub.Exit(slots[0].seat,slots[0].id,true);
-    Check(hub.Enter(new Request {Op="resume",Code=code,Ticket=o.Ticket}).error!=null,"retired ticket");
-    Check(hub.Enter(new Request {Op="resume",Code=code}).error!=null,"no null ticket");
+    Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="resume",Code=code,Ticket=o.Ticket}).error!=null,"retired ticket");
+    Check(hub.Enter(new Request {Protocol=Wire.Protocol,Op="resume",Code=code}).error!=null,"no null ticket");
     for(int i=1;i<count;i++) hub.Exit(slots[i].seat,slots[i].id);
     for(int tick=0;tick<=610;tick++) hub.Tick();
     Check(hub.Count==0,"abandoned rooms expire");
@@ -150,17 +156,21 @@ try {
     bool healthy=false;
     for(int i=0;i<60;i++) {
         if(proc.HasExited) throw new Exception(await proc.StandardError.ReadToEndAsync());
-        try { healthy=await http.GetStringAsync("http://"+address+"/health")=="silryeok-room-v1"; }
+        try { healthy=await http.GetStringAsync("http://"+address+"/health")==Wire.Health; }
         catch(HttpRequestException) { }
         catch(TaskCanceledException) { }
         if(healthy) break;
         await Task.Delay(120);
     }
     Check(healthy,"server available");
+    using(var oldLink=new RoomLink(endpoint,new Request {Op="create"})) {
+        var refusal=await Until(oldLink,r=>r.Error==Wire.VersionError);
+        Check(refusal.Ticket==null && refusal.Code==null,"no ticket for a legacy client");
+    }
     var clients=new List<RoomLink>();
     var views=new List<Report>();
     for(int i=0;i<4;i++) {
-        var link=new RoomLink(endpoint,new Request{ Op=i==0?"create":"join",Hero=i,Code=i==0?null:views[0].Code });
+        var link=new RoomLink(endpoint,new Request {Protocol=Wire.Protocol,Op=i==0?"create":"join",Hero=i,Code=i==0?null:views[0].Code });
         clients.Add(link);
         views.Add(await Until(link,r=>r.IsValid() && r.Self==i));
     }
@@ -171,11 +181,11 @@ try {
     var live=await Until(clients[3],r=>r.State.Players[2].Inputs==1 && r.State.Players[2].Cheer==3);
     clients[0].Dispose();
     await Until(clients[1],r=>!r.Seats[0].Online);
-    clients[0]=new RoomLink(endpoint,new Request {Op="resume",Ticket=views[0].Ticket,Code=views[0].Code});
+    clients[0]=new RoomLink(endpoint,new Request {Protocol=Wire.Protocol,Op="resume",Ticket=views[0].Ticket,Code=views[0].Code});
     var again=await Until(clients[0],r=>r.Self==0 && r.Playing && r.State.Now>live.State.Now);
     Check(again.State.Players[2].Inputs==1 && again.IsValid(),"socket restore");
     foreach(var c in clients) await c.Leave();
-    Console.WriteLine("NETWORK PASS | 4 real WebSocket peers, trades, reaction, input, loss, resume");
+    Console.WriteLine("NETWORK PASS | version check, 4 real WebSocket peers, trades, reaction, input, loss, resume");
 } finally {
     if(!proc.HasExited) proc.Kill();
     await proc.WaitForExitAsync();

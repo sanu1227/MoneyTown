@@ -7,7 +7,7 @@ namespace Sillyeok
     public sealed class Request
     {
         public string Op, Code, Ticket, Name;
-        public int Hero, Value;
+        public int Hero, Value, Protocol;
     }
 
     [Serializable]
@@ -24,7 +24,7 @@ namespace Sillyeok
     public sealed class Report
     {
         public string Code, Ticket, Error;
-        public int Self, Run;
+        public int Self, Run, Protocol;
         public bool Playing;
         public Seat[] Seats;
         public Frame State;
@@ -58,7 +58,7 @@ namespace Sillyeok
 
         public bool IsValid()
         {
-            if(!string.IsNullOrEmpty(Error)) return false;
+            if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error)) return false;
             if(!Wire.IsCode(Code) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
@@ -97,6 +97,10 @@ namespace Sillyeok
     public static class Wire
     {
         public const int Port=17627;
+        // Missing on pre-highlight clients. Never default a deserialized request to this value.
+        public const int Protocol=2;
+        public const string Health="silryeok-room-v2";
+        public const string VersionError="게임과 중계소 버전이 달라. 모두 같은 압축본을 풀고 새 중계소로 접속해 줘.";
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";
         public const string Alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
