@@ -739,14 +739,27 @@ namespace Sillyeok
                 }
                 int[] forecasts={-1,-1,-1};
                 int[] titles={-1,-1,-1};
+                bool late=Arg("late")=="yes";
+                string nextFight=Path.Combine(folder,"next-fight.ready");
                 void CaptureForecast()
                 {
-                    if(page!=Page.Game || game==null || game.Phase!=Phase.Draw || game.Age<28 ||
-                       forecasts[game.Stage]>=0 || openingWins<0) return;
-                    CheckOdds();
-                    forecasts[game.Stage]=openingWins;
-                    titles[game.Stage]=titleWins;
-                    if(game.Stage==0 || kind=="host") Shot("odds"+game.Stage);
+                    if(page!=Page.Game || game==null) return;
+                    for(int i=0;i<=game.Stage;i++) {
+                        if(stagedWins[i]<0) continue;
+                        if(forecasts[i]>=0) {
+                            CheckThat(forecasts[i]==stagedWins[i] && titles[i]==stagedTitles[i],
+                                "preserve every previously published estimate");
+                            continue;
+                        }
+                        if(i==game.Stage && game.Phase==Phase.Draw) {
+                            if(game.Age<28) continue;
+                            CheckOdds();
+                            if(i==0 || kind=="host") Shot("odds"+i);
+                        } else CheckThat(i>0 && roundForecasts[i]!=null && titleForecasts[i]!=null,
+                            "only a later round may be restored after the start");
+                        forecasts[i]=stagedWins[i];
+                        titles[i]=stagedTitles[i];
+                    }
                 }
                 Select("ready");
                 while(!InFight) {
@@ -771,6 +784,7 @@ namespace Sillyeok
                     CheckThat(Clock<until && InFight,"network move "+problem);
                 }
                 Shot("match");
+                if(late) until=Clock+190;
                 if(kind=="guest") {
                     link.Dispose();
                     while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"disconnect"); }
@@ -781,15 +795,34 @@ namespace Sillyeok
                         yield return end;
                         CheckThat(page==Page.Lost && room!=null && room.Self==initialSeat,"cancel preserves seat for retry");
                     }
+                    if(late) {
+                        while(!File.Exists(nextFight)) {
+                            CheckThat(page==Page.Lost && Clock<until,"remain away through a whole draw");
+                            yield return end;
+                        }
+                    }
                     Select("resume");
-                    while(!InFight) { yield return end; CheckThat(Clock<until && page!=Page.Lost,"resume"); }
+                    while(page!=Page.Game || openingWins<0 || (game.Phase!=Phase.Result && !InFight)) {
+                        yield return end;
+                        CaptureForecast();
+                        CheckThat(Clock<until && page!=Page.Lost,"resume");
+                    }
+                    CaptureForecast();
                     CheckThat(me==initialSeat && game.Players[me].Inputs>0 && room.Run==1,"restored seat");
                     CheckOdds();
                     CheckThat(openingWins==forecasts[game.Stage] && titleWins==titles[game.Stage],"preserve opening estimates on reconnect");
+                    if(late) {
+                        CheckThat(game.Stage>0 || game.Phase==Phase.Result,"waited through the next draw");
+                        Shot("recovered");
+                        Debug.Log("FESTIVAL_LATE_OK stage="+game.Stage+" opening="+openingWins+" titles="+titleWins);
+                    }
                     File.WriteAllText(Path.Combine(folder,"returned.txt"),"ok");
                     yield return new WaitForSecondsRealtime(.7f);
                 } else {
                     while(!File.Exists(Path.Combine(folder,"returned.txt"))) {
+                        CaptureForecast();
+                        if(late && kind=="host" && ((game.Stage>0 && InFight) || game.Phase==Phase.Result) &&
+                            !File.Exists(nextFight)) File.WriteAllText(nextFight,"ready");
                         yield return end;
                         CheckThat(Clock<until,"wait for resume");
                     }
@@ -805,7 +838,11 @@ namespace Sillyeok
                         if(InFight) TryPlay(1+(targetHero+game.BasicCount)%8);
                         yield return end;
                     }
-                    for(int stage=0;stage<=game.Stage;stage++) CheckThat(forecasts[stage]>=0,"missed stage forecast");
+                    for(int stage=0;stage<=game.Stage;stage++) {
+                        while(stagedWins[stage]<0 && Clock<until) yield return end;
+                        CaptureForecast();
+                        CheckThat(forecasts[stage]>=0,"missed stage forecast");
+                    }
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");

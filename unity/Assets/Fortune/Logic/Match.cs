@@ -64,6 +64,7 @@ namespace Sillyeok
             if(preview) trialHits=new[]{new Impact(),new Impact(),new Impact(),new Impact()};
             else {
                 State.Bingo=Bingo.Deal(seed);
+                State.Starts=new List<RoundStart>(3);
                 incidents=new List<Moment>(Bingo.Count);
                 Begin(0);
             }
@@ -113,6 +114,7 @@ namespace Sillyeok
                 do { f.LastSeal=fortune.Pick(6); } while(f.Has(f.LastSeal));
                 f.Seals |= 1<<f.LastSeal;
             }
+            if(trialHits==null) s.Starts.Add(RoundStart.Record(s));
         }
 
         // Inputs immediately move the fighter and perform a gesture. A command never creates

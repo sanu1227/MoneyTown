@@ -273,11 +273,12 @@ namespace Sillyeok
             }
             if(game==null) return;
             int phase=(int)game.Phase;
-            if(phase!=lastPhase) {
+            if(phase!=lastPhase || game.Stage!=oddsStage) {
                 focus=0;
                 buffered=0;
                 lastPhase=phase;
-                if(game.Phase==Phase.Draw) { StartOdds(); Tone(3); }
+                if(oddsStage!=game.Stage) StartOdds();
+                if(game.Phase==Phase.Draw) Tone(3);
                 if(game.Phase==Phase.Fight) Tone(4);
                 if(game.Phase==Phase.Result) { Collect(); Tone(game.Won?6:7); }
             }

@@ -321,6 +321,7 @@ static class FortuneChecks
         // hidden ticket, the future stream or the moment at which a client received it.
         var live=new Match(8,0,1,2,3);
         var control=new Match(8,0,1,2,3);
+        var published=new Match.RoundOdds.Forecast[3];
         int stages=0;
         while(live.State.Phase!=Phase.Result) {
             var a=live.State;
@@ -328,6 +329,7 @@ static class FortuneChecks
             if(a.Phase==Phase.Draw && a.Age==0) {
                 var forecast=new Match.RoundOdds(a);
                 var prediction=forecast.Simulate();
+                published[a.Stage]=prediction;
                 int wins=prediction.Wins;
                 Must(wins>=0 && wins<=Match.RoundOdds.Trials && a.Hits.Count==0 && a.Age==0,"clean opening");
                 Must(prediction.Titles>0 && (a.Stage==2?prediction.Titles==wins:prediction.Titles<wins),
@@ -372,6 +374,19 @@ static class FortuneChecks
                 "forecast cannot consume a live draw");
         }
         Must(stages==3 && live.State.Won==control.State.Won,"all three round previews");
+        for(int i=0;i<3;i++) {
+            var recovered=RoundStart.Estimate(live.State,i).Simulate();
+            Must(recovered.Wins==published[i].Wins && recovered.Titles==published[i].Titles,
+                "all missed draws reconstructed after the final contact");
+        }
+        var last=live.State.Starts[2];
+        int original=last.Stamps[0];
+        last.Stamps[0]=live.State.Starts[0].Stamps[0];
+        Must(!RoundStart.Valid(live.State),"repeated opening seal");
+        last.Stamps[0]=original;
+        last.Team=0;
+        Must(!RoundStart.Valid(live.State),"round began with no health");
+        Must(RoundStart.Valid(control.State),"history belongs to this run only");
         Console.WriteLine("Opening odds passed | face counts, rival odds, public inputs, detached forecast, live result");
     }
 

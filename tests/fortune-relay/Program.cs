@@ -133,6 +133,18 @@ static void Verify(int count)
         Check(forecast.Wins==expected.Wins && forecast.Titles==expected.Titles,"identical pre-fight and title forecasts");
     }
     var malformed=Snapshot(0);
+    malformed.State.Starts[0].Team--;
+    Check(!malformed.IsValid(),"incorrect public opening health");
+    malformed=Snapshot(0);
+    malformed.State.Starts[0].Stamps[0]=6;
+    Check(!malformed.IsValid(),"unknown opening stamp");
+    malformed=Snapshot(0);
+    malformed.State.Starts.Clear();
+    Check(!malformed.IsValid(),"missing published draw");
+    malformed=Snapshot(0);
+    malformed.State.Starts.Add(malformed.State.Starts[0]);
+    Check(!malformed.IsValid(),"premature preview of another round");
+    malformed=Snapshot(0);
     malformed.State.Players[0].Seals=63;
     Check(!malformed.IsValid(),"invalid full deck");
     malformed=Snapshot(0);

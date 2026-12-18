@@ -53,6 +53,7 @@
 - **예상 승률**은 남은 팀 체력, 인원수, 모은 도장, 합동기 충전과 경기 규칙을 적용해 지금 상대와 모의전을 벌인 결과다. 위 결승에서는 체력 56으로 시작해 4,096판 중 3,599판을 이겼다. 그래서 87.9%가 떴다.
 - [팀 체력이 12 남은 2인 결승](art-concepts/play/odds-duo.png)에서는 1,139승으로 예상 승률이 27.8%였다. 그래도 한 번의 행동으로 상대를 칠 확률은 똑같이 60%다. 승률이 낮아도 역전할 수 있다.
 - 놓쳤다면 전투 중 [Tab을 길게 눌러 다시 보자](art-concepts/play/odds-history.png). 싸우는 동안 체력이 줄어도 시작 전 예측이 남아 있다. 다음 경기에서 새 조건으로 다시 계산한다.
+- 연결이 끊겨 도장을 뽑는 장면을 못 봐도 돌아오면 그때의 체력, 충전, 규칙과 도장으로 승률을 복원한다. 표시된 예상 승률과 최종 우승 확률은 계속 지켜본 친구와 같다.
 
 ## 공격과 회복 읽기
 
@@ -204,6 +205,8 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj
 # 공개 중계망에 실제로 접속하는 검사
 dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/FestivalQA/Relay/FortuneRelay.exe
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Internet -Width 1280 -Height 720
+# 손님이 다음 경기의 시작 화면을 건너뛰고 돌아온 뒤 승률과 결산을 다시 비교
+.\scripts\Test-Festival.ps1 -Mode Network -Players 2 -FullMatch -LateReturn -Width 960 -Height 540
 # 로컬 검사
 # 실제 시간으로 2·3·4인 방을 동시에 돌린다. 분 단위이며 마지막 판은 끝까지 본다.
 dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak 120

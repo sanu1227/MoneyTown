@@ -12,55 +12,72 @@ namespace Sillyeok
         static readonly string[] OddsValues=System.Array.ConvertAll(OddsFaces,n=>ActionOdds.Percent(n)+"%");
         static readonly int[] OddsColors={Sun,0xff887e,Aqua,0xe6acff};
         static readonly string SampleSize=Match.RoundOdds.Trials.ToString("N0",CultureInfo.InvariantCulture);
-        Task<Match.RoundOdds.Forecast> oddsJob;
+        readonly Task<Match.RoundOdds.Forecast>[] pendingOdds=new Task<Match.RoundOdds.Forecast>[3];
         readonly string[] roundForecasts=new string[3];
         readonly string[] titleForecasts=new string[3];
+        readonly int[] stagedWins={-1,-1,-1},stagedTitles={-1,-1,-1};
         int oddsStage=-1,openingWins=-1,titleWins=-1;
         string estimate,sampleLine,signatureOdds,titleEstimate;
 
-        void ClearOdds(bool newRun=true)
+        void ClearOdds()
         {
-            if(newRun) {
-                System.Array.Clear(roundForecasts,0,roundForecasts.Length);
-                System.Array.Clear(titleForecasts,0,titleForecasts.Length);
-                lastChime=0;
-            }
-            oddsJob=null;
+            System.Array.Clear(pendingOdds,0,pendingOdds.Length);
+            System.Array.Clear(roundForecasts,0,roundForecasts.Length);
+            System.Array.Clear(titleForecasts,0,titleForecasts.Length);
+            for(int i=0;i<3;i++) stagedWins[i]=stagedTitles[i]=-1;
+            lastChime=0;
             oddsStage=openingWins=titleWins=-1;
             estimate=sampleLine=signatureOdds=titleEstimate=null;
         }
 
         void StartOdds()
         {
-            ClearOdds(false);
+            // A reconnect during a fight can skip one or more entire draws.
+            // Use the original public slips. Never simulate from remaining HP.
             bingoHint=CardHint();
             oddsStage=game.Stage;
             signatureOdds=Roster.SignatureInfo(game.Stage);
             estimate=titleEstimate="계산 중";
             sampleLine="모의전 "+SampleSize+"판";
-            // Start once on entry, not on every network snapshot. The worker has no
-            // reference to the player. Skipping the intro or retrying never waits for it.
-            var snapshot=new Match.RoundOdds(game);
-            oddsJob=Task.Run(snapshot.Simulate);
+            openingWins=titleWins=-1;
+            for(int i=oddsStage;i>=0;i--) {
+                if(stagedWins[i]>=0 || pendingOdds[i]!=null) continue;
+                var snapshot=i==game.Stage && game.Phase==Phase.Draw ?
+                    new Match.RoundOdds(game) : RoundStart.Estimate(game,i);
+                pendingOdds[i]=Task.Run(snapshot.Simulate);
+            }
+            DisplayOdds();
+        }
+
+        void DisplayOdds()
+        {
+            if(oddsStage<0 || stagedWins[oddsStage]<0) return;
+            openingWins=stagedWins[oddsStage];
+            titleWins=stagedTitles[oddsStage];
+            estimate=roundForecasts[oddsStage];
+            titleEstimate=titleForecasts[oddsStage];
+            sampleLine="모의전 "+SampleSize+"판 중 "+openingWins.ToString("N0",CultureInfo.InvariantCulture)+"승";
         }
 
         void UpdateOdds()
         {
-            if(oddsJob==null || !oddsJob.IsCompleted) return;
-            if(oddsJob.Status==TaskStatus.RanToCompletion) {
-                openingWins=oddsJob.Result.Wins;
-                titleWins=oddsJob.Result.Titles;
-                estimate=Match.RoundOdds.Estimate(openingWins);
-                titleEstimate=Match.RoundOdds.Estimate(titleWins);
-                roundForecasts[oddsStage]=estimate;
-                titleForecasts[oddsStage]=titleEstimate;
-                sampleLine="모의전 "+SampleSize+"판 중 "+openingWins.ToString("N0",CultureInfo.InvariantCulture)+"승";
-            } else {
-                if(oddsJob.Exception!=null) Debug.LogException(oddsJob.Exception);
-                estimate=titleEstimate="–";
-                sampleLine="예측을 불러오지 못했어";
+            for(int i=0;i<pendingOdds.Length;i++) {
+                var job=pendingOdds[i];
+                if(job==null || !job.IsCompleted) continue;
+                pendingOdds[i]=null;
+                if(job.Status==TaskStatus.RanToCompletion) {
+                    stagedWins[i]=job.Result.Wins;
+                    stagedTitles[i]=job.Result.Titles;
+                    roundForecasts[i]=Match.RoundOdds.Estimate(stagedWins[i]);
+                    titleForecasts[i]=Match.RoundOdds.Estimate(stagedTitles[i]);
+                    if(i==oddsStage) DisplayOdds();
+                } else {
+                    if(job.Exception!=null) Debug.LogException(job.Exception);
+                    if(i!=oddsStage) continue;
+                    estimate=titleEstimate="–";
+                    sampleLine="예측을 불러오지 못했어";
+                }
             }
-            oddsJob=null;
         }
 
         void WinForecast()

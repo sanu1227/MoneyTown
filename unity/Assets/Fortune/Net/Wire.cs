@@ -175,7 +175,7 @@ namespace Sillyeok
                 s.Players[s.Actor].LastSeal!=s.Cause)) return false;
             if(s.Phase==Phase.Fight && (s.Hits.Count<s.Streak ||
                 !ValidEvent(s.Hits,s.Hits.Count,s.Rule,s.Actor,s.Cause,s.Streak,s.Cue))) return false;
-            if(!Bingo.Valid(s)) return false;
+            if(!Bingo.Valid(s) || !RoundStart.Valid(s)) return false;
             for(int i=0;i<s.Hits.Count;i++)
                 if(!ValidHit(s.Hits,i,s,s.Stage,s.Rule)) return false;
             if(s.Phase==Phase.Result) {

@@ -4,9 +4,13 @@ param(
     [ValidateSet('All','Solo','Network','Clip','Court','Combat')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [switch]$Internet,
+    [switch]$LateReturn,
     [switch]$FullMatch
 )
 $ErrorActionPreference='Stop'
+if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
+    throw 'LateReturn requires Network or All with FullMatch'
+}
 $base=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA'
 $exe=Join-Path $base 'Sillyeok.exe'
 $hub=Join-Path $base 'Relay\FortuneRelay.exe'
@@ -74,6 +78,7 @@ try {
             $common=@('--festival-port',$port,'--festival-people',$Players)
         }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
+        if ($LateReturn) { $common+=@('--festival-late','yes') }
         $creator=Start-FestivalProbe 'host' $common
         $join=Join-Path $out 'join.txt'
         $timer=[Diagnostics.Stopwatch]::StartNew()
@@ -105,6 +110,11 @@ try {
             $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
             if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent match result between players' }
             Write-Output "Matched $Players final frames. Rejoin and rematch passed."
+            if($LateReturn) {
+                $return=Select-String -Path "$out/guest.log" -Pattern '^FESTIVAL_LATE_OK '
+                if(!$return){ throw 'Missing late return witness' }
+                Write-Output $return.Line
+            }
         }
     }
     Write-Output ("Captured {0} Unity frames" -f (Get-ChildItem -LiteralPath $out -Filter '*.png').Count)

@@ -49,6 +49,7 @@ namespace Sillyeok
         public bool Frenzy, Spotlight, Won, Healing, Double;
         public SealCue Cue;
         public Fighter[] Players;
+        public List<RoundStart> Starts;
         public BingoStamp[] Bingo;
         public List<Impact> Hits = new List<Impact>(16);
         public List<Moment> Moments = new List<Moment>(3);
