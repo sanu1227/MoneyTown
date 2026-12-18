@@ -183,6 +183,63 @@ namespace Sillyeok
             PracticeRate=1;
             Debug.Log("FESTIVAL_STRIKE_OK duet="+duet+" layers="+sounds);
         }
+        IEnumerator CheckAttempts()
+        {
+            var end=new WaitForEndOfFrame();
+            int old=selected,level=feedback;
+            PracticeRate=0;
+            int tests=0;
+            for(int seat=0;seat<4;seat++) for(int verb=5;verb<=8;verb++) {
+                selected=seat;
+                Practice(117u);
+                feedback=2;
+                displayAt=Clock+30;
+                while(game.Phase==Phase.Draw) local.Tick();
+                var p=game.Players[seat];
+                CheckThat(TryPlay(verb) && p.Inputs==1,"press first gesture");
+                int tx=p.X,ty=p.Y,team=game.Team,enemy=game.Enemy;
+                for(int i=1;i<=8;i++) {
+                    local.Tick();
+                    yield return end;
+                    CheckThat(p.X==tx && p.Y==ty && p.Verb==verb && p.Inputs==1 && game.Team==team &&
+                        game.Enemy==enemy && game.Hits.Count==0,"a manual gesture does not resolve a hit");
+                    var f=cast[seat];
+                    CheckThat(f.Ground.x>0 && f.Ground.x<1600 && f.Ground.y<790,"attempt stays in view");
+                    if(i==3 && verb==6) CheckThat(f.Pose==1 && f.Lift>0,"dodge travels");
+                    if(i==3 && verb==7) CheckThat(f.Pose==2 && Mathf.Abs(f.Tilt)>2,"lean on dash");
+                    if(i==2 && verb==8) CheckThat(f.Lift>12 && f.Pose==4,"slam in air");
+                    if(i==5 && verb==8) CheckThat(f.Lift==0 && f.Pose==5,"slam lands with the dust");
+                    if(i==2 && seat==0 && verb==8) Shot("attempt-air");
+                    if(i==3 && seat==0 && verb==8) Shot("attempt-drop");
+                    bool show=verb==8?i==5:i==3;
+                    string name=verb==8?"slam":verb==7?"dash":verb==6?"dodge":"attack";
+                    if(show && (seat==0 || seat==3 && verb>=7)) {
+                        Shot("attempt-"+name+seat);
+                        feedback=0;
+                        yield return end;
+                        CheckThat(cast[seat].Ground==f.Ground && cast[seat].Pose==f.Pose,"reduced motion keeps pose and feet");
+                        if(seat==0 && verb==7) Shot("attempt-quiet");
+                        feedback=2;
+                    }
+                    if(i==8) CheckThat(f.Ground==new Vector2(tx,ty) && f.Pose==0 && f.Lift==0 && f.Tilt==0,"recover at the rolled destination");
+                    if(i==8 && verb==5) {
+                        // The local pose must respond even while the last authoritative move is the old attack.
+                        network=true;
+                        localVerb=6;
+                        lastInput=Clock-.1f;
+                        StageCast(new HitBeat(game,game.Now),game.Now,12);
+                        network=false;
+                        CheckThat(cast[seat].Step==6 && cast[seat].Pose==1 && cast[seat].Lift>20 && p.Verb==5,
+                            "dodge anticipates the network echo without altering the server move");
+                    }
+                }
+                tests++;
+            }
+            selected=old;
+            feedback=level;
+            PracticeRate=1;
+            Debug.Log("FESTIVAL_ATTEMPT_OK count="+tests);
+        }
         IEnumerator CheckFriends()
         {
             // This run has a real Hongsi -> Jangdan mishap. The healing showcase need not have one.
@@ -703,6 +760,7 @@ namespace Sillyeok
                 CheckThat(buffered==0,"menu clears pending tap");
                 Toggle();
                 Debug.Log("FESTIVAL_BUFFER_OK");
+                yield return CheckAttempts();
                 yield return CheckStrike(false);
                 yield return CheckStrike(true);
                 yield return CheckFriends();

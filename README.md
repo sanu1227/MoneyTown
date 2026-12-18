@@ -23,7 +23,7 @@ ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습
 | [결승 직전 확률표](docs/art-concepts/play/opening-odds.png) | 상대를 칠 확률은 60%, 우리 편을 칠 확률은 20%. 지금 남은 체력과 도장으로 이번 상대를 이길 확률도 미리 본다. 전투 중에는 Tab을 누르고 있자. |
 | [최종 우승 확률](docs/art-concepts/play/title-odds.png) | 지금 상대를 이길 확률과 범장원까지 쓰러뜨릴 확률을 나란히 확인한다. [결산표](docs/art-concepts/play/title-path.png)에 경기별 우승 전망이 남는다. |
 | [풍물마당에서 터진 아군 오발](docs/art-concepts/play/friends.png) | 연습에선 자동 선수도 항의와 사과를 주고받는다. 곱빼기 복권이 뜨면 피해도 회복도 두 배다. |
-| [금줄로 만난 두 사람](docs/art-concepts/play/duet-ready.png) | Q로 파고들거나 E로 내려찍어 보자. 합동기 짝과 각자 다른 동작을 골라도 맞을 사람은 추첨으로 뽑는다. |
+| [금줄로 만난 두 사람](docs/art-concepts/play/duet-ready.png) | [Q로 파고들거나](docs/art-concepts/play/dash-trail.png) [E로 내려찍어](docs/art-concepts/play/slam-dust.png) 보자. 합동기 짝과 각자 다른 동작을 골라도 맞을 사람은 추첨으로 뽑는다. |
 | [범장원의 꽃값](docs/art-concepts/play/flowers.png) | 홍시에게서 뺏은 체력 5가 모란을 따라 호랑이에게 넘어간다. 운이 좋으면 거꾸로 흐른다. |
 | [한 번에 두 줄!](docs/art-concepts/play/team-bingo.png) | 범장원이 휘영에게 체력 5를 줬다. ‘상대의 선물’과 ‘꽃값 환불’이 같이 찍혔다. Tab을 누르고 다음 한 줄을 기다려 보자. |
 | [결산과 예상 승률](docs/art-concepts/play/stage-results.png) | 예상 승률 49.5%로 준결승을 이긴 우리 팀. 결승은 어땠을까? B로 우리 팀 빙고도 펼쳐 보자. |

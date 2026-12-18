@@ -9,8 +9,8 @@ namespace Sillyeok
         struct Figure
         {
             public Vector2 Ground;
-            public float Size,Lift,Tilt;
-            public int Pose,Tint;
+            public float Size,Lift,Tilt,StepAge;
+            public int Pose,Tint,Step;
             public bool Left;
             public Vector2 Chest => Ground-new Vector2(0,Size*.43f+Lift);
         }
@@ -53,7 +53,7 @@ namespace Sillyeok
                 float depth=Mathf.InverseLerp(Ring.Back,Ring.Front,ground.y);
                 float size=Mathf.Lerp(124,166,depth)*(f.Hero==2?.91f:f.Hero==3?1.04f:1);
                 bool left=moving && f.X!=f.StartX?f.X<f.StartX:ground.x>Ring.Center;
-                actor=new Figure { Ground=ground,Size=size,Tint=White,Left=left };
+                actor=new Figure { Ground=ground,Size=size,Tint=White,Left=left,Step=verb,StepAge=action };
                 strokes[i]=-1;
                 if(IsSwing(verb) && action<6.5f) {
                     float side=actor.Left?-1:1;
@@ -61,16 +61,17 @@ namespace Sillyeok
                     float surge=Hop((action-1.45f)/5);
                     actor.Ground.x+=side*(-11*Hop(action/2.2f)+(verb==7?46:25)*surge);
                     actor.Lift=(f.Hero==3?24:7)*Hop((action-1.2f)/4.9f);
-                    if(verb==7) actor.Tilt=side*10*Hop((action-1.35f)/3);
+                    if(verb==7) actor.Tilt=side*16*Hop((action-1.35f)/3);
                     if(verb==8) {
-                        actor.Lift+=42*Hop(action/4.1f);
-                        actor.Tilt=side*(-14*Hop(action/3.8f)+9*Hop((action-3.3f)/2.8f));
+                        actor.Pose=action<2.4f?4:action<4?2:5;
+                        actor.Lift=(f.Hero==3?61:54)*Hop(action/4);
+                        actor.Tilt=side*(-16*Hop(action/3.8f)+12*Hop((action-3.3f)/2.8f));
                     }
-                    strokes[i]=(action-1.3f)/4;
-                } else if(elapsed<7) {
+                    strokes[i]=verb==8?(action-2.1f)/2.4f:(action-1.3f)/4;
+                } else if(action<7) {
                     actor.Pose=1;
-                    actor.Lift=Hop(elapsed/7)*(verb==6?39:10);
-                    actor.Tilt=verb==6?(actor.Left?12:-12)*Hop(elapsed/7):0;
+                    actor.Lift=Hop(action/7)*(verb==6?50:10);
+                    actor.Tilt=verb==6?(actor.Left?17:-17)*Hop(action/7):0;
                 }
             }
 
@@ -95,6 +96,7 @@ namespace Sillyeok
             if(verb==8) actor.Lift=Mathf.Lerp(actor.Lift,58,t);
             if(verb==7) actor.Ground.x+=(actor.Left?18:-18)*t;
             actor.Pose=4;
+            actor.Step=0;
             strokes[seat]=-1;
         }
 
@@ -135,6 +137,7 @@ namespace Sillyeok
             var direction=path.normalized;
             if(Mathf.Abs(direction.x)>.23f && seat!=beat.Hit.To) f.Left=direction.x<0;
             f.Pose=beat.Age<-.9f?4:beat.Motion<2.4f?2:5;
+            f.Step=0;
             strokes[seat]=(beat.Motion+1.5f)/5.6f;
             f.Tilt=0;
             float reach=hero==0?245:hero==3?204:hero==2?94:51;
@@ -198,6 +201,7 @@ namespace Sillyeok
                 if(beat.Landed && beat.Motion<8.2f) {
                     if(beat.Damaging) {
                         b.Pose=3;
+                        b.Step=0;
                         if(h.To>=0) strokes[h.To]=-1;
                         if(!same && Mathf.Abs(push.x)>.22f) b.Left=push.x>0;
                         float k=beat.Knock*beat.Power;
@@ -222,14 +226,14 @@ namespace Sillyeok
                 ui.ArenaOffset=shake*(push*(8*Mathf.Cos(t*5.1f))+Behind(push)*(5*Mathf.Sin(t*4.3f)));
             }
             ui.Art(Venue,-1,-24,-13.5f,1648,927);
-            DrawFloor(beat,tick,wind);
+            KeepInside();
+            DrawFloor(beat,wind);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
             if(feedback==2 && !ShowingHistory && beat.Burst) {
                 float progress=Smooth(beat.Motion/(beat.Finisher?8:5));
                 ui.Rays(point,progress,(beat.Finisher?.98f:.77f)*(1-progress));
             }
-            KeepInside();
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;
             int count=0;

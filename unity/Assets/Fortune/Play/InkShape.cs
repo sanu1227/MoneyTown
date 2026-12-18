@@ -127,6 +127,66 @@ namespace Sillyeok
                 mesh.AddTriangle(q+1,p+2,q+2);
             }
         }
+        // One warm paper plume, mirrored about its low, narrow end. The contour and curl are
+        // fixed while it expands, so the texture never jumps to a new random shape mid-step.
+        static readonly Vector2[] Sand={
+            new Vector2(0,.08f), new Vector2(.19f,.11f), new Vector2(.26f,.31f),
+            new Vector2(.31f,.59f), new Vector2(.46f,.49f),
+            new Vector2(.48f,.92f), new Vector2(.65f,.93f),
+            new Vector2(.85f,.98f), new Vector2(.84f,.54f),
+            new Vector2(1,.53f), new Vector2(.98f,.27f),
+            new Vector2(.97f,.02f), new Vector2(.74f,.05f),
+            new Vector2(.35f,-.01f), new Vector2(0,.08f)
+        };
+
+        void DrawDust(VertexHelper mesh,Rect r)
+        {
+            Vector2 At(Vector2 p) => new Vector2(r.center.x+amount*(p.x-.5f)*r.width,r.yMin+p.y*r.height);
+            var pivot=At(new Vector2(.61f,.30f));
+            Color32 outline=color;
+            var cream=new Color32(255,245,211,outline.a);
+            var gold=new Color32(251,172,84,outline.a);
+            mesh.AddVert(pivot,cream,Vector2.zero);
+            const int slices=6;
+            for(int k=0;k<Sand.Length-2;k+=2) {
+                for(int i=0;i<slices;i++) {
+                    float t=i/(float)slices;
+                    var a=Vector2.Lerp(Sand[k],Sand[k+1],t);
+                    var b=Vector2.Lerp(Sand[k+1],Sand[k+2],t);
+                    var p=Vector2.Lerp(a,b,t);
+                    var edge=At(p);
+                    float distance=(edge-pivot).magnitude;
+                    float inset=Mathf.Min(distance*.29f,1.9f+.014f*r.width);
+                    var inner=Vector2.MoveTowards(edge,pivot,inset);
+                    mesh.AddVert(inner,p.y<.15f?gold:cream,Vector2.zero);
+                    mesh.AddVert(inner,outline,Vector2.zero);
+                    mesh.AddVert(edge,outline,Vector2.zero);
+                }
+            }
+            int count=mesh.currentVertCount;
+            for(int i=1;i<count;i+=3) {
+                int j=i+3>=count?1:i+3;
+                mesh.AddTriangle(0,i,j);
+                mesh.AddTriangle(i+1,i+2,j+1);
+                mesh.AddTriangle(j+1,i+2,j+2);
+            }
+            var eye=At(new Vector2(.665f,.56f));
+            const int segments=14;
+            for(int i=0;i<=segments;i++) {
+                float t=i/(float)segments;
+                float angle=1.4f+5.6f*t;
+                Vector2 dir=new Vector2(amount*Mathf.Cos(angle),Mathf.Sin(angle));
+                var p=eye+dir*r.height*(.22f-.18f*t);
+                var side=dir*(.035f*r.height*4*t*(1-t));
+                int j=mesh.currentVertCount;
+                mesh.AddVert(p-side,outline,Vector2.zero);
+                mesh.AddVert(p+side,outline,Vector2.zero);
+                if(i==0) continue;
+                mesh.AddTriangle(j-2,j-1,j);
+                mesh.AddTriangle(j,j-1,j+1);
+            }
+        }
+
         public void Set(int kind,float value)
         {
             if(kind==mode && value==amount) return;
@@ -138,6 +198,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==7) {
+                DrawDust(mesh,r);
+                return;
+            }
             if(mode==6) {
                 DrawRays(mesh,r);
                 return;
