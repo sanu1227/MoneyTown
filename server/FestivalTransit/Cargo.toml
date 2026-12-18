@@ -1,0 +1,19 @@
+[package]
+name = "festival-transit"
+version = "0.3.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "FestivalTransit"
+path = "src/main.rs"
+
+[dependencies]
+iroh = { version = "=1.7.0", default-features = false, features = ["tls-ring-ml-kem"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "io-util", "macros", "sync"] }
+miniz_oxide = "0.8"
+
+[profile.release]
+opt-level = 2
+strip = true
+codegen-units = 16

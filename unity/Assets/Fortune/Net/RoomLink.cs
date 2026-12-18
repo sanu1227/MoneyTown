@@ -5,8 +5,17 @@ using System.Threading.Tasks;
 
 namespace Sillyeok
 {
+    public interface IRoomLink : IDisposable
+    {
+        bool Closed { get; }
+        string Failure { get; }
+        string Take();
+        Task Command(string op,int value=0);
+        Task Leave();
+    }
+
     // Socket I/O runs off the game thread. The main thread only reads the latest complete snapshot.
-    public sealed class RoomLink : IDisposable
+    public sealed class RoomLink : IRoomLink
     {
         readonly ClientWebSocket channel=new ClientWebSocket();
         readonly CancellationTokenSource stop=new CancellationTokenSource();

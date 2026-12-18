@@ -59,7 +59,7 @@ namespace Sillyeok
         public bool IsValid()
         {
             if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error)) return false;
-            if(!Wire.IsCode(Code) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
+            if((!Wire.IsCode(Code) && !Wire.IsInvite(Code)) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
             int occupied=0;
@@ -104,7 +104,37 @@ namespace Sillyeok
         public const string Path="/festival";
         public const string Local="127.0.0.1:17627";
         public const string Alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        public const int InviteLength=12;
         public static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
+        public static bool IsInvite(string key)
+        {
+            if(key==null || key.Length!=InviteLength) return false;
+            foreach(char ch in key) if(Alphabet.IndexOf(ch)<0) return false;
+            return true;
+        }
+
+        public static bool ReadInvite(string input,out string code)
+        {
+            code="";
+            if(string.IsNullOrEmpty(input) || input.Length>48) return false;
+            var result=new StringBuilder(InviteLength);
+            foreach(char c in input) {
+                if(c=='-' || char.IsWhiteSpace(c)) continue;
+                if(c>127 || result.Length>=InviteLength) return false;
+                result.Append(char.ToUpperInvariant(c));
+            }
+            if(!IsInvite(result.ToString())) return false;
+            code=result.ToString();
+            return true;
+        }
+
+        public static string ShowInvite(string code)
+        {
+            if(string.IsNullOrEmpty(code)) return "";
+            if(code.Length>8) code=code.Insert(8,"-");
+            return code.Length>4 ? code.Insert(4,"-") : code;
+        }
+
         public static bool IsCode(string key)
         {
             if(key==null || key.Length!=6) return false;

@@ -2,6 +2,11 @@ using System.Net.WebSockets;
 using FestivalRelay;
 using Sillyeok;
 
+if(args.Contains("--friends")) {
+    await InternetGame.Run();
+    return;
+}
+
 var builder=WebApplication.CreateBuilder(args);
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 if(string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls("http://"+Wire.Local);

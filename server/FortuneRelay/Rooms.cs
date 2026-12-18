@@ -32,8 +32,11 @@ public sealed class Rooms
     readonly object gate=new();
     long clock,serial;
     readonly Func<uint> seed;
+    readonly string invite;
 
-    public Rooms(Func<uint> random=null) {
+    public Rooms(Func<uint> random=null,string invite=null) {
+        if(invite!=null && !Wire.IsInvite(invite)) throw new ArgumentException(nameof(invite));
+        this.invite=invite;
         seed=random ?? (()=>BitConverter.ToUInt32(RandomNumberGenerator.GetBytes(4)));
     }
 
@@ -68,8 +71,8 @@ public sealed class Rooms
             if(packet.Protocol!=Wire.Protocol) return (null,0,Wire.VersionError);
             Room room;
             if(packet.Op=="create") {
-                if(active.Count>=64) return (null,0,"비어 있는 경기장이 없어.");
-                room=new Room { Code=Code() };
+                if(active.Count>=(invite==null?64:1)) return (null,0,"비어 있는 경기장이 없어.");
+                room=new Room { Code=invite??Code() };
                 active.Add(room.Code,room);
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))

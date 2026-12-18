@@ -118,14 +118,15 @@ static void Verify(int count)
     Check(hub.Count==0,"abandoned rooms expire");
 }
 
-static async Task<Report> Until(RoomLink link,Func<Report,bool> predicate)
+static async Task<Report> Until(IRoomLink link,Func<Report,bool> predicate)
 {
     var limit=Stopwatch.StartNew();
-    while(limit.ElapsedMilliseconds<12000) {
+    while(limit.ElapsedMilliseconds<(link is FriendsLink?33000:12000)) {
         string msg=link.Take();
         if(msg!=null) {
             var r=Wire.Decode<Report>(msg);
             if(predicate(r)) return r;
+            if(!string.IsNullOrEmpty(r.Error)) throw new Exception("Unexpected refusal from relay: "+r.Error);
         }
         if(link.Closed) throw new Exception("Connection closed "+link.Failure);
         await Task.Delay(15);
@@ -133,6 +134,96 @@ static async Task<Report> Until(RoomLink link,Func<Report,bool> predicate)
     throw new Exception("No matching snapshot");
 }
 
+static async Task VerifyInternet(string path)
+{
+    string exe=Path.GetFullPath(path);
+    Check(File.Exists(exe) && File.Exists(Path.Combine(Path.GetDirectoryName(exe),"FestivalTransit.exe")),"build the Windows relay first");
+    var clients=new List<FriendsLink>();
+    var reports=new List<Report>();
+    var time=Stopwatch.StartNew();
+    FriendsLink Add(Request request)
+    {
+        var link=new FriendsLink(exe,request);
+        clients.Add(link);
+        return link;
+    }
+    try {
+        var owner=Add(new Request { Protocol=Wire.Protocol,Op="create",Name="떡볶이대장" });
+        var lobby=await Until(owner,r=>r.IsValid() && r.Self==0);
+        Check(Wire.IsInvite(lobby.Code) && lobby.Seats.Length==1,"private host");
+        Console.WriteLine($"HOST PASS | {time.ElapsedMilliseconds} ms");
+        reports.Add(lobby);
+        Request Join(string code,string ticket=null) => new Request {
+            Protocol=Wire.Protocol,Op=ticket==null?"join":"resume",Code=code,Ticket=ticket,Name="밤샘배달"
+        };
+        for(int i=1;i<=3;i++) {
+            time.Restart();
+            var peer=Add(Join(lobby.Code));
+            var view=await Until(peer,r=>r.IsValid() && r.Self==i && r.Seats.Length==i+1);
+            Check(view.Code==lobby.Code && view.Seats[0].Name=="떡볶이대장" && view.Seats[i].Name=="밤샘배달","shared seats");
+            Check(reports.All(x=>x.Ticket!=view.Ticket),"private resume tokens");
+            reports.Add(view);
+            Console.WriteLine($"JOIN PASS | {i+1} seats | {time.ElapsedMilliseconds} ms");
+        }
+        using(var other=new FriendsLink(exe,Join(lobby.Code))) {
+            var refused=await Until(other,r=>r.Error?.Contains("모두 찼어")==true);
+            Check(refused.Code==null && refused.Ticket==null,"reject fifth without token");
+        }
+        using(var other=new FriendsLink(exe,Join(lobby.Code,new string('0',32)))) {
+            var refused=await Until(other,r=>r.Error?.Contains("자리가 없어")==true);
+            Check(refused.Ticket==null,"reject a forged resume");
+        }
+        foreach(var p in clients) await p.Command("ready",1);
+        foreach(var p in clients) await Until(p,r=>r.Playing && r.IsValid() && r.State.Phase==Phase.Fight);
+        time.Restart();
+        await clients[1].Command("press",7);
+        await clients[1].Command("react",2);
+        var game=await Until(clients[2],r=>r.State.Players[1].Inputs>0 && r.State.Players[1].Cheer==2);
+        Console.WriteLine($"GAME PASS | input + cheer to another guest in {time.ElapsedMilliseconds} ms");
+        clients[1].Dispose();
+        await Until(owner,r=>!r.Seats[1].Online);
+        clients[1]=new FriendsLink(exe,Join(lobby.Code,reports[1].Ticket));
+        var back=await Until(clients[1],r=>r.IsValid() && r.Playing && r.Self==1 && r.Run==1);
+        Check(back.State.Now>game.State.Now && back.State.Players[1].Inputs>0,"private resume");
+        await clients[3].Leave();
+        await Until(owner,r=>!r.Seats[3].Online);
+        using(var other=new FriendsLink(exe,Join(lobby.Code,reports[3].Ticket))) {
+            await Until(other,r=>r.Error?.Contains("자리가 없어")==true);
+        }
+        await owner.Leave();
+        for(int i=1;i<=2;i++) await Until(clients[i],r=>r.Error?.Contains("방장이 방을 닫았어")==true);
+        using(var stale=new FriendsLink(exe,Join(lobby.Code))) {
+            await Until(stale,r=>r.Error?.Contains("방을 찾을 수 없어")==true);
+        }
+        Console.WriteLine("INTERNET PASS | 4 players, full room, ticket rejection, leave, resume, host shutdown, expired code");
+    } finally {
+        foreach(var client in clients) client.Dispose();
+    }
+}
+
+static void VerifyInvites()
+{
+    const string example="ABCD2345WXYZ";
+    Check(Wire.IsInvite(example) && !Wire.IsCode(example) && !Wire.IsInvite("ABCDEF"),"different code formats");
+    Check(Wire.ReadInvite("  abcd-2345 wxYz\n",out var parsed) && parsed==example &&
+          Wire.ShowInvite(parsed)=="ABCD-2345-WXYZ","clipboard normalization");
+    Check(Wire.ShowInvite("ABCD2")=="ABCD-2" && Wire.ShowInvite("")=="","partial input");
+    foreach(var bad in new[]{null, "", "ABCD2345WXY", "ABCD2345WXYZ2", "host#"+example, "I1O02345WXYZ", "가BCD2345WXYZ"})
+        Check(!Wire.ReadInvite(bad,out _),"reject invalid invitation");
+    var room=new Rooms(invite:example);
+    var request=new Request {Protocol=Wire.Protocol,Op="create"};
+    var host=room.Enter(request);
+    Check(host.player.Code==example && View(room,host.player,host.id).IsValid(),"private snapshot");
+    Check(room.Enter(request).error!=null && room.Count==1,"only one room per invitation");
+    var wrong=room.Enter(new Request{Protocol=Wire.Protocol,Op="join",Code="ABCD2345WXY3"});
+    Check(wrong.error!=null && View(room,host.player,host.id).Seats.Length==1,"wrong private code rejected");
+}
+
+VerifyInvites();
+if(args.Length==2 && args[0]=="--friends") {
+    await VerifyInternet(args[1]);
+    return;
+}
 for(int i=2;i<=4;i++) Verify(i);
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&

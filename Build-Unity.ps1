@@ -44,7 +44,8 @@ if ($Target -in @('Festival','FestivalQA')) {
     if (-not (Select-String -LiteralPath $log -SimpleMatch 'SILLYEOK_BUILD_OK' -Quiet)) { throw "빌드 기록을 확인하세요. $log" }
     dotnet publish (Join-Path $PSScriptRoot 'server\FortuneRelay\FortuneRelay.csproj') -c Release -r win-x64 --self-contained true --nologo -o (Join-Path $dest 'Relay')
     if ($LASTEXITCODE -ne 0) { throw '실력겜 중계소 빌드 실패' }
-    foreach ($file in 'Sillyeok.exe','Relay\FortuneRelay.exe','UnityPlayer.dll') {
+    & (Join-Path $PSScriptRoot 'scripts\Build-FestivalTransit.ps1') -OutputDirectory (Join-Path $dest 'Relay') -Check:($Target -eq 'FestivalQA')
+    foreach ($file in 'Sillyeok.exe','Relay\FortuneRelay.exe','Relay\FestivalTransit.exe','Relay\FestivalTransit-NOTICES.txt','UnityPlayer.dll') {
         if (-not (Test-Path -LiteralPath (Join-Path $dest $file))) { throw "누락된 실행 파일 $file" }
     }
     Write-Output "실력겜 실행 폴더 $dest"

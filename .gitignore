@@ -22,6 +22,7 @@ tests/strategy-comparison/obj/
 # Generated caches and local tooling
 **/bin/
 **/obj/
+/server/FestivalTransit/target/
 **/__pycache__/
 *.py[cod]
 .vs/
