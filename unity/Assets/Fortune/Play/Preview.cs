@@ -21,10 +21,12 @@ namespace Sillyeok
             if(movieFrame<0) return;
             var samples=sounds[index];
             int offset=movieFrame*Hz/MovieFps;
-            for(int j=0;offset+j<mix.Length && j*player.pitch<samples.Length-1;j++) {
-                float sample=j*player.pitch;
+            float pitch=player.pitch,gain=player.volume;
+            for(int j=0;offset+j<mix.Length;j++) {
+                float sample=j*pitch;
                 int baseIndex=(int)sample;
-                mix[offset+j]+=player.volume*Mathf.Lerp(samples[baseIndex],samples[baseIndex+1],sample-baseIndex);
+                if(baseIndex<0 || baseIndex>=samples.Length-1) break;
+                mix[offset+j]+=gain*Mathf.Lerp(samples[baseIndex],samples[baseIndex+1],sample-baseIndex);
             }
         }
         static float[] ReadMono(AudioClip clip)
@@ -73,6 +75,58 @@ namespace Sillyeok
             melody=ReadMono(tune.clip);
             rhythm=ReadMono(beat.clip);
             PracticeRate=0;
+        }
+
+        // Two full tournaments with different outcomes. Use the live arena to trigger every cue.
+        // The listener stays muted, so this measures the mono mix before hardware and OS effects.
+        IEnumerator RecordSound()
+        {
+            var end=new WaitForEndOfFrame();
+            Application.targetFrameRate=120;
+            int frames=0;
+            int[] lengths=new int[2];
+            uint[] seeds={FindSeed(true),FindSeed(false)};
+            for(int i=0;i<seeds.Length;i++) {
+                var test=new PracticeRound(seeds[i],0);
+                while(test.State.Phase!=Phase.Result && test.State.Now<7400) test.Tick();
+                CheckThat(seeds[i]!=0 && test.State.Phase==Phase.Result && test.State.Won==(i==0),"sample result");
+                lengths[i]=test.State.Now*MovieFps/Frame.Rate+3*MovieFps;
+                frames+=lengths[i];
+            }
+            CheckThat(frames>=120*MovieFps && frames<=360*MovieFps,"representative duration");
+            BeginRecording(frames,out var melody,out var rhythm);
+            int stages=0,contacts=0;
+            movieFrame=0;
+            selected=0;
+            for(int i=0;i<seeds.Length;i++) {
+                Practice(seeds[i]);
+                int last=-1;
+                for(int frame=0;frame<lengths[i];frame++,movieFrame++) {
+                    int tick=frame*Frame.Rate/MovieFps;
+                    while(game.Now<tick && game.Phase!=Phase.Result) local.Tick();
+                    displayAt=Clock-(frame/(float)MovieFps-tick/(float)Frame.Rate);
+                    if(InFight) {
+                        stages|=1<<game.Stage;
+                        if(frame%30==12) CombatInput(1+frame/30%8,0);
+                        if(game.Latest!=null && game.Latest.At!=last) { last=game.Latest.At; contacts++; }
+                    }
+                    yield return end;
+                    WriteBed(melody,rhythm);
+                }
+                CheckThat(game.Phase==Phase.Result && game.Won==(i==0),"mix honors original match");
+                Debug.Log("FESTIVAL_SOUND_MATCH frames="+movieFrame+" total="+frames+" contacts="+contacts);
+            }
+            movieFrame=-1;
+            float peak=0;
+            int clipped=0;
+            foreach(float value in mix) {
+                if(Mathf.Abs(value)>=1) clipped++;
+                peak=Mathf.Max(peak,Mathf.Abs(value));
+            }
+            SaveMix();
+            CheckThat(stages==7 && contacts>50 && peak>.02f && !float.IsNaN(peak),"missing match audio");
+            Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
+                " peak="+peak.ToString("F4")+" clipped="+clipped);
         }
 
         // One uncut run around the tiger, using only ordinary movement attempts.

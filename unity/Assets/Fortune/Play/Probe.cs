@@ -26,7 +26,7 @@ namespace Sillyeok
         {
             kind=Arg("probe");
             if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
-                kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon") return;
+                kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
             if(!Wire.IsName(tag)) tag="one";
@@ -34,6 +34,8 @@ namespace Sillyeok
             Directory.CreateDirectory(folder);
             Application.logMessageReceived+=(line,trace,type)=>{
                 if(type==LogType.Error || type==LogType.Exception || type==LogType.Assert) failed=true;
+                // An exception can stop a coroutine before it reaches the next CheckThat.
+                if(type==LogType.Exception) Application.Quit(1);
             };
             AudioListener.volume=0;
             readStory=kind!="solo" && kind!="clip";
@@ -514,7 +516,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="marathon") {
+            if(kind=="sound") {
+                yield return RecordSound();
+            } else if(kind=="marathon") {
                 yield return CheckMarathon();
             } else if(kind=="profile") {
                 yield return CheckPerformance();

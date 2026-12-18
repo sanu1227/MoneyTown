@@ -251,11 +251,14 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Clip -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Court -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Combat -Width 1600 -Height 900
+.\scripts\Test-Festival.ps1 -Mode Sound -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
 검사용 플레이어는 별도 설정을 쓴다. 숨겨진 창에서 실행하고 게임 카메라로 그린 프레임을 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. Clip은 한 판을 28초로 발췌하고 Court는 결승에서 12초간 이동한다. Combat은 한 연습 경기에서 엽전, 뒷북, 합동기와 꽃값을 포함한 여섯 장면을 25초로 기록한다. 세 모드 모두 60fps 이미지와 게임 내 음원을 재생 시점에 맞춘 WAV를 만든다. 일반판에는 이 검사 코드가 들어가지 않는다.
+
+Sound는 같은 추첨 번호와 입력 순서를 써서 우승 한 판과 패배 한 판을 이어서 기록한다. 화면 캡처를 생략하고 게임이 재생한 음원을 60분의 1초마다 합쳐 `sound.wav`에 담는다. `FESTIVAL_SOUND_OK`에 샘플 수, 타격 횟수, 저장 전 최대 진폭과 범위를 벗어난 샘플 수가 남는다. 실제 스피커 출력과 운영체제의 음향 효과는 포함하지 않는다.
 
 ### 연속 플레이 검사
 

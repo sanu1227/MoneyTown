@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile','Marathon')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Profile','Marathon','Sound')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [switch]$Internet,
@@ -49,6 +49,17 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|COURT_OK|CHEER_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -eq 'Sound') {
+        $run=Start-FestivalProbe 'sound' @()
+        Confirm-FestivalProbe $run 'sound' 480
+        $report=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SOUND_OK samples=(\d+) hz=24000 '
+        if (!$report -or $report.Count -ne 1 -or
+            (Get-Item -LiteralPath (Join-Path $out 'sound.wav')).Length -ne (44+2*[int]$report.Matches[0].Groups[1].Value)) {
+            throw 'Missing sound samples'
+        }
+        Write-Output $report.Line
+        return
+    }
     if ($Mode -eq 'Marathon') {
         $run=Start-FestivalProbe 'marathon' @('--festival-minutes',$Minutes)
         Confirm-FestivalProbe $run 'marathon' ($Minutes*60+510)
