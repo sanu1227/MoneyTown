@@ -91,6 +91,10 @@ static void Verify(int count)
     for(int tick=0;tick<175;tick++) hub.Tick();
     var corrupt=Snapshot(0);
     Check(corrupt.IsValid(),"live arena");
+    Check(corrupt.State.Incidents==null || corrupt.State.Incidents.Length==0,"no replay traffic during combat");
+    corrupt.State.Incidents=new[] {new Moment()};
+    Check(!corrupt.IsValid(),"reject premature incident");
+    corrupt=Snapshot(0);
     corrupt.State.Team=corrupt.State.MaxTeam+1;
     Check(!corrupt.IsValid(),"invalid health");
     corrupt=Snapshot(0);
@@ -168,6 +172,29 @@ static void Verify(int count)
     Check(duets>0 && beats>0 && sawGestures,"room transmits duet, gestures and second beat");
     var finished=Snapshot(0);
     Check(finished.IsValid() && Wire.Utf8.GetByteCount(Wire.Encode(finished))<32768,"result size");
+    for(int i=0;i<Bingo.Count;i++)
+        Check((finished.State.Bingo[i].At>0)==(Bingo.Replay(finished.State,i,out _)!=null),"each stamp has a clip");
+    if(finished.State.Incidents.Length>0) {
+        finished.State.Incidents[0].Feet.Clear();
+        Check(!finished.IsValid(),"damaged incident");
+        finished=Snapshot(0);
+        finished.State.Incidents[0].Stage=int.MaxValue;
+        Check(!finished.IsValid(),"foreign incident stage");
+        finished=Snapshot(0);
+        Array.Clear(finished.State.Bingo);
+        Check(!finished.IsValid(),"ignore clips without witnesses");
+        finished=Snapshot(0);
+    }
+    finished.State.Incidents=new[] {finished.State.Moments[0]};
+    Check(!finished.IsValid(),"do not send a highlight twice");
+    finished=Snapshot(0);
+    finished.State.Incidents=new Moment[Bingo.Count+1];
+    Check(!finished.IsValid(),"too many incidents");
+    finished=Snapshot(0);
+    finished.State.Incidents=null;
+    finished.State.Bingo=null;
+    Check(finished.IsValid(),"result from a previous protocol 3 host");
+    finished=Snapshot(0);
     finished.State.Moments[0].Feet.Clear();
     Check(!finished.IsValid(),"reject truncated replay");
     finished=Snapshot(0);

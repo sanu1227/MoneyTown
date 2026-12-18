@@ -32,6 +32,7 @@ namespace Sillyeok
         int doubleAt, nextSpecial;
         Moment candidate;
         readonly List<Moment> highlights=new List<Moment>(3);
+        List<Moment> incidents;
         readonly List<int> choices = new List<int>(8);
         static readonly int[] CentersX = { 366, 252, 1182, 1348 };
         static readonly int[] CentersY = { 727, 433, 727, 433 };
@@ -62,6 +63,7 @@ namespace Sillyeok
             if(preview) trialHits=new[]{new Impact(),new Impact(),new Impact(),new Impact()};
             else {
                 State.Bingo=Bingo.Deal(seed);
+                incidents=new List<Moment>(Bingo.Count);
                 Begin(0);
             }
         }
@@ -169,6 +171,8 @@ namespace Sillyeok
                         s.Phase=Phase.Result;
                         s.Since=s.Now;
                         s.Moments.AddRange(highlights);
+                        incidents.RemoveAll(highlights.Contains);
+                        s.Incidents=incidents.ToArray();
                         s.PresentAward(tickets);
                     } else Begin(s.Stage+1);
                 }
@@ -324,9 +328,11 @@ namespace Sillyeok
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             if(trialHits==null) {
-                Bingo.Record(s,hit);
                 if(hit.Order==0) candidate=new Moment();
                 candidate.Append(s,hit);
+                // Keep the whole chain even if the stamp was earned on its first hit.
+                if(Bingo.Record(s,hit) && (incidents.Count==0 || incidents[incidents.Count-1]!=candidate))
+                    incidents.Add(candidate);
                 if(highlights.Count==s.Stage) highlights.Add(candidate);
                 else if(candidate.Score>highlights[s.Stage].Score) highlights[s.Stage]=candidate;
                 s.Best=Math.Max(s.Best,s.Streak+1);

@@ -68,6 +68,8 @@ namespace Sillyeok
         {
             page=next;
             film=null;
+            review=null;
+            filmCell=markedHit=-1;
             bingoOpen=false;
             albumOpen=false;
             if(next==Page.Game) fresh=0;
@@ -171,13 +173,16 @@ namespace Sillyeok
             }
             if(!menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
                HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
-            if(!menu && !albumOpen && !bingoOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+            if(!menu && !albumOpen && page==Page.Game && game!=null && game.Phase==Phase.Result) {
                 if(film!=null && Input.GetKeyDown(KeyCode.R)) { Activate("repeat"); return; }
                 if(film!=null && Input.GetKeyDown(KeyCode.Space)) { Activate("hold"); return; }
                 if(film!=null && Input.GetKeyDown(KeyCode.LeftArrow)) { SeekFilm(FilmIndex-1); return; }
                 if(film!=null && Input.GetKeyDown(KeyCode.RightArrow)) { SeekFilm(FilmIndex+1); return; }
-                for(int i=0;i<game.Moments.Count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
-                    Activate("film"+i);
+                bool squares=bingoOpen || filmCell>=0;
+                int count=squares?Bingo.Count:game.Moments.Count;
+                for(int i=0;i<count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    if(squares && Bingo.Replay(game,i,out _)==null) return;
+                    Activate((squares?"stamp":"film")+i);
                     return;
                 }
             }
@@ -322,6 +327,7 @@ namespace Sillyeok
             if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
+            if(id.StartsWith("stamp",StringComparison.Ordinal)) { OpenStamp(id[5]-'0'); return; }
             if(id.StartsWith("beat",StringComparison.Ordinal)) { SeekFilm(id[4]-'0'); return; }
             switch(id) {
                 case "multi": RoomBrowser(true); break;
@@ -356,9 +362,9 @@ namespace Sillyeok
                     if(!menu) Say(FeedbackText);
                     break;
                 case "again": if(network) Ready(); else Practice(); break;
-                case "repeat": PlayFilm(film.Stage); break;
+                case "repeat": StartFilm(film,filmCell,markedHit); break;
                 case "hold": ToggleFilm(); break;
-                case "return": film=null; focus=0; ClearChoices(options); break;
+                case "return": CloseFilm(); break;
                 case "redraft": game=null; local=null; Go(Page.Draft); focus=selected; break;
                 case "exit": RequestExit(); break;
                 case "quit": Application.Quit(); break;

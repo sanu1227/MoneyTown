@@ -142,6 +142,8 @@ namespace Sillyeok
                 int count=s.Hits.Count-beat.Start;
                 ui.Badge(25,19,286,57,Chili);
                 string heading=screenView!=null?Roster.Rounds[s.Stage]+" 명장면":"결정적 장면";
+                if(screenView!=null && filmCell>=0)
+                    heading=Roster.Rounds[s.Stage]+" · "+Bingo.Names[session.Bingo[filmCell].Kind];
                 ui.Words(heading+"    "+(beat.Index-beat.Start+1)+" / "+count,34,19,268,56,23);
                 ui.Badge(1143,22,431,66,Ink);
                 ui.Words(beat.Landed?Describe(hit):NameOf(hit.From)+"의 한 수",1155,24,407,60,24,Sun);
@@ -284,9 +286,9 @@ namespace Sillyeok
 
         void ChangeBadge(Impact h,float x,float top,float width)
         {
-            ui.Box(x,top,width,36,Ink,9,.94f);
+            ui.Box(x,top+4,width,28,Ink,8,.38f);
             string who=h.To<0?"":NameOf(h.To)+"  ";
-            ui.Words(who+Roster.Change(h),x+7,top-1,width-14,35,22,h.Delta>0?0xbaff60:0xff9978);
+            ui.Words(who+Roster.Change(h),x+7,top-1,width-14,35,22,h.Delta>0?0xbaff60:0xff9978,TextAnchor.MiddleCenter,2);
         }
 
         void Bars(HitBeat beat,float tick)

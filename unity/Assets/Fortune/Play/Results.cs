@@ -7,6 +7,7 @@ namespace Sillyeok
     {
         Moment film;
         Frame review;
+        int filmCell=-1,markedHit=-1;
         float filmStart,pausedAt=-1;
         float FilmLength => film.Hits.Count==1?2.3f:film.Hits.Count*1.35f;
         float FilmProgress => pausedAt>=0?pausedAt:Mathf.Clamp01((Clock-filmStart)/FilmLength);
@@ -23,7 +24,24 @@ namespace Sillyeok
         void PlayFilm(int stage)
         {
             if(game==null || game.Phase!=Phase.Result || stage<0 || stage>=game.Moments.Count) return;
-            film=game.Moments[stage];
+            StartFilm(game.Moments[stage]);
+        }
+
+        void OpenStamp(int square)
+        {
+            if(!bingoOpen && filmCell<0) return;
+            var scene=Bingo.Replay(game,square,out int hit);
+            if(scene==null) return;
+            StartFilm(scene,square,hit);
+            SeekFilm(hit);
+        }
+
+        void StartFilm(Moment scene,int square=-1,int mark=-1)
+        {
+            bingoOpen=false;
+            filmCell=square;
+            markedHit=mark;
+            film=scene;
             review=film.View(game.Players);
             filmStart=Clock;
             pausedAt=-1;
@@ -32,9 +50,21 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
+        void CloseFilm()
+        {
+            film=null;
+            review=null;
+            bingoOpen=filmCell>=0;
+            focus=0;
+            if(bingoOpen)
+                for(int i=0;i<filmCell;i++) if(Bingo.Replay(game,i,out _)!=null) focus++;
+            filmCell=markedHit=-1;
+            ClearChoices(options);
+        }
+
         void ToggleFilm()
         {
-            if(FilmProgress>=1) { PlayFilm(film.Stage); return; }
+            if(FilmProgress>=1) { StartFilm(film,filmCell,markedHit); return; }
             if(pausedAt<0) pausedAt=FilmProgress;
             else {
                 filmStart=Clock-pausedAt*FilmLength;
@@ -54,13 +84,14 @@ namespace Sillyeok
 
         void FilmControls(HitBeat beat)
         {
-            Button("return","결산   Esc",335,20,111,55,White,19);
+            Button("return",filmCell<0?"결산   Esc":"빙고   Esc",335,20,111,55,White,19);
             Button("hold",FilmProgress>=1?"Space   처음부터":pausedAt<0?"Space   정지":"Space   이어보기",
                 1081,822,246,61,Sun,22);
-            Button("repeat","R   다시 보기",1336,822,225,61,Milk,22);
+            Button("repeat","R   처음부터",1336,822,225,61,Milk,22);
             ui.Words(Reason(beat.Hit),34,815,457,40,24,Aqua,TextAnchor.MiddleLeft);
             string guide=film.Hits.Count==1?"한 타짜리 명장면":"←  →   한 타씩";
-            if(session.Moments.Count>1) guide+="     /     1~"+session.Moments.Count+"   경기 선택";
+            if(filmCell>=0) guide+="     /     1~9   빙고 칸 선택";
+            else if(session.Moments.Count>1) guide+="     /     1~"+session.Moments.Count+"   경기 선택";
             ui.Words(guide,34,852,457,37,20,Milk,TextAnchor.MiddleLeft);
 
             // Each block is a time marker and a mouse target, even after playback stops.
@@ -76,6 +107,7 @@ namespace Sillyeok
                 if(!current) ui.Box(x+3,100,width-9,42,Ink,7);
                 string label=revealed?NameOf(hit.To)+" "+Roster.Change(hit):(i+1)+"타";
                 ui.Words(label,x+8,96,width-19,48,21,current?Ink:revealed?Aqua:Slate);
+                if(i==markedHit) ui.Box(x+9,140,width-25,6,Chili,2);
             }
         }
 

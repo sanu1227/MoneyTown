@@ -169,12 +169,17 @@ namespace Sillyeok
             ui.Words(BingoTitle(view.Total),332,21,708,90,54,White,TextAnchor.MiddleLeft,2);
             ui.Words(view.Total==8?"아홉 칸을 다 채웠다!":view.Total==0?"다음 장날엔 한 줄 가자!":"노란 칸이 빙고를 완성했어!",
                 989,38,532,68,28,Sun,TextAnchor.MiddleRight);
-            ui.Words("가로, 세로, 대각선으로 세 칸을 잇자. 한 칸에는 처음 벌어진 일만 남아.",75,110,1450,50,25,Milk,TextAnchor.MiddleLeft);
+            string help=view.Marked==0?"가로, 세로, 대각선으로 세 칸을 잇자. 한 칸에는 처음 벌어진 일만 남아.":
+                "찍힌 칸을 누르거나 숫자 1~9로 그 순간을 다시 봐. 한 칸에는 처음 생긴 일만 남아.";
+            ui.Words(help,75,110,1450,50,25,Milk,TextAnchor.MiddleLeft);
             for(int i=0;i<9;i++) {
                 var cell=game.Bingo[i];
                 float x=65+(i%3)*494,y=182+(i/3)*190;
                 bool marked=view.Has(i);
                 int rim=StampColor(view,i);
+                bool playable=marked && Bingo.Replay(game,i,out _)!=null;
+                bool hot=playable && Area("stamp"+i,x,y,479,174);
+                if(hot) ui.Box(x-5,y-5,489,184,White,13);
                 ui.Box(x+3,y+7,479,174,Ink,12);
                 ui.Box(x,y,479,174,rim,12);
                 ui.Box(x+5,y+5,469,164,marked?Milk:Ink,11);
@@ -188,7 +193,11 @@ namespace Sillyeok
                     ui.Oval(x+61,y+73,68,68,rim,3);
                     ui.Words((i+1).ToString(),x+24,y+37,74,71,29,Slate);
                 }
-                ui.Words(Bingo.Names[cell.Kind],x+112,y+13,339,53,31,marked?Ink:White,TextAnchor.MiddleLeft);
+                if(playable) {
+                    ui.Box(x+347,y+20,109,39,hot?Chili:Ink,8);
+                    ui.Words((i+1)+"   보기  ›",x+350,y+19,104,39,20,hot?White:Sun);
+                }
+                ui.Words(Bingo.Names[cell.Kind],x+112,y+13,playable?232:339,53,31,marked?Ink:White,TextAnchor.MiddleLeft);
                 ui.Words(Bingo.Clues[cell.Kind],x+112,y+63,342,40,22,marked?Indigo:Slate,TextAnchor.MiddleLeft);
                 if(marked) {
                     string target=cell.To<0?Roster.Beasts[cell.Stage]:NameOf(cell.To);

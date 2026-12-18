@@ -77,6 +77,25 @@ namespace Sillyeok
             return true;
         }
 
+        static bool ValidIncidents(Frame s)
+        {
+            if(s.Incidents==null || s.Incidents.Length==0) return true;
+            if(s.Phase!=Phase.Result || s.Bingo==null || s.Bingo.Length!=Bingo.Count ||
+               s.Incidents.Length>Bingo.Count) return false;
+            int end=0;
+            foreach(var clip in s.Incidents) {
+                if(clip==null || clip.Stage<0 || clip.Stage>s.Stage || !ValidMoment(clip,clip.Stage,s) ||
+                   clip.Hits[0].At<=end || clip.Hits[0].At==s.Moments[clip.Stage].Hits[0].At) return false;
+                bool claimed=false;
+                foreach(var stamp in s.Bingo) if(stamp.Find(clip)>=0) { claimed=true; break; }
+                if(!claimed) return false;
+                end=clip.Hits[clip.Hits.Count-1].At;
+            }
+            for(int i=0;i<Bingo.Count;i++)
+                if(s.Bingo[i].At>0 && Bingo.Replay(s,i,out _)==null) return false;
+            return true;
+        }
+
         public bool IsValid()
         {
             if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error)) return false;
@@ -115,7 +134,7 @@ namespace Sillyeok
                     s.Moments==null || s.Moments.Count!=s.Stage+1) return false;
                 for(int i=0;i<s.Moments.Count;i++) if(!ValidMoment(s.Moments[i],i,s)) return false;
             }
-            return true;
+            return ValidIncidents(s);
         }
     }
 

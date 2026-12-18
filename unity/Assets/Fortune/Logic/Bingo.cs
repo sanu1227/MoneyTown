@@ -7,6 +7,16 @@ namespace Sillyeok
     public struct BingoStamp
     {
         public int Kind,At,Stage,From,Partner,To,Delta;
+
+        internal int Find(Moment scene)
+        {
+            if(At<=0 || scene.Stage!=Stage) return -1;
+            for(int i=0;i<scene.Hits.Count;i++) {
+                var h=scene.Hits[i];
+                if(h.At==At && h.From==From && h.Partner==Partner && h.To==To && h.Delta==Delta) return i;
+            }
+            return -1;
+        }
     }
 
     public static class Bingo
@@ -53,7 +63,7 @@ namespace Sillyeok
 
         // Resolve only real, capped HP changes. A single contact can earn several
         // squares. The first witness for a square stays on the card after reconnects.
-        internal static void Record(Frame s,Impact hit)
+        internal static bool Record(Frame s,Impact hit)
         {
             int earned=0;
             bool fighter=hit.From>=0,ally=hit.To>=0,damage=hit.Delta<0,heal=hit.Delta>0;
@@ -79,10 +89,12 @@ namespace Sillyeok
                 if(!fighter && hit.Cause!=Technique.Overtime) earned|=1<<RivalFinish;
                 if(seal) earned|=1<<SealFinish;
             }
-            if(earned==0) return;
+            if(earned==0) return false;
+            bool added=false;
             for(int i=0;i<Count;i++) {
                 ref var cell=ref s.Bingo[i];
                 if(cell.At!=0 || (earned&(1<<cell.Kind))==0) continue;
+                added=true;
                 cell.At=hit.At;
                 cell.Stage=s.Stage;
                 cell.From=hit.From;
@@ -90,6 +102,21 @@ namespace Sillyeok
                 cell.To=hit.To;
                 cell.Delta=hit.Delta;
             }
+            return added;
+        }
+
+        public static Moment Replay(Frame s,int square,out int hit)
+        {
+            hit=-1;
+            if(s.Phase!=Phase.Result || s.Bingo==null || (uint)square>=s.Bingo.Length) return null;
+            var stamp=s.Bingo[square];
+            if(stamp.At==0) return null;
+            var clip=s.Moments[stamp.Stage];
+            if((hit=stamp.Find(clip))>=0) return clip;
+            if(s.Incidents!=null)
+                foreach(var other in s.Incidents)
+                    if((hit=stamp.Find(other))>=0) return other;
+            return null;
         }
 
         public static bool Valid(Frame s)

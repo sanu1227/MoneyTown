@@ -389,7 +389,8 @@ static class FortuneChecks
                 Array.Reverse(actors);
                 var frantic=new Match(seed,actors);
                 Frame a=idle.State,b=frantic.State;
-                Must(Bingo.Valid(a) && new BingoView(a.Bingo).Marked==0,"fresh card");
+                Must(Bingo.Valid(a) && new BingoView(a.Bingo).Marked==0 && a.Incidents==null &&
+                    Bingo.Replay(a,0,out _)==null,"fresh card");
                 var dealt=(BingoStamp[])a.Bingo.Clone();
                 Must(Keepsakes.Earned(a,0)==0,"no early stickers");
                 int[] events=new int[n];
@@ -547,15 +548,24 @@ static class FortuneChecks
                 }
                 Must(a.Won==b.Won && a.Won==(a.Stage==2 && a.Enemy==0) && (a.Won || a.Team==0),"team result");
                 Must(Bingo.Valid(a) && Bingo.Valid(b),"final bingo card");
+                var seenFilms=new HashSet<Moment>();
+                Must(Bingo.Replay(b,-1,out _)==null && Bingo.Replay(b,Bingo.Count,out _)==null,"outside card");
                 for(int i=0;i<dealt.Length;i++) {
                     var stamp=a.Bingo[i];
                     Must(stamp.Kind==dealt[i].Kind && stamp.Equals(b.Bingo[i]),"same card despite gestures and hero order");
-                    if(stamp.At==0) continue;
+                    var clip=Bingo.Replay(b,i,out int at);
+                    if(stamp.At==0) {
+                        Must(clip==null && at==-1,"empty square has no replay");
+                        continue;
+                    }
                     seenBingo|=1<<stamp.Kind;
                     var eventHit=trace[stamp.At].Hit;
+                    Must(clip!=null && clip.Stage==stamp.Stage && clip.Hits[at]==eventHit,"revisit exact stamp");
+                    if(!b.Moments.Contains(clip)) seenFilms.Add(clip);
                     Must(eventHit.From==stamp.From && eventHit.Partner==stamp.Partner &&
                          eventHit.To==stamp.To && eventHit.Delta==stamp.Delta,"stamp belongs to actual impact");
                 }
+                Must(seenFilms.Count==b.Incidents.Length && seenFilms.Count<=Bingo.Count,"no duplicate or unused incident");
                 int lines=new BingoView(a.Bingo).Total;
                 if(lines>0) gotLine++;
                 if(lines==8) fullCard++;
@@ -584,10 +594,15 @@ static class FortuneChecks
                     int score=a.Players[who].Stat(a.Prize);
                     Must(score>0 && Array.TrueForAll(a.Players,p=>p.Stat(a.Prize)<=score),"real category leader");
                 }
-                foreach(var m in b.Moments) {
+                var scenes=new List<Moment>(b.Moments);
+                scenes.AddRange(b.Incidents);
+                foreach(var m in scenes) {
                     var view=m.View(b.Players);
-                    Must(m.Hits.Count>=1 && m.Hits.Count<=4 && view.Stage==m.Stage &&
-                        m.Headline.At==a.Moments[m.Stage].Headline.At,"one matching highlight per arena");
+                    Must(m.Hits.Count>=1 && m.Hits.Count<=4 && view.Stage==m.Stage,"complete replay");
+                    if(!seenFilms.Contains(m)) {
+                        Must(m.Headline.At==a.Moments[m.Stage].Headline.At,"one matching highlight per arena");
+                        films++;
+                    }
                     for(int i=0;i<m.Hits.Count;i++) {
                         var original=trace[m.Hits[i].At];
                         float tick=view.Since+HitBeat.LiveFinish+(Frame.ReplayTicks-HitBeat.LiveFinish)*(i+.44f)/m.Hits.Count;
@@ -598,7 +613,6 @@ static class FortuneChecks
                         for(int j=0;j<n;j++) Must(view.Players[j]!=b.Players[j] && view.Players[j].X==original.Feet[2*j] &&
                             view.Players[j].Y==original.Feet[2*j+1],"original landing, independent view");
                     }
-                    films++;
                 }
                 if(a.Won) wins++;
                 longest=Math.Max(longest,a.Best);

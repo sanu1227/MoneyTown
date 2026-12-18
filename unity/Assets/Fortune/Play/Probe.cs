@@ -245,9 +245,35 @@ namespace Sillyeok
             var before=Wire.Encode(game);
             Select("bingo");
             yield return end;
-            CheckThat(bingoOpen && !albumOpen && options.Count==1 && HasCard &&
+            int available=0;
+            foreach(var spot in game.Bingo) if(spot.At>0) available++;
+            CheckThat(bingoOpen && !albumOpen && options.Count==1+available && HasCard &&
                 bestBingo>=new BingoView(game.Bingo).Total,"personal best and shared card");
             Shot(title);
+            for(int i=0;i<Bingo.Count;i++) {
+                var stamp=game.Bingo[i];
+                if(stamp.At==0) {
+                    CheckThat(!options.Exists(c=>c.Id=="stamp"+i),"empty square has no button");
+                    continue;
+                }
+                Select("stamp"+i);
+                yield return end;
+                var contact=new HitBeat(review,FilmTick);
+                CheckThat(!bingoOpen && filmCell==i && pausedAt>=0 && FilmIndex==markedHit &&
+                    contact.Landed && contact.Hit.At==stamp.At && contact.Hit.From==stamp.From &&
+                    contact.Hit.To==stamp.To && contact.Hit.Delta==stamp.Delta,"correct bingo witness");
+                if(title=="bingo-full" && stamp.Kind==Bingo.Flowers) Shot("bingo-step");
+                int chosen=markedHit;
+                var first=film.Hits[0].At;
+                Select("repeat");
+                yield return end;
+                CheckThat(filmCell==i && markedHit==chosen && film.Hits[0].At==first && pausedAt<0,
+                    "repeat this chain instead of the round highlight");
+                Select("return");
+                yield return end;
+                CheckThat(bingoOpen && film==null && filmCell<0 && options.Count==available+1,"back to bingo");
+            }
+            Debug.Log("FESTIVAL_STAMPS_OK clips="+available);
             Select("closeBingo");
             yield return end;
             CheckThat(!bingoOpen && Wire.Encode(game)==before,"card is read-only");
