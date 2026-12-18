@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>실력겜 · 아트 콘셉트</title>
+<title>실력겜 · 그림체와 전투 구도</title>
 <style>
 * { box-sizing:border-box }
 :root { --navy:#11223f; --red:#ce1734; --muted:#4c627d; --ice:#eef3fa; --mint:#98ffe7 }
@@ -22,27 +22,46 @@ nav { gap:clamp(14px,2vw,36px) }
 nav button { padding:22px 0 18px; font-size:15px; border-block:4px solid transparent }
 nav button[aria-pressed=true] { color:var(--mint); border-bottom-color:currentColor }
 nav button:hover { color:var(--mint) }
+nav button:last-child { color:#cedef5 }
+nav button:last-child[aria-pressed=true] { color:var(--mint) }
 main { padding:clamp(16px,3vh,32px) 0 12px }
 #art { display:grid; gap:clamp(16px,2.5vh,32px) clamp(12px,1.4vw,28px); grid-template-columns:repeat(3,minmax(0,1fr)) }
 .shot { display:block; text-align:left; width:100% }
-img { aspect-ratio:1672/941; width:100%; display:block; height:auto; background:var(--navy) }
+img { width:100%; display:block; height:auto; background:var(--navy) }
 .shot:hover img { outline:3px solid var(--red); outline-offset:2px }
 .caption { margin-top:10px; gap:12px; font-size:clamp(16px,1.17vw,22px); letter-spacing:-.045em }
-.num { min-width:2.3em; text-align:center; padding:2px 7px; margin-left:3px; transform:skew(-12deg); font:1.02em/1.2 Impact,'Arial Black',sans-serif; letter-spacing:.04em; background:var(--navy); color:white }
+.num { min-width:1.9em; text-align:center; padding:2px 7px; margin-left:3px; transform:skew(-12deg); font:1.02em/1.2 Impact,'Arial Black',sans-serif; letter-spacing:.04em; background:var(--navy); color:white }
 .shot:hover .num { background:var(--red) }
 .zoom { margin-left:auto; width:20px; height:20px; color:var(--muted) }
+.medium { color:var(--muted); font-weight:500; font-size:14px; letter-spacing:-.04em }
+.tags { display:flex; align-items:baseline; flex-wrap:wrap; column-gap:10px }
+#art.boards { width:min(100%,max(1050px,calc((100dvh - 242px)*2.2))); margin:auto }
+.methods { display:flex; flex-wrap:wrap; gap:8px }
+.pair section { min-width:0 }
+.pair select { min-width:0; max-width:100% }
+.pair .tools { margin-bottom:10px }
+.shot:focus-visible { outline-offset:2px }
+.pair .caption { margin:0 }
 footer { margin-top:clamp(18px,3vh,42px); padding:14px 0; border-top:2px solid #ccd7e6; color:var(--muted); font-size:14px; flex-wrap:wrap; gap:8px }
 .tools { margin-bottom:14px; flex-wrap:wrap; gap:10px }
 select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; font-size:15px; color:var(--navy); text-decoration:none }
 .control:hover { background:var(--navy); color:white }
 .tools a { font-size:14px; text-underline-offset:4px }
 #art.pair { grid-template-columns:repeat(2,minmax(0,1fr)); padding-top:2vh }
-#art.single { display:block; margin:auto; width:min(100%,max(500px,calc((100dvh - 236px)*1.777))) }
+#art.single { display:block; margin:auto; width:min(100%,max(680px,calc((100dvh - 254px)*var(--ratio,1.777)))) }
 #art.single .caption { margin:0 auto 0 0 }
-.single .control { padding:7px 12px }
+.single .control { padding:7px 12px; font-size:14px }
 .single + footer { margin-top:12px; padding:8px 0 0 }
-.pair .caption { margin-top:0 }
 .hint { margin:12px 0 0; font-size:15px; color:var(--muted) }
+.pair .hint { margin:10px 0 0 }
+.utility { grid-column:1/-1; display:flex; gap:10px; justify-content:center; flex-wrap:wrap }
+.control[aria-pressed=true] { background:var(--navy); color:white }
+.single .tools { gap:8px }
+.single .tools a { margin-left:4px }
+@media(min-width:1051px) and (max-width:1350px) {
+  .medium { font-size:13px }
+  .caption { gap:9px }
+}
 @media(max-width:1050px) {
   #art { grid-template-columns:repeat(2,minmax(0,1fr)) }
   h1 { font-size:16px }
@@ -53,11 +72,16 @@ select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; 
   nav button { font-size:14px; padding:8px 0 }
   #art,#art.pair { grid-template-columns:1fr; gap:22px; padding-top:0 }
   .single .caption { width:100%; margin-bottom:4px }
-  .single .tools { justify-content:flex-start }
+  .single .control { padding:7px 8px }
+  .single .tools { gap:6px; justify-content:flex-start }
   .single .tools a { margin-left:auto }
   .logo { font-size:22px }
   .pair + footer { margin-top:14px; padding:8px 0 0 }
   footer,.hint { font-size:13px }
+  .medium { font-size:13px }
+  .caption { gap:9px }
+  nav { gap:6px }
+  .utility .control, .methods .control { font-size:13px; padding:7px 10px }
 }
 </style>
 </head>
@@ -66,17 +90,26 @@ select,.control { padding:8px 14px; border:1px solid #a5b6cd; background:white; 
   <div class="bar">
     <h1><span class="logo">실력겜</span> 아트 콘셉트</h1>
     <nav aria-label="비교 방식">
-      <button id="grid">모아 보기</button>
+      <button id="grid">설정 원화</button>
+      <button id="play">전투 구도</button>
       <button id="compare">나란히 비교</button>
-      <button id="camera">중계 전후</button>
+      <button id="legacy">1차 시안</button>
     </nav>
   </div>
 </header>
 <main>
   <div id="art" aria-live="polite"></div>
-  <footer><span id="guide"></span><span>콘셉트 이미지 7장 · 1672 × 941</span></footer>
+  <footer><span id="guide"></span><span id="format"></span></footer>
 </main>
 <script>
+const directions = [
+  ["a","tiger","도깨비 장원전","민화와 먹선","도깨비가 방망이를 휘두르자 호랑이 머리 위에 커다란 모란이 피었다.","모래판을 가로지르는 꽃가지가 호랑이를 회복시켰다. 해설을 맡은 까치도 놀랐다."],
+  ["b","overtime","퇴근 결승전","펜 드로잉과 리소 인쇄","거위가 퇴근 도장을 내리찍은 곳은 복사기 보스의 복사 버튼이었다.","보스가 두 대로 늘었다. 동료들은 도망치고, 중계 카메라는 범인을 잡았다."],
+  ["c","summoner","전설의 소환사","90년대 셀 애니메이션","비장한 소환 주문 끝에 평범한 닭 한 마리가 나타났다.","용도 소환사도 말문이 막혔다. 푸른 마법진이 하얀 닭에 시선을 모은다."],
+  ["d","magnet","고철왕 리그","야간 오락실 픽셀 아트","고무 오리를 상대하려고 꺼낸 자석에 금속 몸을 가진 동료들만 달라붙었다.","충돌 직전, 자석에서 뻗은 전류 세 줄이 누가 어디서 끌려오는지 보여 준다."],
+  ["e","snail","달팽이 원정대","금박 중세 필사본","기사가 거꾸로 든 지팡이를 휘두르자 달팽이 등에 요새가 솟았다.","벽돌이 날아가는 궤적을 따라가면 범인이 보인다. 음유시인에게는 짙은 남색 옷을 입혔다."],
+  ["f","stitch","봉제인형 챔피언십","양모 펠트와 미니어처","고양이가 잡아당긴 실이 복어의 터진 배를 한 땀씩 꿰매 준다.","코트 위 초록색 실과 오른쪽 위의 중계창이 보스를 치료한 선수를 가리킨다."]
+];
 const names = ["말랑한 3D","손그림 카툰","픽셀 아트","클레이 미니어처","e스포츠 결승전","미니어처 생중계","미니어처 전경"];
 const files = ["01-soft-3d.png","02-ink-cartoon.png","03-pixel.png","04-clay.png","05-stadium.png","06-miniature-live.png","06b-wide-view.png"];
 const notes = [
@@ -88,73 +121,134 @@ const notes = [
   '보스 회복 직후. 오른쪽 위 중계창이 빨간 선수의 표정을 잡는다.',
   '회복 직전. 경기장 전체에서 네 선수와 발판의 위치를 볼 수 있다.'
 ];
+const groups = { grid:'설정 원화', play:'전투 구도', legacy:'1차 시안' };
+const sets = { grid:[], play:[], legacy:[] };
+const items = {};
+for (const [key,slug,name,medium,scene,action] of directions) {
+  for (const group of ['grid','play']) {
+    const board = group === 'grid';
+    const id = board ? key : key+'-play';
+    sets[group].push(id);
+    items[id] = {key, group, name, medium, code:key.toUpperCase(), note:board?scene:action,
+      file:'directions/'+key+'-'+slug+(board?'':'-play')+'.png'};
+  }
+}
+names.forEach((name,index)=>{
+  const id = 'legacy'+index;
+  sets.legacy.push(id);
+  items[id] = {group:'legacy',code:index===6?'06B':'0'+(index+1),name,medium:'',note:notes[index],file:files[index]};
+});
+
 const art = document.querySelector('#art');
 const guide = document.querySelector('#guide');
-const number = i => i === 6 ? '06B' : '0' + (i+1);
-const label = (i,icon='') => '<span class="caption"><span class="num">'+number(i)+'</span><strong>'+names[i]+'</strong>'+icon+'</span>';
-const image = i => '<img src="'+files[i]+'" alt="'+names[i]+' — '+notes[i]+'">';
+const format = document.querySelector('#format');
 const zoom = '<svg class="zoom" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6"/></svg>';
-const original = i => '<a href="'+files[i]+'" target="_blank" rel="noopener">원본 열기</a>';
-const shot = i => '<button class="shot" data-index="'+i+'" aria-label="'+names[i]+' 크게 보기">'+image(i)+'</button>';
-let mode = 'grid', current = 0, back = 'grid';
-const selected = [4,5];
-function panel(i, side) {
-  const options = names.map((name,j) => '<option value="'+j+'" '+(i===j?'selected':'')+'>'+number(j)+' · '+name+'</option>').join('');
-  const heading = mode === 'camera' ? label(i) :
-    '<select data-side="'+side+'" aria-label="'+(side===0?'왼쪽':'오른쪽')+' 시안">'+options+'</select>';
-  return '<section><div class="tools">'+heading+original(i)+'</div>'+shot(i)+'<p class="hint">'+notes[i]+'</p></section>';
+const image = ({file,note,group}) => '<img src="'+file+'" alt="'+note+'" '+(group==='grid'?'width="1536" height="1024"':'width="1672" height="941"')+'>';
+const label = (item,icon='') => '<span class="caption"><span class="num">'+item.code+'</span><span class="tags"><strong>'+item.name+'</strong><span class="medium">'+item.medium+'</span></span>'+icon+'</span>';
+const original = item => '<a href="'+item.file+'" target="_blank" rel="noopener">원본 열기</a>';
+function shot(id,withTitle=false) {
+  const item=items[id];
+  return '<button class="shot" data-shot="'+id+'" aria-label="'+item.name+' '+groups[item.group]+' 크게 보기">'+image(item)+(withTitle?label(item,zoom):'')+'</button>';
+}
+
+let mode='grid', current='a', back='grid';
+let selected=['a','a-play'];
+function panel(id,side) {
+  const options = Object.keys(sets).map(group=>{
+    const choices=sets[group].map(k=>'<option value="'+k+'" '+(id===k?'selected':'')+'>'+items[k].code+' · '+items[k].name+' / '+groups[group]+'</option>').join('');
+    return '<optgroup label="'+groups[group]+'">'+choices+'</optgroup>';
+  }).join('');
+  const select='<select data-side="'+side+'" aria-label="'+(side===0?'왼쪽':'오른쪽')+' 시안">'+options+'</select>';
+  return '<section><div class="tools">'+select+original(items[id])+'</div>'+shot(id)+'<p class="hint">'+items[id].note+'</p></section>';
 }
 function render(next) {
   mode=next;
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===mode));
-  if(mode==='grid') {
-    art.className='';
-    art.innerHTML=names.slice(0,6).map((name,i) => '<button class="shot" data-index="'+i+'" aria-label="'+name+' 크게 보기">'+image(i)+label(i,zoom)+'</button>').join('');
-    guide.textContent='보스 체력 +999  ·  원하는 그림을 누르면 크게 볼 수 있어요.';
-  } else if(mode==='single') {
+  const active=mode==='single'?items[current].group:mode;
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.id===active));
+  format.textContent='콘셉트 이미지 · 미술 방향 검토용';
+  if(mode==='single') {
+    const item=items[current];
     art.className='single';
-    art.innerHTML='<div class="tools">'+label(current)+'<button class="control" id="prev">← 이전</button><button class="control" id="next">다음 →</button><button class="control" id="back">돌아가기</button>'+original(current)+'</div>'+image(current)+'<p class="hint">'+notes[current]+'</p>';
-    guide.textContent='← →  시안 전환　 /　 1~6  그림체 선택　 /　 7  전경　 /　 Esc  돌아가기';
-  } else {
+    art.style.setProperty('--ratio',item.group==='grid'?1.5:1.777);
+    const toggle=item.key?'<button class="control" id="switch">'+(item.group==='grid'?'전투 보기':'원화 보기')+'</button>':'';
+    const pair=item.key?'<button class="control" id="both">두 장 비교</button>':'';
+    art.innerHTML='<div class="tools">'+label({...item,medium:''})+'<div class="methods"><button class="control" id="prev" aria-label="이전 시안">←</button><button class="control" id="next" aria-label="다음 시안">→</button>'+toggle+pair+'<button class="control" id="back">돌아가기</button></div>'+original(item)+'</div>'+image(item)+'<p class="hint">'+item.note+'</p>';
+    guide.textContent='← →  시안 전환　 /　 Esc  돌아가기'+(item.key?'　 /　 V  원화와 전투 전환':'');
+    format.textContent=groups[item.group]+' · '+(item.group==='grid'?'1536 × 1024':'1672 × 941');
+  } else if(mode==='compare') {
     art.className='pair';
-    art.innerHTML=(mode==='camera'?[6,5]:selected).map(panel).join('');
-    guide.textContent=mode==='camera'?'같은 경기에서 평소 시야와 중계 시야를 비교해 보세요.':'양쪽에서 시안을 하나씩 선택하세요. 이미지를 누르면 크게 볼 수 있어요.';
+    const quick=directions.map(([key,,name])=>'<button class="control" data-pair="'+key+'" aria-pressed="'+(selected[0]===key && selected[1]===key+'-play')+'">'+key.toUpperCase()+' · '+name+'</button>').join('');
+    art.innerHTML='<div class="utility">'+quick+'</div>'+selected.map(panel).join('');
+    guide.textContent='위에서 같은 안의 두 장을 보거나 양쪽 목록에서 서로 다른 그림을 골라 보세요.';
+  } else {
+    art.className=mode==='grid'?'boards':'';
+    art.innerHTML=sets[mode].slice(0,6).map(id=>shot(id,true)).join('');
+    if(mode==='legacy') art.insertAdjacentHTML('beforeend','<div class="utility"><button class="control" id="camera">06 중계 전후 비교</button></div>');
+    guide.textContent=mode==='legacy'?'1~6  확대 시안　 /　 7  경기장 전경':'그림을 누르면 크게 볼 수 있어요.　 A~F  시안 선택';
+    format.textContent=mode==='legacy'?'1차 시안 7장':'설정 원화 6장 · 전투 구도 6장';
   }
 }
-function openShot(i) {
+function openShot(id,focus='back') {
   if(mode!=='single') back=mode;
-  current=(i+files.length)%files.length;
+  current=id;
   render('single');
-  document.querySelector('#back').focus({preventScroll:true});
+  document.getElementById(focus).focus({preventScroll:true});
   window.scrollTo(0,0);
 }
 function closeShot() {
   render(back);
-  (art.querySelector('[data-index="'+current+'"]') || document.getElementById(back)).focus();
+  (art.querySelector('[data-shot="'+current+'"]') || document.getElementById(back)).focus();
 }
-document.querySelector('nav').onclick=e=>{if(e.target.matches('button')) render(e.target.id)};
+function step(delta,focus) {
+  const ids=sets[items[current].group];
+  openShot(ids[(ids.indexOf(current)+delta+ids.length)%ids.length],focus);
+}
+function compare(a,b) {
+  selected=[a,b];
+  render('compare');
+  window.scrollTo(0,0);
+}
+function switchView() {
+  const item=items[current];
+  if(item.key) openShot(item.group==='grid'?item.key+'-play':item.key,'switch');
+}
+document.querySelector('nav').onclick=e=>{
+  if(!e.target.matches('button')) return;
+  const key=items[current].key;
+  if(e.target.id==='compare' && mode==='single' && key) compare(key,key+'-play');
+  else render(e.target.id);
+};
 art.onclick=e=>{
   const b=e.target.closest('button');
   if(!b) return;
-  if(b.id==='back') closeShot();
-  else if(b.id==='prev'||b.id==='next') {
-    openShot(current+(b.id==='next'?1:-1));
-    document.getElementById(b.id).focus({preventScroll:true});
-  } else openShot(Number(b.dataset.index));
+  if(b.dataset.shot) openShot(b.dataset.shot);
+  else if(b.dataset.pair) {
+    compare(b.dataset.pair,b.dataset.pair+'-play');
+    art.querySelector('[data-pair="'+b.dataset.pair+'"]').focus({preventScroll:true});
+  }
+  else if(b.id==='back') closeShot();
+  else if(b.id==='prev'||b.id==='next') step(b.id==='next'?1:-1,b.id);
+  else if(b.id==='switch') switchView();
+  else if(b.id==='both') compare(items[current].key,items[current].key+'-play');
+  else if(b.id==='camera') compare('legacy6','legacy5');
 };
 art.onchange=e=>{
   const side=Number(e.target.dataset.side);
-  selected[side]=Number(e.target.value);
+  selected[side]=e.target.value;
   render('compare');
   art.querySelector('[data-side="'+side+'"]').focus({preventScroll:true});
 };
 document.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select')) return;
-  if(/^[1-7]$/.test(e.key)) openShot(Number(e.key)-1);
-  else if(mode==='single' && e.key==='Escape') closeShot();
-  else if(mode==='single' && ['ArrowRight','ArrowLeft'].includes(e.key)) {
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select')||e.isComposing) return;
+  const group=mode==='single'?items[current].group:mode;
+  const key=/^Key[A-FV]$/.test(e.code)?e.code.slice(3).toLowerCase():e.key.toLowerCase();
+  if(/^[a-f]$/.test(key)) openShot(group==='play'?key+'-play':key);
+  else if(/^[1-7]$/.test(key) && group==='legacy') openShot('legacy'+(Number(key)-1));
+  else if(mode==='single' && key==='escape') closeShot();
+  else if(mode==='single' && key==='v') switchView();
+  else if(mode==='single' && ['arrowright','arrowleft'].includes(key)) {
     e.preventDefault();
-    openShot(current+(e.key==='ArrowRight'?1:-1));
+    step(key==='arrowright'?1:-1);
   }
 });
 render('grid');
