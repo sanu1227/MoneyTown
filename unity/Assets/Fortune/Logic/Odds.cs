@@ -1,0 +1,78 @@
+using System;
+using System.Globalization;
+
+namespace Sillyeok
+{
+    // Faces are in seeded roll order. Both the fight and the odds board use these weights.
+    public static class ActionOdds
+    {
+        public const int Attack=6, Misfire=2, Heal=1, Gift=1;
+        public const int Faces=Attack+Misfire+Heal+Gift;
+        public static bool OwnSide(int face) => face>Attack && face<=Faces-Gift;
+        public static bool Heals(int face) => face>Attack+Misfire;
+        public static int Percent(int faces) => 100*faces/Faces;
+
+        // Exactly one face makes the rival hit itself, including each separate drum beat.
+        public static int RivalSides(int stage) => stage==0?2:4;
+        public static int SelfHitPercent(int stage) => 100/RivalSides(stage);
+    }
+
+    public sealed partial class Match
+    {
+        readonly Impact[] trialHits;
+
+        // Copy only public opening information. Never retain a live Frame, hidden ticket,
+        // random generator or pending action. All seats sample the same independent stream.
+        public sealed class RoundOdds
+        {
+            public const int Trials=4096;
+            public readonly int Stage,Rule,Team,Charge;
+            readonly int[] heroes,seals;
+
+            public RoundOdds(Frame opening)
+            {
+                if(opening==null || opening.Phase!=Phase.Draw || opening.Players==null ||
+                   opening.Count<2 || opening.Count>4 || (uint)opening.Stage>2 || (uint)opening.Rule>4 ||
+                   opening.Team<=0 || opening.Team>20*opening.Count || (uint)opening.Charge>opening.Capacity ||
+                   opening.Enemy!=Technique.Health(opening.Stage,opening.Count))
+                    throw new ArgumentException("A round opening is required",nameof(opening));
+                Stage=opening.Stage;
+                Rule=opening.Rule;
+                Team=opening.Team;
+                Charge=opening.Charge;
+                heroes=Array.ConvertAll(opening.Players,p=>p.Hero);
+                seals=Array.ConvertAll(opening.Players,p=>p.Seals);
+            }
+
+            public int CountWins()
+            {
+                var trial=new Match(0x953ed69bu,heroes,true);
+                var s=trial.State;
+                for(int i=0;i<seals.Length;i++) s.Players[i].Seals=seals[i];
+                int wins=0;
+                for(int run=0;run<Trials;run++) {
+                    // Reuse storage, continuing the two private streams between trials.
+                    // Play through the same opening, timing, chain and overtime rules.
+                    s.Team=Team;
+                    s.Charge=Charge;
+                    s.Now=s.BasicCount=s.Roll=0;
+                    trial.previousSlow=-999;
+                    trial.SetRound(Stage,Rule);
+                    s.Now=Frame.IntroTicks-1;
+                    do { trial.Tick(); } while(s.Phase==Phase.Fight);
+                    if(s.Enemy==0) wins++;
+                }
+                return wins;
+            }
+
+            public static string Estimate(int wins)
+            {
+                if(wins<0 || wins>Trials) throw new ArgumentOutOfRangeException(nameof(wins));
+                // Even an undefeated sample is not a promise about this fight.
+                if(wins*1000<Trials) return "<0.1%";
+                if(wins*1000>999*Trials) return ">99.9%";
+                return (wins*100.0/Trials).ToString("0.#",CultureInfo.InvariantCulture)+"%";
+            }
+        }
+    }
+}

@@ -98,6 +98,7 @@ namespace Sillyeok
                (s.Phase==Phase.Fight && s.Cause==Technique.Duet && s.Charge!=s.Capacity) ||
                s.Hits==null || s.Hits.Count>12 || s.MaxTeam!=20*s.Count || s.MaxEnemy!=Technique.Health(s.Stage,s.Count) || (uint)s.Phase>3 ||
                s.Team<0 || s.Team>s.MaxTeam || s.Enemy<0 || s.Enemy>s.MaxEnemy || s.Since<0 || s.Since>s.Now ||
+               (s.Phase==Phase.Draw && (s.Team==0 || s.Enemy!=s.MaxEnemy)) ||
                ((s.Phase==Phase.Replay || s.Phase==Phase.Result) && s.Hits.Count==0) ||
                s.Favorite< -1 || s.Favorite>=s.Count || s.Verb<0 || s.Verb>8) return false;
             for(int i=0;i<s.Count;i++) {

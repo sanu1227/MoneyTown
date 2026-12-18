@@ -22,7 +22,7 @@ namespace Sillyeok
         }
     }
 
-    public sealed class Match
+    public sealed partial class Match
     {
         public readonly Frame State = new Frame();
         readonly DrawBag fortune, tickets;
@@ -39,7 +39,9 @@ namespace Sillyeok
         int StartingSpot(int seat) => State.Count==4 ? State.Players[seat].Hero :
             seat==0 ? 0 : seat==1 ? 2 : State.Players[seat].Hero==1 ? 1 : 3;
 
-        public Match(uint seed, params int[] heroes)
+        public Match(uint seed, params int[] heroes) : this(seed,heroes,false) { }
+
+        Match(uint seed,int[] heroes,bool preview)
         {
             if (heroes == null || heroes.Length < 2 || heroes.Length > 4) throw new ArgumentException("2~4 players");
             fortune = new DrawBag(seed);
@@ -57,14 +59,15 @@ namespace Sillyeok
                 feet[i]=new DrawBag(seed ^ ((uint)(i+1)*0x2c9277b5u));
             }
             State.Team=State.MaxTeam=20*State.Count;
-            Begin(0);
+            if(preview) trialHits=new[]{new Impact(),new Impact(),new Impact(),new Impact()};
+            else Begin(0);
         }
 
-        void Begin(int stage)
+        void SetRound(int stage,int rule)
         {
             var s=State;
             s.Stage=stage;
-            s.Rule=stage==0 ? 0 : 2*stage-1+fortune.Pick(2);
+            s.Rule=rule;
             s.Enemy=s.MaxEnemy=Technique.Health(stage,s.Count);
             s.Frenzy=false;
             s.Favorite=-1;
@@ -84,6 +87,12 @@ namespace Sillyeok
             next=schedule.Length;
             enemyMoves=0;
             nextSpecial=1;
+        }
+
+        void Begin(int stage)
+        {
+            var s=State;
+            SetRound(stage,stage==0 ? 0 : 2*stage-1+fortune.Pick(2));
             for(int i=0; i<s.Count; i++) {
                 var f=s.Players[i];
                 int zone=StartingSpot(i);
@@ -223,8 +232,8 @@ namespace Sillyeok
                 nextSpecial=enemyMoves+2;
                 Signature();
             } else {
-                int face=1+fortune.Pick(10);
-                bool own=face>=7 && face<=9;
+                int face=1+fortune.Pick(ActionOdds.Faces);
+                bool own=ActionOdds.OwnSide(face);
                 bool hitsPlayers=(s.Actor>=0)==own;
                 target=hitsPlayers?fortune.Pick(s.Count):-1;
                 int amount=(1+fortune.Pick(2))*(rival?s.Count:2);
@@ -237,25 +246,24 @@ namespace Sillyeok
                     // Only a deliberate gesture is spent on the assist.
                     if(hands[s.Partner]>=5) s.PartnerVerb=TakeGesture(s.Partner);
                     amount+=2;
-                } else s.Spotlight=face==10 || (face==8 && !rival);
-                value=face>=9?amount:-amount;
+                } else s.Spotlight=face==ActionOdds.Faces || (face==ActionOdds.Attack+ActionOdds.Misfire && !rival);
+                value=ActionOdds.Heals(face)?amount:-amount;
             }
             s.Healing=value>0;
             s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,s.Spotlight);
         }
 
-        int StrikeTarget() => fortune.Pick(4)==0?-1:fortune.Pick(State.Count);
+        int StrikeTarget() => fortune.Pick(ActionOdds.RivalSides(State.Stage))==0?-1:fortune.Pick(State.Count);
 
         void Signature()
         {
             var s=State;
+            target=StrikeTarget();
             if(s.Stage==0) {
                 s.Cause=Technique.Coin;
-                target=fortune.Pick(2)==0?-1:fortune.Pick(s.Count);
                 value=target<0?-s.Count:-2*s.Count;
             } else {
                 s.Cause=s.Stage==1?Technique.Drum:Technique.Bite;
-                target=StrikeTarget();
                 value=s.Stage==1?-s.Count:-(s.Count+1);
             }
         }
@@ -281,7 +289,7 @@ namespace Sillyeok
             if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==2) target=s.Favorite;
             if(basic) {
                 s.BasicCount++;
-                if(s.Actor>=0 && s.Verb==0 && s.Now-s.Players[s.Actor].MoveAt>10) Move(s.Actor,0);
+                if(trialHits==null && s.Actor>=0 && s.Verb==0 && s.Now-s.Players[s.Actor].MoveAt>10) Move(s.Actor,0);
             }
             if(s.Frenzy && value<0 && Technique.IsSeal(s.Cause)) value*=2;
             if(s.Rule==1 && value>0) value*=2;
@@ -290,7 +298,7 @@ namespace Sillyeok
             int delta=after-before;
             if(target<0) s.Enemy=after; else s.Team=after;
             if(s.Rule==3 && s.Enemy*2<=s.MaxEnemy) s.Frenzy=true;
-            if(s.Actor>=0) {
+            if(trialHits==null && s.Actor>=0) {
                 var a=s.Players[s.Actor];
                 if(s.Stage==2 && target<0 && delta>0) a.HealedTiger=true;
                 if(s.Double && (target<0 ? delta>0 : delta<0)) a.DoubleBlunder=true;
@@ -301,17 +309,24 @@ namespace Sillyeok
                 }
                 if(Technique.IsSeal(s.Cause)) a.Triggers++;
             }
-            var hit=new Impact {From=s.Actor,To=target,Delta=delta,Cause=s.Cause,At=s.Now,Root=s.Roll,Order=s.Streak,
-                Verb=s.Verb,Focus=s.Spotlight?1:0,Double=s.Double,Partner=s.Partner,PartnerVerb=s.PartnerVerb,ChargeBefore=s.Charge};
+            // A trial only needs the current chain. Keep the preceding beat for seal reactions.
+            var hit=trialHits==null?new Impact():trialHits[s.Streak];
+            hit.From=s.Actor; hit.To=target; hit.Delta=delta; hit.Cause=s.Cause;
+            hit.At=s.Now; hit.Root=s.Roll; hit.Order=s.Streak; hit.Verb=s.Verb;
+            hit.Focus=s.Spotlight?1:0; hit.Double=s.Double; hit.Partner=s.Partner;
+            hit.PartnerVerb=s.PartnerVerb; hit.ChargeBefore=s.Charge;
             if(s.Cause==Technique.Duet) s.Charge=0;
             else if(basic && s.Actor>=0) s.Charge=Math.Min(s.Capacity,s.Charge+(hit.Blunder?2:1));
+            if(trialHits!=null && hit.Order==0) s.Hits.Clear();
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
-            if(hit.Order==0) candidate=new Moment();
-            candidate.Append(s,hit);
-            if(highlights.Count==s.Stage) highlights.Add(candidate);
-            else if(candidate.Score>highlights[s.Stage].Score) highlights[s.Stage]=candidate;
-            s.Best=Math.Max(s.Best,s.Streak+1);
+            if(trialHits==null) {
+                if(hit.Order==0) candidate=new Moment();
+                candidate.Append(s,hit);
+                if(highlights.Count==s.Stage) highlights.Add(candidate);
+                else if(candidate.Score>highlights[s.Stage].Score) highlights[s.Stage]=candidate;
+                s.Best=Math.Max(s.Best,s.Streak+1);
+            }
             if(after==0) {
                 s.Phase=Phase.Replay;
                 s.Since=s.Now;

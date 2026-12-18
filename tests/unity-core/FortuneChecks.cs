@@ -213,8 +213,89 @@ static class FortuneChecks
         Console.WriteLine("Duet gestures passed | both commands survive held movement without changing the roll");
     }
 
+    static void CheckOpeningOdds()
+    {
+        void Reject(Frame frame)
+        {
+            try { new Match.RoundOdds(frame); }
+            catch(ArgumentException) { return; }
+            throw new Exception("invalid opening forecast accepted");
+        }
+        Reject(null);
+        Reject(new Frame());
+        var invalid=new Match(37,0,1).State;
+        invalid.Charge=invalid.Capacity+1;
+        Reject(invalid);
+        invalid.Charge=0;
+        invalid.Team=0;
+        Reject(invalid);
+        invalid.Team=invalid.MaxTeam;
+        invalid.Enemy--;
+        Reject(invalid);
+        invalid.Enemy=invalid.MaxEnemy;
+        invalid.Phase=Phase.Fight;
+        Reject(invalid);
+
+        var counts=new int[4];
+        for(int face=1;face<=ActionOdds.Faces;face++) {
+            int index=ActionOdds.Heals(face)?(ActionOdds.OwnSide(face)?2:3):(ActionOdds.OwnSide(face)?1:0);
+            counts[index]++;
+        }
+        int[] weights={ActionOdds.Attack,ActionOdds.Misfire,ActionOdds.Heal,ActionOdds.Gift};
+        int[] percent={60,20,10,10};
+        for(int i=0;i<4;i++) Must(counts[i]==weights[i] && ActionOdds.Percent(counts[i])==percent[i],"roll table and board");
+        Must(ActionOdds.SelfHitPercent(0)==50 && ActionOdds.SelfHitPercent(1)==25 &&
+            ActionOdds.SelfHitPercent(2)==25,"rival target chances");
+        Must(Match.RoundOdds.Estimate(0)=="<0.1%" && Match.RoundOdds.Estimate(Match.RoundOdds.Trials)==">99.9%" &&
+            Match.RoundOdds.Estimate(Match.RoundOdds.Trials/2)=="50%" && Match.RoundOdds.Estimate(3599)=="87.9%",
+            "show the sample percentage without guaranteed predictions");
+
+        // A published estimate must depend only on the revealed round, not on the
+        // hidden ticket, the future stream or the moment at which a client received it.
+        var live=new Match(8,0,1,2,3);
+        var control=new Match(8,0,1,2,3);
+        int stages=0;
+        while(live.State.Phase!=Phase.Result) {
+            var a=live.State;
+            var b=control.State;
+            if(a.Phase==Phase.Draw && a.Age==0) {
+                var forecast=new Match.RoundOdds(a);
+                int wins=forecast.CountWins();
+                Must(wins>=0 && wins<=Match.RoundOdds.Trials && a.Hits.Count==0 && a.Age==0,"clean opening");
+                stages++;
+                if(a.Stage==2) {
+                    var other=new Match(975,3,2,1,0).State;
+                    other.Stage=a.Stage; other.Rule=a.Rule; other.Team=a.Team; other.Charge=a.Charge;
+                    other.Enemy=other.MaxEnemy=a.MaxEnemy; other.Now=37;
+                    for(int seat=0;seat<a.Count;seat++) other.Players[seat].Seals=a.Players[seat].Seals;
+                    var captured=new Match.RoundOdds(other);
+                    other.Team=1;
+                    Must(captured.CountWins()==wins,"same opening on another client, immutable snapshot");
+                    Must(new Match.RoundOdds(other).CountWins()<wins,"carried health matters");
+                    other.Team=a.Team;
+                    other.Charge=a.Charge==0?a.Capacity:0;
+                    Must(new Match.RoundOdds(other).CountWins()!=wins,"carried charge matters");
+                    other.Charge=a.Charge;
+                    other.Rule=a.Rule==3?4:3;
+                    Must(new Match.RoundOdds(other).CountWins()!=wins,"active rule matters");
+                    other.Rule=a.Rule;
+                    foreach(var player in other.Players) player.Seals=7;
+                    Must(new Match.RoundOdds(other).CountWins()!=wins,"existing seal combinations matter");
+                }
+            }
+            live.Tick();
+            control.Tick();
+            Must(a.Stage==b.Stage && a.Phase==b.Phase && a.Now==b.Now && a.Team==b.Team && a.Enemy==b.Enemy &&
+                a.Cause==b.Cause && a.Double==b.Double && a.Charge==b.Charge && a.Latest?.To==b.Latest?.To,
+                "forecast cannot consume a live draw");
+        }
+        Must(stages==3 && live.State.Won==control.State.Won,"all three round previews");
+        Console.WriteLine("Opening odds passed | face counts, rival odds, public inputs, detached forecast, live result");
+    }
+
     public static void Run()
     {
+        CheckOpeningOdds();
         HitTiming();
         PairedGestures();
         CourtMovement();

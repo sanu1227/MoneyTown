@@ -59,6 +59,16 @@ static void Verify(int count)
         Tell(i,"ready",1);
     }
     Check(Snapshot(0).Playing && Snapshot(0).Run==1,"start");
+    var intro=Snapshot(0);
+    var opening=new Match.RoundOdds(intro.State);
+    int expected=opening.CountWins();
+    for(int seat=1;seat<count;seat++)
+        Check(new Match.RoundOdds(Snapshot(seat).State).CountWins()==expected,"identical pre-fight forecast");
+    intro.State.Enemy--;
+    Check(!intro.IsValid(),"opening cannot start with an injured rival");
+    intro=Snapshot(0);
+    intro.State.Team=0;
+    Check(!intro.IsValid(),"opening needs a surviving team");
     Tell(0,"choose",0);
     Tell(1,"choose",1);
     Check(Snapshot(0).Seats[0].Hero==1,"frozen roster");
