@@ -727,6 +727,9 @@ static class FortuneChecks
                         if(h.Cause==Technique.Duet) {
                             Must(charge==n+1 && !h.Double && h.Order==0 && h.Focus==1,"full charge and separate ticket");
                             Must(h.From>=0 && h.Partner>=0 && h.Partner<n && h.Partner!=h.From,"two different players");
+                            int pair=Duo.Find(a.Players[h.From].Hero,a.Players[h.Partner].Hero);
+                            Must((uint)pair<Duo.Count && pair==Duo.Find(a.Players[h.Partner].Hero,a.Players[h.From].Hero)
+                                && Duo.Call(pair).Contains(Duo.Name(pair)),"stable duet identity");
                             int cap=h.To<0?a.MaxEnemy-oldEnemy:a.MaxTeam-oldHp;
                             if(h.Delta<0) cap=h.To<0?oldEnemy:oldHp;
                             int unit=h.Delta>=0 && a.Rule==1?2:1;
@@ -911,6 +914,8 @@ static class FortuneChecks
                             cut.Source==(impact.From<0?-1:b.Players[impact.From].Hero) &&
                             cut.Target==(impact.To<0?-1:b.Players[impact.To].Hero) &&
                             cut.Partner==(impact.Partner<0?-1:b.Players[impact.Partner].Hero),"front page anonymous cast");
+                        if(cut.Partner>=0) Must(cut.CauseName==Duo.Call(Duo.Find(cut.Source,cut.Partner)),
+                            "same technique on the printed clip");
                         Must(cut.CauseName.Length>0 && cut.Headline.Length>0 && cut.Comment.Length>0 &&
                             cut.Recipient==Roster.Actor(impact.To,view) &&
                             cut.Change==Roster.Change(impact),"printed action and caption");

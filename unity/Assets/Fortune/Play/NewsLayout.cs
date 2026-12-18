@@ -87,7 +87,9 @@ namespace Sillyeok
                 }
             }
             b.Badge(58,181,367,59,Sun);
-            b.Words(c.CauseName,71,180,340,58,28,Ink);
+            b.Words(c.CauseName,71,180,c.Partner<0?340:280,58,28,Ink);
+            if(c.Partner>=0)
+                b.Crest(new Vector2(394,211),116,Duo.Find(c.Source,c.Partner),-8);
             b.Oval(950,246,191,98,Ink);
             b.Words(c.Change,866,192,168,98,74,hurt?Sun:Aqua,rotation:-7);
         }

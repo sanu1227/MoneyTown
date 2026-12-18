@@ -387,6 +387,61 @@ namespace Sillyeok
             PracticeRate=1;
         }
 
+        IEnumerator CheckDuos()
+        {
+            var end=new WaitForEndOfFrame();
+            int was=feedback;
+            PracticeRate=0;
+            feedback=2;
+            int all=(1<<Duo.Count)-1,ready=0,hurt=0,healed=0,rivals=0,blunders=0;
+            for(uint seed=1;seed<=90 && (ready&hurt&healed)!=all;seed++) {
+                Practice(seed);
+                displayAt=Clock+60;
+                while(game.Phase!=Phase.Result) {
+                    local.Tick();
+                    if(game.Phase!=Phase.Fight) continue;
+                    if(game.Partner>=0 && game.TargetAt-game.PhaseTicks==12) {
+                        int upcoming=DuoId(game.Actor,game.Partner);
+                        CheckThat((uint)upcoming<Duo.Count && upcoming==DuoId(game.Partner,game.Actor),"two costumes");
+                        if((ready&(1<<upcoming))!=0) continue;
+                        ready|=1<<upcoming;
+                        var waiting=Wire.Encode(game);
+                        yield return end;
+                        Shot("duo-"+upcoming+"-ready");
+                        CheckThat(Wire.Encode(game)==waiting,"cord and call do not change a draw");
+                    }
+                    var hit=game.Latest;
+                    if(hit==null || hit.Partner<0 || game.Now!=hit.At+5) continue;
+                    int id=DuoId(hit.From,hit.Partner),bit=1<<id;
+                    bool damage=hit.Delta<0;
+                    if(!damage && hit.Delta==0) continue;
+                    bool rival=hit.To<0;
+                    if(damage && rival) rivals|=bit;
+                    if(hit.Blunder) blunders|=bit;
+                    if(((damage?hurt:healed)&bit)!=0) continue;
+                    if(damage) hurt|=bit;
+                    else healed|=bit;
+                    var after=Wire.Encode(game);
+                    yield return end;
+                    CheckThat(CauseAt(game.Hits.Count-1).Contains(Duo.Name(id)) &&
+                        new HitBeat(game,Present).Landed,"pair name at contact");
+                    Shot("duo-"+id+(damage?"-hit":"-heal"));
+                    if(id==Duo.Plum && damage) {
+                        feedback=0;
+                        yield return end;
+                        Shot("duo-quiet");
+                        feedback=2;
+                    }
+                    CheckThat(Wire.Encode(game)==after,"effect is presentation only");
+                }
+            }
+            CheckThat((ready&hurt&healed)==all && rivals!=0 && blunders!=0,
+                "all duet marks with attacks and healing "+ready+"/"+hurt+"/"+healed);
+            Debug.Log("FESTIVAL_DUOS_OK pairs="+Duo.Count+" windup, strike, recovery, reduced motion");
+            PracticeRate=1;
+            feedback=was;
+        }
+
         // Run natural examples with both drum strikes, a pouch, a payback and
         // the tiger's transfer. No future answer is passed into the label.
         IEnumerator CheckChainNotes()
@@ -1122,6 +1177,7 @@ namespace Sillyeok
                 // A replay fixture reaches its own result. Check the first-match
                 // awards above before allowing another game to earn stickers.
                 yield return CheckChainNotes();
+                yield return CheckDuos();
                 yield return CheckFullCard();
                 yield return CheckFullShelf();
                 File.WriteAllText(Path.Combine(folder,"first-clip.json"),Wire.Encode(shelf[0]));

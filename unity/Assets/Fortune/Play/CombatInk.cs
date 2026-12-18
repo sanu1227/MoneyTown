@@ -70,6 +70,7 @@ namespace Sillyeok
                 }
                 ScatterCoins(beat,point);
             }
+            if(h.Partner>=0 && beat.Landed) DuoBurst(beat,point);
             if(h.Partner>=0 && h.Partner!=h.To) {
                 var friend=Body(h.Partner);
                 Vector2 assist=friend.Chest+Vector2.ClampMagnitude(point-friend.Chest,friend.Size*.29f);
@@ -84,7 +85,6 @@ namespace Sillyeok
                 if(h.From!=h.To && t<4 && beat.FlightProgress>0 && h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback)
                     SendStrike(beat,style,from,point,push);
                 if(beat.Landed && t<6) {
-                    if(h.Partner>=0) TwinImpact(beat,point);
                     Splinters(beat,style,point,push);
                 }
                 if(!beat.Thrown && t>5 && t<10) {
@@ -153,21 +153,6 @@ namespace Sillyeok
             }
         }
 
-        void TwinImpact(HitBeat beat,Vector2 p)
-        {
-            if(feedback==0) return;
-            float t=Smooth(beat.Motion/6),opacity=(1-t)*feedback*.5f;
-            float r=(49+87*t)*(beat.Hit.To<0?1:.73f);
-            for(int i=0;i<2;i++) {
-                int style=Weapon(i==0?beat.Hit.From:beat.Hit.Partner);
-                var dir=new Vector2(.86f,i==0?.51f:-.51f);
-                for(int j=-1;j<=1;j+=2) {
-                    Vector2 a=p+dir*(j*r*(.12f+.83f*t));
-                    Vector2 b=p+dir*(j*r*1.32f);
-                    Slash(a,(a+b)*.5f+Behind(dir)*j*9,b,26*(1-t),style,opacity);
-                }
-            }
-        }
 
         void Splinters(HitBeat beat,int style,Vector2 p,Vector2 push)
         {
@@ -201,20 +186,28 @@ namespace Sillyeok
                 if(beat.Landed) Cross(to.x+61,to.y-47-beat.Age*5,fade);
                 return;
             }
-            float arc=Mathf.Min(87f,(to-from).magnitude*.29f);
+            float distance=Vector2.Distance(from,to);
+            float arc=Mathf.Min(87f,distance*.29f);
             float travel=beat.FlightProgress;
             Vector2 OnPath(float t) => Vector2.Lerp(from,to,t)+Vector2.down*(Hop(t)*arc);
             var end=OnPath(travel);
             Vector2 bend=Vector2.Lerp(from,(from+to)*.5f+Vector2.down*(2*arc),travel);
             ui.Stroke(from,bend,end,18,0xfa2673,fade);
             ui.Stroke(from,bend,end,6,Milk,fade);
-            for(int i=0;i<4;i++) {
-                float t=.10f+i*.215f+.08f*Mathf.Clamp01(beat.Age/9);
+            // Short hops and two streams converging should still leave the face clear.
+            int count=feedback==0?1:Mathf.Clamp((int)(distance/108),1,beat.Hit.Partner>=0?3:4);
+            if(distance<61) return;
+            float space=distance/count;
+            for(int i=0;i<count;i++) {
+                float t=(i+.42f+(feedback>0?.24f*Mathf.Clamp01(beat.Age/9):0))/count;
                 if(t>travel) break;
                 Vector2 p=OnPath(t);
-                float r=25-2*i;
-                ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,10*i+beat.Age*2);
-                if(i<3) Cross(p.x+(from.x<to.x?1:-1)*36,p.y+17,fade);
+                float r=Mathf.Min(24-i*1.5f,space*.184f);
+                ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,feedback>0?10*i+beat.Age*2:0);
+                if(space>115 && i+1<count && feedback>0) {
+                    Vector2 cross=OnPath(t+.35f/count);
+                    Cross(cross.x,cross.y+28,fade);
+                }
             }
         }
 
@@ -263,6 +256,8 @@ namespace Sillyeok
                 ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
             string text=Caption(h).Amount;
+            if(!beat.Damaging && h.Partner>=0)
+                ui.Oval(x,y,Mathf.Min(132,size*(h.Delta==0?2.21f:1.84f)),size*1.21f,Ink,0,.88f*fade);
             ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                 TextAnchor.MiddleCenter,4,fade,rotation:angle);
             bool detail=h.Order>0 || h.Cause==Technique.Coin;

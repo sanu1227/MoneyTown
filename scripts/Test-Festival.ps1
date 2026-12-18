@@ -59,6 +59,9 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CHAIN_OK ' -Quiet)) {
         throw 'Missing causal chain and replay checks'
     }
+    if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_DUOS_OK pairs=6 ' -Quiet)) {
+        throw 'Missing paired technique coverage'
+    }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_BUFFER_OK released' -Quiet)) {
         throw 'Missing released tap and priority test'
     }

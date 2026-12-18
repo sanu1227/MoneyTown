@@ -13,7 +13,10 @@ namespace Sillyeok
                 case Technique.Coin: detail="앞면은 우리, 뒷면은 엽전통!"; break;
                 case Technique.Drum: detail="두 번째는 누가 맞을까?"; break;
                 case Technique.Bite: detail="꽃값은 누가 낼까?"; break;
-                case Technique.Duet: detail=Pair(s.Actor,s.Partner); break;
+                case Technique.Duet:
+                    int id=DuoId(s.Actor,s.Partner);
+                    Broadcast(Duo.Call(id),Pair(s.Actor,s.Partner),true,crest:id);
+                    return;
                 case Technique.Opener: detail=s.Healing?"첫 회복이 세 배!":"첫 타가 세 배!"; break;
                 case Technique.Overtime: detail="한쪽이 쓰러진다!"; break;
                 default:

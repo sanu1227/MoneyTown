@@ -1,12 +1,12 @@
 # 실력겜 · 복작시장 장원전
 
-**Windows 64비트 개발판 0.12.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [전투 키 바꾸기](docs/fortune-play.md#전투-키-바꾸기) · [시장 사건](docs/fortune-play.md#시장-사건) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [운빨 영수증](docs/fortune-play.md#운빨-영수증) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
+**Windows 64비트 개발판 0.13.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [전투 키 바꾸기](docs/fortune-play.md#전투-키-바꾸기) · [시장 사건](docs/fortune-play.md#시장-사건) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [운빨 영수증](docs/fortune-play.md#운빨-영수증) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
 
 ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습하거나 방 코드로 2~4명이 함께할 수 있다.
 
-운동화 네 켤레가 걸린 장원전. 우리 편이 사고를 칠수록 합동기가 빨리 찬다. 홍시와 휘영이 금줄로 이어졌다. 둘이 힘껏 날린 한 방에 **깡쇠가 맞았다.**
+운동화 네 켤레가 걸린 장원전. 우리 편이 사고를 칠수록 합동기가 빨리 찬다. 이번엔 휘영이 깡쇠와 짝이 됐다. [찰떡 특송](docs/fortune-play.md#금줄로-이어지면-한패) 한 상자, **같은 편 장단에게 배송 완료.**
 
-![결승에서 홍시와 휘영의 합동기가 같은 팀인 깡쇠에게 적중해 체력 4를 잃는 순간](docs/art-concepts/play/duet-miss.png)
+![결승에서 휘영과 깡쇠의 합동기가 장단에게 맞아 팀 체력 6을 잃는 순간](docs/art-concepts/play/duo-delivery.png)
 
 **각자 집에서 만나기**  모두 같은 버전으로 **친구랑 한판**을 누른다. 한 명이 **방 만들기 → 방 코드 복사**로 코드를 보내면 친구들은 **Ctrl+V → Enter**로 참가한다. 마지막 친구가 들어오면 다 같이 **준비 완료**를 누른다. 방장이 나가면 방도 닫힌다.
 

@@ -21,7 +21,7 @@ namespace Sillyeok
             Roster.Names[Source]+" + "+Roster.Names[Partner];
         public string Change => Delta==0?"가득":Delta>0?"+"+Delta:Delta.ToString();
         public string CauseName => (Stamp==SealCue.Guest?"첫 손님  ":Stamp==SealCue.Twin?"쌍도장  ":"")+
-            (Double?"곱빼기  ":"")+Technique.Name(Cause);
+            (Double?"곱빼기  ":"")+(Partner<0?Technique.Name(Cause):Duo.Call(Duo.Find(Source,Partner)));
 
         public NewsCut(Frame scene,int index)
         {

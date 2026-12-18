@@ -23,13 +23,19 @@ namespace Sillyeok
         string Describe(Impact h) => Caption(h).Description;
         string Pair(int actor,int partner) => NameOf(actor)+" + "+NameOf(partner);
         static string FinishName(int verb) => verb<5?"기본":Roster.Calls[verb];
-        static string Reason(Impact h)
+        int DuoId(int from,int mate) => Duo.Find(Weapon(from),Weapon(mate));
+
+        string Reason(Impact h)
         {
             if(h.Cue==SealCue.Guest) return "첫 손님 · "+Technique.Name(h.Cause);
             if(h.Cue==SealCue.Twin) return "쌍도장 · "+Technique.Name(h.Cause);
             if(h.Double) return "곱빼기 복권  ×2";
-            if(h.Partner>=0 && (h.Verb>=5 || h.PartnerVerb>=5))
-                return "합동기  ·  "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb);
+            if(h.Partner>=0) {
+                int id=DuoId(h.From,h.Partner);
+                return h.Verb>=5 || h.PartnerVerb>=5
+                    ?Duo.Name(id)+"  ·  "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb)
+                    :Duo.Call(id);
+            }
             if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
             return h.From<0?"상대 행동":h.Verb==0?"자동 추첨":Roster.Calls[h.Verb]+" 시도";
         }
@@ -214,7 +220,7 @@ namespace Sillyeok
                         int hero=s.Players[hit.From].Hero;
                         reply=NameOf(hit.From)+"   “"+(hit.To<0?Roster.Blunders[hero]:Excuses[hero])+"”";
                     }
-                    if(hit.Partner>=0) Broadcast("합동   "+Pair(hit.From,hit.Partner),Caption(hit).Target,false,reply);
+                    if(hit.Partner>=0) Broadcast(Pair(hit.From,hit.Partner),Caption(hit).Target,false,reply,DuoId(hit.From,hit.Partner));
                     else if(hit.Cause==Technique.Pouch || hit.Cause==Technique.Payback)
                         Broadcast(NameOf(hit.From)+"의 "+Technique.Name(hit.Cause),Caption(hit).Target,false,reply);
                     else if(hit.Cause>=Technique.Coin && hit.Cause<=Technique.Bloom)
@@ -380,13 +386,14 @@ namespace Sillyeok
             }
             historyTick=latest;
         }
-        void Broadcast(string label,string action,bool pendingResult,string reply=null)
+        void Broadcast(string label,string action,bool pendingResult,string reply=null,int crest=-1)
         {
             ui.Art("Broadcast",0,1384,-17,228,208);
             ui.Badge(1161,20,255,45,pendingResult?Sun:Chili);
-            ui.Words(label,1175,20,227,42,21,pendingResult?Ink:White);
+            ui.Words(label,1175,20,crest<0?227:181,42,21,pendingResult?Ink:White);
             ui.Box(1139,72,284,42,Ink,12);
             ui.Words(action,1148,71,266,42,21);
+            if(crest>=0) ui.Crest(new Vector2(1385,43),81,crest,-7);
             // Keep the reply beside its cause, clear of the entire playing surface.
             if(reply!=null) {
                 ui.Badge(1107,117,433,42,Milk,10);

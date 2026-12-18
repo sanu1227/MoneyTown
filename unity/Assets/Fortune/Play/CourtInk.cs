@@ -80,6 +80,7 @@ namespace Sillyeok
                     ui.Box(pos.x-size*.33f,pos.y-size*.33f,size*.66f,size*.66f,color,0,alpha,45);
                 }
             }
+            KnotCrest(start,end,bend,t);
         }
 
         void ChargeBoss(Vector2 at,float t)
