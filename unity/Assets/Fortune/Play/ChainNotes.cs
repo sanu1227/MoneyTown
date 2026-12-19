@@ -49,8 +49,8 @@ namespace Sillyeok
                 case 2: case 3: trigger="로 회복해서"; break;
                 case 4: trigger="로 상대를 살려서"; break;
                 case 5: trigger="로 친구를 때려서"; break;
-                case Technique.Echo: return "1타 첫 북  ›  뒷북";
-                case Technique.Bloom: trigger=" 꽃값 뜯기"; break;
+                case Technique.Echo: return "1타  ›  더블 비트 · 2타";
+                case Technique.Bloom: trigger=" 사탕 뺏기"; break;
                 case Technique.Pouch: trigger=" 합동기"; break;
                 case Technique.Payback: trigger=h.From<0?" 상대 회복":" 친구 오발"; break;
                 default: return null;

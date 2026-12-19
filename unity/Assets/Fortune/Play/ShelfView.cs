@@ -271,7 +271,7 @@ namespace Sillyeok
             ui.Box(x,y,707,167,hot?Aqua:Milk,17);
             ui.Box(x+5,y+5,697,157,Ink,14);
             ui.Box(x+6,y+5,176,157,shade,13);
-            if(actor<0) ui.Actor(scene.Stage==2?"Tiger":"Rivals",scene.Stage==2?1:scene.Stage*2+1,x+92,y+151,140);
+            if(actor<0) ui.Actor(scene.Stage==2?"Plush":"Rivals",scene.Stage==2?1:scene.Stage*2+1,x+92,y+151,140);
             else ui.Actor(Roster.Art[actor],2,x+98,y+154,144);
             ui.Box(x+13,y+9,40,38,Ink,5);
             ui.Words((slot+1).ToString(),x+14,y+7,38,40,23,White);

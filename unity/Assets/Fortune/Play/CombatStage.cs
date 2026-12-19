@@ -286,7 +286,7 @@ namespace Sillyeok
             var f=cast[BossSlot];
             float x=f.Ground.x,y=f.Ground.y;
             int stage=game.Stage;
-            string atlas=stage==2?"Tiger":f.Pose==3?"RivalHit":"Rivals";
+            string atlas=stage==2?"Plush":f.Pose==3?"RivalHit":"Rivals";
             int index=stage==2?(f.Pose==3?2:f.Pose==4?3:f.Pose):stage*2+(f.Pose==1 || f.Pose==3 && beat.Heavy?1:0);
             ui.Oval(x,y,f.Size*.84f-f.Lift,f.Size*.13f,Ink,0,.21f);
             ui.Actor(atlas,index,x,y,f.Size,!f.Left,f.Lift,f.Tilt,f.Tint);

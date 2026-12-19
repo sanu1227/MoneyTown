@@ -24,7 +24,7 @@ namespace Sillyeok
             b.Box(30,22,1540,5,Ink);
             b.Box(30,132,1540,8,Ink);
             b.Box(30,143,1540,2,Ink);
-            b.Words("복 작 일 보",32,27,336,98,75,Ink,lettering:hand);
+            b.Words("파 도 일 보",32,27,336,98,75,Ink,lettering:hand);
             b.Box(389,44,77,73,Red,3,1,5);
             b.Words("호외",392,45,69,70,31,White,lettering:hand,rotation:5);
             b.Words(c.Headline,497,30,813,94,51,Ink,TextAnchor.MiddleLeft);
@@ -39,7 +39,7 @@ namespace Sillyeok
         static void Picture(Board b,NewsCut c)
         {
             b.Box(29,155,1070,603,Ink);
-            b.Art(c.Stage==0?"MarketGate":c.Stage==1?"DrumCourt":"Festival",-1,36,161,1056,591);
+            b.Art(c.Stage==0?"Boardwalk":c.Stage==1?"Bumpers":"GrandPrize",-1,36,161,1056,591);
             bool solo=c.Self && c.Partner<0;
             bool pair=c.Partner>=0 && c.Partner!=c.Target && !c.Self;
             float x=solo?592:859;
@@ -98,7 +98,7 @@ namespace Sillyeok
         {
             b.Oval(x,y,size*.76f,size*.139f,Ink,0,.28f);
             if(who<0) {
-                string sprite=c.Stage==2?"Tiger":hurt?"RivalHit":"Rivals";
+                string sprite=c.Stage==2?"Plush":hurt?"RivalHit":"Rivals";
                 int cell=c.Stage==2?(hurt?2:acting?1:3):2*c.Stage+(acting || hurt?1:0);
                 b.Actor(sprite,cell,x,y,size,acting,3,hurt?-8:0);
             } else {

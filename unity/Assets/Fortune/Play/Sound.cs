@@ -139,8 +139,8 @@ namespace Sillyeok
             }
             tune=Source();
             beat=Source();
-            tune.clip=Clip("복작시장",song);
-            beat.clip=Clip("꽃씨름판",percussion);
+            tune.clip=Clip("파도랜드",song);
+            beat.clip=Clip("마지막 한 장",percussion);
             tune.loop=beat.loop=true;
             BuildParts();
             silent=PlayerPrefs.GetInt("festival.quiet",0)!=0;

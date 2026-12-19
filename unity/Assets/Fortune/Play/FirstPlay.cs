@@ -30,7 +30,9 @@ namespace Sillyeok
 
         void ReadCoach()
         {
-            int saved=PlayerPrefs.GetInt(LessonKey,readStory?0:EnabledFlag);
+            // Returning visitors can watch the new story without resetting their coach.
+            bool returning=readStory || PlayerPrefs.GetInt(LegacyStoryKey,0)>0;
+            int saved=PlayerPrefs.GetInt(LessonKey,returning?0:EnabledFlag);
             if((uint)saved>EnabledFlag+Finished) saved=0;
             learned=saved&Finished;
             coaching=learned!=Finished && (saved&EnabledFlag)!=0;

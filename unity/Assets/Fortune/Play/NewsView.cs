@@ -138,7 +138,7 @@ namespace Sillyeok
             if(Invited) Button("newsJoin","G   같이 보기 초대   "+InviteSeconds()+"초",471,809,492,65,Aqua,24);
             else if(printError!=null) ui.Words(printError,411,809,633,65,23,Sun);
             else {
-                ui.Words(saved?"저장 완료":"복작일보   /   미리보기",438,801,592,40,25,saved?Aqua:White);
+                ui.Words(saved?"저장 완료":"파도일보   /   미리보기",438,801,592,40,25,saved?Aqua:White);
                 ui.Words(saved?cutFiles[cutNumber]:"별명 없이 캐릭터 이름으로 내 PC에 저장해.",
                     420,844,625,37,20,Slate);
             }

@@ -20,7 +20,7 @@ namespace Sillyeok
                 Link=to+" "+Amount;
                 Lead=ShortLead=mate==null?from:from+" + "+mate;
                 if(h.Order>0) {
-                    string skill=h.Cause==Technique.Echo?"뒷북":h.Cause==Technique.Bloom?"꽃값":Technique.Name(h.Cause);
+                    string skill=h.Cause==Technique.Echo?"두 번째 쿵":h.Cause==Technique.Bloom?"사탕":Technique.Name(h.Cause);
                     Lead=from+" · "+skill;
                     ShortLead=from.Length>4?from:from+" "+(Technique.IsSeal(h.Cause)?shortSeals[h.Cause]:skill);
                 }

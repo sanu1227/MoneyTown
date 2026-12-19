@@ -8,7 +8,7 @@ namespace Sillyeok
     {
         bool detailsOpen;
         readonly TrialSheet[] sheets=new TrialSheet[3];
-        static readonly string[] Exits={"예선 탈락","준결승 탈락","결승 탈락","장원 등극"};
+        static readonly string[] Exits={"예선 탈락","준결승 탈락","결승 탈락","경품 획득"};
         static readonly int[] ExitColors={0xff836c,0xc7a1ff,Aqua,Sun};
 
         // Keep just the aggregate of the same simulations that produced the
@@ -91,7 +91,7 @@ namespace Sillyeok
             for(int i=0;i<2;i++) {
                 int x=99+394*i;
                 ui.Box(x,590,372,66,Indigo,10);
-                ui.Words(i==0?"합동기":"곱빼기",x+15,589,104,66,22,Milk);
+                ui.Words(i==0?"합동기":"더블",x+15,589,104,66,22,Milk);
                 ui.Words(sheet.Rates[4+i],x+113,589,145,66,28,Aqua);
                 ui.Words(actual==null?"한 번 이상":(i==0?actual.Duets:actual.Doubles)+"번",x+253,589,109,66,19,Milk);
             }
@@ -131,7 +131,7 @@ namespace Sillyeok
             } else {
                 ui.Words("이번 경기 승률",979,630,288,44,23,Milk,TextAnchor.MiddleLeft);
                 ui.Words(roundForecasts[stage],1258,625,229,51,31,White,TextAnchor.MiddleRight);
-                ui.Words(stage==2?"결승을 이기면 장원!":"최종 우승 확률",979,676,347,44,23,Sun,TextAnchor.MiddleLeft);
+                ui.Words(stage==2?"결승을 이기면 인형 획득!":"최종 우승 확률",979,676,347,44,23,Sun,TextAnchor.MiddleLeft);
                 if(stage<2) ui.Words(titleForecasts[stage],1258,671,229,51,31,Sun,TextAnchor.MiddleRight);
             }
         }

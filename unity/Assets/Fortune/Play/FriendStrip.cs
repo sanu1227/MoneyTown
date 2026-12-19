@@ -91,7 +91,7 @@ namespace Sillyeok
                 ui.Words(support?"+":"→",x+label,y-1,29,32,19,duet?Sun:Slate);
                 float target=x+label+29;
                 if(pair) {
-                    string technique=support?"한패":hit.Double?"곱빼기":Technique.Name(hit.Cause);
+                    string technique=support?"짝꿍":hit.Double?"더블":Technique.Name(hit.Cause);
                     ui.Words(technique,x+resultWidth+3,y-1,w-resultWidth-4,32,19,duet?Sun:Slate);
                 }
                 if(support) {

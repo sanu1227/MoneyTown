@@ -7,7 +7,7 @@ namespace Sillyeok
         public const int Mallet=0, Powder=1, Parcel=2, Plum=3, Dawn=4, Gale=5, Count=6;
 
         static readonly string[] names={
-            "떡메장단", "콩고물 눈보라", "찰떡 특송", "매화 가락", "새벽 첫 징", "부채 돌풍"
+            "쾅 하면 짠", "팝콘 대폭발", "로켓 망치", "팝콘 리듬", "에어 탬버린", "팝콘 돌풍"
         };
         static readonly string[] calls=System.Array.ConvertAll(names,n=>"합동  ·  "+n);
 

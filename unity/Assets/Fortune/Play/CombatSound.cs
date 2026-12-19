@@ -109,7 +109,7 @@ namespace Sillyeok
                     Note(s,.21f,49,.5f,.34f,1);
                     break;
             }
-            return Clip("장원전 예고 "+k,s);
+            return Clip("파도랜드 예고 "+k,s);
         }
 
         // Each pair trades a short call on the same 120 BPM grid. One clip

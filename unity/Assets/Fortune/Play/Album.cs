@@ -46,19 +46,19 @@ namespace Sillyeok
             PlayerPrefs.Save();
         }
 
-        string AlbumTitle => fresh==0?"기념 딱지   "+Keepsakes.Total(collected)+" / "+Keepsakes.Count:
-            "새 딱지   +"+Keepsakes.Total(fresh);
+        string AlbumTitle => fresh==0?"기념 스티커   "+Keepsakes.Total(collected)+" / "+Keepsakes.Count:
+            "새 스티커   +"+Keepsakes.Total(fresh);
 
         void Album()
         {
-            ui.Art("MarketGate",-1,0,0,1600,900);
+            ui.Art("Boardwalk",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.87f);
             ui.Box(0,0,1600,9,Sun);
             ui.Badge(62,40,247,60,Sun);
-            ui.Words("복작시장   /   수첩",63,39,240,56,24,Ink);
-            ui.Words("기념 딱지",344,27,540,86,54,White,TextAnchor.MiddleLeft,2);
-            ui.Words("모은 딱지    "+Keepsakes.Total(collected)+" / "+Keepsakes.Count,1022,37,492,70,33,Aqua,TextAnchor.MiddleRight);
-            ui.Words("장원전에서 겪은 일을 모아 두는 곳. 딱지는 결산 때 붙어요.",73,112,955,47,24,Milk,TextAnchor.MiddleLeft);
+            ui.Words("파도랜드   /   수첩",63,39,240,56,24,Ink);
+            ui.Words("기념 스티커",344,27,540,86,54,White,TextAnchor.MiddleLeft,2);
+            ui.Words("모은 스티커    "+Keepsakes.Total(collected)+" / "+Keepsakes.Count,1022,37,492,70,33,Aqua,TextAnchor.MiddleRight);
+            ui.Words("한 판이 끝나면 오늘 있었던 일에 맞춰 스티커가 붙어.",73,112,955,47,24,Milk,TextAnchor.MiddleLeft);
             ui.Words(bestBingo==8?"황금 빙고   /   8줄 완성":"사고 빙고 최고 기록    "+bestBingo+"줄",
                 1030,112,480,47,25,Sun,TextAnchor.MiddleRight);
             for(int i=0;i<Keepsakes.Count;i++) {
@@ -72,12 +72,12 @@ namespace Sillyeok
                 ui.Words("0"+(i+1),x+178,y+12,55,32,18,found?Indigo:Slate,TextAnchor.MiddleLeft);
                 if(newOne) {
                     ui.Box(x+355,y,114,38,Sun,6);
-                    ui.Words("새 딱지",x+354,y-1,111,36,19,Ink);
+                    ui.Words("새 스티커",x+354,y-1,111,36,19,Ink);
                 }
                 ui.Words(Keepsakes.Names[i],x+175,y+43,287,49,31,found?Ink:Slate,TextAnchor.MiddleLeft);
                 ui.Words(Keepsakes.Clues[i],x+176,y+92,276,64,21,found?Indigo:White,TextAnchor.MiddleLeft);
             }
-            ui.Words("이 PC에 보관해요.  딱지를 몇 장 모아도 당첨 확률은 같아요.",72,782,1110,65,23,Milk,TextAnchor.MiddleLeft);
+            ui.Words("이 PC에 보관해. 스티커를 몇 장 모아도 확률은 같아.",72,782,1110,65,23,Milk,TextAnchor.MiddleLeft);
             Button("closeAlbum",page==Page.Book?"수첩으로":"결산으로",1259,775,264,78,Sun,28);
         }
     }

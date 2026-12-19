@@ -38,7 +38,7 @@ namespace Sillyeok
                 if(type==LogType.Exception) Application.Quit(1);
             };
             AudioListener.volume=0;
-            readStory=kind!="solo" && kind!="clip";
+            readStory=kind!="solo" && kind!="clip" && kind!="album";
             StartCoroutine(Check());
         }
 
@@ -292,8 +292,8 @@ namespace Sillyeok
             CompactNames(new[]{"밤샘배달조장","밤샘기획조장","밤샘디자인조장","나"},labels,4);
             CheckThat(labels[0]=="1P 밤" && labels[1]=="2P 밤" && labels[2]=="3P 밤" && labels[3]=="4P 나",
                 "distinguish colliding abbreviations and reserved labels");
-            CompactNames(new[]{"떡볶이대장","범장원"},labels,2);
-            CheckThat(labels[0]=="떡볶이대장" && labels[1]=="2P 범","duo names and opponent alias");
+            CompactNames(new[]{"떡볶이대장",Roster.Beasts[2]},labels,2);
+            CheckThat(labels[0]=="떡볶이대장" && labels[1]=="2P 솜","duo names and opponent alias");
             // This run has a real Hongsi -> Jangdan mishap. The healing showcase need not have one.
             Practice(Showcase.Friends());
             PracticeRate=0;
@@ -864,6 +864,7 @@ namespace Sillyeok
             } else if(kind=="album") {
                 yield return CheckBindingRestore();
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
+                CheckThat(readStory,"park comic stayed read across launch");
                 CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
                 CheckThat(bestBingo==8,"saved bingo record");
                 yield return CheckShelfReboot();
@@ -887,7 +888,18 @@ namespace Sillyeok
                 Select("settings");
                 yield return end;
                 CheckThat(menu && showGuide && !options.Exists(c=>c.Id=="solo"),"guide cannot click through");
-                CheckThat(coaching && learned==0,"new players see the input guide");
+                CheckThat(!readStory && coaching && learned==0,"new players see the input guide");
+                PlayerPrefs.SetInt(LegacyStoryKey,1);
+                ReadCoach();
+                CheckThat(!readStory && !coaching && learned==0,"returning player gets new comic only");
+                PlayerPrefs.SetInt(LessonKey,EnabledFlag|9);
+                ReadCoach();
+                CheckThat(!readStory && coaching && learned==9,"keep active coach when updating");
+                PlayerPrefs.DeleteKey(LegacyStoryKey);
+                PlayerPrefs.DeleteKey(LessonKey);
+                ReadCoach();
+                CheckThat(coaching && learned==0,"fresh guide restored");
+                Debug.Log("FESTIVAL_OPENING_OK new, returning and partially learned");
                 Select("coach");
                 yield return end;
                 CheckThat(!coaching,"settings toggle");
@@ -949,7 +961,7 @@ namespace Sillyeok
                 yield return end;
                 Select("origin");
                 yield return end;
-                CheckThat(page==Page.Opening && !gongStruck,"book opens fresh comic");
+                CheckThat(page==Page.Opening && !candyChime,"book opens fresh comic");
                 Shot("opening-first");
                 Select("continue");
                 yield return end;
@@ -972,7 +984,7 @@ namespace Sillyeok
                 CheckThat(page==Page.Opening,"opening");
                 yield return new WaitForSecondsRealtime(EnrollAt+.13f);
                 yield return end;
-                CheckThat(gongStruck,"enrolment gong");
+                CheckThat(candyChime,"candy chime");
                 Shot("opening-gong");
                 yield return new WaitForSecondsRealtime(ConditionAt-EnrollAt);
                 yield return end;
@@ -982,10 +994,10 @@ namespace Sillyeok
                 CheckThat(page==Page.Draft,"continue to draft");
                 Select("origin");
                 yield return end;
-                CheckThat(page==Page.Opening && !gongStruck,"replay resets comic");
+                CheckThat(page==Page.Opening && !candyChime,"replay resets comic");
                 Select("continue");
                 yield return end;
-                CheckThat(page==Page.Draft && readStory,"replay returns to draft");
+                CheckThat(page==Page.Draft && readStory && PlayerPrefs.GetInt(ParkStoryKey,0)==1,"replay returns to draft");
                 for(int i=0;i<4;i++) { Select("hero"+i); yield return end; }
                 Select("hero0");
                 yield return end;

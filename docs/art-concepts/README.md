@@ -1,6 +1,16 @@
 # 실력겜 아트 콘셉트
 
-## 확정한 미술 방향 · 호랑이전 I안
+## 파도랜드 · 마지막 한 장
+
+2026-12-19 KST · [제목 원화](../../unity/Assets/Fortune/AfterHours/Poster.png) · [16장과 제작 기록](after-hours-prompts.md) · [이야기와 인물](../fortune-world.md)
+
+굵은 먹선, 과장된 표정, 손글씨 말풍선과 네 친구의 색을 유지한다. 배경은 해 질 무렵 바닷가에서 출발해 불이 켜진 범퍼카장과 뽑기 광장으로 이어진다. 회복은 장단이 경품표로 바꾼 분홍 별사탕이 알려 준다.
+
+[![파도랜드 매표소 앞의 4인 협동](play/after-hours-fight.png)](play/after-hours-fight.png)
+
+[도입부](play/after-hours-counter.png) · [선수 선택](play/after-hours-cast.png) · [DJ 쿵](play/after-hours-rink.png) · [솜대장과 경기 전 확률](play/after-hours-odds.png)
+
+## 이전 미술 방향 · 호랑이전 I안
 
 2026-12-18 KST · [기준 원화 원본](shortlist/tiger-i.png) · [갤러리](index.html) · [기획서](../reboot-concept.md)
 

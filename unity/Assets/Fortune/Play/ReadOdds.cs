@@ -55,7 +55,7 @@ namespace Sillyeok
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,50,808,221,40,26,Aqua,TextAnchor.MiddleLeft);
             ui.Words(chargeText.Show("합동기",game.Charge,game.Capacity,"  "),50,849,221,37,22,Sun,TextAnchor.MiddleLeft);
             string guide=game.Stage==0?"우리 패 한 칸, 오발 두 칸! 가득 차면 합동기.":game.Stage==1?
-                "둘이 치는 합동기. 친구를 맞혀도 위력은 그대로야.":"범장원은 뺏은 체력을 반대편에 꽃으로 건네.";
+                "둘이 치는 합동기. 친구를 맞혀도 위력은 그대로야.":"솜대장이 뺏은 체력은 사탕으로 반대편에 가.";
             if(changedOdds) guide="처음 맞은 우리 편의 도장 발동!  오발은 합동기 두 칸.";
             if(studyOdds) guide="다 읽었으면 Space로 시작해.";
             if(network && (votes.Count>0 || votes.Used)) guide="다 같이 확인하면 바로 시작해. 시간이 다 돼도 출발!";

@@ -171,8 +171,8 @@ namespace Sillyeok
             int band=gold || cause==Technique.Opener || cause==Technique.Pouch?Sun:heal?0x85ffab:0xff6371;
             string name=cause==Technique.Overtime?"끝장":partner>=0?Pair(actor,partner):NameOf(actor);
             string action=cause==Technique.Overtime?"추첨":(heal?"회복":"공격")+(gold?"  ×2":cause==Technique.Opener?"  ×3":"");
-            if(cause==Technique.Echo) action="뒷북";
-            if(cause==Technique.Bloom) action="꽃 회복";
+            if(cause==Technique.Echo) action="두 번째 쿵";
+            if(cause==Technique.Bloom) action="사탕 회복";
             if(cause==Technique.Pouch || cause==Technique.Payback) action=Technique.Name(cause);
             float length=Technique.Windup(cause,s.Spotlight,cue);
             float left=flying?0:Mathf.Clamp01(wind/length);

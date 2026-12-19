@@ -34,7 +34,7 @@ namespace Sillyeok
 
         void BuildParts()
         {
-            string[] names={"엽전 장단","주거니 받거니","꽃씨름 가락","발 구르기"};
+            string[] names={"매표소 마감","범퍼카 야간권","마지막 한 장","집게 출동"};
             for(int part=0;part<parts.Length;part++) {
                 // Each phrase lasts eight 4/4 bars at 120 bpm. Wrap the tails at sample zero.
                 var track=new float[Hz*16];

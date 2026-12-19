@@ -1,43 +1,35 @@
-# 실력겜 · 복작시장 장원전
+# 실력겜 · 마지막 한 장
 
-**Windows 64비트 개발판 0.13.0** · [플레이와 빌드 방법](docs/fortune-play.md) · [전투 키 바꾸기](docs/fortune-play.md#전투-키-바꾸기) · [시장 사건](docs/fortune-play.md#시장-사건) · [사고 빙고](docs/fortune-play.md#사고-빙고) · [운빨 영수증](docs/fortune-play.md#운빨-영수증) · [경기 전 확률표](docs/fortune-play.md#경기-전-확률표) · [한패 합동기](docs/reboot-concept.md#한패-합동기)
+**Windows 64비트 개발판 0.14.0** · [친구 초대와 조작법](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [원화](docs/art-concepts/after-hours-prompts.md) · [개발 기록](docs/development-log.md)
 
-ZIP을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 혼자 연습하거나 방 코드로 2~4명이 함께할 수 있다.
+천 장을 모으면 대왕 호랑이 인형을 준다. 여름 내내 모은 표가 999장. 모자란 한 장은 장단이 별사탕으로 바꿔 먹었다.
 
-운동화 네 켤레가 걸린 장원전. 우리 편이 사고를 칠수록 합동기가 빨리 찬다. 이번엔 휘영이 깡쇠와 짝이 됐다. [찰떡 특송](docs/fortune-play.md#금줄로-이어지면-한패) 한 상자, **같은 편 장단에게 배송 완료.**
+![폐장한 파도랜드에서 경품표를 세는 네 친구](docs/art-concepts/play/after-hours-counter.png)
 
-![결승에서 휘영과 깡쇠의 합동기가 장단에게 맞아 팀 체력 6을 잃는 순간](docs/art-concepts/play/duo-delivery.png)
+**경품이 결승에 직접 나온다.** 꿀꺽통과 DJ 쿵을 지나 솜대장까지 꺾으면 마지막 한 장을 받는다. 망치로 힘껏 내려찍었는데 우리 팀이 맞거나, 빈사 상태인 호랑이에게 별사탕이 날아가기도 한다.
 
-**각자 집에서 만나기**  모두 같은 버전으로 **친구랑 한판**을 누른다. 한 명이 **방 만들기 → 방 코드 복사**로 코드를 보내면 친구들은 **Ctrl+V → Enter**로 참가한다. 마지막 친구가 들어오면 다 같이 **준비 완료**를 누른다. 방장이 나가면 방도 닫힌다.
+![파도랜드 매표소 앞, 네 명이 꿀꺽통과 대결하는 인터넷 방](docs/art-concepts/play/after-hours-fight.png)
 
-네 친구는 체력 하나를 나눠 쓴다. WASD를 누르고 있으면 [씨름판](docs/art-concepts/play/arena.png)을 가로질러 상대 앞뒤를 누빈다. 이동과 기술은 직접 시도하고, 방향과 대상, 피해와 회복은 복권으로 뽑는다. 세 경기를 거치며 시장 도장이 쌓이고 최대 네 번까지 연쇄 사고가 난다. [노란 칸은 지금 터진 효과, 하늘색 칸은 원인이 된 타격](docs/fortune-play.md#누구-도장이-터졌지)이다. 친구의 사고를 놓쳤다면 Tab을 누르고 최근 일곱 건을 확인하자.
+## 한 판 해 보기
 
-예선에서 맨 먼저 맞은 선수가 [첫 손님](docs/art-concepts/play/first-customer.png)이다. 그 선수의 도장이 조건 없이 한 번 발동한다. 나를 때린 친구를 내가 살릴 수도 있다.
+압축본을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다.
 
-### 이번 장날에 생긴 일
+- **혼자** [연습 경기](docs/art-concepts/play/after-hours-cast.png)에서 내 선수를 선택한다. 친구 세 명은 자동으로 뛴다.
+- **친구와** 2~4명이 같은 버전에서 **친구랑 한판**을 누른다. 한 명이 방을 만들고 복사한 코드를 보낸다. 나머지는 **Ctrl+V → Enter**로 참가한다. 다 모이면 준비 완료를 누른다. 방장이 나가면 방이 닫힌다.
+- **전투 전** [우리 팀 행동 확률과 이번 경기 예상 승률](docs/art-concepts/play/after-hours-odds.png)이 함께 나온다. P로 자세히 보고 R로 더 읽을 수 있다. 연습은 멈추고 인터넷 방에서는 한 번에 한해 8초 연장된다.
 
-| 장면 | 해 볼 일 |
+| 하고 싶은 일 | 기본 조작 |
 |---|---|
-| [장터 입구에서 4인 출전](docs/art-concepts/play/cheer.png) | 대기실에서 서로의 선수를 눌러 교환한다. 전투 중에는 숫자 1~4로 웃고 사과하고 칭찬하고 항의할 수 있다. |
-| [오늘의 예선](docs/fortune-play.md#예선에-무슨-일이) | ‘꼬인 끈’이 뜨면 상대 공격과 아군 오발이 40%씩이다. [한약 시음](docs/art-concepts/play/tonic-table.png) 날엔 상대를 치료할 확률도 두 배로 오른다. |
-| [되갚기](docs/art-concepts/play/payback-ready.png) | 장단이 휘영을 때렸다. 받은 만큼 돌려주는 북은 장단한테 갈까, 둥둥장군한테 갈까? [결과 보기](docs/art-concepts/play/payback-land.png) |
-| [결승 직전 확률표](docs/art-concepts/play/opening-odds.png) | 상대를 칠 확률은 60%, 우리 편을 칠 확률은 20%. 지금 남은 체력과 도장으로 이번 상대를 이길 확률도 미리 본다. 전투 중에는 Tab을 누르고 있자. |
-| [최종 우승 확률](docs/art-concepts/play/title-odds.png) | 지금 상대를 이길 확률과 범장원까지 쓰러뜨릴 확률을 나란히 확인한다. [결산표](docs/art-concepts/play/title-path.png)에 경기별 우승 전망이 남는다. |
-| [풍물마당에서 터진 아군 오발](docs/art-concepts/play/friends.png) | 연습에선 자동 선수도 항의와 사과를 주고받는다. 곱빼기 복권이 뜨면 피해도 회복도 두 배다. |
-| [금줄로 만난 두 사람](docs/art-concepts/play/duet-ready.png) | [Q로 파고들거나](docs/art-concepts/play/dash-trail.png) [E로 내려찍어](docs/art-concepts/play/slam-dust.png) 보자. 합동기 짝과 각자 다른 동작을 골라도 맞을 사람은 추첨으로 뽑는다. |
-| [범장원의 꽃값](docs/art-concepts/play/flowers.png) | 홍시에게서 뺏은 체력 5가 모란을 따라 호랑이에게 넘어간다. 운이 좋으면 거꾸로 흐른다. |
-| [한 번에 두 줄!](docs/art-concepts/play/team-bingo.png) | 범장원이 휘영에게 체력 5를 줬다. ‘상대의 선물’과 ‘꽃값 환불’이 같이 찍혔다. Tab을 누르고 다음 한 줄을 기다려 보자. |
-| [결산과 예상 승률](docs/art-concepts/play/stage-results.png) | 예상 승률 49.5%로 준결승을 이긴 우리 팀. 결승은 어땠을까? B로 우리 팀 빙고도 펼쳐 보자. |
-| [같이 보기](docs/fortune-play.md#친구와-같이-보기) | 누가 범장원을 살렸어? 명장면에서 G로 친구를 불러 같은 순간을 보고 1~4로 반응하자. |
-| [명장면 보관함](docs/fortune-play.md#명장면-보관함) | 다시 보며 F를 누르면 장면이 남는다. 게임을 껐다 켠 뒤에도 첫 화면에서 F로 열 수 있다. |
-| [한 타씩 다시 보기](docs/art-concepts/play/review-hit.png) | 결산에서 숫자 1~3으로 장면을 고른다. Space로 정지하고 좌우 방향키로 누가 누구를 때리거나 살렸는지 짚어 본다. |
-| [기념 딱지 수첩](docs/art-concepts/play/album.png) | 호랑이를 치료해도 딱지를 받는다. 아홉 종을 다 모아도 승률은 그대로다. |
+| 이동과 공격 | WASD, 왼쪽 클릭 또는 J. Space로 회피, Q로 파고들기, E로 내려찍기를 시도한다. |
+| 친구의 사고 확인 | 왼쪽 아래에 최근 행동이 나온다. Tab을 누르면 최근 일곱 건과 시작 승률을 본다. 숫자 1~4로 말풍선을 보낸다. |
+| 결산에서 다시 보기 | L로 운빨 영수증, B로 빙고, 숫자 1~3으로 명장면을 펼친다. G로 친구와 같은 장면을 볼 수 있다. |
+| 한 장면 남기기 | 다시 보기에서 F로 보관한다. 혼자 다시 보는 중 C로 파도일보를 열고 S를 누르면 별명과 방 코드를 뺀 PNG가 내 PC에 저장된다. |
 
-[플레이와 빌드 방법](docs/fortune-play.md) · [세계관과 여덟 인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [제작 원화 16장](docs/art-concepts/festival-assets.md) · [개발 기록](docs/development-log.md)
+네 친구는 체력 하나를 나눠 쓴다. 경기마다 받은 도장이 쌓여 한 번에 네 번까지 효과가 이어진다. 타이밍과 입력은 화면 속 동작을 바꾼다. 방향, 적중 대상, 피해와 회복, 최종 승패는 전부 추첨이 정한다.
 
-인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 사용량 제한이나 장애 시 연결이 지연될 수 있다. 같은 사설망이라면 **LAN · 직접 연결**도 가능하다.
+인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 같은 사설망에 있다면 **LAN · 직접 연결**도 가능하다.
 
-소스에서 만들 때는 Unity 6.3 LTS, .NET 10 SDK, Rust MSVC x64가 설치된 Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행한다. 결과는 `dist/Festival/Sillyeok.exe`다. 친구에게는 [압축본 만드는 법](docs/fortune-play.md)에 따라 묶은 ZIP을 전한다.
+소스에서 만들 때는 Unity 6.3 LTS, .NET 10 SDK, Rust MSVC x64가 설치된 Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행한다. 실행 파일은 `dist/Festival/Sillyeok.exe`다. [빌드와 검사 방법](docs/fortune-play.md) · [복작시장 개발 기록](https://github.com/sanu1227/MoneyTown/blob/4142afc/README.md)
 
 ---
 

@@ -45,8 +45,8 @@ namespace Sillyeok
             "상대가 아직도 신발 자국을 세고 있대.",
             "환자분, 다음 경기도 예약해 드릴까요?",
             "우리끼리 싸운 점수도 쳐 주는 거지?",
-            "오늘 치료비는 전부 외상입니다.",
-            "한 장 더 찍으면 국밥이 공짜래!"
+            "줄 서세요. 하나씩 드릴게요.",
+            "한 번만 더 찍으면 뭐 주나요?"
         };
 
         void PlayFilm(int stage)
@@ -185,10 +185,10 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.83f);
             ui.Box(0,0,1600,8,s.Won?Sun:Chili);
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
-            ui.Words(s.Won?"장원 등극!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
-            ui.Words(s.Won?"잠깐, 전부 왼발이잖아!":"참가상은 신발 끈 한 가닥",337,23,665,86,53,White,TextAnchor.MiddleLeft,2);
+            ui.Words(s.Won?"우승!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
+            ui.Words(s.Won?"잠깐, 얘 문에 걸렸어.":"여전히 999장",337,23,665,86,53,White,TextAnchor.MiddleLeft,2);
             if(!Invited) {
-                ui.Words(s.Won?"까랑   “오른발은 다음 장날!”":"까랑   “잠깐! 그거 당기면 다 풀려!”",
+                ui.Words(s.Won?"까랑   “옆으로 눕혀 봐요!”":"까랑   “내일 아침 열 시에 봐요.”",
                     72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
                 TitlePath();
                 ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
@@ -281,12 +281,12 @@ namespace Sillyeok
             ui.Box(x+5,y+5,468,142,Ink,13);
             ui.Box(x+6,y+5,130,142,shade,13);
             if(hit.From<0) {
-                string name=clip.Stage==2?"Tiger":"Rivals";
+                string name=clip.Stage==2?"Plush":"Rivals";
                 ui.Actor(name,clip.Stage==2?1:clip.Stage*2+1,x+69,y+133,124);
             } else ui.Actor(Roster.Art[game.Players[hit.From].Hero],2,x+69,y+135,122);
             ui.Box(x+11,y+8,38,37,Ink,4);
             ui.Words((index+1).ToString(),x+12,y+6,36,38,22,Sun);
-            string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"곱빼기":hit.Partner>=0?"합동기":"한 방";
+            string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"더블":hit.Partner>=0?"합동기":"한 방";
             ui.Words(Roster.Rounds[clip.Stage]+" 명장면    /    "+tag,x+147,y+5,302,38,21,hot?Aqua:Sun,TextAnchor.MiddleLeft);
             string subject=hit.From<0?Roster.Beasts[clip.Stage]:NameOf(hit.From);
             string target=hit.To<0?Roster.Beasts[clip.Stage]:NameOf(hit.To);

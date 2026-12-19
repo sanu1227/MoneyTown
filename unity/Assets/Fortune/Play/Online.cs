@@ -446,7 +446,7 @@ namespace Sillyeok
         void Lobby()
         {
             var mine=room.Seats[me];
-            Title(internet?"인터넷  /  대기실":"대기실  /  끈 하나","방 코드   "+(internet?DisplayInvite(room.Code):room.Code),
+            Title(internet?"인터넷  /  대기실":"대기실  /  파도랜드","방 코드   "+(internet?DisplayInvite(room.Code):room.Code),
                 internet?"두 명 이상 모여 모두 준비하면 출발!    ·    방장이 나가면 방이 닫혀.":"2명 이상 모두 준비하면 출발!    "+invite);
             int ready=0;
             foreach(var p in room.Seats) if(p.Ready) ready++;

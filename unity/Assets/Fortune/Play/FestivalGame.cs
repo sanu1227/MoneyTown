@@ -19,6 +19,12 @@ namespace Sillyeok
         readonly List<Choice> options=new List<Choice>();
         readonly List<Choice> pending=new List<Choice>();
         readonly Stack<Choice> spare=new Stack<Choice>();
+        string ParkStoryKey => ProfileKey("after-hours");
+#if FESTIVAL_PROBE
+        string LegacyStoryKey => ProfileKey("previous-opening");
+#else
+        const string LegacyStoryKey="festival.story";
+#endif
         Page page,afterStory;
         Board ui;
         int selected,focus,book;
@@ -56,9 +62,10 @@ namespace Sillyeok
             previousMouse=ui.Pointer();
             BuildSounds();
             feedback=Mathf.Clamp(PlayerPrefs.GetInt("festival.feedback",2),0,2);
-            readStory=PlayerPrefs.GetInt("festival.story",0)>0;
+
             Go(Page.Home);
             StartChecks();
+            readStory=readStory || PlayerPrefs.GetInt(ParkStoryKey,0)==1;
             ReadAlbum();
             ReadCoach();
             showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
@@ -85,7 +92,7 @@ namespace Sillyeok
             if(next==Page.Game) { fresh=0; ClearReactions(); }
             if(next==Page.Opening) {
                 openingAt=Clock;
-                gongStruck=false;
+                candyChime=false;
             }
             focus=0;
             focusMouse=false;
@@ -445,7 +452,7 @@ namespace Sillyeok
                 case "origin": afterStory=page; Go(Page.Opening); break;
                 case "continue":
                     readStory=true;
-                    PlayerPrefs.SetInt("festival.story",1);
+                    PlayerPrefs.SetInt(ParkStoryKey,1);
                     Go(afterStory);
                     if(page==Page.Draft) focus=selected;
                     break;

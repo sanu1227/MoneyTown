@@ -54,14 +54,14 @@ namespace Sillyeok
         public static string Name(int cause)
         {
             switch(cause) {
-                case Coin: return "엽전 뒤집기";
-                case Drum: return "두드림 · 첫 북";
-                case Echo: return "두드림 · 뒷북";
-                case Bite: return "꽃값 뜯기";
-                case Bloom: return "꽃값 받기";
-                case Duet: return "한패 합동기";
+                case Coin: return "토큰 뒤집기";
+                case Drum: return "더블 비트 · 1타";
+                case Echo: return "더블 비트 · 2타";
+                case Bite: return "사탕 뺏기";
+                case Bloom: return "사탕 받기";
+                case Duet: return "둘이서 합동기";
                 case Opener: return "첫인상  ×3";
-                case Pouch: return "복주머니";
+                case Pouch: return "랜덤 캡슐";
                 case Payback: return "되갚기";
                 case Overtime: return "끝장 추첨";
                 default: return IsSeal(cause)?Roster.Seals[cause]:"기본 행동";

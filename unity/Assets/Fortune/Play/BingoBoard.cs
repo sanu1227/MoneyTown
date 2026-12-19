@@ -174,9 +174,9 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.88f);
             ui.Box(0,0,1600,10,Sun);
             ui.Badge(63,39,245,63,Sun);
-            ui.Words("복작시장   /   결산",62,40,243,58,23,Ink);
+            ui.Words("파도랜드   /   결산",62,40,243,58,23,Ink);
             ui.Words(BingoTitle(view.Total),332,21,708,90,54,White,TextAnchor.MiddleLeft,2);
-            ui.Words(view.Total==8?"아홉 칸을 다 채웠다!":view.Total==0?"다음 장날엔 한 줄 가자!":"노란 칸이 빙고를 완성했어!",
+            ui.Words(view.Total==8?"아홉 칸을 다 채웠다!":view.Total==0?"다음 판엔 한 줄 가자!":"노란 칸이 빙고를 완성했어!",
                 989,38,532,68,28,Sun,TextAnchor.MiddleRight);
             string help=view.Marked==0?"가로, 세로, 대각선으로 세 칸을 잇자. 한 칸에는 처음 벌어진 일만 남아.":
                 "찍힌 칸을 누르거나 숫자 1~9로 그 순간을 다시 봐. 한 칸에는 처음 생긴 일만 남아.";

@@ -12,7 +12,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             Application.targetFrameRate=120;
-            var names=new[]{"복작시장단골","왼발만네켤레","풀린끈수선공","징치고도망감"};
+            var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
             int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
             int shown=0,distant=0,compact=0,drums=0,covered=0;
             float farDrum=0;

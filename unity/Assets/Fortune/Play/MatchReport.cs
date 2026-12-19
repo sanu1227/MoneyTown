@@ -10,9 +10,9 @@ namespace Sillyeok
             var s=game;
             string label=Technique.Name(s.Cause),detail;
             switch(s.Cause) {
-                case Technique.Coin: detail="앞면은 우리, 뒷면은 엽전통!"; break;
+                case Technique.Coin: detail="앞면은 우리, 뒷면은 꿀꺽통!"; break;
                 case Technique.Drum: detail="두 번째는 누가 맞을까?"; break;
-                case Technique.Bite: detail="꽃값은 누가 낼까?"; break;
+                case Technique.Bite: detail="누구 사탕을 뺏어 갈까?"; break;
                 case Technique.Duet:
                     int id=DuoId(s.Actor,s.Partner);
                     Broadcast(Duo.Call(id),Pair(s.Actor,s.Partner),true,crest:id);
@@ -20,7 +20,7 @@ namespace Sillyeok
                 case Technique.Opener: detail=s.Healing?"첫 회복이 세 배!":"첫 타가 세 배!"; break;
                 case Technique.Overtime: detail="한쪽이 쓰러진다!"; break;
                 default:
-                    label=s.Double?"곱빼기 복권  ×2":NameOf(s.Actor)+"의 한 수";
+                    label=s.Double?"더블 찬스  ×2":NameOf(s.Actor)+"의 한 수";
                     detail=s.Double?(s.Healing?"이번엔 누굴 살릴까?":"누가 두 배로 맞을까?"):"결과는 잠시 후!";
                     break;
             }

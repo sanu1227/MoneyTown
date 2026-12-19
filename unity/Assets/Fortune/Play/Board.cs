@@ -55,7 +55,7 @@ namespace Sillyeok
             foreach(var t in art) textures.Add(t.name,t);
             font=Resources.Load<Font>("KoreanFont");
             if(!font) throw new InvalidOperationException("KoreanFont missing");
-            var canvas=new GameObject("복작시장",typeof(Canvas)).GetComponent<Canvas>();
+            var canvas=new GameObject("파도랜드",typeof(Canvas)).GetComponent<Canvas>();
             canvas.transform.SetParent(parent,false);
             canvas.renderMode=RenderMode.ScreenSpaceCamera;
             canvas.worldCamera=fixedSize?printCamera:Camera.main;
@@ -226,28 +226,29 @@ namespace Sillyeok
             var image=Take(active.Drawings,ref active.ImageCount,x,y,width,height,tint,opacity,rotation);
             var atlas=textures[name];
             image.texture=atlas;
-            Rect uv=new Rect(0,0,1,1);
-            if(cell>=0 && name=="Keepsakes") uv=new Rect((cell%3)/3f,(2-cell/3)/3f,1f/3f,1f/3f);
-            else if(cell>=0) {
-                float split=name=="Rivals"?600f/atlas.width:name=="RivalHit"?608f/atlas.width:.5f;
-                uv=new Rect((cell&1)==0?0:split,cell<2?.5f:0,(cell&1)==0?split:1-split,.5f);
-            }
+            int count=name=="Keepsakes"?3:2;
+            float unit=1f/count;
+            Rect uv=cell<0?new Rect(0,0,1,1):new Rect(cell%count*unit,(count-1-cell/count)*unit,unit,unit);
             if(flip) { uv.x+=uv.width; uv.width=-uv.width; }
             image.uvRect=uv;
         }
+
         public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0,
             float tilt=0,int tint=White,float opacity=1)
         {
-            float baseLine=name=="Gong"?.955f:name=="Fan"?.915f:name=="Tiger"?(cell==0?.845f:.93f):
-                name=="Windup"?.96f:name=="Finish"?.89f:name=="RivalHit"?(cell==1?.91f:.955f):
-                name=="Rivals"?(cell==1?.83f:cell==2?.96f:.93f):.938f;
-            float half=name=="Rivals"?600:name=="RivalHit"?608:627;
-            float ratio=((cell&1)==0?half:1254-half)/627f;
-            Art(name,cell,cx-size*ratio*.5f,feet-size*baseLine-lift,size*ratio,size,flip,opacity,tilt,tint);
+            var frame=PoseFrame.At(name,cell);
+            var atlas=textures[name];
+            float w=frame.Right-frame.Left,h=frame.Bottom-frame.Top;
+            float unit=size/PoseFrame.Cell;
+            var image=Take(active.Drawings,ref active.ImageCount,cx-w*unit*.5f,
+                feet-lift-(frame.Ground-frame.Top)*unit,w*unit,h*unit,tint,opacity,tilt);
+            image.texture=atlas;
+            image.uvRect=new Rect((float)(flip?frame.Right:frame.Left)/atlas.width,
+                1-(float)frame.Bottom/atlas.height,(flip?-w:w)/atlas.width,h/atlas.height);
         }
         public void Backdrop()
         {
-            Art("Festival",-1,0,0,1600,900);
+            Art("GrandPrize",-1,0,0,1600,900);
             Box(0,0,1600,900,0x14143b,0,.81f);
         }
     }

@@ -13,10 +13,10 @@ namespace Sillyeok
         bool inspecting;
         static readonly string[] Excuses={
             "좋아. 손목은 풀렸네.", "박자 맞추랬지, 친구 맞추랬나?",
-            "잠깐, 방금 누구 장부였지?", "배송지는 정확했는데."
+            "팝콘은 안 쏟았지?", "친구야, 숙였어야지."
         };
         bool Replay => game.Phase==Phase.Replay;
-        string Venue => game.Stage==0?"MarketGate":game.Stage==1?"DrumCourt":"Festival";
+        string Venue => game.Stage==0?"Boardwalk":game.Stage==1?"Bumpers":"GrandPrize";
         bool ShowingHistory => !Replay && !menu && (inspecting || historyOpen);
         string NameOf(int seat) => seat<0 ? Roster.Beasts[game.Stage] :
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
@@ -29,7 +29,7 @@ namespace Sillyeok
         {
             if(h.Cue==SealCue.Guest) return "첫 손님 · "+Technique.Name(h.Cause);
             if(h.Cue==SealCue.Twin) return "쌍도장 · "+Technique.Name(h.Cause);
-            if(h.Double) return "곱빼기 복권  ×2";
+            if(h.Double) return "더블 찬스  ×2";
             if(h.Partner>=0) {
                 int id=DuoId(h.From,h.Partner);
                 return h.Verb>=5 || h.PartnerVerb>=5
@@ -91,7 +91,7 @@ namespace Sillyeok
             ui.Words(Roster.Rules[game.Rule],60,225,174,48,23,Ink);
             if(game.Rule==MarketRule.Payback) {
                 ui.Words(Roster.RuleInfo[game.Rule],253,217,620,31,21,White,TextAnchor.MiddleLeft);
-                ui.Words("돌려받는 쪽   ·   처음 행동한 선수 50%   /   둥둥장군 50%",253,246,620,31,22,Aqua,TextAnchor.MiddleLeft);
+                ui.Words("돌려받는 쪽   ·   처음 행동한 선수 50%   /   DJ 쿵 50%",253,246,620,31,22,Aqua,TextAnchor.MiddleLeft);
             } else ui.Words(Roster.RuleInfo[game.Rule],253,225,620,48,23,White,TextAnchor.MiddleLeft);
             ui.Badge(58,282,180,49,Sun,11);
             ui.Words(Roster.Signatures[stage],60,282,174,48,23,Ink);
@@ -124,7 +124,7 @@ namespace Sillyeok
 
         void DrawBeast(float center,float feet,float size,int pose,float lift)
         {
-            if(game.Stage==2) ui.Actor("Tiger",pose,center,feet,size,false,lift);
+            if(game.Stage==2) ui.Actor("Plush",pose,center,feet,size,false,lift);
             else ui.Actor("Rivals",game.Stage*2+(pose==1?1:0),center,feet,size,false,lift);
         }
 
@@ -209,10 +209,10 @@ namespace Sillyeok
                 }
                 else if(s.Cause==Technique.Payback && beat.Landed && age>=6 && hit.From>=0) {
                     Broadcast(NameOf(s.Actor)+"의 되갚기  "+Roster.Change(hit),
-                        NameOf(hit.From)+"  /  둥둥장군  반반!",true);
+                        NameOf(hit.From)+"  /  DJ 쿵  반반!",true);
                 }
                 else if(s.Cause==Technique.Pouch && beat.Landed && age>=6) {
-                    Broadcast(NameOf(s.Actor)+"의 복주머니","피해 8  /  회복 8",true);
+                    Broadcast(NameOf(s.Actor)+"의 랜덤 캡슐","피해 8  /  회복 8",true);
                 }
                 else if(report) {
                     string reply=null;

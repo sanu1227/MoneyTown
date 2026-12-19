@@ -60,7 +60,7 @@ namespace Sillyeok
             if(bytes==null || bytes.Length==0) throw new IOException("Empty front page");
             Directory.CreateDirectory(folder);
             string time=DateTime.Now.ToString("yyyyMMdd_HHmmss_fff",CultureInfo.InvariantCulture);
-            string name="복작일보_"+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
+            string name="파도일보_"+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
             string path=Path.Combine(folder,name);
             string temp=path+".tmp";
             bool created=false;
