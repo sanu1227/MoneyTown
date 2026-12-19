@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,6 +12,7 @@ namespace Sillyeok.Editor
     {
         const string PathToScene="Assets/Scenes/Festival.unity";
         const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
+        const string IconPath="Assets/Fortune/AfterHours/Bite.png";
         static readonly string[] Art={"Poster","GrandPrize","Mallet","Tambourine","Popcorn","Wing","Rivals","Plush","Broadcast",
             "LastTicket","Windup","Finish","RivalHit","Boardwalk","Bumpers","Keepsakes","Turnstile","Refund"};
 
@@ -100,7 +102,16 @@ namespace Sillyeok.Editor
             bool resize=PlayerSettings.resizableWindow,background=PlayerSettings.runInBackground;
             bool timings=PlayerSettings.enableFrameTimingStats;
             var mode=PlayerSettings.fullScreenMode;
+            var icon=AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if(!icon || icon.width!=icon.height || icon.width<256)
+                throw new InvalidOperationException("정사각형 별사탕 아이콘이 필요합니다. "+IconPath);
+            var desktop=NamedBuildTarget.Standalone;
+            var oldIcons=PlayerSettings.GetIcons(desktop,IconKind.Application);
+            var sizes=PlayerSettings.GetIconSizes(desktop,IconKind.Application);
+            if(sizes.Length==0) throw new InvalidOperationException("Windows 아이콘 크기 목록이 비어 있습니다.");
             try {
+                PlayerSettings.SetIcons(desktop,Array.ConvertAll(sizes,_=>icon),IconKind.Application);
+                Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
                 PlayerSettings.bundleVersion="0.14.0";
@@ -127,6 +138,7 @@ namespace Sillyeok.Editor
                 PlayerSettings.resizableWindow=resize;
                 PlayerSettings.runInBackground=background;
                 PlayerSettings.enableFrameTimingStats=timings;
+                PlayerSettings.SetIcons(desktop,oldIcons,IconKind.Application);
                 AssetDatabase.SaveAssets();
             }
         }
