@@ -99,7 +99,7 @@ namespace Sillyeok
                 Select("nightSealPage7"); yield return end;
                 Shot("pass-signals");
                 Select("nightSealShow11"); yield return end;
-                CheckThat(sample.Signal && sample.Index==TurnSample.Total-1 && Trip.Boss,"from signal stamps");
+                CheckThat(sample.Signal && sample.Index==TurnSample.CarryStart-1 && Trip.Boss,"from signal stamps");
                 Select("turnHit"); limit=800;
                 while(!SampleFinished && --limit>0) local.Tick();
                 yield return end;

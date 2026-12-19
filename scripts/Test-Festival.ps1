@@ -27,8 +27,8 @@ if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chor
     throw 'Use Expedition with Network. The optional Special needs current clients.'
 }
 if($Special -and !$Expedition) {throw 'Use Special with Expedition'}
-$currentBuild='0.23.0'
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0')
+$currentBuild='0.24.0'
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0')
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -94,6 +94,19 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     if(!(Test-FestivalPrevious $kind)) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
+        if($night.Carries -isnot [bool] -or $night.Carries -or
+            $night.Cases -isnot [array] -or $night.Cases.Count -ne 0) {throw "Unexpected parcel in $kind"}
+        [void]$night.Remove('Carries')
+        [void]$night.Remove('Cases')
+        foreach($key in 'CaseAt','CaseBy','CaseRoll') {
+            if($night[$key] -isnot [long] -or $night[$key] -ne 0){throw "Unexpected $key in $kind"}
+            [void]$night.Remove($key)
+        }
+        $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.23\.0\s*$' -Quiet) {
+            if(!$night.Signals -or $night.Party) {throw "Shared broadcast rules missing in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         foreach($key in 'Party','Signals') {
             if($night[$key] -isnot [bool] -or $night[$key]){throw "Unexpected $key in $kind"}
             [void]$night.Remove($key)
@@ -123,7 +136,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22|23)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -211,7 +224,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { '0.22.0' } else { $priorBuilds }
+        $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { @('0.22.0','0.23.0') } else { $priorBuilds }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -274,7 +287,7 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 200
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=188 boardings=24 gear=64 broadcasts=12$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=213 boardings=24 gear=64 broadcasts=12 parcels=25$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -558,6 +571,13 @@ try {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
+            if(!$PreviousQA) {
+                $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
+                $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Carries -or $expeditionState.Cases.Count -ne 5) {throw 'Missing luggage'}
+                $opened=@($expeditionState.Cases | Where-Object At -GT 0).Count
+                Write-Output "Matched 5 parcel slips ($opened opened) on $Players clients."
+            }
             if($Special) {
                 $v=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json
                 if(!$v.Expeditions[0].Party -or $v.Expeditions[0].StreetShows -ne 63 -or $v.Expeditions[0].BossShows -ne 63) {

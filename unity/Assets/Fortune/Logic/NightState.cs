@@ -85,6 +85,7 @@ namespace Sillyeok
         {
             WorkAt=WorkBy=-1;
             WorkRoll=0;
+            CaseRoll=CaseBy=CaseAt=0;
             StuntRoll=StuntAt=StuntBy=StuntId=StuntPower=0;
             StuntSeat=StuntDelta=StuntTeam=StuntEnemy=StuntCharge=0;
             MixAt=MixBy=MixRoll=0;
@@ -109,6 +110,7 @@ namespace Sillyeok
             copy.Zones=(int[])Zones.Clone();
             copy.Kits=new NightKit[Kits.Length];
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
+            if(Carries) copy.Cases=Array.ConvertAll(Cases,p=>p.Copy());
             copy.Pack=new NightPack();
             copy.PaidSignals=copy.PaidMix=copy.PaidGold=copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;
             copy.Reset();

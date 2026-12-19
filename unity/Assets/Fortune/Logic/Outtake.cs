@@ -5,18 +5,19 @@ namespace Sillyeok
     // Reconstruct the strip from a resolved contact. No new random draw, no
     // arbitrary chat text and no dependence on the client's replay clock.
     public enum Gag { None, Dodged, RivalMedic, Friend, Self, Duo, FreeCare,
-        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast }
+        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery }
 
     [Serializable]
     public struct Outtake
     {
         public int Turn, Number, Round, At, Stub, From, To, Mate, Speak, Verb;
-        public int Delta, Left, Combo, Unit, Splash, Ride;
+        public int Delta, Left, Combo, Unit, Splash, Ride, Parcel;
         public bool Auto, Twice, Waste;
 
         public static readonly string[] Boasts={"적만 칠게!","다 피한다!","내가 살릴게!","한 방 컷!"};
         public Gag Joke {
             get {
+                if(Parcel>0) return Gag.Delivery;
                 if(Ride>0) return Gag.Boarding;
                 if(SignalTicket.Is(Stub)) return Gag.Broadcast;
                 if(From>=0 && To>=0 && Left==0 && Delta<0)
@@ -46,6 +47,7 @@ namespace Sillyeok
                 int score=Irony?50:0;
                 if(Left==0 && Delta<0) score+=100;
                 if(Combo!=0 || Mate>=0 || Twice) score+=19;
+                if(Parcel>0) score+=390;
                 if(Ride>0) score+=175;
                 if(BlackTicket.Is(Stub)) score+=42;
                 if(SignalTicket.Is(Stub)) {
@@ -79,7 +81,8 @@ namespace Sillyeok
             // the presenter's words in the mouth of a follower or the rival.
             bool aired=SignalTicket.Is(t.Stub);
             if(aired && (a<0 || h.Order!=0)) return;
-            bool jumped=!aired && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
+            int parcel=NightCarry.Is(h.Source-1)?h.Source-NightCarry.Start:0;
+            bool jumped=!aired && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
             int speaker=jumped?b:a>=0?a:b;
             int unit=-1,others=0;
             if(s.Night!=null && !s.Night.Boss && (a<0 || b<0)) {
@@ -90,7 +93,7 @@ namespace Sillyeok
             }
             var cut=new Outtake {
                 Turn=t.Id, Number=t.Number, Round=s.RoundKey, At=h.At, Stub=t.Stub,
-                From=a, To=b, Mate=h.Partner, Speak=speaker, Ride=ride,
+                From=a, To=b, Mate=h.Partner, Speak=speaker, Ride=ride, Parcel=parcel,
                 Verb=speaker>=0?t.Picks[speaker]:0, Auto=speaker>=0 && (t.TimedOut&(1<<speaker))!=0,
                 Delta=h.Delta, Left=b>=0?s.Team:s.Enemy, Unit=unit, Splash=others,
                 Combo=h.Combo, Twice=h.Double, Waste=h.Overflow>0 || s.Night==null && h.Delta==0 && s.Healing
@@ -136,6 +139,15 @@ namespace Sillyeok
                     (uint)c.Splash>5 || c.Unit< -1 || c.Unit>=6 ||
                     c.Joke==Gag.None) return false;
                 bool street=s.Night!=null && c.Round%4!=3;
+                if(c.Parcel!=0) {
+                    int from=c.Round/4-1;
+                    if(!street || !s.Night.Carries || (uint)from>=5 || c.From<0 || c.Speak!=c.From ||
+                        c.Mate>=0 || c.Ride!=0 || c.Combo!=0 || c.Twice || TurnTable.Kind(c.Stub)!=Surprise.Normal ||
+                        s.Night.Cases==null || from>=s.Night.Cases.Length || c.Parcel!=1+s.Night.Zones[from]) return false;
+                    var note=s.Night.Cases[from];
+                    if(note==null || !note.Opened || note.At!=c.At || note.Key!=c.Round || note.Delta!=c.Delta ||
+                        note.Opener!=c.From || note.To!=c.To) return false;
+                }
                 if(c.Ride!=0 && (!street || !s.Night.Stunts || (uint)(c.Ride-1)>=NightStunt.Names.Length ||
                     (c.Ride-1)/NightStunt.Acts!=c.Round/4 || c.From<0 || c.Speak!=c.From ||
                     c.Mate==c.From || TurnTable.Kind(c.Stub)!=Surprise.Normal || (s.Night.ActsSeen&(1<<c.Round))==0 ||

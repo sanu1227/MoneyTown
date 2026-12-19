@@ -163,7 +163,7 @@ internal static partial class NightChecks
     {
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
         Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
-            TurnSample.Total==TurnSample.SignalStart+SignalTicket.Count*2,"all boarding scenes");
+            TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.Total==TurnSample.CarryStart+25,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -192,6 +192,13 @@ internal static partial class NightChecks
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                if(sample.Parcel) {
+                    var receipt=s.Night.Incoming;
+                    Check(receipt.Opened && receipt.At>opened && receipt.Opener==sample.Employee &&
+                        s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
+                        s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
+                        "delivery performance "+i);
+                }
                 if(sample.Signal) {
                     Check(s.Turn.CutCount==1 && s.Turn.Cuts[0].Joke==Gag.Broadcast &&
                         s.Turn.Cuts[0].Speak==s.Turn.Cuts[0].From,"broadcast strip "+i);

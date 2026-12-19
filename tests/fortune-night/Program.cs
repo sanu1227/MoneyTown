@@ -17,6 +17,8 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--cases") { ParcelTests(int.Parse(args[1])); return; }
+        if(args.Length==1 && args[0]=="--case-cast") { CastCases(); return; }
         if(args.Length==2 && args[0]=="--mix") { CheckMix(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--stunts") { CheckStunts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--jobs") { CheckWork(int.Parse(args[1])); return; }
@@ -40,6 +42,7 @@ internal static partial class NightChecks
         StampChecks();
         CheckGold();
         CheckSignals();
+        ParcelTests(100);
         CheckStunts(75);
         CheckMix(500);
         int runs=args.Length==0?500:int.Parse(args[0]);
@@ -103,7 +106,8 @@ internal static partial class NightChecks
                         Check(h.From>=-1 && h.From<count && h.To>=-1 && h.To<count &&
                             h.Order<=3 && h.Order>=0 && h.Source>=0 && (h.Source<=C.Fare+1 ||
                             n.MixedGear && NightMix.Is(h.Source-1) && h.From>=0 && h.Order==1 &&
-                            h.Source==1+NightMix.Code(n.Kits[h.From])),"impact");
+                            h.Source==1+NightMix.Code(n.Kits[h.From]) ||
+                            n.Carries && NightCarry.Is(h.Source-1) && n.Incoming.Matches(h)),"impact");
                         Check(s.Team>=0 && s.Team<=s.MaxTeam && s.Enemy>=0 && s.Enemy<=s.MaxEnemy,"health");
                         foreach(var status in n.Status) Check(status.Shield>=0 && status.Shield<=4 && status.Balloons>=0 &&
                             status.Balloons<3 && status.Pending>=0 && status.Summons>=0,"status");

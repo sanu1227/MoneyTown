@@ -127,7 +127,7 @@ internal static partial class NightChecks
                 if(turn==1 && starts[i]==0) starts[i]=seed;
                 var route=new NightRoutes(seed^0x1a67e6d3u).Next();
                 int zone=boss?route[5]:(i+seen[i])%5;
-                var practice=boss?PracticeRound.BossTrial(seed,0,route,1,true):PracticeRound.StreetTrial(seed,0,zone,1,true);
+                var practice=boss?PracticeRound.BossTrial(seed,0,route,1,true,carry:false):PracticeRound.StreetTrial(seed,0,zone,1,true,carry:false);
                 var s=practice.State; var t=s.Turn;
                 while(s.Phase!=Phase.Result && t.Id<=turn) {
                     if(s.Picking) practice.Stamp(t.Id,5+t.Id%4);

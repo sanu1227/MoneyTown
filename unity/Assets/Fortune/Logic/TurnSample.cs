@@ -98,16 +98,25 @@ namespace Sillyeok
             new Stop(126546214,29,3,3,true), new Stop(73226493,29,3,0,true),
             new Stop(120500724,25,1,1,true), new Stop(287030696,27,6,1,true)
         };
+        static readonly Stop[] Parcels={
+            new Stop(241005,7,1,3), new Stop(241185,8,1,0), new Stop(241130,7,2,1), new Stop(243190,8,1,0), new Stop(241040,8,1,2),
+            new Stop(241186,11,1,3), new Stop(241166,13,1,1), new Stop(241051,13,2,3), new Stop(241301,12,2,0), new Stop(241036,13,2,2),
+            new Stop(241092,15,1,0), new Stop(241582,17,1,2), new Stop(241037,15,1,2), new Stop(242537,17,2,0), new Stop(241022,17,1,0),
+            new Stop(241263,24,1,0), new Stop(241323,22,2,3), new Stop(241108,20,1,1), new Stop(241458,23,1,3), new Stop(242698,24,1,2),
+            new Stop(241069,27,1,1), new Stop(241029,27,1,0), new Stop(241319,25,2,3), new Stop(241064,28,1,0), new Stop(241304,29,1,3),
+        };
         public static int MixStart => Count+Attractions.Length;
         public static int SignalStart => MixStart+Showcases.Length;
-        public static int Total => SignalStart+Broadcasts.Length;
+        public static int CarryStart => SignalStart+Broadcasts.Length;
+        public static int Total => CarryStart+Parcels.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
-        public bool Signal => Index>=SignalStart;
+        public bool Signal => Index>=SignalStart && Index<CarryStart;
+        public bool Parcel => Index>=CarryStart;
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
+        static Stop Scene(int index) => index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
@@ -118,6 +127,7 @@ namespace Sillyeok
         public static bool Matches(int index,int ticket)
         {
             if((uint)index>=Total) return false;
+            if(index>=CarryStart) return ticket>0 && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=SignalStart) return ticket==SignalTicket.First+(index-SignalStart)/2;
             if(index>=Count) return ticket>0 && ticket<TurnTable.Tickets && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index<TurnTable.Rare) return ticket==index+1;
@@ -131,9 +141,10 @@ namespace Sillyeok
             if((uint)index>=Total) throw new ArgumentOutOfRangeException(nameof(index));
             var sample=Scene(index);
             Index=index;
+            // Earlier episodes use their original rules to preserve their casts.
             Round=sample.LastBoss?
-                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true):
-                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true);
+                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel):
+                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,carry:Parcel);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

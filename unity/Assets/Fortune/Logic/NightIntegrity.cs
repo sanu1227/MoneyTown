@@ -18,7 +18,7 @@ namespace Sillyeok
                 s.MaxTeam!=20*s.Count || s.MaxEnemy!=Health(s.Count) ||
                 (uint)s.Team>s.MaxTeam || (uint)s.Enemy>s.MaxEnemy || (uint)s.Charge>s.Capacity ||
                 (uint)EntryCharge>s.Capacity || (uint)Setup>=1000000000 ||
-                s.Hits==null || s.Hits.Count>12 || (uint)s.Streak>3 ||
+                s.Hits==null || s.Hits.Count>12 || s.Hits.Contains(null) || (uint)s.Streak>3 ||
                 !Actor(s.Actor) || !Actor(s.Partner) || (uint)s.Verb>8 || (uint)s.PartnerVerb>8 ||
                 !Code(LastCode) || !Actor(LastOwner) || !Seat(LastTarget) || !Time(LastAt,s.Now) ||
                 (uint)DuetMask>=(1<<s.Count) || (uint)TriggerCount>100000 ||
@@ -76,16 +76,19 @@ namespace Sillyeok
                 }
                 if(index!=0) return false;
             }
+            if(!ValidCarry(s)) return false;
             int lastTime=-1;
             foreach(var h in s.Hits) {
-                if(h==null || !Actor(h.From) || !Actor(h.To) || !Actor(h.Partner) || !Actor(h.Original) ||
+                if(!Actor(h.From) || !Actor(h.To) || !Actor(h.Partner) || !Actor(h.Original) ||
                     // A rival can ring a player's turret or discharge its electricity.
                     // The telegraph belongs to the rival, the impact to the actual source.
                     !Action(h.Cause,h.Cause==Technique.NightSpecial?-1:h.From,h.Partner,h.Order,h.Double) || h.At<=lastTime || h.At>s.Now ||
                     h.Root<1 || h.Root>s.Roll || (uint)h.Order>=4 || (uint)h.Verb>8 || (uint)h.PartnerVerb>8 ||
-                    (uint)h.Source>(MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
+                    (uint)h.Source>(Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
                     (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
                     (uint)h.ChargeBefore>s.Capacity) return false;
+                if(NightCarry.Is(h.Source-1) && (Leg==0 || Boss || Incoming.Key!=Key ||
+                    h.Source!=NightCarry.Start+Origin+1 || !Incoming.Matches(h))) return false;
                 if(NightMix.Is(h.Source-1) && (h.From<0 || h.Cause!=Technique.NightEffect || h.Order!=1 ||
                     h.Source!=NightMix.Code(Kits[h.From])+1 || Kits[h.From].MixAt!=h.At ||
                     h.Raw!=Kits[h.From].MixRaw || h.Original!=Kits[h.From].MixOriginal ||
@@ -107,7 +110,7 @@ namespace Sillyeok
         }
         bool Actor(int a) => a>=-1 && a<Kits.Length;
         bool Seat(int a) => a>=-2 && a<Kits.Length;
-        bool Code(int v) => v>=-1 && v<=(MixedGear?NightMix.End:NightCatalog.Fare);
+        bool Code(int v) => v>=-1 && v<=(Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
         static bool Time(int v,int now) => v>=-1 && v<=now;
         bool ValidKit(NightKit k,int now)
         {

@@ -195,7 +195,10 @@ namespace Sillyeok
             s.Partner=-1; s.Verb=s.PartnerVerb=0;
             s.Cause=Technique.NightEffect;
             s.Double=s.Spotlight=false;
-            s.Healing=current.Amount>0 && !NightMix.Is(current.Code);
+            s.Healing=current.Amount>0 && !NightMix.Is(current.Code) && !NightCarry.Is(current.Code);
+            if(NightCarry.Is(current.Code)) {
+                n.CaseRoll=s.Roll; n.CaseBy=current.By; n.CaseAt=s.Now;
+            }
             return true;
         }
         void Open(int to,int value)
@@ -289,6 +292,7 @@ namespace Sillyeok
                 }
             }
             LandMix(h,hpBeforeImpact);
+            LandCase(h);
             if(h.Source>0) Signal(actor,h.Source-1,to,h.Delta);
             if(primary) {
                 root=new Record(h);
@@ -325,9 +329,10 @@ namespace Sillyeok
                         Fire(starter,played,flag,h.To);
                         if(playSlot==1) lastWeapon=starter;
                         QueueMix(starter,h);
+                        QueueCase(h);
                         Card(starter,root.To,played);
                     }
-                    if(partner>=0) Duet();
+                    if(partner>=0) { QueueCase(h); Duet(); }
                 }
                 AfterDirect(h);
                 // Closing time. A full boss action also bills one randomly chosen

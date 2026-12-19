@@ -12,7 +12,8 @@ internal static partial class NightChecks
     {
         var cities=new NightRoutes(3);
         for(int i=0;i<3817;i++) cities.Next();
-        var game=Match.ForNight(1226918146u,Heroes(3),cities.Next(),31).WithTurns();
+        // This regression reproduces the exact pre-carry sequence from a 0.22 room.
+        var game=Match.ForNight(1226918146u,Heroes(3),cities.Next(),31).WithTurns(carry:false);
         var s=game.State;
         while(s.Phase!=Phase.Result && s.Now<17537) game.NextNightBeat();
         var k=s.Night.Kits[1];

@@ -75,6 +75,22 @@ internal static class NightRooms
                 SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,
                 SupportsStunts=true,SupportsMix=true,SupportsSignals=signals
             };
+            var invalid=Hello(false);
+            invalid.SupportsCarry=true;
+            Check(rooms.Enter(invalid).error!=null,"shipment without signals");
+            var send=Hello(true);
+            send.SupportsCarry=first;
+            var box=rooms.Enter(send);
+            var accept=Hello(true,box.player.Code);
+            accept.SupportsCarry=!first;
+            var other=rooms.Enter(accept);
+            rooms.Receive(box.player,box.id,new Request{Op="ready",Value=1});
+            rooms.Receive(other.player,other.id,new Request{Op="ready",Value=1});
+            var shared=Wire.Decode<Report>(rooms.Snapshot(other.player,other.id));
+            Check(shared.IsValid() && shared.Playing && shared.SignalRules && !shared.CarryRules &&
+                !shared.State.Night.Carries,"0.23 fallback with broadcasts");
+            shared.CarryRules=true;
+            Check(!shared.IsValid(),"mismatched shipment room");
             var special=Hello(true);
             special.Party=true; special.Expedition=false;
             Check(rooms.Enter(special).error!=null,"no quick special");
@@ -135,7 +151,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -145,7 +161,7 @@ internal static class NightRooms
                 Check(View(i).Seats[i].Pin==i,"badge");
             }
             Check(View().Shelf==(1<<size)-1,"shared shelf");
-            Check(View().NewRules && View().GoldRules && View().StuntRules && View().MixRules && View().SignalRules,"current rules advertised");
+            Check(View().NewRules && View().GoldRules && View().StuntRules && View().MixRules && View().SignalRules && View().CarryRules,"current rules advertised");
             int level=size==4?5:size==3?3:2;
             void Level(int seat,int select) {
                 Check(rooms.Receive(clients[seat],ids[seat],new Request {Op="level",Value=select,Run=run}),"level command");
@@ -176,7 +192,7 @@ internal static class NightRooms
                 Check(view.Playing && view.Run==run && n.Key==0,"start");
                 Level(0,1);
                 Special(0,party?0:1,run);
-                Check(view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
+                Check(view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
                 var mismatch=View();
@@ -226,6 +242,8 @@ internal static class NightRooms
                         request.SupportsMix=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop broadcasts mid-run");
                         request.SupportsSignals=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop packages mid-run");
+                        request.SupportsCarry=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

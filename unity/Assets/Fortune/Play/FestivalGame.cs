@@ -113,7 +113,7 @@ namespace Sillyeok
             lastInput=-10;
             localVerb=0;
             buffered=0;
-            if(next==Page.Game) lastShot=lastBoarding=lastBoot=lastSwing=lastCall=lastFall=numberAt=-1;
+            if(next==Page.Game) lastShot=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastFall=numberAt=-1;
         }
 
         void ClearChoices(List<Choice> list)

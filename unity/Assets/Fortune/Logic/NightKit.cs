@@ -36,11 +36,13 @@ namespace Sillyeok
             if(code<SuitBase) return Form[code-FormBase];
             if(code<MachineBase) return Suit[(code-SuitBase)/2]+(code%2==0?" 2세트":" 3세트");
             if(code<Rival) return Machine[code-MachineBase];
+            if(NightCarry.Is(code)) return NightCarry.Names[code-NightCarry.Start];
             if(NightMix.Is(code)) return NightMix.Label(code);
             return code<=Fare?Events[code-Rival]:"";
         }
         public static string Info(int code)
         {
+            if(NightCarry.Is(code)) return NightCarry.Bonus[(code-NightCarry.Start)/5];
             if(NightMix.Is(code)) return NightMix.Detail(code);
             if(code<0 || code>=Rival) return "";
             if(code<FormBase) return Effect[code];

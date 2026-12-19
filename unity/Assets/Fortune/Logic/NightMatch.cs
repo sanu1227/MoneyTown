@@ -71,6 +71,7 @@ namespace Sillyeok
             if(n.Boss) {
                 n.Settled=n.Leg+1;
                 n.SignWork(s);
+                n.SendCase(s);
                 if(!n.Final && s.Enemy==0) n.Tickets++;
                 // Roll once, in seat order. An opened package reveals a result and
                 // cannot spend another draw or change somebody else's package.
@@ -114,7 +115,7 @@ namespace Sillyeok
             if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
             if(s.Streak<3 && night.FollowUp()) {
-                s.TargetAt=s.PhaseTicks+(s.Night.Mixing(s)?NightMix.Windup:Technique.Windup(Technique.NightEffect,false));
+                s.TargetAt=s.PhaseTicks+(s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:Technique.Windup(Technique.NightEffect,false));
                 return;
             }
             Prepare();

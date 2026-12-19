@@ -113,7 +113,8 @@ namespace Sillyeok
             Paper(685,142,861,587,Indigo);
             if(n.IsRehearsal) ui.Words((n.IsStreetTrial?"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
             else RouteLine(n,714,173,799);
-            ui.Words("오늘의 폐장조",729,256,307,67,31,Sun,Left);
+            ui.Words("오늘의 폐장조",729,256,224,67,31,Sun,Left);
+            if(n.Carries) Button("nightCarry","F10   인계품 "+n.OpenedCases+"/5",953,265,223,48,Sun,20);
             ui.Words("상대 피해         오발         팀 회복",1137,266,360,49,21,Milk,Right);
             Dashes(726,332,769,Slate);
             float row=Math.Min(140,355f/s.Count);

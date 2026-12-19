@@ -63,7 +63,7 @@ namespace Sillyeok
                 nightSeat=me; nightSlot=0; nightTab=0;
             }
             if(nightKey!=n.Key) {
-                nightKey=n.Key; lastBoarding=-1;
+                nightKey=n.Key; lastBoarding=-1; caseView=-1;
                 nightTask=null; prediction=default; nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
@@ -140,6 +140,11 @@ namespace Sillyeok
             }
             if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
             if(!OnNight) return false;
+            if(HasCarry && Down(KeyCode.F10)) {
+                if(nightSheet && nightTab==7) NightSheet(false);
+                else Activate("nightCarry");
+                return true;
+            }
             if(HasMix && Down(KeyCode.F8)) {
                 if(nightSheet && nightTab==6) NightSheet(false);
                 else Activate("nightMix");
@@ -245,6 +250,13 @@ namespace Sillyeok
                 Practice(); return;
             }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
+            if(id=="nightCarry" && HasCarry) {
+                NightSheet(true); nightTab=7; caseView=-1; return;
+            }
+            if(nightSheet && nightTab==7 && HasCarry && id.StartsWith("nightCase",StringComparison.Ordinal) &&
+                int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
+                caseView=from; return;
+            }
             if(id=="nightMix" && HasMix) {
                 if(!nightSheet) NightSheet(true);
                 if(sample!=null && sample.Mix) nightSeat=sample.Employee;

@@ -8,9 +8,9 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         TurnSample sample;
-        enum Reel { Rare, Black, Gold, Rides, Stunts, Mix, Signals }
-        static readonly string[] ReelKeys={"turnFilmRare","turnFilmBlack","turnFilmGold","turnFilmRides","turnFilmStunts","turnFilmMix","turnFilmSignals"};
-        static readonly string[] ReelNames={"희귀 12","B  검은 표 12","G  금박 4","장치 30","F7  탑승 24","F8 짝짝이 64","F9 방송 12"};
+        enum Reel { Rare, Black, Gold, Rides, Stunts, Mix, Signals, Parcels }
+        static readonly string[] ReelKeys={"turnFilmRare","turnFilmBlack","turnFilmGold","turnFilmRides","turnFilmStunts","turnFilmMix","turnFilmSignals","turnFilmCases"};
+        static readonly string[] ReelNames={"희귀 12","B  검은 표 12","G  금박 4","장치 30","F7  탑승 24","F8 짝짝이 64","F9 방송 12","F10 짐 25"};
         Reel reel;
         bool fromHome,fromStamps;
         bool blackList => reel==Reel.Black;
@@ -19,7 +19,8 @@ namespace Sillyeok
         bool stuntList => reel==Reel.Stunts;
         bool signalList => reel==Reel.Signals;
         bool mixList => reel==Reel.Mix;
-        int ReelPages => mixList?4:rideList || stuntList?6:1;
+        bool caseList => reel==Reel.Parcels;
+        int ReelPages => caseList?5:mixList?4:rideList || stuntList?6:1;
         static int FirstScene(Reel group)
         {
             switch(group) {
@@ -29,15 +30,16 @@ namespace Sillyeok
                 case Reel.Stunts: return TurnSample.Count;
                 case Reel.Mix: return TurnSample.MixStart;
                 case Reel.Signals: return TurnSample.SignalStart;
+                case Reel.Parcels: return TurnSample.CarryStart;
                 default: return 0;
             }
         }
-        static Reel ReelAt(int index) => index>=TurnSample.SignalStart?Reel.Signals:index>=TurnSample.MixStart?Reel.Mix:index>=TurnSample.Count?Reel.Stunts:
+        static Reel ReelAt(int index) => index>=TurnSample.CarryStart?Reel.Parcels:index>=TurnSample.SignalStart?Reel.Signals:index>=TurnSample.MixStart?Reel.Mix:index>=TurnSample.Count?Reel.Stunts:
             index>=TurnSample.GoldStart?Reel.Gold:index>=TurnSample.BlackStart?Reel.Black:index>=TurnTable.Rare?Reel.Rides:Reel.Rare;
         int SceneFocus(int index)
         {
             int offset=index-FirstScene(reel);
-            return mixList?4+offset%16:stuntList?6+offset%4:rideList?6+offset%10:offset;
+            return caseList?5+offset%5:mixList?4+offset%16:stuntList?6+offset%4:rideList?6+offset%10:offset;
         }
         int district;
         bool SampleFinished => sample!=null && sample.Ended;
@@ -51,7 +53,7 @@ namespace Sillyeok
             carry=0; local=next.Round; game=next.State;
             displayAt=Clock; lastPhase=lastShot=-1;
             reel=ReelAt(index);
-            district=mixList?(index-TurnSample.MixStart)/16:Trip.Zone/5;
+            district=caseList?(index-TurnSample.CarryStart)/5:mixList?(index-TurnSample.MixStart)/16:Trip.Zone/5;
             Go(Page.Game);
             sample=next;
         }
@@ -90,7 +92,7 @@ namespace Sillyeok
                 if(id=="turnFilmBack") Go(fromHome?Page.Home:Page.NightHome);
                 else if(Array.IndexOf(ReelKeys,id)>=0) {
                     var next=(Reel)Array.IndexOf(ReelKeys,id);
-                    if(next==Reel.Mix || mixList) district=0;
+                    if(next==Reel.Mix || mixList || next==Reel.Parcels || caseList) district=0;
                     reel=next; focus=0;
                     ClearChoices(options);
                 } else if(id.StartsWith("turnFilmArea",StringComparison.Ordinal) &&
@@ -121,6 +123,7 @@ namespace Sillyeok
                 else if(Down(KeyCode.F7)) Activate("turnFilmStunts");
                 else if(Down(KeyCode.F8)) Activate("turnFilmMix");
                 else if(Down(KeyCode.F9)) Activate("turnFilmSignals");
+                else if(Down(KeyCode.F10)) Activate("turnFilmCases");
                 else if(Down(KeyCode.F2)) Activate(ReelKeys[((int)reel+1)%ReelKeys.Length]);
                 else if(ReelPages>1 && (Down(KeyCode.PageDown) || Down(KeyCode.PageUp)))
                     Activate("turnFilmArea"+(district+(Down(KeyCode.PageDown)?1:ReelPages-1))%ReelPages);
@@ -128,7 +131,8 @@ namespace Sillyeok
                 return true;
             }
             if(!SampleFinished) return false;
-            if(sample.Mix && Down(KeyCode.F8)) Activate("nightMix");
+            if(sample.Parcel && Down(KeyCode.F10)) Activate("nightCarry");
+            else if(sample.Mix && Down(KeyCode.F8)) Activate("nightMix");
             else if(Down(KeyCode.Space)) Activate("turnFilmAgain");
             else if(Down(KeyCode.N)) Activate("turnFilmNext");
             else Navigate(pos,false);
@@ -144,19 +148,20 @@ namespace Sillyeok
             ui.Words("사건 시연",57,15,347,77,50,Sun,Left);
             ui.Words("실제 추첨 한 턴   ·   수첩 기록 없음",
                 60,80,331,44,19,Milk,Left);
-            if(signalList) BroadcastCards(true,false);
+            if(caseList) CinemaCases();
+            else if(signalList) BroadcastCards(true,false);
             else if(mixList) CinemaMix();
             else if(stuntList) CinemaStunts();
             else if(goldList) GoldGallery(true);
             else if(rideList) CinemaRides();
             else CinemaRarities();
             for(int i=0;i<ReelNames.Length;i++)
-                Button(ReelKeys[i],ReelNames[i],357+i*150,37,143,64,(int)reel==i?Sun:Indigo,19);
+                Button(ReelKeys[i],ReelNames[i],332+i*134,37,127,64,(int)reel==i?Sun:Indigo,18);
             Button("turnFilmBack","Esc  뒤로",1410,37,140,64,Milk,21);
             ui.Box(0,829,1600,71,Ink);
-            ui.Words(signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
+            ui.Words(caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
                 54,835,1088,56,23,Milk,Left);
-            ui.Words(signalList?"F2    희귀 표로 이동":mixList?"PgUp / PgDn    머리 전환":rideList||stuntList?"PgUp / PgDn    구역 이동":goldList?"F2    장치 보러 가기":blackList?"F2    금박 표 보러 가기":"F2    검은 표 보러 가기",1132,835,414,56,23,Aqua,Right);
+            ui.Words(caseList?"PgUp / PgDn    출발지 전환":signalList?"F2    인계품 보러 가기":mixList?"PgUp / PgDn    머리 전환":rideList||stuntList?"PgUp / PgDn    구역 이동":goldList?"F2    장치 보러 가기":blackList?"F2    금박 표 보러 가기":"F2    검은 표 보러 가기",1132,835,414,56,23,Aqua,Right);
         }
 
         void CinemaRarities()
@@ -249,6 +254,7 @@ namespace Sillyeok
             ui.NextGroup();
             ui.Box(0,0,1600,900,Ink,0,.59f);
             Paper(242,97,1116,706,Milk,15);
+            if(sample.Parcel) { CaseResult(); SampleButtons(); return; }
             if(sample.Mix) { MixResult(); SampleButtons(); return; }
             var n=Trip;
             bool ride=sample.Stunt && n.Arrived;
