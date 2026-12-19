@@ -566,13 +566,26 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             bool creator=kind=="host",full=Arg("full")=="yes";
             float until=Clock+65;
-            CheckThat(room.Expedition && nightMode && network && local==null,"night lobby negotiated");
+            CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules,"night lobby negotiated");
+            const int onlineLevel=3;
+            if(creator) {
+                Select("shiftMenu"); yield return end;
+                CheckThat(shiftOpen && ShiftOwner,"shift leader");
+                Select("shift"+onlineLevel);
+            }
+            while(room.Level!=onlineLevel) {
+                yield return end;
+                CheckThat(page==Page.Lobby && Clock<until,"shift update");
+            }
+            yield return end;
+            CheckThat(!shiftOpen && ShiftOwner==creator,"shift authority");
+            Shot("level");
             Select("ready");
             while(page!=Page.Game) {
                 yield return end;
                 CheckThat(Clock<until && page!=Page.Lost,"expedition entry "+problem);
             }
-            CheckThat(game.Turn?.Online==true,"expedition turn rules");
+            CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip,"entry");
             int initial=me;
@@ -664,6 +677,12 @@ namespace Sillyeok
                     key==23 && nightPaid==6 && C.Bits(Notes.Shelf)==2 && Trip.Valid(game),"online final and local delivery");
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                 Shot("end");
+                CheckThat(game.Turn.CutCount==4 && game.Turn.Level==onlineLevel,"shared ending");
+                Select("turnCut"); yield return end;
+                CheckThat(ComicOpen,"end comic");
+                comicAt=Clock-3; yield return end;
+                Shot("comic");
+                Select("turnCutBack"); yield return end;
                 int[] route=Trip.Zones;
                 int shelf=Notes.Shelf;
                 Select("again");
@@ -672,7 +691,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until && page==Page.Game,"rematch");
                 }
-                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && (room.Shelf&shelf)==shelf,
+                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
                     "night room rematch and delivery");
                 for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
                 while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }
@@ -685,7 +704,7 @@ namespace Sillyeok
                 CheckThat(Clock<until,"forecasts filed");
             }
             if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
-            Debug.Log("FESTIVAL_NIGHT_ROOM_OK members="+people+" shifts="+Notes.Shifts);
+            Debug.Log("FESTIVAL_NIGHT_ROOM_OK members="+people+" shifts="+Notes.Shifts+" level="+onlineLevel);
             if(creator) yield return new WaitForSecondsRealtime(.7f);
             ExitRoom();
             yield return end;

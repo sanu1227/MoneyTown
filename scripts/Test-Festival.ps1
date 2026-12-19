@@ -89,10 +89,26 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
     if ($frame.Contains('Turns') -or !(Test-FestivalPrevious $kind)) {
-        if ($frame.Turns -isnot [array] -or $frame.Turns.Length -ne 0) {
+        if ($frame.Turns -isnot [array]) { throw "Missing turns in $kind" }
+        if ($frame.Turns.Length -eq 1) {
+            # A 0.18 host or guest negotiates the older turn table. Check and
+            # strip only the new defaults before comparing the actual results.
+            $turn=$frame.Turns[0]
+            if ($turn.Contains('Expanded')) {
+                if ($turn.Expanded -ne $false -or $turn.Cuts.Length -ne 0) {
+                    throw "Mixed room used new turn effects in $kind"
+                }
+                foreach ($key in 'BlackCount','BlackMask','Level','FunnyCount') {
+                    if ($turn[$key] -isnot [long] -or $turn[$key] -ne 0) { throw "Unexpected $key in $kind" }
+                    [void]$turn.Remove($key)
+                }
+                [void]$turn.Remove('Cuts')
+                [void]$turn.Remove('Expanded')
+            }
+        } elseif ($frame.Turns.Length -ne 0) {
             throw "Unexpected turn state in $kind mixed quick match"
         }
-        [void]$frame.Remove('Turns')
+        if (!$frame.Turns.Length) { [void]$frame.Remove('Turns') }
     }
     if ($frame.Contains('Expeditions') -or !(Test-FestivalPrevious $kind)) {
         if ($frame.Expeditions -isnot [array] -or $frame.Expeditions.Length -ne 0) {
@@ -101,6 +117,10 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
         [void]$frame.Remove('Expeditions')
         foreach ($record in @($frame)+@($frame.Moments)+@($frame.Incidents)) {
             foreach ($hit in $record.Hits) {
+                if ($hit.Contains('Combo')) {
+                    if ($hit.Combo -isnot [long] -or $hit.Combo -ne 0) { throw "Unexpected combo in $kind" }
+                    [void]$hit.Remove('Combo')
+                }
                 foreach ($field in 'Source','Blocked','Overflow','Original','Raw','Aid') {
                     if ($hit[$field] -isnot [long] -or $hit[$field] -ne 0) {
                         throw "Unexpected $field in $kind quick match"
@@ -142,7 +162,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0') } else { '0.18.0' }
+        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0') } else { '0.19.0' }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -202,6 +222,9 @@ try {
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $motion=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIVING_PARK_OK districts=6 frozenHands=6$'
         if (!$motion) { throw 'Missing park motion checks' }
+        $strip=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_STRIP_OK quick=1 endings=4 medic=1 print=1600x900$'
+        if (!$strip) { throw 'Missing black box replay checks' }
+        Write-Output $strip.Line
         Write-Output $motion.Line
         Write-Output $marker.Line
         if ($Mode -eq 'Turns') {return}
@@ -307,7 +330,7 @@ try {
         if($PreviousQA) {
             $prior=Join-Path $PreviousQA "Checks\$tag"
             $oldLog=Join-Path $out 'solo.log'
-            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15|16|17)\.0)$' | Select-Object -First 1
+            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15|16|17|18)\.0)$' | Select-Object -First 1
             if(!$priorBuild) {
                 throw 'The previous QA player must be 0.12.0, 0.14.0, 0.15.0, 0.16.0 or 0.17.0'
             }
