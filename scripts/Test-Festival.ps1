@@ -88,18 +88,20 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
 function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     $log=Join-Path $out "$Kind.log"
     if (-not $Child.WaitForExit(1000*$Seconds)) { throw "Timeout in $Kind. See $log" }
-    if ($Child.ExitCode -ne 0 -or -not (Select-String -LiteralPath $log -SimpleMatch "FESTIVAL_PROBE_OK $Kind" -Quiet) -or
+    $finished=Select-String -LiteralPath $log -Pattern "^FESTIVAL_PROBE_OK $Kind ([0-9]+x[0-9]+)$" | Select-Object -Last 1
+    if ($Child.ExitCode -ne 0 -or !$finished -or
         (Select-String -LiteralPath $log -Pattern 'FESTIVAL_PROBE_FAIL|\w+Exception\:' -Quiet)) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
     }
-    if ($screens.Count) {
-        $expected=$screens[$Kind] -join 'x'
-        if (!(Select-String -LiteralPath $log -Pattern "^FESTIVAL_PROBE_OK $Kind $expected$" -Quiet)) {
-            throw "Screen size mismatch for $Kind. Expected $expected. See $log"
-        }
-        Write-Output "Screen $Kind $expected"
+    # Unity can clamp a window to the Windows desktop. A valid run at a
+    # different size does not verify the requested layout or frame budget.
+    $actual=$finished.Matches[0].Groups[1].Value
+    $expected=if ($screens.Count) { $screens[$Kind] -join 'x' } else { "${Width}x${Height}" }
+    if ($actual -cne $expected) {
+        throw "Screen size mismatch for $Kind. Requested $expected, measured $actual. See $log"
     }
+    if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
         if (!$version -or ((Test-FestivalPrevious $Kind) -ne ($version.Matches[0].Groups[1].Value -eq '0.12.0'))) {
