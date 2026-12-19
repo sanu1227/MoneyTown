@@ -22,13 +22,18 @@ const pictures = Array.from({length: 120}, (_, i) => {
   const file = join(__dirname, 'screens', String(i).padStart(3, '0') + '.jpg');
   return 'data:image/jpeg;base64,' + readFileSync(file).toString('base64');
 });
+const strips = Array.from({length:24}, (_,i) => {
+  const file = join(__dirname, 'strips', String(i).padStart(2, '0') + '.jpg');
+  return 'data:image/jpeg;base64,' + readFileSync(file).toString('base64');
+});
 const html = read('../fortune-guide.html')
+  .replace('id="strip-pictures">[]', () => 'id="strip-pictures">' + JSON.stringify(strips))
   .replace('id="stage-pictures">[]', () => 'id="stage-pictures">' + JSON.stringify(pictures))
   .replace('<link rel="stylesheet" href="fortune-guide/guide.css">', () => `<style>\n${css}\n</style>`)
   .replace(/<script src="fortune-guide\/([a-z]+\.js)"><\/script>/g,
     (_, file) => `<script>\n${read(file).replace(/<\/script/gi, '<\\/script')}\n</script>`)
   .replace('</body>', () => `<script type="text/plain" id="font-licenses">\n${licenses}\n</script>\n</body>`);
-if (html.split('data:image/jpeg;base64,').length !== pictures.length + 1 ||
+if (html.split('data:image/jpeg;base64,').length !== pictures.length + strips.length + 1 ||
     html.includes('src="fortune-guide/') || html.includes('href="fortune-guide/') ||
     html.includes('url("../../unity/') || !html.includes('data:image/png;base64,')) {
   throw new Error('외부 파일 참조가 남아 있습니다.');

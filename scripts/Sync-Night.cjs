@@ -85,7 +85,7 @@ console.log(`NightCatalog: ${parts.length} parts, ${partners.length*2} forms, ${
 // executable rules. Copy just the public table into the offline field guide.
 const turns=fs.readFileSync(path.join(path.dirname(output),'TurnTable.cs'),'utf8');
 const logic = name => fs.readFileSync(path.join(path.dirname(output),name+'.cs'),'utf8');
-const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), shifts = logic('Shift');
+const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift');
 function readArray(id, length, text=turns) {
   const match=text.match(new RegExp('(?:string|int|byte)\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
   assert(match, 'Missing field guide data '+id);
@@ -111,6 +111,12 @@ const printable={
     names:readArray('Names',4,gold), rules:readArray('Rules',4,gold),
     quips:readArray('Quips',4,gold)
   },
+  stunts: {
+    props:readArray('Props',6,stunts), extra:readArray('Extras',6,stunts),
+    local:readArray('Local',30,stunts), motor:readArray('Motor',30,stunts),
+    names:readArray('Names',24,stunts), lines:readArray('Lines',24,stunts),
+    to:readArray('To',24,stunts), force:readArray('Force',24,stunts)
+  },
   work: {
     names:readArray('Titles',12,work), jobs:readArray('Jobs',12,work),
     schedule:readArray('Schedule',zones.length*3,work), dept:readArray('Dept',4,work),
@@ -123,10 +129,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, NightWork and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, NightWork, NightStunt and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 30 rides, 90 errands, 16 duets, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 6 levels.');

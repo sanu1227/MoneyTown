@@ -92,6 +92,45 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
+// 0.21.0 · NightChecks --shifts 10000. Quick then expedition, 2/3/4 seats,
+// columns in Shift.Order. Counts from whole runs, not a win forecast.
+const measuredWins = [
+  [8049, 7239, 6073, 4813, 2651, 658],
+  [8082, 6868, 5864, 4761, 2878, 886],
+  [7873, 6481, 5636, 4761, 3146, 1151],
+  [8346, 7370, 6101, 4721, 2784, 970],
+  [8348, 6962, 5810, 4729, 2792, 993],
+  [7671, 6525, 5669, 4616, 2977, 1152]
+];
+
+function boarding(zone, build, extra = 0) {
+  const { work, stunts } = turnTickets;
+  if (!Number.isInteger(zone) || zone < 0 || zone >= stunts.motor.length) throw new RangeError('zone');
+  const leg = Math.floor(zone / 5);
+  const cap = leg === 3 ? 4 : leg === 5 ? 5 : 0;
+  if (!Number.isInteger(extra) || extra < 0 || extra > cap) throw new RangeError('extra');
+  const { lead, level } = describe(build).contract;
+  const motor = stunts.motor[zone];
+  const bonus = motor === 4 ? 1 : lead === motor ? 2 : 0;
+  const power = 2 + level + bonus + extra;
+  const acts = [4, 2, 1, 1].map((weight, step) => {
+    const i = leg * 4 + step;
+    const target = stunts.to[i];
+    const value = power * stunts.force[i];
+    return { name: stunts.names[i], quote: stunts.lines[i], weight, rate: weight * 12.5,
+      text: ['적', '자신', '옆 동료'][target] + (value < 0 ? ' 피해 ' : ' 회복 ') + Math.abs(value),
+      good: target === 0 ? value < 0 : value > 0, value };
+  });
+  return { power, level, bonus, cap, acts, dept: work.dept[lead],
+    prop: stunts.props[leg], name: stunts.local[zone], effect: stunts.extra[leg],
+    local: motor === 4 ? '과부하 · 모두 +1' : work.dept[motor] + ' +2' };
+}
+
+function rideDraw(acts, face) {
+  if (!Number.isInteger(face) || face < 0 || face >= 8) throw new RangeError('ride face');
+  return acts.findIndex(act => (face -= act.weight) < 0);
+}
+
 function contract(main, support, level) {
   const work = turnTickets.work;
   const lead = work.group[familyNames.indexOf(main)], assist = work.group[familyNames.indexOf(support)];

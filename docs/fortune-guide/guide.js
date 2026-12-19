@@ -310,6 +310,14 @@ function showRules() {
     <h3>F4로 고르는 난이도</h3>
     <p>적이 우리에게 주는 피해를 방어 전에 조정해. 최소 1, 끝장 추첨과 되갚기는 예외야. 온라인은 방장이 바꾸면 다시 준비해.</p>
     <div id="levels">${turnTickets.shifts.order.map(i=>`<div><b>${turnTickets.shifts.names[i]}</b> ${turnTickets.shifts.rules[i]}</div>`).join('')}</div>
+    <h3>몇 명이 같이 해?</h3>
+    <div id="party-size" role="group" aria-label="시뮬레이션 인원">
+      <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
+    </div>
+    <div id="shift-rate" role="status" aria-live="polite"></div>
+    <p class="hint">0.21.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
+    <h3>일반전에서만 터지는 돌발 탑승</h3>
+    <p>첫 적이 퇴장하면 그 길에서 보통 표로 움직이는 첫 직원이 기구에 타. 이미 금박이 붙었으면 그 효과가 우선이야. 원정 지도에서 길을 누르면 이 직원증으로 탔을 때의 위력을 볼 수 있어. 게임에서는 <b>F7</b>, 첫 화면에서는 <b>F2 → F7</b>로 시연을 열어.</p>
     <h3>한마디 했다가 사고를 치면</h3>
     <p>J로 “적만 칠게!”를 골랐다가 동료를 때렸다면 다음 카드 선택 때 F5를 눌러 봐. R로 마지막 대사를 바꾸고 P로 세 컷을 저장해. 대사와 동작이 달라도 승률은 같아.</p>
     <h3>직원증 12칸</h3>
@@ -327,6 +335,16 @@ function showRules() {
     <h3>이 도감에서</h3>
     <p>인물 사진은 자유롭게 바꿔 봐. 뽑힌 부품은 그대로야. 성장 과정에서 구역별 보상과 다음 추첨 확률을 볼 수 있어. 제목을 누르면 예시 16개와 최근 추첨 12개를 다시 볼 수 있어. 창을 닫거나 새로고침하면 새로 시작해.</p>
     <p class="hint">직원증을 미리 뽑아 보는 도감이야. 게임 저장 데이터와 연결되지 않아. 예시 장면은 일어날 수 있는 사고를 글로 쓴 거야.</p>`);
+  function showParty(count) {
+    const shifts = turnTickets.shifts;
+    const fmt = n => (n / 100).toFixed(2) + '%';
+    for (const b of $('party-size').children) b.setAttribute('aria-pressed', Number(b.dataset.party) === count);
+    $('shift-rate').innerHTML = `<table><thead><tr><th>${count}인</th><th>빠른 판</th><th>막차 원정</th></tr></thead>
+      <tbody>${shifts.order.map((code, i) => `<tr><th scope="row">${shifts.names[code]}</th>
+        <td>${fmt(measuredWins[count - 2][i])}</td><td>${fmt(measuredWins[count + 1][i])}</td></tr>`).join('')}</tbody></table>`;
+  }
+  for (const b of $('party-size').children) b.onclick = () => showParty(Number(b.dataset.party));
+  showParty(4);
 }
 
 let mode = 'parts';
@@ -386,9 +404,81 @@ let stop = 0;
 let mapRound = 0;
 const mapZones = sections.flatMap(s => s.zones);
 const stagePictures = JSON.parse($('stage-pictures').textContent);
+const stripPictures = JSON.parse($('strip-pictures').textContent);
 const missionLabel = (station, i) => i === 3
   ? stop === 5 ? '최종 보스' : '보스'
   : streetGoals.find(([id]) => id === station.goals[i])[1];
+
+function rideCard(zone, boss) {
+  const root = $('boarding');
+  root.hidden = boss;
+  root.innerHTML = '';
+  if (boss) return;
+  const ride = boarding(zone, current);
+  root.innerHTML = `<div><b>돌발 탑승 · ${ride.name}</b><small>길마다 한 번</small></div>
+    <p>${ride.prop}　${ride.local}　·　내 주력 ${ride.dept}</p>
+    <p>기본 2 + 장비 단계 ${ride.level} + 구역 ${ride.bonus} = <strong>위력 ${ride.power}</strong>${ride.cap ? ' + 추가 효과' : ''}</p>
+    <button id="try-ride">${icon('die')}탑승해 보기</button>`;
+  $('try-ride').onclick = () => boardingTrial(zone, ride);
+}
+
+function boardingTrial(zone, ride) {
+  const limit = ride.cap;
+  openInfo(ride.name + ' · ' + ride.prop, `
+    <p>일반전에서 첫 적이 퇴장한 뒤 보통 표로 움직이는 첫 직원이 타. 금박이 붙은 동안은 쉬어. 아래 네 확률은 <b>탑승했을 때</b>의 확률이야.</p>
+    <div class="main-effect"><b>${current.title}</b>　${ride.dept}　/　${ride.local}
+      <p>기본 2 + 장비 단계 ${ride.level} + 구역 ${ride.bonus} = ${ride.power}</p>
+      <b>${ride.effect}</b>
+      ${limit ? `<label class="ride-extra">${limit === 5 ? '모은 승차권' : '직전 체력 변화량'}
+      <input type="range" id="ride-extra" min="0" max="${limit}" value="0"><output id="ride-add" for="ride-extra">+0</output></label>` : ''}
+    </div>
+    <div class="strip-layout"><section>
+    <div id="outcomes" aria-label="보고 싶은 사고를 고르세요" role="group"></div>
+    <div class="ride-roll"><button id="ride-roll">${icon('die')}한 번 타기</button>
+      <output id="ride-quote" aria-live="polite" aria-atomic="true"></output></div>
+    <p class="hint">위력은 직원증과 구역으로 계산해. 장비·방어막이 적용되기 전의 값이야. 도감에서 한 추첨은 게임에 반영되지 않아.</p></section>
+    <figure><img id="strip-picture" width="1600" height="900" alt="">
+      <figcaption>게임에서 찍은 시연 만화야. 여기서 고른 직원증과 장비, 피해량이 다를 수 있어.</figcaption>
+    </figure></div>`, 'large ride-workshop');
+  let picked = 0, draws = 0, random = false;
+  function refresh() {
+    const extra = limit ? Number($('ride-extra').value) : 0;
+    const { power, acts } = boarding(zone, current, extra);
+    if (limit) $('ride-add').value = '+' + extra;
+    const root = $('outcomes');
+    if (!root.children.length) {
+      root.innerHTML = acts.map((a, i) =>
+        `<button type="button" data-act="${i}" class="${a.good ? 'good' : 'bad'}"><b>${a.rate}%</b><strong>${a.name}</strong><span></span></button>`).join('');
+      for (const btn of root.children) btn.onclick = () => {
+        random = false;
+        picked = Number(btn.dataset.act);
+        refresh();
+      };
+    }
+    acts.forEach((a,i) => {
+      const btn = root.children[i];
+      btn.setAttribute('aria-pressed', i === picked);
+      btn.lastElementChild.textContent = a.text;
+    });
+    const act = acts[picked], scene = Math.floor(zone / 5) * 4 + picked;
+    $('ride-quote').textContent = (random ? '추첨 ' + draws + '회' : '시연') + '　위력 ' + power +
+      '　' + act.name + '　“' + act.quote + '”';
+    const image = $('strip-picture');
+    if (image.dataset.scene !== String(scene)) {
+      image.dataset.scene = scene;
+      image.alt = act.name + ' 시연 만화. ' + act.quote;
+      image.src = stripPictures[scene] || `fortune-guide/strips/${twoDigits(scene)}.jpg`;
+    }
+  }
+  if (limit) $('ride-extra').oninput = refresh;
+  $('ride-roll').onclick = () => {
+    random = true;
+    picked = rideDraw(ride.acts, Math.floor(Math.random() * 8));
+    draws++;
+    refresh();
+  };
+  refresh();
+}
 
 function showFight(announce = false) {
   const station = nights[night][stop];
@@ -402,6 +492,7 @@ function showFight(announce = false) {
     ? '일반전에서 한 번 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어.'
     : streetGoals.find(([id]) => id === station.goals[mapRound])[2];
   const work = turnTickets.work;
+  rideCard(mapZones.indexOf(station), boss);
   const job = work.schedule[mapZones.indexOf(station) * 3 + mapRound];
   const combo = describe(current).contract;
   const errand = boss ? '합작기 · ' + combo.name + ' ' + combo.level + '단계' : '부업 · ' + work.names[job];
@@ -546,6 +637,7 @@ function renderMap(focus = false) {
     <ol class="fights" aria-label="전투 화면 고르기">${station.fights.map(([name], i) =>
       `<li><button data-fight="${i}" aria-controls="preview"><span>${i < 3 ? (i + 1) + '전 · ' : ''}${missionLabel(station, i)}</span><b>${name}</b></button></li>`).join('')}</ol>
     <div id="preview"></div>
+    <section id="boarding" class="ride-card"></section>
     <section class="ride-card">
       <div><b>${turnTickets.devices[zone]}</b><small>매 턴 20%</small></div>
       <p><b>우리 편 10%</b>${ticketAt(zone, 13).rule}</p>

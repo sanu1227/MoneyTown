@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract, measuredWins, boarding, rideDraw
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract, measuredWins, boarding, rideDraw})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -164,6 +164,28 @@ distinct(Array.from({length:30},(_,i) => work.schedule.slice(3*i,3*i+3).join('/'
 assert.ok(work.schedule.every((v,i) => !!work.jobs[v] && Math.floor(v/4)===i%3));
 distinct(work.names,12);
 distinct(work.skills,16);
+assert.equal(measuredWins.length,6);
+for (const row of measuredWins) {
+  assert.equal(row.length,6);
+  assert(row.every((n,i) => Number.isInteger(n) && n>0 && n<(i ? row[i-1] : 10000)));
+}
+distinct(turnTickets.stunts.names,24);
+distinct(turnTickets.stunts.local,30);
+for (let zone=0;zone<30;zone++) {
+  for (const build of examples) {
+    const ride = boarding(zone, build), model = describe(build);
+    const motor = turnTickets.stunts.motor[zone];
+    const bonus = motor===4 ? 1 : model.contract.lead===motor ? 2 : 0;
+    assert.equal(ride.power,2+model.contract.level+bonus);
+    assert.equal(boarding(zone,build,ride.cap).power,ride.power+ride.cap);
+    assert.throws(()=>boarding(zone,build,ride.cap+1),/extra/);
+    const wheel = Array.from({length:8},(_, i) => rideDraw(ride.acts,i));
+    assert.deepEqual(wheel,[0,0,0,0,1,1,2,3]);
+    assert.equal(ride.acts.reduce((a,x)=>a+x.rate,0),100);
+  }
+}
+assert.throws(()=>rideDraw([],8),/ride face/);
+assert.throws(()=>boarding(-1,examples[0]),/zone/);
 const combos = new Set();
 for (const main of familyNames) for (const support of familyNames) if (main!==support) {
   for (let lev=1;lev<=4;lev++) {
@@ -184,15 +206,17 @@ for (const zone of zones) {
   assert.ok(streetFloors.some(f => f[0] === zone.floor));
   for (const goal of zone.goals) assert.ok(streetGoals.slice(0, 5).some(g => g[0] === goal));
 }
-const shots = zones.flatMap((z, i) => z.fights.map((_, j) => {
-  const id = String(i * 4 + j).padStart(3, '0');
-  const bytes = readFileSync(join(__dirname, 'screens', id + '.jpg'));
+function photo(directory, id) {
+  const bytes = readFileSync(join(__dirname, directory, id + '.jpg'));
   assert.ok(bytes.length > 10000, id);
   assert.equal(bytes.readUInt16BE(0), 0xffd8, id);
   assert.equal(bytes.readUInt16BE(bytes.length - 2), 0xffd9, id);
   return bytes.toString('base64');
-}));
+}
+const shots = zones.flatMap((z, i) => z.fights.map((_, j) =>
+  photo('screens', String(i*4+j).padStart(3,'0'))));
 distinct(shots, 120);
+distinct(turnTickets.stunts.names.map((_, i) => photo('strips', String(i).padStart(2,'0'))), 24);
 distinct(zones.flatMap(z => z.fights.map(f => f[0])),120);
 distinct(zones.flatMap(z => z.fights.map(f => f[1])),120);
 for (const z of zones) assert.ok(z.landmark && z.intro && z.fights.length === 4 && z.fights.every(f => f[0] && f[1]));
