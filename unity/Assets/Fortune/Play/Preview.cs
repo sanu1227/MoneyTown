@@ -295,6 +295,73 @@ namespace Sillyeok
             }
         }
 
+        // One real four-person practice route. The frame numbers are edit points,
+        // not injected contacts. A change to the deal or timing must fail coverage.
+        IEnumerator RecordNight()
+        {
+            var end=new WaitForEndOfFrame();
+            const int frames=36*MovieFps;
+            BeginRecording(frames,out var melody,out var rhythm);
+            CheckThat(Notes.Shifts==0 && Notes.Shelf==1,"clean capture book");
+            int[] cuts={120,300,480,660,840,990,1170,1350,1590,1770,2010};
+            int[] ticks={0,236,6016,8028,17098,19874,20633,21311,22823,24020,24144};
+            int[] steps={0,0,7,8,15,19,19,20,23,23,23};
+            int part=-1,seen=0,draws=0;
+            Select("nightHome");
+            nightRoutes=new NightRoutes(3271);
+            for(movieFrame=0;movieFrame<frames;movieFrame++) {
+                int f=movieFrame;
+                if(f==cuts[0]) {
+                    Select("nightSolo");
+                    yield return end;
+                    Select("hero2");
+                    Practice(3);
+                }
+                if(f>=cuts[0]) {
+                    if(part+1<cuts.Length && f==cuts[part+1]) part++;
+                    if(f==840) Select("nightClose");
+                    float exact=ticks[part]+(f-cuts[part])*(float)Frame.Rate/MovieFps;
+                    while(game.Now<(int)exact && game.Phase!=Phase.Result) local.Tick();
+                    displayAt=Clock-(exact-(int)exact)/Frame.Rate;
+                    CheckThat(Trip.Key==steps[part],"night clip segment "+part);
+                    if(f==cuts[part] && game.Phase==Phase.Draw) {
+                        // Let the real forecast finish before including the opening frame.
+                        float deadline=Time.realtimeSinceStartup+15;
+                        do {
+                            yield return end;
+                            CheckThat(Time.realtimeSinceStartup<deadline,"night clip forecast");
+                        } while(nightKey!=Trip.Key || prediction.Battles==0);
+                        draws++;
+                    }
+                    if(f==660) Select("nightChances");
+                    if(f==1032) Select("nightWish2");
+                    if(f==1230) Select("nightOpen");
+                    if(f==302 || f==492 || f==1354 || f==1774) TryPlay(5);
+                    if(f==1512) SendCheer(2);
+                }
+                yield return end;
+                CheckThat(!menu,"night clip interrupted");
+                var h=game?.Latest;
+                if(h!=null && game.Now==h.At+HitBeat.Flight) {
+                    if(h.From==me && h.Source==NightCatalog.FormBase+25 && h.Delta<0) seen|=1;
+                    if(Trip.Key==7 && h.Order==3) seen|=2;
+                    if(Trip.Key==20 && h.From==me && h.To<0 && h.Delta>0) seen|=4;
+                    if(Trip.Key==20 && h.Order==3 && h.To==me && h.Delta<0) seen|=8;
+                    if(Trip.Final && h.From<0 && h.To<0 && game.Enemy==0) seen|=16;
+                }
+                if(f==745 && nightSheet && nightTab==3 && Trip.Kits[me].Pieces==2) seen|=32;
+                if(f==1100 && Trip.Kits[me].Wish==2) seen|=64;
+                if(f==1330 && Trip.Kits[me].Unwrapped>=0 && Trip.Kits[Trip.GiftFor(me)].Unwrapped>=0) seen|=128;
+                Shot("shot"+movieFrame.ToString("D4"));
+                WriteBed(melody,rhythm);
+            }
+            movieFrame=-1;
+            CheckThat(seen==255 && draws==4 && game.Phase==Phase.Result && game.Won &&
+                Notes.Shifts==6 && Notes.Wall.Length==1 && Trip.Played==24,"night reel coverage "+seen+" draws="+draws);
+            SaveMix();
+            Debug.Log("FESTIVAL_NIGHTCLIP_OK frames="+frames+" mask="+seen+" fights="+Trip.Played+" shifts="+Notes.Shifts);
+        }
+
         IEnumerator RecordCombat()
         {
             var end=new WaitForEndOfFrame();

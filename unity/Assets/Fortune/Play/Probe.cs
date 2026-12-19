@@ -1104,7 +1104,8 @@ namespace Sillyeok
                 PlayerPrefs.Save();
                 Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
             } else if(kind=="clip") {
-                yield return Arg("combat")=="yes"?RecordCombat():Arg("court")=="yes"?RecordCourt():RecordPreview();
+                if(Arg("nightclip")=="yes") yield return RecordNight();
+                else yield return Arg("combat")=="yes"?RecordCombat():Arg("court")=="yes"?RecordCourt():RecordPreview();
             } else if(kind=="solo") {
                 Shot("home");
                 yield return CheckTitleLights();
