@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표","짝짝이"};
+        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표","짝짝이","방송"};
         NightStamps Stamps => Notes.Stamps;
         int stampLeg,stampHero;
         string stampFile;
@@ -26,6 +26,10 @@ namespace Sillyeok
                 int tab=id[id.Length-1]-'0';
                 if((uint)tab<StampTabs.Length) OpenStamps(tab);
                 return;
+            }
+            if(journalPage==7 && id.StartsWith("nightSealShow",StringComparison.Ordinal) &&
+                int.TryParse(id.Substring(13),out int clip) && (uint)clip<SignalTicket.Count*2) {
+                fromStamps=true; PlaySample(TurnSample.SignalStart+clip); return;
             }
             if(journalPage==6) {
                 if(id.StartsWith("nightSealHead",StringComparison.Ordinal)) {
@@ -69,8 +73,8 @@ namespace Sillyeok
             for(int i=0;i<StampTabs.Length;i++) {
                 string count=i==0?Stamps.ClearedShifts+" / 6":i==1?Stamps.JobsDone+" / 90":
                     i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":i==4?Stamps.UnlockedCount+" / "+NightStamps.Titles:
-                    i==5?C.Bits(Stamps.Gold)+" / 4":Stamps.GearCount+" / 64";
-                Button("nightSealPage"+i,StampTabs[i]+"   "+count,197+i*173,201,166,56,
+                    i==5?C.Bits(Stamps.Gold)+" / 4":i==6?Stamps.GearCount+" / 64":C.Bits(Stamps.Broadcasts)+" / 6";
+                Button("nightSealPage"+i,StampTabs[i]+"   "+count,197+i*152,201,146,56,
                     journalPage==i?Aqua:Indigo,19);
             }
             switch(journalPage) {
@@ -81,6 +85,7 @@ namespace Sillyeok
                 case 4: StaffTitles(); break;
                 case 5: GoldGallery(false,true); break;
                 case 6: GearStamps(); break;
+                case 7: BroadcastCards(false,true); break;
             }
         }
 

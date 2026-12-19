@@ -15,8 +15,9 @@ namespace Sillyeok
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
 
-        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0)
+        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false)
         {
+            if(party && !turns) throw new ArgumentException("turns required for special broadcast");
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
             human=seat;
             timing=new DrawBag(seed^0xbb67ae85u);
@@ -24,7 +25,7 @@ namespace Sillyeok
             banter=new DrawBag(seed^0xa54ff53au);
             stamps=new DrawBag(seed^0xab1f978cu);
             match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
-            if(turns) match.WithTurns(false,level);
+            if(turns) match.WithTurns(false,level,party:party);
         }
 
         // Run the very same deal, fights and automatic parcels up to the final
@@ -52,7 +53,7 @@ namespace Sillyeok
             // The practice flag must never travel in a network snapshot.
             while(n.Key<key) game.match.NextNightBeat();
             s.Turn?.Reset(s.Count,true);
-            n.PaidMix=n.PaidGold=n.PaidBlack=n.PaidRanks=n.WorkRanks=0;
+            n.PaidSignals=n.PaidMix=n.PaidGold=n.PaidBlack=n.PaidRanks=n.WorkRanks=0;
             n.Rehearsal=true;
             n.TriggerCount=0;
             for(int i=0;i<s.Count;i++) {

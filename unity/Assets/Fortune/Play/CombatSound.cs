@@ -61,6 +61,11 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(BroadcastHit(h)) {
+                int index=game.Turn.Stub-SignalTicket.First;
+                float gain=h.From==game.Turn.Star?.83f:.51f;
+                Tone(FirstSignalCue+index,gain,1+Mathf.Min(.18f,Mathf.Abs(h.Delta)*.003f),pan);
+            }
             if(Street && h.To<0 && beat.Damaging) {
                 var contact=Trip.Pack.Trail[beat.Index];
                 if(Trip.Pack.Down[contact.To]==h.At)

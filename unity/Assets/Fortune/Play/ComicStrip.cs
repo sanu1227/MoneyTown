@@ -40,6 +40,7 @@ namespace Sillyeok
             if(endingGag==1) return "……";
             if(endingGag==2) return "나만 왜 이래!";
             if(endingGag==3) return "계획대로야!";
+            if(c.Joke==Gag.Broadcast) return BroadcastReply(c);
             if(c.Ride>0) {
                 if(c.Delta==0) return c.Waste?"남은 건 포장해.":"방어막이 살렸다.";
                 if(c.To!=NightStunt.Seat(c.Ride-1,c.From,game.Count)) return "예약은 쟤가 했어!";
@@ -115,9 +116,10 @@ namespace Sillyeok
             b.Box(0,0,1600,9,Sun);
             b.Box(37,28,305,69,Sun,12);
             b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
-            b.Words(c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
+            bool aired=c.Joke==Gag.Broadcast;
+            b.Words(aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
             b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
-            string cause=c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
+            string cause=aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
                 c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
             b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+TurnTable.Number(c.Stub),
                 950,64,602,35,20,Milk,Right);
@@ -147,7 +149,7 @@ namespace Sillyeok
             b.Box(1127,127,13,550,Ink);
 
             float boast=Hop(age/.4f)*motion;
-            string talk=c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
+            string talk=aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
             if(c.Ride>0) {
                 int rider=game.Players[speaker].Hero, leg=(c.Ride-1)/4;
                 float lift=leg==0?56:leg==3?32:15;
@@ -158,6 +160,11 @@ namespace Sillyeok
                 b.Crew(rider,leg==0?3:1,251,y,173,false,lift,leg==4?18:0,White,1,2);
                 b.Midway(model,true);
             } else CutActor(b,c,speaker,c.Verb==0?0:StubPoses[c.Verb-5],251,612,337,false,18*boast,4*boast);
+            if(aired) {
+                b.Badge(62,531,131,56,0xcd1947,7);
+                b.Words("방송 중",65,529,125,56,23,White);
+                b.Prop(BroadcastArt[c.Stub-SignalTicket.First],new Vector2(380,485-boast*22),101,101,-15+boast*30);
+            }
             b.Balloon(63,147,377,137,292,341,true);
             b.Words(talk,80,157,341,109,43,Ink,lettering:lettering,rotation:3);
             b.Badge(99,603,312,56,Ink,8);

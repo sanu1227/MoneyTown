@@ -409,7 +409,7 @@ namespace Sillyeok
             local=!nightMode?new PracticeRound(start,me,turns:turns,level:shiftLevel):trialZone>=0?
                 PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf,turns,shiftLevel):bossTrial?
                 PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf,turns,shiftLevel):
-                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf,turns,shiftLevel);
+                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf,turns,shiftLevel,turns && specialShow);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;

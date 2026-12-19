@@ -111,7 +111,7 @@ namespace Sillyeok
         internal bool Record(Frame s,int seat,uint seed)
         {
             var n=s.Night;
-            if(n.IsRehearsal) return false;
+            if(!n.Scored) return false;
             int paid=Paid(n.Id);
             if(n.Settled<=paid || Shifts+6-paid>6000000) return false;
             if(paid==0) {

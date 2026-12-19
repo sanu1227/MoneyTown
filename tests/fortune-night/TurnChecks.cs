@@ -162,7 +162,8 @@ internal static partial class NightChecks
     static void SampleTurns()
     {
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
-        Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.Total==TurnSample.MixStart+NightMix.Count,"all boarding scenes");
+        Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
+            TurnSample.Total==TurnSample.SignalStart+SignalTicket.Count*2,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -172,7 +173,7 @@ internal static partial class NightChecks
                 var s=p.State;
                 int id=s.Turn.Id,opened=s.Now;
                 Check(s.Turn.FunnyCount==0,"no invisible comic");
-                Check(s.Night.IsStreetTrial && s.Night.IsRehearsal && s.Picking && !sample.Ended &&
+                Check(s.Night.Boss==TurnSample.Boss(i) && s.Night.IsRehearsal && s.Picking && !sample.Ended &&
                     s.Night.Valid(s) && !s.Turn.Chosen(seat) && TurnSample.Venue(i)==s.Night.Zone &&
                     (i<12 || i>=TurnSample.BlackStart || s.Night.Zone==(i-12)/2),"open scene "+i);
                 Check(p.Stamp(id,5+(seat+i)%4),"pick in scene "+i);
@@ -191,6 +192,15 @@ internal static partial class NightChecks
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                if(sample.Signal) {
+                    Check(s.Turn.CutCount==1 && s.Turn.Cuts[0].Joke==Gag.Broadcast &&
+                        s.Turn.Cuts[0].Speak==s.Turn.Cuts[0].From,"broadcast strip "+i);
+                    int clip=i-TurnSample.SignalStart;
+                    int[] team={80,76,48,46,0,80,79,0,0,35,63,0};
+                    int[] enemy={0,25,19,0,23,0,0,42,45,0,0,16};
+                    Check(!s.Night.Party && s.Night.Signals && s.Turn.Star==sample.Employee &&
+                        s.Team==team[clip] && s.Enemy==enemy[clip] && !s.Night.Scored,"broadcast outcome "+clip);
+                }
                 if(sample.Mix) {
                     var k=s.Night.Kits[sample.Employee];
                     Check(k.MixAt>opened && k.MixDelta!=0 && k.MixFace>0 &&

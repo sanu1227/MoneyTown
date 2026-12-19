@@ -2,7 +2,7 @@ using System;
 
 namespace Sillyeok
 {
-    // A real, reproducible street rehearsal. The catalogue stores only a route
+    // A real, reproducible rehearsal. The catalogue stores only a route
     // seed, venue, turn number and featured employee. No ticket or damage override is available.
     public sealed class TurnSample
     {
@@ -10,7 +10,8 @@ namespace Sillyeok
         {
             public readonly uint Seed;
             public readonly int Zone,Turn,Employee;
-            public Stop(uint seed,int zone,int turn,int employee=-1) { Seed=seed; Zone=zone; Turn=turn; Employee=employee; }
+            public readonly bool LastBoss;
+            public Stop(uint seed,int zone,int turn,int employee=-1,bool last=false) { LastBoss=last; Seed=seed; Zone=zone; Turn=turn; Employee=employee; }
         }
         static readonly Stop[] Scenes={
             // Four lucky, four unlucky and four odd.
@@ -88,13 +89,25 @@ namespace Sillyeok
             new Stop(826332,28,13,1), new Stop(825950,27,9,2), new Stop(825691,24,8,3), new Stop(827122,25,9,0),
             new Stop(825847,22,8,2), new Stop(825931,27,1,3), new Stop(825623,21,1,0), new Stop(825714,20,1,1)
         };
+        // Two independent, unmodified examples of each broadcast.
+        static readonly Stop[] Broadcasts={
+            new Stop(208692888,28,2,0,true), new Stop(36710249,3,4,0),
+            new Stop(6162833,1,1,3), new Stop(101581914,29,2,0,true),
+            new Stop(10625349,2,5,2), new Stop(98844325,27,1,3,true),
+            new Stop(178749169,28,10,2,true), new Stop(186028757,29,1,0,true),
+            new Stop(126546214,29,3,3,true), new Stop(73226493,29,3,0,true),
+            new Stop(120500724,25,1,1,true), new Stop(287030696,27,6,1,true)
+        };
         public static int MixStart => Count+Attractions.Length;
-        public static int Total => MixStart+Showcases.Length;
+        public static int SignalStart => MixStart+Showcases.Length;
+        public static int Total => SignalStart+Broadcasts.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
-        public bool Mix => Index>=MixStart;
+        public bool Mix => Index>=MixStart && Index<SignalStart;
+        public bool Signal => Index>=SignalStart;
+        public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
+        static Stop Scene(int index) => index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
@@ -105,6 +118,7 @@ namespace Sillyeok
         public static bool Matches(int index,int ticket)
         {
             if((uint)index>=Total) return false;
+            if(index>=SignalStart) return ticket==SignalTicket.First+(index-SignalStart)/2;
             if(index>=Count) return ticket>0 && ticket<TurnTable.Tickets && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index<TurnTable.Rare) return ticket==index+1;
             if(index>=GoldStart) return ticket==GoldTicket.First+index-GoldStart;
@@ -117,7 +131,9 @@ namespace Sillyeok
             if((uint)index>=Total) throw new ArgumentOutOfRangeException(nameof(index));
             var sample=Scene(index);
             Index=index;
-            Round=PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true);
+            Round=sample.LastBoss?
+                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true):
+                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

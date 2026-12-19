@@ -18,7 +18,7 @@ internal static partial class NightChecks
             int expected=i==199?49996:i==200?0:i>=213?1:i>=201?100*BlackTicket.Weight(i):50000;
             Check(mass[i]==expected,"face count "+i+" "+mass[i]);
         }
-        Check(groups.SequenceEqual(new[]{7349996,200000,200000,200000,2000000,50000,4}),"group counts");
+        Check(groups.SequenceEqual(new[]{7349996,200000,200000,200000,2000000,50000,4,0}),"group counts");
         Check(Math.Abs(GoldTicket.SpecialRate-.0650004)<1e-10,"gold rate");
 
         int trips=0,inspected=0,passive=0,absorbed=0;
@@ -33,7 +33,7 @@ internal static partial class NightChecks
                 new Match(seed,Heroes(count))).WithTurns(true,level);
             var s=m.State; var t=s.Turn;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
-                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,Level=level,Playing=true,
+                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,Level=level,Playing=true,
                 Seats=Heroes(count).Select(k=>new Seat {Hero=k,Name="폐장조"+k,Online=true}).ToArray(),State=s};
             int guard=100000,actions=0;
             bool witnessed=false,reset=false;

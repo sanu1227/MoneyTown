@@ -87,7 +87,7 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,Level=creating?shiftLevel:0,
+                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,Party=creating && nightMode && specialShow,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
             if(internet) link=new FriendsLink(RelayPath,request);
@@ -276,7 +276,7 @@ namespace Sillyeok
             if(room.CanRegroup) {
                 bool undo=lobby?mine.Lobby:mine.Ready;
                 _=link.Command("next",undo?0:lobby?2:1,room.Run);
-            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,room.Level);
+            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,Shift.Confirmation(room.Level,room.Party));
         }
 
         void OnlineAction(string id)

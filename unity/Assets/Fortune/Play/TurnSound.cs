@@ -4,10 +4,50 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        static AudioClip BroadcastSound(int scene)
+        {
+            var s=new float[Hz];
+            switch(scene) {
+                case 0: // Clocking out
+                    Note(s,0,175,.18f,.28f,1);
+                    Note(s,.035f,1109,.29f,.23f,2);
+                    Note(s,.147f,1661,.6f,.21f,2);
+                    break;
+                case 1: // A hot mic and a record stop
+                    Note(s,0,1384,.12f,.15f,3);
+                    VinylBrake(s,.047f,.45f,.27f);
+                    Pop(s,.41f,166,.20f);
+                    break;
+                case 2: // Party cannon
+                    Note(s,0,46,.55f,.34f,1);
+                    Note(s,.023f,189,.13f,.172f,3);
+                    for(int j=0;j<4;j++) Pop(s,.09f+.067f*j,850-109*j,.159f);
+                    break;
+                case 3: // Pulse and the ward monitor
+                    for(int j=0;j<2;j++) {
+                        Note(s,j*.174f,86,.15f,.34f,1);
+                        Note(s,j*.174f+.012f,622+j*303,.19f,.172f);
+                    }
+                    break;
+                case 4: // A very small audience
+                    for(int j=0;j<8;j++) Note(s,j*.051f,312+j%3*97,.086f,.179f,3);
+                    Whistle(s,.16f,695,.44f,.15f);
+                    break;
+                default: // Loose change
+                    for(int j=0;j<5;j++) {
+                        float at=.142f*j-.014f*j*j;
+                        Note(s,at,1110+j%3*317,.27f,.155f,2);
+                        Note(s,at+.013f,434+j*76,.13f,.115f,1);
+                    }
+                    break;
+            }
+            return Clip("방송 사고 "+scene,s);
+        }
+
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);
-            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
             var samples=new float[(int)(duration*Hz)];
             if(id==PunchCue) {
                 Note(samples,0,103,.19f,.48f,1);
@@ -41,6 +81,29 @@ namespace Sillyeok
                     Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
                 }
                 Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Signal) {
+                // A test tone, four mic handoffs and a public-address chime.
+                // The red light goes on at tick 29 (1.45 s), then leave some
+                // space for the team to react before the closing whistle.
+                Note(samples,0,688,.12f,.17f);
+                VinylBrake(samples,.035f,.27f,.12f);
+                for(int i=0;i<5;i++) {
+                    float at=.24f+.17f*i+.01f*i*i;
+                    Pop(samples,at,245+93*i,.17f);
+                    Note(samples,at+.014f,1372-i*156,.105f,.097f,2);
+                }
+                Note(samples,1.45f,96,.47f,.32f,1);
+                Tambourine(samples,1.46f,1074,.12f);
+                int[] chime={659,523,587,392};
+                for(int i=0;i<4;i++) {
+                    float at=1.45f+i*.215f;
+                    Note(samples,at,chime[i],.62f,.23f);
+                    Note(samples,at,chime[i]*2f,.48f,.055f,2);
+                }
+                Pop(samples,2.91f,287,.2f);
+                Whistle(samples,3.24f,507,.44f,.15f);
+                Note(samples,4.87f,466,.29f,.097f,2);
+                Note(samples,5.12f,932,.68f,.127f);
             } else if(cue==Surprise.Gold) {
                 // Receipt printer, ascending calliope, a pause for the reveal,
                 // then an awkward question and a tiny cash-drawer bell.

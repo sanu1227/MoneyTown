@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -11,6 +11,7 @@ param(
     [switch]$Chorus,
     [switch]$FullMatch,
     [switch]$Expedition,
+    [switch]$Special,
     [string]$PreviousQA,
     [switch]$PreviousHost,
     [string[]]$GuestSizes
@@ -22,11 +23,12 @@ if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
     throw 'Regroup requires Network or All with FullMatch'
 }
-if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or $PreviousQA)) {
-    throw 'Use Expedition with Network and current clients. Optional FullMatch includes the same-room rematch.'
+if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or ($PreviousQA -and $Special))) {
+    throw 'Use Expedition with Network. The optional Special needs current clients.'
 }
-$currentBuild='0.22.0'
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0')
+if($Special -and !$Expedition) {throw 'Use Special with Expedition'}
+$currentBuild='0.23.0'
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0')
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -85,6 +87,25 @@ function Test-FestivalPrevious([string]$Kind) {
     if ($PreviousHost) {return $Kind -eq 'host'}
     return $Kind -match '^(guest[0-9]*|latejoin)$'
 }
+function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
+    $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
+    $kind=$File.BaseName -creplace '-final$',''
+    if($frame.Expeditions.Length -ne 1 -or $frame.Turns.Length -ne 1){throw "Missing expedition in $kind"}
+    if(!(Test-FestivalPrevious $kind)) {
+        $night=$frame.Expeditions[0]
+        $turn=$frame.Turns[0]
+        foreach($key in 'Party','Signals') {
+            if($night[$key] -isnot [bool] -or $night[$key]){throw "Unexpected $key in $kind"}
+            [void]$night.Remove($key)
+        }
+        foreach($key in 'PaidSignals','StreetShows','BossShows','SignalCount','SignalMask') {
+            $target=if($key -in 'SignalCount','SignalMask'){$turn}else{$night}
+            if($target[$key] -isnot [long] -or $target[$key] -ne 0){throw "Unexpected $key in $kind"}
+            [void]$target.Remove($key)
+        }
+    }
+    return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+}
 function Get-FestivalQuickResult([IO.FileInfo]$File) {
     # Mixed quick rooms only. Older clients have no expedition fields.
     # Accept exact empty defaults on the newer side, then compare all other data.
@@ -96,8 +117,13 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # A 0.18 host or guest negotiates the older turn table. Check and
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
+            foreach($key in 'SignalCount','SignalMask') {
+                if(!$turn.Contains($key) -and (Test-FestivalPrevious $kind)){continue}
+                if($turn[$key] -isnot [long] -or $turn[$key] -ne 0){throw "Unexpected $key in $kind"}
+                [void]$turn.Remove($key)
+            }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -185,7 +211,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (Test-FestivalPrevious $Kind) { $priorBuilds } else { $currentBuild }
+        $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { '0.22.0' } else { $priorBuilds }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -239,9 +265,16 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -in 'Broadcast','All') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-broadcast','yes')) 'turns' 200
+        $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BROADCAST_OK street=6 boss=6 recording=0'
+        if(!$proved) { throw 'Missing active special check' }
+        Write-Output $proved.Line
+        if($Mode -eq 'Broadcast') { return }
+    }
     if ($Mode -in 'Turns','All') {
-        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=176 boardings=24 gear=64$'
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 200
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=188 boardings=24 gear=64 broadcasts=12$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -374,12 +407,19 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip','StuntClip') {
+    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip','StuntClip','SignalClip') {
         $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -eq 'NightClip') {2580} else {1680}
-        $special=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
-        $preview=Start-FestivalProbe 'clip' $special
+        $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
+        $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
+        if ($Mode -eq 'SignalClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_SIGNALCLIP_OK frames=(\d+) episodes=3 hits='
+            if(!$evidence){throw 'Incomplete broadcast showcase'}
+            $expected=[int]$evidence.Matches[0].Groups[1].Value
+            if($expected -lt 1500 -or $expected -gt 6000){throw "Unexpected broadcast clip $expected"}
+            Write-Output $evidence.Line
+        }
         if ($Mode -eq 'StuntClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_STUNTCLIP_OK frames=(\d+) rides=6 comics=6 sounds=6 '
             if(!$evidence){throw 'Incomplete boarding clip'}
@@ -476,6 +516,7 @@ try {
             $common=@('--festival-port',$port,'--festival-people',$Players)
         }
         if ($Expedition) { $common+=@('--festival-night','yes') }
+        if ($Special) { $common+=@('--festival-broadcast','yes') }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
         if ($Regroup) { $common+=@('--festival-regroup','yes') }
@@ -513,9 +554,17 @@ try {
         Write-Output "Matched opening estimates on $Players players. Trial wins by stage $predictions"
         if ($Expedition -and $FullMatch) {
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
-            $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
-            if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent expedition results' }
-            Write-Output "Matched final frames, six shifts, gifts and rematch on $Players clients."
+            $hashes=if ($PreviousQA) {
+                $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
+            } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
+            if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
+            if($Special) {
+                $v=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json
+                if(!$v.Expeditions[0].Party -or $v.Expeditions[0].StreetShows -ne 63 -or $v.Expeditions[0].BossShows -ne 63) {
+                    throw 'Missing shows in special'
+                }
+                Write-Output "Matched all 12 show slots, gifts, final frames and rematch on $Players clients."
+            } else { Write-Output "Matched final frames, six shifts, gifts and rematch on $Players clients." }
         } elseif ($FullMatch) {
             $films=@(Get-ChildItem -LiteralPath $out -Filter '*-screen.txt')
             $group=@($films | Get-Content | Select-Object -Unique)

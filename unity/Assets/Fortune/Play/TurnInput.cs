@@ -5,7 +5,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        bool automatic,turnGuide,blackGuide,goldGuide;
+        bool automatic,turnGuide,blackGuide,goldGuide,signalGuide;
         int sentTurn=-1,noticedTurn=-1,openedTurn=-1,pickingTurn=-1;
         float pickingAt,sentAt;
         static readonly string[] TurnButtons={"turnHit","turnHop","turnDash","turnSlam"};
@@ -34,6 +34,7 @@ namespace Sillyeok
             }
             if(!CanGuide && !turnGuide) return false;
             if(Down(KeyCode.F2)) { ToggleTurnGuide(); return true; }
+            if(HasSignals && Down(KeyCode.F9)) { Activate("turnSignals"); return true; }
             if(turnGuide) {
                 if(Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)) ToggleTurnGuide();
                 else if(game.Turn.Expanded && Down(KeyCode.B)) Activate("turnBlack");
@@ -54,7 +55,7 @@ namespace Sillyeok
         {
             if(!turnGuide && !CanGuide) return;
             turnGuide=!turnGuide;
-            blackGuide=goldGuide=false;
+            blackGuide=goldGuide=signalGuide=false;
             focus=0;
             buffered=0;
             ClearChoices(options);
@@ -66,11 +67,16 @@ namespace Sillyeok
             if(ComicOpen) return;
             if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
+            if(id=="turnSignals" && HasSignals && (CanGuide || turnGuide)) {
+                if(!turnGuide) ToggleTurnGuide();
+                blackGuide=goldGuide=false;
+                signalGuide=!signalGuide; ClearChoices(options); focus=0; Tone(0); return;
+            }
             if(id=="turnBlack" && turnGuide && game.Turn.Expanded) {
-                goldGuide=false; blackGuide=!blackGuide; ClearChoices(options); focus=0; Tone(0); return;
+                signalGuide=goldGuide=false; blackGuide=!blackGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(id=="turnGold" && turnGuide && game.Turn.Gold) {
-                blackGuide=false; goldGuide=!goldGuide; ClearChoices(options); focus=0; Tone(0); return;
+                signalGuide=blackGuide=false; goldGuide=!goldGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }

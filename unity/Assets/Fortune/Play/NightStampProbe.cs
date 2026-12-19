@@ -88,7 +88,7 @@ namespace Sillyeok
                     Shot("pass-gear"+i);
                 }
                 Select("nightSealPlayGear"); yield return end;
-                CheckThat(sample.Mix && sample.Index==TurnSample.Total-1,"from gear book");
+                CheckThat(sample.Mix && sample.Index==TurnSample.SignalStart-1,"from gear book");
                 Select("turnSlam");
                 limit=800;
                 while(!SampleFinished && --limit>0) local.Tick();
@@ -96,6 +96,16 @@ namespace Sillyeok
                 Select("turnFilmList"); yield return end;
                 CheckThat(journalPage==6 && stampLeg==3 && journalItem==15 && Stamps.GearCount==before &&
                     Notes.Shifts==108,"trial adds no gear");
+                Select("nightSealPage7"); yield return end;
+                Shot("pass-signals");
+                Select("nightSealShow11"); yield return end;
+                CheckThat(sample.Signal && sample.Index==TurnSample.Total-1 && Trip.Boss,"from signal stamps");
+                Select("turnHit"); limit=800;
+                while(!SampleFinished && --limit>0) local.Tick();
+                yield return end;
+                CheckThat(SampleFinished && game.Team==0 && Stamps.Broadcasts==0,"sample doesn't count");
+                Select("turnFilmList"); yield return end;
+                CheckThat(journalPage==7 && Notes.Shifts==108,"back to broadcasts");
                 Select("nightSealPage4"); yield return end;
                 for(int i=0;i<NightStamps.Titles;i++) { Select("nightIndex"+i); yield return end; }
                 Select("nightIndex12"); yield return end;

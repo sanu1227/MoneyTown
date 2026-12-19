@@ -86,7 +86,7 @@ namespace Sillyeok
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
                 if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
             }
-            if(!n.IsRehearsal && n.Settled>nightPaid && Clock>=nightRetry) {
+            if(n.Scored && n.Settled>nightPaid && Clock>=nightRetry) {
                 var before=Notes;
                 bool ok=journal.Settle(game,me);
                 if(ok || Notes.Paid(n.Id)>=n.Settled) {
@@ -127,6 +127,7 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
+                if(Down(KeyCode.F9)) { journalTab=6; OpenStamps(7); return true; }
                 if(Down(KeyCode.F8)) {
                     if(journalTab!=6 || journalPage!=6) { journalTab=6; OpenStamps(6); }
                     else Activate("nightSealHead"+(stampLeg+1)%4);

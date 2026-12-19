@@ -68,6 +68,33 @@ internal static class NightRooms
             report.MixRules=true;
             Check(!report.IsValid(),"mismatched gear mode advertised");
         }
+        foreach(bool first in new[]{true,false}) {
+            var rooms=new Rooms(()=>65535978u);
+            Request Hello(bool signals,string code=null) => new Request {
+                Op=code==null?"create":"join",Code=code,Protocol=Wire.Protocol,Expedition=code==null,
+                SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,
+                SupportsStunts=true,SupportsMix=true,SupportsSignals=signals
+            };
+            var special=Hello(true);
+            special.Party=true; special.Expedition=false;
+            Check(rooms.Enter(special).error!=null,"no quick special");
+            special.Expedition=true; special.SupportsMix=false;
+            Check(rooms.Enter(special).error!=null,"no obsolete special");
+            var host=rooms.Enter(Hello(first));
+            var guest=rooms.Enter(Hello(!first,host.player.Code));
+            rooms.Receive(host.player,host.id,new Request{Op="party",Value=1});
+            rooms.Receive(host.player,host.id,new Request{Op="ready",Value=1});
+            rooms.Receive(guest.player,guest.id,new Request{Op="ready",Value=1});
+            var report=Wire.Decode<Report>(rooms.Snapshot(guest.player,guest.id));
+            Check(report.IsValid() && report.Playing && report.MixRules && !report.SignalRules &&
+                !report.Party && !report.State.Night.Signals,"0.22 expedition fallback");
+            report.SignalRules=true;
+            Check(!report.IsValid(),"mismatched broadcast mode");
+            special.SupportsMix=true;
+            var group=rooms.Enter(special);
+            Check(group.error==null && rooms.Enter(Hello(false,group.player.Code)).error!=null,"host-only show");
+        }
+        Check(new Request { Op="party",Value=1 }.GuestCommand()==null,"guest cannot choose special");
         var r=new Rooms(()=>12345u);
         var create=new Request{Op="create",Protocol=Wire.Protocol,SupportsBlack=true,SupportsTurns=true,Level=5};
         var a=r.Enter(create);
@@ -84,6 +111,7 @@ internal static class NightRooms
     {
         CheckVersions();
         int peak=0, snapshots=0;
+        foreach(bool party in new[]{false,true})
         foreach(int size in new[]{2,3,4}) {
             uint state=837142u;
             var rooms=new Rooms(()=>unchecked(++state*2654435761u),size==3?"ABCDEF234567":null);
@@ -107,7 +135,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -117,7 +145,7 @@ internal static class NightRooms
                 Check(View(i).Seats[i].Pin==i,"badge");
             }
             Check(View().Shelf==(1<<size)-1,"shared shelf");
-            Check(View().NewRules && View().GoldRules && View().StuntRules && View().MixRules,"current rules advertised");
+            Check(View().NewRules && View().GoldRules && View().StuntRules && View().MixRules && View().SignalRules,"current rules advertised");
             int level=size==4?5:size==3?3:2;
             void Level(int seat,int select) {
                 Check(rooms.Receive(clients[seat],ids[seat],new Request {Op="level",Value=select,Run=run}),"level command");
@@ -130,12 +158,25 @@ internal static class NightRooms
             Post(1,"ready",1);
             Check(!View().Seats[1].Ready,"old confirmation at a different level");
             Check(rooms.Enter(new Request {Op="join",Code=invite,Protocol=Wire.Protocol,SupportsTurns=true}).error!=null,"old guest at nonstandard shift");
-            for(int i=0;i<size;i++) Post(i,"ready",1,turn:level);
+            void Special(int who,int value,int epoch) {
+                Check(rooms.Receive(clients[who],ids[who],new Request {Op="party",Value=value,Run=epoch}),"special command");
+            }
+            Post(1,"ready",1,turn:level);
+            Special(1,1,run); Special(0,1,run+1); Special(0,2,run);
+            Check(!View().Party && View().Seats[1].Ready,"invalid commands");
+            Special(0,1,run);
+            Check(View().Party && View().Seats.All(p=>!p.Ready),"special resets approvals");
+            Post(1,"ready",1,turn:level);
+            Check(!View().Seats[1].Ready,"delayed approval after show change");
+            if(!party) Special(0,0,run);
+            for(int i=0;i<size;i++) Post(i,"ready",1,turn:Shift.Confirmation(level,party));
             int zones=0;
             for(run=1;run<=5;run++) {
                 var view=View(); var n=view.State.Night;
                 Check(view.Playing && view.Run==run && n.Key==0,"start");
                 Level(0,1);
+                Special(0,party?0:1,run);
+                Check(view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
                 var mismatch=View();
@@ -183,6 +224,8 @@ internal static class NightRooms
                         request.SupportsStunts=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop mismatched gear mid-run");
                         request.SupportsMix=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop broadcasts mid-run");
+                        request.SupportsSignals=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -218,6 +261,9 @@ internal static class NightRooms
                     for(int t=0;t<13;t++) rooms.Tick();
                 }
                 Check(requested && opened && resumed && n.Settled==6 && view.CanRegroup,"complete");
+                if(party) Check(n.StreetShows==SignalTicket.All && n.BossShows==SignalTicket.All,"12 shows");
+                var stale=View(); stale.Party=!party;
+                Check(!stale.IsValid(),"party mismatch");
                 var broken=View();
                 broken.State.Night.Kits[0].Gifts[0]=-1;
                 Check(!broken.IsValid(),"bad reply");
@@ -232,6 +278,6 @@ internal static class NightRooms
             Check(zones==(1<<30)-1 && !View().Playing && View().Code==invite,"regroup");
         }
         Check(peak<32768,"payload");
-        Console.WriteLine($"NIGHT ROOMS PASS | turns, 2-4 players × 5 runs, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
+        Console.WriteLine($"NIGHT ROOMS PASS | turns, 2-4 players × 5 runs × standard/special, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
     }
 }

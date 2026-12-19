@@ -7,7 +7,11 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int shiftLevel,shiftReturnFocus;
-        bool shiftOpen;
+        bool shiftOpen,specialShow;
+        bool ShowSetting => page==Page.Lobby?room.Expedition:page==Page.NightHome ||
+            nightMode && (page==Page.Draft || page==Page.Connect) && trialZone<0 && !bossTrial;
+        bool ShowEnabled => ShowSetting && (page==Page.Lobby?room.Party:specialShow);
+        bool CanSetShow => ShowSetting && ShiftOwner && (page!=Page.Lobby || room.SignalRules);
         int CurrentShift => page==Page.Lobby?room.Level:shiftLevel;
         bool ShiftPage => page==Page.Draft || page==Page.Home || page==Page.NightHome ||
             page==Page.Connect || page==Page.Lobby;
@@ -17,13 +21,14 @@ namespace Sillyeok
         void ShiftButton(float x,float y,float width,float height=60)
         {
             int level=CurrentShift;
-            Button("shiftMenu","F4    난이도   "+Shift.Names[level],x,y,width,height,
+            Button("shiftMenu",(ShowEnabled?"F4   특집   ·   ":"F4    난이도   ")+Shift.Names[level],x,y,width,height,
                 ShiftColors[Array.IndexOf(Shift.Order,level)],21);
         }
 
         bool ShiftKeys(Vector2 pos)
         {
             if(!ShiftPage || menu) return false;
+            if(ShowSetting && Down(KeyCode.F9)) { Activate("shiftBroadcast"); return true; }
             if(Down(KeyCode.F4) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt)) {
                 Activate("shiftMenu"); return true;
             }
@@ -36,6 +41,15 @@ namespace Sillyeok
         void ShiftAction(string id)
         {
             if(!ShiftPage || menu) return;
+            if(id=="shiftBroadcast") {
+                if(!CanSetShow) { Say(room.SignalRules?"방장만 방송을 바꿀 수 있어.":"모두 0.23 이상이어야 특집을 켤 수 있어."); return; }
+                if(page==Page.Lobby) {
+                    if(link!=null) _=link.Command("party",room.Party?0:1,room.Run);
+                } else specialShow=!specialShow;
+                edit="";
+                Tone(0);
+                return;
+            }
             if(!shiftOpen) {
                 if(id!="shiftMenu") return;
                 edit="";
@@ -89,8 +103,18 @@ namespace Sillyeok
                 ui.Words(Shift.Voices[value],x+34,y+136,371,42,20,Ink,Left);
             }
             ui.Box(142,691,1316,1,White,0,.35f);
-            ui.Words("적이 우리 편에 주는 피해를 조정해. 최소 1, 방어 효과는 그 뒤에 적용돼.",145,705,1311,52,25,Milk,Left);
-            ui.Words("행동과 사건을 뽑을 확률은 그대로야. 끝장 추첨과 되갚기는 제외돼.",145,758,1311,49,23,Aqua,Left);
+            if(ShowSetting) {
+                ui.Words("적의 아군 피해는 최소 1. 방어 효과는 그 뒤에 적용돼. 끝장 추첨은 그대로야.",145,696,991,46,22,Milk,Left);
+                string mode=page==Page.Lobby && !room.SignalRules?"특집을 켜려면 방장과 친구들이 모두 0.23 이상이어야 해.":
+                    ShowEnabled?"특집   /   첫 길과 보스 첫 턴마다 방송 사고. 근무·도장 기록 제외.":
+                    "정규   /   방송 사고 6종이 각각 1억 분의 1. 특집에서는 한 판에 12번 보장!";
+                ui.Words(mode,145,747,986,62,23,Aqua,Left);
+                Button("shiftBroadcast",ShowEnabled?"F9   특집 방송 중":"F9   특집 방송 켜기",
+                    1135,718,300,74,ShowEnabled?Sun:Aqua,22,CanSetShow);
+            } else {
+                ui.Words("적이 우리 편에 주는 피해를 조정해. 최소 1, 방어 효과는 그 뒤에 적용돼.",145,705,1311,52,25,Milk,Left);
+                ui.Words("행동과 사건을 뽑을 확률은 그대로야. 끝장 추첨과 되갚기는 제외돼.",145,758,1311,49,23,Aqua,Left);
+            }
             Button("shiftMenu","Esc   닫기",1257,101,189,63,Milk,22);
         }
     }

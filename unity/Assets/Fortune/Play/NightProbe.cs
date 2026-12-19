@@ -636,12 +636,14 @@ namespace Sillyeok
             float until=Clock+65;
             CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules && room.StuntRules,"night lobby negotiated");
             const int onlineLevel=3;
+            bool party=Arg("broadcast")=="yes";
             if(creator) {
                 Select("shiftMenu"); yield return end;
                 CheckThat(shiftOpen && ShiftOwner,"shift leader");
+                if(party) { Select("shiftBroadcast"); yield return end; }
                 Select("shift"+onlineLevel);
             }
-            while(room.Level!=onlineLevel) {
+            while(room.Level!=onlineLevel || room.Party!=party) {
                 yield return end;
                 CheckThat(page==Page.Lobby && Clock<until,"shift update");
             }
@@ -656,7 +658,7 @@ namespace Sillyeok
             CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
-                room.MixRules==HasMix,"entry");
+                room.MixRules==HasMix && HasSignals==room.SignalRules && Trip.Party==party,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);
@@ -681,11 +683,12 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_READY_OK night players="+people);
             coaching=false;
             SendCheer(3);
-            while(game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs==0)) {
+            while(party?game.Turn.Step!=TurnStep.Showing || game.Now-game.Turn.At<36:game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs==0)) {
                 TryPlay(7);
                 yield return end;
                 CheckThat(Clock<until && InFight,"night network action "+problem);
             }
+            if(party) CheckThat(game.Turn.Kind==Surprise.Signal && Trip.Party,"network show");
             Shot("arena");
             Select("nightSeat"+((me+1)%game.Count));
             yield return end;
@@ -747,10 +750,13 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(page==Page.Game,"night room left early "+problem);
                 }
-                CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Found==12 && asked && opened && delivered &&
-                    key==23 && nightPaid==6 && C.Bits(Notes.Shelf)==2 && Trip.Valid(game),"online final and local delivery");
+                CheckThat(asked && opened && delivered && key==23 && Trip.Valid(game) && Trip.Party==party,"shared finish");
+                if(party) CheckThat(Notes.Shifts==0 && Notes.Completed==0 && Notes.Found==0 && nightPaid==0 &&
+                    Trip.StreetShows==63 && Trip.BossShows==63 && Stamps.Broadcasts==0,"online shows outside archive");
+                else CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Found==12 &&
+                    nightPaid==6 && C.Bits(Notes.Shelf)==2,"online final and local delivery");
                 int owned=0,seen=0;
-                for(int i=0;i<people;i++) if(Trip.Kits[i].MixCount>0) {
+                for(int i=0;i<people;i++) if(!party && Trip.Kits[i].MixCount>0) {
                     int id=NightMix.Code(Trip.Kits[i])-NightMix.Start;
                     CheckThat(HasMix && Stamps.SeenGear(id,i==me),"settled party recipe");
                     if(i==me) owned++; else seen++;
@@ -774,7 +780,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until && page==Page.Game,"rematch");
                 }
-                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
+                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && Trip.Party==party && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
                     "night room rematch and delivery");
                 for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
                 while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }
@@ -787,6 +793,7 @@ namespace Sillyeok
                 CheckThat(Clock<until,"forecasts filed");
             }
             if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
+            if(party) Debug.Log("FESTIVAL_SPECIAL_ROOM_OK full="+full);
             Debug.Log("FESTIVAL_NIGHT_ROOM_OK members="+people+" shifts="+Notes.Shifts+" level="+onlineLevel);
             if(creator) yield return new WaitForSecondsRealtime(.7f);
             ExitRoom();

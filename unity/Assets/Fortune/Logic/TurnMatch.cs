@@ -5,14 +5,16 @@ namespace Sillyeok
     public sealed partial class Match
     {
         readonly uint turnSeed;
-        DrawBag wheel, tricks;
+        DrawBag wheel, tricks, broadcasts;
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
+            if(party && (s.Night==null || !expanded || !gold || !stunts || !mix || !signals))
+                throw new ArgumentException("party requires a current expedition");
             wheel=new DrawBag(turnSeed^0xb8f310a1u);
             tricks=new DrawBag(turnSeed^0x053a2b79u);
             if(!Shift.Valid(level) || (!expanded && level!=0)) throw new ArgumentOutOfRangeException(nameof(level));
@@ -21,6 +23,9 @@ namespace Sillyeok
             if(s.Night!=null) {
                 s.Night.Stunts=t.Gold && stunts;
                 s.Night.MixedGear=s.Night.Stunts && mix;
+                s.Night.Signals=s.Night.MixedGear && signals;
+                s.Night.Party=party;
+                if(s.Night.Signals) broadcasts=SignalTicket.Reel(turnSeed);
             }
             t.Reset(s.Count);
             return this;
@@ -124,6 +129,7 @@ namespace Sillyeok
                 t.Step=TurnStep.Showing; t.At=s.Now;
                 t.Stub=t.Gold?GoldTicket.Ticket(wheel.Pick(GoldTicket.Range)):
                     t.Expanded?BlackTicket.Ticket(wheel.Pick(BlackTicket.Range)):1+wheel.Pick(TurnTable.Tickets);
+                if(broadcasts!=null) t.Stub=SignalTicket.Deal(s.Night,broadcasts,t.Stub,t.Number==1);
                 if(GoldTicket.Is(t.Stub)) t.StandIn=t.Stub==GoldTicket.Double?1+tricks.Pick(s.Count):0;
                 if(BlackTicket.Focus(t.Stub)) t.Star=tricks.Pick(s.Count);
                 t.Record(s.RoundKey);

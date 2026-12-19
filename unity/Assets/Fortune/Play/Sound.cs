@@ -19,8 +19,8 @@ namespace Sillyeok
         readonly float[] cueGain=new float[Voices];
         static readonly int PunchCue=FirstChime+Roster.Cheers.Length, DealCue=PunchCue+1,
             SpinCue=DealCue+1, RevealCue=SpinCue+1, FirstRideCue=RevealCue+TurnTable.Categories.Length,
-            FirstBootCue=FirstRideCue+NightStunt.Props.Length;
-        readonly AudioClip[] tones=new AudioClip[FirstBootCue+NightMix.Soles.Length];
+            FirstBootCue=FirstRideCue+NightStunt.Props.Length, FirstSignalCue=FirstBootCue+NightMix.Soles.Length;
+        readonly AudioClip[] tones=new AudioClip[FirstSignalCue+SignalTicket.Count];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -86,6 +86,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstSignalCue) return BroadcastSound(k-FirstSignalCue);
             if(k>=FirstBootCue) return BootSound(k-FirstBootCue);
             if(k>=FirstRideCue) return BoardingSound(k-FirstRideCue);
             if(k>=PunchCue) return TicketSound(k);
@@ -158,7 +159,7 @@ namespace Sillyeok
             WriteCue(speaker,index);
 #endif
             if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
-            else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);
+            else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);
             else if(index==6 || index==7) duck=1.15f;
             else if(index==FinishSound) duck=.7f;
             else if(index==2 || index==WrongMedicine || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);

@@ -15,6 +15,9 @@ namespace Sillyeok
             "막차 시간표 좀 보내 줘.", "내일 출근 찍고 갈까?", "퇴근은 전설 속의 이야기래."
         };
         public static bool Valid(int level) => (uint)level<Count;
+        // Echo both lobby choices on Ready. A delayed approval of the previous
+        // programme cannot start a different kind of expedition.
+        public static int Confirmation(int level,bool party) => level+(party?Count:0);
         public static int Change(int level) => level==1?-3:level==2?-1:level==3?1:level==4?3:level==5?7:0;
         public static int Incoming(int level,int magnitude) => Math.Max(1,magnitude+Change(level));
         internal static int Pressure(Frame s,int actor,int target,int value)

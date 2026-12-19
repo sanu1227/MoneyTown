@@ -20,10 +20,14 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--mix") { CheckMix(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--stunts") { CheckStunts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--jobs") { CheckWork(int.Parse(args[1])); return; }
+        if(args.Length==1 && args[0]=="--signal-boss") { CastSignals(true); return; }
+        if(args.Length==1 && args[0]=="--signal-cast") { CastSignals(false); return; }
         if(args.Length==1 && args[0]=="--gold") { CheckGold(); return; }
         if(args.Length==1 && args[0]=="--mix-cast") { CastMix(); return; }
         if(args.Length==1 && args[0]=="--stunt-cast") { CastStunts(); return; }
         if(args.Length==1 && args[0]=="--cast") { Cast(); return; }
+        if(args.Length==1 && args[0]=="--signals") { CheckSignals(); return; }
+        if(args.Length==2 && args[0]=="--special") { Shifts(int.Parse(args[1]),true); return; }
         if(args.Length==2 && args[0]=="--shifts") { Shifts(int.Parse(args[1])); return; }
         var time=Stopwatch.StartNew();
         Invariants();
@@ -35,6 +39,7 @@ internal static partial class NightChecks
         Archive();
         StampChecks();
         CheckGold();
+        CheckSignals();
         CheckStunts(75);
         CheckMix(500);
         int runs=args.Length==0?500:int.Parse(args[0]);
