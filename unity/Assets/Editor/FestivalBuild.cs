@@ -17,7 +17,14 @@ namespace Sillyeok.Editor
         static readonly string[] Art={Crew+"Poster",Park+"GrandPrize",Crew+"Gunwoo",Crew+"Haena",Crew+"Bori",Crew+"Sihu",
             Park+"Rivals",Park+"Plush",Park+"Broadcast",Crew+"LastTicket",Crew+"Windup",Crew+"Finish",Park+"RivalHit",
             Park+"Boardwalk",Park+"Bumpers",Park+"Keepsakes",Crew+"Turnstile",Crew+"Refund",
-            Crew+"GroupWin",Crew+"GroupLoss",Park+"PierSunset"};
+            Crew+"GroupWin",Crew+"GroupLoss",Park+"PierSunset",
+            "NightArt/NightCast0","NightArt/NightCast1","NightArt/NightCast2","NightArt/NightCast3","NightArt/NightCast4","NightArt/NightCast5",
+            "NightArt/Lagoon","NightArt/Backstage","NightArt/Blackout","NightArt/Fireworks","NightArt/Daybreak",
+            "NightArt/NightItem0","NightArt/NightItem1","NightArt/NightItem2",
+            "NightArt/NightItem3","NightArt/NightItem4","NightArt/NightItem5",
+            "NightArt/NightItem6","NightArt/NightItem7","NightArt/NightItem8",
+            "NightArt/NightItem9","NightArt/NightItem10","NightArt/NightItem11",
+            "NightArt/NightItem12","NightArt/NightItem13"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
@@ -134,7 +141,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.15.0";
+                PlayerSettings.bundleVersion="0.16.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

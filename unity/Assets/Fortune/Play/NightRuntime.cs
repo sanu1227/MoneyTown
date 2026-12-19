@@ -1,0 +1,219 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using UnityEngine;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        NightArchive journal;
+        NightRoutes nightRoutes;
+        bool nightMode,nightSheet,nightMore;
+        int nightSeat,nightSlot,nightTab,nightKey=-1,nightPaid,nightPiece=-1,nightUnlock=-1;
+        string nightId;
+        float nightRetry;
+        int journalTab,journalPage,journalItem;
+        Task<Match.NightOdds.Result> nightTask;
+        Match.NightOdds.Result prediction;
+        bool OnNight => page==Page.Game && game?.Night!=null;
+        NightState Trip => game.Night;
+        NightBook Notes => journal.Book;
+        bool ReadingNight => nightSheet || (InFight && historyOpen);
+        static uint RandomSeed() => BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0);
+
+        void ReadNight()
+        {
+#if FESTIVAL_PROBE
+            string directory=folder??Path.Combine(Application.persistentDataPath,"sandbox");
+            if(Arg("night")=="yes" && folder!=null) directory=Path.Combine(folder,kind);
+#else
+            string directory=Application.persistentDataPath;
+#endif
+            journal=new NightArchive(directory);
+            nightRoutes=new NightRoutes(RandomSeed());
+        }
+        void LeaveNightPanel(Page next)
+        {
+            nightSheet=nightMore=false;
+            if(next==Page.Home) nightMode=false;
+            if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
+            if(next==Page.NightHome || next==Page.Journal) journal?.Reload();
+        }
+        static string NightVenue(NightState n)
+        {
+            switch(n.Leg) {
+                case 1: return "Lagoon";
+                case 2: return "Backstage";
+                case 3: return "Blackout";
+                case 4: return "Fireworks";
+                case 5: return "Daybreak";
+                default: return n.Zone==1 || n.Zone==4?"Bumpers":n.Zone==2?"GrandPrize":"Boardwalk";
+            }
+        }
+
+        void UpdateNight()
+        {
+            var n=Trip;
+            if(nightId!=n.Id) {
+                nightId=n.Id; nightKey=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
+                nightSeat=me; nightSlot=0; nightTab=0;
+            }
+            if(nightKey!=n.Key) {
+                nightKey=n.Key; nightPiece=nightUnlock=-1;
+                nightTask=null; prediction=default; nightMore=studyOdds=false;
+                if(game.Phase==Phase.Draw) {
+                    // The worker receives a detached, already-public deal only.
+                    var opening=new Match.NightOdds(game);
+                    nightTask=Task.Run(()=>opening.Simulate());
+                }
+                if(n.NewReward) {
+                    for(int i=0;i<12;i++) if(C.RewardAt(i)==n.Key) nightSlot=i;
+                    if(n.Key==0) nightSlot=1;
+                }
+            }
+            if(nightTask!=null && nightTask.IsCompleted) {
+                if(nightTask.Status==TaskStatus.RanToCompletion) prediction=nightTask.Result;
+                else Debug.LogWarning("원정 승률을 계산할 수 없어요.");
+                nightTask=null;
+            }
+            if(lastPhase!=(int)game.Phase) {
+                ClearChoices(options); focus=buffered=0;
+                lastPhase=(int)game.Phase;
+                if(!InFight) historyOpen=false;
+                if(game.Phase==Phase.Draw) Tone(3);
+                if(game.Phase==Phase.Fight) { Tone(4); studyOdds=nightMore=false; }
+                if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
+                if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
+            }
+            if(n.Settled>nightPaid && Clock>=nightRetry) {
+                var before=Notes;
+                bool ok=journal.Settle(game,me);
+                if(ok || Notes.Paid(n.Id)>=n.Settled) {
+                    nightPaid=n.Settled;
+                    int added=Notes.Shelf&~before.Shelf;
+                    for(int i=1;i<5;i++) if((added&(1<<i))!=0) nightPiece=i;
+                    if((Notes.Badges&~before.Badges)!=0) nightUnlock=n.Kits[me].Main;
+                } else {
+                    if(nightRetry==0) Say("수첩에 기록하지 못했어. 저장 상태를 확인해 줘.");
+                    nightRetry=Clock+3;
+                }
+            }
+        }
+
+        void NightSheet(bool show)
+        {
+            nightSheet=show;
+            historyOpen=false;
+            if(show) { nightSeat=me; nightTab=0; }
+            buffered=focus=0;
+            ClearChoices(options);
+        }
+        void FlipJournal(int direction)
+        {
+            int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):1;
+            journalPage=(journalPage+direction+total)%total;
+            journalItem=0;
+            ClearChoices(options); focus=0;
+        }
+        bool NightKeys(Vector2 pos)
+        {
+            if(menu) return false;
+            bool back=Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1);
+            if(page==Page.Home && Down(KeyCode.N)) { Activate("nightHome"); return true; }
+            if(page==Page.Journal) {
+                if(back) { Activate("nightHome"); return true; }
+                if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
+                    FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
+                }
+                for(int i=0;i<5;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    Activate("nightBook"+i); return true;
+                }
+            }
+            if(nightMode && page==Page.Draft && back) { Go(Page.NightHome); return true; }
+            if(!OnNight) return false;
+            if(nightSheet) {
+                if(back || Down(KeyCode.I) || Down(KeyCode.Tab) || Down(keys[FightKeys.History])) {
+                    NightSheet(false); return true;
+                }
+                for(int i=0;i<game.Count;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
+                    nightSeat=i; nightTab=0; return true;
+                }
+                if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
+                    nightTab=(nightTab+(Down(KeyCode.PageDown)?1:2))%3;
+                    return true;
+                }
+                Navigate(pos,false);
+                return true;
+            }
+            if((!InFight && Down(KeyCode.Tab)) || (!InFight && Down(KeyCode.I))) {
+                NightSheet(true); return true;
+            }
+            if(CanRead) {
+                if(Down(KeyCode.P) || (nightMore && back)) { Activate("nightMore"); return true; }
+                if(Trip.GiftRound) for(int i=1;i<=3;i++)
+                    if(Down((KeyCode)((int)KeyCode.Alpha0+i))) { Activate("nightWish"+i); return true; }
+            }
+            if(Trip.GiftRound && Replay && Down(KeyCode.Space)) { Activate("nightOpen"); return true; }
+            return false;
+        }
+
+        void NightAction(string id)
+        {
+            if(id=="nightHome") { nightMode=true; Go(Page.NightHome); return; }
+            if(id=="nightLeave") { Go(Page.Home); return; }
+            if(id=="nightSolo") {
+                network=false; nightMode=true; Go(Page.Draft); focus=selected; return;
+            }
+            if(id=="nightInvite") { nightMode=true; RoomBrowser(true); return; }
+            if(id=="nightSwitch") { nightMode=!nightMode; edit=""; return; }
+            if(id=="nightReadBook" && !network && OnNight && game.Phase==Phase.Result) {
+                if(nightPaid<Trip.Settled) { Say("아직 수첩을 저장하는 중이야."); return; }
+                game=null; local=null; id="nightJournal";
+            }
+            if(id=="nightJournal") {
+                journalTab=journalPage=journalItem=0; Go(Page.Journal); return;
+            }
+            if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
+                journalTab=int.Parse(id.Substring(9)); journalPage=journalItem=focus=0; return;
+            }
+            if(id=="nightPrev" || id=="nightNext") { FlipJournal(id=="nightPrev"?-1:1); return; }
+            if(id.StartsWith("nightIndex",StringComparison.Ordinal)) { journalItem=int.Parse(id.Substring(10)); return; }
+            if(id=="nightWear") {
+                if(!journal.SetPin(Notes.Pin==journalItem+1?0:journalItem+1)) Say("명찰을 저장하지 못했어.");
+                return;
+            }
+            if(!OnNight) return;
+            if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
+            if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
+            if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
+                if(!ReadingNight) NightSheet(true);
+                nightSeat=int.Parse(id.Substring(9)); nightTab=0; return;
+            }
+            if(id.StartsWith("nightTab",StringComparison.Ordinal)) {
+                nightTab=int.Parse(id.Substring(8)); return;
+            }
+            if(id.StartsWith("nightSlot",StringComparison.Ordinal)) {
+                nightSlot=int.Parse(id.Substring(9)); return;
+            }
+            if(id.StartsWith("nightWish",StringComparison.Ordinal) && Trip.GiftRound) {
+                int pick=int.Parse(id.Substring(9));
+                if(Trip.Kits[me].Wish==pick) pick=0;
+                if(network) _=link.Command("wish",pick,room.Run); else local.Wish(pick);
+            }
+            if(id=="nightOpen" && Trip.GiftRound && Replay) {
+                if(network) _=link.Command("unwrap",0,room.Run); else local.OpenGift();
+            }
+        }
+
+        void DrawNight()
+        {
+            if(ReadingNight) { InspectNight(); return; }
+            if(game.Phase==Phase.Draw) { NightReveal(); return; }
+            if(game.Phase==Phase.Result) { NightResult(); return; }
+            if(Replay && Trip.GiftRound && game.Age>=15) { OpenParcels(); return; }
+            NightArena();
+        }
+    }
+}

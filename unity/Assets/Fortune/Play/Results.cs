@@ -17,7 +17,7 @@ namespace Sillyeok
         // Never retain a countdown, playback, notice, menu or pending forecast.
         bool KeepResults()
         {
-            if(page!=Page.Game || session?.Phase!=Phase.Result || menu || albumOpen || film!=null ||
+            if(OnNight || page!=Page.Game || session?.Phase!=Phase.Result || menu || albumOpen || film!=null ||
                 Show!=null || Clock<noticeUntil || Clock<closeUntil || (endingOpen && Clock<endingAt+1.5f) ||
                 pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null) {
                 renderedResult=null;

@@ -236,7 +236,7 @@ namespace Sillyeok
             }
             priority=2;
             int to=current.To, amount=current.Amount, actor=current.By;
-            h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=0;
+            h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=h.Aid=0;
             h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
             h.At=s.Now; h.Root=s.Roll; h.Order=s.Streak; h.Verb=s.Verb;
             h.Focus=s.Spotlight?1:0; h.Double=s.Double; h.Partner=s.Partner;

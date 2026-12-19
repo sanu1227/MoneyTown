@@ -275,6 +275,30 @@ namespace Sillyeok
             image.uvRect=uv;
         }
 
+        public void Rival(int id,float centerX,float bottom,float width,float height,
+            bool flip=false,float opacity=1,float rotation=0,int tint=White)
+        {
+            var atlas=textures[NightCast.Sheets[id/20]];
+            var bounds=NightCast.Pixels(id);
+            float scale=Mathf.Min(width/bounds.width,height/bounds.height);
+            float w=bounds.width*scale,h=bounds.height*scale;
+            var image=Take(active.Drawings,ref active.ImageCount,centerX-w*.5f,bottom-h,w,h,tint,opacity,rotation);
+            image.texture=atlas;
+            image.uvRect=new Rect((flip?bounds.xMax:bounds.x)/atlas.width,
+                1-bounds.yMax/atlas.height,(flip?-1:1)*bounds.width/atlas.width,bounds.height/atlas.height);
+        }
+
+        public void Item(int id,float cx,float cy,float size,float opacity=1,float angle=0,int tint=White)
+        {
+            var atlas=textures[NightItems.Sheets[id%14]];
+            var r=NightItems.Pixels(id);
+            float scale=size/Mathf.Max(r.width,r.height);
+            float w=r.width*scale,h=r.height*scale;
+            var image=Take(active.Drawings,ref active.ImageCount,cx-w*.5f,cy-h*.5f,w,h,tint,opacity,angle);
+            image.texture=atlas;
+            image.uvRect=new Rect(r.x/atlas.width,1-r.yMax/atlas.height,r.width/atlas.width,r.height/atlas.height);
+        }
+
         public void Portrait(bool happy,int hero,float x,float y,float side,bool flip)
         {
             string name=happy?"GroupWin":"GroupLoss";

@@ -112,6 +112,7 @@ namespace Sillyeok
                 Charge=later.ChargeBefore;
                 if(later.To<0) Enemy-=later.Delta;
                 else Team-=later.Delta;
+                Team-=later.Aid;
             }
         }
     }

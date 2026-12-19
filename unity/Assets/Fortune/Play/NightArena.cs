@@ -1,0 +1,158 @@
+using System;
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        static string StrikeValue(Impact h)
+        {
+            if(h.Delta!=0) return Plus(h.Delta);
+            if(h.Blocked>0) return "방어!";
+            if(h.Overflow>0) return "가득!";
+            return h.Raw<0?"무효":"발동";
+        }
+
+        void NightArena()
+        {
+            var s=game;
+            var n=s.Night;
+            float tick=Present;
+            var beat=new HitBeat(s,tick);
+            float wind=Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
+            DrawExchange(beat,tick,wind);
+            ui.ArenaOffset=Vector2.zero;
+            ui.NextGroup();
+            recordRect=default;
+            PlayerLabels(true,tick);
+            ui.NextGroup();
+
+            ui.Badge(21,19,355,59,Ink);
+            ui.Words((n.Leg+1)+"구간  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
+            ui.Badge(28,84,282,41,Ink,9);
+            ui.Words((n.Boss?"보스":(n.Round+1)+"번째 상대")+"   ·   표 "+n.Tickets+"장",44,84,249,39,19,White,Left);
+            NightBar(428,24,744,58,true,beat);
+            Button("pause","메뉴",1454,21,123,55,Milk,21);
+            Button("nightSheet",(Replay?"Tab":historyKey)+"   직원증",1226,21,218,55,Milk,21);
+            string opponent=StatLine(n.On(-1));
+            if(opponent!="") {
+                ui.Box(1195,89,375,40,Ink,8,.9f);
+                ui.Words(opponent,1207,89,349,39,19,Aqua);
+            }
+            NightCallout(beat,wind);
+            ui.Box(0,797,1600,103,Ink);
+            ui.Box(0,797,1600,5,Milk);
+            NightBar(13,812,338,42,false,beat);
+            ui.Words("합동기",26,855,82,38,19,Aqua,Left);
+            for(int i=0;i<s.Capacity;i++) {
+                float step=232f/s.Capacity;
+                ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
+            }
+            for(int i=0;i<s.Count;i++) NightFriend(beat,i);
+            if(!Replay && (coaching || (s.Roll<3 && n.Key==0))) {
+                ui.Box(20,724,581,66,Ink,9,.88f);
+                ui.Words(fightHelp,39,726,543,30,18,White,Left);
+                ui.Words(cheerHelp,39,754,546,30,17,Slate,Left);
+            }
+        }
+
+        void NightBar(float x,float y,float w,float h,bool enemy,HitBeat beat)
+        {
+            int value=enemy?beat.Enemy:beat.Team;
+            int max=enemy?game.MaxEnemy:game.MaxTeam;
+            float step=(w-29)/max;
+            bool changes=beat.Hit!=null && (beat.Hit.To<0)==enemy && beat.Landed;
+            ui.Badge(x,y,w,h,Milk,14);
+            ui.Box(x+12,y+8,w-24,h-16,Ink,9);
+            if(changes && beat.BarTrail>0)
+                ui.Box(x+14,y+9,step*Mathf.Min(max,value-beat.Hit.Delta*beat.BarTrail),h-18,0xff914b,6);
+            if(value>0) {
+                ui.Box(x+14,y+9,step*value,h-18,enemy?Chili:0x08baab,6);
+                ui.Box(x+15,y+10,step*value,5,White,4,.44f);
+            }
+            if(changes && feedback>0 && beat.HealingTrail>0)
+                ui.Box(x+14+step*(value-beat.Hit.Delta),y+9,step*beat.Hit.Delta,h-18,0xbaff60,6,beat.HealingTrail);
+            string label=enemy?NameOf(-1):value>0 && value*4<=max?"팀 위기!":"팀 체력";
+            ui.Words(label+"    "+value+" / "+max,x+21,y,w-42,h-2,enemy?26:21,White,TextAnchor.MiddleCenter,2);
+        }
+
+        void NightFriend(HitBeat beat,int i)
+        {
+            var kit=Trip.Kits[i];
+            var p=game.Players[i];
+            float step=1230f/game.Count,x=364+step*i;
+            bool hot=Area("nightSeat"+i,x,805,step-6,91);
+            var hit=beat.LatestBy(game,i);
+            bool novel=!Replay && kit.Last>=0 && (hit==null || kit.At>hit.At) && Present>=kit.At+HitBeat.Flight;
+            bool live=novel?Present-kit.At<12:hit!=null && hit==beat.Hit && beat.Age<11;
+            int code=novel?kit.Last:hit!=null && hit.Source>0?hit.Source-1:kit.Items[1];
+            int color=Colors[p.Hero];
+            ui.Box(x,807,step-7,88,hot?Milk:live?Indigo:Ink,5);
+            ui.Box(x+4,811,7,77,color,2);
+            if(live) ui.Oval(x+53,851,69,69,Sun);
+            if(code<C.MachineBase) ItemIcon(code,x+52,851,live?63:52);
+            else ui.Portrait(true,p.Hero,x+17,815,70,false);
+            float body=step-119;
+            string who=(i==me?"나 · ":"")+NameOf(i);
+            string desc=novel?C.Label(code):hit==null?C.Family[kit.Main]+"  /  "+C.Label(kit.Items[1]):
+                DamageLabel(hit)+"   ›   "+Shorten(NameOf(hit.To),5)+" "+StrikeValue(hit);
+            string effects=StatLine(Trip.On(i));
+            bool error=hit!=null && hit.Blunder && !novel;
+            ui.Words(who,x+94,809,body,33,20,hot?Ink:i==me?Sun:White,Left);
+            ui.Words(desc,x+94,840,body,31,19,hot?Indigo:error?0xff968b:Aqua,Left);
+            if(effects!="") ui.Words(effects,x+94,869,body,24,15,hot?DeepSea:Slate,Left);
+            else if(hit!=null || novel) ui.Words(C.Family[kit.Main]+"  ·  "+C.Label(kit.Items[1]),x+94,869,body,24,15,hot?Indigo:Slate,Left);
+        }
+
+        void NightCallout(HitBeat beat,float wind)
+        {
+            var h=beat.Hit;
+            var n=Trip;
+            string line=null;
+            int accent=Sun;
+            if(beat.Recap) {
+                if(n.Final) line=game.Enemy==0?"막차 탑승!":"막차가 떠났다!";
+                else if(n.Boss) line=game.Enemy==0?"승차권 +1    /    급출발 자해 확률 "+n.CrashChance+"%":"표를 놓쳤어! 다음 구간으로";
+                else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
+            } else if(beat.Landed && beat.Age<13 && (h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
+                string from=h.Partner>=0?Pair(h.From,h.Partner):NameOf(h.From);
+                string what=h.Double?"두 배":DamageLabel(h);
+                line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+NameOf(h.To)+" "+StrikeValue(h);
+                accent=h.Blunder?0xff9481:Aqua;
+            } else if(!Replay && game.Spotlight && wind>0) {
+                line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
+                    game.Cause==Technique.NightSpecial?NameOf(-1)+"    "+(n.Final && game.BasicCount==0?"급출발":"고유기"):
+                    NameOf(game.Actor)+"    두 배!";
+            } else if(!Replay && n.LastCode>=0 && Present-n.LastAt>=2 && Present-n.LastAt<16 && n.LastOwner>=0) {
+                line=NameOf(n.LastOwner)+"    "+C.Label(n.LastCode)+" 발동";
+                accent=Aqua;
+            }
+            if(line==null) return;
+            ui.Badge(471,88,658,57,Ink,10);
+            ui.Words(line,498,90,605,50,23,accent);
+        }
+
+        // Give the rolled weapon or follow-up its own silhouette on the way to contact.
+        // The hit and movement have already been resolved by the room.
+        void NightProjectile(HitBeat beat,Vector2 from,Vector2 to)
+        {
+            var h=beat.Hit;
+            if(h.From<0 || feedback==0 || beat.Motion>=4) return;
+            int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
+            if(code>=C.MachineBase) return;
+            float t=beat.FlightProgress;
+            float fade=beat.Landed?1-beat.Motion/4:1;
+            float size=(beat.Heavy?84:61)*(1+.26f*beat.Shock);
+            var p=Vector2.Lerp(from,to,t);
+            p.y-=33+Hop(t)*41+22*(1-fade);
+            int art=code<C.FormBase?code:code<C.SuitBase?(code-C.FormBase)/2*14+3:(code-C.SuitBase)/2*14+10;
+            if(beat.Heavy || h.Source>0) {
+                ui.Oval(p.x,p.y,size*1.1f,size*1.1f,Ink,0,fade*.91f);
+                ui.Oval(p.x,p.y,size,size,Tints[art/14],0,fade);
+            }
+            ui.Item(art,p.x,p.y,size,fade,(from.x<to.x?1:-1)*(t*48-31));
+        }
+    }
+}

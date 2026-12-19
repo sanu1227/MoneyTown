@@ -94,6 +94,7 @@ namespace Sillyeok
                     }
                 }
             }
+            if(OnNight) NightProjectile(beat,from,point);
             if(beat.Landed && !ShowingHistory) Number(beat,b,push,style);
         }
 
@@ -258,17 +259,17 @@ namespace Sillyeok
             if(shout && beat.Motion<6)
                 ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
-            string text=Caption(h).Amount;
+            string text=OnNight?StrikeValue(h):Caption(h).Amount;
             if(!beat.Damaging && h.Partner>=0)
                 ui.Oval(x,y,Mathf.Min(132,size*(h.Delta==0?2.21f:1.84f)),size*1.21f,Ink,0,.88f*fade);
             ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                 TextAnchor.MiddleCenter,4,fade,rotation:angle);
-            bool detail=h.Order>0 || h.Cause==Technique.Coin;
+            bool detail=h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0);
             numberRect=Rect.MinMaxRect(x-(detail?87:68),y-(shout?86:45),x+(detail?87:68),y+(detail?65:40));
             if(detail) {
                 bool seal=Technique.IsSeal(h.Cause);
                 if(seal) ui.Seal(h.Cause,new Vector2(x-68,y+50),32,0,fade);
-                ui.Words(h.Cause==Technique.Coin?(boss?"뒷면":"앞면"):Technique.Name(h.Cause),
+                ui.Words(OnNight?DamageLabel(h):h.Cause==Technique.Coin?(boss?"뒷면":"앞면"):Technique.Name(h.Cause),
                     seal?x-51:x-89,y+31,seal?138:178,40,21,Aqua,TextAnchor.MiddleCenter,3,fade);
             }
         }

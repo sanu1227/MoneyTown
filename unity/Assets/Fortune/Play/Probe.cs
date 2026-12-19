@@ -25,7 +25,7 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
-            if(kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
+            if(kind!="night" && kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
                 kind!="press" && kind!="crowd" && kind!="latejoin" && kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
@@ -1070,7 +1070,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="press") {
+            if(kind=="night") {
+                yield return CheckNight();
+            } else if(kind=="press") {
                 yield return CheckPress();
             } else if(kind=="crowd") {
                 yield return CheckCrowd();
@@ -1471,7 +1473,11 @@ namespace Sillyeok
                 int people=int.Parse(Arg("people"));
                 int targetHero=kind=="host"?0:kind=="guest"?2:kind=="guest2"?1:3;
                 bool external=Arg("internet")=="yes";
-                Select("multi");
+                bool expedition=Arg("night")=="yes";
+                if(expedition && kind=="host") {
+                    Select("nightHome"); yield return end;
+                    Select("nightInvite");
+                } else Select("multi");
                 yield return end;
                 CheckThat(page==Page.Connect && internet && !options.Exists(c=>c.Id=="host"),"code-only default");
                 selected=targetHero;
@@ -1556,6 +1562,11 @@ namespace Sillyeok
                     }
                     CheckThat(room.Seats[me].Name==nickname && room.Seats[me].Want==0,"kept name");
                     Shot("traded");
+                }
+                if(expedition) {
+                    yield return CheckNightRoom(people,targetHero,external);
+                    FinishProbe();
+                    yield break;
                 }
                 int[] forecasts={-1,-1,-1};
                 int[] titles={-1,-1,-1};

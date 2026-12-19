@@ -1,0 +1,182 @@
+using System;
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        static readonly string[] SheetPages={"내 장비","노선표","전투 기록"};
+        static string DamageLabel(Impact h)
+        {
+            if(h==null) return "";
+            return h.Source>0?C.Label(h.Source-1):h.Cause==Technique.Duet?"합동기":
+                h.Cause==Technique.Overtime?"연장전":h.From<0?"상대 행동":"기본 행동";
+        }
+        static string StatLine(NightStatus st)
+        {
+            string result="";
+            if(st.Shield>0) result+="  방어막 "+st.Shield;
+            if(st.Spark) result+="  불씨";
+            if(st.Charge) result+="  전하";
+            if(st.Ice) result+="  서리";
+            if(st.Magnet) result+="  자석";
+            if(st.Salt) result+="  소금";
+            if(st.Sugar) result+="  설탕";
+            if(st.Balloons>0) result+="  풍선 "+st.Balloons;
+            if(st.Pending>0) result+="  예약 "+st.Pending;
+            if(st.Summons>0) result+="  소환 "+st.Summons;
+            return result.TrimStart();
+        }
+        void InspectNight()
+        {
+            ui.Art(Venue,-1,0,0,1600,900);
+            ui.Box(0,0,1600,900,Ink,0,.8f);
+            NightTop("원정 직원증",C.Zone[Trip.Zone]+"   /   "+C.Stage[Trip.Enemy]);
+            ui.Words(game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
+            Button("nightClose","닫기",1343,20,212,61,Milk,24);
+            for(int i=0;i<3;i++) Button("nightTab"+i,SheetPages[i],45+i*253,117,242,58,i==nightTab?Sun:Indigo,24);
+            ui.Words("승차권 "+Trip.Tickets+"장     /     "+Trip.Played+"번째 경기     /     "+RuleName(game.Rule),
+                845,112,695,64,24,White,Right);
+            if(nightTab==0) InspectGear();
+            if(nightTab==1) InspectRoute();
+            if(nightTab==2) InspectStrikes();
+        }
+
+        void InspectGear()
+        {
+            int count=game.Count;
+            float w=1516f/count;
+            for(int i=0;i<count;i++) {
+                float x=46+w*i;
+                bool hot=Area("nightSeat"+i,x,195,w-13,77);
+                int hero=game.Players[i].Hero;
+                bool veteran=network?room.Seats[i].Veteran:i==me && Notes.Shifts>=72;
+                bool chosen=nightSeat==i;
+                ui.Box(x,197,w-12,74,veteran?Sun:Colors[hero],9);
+                ui.Box(x+6,202,w-24,63,chosen?Milk:hot?Aqua:Ink,7);
+                ui.Portrait(true,hero,x+13,195,73,false);
+                ui.Words((i+1)+"   "+(i==me?"나  ·  ":"")+NameOf(i),x+95,202,w-128,62,25,hot||chosen?Ink:White,Left);
+            }
+            var k=Trip.Kits[nightSeat];
+            for(int i=0;i<12;i++) {
+                int code=k.Items[i];
+                float x=47+i%3*304,y=292+i/3*122;
+                bool selectedCell=nightSlot==i,hot=Area("nightSlot"+i,x,y,293,112);
+                bool bright=selectedCell||hot||code>=0;
+                int color=selectedCell?Sun:hot?Aqua:code>=0?Milk:Indigo;
+                ui.Box(x,y,293,112,color,7);
+                if(code>=0) {
+                    ItemIcon(code,x+53,y+56,75);
+                    ui.Box(x+8,y+4,72,6,Tints[code/14]);
+                } else ui.Words("?",x+11,y+8,75,89,43,hot||selectedCell?Ink:Slate);
+                ui.Words(C.SlotName[i],x+101,y+6,174,29,18,bright?DeepSea:Slate,Left);
+                ui.Words(code<0?Arrival(C.RewardAt(i)):C.Label(code),x+101,y+33,176,44,22,bright?Ink:White,Left);
+                string state=code<0?"자동 지급":k.FormSlot==i?"변형 발동 패":k.CanPlay(i)?"현재 손패":
+                    i==10 && k.Ultimate(Trip.Boss)?"발동 대기":k.FiredSlot(i)?"발동 기록 있음":"장착";
+                ui.Words(state,x+101,y+76,173,27,16,bright?Berry:Slate,Left);
+            }
+            ui.Words(NextHand(k),56,786,408,64,23,Sun,Left);
+            ui.Words("기질 "+C.Family[k.Main]+" 50%  ·  보조 "+C.Family[k.Support]+" 30%  ·  그 외 20%",406,781,532,71,20,White,Right);
+            InspectPart(k);
+        }
+
+        void InspectPart(NightKit k)
+        {
+            int slot=nightSlot,code=k.Items[slot];
+            Paper(973,288,579,561,Milk);
+            ui.Words(C.SlotName[slot]+(code>=0?"   /   "+C.Family[code/14]:""),1015,312,490,43,22,DeepSea,Left);
+            if(code>=0) {
+                ItemIcon(code,1074,425,113,false,-4);
+                ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
+                string detail=slot==11?"준 사람   "+NameOf(k.Giver):k.FormSlot==slot?"스킬 변형됨":
+                    k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
+                ui.Words(detail,1154,427,350,53,21,Berry,Left);
+                ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
+            } else {
+                ui.Words(Arrival(C.RewardAt(slot))+" 때 지급",1013,367,489,82,32,Ink,Left);
+                ui.Words(slot==11?"친구가 열어 주는 선물 셋 중 하나. 각각 1/3이야.":
+                    "기질과 보조 계열이 나올 확률은 합쳐서 80%. 나머지 14계열은 각각 약 1.43%야.",
+                    1016,461,487,105,22,Indigo,Left);
+            }
+            Dashes(1011,593,496,Ink);
+            int f=k.Form,gear=k.Suit;
+            bool outfit=slot>=7 && slot<=9;
+            if(outfit && gear>=0) {
+                ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,492,46,24,Berry,Left);
+                ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
+                ui.Words("3개    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:Indigo,Left);
+            } else if(outfit) {
+                ui.Words("세트 효과",1016,611,488,47,25,Berry,Left);
+                ui.Words(code<0?"같은 계열의 방어구가 두 개면 세트 효과가 붙어. 세 개면 효과가 하나 더 생겨.":
+                    "2개    "+C.Two[code/14]+"\n3개    "+C.Three[code/14],1014,661,485,131,20,Indigo,Left);
+            } else {
+                string combo=f<0?"아직 맞는 스킬이 없어":C.Form[f];
+                ui.Words("변형   /   "+combo,1017,610,493,53,24,Berry,Left);
+                ui.Words(f<0?"무기에 맞는 스킬이 오면 자동 변형돼.\n"+Pairing(k.Weapon,0)+"\n"+Pairing(k.Weapon,1):
+                    Pairing(k.Weapon,f%2)+"\n"+C.FormEffect[f],1017,668,488,131,21,Indigo,Left);
+            }
+        }
+
+        void InspectRoute()
+        {
+            var n=Trip;
+            for(int i=0;i<6;i++) {
+                int zone=n.Zones[i],boss=zone*4+3,won=n.WinnerAt(4*i+3);
+                bool current=i==n.Leg;
+                float x=46+i*253;
+                Paper(x,213,241,387,current?Sun:Milk,7);
+                ui.Words((i+1)+"   "+C.Zone[zone],x+14,232,213,53,24,Ink);
+                ui.Rival(boss,x+121,448,190,144,false,i>n.Leg?.65f:1);
+                ui.Words(C.Stage[boss],x+14,451,213,51,22,Ink);
+                string label=current && game.Phase!=Phase.Result?"현재 구간":i>n.Leg?"예정":won==1?"승리":"패배";
+                ui.Badge(x+19,515,202,51,current?Indigo:won==1?DeepSea:won==0?Berry:Ink);
+                ui.Words(label,x+24,516,192,46,21);
+            }
+            Paper(47,634,1504,201,Indigo);
+            ui.Words("급출발   /   마지막 보스가 자신을 칠 확률   "+n.CrashChance+"%",90,651,775,63,28,Sun,Left);
+            ui.Words("보스전 직전까지 일반전에서 이길 때마다 1인당 체력 +2.\n보스를 이길 때마다 표 한 장, 급출발 때 자해 확률 +12%p.",91,723,777,78,22,White,Left);
+            ui.Words(C.Machine[n.Machine]+"   /   "+(n.Dispensed?"사용함":"첫 합동기 때 발동"),902,651,603,63,25,Aqua,Left);
+            ui.Words(C.MachineRule[n.Machine],902,721,594,81,23,White,Left);
+        }
+
+        string ImpactInfo(Impact h)
+        {
+            string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
+            if(h.Aid>0) info+="선회복 "+h.Aid+"  ";
+            if(h.Blocked>0) info+="방어 "+h.Blocked+"  ";
+            if(h.Overflow>0) info+="초과 "+h.Overflow;
+            if(info=="") info=h.Raw==h.Delta?"":"기본값 "+Plus(h.Raw);
+            return info;
+        }
+        void InspectStrikes()
+        {
+            var hits=game.Hits;
+            ui.Words("최근 12타   /   위가 최신",62,193,539,58,25,Sun,Left);
+            ui.Words("상대 상태     "+EmptyStatus(Trip.On(-1)),612,193,909,58,21,Aqua,Right);
+            if(hits.Count==0) {
+                ui.Words("첫 타가 들어오면 여기에 표시돼.",180,329,1240,159,34,Milk);
+                ui.Rival(Trip.Enemy,800,750,424,250);
+                return;
+            }
+            for(int i=0;i<hits.Count;i++) {
+                var h=hits[hits.Count-i-1];
+                float y=257+i*49;
+                ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
+                ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
+                ui.Words(h.Partner>=0?Pair(h.From,h.Partner):NameOf(h.From),189,y,281,45,21,Ink,Left);
+                if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);
+                ui.Words(DamageLabel(h),551,y,231,45,21,Indigo,Left);
+                ui.Words("›   "+NameOf(h.To),793,y,214,45,21,Ink,Left);
+                ui.Words(Plus(h.Delta),1015,y,83,45,24,h.Delta<0?Berry:DeepSea,Right);
+                ui.Words(ImpactInfo(h),1118,y,405,45,19,Indigo,Right);
+            }
+        }
+        static string EmptyStatus(NightStatus st)
+        {
+            string status=StatLine(st);
+            return status.Length==0?"없음":status;
+        }
+    }
+}

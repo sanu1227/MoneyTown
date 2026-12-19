@@ -9,12 +9,11 @@ namespace Sillyeok
         {
             ui.Art("Poster",-1,0,0,1600,900);
             ui.TitleLights(Clock,feedback);
-            ui.Box(26,417,353,50,Ink,16,.94f);
-            ui.Words("파도랜드   /   마지막 한 장",43,416,323,50,26,Aqua);
-            MainEntry("solo","연습 경기","01",50,478,368,Sun);
-            MainEntry("multi","친구랑 한판","02",40,557,350,White);
-            MainEntry("book","수첩과 스티커","03",30,636,332,White);
-            MainEntry("shelf","명장면 보관함","F",20,715,314,Milk);
+            MainEntry("nightHome","막차 원정","N",58,396,405,Sun);
+            MainEntry("solo","빠른 한판","01",50,476,368,White);
+            MainEntry("multi","친구랑 한판","02",40,555,350,White);
+            MainEntry("book","수첩과 스티커","03",30,634,332,White);
+            MainEntry("shelf","명장면 보관함","F",20,713,314,Milk);
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
             Button("pause","끝내기",204,807,100,52,Indigo,20);
         }
@@ -59,7 +58,8 @@ namespace Sillyeok
 
         void Draft()
         {
-            Title("연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
+            Title(nightMode?"막차 원정  /  연습":"연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
+                nightMode?"친구 셋은 자동으로 뛰어. 여섯 보스를 거치며 기질과 장비를 뽑아. 누굴 골라도 확률은 같아.":
                 "세 판 이기면 휴게실에 호랑이 베개가 생겨. 나머지 셋은 알아서 뛰어. 누굴 골라도 확률은 같아.");
             for(int i=0;i<4;i++) {
                 float x=70+i*370;
@@ -87,7 +87,7 @@ namespace Sillyeok
             }
             ui.Words("“"+Roster.Intros[selected]+"”",75,729,936,60,29,White,TextAnchor.MiddleLeft);
             ui.Words("1~4   선수 선택      /      Enter   출전하기",83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
-            Button("start","출전하기",1060,753,277,86,Sun,34);
+            Button("start",nightMode?"원정 출발":"출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
             Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
@@ -204,7 +204,7 @@ namespace Sillyeok
             GuideRow(453,dodgeKey,"회피 시도");
             GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
             GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
-            GuideRow(666,historyHint,"확률, 사고 빙고, 도장과 최근 사건");
+            GuideRow(666,historyHint,OnNight?"직원증, 장비와 최근 사건":"확률, 사고 빙고, 도장과 최근 사건");
             ui.Box(744,251,4,384,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.

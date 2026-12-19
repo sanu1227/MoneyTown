@@ -13,7 +13,7 @@ namespace Sillyeok
         {
             if(!CanRead) return;
             if(network) {
-                if(!Readers.Used) _=link.Command(Reading.Extend,game.Stage,room.Run);
+                if(!Readers.Used) _=link.Command(Reading.Extend,game.RoundKey,room.Run);
                 return;
             }
             studyOdds=!studyOdds;
@@ -27,7 +27,7 @@ namespace Sillyeok
         void AcknowledgeOdds()
         {
             if(!CanRead || !network) return;
-            _=link.Command(Readers.Ready(me)?Reading.Undo:Reading.Done,game.Stage,room.Run);
+            _=link.Command(Readers.Ready(me)?Reading.Undo:Reading.Done,game.RoundKey,room.Run);
         }
 
         void ReadingMarker(int seat,float x,float y,float w)
@@ -47,8 +47,8 @@ namespace Sillyeok
         void ReadingBar()
         {
             var votes=Readers;
-            int duration=Frame.IntroTicks+(votes.Used?Reading.Extra:0);
-            int left=Frame.IntroTicks-game.Age+votes.Remaining;
+            int duration=game.DrawTicks+(votes.Used?Reading.Extra:0);
+            int left=game.DrawTicks-game.Age+votes.Remaining;
             float pct=Mathf.Clamp01(1-left/(float)duration);
             ui.Box(0,794,1600,106,Ink,0,.96f);
             ui.Box(0,794,1600*pct,7,studyOdds?Sun:Aqua);

@@ -1,0 +1,132 @@
+using System;
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        void OpenParcels()
+        {
+            var n=Trip;
+            int receiver=n.GiftFor(me);
+            var mine=n.Kits[receiver];
+            ui.Art("Fireworks",-1,0,0,1600,900);
+            ui.Box(0,0,1600,900,Ink,0,.61f);
+            NightTop("다섯 번째 보스","친구 선물 개봉");
+            int remaining=Mathf.CeilToInt((6*Frame.Rate-game.Age)/(float)Frame.Rate);
+            ui.Words(remaining>0?remaining+"초 후 자동 개봉":"잠시 후 마지막 구간으로!",1012,17,526,67,24,Sun,Right);
+            ui.Words(NameOf(receiver)+"에게 줄 선물",54,120,963,77,37,White,Left,2);
+            ui.Words("각각 1/3    ·    희망 표시는 확률에 영향 없어",908,127,629,60,23,Aqua,Right,2);
+            for(int i=0;i<3;i++) {
+                int code=mine.Gifts[i];
+                bool winner=mine.Unwrapped==code,hope=mine.Wish==i+1;
+                float x=50+i*506,y=216-(winner?12:0);
+                bool rolled=mine.Unwrapped>=0;
+                Paper(x,y,483,325,winner?Sun:Milk);
+                ui.Badge(x+26,y+25,139,43,hope?Berry:Ink);
+                ui.Words(hope?"친구 희망":C.Family[code/14],x+33,y+25,125,41,20,White);
+                if(winner) {
+                    ui.Badge(x+324,y+23,130,47,Ink);
+                    ui.Words("당첨!",x+328,y+24,118,44,23,Aqua);
+                }
+                float tilt=feedback==0 || rolled?0:Mathf.Sin(game.Age*.37f+i)*6;
+                ItemIcon(code,x+241,y+99,winner?165:142,rolled && !winner,tilt);
+                ui.Words(C.Label(code),x+29,y+184,425,52,29,Ink);
+                ui.Words(C.Info(code),x+27,y+240,429,62,19,Indigo);
+            }
+            if(mine.Unwrapped<0) Button("nightOpen","Space    친구 선물 열기",530,576,537,76,Sun,29);
+            else ui.Words(mine.Wish!=0 && mine.Gifts[mine.Wish-1]==mine.Unwrapped?"원하던 거 나왔다!":
+                NameOf(receiver)+"에게 "+C.Label(mine.Unwrapped)+" 배달 완료!",206,561,1187,86,34,White,border:3);
+            float step=1515f/game.Count;
+            for(int i=0;i<game.Count;i++) {
+                float x=49+i*step;
+                var k=n.Kits[i];
+                bool got=k.Unwrapped>=0;
+                Paper(x,699,step-16,137,i==me?Aqua:Indigo);
+                if(got) ItemIcon(k.Unwrapped,x+61,768,80);
+                else ui.Words("?",x+19,718,84,99,55,i==me?Ink:Milk);
+                ui.Words(Shorten(NameOf(k.Giver),5)+"  ›  "+(i==me?"나":Shorten(NameOf(i),5)),
+                    x+116,716,step-157,43,21,i==me?Indigo:White,Left);
+                ui.Words(got?C.Label(k.Unwrapped):"아직 포장 중",x+116,764,step-157,54,24,i==me?Ink:Sun,Left);
+            }
+        }
+
+        void NightResult()
+        {
+            var s=game;
+            var n=Trip;
+            bool escaped=s.Won;
+            int end=!escaped?0:n.Tickets==5?6:1+n.Zone%5;
+            ui.Art(escaped?"Daybreak":"Blackout",-1,0,0,1600,900);
+            ui.Box(0,0,1600,900,Ink,0,.41f);
+            NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end]);
+            ui.Words(n.Played+"전    "+C.Bits(n.Victories)+"승    /    승차권 "+n.Tickets+"장",
+                839,14,690,70,24,Milk,Right);
+            Paper(51,142,602,587,Milk);
+            ui.Box(74,164,555,304,Ink);
+            ui.Art("Daybreak",-1,80,170,543,292);
+            ui.Rival(n.Enemy,356,398,367,222,false,1,escaped?-9:4);
+            for(int i=0;i<s.Count;i++) {
+                float step=506f/s.Count,x=98+step*(i+.5f);
+                float side=Math.Min(step*1.33f,208);
+                ui.Portrait(escaped,s.Players[i].Hero,x-side*.5f,478-side,side,i>=s.Count*.5f);
+            }
+            string story=escaped?(end==6?"표 다섯 장을 내밀자 까랑이 문을 열어 줬다.":"창가에 앉자마자 다들 잠들었다."):
+                "첫차까지 세 시간. 보리가 매점 열쇠를 꺼냈다.";
+            ui.Words(story,92,480,517,60,22,Ink);
+            Dashes(88,555,536,Ink);
+            string worked=nightPaid<n.Settled?"저장 확인 중":"근무 "+Notes.Shifts+"칸  /  누적 퇴근 "+Notes.Escaped+"회";
+            ui.Words(worked,93,569,515,58,26,DeepSea);
+            string news=nightPiece>=0?"장치 도착!   "+C.Machine[nightPiece]:
+                nightUnlock>=0?"명찰 획득!   "+C.Badge[nightUnlock]:
+                Notes.NextGoal>0?"다음 택배까지 "+(Notes.NextGoal-Notes.Shifts)+"칸":"금테 직원증 사용 중";
+            ui.Words(news,93,628,514,64,23,Berry);
+
+            Paper(685,142,861,587,Indigo);
+            RouteLine(n,714,173,799);
+            ui.Words("오늘의 폐장조",729,256,307,67,31,Sun,Left);
+            ui.Words("상대 피해         오발         팀 회복",1137,266,360,49,21,Milk,Right);
+            Dashes(726,332,769,Slate);
+            float row=Math.Min(140,355f/s.Count);
+            for(int i=0;i<s.Count;i++) {
+                float y=350+i*row+(row-88)*.5f;
+                var p=s.Players[i];
+                var k=n.Kits[i];
+                ItemIcon(k.Items[1],763,y+39,65,false,-7);
+                ui.Words((i==me?"나 · ":"")+NameOf(i),815,y+1,303,39,24,i==me?Sun:White,Left);
+                string detail=k.Form>=0?C.Form[k.Form]:C.Label(k.Items[1]);
+                if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
+                ui.Words(detail,815,y+40,305,31,18,Aqua,Left);
+                ui.Words(p.Dealt.ToString(),1142,y+7,110,56,28,White);
+                ui.Words(p.Friendly.ToString(),1264,y+7,110,56,28,0xffad9a);
+                ui.Words(p.Saved.ToString(),1382,y+7,111,56,28,Aqua);
+            }
+            NightEndButtons();
+            if(!journal.Writable) SaveNotice();
+        }
+
+        void NightEndButtons()
+        {
+            Button("nightSheet","Tab   직원증",51,783,242,71,Milk,24);
+            if(network) {
+                var mine=room.Seats[me];
+                int back=0,ready=0,online=0;
+                foreach(var person in room.Seats) if(person.Online) {
+                    online++;
+                    if(person.Lobby) back++;
+                    if(person.Ready) ready++;
+                }
+                if(room.CanRegroup) Button("regroup",(mine.Lobby?"대기실 취소":"대기실")+"   "+back+"/"+online,596,783,302,71,Aqua,23);
+                Button("again",(mine.Ready?"재경기 취소":"한 번 더")+"   "+ready+"/"+online,920,783,320,71,Sun,25,online>1);
+                ui.Words(ready>0 && back>0?"한쪽으로 모여 줘!":"모두 고르면 이동",306,791,270,56,20,White,border:2);
+            } else {
+                Button("nightReadBook","수첩 보기",311,783,240,71,Aqua,24);
+                Button("redraft","선수 바꾸기",605,783,289,71,Milk,24);
+                Button("again","다른 노선 한 번 더",908,783,340,71,Sun,25);
+            }
+            Button("exit",Hosting?ExitLabel:"처음으로",1262,783,285,71,White,24);
+        }
+    }
+}

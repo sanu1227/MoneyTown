@@ -1,0 +1,189 @@
+using System;
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        static readonly string[] OddsNames={"상대 공격","아군 오발","아군 회복","상대 회복"};
+        static readonly int[] OddsPaint={Aqua,0xff737d,0xb0f07d,0xffbe57};
+        static readonly int[] DropSlots={1,-1,-1,4,7,-1,-1,3,8,-1,-1,5,10,-1,-1,9,6,-1,-1,-1,11,-1,-1,-1};
+        string WinGuess(bool home=false)
+        {
+            if(prediction.Battles==0) return nightTask==null?"—":"…";
+            int wins=home?prediction.Escapes:prediction.Wins;
+            int trials=home?prediction.Trials:prediction.Battles;
+            if(wins==trials) return "약 100%";
+            if(wins==0) return "약 0%";
+            int percent=home?prediction.HomePercent:prediction.WinPercent;
+            return percent>=100?"99%+":percent<=0?"1% 미만":percent+"%";
+        }
+        static string FamilyOdds(int weight) => (weight*100f/70).ToString("0.##")+"%";
+        string NextHand(NightKit k)
+        {
+            if(k.Ultimate(Trip.Boss)) return "첫 일반 행동  ·  궁극기";
+            int cards=C.Bits(k.Hand);
+            if(cards==1) return "다음 패  "+C.Part[k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3]];
+            return "남은 "+cards+"장  ·  각각 "+(cards==2?"50%":"1/3");
+        }
+
+        void NightReveal()
+        {
+            var n=Trip;
+            ui.Art(Venue,-1,0,0,1600,900);
+            ui.Box(0,0,1600,900,Ink,0,.57f);
+            string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":"일반전 "+(n.Round+1)+" / 3";
+            NightTop("막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight);
+            RouteLine(n,890,18,682);
+            int color=n.Boss?Sun:Aqua;
+            Paper(38,128,381,616,Milk,13);
+            ui.Box(53,145,351,270,n.Boss?0xffab3c:0x84dfef,10);
+            ui.Box(54,146,349,55,Ink,10);
+            ui.Words(C.Stage[n.Enemy],63,144,329,55,30,White);
+            ui.Oval(229,389,192,24,Ink,0,.22f);
+            ui.Rival(n.Enemy,228,394+(feedback==0?0:4*Mathf.Sin(Clock*3)),295,187);
+            ui.Badge(203,379,196,52,Ink,10);
+            ui.Words("체력   "+game.Enemy,215,377,167,51,24,color);
+            ui.Words("상대 고유기",69,444,322,40,22,Berry,Left);
+            ui.Words(C.StageRule[n.Enemy],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
+            Dashes(70,635,313,Ink);
+            ui.Words(n.Final?"급출발  ·  상대가 들이받을 확률  "+n.CrashChance+"%":
+                n.Boss?"야간 할증   ·   아군 한 명  −"+n.Surcharge:"보스 앞에서 팀 체력 재정산",65,651,326,58,21,n.Boss?Berry:DeepSea);
+            RevealFooter();
+            Paper(443,128,1114,236,Ink);
+            ui.Box(720,153,3,181,Slate,0,.35f);
+            ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
+            ui.Words(WinGuess(),470,194,230,90,61,Sun);
+            ui.Words("최종 귀가   "+WinGuess(true),466,289,239,43,23,Aqua);
+            ui.Words("우리 팀 첫 타",753,147,353,49,29,White,Left);
+            ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
+            var odds=ActionOdds.ForTeam(game.Rule);
+            float bar=756;
+            for(int i=0;i<4;i++) {
+                int percent=10*(i==0?odds.Attack:i==1?odds.Misfire:i==2?odds.Heal:odds.Gift);
+                float width=7.5f*percent;
+                ui.Box(bar,210,width-4,21,OddsPaint[i],3);
+                bar+=width;
+                float x=751+i*192;
+                ui.Words(OddsNames[i],x,246,179,34,21,Milk);
+                ui.Words(percent+"%",x,279,179,55,34,OddsPaint[i]);
+            }
+            if(nightMore) RevealNotes();
+            else if(n.GiftRound) GiftWishes();
+            else RevealCards();
+        }
+
+        void RevealFooter()
+        {
+            var votes=Readers;
+            int extra=votes.Used?Reading.Extra:0;
+            int left=game.DrawTicks-game.Age+votes.Remaining;
+            int sec=(left+Frame.Rate-1)/Frame.Rate;
+            ui.Box(0,782,1600,120,Ink);
+            ui.Box(0,782,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
+            if(network) {
+                bool ready=votes.Ready(me);
+                Button("readReady","Space  "+(ready?"취소":"다 봤어")+"  "+votes.Count+"/"+game.Count,
+                    1247,808,304,66,ready?Milk:Sun,24);
+                Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Aqua,23,!votes.Used);
+            } else {
+                Button("skip","Space   바로 시작",1247,808,304,66,Sun,25);
+                Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Aqua,23);
+            }
+            ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,53,801,270,40,25,Aqua,Left);
+            ui.Words("승차권   "+Trip.Tickets+" / 5",53,839,279,38,23,Sun,Left);
+            ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
+            Button("nightSheet","Tab   직원증",338,808,239,65,Milk,23);
+            Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",588,808,271,65,Milk,23);
+        }
+        void RevealCards()
+        {
+            var n=Trip;
+            int slot=DropSlots[n.Key];
+            string title=n.Key==0?"출근 뽑기    /    기질 · 무기 · 첫 스킬":slot>=0?
+                (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+C.SlotName[slot]):"남은 패가 이어져";
+            ui.Words(title,457,377,739,59,29,White,Left,2);
+            ui.Words(C.Machine[n.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
+            float cell=1114f/game.Count;
+            for(int i=0;i<game.Count;i++) {
+                int hero=game.Players[i].Hero;
+                var k=n.Kits[i];
+                float w=cell-12,x=444+cell*i;
+                float f=feedback<=0?0:Mathf.Clamp01((10+2*i-game.Age)/10f);
+                float y=443+12*f*f;
+                bool hot=Area("nightSeat"+i,x,y,w,294);
+                Paper(x,y,w,294,hot?Sun:i==me?0xfff5ce:Milk,7);
+                ui.Box(x+7,y+7,w-14,57,Ink,6);
+                ui.Box(x+10,y+11,8,47,Colors[hero],2);
+                ui.Words((i==me?"나  /  ":"")+NameOf(i),x+32,y+7,w-49,54,25,i==me?Sun:White,Left);
+                int focusItem=slot>=0?k.Items[slot]:k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3];
+                ui.Crew(hero,slot==11?2:0,x+w*.32f,y+174,107,i%2==1);
+                ItemIcon(focusItem,x+w*.69f,y+124,91,false,f*10);
+                if(slot>=0) {
+                    ui.Words(C.Part[focusItem],x+12,y+180,w-24,44,27,Ink);
+                    string line=n.Key==0?C.Part[k.Items[0]]+"  ·  "+C.Part[k.Items[2]]:
+                        slot==11?NameOf(k.Giver)+" 선물":C.Family[focusItem/14]+"  /  "+C.SlotName[slot];
+                    ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
+                    string status=k.Form>=0 && (slot==2 || slot==3 || n.Key==0)?"변형   "+C.Form[k.Form]:
+                        k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":"눌러서 효과 보기";
+                    ui.Words(status,x+12,y+253,w-24,31,18,Berry);
+                } else {
+                    ui.Words(NextHand(k),x+10,y+177,w-20,39,23,Ink);
+                    int j=0,count=C.Bits(k.Hand);
+                    for(int a=1;a<=3;a++) if(k.CanPlay(a)) {
+                        float side=Mathf.Min(53,(w-18)/count);
+                        ItemIcon(k.Items[a],x+w*.5f+(j++-(count-1)*.5f)*side,y+248,side-5);
+                    }
+                }
+                if(network && Readers.Ready(i)) {
+                    ui.Box(x+w-89,y+13,75,44,Aqua,5);
+                    ui.Words("확인",x+w-86,y+13,69,41,18,Ink);
+                }
+            }
+        }
+
+        void RevealNotes()
+        {
+            var n=Trip;
+            var k=n.Kits[me];
+            int per=game.Count+1;
+            Paper(444,394,1111,346,Milk);
+            ui.Words("표적은 매번 다시 뽑아",485,414,530,55,30,Ink,Left);
+            ui.Words("기술의 ‘한 명’은 우리 "+game.Count+"명과 상대 중 한 명. 각각 1/"+per+"이야.\n‘한쪽’은 아군 50%, 상대 50%. 아군이면 다시 "+game.Count+"명 중에 뽑아.",
+                485,473,1018,80,23,Indigo,Left);
+            string note=n.Final?"급출발 피해 "+(game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+n.Surcharge:
+                game.Rule==MarketRule.Clinic?"사탕 두 배   ·   양쪽 첫 타의 회복량이 두 배야.":
+                "기질 "+C.Family[k.Main]+" 50%    ·    보조 "+C.Family[k.Support]+" 30%    ·    다른 계열은 각각 약 1.43%";
+            ui.Words(note,485,562,1015,49,24,Berry,Left);
+            Dashes(485,620,1003,Ink);
+            ui.Words("공개된 직원증과 체력으로 이번 경기 "+Match.NightOdds.Samples+"회, 귀가까지 "+(n.Final?Match.NightOdds.Samples:Match.NightOdds.Runs)+
+                "회 모의 진행해.\n표본에 따른 추정치라서 지금 보이는 숫자와 실제 결과는 다를 수 있어.",
+                485,636,1008,79,22,DeepSea,Left);
+        }
+
+        void GiftWishes()
+        {
+            var n=Trip;
+            var k=n.Kits[me];
+            int forWhom=n.GiftFor(me);
+            var other=n.Kits[forWhom];
+            ui.Words(NameOf(k.Giver)+"에게 받고 싶은 선물 표시",454,369,731,70,28,White,Left,2);
+            ui.Words("각각 1/3   ·   별은 응원만!",1168,375,373,56,23,Sun,Right,2);
+            for(int i=0;i<3;i++) {
+                int code=k.Gifts[i];
+                float x=444+i*373;
+                bool hot=Area("nightWish"+(i+1),x,451,358,215);
+                Paper(x,451,358,215,k.Wish==i+1?Sun:hot?Aqua:Milk,9);
+                ItemIcon(code,x+61,516,82);
+                ui.Words((i+1)+"    "+(k.Wish==i+1?"내 희망":"유물"),x+117,468,203,33,20,Berry,Left);
+                ui.Words(C.Part[code],x+117,502,215,50,25,Ink,Left);
+                ui.Words(C.Effect[code],x+24,564,311,85,20,Indigo,TextAnchor.UpperLeft);
+            }
+            string hope=other.Wish==0?"아직 고민 중":C.Part[other.Gifts[other.Wish-1]];
+            ui.Badge(453,686,1083,58,Ink,9);
+            ui.Words("내가 뽑아 줄 차례    /    "+NameOf(forWhom)+"의 희망    "+hope,478,686,1026,54,23,Aqua);
+        }
+    }
+}

@@ -232,7 +232,7 @@ namespace Sillyeok
             if(beat.Slam>0 && feedback>0 && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             ui.Art(Venue,-1,-24,-13.5f,1648,927);
-            if(!ShowingHistory) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));
+            if(!ShowingHistory && !OnNight) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));
             KeepInside();
             DrawFloor(beat,wind);
             LandingDust(beat);
@@ -288,6 +288,12 @@ namespace Sillyeok
         {
             var f=cast[BossSlot];
             float x=f.Ground.x,y=f.Ground.y;
+            if(game.Night!=null) {
+                ui.Oval(x,y,f.Size*.83f,f.Size*.117f,Ink,0,.22f);
+                float scale=f.Pose==3?.96f:f.Pose==1?1.06f:1;
+                ui.Rival(game.Night.Enemy,x,y-f.Lift,f.Size*1.16f,f.Size*scale,!f.Left,1,f.Tilt,f.Tint);
+                return;
+            }
             int stage=game.Stage;
             string atlas=stage==2?"Plush":f.Pose==3?"RivalHit":"Rivals";
             int index=stage==2?(f.Pose==3?2:f.Pose==4?3:f.Pose):stage*2+(f.Pose==1 || f.Pose==3 && beat.Heavy?1:0);

@@ -9,7 +9,7 @@ namespace Sillyeok
     {
         public Texture2D[] atlas;
         public Font lettering;
-        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost, Shelf }
+        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost, Shelf, NightHome, Journal }
         sealed class Choice
         {
             public string Id;
@@ -68,6 +68,7 @@ namespace Sillyeok
             StartChecks();
             readStory=readStory || PlayerPrefs.GetInt(CrewStoryKey,0)==1;
             ReadAlbum();
+            ReadNight();
             ReadCoach();
             showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
             ReadControls();
@@ -81,6 +82,7 @@ namespace Sillyeok
             photoFile=printError=null;
             ClearScreening();
             page=next;
+            LeaveNightPanel(next);
             receiptOpen=detailsOpen=endingOpen=false;
             studyOdds=false;
             film=null;
@@ -152,6 +154,8 @@ namespace Sillyeok
             if(albumOpen) Album();
             else switch(page) {
                 case Page.Home: Home(); break;
+                case Page.NightHome: Departure(); break;
+                case Page.Journal: DrawJournal(); break;
                 case Page.Opening: Opening(); break;
                 case Page.Book: Book(); break;
                 case Page.Shelf: DrawShelf(); break;
@@ -186,7 +190,8 @@ namespace Sillyeok
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
             if(ShowingPrint) { NewsKeys(pos); return; }
-            if(EndingKeys(pos)) return;
+            if(NightKeys(pos)) return;
+            if(!OnNight && EndingKeys(pos)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
                 page==Page.Game && game!=null && game.Phase==Phase.Draw))) {
@@ -198,7 +203,7 @@ namespace Sillyeok
                 return;
             }
             if(CanRead && Input.GetKeyDown(KeyCode.Space)) { Activate(network?"readReady":"skip"); return; }
-            if(CanInspect && Input.GetKeyDown(KeyCode.P)) { Activate("oddsMore"); return; }
+            if(!OnNight && CanInspect && Input.GetKeyDown(KeyCode.P)) { Activate("oddsMore"); return; }
             if(CanRead && Input.GetKeyDown(KeyCode.R)) { Activate("readMore"); return; }
             if(page==Page.Opening && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Escape))) {
                 Activate("continue");
@@ -228,9 +233,9 @@ namespace Sillyeok
                 OnlineAction("paste");
                 return;
             }
-            if(!menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
+            if(!OnNight && !menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
                !receiptOpen && HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
-            if(ReceiptKeys()) return;
+            if(!OnNight && ReceiptKeys()) return;
             if(!menu && !albumOpen && Watching) {
                 for(int i=0;i<Roster.Cheers.Length;i++)
                     if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) { CheerFilm(i+1); return; }
@@ -260,7 +265,7 @@ namespace Sillyeok
                 if(Input.GetKeyDown(KeyCode.LeftArrow)) { SeekFilm(FilmIndex-1); return; }
                 if(Input.GetKeyDown(KeyCode.RightArrow)) { SeekFilm(FilmIndex+1); return; }
             }
-            if(!menu && !albumOpen && !Watching && swapPlay==null && page==Page.Game && game!=null && game.Phase==Phase.Result) {
+            if(!OnNight && !menu && !albumOpen && !Watching && swapPlay==null && page==Page.Game && game!=null && game.Phase==Phase.Result) {
                 if(Input.GetKeyDown(KeyCode.G)) {
                     if(Invited) AcceptFilm();
                     else OfferFilm();
@@ -292,7 +297,7 @@ namespace Sillyeok
         {
             if(!typing && options.Count>0) {
                 int step=0;
-                bool choosing=menu || !InFight;
+                bool choosing=menu || !InFight || nightSheet;
                 if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
                 if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
                 if(step!=0) {
@@ -347,7 +352,7 @@ namespace Sillyeok
 
         void Advance()
         {
-            if(!network && !menu && !studyOdds && local!=null) {
+            if(!network && !menu && !studyOdds && !nightSheet && local!=null) {
                 carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
                 while(carry>=1f/Frame.Rate) {
                     local.Tick();
@@ -355,6 +360,7 @@ namespace Sillyeok
                 }
             }
             if(game==null) return;
+            if(game.Night!=null) { UpdateNight(); return; }
             int phase=(int)game.Phase;
             if(phase!=lastPhase || game.Stage!=oddsStage) {
                 focus=0;
@@ -375,7 +381,8 @@ namespace Sillyeok
             network=false;
             me=selected;
             carry=0;
-            local=new PracticeRound(seed!=0?seed:BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0),me);
+            uint start=seed!=0?seed:RandomSeed();
+            local=nightMode?new PracticeRound(start,me,nightRoutes.Next(),journal.Book.Shelf):new PracticeRound(start,me);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;
@@ -393,7 +400,7 @@ namespace Sillyeok
             if(!CanSkip) return;
             studyOdds=false;
             // Step through the ordinary draw. Stop before the first fighting tick.
-            int remaining=Frame.IntroTicks-game.Age;
+            int remaining=game.DrawTicks-game.Age;
             for(int i=0;i<remaining;i++) local.Tick();
             carry=0;
             ClearChoices(options);
@@ -423,6 +430,7 @@ namespace Sillyeok
                 return;
             }
             Tone(0);
+            if(id.StartsWith("night",StringComparison.Ordinal)) { NightAction(id); return; }
             if(ShowingPrint) { NewsAction(id); return; }
             if(id=="newspaper") { OpenNews(); return; }
             if(id.StartsWith("clap",StringComparison.Ordinal)) { CheerFilm(1+id[4]-'0'); return; }
@@ -449,9 +457,9 @@ namespace Sillyeok
             }
             if(id.StartsWith("saved",StringComparison.Ordinal)) { PlaySaved(id[5]-'0'); return; }
             switch(id) {
-                case "multi": RoomBrowser(true); break;
+                case "multi": nightMode=false; RoomBrowser(true); break;
                 case "solo":
-                    network=false;
+                    nightMode=false; network=false;
                     if(!readStory) { afterStory=Page.Draft; Go(Page.Opening); }
                     else { Go(Page.Draft); focus=selected; }
                     break;
@@ -489,7 +497,7 @@ namespace Sillyeok
                 case "bookPrev": book=(book+3)%4;break;
                 case "bookNext": book=(book+1)%4;break;
                 case "start": Practice(); break;
-                case "back": if(page==Page.Connect) ExitRoom(); else Go(Page.Home); break;
+                case "back": if(page==Page.Connect) ExitRoom(); else Go(nightMode?Page.NightHome:Page.Home); break;
                 case "settings": Toggle(true); break;
                 case "screen": ToggleScreen(); break;
                 case "skip": SkipReveal(); break;

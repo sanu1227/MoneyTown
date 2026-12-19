@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -10,6 +10,7 @@ param(
     [switch]$Regroup,
     [switch]$Chorus,
     [switch]$FullMatch,
+    [switch]$Expedition,
     [string]$PreviousQA,
     [switch]$PreviousHost,
     [string[]]$GuestSizes
@@ -20,6 +21,9 @@ if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 }
 if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
     throw 'Regroup requires Network or All with FullMatch'
+}
+if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or $PreviousQA)) {
+    throw 'Use Expedition with Network and current clients. Optional FullMatch includes the same-room rematch.'
 }
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -104,15 +108,18 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0') } else { '0.15.0' }
+        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0') } else { '0.16.0' }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
         Write-Output "Mixed $Kind $($version.Matches[0].Groups[1].Value)"
     }
-    if (($Kind -eq 'solo' -or ($FullMatch -and $Kind -match '^(host|guest[0-9]*)$')) -and
+    if (($Kind -eq 'solo' -or (!$Expedition -and $FullMatch -and $Kind -match '^(host|guest[0-9]*)$')) -and
         !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_RECEIPT_OK ' -Quiet)) {
         throw "Missing receipt confirmations for $Kind"
+    }
+    if ($Expedition -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_NIGHT_ROOM_OK ' -Quiet)) {
+        throw "Missing expedition room confirmation in $Kind"
     }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LANDINGS_OK ' -Quiet)) {
         throw 'Missing finisher landing check'
@@ -155,6 +162,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -in 'Night','All') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @()) 'night' 150
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_OK '
+        if (!$marker) {throw 'Missing expedition confirmation'}
+        Write-Output $marker.Line
+        if ($Mode -eq 'Night') { return }
+    }
     if ($Mode -eq 'Press') {
         $run=Start-FestivalProbe 'press' @()
         Confirm-FestivalProbe $run 'press' 240
@@ -288,6 +302,7 @@ try {
             }
             $common=@('--festival-port',$port,'--festival-people',$Players)
         }
+        if ($Expedition) { $common+=@('--festival-night','yes') }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
         if ($Regroup) { $common+=@('--festival-regroup','yes') }
@@ -307,7 +322,7 @@ try {
             $key=if ($number -eq 1) { 'guest' } else { "guest$number" }
             $others[$key]=Start-FestivalProbe $key $common
         }
-        $seconds=if ($FullMatch) { 525 } else { 135 }
+        $seconds=if ($FullMatch -and $Expedition) { 3250 } elseif ($FullMatch) { 525 } else { 135 }
         if ($Regroup -and $Players -lt 4) {
             $reopened=Join-Path $out 'reopened.ok'
             while (-not (Test-Path -LiteralPath $reopened)) {
@@ -323,7 +338,12 @@ try {
         $predictions=@($forecasts | Get-Content | Select-Object -Unique)
         if ($forecasts.Count -ne $Players -or $predictions.Count -ne 1) { throw 'Inconsistent opening estimates' }
         Write-Output "Matched opening estimates on $Players players. Trial wins by stage $predictions"
-        if ($FullMatch) {
+        if ($Expedition -and $FullMatch) {
+            $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
+            $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
+            if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent expedition results' }
+            Write-Output "Matched final frames, six shifts, gifts and rematch on $Players clients."
+        } elseif ($FullMatch) {
             $films=@(Get-ChildItem -LiteralPath $out -Filter '*-screen.txt')
             $group=@($films | Get-Content | Select-Object -Unique)
             if ($films.Count -ne $Players -or $group.Count -ne 1) { throw 'Inconsistent screening markers' }

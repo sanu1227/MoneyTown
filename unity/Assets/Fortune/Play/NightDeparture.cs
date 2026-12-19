@@ -1,0 +1,103 @@
+using System;
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        const TextAnchor Left=TextAnchor.MiddleLeft, Right=TextAnchor.MiddleRight;
+        const int Berry=0xc12550, DeepSea=0x095664, StampBlue=0x2943b1;
+        static readonly int[] Tints={0xff6756,0x7de6fc,0xffbb56,0xfc6095,0xf65c4b,0xc197ff,0xffe457,0x9cebc2,
+            0x74e9ab,0xfc94d4,0xffd739,0x65dcf0,0x90edff,0xff716d,0xeaa3ff,0xffad4a};
+        static readonly string[] StationNames={"정문","물가","직원 구역","소등 점검","공연","퇴근길"};
+        static string No(int number) => number.ToString("00");
+        static string Plus(int v) => v>0?"+"+v:v.ToString();
+        static string Arrival(int step) => (step/4+1)+"구간 "+(step%4==3?"보스전":"입장");
+        static string Shorten(string text,int max=7) => text.Length>max?text.Substring(0,max-1)+"…":text;
+        static string RuleName(int rule) => rule==MarketRule.Knot?"꼬인 끈":rule==MarketRule.Clinic?"사탕 두 배":"평소대로";
+        void Paper(float x,float y,float w,float h,int color,float slope=12)
+        {
+            ui.Box(x+2,y+7,w,h,Ink,slope);
+            ui.Box(x,y,w,h,Ink,slope);
+            ui.Box(x+5,y+5,w-10,h-10,color,Mathf.Max(0,slope-1));
+        }
+        void Dashes(float x,float y,float width,int color,float alpha=.4f)
+        {
+            for(float d=0;d<width-8;d+=19) ui.Box(x+d,y,11,2,color,0,alpha);
+        }
+        void ItemIcon(int code,float cx,float cy,float size,bool dim=false,float angle=0)
+        {
+            if(code<0) return;
+            int art=code<C.FormBase?code:code<C.SuitBase?(code-C.FormBase)/2*14+3:
+                code<C.MachineBase?(code-C.SuitBase)/2*14+10:0;
+            ui.Item(art,cx,cy,size,dim?.47f:1,angle,dim?Slate:White);
+        }
+        void Departure()
+        {
+            ui.Art("Daybreak",-1,0,0,1600,900);
+            ui.Box(0,0,1600,900,0x502348,0,.16f);
+            ui.Box(0,0,1600,10,Sun);
+            float spring=feedback==0?0:Mathf.Sin(Clock*3.1f);
+            ui.Oval(1164,604,589,73,Ink,0,.23f);
+            ui.Rival(103,1177,611+6*spring,702,526,false,1,-3+spring);
+            ui.Crew(3,1,1399,807,207,true);
+            ui.Crew(1,2,1257,832,217,true);
+            ui.Crew(2,5,1064,806,191,false);
+            ui.Crew(0,1,876,833,222,false);
+            ui.Balloon(802,130,315,102,1062,292,true);
+            ui.Words("손님, 표는요?",819,136,282,83,43,Ink,lettering:lettering,rotation:3);
+            Paper(54,56,690,788,Milk,25);
+            ui.Box(79,78,640,71,Ink,15);
+            ui.Words("파도랜드   /   막차 승차권",112,79,450,68,27,Sun,Left);
+            ui.Words("야간 전용",525,79,161,68,22,Aqua,Right);
+            ui.Words("막차 원정",106,157,575,122,91,Ink,Left);
+            ui.Words("2~4인 협동    ·    12~20분    ·    보스 6명",112,285,573,52,26,Berry,Left);
+            Dashes(101,352,592,Ink);
+            ui.Words("퇴근하려면 마지막 보스를 잡아야 해.",108,371,577,58,29,Ink,Left);
+            ui.Words("이길 때마다 승차권 한 장. 표가 많으면 막차가\n급출발할 때 자기한테 들이받을 확률도 올라가.",109,436,565,89,24,Indigo,Left);
+            Button("nightInvite","친구랑 출발하기",104,560,568,77,Sun,31);
+            Button("nightSolo","혼자 + 동료 셋",103,646,275,69,Aqua,24);
+            Button("nightJournal","근무 수첩",393,646,276,69,White,25);
+            ui.Words("근무 "+Notes.Shifts+"칸    /    부품 "+Notes.Found+"개",104,750,365,59,22,DeepSea,Left);
+            Button("nightLeave","뒤로",500,747,168,61,Indigo,24);
+            ui.Badge(1081,47,459,58,Ink);
+            ui.Words("매번 달라지는 노선  ·  30구역 120전",1096,49,428,52,22,White);
+            if(!journal.Writable) SaveNotice();
+        }
+
+        void SaveNotice()
+        {
+            string text=journal.State==NightFile.Newer?"더 새 버전의 수첩이 있어. 이번 기록은 저장되지 않아.":
+                journal.State==NightFile.Busy?"다른 창이 저장 중이야. 잠시 뒤 다시 열어 줘.":
+                "수첩 두 사본을 읽을 수 없어. 기존 파일을 그대로 뒀어.";
+            ui.Box(194,774,1212,76,Ink,12);
+            ui.Words(text,211,775,1178,72,25,Sun);
+        }
+        void NightTop(string sub,string label)
+        {
+            ui.Box(0,0,1600,100,Ink);
+            ui.Box(0,0,1600,7,Sun);
+            ui.Badge(42,24,224,58,Sun);
+            ui.Words(sub,51,24,201,55,24,Ink);
+            ui.Words(label,291,16,762,70,36,White,Left);
+        }
+
+        void RouteLine(NightState n,float x,float y,float width)
+        {
+            float gap=width/6f;
+            ui.Box(x+gap*.5f,y+13,width-gap,6,Slate);
+            if(n.Leg>0) ui.Box(x+gap*.5f,y+13,gap*n.Leg,6,Aqua);
+            for(int i=0;i<6;i++) {
+                float left=x+gap*i,center=left+gap*.5f;
+                int state=n.WinnerAt(4*i+3);
+                int c=i==n.Leg?Sun:i>n.Leg?Slate:state>0?Aqua:0xff8591;
+                ui.Oval(center,y+16,35,35,Ink);
+                ui.Oval(center,y+16,28,28,c);
+                ui.Words((i+1).ToString(),center-14,y+1,28,28,17,Ink);
+                ui.Words(StationNames[i],left,y+33,gap,31,18,c);
+            }
+        }
+    }
+}

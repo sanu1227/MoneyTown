@@ -13,9 +13,9 @@ namespace Sillyeok
         bool inspecting;
         string lastRole,lastLine,lastReply;
         bool Replay => game.Phase==Phase.Replay;
-        string Venue => game.Stage==0?"Boardwalk":game.Stage==1?"Bumpers":"GrandPrize";
+        string Venue => game.Night!=null?NightVenue(game.Night):game.Stage==0?"Boardwalk":game.Stage==1?"Bumpers":"GrandPrize";
         bool ShowingHistory => !Replay && !menu && (inspecting || historyOpen);
-        string NameOf(int seat) => seat<0 ? Roster.Beasts[game.Stage] :
+        string NameOf(int seat) => seat<0 ? (game.Night!=null?NightCatalog.Stage[game.Night.Enemy]:Roster.Beasts[game.Stage]) :
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
         string Describe(Impact h) => Caption(h).Description;
         string Pair(int actor,int partner) => NameOf(actor)+" + "+NameOf(partner);
@@ -49,6 +49,7 @@ namespace Sillyeok
         void DrawMatch()
         {
             if(game==null) return;
+            if(game.Night!=null) { DrawNight(); return; }
             if(game.Phase==Phase.Draw) Reveal();
             else if(game.Phase==Phase.Result) {
                 if(film!=null) DrawFilm();

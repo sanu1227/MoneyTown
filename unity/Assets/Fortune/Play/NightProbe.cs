@@ -1,0 +1,317 @@
+#if FESTIVAL_PROBE
+using System;
+using System.Collections;
+using UnityEngine;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        // Only advance the ordinary practice simulation. No manufactured rewards,
+        // edited save files or injected outcomes. Look for a photogenic run.
+        static uint NightShowcase(int[] zones,out int hero)
+        {
+            for(uint seed=1;seed<1000;seed++) {
+                var m=Match.ForNight(seed,new[]{0,1,2,3},zones);
+                var s=m.State;
+                while(s.Phase!=Phase.Result && s.Now<75000) m.NextNightBeat();
+                if(!s.Won || s.Night.Tickets<3) continue;
+                for(hero=0;hero<4;hero++) {
+                    var k=s.Night.Kits[hero];
+                    if(k.BadgeStage>=0 && k.GiftStage>=0 && k.Suit>=0 && k.Form>=0) return seed;
+                }
+            }
+            throw new InvalidOperationException("No example run with four discoveries");
+        }
+
+        IEnumerator CheckNight()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            CheckThat(journal.Writable && Notes.Shifts==0 && atlas.Length==46,"new book and all atlases");
+            Shot("home");
+            Select("nightHome"); yield return end;
+            Shot("departure");
+            Select("nightJournal"); yield return end;
+            Select("nightBook1"); yield return end;
+            for(int f=0;f<16;f++) {
+                CheckThat(journalPage==f,"page order");
+                Select("nightIndex"+(f%2==0?13:15)); yield return end;
+                if(f==0 || f==15) Shot("gear"+f);
+                Select("nightNext"); yield return end;
+            }
+            Select("nightBook2"); yield return end;
+            for(int j=0;j<6;j++) {
+                Select("nightIndex"+(j*3+3)); yield return end;
+                Shot("leg"+j);
+                Select("nightNext"); yield return end;
+            }
+            Select("nightBook3"); yield return end;
+            Select("nightIndex11"); yield return end;
+            Shot("pin-locked");
+            Select("nightBook4"); yield return end;
+            Shot("wall-empty");
+            Select("nightHome"); yield return end;
+            Select("nightSolo"); yield return end;
+            CheckThat(nightMode && page==Page.Draft,"draft from departure");
+            Shot("draft");
+            nightRoutes=new NightRoutes(3271);
+            uint seed=NightShowcase(new NightRoutes(3271).Next(),out int hero);
+            Select("hero"+hero); yield return end;
+            CheckThat(options.Exists(c=>c.Id=="start" && c.Active),"can start expedition");
+            Practice(seed);
+            yield return end;
+            int battles=0,legs=0;
+            bool strong=false,chain=false,swap=false,flight=false;
+            while(game.Phase!=Phase.Result && battles<24) {
+                var n=Trip;
+                int step=n.Key;
+                CheckThat(OnNight && game.Phase==Phase.Draw && !HasCard && n.Valid(game),"valid opening "+step);
+                float stop=Clock+14;
+                while(prediction.Battles==0 && Clock<stop) yield return end;
+                CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
+                    "live forecasts at "+step);
+                if(step==0) {
+                    Shot("reveal");
+                    Select("readMore"); yield return end;
+                    CheckThat(studyOdds,"pause draw");
+                    Select("nightMore"); yield return end;
+                    Shot("odds");
+                    Select("nightMore"); yield return end;
+                    Select("nightSeat"+((me+1)%4)); yield return end;
+                    CheckThat(nightSheet && nightSeat!=me,"friend inspector");
+                    Shot("friend");
+                    Select("nightTab1"); yield return end;
+                    Shot("route");
+                    Select("nightClose"); yield return end;
+                }
+                if(n.GiftRound) {
+                    for(int tick=0;tick<80;tick++) local.Tick();
+                    Select("nightWish2"); yield return end;
+                    CheckThat(n.Kits[me].Wish==2,"gift preference");
+                    Shot("wish");
+                }
+                if(step==20 || n.Final) {
+                    Shot(n.Final?"final-reveal":"last-stop");
+                    Select("nightSheet"); yield return end;
+                    Select("nightSlot"+(n.Final?11:8)); yield return end;
+                    Shot(n.Final?"gift-effect":"set");
+                    if(n.Final) {
+                        Select("nightSlot"+n.Kits[me].FormSlot); yield return end;
+                        Shot("transform");
+                    }
+                    Select("nightClose"); yield return end;
+                }
+                if(n.NewReward && step!=0) Shot("drop"+step);
+                Select("skip"); yield return end;
+                CheckThat(InFight && !nightSheet && !studyOdds && n.Valid(game),"fight "+step);
+                CheckThat(local.Press(5),"direct input");
+                bool captured=false;
+                while(InFight && game.Now<75000) {
+                    local.Tick();
+                    var h=game.Latest;
+                    if(h==null || !InFight) continue;
+                    int age=game.Now-h.At;
+                    if(!captured && n.Boss && age==3 && game.Hits.Count>=5) {
+                        yield return end;
+                        captured=true;
+                        Shot("battle"+n.Leg);
+                    } else if(age==0 && h.Source>0 && h.From>=0 && h.Delta<0 && !flight) {
+                        yield return end;
+                        Shot("travel"); flight=true;
+                    } else if(age==3 && !strong && h.Delta<=-4 && h.From>=0) {
+                        yield return end;
+                        Shot("hit"); strong=true;
+                    } else if(age==3 && !chain && h.Order>=2 && h.Source!=0) {
+                        yield return end;
+                        Shot("chain"); chain=true;
+                    } else if(!swap && h.Order>0 && game.Hits.Count>=11 && step>=7) {
+                        yield return end;
+                        Select("nightSheet"); yield return end;
+                        Select("nightTab2"); yield return end;
+                        Shot("history");
+                        Select("nightClose"); yield return end;
+                        swap=true;
+                    }
+                }
+                yield return end;
+                CheckThat(Replay && n.Valid(game),"replay "+step);
+                if(n.Boss) {
+                    legs++;
+                    CheckThat(Notes.Shifts==legs && nightPaid==legs,"boss receipt "+step);
+                }
+                if(n.GiftRound) {
+                    while(game.Age<28) local.Tick();
+                    yield return end;
+                    Shot("wrapped");
+                    Select("nightOpen");
+                    while(game.Age<100) local.Tick();
+                    yield return end;
+                    Shot("open");
+                    foreach(var k in n.Kits) CheckThat(k.Unwrapped>=0,"all gifts delivered");
+                } else if(n.Boss) {
+                    while(game.Age<49) local.Tick();
+                    yield return end;
+                    if(n.Final || n.Leg==0) Shot("finish"+n.Leg);
+                }
+                while(Replay && game.Now<75000) local.Tick();
+                yield return end;
+                battles++;
+            }
+            CheckThat(legs==6 && game.Phase==Phase.Result && game.Won && battles==Trip.Played &&
+                strong && chain && flight && swap,"complete six legs, contacts and ending");
+            Shot("result");
+            CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Badges!=0 && Notes.Wall.Length==1 &&
+                C.Bits(Notes.Shelf)==2 && !journal.Settle(game,me),"real delivery + no duplicate");
+            int family=Trip.Kits[me].Main;
+            Select("nightSheet"); yield return end;
+            Select("nightClose"); yield return end;
+            Select("nightReadBook"); yield return end;
+            Shot("book");
+            Select("nightBook3"); yield return end;
+            Select("nightIndex"+family); yield return end;
+            Select("nightWear"); yield return end;
+            Shot("pin");
+            CheckThat(new NightArchive(folder).Book.Pin==family+1,"equipped pin reload");
+            Select("nightBook4"); yield return end;
+            Shot("wall");
+            Select("nightHome"); yield return end;
+            Select("nightSolo"); yield return end;
+            Select("start"); yield return end;
+            CheckThat(OnNight && Trip.Key==0 && Notes.Shifts==6,"new run keeps permanent progress");
+            Debug.Log("FESTIVAL_NIGHT_OK battles="+battles+" shelves="+Notes.Shelf+" items="+Notes.Found+
+                " used="+Notes.Activated+" pin="+Notes.Pin+" seeds="+seed);
+        }
+
+        // Reuse the same Internet invitation, trade and lobby as the short match.
+        // Each simulated PC has a separate archive. No room secret enters a snapshot.
+        IEnumerator CheckNightRoom(int people,int targetHero,bool external)
+        {
+            var end=new WaitForEndOfFrame();
+            bool creator=kind=="host",full=Arg("full")=="yes";
+            float until=Clock+65;
+            CheckThat(room.Expedition && nightMode && network && local==null,"night lobby negotiated");
+            Select("ready");
+            while(page!=Page.Game) {
+                yield return end;
+                CheckThat(Clock<until && page!=Page.Lost,"expedition entry "+problem);
+            }
+            CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip,"entry");
+            int initial=me;
+            string run=Trip.Id;
+            string track=string.Join(".",Trip.Zones);
+            var odds=new System.Text.StringBuilder();
+            bool requested=false,voted=false;
+            while(!InFight) {
+                if(creator && !requested && CanRead) {
+                    Select("readMore");
+                    requested=true;
+                }
+                if(!voted && CanRead && Readers.Used && prediction.Battles>0 &&
+                    game.Age>=Reading.Settled && (!creator || Readers.Count==people-1)) {
+                    CheckThat(Readers.Reader==1 && !Readers.Ready(me),"one shared night extension");
+                    odds.Append(track+" "+prediction.Wins+"/"+prediction.Escapes);
+                    Shot("entry");
+                    Select("readReady"); voted=true;
+                }
+                yield return end;
+                CheckThat(Clock<until && page==Page.Game,"night vote");
+            }
+            CheckThat(voted && !Readers.Used && Readers.Count==0,"all players confirmed night draw");
+            Debug.Log("FESTIVAL_READY_OK night players="+people);
+            coaching=false;
+            SendCheer(3);
+            while(game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs==0)) {
+                TryPlay(7);
+                yield return end;
+                CheckThat(Clock<until && InFight,"night network action "+problem);
+            }
+            Shot("arena");
+            Select("nightSeat"+((me+1)%game.Count));
+            yield return end;
+            CheckThat(nightSheet && nightSeat!=me,"inspect network friend");
+            Shot("inspect");
+            Select("nightClose");
+            yield return end;
+            string marker=System.IO.Path.Combine(folder,"returned.txt");
+            if(kind=="guest") {
+                link.Dispose();
+                while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"night disconnect"); }
+                CheckThat(recovery.Queued && room!=null,"night recovery queued");
+                while(page!=Page.Game) {
+                    yield return end;
+                    CheckThat(Clock<until,"night rejoin "+problem);
+                }
+                CheckThat(me==initial && room.Run==1 && Trip.Id==run && recovery.Attempts==1 &&
+                    string.Join(".",Trip.Zones)==track && nightMode,"kept seat and route");
+                Shot("rejoined");
+                Debug.Log("FESTIVAL_REJOIN_OK auto=True dial=1 night");
+                System.IO.File.WriteAllText(marker,"ok");
+            } else {
+                while(!System.IO.File.Exists(marker)) {
+                    yield return end;
+                    CheckThat(Clock<until && page==Page.Game,"night return");
+                }
+            }
+            if(full) {
+                int key=0;
+                bool asked=false,opened=false,delivered=false;
+                until=Clock+3050;
+                while(game.Phase!=Phase.Result) {
+                    CheckThat(Clock<until && OnNight && Trip.Id==run && room.Seats.Length==people && Trip.Valid(game),"running "+problem);
+                    var n=Trip;
+                    if(CanRead && n.GiftRound && !asked) {
+                        Select("nightWish"+(1+me%3)); asked=true;
+                    }
+                    if(CanRead && n.Key>key && prediction.Battles>0 && game.Age>=Reading.Settled &&
+                        (!n.GiftRound || Array.TrueForAll(n.Kits,k=>k.Wish>0))) {
+                        if(creator && (n.Boss || n.NewReward)) Shot("odds"+n.Key);
+                        key=n.Key;
+                        odds.Append(" "+key+"="+prediction.Wins+"/"+prediction.Escapes);
+                        Select("readReady");
+                    }
+                    if(InFight && game.Now%16<3) TryPlay(1+(targetHero+game.BasicCount)%8);
+                    if(Replay && n.GiftRound && game.Age>18 && !opened) {
+                        Select("nightOpen"); opened=true;
+                    }
+                    if(Replay && n.GiftRound && !delivered && game.Age>60 && Array.TrueForAll(n.Kits,k=>k.Unwrapped>=0)) {
+                        delivered=true;
+                        Shot("delivered");
+                    }
+                    yield return end;
+                    CheckThat(page==Page.Game,"night room left early "+problem);
+                }
+                CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Found==12 && asked && opened && delivered &&
+                    key==23 && nightPaid==6 && C.Bits(Notes.Shelf)==2 && Trip.Valid(game),"online final and local delivery");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
+                Shot("end");
+                int[] route=Trip.Zones;
+                int shelf=Notes.Shelf;
+                Select("again");
+                until=Clock+45;
+                while(room.Run==1) {
+                    yield return end;
+                    CheckThat(Clock<until && page==Page.Game,"rematch");
+                }
+                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && (room.Shelf&shelf)==shelf,
+                    "night room rematch and delivery");
+                for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
+                while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }
+                odds.Append(" next="+string.Join(".",Trip.Zones)+" "+prediction.Wins+"/"+prediction.Escapes);
+                Shot("rematch");
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-odds.txt"),odds.ToString());
+            while(System.IO.Directory.GetFiles(folder,"*-odds.txt").Length<people) {
+                yield return end;
+                CheckThat(Clock<until,"forecasts filed");
+            }
+            if(external) Debug.Log("FESTIVAL_INTERNET_OK "+kind+" "+people);
+            Debug.Log("FESTIVAL_NIGHT_ROOM_OK members="+people+" shifts="+Notes.Shifts);
+            if(creator) yield return new WaitForSecondsRealtime(.7f);
+            ExitRoom();
+            yield return end;
+        }
+    }
+}
+#endif

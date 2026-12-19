@@ -86,7 +86,8 @@ namespace Sillyeok
             link?.Dispose();
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
-                Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true
+                Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsNight=true,
+                Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
             if(internet) link=new FriendsLink(RelayPath,request);
             else link=new RoomLink(uri,request);
@@ -133,6 +134,10 @@ namespace Sillyeok
                             internet && resuming && report?.Retry==true);
                         return;
                     }
+                    if(creating && nightMode && !report.Expedition) {
+                        Lost("막차 원정을 지원하는 새 중계소가 필요해.",false);
+                        return;
+                    }
                     if(resuming && !Rejoin.SameSeat(room,report)) {
                         Lost("원래 자리를 확인하지 못했어. 방장에게 새 코드를 받아 줘.",false);
                         return;
@@ -151,6 +156,7 @@ namespace Sillyeok
                     }
                     code=report.Code;
                     room=report;
+                    nightMode=room.Expedition;
                     selected=room.Seats[room.Self].Hero;
                     me=room.Self;
                     float shown=page==Page.Game && sentRun==room.Run?Present:0;
@@ -260,6 +266,8 @@ namespace Sillyeok
         {
             if(room==null || link==null) return;
             var mine=room.Seats[me];
+            if(room.Expedition && (room.Shelf&journal.Book.Shelf)!=journal.Book.Shelf)
+                _=link.Command("restock",journal.Book.Shelf,room.Run);
             if(room.CanRegroup) {
                 bool undo=lobby?mine.Lobby:mine.Ready;
                 _=link.Command("next",undo?0:lobby?2:1,room.Run);
@@ -373,12 +381,13 @@ namespace Sillyeok
 
         void Connect()
         {
-            Title(internet?"인터넷  /  2~4인":"LAN  /  직접 연결",internet?"친구랑 한판":"중계소로 접속",
+            Title(internet?"인터넷  /  2~4인":"LAN  /  직접 연결",nightMode?"막차 원정":internet?"친구랑 한판":"중계소로 접속",
                 internet?"한 명이 방을 열고, 친구들은 방 코드만 입력하면 돼.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
             ui.Words("내 별명",913,106,137,65,25,Aqua);
             string composing=edit=="nick"?Input.compositionString:"";
             Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 선수 이름  ·  최대 6자",1059,102,452);
             if(internet) InternetPanel(); else LocalPanel();
+            Button("nightSwitch",nightMode?"방 만들기   /   막차 원정":"방 만들기   /   빠른 한판",1154,198,358,59,nightMode?Sun:Milk,22);
             Button("mode",internet?"LAN · 직접 연결":"인터넷 방으로",79,768,268,67,Indigo,22);
             if(internet) ui.Words("친구와 같은 버전으로 접속해 줘.    ·    v"+Application.version,384,769,871,63,22,Milk);
             BackButton("back");
@@ -389,10 +398,10 @@ namespace Sillyeok
             ui.Box(67,302,690,405,Ink,15,.96f);
             ui.Box(67,291,690,9,Sun,1);
             ui.Words("친구 초대",118,334,414,64,38,Sun,TextAnchor.MiddleLeft);
-            ui.Words("방을 열면 코드가 나와.",118,420,378,56,25,White,TextAnchor.MiddleLeft);
+            ui.Words(nightMode?"여섯 구간을 함께 돌아.":"방을 열면 코드가 나와.",118,420,378,56,25,White,TextAnchor.MiddleLeft);
             ui.Words("방장이 나가면 방도 닫혀.",118,476,391,56,23,Slate,TextAnchor.MiddleLeft);
             ui.Crew(0,2,598,561,238,true,Mathf.Sin(Clock*3)*4);
-            Button("open","방 만들기",115,578,583,82,Sun,32);
+            Button("open",nightMode?"원정 방 만들기":"방 만들기",115,578,583,82,Sun,32);
 
             ui.Box(804,302,710,405,Ink,15,.96f);
             ui.Box(804,291,710,9,Aqua,1);
@@ -471,8 +480,10 @@ namespace Sillyeok
         void Lobby()
         {
             var mine=room.Seats[me];
-            Title(internet?"인터넷  /  대기실":"대기실  /  파도랜드","방 코드   "+(internet?DisplayInvite(room.Code):room.Code),
+            Title(room.Expedition?"막차 원정  /  대기실":internet?"인터넷  /  대기실":"대기실  /  파도랜드","방 코드   "+(internet?DisplayInvite(room.Code):room.Code),
                 internet?"두 명 이상 모여 모두 준비하면 출발!    ·    방장이 나가면 방이 닫혀.":"2명 이상 모두 준비하면 출발!    "+invite);
+            if(room.Expedition)
+                ui.Words("비품 "+NightCatalog.Bits(room.Shelf)+"종 중 한 개 추첨",1085,200,418,52,23,Sun,TextAnchor.MiddleRight);
             int ready=0;
             foreach(var p in room.Seats) if(p.Ready) ready++;
             ui.Badge(1166,98,347,73,Ink);
@@ -499,6 +510,10 @@ namespace Sillyeok
                 if(internet && owner==room.Seats[0]) {
                     ui.Box(x+235,289,84,34,Ink,7);
                     ui.Words("방장",x+235,288,84,34,20,Sun);
+                }
+                if(!free && room.Expedition && owner.Pin>0) {
+                    ui.Badge(x+31,470,272,43,owner.Veteran?Sun:Milk,9);
+                    ui.Words(NightCatalog.Badge[owner.Pin-1],x+41,470,252,40,21,Ink);
                 }
                 string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
                 ui.Words(who,x+15,516,300,61,29,self?Sun:White);
