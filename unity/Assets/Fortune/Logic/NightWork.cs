@@ -64,7 +64,8 @@ namespace Sillyeok
         public static int Department(int family) => Group[family];
         public static int Combo(NightKit kit) => 4*Group[kit.Main]+Group[kit.Support];
         public static int Rank(NightKit kit) => 1+(kit.Form>=0?1:0)+Math.Max(0,kit.Pieces-1);
-        public static int Amount(NightKit kit) => Rank(kit)*(Group[kit.Support]==0?1:Group[kit.Support]==1?3:2);
+        public static int Bonus(int department,int rank) => rank*(department==0?1:department==1?3:2);
+        public static int Amount(NightKit kit) => Bonus(Group[kit.Support],Rank(kit));
         public static string Rule(NightKit kit) => Lead[Group[kit.Main]]+" · "+Assist[Group[kit.Support]]+Amount(kit);
 
         internal static void Play(Frame s,DrawBag bag,ref int target,ref int value)
@@ -88,6 +89,7 @@ namespace Sillyeok
                 case 2: target=-1; value=bag.Pick(3)==0?power:-power; break;
                 case 3: target=(seat+1)%s.Count; value=bag.Pick(4)==0?-power:power; break;
             }
+            n.WorkRanks|=1<<(seat*4+Rank(k)-1);
             n.WorkRoll=s.Roll;
             n.WorkSpent+=1<<(n.Leg*2);
         }
@@ -96,6 +98,16 @@ namespace Sillyeok
     public sealed partial class NightState
     {
         public int WorkDone, WorkSpent, WorkRoll, WorkAt=-1, WorkBy=-1;
+
+        // A nibble per seat. Keep the last boss receipt separate: a player
+        // can rejoin (or retry saving) during the next, still unpaid district.
+        public int WorkRanks, PaidRanks, PaidBlack;
+        public int SignedRanks(int seat) => (PaidRanks>>(seat*4))&15;
+        internal void SignWork(Frame s)
+        {
+            PaidRanks=WorkRanks;
+            PaidBlack=s.Turn?.BlackMask??0;
+        }
         public int TaskIndex => NightWork.Task(Zone,Round);
         public int Earned(int leg) => NightCatalog.Bits((WorkDone>>(leg*4))&7);
         public int Spent(int leg) => (WorkSpent>>(leg*2))&3;
@@ -109,13 +121,22 @@ namespace Sillyeok
         }
         internal bool WorkValid(Frame s)
         {
-            if(s.Turn?.Expanded!=true) return WorkDone==0 && WorkSpent==0 && WorkRoll==0;
+            if(s.Turn?.Expanded!=true)
+                return WorkDone==0 && WorkSpent==0 && WorkRoll==0 && WorkRanks==0 && PaidRanks==0 && PaidBlack==0;
+            if((uint)WorkRanks>=(1<<(4*s.Count)) || (PaidRanks&~WorkRanks)!=0 ||
+                (PaidBlack&~s.Turn.BlackMask)!=0 || (Settled==0 && PaidBlack!=0)) return false;
             if((WorkDone&~(Visited&0x777777))!=0 || (uint)WorkSpent>=4096 || (uint)WorkRoll>s.Roll ||
                 (!Boss && WorkRoll!=0) || (WorkAt>=0)!=TaskDone || WorkAt< -1 || WorkAt>s.Now ||
                 WorkBy< -1 || WorkBy>=s.Count || (!TaskDone && WorkBy!=-1)) return false;
-            for(int i=0;i<6;i++)
-                if(Spent(i)>Earned(i) || (Spent(i)>0 && (Visited&(8<<(4*i)))==0)) return false;
-            return !Boss || (Spent(Leg)>0)==(WorkRoll>0);
+            int spent=0,signed=0;
+            for(int i=0;i<6;i++) {
+                int count=Spent(i);
+                if(count>Earned(i) || (count>0 && (Visited&(8<<(4*i)))==0)) return false;
+                spent+=count;
+                if(i<Settled) signed+=count;
+            }
+            return NightCatalog.Bits(PaidRanks)<=signed && NightCatalog.Bits(WorkRanks)<=spent &&
+                NightCatalog.Bits(WorkRanks&~PaidRanks)<=spent-signed && (!Boss || (Spent(Leg)>0)==(WorkRoll>0));
         }
     }
 }

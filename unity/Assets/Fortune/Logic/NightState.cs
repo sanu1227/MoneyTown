@@ -105,6 +105,7 @@ namespace Sillyeok
             copy.Kits=new NightKit[Kits.Length];
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
             copy.Pack=new NightPack();
+            copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;
             copy.Reset();
             return copy;
         }

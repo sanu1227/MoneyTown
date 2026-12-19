@@ -70,6 +70,7 @@ namespace Sillyeok
             if(s.Enemy==0) n.Victories|=n.Mask;
             if(n.Boss) {
                 n.Settled=n.Leg+1;
+                n.SignWork(s);
                 if(!n.Final && s.Enemy==0) n.Tickets++;
                 // Roll once, in seat order. An opened package reveals a result and
                 // cannot spend another draw or change somebody else's package.

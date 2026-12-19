@@ -34,7 +34,7 @@ namespace Sillyeok
                     var data=Wire.Decode<NightBook>(Wire.Utf8.GetString(bytes));
                     if(data==null) return NightFile.Damaged;
                     if(data.Version>NightBook.Schema) return NightFile.Newer;
-                    if(!data.Valid()) return NightFile.Damaged;
+                    if(!data.Upgrade()) return NightFile.Damaged;
                     book=data;
                     return NightFile.Ready;
                 }
@@ -66,11 +66,34 @@ namespace Sillyeok
                 data.Pin=pin; return true;
             });
         }
+        public bool SetTitle(int title)
+        {
+            return Commit(data=>{
+                if(!data.Stamps.MayWear(title)) return false;
+                data.Stamps.Title=title;
+                return true;
+            });
+        }
         public bool Settle(Frame frame,int seat)
         {
             if(frame?.Night==null || frame.Night.IsRehearsal || !frame.Night.Valid(frame) || (uint)seat>=frame.Count ||
                 frame.Night.Settled==0) return false;
             return Commit(data=>data.Record(frame,seat,BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0)));
+        }
+
+        // Keep a one-time copy of the exact pre-migration bytes. Unlike the
+        // normal rotating backup, it must survive all later schema-2 writes.
+        bool KeepLegacy()
+        {
+            if(!Book.FromLegacy) return true;
+            string keep=path+".v1.bak";
+            if(File.Exists(keep)) return true;
+            string staging=keep+".tmp";
+            File.Copy(State==NightFile.Backup?path+".bak":path,staging,true);
+            if(Read(staging,out var old)!=NightFile.Ready || old==null || !old.FromLegacy ||
+                Wire.Encode(old)!=Wire.Encode(Book)) return false;
+            File.Move(staging,keep);
+            return true;
         }
 
         bool Commit(Func<NightBook,bool> change)
@@ -84,7 +107,7 @@ namespace Sillyeok
                     var data=Wire.Decode<NightBook>(Wire.Encode(Book));
                     if(!change(data) || !data.Valid()) return false;
                     byte[] bytes=Wire.Utf8.GetBytes(Wire.Encode(data));
-                    if(bytes.Length>Limit) return false;
+                    if(bytes.Length>Limit || !KeepLegacy()) return false;
                     string temp=path+".tmp";
                     using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)) {
                         stream.Write(bytes,0,bytes.Length);

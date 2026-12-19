@@ -23,7 +23,7 @@ namespace Sillyeok
     [Serializable]
     public sealed class NightBook
     {
-        public const int Schema=1, MaxReceipts=48, WallSize=8;
+        public const int Schema=2, MaxReceipts=48, WallSize=8;
         public static readonly int[] Deliveries={6,18,30,48};
         public static readonly string[] Endings={"첫차까지 밤샘","집 앞까지 한 번에","새벽 바다를 건너","한 바퀴 더 돌고",
             "구름 위 퇴근길","활주로의 아침","까랑의 특별 배웅"};
@@ -31,10 +31,11 @@ namespace Sillyeok
         public int[] Owned, Used, Visits, Wins, MedalStage;
         public NightReceipt[] History;
         public NightPhoto[] Wall;
+        public NightStamps Stamps;
         public static NightBook Blank()
         {
             return new NightBook {
-                Version=Schema,Shelf=1,Owned=new int[16],Used=new int[16],Visits=new int[30],
+                Version=Schema,Stamps=NightStamps.Blank(),Shelf=1,Owned=new int[16],Used=new int[16],Visits=new int[30],
                 Wins=new int[30],MedalStage=new int[16],History=Array.Empty<NightReceipt>(),Wall=Array.Empty<NightPhoto>()
             };
         }
@@ -62,6 +63,14 @@ namespace Sillyeok
             foreach(var h in History) if(h.Run==id) return h.Legs;
             return 0;
         }
+        // Upgrade in memory only. Leave the original as the first backup
+        // when a new boss receipt or a cosmetic change is actually saved.
+        [NonSerialized] internal bool FromLegacy;
+        internal bool Upgrade()
+        {
+            if(Version==1) { FromLegacy=true; Stamps=NightStamps.Blank(); Version=2; }
+            return Valid();
+        }
         public bool Valid()
         {
             if(Version!=Schema || (uint)Shifts>6000000 || Completed<0 || Completed>Shifts/6 || (uint)Escaped>Completed ||
@@ -79,6 +88,7 @@ namespace Sillyeok
                     (MedalStage[i]>0)!=((Badges&(1<<i))!=0)) return false;
             }
             for(int i=0;i<30;i++) if((uint)Visits[i]>15 || (Wins[i]&~Visits[i])!=0) return false;
+            if(Stamps==null || !Stamps.Valid(this)) return false;
             foreach(var photo in Wall) if(photo==null || !photo.Valid()) return false;
             int total=0;
             for(int i=0;i<History.Length;i++) {
@@ -111,6 +121,7 @@ namespace Sillyeok
                 Shifts++;
                 foreach(int point in Deliveries) if(point==Shifts) Shelf|=1<<NightCatalog.PickBit(draw,31&~Shelf);
             }
+            if(s.Turn?.Expanded==true) Stamps.Record(s,seat,paid);
             var kit=n.Kits[seat];
             for(int slot=0;slot<12;slot++) if(NightCatalog.RewardAt(slot)<n.Settled*4) {
                 int item=kit.Items[slot],mask=1<<(item%14);

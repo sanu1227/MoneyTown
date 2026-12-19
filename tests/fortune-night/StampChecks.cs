@@ -1,0 +1,107 @@
+using System;
+using System.IO;
+using System.Linq;
+using Sillyeok;
+
+internal static partial class NightChecks
+{
+    static void StampChecks()
+    {
+        // 0.19.0 QA journal. The twelve run IDs were replaced with simple
+        // sequential IDs. No profile was read from a user's data directory.
+        var fixture=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","last-bus-v1.json"));
+        string dir=Directory.CreateTempSubdirectory("night-stamps-").FullName,file=Path.Combine(dir,NightArchive.Name);
+        File.WriteAllText(file,fixture);
+        var saved=new NightArchive(dir);
+        var b=saved.Book;
+        Check(b.Valid() && b.Version==2 && b.Shifts==72 && b.Completed==12 && b.Escaped==9 &&
+            b.Badges==45133 && b.Pin==1 && b.Wall.Length==8 && b.Stamps.AllTrips==0 &&
+            b.Stamps.UnlockedCount==0 && !saved.SetTitle(1) && File.ReadAllText(file)==fixture,"upgrade in memory");
+        // An interrupted rewrite leaves either the previous primary or its
+        // .bak usable. A dangling partial .tmp is never a settlement.
+        File.WriteAllText(file+".tmp","{\"Version\":2,\"Shifts\":23");
+        saved.Reload();
+        Check(saved.Book.Valid() && saved.SetPin(1) && File.ReadAllText(file+".bak")==fixture &&
+            Wire.Encode(saved.Book)==Wire.Encode(b),"atomic upgrade");
+        var prior=File.ReadAllText(file);
+        File.WriteAllText(file,prior.Substring(0,prior.Length/2));
+        var retry=new NightArchive(dir);
+        Check(retry.State==NightFile.Backup && retry.Book.Shifts==72 && retry.SetPin(1) &&
+            File.ReadAllText(file+".bak")==fixture,"restore schema 1 backup");
+        var routes=new NightRoutes(15831);
+        var stamps=b.Stamps;
+        int[] jobs=new int[30],contracts=new int[16],exits=new int[6],bosses=new int[6];
+        int black=0,delayed=0,withheld=0;
+        const int Runs=1800;
+        for(int i=0;i<Runs;i++) {
+            int count=2+i/6%3,seat=(i/18)%count,level=i%6;
+            var game=Match.ForNight(Seed(i+1038),Heroes(count),routes.Next(),31).WithTurns(false,level);
+            var s=game.State;
+            var n=s.Night;
+            int ranks=0,signed=0,paidBlack=0;
+            while(s.Phase!=Phase.Result) {
+                game.NextNightBeat();
+                var h=s.Latest;
+                if(h!=null && h.At==s.Now && h.From==seat && h.Combo>0)
+                    ranks|=1<<(NightWork.Rank(n.Kits[seat])-1);
+                if(s.Phase==Phase.Replay && n.Boss) {
+                    signed=ranks; paidBlack=s.Turn.BlackMask;
+                    Check(n.SignedRanks(seat)==signed && n.PaidBlack==paidBlack,"rank receipt");
+                }
+                if(i<100 && n.Settled>0 && !n.Boss && s.Phase==Phase.Replay) {
+                    var late=NightBook.Blank();
+                    Check(late.Record(s,seat,145) && late.Valid() && late.Stamps.Black==paidBlack &&
+                        late.Stamps.Contracts[NightWork.Combo(n.Kits[seat])]==signed &&
+                        late.Stamps.Jobs[n.Zone]==0,"late settlement cannot spend current street");
+                    delayed++;
+                    if(s.Turn.BlackMask!=paidBlack) withheld++;
+                }
+                if(i%3==0 && n.Boss && s.Phase==Phase.Replay)
+                    Check(b.Record(s,seat,123) && b.Valid(),"pay per leg at "+i+"/"+n.Leg);
+            }
+            if(i%3!=0) Check(b.Record(s,seat,123),"pay missing legs");
+            if(i<5) {
+                Check(saved.Settle(s,seat) && !retry.Settle(s,seat),"two game processes");
+                var real=new NightArchive(dir);
+                Check(real.Book.Stamps.Trips[level]==1 && real.Book.Escaped==b.Escaped &&
+                    real.Book.Shifts==b.Shifts && real.Book.Stamps.Black==stamps.Black,"disk receipt");
+                if(real.Book.Stamps.UnlockedCount>0) {
+                    int title=Enumerable.Range(0,12).First(real.Book.Stamps.Unlocked)+1;
+                    Check(real.SetTitle(title) && new NightArchive(dir).Book.Stamps.Title==title &&
+                        !real.SetTitle(-2) && !real.SetTitle(13) && real.SetTitle(0),"wear and remove");
+                }
+            }
+            for(int leg=0;leg<6;leg++) {
+                jobs[n.Zones[leg]]|=(n.WorkDone>>(leg*4))&7;
+                if((n.Victories&(8<<(4*leg)))!=0) bosses[level]|=1<<n.Zones[leg];
+            }
+            if(s.Won) exits[level]++;
+            black|=s.Turn.BlackMask;
+            contracts[NightWork.Combo(n.Kits[seat])]|=ranks;
+            Check(b.Valid() && !b.Record(s,seat,71) && stamps.AllTrips==i+1 && stamps.Black==black &&
+                stamps.Jobs.SequenceEqual(jobs) && stamps.Contracts.SequenceEqual(contracts) &&
+                stamps.Exits.SequenceEqual(exits) && stamps.Bosses.SequenceEqual(bosses),"receipt "+i);
+            if(i==0) {
+                n.PaidRanks=1<<16; Check(!n.Valid(s),"bogus rank");
+                n.PaidRanks=n.WorkRanks; n.PaidBlack=1<<12; Check(!n.Valid(s),"bogus black");
+            }
+        }
+        Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && stamps.UnlockedCount==12 &&
+            b.Completed==Runs+12 && b.Escaped==exits.Sum()+9 && b.History.Length==48,"long journal");
+        foreach(Action<NightStamps> corrupt in new Action<NightStamps>[] {
+            x=>x.Jobs[1]=8,x=>x.Contracts[2]=16,x=>x.Black=4096,x=>x.Title=-5,x=>x.Title=13,
+            x=>x.Trips[0]=-1,x=>x.Exits[1]=b.Completed+1,x=>x.Bosses[0]=1<<30,x=>x.Jobs=null,
+            x=>x.Contracts=new int[15],x=>x.Exits=new int[5],x=>x.Bosses=null
+        }) {
+            var broken=Wire.Decode<NightBook>(Wire.Encode(b));
+            corrupt(broken.Stamps);
+            Check(!broken.Valid(),"damaged counter");
+        }
+        Check(File.ReadAllText(file+".v1.bak")==fixture,"legacy stays intact");
+        File.WriteAllText(file,"{\"Version\":3}");
+        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":3}","future journal");
+        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak"}) File.Delete(path);
+        Directory.Delete(dir);
+        Console.WriteLine($"Stamp checks · v1 to v2, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · 12 titles");
+    }
+}

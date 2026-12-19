@@ -10,5 +10,6 @@
     <Compile Include="../../unity/Assets/Fortune/Net/Reading.cs" />
     <Compile Include="../../unity/Assets/Fortune/Net/Screening.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/NightArchive.cs" />
+    <None Update="fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
