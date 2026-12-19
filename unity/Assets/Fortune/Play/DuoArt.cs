@@ -20,10 +20,10 @@ namespace Sillyeok
         readonly byte opacity;
         const int Gold=0xffad13, Orange=0xe06c0a, Raspberry=0xc90e38, Grape=0x7922c2,
                   Blue=0x1756cb, Sky=0x97ebff, Ruby=0xff2547;
-        public DuoArt(VertexHelper output,Rect rect,byte alpha)
+        public DuoArt(VertexHelper output,Rect rect,byte alpha,float width=160,float height=160)
         {
             mesh=output;
-            scale=new Vector2(rect.width/160,-rect.height/160);
+            scale=new Vector2(rect.width/width,-rect.height/height);
             opacity=alpha;
         }
 

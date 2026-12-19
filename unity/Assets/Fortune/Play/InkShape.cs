@@ -88,6 +88,16 @@ namespace Sillyeok
             }
         }
 
+        int stop;
+        internal void RidePass(int stage,float press)
+        {
+            if(mode==12 && stage==stop && press==amount) return;
+            mode=12;
+            stop=stage;
+            amount=press;
+            SetVerticesDirty();
+        }
+
         PierCue lights;
         internal void Lights(PierCue cue)
         {
@@ -225,6 +235,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==12) {
+                new DuoArt(mesh,r,((Color32)color).a,DuoArt.PassWidth,DuoArt.PassHeight).Pass(stop,amount);
+                return;
+            }
             if(mode==11) {
                 new PierInk(mesh,default).Poster(amount,color.a);
                 return;

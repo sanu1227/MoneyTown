@@ -161,6 +161,19 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        internal void RidePass(int stage,float press)
+        {
+            const int x=62,y=10;
+            Take(active.Plates,ref active.ShapeCount,x,y,DuoArt.PassWidth,DuoArt.PassHeight,White,1,0)
+                .RidePass(stage,press);
+            for(int i=0;i<3;i++) {
+                int left=x+i*DuoArt.Pitch;
+                int top=y+(i==stage?12:16);
+                Words(DuoArt.StopNumbers[i],left+10,top,50,55,25,i==stage?Sun:i<stage?Aqua:Slate);
+                Words(Roster.Streets[i],left+74,top,109,55,24,i<=stage?Ink:Slate);
+            }
+        }
+
         internal void TitleLights(float seconds,int feedback)
         {
             if(feedback<=0) return;

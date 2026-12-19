@@ -113,11 +113,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.21f);
             ui.Box(-244,0,1222,900,Ink,166,.94f);
             ui.Box(-242,0,1237,900,Ink,166,.34f);
-            for(int j=0;j<3;j++) {
-                float left=62+228*j;
-                ui.Badge(left,27,228,54,stage==j?Sun:stage>j?Aqua:Indigo);
-                ui.Words("0"+(j+1)+"   "+Roster.Streets[j],left+8,28,210,50,24,stage>=j?Ink:Slate);
-            }
+            ui.RidePass(stage,stage==0 || feedback<2?1:Mathf.Clamp01((game.Age-2)/6f));
             ui.Words(Roster.Beasts[stage],64,85,791,94,72,White,TextAnchor.MiddleLeft,3);
             ui.Words("“"+Roster.Taunts[stage]+"”",68,167,792,51,31,Milk,TextAnchor.MiddleLeft,lettering:lettering);
             ui.Badge(58,225,180,49,Aqua,11);

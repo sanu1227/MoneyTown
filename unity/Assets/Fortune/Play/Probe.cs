@@ -483,6 +483,7 @@ namespace Sillyeok
         IEnumerator CheckPassStamps()
         {
             int fresh=0,older=0,mine=0,turns=0,smallest=99;
+            int stops=0,stopFont=99;
             var end=new WaitForEndOfFrame();
             for(uint seed=1;seed<=32 && (fresh&older&mine)!=63;seed++) {
                 Practice(seed);
@@ -494,6 +495,22 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(RoundStart.Valid(game),"real stamps from the draw");
                     var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
+                    int shown=0;
+                    foreach(var label in labels) {
+                        if(!label.enabled || -label.rectTransform.anchoredPosition.y>92) continue;
+                        int street=Array.IndexOf(Roster.Streets,label.text);
+                        int number=Array.IndexOf(DuoArt.StopNumbers,label.text);
+                        if(street<0 && number<0) continue;
+                        int index=Math.Max(street,number);
+                        int size=label.cachedTextGenerator.fontSizeUsedForBestFit;
+                        float x=label.rectTransform.anchoredPosition.x-DuoArt.Pitch*index;
+                        CheckThat(label.cachedTextGenerator.lineCount==1 && size>=22 &&
+                            (street>=0?x>=183 && x<=196:x>=91 && x<=103),"ride pass stop "+label.text);
+                        shown|=1<<(street>=0?street:number+3);
+                        stopFont=Math.Min(size,stopFont);
+                    }
+                    CheckThat(shown==63,"all three ride numbers and destinations");
+                    stops|=1<<game.Stage;
                     float w=Mathf.Min(357,1400f/game.Count);
                     for(int i=0;i<game.Count;i++) {
                         float x=800-(w+16)*game.Count/2+i*(w+16);
@@ -533,7 +550,8 @@ namespace Sillyeok
             }
             PracticeRate=1;
             CheckThat((fresh&older&mine)==63,"every stamp appears as new, old and on my strip");
-            Debug.Log("FESTIVAL_PASSES_OK stamps=6 draws="+turns+" fontMin="+smallest);
+            CheckThat(stops==7,"all three stops checked");
+            Debug.Log("FESTIVAL_PASSES_OK stamps=6 draws="+turns+" fontMin="+smallest+" stops=3 stopFont="+stopFont);
         }
 
         void CheckParkProps()
@@ -547,6 +565,24 @@ namespace Sillyeok
                 "cord length stays local");
             using(var mesh=new UnityEngine.UI.VertexHelper()) {
                 var bounds=new Rect(-80,-80,160,160);
+                var strip=new Rect(0,0,DuoArt.PassWidth,DuoArt.PassHeight);
+                for(int s=0;s<3;s++) for(int k=0;k<=6;k++) {
+                    mesh.Clear();
+                    new DuoArt(mesh,strip,255,strip.width,strip.height).Pass(s,k/6f);
+                    int punched=0;
+                    for(int j=0;j<mesh.currentVertCount;j++) {
+                        var v=UIVertex.simpleVert;
+                        mesh.PopulateUIVertex(ref v,j);
+                        CheckThat(Mathf.Abs(v.position.x)<=strip.width*.5f &&
+                            Mathf.Abs(v.position.y)<=strip.height*.5f,"inside the pass");
+                        if(v.color.r==255 && v.color.g==246 && v.color.b==223) {
+                            int slot=1+Mathf.RoundToInt(v.position.x/DuoArt.Pitch);
+                            punched|=1<<slot;
+                        }
+                    }
+                    int count=Math.Max(0,s-(k==0?1:0));
+                    CheckThat(punched==(1<<count)-1,"only punch stops already visited");
+                }
                 CheckThat(ParkProp.Count-ParkProp.Mirror==Roster.Seals.Length,"one impression per seal");
                 for(int i=0;i<(int)ParkProp.Count;i++) {
                     mesh.Clear();
