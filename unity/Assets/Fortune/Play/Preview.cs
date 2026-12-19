@@ -330,54 +330,75 @@ namespace Sillyeok
 
         IEnumerator RecordPreview()
         {
+            bool story=Arg("story")=="yes";
             var frameEnd=new WaitForEndOfFrame();
             uint seed=FindSeed(true);
+            CheckThat(seed!=0,"a complete game for the park preview");
             var locate=new Match(seed,0,1,2,3);
             int[] round=new int[3];
-            int peony=0;
+            int giveaway=0;
             while(locate.State.Phase!=Phase.Result) {
                 locate.Tick();
                 var s=locate.State;
                 if(s.Phase==Phase.Draw) round[s.Stage]=s.Since+Frame.IntroTicks;
-                if(s.Stage==2 && s.Latest is Impact h && h.From==0 && h.To==-1 && h.Delta>0) peony=h.At;
+                if(s.Stage==2 && s.Latest is Impact h && h.From==0 && h.To==-1 && h.Delta>0) giveaway=h.At;
             }
             int finish=locate.State.Now, replay=finish-Frame.ReplayTicks;
-            int action=Math.Max(round[2],Math.Min(peony-48,replay-9*Frame.Rate));
-            CheckThat(peony>action && peony<action+6*Frame.Rate && action+9*Frame.Rate<=replay,"highlight timing");
-            BeginRecording(TotalFrames,out var melody,out var rhythm);
-            Debug.Log("FESTIVAL_PREVIEW "+seed+" rounds "+string.Join(",",round)+" fight "+action+" peony "+peony+" replay "+replay);
-            // Three opponents, one uninterrupted simulation. Only the viewing clock cuts forward.
-            int[] cuts={390,570,810,1170,1350,1554};
+            int action=Math.Max(round[2],Math.Min(giveaway-48,replay-9*Frame.Rate));
+            CheckThat(giveaway>action && giveaway<action+6*Frame.Rate && action+9*Frame.Rate<=replay,"highlight timing");
+            int frames=story?42*MovieFps:TotalFrames;
+            BeginRecording(frames,out var melody,out var rhythm);
+            Debug.Log("FESTIVAL_PREVIEW "+seed+" rounds "+string.Join(",",round)+" fight "+action+" gift "+giveaway+" replay "+replay);
+            // One simulation for both edits. Story lingers on the first draw
+            // and lets the player open the comic and the photo after the result.
+            int[] cuts=story?new[]{810,990,1230,1590,1770,1974}:new[]{390,570,810,1170,1350,1554};
             int[] ticks={round[0]+3,round[1]+3,action,replay-3*Frame.Rate,replay,finish};
-            int segment=0;
+            int draft=story?420:300,start=story?540:cuts[0];
+            int segment=0,visits=0,forecastFrames=0;
+            bool giftSeen=false,rerun=false;
             int[] attempts={5,1,6,7,5,8,4,5};
-            for(movieFrame=0;movieFrame<TotalFrames;movieFrame++) {
+            for(movieFrame=0;movieFrame<frames;movieFrame++) {
                 int n=movieFrame;
-                if(n==60) Select("solo");
-                if(n==300) Select("continue");
-                if(n==320) Select("hero1");
-                if(n==337) Select("hero2");
-                if(n==354) Select("hero3");
-                if(n==371) Select("hero0");
-                if(n==cuts[0]) Practice(seed);
-                if(n>=cuts[0]) {
+                if(n==(story?150:60)) Select("solo");
+                if(n==draft) Select("continue");
+                int pick=n-draft-(story?22:20);
+                int step=story?24:17;
+                if(pick>=0 && pick<step*4 && pick%step==0) Select("hero"+((1+pick/step)%4));
+                if(n==start) {
+                    CheckThat(page==Page.Draft && selected==0,"start as the chosen player");
+                    Practice(seed);
+                }
+                if(n>=start && n<=cuts[5]) {
                     if(segment+1<cuts.Length && n==cuts[segment+1]) segment++;
-                    float exact=ticks[segment]+(n-cuts[segment])*(float)Frame.Rate/MovieFps;
+                    float exact=n<cuts[0] ? (n-start)*(float)Frame.Rate/MovieFps :
+                        ticks[segment]+(n-cuts[segment])*(float)Frame.Rate/MovieFps;
                     int at=Math.Min(finish,(int)exact);
                     while(game.Now<at) local.Tick();
                     displayAt=Clock-(exact-(int)exact)/Frame.Rate;
-                    if(n<cuts[4] && (n-cuts[0])%33==0) TryPlay(attempts[(n-cuts[0])/33%attempts.Length]);
-                    if(n==495) SendCheer(3);
-                    if(at==peony+4 && n<cuts[3]) SendCheer(2);
+                    if(n>=cuts[0] && n<cuts[4] && (n-cuts[0])%33==0) TryPlay(attempts[(n-cuts[0])/33%attempts.Length]);
+                    if(n==cuts[0]+105) SendCheer(3);
+                    if(at==giveaway+4 && n<cuts[3] && !giftSeen) {
+                        giftSeen=game.Latest is Impact hit && hit.At==giveaway && hit.From==0 && hit.To<0 && hit.Delta>0;
+                        SendCheer(2);
+                    }
                 }
+                if(story && n==2124) Select("ending");
+                if(story && n==2340) Select("photo");
                 yield return frameEnd;
                 CheckThat(!menu,"preview interrupted");
+                if(InFight) visits|=1<<game.Stage;
+                if(CanRead && openingWins>=0 && titleWins>=0) forecastFrames++;
+                if(game?.Phase==Phase.Replay) rerun=true;
                 Shot("shot"+n.ToString("D4"));
                 WriteBed(melody,rhythm);
             }
             movieFrame=-1;
             SaveMix();
-            CheckThat(game.Phase==Phase.Result && game.Won,"preview reached actual result");
+            CheckThat(game.Phase==Phase.Result && game.Won && game.Now==finish && visits==7 && giftSeen && rerun,
+                "preview visits every arena, a real gift, the replay and the unchanged result");
+            if(story) CheckThat(forecastFrames>=3*MovieFps && endingOpen && PrintingPhoto &&
+                PrintedName==null && PrintCount==0,"preview shows the public odds and an unsaved souvenir");
+            Debug.Log("FESTIVAL_PREVIEW_OK frames="+frames+" odds="+forecastFrames+" story="+story);
         }
     }
 }

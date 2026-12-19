@@ -410,6 +410,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Clip -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Court -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Combat -Width 1600 -Height 900
+.\scripts\Test-Festival.ps1 -Mode Story -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Sound -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Profile -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Crowd -CrowdSets 8 -Width 800 -Height 450
@@ -418,7 +419,16 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
-검사용 플레이어는 별도 설정을 쓴다. 숨겨진 창에서 실행하고 게임 카메라로 그린 프레임을 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. Clip은 한 판을 28초로 발췌하고 Court는 결승에서 12초간 이동한다. Combat은 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기을 포함한 여섯 장면을 25초로 기록한다. 세 모드 모두 60fps 이미지와 게임 내 음원을 재생 시점에 맞춘 WAV를 만든다. 일반판에는 이 검사 코드가 들어가지 않는다.
+검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 다음 네 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
+
+| 모드 | 길이 | 녹화 범위 |
+| --- | --- | --- |
+| Clip | 28초 | 타이틀부터 한 판의 하이라이트와 결산까지 |
+| Story | 42초 | 첫 화면과 출전 만화, 선수 선택, 확률표, 세 무대와 결산, 뒷이야기와 기념사진 미리 보기. 우승 결말 포함 |
+| Court | 12초 | 결승에서 연속 이동 |
+| Combat | 25초 | 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기를 포함한 여섯 장면 |
+
+Clip과 Story는 같은 추첨을 쓰며 장면 사이에도 경기 시계와 판정을 그대로 진행한다. 세 무대와 상대 회복, 마지막 연쇄 재생, 우승 시각을 확인한다. Story는 추가로 예선 승률과 우승 확률이 함께 3초 이상 보이는지, 뒷이야기에서 사진을 열기만 했을 때 저장되지 않는지 검사한다.
 
 Sound는 같은 추첨 번호와 입력 순서를 써서 우승 한 판과 패배 한 판을 이어서 기록한다. 화면 캡처를 생략하고 게임이 재생한 음원을 60분의 1초마다 합쳐 24kHz 스테레오 `sound.wav`에 담는다. `FESTIVAL_SOUND_OK`에 샘플 수, 타격 횟수, 저장 전 최대 진폭과 범위를 벗어난 샘플 수가 남는다. 실제 스피커 출력과 운영체제의 음향 효과는 포함하지 않는다.
 
