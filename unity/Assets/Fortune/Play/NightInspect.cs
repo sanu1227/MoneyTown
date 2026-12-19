@@ -7,10 +7,11 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업 · 합작기"};
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
+            if(h.Combo>0) return NightWork.Names[h.Combo-1];
             return h.Source>0?C.Label(h.Source-1):h.Cause==Technique.Duet?"합동기":
                 h.Cause==Technique.Overtime?"연장전":h.From<0?"상대 행동":"기본 행동";
         }
@@ -37,15 +38,16 @@ namespace Sillyeok
             NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+(Street?Trip.Mission:C.Stage[Trip.Enemy]));
             ui.Words(Trip.IsRehearsal?"연습용 빌드":game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
-            for(int i=0;i<SheetPages.Length;i++) Button("nightTab"+i,SheetPages[i],45+i*200,117,190,58,i==nightTab?Sun:Indigo,24);
+            for(int i=0;i<SheetCount;i++) Button("nightTab"+i,SheetPages[i],45+i*180,117,171,58,i==nightTab?Sun:Indigo,24);
             string detail=Trip.IsStreetTrial?"일반전 연습   /   통과 "+Trip.Wins+" / 3":
                 "승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기");
             ui.Words(detail+"     /     "+RuleName(game.Rule),
-                845,112,695,64,24,White,Right);
+                954,112,592,64,22,White,Right);
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
             if(nightTab==2) InspectStrikes();
             if(nightTab==3) InspectOutlook();
+            if(nightTab==4 && HasWork) InspectWork();
         }
 
         void InspectSeats()

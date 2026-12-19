@@ -31,13 +31,16 @@ namespace Sillyeok
         void TurnNotice(float y)
         {
             if(game.Turn==null) return;
-            if(Area("turnGuide",42,y,1516,38)) ui.Box(37,y-3,1526,44,Sun,6);
+            if(Area("turnGuide",42,y,HasWork?959:1516,38)) ui.Box(37,y-3,HasWork?971:1526,44,Sun,6);
             ui.Box(40,y,1520,37,Ink,9,.97f);
             ui.Box(47,y+2,216,33,Sun,8);
             ui.Words("F2   턴 추첨표",57,y,196,36,19,Ink);
-            ui.Words(TurnRates(game.Turn),
-                272,y,864,36,20,Milk);
-            ui.Words(Shift.Names[game.Turn.Level]+"   ·   "+TurnTable.RideName(game),1131,y,399,36,19,Aqua,Right);
+            ui.Words(TurnRates(game.Turn),273,y,HasWork?706:864,36,20,Milk);
+            if(HasWork) {
+                bool hot=Area("nightWork",1008,y,542,37);
+                ui.Box(1009,y+1,539,35,hot?Aqua:Indigo,7);
+                ui.Words("F6    "+Shift.Names[game.Turn.Level]+"    /    "+JobStatus(),1015,y,523,36,18,hot?Ink:Aqua);
+            } else ui.Words(Shift.Names[game.Turn.Level]+"   ·   "+TurnTable.RideName(game),1131,y,399,36,19,Aqua,Right);
         }
 
         // Keep the actual stub hidden while spinning. Only the room ever picks it.

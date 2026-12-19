@@ -132,15 +132,20 @@ namespace Sillyeok
             }
             if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
             if(!OnNight) return false;
+            if(HasWork && Down(KeyCode.F6)) {
+                if(nightSheet && nightTab==4) NightSheet(false);
+                else Activate("nightWork");
+                return true;
+            }
             if(nightSheet) {
                 if(back || Down(KeyCode.I) || Down(KeyCode.Tab) || Down(keys[FightKeys.History])) {
                     NightSheet(false); return true;
                 }
                 for(int i=0;i<game.Count;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
-                    nightSeat=i; if(nightTab!=3) nightTab=0; return true;
+                    nightSeat=i; if(nightTab<3) nightTab=0; return true;
                 }
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
-                    int pages=SheetPages.Length;
+                    int pages=SheetCount;
                     nightTab=(nightTab+(Down(KeyCode.PageDown)?1:pages-1))%pages;
                     return true;
                 }
@@ -218,11 +223,12 @@ namespace Sillyeok
                 Practice(); return;
             }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
+            if(id=="nightWork" && HasWork) { NightSheet(true); nightTab=4; return; }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
                 if(!ReadingNight) NightSheet(true);
-                nightSeat=int.Parse(id.Substring(9)); if(nightTab!=3) nightTab=0; return;
+                nightSeat=int.Parse(id.Substring(9)); if(nightTab<3) nightTab=0; return;
             }
             if(id.StartsWith("nightTab",StringComparison.Ordinal)) {
                 nightTab=int.Parse(id.Substring(8)); return;

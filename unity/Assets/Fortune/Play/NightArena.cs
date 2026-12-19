@@ -130,7 +130,7 @@ namespace Sillyeok
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
             } else if(beat.Landed && beat.Age<13 && (TurnFight || h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
                 string from=h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
-                string what=h.Double?"두 배":TurnFight && h.Order==0 && h.Source==0 && h.Partner<0 && h.Verb>=5?
+                string what=h.Combo>0?DamageLabel(h):h.Double?"두 배":TurnFight && h.Order==0 && h.Source==0 && h.Partner<0 && h.Verb>=5?
                     Gestures[h.Verb-5]:DamageLabel(h);
                 line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+SideName(h)+" "+StrikeValue(h);
                 if(Street && n.Pack.Trail[beat.Index].Spill!=0)
@@ -139,7 +139,7 @@ namespace Sillyeok
                 accent=h.Blunder?0xff9481:Aqua;
             } else if(!Replay && game.Spotlight && wind>0) {
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
-                    game.Cause==Technique.Overtime?"연장전!    마지막 한 방":
+                    game.Cause==Technique.Overtime?(BlackTicket.Ends(game.Turn?.Stub??0)?"검은 표    판정 확정":"연장전!    마지막 한 방"):
                     game.Cause==Technique.NightSpecial && Street?StreetTarget(n.Pack.Acting)+"    고유기!":
                     game.Cause==Technique.NightSpecial?NameOf(-1)+"    "+(n.Final && !n.Launched?"급출발":"고유기"):
                     Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting)+"    두 배!":NameOf(game.Actor)+"    두 배!";

@@ -83,6 +83,8 @@ namespace Sillyeok
         }
         internal void Reset()
         {
+            WorkAt=WorkBy=-1;
+            WorkRoll=0;
             Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;

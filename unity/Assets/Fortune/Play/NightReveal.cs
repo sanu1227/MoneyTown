@@ -68,13 +68,13 @@ namespace Sillyeok
             ui.Words(C.StageRule[n.Boss?n.Enemy:n.UnitArt(streetInfo)],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
             Dashes(70,635,313,Ink);
             ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
-                n.Boss?"야간 할증   ·   아군 한 명  −"+n.Surcharge:"두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
+                n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):"두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
             RevealFooter();
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);
             ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
             ui.Words(WinGuess(),470,194,230,90,61,Sun);
-            ui.Words(n.Final?"급출발 피해   "+(game.Count+1):(n.IsStreetTrial?"세 길 통과   ":"최종 귀가   ")+WinGuess(true),466,289,239,43,23,Aqua);
+            ui.Words(n.Final?"급출발 아군 피해   "+Shift.Incoming(game.Turn?.Level??0,game.Count+1):(n.IsStreetTrial?"세 길 통과   ":"최종 귀가   ")+WinGuess(true),466,289,239,43,23,Aqua);
             ui.Words("기본 행동 확률",753,147,353,49,29,White,Left);
             ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
             var odds=ActionOdds.ForTeam(game.Rule);
@@ -151,6 +151,7 @@ namespace Sillyeok
                     ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
                     string status=k.Form>=0 && (slot==2 || slot==3 || n.Key==0)?"변형   "+C.Form[k.Form]:
                         k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":"눌러서 효과 보기";
+                    if(HasWork && status=="눌러서 효과 보기") status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
                     ui.Words(status,x+12,y+253,w-24,31,18,Berry);
                 } else {
                     ui.Words(NextHand(k),x+10,y+177,w-20,39,23,Ink);
@@ -177,7 +178,7 @@ namespace Sillyeok
             ui.Words((n.Boss?"기술의 ‘한 명’은 우리 "+game.Count+"명과 상대 중 한 명. 각각 1/"+per+"이야.\n‘한쪽’은 아군 50%, 상대 50%. 아군이면 다시 "+game.Count+"명 중에 뽑아.":
                 "‘한 명’은 팀원 각자와 적 무리가 1/"+per+"씩이야. ‘한쪽’은 아군과 적이 반반이야.\n적을 맞히면 나온 적 중 한 마리를 뽑아. 첫 타는 마리당 "+(ActionOdds.ForTeam(game.Rule).Attack*10f/n.Front).ToString("0.#")+"%야."),
                 485,473,1018,80,23,Indigo,Left);
-            string note=n.Final?"급출발 피해 "+(game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+n.Surcharge:
+            string note=n.Final?"급출발  ·  아군 피해 "+Shift.Incoming(game.Turn?.Level??0,game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):
                 game.Rule==MarketRule.Clinic?"사탕 두 배   ·   양쪽 첫 타의 회복량이 두 배야.":
                 "기질 "+C.Family[k.Main]+" 50%    ·    보조 "+C.Family[k.Support]+" 30%    ·    다른 계열은 각각 약 1.43%";
             ui.Words(note,485,562,1015,49,24,Berry,Left);

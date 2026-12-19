@@ -155,6 +155,7 @@ namespace Sillyeok
                 BingoContact(Present);
             }
             ui.NextGroup();
+            if(HasWork) ShowWork(beat);
             if(t.Picking) TicketTray(t);
             else {
                 TurnRail(t);

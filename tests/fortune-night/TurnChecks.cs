@@ -151,7 +151,7 @@ internal static partial class NightChecks
                     ticket=stub;
                     if(i==1) Check(sample.Team==1 && s.Team==80 && s.Charge==s.Capacity,"last chance");
                     if(i==4) Check(sample.Team==80 && s.Team==1 && s.Charge==0,"lose everything");
-                    if(i==8) Check(s.Team==sample.Team-60 && s.Enemy==sample.Enemy+32,"swap");
+                    if(i==8) Check(s.Team==sample.Team-48 && s.Enemy==sample.Enemy+25,"swap");
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);

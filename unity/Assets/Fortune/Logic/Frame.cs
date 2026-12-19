@@ -32,7 +32,7 @@ namespace Sillyeok
         public int From, To, Delta, Cause, At, Root, Order, Verb, Focus;
         public int Partner=-1, PartnerVerb, ChargeBefore;
         // Zero is an ordinary hit. Expedition events use NightCatalog index + 1.
-        public int Source, Blocked, Overflow, Original, Raw, Aid;
+        public int Source, Blocked, Overflow, Original, Raw, Aid, Combo;
         public bool Double;
         public SealCue Cue;
         public bool Blunder { get { return From >= 0 && (To < 0 ? Delta > 0 : Delta < 0); } }

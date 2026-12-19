@@ -127,7 +127,7 @@ namespace Sillyeok
                 case 12: target=t.Star; break;
                 default:
                     if(BlackTicket.Is(stub)) { BlackTicket.Card(s,ref target,ref value); return; }
-                    if(Kind(stub)!=Surprise.Ride) return;
+                    if(Kind(stub)==Surprise.Normal) { NightWork.Play(s,bag,ref target,ref value); return; }
                     bool good=GoodRide(stub);
                     switch(Zone(s)/5) {
                         case 0:

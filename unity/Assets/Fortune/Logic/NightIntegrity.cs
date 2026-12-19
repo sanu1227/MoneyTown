@@ -50,7 +50,7 @@ namespace Sillyeok
                 if(st==null || (uint)st.Shield>4 || (uint)st.Balloons>=3 || (uint)st.Hits>1000 ||
                     (uint)st.Pending>256 || (uint)st.Summons>256) return false;
 
-            if(Pack==null || !Pack.Valid(s)) return false;
+            if(Pack==null || !Pack.Valid(s) || !WorkValid(s)) return false;
             int heroes=0,givers=0;
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
@@ -86,6 +86,8 @@ namespace Sillyeok
                     (uint)h.Source>NightCatalog.Fare+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
                     (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
                     (uint)h.ChargeBefore>s.Capacity) return false;
+                if(h.Combo!=0 && (!Boss || h.Order!=0 || h.From<0 || h.Combo!=NightWork.Combo(Kits[h.From])+1 ||
+                    h.Root>WorkRoll || Spent(Leg)==0)) return false;
                 lastTime=h.At;
             }
             return true;

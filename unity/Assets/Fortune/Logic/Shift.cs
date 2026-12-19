@@ -16,11 +16,12 @@ namespace Sillyeok
         };
         public static bool Valid(int level) => (uint)level<Count;
         public static int Change(int level) => level==1?-3:level==2?-1:level==3?1:level==4?3:level==5?7:0;
+        public static int Incoming(int level,int magnitude) => Math.Max(1,magnitude+Change(level));
         internal static int Pressure(Frame s,int actor,int target,int value)
         {
             if(actor>=0 || target<0 || value>=0 || s.Turn==null || s.Turn.Level==0 ||
                 s.Cause==Technique.Overtime || s.Cause==Technique.Payback) return value;
-            return Math.Min(-1,value-Change(s.Turn.Level));
+            return -Incoming(s.Turn.Level,-value);
         }
     }
 }

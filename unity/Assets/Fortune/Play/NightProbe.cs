@@ -304,7 +304,7 @@ namespace Sillyeok
             CheckThat(options.Exists(c=>c.Id=="start" && c.Active),"can start expedition");
             Practice(seed);
             yield return end;
-            int battles=0,legs=0,signFrames=0;
+            int battles=0,legs=0,signFrames=0,earnedShots=0,contractShots=0;
             bool strong=false,chain=false,swap=false,flight=false;
             while(game.Phase!=Phase.Result && battles<24) {
                 var n=Trip;
@@ -314,6 +314,14 @@ namespace Sillyeok
                 while(prediction.Battles==0 && Clock<stop) yield return end;
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
+                if(step==0 || step==3 || step==15 || step==23) {
+                    Select("nightWork"); yield return end;
+                    CheckThat(nightSheet && nightTab==4 && n.Earned(n.Leg)==n.PunchesLeft,"work sheet at "+step);
+                    Shot("work"+step);
+                    Select("nightSeat"+((me+1)%4)); yield return end;
+                    CheckThat(nightTab==4 && nightSeat!=me,"coworker contract");
+                    Select("nightClose"); yield return end;
+                }
                 if(step==0) {
                     Shot("reveal");
                     Select("readMore"); yield return end;
@@ -398,6 +406,12 @@ namespace Sillyeok
                     } else if(age==0 && h.Source>0 && h.From>=0 && h.Delta<0 && !flight) {
                         yield return end;
                         Shot("travel"); flight=true;
+                    } else if(age==3 && n.TaskDone && game.Now-n.WorkAt==3 && earnedShots<2) {
+                        yield return end;
+                        Shot("stamp"+(++earnedShots));
+                    } else if(age==3 && h.Combo>0 && contractShots<2) {
+                        yield return end;
+                        Shot("combo"+(++contractShots));
                     } else if(age==3 && !strong && h.Delta<=-4 && h.From>=0) {
                         yield return end;
                         Shot("hit"); strong=true;

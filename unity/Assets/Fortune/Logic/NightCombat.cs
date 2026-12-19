@@ -242,6 +242,7 @@ namespace Sillyeok
             int amount=Shift.Pressure(s,actor,to,current.Amount);
             h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=h.Aid=0;
             h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
+            h.Combo=primary && actor>=0 && n.WorkRoll==s.Roll?1+NightWork.Combo(K(actor)):0;
             h.At=s.Now; h.Root=s.Roll; h.Order=s.Streak; h.Verb=s.Verb;
             h.Focus=s.Spotlight?1:0; h.Double=s.Double; h.Partner=s.Partner;
             h.PartnerVerb=s.PartnerVerb; h.ChargeBefore=energy;

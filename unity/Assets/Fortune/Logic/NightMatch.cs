@@ -106,6 +106,7 @@ namespace Sillyeok
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             s.Turn?.Register(hit);
+            s.Night.NoteWork(s,hit);
             s.Best=Math.Max(s.Best,s.Streak+1);
             if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
