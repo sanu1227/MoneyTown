@@ -88,6 +88,14 @@ namespace Sillyeok
             }
         }
 
+        PierCue lights;
+        internal void Lights(PierCue cue)
+        {
+            mode=10;
+            lights=cue;
+            SetVerticesDirty();
+        }
+
         int paper;
         public void Balloon(Vector2 point,bool shout,int fill)
         {
@@ -217,6 +225,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==10) {
+                new PierInk(mesh,lights).Draw();
+                return;
+            }
             if(mode==9) {
                 new DuoArt(mesh,r,((Color32)color).a).Draw((int)amount);
                 return;

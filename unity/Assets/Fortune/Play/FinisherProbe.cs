@@ -6,9 +6,42 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Test geometry in the logical coordinate system before camera shake.
+        // Nothing may cross into the central playable area.
+        void CheckPierRails()
+        {
+            using var paint=new UnityEngine.UI.VertexHelper();
+            var sample=new Match(9,0,1,2,3).State;
+            sample.Phase=Phase.Fight;
+            var hit=new Impact { From=0,Partner=1,To=-1,Delta=-6,At=2,Cause=Technique.Duet };
+            sample.Hits.Add(hit);
+            int frames=0,peak=0;
+            var vertex=new UnityEngine.UIVertex();
+            for(int stage=0;stage<3;stage++) for(int level=0;level<3;level++) for(int i=0;i<96;i++) {
+                hit.To=i<48?-1:2;
+                float tick=3+(i%48)*.25f;
+                var cue=new PierCue(stage,level,tick,new HitBeat(sample,tick));
+                paint.Clear();
+                new PierInk(paint,cue).Draw();
+                int count=paint.currentVertCount;
+                if(level==0 || !cue.Visible) CheckThat(count==0,"dark marquee");
+                if(tick==7 && level>0) CheckThat(count>0,"active marquee");
+                for(int j=0;j<count;j++) {
+                    paint.PopulateUIVertex(ref vertex,j);
+                    var p=vertex.position;
+                    CheckThat(Mathf.Abs(p.x)>530 || p.y>185,"clear arena center");
+                }
+                peak=Mathf.Max(peak,count);
+                frames++;
+            }
+            CheckThat(peak<1200,"bounded rail mesh");
+            Debug.Log("FESTIVAL_LIGHTS_OK frames="+frames+" peakVertices="+peak);
+        }
+
         IEnumerator CheckLandings()
         {
             var end=new WaitForEndOfFrame();
+            CheckPierRails();
             int old=selected,level=feedback,falls=0,contacts=0;
             bool quiet=silent,friend=false;
             selected=0;
@@ -32,6 +65,7 @@ namespace Sillyeok
                     while(game.Now<start+2) local.Tick();
                     yield return end;
                     var contact=Body(target);
+                    if(run==0) Shot("lights-start-"+game.Stage);
                     CheckThat(contact.Pose==3 && contact.Lift==0,"contact hold");
                     int hits=voice;
                     while(game.Now<start+7) local.Tick();
@@ -39,6 +73,15 @@ namespace Sillyeok
                     var air=Body(target);
                     CheckThat(voice==hits && air.Lift>20 && air.Pose==3,"silent flight");
                     if(run==0 || target>=0) Shot("air-"+label);
+                    if(run==0) {
+                        feedback=1;
+                        yield return end;
+                        Shot("lights-soft-"+game.Stage);
+                        feedback=0;
+                        yield return end;
+                        Shot("lights-off-"+game.Stage);
+                        feedback=2;
+                    }
                     while(game.Now<start+10) local.Tick();
                     yield return end;
                     CheckThat(voice==hits+1 && lastFall==game.Latest.At*2 &&

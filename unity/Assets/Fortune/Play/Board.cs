@@ -161,6 +161,11 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        internal void Lights(PierCue cue)
+        {
+            if(!cue.Visible) return;
+            Take(active.Plates,ref active.ShapeCount,-24,-13.5f,1648,927,White,1,0).Lights(cue);
+        }
         public void Crest(Vector2 p,float size,int kind,float angle=0,float opacity=1)
         {
             if((uint)kind>=Duo.Count || opacity<=0) return;

@@ -16,6 +16,51 @@ static class FortuneChecks
         throw new Exception("invalid roster accepted");
     }
 
+    static void PierLights()
+    {
+        var f=new Match(9,0,1,2,3).State;
+        f.Phase=Phase.Fight;
+        var h=new Impact {From=0,To=-1,At=20,Root=1,Delta=-2};
+        f.Hits.Add(h);
+        PierCue At(float t,int feedback=2) => new PierCue(f.Stage,feedback,t,new HitBeat(f,t));
+
+        foreach(int to in new[]{-1,2}) foreach(int delta in new[]{-2,0,2}) {
+            h.To=to;
+            h.Delta=delta;
+            var flight=At(21.99f);
+            Must(!flight.Inward && !flight.Pair && flight.Power==0 && flight.Lamp(.5f)==0,"no early lamps");
+            Must(!At(23,0).Visible && !At(32,1).Visible,"disabled or settled lights");
+            var start=At(23);
+            var end=At(28.4f);
+            var quiet=At(23,1);
+            if(delta==0) {
+                Must(start.Power==0 && !quiet.Visible,"capped healing stays quiet");
+                continue;
+            }
+            bool inward=to==2?delta<0:delta>0;
+            float first=inward?1:0;
+            Must(start.Inward==inward && start.Lamp(first)>start.Lamp(1-first) &&
+                 end.Lamp(first)<end.Lamp(1-first),"both rails follow public outcome");
+            Must(!quiet.Full && quiet.Visible && quiet.Power<start.Power &&
+                 quiet.Lamp(first)>At(28.4f,1).Lamp(first),"stationary reduced light");
+        }
+        h.To=-1; h.Delta=-6; h.Partner=3; h.Cause=Technique.Duet;
+        Must(!At(21).Pair && At(25).Pair && At(25).Lamp(0)>.4f,"duet follows contact");
+        f.Phase=Phase.Replay;
+        f.Since=20; f.Enemy=0;
+        var live=At(26);
+        var hold=At(f.Since+HitBeat.LiveFinish+HitBeat.Inspect(0,1)*(Frame.ReplayTicks-HitBeat.LiveFinish));
+        Must(Math.Abs(live.Tick-hold.Tick)<.001f && Math.Abs(live.Lamp(.5f)-hold.Lamp(.5f))<.001f,
+             "rewind lamps to the same pose");
+        for(float t=f.Since;t<f.Since+Frame.ReplayTicks;t+=.25f) {
+            var view=At(t);
+            for(int j=0;j<=20;j++) {
+                var light=view.Lamp(j*.05f);
+                Must(light>=0 && light<=1,"bounded lamp");
+            }
+        }
+    }
+
     static void HitTiming()
     {
         var s=new Match(9,0,1,2,3).State;
@@ -567,6 +612,7 @@ static class FortuneChecks
         CheckBingo();
         CheckOpeningOdds();
         HitTiming();
+        PierLights();
         FriendStrip();
         PairedGestures();
         CourtMovement();

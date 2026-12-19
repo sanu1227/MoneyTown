@@ -4,6 +4,7 @@
     <Compile Include="../../unity/Assets/Scripts/Core/*.cs" />
     <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/HitBeat.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/PierCue.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/NewsCut.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/Duo.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/ChainNotes.cs" />

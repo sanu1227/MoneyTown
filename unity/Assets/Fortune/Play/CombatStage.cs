@@ -232,6 +232,7 @@ namespace Sillyeok
             if(beat.Slam>0 && feedback>0 && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             ui.Art(Venue,-1,-24,-13.5f,1648,927);
+            if(!ShowingHistory) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));
             KeepInside();
             DrawFloor(beat,wind);
             LandingDust(beat);
