@@ -794,7 +794,10 @@ namespace Sillyeok
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                 if(Trip.Traffic) {
                     CheckThat(Trip.Passes.Length==3,"online street log");
-                    Select("nightTraffic"); yield return end;
+                    // The direct shortcut belongs to the road forecast. At
+                    // settlement use the same employee sheet as mouse users.
+                    Select("nightSheet"); yield return end;
+                    Select("nightTab8"); yield return end;
                     CheckThat(nightSheet && nightTab==8,"read lane results");
                     Shot("traffic");
                     Select("nightClose"); yield return end;
