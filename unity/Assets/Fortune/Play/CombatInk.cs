@@ -265,9 +265,12 @@ namespace Sillyeok
                 TextAnchor.MiddleCenter,4,fade,rotation:angle);
             bool detail=h.Order>0 || h.Cause==Technique.Coin;
             numberRect=Rect.MinMaxRect(x-(detail?87:68),y-(shout?86:45),x+(detail?87:68),y+(detail?65:40));
-            if(detail)
+            if(detail) {
+                bool seal=Technique.IsSeal(h.Cause);
+                if(seal) ui.Seal(h.Cause,new Vector2(x-68,y+50),32,0,fade);
                 ui.Words(h.Cause==Technique.Coin?(boss?"뒷면":"앞면"):Technique.Name(h.Cause),
-                    x-89,y+31,178,40,21,Aqua,TextAnchor.MiddleCenter,3,fade);
+                    seal?x-51:x-89,y+31,seal?138:178,40,21,Aqua,TextAnchor.MiddleCenter,3,fade);
+            }
         }
     }
 }

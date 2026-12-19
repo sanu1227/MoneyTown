@@ -480,6 +480,62 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_ENDING_OK "+(victory?"turnstile":"refund")+" network="+network);
         }
 
+        IEnumerator CheckPassStamps()
+        {
+            int fresh=0,older=0,mine=0,turns=0,smallest=99;
+            var end=new WaitForEndOfFrame();
+            for(uint seed=1;seed<=32 && (fresh&older&mine)!=63;seed++) {
+                Practice(seed);
+                PracticeRate=0;
+                displayAt=Clock+60;
+                while(game.Phase!=Phase.Result) {
+                    local.Tick();
+                    if(game.Phase!=Phase.Draw || game.Age!=35) continue;
+                    yield return end;
+                    CheckThat(RoundStart.Valid(game),"real stamps from the draw");
+                    var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
+                    float w=Mathf.Min(357,1400f/game.Count);
+                    for(int i=0;i<game.Count;i++) {
+                        float x=800-(w+16)*game.Count/2+i*(w+16);
+                        for(int j=0;j<=game.Stage+1;j++) {
+                            int id=game.Starts[Mathf.Min(game.Stage,j)].Stamps[i];
+                            bool previous=j<game.Stage;
+                            bool help=j>game.Stage;
+                            string expected=help?Roster.Effects[id]:Roster.Seals[id];
+                            bool found=false;
+                            foreach(var t in labels) {
+                                if(!t.enabled || t.text!=expected) continue;
+                                var pos=t.rectTransform.anchoredPosition;
+                                if(pos.x<x || pos.x>x+w || -pos.y<603 || -pos.y>734) continue;
+                                int size=t.cachedTextGenerator.fontSizeUsedForBestFit;
+                                CheckThat(t.cachedTextGenerator.lineCount==1 && size>=(previous?17:help?18:28),
+                                    "stamp readability "+id+" previous="+previous+" size="+size);
+                                CheckThat(previous==(-pos.y>=690),"separate acquired and newest stamps");
+                                smallest=Mathf.Min(smallest,size);
+                                found=true;
+                                break;
+                            }
+                            CheckThat(found,"stamp or effect at player "+i+" entry "+j);
+                            if(previous) older|=1<<id;
+                            else fresh|=1<<id;
+                        }
+                    }
+                    string list="";
+                    for(int j=0;j<=game.Stage;j++) {
+                        int id=game.Starts[j].Stamps[me];
+                        mine|=1<<id;
+                        list+=(j==0?"":"   /   ")+Roster.Seals[id];
+                    }
+                    CheckThat(list==HeldSeals(),"my combat strip follows the same order");
+                    if(game.Stage==2 && older!=63) Shot("pass-"+seed);
+                    turns++;
+                }
+            }
+            PracticeRate=1;
+            CheckThat((fresh&older&mine)==63,"every stamp appears as new, old and on my strip");
+            Debug.Log("FESTIVAL_PASSES_OK stamps=6 draws="+turns+" fontMin="+smallest);
+        }
+
         void CheckParkProps()
         {
             var left=new Vector2(480,424);
@@ -491,6 +547,7 @@ namespace Sillyeok
                 "cord length stays local");
             using(var mesh=new UnityEngine.UI.VertexHelper()) {
                 var bounds=new Rect(-80,-80,160,160);
+                CheckThat(ParkProp.Count-ParkProp.Mirror==Roster.Seals.Length,"one impression per seal");
                 for(int i=0;i<(int)ParkProp.Count;i++) {
                     mesh.Clear();
                     new DuoArt(mesh,bounds,183).Draw(i);
@@ -1326,6 +1383,7 @@ namespace Sillyeok
                 }
                 // A replay fixture reaches its own result. Check the first-match
                 // awards above before allowing another game to earn stickers.
+                yield return CheckPassStamps();
                 yield return CheckBoothLines();
                 yield return CheckChainNotes();
                 CheckParkProps();

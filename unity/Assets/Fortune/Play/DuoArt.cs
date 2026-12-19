@@ -4,11 +4,16 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    internal enum ParkProp { Token=Duo.Count, Capsule, Rebound, Refill, Kernel, Lid, Cup, Vinyl, Count }
+    internal enum ParkProp
+    {
+        Token=Duo.Count, Capsule, Rebound, Refill, Kernel, Lid, Cup, Vinyl,
+        // In the same order as Roster.Seals.
+        Mirror, FirstAid, Lightning, Hearts, Gift, Apple, Count
+    }
 
     // Single UI mesh for a pair of props or an airborne item. The ticket
     // colors, material and outlines need to hold up at 800x450 too.
-    internal readonly struct DuoArt
+    internal readonly partial struct DuoArt
     {
         readonly VertexHelper mesh;
         readonly Vector2 scale;
@@ -24,6 +29,10 @@ namespace Sillyeok
 
         public void Draw(int kind)
         {
+            if(kind>=(int)ParkProp.Mirror && kind<(int)ParkProp.Count) {
+                Stamp((ParkProp)kind);
+                return;
+            }
             switch(kind) {
                 case Duo.MalletBeat:
                     Tambourine(new Vector2(-22,-13),51);

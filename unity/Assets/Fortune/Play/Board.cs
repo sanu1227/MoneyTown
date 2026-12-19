@@ -171,6 +171,11 @@ namespace Sillyeok
             if((uint)kind>=Duo.Count || opacity<=0) return;
             Take(active.Plates,ref active.ShapeCount,p.x-size/2,p.y-size/2,size,size,White,opacity,angle).Set(9,kind);
         }
+        internal void Seal(int id,Vector2 p,float size,float tilt=0,float opacity=1)
+        {
+            if(Technique.IsSeal(id)) Prop((ParkProp)((int)ParkProp.Mirror+id),p,size,size,tilt,opacity);
+        }
+
         internal void Prop(ParkProp prop,Vector2 p,float width,float height,float angle=0,float opacity=1)
         {
             if(width<=0 || height<=0 || opacity<=0) return;

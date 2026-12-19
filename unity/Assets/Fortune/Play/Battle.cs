@@ -69,6 +69,32 @@ namespace Sillyeok
             ui.Art(happy?"GroupWin":"GroupLoss",hero,x+2,bottom-side+2,side,side,hero==3);
         }
 
+        void SealCard(int seat,float x,float y,float width)
+        {
+            int current=game.Players[seat].LastSeal;
+            int prior=game.Stage;
+            bool first=prior==0;
+            float rise=Mathf.Clamp01((game.Age-5-4*seat)/8f);
+            float bounce=feedback>0?Mathf.Sin(rise*Mathf.PI)*feedback*.09f:0;
+            float size=(first?80:66)*(1+bounce);
+            ui.Seal(current,new Vector2(x+50,y+(first?125:103)),size,seat%2==0?-6:5);
+            ui.Words(Roster.Seals[current],x+92,y+(first?70:63),width-110,first?58:45,
+                first?32:29,Ink);
+            ui.Words(Roster.Effects[current],x+92,y+(first?126:104),width-115,39,21,Indigo);
+            if(first) return;
+
+            // Read already-issued stamps in visit order, even after reconnect.
+            ui.Box(x+18,y+147,width-36,2,Ink,0,.27f);
+            ui.Words("이전",x+12,y+149,51,40,19,Indigo);
+            float column=(width-82)/prior;
+            for(int j=0;j<prior;j++) {
+                int stamp=game.Starts[j].Stamps[seat];
+                float left=x+62+j*column+(prior==1?52:0);
+                ui.Seal(stamp,new Vector2(left+17,y+170),33);
+                ui.Words(Roster.Seals[stamp],left+37,y+148,prior==1?155:column-37,42,19,Ink,TextAnchor.MiddleLeft);
+            }
+        }
+
         void Reveal()
         {
             int stage=game.Stage;
@@ -120,8 +146,7 @@ namespace Sillyeok
                 ui.Box(x+6,y+6,w-12,56,Ink,8);
                 FriendPortrait(p.Hero,x+14,y+62,84,56,true);
                 ui.Words((me==i?"나  /  ":"")+NameOf(i),x+104,y+3,w-123,56,24,me==i?Sun:White);
-                ui.Words(Roster.Seals[p.LastSeal],x+12,y+67,w-24,65,32,Ink);
-                ui.Words(Roster.Effects[p.LastSeal],x+13,y+131,w-26,45,21,Indigo);
+                SealCard(i,x,y,w);
                 ReadingMarker(i,x,y,w);
             }
             ReadingBar();
@@ -277,13 +302,16 @@ namespace Sillyeok
         int visibleSeals=-1;
         string sealText;
 
-        string HeldSeals(Fighter player)
+        string HeldSeals()
         {
-            if(visibleSeals==player.Seals) return sealText;
-            visibleSeals=player.Seals;
+            // The same mask can occur with a different acquisition order.
+            int order=0;
+            for(int j=0;j<=game.Stage;j++) order=order*7+1+game.Starts[j].Stamps[me];
+            if(visibleSeals==order) return sealText;
+            visibleSeals=order;
             sealText="";
-            for(int i=0;i<Roster.Seals.Length;i++) if(player.Has(i))
-                sealText+=(sealText==""?"":"   /   ")+Roster.Seals[i];
+            for(int j=0;j<=game.Stage;j++)
+                sealText+=(j==0?"":"   /   ")+Roster.Seals[game.Starts[j].Stamps[me]];
             return sealText;
         }
 
@@ -339,7 +367,7 @@ namespace Sillyeok
                     ui.Box(26,884,434,5,Indigo);
                     ui.Box(26,884,434*fill,5,Aqua);
                 }
-                string mine=HeldSeals(s.Players[me]);
+                string mine=HeldSeals();
                 string status=buffered!=0?queuedInput[buffered]:Clock-lastInput<.6f?lastGesture[localVerb]:"확률 · 도장 · 기록";
                 if(HasCard) BingoMeter(tick,status,mine);
                 else {
@@ -366,12 +394,13 @@ namespace Sillyeok
             ui.Box(22,143,504,629,Ink,10,.96f);
             ui.Words("이번 판의 도장",51,154,437,49,30,Sun,TextAnchor.MiddleLeft);
             for(int seat=0; seat<game.Count;seat++) {
-                var p=game.Players[seat];
                 float y=215+133*seat;
                 ui.Words(NameOf(seat),52,y,436,31,21,Aqua,TextAnchor.MiddleLeft);
-                for(int t=0;t<6;t++) if(p.Has(t)) {
-                    y+=28;
-                    ui.Words(legend[t],52,y,438,31,19,White,TextAnchor.MiddleLeft);
+                for(int j=0;j<=game.Stage;j++) {
+                    int stamp=game.Starts[j].Stamps[seat];
+                    y+=29;
+                    ui.Seal(stamp,new Vector2(61,y+16),29);
+                    ui.Words(legend[stamp],83,y,424,31,19,White,TextAnchor.MiddleLeft);
                 }
             }
             ui.Box(1039,143,539,629,Ink,10,.96f);
