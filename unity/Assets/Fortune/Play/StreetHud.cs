@@ -1,0 +1,146 @@
+using UnityEngine;
+using C=Sillyeok.NightCatalog;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        string RoadName => (Trip.Leg+1)+"-"+(Trip.Round+1)+"    "+C.Zone[Trip.Zone];
+        string RoadNote => C.Footing[(int)StreetMap.Floor(Trip.Zone)];
+        // Designate twins by the same letter on the ground and in hit history.
+        string UnitLetter(int i)
+        {
+            if(Trip.Goal!=StreetGoal.Waves)
+                for(int j=0;j<Trip.Units;j++)
+                    if(i!=j && Trip.UnitArt(i)==Trip.UnitArt(j)) return i<j?"A":"B";
+            return "";
+        }
+        string StreetTarget(int i) => C.Stage[Trip.UnitArt(i)]+UnitLetter(i);
+        string SideName(Impact hit,bool source=false)
+        {
+            int who=source?hit.From:hit.To;
+            if(!Street || who>=0) return NameOf(who);
+            int index=game.Hits.IndexOf(hit);
+            if(index<0) return "적 무리";
+            var c=Trip.Pack.Trail[index];
+            int id=source?c.By:c.To;
+            return id>=0?StreetTarget(id):"적 무리";
+        }
+
+        void StreetProgress()
+        {
+            var n=Trip;
+            int taken=C.Bits(clearedUnits&n.Objective),need=C.Bits(n.Objective);
+            ui.Badge(20,17,378,61,Ink);
+            ui.Words(RoadName,48,20,326,51,26,White,Left);
+            ui.Badge(28,82,287,39,Ink,9);
+            ui.Words(RoadNote,45,82,250,38,19,Aqua,Left);
+            ui.Badge(557,17,486,67,Ink);
+            ui.Badge(571,25,198,48,Sun,10);
+            ui.Words(n.Mission,584,22,171,51,25,Ink);
+            if(n.Marks!=0) StreetKey(830,48,.86f);
+            else {
+                float spacing=116f/need;
+                for(int j=0;j<need;j++) {
+                    float x=782+spacing*(j+.5f);
+                    ui.Oval(x,48,17,17,j<taken?Aqua:Slate,0,j<taken?1:.38f);
+                    if(j>=taken) ui.Oval(x,48,10,10,Ink);
+                }
+            }
+            ui.Words(taken+" / "+need,899,21,112,53,29,White);
+        }
+
+        bool StreetBanner(HitBeat beat)
+        {
+            var n=Trip;
+            if(Replay && beat.Age>=5) {
+                bool clear=game.Enemy==0;
+                string what=clear?(n.Marks!=0?"열쇠 확보!":"길이 열렸다!"):"체력 소진!";
+                string next=(!clear || n.Round==2?"보스전으로":"다음 길로")+
+                    (clear?"   ·   보스전 체력 +"+2*game.Count:"");
+                ui.Badge(515,134,562,104,Ink,19);
+                ui.Badge(540,115,264,68,clear?Sun:Chili);
+                ui.Words(what,560,116,225,63,32,clear?Ink:White);
+                ui.Words(next,568,182,444,48,24,White);
+                float dx=feedback==0?0:Mathf.Sin(beat.Age*.47f)*9;
+                for(int j=0;j<2;j++) {
+                    var p=new Vector2(970+dx+j*29,159);
+                    ui.Line(p+new Vector2(-17,-16),p,9,Sun);
+                    ui.Line(p+new Vector2(-17,16),p,9,Sun);
+                }
+                return true;
+            }
+            float age=Present-n.Pack.LastEntry-HitBeat.Flight;
+            if(!Replay && n.Pack.LastEntry>0 && age>=0 && age<14) {
+                ui.Badge(606,99,389,53,Sun);
+                ui.Words(n.Goal==StreetGoal.Waves?"두 번째 무리 등장!":"추가 난입!",633,96,338,55,24,Ink);
+                return true;
+            }
+            return false;
+        }
+
+        // Keep the stage visible between skirmishes. No equipment changes
+        // here, so use the walk to show the next goal and its opening odds.
+        void OnTheWay()
+        {
+            var n=Trip;
+            var beat=new HitBeat(game,Present);
+            DrawRoad(true);
+            StageCast(beat,Present,200);
+            KeepInside();
+            ui.NextGroup();
+            PaintCast(null,beat);
+            ui.NextGroup();
+            numberRect=default;
+            PlayerLabels(true,Present);
+            ui.NextGroup();
+            ui.Box(0,0,1600,128,Ink,0,.96f);
+            ui.Box(0,124,1600,5,Sun);
+            ui.Words(RoadName,42,9,375,53,28,Milk,Left);
+            ui.Words(RoadNote,43,65,350,43,21,Aqua,Left);
+            ui.Box(425,19,3,90,Indigo);
+            ui.Words("이번 승률",457,11,201,42,22,White);
+            ui.Words(WinGuess(),453,47,209,66,42,Sun);
+            ui.Words("최종 귀가",673,11,168,42,21,Slate);
+            ui.Words(WinGuess(true),667,49,180,62,31,Aqua);
+            ui.Box(865,19,3,90,Indigo);
+            var odds=ActionOdds.ForTeam(game.Rule);
+            for(int i=0;i<4;i++) {
+                int percent=10*(i==0?odds.Attack:i==1?odds.Misfire:i==2?odds.Heal:odds.Gift);
+                float x=887+i*172;
+                ui.Words(OddsNames[i],x,13,170,42,20,Milk);
+                ui.Words(percent+"%",x,50,170,58,32,OddsPaint[i]);
+            }
+            ui.Badge(326,147,946,74,Ink);
+            ui.Badge(337,154,232,60,Sun);
+            ui.Words(n.Mission,352,152,200,60,27,Ink);
+            ui.Words(n.Order,588,152,661,62,25,White);
+            ui.Badge(1157,233,396,40,Ink,8);
+            ui.Words("우리 팀 첫 타   ·   "+RuleName(game.Rule),1174,231,356,41,18,Sun);
+            for(int i=0;i<game.Count;i++) {
+                var p=spots[i];
+                if(Area("nightSeat"+i,p.x-68,p.y-137,136,174)) ui.Oval(p.x,p.y,109,32,Sun,4);
+            }
+            RevealFooter();
+        }
+
+        void StreetLineup()
+        {
+            var n=Trip;
+            ui.Words(n.Mission,64,144,329,55,29,White);
+            int count=n.Front;
+            float span=(count==2?147:count==3?109:84);
+            for(int i=0;i<count;i++) {
+                float x=228+(i-(count-1)*.5f)*span;
+                float y=357+(i%2)*11;
+                bool marked=(n.Marks&(1<<i))!=0;
+                ui.Oval(x,y,span*.76f,18,Ink,0,.2f);
+                ui.Rival(n.UnitArt(i),x,y,span*1.06f,129,i%2!=0);
+                if(marked) StreetKey(x,y-126,.77f);
+                ui.Words(n.UnitHP(i).ToString(),x-29,y,58,40,22,White,border:2);
+            }
+            ui.Words(n.Order,64,204,329,54,20,Ink);
+        }
+    }
+}

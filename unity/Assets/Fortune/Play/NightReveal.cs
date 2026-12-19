@@ -37,7 +37,9 @@ namespace Sillyeok
         void NightReveal()
         {
             var n=Trip;
-            ui.Art(Venue,-1,0,0,1600,900);
+            if(!n.Boss && n.Round>0 && !nightMore) { OnTheWay(); return; }
+            if(!n.Boss) DrawRoad(true);
+            else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":"일반전 "+(n.Round+1)+" / 3";
             NightTop(n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight);
@@ -47,16 +49,19 @@ namespace Sillyeok
             Paper(38,128,381,616,Milk,13);
             ui.Box(53,145,351,270,n.Boss?0xffab3c:0x84dfef,10);
             ui.Box(54,146,349,55,Ink,10);
-            ui.Words(C.Stage[n.Enemy],63,144,329,55,30,White);
-            ui.Oval(229,389,192,24,Ink,0,.22f);
-            ui.Rival(n.Enemy,228,394+(feedback==0?0:4*Mathf.Sin(Clock*3)),295,187);
-            ui.Badge(203,379,196,52,Ink,10);
-            ui.Words("체력   "+game.Enemy,215,377,167,51,24,color);
-            ui.Words("상대 고유기",69,444,322,40,22,Berry,Left);
+            if(!n.Boss) StreetLineup();
+            else {
+                ui.Words(C.Stage[n.Enemy],63,144,329,55,30,White);
+                ui.Oval(229,389,192,24,Ink,0,.22f);
+                ui.Rival(n.Enemy,228,394+(feedback==0?0:4*Mathf.Sin(Clock*3)),295,187);
+                ui.Badge(203,379,196,52,Ink,10);
+                ui.Words("체력   "+game.Enemy,215,377,167,51,24,color);
+            }
+            ui.Words(n.Boss?"상대 고유기":C.Stage[n.Enemy]+" 무리  ·  고유기",69,444,322,40,22,Berry,Left);
             ui.Words(C.StageRule[n.Enemy],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
             Dashes(70,635,313,Ink);
             ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
-                n.Boss?"야간 할증   ·   아군 한 명  −"+n.Surcharge:"보스 앞에서 팀 체력 재정산",65,651,326,58,21,n.Boss?Berry:DeepSea);
+                n.Boss?"야간 할증   ·   아군 한 명  −"+n.Surcharge:"두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
             RevealFooter();
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);
@@ -161,7 +166,8 @@ namespace Sillyeok
             int per=game.Count+1;
             Paper(444,394,1111,346,Milk);
             ui.Words("표적은 매번 다시 뽑아",485,414,530,55,30,Ink,Left);
-            ui.Words("기술의 ‘한 명’은 우리 "+game.Count+"명과 상대 중 한 명. 각각 1/"+per+"이야.\n‘한쪽’은 아군 50%, 상대 50%. 아군이면 다시 "+game.Count+"명 중에 뽑아.",
+            ui.Words((n.Boss?"기술의 ‘한 명’은 우리 "+game.Count+"명과 상대 중 한 명. 각각 1/"+per+"이야.\n‘한쪽’은 아군 50%, 상대 50%. 아군이면 다시 "+game.Count+"명 중에 뽑아.":
+                "‘한 명’은 팀원 각자와 적 무리가 1/"+per+"씩이야. ‘한쪽’은 아군과 적이 반반이야.\n적을 맞히면 나온 적 중 한 마리를 뽑아. 첫 타는 마리당 "+(ActionOdds.ForTeam(game.Rule).Attack*10f/n.Front).ToString("0.#")+"%야."),
                 485,473,1018,80,23,Indigo,Left);
             string note=n.Final?"급출발 피해 "+(game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+n.Surcharge:
                 game.Rule==MarketRule.Clinic?"사탕 두 배   ·   양쪽 첫 타의 회복량이 두 배야.":

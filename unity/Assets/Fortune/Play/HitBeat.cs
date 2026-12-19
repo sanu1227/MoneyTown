@@ -92,7 +92,7 @@ namespace Sillyeok
             if(final && last>=0)
                 while(Start>0 && frame.Hits[Start-1].Root==frame.Latest.Root) Start--;
             // Show the live finishing blow before cutting back to the start of the last chain.
-            Recap=final && last>=0 && now-frame.Since>=LiveFinish;
+            Recap=final && (frame.Night==null || frame.Night.Boss) && last>=0 && now-frame.Since>=LiveFinish;
             if(Recap) {
                 int count=last+1-Start;
                 float play=(now-frame.Since-LiveFinish)*count/(Frame.ReplayTicks-LiveFinish);

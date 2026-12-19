@@ -32,7 +32,13 @@ namespace Sillyeok.Editor
             "NightArt/Parade","NightArt/Rooftop","NightArt/Concert","NightArt/BalloonFair",
             "NightArt/Ferry","NightArt/CircleLine","NightArt/Gondola","NightArt/Runway",
             "NightArt/NightItem14","NightArt/NightItem15","NightArt/Coach",
-            "NightArt/LastRide","NightArt/GoldTicket","NightArt/AfterShift"};
+            "NightArt/LastRide","NightArt/GoldTicket","NightArt/AfterShift",
+            "NightArt/TrailPrizes","NightArt/TrailCoins","NightArt/TrailStitches","NightArt/TrailPonies","NightArt/TrailSpring",
+            "NightArt/TrailSurf","NightArt/TrailReef","NightArt/TrailCannons","NightArt/TrailGlacier","NightArt/TrailTurbo",
+            "NightArt/TrailNacho","NightArt/TrailLost","NightArt/TrailQueue","NightArt/TrailBelts","NightArt/TrailLunch",
+            "NightArt/TrailPrism","NightArt/TrailBoo","NightArt/TrailFilm","NightArt/TrailCogs","NightArt/TrailAtom",
+            "NightArt/TrailSamba","NightArt/TrailSparks","NightArt/TrailAntenna","NightArt/TrailEncore","NightArt/TrailFloat",
+            "NightArt/TrailStation","NightArt/TrailPort","NightArt/TrailRail","NightArt/TrailAltitude","NightArt/TrailHangar"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
@@ -157,7 +163,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.16.0";
+                PlayerSettings.bundleVersion="0.17.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

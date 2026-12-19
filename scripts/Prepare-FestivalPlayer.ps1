@@ -7,6 +7,7 @@ $items=@(
     'Assets\Editor.meta','Assets\Editor\FestivalBuild.cs','Assets\Editor\FestivalBuild.cs.meta',
     'Assets\Scenes.meta','Assets\Scenes\Festival.unity','Assets\Scenes\Festival.unity.meta',
     'Assets\Resources.meta','Assets\Resources\KoreanFont.otf','Assets\Resources\KoreanFont.otf.meta',
+    'Assets\Resources\StreetInk.shader','Assets\Resources\StreetInk.shader.meta',
     'Assets\Resources\OFL.txt','Assets\Resources\OFL.txt.meta','Assets\Fortune.meta',
     'Packages\manifest.json','Packages\packages-lock.json'
 )

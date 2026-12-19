@@ -10,7 +10,7 @@ namespace Sillyeok
         // Four speakers fit in fixed storage, even with every warning visible.
         sealed class LabelSpace
         {
-            readonly Rect[] occupied=new Rect[20];
+            readonly Rect[] occupied=new Rect[28];
             int count,bodies;
             float width,height,minY;
             public Rect Best { get; private set; }
@@ -176,9 +176,13 @@ namespace Sillyeok
         {
             labelSpace.Reset();
             for(int i=0;i<game.Count;i++) labelSpace.Body(PlayerBounds(i));
-            var boss=cast[BossSlot];
-            labelSpace.Body(new Rect(boss.Ground.x-boss.Size*.46f,boss.Ground.y-boss.Lift-boss.Size*.87f,
-                boss.Size*.92f,boss.Size*.87f));
+            for(int i=0;i<(Street?Trip.Units:1);i++) {
+                if(Street && (visibleUnits&(1<<i))==0) continue;
+                var body=cast[BossSlot+i];
+                float top=body.Ground.y-body.Lift-body.Size*(Street?1.10f:.87f);
+                labelSpace.Body(new Rect(body.Ground.x-body.Size*.46f,top,
+                    body.Size*.92f,Street?body.Ground.y+26-top:body.Size*.87f));
+            }
             labelSpace.Block(new Rect(0,0,338,142));
             labelSpace.Block(new Rect(1102,0,498,165));
             labelSpace.Block(new Rect(1380,0,220,189));

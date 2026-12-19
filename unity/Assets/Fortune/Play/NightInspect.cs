@@ -33,7 +33,7 @@ namespace Sillyeok
         {
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.8f);
-            NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+C.Stage[Trip.Enemy]);
+            NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+(Street?Trip.Mission:C.Stage[Trip.Enemy]));
             ui.Words(Trip.IsRehearsal?"연습용 빌드":game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
             for(int i=0;i<SheetPages.Length;i++) Button("nightTab"+i,SheetPages[i],45+i*200,117,190,58,i==nightTab?Sun:Indigo,24);
@@ -155,6 +155,10 @@ namespace Sillyeok
             if(h.Aid>0) info+="선회복 "+h.Aid+"  ";
             if(h.Blocked>0) info+="방어 "+h.Blocked+"  ";
             if(h.Overflow>0) info+="초과 "+h.Overflow;
+            if(Street) {
+                int extra=C.Bits(Trip.Pack.Trail[game.Hits.IndexOf(h)].Spill);
+                if(extra>0) return "주 표적 "+Plus(h.Delta+extra)+"  ·  다른 "+extra+"마리 각 −1";
+            }
             if(info=="") info=h.Raw==h.Delta?"":"기본값 "+Plus(h.Raw);
             return info;
         }
@@ -162,10 +166,12 @@ namespace Sillyeok
         {
             var hits=game.Hits;
             ui.Words("최근 12타   /   위가 최신",62,193,539,58,25,Sun,Left);
-            ui.Words("상대 상태     "+EmptyStatus(Trip.On(-1)),612,193,909,58,21,Aqua,Right);
+            ui.Words((Street?"무리 공통     ":"상대 상태     ")+EmptyStatus(Trip.On(-1)),612,193,909,58,21,Aqua,Right);
             if(hits.Count==0) {
                 ui.Words("첫 타가 들어오면 여기에 표시돼.",180,329,1240,159,34,Milk);
-                ui.Rival(Trip.Enemy,800,750,424,250);
+                if(Street) for(int i=0;i<Trip.Front;i++)
+                    ui.Rival(Trip.UnitArt(i),800+(i-(Trip.Front-1)*.5f)*238,683,211,173);
+                else ui.Rival(Trip.Enemy,800,750,424,250);
                 return;
             }
             for(int i=0;i<hits.Count;i++) {
@@ -173,10 +179,10 @@ namespace Sillyeok
                 float y=257+i*49;
                 ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
-                ui.Words(h.Partner>=0?Pair(h.From,h.Partner):NameOf(h.From),189,y,281,45,21,Ink,Left);
+                ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
                 if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);
                 ui.Words(DamageLabel(h),551,y,231,45,21,Indigo,Left);
-                ui.Words("›   "+NameOf(h.To),793,y,214,45,21,Ink,Left);
+                ui.Words("›   "+SideName(h),793,y,214,45,21,Ink,Left);
                 ui.Words(Plus(h.Delta),1015,y,83,45,24,h.Delta<0?Berry:DeepSea,Right);
                 ui.Words(ImpactInfo(h),1118,y,405,45,19,Indigo,Right);
             }

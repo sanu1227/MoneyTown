@@ -29,11 +29,14 @@ namespace Sillyeok
             PlayerLabels(true,tick);
             ui.NextGroup();
 
-            ui.Badge(21,19,355,59,Ink);
-            ui.Words((n.IsRehearsal?"연습":(n.Leg+1)+"구간")+"  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
-            ui.Badge(28,84,282,41,Ink,9);
-            ui.Words((n.Boss?"보스":(n.Round+1)+"번째 상대")+"   ·   표 "+n.Tickets+"장",44,84,249,39,19,White,Left);
-            NightBar(428,24,744,58,true,beat);
+            if(Street) StreetProgress();
+            else {
+                ui.Badge(21,19,355,59,Ink);
+                ui.Words((n.IsRehearsal?"연습":(n.Leg+1)+"구간")+"  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
+                ui.Badge(28,84,282,41,Ink,9);
+                ui.Words("보스   ·   표 "+n.Tickets+"장",44,84,249,39,19,White,Left);
+                NightBar(428,24,744,58,true,beat);
+            }
             Button("pause","메뉴",1454,21,123,55,Milk,21);
             Button("nightSheet",(Replay?"Tab":historyKey)+"   직원증",1226,21,218,55,Milk,21);
             string opponent=StatLine(n.On(-1));
@@ -41,7 +44,7 @@ namespace Sillyeok
                 ui.Box(1195,89,375,40,Ink,8,.9f);
                 ui.Words(opponent,1207,89,349,39,19,Aqua);
             }
-            NightCallout(beat,wind);
+            if(!Street || !StreetBanner(beat)) NightCallout(beat,wind);
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,5,Milk);
             NightBar(13,812,338,42,false,beat);
@@ -97,7 +100,7 @@ namespace Sillyeok
             float body=step-119;
             string who=(i==me?"나 · ":"")+NameOf(i);
             string desc=novel?C.Label(code):hit==null?C.Family[kit.Main]+"  /  "+C.Label(kit.Items[1]):
-                DamageLabel(hit)+"   ›   "+Shorten(NameOf(hit.To),5)+" "+StrikeValue(hit);
+                DamageLabel(hit)+"   ›   "+SideName(hit)+" "+StrikeValue(hit);
             string effects=StatLine(Trip.On(i));
             bool error=hit!=null && hit.Blunder && !novel;
             ui.Words(who,x+94,809,body,33,20,hot?Ink:i==me?Sun:White,Left);
@@ -118,14 +121,18 @@ namespace Sillyeok
                 else if(n.Boss) line=game.Enemy==0?"승차권 +1    /    급출발 자해 확률 "+n.CrashChance+"%":"표를 놓쳤어! 다음 구간으로";
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
             } else if(beat.Landed && beat.Age<13 && (h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
-                string from=h.Partner>=0?Pair(h.From,h.Partner):NameOf(h.From);
+                string from=h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
                 string what=h.Double?"두 배":DamageLabel(h);
-                line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+NameOf(h.To)+" "+StrikeValue(h);
+                line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+SideName(h)+" "+StrikeValue(h);
+                if(Street && n.Pack.Trail[beat.Index].Spill!=0)
+                    line=from+"    "+(h.Partner>=0?"합동기":h.Double?"두 배":"줄폭죽")+"   ·   "+
+                        (C.Bits(n.Pack.Trail[beat.Index].Spill)+1)+"마리    총 피해 "+(-h.Delta);
                 accent=h.Blunder?0xff9481:Aqua;
             } else if(!Replay && game.Spotlight && wind>0) {
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
+                    game.Cause==Technique.NightSpecial && Street?C.Stage[n.Enemy]+" 무리    고유기!":
                     game.Cause==Technique.NightSpecial?NameOf(-1)+"    "+(n.Final && !n.Launched?"급출발":"고유기"):
-                    NameOf(game.Actor)+"    두 배!";
+                    Street && game.Actor<0?"적 무리    두 배!":NameOf(game.Actor)+"    두 배!";
             } else if(!Replay && n.LastCode>=0 && Present-n.LastAt>=2 && Present-n.LastAt<16 && n.LastOwner>=0) {
                 line=NameOf(n.LastOwner)+"    "+C.Label(n.LastCode)+" 발동";
                 accent=Aqua;

@@ -18,9 +18,10 @@ namespace Sillyeok
             public readonly RectTransform Root;
             public readonly List<InkShape> Plates=new List<InkShape>();
             public readonly List<RawImage> Drawings=new List<RawImage>();
+            public readonly List<RawImage> Stickers=new List<RawImage>();
             public readonly List<Text> Labels=new List<Text>();
             public readonly List<Outline> Borders=new List<Outline>();
-            public int ShapeCount,ImageCount,TextCount,Order;
+            public int ShapeCount,ImageCount,StickerCount,TextCount,Order;
 
             public Group(RectTransform parent)
             {
@@ -31,11 +32,12 @@ namespace Sillyeok
                 Root.sizeDelta=Vector2.zero;
             }
 
-            public void Reset() => ShapeCount=ImageCount=TextCount=Order=0;
+            public void Reset() => ShapeCount=ImageCount=StickerCount=TextCount=Order=0;
             public void End()
             {
                 Hide(Plates,ShapeCount);
                 Hide(Drawings,ImageCount);
+                Hide(Stickers,StickerCount);
                 Hide(Labels,TextCount);
             }
         }
@@ -262,6 +264,16 @@ namespace Sillyeok
             rect.texture=image;
             rect.uvRect=new Rect(0,0,1,1);
         }
+        public void Panorama(string name,float progress)
+        {
+            var art=textures[name];
+            const float w=1648,h=927;
+            var image=Take(active.Drawings,ref active.ImageCount,-24,-13.5f,w,h,White,1,0);
+            float visible=Mathf.Min(1,w*art.height/(h*art.width));
+            image.texture=art;
+            image.uvRect=new Rect(Mathf.Clamp01(progress)*(1-visible),0,visible,1);
+        }
+
         public void Art(string name,int cell,float x,float y,float width,float height,
             bool flip=false,float opacity=1,float rotation=0,int tint=White)
         {
@@ -284,17 +296,54 @@ namespace Sillyeok
             image.uvRect=new Rect((index%2)*.5f+margin,(1-index/2)*.5f+margin,side,side);
         }
 
+        // Only small street sprites need separation from the painted road.
+        // This pool never hands a custom material to a portrait or a boss.
+        readonly Shader streetInk=Resources.Load<Shader>("StreetInk");
+        public bool StreetInkReady => streetInk!=null && streetInk.isSupported;
+        static readonly int CellBounds=Shader.PropertyToID("_Bounds");
+        static readonly int StrokeSize=Shader.PropertyToID("_Reach");
+        static readonly int StrokeColor=Shader.PropertyToID("_Ink");
+
+        public void Release()
+        {
+            foreach(var g in groups)
+                foreach(var image in g.Stickers)
+                    if(image!=null && image.material!=image.defaultMaterial)
+                        UnityEngine.Object.Destroy(image.material);
+        }
+
+        void Print(Texture2D atlas,Rect uv,float x,float y,float w,float h,int tint,float opacity,
+            float rotation,float rim,bool mine=false)
+        {
+            if(rim<=0 || !StreetInkReady) {
+                var image=Take(active.Drawings,ref active.ImageCount,x,y,w,h,tint,opacity,rotation);
+                image.texture=atlas;
+                image.uvRect=uv;
+                return;
+            }
+            const float pad=5;
+            var sprite=Take(active.Stickers,ref active.StickerCount,x-pad,y-pad,w+2*pad,h+2*pad,tint,opacity,rotation);
+            float u=uv.width/w,v=uv.height/h;
+            sprite.texture=atlas;
+            sprite.uvRect=new Rect(uv.x-u*pad,uv.y-v*pad,uv.width+2*u*pad,uv.height+2*v*pad);
+            if(sprite.material==sprite.defaultMaterial) sprite.material=new Material(streetInk);
+            var material=sprite.material;
+            material.SetVector(CellBounds,new Vector4(Mathf.Min(uv.x,uv.xMax),Mathf.Min(uv.y,uv.yMax),
+                Mathf.Max(uv.x,uv.xMax),Mathf.Max(uv.y,uv.yMax)));
+            material.SetVector(StrokeSize,new Vector4(rim*Mathf.Abs(u),rim*Mathf.Abs(v),0,0));
+            material.SetColor(StrokeColor,mine?new Color32(255,222,62,255):new Color32(255,250,225,239));
+        }
+
         public void Rival(int id,float centerX,float bottom,float width,float height,
-            bool flip=false,float opacity=1,float rotation=0,int tint=White)
+            bool flip=false,float opacity=1,float rotation=0,int tint=White,float rim=0)
         {
             var atlas=textures[NightCast.Sheets[id/20]];
             var bounds=NightCast.Pixels(id);
             float scale=Mathf.Min(width/bounds.width,height/bounds.height);
             float w=bounds.width*scale,h=bounds.height*scale;
-            var image=Take(active.Drawings,ref active.ImageCount,centerX-w*.5f,bottom-h,w,h,tint,opacity,rotation);
-            image.texture=atlas;
-            image.uvRect=new Rect((flip?bounds.xMax:bounds.x)/atlas.width,
+            var uv=new Rect((flip?bounds.xMax:bounds.x)/atlas.width,
                 1-bounds.yMax/atlas.height,(flip?-1:1)*bounds.width/atlas.width,bounds.height/atlas.height);
+            Print(atlas,uv,centerX-w*.5f,bottom-h,w,h,tint,opacity,rotation,rim);
         }
 
         public void Item(int id,float cx,float cy,float size,float opacity=1,float angle=0,int tint=White)
@@ -335,26 +384,25 @@ namespace Sillyeok
         }
 
         public void Crew(int hero,int pose,float cx,float feet,float size,bool left=false,float lift=0,
-            float tilt=0,int tint=White,float opacity=1)
+            float tilt=0,int tint=White,float opacity=1,float rim=0,bool mine=false)
         {
             string sheet=pose==4?"Windup":pose==5?"Finish":Roster.Art[hero];
             // Sihu's resting stance is the one drawing that faces left in the atlas.
             bool flip=hero==3 && pose==0?!left:left;
-            Actor(sheet,pose>=4?hero:pose,cx,feet,size,flip,lift,tilt,tint,opacity);
+            Actor(sheet,pose>=4?hero:pose,cx,feet,size,flip,lift,tilt,tint,opacity,rim,mine);
         }
 
         public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0,
-            float tilt=0,int tint=White,float opacity=1)
+            float tilt=0,int tint=White,float opacity=1,float rim=0,bool mine=false)
         {
             var frame=PoseFrame.At(name,cell);
             var atlas=textures[name];
             float w=frame.Right-frame.Left,h=frame.Bottom-frame.Top;
             float unit=size/PoseFrame.Cell;
-            var image=Take(active.Drawings,ref active.ImageCount,cx-w*unit*.5f,
-                feet-lift-(frame.Ground-frame.Top)*unit,w*unit,h*unit,tint,opacity,tilt);
-            image.texture=atlas;
-            image.uvRect=new Rect((float)(flip?frame.Right:frame.Left)/atlas.width,
+            var uv=new Rect((float)(flip?frame.Right:frame.Left)/atlas.width,
                 1-(float)frame.Bottom/atlas.height,(flip?-w:w)/atlas.width,h/atlas.height);
+            Print(atlas,uv,cx-w*unit*.5f,feet-lift-(frame.Ground-frame.Top)*unit,
+                w*unit,h*unit,tint,opacity,tilt,rim,mine);
         }
         public void Backdrop()
         {

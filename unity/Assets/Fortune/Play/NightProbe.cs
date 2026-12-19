@@ -16,7 +16,7 @@ namespace Sillyeok
                 var m=Match.ForNight(seed,new[]{0,1,2,3},zones);
                 var s=m.State;
                 while(s.Phase!=Phase.Result && s.Now<75000) m.NextNightBeat();
-                if(!s.Won || s.Night.Tickets<3) continue;
+                if(!s.Won || s.Night.Tickets<3 || s.Night.Played!=24) continue;
                 for(hero=0;hero<4;hero++) {
                     var k=s.Night.Kits[hero];
                     if(k.BadgeStage>=0 && k.GiftStage>=0 && k.Suit>=0 && k.Form>=0) return seed;
@@ -27,9 +27,14 @@ namespace Sillyeok
 
         void CheckNightArt()
         {
-            CheckThat(NightGrounds.Length==C.Zone.Length,"every stop has a backdrop");
+            CheckThat(ui.StreetInkReady,"street sprite outline");
+            CheckThat(NightGrounds.Length==C.Zone.Length && Roads.Length==C.Zone.Length,"every stop has two locations");
             for(int i=0;i<NightGrounds.Length;i++) {
                 string name=NightGrounds[i];
+                string path=Roads[i];
+                CheckThat(Array.IndexOf(Roads,path)==i && Array.IndexOf(NightGrounds,path)<0 &&
+                    Array.Exists(atlas,t=>t!=null && t.name==path && t.width>t.height*2.5f),
+                    "panorama "+i+" "+path);
                 CheckThat(Array.IndexOf(NightGrounds,name)==i && Array.Exists(atlas,t=>t!=null && t.name==name),
                     "distinct playable venue "+i+" "+name);
             }
@@ -90,6 +95,64 @@ namespace Sillyeok
             CheckThat(OnNight && Trip.IsRehearsal && studyOdds && Trip.Final,"repeat practice");
             Select("nightReturn"); yield return end;
             CheckThat(page==Page.NightHome && !bossTrial && !studyOdds && !OnNight && Notes.Shifts==0,"return to real expedition");
+        }
+
+        // Exercise all five route cards without replacing any of the room's
+        // spawns. The five runs together must visit all ninety normal fights.
+        IEnumerator CheckStreets()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            CheckNightArt();
+            Select("nightHome"); yield return end;
+            Select("nightSolo"); yield return end;
+            Select("hero2"); yield return end;
+            var deck=new NightRoutes(3271);
+            nightRoutes=new NightRoutes(3271);
+            int total=0,venues=0,goals=0,surfaces=0;
+            var seen=new bool[C.Stage.Length];
+            for(int run=0;run<5;run++) {
+                int[] route=deck.Next();
+                uint seed;
+                for(seed=1;seed<=100;seed++) {
+                    var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf);
+                    while(match.State.Phase!=Phase.Result && match.State.Now<75000) match.NextNightBeat();
+                    if(match.State.Phase==Phase.Result && match.State.Night.Played==24) break;
+                }
+                CheckThat(seed<=100,"route reached all stops");
+                Practice(seed);
+                while(game.Phase!=Phase.Result && game.Now<75000) {
+                    var n=Trip;
+                    int stage=n.Enemy;
+                    CheckThat(!seen[stage] && n.Valid(game) && game.Phase==Phase.Draw && route[n.Leg]==n.Zone,
+                        "unique stage "+stage);
+                    seen[stage]=true;
+                    while(game.Phase==Phase.Draw || (InFight && game.Age<6)) local.Tick();
+                    yield return end;
+                    CheckThat(OnNight && InFight && n.Valid(game) && Street!=n.Boss,"fight "+stage);
+                    if(Street) {
+                        total++; goals|=1<<(int)n.Goal; surfaces|=1<<(int)StreetMap.Floor(n.Zone);
+                        CheckThat(C.Bits(visibleUnits)==n.Front && clearedUnits==0 && game.Hits.Count==0,
+                            "front row "+stage);
+                        for(int unit=0;unit<n.Front;unit++) {
+                            var f=cast[BossSlot+unit];
+                            CheckThat(streetHP[unit]==n.UnitHP(unit) && unitOpacity[unit]>.95f &&
+                                f.Ground.x-f.Size*.6f>0 && f.Ground.x+f.Size*.6f<1600 &&
+                                f.Ground.y<756 && f.Chest.y-f.Size*.6f>214,"visible unit "+stage+"/"+unit);
+                        }
+                        Shot("street"+(n.Zone*3+n.Round).ToString("D2"));
+                    } else {
+                        venues++; Shot("boss"+n.Zone.ToString("D2"));
+                    }
+                    while((InFight || Replay) && game.Now<75000) local.Tick();
+                }
+                yield return end;
+                CheckThat(game.Phase==Phase.Result && Trip.Played==24,"complete route "+run);
+            }
+            CheckThat(total==90 && venues==30 && goals==31 && surfaces==63 && Array.TrueForAll(seen,v=>v),
+                "every venue, mission and floor");
+            Debug.Log("FESTIVAL_STREETS_OK streets="+total+" bosses="+venues+" goals="+C.Bits(goals)+
+                " surfaces="+C.Bits(surfaces));
         }
 
         IEnumerator CheckNight()
@@ -191,15 +254,41 @@ namespace Sillyeok
                     Select("nightClose"); yield return end;
                 }
                 if(n.NewReward && step!=0) Shot("drop"+step);
+                if(!n.Boss && n.Round>0) {
+                    for(int t=0;t<26;t++) local.Tick();
+                    yield return end;
+                    Shot("approach"+step);
+                    if(step==1) {
+                        Select("nightMore"); yield return end;
+                        Shot("mob-odds");
+                        Select("nightMore"); yield return end;
+                    }
+                }
                 Select("skip"); yield return end;
                 CheckThat(InFight && !nightSheet && !studyOdds && n.Valid(game),"fight "+step);
                 CheckThat(local.Press(5),"direct input");
-                bool captured=false;
+                bool captured=false,reinforced=false,splashed=false;
                 while(InFight && game.Now<75000) {
                     local.Tick();
                     var h=game.Latest;
                     if(h==null || !InFight) continue;
                     int age=game.Now-h.At;
+                    if(!captured && !n.Boss && game.Age>=9) {
+                        yield return end;
+                        captured=true;
+                        CheckThat(visibleUnits!=0 && n.Pack.Trail.Count==game.Hits.Count,"group "+step);
+                        Shot("pack"+step);
+                    }
+                    if(!n.Boss && !reinforced && n.Pack.LastEntry>0 && game.Now-n.Pack.LastEntry==8) {
+                        yield return end;
+                        reinforced=true;
+                        Shot("entry"+step);
+                    }
+                    if(!n.Boss && !splashed && age==4 && n.Pack.Trail[n.Pack.Trail.Count-1].Spill!=0) {
+                        yield return end;
+                        splashed=true;
+                        Shot("sweep"+step);
+                    }
                     if(!captured && n.Boss && age==3 && game.Hits.Count>=5) {
                         yield return end;
                         captured=true;
@@ -224,6 +313,12 @@ namespace Sillyeok
                 }
                 yield return end;
                 CheckThat(Replay && n.Valid(game),"replay "+step);
+                if(!n.Boss) {
+                    while(game.Age<17) local.Tick();
+                    yield return end;
+                    CheckThat(!new HitBeat(game,game.Now).Recap,"no street replay");
+                    if(step<3 || n.Marks!=0) Shot("pass"+step);
+                }
                 if(n.Boss) {
                     legs++;
                     CheckThat(Notes.Shifts==legs && nightPaid==legs,"boss receipt "+step);

@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -88,7 +88,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
     # Accept exact empty defaults on the newer side, then compare all other data.
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
-    if (!(Test-FestivalPrevious $kind)) {
+    if ($frame.Contains('Expeditions') -or !(Test-FestivalPrevious $kind)) {
         if ($frame.Expeditions -isnot [array] -or $frame.Expeditions.Length -ne 0) {
             throw "Unexpected expedition in $kind quick match"
         }
@@ -136,7 +136,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0') } else { '0.16.0' }
+        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0','0.16.0') } else { '0.17.0' }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -190,6 +190,16 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -eq 'Streets') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-streets','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREETS_OK streets=90 bosses=30 goals=5 surfaces=6'
+        if (!$marker -or (Get-ChildItem -LiteralPath $out -Filter 'night-street*.png').Count -ne 90 -or
+            (Get-ChildItem -LiteralPath $out -Filter 'night-boss*.png').Count -ne 30) {
+            throw 'Missing street or boss coverage'
+        }
+        Write-Output $marker.Line
+        return
+    }
     if ($Mode -in 'Night','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @()) 'night' 150
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_OK '
@@ -277,9 +287,9 @@ try {
         if($PreviousQA) {
             $prior=Join-Path $PreviousQA "Checks\$tag"
             $oldLog=Join-Path $out 'solo.log'
-            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15)\.0)$' | Select-Object -First 1
+            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15|16)\.0)$' | Select-Object -First 1
             if(!$priorBuild) {
-                throw 'The previous QA player must be 0.12.0, 0.14.0 or 0.15.0'
+                throw 'The previous QA player must be 0.12.0, 0.14.0, 0.15.0 or 0.16.0'
             }
             New-Item -ItemType Directory -Path "$out\solo\Replays" | Out-Null
             $copies=@('album.txt','first-clip.json','solo\Replays\plays.json','solo\Replays\plays.json.bak')

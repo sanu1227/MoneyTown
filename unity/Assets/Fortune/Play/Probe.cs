@@ -1071,7 +1071,8 @@ namespace Sillyeok
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
             if(kind=="night") {
-                yield return CheckNight();
+                if(Arg("streets")=="yes") yield return CheckStreets();
+                else yield return CheckNight();
             } else if(kind=="press") {
                 yield return CheckPress();
             } else if(kind=="crowd") {

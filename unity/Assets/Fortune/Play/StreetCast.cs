@@ -1,0 +1,281 @@
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        bool Street => OnNight && !Trip.Boss;
+        int contactUnit,visibleUnits,clearedUnits;
+        readonly int[] streetHP=new int[6];
+        readonly float[] unitOpacity=new float[6];
+
+        static readonly string[] Roads={
+            "TrailPrizes","TrailCoins","TrailStitches","TrailPonies","TrailSpring",
+            "TrailSurf","TrailReef","TrailCannons","TrailGlacier","TrailTurbo",
+            "TrailNacho","TrailLost","TrailQueue","TrailBelts","TrailLunch",
+            "TrailPrism","TrailBoo","TrailFilm","TrailCogs","TrailAtom",
+            "TrailSamba","TrailSparks","TrailAntenna","TrailEncore","TrailFloat",
+            "TrailStation","TrailPort","TrailRail","TrailAltitude","TrailHangar"
+        };
+
+        // The same wide illustration follows the party from the entrance to
+        // the far end. Pan between fights, never move the action under input.
+        void DrawRoad(bool entering=false)
+        {
+            var n=Trip;
+            float step=n.Round*.5f;
+            if(feedback!=0) {
+                if(entering && n.Round!=0) step-=.28f*(1-Smooth(game.Age/16f));
+                if(Replay && game.Enemy==0 && n.Round!=2) step+=.22f*Smooth((game.Age-12)/16f);
+            }
+            ui.Panorama(Roads[n.Zone],step);
+        }
+
+        // The room resolves the entire contact in one tick. Delay all victims
+        // (including splash), replacements and the objective until visual impact.
+        void PlacePack(HitBeat beat,float tick)
+        {
+            var n=Trip;
+            var p=n.Pack;
+            bool intro=game.Phase==Phase.Draw;
+            var contact=beat.Hit==null?new StreetContact {By=-1,To=-1}:p.Trail[beat.Index];
+            contactUnit=contact.To>=0?contact.To:contact.By>=0?contact.By:Mathf.Max(0,p.Acting);
+            visibleUnits=clearedUnits=0;
+            for(int i=0;i<p.Count;i++) {
+                int flag=1<<i;
+                float birth=p.Joined[i]>0?tick-p.Joined[i]-HitBeat.Flight:100;
+                float age=p.Down[i]<0?-100:tick-p.Down[i]-HitBeat.Flight;
+                bool splash=(contact.Spill&flag)!=0;
+                int hp=p.Life[i];
+                if(!beat.Landed && beat.Hit!=null) {
+                    if(splash) hp++;
+                    else if(contact.To==i) hp-=contact.MainChange(beat.Hit.Delta);
+                }
+                if(age>=0) clearedUnits|=flag;
+                streetHP[i]=hp;
+                // The next rush unit reuses a lane. Give the outgoing body
+                // four ticks alone, then bring the replacement in from the edge.
+                bool swap=n.Goal==StreetGoal.Rush && p.Joined[i]>0;
+                float delay=swap && feedback>0?4:0;
+                if(p.Joined[i]<0 || birth<delay || age>=14) continue;
+                visibleUnits|=flag;
+                StreetMap.Position(n,i,out int px,out int py);
+                float drift=feedback==0?0:1;
+                float phase=tick*.145f+i*1.9f;
+                float wave=Mathf.Sin(phase*.79f);
+                float side=px<800?-1:1;
+                float approach=intro?1-Smooth((game.Age-i*1.5f)/12f):
+                    1-Smooth((birth-delay)/(swap?5:9));
+                float leave=Replay && game.Enemy==0 && hp>0?Smooth((beat.Age-1)/10f):0;
+                if(feedback==0) { approach=0; leave=leave>=1?1:0; }
+                float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
+                float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
+                float x=px+side*(approach*246+leave*574)+(wave*33+side*impact*43)*drift;
+                float y=py+Mathf.Cos(phase*.56f)*10*drift;
+                float leap=Hop(approach)*48+Hop(leave)*62;
+                float tilt=side*(approach*19-leave*30)+(wave*3+impact*17*side)*drift;
+                if(age>=0 && !beat.Finisher) {
+                    float t=Mathf.Clamp01(age/10);
+                    leap+=drift*Hop(t)*83;
+                    tilt+=drift*t*side*104;
+                    x-=drift*t*t*side*66;
+                    size*=1-.65f*Smooth((age-3)/6);
+                }
+                float fade=beat.Finisher?Smooth((age-7)/6):Smooth((age-3)/5);
+                unitOpacity[i]=(1-fade)*(1-leave)*(1-approach*(swap?1:.62f));
+                cast[BossSlot+i]=new Figure {
+                    Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Burst?side<0:side>0,
+                    Lift=leap+drift*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt,
+                    Tint=impact>0 && beat.Age<1.5f && feedback>0?0xffa898:White
+                };
+            }
+        }
+
+        void RoadFooting(ref Figure f,int seat)
+        {
+            var n=Trip;
+            if(game.Phase==Phase.Draw) {
+                float t=feedback==0?1:Smooth((game.Age-seat*1.7f)/15f);
+                f.Left=StreetMap.Reversed(n);
+                f.Ground.x+=(f.Left?240:-240)*(1-t);
+                if(t<1) {
+                    f.Pose=1; f.Lift+=8*Mathf.Abs(Mathf.Sin(game.Age*.61f)); f.Tilt=-4;
+                }
+                return;
+            }
+            if(Replay && game.Enemy==0 && game.Age>13 && feedback>0) {
+                f.Ground.x+=128*Smooth((game.Age-13)/15f);
+                f.Pose=1; f.Lift+=Mathf.Abs(Mathf.Sin(game.Age*.65f))*9;
+                f.Left=false;
+                return;
+            }
+            if(f.Step==0 || f.StepAge>=7 || f.Step>4 || feedback==0) return;
+            float hop=Hop(f.StepAge/7);
+            switch(StreetMap.Floor(n.Zone)) {
+                case StreetMap.Surface.Spring: f.Lift+=hop*35; break;
+                case StreetMap.Surface.Ice: f.Tilt=(f.Left?1:-1)*hop*12; f.Lift*=.25f; break;
+                case StreetMap.Surface.Wind: f.Tilt=-hop*13; break;
+                case StreetMap.Surface.Belt: f.Lift*=.45f; break;
+                case StreetMap.Surface.Drift: f.Lift+=hop*9; break;
+            }
+        }
+
+        bool StreetWindup
+        {
+            get {
+                if(!Street || game.Actor>=0) return true;
+                int i=Trip.Pack.Acting;
+                return i>=0 && (visibleUnits&(1<<i))!=0 && unitOpacity[i]>.6f && streetHP[i]>0;
+            }
+        }
+
+        // Ground cues follow the player's real stride. No guessing a direction
+        // while the relay is still choosing a destination.
+        void StreetTracks()
+        {
+            if(feedback==0 || Replay) return;
+            var floor=StreetMap.Floor(Trip.Zone);
+            for(int i=0;i<game.Count;i++) {
+                var p=game.Players[i];
+                var f=cast[i];
+                if(f.Step<1 || f.Step>4 || f.StepAge>=9) continue;
+                Vector2 origin=new Vector2(p.StartX,p.StartY);
+                var stride=f.Ground-origin;
+                if(stride.sqrMagnitude<64) continue;
+                Vector2 dir=stride.normalized,feet=f.Ground;
+                float t=Mathf.Clamp01(f.StepAge/9),a=1-Smooth(t);
+                switch(floor) {
+                    case StreetMap.Surface.Drift:
+                        ui.Oval(origin.x,origin.y,65+103*t,19+33*t,White,4,a);
+                        ui.Oval(origin.x,origin.y,39+88*t,13+28*t,Aqua,3,a);
+                        for(int j=0;j<5;j++) {
+                            float x=(j-2)*(14+17*t),y=(j%2==0?32:57)*Hop(t);
+                            ui.Oval(origin.x+x,origin.y-y,7,14,j%2==0?White:Aqua,0,a);
+                        }
+                        break;
+                    case StreetMap.Surface.Spring:
+                        float w=66+59*t;
+                        for(int j=0;j<3;j++) {
+                            float y=origin.y-(j+1)*(3+13*Hop(t));
+                            ui.Oval(origin.x,y,w,17+6*t,j==1?White:Sun,4,a);
+                        }
+                        break;
+                    case StreetMap.Surface.Belt:
+                        var normal=Behind(dir);
+                        for(int j=0;j<3;j++) {
+                            var tip=origin+dir*(t*stride.magnitude*.56f-j*27);
+                            ui.Line(tip-dir*14+normal*11,tip,6,Sun,a);
+                            ui.Line(tip-dir*14-normal*11,tip,6,Sun,a);
+                        }
+                        break;
+                    case StreetMap.Surface.Ice:
+                        for(int j=-1;j<=1;j++) {
+                            var offset=Behind(dir)*(j*8);
+                            ui.Line(origin+offset,feet+offset,4,j==0?White:Aqua,a);
+                        }
+                        ui.Star(origin,24,80*t,a);
+                        break;
+                    case StreetMap.Surface.Wind:
+                        for(int j=0;j<3;j++) {
+                            var start=feet-dir*(63+j*17)-new Vector2(0,24+20*j);
+                            ui.Stroke(start-dir*66,start+Vector2.up*21,start+dir*49,4,White,a);
+                        }
+                        break;
+                    default:
+                        for(int j=-1;j<=1;j++)
+                            ui.Oval(origin.x-dir.x*33*t+j*21,origin.y-28*Hop(t)+j*9,24+11*t,17,Milk,0,a*.6f);
+                        break;
+                }
+            }
+        }
+
+        // A tiny red strip is local to each body. A key is an objective, a
+        // round red alert identifies the next attacker.
+        void DrawStreetUnit(int i,HitBeat beat)
+        {
+            var n=Trip;
+            var f=cast[BossSlot+i];
+            float fade=unitOpacity[i];
+            if(fade<=0) return;
+            float x=f.Ground.x,y=f.Ground.y,w=f.Size;
+            int hp=streetHP[i];
+            ui.Oval(x,y+1,w*.91f,w*.17f,Ink,0,fade*.33f);
+            if(hp>0 && n.Goal==StreetGoal.Burst)
+                ui.Oval(x,y,w*.92f,w*.19f,0xff6b28,4,fade);
+            ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f);
+            if(hp<=0) return;
+            float barY=y+9;
+            int max=n.UnitHP(i);
+            ui.Box(x-51,barY-3,102,18,Ink,4,fade);
+            ui.Box(x-47,barY,94,11,0x5e2943,2,fade);
+            if(beat.Landed && beat.BarTrail>0 && beat.Damaging) {
+                var c=n.Pack.Trail[beat.Index];
+                float loss=c.To==i?-c.MainChange(beat.Hit.Delta):(c.Spill&(1<<i))!=0?1:0;
+                if(loss>0) ui.Box(x-47,barY,94*Mathf.Min(1,(hp+loss*beat.BarTrail)/max),11,0xffb15e,2,fade);
+            }
+            ui.Box(x-47,barY,94f*hp/max,11,Chili,2,fade);
+            for(int j=1;j<max;j++) ui.Box(x-48+94f*j/max,barY,2,11,Ink,1,.58f*fade);
+            string letter=UnitLetter(i);
+            if(letter!="") {
+                ui.Oval(x-56,barY+5,29,29,Ink,0,fade);
+                ui.Words(letter,x-71,barY-11,30,31,19,Sun,opacity:fade);
+            }
+            ui.Words(hp.ToString(),x+34,barY-11,42,31,19,White,border:2,opacity:fade);
+            if((n.Marks&(1<<i))!=0) StreetKey(x,y-f.Lift-w-25,1,fade);
+        }
+
+        void StreetKey(float x,float y,float scale,float opacity=1)
+        {
+            // Hand-built silhouette, readable without relying on a font glyph.
+            for(int i=0;i<2;i++) {
+                float pad=(1-i)*6*scale;
+                int hue=i==0?Ink:Sun;
+                ui.Oval(x-11*scale,y,24*scale+pad,24*scale+pad,hue,0,opacity);
+                ui.Box(x-5*scale,y-5*scale-pad*.5f,28*scale+pad*.5f,10*scale+pad,hue,0,opacity);
+                for(int j=0;j<2;j++) ui.Box(x+(6+10*j)*scale-pad*.5f,y,6*scale+pad,12*scale+pad*.5f,hue,0,opacity);
+            }
+            ui.Oval(x-11*scale,y,10*scale,10*scale,Ink,0,opacity);
+        }
+
+        void StreetEffects(HitBeat beat)
+        {
+            var p=Trip.Pack;
+            if(beat.Hit!=null && beat.Landed && beat.Age<10) {
+                var c=p.Trail[beat.Index];
+                float t=Mathf.Clamp01(beat.Motion/8f);
+                for(int i=0;i<p.Count;i++) if((c.Spill&(1<<i))!=0) {
+                    var at=cast[BossSlot+i].Chest;
+                    if(feedback>0) {
+                        ui.Star(at,73-48*t,t*45,1-t);
+                        ui.Oval(at.x,at.y,43+144*t,43+144*t,Sun,5*(1-t),1-t);
+                    }
+                    ui.Words("−1",at.x-46,at.y-96-24*t,92,62,39,Sun,border:3,opacity:1-t*.5f);
+                }
+            }
+            if(!Replay && game.Actor<0 && StreetWindup) {
+                var f=cast[BossSlot+p.Acting];
+                float x=f.Ground.x+((Trip.Marks&(1<<p.Acting))!=0?51:0),y=f.Ground.y-f.Size-f.Lift-30;
+                ui.Oval(x,y,44,44,Ink);
+                ui.Oval(x,y,36,36,Chili);
+                ui.Words("!",x-22,y-23,44,43,30,White);
+            }
+            if(feedback==0) return;
+            for(int i=0;i<p.Count;i++) {
+                if(p.Down[i]<0 || p.Lane[i]<0) continue;
+                float age=Present-p.Down[i]-HitBeat.Flight;
+                if(age<0 || age>=14) continue;
+                var at=cast[BossSlot+i].Ground;
+                float t=age/14f,alpha=1-Smooth(t);
+                bool key=(Trip.Marks&(1<<i))!=0;
+                if(key) StreetKey(at.x,at.y-127-85*t,1.3f,alpha);
+                for(int k=0;k<6;k++) {
+                    float a=i+k*1.0472f;
+                    var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+                    ui.Box(at.x+d.x*(26+85*t),at.y-36+d.y*(16+55*t)-73*Hop(t),10,17,
+                        k%2==0?Sun:Aqua,1,alpha,a*57+280*t);
+                }
+            }
+        }
+    }
+}

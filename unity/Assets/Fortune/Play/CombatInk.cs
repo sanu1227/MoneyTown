@@ -224,8 +224,9 @@ namespace Sillyeok
         float Crowd(float x,float y,int victim)
         {
             float cost=0;
-            for(int i=-1;i<game.Count;i++) {
-                var actor=Body(i);
+            for(int i=Street?-Trip.Units:-1;i<game.Count;i++) {
+                if(Street && i<0 && (visibleUnits&(1<<(-1-i)))==0) continue;
+                var actor=cast[i<0?BossSlot-1-i:i];
                 var offset=actor.Chest-new Vector2(x,y);
                 float dx=actor.Size*.4f+53-Mathf.Abs(offset.x);
                 float dy=actor.Size*.39f+56-Mathf.Abs(offset.y);
@@ -260,6 +261,8 @@ namespace Sillyeok
                 ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
+            if(Street && Trip.Pack.Trail[beat.Index].Spill!=0)
+                text=Plus(Trip.Pack.Trail[beat.Index].MainChange(h.Delta));
             if(!beat.Damaging && h.Partner>=0)
                 ui.Oval(x,y,Mathf.Min(132,size*(h.Delta==0?2.21f:1.84f)),size*1.21f,Ink,0,.88f*fade);
             ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,

@@ -74,7 +74,7 @@ namespace Sillyeok
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
-        void OnDestroy() { DropNews(); link?.Dispose(); }
+        void OnDestroy() { ui?.Release(); DropNews(); link?.Dispose(); }
 
         void Go(Page next)
         {

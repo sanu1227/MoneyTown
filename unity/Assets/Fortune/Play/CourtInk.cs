@@ -9,9 +9,10 @@ namespace Sillyeok
         void DrawFloor(HitBeat beat,float wind)
         {
             if(ShowingHistory || beat.Recap) return;
-            if(!Replay && (beat.Hit==null || beat.Landed)) {
+            if(Street) StreetTracks();
+            if(!Replay && StreetWindup && (beat.Hit==null || beat.Landed)) {
                 var s=game;
-                var lead=Body(s.Actor);
+                var lead=WindingUp(s.Actor);
                 int hue=s.Double?Sun:s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
                 float t=1-Mathf.Clamp01(wind/Technique.Windup(s.Cause,s.Spotlight,s.Cue));
                 float r=lead.Size*(1.25f-.25f*t);

@@ -14,9 +14,11 @@ namespace Sillyeok
             public bool Left;
             public Vector2 Chest => Ground-new Vector2(0,Size*.43f+Lift);
         }
-        readonly Figure[] cast=new Figure[5];
+        readonly Figure[] cast=new Figure[BossSlot+6];
         readonly float[] strokes=new float[4];
-        ref Figure Body(int seat) => ref cast[seat<0?BossSlot:seat];
+        ref Figure Body(int seat) => ref cast[seat<0?BossSlot+contactUnit:seat];
+        ref Figure WindingUp(int seat) => ref cast[seat>=0?seat:Street && Trip.Pack.Acting>=0?
+            BossSlot+Trip.Pack.Acting:BossSlot+contactUnit];
         static bool IsSwing(int verb) => verb==5 || verb==7 || verb==8;
         static float Smooth(float t) => Mathf.SmoothStep(0,1,Mathf.Clamp01(t));
         static float Hop(float t) => 4*Mathf.Clamp01(t)*(1-Mathf.Clamp01(t));
@@ -28,7 +30,9 @@ namespace Sillyeok
             var s=game;
             var hit=beat.Hit;
             float poseAt=beat.Thrown?hit.At+HitBeat.Flight:tick;
-            cast[BossSlot]=new Figure {
+            contactUnit=0;
+            if(Street) PlacePack(beat,tick);
+            else cast[BossSlot]=new Figure {
                 Ground=new Vector2(OpponentX,OpponentY),Size=s.Stage==2?318:s.Stage==1?222:214,
                 Lift=3*Mathf.Sin(poseAt*.21f),Left=true,Tint=White
             };
@@ -54,6 +58,7 @@ namespace Sillyeok
                 // Perspective follows the rendered feet, never the next destination.
                 float depth=Mathf.InverseLerp(Ring.Back,Ring.Front,ground.y);
                 float size=Mathf.Lerp(124,166,depth)*(f.Hero==2?.91f:f.Hero==3?1.04f:1);
+                if(Street) size*=.84f;
                 bool left=moving && f.X!=f.StartX?f.X<f.StartX:ground.x>Ring.Center;
                 actor=new Figure { Ground=ground,Size=size,Tint=White,Left=left,Step=verb,StepAge=action };
                 strokes[i]=-1;
@@ -78,7 +83,8 @@ namespace Sillyeok
                 }
             }
 
-            if(!Replay && wind<=4.5f && s.Cause!=Technique.Overtime) {
+            if(Street) for(int i=0;i<s.Count;i++) RoadFooting(ref cast[i],i);
+            if(!Replay && StreetWindup && s.Phase==Phase.Fight && wind<=4.5f && s.Cause!=Technique.Overtime) {
                 float t=Smooth((4.5f-wind)/3);
                 LeanBack(s.Actor,s.Verb,t);
                 if(s.Partner>=0) LeanBack(s.Partner,s.PartnerVerb,t);
@@ -92,7 +98,7 @@ namespace Sillyeok
 
         void LeanBack(int seat,int verb,float t)
         {
-            ref var actor=ref Body(seat);
+            ref var actor=ref WindingUp(seat);
             actor.Ground.x+=(actor.Left?1:-1)*t*(seat<0?19:13);
             actor.Tilt=(actor.Left?-1:1)*5*t;
             if(seat<0) { actor.Lift-=12*t; return; }
@@ -112,9 +118,9 @@ namespace Sillyeok
             var actor=Body(seat);
             Vector2 direction=move/length;
             float limit=length;
-            for(int i=-1;i<game.Count;i++) {
-                if(i==seat) continue;
-                var other=Body(i);
+            for(int i=Street?-Trip.Units:-1;i<game.Count;i++) {
+                if(i==seat || (Street && i<0 && (visibleUnits&(1<<(-1-i)))==0)) continue;
+                var other=cast[i<0?BossSlot-1-i:i];
                 Vector2 offset=other.Chest-actor.Chest;
                 float along=Vector2.Dot(offset,direction);
                 if(along<=0) continue;
@@ -212,9 +218,10 @@ namespace Sillyeok
                         float side=push.x>=0?1:-1;
                         b.Ground.x+=push.x*k*(h.To<0?52:72);
                         b.Ground.y+=push.y*k*22;
-                        b.Lift=k*(h.To<0?game.Stage==2?17:27:47);
+                        b.Lift=(Street && h.To<0?b.Lift:0)+k*(h.To<0?game.Stage==2?17:27:47);
                         if(h.To<0 && game.Stage==2) b.Size*=1-.068f*k;
-                        b.Tilt=-side*k*(h.To<0?9:18);
+                        if(Street && h.To<0) b.Tilt-=side*k*9;
+                        else b.Tilt=-side*k*(h.To<0?9:18);
                         if(beat.Age<beat.Freeze && feedback>0) b.Tint=feedback==2?0xff9380:0xffd9c5;
                     } else if(h.To<0) {
                         b.Pose=4;
@@ -231,7 +238,8 @@ namespace Sillyeok
             }
             if(beat.Slam>0 && feedback>0 && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
-            ui.Art(Venue,-1,-24,-13.5f,1648,927);
+            if(Street) DrawRoad();
+            else ui.Art(Venue,-1,-24,-13.5f,1648,927);
             if(!ShowingHistory && !OnNight) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));
             KeepInside();
             DrawFloor(beat,wind);
@@ -245,13 +253,24 @@ namespace Sillyeok
             ui.NextGroup();
             // The opened capsule and loose tokens fly behind faces and held props.
             if(h!=null && h.Cause==Technique.Pouch && beat.Landed) OpenCapsule(beat,point);
+            PaintCast(h,beat);
+            ui.NextGroup();
+            LandingBurst(beat);
+            numberRect=default;
+            if(h!=null && beat.Age<15) DrawStrike(beat,point,push);
+            if(Street) StreetEffects(beat);
+        }
+
+        void PaintCast(Impact h,HitBeat beat)
+        {
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;
             int count=0;
-            for(int seat=-1;seat<game.Count;seat++) {
+            for(int seat=Street?-Trip.Units:-1;seat<game.Count;seat++) {
+                if(Street && seat<0 && (visibleUnits&(1<<(-1-seat)))==0) continue;
                 int at=count++;
                 bool lead=striking && seat>=0 && (seat==h.From || seat==h.Partner);
-                float depth=lead?float.MaxValue:Body(seat).Ground.y;
+                float depth=lead?float.MaxValue:cast[seat<0?BossSlot-1-seat:seat].Ground.y;
                 while(at>0 && depth<orderDepth[at-1]) {
                     orderDepth[at]=orderDepth[at-1];
                     orderSeat[at]=orderSeat[at-1];
@@ -260,17 +279,16 @@ namespace Sillyeok
                 orderDepth[at]=depth;
                 orderSeat[at]=seat;
             }
-            for(int i=0;i<count;i++)
-                if(orderSeat[i]<0) DrawOpponent(beat);
-                else DrawFighter(orderSeat[i]);
-            ui.NextGroup();
-            LandingBurst(beat);
-            numberRect=default;
-            if(h!=null && beat.Age<15) DrawStrike(beat,point,push);
+            for(int i=0;i<count;i++) {
+                int seat=orderSeat[i];
+                if(seat>=0) DrawFighter(seat);
+                else if(Street) DrawStreetUnit(-1-seat,beat);
+                else DrawOpponent(beat);
+            }
         }
 
-        readonly float[] orderDepth=new float[5];
-        readonly int[] orderSeat=new int[5];
+        readonly float[] orderDepth=new float[BossSlot+6];
+        readonly int[] orderSeat=new int[BossSlot+6];
         void KeepInside()
         {
             for(int i=0;i<game.Count;i++) {
@@ -310,7 +328,7 @@ namespace Sillyeok
             ui.Oval(x,y+2,size*.86f,size*.16f,Ink,5);
             ui.Oval(x,y+2,size*.85f,size*.15f,Colors[hero],3);
             if(i==me) ui.Oval(x,y+2,size*.95f,size*.21f,White,3);
-            ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint);
+            ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
             if(strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
         }
     }
