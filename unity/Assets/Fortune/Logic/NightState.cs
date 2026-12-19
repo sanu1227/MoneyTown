@@ -64,6 +64,7 @@ namespace Sillyeok
         internal void Arrive(DrawBag draw)
         {
             Visited|=Mask;
+            if(Traffic && Round==0) Array.Clear(Passes,0,Passes.Length);
             if(Key!=0)
                 for(int slot=3;slot<12;slot++) if(NightCatalog.RewardAt(slot)==Key)
                     foreach(var kit in Kits) kit.Add(slot,draw);
@@ -110,6 +111,7 @@ namespace Sillyeok
             copy.Zones=(int[])Zones.Clone();
             copy.Kits=new NightKit[Kits.Length];
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
+            if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
             if(Carries) copy.Cases=Array.ConvertAll(Cases,p=>p.Copy());
             copy.Pack=new NightPack();
             copy.PaidSignals=copy.PaidMix=copy.PaidGold=copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;

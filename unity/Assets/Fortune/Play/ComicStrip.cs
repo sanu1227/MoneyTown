@@ -9,6 +9,7 @@ namespace Sillyeok
         static string GagName(Gag joke)
         {
             switch(joke) {
+                case Gag.Traffic: return "긴급 출동";
                 case Gag.Dodged: return "얼굴로 피했다";
                 case Gag.RivalMedic: return "경쟁사 전담 의사";
                 case Gag.Friend: return "우정 테스트";
@@ -40,6 +41,7 @@ namespace Sillyeok
             if(endingGag==1) return "……";
             if(endingGag==2) return "나만 왜 이래!";
             if(endingGag==3) return "계획대로야!";
+            if(c.Joke==Gag.Traffic) return RoadLines[2*Trip.Zones[c.Round/4]+1];
             if(c.Joke==Gag.Delivery) return ParcelReply(c);
             if(c.Joke==Gag.Broadcast) return BroadcastReply(c);
             if(c.Ride>0) {
@@ -105,6 +107,7 @@ namespace Sillyeok
             int responder=c.To>=0 && c.From!=c.To && c.To!=speaker?c.To:
                 c.From<0 && c.To>=0?c.To:(star+1)%game.Count;
             if(speaker<0) responder=0;
+            if(c.Vehicle>0 && speaker>=0) responder=(speaker+1)%game.Count;
             bool hurt=c.Delta<0;
             string where=OnNight?C.Zone[Trip.Zones[c.Round/4]]:Roster.Streets[c.Round];
             string ground=OnNight?(c.Round%4==3?NightGrounds:Roads)[Trip.Zones[c.Round/4]]:
@@ -118,9 +121,11 @@ namespace Sillyeok
             b.Box(37,28,305,69,Sun,12);
             b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
             bool aired=c.Joke==Gag.Broadcast;
-            b.Words(c.Parcel>0?NightCarry.Names[c.Parcel-1]:aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
+            int vehicle=c.Vehicle>0?Trip.Zones[c.Round/4]:-1;
+            int dir=vehicle>=0?NightRoad.Direction(c.Round%4,c.Vehicle):-1;
+            b.Words(vehicle>=0?NightRoad.Vehicles[vehicle]:c.Parcel>0?NightCarry.Names[c.Parcel-1]:aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
             b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
-            string cause=c.Parcel>0?"인계품   /   "+NightCarry.Stamp(c.Parcel-1,Trip.Cases[c.Round/4-1].Face):aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
+            string cause=vehicle>=0?NightRoad.Directions[dir]+"    "+RoadRate(c.Round%4,dir):c.Parcel>0?"인계품   /   "+NightCarry.Stamp(c.Parcel-1,Trip.Cases[c.Round/4-1].Face):aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
                 c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
             b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+TurnTable.Number(c.Stub),
                 950,64,602,35,20,Milk,Right);
@@ -150,7 +155,7 @@ namespace Sillyeok
             b.Box(1127,127,13,550,Ink);
 
             float boast=Hop(age/.4f)*motion;
-            string talk=c.Parcel>0?"나 열어 본다?":aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
+            string talk=vehicle>=0?RoadLines[2*vehicle]:c.Parcel>0?"나 열어 본다?":aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
             if(c.Ride>0) {
                 int rider=game.Players[speaker].Hero, leg=(c.Ride-1)/4;
                 float lift=leg==0?56:leg==3?32:15;
@@ -178,16 +183,19 @@ namespace Sillyeok
 
             if(age>=.47f) {
                 b.Star(new Vector2(835,399),319+impact*70,16+impact*9,.91f);
-                bool self=c.From==c.To;
+                bool self=c.From==c.To && vehicle<0;
                 int scale=self?353:299;
-                if(!self) {
+                if(vehicle>=0) {
+                    b.Oval(654,540,259,45,Ink,0,.32f);
+                    b.Midway(new RideMotion(new RoadMotion(vehicle,648+58*impact,544-23*impact,1.54f,age*motion)));
+                } else if(!self) {
                     if(c.Mate>=0) CutActor(b,c,c.Mate,2,590,460,201,false,12*impact,13);
                     CutActor(b,c,c.From,5,665+45*impact,581,c.Mate>=0?259:scale,false,6*impact,-8);
                 }
                 CutActor(b,c,c.To,hurt?3:2,self?803:951+28*impact,576,scale,!self,37*impact,hurt?-12-impact*15:8);
                 string from=CutName(c,c.From,print)+(c.Mate>=0?" + "+CutName(c,c.Mate,print):"");
                 b.Box(499,145,600,62,Ink,9);
-                b.Words(from+(self?"   /   스스로":"   /   "+(c.Delta==0?"접촉":c.Delta>0?"치료":"공격")),511,146,576,56,25,White);
+                b.Words(vehicle>=0?from+"   /   "+NightRoad.Reactions[NightRoad.Effect(vehicle,c.Round%4)]:from+(self?"   /   스스로":"   /   "+(c.Delta==0?"접촉":c.Delta>0?"치료":"공격")),511,146,576,56,25,White);
                 b.Words(c.Delta==0?"0":Plus(c.Delta),581,199,437,139,112,hurt?Sun:White,
                     border:4,lettering:lettering,rotation:7);
                 b.Box(492,594,613,65,Ink,10);

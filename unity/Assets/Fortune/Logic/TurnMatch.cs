@@ -9,7 +9,7 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
@@ -26,6 +26,11 @@ namespace Sillyeok
                 s.Night.Signals=s.Night.MixedGear && signals;
                 s.Night.Party=party;
                 s.Night.Carries=s.Night.Signals && carry;
+                s.Night.Traffic=s.Night.Carries && traffic;
+                if(s.Night.Traffic) {
+                    if(s.Night.Passes.Length==0) s.Night.Passes=new RoadPass[3];
+                    night.RoadSeed(turnSeed);
+                }
                 if(s.Night.Signals) broadcasts=SignalTicket.Reel(turnSeed);
             }
             t.Reset(s.Count);

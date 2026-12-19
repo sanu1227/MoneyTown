@@ -16,16 +16,26 @@ namespace Sillyeok
             Stunt=stunt;
             Display=true;
         }
+        internal RideMotion(RoadMotion road)
+        {
+            this=default;
+            Zone=road.Zone;
+            Time=road.Time;
+            Road=road;
+            Display=true;
+        }
+        internal readonly RoadMotion Road;
         public readonly Vector2[] Receivers;
         public readonly int ReceiverCount;
         public readonly Vector2 Contact;
         internal readonly StuntMotion Stunt;
         public int Area => Zone/5;
         public float Floor => 737-133*Roll;
-        public RideMotion(Frame s,HitBeat beat,Vector2 point,float clock,float tick,int strength,float tray,Vector2[] targets,int count,StuntMotion stunt=default)
+        public RideMotion(Frame s,HitBeat beat,Vector2 point,float clock,float tick,int strength,float tray,Vector2[] targets,int count,StuntMotion stunt=default,RoadMotion road=default)
         {
             this=default;
             Stunt=stunt;
+            Road=road;
             var t=s.Turn;
             Zone=TurnTable.Zone(s);
             Arena=s.Night==null || s.Night.Boss;

@@ -128,6 +128,7 @@ namespace Sillyeok
             ui.Badge(337,154,232,60,Sun);
             ui.Words(n.Mission,352,152,200,60,27,Ink);
             ui.Words(n.Order,588,152,661,62,25,White);
+            if(HasTraffic) RoadForecast(false);
             ui.Badge(1157,233,396,40,Ink,8);
             ui.Words("기본 행동 확률   ·   "+RuleName(game.Rule),1174,231,356,41,18,Sun);
             for(int i=0;i<game.Count;i++) {
@@ -145,14 +146,14 @@ namespace Sillyeok
             float span=(count==2?147:count==3?109:84);
             for(int i=0;i<count;i++) {
                 float x=228+(i-(count-1)*.5f)*span;
-                float y=357+(i%2)*11;
+                float y=366+(i%2)*10;
                 bool marked=(n.Marks&(1<<i))!=0;
                 int kind=NightState.Kind(i);
                 bool hot=Area("nightSpecies"+kind,x-span*.5f,260,span,141);
                 if(hot || kind==streetInfo) ui.Oval(x,y-4,span*.94f,32,hot?Milk:Sun);
                 ui.Oval(x,y,span*.76f,18,Ink,0,.2f);
-                ui.Rival(n.UnitArt(i),x,y,span*1.06f,129,i%2!=0);
-                if(marked) StreetKey(x,y-126,.77f);
+                ui.Rival(n.UnitArt(i),x,y,span*1.05f,108,i%2!=0);
+                if(marked) StreetKey(x,y-99,.71f);
                 ui.Words(n.UnitHP(i).ToString(),x-29,y,58,40,22,White,border:2);
             }
             ui.Words(n.Order,64,204,329,54,20,Ink);

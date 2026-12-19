@@ -169,7 +169,7 @@ namespace Sillyeok
                                 Select("nightTab5"); yield return end;
                                 Select("nightSeat"+n.StuntBy); yield return end;
                                 CheckThat(nightSheet && nightTab==5 && nightSeat==n.StuntBy &&
-                                    game.Now==before && HasMix && SheetCount==8 && HasCarry && options.Exists(c=>c.Id=="nightTab6"),"ride preview "+stage);
+                                    game.Now==before && HasMix && SheetCount==9 && HasCarry && HasTraffic && options.Exists(c=>c.Id=="nightTab6"),"ride preview "+stage);
                                 Shot("ride-board"+leg);
                                 Select("nightClose"); yield return end;
                             }
@@ -348,6 +348,18 @@ namespace Sillyeok
                 while(prediction.Battles==0 && Clock<stop) yield return end;
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
+                if(n.Round==0 || n.Boss) {
+                    CheckThat(HasTraffic && n.Passes.Length==3,"traffic active "+step);
+                    if(n.Round==0) Select("nightTraffic");
+                    else Select("nightSheet");
+                    yield return end;
+                    if(n.Boss) { Select("nightTab8"); yield return end; }
+                    CheckThat(nightSheet && nightTab==8 && options.Exists(c=>c.Id=="nightTab7"),"lane record "+step);
+                    if(n.Round==0) CheckThat(Array.TrueForAll(n.Passes,lane=>!lane.Seen),"unused roads");
+                    else CheckThat(!Array.Exists(n.Passes,lane=>lane.Seen && !lane.Hit),"past lanes");
+                    Shot("lanes"+step);
+                    Select("nightClose"); yield return end;
+                }
                 if(n.Round==0) {
                     Select("nightSheet"); yield return end;
                     Select("nightTab7"); yield return end;
@@ -359,7 +371,7 @@ namespace Sillyeok
                 if(step==0 || step==15) {
                     Select("nightChances"); yield return end;
                     Select("nightMix"); yield return end;
-                    CheckThat(HasMix && nightTab==6 && nightSeat==me && SheetCount==8 && HasCarry,"three-outcome forecast");
+                    CheckThat(HasMix && nightTab==6 && nightSeat==me && SheetCount==9 && HasCarry && HasTraffic,"three-outcome forecast");
                     Shot(step==0?"gear-forecast":"gear-set");
                     if(step==15) {
                         int friend=Array.FindIndex(n.Kits,a=>NightMix.Code(a)>=0);
@@ -673,7 +685,7 @@ namespace Sillyeok
             CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
-                room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Party==party,"entry");
+                room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);
@@ -780,6 +792,13 @@ namespace Sillyeok
                     "own and crew receipts on each device");
                 Debug.Log("FESTIVAL_ONLINE_GEAR_OK mixed="+HasMix+" seats="+(owned+seen)+" recipes="+Stamps.GearCount);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
+                if(Trip.Traffic) {
+                    CheckThat(Trip.Passes.Length==3,"online street log");
+                    Select("nightTraffic"); yield return end;
+                    CheckThat(nightSheet && nightTab==8,"read lane results");
+                    Shot("traffic");
+                    Select("nightClose"); yield return end;
+                }
                 if(Trip.Carries) {
                     CheckThat(Trip.Cases.Length==5 && Trip.Valid(game),"online luggage record");
                     Debug.Log("FESTIVAL_CASES_ONLINE sent=5 opened="+Trip.OpenedCases);

@@ -63,7 +63,7 @@ namespace Sillyeok
                 nightSeat=me; nightSlot=0; nightTab=0;
             }
             if(nightKey!=n.Key) {
-                nightKey=n.Key; lastBoarding=-1; caseView=-1;
+                nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 nightTask=null; prediction=default; nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
@@ -140,6 +140,11 @@ namespace Sillyeok
             }
             if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
             if(!OnNight) return false;
+            if(HasTraffic && Down(KeyCode.H) && (nightSheet || !InFight || keys.Owner(KeyCode.H)<0)) {
+                if(nightSheet && nightTab==8) NightSheet(false);
+                else Activate("nightTraffic");
+                return true;
+            }
             if(HasCarry && Down(KeyCode.F10)) {
                 if(nightSheet && nightTab==7) NightSheet(false);
                 else Activate("nightCarry");
@@ -262,6 +267,7 @@ namespace Sillyeok
                 if(sample!=null && sample.Mix) nightSeat=sample.Employee;
                 nightTab=6; return;
             }
+            if(id=="nightTraffic" && HasTraffic) { NightSheet(true); nightTab=8; return; }
             if(id=="nightRide" && HasStunts) { NightSheet(true); nightTab=5; return; }
             if(id=="nightWork" && HasWork) { NightSheet(true); nightTab=4; return; }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }

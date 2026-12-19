@@ -9,7 +9,11 @@ namespace Sillyeok
         // foreground. The track is attached to the venue, not to the HUD.
         public void Draw(bool front)
         {
-            if(scene.Display) { StuntProp(front); return; }
+            if(scene.Display) {
+                if(scene.Road.Visible) RoadVehicle(scene.Road);
+                else StuntProp(front);
+                return;
+            }
             if(front) {
                 Foreground();
                 if(scene.Stunt.Scale>0) StuntProp(true);
@@ -57,6 +61,7 @@ namespace Sillyeok
                 ReceiverMarks();
             }
             FloorMarks();
+            if(scene.Road.Visible) RoadPaint(scene.Road);
             if(scene.Stunt.Scale>0) StuntProp(false);
         }
 

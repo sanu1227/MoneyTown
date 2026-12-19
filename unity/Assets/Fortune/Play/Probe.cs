@@ -14,6 +14,7 @@ namespace Sillyeok
         // Only compiled in the isolated FestivalQA player. No debug input or seed override ships.
         float PracticeRate=1;
         string folder,kind;
+        string[] savePrefixes;
         bool failed;
 
         static string Arg(string key)
@@ -25,6 +26,8 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
+            string requested=Arg("save-prefixes");
+            if(requested!="") savePrefixes=requested.Split(',');
             if(kind!="turns" && kind!="night" && kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
                 kind!="press" && kind!="crowd" && kind!="latejoin" && kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
             if(kind!="solo") Application.targetFrameRate=30;
@@ -145,7 +148,10 @@ namespace Sillyeok
                 else {
                     string path=Path.Combine(folder,kind+"-"+title+".png");
                     CheckThat(!File.Exists(path),"duplicate capture "+title);
-                    File.WriteAllBytes(path,tex.EncodeToPNG());
+                    // Rendering and validity checks always run. Long suites can
+                    // retain just the requested evidence without cycling GBs of PNGs.
+                    if(savePrefixes==null || Array.Exists(savePrefixes,p=>title.StartsWith(p,StringComparison.Ordinal)))
+                        File.WriteAllBytes(path,tex.EncodeToPNG());
                     if(guideStage>=0) {
                         string directory=Path.Combine(folder,"guide");
                         Directory.CreateDirectory(directory);

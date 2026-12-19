@@ -163,10 +163,11 @@ internal static partial class NightChecks
     {
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
         Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
-            TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.Total==TurnSample.CarryStart+25,"all boarding scenes");
+            TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.Total==TurnSample.RoadStart+90,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
+            RoadPass firstLane=default;
             for(int seat=0;seat<4;seat++) {
                 var sample=new TurnSample(i,seat);
                 var p=sample.Round;
@@ -192,6 +193,15 @@ internal static partial class NightChecks
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                if(sample.Road) {
+                    var pass=s.Night.Crossing;
+                    if(seat==0) firstLane=pass;
+                    else Check(pass.Equals(firstLane),"road changed with performer "+i);
+                    Check(s.Night.Zone==(i-TurnSample.RoadStart)/3 && s.Night.Round==(i-TurnSample.RoadStart)%3 &&
+                        pass.Hit && pass.At>opened && pass.Applied>0 && pass.Delta!=0 &&
+                        s.Turn.CutCount==1 && s.Turn.Cuts[0].Joke==Gag.Traffic &&
+                        s.Turn.Cuts[0].Vehicle==pass.Face,"road scene "+i);
+                }
                 if(sample.Parcel) {
                     var receipt=s.Night.Incoming;
                     Check(receipt.Opened && receipt.At>opened && receipt.Opener==sample.Employee &&

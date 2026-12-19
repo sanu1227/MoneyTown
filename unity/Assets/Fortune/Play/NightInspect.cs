@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업·합작","돌발 탑승","F8  짝짝이","F10 인계품"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업·합작","돌발 탑승","F8  짝짝이","F10 인계품","H  출동"};
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
@@ -38,8 +38,8 @@ namespace Sillyeok
             NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+(Street?Trip.Mission:C.Stage[Trip.Enemy]));
             ui.Words(Trip.IsRehearsal?"연습용 빌드":game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
-            int gap=HasCarry?135:HasMix?155:180;
-            for(int i=0;i<SheetCount;i++) Button("nightTab"+i,SheetPages[i],45+i*gap,117,gap-9,58,i==nightTab?Sun:Indigo,HasMix?21:24);
+            int gap=HasTraffic?120:HasCarry?135:HasMix?155:180;
+            for(int i=0;i<SheetCount;i++) Button("nightTab"+i,SheetPages[i],45+i*gap,117,gap-9,58,i==nightTab?Sun:Indigo,HasTraffic?19:HasMix?21:24);
             string detail=Trip.IsStreetTrial?"일반전 연습   /   통과 "+Trip.Wins+" / 3":
                 "승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기");
             ui.Words(detail+"     /     "+RuleName(game.Rule),
@@ -52,6 +52,7 @@ namespace Sillyeok
             if(nightTab==5 && HasStunts) InspectRides();
             if(nightTab==6 && HasMix) InspectMix();
             if(nightTab==7 && HasCarry) InspectCases();
+            if(nightTab==8 && HasTraffic) InspectRoads();
         }
 
         void InspectSeats()

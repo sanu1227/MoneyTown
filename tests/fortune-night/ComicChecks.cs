@@ -6,7 +6,7 @@ internal static partial class NightChecks
 {
     static void ComicChecks()
     {
-        int paired=0,gags=0,verified=0,entries=0,changed=0,blunders=0;
+        int paired=0,gags=0,verified=0,entries=0,changed=0,blunders=0,lanes=0;
         for(int size=2;size<=4;size++)
         for(int run=0;run<100;run++) {
             bool night=run%2==0;
@@ -29,6 +29,10 @@ internal static partial class NightChecks
                     s.RoundKey==b.RoundKey && s.Now==b.Now && t.Id==b.Turn.Id && t.Stub==b.Turn.Stub &&
                     s.Latest?.Delta==b.Latest?.Delta && s.Latest?.From==b.Latest?.From &&
                     s.Latest?.To==b.Latest?.To && s.Latest?.Combo==b.Latest?.Combo,"comic changed gameplay");
+                if(night && s.Night.Crossing.Hit && s.Now==s.Night.Crossing.At) {
+                    Check(s.Night.Crossing.Equals(b.Night.Crossing),"boast changed reaction or target");
+                    lanes++;
+                }
                 Check(TurnState.Valid(s) && TurnState.Valid(b),"cut validation");
                 if(s.Latest?.Blunder==true && s.Now==s.Latest.At) blunders++;
                 if(t.CutCount==0) continue;
@@ -67,6 +71,7 @@ internal static partial class NightChecks
             bad=keep; bad.Stub=200; Reject(bad);
             bad=keep; bad.Unit=-2; Reject(bad);
             bad=keep; bad.Ride=25; Reject(bad);
+            bad=keep; bad.Vehicle=9; Reject(bad);
             bad=keep; bad.Combo=17; Reject(bad);
             bad=keep; bad.Delta=int.MinValue; Reject(bad);
             if(t.CutCount>1) Reject(t.Cuts[1]);
@@ -79,7 +84,8 @@ internal static partial class NightChecks
         while(old.State.Phase!=Phase.Result) old.Tick();
         Check(old.State.Turn.CutCount==0,"do not add captions to legacy rooms");
         int types=NightCatalog.Bits(gags);
+        Check(lanes>500 && (gags&(1<<(int)Gag.Traffic))!=0,"road delivery and black box");
         Check(paired>0 && (gags&(1<<(int)Gag.Boarding))!=0 && blunders>1000 && changed>1000 && types>=13 && entries>3000,"natural comedy coverage");
-        Console.WriteLine($"Comic checks · 300 games in pairs, {types} punchlines, {entries} turns, {verified} exact hits, {changed} different captions, {paired} duet rides");
+        Console.WriteLine($"Comic checks · 300 games in pairs, {types} punchlines, {entries} turns, {verified} exact hits, {changed} different captions, {paired} duet rides, {lanes} identical vehicle stamps");
     }
 }

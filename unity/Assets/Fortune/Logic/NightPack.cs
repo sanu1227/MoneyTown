@@ -210,7 +210,8 @@ namespace Sillyeok
     {
         public NightPack Pack=new NightPack();
         public StreetGoal Goal => NightCatalog.Goals[Enemy];
-        public int Units => Boss?0:Goal==StreetGoal.Sweep?3:Goal==StreetGoal.Rush?6:4;
+        public int Units => UnitCount(Goal);
+        internal static int UnitCount(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Sweep?3:goal==StreetGoal.Rush?6:4;
         public int Front => FrontSize(Goal);
         public static int FrontSize(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Waves?2:
             goal==StreetGoal.Sweep || goal==StreetGoal.Rush?3:4;

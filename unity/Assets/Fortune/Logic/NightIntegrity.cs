@@ -97,7 +97,7 @@ namespace Sillyeok
                     h.Root>WorkRoll || Spent(Leg)==0)) return false;
                 lastTime=h.At;
             }
-            return ValidStunt(s) && ValidMix(s);
+            return ValidStunt(s) && ValidMix(s) && ValidRoad(s);
         }
 
         static bool Action(int cause,int actor,int mate,int streak,bool doubled)

@@ -20,9 +20,9 @@ namespace Sillyeok
         // stays muted on the test PC. No microphone, Windows audio session or desktop is captured.
         void WriteCue(AudioSource player,int index)
         {
+            if(cueCounts!=null) cueCounts[index]++;
             if(movieFrame<0) return;
             var samples=sounds[index];
-            if(cueCounts!=null) cueCounts[index]++;
             int offset=movieFrame*Hz/MovieFps;
             float pitch=player.pitch,pan=player.panStereo,gain=player.volume;
             float left=gain*Mathf.Sqrt(.5f*(1-pan)),right=gain*Mathf.Sqrt(.5f*(1+pan));

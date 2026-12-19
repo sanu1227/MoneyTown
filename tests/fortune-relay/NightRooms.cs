@@ -91,6 +91,20 @@ internal static class NightRooms
                 !shared.State.Night.Carries,"0.23 fallback with broadcasts");
             shared.CarryRules=true;
             Check(!shared.IsValid(),"mismatched shipment room");
+            var noCarry=Hello(true);
+            noCarry.SupportsTraffic=true;
+            Check(rooms.Enter(noCarry).error!=null,"road without carry");
+            var up=Hello(true); up.SupportsCarry=true; up.SupportsTraffic=first;
+            var firstSeat=rooms.Enter(up);
+            var down=Hello(true,firstSeat.player.Code); down.SupportsCarry=true; down.SupportsTraffic=!first;
+            var secondSeat=rooms.Enter(down);
+            rooms.Receive(firstSeat.player,firstSeat.id,new Request{Op="ready",Value=1});
+            rooms.Receive(secondSeat.player,secondSeat.id,new Request{Op="ready",Value=1});
+            var oldCarry=Wire.Decode<Report>(rooms.Snapshot(firstSeat.player,firstSeat.id));
+            Check(oldCarry.IsValid() && oldCarry.Playing && oldCarry.CarryRules && oldCarry.State.Night.Carries &&
+                !oldCarry.TrafficRules && !oldCarry.State.Night.Traffic,"0.24 retains parcels without roads");
+            oldCarry.TrafficRules=true;
+            Check(!oldCarry.IsValid(),"mismatched road room");
             var special=Hello(true);
             special.Party=true; special.Expedition=false;
             Check(rooms.Enter(special).error!=null,"no quick special");
@@ -151,7 +165,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -192,7 +206,7 @@ internal static class NightRooms
                 Check(view.Playing && view.Run==run && n.Key==0,"start");
                 Level(0,1);
                 Special(0,party?0:1,run);
-                Check(view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
+                Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
                 var mismatch=View();
@@ -244,6 +258,7 @@ internal static class NightRooms
                         request.SupportsSignals=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop packages mid-run");
                         request.SupportsCarry=true;
+                        request.SupportsTraffic=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

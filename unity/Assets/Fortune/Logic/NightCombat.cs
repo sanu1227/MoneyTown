@@ -319,6 +319,10 @@ namespace Sillyeok
                 if(to<0 && actor==starter) healFoe+=h.Delta;
             }
 
+            if(primary && starter==Foe && n.Traffic) {
+                priority=0;
+                PassVehicle(h);
+            }
             if(Alive) {
                 priority=0;
                 if(primary) {

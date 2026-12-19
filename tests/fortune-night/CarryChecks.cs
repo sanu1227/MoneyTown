@@ -132,7 +132,7 @@ internal static partial class NightChecks
             int origin=route[leg-1];
             if(found[origin]) continue;
             int zone=route[leg];
-            var practice=PracticeRound.StreetTrial(seed,0,zone,1,true);
+            var practice=PracticeRound.StreetTrial(seed,0,zone,1,true,traffic:false);
             var s=practice.State; var n=s.Night;
             while(s.Phase!=Phase.Result && !n.Incoming.Opened && n.Round==0 && s.Turn.Id<=4) {
                 if(s.Picking) practice.Stamp(s.Turn.Id,5+s.Turn.Id%4);

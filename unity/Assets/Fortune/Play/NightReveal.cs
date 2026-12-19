@@ -66,9 +66,12 @@ namespace Sillyeok
                 ui.Words((streetInfo+1)+" / 3  ›",307,431,81,45,21,Indigo);
             }
             ui.Words(C.StageRule[n.Boss?n.Enemy:n.UnitArt(streetInfo)],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
-            Dashes(70,635,313,Ink);
-            ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
-                n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):"두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
+            if(!n.Boss && HasTraffic) RoadForecast(true);
+            else {
+                Dashes(70,635,313,Ink);
+                ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
+                n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):    "두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
+            }
             RevealFooter();
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);

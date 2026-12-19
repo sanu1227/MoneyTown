@@ -267,11 +267,25 @@ namespace Sillyeok
             Shot("cinema");
             int floors=0;
             int checkedStrips=0;
-            int rides=0,gear=0,broadcasts=0,parcels=0;
+            int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0;
+            CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
             for(int index=0;index<TurnSample.Total;index++) {
+                int road=index-TurnSample.RoadStart;
+                if(road==0) {
+                    Select("turnFilmRoads"); yield return end;
+                    // Count actual Play() calls even on slow ticks. A held windup
+                    // frame may be rendered multiple times without a second horn.
+                    silent=false; effectsLevel=7;
+                    cueCounts=new int[tones.Length];
+                }
+                bool horn=false;
+                if(road>=0 && road%15==0) {
+                    Select("turnFilmArea"+road/15); yield return end; Shot("garage"+road/15);
+                }
+                bool takeRoad=road>=0 && (road<3 || road%9==5 || road==86 || road==75 || road==89);
                 int parcel=index-TurnSample.CarryStart;
                 if(parcel==0) { Select("turnFilmCases"); yield return end; }
-                if(parcel>=0 && parcel%5==0) {
+                if(road<0 && parcel>=0 && parcel%5==0) {
                     Select("turnFilmArea"+parcel/5); yield return end; Shot("depot"+parcel/5);
                 }
                 int episode=index-TurnSample.SignalStart;
@@ -312,6 +326,7 @@ namespace Sillyeok
                 }
                 if(index==6 || index==12) feedback=0;
                 if(index==7 || index==13) feedback=2;
+                if(sample.Road) feedback=road==6?0:road==7?1:2;
                 Select(TurnButtons[index%4]);
                 int cap=600;
                 while(!SampleFinished && --cap>0) {
@@ -354,6 +369,32 @@ namespace Sillyeok
                             feedback=2;
                         }
                     }
+                    if(sample.Road && Trip.Approaching) {
+                        int ticks=game.TargetAt-game.PhaseTicks;
+                        if(ticks==17) {
+                            yield return end;
+                            CheckThat(Trip.Valid(game) && !Trip.Crossing.HasEffect && lastHorn==game.Roll,"horn "+road);
+                            horn=true;
+                        }
+                        if(ticks==8 && (takeRoad || road==6 || road==7)) {
+                            yield return end;
+                            Shot("horn"+road);
+                        }
+                    }
+                    if(sample.Road && Trip.Crossing.Hit && game.Now-Trip.Crossing.At==6) {
+                        yield return end;
+                        var truck=Trip.Crossing;
+                        CheckThat(Trip.Valid(game) && truck.HasEffect && Trip.Round==road%3 && Trip.Zone==road/3,"pass "+road);
+                        if(takeRoad || road==6 || road==7) Shot("truck"+road);
+                        CheckThat(horn && cueCounts[FirstRoadCue+floor]==1,"one horn per lane "+road);
+                        for(int type=0;type<6;type++) {
+                            int cue=FirstRoadCue+type;
+                            horns+=cueCounts[cue];
+                            cueCounts[cue]=0;
+                        }
+                        if(truck.Aim!=truck.To) bends++;
+                        passed++;
+                    }
                     if(sample.Parcel && Trip.InFlight(game)) {
                         int time=game.Now-Trip.CaseAt;
                         if(time==8) yield return end;
@@ -390,7 +431,7 @@ namespace Sillyeok
                         yield return end;
                         Shot("signalHit"+episode);
                     }
-                    if(!sample.Mix && game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
+                    if(!sample.Road && !sample.Mix && game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
                         yield return end;
                         if(index<12 || index%2==0 || index>=TurnSample.BlackStart) Shot("scene"+index);
                     }
@@ -409,7 +450,7 @@ namespace Sillyeok
                         Shot("receipt");
                         Select("nightClose"); yield return end;
                     }
-                } else if(index<12 || index%10==3 || index>=TurnSample.BlackStart) Shot("outcome"+index);
+                } else if(!sample.Road && (index<12 || index%10==3 || index>=TurnSample.BlackStart)) Shot("outcome"+index);
                 if(game.Turn.CutCount>0 && game.Turn.Cuts[0].From>=0 && game.Turn.Cuts[0].To<0 &&
                     game.Turn.Cuts[0].Delta>0 && checkedStrips==0) {
                     Select("turnCut"); yield return end;
@@ -418,6 +459,16 @@ namespace Sillyeok
                     Shot("medic");
                     Select("turnCutBack"); yield return end;
                     checkedStrips++;
+                }
+                if(sample.Road) {
+                    CheckThat(game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Traffic &&
+                        game.Turn.Cuts[0].Vehicle==Trip.Crossing.Face,"horn clip "+road);
+                    if(takeRoad) Shot("pass"+road);
+                    Select("turnCut"); yield return end;
+                    CheckThat(ComicOpen,"road comic "+road);
+                    comicAt=Clock-3; yield return end;
+                    if(takeRoad) Shot("roadComic"+road);
+                    Select("turnCutBack"); yield return end;
                 }
                 if(sample.Parcel) {
                     CheckThat(Trip.Incoming.Opened && Trip.Origin==parcel && Trip.Incoming.Opener==sample.Employee &&
@@ -467,6 +518,10 @@ namespace Sillyeok
                 }
                 if(index==TurnSample.Total-1) {
                     Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.RoadStart && game.Picking && sample.Road && district==0,"wrap roads");
+                }
+                if(index==TurnSample.RoadStart-1) {
+                    Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.CarryStart && game.Picking && sample.Parcel && district==0,"wrap parcels");
                 }
                 if(index==TurnSample.CarryStart-1) {
@@ -505,7 +560,9 @@ namespace Sillyeok
             CheckThat(rides==24,"all passengers "+rides);
             CheckThat(gear==NightMix.Count,"all shoes "+gear);
             CheckThat(parcels==25 && broadcasts==12 && tones[RevealCue+(int)Surprise.Signal].length>6,"all show scenes and music");
-            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels);
+            cueCounts=null;
+            CheckThat(horns==90 && passed==90 && bends==17,"crossings "+horns+"/"+passed+"/"+bends);
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels+" roads="+passed);
         }
     }
 }

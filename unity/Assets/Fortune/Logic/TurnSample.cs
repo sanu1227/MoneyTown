@@ -105,18 +105,53 @@ namespace Sillyeok
             new Stop(241263,24,1,0), new Stop(241323,22,2,3), new Stop(241108,20,1,1), new Stop(241458,23,1,3), new Stop(242698,24,1,2),
             new Stop(241069,27,1,1), new Stop(241029,27,1,0), new Stop(241319,25,2,3), new Stop(241064,28,1,0), new Stop(241304,29,1,3),
         };
+        // Natural counterexamples in street order, three per venue.
+        static readonly Stop[] Trucks={
+            new Stop(251001,0,6,3), new Stop(251002,0,8,0), new Stop(251004,0,9,1),
+            new Stop(254003,1,2,1), new Stop(254005,1,5,1), new Stop(254006,1,12,2),
+            new Stop(257007,2,2,3), new Stop(257006,2,5,1), new Stop(257007,2,9,3),
+            new Stop(260002,3,2,0), new Stop(260003,3,6,3), new Stop(260003,3,11,2),
+            new Stop(263006,4,2,3), new Stop(263003,4,6,2), new Stop(263009,4,8,1),
+            new Stop(266015,5,2,0), new Stop(266026,5,6,3), new Stop(266016,5,8,0),
+            new Stop(269002,6,2,0), new Stop(269003,6,7,0), new Stop(269003,6,13,1),
+            new Stop(272001,7,2,0), new Stop(272002,7,4,1), new Stop(272001,7,13,3),
+            new Stop(275005,8,2,1), new Stop(275003,8,5,3), new Stop(275003,8,12,2),
+            new Stop(278014,9,2,2), new Stop(278014,9,5,2), new Stop(278003,9,8,0),
+            new Stop(281003,10,2,0), new Stop(281002,10,5,1), new Stop(281002,10,11,1),
+            new Stop(284011,11,2,1), new Stop(284030,11,4,3), new Stop(284009,11,7,1),
+            new Stop(287002,12,2,0), new Stop(287001,12,4,1), new Stop(287002,12,8,3),
+            new Stop(290001,13,2,0), new Stop(290002,13,5,2), new Stop(290001,13,7,1),
+            new Stop(293004,14,2,2), new Stop(293004,14,4,1), new Stop(293002,14,9,1),
+            new Stop(296001,15,2,0), new Stop(296009,15,4,3), new Stop(296006,15,7,0),
+            new Stop(299002,16,2,2), new Stop(299002,16,4,0), new Stop(299005,16,9,1),
+            new Stop(302004,17,2,0), new Stop(302001,17,5,2), new Stop(302004,17,10,0),
+            new Stop(305001,18,2,0), new Stop(305002,18,11,3), new Stop(305004,18,14,0),
+            new Stop(308002,19,2,0), new Stop(308002,19,5,1), new Stop(308001,19,9,3),
+            new Stop(311002,20,2,1), new Stop(311002,20,5,2), new Stop(311002,20,10,0),
+            new Stop(314004,21,2,2), new Stop(314002,21,4,3), new Stop(314005,21,9,3),
+            new Stop(317005,22,2,3), new Stop(317001,22,5,0), new Stop(317008,22,8,1),
+            new Stop(320001,23,2,0), new Stop(320005,23,4,0), new Stop(320005,23,9,1),
+            new Stop(323011,24,2,3), new Stop(323003,24,4,2), new Stop(323015,24,14,3),
+            new Stop(326002,25,2,2), new Stop(326004,25,6,2), new Stop(326007,25,9,0),
+            new Stop(329003,26,2,2), new Stop(329002,26,4,1), new Stop(329005,26,9,0),
+            new Stop(332007,27,2,0), new Stop(332004,27,7,3), new Stop(332011,27,7,2),
+            new Stop(335002,28,2,3), new Stop(335006,28,5,0), new Stop(335006,28,8,2),
+            new Stop(338001,29,4,3), new Stop(338004,29,4,1), new Stop(338004,29,8,3),
+        };
         public static int MixStart => Count+Attractions.Length;
         public static int SignalStart => MixStart+Showcases.Length;
         public static int CarryStart => SignalStart+Broadcasts.Length;
-        public static int Total => CarryStart+Parcels.Length;
+        public static int RoadStart => CarryStart+Parcels.Length;
+        public static int Total => RoadStart+Trucks.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
-        public bool Parcel => Index>=CarryStart;
+        public bool Parcel => Index>=CarryStart && Index<RoadStart;
+        public bool Road => Index>=RoadStart;
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
+        static Stop Scene(int index) => index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
@@ -143,8 +178,8 @@ namespace Sillyeok
             Index=index;
             // Earlier episodes use their original rules to preserve their casts.
             Round=sample.LastBoss?
-                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel):
-                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,carry:Parcel);
+                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road,traffic:Road):
+                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,carry:Parcel || Road,traffic:Road);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {
@@ -155,6 +190,7 @@ namespace Sillyeok
             }
             // The warm-up set up the scene off camera. Preserve its stats
             // but don't offer the viewer a strip from an invisible turn.
+            s.Night.RoadReel=Road;
             s.Turn.FunnyCount=0;
             s.Turn.Cuts=Array.Empty<Outtake>();
             Team=s.Team; Enemy=s.Enemy; Charge=s.Charge;

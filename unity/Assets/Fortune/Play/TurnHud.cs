@@ -159,7 +159,7 @@ namespace Sillyeok
                 }
             }
             else if(expedition) {
-                if(!CarryBanner(beat) && !MixBanner(beat) && (!Street || !StreetBanner(beat))) NightCallout(beat,wind);
+                if(!CarryBanner(beat) && !MixBanner(beat) && !RoadBanner(beat,wind) && (!Street || !StreetBanner(beat))) NightCallout(beat,wind);
                 string condition=StatLine(Trip.On(-1));
                 if(condition!="" && t.Step!=TurnStep.Showing) {
                     ui.Box(1203,91,372,38,Ink,9,.94f);

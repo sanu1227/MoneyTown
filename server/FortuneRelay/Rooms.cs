@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic;
         public string Code => Room.Code;
     }
 
@@ -23,6 +23,7 @@ public sealed partial class Rooms
         internal string Code;
         internal int Run, Level;
         internal bool Party;
+        internal bool TrafficRules => Expedition && (Session==null?Clients.All(c=>c.SupportsTraffic):Session.State.Night?.Traffic==true);
         internal bool CarryRules => Expedition && (Session==null?Clients.All(c=>c.SupportsCarry):Session.State.Night?.Carries==true);
         internal bool SignalRules => Expedition && (Session==null?Clients.All(c=>c.SupportsSignals):Session.State.Night?.Signals==true);
         internal bool MixRules => Expedition && (Session==null?Clients.All(c=>c.SupportsMix):Session.State.Night?.MixedGear==true);
@@ -86,7 +87,8 @@ public sealed partial class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
-            if(packet.Party && (!packet.SupportsSignals || packet.Op!="create" || !packet.Expedition) || packet.SupportsSignals && !packet.SupportsMix || packet.SupportsCarry && !packet.SupportsSignals)
+            if(packet.Party && (!packet.SupportsSignals || packet.Op!="create" || !packet.Expedition) || packet.SupportsSignals && !packet.SupportsMix || packet.SupportsCarry && !packet.SupportsSignals ||
+                packet.SupportsTraffic && !packet.SupportsCarry)
                 return (null,0,"특집 방송은 새 원정 방에서만 켤 수 있어.");
             if(!Shift.Valid(packet.Level) || packet.SupportsMix && !packet.SupportsStunts || packet.SupportsStunts && !packet.SupportsGold ||
                 packet.SupportsGold && !packet.SupportsBlack || packet.SupportsBlack && !packet.SupportsTurns ||
@@ -106,6 +108,8 @@ public sealed partial class Rooms
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
                     return (null,0,"방 코드를 다시 확인해 줘.");
+                if(!packet.SupportsTraffic && room.Session?.State.Night?.Traffic==true)
+                    return (null,0,"긴급 출동이 있는 원정이야. 같은 버전으로 돌아와 줘.");
                 if(!packet.SupportsCarry && room.Session?.State.Night?.Carries==true)
                     return (null,0,"인계품이 있는 원정이야. 같은 버전으로 돌아와 줘.");
                 if(!packet.SupportsSignals && (room.Party || room.Session?.State.Night?.Signals==true))
@@ -136,6 +140,7 @@ public sealed partial class Rooms
                     seat.SupportsMix=packet.SupportsMix;
                     seat.SupportsSignals=packet.SupportsSignals;
                     seat.SupportsCarry=packet.SupportsCarry;
+                    seat.SupportsTraffic=packet.SupportsTraffic;
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
@@ -158,6 +163,7 @@ public sealed partial class Rooms
             client.SupportsMix=packet.SupportsMix;
             client.SupportsSignals=packet.SupportsSignals;
             client.SupportsCarry=packet.SupportsCarry;
+            client.SupportsTraffic=packet.SupportsTraffic;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -193,7 +199,7 @@ public sealed partial class Rooms
         int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
         r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf):
             Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
-        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,r.Clients.All(c=>c.SupportsBlack),r.Clients.All(c=>c.SupportsGold),r.Clients.All(c=>c.SupportsStunts),r.Clients.All(c=>c.SupportsMix),r.Clients.All(c=>c.SupportsSignals),r.Party,r.Clients.All(c=>c.SupportsCarry));
+        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,r.Clients.All(c=>c.SupportsBlack),r.Clients.All(c=>c.SupportsGold),r.Clients.All(c=>c.SupportsStunts),r.Clients.All(c=>c.SupportsMix),r.Clients.All(c=>c.SupportsSignals),r.Party,r.Clients.All(c=>c.SupportsCarry),r.Clients.All(c=>c.SupportsTraffic));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -346,7 +352,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
-                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,Party=room.Party,
+                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,Party=room.Party,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
