@@ -1,0 +1,130 @@
+using System;
+
+namespace Sillyeok
+{
+    // The room can reconnect on any tick. Validate all variable-length tables
+    // before using their entries as atlas, inventory or history indices.
+    public sealed partial class NightState
+    {
+        public bool Valid(Frame s)
+        {
+            if(s==null || s.Night!=this || s.Players==null || s.Count<2 || s.Count>4 ||
+                !Guid.TryParseExact(Id,"N",out _) || !NightRoutes.Valid(Zones) ||
+                (uint)Leg>=6 || (uint)Round>=4 || (uint)Machine>=5 ||
+                Kits==null || Kits.Length!=s.Count || Status==null || Status.Length!=s.Count+1 ||
+                (uint)s.Phase>3 || s.Since<0 || s.Since>s.Now || s.Now>120000 ||
+                (uint)s.Stage>2 || s.Stage!=(Boss?2:Round==0?0:1) ||
+                (s.Rule!=MarketRule.First && s.Rule!=MarketRule.Knot && s.Rule!=MarketRule.Clinic) ||
+                s.MaxTeam!=20*s.Count || s.MaxEnemy!=Health(s.Count) ||
+                (uint)s.Team>s.MaxTeam || (uint)s.Enemy>s.MaxEnemy || (uint)s.Charge>s.Capacity ||
+                (uint)EntryCharge>s.Capacity || (uint)Setup>=1000000000 ||
+                s.Hits==null || s.Hits.Count>12 || (uint)s.Streak>3 ||
+                !Actor(s.Actor) || !Actor(s.Partner) || (uint)s.Verb>8 || (uint)s.PartnerVerb>8 ||
+                !Code(LastCode) || !Actor(LastOwner) || !Seat(LastTarget) || !Time(LastAt,s.Now) ||
+                (uint)DuetMask>=(1<<s.Count) || (uint)TriggerCount>100000 ||
+                s.Roll<0 || s.BasicCount<0 || s.Roll>12000 || s.BasicCount>s.Roll) return false;
+            bool ended=s.Phase==Phase.Replay || s.Phase==Phase.Result;
+            if(ended?((s.Team==0)==(s.Enemy==0) || s.Hits.Count==0):(s.Team==0 || s.Enemy==0)) return false;
+            if(s.Phase==Phase.Draw && (s.Age>=Intro || s.Enemy!=s.MaxEnemy || s.Hits.Count!=0)) return false;
+            if(s.Phase==Phase.Replay && s.Age>=Replay) return false;
+            if(s.Phase==Phase.Result && (!Final || s.Won!=(s.Enemy==0) || (uint)s.Star>=s.Count ||
+                s.Prize< -1 || s.Prize>=Roster.Awards.Length)) return false;
+            if(s.Phase!=Phase.Draw && !Action(s.Cause,s.Actor,s.Partner,s.Streak,s.Double)) return false;
+            if(s.Phase==Phase.Fight && (s.TargetAt<=s.PhaseTicks || s.TargetAt>Frame.Limit+128 ||
+                s.PhaseTicks<0 || s.TargetAt-s.PhaseTicks>32)) return false;
+            if(Settled!=Leg+(ended && Boss?1:0) || (Visited&Mask)==0 || (Visited>>(Key+1))!=0 ||
+                (Victories&~Visited)!=0 || ((Victories&Mask)!=0)!=(ended && s.Enemy==0)) return false;
+            int tickets=0;
+            for(int i=0;i<=Leg;i++) {
+                int bits=(Visited>>(4*i))&15, victories=(Victories>>(4*i))&15;
+                if(i<Leg || Boss) {
+                    if(bits!=9 && bits!=11 && bits!=15) return false;
+                    if(i<5 && (victories&8)!=0) tickets++;
+                    int expected=bits==9?0:bits==11?1:((victories&4)==0?3:7);
+                    if((victories&7)!=expected) return false;
+                } else if(bits!=(1<<(Round+1))-1 || (victories&~(1<<Round))!=(1<<Round)-1) return false;
+            }
+            if(Tickets!=tickets || Wins!=NightCatalog.Bits((Victories>>(4*Leg))&7)) return false;
+            foreach(var st in Status)
+                if(st==null || (uint)st.Shield>4 || (uint)st.Balloons>=3 || (uint)st.Hits>1000 ||
+                    (uint)st.Pending>256 || (uint)st.Summons>256) return false;
+
+            int heroes=0,givers=0;
+            for(int i=0;i<s.Count;i++) {
+                var f=s.Players[i];
+                if(f==null || (uint)f.Hero>=4 || (heroes&(1<<f.Hero))!=0 ||
+                    (uint)f.X>1600 || (uint)f.Y>900 || (uint)f.StartX>1600 || (uint)f.StartY>900 ||
+                    (uint)f.Cheer>Roster.Cheers.Length || (uint)f.CheerAt>s.Now || (uint)f.Verb>8 ||
+                    f.MoveAt< -100 || f.MoveAt>s.Now || (uint)f.Dealt>200000 || (uint)f.Saved>200000 ||
+                    (uint)f.EnemyHeal>200000 || (uint)f.Friendly>200000 || (uint)f.Triggers>100000 ||
+                    !ValidKit(Kits[i],s.Now)) return false;
+                heroes|=1<<f.Hero;
+            }
+            if(Key>=19) {
+                int index=0;
+                for(int i=0;i<s.Count;i++) {
+                    var kit=Kits[index];
+                    if((givers&(1<<index))!=0 || kit.Giver==index) return false;
+                    givers|=1<<index;
+                    index=kit.Giver;
+                    int second=kit.Main==Kits[index].Main?kit.Support:Kits[index].Main;
+                    if(Array.IndexOf(kit.Gifts,kit.Main*14+13)<0 || Array.IndexOf(kit.Gifts,second*14+13)<0)
+                        return false;
+                    if(kit.Unwrapped>=0 && GiftRound && !ended) return false;
+                }
+                if(index!=0) return false;
+            }
+            int lastTime=-1;
+            foreach(var h in s.Hits) {
+                if(h==null || !Actor(h.From) || !Actor(h.To) || !Actor(h.Partner) || !Actor(h.Original) ||
+                    // A rival can ring a player's turret or discharge its electricity.
+                    // The telegraph belongs to the rival, the impact to the actual source.
+                    !Action(h.Cause,h.Cause==Technique.NightSpecial?-1:h.From,h.Partner,h.Order,h.Double) || h.At<=lastTime || h.At>s.Now ||
+                    h.Root<1 || h.Root>s.Roll || (uint)h.Order>=4 || (uint)h.Verb>8 || (uint)h.PartnerVerb>8 ||
+                    (uint)h.Source>NightCatalog.Fare+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
+                    (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
+                    (uint)h.ChargeBefore>s.Capacity) return false;
+                lastTime=h.At;
+            }
+            return true;
+        }
+
+        static bool Action(int cause,int actor,int mate,int streak,bool doubled)
+        {
+            if(cause==Technique.Duet) return streak==0 && actor>=0 && mate>=0 && actor!=mate && !doubled;
+            if(mate!=-1) return false;
+            if(streak!=0) return cause==Technique.NightEffect && !doubled;
+            return cause==Technique.Basic || (!doubled && actor<0 &&
+                (cause==Technique.NightSpecial || cause==Technique.Overtime));
+        }
+        bool Actor(int a) => a>=-1 && a<Kits.Length;
+        bool Seat(int a) => a>=-2 && a<Kits.Length;
+        static bool Code(int v) => v>=-1 && v<=NightCatalog.Fare;
+        static bool Time(int v,int now) => v>=-1 && v<=now;
+        bool ValidKit(NightKit k,int now)
+        {
+            if(k==null || k.Items==null || k.Items.Length!=12 || k.Gifts==null || k.Gifts.Length!=3 ||
+                (uint)k.Support>=16 || (uint)k.Wish>3 || (uint)k.Used>=32768 || (uint)k.Fired>=32768 ||
+                (k.Used&~k.Fired)!=0 || !Time(k.At,now) || !Code(k.Last) || !Seat(k.Target) ||
+                !Seat(k.GiftTarget) || !Time(k.GiftAt,now) || !Time(k.BadgeAt,now) ||
+                k.BadgeStage< -1 || k.BadgeStage>=120 || k.GiftStage< -1 || k.GiftStage>=120 ||
+                k.GiftDelta< -80 || k.GiftDelta>80 || k.Delta< -80 || k.Delta>80) return false;
+            for(int i=0;i<12;i++) {
+                int item=k.Items[i];
+                if(NightCatalog.RewardAt(i)>Key) {
+                    if(item!=-1 || k.FiredSlot(i)) return false;
+                } else if(!NightCatalog.Fits(i,item) || k.Slot(item)!=i) return false;
+            }
+            if(k.Main==k.Support || (k.Weapon!=k.Main && k.Weapon!=k.Support) ||
+                (k.Bag&~(k.Size==2?6:14))!=0 ||
+                (k.Form<0 && (k.Fired&NightKit.FormFlag)!=0) ||
+                (k.Pieces<2 && (k.Fired&NightKit.PairFlag)!=0) ||
+                (k.Pieces<3 && (k.Fired&NightKit.TripleFlag)!=0)) return false;
+            if(Key<19) return k.Giver==-1 && k.Unwrapped==-1 && k.Wish==0;
+            if((uint)k.Giver>=Kits.Length) return false;
+            for(int i=0;i<3;i++)
+                if(!NightCatalog.Fits(11,k.Gifts[i]) || Array.IndexOf(k.Gifts,k.Gifts[i])!=i) return false;
+            return (k.Unwrapped==-1 || Array.IndexOf(k.Gifts,k.Unwrapped)>=0) && (Key<20 || k.Unwrapped==k.Items[11]);
+        }
+    }
+}

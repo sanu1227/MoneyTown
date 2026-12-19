@@ -14,16 +14,18 @@ namespace Sillyeok
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
 
-        public PracticeRound(uint seed,int seat)
+        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1)
         {
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
             human=seat;
             timing=new DrawBag(seed^0xbb67ae85u);
             echo=new DrawBag(seed^0x3c6ef372u);
             banter=new DrawBag(seed^0xa54ff53au);
-            match=new Match(seed,0,1,2,3);
+            match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
         }
 
+        public bool Wish(int pick) => match.Wish(human,pick);
+        public bool OpenGift() => match.OpenGift(human);
         public bool Press(int value) => match.Press(human,value);
         public bool React(int cue)
         {
@@ -54,6 +56,11 @@ namespace Sillyeok
         {
             match.Tick();
             var s=State;
+            if(s.Night!=null && s.Night.GiftRound && s.Phase!=Phase.Fight)
+                for(int i=0;i<4;i++) if(i!=human) {
+                    if(s.Phase==Phase.Draw && s.Age==24+i*12) match.Wish(i,1+banter.Pick(3));
+                    if(s.Phase==Phase.Replay && s.Age==32+i*17) match.OpenGift(i);
+                }
             if(s.Phase!=Phase.Fight) return;
             if(s.Age==0) {
                 for(int i=0;i<4;i++) nextMove[i]=14+i*9+timing.Pick(9);

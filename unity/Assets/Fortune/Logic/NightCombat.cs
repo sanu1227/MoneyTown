@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    // Each Match owns one resolver. Effects can only enqueue another contact,
+    // never advance time or invoke a second attack recursively. Private state
+    // (future deliveries, the opponent's memory) stays on the host.
+    internal sealed partial class NightCombat
+    {
+        const int Foe=-1, None=-2;
+        const int Explosion=1, Discharge=2, Delivered=4, Retaliation=8, Duplicate=16,
+            Pet=32, Handoff=64, Shared=128, Rush=256, Counterpart=512, Direct=1024;
+        struct Shot
+        {
+            internal int By, To, Amount, Code, Flags, Rank, Orig, Extra;
+            internal bool Is(int flag) => (Flags&flag)!=0;
+            internal Shot(int by,int to,int amount,int code,int flags=0,int rank=0,int extra=0)
+            {
+                By=by; To=Orig=to; Amount=amount; Code=code; Flags=flags; Rank=rank; Extra=extra;
+            }
+        }
+        struct Record
+        {
+            internal int By, To, Delta, Amount, Roll;
+            internal int Sign => Amount>0?1:-1;
+            internal bool Known => Roll>0;
+            internal Record(Impact hit)
+            {
+                By=hit.From; To=hit.To; Delta=hit.Delta; Amount=hit.Raw; Roll=hit.Root;
+            }
+        }
+        sealed class Person
+        {
+            internal int SparkBy=None, ChargeBy=None, IceBy=None, MagnetBy=None, SaltBy=None, SugarBy=None;
+            internal int SparkTime, ChargeTime, LastHit, Hitters, Loss, Heals, Acts, HitChain;
+            internal int Hitter=None, Earlier=None, Oldest=None, PetKind, DogBy=None, PupCode;
+            internal int PendingGuard, Locker, Prepaid, Insurance, HandOff=None, Heart, Coupon, Change;
+            internal int ShockLink=None, Drag=None, Partner=None, Bestie=None, DuplicateAt=None, MirrorAt=None;
+            internal int BounceBy=None, ChargeTwin=None, Bumper, StopBy=None, BumperBy=None;
+            internal int SaltSeen, LinkCode, LinkAt, ShotAt, CoinAt, BumperAt, MagnetTime, HandOffAt;
+            internal int Await, Owes, Rebate, Aim, Job, Food, HitsTogether;
+            internal bool WheelMiss, FrontRow, Echo, Guitar, Bus, Mic, Paired, Slippers, Spotlight, LooseCoin;
+            internal Record Basic;
+        }
+        readonly Frame s;
+        readonly NightState n;
+        readonly DrawBag draw;
+        DrawBag setup;
+        readonly List<Shot> queue=new List<Shot>(16);
+        readonly Record[] previous=new Record[3], lastDamage=new Record[2], lastBad=new Record[2];
+        readonly int[] sideCover=new int[2], sideLoss=new int[2];
+        readonly Person[] persons;
+        Shot current;
+        Record root, recent, latestHurt, latestHeal, latestPlayerHeal, latestPlayerHurt, heroBasic, maxBlow;
+        int priority, starter, partner, played, playSlot, dmgCount, lastWeapon, hitOrdinal;
+        int lastStar, lastPartner, duetTarget, lastShield, lastShieldAmount, lastFlyer, lastLanding, lastPulled;
+        int lastCharger, lastBlast, serial, partyHits, priorVictim;
+        int duetCount, healFoe, skipped;
+        bool survived;
+        int Count => s.Count;
+        int Id => n.Enemy;
+        NightStatus Status(int t) => n.Status[t+1];
+        Person P(int t) => persons[t+1];
+        NightKit K(int seat) => n.Kits[seat];
+        int Pick(int max) => (setup??draw).Pick(max);
+        bool Coin() => Pick(2)==0;
+        int Ally() => Pick(Count);
+        int Side() => Coin()?Foe:Ally();
+        int Any() => Pick(Count+1)-1;
+        int Everyone => (1<<(Count+1))-1;
+        int Allies => Everyone&~1;
+        static int Bit(int t) => t< -1?0:1<<(t+1);
+        int Choose(int mask) => mask==0?None:C.PickBit(setup??draw,mask)-1;
+        int Other(int t) => Choose(Everyone&~Bit(t));
+        int Friend(int seat) => Choose(Allies&~Bit(seat));
+        int Opposite(int t) => t<0?Ally():Foe;
+        int SameSide(int t) => t<0?Foe:Ally();
+        static int SideOf(int who) => who<0?0:1;
+        static int Clamp(int v,int max) => v<0?0:v>max?max:v;
+        static int Sign(int d) => d>0?1:-1;
+        static int Up(int v) => (v+1)/2;
+        int IfKnown(int t) => t==None?Any():t;
+        void Charge(int amount=1) => s.Charge=Clamp(s.Charge+amount,s.Capacity);
+        bool Alive => s.Team>0 && s.Enemy>0;
+        bool Has(int owner,int code) => owner>=0 && K(owner).Has(code);
+        bool Ready(int owner,int code) => owner>=0 && K(owner).Ready(code);
+
+        internal NightCombat(Frame frame,DrawBag fortune)
+        {
+            s=frame; n=s.Night; draw=fortune;
+            persons=new Person[Count+1];
+        }
+
+        internal void Start()
+        {
+            queue.Clear();
+            delays.Clear();
+            Array.Clear(previous,0,previous.Length);
+            Array.Clear(lastBad,0,lastBad.Length);
+            Array.Clear(lastDamage,0,lastDamage.Length);
+            Array.Clear(sideLoss,0,2);
+            Array.Clear(sideCover,0,2);
+            recent=latestHurt=latestHeal=latestPlayerHeal=latestPlayerHurt=heroBasic=maxBlow=root=default;
+            starter=partner=played=playSlot=lastWeapon=lastStar=lastPartner=duetTarget=lastShield=lastFlyer=
+                lastLanding=lastPulled=lastCharger=lastBlast=priorVictim=None;
+            lastShieldAmount=serial=hitOrdinal=duetCount=returnedPets=skipped=0;
+            survived=false;
+            for(int i=0;i<persons.Length;i++) persons[i]=new Person();
+            setup=new DrawBag((uint)n.Setup+1);
+            BeginRival();
+            bool lit=false;
+            for(int i=0;i<Count;i++) {
+                if(Use(i,154)) P(i).Partner=Friend(i);
+                if(Use(i,182)) { Magnet(i,i); Shield(i,2); }
+                if(Set(i,2)) Shield(Ally(),2);
+                if(Set(i,9)) lit=true;
+                if(Set(i,11)) P(i).Bestie=Friend(i);
+            }
+            if(lit) Charge();
+            setup=null;
+        }
+
+        void Signal(int owner,int code,int to=None,int amount=0)
+        {
+            n.LastOwner=owner; n.LastCode=code; n.LastAt=s.Now; n.LastTarget=to;
+            if(owner<0) return;
+            var kit=K(owner);
+            kit.Last=code; kit.At=s.Now; kit.Target=to; kit.Delta=amount;
+            if(kit.Items[11]==code && (kit.GiftAt<0 || kit.GiftAt==s.Now)) {
+                kit.GiftAt=s.Now; kit.GiftStage=n.Enemy; kit.GiftTarget=to; kit.GiftDelta=amount;
+            }
+        }
+        void Fire(int owner,int code,int flag,int to=None)
+        {
+            var kit=K(owner);
+            kit.Used|=flag;
+            kit.Fired|=flag;
+            s.Players[owner].Triggers++;
+            n.TriggerCount++;
+            Signal(owner,code,to);
+        }
+        bool Use(int owner,int code,int to=None)
+        {
+            if(owner<0) return false;
+            int slot=K(owner).Slot(code);
+            if(slot<0 || (K(owner).Used&(1<<slot))!=0) return false;
+            Fire(owner,code,1<<slot,to);
+            return true;
+        }
+        static int Suit(int family,int count=2) => C.SuitBase+family*2+count-2;
+        bool Set(int owner,int family,int count=2)
+        {
+            if(owner<0) return false;
+            var kit=K(owner);
+            int flag=count==3?NightKit.TripleFlag:NightKit.PairFlag;
+            if((kit.Used&flag)!=0 || kit.Suit!=family || kit.Pieces<count) return false;
+            Fire(owner,Suit(family,count),flag);
+            return true;
+        }
+        void Badge(int owner,int family)
+        {
+            if(owner<0 || K(owner).Main!=family || K(owner).BadgeAt>=0) return;
+            K(owner).BadgeAt=s.Now;
+            K(owner).BadgeStage=n.Enemy;
+        }
+        void Hit(int by,int to,int amount,int code,int flags=0,int extra=0)
+        {
+            if(to< Foe || to>=Count || by<Foe || by>=Count) throw new InvalidOperationException("night target");
+            if(queue.Count>=48 || s.Streak>=3) { skipped++; return; }
+            queue.Add(new Shot(by,to,amount,code,flags,priority,extra));
+        }
+        Shot Take()
+        {
+            // Preserve authored multi-hit order. Randomize independent reactions
+            // within one priority, without ever reading a player's input order.
+            int best=0,ties=1;
+            for(int i=1;i<queue.Count;i++) {
+                var a=queue[i]; var b=queue[best];
+                if(a.Rank<b.Rank) { best=i; ties=1; }
+                else if(a.Rank==b.Rank && a.Rank>=2 && a.Code!=b.Code && Pick(++ties)==0) best=i;
+            }
+            var shot=queue[best];
+            queue.RemoveAt(best);
+            return shot;
+        }
+        internal bool FollowUp()
+        {
+            if(queue.Count==0) return false;
+            current=Take();
+            s.Streak++;
+            s.Actor=current.By;
+            s.Partner=-1; s.Verb=s.PartnerVerb=0;
+            s.Cause=Technique.NightEffect;
+            s.Double=s.Spotlight=false;
+            s.Healing=current.Amount>0;
+            return true;
+        }
+        void Open(int to,int value)
+        {
+            queue.Clear();
+            priority=dmgCount=partyHits=healFoe=0;
+            chargeCutoff=serial;
+            starter=s.Actor; partner=s.Partner;
+            playSlot=played=-1;
+            root=default;
+            for(int i=-1;i<Count;i++) P(i).HitChain=P(i).HitsTogether=0;
+            if(s.Cause==Technique.NightSpecial) {
+                if(n.Final && !launched) {
+                    launched=true;
+                    Hit(Foe,Pick(100)<n.CrashChance?Foe:Ally(),-(Count+1),C.Launch,Direct);
+                } else Special();
+                if(queue.Count==0) Hit(Foe,Foe,0,C.Rival);
+                current=Take();
+            } else {
+                if(starter>=0 && partner<0) {
+                    var kit=K(starter);
+                    playSlot=kit.Play(draw,n.Boss,s.Double);
+                    played=playSlot==kit.FormSlot && (kit.Used&NightKit.FormFlag)==0
+                        ?C.FormBase+kit.Form:kit.Items[playSlot];
+                }
+                if(value>0 && s.Rule==MarketRule.Clinic) value*=2;
+                current=new Shot(starter,to,value,-1);
+            }
+            if(starter>=0 && partner>=0) s.Charge=0;
+        }
+
+        internal Impact Land(int target,int value,Impact h)
+        {
+            bool primary=s.Streak==0, overtime=s.Cause==Technique.Overtime;
+            int energy=s.Charge;
+            if(primary) {
+                if(overtime) { queue.Clear(); current=new Shot(Foe,target,value,-1); }
+                else Open(target,value);
+            }
+            priority=2;
+            int to=current.To, amount=current.Amount, actor=current.By;
+            h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=0;
+            h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
+            h.At=s.Now; h.Root=s.Roll; h.Order=s.Streak; h.Verb=s.Verb;
+            h.Focus=s.Spotlight?1:0; h.Double=s.Double; h.Partner=s.Partner;
+            h.PartnerVerb=s.PartnerVerb; h.ChargeBefore=energy;
+            if(!overtime) Modify(ref to,ref amount,h);
+            int before=to<0?s.Enemy:s.Team, max=to<0?s.MaxEnemy:s.MaxTeam;
+            int after=Clamp(before+amount,max);
+            if(!overtime && to>=0 && after==0 && !survived) {
+                int rescue=RandomReady(34);
+                if(rescue>=0 && Use(rescue,34,to)) { after=1; survived=true; h.Blocked++; }
+            }
+            if(to<0) s.Enemy=after; else s.Team=after;
+            h.To=to;
+            h.Delta=after-before;
+            h.Overflow=Math.Max(0,before+amount-max);
+            if(overtime) return h;
+            if(primary && actor>=0 && partner<0) Charge(h.Blunder?2:1);
+            if(actor>=0) {
+                var player=s.Players[actor];
+                if(h.Double && h.Blunder) player.DoubleBlunder=true;
+                if(to<0) {
+                    if(h.Delta<0) player.Dealt-=h.Delta;
+                    else player.EnemyHeal+=h.Delta;
+                } else {
+                    if(h.Delta<0) player.Friendly-=h.Delta;
+                    else player.Saved+=h.Delta;
+                }
+            }
+            if(h.Source>0) Signal(actor,h.Source-1,to,h.Delta);
+            if(primary) {
+                root=new Record(h);
+                P(starter).Acts++;
+            }
+            if(actor>=0 && to==Foe && h.Delta<0) {
+                if(current.Is(Retaliation) && s.Enemy==0 && (P(actor).Hitters&1)!=0) Badge(actor,4);
+                if(current.Is(Delivered) && s.Enemy==0) Badge(actor,7);
+                if(healFoe>0 && actor==starter && -h.Delta>healFoe) Badge(actor,8);
+            }
+            if(h.Delta<0) {
+                var person=P(to);
+                priorVictim=latestHurt.Known?latestHurt.To:None;
+                person.LastHit=++hitOrdinal;
+                person.Oldest=person.Earlier; person.Earlier=person.Hitter; person.Hitter=actor;
+                person.Hitters|=Bit(actor);
+                person.Loss=-h.Delta;
+                person.HitChain++;
+                Status(to).Hits++;
+                if(to>=0) partyHits|=Bit(to);
+                dmgCount++;
+            } else if(h.Delta>0) {
+                P(to).Heals++;
+                if(to<0 && actor==starter) healFoe+=h.Delta;
+            }
+
+            if(Alive) {
+                priority=0;
+                if(primary) {
+                    if(starter>=0 && partner<0) {
+                        var kit=K(starter);
+                        int flag=1<<playSlot;
+                        if(played>=C.FormBase) flag=NightKit.FormFlag;
+                        Fire(starter,played,flag,h.To);
+                        if(playSlot==1) lastWeapon=starter;
+                        Card(starter,root.To,played);
+                    }
+                    if(partner>=0) Duet();
+                }
+                AfterDirect(h);
+                // Closing time. A full boss action also bills one randomly chosen
+                // employee. The ticket roll replaces the very first final action.
+                if(primary && starter==Foe && n.Boss && current.Code!=C.Launch)
+                    Hit(Foe,Ally(),-n.Surcharge,C.Fare);
+                if(primary) {
+                    priority=1;
+                    Deliver(starter);
+                    AfterAction();
+                }
+                priority=2;
+                Reactions(h);
+                RivalResponse(h);
+            }
+            RecordHit(h,primary);
+            return h;
+        }
+
+        void RecordHit(Impact h,bool primary)
+        {
+            if(h.Delta!=0) recent=new Record(h);
+            if(h.Delta>0) {
+                latestHeal=recent;
+                if(h.To>=0) latestPlayerHeal=recent;
+            } else if(h.Delta<0) {
+                if(h.To>=0) {
+                    latestPlayerHurt=recent;
+                    if(h.From>=0) { lastBad[1]=lastBad[0]; lastBad[0]=recent; }
+                }
+                sideLoss[SideOf(h.To)]=-h.Delta;
+                lastDamage[SideOf(h.From)]=recent;
+                latestHurt=recent;
+            }
+            if(!primary) return;
+            P(starter).Basic=root;
+            previous[2]=previous[1]; previous[1]=previous[0]; previous[0]=root;
+            if(starter>=0) heroBasic=root;
+            if(root.Delta<maxBlow.Delta) maxBlow=root;
+            if(partner>=0) { lastStar=starter; lastPartner=partner; duetTarget=h.To; }
+        }
+
+        int RandomReady(int code,int except=None)
+        {
+            int mask=0;
+            for(int i=0;i<Count;i++) if(i!=except && Ready(i,code)) mask|=Bit(i);
+            return Choose(mask);
+        }
+        Record FriendPhoto(int me)
+        {
+            Record best=default;
+            for(int i=0;i<Count;i++)
+                if(i!=me && P(i).Basic.Roll>best.Roll) best=P(i).Basic;
+            return best.Known?best:root;
+        }
+    }
+}

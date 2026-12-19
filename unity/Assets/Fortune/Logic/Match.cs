@@ -47,7 +47,7 @@ namespace Sillyeok
         public static Match ForRoom(uint seed,int[] heroes,bool allowPayback) =>
             new Match(seed,heroes,false,allowPayback);
 
-        Match(uint seed,int[] heroes,bool preview,bool allowPayback=true)
+        Match(uint seed,int[] heroes,bool preview,bool allowPayback=true,NightState expedition=null)
         {
             if (heroes == null || heroes.Length < 2 || heroes.Length > 4) throw new ArgumentException("2~4 players");
             fortune = new DrawBag(seed);
@@ -67,7 +67,12 @@ namespace Sillyeok
             State.AllowPayback=allowPayback;
             State.Team=State.MaxTeam=20*State.Count;
             if(preview) trialHits=new[]{new Impact(),new Impact(),new Impact(),new Impact()};
-            else {
+            if(expedition!=null) {
+                State.Expeditions=new[]{expedition};
+                luggage=new DrawBag(seed^0x5b1dd1b9u);
+                night=new NightCombat(State,fortune);
+                if(!preview) BeginNight();
+            } else if(!preview) {
                 State.Bingo=Bingo.Deal(seed);
                 State.Starts=new List<RoundStart>(3);
                 incidents=new List<Moment>(Bingo.Count);
@@ -178,8 +183,11 @@ namespace Sillyeok
             if(s.Phase==Phase.Result) return;
             s.Now++;
             if(s.Phase==Phase.Replay) {
-                if(s.Age>=Frame.ReplayTicks) {
-                    if(s.Team==0 || s.Stage==2) {
+                if(night!=null && s.Night.GiftRound && s.Age==6*Frame.Rate)
+                    for(int i=0;i<s.Count;i++) OpenGift(i);
+                if(s.Age>=(night==null?Frame.ReplayTicks:s.Night.Replay)) {
+                    if(night!=null) AdvanceNight();
+                    else if(s.Team==0 || s.Stage==2) {
                         s.Won=s.Enemy==0;
                         s.Phase=Phase.Result;
                         s.Since=s.Now;
@@ -194,7 +202,7 @@ namespace Sillyeok
                 return;
             }
             if(s.Phase==Phase.Draw) {
-                if(s.Age>=Frame.IntroTicks) {
+                if(s.Age>=s.DrawTicks) {
                     s.Phase=Phase.Fight;
                     s.Since=s.Now;
                     if(s.Rule==MarketRule.Popular) s.Favorite=fortune.Pick(s.Count);
@@ -246,13 +254,17 @@ namespace Sillyeok
             // Only a normal draw can take a double. An opener delays the ticket,
             // and a ticket delays a signature move or a charged team strike.
             if(s.BasicCount+1==doubleAt) {
-                if(opener) doubleAt++;
+                if(opener || (night!=null && rival && enemyMoves==1)) doubleAt++;
                 else s.Double=true;
             }
             s.Spotlight=true;
             if(rival && !opener && !s.Double && enemyMoves>=nextSpecial) {
                 nextSpecial=enemyMoves+2;
-                Signature();
+                if(night!=null) {
+                    s.Cause=Technique.NightSpecial;
+                    value=0;
+                    target=-1;
+                } else Signature();
             } else {
                 var odds=rival?ActionOdds.Standard:ActionOdds.ForTeam(s.Rule);
                 int face=1+fortune.Pick(ActionOdds.Faces);
@@ -273,7 +285,9 @@ namespace Sillyeok
                 value=odds.Heals(face)?amount:-amount;
             }
             s.Healing=value>0;
-            s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,s.Spotlight);
+            int lead=Technique.Windup(s.Cause,s.Spotlight);
+            if(night!=null && !s.Night.Boss) lead=s.Spotlight?25:13;
+            s.TargetAt=s.PhaseTicks+lead;
         }
 
         int StrikeTarget() => fortune.Pick(ActionOdds.RivalSides(State.Stage))==0?-1:fortune.Pick(State.Count);
@@ -340,6 +354,7 @@ namespace Sillyeok
         void Resolve()
         {
             var s=State;
+            if(night!=null) { ResolveNight(); return; }
             bool basic=Technique.IsBasic(s.Cause);
             if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==MarketRule.Popular) target=s.Favorite;
             if(s.Cause==Technique.Pouch) value=fortune.Pick(2)==0?-Technique.PouchValue:Technique.PouchValue;

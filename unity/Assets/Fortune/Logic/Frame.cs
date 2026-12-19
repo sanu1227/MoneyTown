@@ -31,6 +31,8 @@ namespace Sillyeok
         // -1 is the current opponent, or no partner. Cause values live in Technique.
         public int From, To, Delta, Cause, At, Root, Order, Verb, Focus;
         public int Partner=-1, PartnerVerb, ChargeBefore;
+        // Zero is an ordinary hit. Expedition events use NightCatalog index + 1.
+        public int Source, Blocked, Overflow, Original, Raw, Aid;
         public bool Double;
         public SealCue Cue;
         public bool Blunder { get { return From >= 0 && (To < 0 ? Delta > 0 : Delta < 0); } }
@@ -51,6 +53,10 @@ namespace Sillyeok
         public int Repaid;
         public SealCue Cue;
         public Fighter[] Players;
+        public NightState[] Expeditions=Array.Empty<NightState>();
+        public NightState Night => Expeditions?.Length==1?Expeditions[0]:null;
+        public int RoundKey => Night==null?Stage:Night.Key;
+        public int DrawTicks => Night==null?IntroTicks:Night.Intro;
         public List<RoundStart> Starts;
         public BingoStamp[] Bingo;
         public List<Impact> Hits = new List<Impact>(16);

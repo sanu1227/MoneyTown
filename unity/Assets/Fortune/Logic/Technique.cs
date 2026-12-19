@@ -27,6 +27,7 @@ namespace Sillyeok
     {
         public const int Basic=-1, Overtime=6;
         public const int Coin=7, Drum=8, Echo=9, Bite=10, Bloom=11, Duet=12, Opener=13, Pouch=14, Payback=15;
+        public const int NightSpecial=16, NightEffect=17;
         public const int PouchValue=8;
         // Each type is stamped once per semifinal. Only an actual opening
         // hit on a teammate or a successful heal of the rival can use one.
@@ -44,6 +45,7 @@ namespace Sillyeok
         public static int Windup(int cause,bool spotlight,SealCue cue=SealCue.None)
         {
             if(cause==Pouch || cause==Payback) return 18;
+            if(cause==NightEffect) return 10;
             if(IsExtra(cause)) return 13;
             if(IsSeal(cause)) return cue==SealCue.None?10:18;
             if(cause==Overtime || cause==Duet) return 32;
@@ -54,6 +56,8 @@ namespace Sillyeok
         public static string Name(int cause)
         {
             switch(cause) {
+                case NightSpecial: return "고유기";
+                case NightEffect: return "연쇄";
                 case Coin: return "토큰 뒤집기";
                 case Drum: return "더블 비트 · 1타";
                 case Echo: return "더블 비트 · 2타";

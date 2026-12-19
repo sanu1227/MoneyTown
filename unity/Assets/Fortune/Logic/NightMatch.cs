@@ -1,0 +1,116 @@
+using System;
+
+namespace Sillyeok
+{
+    public sealed partial class Match
+    {
+        readonly NightCombat night;
+        readonly DrawBag luggage;
+        readonly int[] wrapped=new int[4];
+
+        public static Match ForNight(uint seed,int[] heroes,int[] route,int shelf=1)
+        {
+            if(heroes==null || heroes.Length<2 || heroes.Length>4) throw new ArgumentException("2~4 players");
+            var start=NightState.New(heroes.Length,route,shelf,new DrawBag(seed^0x930b75e1u));
+            return new Match(seed,heroes,false,false,start);
+        }
+
+        void BeginNight()
+        {
+            var s=State;
+            var n=s.Night;
+            int draw=tickets.Pick(3);
+            SetRound(n.Boss?2:n.Round==0?0:1,draw==0?MarketRule.First:draw==1?MarketRule.Knot:MarketRule.Clinic);
+            s.Enemy=s.MaxEnemy=n.Health(s.Count);
+            if(n.Round==0) { s.Team=s.MaxTeam; s.Charge=n.Wins=0; }
+            if(n.Boss) s.Team=(14+2*n.Wins)*s.Count;
+            s.Actor=-1;
+            for(int i=0;i<s.Count;i++) {
+                var f=s.Players[i];
+                int spot=StartingSpot(i);
+                f.X=f.StartX=CentersX[spot];
+                f.Y=f.StartY=CentersY[spot];
+                f.Verb=f.Cheer=f.CheerAt=0;
+                f.MoveAt=-100;
+                hands[i]=0;
+            }
+            n.Arrive(luggage);
+            n.EntryCharge=s.Charge;
+            n.Setup=luggage.Pick(1000000000);
+            night.Start();
+        }
+
+        public bool Wish(int seat,int pick)
+        {
+            var s=State;
+            if(night==null || !s.Night.GiftRound || (uint)seat>=s.Count || (uint)pick>3 ||
+                (s.Phase!=Phase.Draw && s.Phase!=Phase.Fight)) return false;
+            s.Night.Kits[seat].Wish=pick;
+            return true;
+        }
+        public bool OpenGift(int giver)
+        {
+            var s=State;
+            if(night==null || !s.Night.GiftRound || (uint)giver>=s.Count || s.Phase!=Phase.Replay) return false;
+            var kit=s.Night.Kits[s.Night.GiftFor(giver)];
+            if(kit.Unwrapped>=0) return false;
+            kit.Unwrapped=wrapped[giver];
+            return true;
+        }
+
+        void CloseNightFight()
+        {
+            var s=State;
+            var n=s.Night;
+            s.Spotlight=false;
+            s.Phase=Phase.Replay;
+            s.Since=s.Now;
+            if(s.Enemy==0) n.Victories|=n.Mask;
+            if(n.Boss) {
+                n.Settled=n.Leg+1;
+                if(!n.Final && s.Enemy==0) n.Tickets++;
+                // Roll once, in seat order. An opened package reveals a result and
+                // cannot spend another draw or change somebody else's package.
+                if(n.GiftRound) foreach(var kit in n.Kits) wrapped[kit.Giver]=kit.Gifts[luggage.Pick(3)];
+            } else if(s.Enemy==0) n.Wins++;
+        }
+        void AdvanceNight()
+        {
+            var s=State;
+            var n=s.Night;
+            if(n.Final) {
+                s.Phase=Phase.Result;
+                s.Since=s.Now;
+                s.Won=s.Enemy==0;
+                s.PresentAward(tickets);
+                return;
+            }
+            if(n.Boss) {
+                if(n.GiftRound) for(int i=0;i<s.Count;i++) OpenGift(i);
+                n.Leg++;
+                n.Round=0;
+            } else n.Round=s.Team==0?3:n.Round+1;
+            BeginNight();
+        }
+
+        void ResolveNight()
+        {
+            var s=State;
+            if(s.Streak==0 && s.Cause!=Technique.Overtime) {
+                s.BasicCount++;
+                if(trialHits==null && s.Actor>=0 && s.Verb==0 && s.Now-s.Players[s.Actor].MoveAt>10) Move(s.Actor,0);
+            }
+            var hit=night.Land(target,value,trialHits==null?new Impact():trialHits[s.Streak]);
+            if(s.Hits.Count==12) s.Hits.RemoveAt(0);
+            s.Hits.Add(hit);
+            s.Best=Math.Max(s.Best,s.Streak+1);
+            if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }
+            if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
+            if(s.Streak<3 && night.FollowUp()) {
+                s.TargetAt=s.PhaseTicks+Technique.Windup(Technique.NightEffect,false);
+                return;
+            }
+            Prepare();
+        }
+    }
+}

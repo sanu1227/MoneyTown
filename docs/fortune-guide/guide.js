@@ -69,7 +69,7 @@ function renderStory() {
   const isDraw = !!current.serial;
   const { innate, weapon, parts } = describe(current);
   const bottom = isDraw ? [
-    `<b>출근</b> ${innate.name} 기질과 ${weapon.name} 무기를 받았어. 다음 9칸은 ${innate.family} 50%, ${current.support} 30%, 다른 계열은 각 2%야.`,
+    `<b>출근</b> ${innate.name} 기질과 ${weapon.name} 무기를 받았어. 다음 9칸은 ${innate.family} 50%, ${current.support} 30%, 다른 계열은 각 약 1.43%야.`,
     `<b>${mate}의 추첨</b> ${current.gift.bag.join(' · ')} 중 하나. 셋 다 확률은 1/3이야.`,
     `<b>${parts[11].name}</b> ${parts[11].effect}`
   ] : current.scene.map(line => line.replaceAll('{짝}', mate));
@@ -172,19 +172,19 @@ function showGrowth() {
       const { obtained, probability, matches } = expectedForm(current);
       if (obtained) return `<b>변형기 완성 · ${obtained[2]}</b><p>${obtained[3]}</p>
         두 번째 스킬도 궁합이 맞으면 먼저 들어온 스킬을 유지해.`;
-      return `<b>두 번째 스킬로 변형기를 얻을 확률 ${probability}%</b>
-        <p>${matches.map(([, s, title]) => `${s} 스킬 ${tagWeight(current, s)}%면 ${title}`).join(' · ')}</p>`;
+      return `<b>두 번째 스킬로 변형기를 얻을 확률 ${Number(probability.toFixed(2))}%</b>
+        <p>${matches.map(([, s, title]) => `${s} 스킬 ${Number(tagWeight(current, s).toFixed(2))}%면 ${title}`).join(' · ')}</p>`;
     }
     if (step === 1) {
       const head = parts[7].family;
-      return `<b>다음에 같은 계열 작업복이 나올 확률 ${tagWeight(current, head)}%</b>
+      return `<b>다음에 같은 계열 작업복이 나올 확률 ${Number(tagWeight(current, head).toFixed(2))}%</b>
         <p>머리는 ${head} 계열. 작업복도 같은 계열이면 신발이 오기 전에 2세트가 열려.</p>
         ${form ? '변형기 · ' + form[2] : '무기와 맞는 스킬은 이번에 못 뽑았어.'}`;
     }
     if (step === 2) {
       const { targets, probability, count } = expectedGear(current);
-      const result = targets.map(f => `${f} 신발 ${tagWeight(current, f)}%`).join(' + ');
-      return `<b>다음 신발로 ${count}세트가 될 확률 ${probability}%</b><p>${result}</p>
+      const result = targets.map(f => `${f} 신발 ${Number(tagWeight(current, f).toFixed(2))}%`).join(' + ');
+      return `<b>다음 신발로 ${count}세트가 될 확률 ${Number(probability.toFixed(2))}%</b><p>${result}</p>
         ${targets.map(f => {
           const suit = families.find(row => row.name === f);
           return `<p>${suit.suit} · ${count === 3 ? suit.three : suit.two}</p>`;
@@ -273,20 +273,20 @@ function compare() {
 function showRules() {
   openInfo('추첨 규칙', `<p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
     <h3>직원증 12칸</h3>
-    <p>기질은 12개 중 하나, 무기는 24개 중 하나. 기질과 무기 계열이 같으면 다른 계열을 하나 더 뽑아.</p>
-    <p>스킬 둘, 특성 셋, 장비 세 부위, 궁극기 하나는 각각 기질 계열 <b>50%</b>, 보조 계열 <b>30%</b>, 나머지 열 계열은 <b>각각 2%</b>야. 동일한 이름은 중복되지 않아.</p>
+    <p>기질은 16개 중 하나, 무기는 32개 중 하나. 기질과 무기 계열이 같으면 다른 계열을 하나 더 뽑아.</p>
+    <p>스킬 둘, 특성 셋, 장비 세 부위, 궁극기 하나는 각각 기질 계열 <b>50%</b>, 보조 계열 <b>30%</b>, 나머지 14계열은 <b>각각 약 1.43%</b>야. 동일한 이름은 중복되지 않아.</p>
     <h3>내 스킬이 언제 나와?</h3>
     <p>무기와 가진 스킬을 한 장씩 섞어 한 장씩 꺼내. 이번 전투에 못 쓴 패는 다음 경기로 넘어가. 더블에도 한 장을 뽑고 합동기엔 두 사람의 기술이 대신 나와. 궁극기는 보스전 첫 일반 행동에 써.</p>
     <h3>장비와 기술이 만나면</h3>
-    <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과, 셋이면 추가 효과도 열려. 같은 계열이 둘 이상일 확률은 <b>72.78%</b>야.</p>
-    <p>무기와 맞는 스킬은 매 전투 처음 한 번 변형돼. 둘 다 맞으면 먼저 받은 스킬만 변해. 두 스킬을 모았을 때 변형기가 생길 확률은 <b>59.36%</b>야.</p>
+    <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과, 셋이면 추가 효과도 열려. 같은 계열이 둘 이상일 확률은 <b>72.45%</b>야.</p>
+    <p>무기와 맞는 스킬은 매 전투 처음 한 번 변형돼. 둘 다 맞으면 먼저 받은 스킬만 변해. 두 스킬을 모았을 때 변형기가 생길 확률은 <b>57.21%</b>야.</p>
     <h3>마지막은 친구 손에</h3>
     <p>내 기질과 친구 기질에서 유물이 하나씩 나와. 기질이 같으면 내 보조 계열이 두 번째 후보야. 남은 계열에서 한 개를 더 뽑아 세 가지 중 하나를 친구가 <b>1/3씩</b> 추첨해.</p>
     <h3>어떤 게 남아?</h3>
-    <p>원정에서 기질에 적힌 사건을 직접 겪으면 기념 명찰이 남아. 기질 12개에 하나씩이야. 다음 판의 추첨에는 영향을 주지 않아.</p>
+    <p>원정에서 기질에 적힌 사건을 직접 겪으면 기념 명찰이 남아. 기질 16개에 하나씩이야. 다음 판의 추첨에는 영향을 주지 않아.</p>
     <h3>이 도감에서</h3>
-    <p>인물 사진은 자유롭게 바꿔 봐. 뽑힌 부품은 그대로야. 성장 과정에서 구역별 보상과 다음 추첨 확률을 볼 수 있어. 제목을 누르면 예시 12개와 최근 추첨 12개를 다시 볼 수 있어. 창을 닫거나 새로고침하면 새로 시작해.</p>
-    <p class="hint">기획을 살펴보는 도감이야. 게임 저장 데이터와 연결되지 않아. 예시 장면은 일어날 수 있는 사고를 글로 쓴 거야.</p>`);
+    <p>인물 사진은 자유롭게 바꿔 봐. 뽑힌 부품은 그대로야. 성장 과정에서 구역별 보상과 다음 추첨 확률을 볼 수 있어. 제목을 누르면 예시 16개와 최근 추첨 12개를 다시 볼 수 있어. 창을 닫거나 새로고침하면 새로 시작해.</p>
+    <p class="hint">직원증을 미리 뽑아 보는 도감이야. 게임 저장 데이터와 연결되지 않아. 예시 장면은 일어날 수 있는 사고를 글로 쓴 거야.</p>`);
 }
 
 let mode = 'parts';
@@ -338,8 +338,8 @@ function selectMode(next) {
   filterList();
 }
 
-// 처음은 네 노선 예시, 다시 뽑기부터는 네 판을 같은 규칙으로 섞는다.
-let nights = Array.from({ length: 4 }, (_, n) => sections.map(s => s.zones[n]));
+// 처음은 다섯 노선 예시, 다시 뽑기부터는 다섯 판을 같은 규칙으로 섞는다.
+let nights = Array.from({ length: 5 }, (_, n) => sections.map(s => s.zones[n]));
 let night = 0;
 let stop = 0;
 
@@ -432,7 +432,7 @@ function init() {
     }
   };
   $('shuffle').onclick = () => {
-    nights = drawNights(Math.random, nights[3]);
+    nights = drawNights(Math.random, nights[4]);
     night = stop = 0;
     renderMap();
     $('announce').textContent = `새 노선을 뽑았어. 첫째 밤은 ${nights[0][0].name}에서 출발해.`;

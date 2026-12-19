@@ -27,19 +27,19 @@ function near(actual, expected, tolerance = 1e-10) {
   assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected);
 }
 
-distinct(familyNames, 12);
-distinct(families.map(f => f.suit), 12);
-distinct(families.map(f => f.badge[0]), 12);
-distinct(families.map(f => f.badge[1]), 12);
-distinct(catalog.map(p => p.name), 168);
+distinct(familyNames, 16);
+distinct(families.map(f => f.suit), 16);
+distinct(families.map(f => f.badge[0]), 16);
+distinct(families.map(f => f.badge[1]), 16);
+distinct(catalog.map(p => p.name), 224);
 for (const f of families) {
   assert.ok(f.about && f.two && f.three);
   const counts = { 기질: 1, 무기: 2, 스킬: 3, 특성: 3, 머리: 1, 작업복: 1, 신발: 1, 궁극기: 1, 유물: 1 };
   for (const [key, count] of Object.entries(counts))
     assert.equal(catalog.filter(p => p.family === f.name && p.type === key && p.effect).length, count);
 }
-distinct(combinations.map(([w, s]) => w + '/' + s), 24);
-distinct(combinations.map(row => row[2]), 24);
+distinct(combinations.map(([w, s]) => w + '/' + s), 32);
+distinct(combinations.map(row => row[2]), 32);
 for (const tag of familyNames) {
   assert.equal(combinations.filter(([w]) => w === tag).length, 2);
   assert.equal(combinations.filter(([, s]) => s === tag).length, 2);
@@ -66,8 +66,8 @@ function validate(build) {
   assert.equal(shoe.targets.includes(parts[9].family), count === shoe.count);
   return view;
 }
-distinct(examples.map(b => b.title), 12);
-distinct(examples.map(b => b.items[0]), 12);
+distinct(examples.map(b => b.title), 16);
+distinct(examples.map(b => b.items[0]), 16);
 for (const build of examples) {
   validate(build);
   assert.equal(build.scene.length, 3);
@@ -81,23 +81,23 @@ assert.ok(views.some(view => view.form && !view.set));
 assert.ok(views.some(view => !view.form && view.set));
 assert.ok(views.some(view => view.form && view.count === 3));
 
-// 기질과 무기가 같을 때도 가능한 보조 계열 11개를 모두 포함한다.
+// 기질과 무기가 같을 때도 가능한 보조 계열 15개를 모두 포함한다.
 let forms = 0, both = 0, pair = 0, triple = 0, full = 0;
 for (const a of familyNames) for (const w of familyNames) {
   const alternatives = w === a ? familyNames.filter(tag => tag !== a) : [w];
   const recipes = combinations.filter(([weapon]) => weapon === w).map(row => row[1]);
   for (const b of alternatives) {
-    const prior = 1 / (12 * 12 * alternatives.length);
-    const buckets = Array.from({ length: 100 }, (_, k) => drawFamily(a, b, () => (k + .5) / 100));
+    const prior = 1 / (16 * 16 * alternatives.length);
+    const buckets = Array.from({ length: 70 }, (_, k) => drawFamily(a, b, () => (k + .5) / 70));
     const weights = familyNames.map(tag => {
       const n = buckets.filter(t => t === tag).length;
-      assert.equal(n, tag === a ? 50 : tag === b ? 30 : 2);
-      return n / 100;
+      assert.equal(n, tag === a ? 35 : tag === b ? 21 : 1);
+      return n / 70;
     });
     const q = weights.reduce((sum, p, i) => sum + (recipes.includes(familyNames[i]) ? p : 0), 0);
     forms += prior * (1 - (1 - q) ** 2);
     both += prior * q * q;
-    for (let i=0; i<12; i++) for (let j=0; j<12; j++) for (let k=0; k<12; k++) {
+    for (let i=0; i<16; i++) for (let j=0; j<16; j++) for (let k=0; k<16; k++) {
       const p = prior * weights[i] * weights[j] * weights[k];
       if (i === j && j === k) triple += p;
       else if (i === j || j === k || i === k) pair += p;
@@ -105,44 +105,44 @@ for (const a of familyNames) for (const w of familyNames) {
     }
     for (const friend of familyNames) {
       const tags = new Set();
-      for (let k=0; k<10; k++) {
-        const { bag } = drawGift(a, b, friend, () => (k + .5) / 10);
+      for (let k=0; k<14; k++) {
+        const { bag } = drawGift(a, b, friend, () => (k + .5) / 14);
         distinct(bag,3);
         bag.forEach(item => tags.add(item));
       }
-      assert.equal(tags.size,12);
+      assert.equal(tags.size,16);
     }
   }
 }
 near(full,1);
-near(forms, .5935757575757575);
-near(both,.164);
-near(triple,.15208);
-near(pair,.57576);
+near(forms, 0.572142857142856);
+near(both,0.1445238095238098);
+near(triple,0.15204081632653058);
+near(pair,0.5724489795918365);
 
 distinct(sections.map(s => s.section), 6);
 const zones = sections.flatMap(s => s.zones);
-distinct(zones.map(z => z.name),24);
-distinct(zones.flatMap(z => z.fights.map(f => f[0])),96);
-distinct(zones.flatMap(z => z.fights.map(f => f[1])),96);
+distinct(zones.map(z => z.name),30);
+distinct(zones.flatMap(z => z.fights.map(f => f[0])),120);
+distinct(zones.flatMap(z => z.fights.map(f => f[1])),120);
 for (const z of zones) assert.ok(z.landmark && z.intro && z.fights.length === 4 && z.fights.every(f => f[0] && f[1]));
 let routes = [''];
 for (const stage of sections) {
-  assert.equal(stage.zones.length, 4);
+  assert.equal(stage.zones.length, 5);
   routes = routes.flatMap(r => stage.zones.map(z => r + '/' + z.name));
 }
-distinct(routes,4096);
+distinct(routes,15625);
 
-// 첫 구역 4가지와 나머지 세 곳을 섞는 모든 경우를 구간마다 검사한다.
+// 첫 구역 5가지와 나머지 네 곳을 섞는 모든 경우를 구간마다 검사한다.
 const orders = sections.map(() => new Set());
-for (let first=0; first<4; first++) for (let j=0; j<3; j++) for (let k=0; k<2; k++) {
-  const draws = [(first+.5)/4, (j+.5)/3, (k+.5)/2];
+for (let first=0; first<5; first++) for (let h=0; h<4; h++) for (let j=0; j<3; j++) for (let k=0; k<2; k++) {
+  const draws = [(first+.5)/5, (h+.5)/4, (j+.5)/3, (k+.5)/2];
   let n=0;
-  const nights = drawNights(() => draws[n++ % 3]);
-  distinct(nights.flat(),24);
+  const nights = drawNights(() => draws[n++ % 4]);
+  distinct(nights.flat(),30);
   sections.forEach((s,i) => orders[i].add(nights.map(row => row[i].name).join('/')));
 }
-orders.forEach(set => assert.equal(set.size,24));
+orders.forEach(set => assert.equal(set.size,120));
 
 let state = 1719;
 function rng() {
@@ -152,9 +152,9 @@ function rng() {
 let last = [];
 for (let i=0; i<500; i++) {
   const nights = drawNights(rng, last);
-  distinct(nights.flat(),24);
+  distinct(nights.flat(),30);
   nights[0].forEach((z,j) => assert.notEqual(z,last[j]));
-  last = nights[3];
+  last = nights[4];
 }
 
 const samples = 30000;
@@ -172,15 +172,15 @@ for (let i=0; i<samples; i++) {
   if (shoe.targets.includes(describe(b).parts[9].family)) gotShoes++;
   assert.equal(tagWeight(b,innate.family),50);
 }
-assert.equal(seen.size,168);
-assert.equal(changed.size,24);
-assert.equal(suits.size,12);
+assert.equal(seen.size,224);
+assert.equal(changed.size,32);
+assert.equal(suits.size,16);
 near(gotForm/samples,forms,.015);
 near(gotSet/samples,pair+triple,.015);
 near(gotBoth/samples,forms*(pair+triple),.015);
 near(gotShoes/samples, guessedShoes/samples,.015);
 const pct = v => (100*v).toFixed(4)+'%';
-console.log('PASS · 12 examples / 168 parts / 24 transformations / 12 sets / 96 encounters');
-console.log('4,096 routes · 24 permutations per segment · 500 four-night blocks');
+console.log('PASS · 16 examples / 224 parts / 32 transformations / 16 sets / 120 encounters');
+console.log('15,625 routes · 120 permutations per segment · 500 five-night blocks');
 console.log('exact · form',pct(forms),'two eligible',pct(both),'2pc only',pct(pair),'3pc',pct(triple),'form or set',pct(1-(1-forms)*(1-pair-triple)));
 console.log('seeded draws',samples,'· form',gotForm,'set',gotSet,'both',gotBoth);

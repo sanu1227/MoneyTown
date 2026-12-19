@@ -38,10 +38,10 @@ function shuffled(list, rng) {
 }
 
 function drawFamily(a, b, rng) {
-  const roll = Math.floor(rng() * 100);
-  if (roll < 50) return a;
-  if (roll < 80) return b;
-  return familyNames.filter(tag => tag !== a && tag !== b)[Math.floor((roll - 80) / 2)];
+  const roll = Math.floor(rng() * 70);
+  if (roll < 35) return a;
+  if (roll < 56) return b;
+  return familyNames.filter(tag => tag !== a && tag !== b)[roll - 56];
 }
 
 function drawGift(a, b, friend, rng) {
@@ -73,13 +73,13 @@ function drawBuild(rng = Math.random) {
   return build;
 }
 
-// 네 판 묶음을 새로 시작할 때는 바로 직전 판의 구역만 첫 후보에서 제외한다.
+// 다섯 판 묶음을 새로 시작할 때는 바로 직전 판의 구역만 첫 후보에서 제외한다.
 function drawNights(rng = Math.random, last = []) {
   const decks = sections.map((s, i) => {
     const first = pick(s.zones.filter(z => z !== last[i]), rng);
     return [first, ...shuffled(s.zones.filter(z => z !== first), rng)];
   });
-  return Array.from({ length: 4 }, (_, i) => decks.map(deck => deck[i]));
+  return Array.from({ length: 5 }, (_, i) => decks.map(deck => deck[i]));
 }
 
 // 각 칸의 번호는 slots와 일치한다. 앞쪽은 입장, 뒤쪽은 보스전 직전이다.
@@ -94,7 +94,7 @@ const rewards = [
 
 function tagWeight(build, family) {
   const first = findPart.get(build.items[0]).family;
-  return family === first ? 50 : family === build.support ? 30 : 2;
+  return family === first ? 50 : family === build.support ? 30 : 20 / (familyNames.length - 2);
 }
 
 function expectedGear(build) {
@@ -119,6 +119,7 @@ function giftOptions(build) {
   // 예시에서는 보조 계열이 친구 기질이다. 원래 예시의 유물을 포함한 세 후보를 구성한다.
   const a = findPart.get(build.items[0]).family;
   const b = build.support;
-  const third = familyNames.find(f => f !== a && f !== b);
+  const actual = findPart.get(build.items[11]).family;
+  const third = actual !== a && actual !== b ? actual : familyNames.find(f => f !== a && f !== b);
   return [a, b, third].map(f => catalog.find(p => p.family === f && p.type === '유물').name);
 }

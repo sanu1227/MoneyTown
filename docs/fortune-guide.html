@@ -14,8 +14,8 @@
       <div class="brand"><strong>실력겜</strong><span>막차 원정</span></div>
       <nav aria-label="도감">
         <button data-tab="pass" aria-current="page">직원증</button>
-        <button data-tab="index">부품 도감 <b>168</b></button>
-        <button data-tab="route">원정 지도 <b>96</b></button>
+        <button data-tab="index">부품 도감 <b>224</b></button>
+        <button data-tab="route">원정 지도 <b>120</b></button>
       </nav>
       <button id="rules" class="rules"><span aria-hidden="true">?</span> 추첨 규칙</button>
     </div>
@@ -59,9 +59,9 @@
       <div class="page-head">
         <h1>부품 도감</h1>
         <div class="switch" id="mode" role="group" aria-label="도감 종류">
-          <button data-mode="parts">부품 168</button>
-          <button data-mode="forms">변형기 24</button>
-          <button data-mode="sets">장비 세트 12</button>
+          <button data-mode="parts">부품 224</button>
+          <button data-mode="forms">변형기 32</button>
+          <button data-mode="sets">장비 세트 16</button>
         </div>
       </div>
       <div class="catalog-tools">
@@ -78,21 +78,22 @@
     <section id="route" class="paper" aria-label="원정 지도" hidden>
       <div class="page-head">
         <h1>원정 지도</h1>
-        <div class="switch" id="nights" role="group" aria-label="연속 네 판 중 보기">
+        <div class="switch" id="nights" role="group" aria-label="연속 다섯 판 중 보기">
           <button data-night="0">첫째 밤</button>
           <button data-night="1">둘째 밤</button>
           <button data-night="2">셋째 밤</button>
           <button data-night="3">넷째 밤</button>
+          <button data-night="4">다섯째 밤</button>
         </div>
         <button class="outline" id="shuffle">노선 다시 뽑기</button>
       </div>
-      <p class="map-note">한 판에 6개 구역, 12~24전. 같은 방에서 네 판을 마치면 24개 구역에 전부 들러. 밤과 구역을 눌러 상대를 확인해 봐.</p>
+      <p class="map-note">한 판에 6개 구역, 12~24전. 같은 방에서 다섯 판을 마치면 30개 구역에 전부 들러. 밤과 구역을 눌러 상대를 확인해 봐.</p>
       <div class="map-body">
         <div id="stops" role="group" aria-label="방문할 구역"></div>
         <div id="station"></div>
       </div>
     </section>
-    <footer><b>파도랜드 · 폐장조</b><span>막차 원정 기획안 02 &nbsp;/&nbsp; 게임 적용 전</span></footer>
+    <footer><b>파도랜드 · 폐장조</b><span>막차 원정 &nbsp;/&nbsp; 16계열 · 30구역</span></footer>
     <p id="announce" class="sr" role="status"></p>
   </main>
   <dialog id="detail" aria-labelledby="dialog-title">

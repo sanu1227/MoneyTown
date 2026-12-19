@@ -1,0 +1,103 @@
+using System;
+
+namespace Sillyeok
+{
+    [Serializable]
+    public sealed class NightStatus
+    {
+        public int Shield, Balloons, Pending, Summons, Hits;
+        public bool Spark, Charge, Ice, Magnet, Salt, Sugar;
+    }
+
+    // Only facts already shown to the party travel across the network. In particular
+    // the run ID is independent of its seed, as are all client-side forecasts.
+    [Serializable]
+    public sealed partial class NightState
+    {
+        public string Id;
+        public int[] Zones;
+        public NightKit[] Kits;
+        public NightStatus[] Status;
+        public int Leg, Round, Tickets, Wins, Settled, Visited, Victories, Machine;
+        public int LastCode=-1, LastOwner=-1, LastAt=-1, LastTarget=-2;
+        public int DuetMask, TriggerCount, EntryCharge, Setup;
+        public bool Dispensed;
+        public int Key => 4*Leg+Round;
+        public int Zone => Zones[Leg];
+        public int Enemy => Zone*4+Round;
+        public bool Boss => Round==3;
+        public bool Final => Key==23;
+        public bool GiftRound => Key==19;
+        public bool NewReward => Round==0 || (Boss && Leg<=3);
+        public int Intro => GiftRound?200:NewReward?154:Frame.IntroTicks;
+        public int Replay => GiftRound?8*Frame.Rate:Frame.ReplayTicks;
+        public int CrashChance => 20+12*Tickets;
+        public int Played => NightCatalog.Bits(Visited);
+        public int Mask => 1<<Key;
+        public NightStatus On(int seat) => Status[seat+1];
+        public int Health(int count) => (Round==0?7:Round==1?8:Round==2?10:Final?18:14)*count;
+        public int Surcharge => Boss?Kits.Length+(Final?1:0):0;
+        public int WinnerAt(int step) => (Victories&(1<<step))!=0?1:(Visited&(1<<step))!=0?0:-1;
+        public int GiftFor(int giver) {
+            for(int i=0;i<Kits.Length;i++) if(Kits[i].Giver==giver) return i;
+            return -1;
+        }
+        internal static NightState New(int count,int[] zones,int devices,DrawBag draw)
+        {
+            if(!NightRoutes.Valid(zones) || (uint)devices>31) throw new ArgumentException("night route or shelf");
+            var n=new NightState {
+                Id=Guid.NewGuid().ToString("N"), Zones=(int[])zones.Clone(),
+                Kits=new NightKit[count], Machine=NightCatalog.PickBit(draw,devices|1)
+            };
+            for(int i=0;i<count;i++) {
+                n.Kits[i]=new NightKit();
+                n.Kits[i].Deal(draw);
+            }
+            return n;
+        }
+        internal void Arrive(DrawBag draw)
+        {
+            Visited|=Mask;
+            if(Key!=0)
+                for(int slot=3;slot<12;slot++) if(NightCatalog.RewardAt(slot)==Key)
+                    foreach(var kit in Kits) kit.Add(slot,draw);
+            if(GiftRound) {
+                int[] circle=new int[Kits.Length];
+                for(int i=0;i<circle.Length;i++) {
+                    int at=draw.Pick(i+1);
+                    circle[i]=circle[at];
+                    circle[at]=i;
+                }
+                for(int i=0;i<circle.Length;i++) {
+                    int donor=circle[(i+1)%circle.Length];
+                    Kits[circle[i]].Invite(draw,donor,Kits[donor].Main);
+                }
+            }
+            Reset();
+        }
+        internal void Reset()
+        {
+            Dispensed=false;
+            LastOwner=LastAt=LastCode=-1;
+            LastTarget=-2;
+            DuetMask=0;
+            Status=new NightStatus[Kits.Length+1];
+            for(int i=0;i<Status.Length;i++) Status[i]=new NightStatus();
+            foreach(var kit in Kits) {
+                kit.Used=0;
+                kit.Last=kit.At=-1;
+                kit.Target=-2;
+                kit.Delta=0;
+            }
+        }
+        internal NightState Snapshot()
+        {
+            var copy=(NightState)MemberwiseClone();
+            copy.Zones=(int[])Zones.Clone();
+            copy.Kits=new NightKit[Kits.Length];
+            for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
+            copy.Reset();
+            return copy;
+        }
+    }
+}
