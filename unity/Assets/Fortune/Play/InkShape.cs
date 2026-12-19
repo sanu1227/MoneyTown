@@ -129,6 +129,13 @@ namespace Sillyeok
         }
 
         PierCue lights;
+        RideMotion road;
+        internal void Midway(RideMotion motion,bool front)
+        {
+            mode=front?15:14;
+            road=motion;
+            SetVerticesDirty();
+        }
         internal void Lights(PierCue cue)
         {
             mode=10;
@@ -265,6 +272,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==14 || mode==15) {
+                new MidwayInk(mesh,road).Draw(mode==15);
+                return;
+            }
             if(mode==13) {
                 IssueTicket(mesh);
                 return;

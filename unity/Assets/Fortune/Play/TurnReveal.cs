@@ -24,24 +24,24 @@ namespace Sillyeok
             float age=Mathf.Max(0,Present-t.At);
             bool ride=t.Kind==Surprise.Ride;
             if(rolling || t.Kind==Surprise.Normal) {
-                float y=159+(feedback>0 && rolling?Mathf.Pow(1-Smooth(age/5),2)*22:0);
-                ui.Badge(637,y,326,71,rolling?Milk:Sun,16);
+                float y=92+(feedback>0 && rolling?Mathf.Pow(1-Smooth(age/5),2)*9:0);
+                ui.Badge(637,y,326,58,rolling?Milk:Sun,14);
                 int blanks=feedback>0?(int)(age*2)%3:0;
                 string label=rolling?"추첨 중"+(blanks==0?"  ·":blanks==1?"  · ·":"  · · ·"):
                     t.Stub.ToString("000")+"   /   보통";
-                ui.Words(label,660,y+2,280,64,31,Ink);
+                ui.Words(label,660,y+1,280,52,28,Ink);
                 return;
             }
             if(ride) {
                 bool good=TurnTable.GoodRide(t.Stub);
                 int hue=good?Mint:Coral;
-                float y=147+(feedback==0?0:23*(1-Smooth(age/5f)));
-                ui.Badge(395,y,810,108,Ink,20);
-                ui.Box(406,y+4,224,96,hue,17);
-                ui.Words(TurnTable.RideName(game),418,y+10,194,48,26,Ink);
-                ui.Words(t.Stub.ToString("000")+"   ·   10%",420,y+52,193,40,21,Ink);
-                ui.Words(TurnTable.Rule(game,t.Stub),638,y+13,522,50,26,White);
-                ui.Words(TurnChanges(t,good?"우리 쪽으로!":"상대 쪽으로!"),638,y+57,522,36,20,hue);
+                float y=(Street?132:87)+(feedback==0?0:11*(1-Smooth(age/5f)));
+                ui.Badge(395,y,810,98,Ink,20);
+                ui.Box(406,y+4,224,86,hue,17);
+                ui.Words(TurnTable.RideName(game),418,y+6,194,43,25,Ink);
+                ui.Words(t.Stub.ToString("000")+"   ·   10%",420,y+47,193,36,21,Ink);
+                ui.Words(TurnTable.Rule(game,t.Stub),638,y+6,522,48,25,White);
+                ui.Words(TurnChanges(t,good?"우리 쪽으로!":"상대 쪽으로!"),638,y+50,522,35,20,hue);
                 return;
             }
             float close=feedback==0?0:Smooth((age-37)/8f);

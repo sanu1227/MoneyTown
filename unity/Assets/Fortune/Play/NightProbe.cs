@@ -127,7 +127,13 @@ namespace Sillyeok
                     CheckThat(!seen[stage] && n.Valid(game) && game.Phase==Phase.Draw && route[n.Leg]==n.Zone,
                         "unique stage "+stage);
                     seen[stage]=true;
-                    while(game.Phase==Phase.Draw || (InFight && game.Age<6)) StepPractice(local);
+                    while(game.Phase==Phase.Draw) StepPractice(local);
+                    CheckThat(game.Picking && game.Hits.Count==0,"opening hand "+stage);
+                    for(int unit=0;Street && unit<n.Front;unit++)
+                        CheckThat(n.Pack.Life[unit]==n.UnitHP(unit),"starting life "+stage);
+                    // Capture the first action after the ticket is revealed.
+                    // A real ticket may heal or damage the opening formation.
+                    while(InFight && game.Between && game.Age<100) StepPractice(local);
                     yield return end;
                     CheckThat(OnNight && InFight && n.Valid(game) && Street!=n.Boss,"fight "+stage);
                     if(Street) {
@@ -136,7 +142,7 @@ namespace Sillyeok
                             "front row "+stage);
                         for(int unit=0;unit<n.Front;unit++) {
                             var f=cast[BossSlot+unit];
-                            CheckThat(streetHP[unit]==n.UnitHP(unit) && unitOpacity[unit]>.95f &&
+                            CheckThat(streetHP[unit]==n.Pack.Life[unit] && unitOpacity[unit]>.95f &&
                                 f.Ground.x-f.Size*.6f>0 && f.Ground.x+f.Size*.6f<1600 &&
                                 f.Ground.y<756 && f.Chest.y-f.Size*.6f>214,"visible unit "+stage+"/"+unit);
                         }

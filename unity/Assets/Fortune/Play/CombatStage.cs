@@ -239,9 +239,15 @@ namespace Sillyeok
             }
             if(beat.Slam>0 && feedback>0 && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
+            var baseOffset=ui.ArenaOffset;
+            bool open=game.Turn!=null && screenView==null && !ShowingHistory;
+            var park=open?new RideMotion(game,beat,point,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers()):default;
+            if(open) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
             if(Street) DrawRoad();
             else ui.Art(Venue,-1,-24,-13.5f,1648,927);
             if(!ShowingHistory && !OnNight) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));
+            ui.ArenaOffset=baseOffset;
+            if(open) ui.Midway(park);
             KeepInside();
             DrawFloor(beat,wind);
             LandingDust(beat);
@@ -255,6 +261,7 @@ namespace Sillyeok
             // The opened capsule and loose tokens fly behind faces and held props.
             if(h!=null && h.Cause==Technique.Pouch && beat.Landed) OpenCapsule(beat,point);
             PaintCast(h,beat);
+            if(open) ui.Midway(park,true);
             ui.NextGroup();
             LandingBurst(beat);
             numberRect=default;
