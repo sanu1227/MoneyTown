@@ -288,10 +288,10 @@ namespace Sillyeok
                 case 1175: case 1211: Step(2); break;
                 case 1371: Step(5); break;
                 case 273: Reply(1); break;   // Kiosk caught its own token
-                case 725: Reply(2); break;   // Apologize for hitting the rabbit
+                case 725: Reply(2); break;   // Apologize for hitting Haena
                 case 1111: Reply(4); break;  // Lost candy
                 case 1320: Reply(3); break;  // Two friends strike the prize
-                case 1448: Reply(4); break;  // Then the crane hits us
+                case 1448: Reply(4); break;  // Then Sihu hits us
             }
         }
 

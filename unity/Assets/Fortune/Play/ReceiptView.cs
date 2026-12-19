@@ -185,7 +185,7 @@ namespace Sillyeok
             else {
                 int hero=game.Players[receiptSeat].Hero;
                 ui.Oval(252,508,198,23,Indigo,0,.16f);
-                ui.Actor(Roster.Art[hero],slip.Misfires>0?3:2,249,514,199);
+                ui.Crew(hero,slip.Misfires>0?3:2,249,514,199);
             }
             ui.Words(team?"우리 팀":NameOf(receiptSeat),88,527,333,64,36,Ink);
             ui.Box(95,597,311,7,team?Aqua:Colors[game.Players[receiptSeat].Hero],2);

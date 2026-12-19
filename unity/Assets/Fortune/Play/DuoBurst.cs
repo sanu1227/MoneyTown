@@ -55,8 +55,8 @@ namespace Sillyeok
                 case Duo.PopSmash:
                     Kernels(point,r,t,size,opacity);
                     break;
-                case Duo.AirHammer:
-                    Wings(point,r,0,opacity);
+                case Duo.WhistleHammer:
+                    WhistleWaves(point,r,0,opacity);
                     for(int side=-1;side<=1;side+=2) {
                         var tip=point+new Vector2(side,.74f)*r;
                         Slash(point,point+new Vector2(side*.23f,1.06f)*r,tip,31,0,opacity);
@@ -66,12 +66,12 @@ namespace Sillyeok
                     Ripple(point,r*1.74f,1,0xffcf3e,opacity);
                     PopRhythm(point,r,t,size,opacity);
                     break;
-                case Duo.AirBeat:
-                    Wings(point,r,-.22f,opacity);
+                case Duo.WhistleBeat:
+                    WhistleWaves(point,r,-.22f,opacity);
                     Ripple(point,r*1.91f,.88f,0x50d7ff,opacity);
                     Ripple(point+Vector2.down*(.25f*r),r*1.45f,.84f,Milk,opacity);
                     break;
-                case Duo.PopGale:
+                case Duo.PopWhistle:
                     Gust(point,r,t,size,opacity);
                     break;
             }
@@ -97,15 +97,16 @@ namespace Sillyeok
             }
         }
 
-        void Wings(Vector2 p,float r,float slope,float opacity)
+        void WhistleWaves(Vector2 p,float r,float slope,float opacity)
         {
-            for(int side=-1;side<=1;side+=2) for(int i=0;i<3;i++) {
-                var a=p+new Vector2(side*.20f,(i-1)*.17f)*r;
-                var c=p+new Vector2(side*.95f,.14f+.25f*i+slope)*r;
-                var tip=p+new Vector2(side*(1.51f-.19f*i),-.91f+.45f*i+slope)*r;
-                ui.Stroke(a,c,tip,32,Ink,opacity);
-                ui.Stroke(a,c,tip,24,0xa140ff,opacity);
-                ui.Stroke(a,c,tip,13,White,opacity);
+            for(int side=-1;side<=1;side+=2) for(int i=0;i<2;i++) {
+                float span=.83f+.49f*i;
+                var a=p+new Vector2(side*span,-.64f*span+slope)*r;
+                var c=p+new Vector2(side*span*1.57f,slope)*r;
+                var b=p+new Vector2(side*span,.64f*span+slope)*r;
+                ui.Stroke(a,c,b,24,Ink,opacity);
+                ui.Stroke(a,c,b,17,0xa140ff,opacity);
+                ui.Stroke(a,c,b,8,i==0?White:Sun,opacity);
             }
         }
 

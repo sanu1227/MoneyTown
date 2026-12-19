@@ -275,6 +275,41 @@ namespace Sillyeok
             image.uvRect=uv;
         }
 
+        public void Portrait(bool happy,int hero,float x,float y,float side,bool flip)
+        {
+            string name=happy?"GroupWin":"GroupLoss";
+            if(hero>=2) {
+                Art(name,hero,x,y,side,side,flip);
+                return;
+            }
+            // Haena's hair reaches left above Gunwoo's wide shoulders.
+            // The split follows the gap in the ink without resizing either face.
+            const int cell=PoseFrame.Cell;
+            var sheet=textures[name];
+            float unit=side/cell;
+            void Band(int top,int bottom,int seam)
+            {
+                int left=hero==0?0:seam,right=hero==0?seam:cell*2;
+                int start=flip?(hero+1)*cell-right:left-hero*cell;
+                var image=Take(active.Drawings,ref active.ImageCount,x+start*unit,y+top*unit,
+                    (right-left)*unit,(bottom-top)*unit,White,1,0);
+                image.texture=sheet;
+                image.uvRect=new Rect((float)(flip?right:left)/sheet.width,1-(float)bottom/sheet.height,
+                    (float)(flip?left-right:right-left)/sheet.width,(float)(bottom-top)/sheet.height);
+            }
+            Band(0,PoseFrame.Shoulders,PoseFrame.HairSplit);
+            Band(PoseFrame.Shoulders,cell,PoseFrame.ShoulderSplit);
+        }
+
+        public void Crew(int hero,int pose,float cx,float feet,float size,bool left=false,float lift=0,
+            float tilt=0,int tint=White,float opacity=1)
+        {
+            string sheet=pose==4?"Windup":pose==5?"Finish":Roster.Art[hero];
+            // Sihu's resting stance is the one drawing that faces left in the atlas.
+            bool flip=hero==3 && pose==0?!left:left;
+            Actor(sheet,pose>=4?hero:pose,cx,feet,size,flip,lift,tilt,tint,opacity);
+        }
+
         public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0,
             float tilt=0,int tint=White,float opacity=1)
         {

@@ -66,7 +66,7 @@ namespace Sillyeok
         {
             ui.Box(x,bottom-height,width,height,Colors[hero],5);
             float side=width-3;
-            ui.Art(happy?"GroupWin":"GroupLoss",hero,x+2,bottom-side+2,side,side,hero==3);
+            ui.Portrait(happy,hero,x+2,bottom-side+2,side,hero==3);
         }
 
         void SealCard(int seat,float x,float y,float width)

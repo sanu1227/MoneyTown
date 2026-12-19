@@ -1081,10 +1081,10 @@ namespace Sillyeok
             } else if(kind=="profile") {
                 yield return CheckPerformance();
             } else if(kind=="album") {
-                if(Arg("previous")=="yes") yield return CheckPreviousOpening();
+                if(!string.IsNullOrEmpty(Arg("previous"))) yield return CheckPreviousOpening(Arg("previous"));
                 yield return CheckBindingRestore();
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
-                CheckThat(readStory,"park comic stayed read across launch");
+                CheckThat(readStory,"crew comic stayed read across launch");
                 CheckThat(collected==expected && expected>0 && fresh==0,"album persisted across launch");
                 CheckThat(bestBingo==8,"saved bingo record");
                 yield return CheckShelfReboot();
@@ -1113,11 +1113,15 @@ namespace Sillyeok
                 CheckThat(!readStory && coaching && learned==0,"new players see the input guide");
                 PlayerPrefs.SetInt(LegacyStoryKey,1);
                 ReadCoach();
-                CheckThat(!readStory && !coaching && learned==0,"returning player gets new comic only");
+                CheckThat(!readStory && !coaching && learned==0,"legacy player gets new comic only");
+                PlayerPrefs.DeleteKey(LegacyStoryKey);
+                PlayerPrefs.SetInt(ParkStoryKey,1);
+                ReadCoach();
+                CheckThat(!readStory && !coaching && learned==0,"park player gets new comic only");
                 PlayerPrefs.SetInt(LessonKey,EnabledFlag|9);
                 ReadCoach();
                 CheckThat(!readStory && coaching && learned==9,"keep active coach when updating");
-                PlayerPrefs.DeleteKey(LegacyStoryKey);
+                PlayerPrefs.DeleteKey(ParkStoryKey);
                 PlayerPrefs.DeleteKey(LessonKey);
                 ReadCoach();
                 CheckThat(coaching && learned==0,"fresh guide restored");
@@ -1189,7 +1193,12 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(page==Page.Book && book==0,"early exit returns to book");
                 readStory=false;
-                for(int i=0;i<4;i++) { Select("bookNext"); yield return end; }
+                for(int i=0;i<4;i++) {
+                    CheckThat(book==i && !market,"crew page order "+i);
+                    if(i!=0) Shot("book"+i);
+                    Select("bookNext");
+                    yield return end;
+                }
                 CheckThat(book==0,"book wrap");
                 Select("market");
                 yield return end;
@@ -1219,11 +1228,31 @@ namespace Sillyeok
                 CheckThat(page==Page.Opening && !candyChime,"replay resets comic");
                 Select("continue");
                 yield return end;
-                CheckThat(page==Page.Draft && readStory && PlayerPrefs.GetInt(ParkStoryKey,0)==1,"replay returns to draft");
-                for(int i=0;i<4;i++) { Select("hero"+i); yield return end; }
+                CheckThat(page==Page.Draft && readStory && PlayerPrefs.GetInt(CrewStoryKey,0)==1,"replay returns to draft");
+                CheckThat(CardPose(0,2)==4 && CardPose(.14f,2)==5 && CardPose(.3f,2)==2 &&
+                    CardPose(0,1)==2 && CardPose(.18f,0)==2,"crew preview timing and reduced effects");
+                int savedFeedback=feedback;
+                feedback=2;
+                for(int i=0;i<4;i++) {
+                    Select("hero"+i);
+                    yield return end;
+                    CheckThat(selected==i && PoseFrame.HasPoses(Roster.Art[i]),"crew selection "+i);
+                    if(i==2) {
+                        Shot("draft-windup");
+                        pickedAt=Clock-.14f;
+                        yield return end;
+                        Shot("draft-finish");
+                    }
+                    pickedAt=-1;
+                    yield return end;
+                    if(i!=0) Shot("draft"+i);
+                }
+                feedback=savedFeedback;
                 Select("hero0");
+                pickedAt=-1;
                 yield return end;
                 Shot("draft");
+                Debug.Log("FESTIVAL_CREW_OK picks=4 preview, reduced effects and book");
                 Select("coach");
                 yield return end;
                 yield return CheckTrainer(1);

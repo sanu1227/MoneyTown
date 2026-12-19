@@ -20,6 +20,7 @@ namespace Sillyeok
         readonly List<Choice> pending=new List<Choice>();
         readonly Stack<Choice> spare=new Stack<Choice>();
         string ParkStoryKey => ProfileKey("after-hours");
+        string CrewStoryKey => ProfileKey("closing-crew");
 #if FESTIVAL_PROBE
         string LegacyStoryKey => ProfileKey("previous-opening");
 #else
@@ -65,7 +66,7 @@ namespace Sillyeok
 
             Go(Page.Home);
             StartChecks();
-            readStory=readStory || PlayerPrefs.GetInt(ParkStoryKey,0)==1;
+            readStory=readStory || PlayerPrefs.GetInt(CrewStoryKey,0)==1;
             ReadAlbum();
             ReadCoach();
             showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
@@ -91,6 +92,7 @@ namespace Sillyeok
             bingoOpen=false;
             albumOpen=false;
             if(next==Page.Game) { fresh=0; ClearReactions(); }
+            if(next==Page.Draft) pickedAt=-1;
             if(next==Page.Opening) {
                 openingAt=Clock;
                 candyChime=false;
@@ -299,7 +301,7 @@ namespace Sillyeok
                         focus=(focus+step+options.Count)%options.Count;
                         if(options[focus].Active) break;
                     }
-                    if(page==Page.Draft && focus<4) selected=focus;
+                    if(page==Page.Draft && focus<4) PickCrew(focus);
                     Tone(0);
                 }
                 if((Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0)) && focus<options.Count) {
@@ -432,7 +434,7 @@ namespace Sillyeok
             if(id=="coach") { ToggleCoach(); return; }
             if(id=="recent") { ToggleHands(); return; }
             if(id.StartsWith("key",StringComparison.Ordinal)) { KeyAction(id); return; }
-            if(id.StartsWith("hero",StringComparison.Ordinal)) { selected=id[4]-'0'; focus=selected; return; }
+            if(id.StartsWith("hero",StringComparison.Ordinal)) { PickCrew(id[4]-'0'); focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
             if(id.StartsWith("stamp",StringComparison.Ordinal)) { OpenStamp(id[5]-'0'); return; }
@@ -456,7 +458,7 @@ namespace Sillyeok
                 case "origin": afterStory=page; Go(Page.Opening); break;
                 case "continue":
                     readStory=true;
-                    PlayerPrefs.SetInt(ParkStoryKey,1);
+                    PlayerPrefs.SetInt(CrewStoryKey,1);
                     Go(afterStory);
                     if(page==Page.Draft) focus=selected;
                     break;

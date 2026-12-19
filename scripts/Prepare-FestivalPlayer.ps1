@@ -10,12 +10,22 @@ $items=@(
     'Assets\Resources\OFL.txt','Assets\Resources\OFL.txt.meta','Assets\Fortune.meta',
     'Packages\manifest.json','Packages\packages-lock.json'
 )
+# Older casts stay in the project. Stage only the PNGs linked by this scene, plus its Windows icon.
+$festival=[IO.File]::ReadAllText((Join-Path $unity 'Assets\Scenes\Festival.unity'))
 $items+=Get-ChildItem -LiteralPath (Join-Path $unity 'Assets\Fortune') -File -Recurse |
-    Where-Object {
-        $_.Extension -in '.meta','.cs','.png','.ttf','.txt' -and
-        $_.FullName -notmatch '[\\/]Fortune[\\/]Art[\\/][^\\/]+\.png(\.meta)?$'
-    } |
-    ForEach-Object { $_.FullName.Substring($unity.Length+1) }
+    ForEach-Object {
+        $relative=$_.FullName.Substring($unity.Length+1)
+        if ($_.Name -like '*.png.meta') {
+            $guid=[regex]::Match([IO.File]::ReadAllText($_.FullName),'(?m)^guid: ([0-9a-f]{32})').Groups[1].Value
+            if (!$guid) { throw "Missing image GUID in $relative" }
+            if ($festival.Contains($guid) -or $relative -eq 'Assets\Fortune\AfterHours\Bite.png.meta') {
+                $relative.Substring(0,$relative.Length-5)
+                $relative
+            }
+        } elseif ($_.Extension -in '.meta','.cs','.ttf','.txt') {
+            $relative
+        }
+    }
 $items+=Get-ChildItem -LiteralPath (Join-Path $unity 'ProjectSettings') -File |
     Where-Object { $_.Extension -eq '.asset' -or $_.Name -eq 'ProjectVersion.txt' } |
     ForEach-Object { $_.FullName.Substring($unity.Length+1) }

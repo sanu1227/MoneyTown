@@ -42,21 +42,21 @@ namespace Sillyeok
                     Popcorn(new Vector2(-21,-6),.96f);
                     Hammer(new Vector2(35,12),.96f);
                     break;
-                case Duo.AirHammer:
-                    Wings();
-                    Hammer(new Vector2(23,3),.93f);
+                case Duo.WhistleHammer:
+                    Whistle(new Vector2(-38,-9));
+                    Hammer(new Vector2(35,12),.93f);
                     break;
                 case Duo.PopBeat:
                     Popcorn(new Vector2(-20,-6),.95f);
                     Tambourine(new Vector2(30,22),44);
                     break;
-                case Duo.AirBeat:
-                    Wings();
-                    Tambourine(new Vector2(0,10),47);
+                case Duo.WhistleBeat:
+                    Tambourine(new Vector2(21,19),53);
+                    Whistle(new Vector2(-39,-14));
                     break;
-                case Duo.PopGale:
-                    Wings();
-                    Popcorn(new Vector2(0,16),.85f);
+                case Duo.PopWhistle:
+                    Popcorn(new Vector2(20,15),.92f);
+                    Whistle(new Vector2(-40,-13));
                     break;
                 case (int)ParkProp.Token: Token(); break;
                 case (int)ParkProp.Capsule: CapsuleTop(); CapsuleBase(); break;
@@ -178,21 +178,27 @@ namespace Sillyeok
             Glint(p-33*f*v-14*f*u,13*f);
         }
 
-        void Wings()
+        void Whistle(Vector2 p)
         {
-            // White primary feathers are offset from the prop even at half size.
-            for(int side=-1;side<=1;side+=2) {
-                Vector2 W(float x,float y) => new Vector2(side*x,y);
-                for(int i=2;i>=0;i--) {
-                    float x=79-5*i,y=-67+37*i;
-                    var tip=W(x,y);
-                    var baseTop=W(5,-13+i*18);
-                    var baseBottom=W(12,34+i*13);
-                    var edge=W(x-8,y+43);
-                    Quad(baseTop,tip,edge,baseBottom,Ink);
-                    Quad(baseTop+W(0,9),tip+W(-8,15),edge+W(-5,-4),baseBottom+W(0,-9),Grape);
-                    Quad(baseTop+W(0,9),tip+W(-8,15),edge+W(-7,-13),baseBottom+W(0,-21),Milk);
-                }
+            // The silver safety whistle sits above the second prop.
+            var axis=new Vector2(.8f,-.6f);
+            var up=new Vector2(-.6f,-.8f);
+            var mouth=p+axis*32+up*11;
+            Box(mouth,axis,30,16,Ink);
+            Disk(p,36,Ink);
+            Box(mouth,axis,25,9,Milk);
+            Box(mouth-up*6,axis,25,3,0xb4a3fc);
+            Disk(p,29,Milk);
+            Disk(p,23,Grape);
+            Disk(p,13,Ink);
+            Disk(p,7,0xd4afff);
+            Box(mouth-axis*8+up*5,axis,6,7,Ink);
+            Glint(p+new Vector2(-14,-17),13);
+            for(int i=-1;i<=1;i++) {
+                var dir=new Vector2(.45f*i,-1).normalized;
+                var ray=p+dir*(i==0?53:48);
+                Box(ray,dir,12,6,Ink);
+                Box(ray,dir,8,3,Sun);
             }
         }
 

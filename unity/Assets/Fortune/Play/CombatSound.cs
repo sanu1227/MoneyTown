@@ -119,6 +119,22 @@ namespace Sillyeok
             Note(samples,at+.001f,1133,.046f,gain*.39f,3);
         }
 
+        static void Whistle(float[] samples,float at,float pitch,float duration,float gain)
+        {
+            // A soft pitch scoop and the flutter of a pea, with quiet edges at both ends.
+            int start=Mathf.RoundToInt(at*Hz);
+            int length=Mathf.Min(Mathf.RoundToInt(duration*Hz),samples.Length-start);
+            double phase=0;
+            for(int i=0;i<length;i++) {
+                double t=i/(double)Hz,x=i/(double)length;
+                double trill=Math.Sin(2*Math.PI*37*t);
+                double hz=pitch*(1-.24*Math.Exp(-115*t)+.018*trill-.09*x*x);
+                phase+=2*Math.PI*hz/Hz;
+                double envelope=Math.Min(1,t*115)*Math.Min(1,(1-x)*3)*(.81+.19*trill);
+                samples[start+i]+=(float)(gain*envelope*(Math.Sin(phase)+.14*Math.Sin(phase*2)));
+            }
+        }
+
         static void Tambourine(float[] samples,float at,float pitch,float gain)
         {
             // Steel jingles and a soft tap, with two slightly late discs.
@@ -186,25 +202,24 @@ namespace Sillyeok
                 Pop(s,at+.052f,note*.75f,.39f);
                 Pop(s,at+.129f,note*1.5f,.46f);
             }
-            void Wing(float at,float note)
+            void Signal(float at,float note)
             {
-                Note(s,at,note,.23f,.28f);
-                Note(s,at+.0625f,note*1.5f,.20f,.27f);
-                Note(s,at+.125f,note*2,.19f,.20f);
+                Whistle(s,at,note,.068f,.19f);
+                Whistle(s,at+.09375f,note*1.125f,.102f,.17f);
             }
             switch(pair) {
                 case Duo.MalletBeat:
                     Pound(0,147); Pound(.125f,196); Shake(.25f,784); break;
                 case Duo.PopSmash:
                     Pound(0,196); Kernels(.125f,392); Pound(.375f,147); break;
-                case Duo.AirHammer:
-                    Wing(0,392); Pound(.25f,196); Pound(.375f,147); break;
+                case Duo.WhistleHammer:
+                    Signal(0,1047); Pound(.25f,196); Pound(.375f,147); break;
                 case Duo.PopBeat:
                     Kernels(0,392); Shake(.1875f,784); Kernels(.3125f,587); break;
-                case Duo.AirBeat:
-                    Shake(0,587); Wing(.1875f,392); Shake(.375f,880); break;
-                case Duo.PopGale:
-                    Kernels(0,587); Wing(.125f,392); Wing(.3125f,587); break;
+                case Duo.WhistleBeat:
+                    Shake(0,587); Signal(.1875f,1175); Shake(.375f,880); break;
+                case Duo.PopWhistle:
+                    Kernels(0,587); Signal(.125f,988); Signal(.3125f,1319); break;
             }
             return Clip(Duo.Name(pair),s);
         }
@@ -255,7 +270,7 @@ namespace Sillyeok
                 case 0: Note(s,.012f,287,.17f,.65f,3); Note(s,.033f,155,.24f,.49f,1); break;
                 case 1: Tambourine(s,.006f,650,.81f); break;
                 case 2: Pop(s,.013f,441,.66f); Pop(s,.061f,694,.57f); Pop(s,.117f,368,.44f); break;
-                case 3: Note(s,.01f,122,.24f,.48f,1); break;
+                case 3: Note(s,.01f,122,.24f,.48f,1); Whistle(s,.035f,1047,.081f,.112f); break;
                 case 4: Note(s,.025f,973,.31f,.35f,2); Note(s,.072f,1537,.25f,.28f,2); break;
                 case 5: Note(s,.021f,82,.45f,.64f,1); break;
                 case 6: Note(s,.031f,182,.16f,.35f,3); Note(s,.064f,126,.21f,.41f,3); break;

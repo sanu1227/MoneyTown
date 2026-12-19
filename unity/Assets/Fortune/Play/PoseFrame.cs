@@ -7,6 +7,8 @@ namespace Sillyeok
     public readonly struct PoseFrame
     {
         public const int Cell=627,Padding=6;
+        // Top row of both group photographs, measured from the upper left.
+        public const int Shoulders=426,HairSplit=614,ShoulderSplit=666;
         public readonly int Left,Top,Right,Bottom,Ground;
         public PoseFrame(int left,int top,int right,int bottom,int ground=0)
         {
@@ -18,29 +20,29 @@ namespace Sillyeok
         // Only the mallet of the follow-through reaches below the soles.
         static readonly Dictionary<string,PoseFrame[]> Poses=
             new Dictionary<string,PoseFrame[]> {
-                {"Mallet",new[]{
-                    new PoseFrame(83,74,575,592),
-                    new PoseFrame(652,92,1196,582),
-                    new PoseFrame(46,678,581,1225),
-                    new PoseFrame(664,670,1199,1210)
+                {"Gunwoo",new[]{
+                    new PoseFrame(81,61,569,604),
+                    new PoseFrame(635,71,1205,600),
+                    new PoseFrame(73,652,580,1227),
+                    new PoseFrame(677,650,1214,1231)
                 }},
-                {"Tambourine",new[]{
-                    new PoseFrame(71,32,573,605),
-                    new PoseFrame(696,58,1201,572),
-                    new PoseFrame(38,676,585,1230),
-                    new PoseFrame(656,669,1211,1227)
+                {"Haena",new[]{
+                    new PoseFrame(84,22,559,621),
+                    new PoseFrame(655,22,1175,606),
+                    new PoseFrame(47,655,575,1244),
+                    new PoseFrame(644,647,1191,1243)
                 }},
-                {"Popcorn",new[]{
-                    new PoseFrame(101,66,543,575),
-                    new PoseFrame(704,79,1196,577),
-                    new PoseFrame(45,674,561,1207),
-                    new PoseFrame(679,681,1184,1172)
+                {"Bori",new[]{
+                    new PoseFrame(100,54,542,591),
+                    new PoseFrame(699,58,1199,595),
+                    new PoseFrame(43,665,560,1220),
+                    new PoseFrame(685,673,1186,1184)
                 }},
-                {"Wing",new[]{
-                    new PoseFrame(44,36,576,591),
-                    new PoseFrame(649,93,1215,568),
-                    new PoseFrame(20,662,606,1226),
-                    new PoseFrame(653,670,1224,1190)
+                {"Sihu",new[]{
+                    new PoseFrame(83,22,539,615),
+                    new PoseFrame(653,50,1199,608),
+                    new PoseFrame(43,659,600,1241),
+                    new PoseFrame(650,662,1205,1222)
                 }},
                 {"Rivals",new[]{
                     new PoseFrame(59,10,566,595),
@@ -55,16 +57,16 @@ namespace Sillyeok
                     new PoseFrame(642,703,1220,1209)
                 }},
                 {"Windup",new[]{
-                    new PoseFrame(49,27,595,610),
-                    new PoseFrame(649,79,1242,609),
-                    new PoseFrame(45,742,608,1229),
-                    new PoseFrame(633,660,1218,1236)
+                    new PoseFrame(64,31,589,609),
+                    new PoseFrame(659,53,1239,609),
+                    new PoseFrame(50,682,603,1229),
+                    new PoseFrame(649,646,1172,1235)
                 }},
                 {"Finish",new[]{
-                    new PoseFrame(11,131,621,598,581),
-                    new PoseFrame(662,99,1230,589),
-                    new PoseFrame(12,760,572,1189),
-                    new PoseFrame(637,681,1227,1190)
+                    new PoseFrame(14,116,623,605,588),
+                    new PoseFrame(662,69,1237,601),
+                    new PoseFrame(14,710,583,1202),
+                    new PoseFrame(646,731,1218,1205)
                 }},
                 {"RivalHit",new[]{
                     new PoseFrame(43,12,563,611),

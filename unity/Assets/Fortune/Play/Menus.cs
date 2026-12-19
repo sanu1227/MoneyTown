@@ -43,10 +43,24 @@ namespace Sillyeok
             ui.Words(sub,78,207,1420,48,24,Milk,TextAnchor.MiddleLeft);
         }
 
+        float pickedAt=-1;
+
+        void PickCrew(int hero)
+        {
+            if(selected!=hero) pickedAt=Clock;
+            selected=hero;
+        }
+
+        static int CardPose(float age,int effects)
+        {
+            if(effects<2 || age<0 || age>=.30f) return 2;
+            return age<.14f?4:5;
+        }
+
         void Draft()
         {
-            Title("연습 경기  /  4인","마지막 한 장, 누가 딸래?",
-                "세 판 이기면 저 호랑이는 우리 거야. 셋은 알아서 뛰고, 누굴 골라도 확률은 같아.");
+            Title("연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
+                "세 판 이기면 휴게실에 호랑이 베개가 생겨. 나머지 셋은 알아서 뛰어. 누굴 골라도 확률은 같아.");
             for(int i=0;i<4;i++) {
                 float x=70+i*370;
                 bool chosen=i==selected;
@@ -65,7 +79,9 @@ namespace Sillyeok
                     ui.Words("내 선수",x+224,y+8,108,43,22,Ink);
                 }
                 ui.Oval(x+172,y+257,240,35,Ink,0,.21f);
-                ui.Actor(Roster.Art[i],chosen?2:0,x+169,y+269,251,i>1);
+                int pose=chosen?CardPose(Clock-pickedAt,feedback):0;
+                float lean=pose==4?-8:pose==5?12:0;
+                ui.Crew(i,pose,x+169+(i>1?-lean:lean),y+269,251,i>1);
                 ui.Words(Roster.Names[i],x+20,y+271,306,72,43,Ink);
                 ui.Words(Roster.Jobs[i],x+20,y+344,306,45,24,Indigo);
             }
@@ -86,20 +102,20 @@ namespace Sillyeok
             float time=Clock-openingAt;
             ui.Art("LastTicket",-1,0,0,1600,900);
             const int charcoal=0x211b1a;
-            ui.Balloon(56,89,326,181,264,342);
+            ui.Balloon(56,89,326,181,245,378);
             ui.Words("저 호랑이,\n천 장 맞지?",77,94,284,165,47,charcoal,lettering:lettering,rotation:3);
             if(time>=.78f) {
-                ui.Balloon(407,163,417,211,675,473);
-                ui.Words("999장.\n누가 한 장 썼냐?",426,167,379,192,44,charcoal,lettering:lettering);
+                ui.Balloon(407,163,417,211,649,459);
+                ui.Words("999장.\n한 장 어디 갔지?",426,167,379,192,44,charcoal,lettering:lettering);
             }
             if(time>=EnrollAt) {
                 if(!candyChime) { candyChime=true; Tone(3); }
-                ui.Balloon(826,38,385,253,1051,402,true);
-                ui.Words("한 판 더\n하면 되지!",871,52,295,209,57,charcoal,lettering:lettering,rotation:6);
+                ui.Balloon(826,38,385,253,1000,370,true);
+                ui.Words("한 판 더\n뛰면 되지!",871,52,295,209,57,charcoal,lettering:lettering,rotation:6);
             }
             if(time>=ConditionAt) {
-                ui.Balloon(1237,79,304,148,1302,275);
-                ui.Words("…너구나.",1250,78,278,145,50,charcoal,lettering:lettering,rotation:-2);
+                ui.Balloon(1237,79,304,148,1343,337);
+                ui.Words("맛있냐?",1250,78,278,145,50,charcoal,lettering:lettering,rotation:-2);
             }
             Button("continue",afterStory==Page.Book?"수첩으로":"선수 선택   ›",1344,805,217,65,Sun,27);
         }
@@ -109,7 +125,7 @@ namespace Sillyeok
         static readonly string[] Profiles={
             "매표소 셔터가 내려가면 슬금슬금 걸어 나온다. 꿀꺽통을 거꾸로 들면 여름 내내 넣은 토큰 소리가 난다.",
             "범퍼카 한 대에 스피커를 여섯 개 달았다. 한 번 들이받고 나면 꼭 박자에 맞춰 한 번 더 들이받는다.",
-            "천 장을 모아 가는 손님이 생겼다. 이대로면 바다가 보이는 뽑기 기계에서 이사를 나가야 한다.",
+            "폐장조가 자기를 베개로 쓸 거라는 얘기를 들었다. 바다 보이는 뽑기 기계에서 나갈 생각은 없다.",
             "폐장 안내를 하다 마이크를 켜 놓고 판을 벌였다. 누가 친구한테 한 방 먹이면 꼭 다시 틀어 준다."
         };
         static readonly string[] Customs={
@@ -119,22 +135,22 @@ namespace Sillyeok
             "제일 좋아하는 장면은 결승에서 터진 자폭."
         };
         static readonly string[] Bonds={
-            "집에 가기 전에 꿀꺽통을 한 번씩 흔들어 본다.",
-            "까랑이 한 말은 다 외운다. 방금 한 말만 빼고.",
-            "장단이 사탕을 먹을 때마다 남은 표를 센다.",
-            "깡쇠가 사고를 치면 한숨부터 쉬고 가장 먼저 날아간다."
+            "보리가 표를 세는 동안 옆에서 자꾸 다른 숫자를 부른다.",
+            "사탕 껍질은 들킬까 봐 건우 주머니에 넣었다.",
+            "해나가 매점에 오면 표부터 앞치마에 챙긴다.",
+            "건우가 코를 골면 귓가에 호루라기를 분다."
         };
 
         void Book()
         {
-            Title(market?"수첩  /  파도랜드":"수첩  /  한 장만",
+            Title(market?"수첩  /  파도랜드":"수첩  /  폐장조",
                 market?"폐장하면 얘들이 나온다":"한 장은 누가 썼을까?",
                 market?"까랑이 제안한 마지막 게임. 세 판 이기면 표 한 장을 준대. 문제는 경품이 직접 뛴다는 거야.":
                 Roster.Story[0]+"   "+Roster.Story[1]);
             ui.Box(72,290,682,435,market?Sun:Colors[book],44);
             ui.Box(89,308,645,400,Milk,39);
             if(!market || book!=3) ui.Oval(409,652,410,47,Ink,0,.15f);
-            if(!market) ui.Actor(Roster.Art[book],0,410,672,395,book==3);
+            if(!market) ui.Crew(book,0,410,672,395);
             else if(book==3) ui.Art("Broadcast",0,204,299,402,394);
             else if(book==2) ui.Actor("Plush",3,412,681,415,true);
             else ui.Actor("Rivals",book*2,411,663,376);
@@ -152,7 +168,7 @@ namespace Sillyeok
             ui.Words(market?Customs[book]:Bonds[book],797,637,729,52,23,Milk,TextAnchor.MiddleLeft);
             Button("bookPrev","이전 인물",87,766,205,67,White,24);
             Button("bookNext","다음 인물",308,766,205,67,Aqua,24);
-            Button("market",market?"우리 선수들":"파도랜드",535,766,251,67,Sun,24);
+            Button("market",market?"폐장조":"파도랜드",535,766,251,67,Sun,24);
             Button("album",AlbumTitle,808,766,339,67,Milk,24);
             Button("shelf","F   명장면 보관함",898,55,303,62,Aqua,24);
             Button("origin","출전 사연 보기",1235,55,260,62,Milk,24);

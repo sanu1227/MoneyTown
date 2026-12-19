@@ -4,33 +4,33 @@ namespace Sillyeok
 {
     public static class Roster
     {
-        public static readonly string[] Names = { "깡쇠", "장단", "홍시", "휘영" };
+        public static readonly string[] Names = { "건우", "해나", "보리", "시후" };
         public static readonly string[] Cheers = { "ㅋㅋㅋ", "미안!", "최고!", "억울해!" };
         public static readonly string[] Stats = { "상대 피해", "상대 회복", "아군 피해", "아군 회복", "도장 발동" };
         public static readonly string[] Awards = { "펀치왕", "상대 전담 주치의", "우정 파괴자", "우리 팀 의무실", "도장 수집왕" };
-        public static readonly string[] Art = { "Mallet", "Tambourine", "Popcorn", "Wing" };
-        public static readonly string[] Jobs = { "펀치 기계 단골", "퍼레이드 맨 앞줄", "경품표 총무", "고소공포증 있는 새" };
+        public static readonly string[] Art = { "Gunwoo", "Haena", "Bori", "Sihu" };
+        public static readonly string[] Jobs = { "힘자랑 기계 담당", "퍼레이드 연주자", "팝콘 매점 담당", "범퍼카 안전요원" };
         public static readonly string[] Bios = {
-            "망치로 종을 울리면 표를 열 장 준다. 깡쇠는 그 옆에 달린 화재경보기를 두 번이나 울렸다.",
-            "경품표가 딱 한 장 남길래 사탕으로 바꿨다. 홍시가 천 장씩 묶는 중인 줄은 몰랐다.",
-            "여름 내내 모은 표를 팝콘 통에 숨겼다. 표를 세다 말고 떨어진 사탕 껍질을 발견했다.",
-            "날아가는 건 괜찮다. 발판에 묶여 천천히 올라가는 게 싫다. 그래서 범퍼카만 열일곱 번 탔다."
+            "쉬는 시간마다 작업복을 돌돌 말아 베고 잔다. 뺨에 지퍼 자국이 난 채로 손님을 맞은 게 벌써 세 번째다.",
+            "퍼레이드가 끝나고 매표소에 표 한 장이 남아 있었다. 보리가 딱 천 장을 세고 물 마시러 간 사이였다.",
+            "여름 내내 넷이 모은 표를 팝콘 통에 담아 뒀다. 열 장씩 백 묶음. 아까까지만 해도 그랬다.",
+            "범퍼카가 멈추면 벨트부터 풀어 준다. 오늘은 퇴근 전에 휴게실 문 폭부터 쟀다. 호랑이 어깨보다 좁다."
         };
         public static readonly string[] Intros = {
-            "세 번 안에 끝낸다. 몇 번째 세 번인지는 묻지 마.",
-            "이거 다 먹고 나면, 나도 두 손 쓸 수 있어.",
-            "자, 마지막으로 한 번만 더 세자.",
-            "내가 가서 차고 올게. 넌 팝콘이나 받아."
+            "오늘은 베개 베고 잔다. 진짜로.",
+            "반 줄까? 아직 안 먹은 쪽 있어.",
+            "아흔일곱, 아흔여덟… 야, 말 걸지 마.",
+            "일단 따 와. 문은 내가 뗄게."
         };
         public static readonly string[] Blunders = {
-            "두 번 이기려고 살려 둔 거야!", "이거 또 먹으면 안 되는데.", "사탕도 한 장인 거 알지?", "내가 잘못 본 걸로 하자."
+            "이제 한 대 더 칠 수 있잖아.", "나 한 입도 안 먹었어!", "그건 시식용인데.", "내가 멈추랬지."
         };
-        public static readonly string[] Tricks = { "종 울리기", "한 박자 먼저", "팝콘 날리기", "공중 돌려차기" };
+        public static readonly string[] Tricks = { "별망치 내려찍기", "엇박자 탬버린", "팝콘 한 바가지", "호루라기 돌려차기" };
         public static readonly string[] Beasts = { "꿀꺽통", "DJ 쿵", "솜대장" };
         public static readonly string[] Streets = { "매표소", "범퍼카장", "뽑기 광장" };
         public static readonly string[] Rounds = { "예선", "준결승", "결승" };
         public static readonly string[] Taunts = {
-            "잔돈이요? 잠깐만요. 꿀꺽.", "한 번 부딪치고 끝낼 거야?", "근데 나, 너희 집에 가기 싫은데."
+            "잔돈이요? 잠깐만요. 꿀꺽.", "한 번 부딪치고 끝낼 거야?", "나 베고 자면 너도 물 거야."
         };
         public static readonly string[] Signatures = { "토큰 뒤집기", "더블 비트", "사탕 뺏기" };
         public static string SignatureInfo(int stage)
@@ -61,9 +61,9 @@ namespace Sillyeok
         };
         public static readonly string[] Calls = { "자동", "앞으로", "왼쪽", "뒤로", "오른쪽", "공격", "회피", "파고들기", "내려찍기" };
         public static readonly string[] Story = {
-            "대왕 호랑이 인형은 경품표 1,000장.",
-            "올여름에 모은 표는 999장. 나머지 한 장은 장단 입에 있다.",
-            "폐장 후 세 경기를 이기면 마지막 한 장을 준다. 경기권은 한 장, 체력도 하나다."
+            "휴게실에 둘 호랑이 인형은 경품표 1,000장.",
+            "통에 999장. 남은 한 장은 해나 입에 있다.",
+            "폐장조가 세 경기를 이기면 까랑이 마지막 한 장을 준다. 네 사람의 체력은 하나다."
         };
 
         public static string Actor(int seat, Frame frame)

@@ -70,31 +70,32 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SWAP_OK preserved current film and full list");
         }
 
-        IEnumerator CheckPreviousOpening()
+        IEnumerator CheckPreviousOpening(string version)
         {
-            // Only the previous QA player uses this unscoped key in the FestivalChecks profile.
-            CheckThat(!readStory && PlayerPrefs.GetInt("festival.story",0)==1,"older opening recorded");
+            // 0.12 recorded the old comic globally. 0.14 scopes its flag to the QA session.
+            string former=version=="0.12.0"?"festival.story":ParkStoryKey;
+            CheckThat(!readStory && PlayerPrefs.GetInt(former,0)==1,"older opening recorded");
             int album=collected,lines=bestBingo;
             var end=new WaitForEndOfFrame();
             Select("solo");
             yield return end;
-            CheckThat(page==Page.Opening && !readStory,"park story for returning players");
+            CheckThat(page==Page.Opening && !readStory,"crew story for returning players");
             yield return new WaitForSecondsRealtime(ConditionAt+.15f);
             yield return end;
             Shot("upgrade");
             Select("continue");
             yield return end;
-            CheckThat(page==Page.Draft && readStory && PlayerPrefs.GetInt(ParkStoryKey)==1,"remember park story");
+            CheckThat(page==Page.Draft && readStory && PlayerPrefs.GetInt(CrewStoryKey)==1,"remember crew story");
             Select("back");
             yield return end;
             Select("solo");
             yield return end;
             CheckThat(page==Page.Draft && collected==album && bestBingo==lines && fresh==0 &&
-                PlayerPrefs.GetInt("festival.story")==1,"keep previous progress and skip second opening");
+                PlayerPrefs.GetInt(former)==1,"keep previous progress and skip second opening");
             Select("back");
             yield return end;
             CheckThat(page==Page.Home,"leave draft after upgrade");
-            Debug.Log("FESTIVAL_UPGRADE_OK first visit, skip, legacy story, album and bingo preserved");
+            Debug.Log("FESTIVAL_UPGRADE_OK from="+version+" first visit, skip, previous story, album and bingo preserved");
         }
 
         IEnumerator InspectSavedCuts()

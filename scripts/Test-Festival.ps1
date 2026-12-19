@@ -104,7 +104,8 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        if (!$version -or ((Test-FestivalPrevious $Kind) -ne ($version.Matches[0].Groups[1].Value -eq '0.12.0'))) {
+        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0') } else { '0.15.0' }
+        if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
         Write-Output "Mixed $Kind $($version.Matches[0].Groups[1].Value)"
@@ -121,6 +122,9 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CHAIN_OK ' -Quiet)) {
         throw 'Missing causal chain and replay checks'
+    }
+    if ($Kind -eq 'solo' -and !$PreviousQA -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CREW_OK picks=4 ' -Quiet)) {
+        throw 'Missing closing crew roster and preview checks'
     }
     if ($Kind -eq 'solo' -and !$PreviousQA -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_DUOS_OK pairs=6 ' -Quiet)) {
         throw 'Missing paired technique coverage'
@@ -224,8 +228,9 @@ try {
         if($PreviousQA) {
             $prior=Join-Path $PreviousQA "Checks\$tag"
             $oldLog=Join-Path $out 'solo.log'
-            if(!(Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=0\.12\.0$' -Quiet)) {
-                throw 'The previous QA player must be 0.12.0'
+            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14)\.0)$' | Select-Object -First 1
+            if(!$priorBuild) {
+                throw 'The previous QA player must be 0.12.0 or 0.14.0'
             }
             New-Item -ItemType Directory -Path "$out\solo\Replays" | Out-Null
             $copies=@('album.txt','first-clip.json','solo\Replays\plays.json','solo\Replays\plays.json.bak')
@@ -237,7 +242,7 @@ try {
                     throw "Copy mismatch in $item"
                 }
             }
-            $restart=@('--festival-previous','yes')
+            $restart=@('--festival-previous',$priorBuild.Matches[0].Groups[1].Value)
         }
         $album=Start-FestivalProbe 'album' $restart
         Confirm-FestivalProbe $album 'album' 60

@@ -33,7 +33,7 @@ namespace Sillyeok
                 case 2: return call+", 우리 팀 체력 "+score+" 돌려줘.";
                 case 3: return name+" 덕에 우리 팀 체력이 "+score+" 찼다.";
                 case 4: return call+", 도장 "+score+"번 찍었으면 하나 공짜 아냐?";
-                default: return won?"저 녀석, 집에 어떻게 데려가지?":"다음 여름엔 사탕 금지.";
+                default: return won?"휴게실 문이 몇 센티더라?":"내일부턴 사탕 금지.";
             }
         }
 
@@ -49,12 +49,11 @@ namespace Sillyeok
             for(int i=0;i<count;i++) {
                 int hero=heroes[i];
                 float size=count==2?536:count==3?500:411;
-                // The child's head just clears the rail. Let the taller crane
-                // lean over the others. Each friend faces back into the photo.
-                size+=hero==3?(count==2?21:45):hero==2?-43:0;
+                // Keep the faces close in scale and the outer pair facing the group.
+                size+=hero==3?21:hero==2?-12:0;
                 float x=Center(i);
                 bool flip=hero==3?x<800:x>800;
-                b.Art(won?"GroupWin":"GroupLoss",hero,x-size*.5f,702-size*.951f,size,size,flip);
+                b.Portrait(won,hero,x-size*.5f,702-size*.951f,size,flip);
             }
 
             // Cover the straight cuts across the torsos with the paper margin.

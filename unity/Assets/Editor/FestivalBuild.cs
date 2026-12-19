@@ -13,9 +13,13 @@ namespace Sillyeok.Editor
         const string PathToScene="Assets/Scenes/Festival.unity";
         const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
         const string IconPath="Assets/Fortune/AfterHours/Bite.png";
-        static readonly string[] Art={"Poster","GrandPrize","Mallet","Tambourine","Popcorn","Wing","Rivals","Plush","Broadcast",
-            "LastTicket","Windup","Finish","RivalHit","Boardwalk","Bumpers","Keepsakes","Turnstile","Refund",
-            "GroupWin","GroupLoss","PierSunset"};
+        const string Park="AfterHours/", Crew="ClosingCrew/";
+        static readonly string[] Art={Crew+"Poster",Park+"GrandPrize",Crew+"Gunwoo",Crew+"Haena",Crew+"Bori",Crew+"Sihu",
+            Park+"Rivals",Park+"Plush",Park+"Broadcast",Crew+"LastTicket",Crew+"Windup",Crew+"Finish",Park+"RivalHit",
+            Park+"Boardwalk",Park+"Bumpers",Park+"Keepsakes",Crew+"Turnstile",Crew+"Refund",
+            Crew+"GroupWin",Crew+"GroupLoss",Park+"PierSunset"};
+
+        static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()
@@ -36,7 +40,7 @@ namespace Sillyeok.Editor
             game.lettering=AssetDatabase.LoadAssetAtPath<Font>(Lettering);
             game.atlas=new Texture2D[Art.Length];
             for(int i=0;i<Art.Length;i++) {
-                var path="Assets/Fortune/AfterHours/"+Art[i]+".png";
+                var path=ArtPath(i);
                 game.atlas[i]=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 if(!game.atlas[i]) throw new FileNotFoundException(path);
             }
@@ -49,7 +53,8 @@ namespace Sillyeok.Editor
         // Check the artist's source without making any player texture readable.
         static void CheckFrames(Texture2D asset)
         {
-            if(!PoseFrame.HasPoses(asset.name)) return;
+            bool group=asset.name=="GroupWin" || asset.name=="GroupLoss";
+            if(!group && !PoseFrame.HasPoses(asset.name)) return;
             int side=2*PoseFrame.Cell, checkedPixels=0;
             var source=new Texture2D(2,2,TextureFormat.RGBA32,false);
             try {
@@ -57,6 +62,20 @@ namespace Sillyeok.Editor
                     source.width!=side || source.height!=side || asset.width!=side || asset.height!=side)
                     throw new InvalidDataException(asset.name+" · 스프라이트 시트 크기를 확인하세요.");
                 var pixels=source.GetPixels32();
+                if(group) {
+                    // Reserve a strip of transparent pixels along every cut for bilinear sampling.
+                    for(int y=0;y<side;y++) {
+                        int seam=y<PoseFrame.Shoulders?PoseFrame.HairSplit:
+                            y<PoseFrame.Cell?PoseFrame.ShoulderSplit:PoseFrame.Cell;
+                        for(int x=0;x<side;x++) {
+                            if(pixels[(side-y-1)*side+x].a<40) continue;
+                            if(Math.Abs(y-PoseFrame.Cell)<5 || Math.Abs(x-seam)<5 ||
+                                (Math.Abs(y-PoseFrame.Shoulders)<5 && x>=PoseFrame.HairSplit && x<PoseFrame.ShoulderSplit))
+                                throw new InvalidDataException(asset.name+" · 사진 경계에 그림이 닿았어요. "+x+", "+y);
+                        }
+                    }
+                    return;
+                }
                 foreach(var c in pixels) if(c.a>=40) checkedPixels++;
                 for(int i=0;i<4;i++) {
                     var f=PoseFrame.At(asset.name,i);
@@ -87,8 +106,8 @@ namespace Sillyeok.Editor
             if(!controller.lettering) throw new FileNotFoundException(Lettering);
             for(int i=0;i<Art.Length;i++) {
                 var texture=controller.atlas[i];
-                string file="Assets/Fortune/AfterHours/"+Art[i]+".png";
-                if(!texture || texture.name!=Art[i] || AssetDatabase.GetAssetPath(texture)!=file)
+                string file=ArtPath(i);
+                if(!texture || texture.name!=Path.GetFileName(Art[i]) || AssetDatabase.GetAssetPath(texture)!=file)
                     throw new FileNotFoundException(file);
                 if(verify) CheckFrames(texture);
             }
@@ -115,7 +134,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.14.0";
+                PlayerSettings.bundleVersion="0.15.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

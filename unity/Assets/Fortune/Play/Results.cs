@@ -222,7 +222,7 @@ namespace Sillyeok
             ui.Box(58,168,477,378,Colors[hero],18);
             ui.Box(66,176,461,362,Milk,16);
             ui.Oval(296,377,231,34,Ink,0,.22f);
-            ui.Actor(Roster.Art[hero],s.Won?2:3,288,388,231);
+            ui.Crew(hero,s.Won?2:3,288,388,231);
             if(s.Won) prizeTicket=ui.Prize(PrizeTime);
             ui.Badge(75,182,157,46,Ink);
             ui.Words("오늘의 선수",80,181,144,44,19,Sun);
@@ -308,7 +308,7 @@ namespace Sillyeok
             if(hit.From<0) {
                 string name=clip.Stage==2?"Plush":"Rivals";
                 ui.Actor(name,clip.Stage==2?1:clip.Stage*2+1,x+69,y+133,124);
-            } else ui.Actor(Roster.Art[game.Players[hit.From].Hero],2,x+69,y+135,122);
+            } else ui.Crew(game.Players[hit.From].Hero,2,x+69,y+135,122);
             ui.Box(x+11,y+8,38,37,Ink,4);
             ui.Words((index+1).ToString(),x+12,y+6,36,38,22,Sun);
             string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"더블":hit.Partner>=0?"합동기":"한 방";

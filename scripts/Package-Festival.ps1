@@ -35,7 +35,7 @@ foreach ($key in $deps.libraries.PSObject.Properties.Name) {
 if ($copied -ne 2) { throw 'Runtime notices were not found' }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive=Join-Path $dist 'Sillyeok-PC-0.14.0-preview.zip'
+$archive=Join-Path $dist 'Sillyeok-PC-0.15.0-preview.zip'
 $temp=Join-Path $dist ('Festival-'+[guid]::NewGuid().ToString('N')+'.tmp')
 $files=@(foreach ($item in 'D3D12','MonoBleedingEdge','Sillyeok_Data','Relay','Licenses') {
     if (Test-Path -LiteralPath (Join-Path $game $item)) {

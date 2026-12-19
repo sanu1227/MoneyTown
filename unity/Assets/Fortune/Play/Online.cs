@@ -391,7 +391,7 @@ namespace Sillyeok
             ui.Words("친구 초대",118,334,414,64,38,Sun,TextAnchor.MiddleLeft);
             ui.Words("방을 열면 코드가 나와.",118,420,378,56,25,White,TextAnchor.MiddleLeft);
             ui.Words("방장이 나가면 방도 닫혀.",118,476,391,56,23,Slate,TextAnchor.MiddleLeft);
-            ui.Actor(Roster.Art[0],2,598,561,238,true,Mathf.Sin(Clock*3)*4);
+            ui.Crew(0,2,598,561,238,true,Mathf.Sin(Clock*3)*4);
             Button("open","방 만들기",115,578,583,82,Sun,32);
 
             ui.Box(804,302,710,405,Ink,15,.96f);
@@ -492,12 +492,13 @@ namespace Sillyeok
                 ui.Box(x,281,333,366,edge,15);
                 ui.Box(x+6,287,321,354,Ink,12);
                 ui.Box(x+7,289,319,226,free?Indigo:Colors[hero],12);
-                ui.Actor(Roster.Art[hero],!free && owner.Ready?2:0,x+168,519,225,hero>1,opacity:free?.52f:1);
-                ui.Box(x+8,294,124,44,Ink,7);
-                ui.Words((hero+1)+"    "+Roster.Names[hero],x+11,293,117,43,20,White);
+                ui.Oval(x+168,511,184,19,Ink,0,.18f);
+                ui.Crew(hero,!free && owner.Ready?2:0,x+168,519,202,hero>1,opacity:free?.52f:1);
+                ui.Box(x+8,289,117,34,Ink,7);
+                ui.Words((hero+1)+"    "+Roster.Names[hero],x+11,288,110,34,20,White);
                 if(internet && owner==room.Seats[0]) {
-                    ui.Box(x+235,294,84,44,Ink,7);
-                    ui.Words("방장",x+235,293,84,43,20,Sun);
+                    ui.Box(x+235,289,84,34,Ink,7);
+                    ui.Words("방장",x+235,288,84,34,20,Sun);
                 }
                 string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
                 ui.Words(who,x+15,516,300,61,29,self?Sun:White);

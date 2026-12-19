@@ -64,26 +64,26 @@ namespace Sillyeok
             if(session.Won) {
                 ui.Art("Turnstile",-1,0,0,1600,900);
                 ui.Balloon(52,62,407,231,239,403,true);
-                ui.Words("잠깐, 얘 왜\n안 빠져?!",102,85,302,179,52,ink,lettering:lettering,rotation:5);
+                ui.Words("야, 배 좀\n집어넣어!",102,85,302,179,52,ink,lettering:lettering,rotation:5);
                 if(age>=.65f) {
                     ui.Balloon(563,57,414,184,780,324);
-                    ui.Words("나 원래 이래.",581,59,374,170,50,ink,lettering:lettering);
+                    ui.Words("이거 다 솜이야.",581,59,374,170,50,ink,lettering:lettering);
                 }
                 if(age>=1.42f) {
                     ui.Balloon(1131,92,426,203,1478,338);
-                    ui.Words("방금 숨\n들이켰잖아.",1157,99,369,182,47,ink,lettering:lettering,rotation:-3);
+                    ui.Words("방금 숨\n참았잖아.",1157,99,369,182,47,ink,lettering:lettering,rotation:-3);
                 }
             } else {
                 ui.Art("Refund",-1,0,0,1600,900);
                 ui.Balloon(202,89,478,234,615,495);
-                ui.Words("진짜 없네.\n그냥 집에 가자.",226,95,425,210,47,ink,lettering:lettering,rotation:3);
+                ui.Words("탈탈 털었어.\n한 장도 없어.",226,95,425,210,47,ink,lettering:lettering,rotation:3);
                 if(age>=.65f) {
-                    ui.Balloon(750,61,359,207,970,442);
+                    ui.Balloon(750,61,359,207,965,426);
                     ui.Words("이거 환불\n안 되나?",770,67,317,185,48,ink,lettering:lettering);
                 }
                 if(age>=1.42f) {
-                    ui.Balloon(1178,145,390,162,1311,367);
-                    ui.Words("…어느 부분을?",1200,150,346,144,44,ink,lettering:lettering,rotation:-2);
+                    ui.Balloon(1178,145,390,162,1311,343);
+                    ui.Words("…막대기만?",1200,150,346,144,44,ink,lettering:lettering,rotation:-2);
                 }
             }
             Button("closeEnding","결산으로   Esc",1315,804,236,67,Sun,26);

@@ -304,10 +304,7 @@ namespace Sillyeok
             ui.Oval(x,y+2,size*.86f,size*.16f,Ink,5);
             ui.Oval(x,y+2,size*.85f,size*.15f,Colors[hero],3);
             if(i==me) ui.Oval(x,y+2,size*.95f,size*.21f,White,3);
-            string atlas=f.Pose==4?"Windup":f.Pose==5?"Finish":Roster.Art[hero];
-            int index=f.Pose>=4?hero:f.Pose;
-            bool mirror=hero==3 && f.Pose==0?!f.Left:f.Left;
-            ui.Actor(atlas,index,x,y,size,mirror,f.Lift,f.Tilt,f.Tint);
+            ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint);
             if(strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
         }
     }
