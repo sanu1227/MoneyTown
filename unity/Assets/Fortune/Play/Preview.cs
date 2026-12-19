@@ -295,65 +295,70 @@ namespace Sillyeok
             }
         }
 
-        // One real four-person practice route. The frame numbers are edit points,
-        // not injected contacts. A change to the deal or timing must fail coverage.
+        // Six independently replayable rehearsals. The camera advances by
+        // one simulation tick per three captured frames, including contacts.
         IEnumerator RecordNight()
         {
             var end=new WaitForEndOfFrame();
             const int frames=36*MovieFps;
             BeginRecording(frames,out var melody,out var rhythm);
             CheckThat(Notes.Shifts==0 && Notes.Shelf==1,"clean capture book");
-            int[] cuts= { 0,180,360,540,720,870,1020,1200,1380,1530,1680,1830,2040 };
-            int[] ticks={ 207,349,423,790,1235,1540,5292,8100,11569,13736,18812,20731,20813 };
-            int[] steps={ 0,0,1,1,2,2,6,10,14,16,22,23,23 };
-            int part=0,seen=0;
-            bool forecast=false,escape=false;
+            int[] cuts={0,750,1290,1545,1695,1845,1995};
+            int[] hands={120,54,12,3,3,3};
+            int[] scenes={4,1,8,24,48,66};
+            int part=0,seen=0,results=0,contacts=0,choices=0;
+            selected=2;
             Select("nightHome"); yield return end;
-            Select("nightSolo"); yield return end;
-            Select("hero2");
-            nightRoutes=new NightRoutes(12409);
-            Practice(433);
+            Select("turnFilm"); yield return end;
             for(movieFrame=0;movieFrame<frames;movieFrame++) {
                 int f=movieFrame;
                 if(part+1<cuts.Length && f==cuts[part+1]) part++;
-                float exact=ticks[part]+(f-cuts[part])*(float)Frame.Rate/MovieFps;
-                while(game.Now<(int)exact && game.Phase!=Phase.Result) local.Tick();
-                displayAt=Clock-(exact-(int)exact)/Frame.Rate;
-                CheckThat(Trip.Key==steps[part],"street reel segment "+part);
-                if(f==cuts[part] && game.Phase==Phase.Draw) {
-                    float deadline=Time.realtimeSinceStartup+15;
-                    do {
-                        yield return end;
-                        CheckThat(Time.realtimeSinceStartup<deadline,"night clip forecast");
-                    } while(nightKey!=Trip.Key || prediction.Battles==0);
-                    forecast=true;
-                }
-                if(InFight) {
-                    if(f==6 || f==550 || f==1040 || f==1204 || f==1541 || f==1692) TryPlay(2);
-                    if(f==194 || f==760 || f==1387) TryPlay(5);
-                    if(f==790) SendCheer(2);
-                }
+                int at=f-cuts[part];
+                if(part<scenes.Length) {
+                    if(at==0) {
+                        PlaySample(scenes[part]);
+                        CheckThat(game.Picking && Trip.IsRehearsal,"opening hand in reel "+part);
+                    }
+                    int elapsed=at-hands[part];
+                    if(elapsed<0 && at%3==0) local.Tick();
+                    if(elapsed==0) {
+                        if(part<2) CheckThat(game.Turn.Ready==3,"waiting for my ticket");
+                        CheckThat(StampTurn(5+(part+2)%4),"reel hand "+part);
+                        choices++;
+                    }
+                    if(elapsed>=0 && !SampleFinished) {
+                        if(elapsed%3==0) local.Tick();
+                        displayAt=Clock-(elapsed%3)/(float)MovieFps;
+                        if(elapsed%3==0 && game.Latest!=null && game.Latest.At==game.Now) contacts++;
+                    }
+                    var t=game.Turn;
+                    if(t.Step==TurnStep.Showing) {
+                        CheckThat(TurnSample.Matches(scenes[part],t.Stub),"sample ticket "+part);
+                        seen|=1<<part;
+                    }
+                    if(SampleFinished && part<2) {
+                        CheckThat(part==0?sample.Team==80 && t.TeamChange==-79 && game.Team==6:
+                            sample.Team==1 && t.TeamChange==79 && game.Team==80,"sample end "+part);
+                        results|=1<<part;
+                    }
+                } else if(at==0) {
+                    Select("turnFilmList");
+                } else if(at==1) Select("turnFilmRare");
                 yield return end;
-                CheckThat(!menu,"night clip interrupted");
-                var h=game.Latest;
-                if(InFight && Street && visibleUnits!=0) {
-                    CheckStreetSigns(Trip.Key);
-                    seen|=1<<(int)Trip.Goal;
-                }
-                if(Street && h!=null && game.Now==h.At+HitBeat.Flight) {
-                    if(Trip.Pack.Trail[game.Hits.Count-1].Spill!=0) seen|=32;
-                    if(Trip.Pack.LastEntry==h.At) seen|=64;
-                    if(Trip.Marks!=0 && Trip.StreetCleared && Trip.Pack.InPlay!=0) escape=true;
-                }
-                if(Trip.Final && Replay && game.Enemy==0) seen|=128;
+                CheckThat(!menu && (sample==null || Trip.Valid(game)),"reel interrupted "+f);
+                if(part<scenes.Length && InFight && Street && !SampleFinished) CheckStreetSigns(Trip.Key);
                 Shot("shot"+movieFrame.ToString("D4"));
                 WriteBed(melody,rhythm);
             }
             movieFrame=-1;
-            CheckThat(seen==255 && forecast && escape && game.Phase==Phase.Result && game.Won &&
-                Notes.Shifts==6 && Trip.Played==24,"street reel coverage "+seen+" keys="+escape);
+            CheckThat(seen==63 && choices==6 && results==3 && contacts>=10 && Notes.Shifts==0 &&
+                page==Page.Cinema && !rideList,"turn reel coverage "+seen+" contacts="+contacts);
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(peak>.02f && peak<1,"reel audio "+peak);
             SaveMix();
-            Debug.Log("FESTIVAL_NIGHTCLIP_OK frames="+frames+" mask="+seen+" fights="+Trip.Played+" shifts="+Notes.Shifts);
+            Debug.Log("FESTIVAL_NIGHTCLIP_OK frames="+frames+" scenes="+choices+" results=2 shifts="+Notes.Shifts+
+                " contacts="+contacts+" peak="+peak.ToString("F4"));
         }
 
         IEnumerator RecordCombat()

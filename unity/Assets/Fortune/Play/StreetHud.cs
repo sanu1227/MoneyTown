@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        string RoadName => (Trip.IsStreetTrial?"연습 "+(Trip.Round+1)+"/3":(Trip.Leg+1)+"-"+(Trip.Round+1))+"    "+C.Zone[Trip.Zone];
+        string RoadName => (sample!=null?"시연":Trip.IsStreetTrial?"연습 "+(Trip.Round+1)+"/3":(Trip.Leg+1)+"-"+(Trip.Round+1))+"    "+C.Zone[Trip.Zone];
         string RoadNote => C.Footing[(int)StreetMap.Floor(Trip.Zone)];
         // Designate twins by the same letter on the ground and in hit history.
         string UnitLetter(int i)

@@ -44,6 +44,23 @@ namespace Sillyeok
             next=0;
         }
 
+        // The whole party regroups during the short landing beat. Nobody
+        // waits for a hand with their sprite buried in a newly arrived enemy.
+        // This changes only foot positions, and spends no random draws.
+        void Regroup()
+        {
+            var s=State;
+            for(int i=0;i<s.Count;i++) {
+                int spot=StartingSpot(i);
+                var f=s.Players[i];
+                f.StartX=f.X; f.StartY=f.Y;
+                if(s.Night!=null && !s.Night.Boss) StreetMap.Start(s.Night,spot,out f.X,out f.Y);
+                else { f.X=CentersX[spot]; f.Y=CentersY[spot]; }
+                f.MoveAt=s.Now;
+                f.Verb=0;
+            }
+        }
+
         void Gather()
         {
             var s=State;
@@ -64,7 +81,7 @@ namespace Sillyeok
             s.TargetAt=s.PhaseTicks+1;
             if(night!=null) s.Night.Pack.Acting=-1;
             if(s.Turn.Number==0) Gather();
-            else { s.Turn.Step=TurnStep.Landing; s.Turn.At=s.Now; }
+            else { Regroup(); s.Turn.Step=TurnStep.Landing; s.Turn.At=s.Now; }
         }
 
         void FillMissing()

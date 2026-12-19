@@ -58,9 +58,9 @@ namespace Sillyeok
             Paper(54,56,690,788,Milk,25);
             ui.Box(79,78,640,71,Ink,15);
             ui.Words("파도랜드   /   막차 승차권",112,79,450,68,27,Sun,Left);
-            ui.Words("야간 전용",525,79,161,68,22,Aqua,Right);
+            ui.Words("근무 "+Notes.Shifts+"칸",493,79,193,68,21,Aqua,Right);
             ui.Words("막차 원정",106,157,575,122,91,Ink,Left);
-            ui.Words("2~4인 협동    ·    10~16분    ·    여섯 구역",112,285,573,52,26,Berry,Left);
+            ui.Words("2~4인 턴제 협동    ·    여섯 구역",112,285,573,52,26,Berry,Left);
             Dashes(101,352,592,Ink);
             ui.Words("세 길을 뚫고 구역 보스에게 가자.",108,371,577,58,29,Ink,Left);
             ui.Words("길마다 무리의 습격을 막거나 열쇠를 찾아.\n보스를 이겨 표를 모으면 막차를 잡기 쉬워져.",109,436,565,89,24,Indigo,Left);
@@ -69,9 +69,8 @@ namespace Sillyeok
             Button("nightPickRoad","일반전 연습",103,646,185,69,Indigo,23);
             Button("nightTrial","보스 연습",295,646,183,69,Indigo,23);
             Button("nightJournal","근무 수첩",486,646,183,69,White,23);
-            ui.Words("근무 "+Notes.Shifts+"칸    /    부품 "+Notes.Found+"개",104,754,365,54,22,DeepSea,Left);
-            ui.Words("일반전 연습에서는 원하는 구역을 골라 봐.",105,718,395,42,18,Indigo,Left);
-            Button("nightLeave","뒤로",500,747,168,61,Indigo,24);
+            Button("turnFilm","F2    사건 시연   ·   0.5% 뽑아 보기",104,739,381,69,Sun,22);
+            Button("nightLeave","뒤로",500,739,168,69,Indigo,24);
             ui.Badge(1081,47,459,58,Ink);
             ui.Words("30구역 중 6곳   ·   한 판 12~24전",1096,49,428,52,22,White);
             if(!journal.Writable) SaveNotice();

@@ -54,6 +54,8 @@ namespace Sillyeok
                 }
                 bool moving=verb>=1 && verb<=4 && elapsed<7;
                 float travel=moving?Mathf.Lerp(elapsed/7,Smooth(elapsed/7),.35f):Smooth(elapsed/6);
+                bool returning=TurnFight && s.Turn.Step==TurnStep.Landing && f.Verb==0;
+                if(returning) travel=feedback>0?Smooth(elapsed/(TurnTable.Landing-1)):1;
                 var ground=Vector2.Lerp(new Vector2(f.StartX,f.StartY),new Vector2(f.X,f.Y),travel);
                 // Perspective follows the rendered feet, never the next destination.
                 float depth=Mathf.InverseLerp(Ring.Back,Ring.Front,ground.y);
@@ -63,6 +65,16 @@ namespace Sillyeok
                 actor=new Figure { Ground=ground,Size=size,Tint=White,Left=left,Step=verb,StepAge=action };
                 strokes[i]=-1;
                 if(thrown) continue;
+                if(returning) {
+                    float step=Hop(travel);
+                    if(step>0) {
+                        actor.Pose=1;
+                        actor.Left=f.X<f.StartX;
+                        actor.Lift=step*(18+i*6);
+                        actor.Tilt=(actor.Left?-6:6)*step;
+                    }
+                    continue;
+                }
                 if(IsSwing(verb) && action<6.5f) {
                     float side=actor.Left?-1:1;
                     actor.Pose=action<1.6f?4:action<3.9f?2:5;

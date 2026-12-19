@@ -138,7 +138,51 @@ namespace Sillyeok
                 if(side==0) Shot("field"+area);
             }
             CheckThat(Notes.Shifts==0,"rehearsal archive");
-            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12");
+            game=null; local=null;
+            Go(Page.NightHome); yield return end;
+            Shot("departure");
+            Select("turnFilm"); yield return end;
+            Shot("cinema");
+            for(int index=0;index<TurnSample.Count;index++) {
+                if(index==TurnTable.Rare) { Select("turnFilmRides"); yield return end; }
+                if(index>=TurnTable.Rare && index%10==TurnTable.Rare%10) {
+                    int zone=(index-TurnTable.Rare)/10;
+                    Select("turnFilmArea"+zone); yield return end;
+                    Shot("aisle"+zone);
+                }
+                Select("turnFilmPick"+index); yield return end;
+                CheckThat(sample!=null && !SampleFinished && Trip.IsStreetTrial && Trip.Valid(game) &&
+                    game.Picking && !studyOdds,"scene ready "+index);
+                if(index==1 || index==4 || index==8) Shot("start"+index);
+                Select(TurnButtons[index%4]);
+                int cap=600;
+                while(!SampleFinished && --cap>0) {
+                    local.Tick();
+                    if(game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
+                        yield return end;
+                        if(index<12 || index%2==0) Shot("scene"+index);
+                    }
+                }
+                CheckThat(cap>0 && TurnSample.Matches(index,game.Turn.Stub) && Trip.Valid(game) &&
+                    Notes.Shifts==0,"scene finish "+index);
+                yield return end;
+                if(index<12 || index%10==3) Shot("outcome"+index);
+                if(index==1) {
+                    Select("turnFilmAgain"); yield return end;
+                    CheckThat(sample.Index==1 && game.Picking && game.Team==1,"replay ticket");
+                    Select("turnSlam");
+                    while(!SampleFinished && --cap>0) local.Tick();
+                    yield return end;
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==2 && game.Picking,"advance sample");
+                }
+                Select("turnFilmList"); yield return end;
+                CheckThat(page==Page.Cinema && sample==null && game==null,"exit scene "+index);
+            }
+            Select("turnFilmRare"); yield return end;
+            Select("turnFilmBack"); yield return end;
+            CheckThat(page==Page.NightHome && Notes.Shifts==0,"cinema archive");
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Count);
         }
     }
 }

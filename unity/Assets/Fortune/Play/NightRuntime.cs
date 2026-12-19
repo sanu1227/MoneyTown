@@ -243,6 +243,7 @@ namespace Sillyeok
         void DrawNight()
         {
             if(ReadingNight) { InspectNight(); return; }
+            if(SampleFinished) { SampleResult(); return; }
             if(game.Phase==Phase.Draw) { NightReveal(); return; }
             if(game.Phase==Phase.Result) { NightResult(); return; }
             if(Replay && Trip.GiftRound && game.Age>=15) { OpenParcels(); return; }

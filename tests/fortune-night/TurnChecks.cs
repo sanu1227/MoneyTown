@@ -52,8 +52,11 @@ internal static partial class NightChecks
             var timed=Match.ForNight(seed,Heroes(count),route,31).WithTurns(true);
             s=game.State;
             int stall=0;
+            (int X,int Y)[] spots=null;
             while(s.Phase!=Phase.Result) {
                 if(s.Picking) {
+                    if(s.Turn.Number==1) spots=s.Players.Select(f=>(f.X,f.Y)).ToArray();
+                    else Check(spots.SequenceEqual(s.Players.Select(f=>(f.X,f.Y))),"regroup before every deal");
                     int id=s.Turn.Id;
                     Check(timed.State.Picking && timed.State.Turn.Id==id,"turn sync");
                     for(int seat=0;seat<count;seat++) {
@@ -114,6 +117,43 @@ internal static partial class NightChecks
         Check(seen==4095 && rides.All(x=>x==3),"all 12 events / 6 rides, both sides");
         Console.WriteLine($"Turn checks · {checks} ticks, {windows} picks, {casts} hits, manual/timeout/skip parity, 12 events, 12 ride outcomes");
         QuickTurns();
+        SampleTurns();
+    }
+
+    static void SampleTurns()
+    {
+        Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2,"all replays");
+        int runs=0,frames=0;
+        for(int i=0;i<TurnSample.Count;i++) {
+            int ticket=0,ally=-1,foe=-1;
+            for(int seat=0;seat<4;seat++) {
+                var sample=new TurnSample(i,seat);
+                var p=sample.Round;
+                var s=p.State;
+                int id=s.Turn.Id;
+                Check(s.Night.IsStreetTrial && s.Night.IsRehearsal && s.Picking && !sample.Ended &&
+                    s.Night.Valid(s) && !s.Turn.Chosen(seat) && TurnSample.Venue(i)==s.Night.Zone &&
+                    (i<12 || s.Night.Zone==(i-12)/2),"open scene "+i);
+                Check(p.Stamp(id,5+(seat+i)%4),"pick in scene "+i);
+                int guard=900;
+                while(!sample.Ended && --guard>0) {
+                    p.Tick();
+                    Check(s.Night.Valid(s) && s.Turn.Id==id,"scene "+i+" seat "+seat+" tick "+s.Now);
+                    frames++;
+                    if(s.Turn.Step!=TurnStep.Showing) continue;
+                    int stub=s.Turn.Stub;
+                    Check(TurnSample.Matches(i,stub) && (ticket==0 || ticket==stub),"sample ticket "+i);
+                    ticket=stub;
+                    if(i==1) Check(sample.Team==1 && s.Team==80 && s.Charge==s.Capacity,"last chance");
+                    if(i==4) Check(sample.Team==80 && s.Team==1 && s.Charge==0,"lose everything");
+                    if(i==8) Check(s.Team==sample.Team-60 && s.Enemy==sample.Enemy+32,"swap");
+                }
+                Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
+                    (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                ally=s.Team; foe=s.Enemy; runs++;
+            }
+        }
+        Console.WriteLine($"Sample reels · {runs} plays, {frames} frames, all 72 scenes and 4 seats");
     }
 
     static void QuickTurns()

@@ -192,7 +192,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
 try {
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=72$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         Write-Output $marker.Line
         if ($Mode -eq 'Turns') {return}
@@ -279,8 +279,8 @@ try {
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
         if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
         if ($Mode -eq 'NightClip') {
-            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_NIGHTCLIP_OK frames=$expected mask=255 fights=24 shifts=6$"
-            if (!$evidence) { throw 'Missing expedition footage or incomplete route' }
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_NIGHTCLIP_OK frames=$expected scenes=6 results=2 shifts=0 contacts="
+            if (!$evidence) { throw 'Incomplete turn showcase' }
             Write-Output $evidence.Line
         }
         if ($Mode -in 'Story','Clip') {

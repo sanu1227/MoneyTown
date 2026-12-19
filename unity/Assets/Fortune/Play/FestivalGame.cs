@@ -9,7 +9,7 @@ namespace Sillyeok
     {
         public Texture2D[] atlas;
         public Font lettering;
-        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost, Shelf, NightHome, Journal }
+        enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost, Shelf, NightHome, Journal, Cinema }
         sealed class Choice
         {
             public string Id;
@@ -156,6 +156,7 @@ namespace Sillyeok
             else switch(page) {
                 case Page.Home: Home(); break;
                 case Page.NightHome: Departure(); break;
+                case Page.Cinema: TurnCinema(); break;
                 case Page.Journal: DrawJournal(); break;
                 case Page.Opening: Opening(); break;
                 case Page.Book: Book(); break;
@@ -303,7 +304,7 @@ namespace Sillyeok
         {
             if(!typing && options.Count>0) {
                 int step=0;
-                bool choosing=menu || !InFight || nightSheet;
+                bool choosing=menu || !InFight || nightSheet || SampleFinished;
                 if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
                 if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
                 if(step!=0) {
@@ -367,6 +368,7 @@ namespace Sillyeok
             if(!network && !menu && !turnGuide && !studyOdds && !nightSheet && local!=null) {
                 carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
                 while(carry>=1f/Frame.Rate) {
+                    if(SampleFinished) { carry=0; break; }
                     local.Tick();
                     carry-=1f/Frame.Rate;
                 }

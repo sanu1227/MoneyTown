@@ -33,6 +33,14 @@ namespace Sillyeok
                 ref var f=ref cast[slot];
                 f.Ground.y-=Mathf.Max(0,f.Ground.y-299)*(1-depth);
                 f.Size*=1-.105f*amount;
+                if(Street && amount>0 && i<game.Count) {
+                    // Stagger the rows sideways as the card rail slides up.
+                    // This preserves the perspective gap at smaller heights.
+                    bool front=game.Players[i].Y>575;
+                    float sign=StreetMap.Reversed(Trip)?-1:1;
+                    f.Ground.x+=amount*sign*(front?41:-26);
+                    if(!front) f.Ground.y+=15*amount;
+                }
                 if(amount>.8f && feedback>0 && !menu && !turnGuide) {
                     float phase=Clock*3.9f+slot*1.76f;
                     f.Lift+=amount*(1+Mathf.Sin(phase))*2.2f;
@@ -59,7 +67,8 @@ namespace Sillyeok
             Button("turnGuide","F2  추첨표",1182,19,156,56,Milk,20);
             if(expedition) Button("nightSheet","직원증",1344,19,126,56,Milk,20);
             else Button("turnRecord","기록",1344,19,126,56,Milk,20);
-            Button("pause","메뉴",1476,19,106,56,Milk,20);
+            if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
+            else Button("pause","메뉴",1476,19,106,56,Milk,20);
             if(t.Picking) OrderLine(414,90,772,false);
             else if(expedition) {
                 if(!Street || !StreetBanner(beat)) NightCallout(beat,wind);
@@ -139,9 +148,9 @@ namespace Sillyeok
                 ui.Box(32,717,241,7,Ink,2);
                 ui.Box(32,717,241*left,7,t.Seconds<=3?Coral:Aqua,2);
                 ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,732,251,46,20,Milk);
-            } else ui.Words("고를 때까지 기다릴게",30,723,248,42,19,Slate,Left);
+            } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,723,248,42,19,Slate,Left);
 
-            ui.Words("동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
+            ui.Words(sample!=null?"한 턴 시연   ·   저장 안 함":"동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
             ui.Words("대박 2%     쪽박 2%     기묘 2%     장치 20%     보통 74%",690,607,655,43,21,Aqua,Right);
             Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,608,212,42,automatic?Sun:Milk,19);
             int hero=game.Players[me].Hero;

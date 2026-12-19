@@ -16,6 +16,7 @@ namespace Sillyeok
 
         void ClearTurns()
         {
+            sample=null;
             turnGuide=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
@@ -23,6 +24,7 @@ namespace Sillyeok
 
         bool TurnKeys(Vector2 pos)
         {
+            if(CinemaKeys(pos)) return true;
             if(inspecting && TurnFight && !OnNight && !menu && !turnGuide) {
                 if(Down(KeyCode.Escape) || Down(keys[FightKeys.History]) || Down(KeyCode.JoystickButton1))
                     inspecting=false;
@@ -56,6 +58,7 @@ namespace Sillyeok
 
         void TurnAction(string id)
         {
+            if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }
