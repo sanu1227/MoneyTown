@@ -8,25 +8,45 @@ namespace Sillyeok
     public sealed class NightStamps
     {
         public int Black, Gold, Title;
-        public int[] Jobs, Contracts, Trips, Exits, Bosses;
+        public int[] Jobs, Contracts, Trips, Exits, Bosses, SelfGear, PeerGear;
 
         public static NightStamps Blank() => new NightStamps {
             Jobs=new int[30],Contracts=new int[16],Trips=new int[Shift.Count],
-            Exits=new int[Shift.Count],Bosses=new int[Shift.Count]
+            Exits=new int[Shift.Count],Bosses=new int[Shift.Count],SelfGear=new int[4],PeerGear=new int[4]
         };
 
-        public const int Titles=12;
+        public const int Titles=16;
         public static readonly string[] Names={
             "고양이 손","도시락 원정대","칼퇴의 정석","시계 도둑","내일의 나","염라의 단골",
-            "일당백","파도랜드 지박령","합작의 달인","과잉 전력","문어발 경영","전 구역 순경"
+            "일당백","파도랜드 지박령","합작의 달인","과잉 전력","문어발 경영","전 구역 순경",
+            "짝짝이 신입","신발 수거반","사고 목격자","분실물 센터장"
         };
         public static readonly string[] Quips={
             "오늘 처음 나왔는데요?", "일단 먹고 놀자.", "정시 퇴근도 실력입니다.",
             "저 시계는 고장 났어요.", "다음 근무자가 저예요.", "거기서도 출근 찍었어요.",
             "다른 부서 일도 제 거예요?", "여기서 산다고요? 어떻게 아셨어요?",
             "저쪽이 먼저 하자고 했어요.", "전원은 누가 뽑죠?", "팔은 두 갠데 일은 왜 열여섯 개죠?",
-            "쟤랑도 아는 사이예요."
+            "쟤랑도 아는 사이예요.",
+            "세트로 입으라곤 안 했잖아요.", "신발이 또 왜 저기 있지?",
+            "손님, 제가 다 봤습니다.", "두 짝 다 있는 신발은 처음 봐요."
         };
+        // Each page has one head, four coats and four shoes. The two
+        // disjoint roles may both have worn the same recipe in one trip.
+        public int MyGear => Total(SelfGear);
+        public int FriendsGear => Total(PeerGear);
+        public int Combined(int head) => SelfGear[head]|PeerGear[head];
+        public int GearCount {
+            get { int n=0; for(int i=0;i<4;i++) n+=NightCatalog.Bits(Combined(i)); return n; }
+        }
+        public int ShoeTypes {
+            get {
+                int bits=0;
+                for(int i=0;i<4;i++) bits|=Combined(i);
+                bits|=bits>>8; bits|=bits>>4;
+                return NightCatalog.Bits(bits&15);
+            }
+        }
+        public bool SeenGear(int id,bool self) => ((self?SelfGear:PeerGear)[id/16]&(1<<(id%16)))!=0;
         public int JobsDone => Total(Jobs);
         public int Types => Filled(Contracts);
         public int Levels => Total(Contracts);
@@ -59,6 +79,10 @@ namespace Sillyeok
                 case 8: return "합작기 4종 발동";
                 case 9: return "합작기 4단계 발동";
                 case 10: return "합작기 16종 발동";
+                case 12: return "직접 짝짝이 발동";
+                case 13: return "신발 4종 목격";
+                case 14: return "짝짝이 16종 목격";
+                case 15: return "짝짝이 64종 목격";
                 default: return "보스 30종 격파";
             }
         }
@@ -69,10 +93,13 @@ namespace Sillyeok
                 case 6: case 7: return JobsDone;
                 case 8: case 10: return Types;
                 case 9: return FullPower;
+                case 12: return MyGear;
+                case 13: return ShoeTypes;
+                case 14: case 15: return GearCount;
                 default: return Stages;
             }
         }
-        public static int Need(int i) => i==6?12:i==7?90:i==8?4:i==10?16:i==11?30:1;
+        public static int Need(int i) => i==6?12:i==7?90:i==8 || i==13?4:i==10 || i==14?16:i==11?30:i==15?64:1;
         public bool Unlocked(int i) => (uint)i<Titles && Current(i)>=Need(i);
         public bool MayWear(int title) => title==0 || Unlocked(title-1);
         public int UnlockedCount {
@@ -84,6 +111,10 @@ namespace Sillyeok
             if(Jobs?.Length!=30 || Contracts?.Length!=16 || Trips?.Length!=Shift.Count ||
                 Exits?.Length!=Shift.Count || Bosses?.Length!=Shift.Count ||
                 (uint)Gold>=(1<<GoldTicket.Count) || (uint)Black>=(1<<BlackTicket.Count)) return false;
+            if(SelfGear?.Length!=4 || PeerGear?.Length!=4) return false;
+            for(int head=0;head<4;head++) if((uint)Combined(head)>65535) return false;
+            // One loadout per seat and run. No one has shoes before boss four.
+            if(MyGear>b.Shifts/4 || FriendsGear>(b.Shifts/4)*3) return false;
             int known=0;
             for(int i=0;i<30;i++) {
                 if((uint)Jobs[i]>=8 || (Jobs[i]&~b.Visits[i])!=0) return false;
@@ -110,6 +141,11 @@ namespace Sillyeok
                 if((n.Victories&(8<<(leg*4)))!=0) Bosses[level]|=1<<zone;
             }
             Contracts[NightWork.Combo(n.Kits[seat])]|=n.SignedRanks(seat);
+            for(int i=0;i<n.Kits.Length;i++) if((n.PaidMix&(1<<i))!=0) {
+                int id=NightMix.Code(n.Kits[i])-NightMix.Start;
+                var page=i==seat?SelfGear:PeerGear;
+                page[id/16]|=1<<(id%16);
+            }
             // A 0.19 host can only show us the exact black mask at settlement.
             Black|=n.Settled>n.Leg?s.Turn.BlackMask:n.PaidBlack;
             Gold|=n.PaidGold;

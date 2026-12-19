@@ -21,6 +21,7 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--stunts") { CheckStunts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--jobs") { CheckWork(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--gold") { CheckGold(); return; }
+        if(args.Length==1 && args[0]=="--mix-cast") { CastMix(); return; }
         if(args.Length==1 && args[0]=="--stunt-cast") { CastStunts(); return; }
         if(args.Length==1 && args[0]=="--cast") { Cast(); return; }
         if(args.Length==2 && args[0]=="--shifts") { Shifts(int.Parse(args[1])); return; }

@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표"};
+        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표","짝짝이"};
         NightStamps Stamps => Notes.Stamps;
         int stampLeg,stampHero;
         string stampFile;
@@ -25,6 +25,15 @@ namespace Sillyeok
             if(id.StartsWith("nightSealPage",StringComparison.Ordinal)) {
                 int tab=id[id.Length-1]-'0';
                 if((uint)tab<StampTabs.Length) OpenStamps(tab);
+                return;
+            }
+            if(journalPage==6) {
+                if(id.StartsWith("nightSealHead",StringComparison.Ordinal)) {
+                    int head=id[id.Length-1]-'0';
+                    if((uint)head<4) { stampLeg=head; journalItem=0; }
+                } else if(id=="nightSealPlayGear") {
+                    fromStamps=true; PlaySample(TurnSample.MixStart+stampLeg*16+journalItem);
+                }
                 return;
             }
             if(journalPage==5 && id.StartsWith("nightSealGold",StringComparison.Ordinal)) {
@@ -59,9 +68,10 @@ namespace Sillyeok
             Button("nightNext","다음",1414,201,139,56,Milk,21);
             for(int i=0;i<StampTabs.Length;i++) {
                 string count=i==0?Stamps.ClearedShifts+" / 6":i==1?Stamps.JobsDone+" / 90":
-                    i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":i==4?Stamps.UnlockedCount+" / 12":C.Bits(Stamps.Gold)+" / 4";
-                Button("nightSealPage"+i,StampTabs[i]+"    "+count,197+i*202,201,196,56,
-                    journalPage==i?Aqua:Indigo,20);
+                    i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":i==4?Stamps.UnlockedCount+" / "+NightStamps.Titles:
+                    i==5?C.Bits(Stamps.Gold)+" / 4":Stamps.GearCount+" / 64";
+                Button("nightSealPage"+i,StampTabs[i]+"   "+count,197+i*173,201,166,56,
+                    journalPage==i?Aqua:Indigo,19);
             }
             switch(journalPage) {
                 case 0: ShiftRecords(); break;
@@ -70,6 +80,7 @@ namespace Sillyeok
                 case 3: TicketStamps(); break;
                 case 4: StaffTitles(); break;
                 case 5: GoldGallery(false,true); break;
+                case 6: GearStamps(); break;
             }
         }
 

@@ -5,7 +5,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        int lastBoarding=-1,lastSwing=-1,lastCall=-1,lastFall=-1;
+        int lastBoarding=-1,lastBoot=-1,lastSwing=-1,lastCall=-1,lastFall=-1;
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
@@ -14,6 +14,12 @@ namespace Sillyeok
             if((menu && !network) || (Watching && !Show.Started)) return;
             var h=beat.Hit;
             // Deduplicate by event, not by object identity. Online frames are freshly deserialized.
+            if(!Replay && HasMix && Trip.Mixing(game) && lastBoot!=game.Roll &&
+                wind<=NightMix.Windup-5 && wind>=NightMix.Windup-11) {
+                lastBoot=game.Roll;
+                int shoe=NightMix.Shoe(NightMix.Code(Trip.Kits[Trip.MixBy]));
+                Tone(FirstBootCue+shoe,.78f,1,StagePan(Trip.MixBy));
+            }
             if(!Replay && Street && Trip.Mounted(game) && lastBoarding!=game.Roll &&
                 wind<=NightStunt.Windup-4 && wind>=NightStunt.Windup-11) {
                 lastBoarding=game.Roll;

@@ -159,6 +159,7 @@ namespace Sillyeok
             var h=beat.Hit;
             if(h.From<0 || feedback==0 || beat.Age>=1.2f || beat.FlightProgress<=0) return;
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
+            if(NightMix.Is(code)) { FlyingBoot(beat,to); return; }
             if(code>=C.MachineBase) return;
             float t=beat.FlightProgress;
             float fade=beat.Landed?.54f*(1-beat.Age/1.2f):1;

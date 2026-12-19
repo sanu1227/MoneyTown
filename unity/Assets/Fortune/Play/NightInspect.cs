@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업 · 합작기","돌발 탑승"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업 · 합작기","돌발 탑승","F8  짝짝이"};
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
@@ -38,7 +38,8 @@ namespace Sillyeok
             NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+(Street?Trip.Mission:C.Stage[Trip.Enemy]));
             ui.Words(Trip.IsRehearsal?"연습용 빌드":game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
-            for(int i=0;i<SheetCount;i++) Button("nightTab"+i,SheetPages[i],45+i*180,117,171,58,i==nightTab?Sun:Indigo,24);
+            int gap=HasMix?155:180;
+            for(int i=0;i<SheetCount;i++) Button("nightTab"+i,SheetPages[i],45+i*gap,117,gap-9,58,i==nightTab?Sun:Indigo,HasMix?21:24);
             string detail=Trip.IsStreetTrial?"일반전 연습   /   통과 "+Trip.Wins+" / 3":
                 "승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기");
             ui.Words(detail+"     /     "+RuleName(game.Rule),
@@ -49,6 +50,7 @@ namespace Sillyeok
             if(nightTab==3) InspectOutlook();
             if(nightTab==4 && HasWork) InspectWork();
             if(nightTab==5 && HasStunts) InspectRides();
+            if(nightTab==6 && HasMix) InspectMix();
         }
 
         void InspectSeats()
@@ -105,6 +107,7 @@ namespace Sillyeok
                 ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
                 string detail=slot==11?"준 사람   "+NameOf(k.Giver):k.FormSlot==slot?
                     ((k.Used&NightKit.FormFlag)==0?"첫 발동 때 변형":"이번 전투 변형 사용함"):
+                    HasMix && slot>=7 && slot<=9?GearLine(k):
                     k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
                 ui.Words(detail,1154,427,350,53,21,Berry,Left);
                 ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
@@ -121,6 +124,12 @@ namespace Sillyeok
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,492,46,24,Berry,Left);
                 ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
                 ui.Words("3개    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:Indigo,Left);
+            } else if(outfit && HasMix) {
+                int mix=NightMix.Code(k);
+                ui.Words(mix<0?"겹치면 세트, 다르면 짝짝이":NightMix.Label(mix)+"   /   "+NightMix.Soles[NightMix.Shoe(mix)],1016,604,488,48,24,Berry,Left);
+                ui.Words(mix<0?"머리·작업복·신발의 계열이 전부 다르면\n장비 세 개가 모여 추가타를 만들어.":NightMix.Detail(mix),
+                    1016,656,488,74,21,Ink,Left);
+                Button("nightMix","F8   장비 조합 보기",1016,750,482,61,Sun,23);
             } else if(outfit) {
                 ui.Words("세트 효과",1016,611,488,47,25,Berry,Left);
                 ui.Words(code<0?"같은 계열의 방어구가 두 개면 세트 효과가 붙어. 세 개면 효과가 하나 더 생겨.":

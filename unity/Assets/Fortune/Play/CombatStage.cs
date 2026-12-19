@@ -283,6 +283,7 @@ namespace Sillyeok
             bool replaced=Street && h!=null && h.To<0 && Trip.Goal==StreetGoal.Rush &&
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             if(!game.Picking && h!=null && beat.Age<(replaced?6:15)) DrawStrike(beat,point,push);
+            if(open) LaunchGear(beat,tick);
             if(Street) StreetEffects(beat);
         }
 

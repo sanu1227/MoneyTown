@@ -105,6 +105,7 @@ namespace Sillyeok
         public int SignedRanks(int seat) => (PaidRanks>>(seat*4))&15;
         internal void SignWork(Frame s)
         {
+            PaidMix=FiredMix;
             PaidRanks=WorkRanks;
             PaidBlack=s.Turn?.BlackMask??0; PaidGold=s.Turn?.GoldMask??0;
         }

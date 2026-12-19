@@ -127,6 +127,11 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
+                if(Down(KeyCode.F8)) {
+                    if(journalTab!=6 || journalPage!=6) { journalTab=6; OpenStamps(6); }
+                    else Activate("nightSealHead"+(stampLeg+1)%4);
+                    return true;
+                }
                 if(journalTab==6 && journalPage==4 && Down(KeyCode.P)) { Activate("nightSealPrint"); return true; }
                 for(int i=0;i<JournalTitles.Length;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
                     Activate("nightBook"+i); return true;
@@ -134,6 +139,11 @@ namespace Sillyeok
             }
             if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
             if(!OnNight) return false;
+            if(HasMix && Down(KeyCode.F8)) {
+                if(nightSheet && nightTab==6) NightSheet(false);
+                else Activate("nightMix");
+                return true;
+            }
             if(HasStunts && Down(KeyCode.F7)) {
                 if(nightSheet && nightTab==5) NightSheet(false);
                 else Activate("nightRide");
@@ -234,6 +244,11 @@ namespace Sillyeok
                 Practice(); return;
             }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
+            if(id=="nightMix" && HasMix) {
+                if(!nightSheet) NightSheet(true);
+                if(sample!=null && sample.Mix) nightSeat=sample.Employee;
+                nightTab=6; return;
+            }
             if(id=="nightRide" && HasStunts) { NightSheet(true); nightTab=5; return; }
             if(id=="nightWork" && HasWork) { NightSheet(true); nightTab=4; return; }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }

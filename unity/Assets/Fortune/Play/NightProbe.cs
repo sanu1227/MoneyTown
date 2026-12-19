@@ -16,7 +16,7 @@ namespace Sillyeok
                 var m=Match.ForNight(seed,new[]{0,1,2,3},zones).WithTurns();
                 var s=m.State;
                 while(s.Phase!=Phase.Result && s.Now<75000) m.NextNightBeat();
-                if(!s.Won || s.Night.Tickets<3 || s.Night.Played!=24) continue;
+                if(!s.Won || s.Night.Tickets<3 || s.Night.Played!=24 || !Array.Exists(s.Night.Kits,a=>a.MixCount>1)) continue;
                 for(hero=0;hero<4;hero++) {
                     var k=s.Night.Kits[hero];
                     if(k.BadgeStage>=0 && k.GiftStage>=0 && k.Suit>=0 && k.Form>=0) return seed;
@@ -169,7 +169,7 @@ namespace Sillyeok
                                 Select("nightTab5"); yield return end;
                                 Select("nightSeat"+n.StuntBy); yield return end;
                                 CheckThat(nightSheet && nightTab==5 && nightSeat==n.StuntBy &&
-                                    game.Now==before && SheetCount==6,"ride preview "+stage);
+                                    game.Now==before && HasMix && SheetCount==7 && options.Exists(c=>c.Id=="nightTab6"),"ride preview "+stage);
                                 Shot("ride-board"+leg);
                                 Select("nightClose"); yield return end;
                             }
@@ -339,7 +339,7 @@ namespace Sillyeok
             Practice(seed);
             yield return end;
             int battles=0,legs=0,signFrames=0,earnedShots=0,contractShots=0;
-            bool strong=false,chain=false,swap=false,flight=false;
+            bool strong=false,chain=false,swap=false,flight=false,mixWind=false,mixReceipt=false;
             while(game.Phase!=Phase.Result && battles<24) {
                 var n=Trip;
                 int step=n.Key;
@@ -348,6 +348,20 @@ namespace Sillyeok
                 while(prediction.Battles==0 && Clock<stop) yield return end;
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
+                if(step==0 || step==15) {
+                    Select("nightChances"); yield return end;
+                    Select("nightMix"); yield return end;
+                    CheckThat(HasMix && nightTab==6 && nightSeat==me && SheetCount==7,"three-outcome forecast");
+                    Shot(step==0?"gear-forecast":"gear-set");
+                    if(step==15) {
+                        int friend=Array.FindIndex(n.Kits,a=>NightMix.Code(a)>=0);
+                        CheckThat(friend>=0 && friend!=me,"mismatched equipment on teammate");
+                        Select("nightSeat"+friend); yield return end;
+                        CheckThat(nightSeat==friend && nightTab==6,"gear friend");
+                        Shot("gear-mixed");
+                    }
+                    Select("nightClose"); yield return end;
+                }
                 if(step==0 || step==3 || step==15 || step==23) {
                     Select("nightWork"); yield return end;
                     CheckThat(nightSheet && nightTab==4 && n.Earned(n.Leg)==n.PunchesLeft,"work sheet at "+step);
@@ -425,6 +439,23 @@ namespace Sillyeok
                     var h=game.Latest;
                     if(h==null || !InFight) continue;
                     int age=game.Now-h.At;
+                    if(!mixWind && n.Mixing(game) && age==14) {
+                        yield return end;
+                        CheckThat(n.Valid(game) && n.Kits[n.MixBy].MixFace==0,"gear windup");
+                        Shot("gear-wind"); mixWind=true;
+                    }
+                    if(!mixReceipt && NightMix.Is(h.Source-1) && age==4) {
+                        yield return end;
+                        Shot("gear-delivery");
+                        Select("nightSheet"); yield return end;
+                        Select("nightTab6"); yield return end;
+                        Select("nightSeat"+h.From); yield return end;
+                        var owner=n.Kits[nightSeat];
+                        CheckThat(n.Valid(game) && owner.MixFace>0 && owner.MixAt==h.At && owner.MixDelta==h.Delta,"visible mix outcome");
+                        Shot("gear-result");
+                        Select("nightClose"); yield return end;
+                        mixReceipt=true;
+                    }
                     if(!captured && !n.Boss && game.Age>=9) {
                         yield return end;
                         captured=true;
@@ -545,6 +576,7 @@ namespace Sillyeok
             Select("start"); yield return end;
             CheckThat(OnNight && Trip.Key==0 && Notes.Shifts==6,"new run keeps permanent progress");
             CheckThat(signFrames>0,"missing splash frames");
+            CheckThat(mixWind && mixReceipt,"equipment animation and result");
             Debug.Log("FESTIVAL_ROAD_SIGNS_OK frames="+signFrames);
             string first="FESTIVAL_NIGHT_OK battles="+battles+" shelves="+Notes.Shelf+" items="+Notes.Found+
                 " used="+Notes.Activated+" pin="+Notes.Pin+" seeds="+seed;
@@ -623,7 +655,8 @@ namespace Sillyeok
             }
             CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
-            CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip,"entry");
+            CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
+                room.MixRules==HasMix,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);
@@ -658,6 +691,11 @@ namespace Sillyeok
             yield return end;
             CheckThat(nightSheet && nightSeat!=me,"inspect network friend");
             Shot("inspect");
+            if(HasMix) {
+                Select("nightTab6"); yield return end;
+                CheckThat(nightSheet && nightSeat!=me && nightTab==6,"online gear on friend");
+                Shot("gear");
+            }
             Select("nightClose");
             yield return end;
             string marker=System.IO.Path.Combine(folder,"returned.txt");
@@ -711,6 +749,15 @@ namespace Sillyeok
                 }
                 CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Found==12 && asked && opened && delivered &&
                     key==23 && nightPaid==6 && C.Bits(Notes.Shelf)==2 && Trip.Valid(game),"online final and local delivery");
+                int owned=0,seen=0;
+                for(int i=0;i<people;i++) if(Trip.Kits[i].MixCount>0) {
+                    int id=NightMix.Code(Trip.Kits[i])-NightMix.Start;
+                    CheckThat(HasMix && Stamps.SeenGear(id,i==me),"settled party recipe");
+                    if(i==me) owned++; else seen++;
+                }
+                CheckThat(owned==Stamps.MyGear && Stamps.FriendsGear<=seen && Trip.PaidMix==Trip.FiredMix,
+                    "own and crew receipts on each device");
+                Debug.Log("FESTIVAL_ONLINE_GEAR_OK mixed="+HasMix+" seats="+(owned+seen)+" recipes="+Stamps.GearCount);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                 Shot("end");
                 CheckThat(game.Turn.CutCount==4 && game.Turn.Level==onlineLevel,"shared ending");

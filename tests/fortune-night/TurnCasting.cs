@@ -56,6 +56,39 @@ internal static partial class NightChecks
         Check(left==0,"missing stunt takes "+left);
     }
 
+    // Show one example of every mismatch. Pick a real turn with a visible effect.
+    // Each shoe gets four focused examples (boost, return, low team or copy).
+    static void CastMix()
+    {
+        var picks=new string[NightMix.Count];
+        int left=picks.Length;
+        for(uint seed=825601;left>0 && seed<851001;seed++) {
+            var m=Match.ForNight(seed,Heroes(4),new NightRoutes(seed^0x1a67e6d3u).Next()).WithTurns();
+            var s=m.State;
+            var n=s.Night;
+            int leg=-1,start=0;
+            while(s.Phase!=Phase.Result) {
+                if(leg!=n.Leg) { leg=n.Leg; start=s.Turn.Id; }
+                m.NextNightBeat();
+                var h=s.Latest;
+                if(h==null || h.At!=s.Now || n.Boss || h.Delta==0 || !NightMix.Is(h.Source-1) ||
+                    s.Turn.Kind!=Surprise.Normal || s.Turn.Stub==0 || s.Turn.Gilded!=0) continue;
+                int code=h.Source-1,id=code-NightMix.Start;
+                if(picks[id]!=null || h.From!=(id/16+id/4%4+id%4)%4) continue;
+                var k=n.Kits[h.From];
+                int level=(id/16+id/4%4)%4;
+                if(level==0 && !((id%4) switch {
+                    0=>k.MixFace>28,1=>k.MixHP*2<=s.MaxTeam,2=>Math.Abs(k.MixChange)>=3,
+                    _=>k.MixFace>24 })) continue;
+                if(level==1 && NightMix.Hurts(code,k.MixChange)==(k.MixRaw<0)) continue;
+                picks[id]=$"new Stop({seed},{n.Zone},{s.Turn.Id-start},{h.From}), // {id} {NightMix.Label(code)} {h.Delta} {k.MixFace}";
+                left--;
+            }
+        }
+        for(int i=0;i<picks.Length;i++) Console.WriteLine(picks[i]??"missing "+i);
+        Check(left==0,"missing gear takes "+left);
+    }
+
     static void Cast()
     {
         var hero=Heroes(4);

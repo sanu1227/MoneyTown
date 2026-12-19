@@ -82,15 +82,15 @@ namespace Sillyeok
         }
 
         // Keep a one-time copy of the exact pre-migration bytes. Unlike the
-        // normal rotating backup, it must survive all later schema-2 writes.
+        // normal rotating backup, it must survive all later writes.
         bool KeepLegacy()
         {
-            if(!Book.FromLegacy) return true;
-            string keep=path+".v1.bak";
+            if(Book.LegacyVersion==0) return true;
+            string keep=path+".v"+Book.LegacyVersion+".bak";
             if(File.Exists(keep)) return true;
             string staging=keep+".tmp";
             File.Copy(State==NightFile.Backup?path+".bak":path,staging,true);
-            if(Read(staging,out var old)!=NightFile.Ready || old==null || !old.FromLegacy ||
+            if(Read(staging,out var old)!=NightFile.Ready || old==null || old.LegacyVersion!=Book.LegacyVersion ||
                 Wire.Encode(old)!=Wire.Encode(Book)) return false;
             File.Move(staging,keep);
             return true;

@@ -3,14 +3,14 @@ using System;
 namespace Sillyeok
 {
     // A real, reproducible street rehearsal. The catalogue stores only a route
-    // seed, venue and turn number. No ticket or damage override is available.
+    // seed, venue, turn number and featured employee. No ticket or damage override is available.
     public sealed class TurnSample
     {
         readonly struct Stop
         {
             public readonly uint Seed;
-            public readonly int Zone,Turn;
-            public Stop(uint seed,int zone,int turn) { Seed=seed; Zone=zone; Turn=turn; }
+            public readonly int Zone,Turn,Employee;
+            public Stop(uint seed,int zone,int turn,int employee=-1) { Seed=seed; Zone=zone; Turn=turn; Employee=employee; }
         }
         static readonly Stop[] Scenes={
             // Four lucky, four unlucky and four odd.
@@ -70,9 +70,31 @@ namespace Sillyeok
             new Stop(724098,20,4), new Stop(724112,21,4), new Stop(724191,22,2), new Stop(724102,23,6),
             new Stop(724100,25,14), new Stop(724092,26,8), new Stop(724154,27,1), new Stop(724123,28,7)
         };
-        public static int Total => Count+Attractions.Length;
-        public bool Stunt => Index>=Count;
-        static Stop Scene(int index) => index>=Count?Attractions[index-Count]:Scenes[index];
+        static readonly Stop[] Showcases={
+            new Stop(825991,27,1,0), new Stop(826084,24,4,1), new Stop(825874,22,2,2), new Stop(826584,29,1,3),
+            new Stop(825607,25,4,1), new Stop(825638,20,2,2), new Stop(825687,20,1,3), new Stop(825692,24,5,0),
+            new Stop(826152,25,4,2), new Stop(825750,28,5,3), new Stop(825891,23,3,0), new Stop(825614,27,4,1),
+            new Stop(825667,23,3,3), new Stop(825601,22,3,0), new Stop(825708,23,1,1), new Stop(825806,24,3,2),
+            new Stop(827112,25,2,1), new Stop(825929,29,6,2), new Stop(826038,22,1,3), new Stop(826089,28,11,0),
+            new Stop(826551,26,5,2), new Stop(825672,20,4,3), new Stop(826319,21,6,0), new Stop(825830,22,3,1),
+            new Stop(825680,20,5,3), new Stop(825920,28,5,0), new Stop(825937,28,4,1), new Stop(825636,24,8,2),
+            new Stop(825829,29,7,0), new Stop(827784,29,9,1), new Stop(826055,24,8,2), new Stop(825627,25,6,3),
+            new Stop(825829,22,2,2), new Stop(825675,24,2,3), new Stop(825626,22,4,0), new Stop(825641,24,1,1),
+            new Stop(825919,20,2,3), new Stop(825604,25,5,0), new Stop(826265,24,4,1), new Stop(825714,27,2,2),
+            new Stop(826271,25,7,0), new Stop(826519,22,10,1), new Stop(825693,27,8,2), new Stop(825746,27,9,3),
+            new Stop(827025,25,4,1), new Stop(826050,24,5,2), new Stop(825870,25,6,3), new Stop(825880,28,6,0),
+            new Stop(825796,24,3,3), new Stop(825988,20,7,0), new Stop(825735,28,3,1), new Stop(825632,22,2,2),
+            new Stop(826851,22,2,0), new Stop(826259,29,7,1), new Stop(825629,24,7,2), new Stop(826220,22,3,3),
+            new Stop(826332,28,13,1), new Stop(825950,27,9,2), new Stop(825691,24,8,3), new Stop(827122,25,9,0),
+            new Stop(825847,22,8,2), new Stop(825931,27,1,3), new Stop(825623,21,1,0), new Stop(825714,20,1,1)
+        };
+        public static int MixStart => Count+Attractions.Length;
+        public static int Total => MixStart+Showcases.Length;
+        public bool Stunt => Index>=Count && Index<MixStart;
+        public bool Mix => Index>=MixStart;
+        public int Employee => Performer(Index);
+        public static int Performer(int index) => Scene(index).Employee;
+        static Stop Scene(int index) => index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;

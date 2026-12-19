@@ -267,10 +267,16 @@ namespace Sillyeok
             Shot("cinema");
             int floors=0;
             int checkedStrips=0;
-            int rides=0;
+            int rides=0,gear=0;
             for(int index=0;index<TurnSample.Total;index++) {
+                int mix=index-TurnSample.MixStart;
+                if(mix==0) { Select("turnFilmMix"); yield return end; }
+                if(mix>=0 && mix%16==0) {
+                    Select("turnFilmArea"+mix/16); yield return end;
+                    Shot("mix"+mix/16);
+                }
                 if(index==TurnSample.Count) { Select("turnFilmStunts"); yield return end; }
-                if(index>=TurnSample.Count && (index-TurnSample.Count)%4==0) {
+                if(mix<0 && index>=TurnSample.Count && (index-TurnSample.Count)%4==0) {
                     int districtId=(index-TurnSample.Count)/4;
                     Select("turnFilmArea"+districtId); yield return end;
                     Shot("boarding"+districtId);
@@ -310,6 +316,21 @@ namespace Sillyeok
                         Shot("floor"+floor);
                         floors|=1<<floor;
                     }
+                    if(sample.Mix && Trip.Mixing(game) && sample.Employee==Trip.MixBy) {
+                        int age=game.Now-Trip.MixAt;
+                        if(age==7) yield return end;
+                        if(age==14) {
+                            yield return end;
+                            CheckThat(lastBoot==game.Roll && Trip.Valid(game),"gear cue "+mix);
+                            if(mix%16==0 || mix==3) Shot("assemble"+mix);
+                            gear++;
+                        }
+                    }
+                    if(sample.Mix && mix<4 && game.Latest!=null && game.Latest.Source==NightMix.Start+mix+1 &&
+                        game.Now-game.Latest.At==6) {
+                        yield return end;
+                        Shot("shoe"+mix);
+                    }
                     if(sample.Stunt && Trip.Mounted(game) && game.TargetAt-game.PhaseTicks==27) yield return end;
                     if(sample.Stunt && Trip.Mounted(game) && game.TargetAt-game.PhaseTicks==17) {
                         yield return end;
@@ -326,7 +347,7 @@ namespace Sillyeok
                             feedback=2;
                         }
                     }
-                    if(game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
+                    if(!sample.Mix && game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
                         yield return end;
                         if(index<12 || index%2==0 || index>=TurnSample.BlackStart) Shot("scene"+index);
                     }
@@ -334,7 +355,18 @@ namespace Sillyeok
                 CheckThat(cap>0 && TurnSample.Matches(index,game.Turn.Stub) && Trip.Valid(game) &&
                     Notes.Shifts==0 && (!sample.Stunt || Trip.Arrived && Trip.StuntId==index-TurnSample.Count),"scene finish "+index);
                 yield return end;
-                if(index<12 || index%10==3 || index>=TurnSample.BlackStart) Shot("outcome"+index);
+                if(sample.Mix) {
+                    var kit=Trip.Kits[sample.Employee];
+                    CheckThat(kit.MixFace>0 && kit.MixDelta!=0 && NightMix.Code(kit)==mix+NightMix.Start,
+                        "featured gear "+mix);
+                    if(mix%16==0 || mix==3 || mix==63) Shot("outcome"+index);
+                    if(mix==3) {
+                        Select("nightMix"); yield return end;
+                        CheckThat(nightSheet && nightTab==6 && nightSeat==sample.Employee,"featured employee");
+                        Shot("receipt");
+                        Select("nightClose"); yield return end;
+                    }
+                } else if(index<12 || index%10==3 || index>=TurnSample.BlackStart) Shot("outcome"+index);
                 if(game.Turn.CutCount>0 && game.Turn.Cuts[0].From>=0 && game.Turn.Cuts[0].To<0 &&
                     game.Turn.Cuts[0].Delta>0 && checkedStrips==0) {
                     Select("turnCut"); yield return end;
@@ -366,6 +398,10 @@ namespace Sillyeok
                 }
                 if(index==TurnSample.Total-1) {
                     Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.MixStart && game.Picking && district==0,"wrap gear scenes");
+                }
+                if(index==TurnSample.MixStart-1) {
+                    Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.Count && game.Picking && district==0,"wrap boarding scenes");
                 }
                 if(index==1) {
@@ -390,7 +426,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_GOLD_OK four=4 motion=3");
             Debug.Log("FESTIVAL_FLOOR_HITS_OK surfaces=6");
             CheckThat(rides==24,"all passengers "+rides);
-            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides);
+            CheckThat(gear==NightMix.Count,"all shoes "+gear);
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear);
         }
     }
 }

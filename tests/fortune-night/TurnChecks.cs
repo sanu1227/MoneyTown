@@ -162,7 +162,7 @@ internal static partial class NightChecks
     static void SampleTurns()
     {
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
-        Check(TurnSample.Total==TurnSample.Count+NightStunt.Names.Length,"all boarding scenes");
+        Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.Total==TurnSample.MixStart+NightMix.Count,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -191,6 +191,11 @@ internal static partial class NightChecks
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                if(sample.Mix) {
+                    var k=s.Night.Kits[sample.Employee];
+                    Check(k.MixAt>opened && k.MixDelta!=0 && k.MixFace>0 &&
+                        NightMix.Code(k)==NightMix.Start+i-TurnSample.MixStart,"mix performance "+i);
+                }
                 if(sample.Stunt) {
                     Check(s.Night.StuntRoll>0 && s.Night.StuntId==i-TurnSample.Count && s.Night.StuntAt>opened &&
                         s.Night.Arrived && s.Night.StuntDelta!=0 && s.Night.StuntBy==(i-TurnSample.Count+s.Night.Leg)%4,

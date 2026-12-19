@@ -18,8 +18,9 @@ namespace Sillyeok
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
         static readonly int PunchCue=FirstChime+Roster.Cheers.Length, DealCue=PunchCue+1,
-            SpinCue=DealCue+1, RevealCue=SpinCue+1, FirstRideCue=RevealCue+TurnTable.Categories.Length;
-        readonly AudioClip[] tones=new AudioClip[FirstRideCue+NightStunt.Props.Length];
+            SpinCue=DealCue+1, RevealCue=SpinCue+1, FirstRideCue=RevealCue+TurnTable.Categories.Length,
+            FirstBootCue=FirstRideCue+NightStunt.Props.Length;
+        readonly AudioClip[] tones=new AudioClip[FirstBootCue+NightMix.Soles.Length];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -85,6 +86,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstBootCue) return BootSound(k-FirstBootCue);
             if(k>=FirstRideCue) return BoardingSound(k-FirstRideCue);
             if(k>=PunchCue) return TicketSound(k);
             if(k>=FirstChime) return ChimeSound(k-FirstChime+1);

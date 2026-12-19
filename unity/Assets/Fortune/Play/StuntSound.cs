@@ -69,6 +69,40 @@ namespace Sillyeok
             return Clip(NightStunt.Props[leg],s);
         }
 
+        static AudioClip BootSound(int shoe)
+        {
+            var s=new float[Hz*4/5];
+            switch(shoe) {
+                case 0: // cork and a rising fuse
+                    Pop(s,.006f,165,.61f);
+                    Slide(s,.057f,.44f,282,1265,.28f);
+                    for(int i=0;i<5;i++) Pop(s,.432f+i*.036f,575+17*i,.47f);
+                    break;
+                case 1: // two-note rescue signal
+                    for(int i=0;i<2;i++) {
+                        Note(s,.008f+i*.3f,494,.21f,.53f,2);
+                        Note(s,.158f+i*.3f,659,.26f,.51f,2);
+                    }
+                    break;
+                case 2: // heel, toe, shuffle
+                    for(int i=0;i<7;i++) {
+                        float at=.01f+i*.118f-i*i*.0028f;
+                        Note(s,at,i%2==0?224:453,.083f,.63f,3);
+                        Note(s,at+.009f,i%2==0?112:900,.072f,.39f,2);
+                    }
+                    break;
+                default: // a parcel arcs back with a rubbery squeak
+                    Slide(s,.01f,.31f,176,804,.3f);
+                    Slide(s,.32f,.31f,812,142,.34f);
+                    Pop(s,.59f,237,.61f);
+                    break;
+            }
+            float peak=.001f;
+            foreach(float x in s) peak=Mathf.Max(peak,Mathf.Abs(x));
+            for(int i=0;i<s.Length;i++) s[i]*=.68f/peak;
+            return Clip(NightMix.Soles[shoe],s);
+        }
+
         static void Slide(float[] s,float at,float span,float start,float finish,float gain)
         {
             int offset=(int)(at*Hz),length=(int)(span*Hz);

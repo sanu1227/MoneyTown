@@ -12,14 +12,14 @@ namespace Sillyeok
             int worn=Stamps.Title-1;
             for(int i=0;i<NightStamps.Titles;i++) {
                 bool earned=Stamps.Unlocked(i);
-                float x=50+300*(i%3),y=289+140*(i/3);
-                bool hot=Area("nightIndex"+i,x,y,289,130);
+                float x=50+225*(i%4),y=289+140*(i/4);
+                bool hot=Area("nightIndex"+i,x,y,215,130);
                 int fill=PressColor(i==journalItem,hot,earned),ink=PaperText(fill);
-                ui.Box(x,y,289,130,fill,6);
-                ui.Words(NightStamps.Names[i],x+8,y+4,273,51,26,ink);
-                ui.Words(NightStamps.Goal(i),x+9,y+53,271,36,18,ink);
+                ui.Box(x,y,215,130,fill,6);
+                ui.Words(NightStamps.Names[i],x+8,y+4,199,51,23,ink);
+                ui.Words(NightStamps.Goal(i),x+9,y+53,197,36,18,ink);
                 ui.Words(worn==i?"착용 중":earned?"획득!":Stamps.Current(i)+" / "+NightStamps.Need(i),
-                    x+10,y+88,269,34,19,earned?Berry:ink);
+                    x+10,y+88,195,34,19,earned?Berry:ink);
             }
             Paper(967,282,584,573,Milk);
             ui.Badge(989,309,533,63,Ink);

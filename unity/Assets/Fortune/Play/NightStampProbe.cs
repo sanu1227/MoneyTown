@@ -79,8 +79,29 @@ namespace Sillyeok
                 CheckThat(sample?.Index==TurnSample.GoldStart+3,"gold rehearsal from book");
                 Activate("turnFilmList"); yield return end;
                 CheckThat(journalPage==5 && journalItem==3 && Stamps.Gold==0,"no gold in rehearsals");
-                Select("nightPrev"); yield return end;
-                for(int i=0;i<12;i++) { Select("nightIndex"+i); yield return end; }
+                Select("nightSealPage6"); yield return end;
+                int before=Stamps.GearCount;
+                CheckThat(before>0 && Stamps.MyGear>0 && Stamps.FriendsGear>0,"real party gear");
+                for(int i=0;i<4;i++) {
+                    Select("nightSealHead"+i); yield return end;
+                    Select("nightIndex"+(i*4+3)); yield return end;
+                    Shot("pass-gear"+i);
+                }
+                Select("nightSealPlayGear"); yield return end;
+                CheckThat(sample.Mix && sample.Index==TurnSample.Total-1,"from gear book");
+                Select("turnSlam");
+                limit=800;
+                while(!SampleFinished && --limit>0) local.Tick();
+                yield return end;
+                Select("turnFilmList"); yield return end;
+                CheckThat(journalPage==6 && stampLeg==3 && journalItem==15 && Stamps.GearCount==before &&
+                    Notes.Shifts==108,"trial adds no gear");
+                Select("nightSealPage4"); yield return end;
+                for(int i=0;i<NightStamps.Titles;i++) { Select("nightIndex"+i); yield return end; }
+                Select("nightIndex12"); yield return end;
+                Select("nightSealWear"); yield return end;
+                CheckThat(Stamps.Title==13,"equip mixed title");
+                Shot("pass-shoes");
                 Select("nightIndex5"); yield return end;
                 Select("nightSealWear"); yield return end;
                 CheckThat(Stamps.Title==6 && Stamps.ClearedShifts==6 && Notes.Escaped==15,"wear");
@@ -98,8 +119,13 @@ namespace Sillyeok
             } else {
                 CheckThat(Notes.Completed==18 && Notes.Escaped==15 && Stamps.ClearedShifts==6 &&
                     Notes.Shifts==108 && Stamps.AllTrips==6,"reload trip count");
-                if(step=="reopen") {
-                    CheckThat(Stamps.Title==6 && journal.State==NightFile.Ready && journal.SetPin(1),"persist title");
+                if(step=="legacy2") {
+                    string previous=File.ReadAllText(path);
+                    CheckThat(Notes.Version==3 && Stamps.Title==6 && Stamps.GearCount==0 &&
+                        previous.Contains("\"Version\":2") && journal.SetTitle(6) &&
+                        File.ReadAllText(path+".v2.bak")==previous,"keep v2 player bytes");
+                } else if(step=="reopen") {
+                    CheckThat(Stamps.Title==6 && Stamps.GearCount>0 && journal.State==NightFile.Ready && journal.SetPin(1),"persist title and encounters");
                     Shot("pass-reload");
                 } else {
                     CheckThat(step=="recover" && journal.State==NightFile.Backup && Stamps.Title==6,"restore from backup");

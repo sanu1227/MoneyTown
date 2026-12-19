@@ -7,7 +7,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool HasWork => OnNight && game.Turn?.Expanded==true;
-        int SheetCount => SheetPages.Length-(HasStunts?0:HasWork?1:2);
+        int SheetCount => HasMix?SheetPages.Length:HasStunts?6:HasWork?5:4;
         static readonly int[] DeptColor={0xff9e79,0x93f5cd,0xffd757,0xd8b1ff};
 
         string JobStatus()
@@ -90,7 +90,7 @@ namespace Sillyeok
                 ui.Box(x,649,172,61,got?Sun:Indigo,6);
                 ui.Words(i==0?"기본 1":i==1?"스킬 변형 +1":i==2?"2세트 +1":"3세트 +1",x+3,649,166,59,19,got?Ink:Slate);
             }
-            string progress=(k.Form>=0?C.Form[k.Form]:"스킬 변형 대기")+"    /    "+(k.Suit<0?"장비 세트 대기":C.Suit[k.Suit]+" "+k.Pieces+"세트");
+            string progress=(k.Form>=0?C.Form[k.Form]:"스킬 변형 대기")+"    /    "+GearLine(k);
             ui.Words(progress,782,718,719,52,22,Aqua,Left);
             ui.Words("원래 표적과 체력을 먼저 확인해. 다음엔 특성과 장비가 이어져.",781,770,734,46,19,Milk,Left);
         }

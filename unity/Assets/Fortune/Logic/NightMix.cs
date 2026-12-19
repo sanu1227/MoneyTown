@@ -63,10 +63,19 @@ namespace Sillyeok
     public sealed partial class NightState
     {
         public bool MixedGear;
-        public int MixAt, MixBy, MixRoll;
+        public int MixAt, MixBy, MixRoll, PaidMix;
+        public int FiredMix {
+            get {
+                int bits=0;
+                for(int i=0;i<Kits.Length;i++) if(Kits[i].MixCount>0) bits|=1<<i;
+                return bits;
+            }
+        }
         internal bool ValidMix(Frame s)
         {
             if(MixedGear && !Stunts || (uint)MixRoll>s.Roll || (uint)MixAt>s.Now || (uint)MixBy>=s.Count) return false;
+            if((PaidMix&~FiredMix)!=0 || Settled<4 && PaidMix!=0 ||
+                Settled>Leg && PaidMix!=FiredMix) return false;
             if(MixRoll==0) {
                 if(MixAt!=0 || MixBy!=0) return false;
             } else if(!MixedGear || Key<15 || s.Phase==Phase.Draw || MixAt==0 ||

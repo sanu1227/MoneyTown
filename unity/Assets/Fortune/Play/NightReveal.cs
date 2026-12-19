@@ -150,6 +150,7 @@ namespace Sillyeok
                         slot==11?NameOf(k.Giver)+" 선물":C.Family[focusItem/14]+"  /  "+C.SlotName[slot];
                     ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
                     string status=k.Form>=0 && (slot==2 || slot==3 || n.Key==0)?"변형   "+C.Form[k.Form]:
+                        slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
                         k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":"눌러서 효과 보기";
                     if(HasWork && status=="눌러서 효과 보기") status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
                     ui.Words(status,x+12,y+253,w-24,31,18,Berry);

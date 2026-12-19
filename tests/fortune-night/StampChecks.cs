@@ -14,7 +14,7 @@ internal static partial class NightChecks
         File.WriteAllText(file,fixture);
         var saved=new NightArchive(dir);
         var b=saved.Book;
-        Check(b.Valid() && b.Version==2 && b.Shifts==72 && b.Completed==12 && b.Escaped==9 &&
+        Check(b.Valid() && b.Version==NightBook.Schema && b.Shifts==72 && b.Completed==12 && b.Escaped==9 &&
             b.Badges==45133 && b.Pin==1 && b.Wall.Length==8 && b.Stamps.AllTrips==0 &&
             b.Stamps.UnlockedCount==0 && !saved.SetTitle(1) && File.ReadAllText(file)==fixture,"upgrade in memory");
         // An interrupted rewrite leaves either the previous primary or its
@@ -31,21 +31,24 @@ internal static partial class NightChecks
         var routes=new NightRoutes(15831);
         var stamps=b.Stamps;
         int[] jobs=new int[30],contracts=new int[16],exits=new int[6],bosses=new int[6];
-        int black=0,delayed=0,withheld=0;
+        int black=0,delayed=0,withheld=0,earlyGear=0;
+        var personal=new int[4]; var witnessed=new int[4];
         const int Runs=1800;
         for(int i=0;i<Runs;i++) {
             int count=2+i/6%3,seat=(i/18)%count,level=i%6;
             var game=Match.ForNight(Seed(i+1038),Heroes(count),routes.Next(),31).WithTurns(false,level);
             var s=game.State;
             var n=s.Night;
-            int ranks=0,signed=0,paidBlack=0;
+            int ranks=0,signed=0,paidBlack=0,triggered=0,paidGear=0;
             while(s.Phase!=Phase.Result) {
                 game.NextNightBeat();
                 var h=s.Latest;
+                if(h!=null && h.At==s.Now && NightMix.Is(h.Source-1)) triggered|=1<<h.From;
                 if(h!=null && h.At==s.Now && h.From==seat && h.Combo>0)
                     ranks|=1<<(NightWork.Rank(n.Kits[seat])-1);
                 if(s.Phase==Phase.Replay && n.Boss) {
-                    signed=ranks; paidBlack=s.Turn.BlackMask;
+                    signed=ranks; paidBlack=s.Turn.BlackMask; paidGear=triggered;
+                    Check(n.PaidMix==triggered && n.FiredMix==triggered,"gear signed by boss");
                     Check(n.SignedRanks(seat)==signed && n.PaidBlack==paidBlack,"rank receipt");
                 }
                 if(i<100 && n.Settled>0 && !n.Boss && s.Phase==Phase.Replay) {
@@ -53,6 +56,17 @@ internal static partial class NightChecks
                     Check(late.Record(s,seat,145) && late.Valid() && late.Stamps.Black==paidBlack &&
                         late.Stamps.Contracts[NightWork.Combo(n.Kits[seat])]==signed &&
                         late.Stamps.Jobs[n.Zone]==0,"late settlement cannot spend current street");
+                    int valid=0;
+                    for(int j=0;j<count;j++) {
+                        int index=NightMix.Code(n.Kits[j])-NightMix.Start;
+                        if(index<0) continue;
+                        if((paidGear&(1<<j))!=0) {
+                            Check(late.Stamps.SeenGear(index,j==seat),"paid gear in delayed settlement"); valid++;
+                        }
+                    }
+                    Check(late.Stamps.MyGear+late.Stamps.FriendsGear<=valid && n.PaidMix==paidGear,
+                        "delayed settlement must not include unsaved gear");
+                    if(n.FiredMix!=paidGear) earlyGear++;
                     delayed++;
                     if(s.Turn.BlackMask!=paidBlack) withheld++;
                 }
@@ -66,9 +80,9 @@ internal static partial class NightChecks
                 Check(real.Book.Stamps.Trips[level]==1 && real.Book.Escaped==b.Escaped &&
                     real.Book.Shifts==b.Shifts && real.Book.Stamps.Black==stamps.Black,"disk receipt");
                 if(real.Book.Stamps.UnlockedCount>0) {
-                    int title=Enumerable.Range(0,12).First(real.Book.Stamps.Unlocked)+1;
+                    int title=Enumerable.Range(0,NightStamps.Titles).First(real.Book.Stamps.Unlocked)+1;
                     Check(real.SetTitle(title) && new NightArchive(dir).Book.Stamps.Title==title &&
-                        !real.SetTitle(-2) && !real.SetTitle(13) && real.SetTitle(0),"wear and remove");
+                        !real.SetTitle(-2) && !real.SetTitle(17) && real.SetTitle(0),"wear and remove");
                 }
             }
             for(int leg=0;leg<6;leg++) {
@@ -76,6 +90,12 @@ internal static partial class NightChecks
                 if((n.Victories&(8<<(4*leg)))!=0) bosses[level]|=1<<n.Zones[leg];
             }
             if(s.Won) exits[level]++;
+            for(int j=0;j<count;j++) if((triggered&(1<<j))!=0) {
+                int index=NightMix.Code(n.Kits[j])-NightMix.Start;
+                (j==seat?personal:witnessed)[index/16]|=1<<(index%16);
+            }
+            Check(stamps.SelfGear.SequenceEqual(personal) && stamps.PeerGear.SequenceEqual(witnessed),
+                "own and friends gear "+i);
             black|=s.Turn.BlackMask;
             contracts[NightWork.Combo(n.Kits[seat])]|=ranks;
             Check(b.Valid() && !b.Record(s,seat,71) && stamps.AllTrips==i+1 && stamps.Black==black &&
@@ -86,10 +106,11 @@ internal static partial class NightChecks
                 n.PaidRanks=n.WorkRanks; n.PaidBlack=1<<12; Check(!n.Valid(s),"bogus black");
             }
         }
-        Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && stamps.UnlockedCount==12 &&
+        Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && stamps.UnlockedCount==16 && stamps.GearCount==64 && earlyGear>0 &&
             b.Completed==Runs+12 && b.Escaped==exits.Sum()+9 && b.History.Length==48,"long journal");
         foreach(Action<NightStamps> corrupt in new Action<NightStamps>[] {
-            x=>x.Jobs[1]=8,x=>x.Contracts[2]=16,x=>x.Black=4096,x=>x.Title=-5,x=>x.Title=13,
+            x=>x.Jobs[1]=8,x=>x.Contracts[2]=16,x=>x.Black=4096,x=>x.Title=-5,x=>x.Title=17,
+            x=>x.SelfGear=null,x=>x.PeerGear=new int[3],x=>x.SelfGear[1]=65536,x=>x.PeerGear[2]=-1,
             x=>x.Trips[0]=-1,x=>x.Exits[1]=b.Completed+1,x=>x.Bosses[0]=1<<30,x=>x.Jobs=null,
             x=>x.Contracts=new int[15],x=>x.Exits=new int[5],x=>x.Bosses=null
         }) {
@@ -98,10 +119,21 @@ internal static partial class NightChecks
             Check(!broken.Valid(),"damaged counter");
         }
         Check(File.ReadAllText(file+".v1.bak")==fixture,"legacy stays intact");
-        File.WriteAllText(file,"{\"Version\":3}");
-        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":3}","future journal");
-        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak"}) File.Delete(path);
+        // 0.21 Windows player output. Only anonymous sequential receipt IDs are kept.
+        string v2=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","last-bus-v2.json"));
+        File.WriteAllText(file,v2);
+        var previous=new NightArchive(dir);
+        var old=previous.Book;
+        Check(old.Valid() && old.Version==NightBook.Schema && old.Shifts==108 && old.Stamps.GearCount==0 &&
+            old.Stamps.ClearedShifts==6 && old.Stamps.Title==6 && old.Stamps.AllTrips==6 &&
+            !previous.SetTitle(13) && File.ReadAllText(file)==v2 && previous.SetTitle(6),"upgrade v2");
+        Check(File.ReadAllText(file+".v2.bak")==v2 && File.ReadAllText(file+".bak")==v2 &&
+            File.ReadAllText(file+".v1.bak")==fixture && previous.SetPin(1) &&
+            File.ReadAllText(file+".v2.bak")==v2,"keep both originals");
+        File.WriteAllText(file,"{\"Version\":4}");
+        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":4}","future journal");
+        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak"}) File.Delete(path);
         Directory.Delete(dir);
-        Console.WriteLine($"Stamp checks · v1 to v2, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · 12 titles");
+        Console.WriteLine($"Stamp checks · v1 and v2 to v3, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · 16 titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
     }
 }

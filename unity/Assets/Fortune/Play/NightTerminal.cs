@@ -125,6 +125,7 @@ namespace Sillyeok
                 ui.Words((i==me?"나 · ":"")+NameOf(i),815,y+1,303,39,24,i==me?Sun:White,Left);
                 string detail=k.Form>=0?C.Form[k.Form]:C.Label(k.Items[1]);
                 if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
+                else if(k.MixCount>0) detail+="   "+NightMix.Label(NightMix.Code(k))+" ×"+k.MixCount;
                 ui.Words(detail,815,y+40,305,31,18,Aqua,Left);
                 ui.Words(p.Dealt.ToString(),1142,y+7,110,56,28,White);
                 ui.Words(p.Friendly.ToString(),1264,y+7,110,56,28,0xffad9a);

@@ -25,8 +25,8 @@ if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or $PreviousQA)) {
     throw 'Use Expedition with Network and current clients. Optional FullMatch includes the same-room rematch.'
 }
-$currentBuild='0.21.0'
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0')
+$currentBuild='0.22.0'
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0')
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -97,7 +97,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.20\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -241,7 +241,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
 try {
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=112 boardings=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=176 boardings=24 gear=64$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -264,13 +264,18 @@ try {
         $journal=Join-Path $out 'last-bus-v1.json'
         if(Test-Path -LiteralPath $journal) {throw 'The isolated probe folder is not empty'}
         Copy-Item -LiteralPath $fixture -Destination $journal
-        foreach($part in 'upgrade','reopen','recover') {
+        $fixture2=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v2.json'
+        foreach($part in 'upgrade','reopen','recover','legacy2') {
+            if($part -eq 'legacy2') {
+                Copy-Item -LiteralPath $journal -Destination ($journal+'.repaired')
+                Copy-Item -LiteralPath $fixture2 -Destination $journal -Force
+            }
             if($part -eq 'recover') {
                 # Interrupt an isolated QA rewrite after only half a JSON object.
                 # Confirm that a real player can rebuild the book from .bak.
                 if(!(Test-Path -LiteralPath ($journal+'.bak'))) {throw 'No independent backup'}
-                [IO.File]::WriteAllText($journal,'{"Version":2,"Shifts":')
-                [IO.File]::WriteAllText($journal+'.tmp','{"Version":2,"Shifts":0')
+                [IO.File]::WriteAllText($journal,'{"Version":3,"Shifts":')
+                [IO.File]::WriteAllText($journal+'.tmp','{"Version":3,"Shifts":0')
             }
             Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-stamps',$part)) 'night' 80
             $log=Join-Path $out 'night.log'
@@ -280,10 +285,13 @@ try {
             Copy-Item -LiteralPath $log -Destination (Join-Path $out ("pass-"+$part+".log"))
         }
         $result=Get-Content -LiteralPath $journal -Raw | ConvertFrom-Json
-        if($result.Version -ne 2 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
+        if($result.Version -ne 3 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
             (Test-Path -LiteralPath ($journal+'.tmp'))) {throw 'Incomplete journal after repair'}
         if((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v1.bak')).Hash) {
             throw 'Lost original v1 journal'
+        }
+        if((Get-FileHash -LiteralPath $fixture2).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v2.bak')).Hash) {
+            throw 'Lost original v2 journal'
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
         if($cards.Count -ne 4) {throw 'Expected four staff passes'}

@@ -30,7 +30,7 @@ namespace Sillyeok
                 int focus=k.Form>=0?C.FormBase+k.Form:k.Items[1];
                 ItemIcon(focus,x+w*.5f-83,556,70,false,-6);
                 ui.Words(C.Label(focus),x+w*.5f-41,513,157,45,22,Berry,Left);
-                string set=k.Pieces>=2?C.Suit[k.Suit]+" "+k.Pieces+"세트":C.Family[k.Main]+"  ·  "+C.Family[k.Support];
+                string set=HasMix?GearLine(k):k.Pieces>=2?C.Suit[k.Suit]+" "+k.Pieces+"세트":C.Family[k.Main]+"  ·  "+C.Family[k.Support];
                 ui.Words(set,x+w*.5f-41,559,159,35,18,DeepSea,Left);
                 float cell=Mathf.Min(50,(w-27)/6);
                 for(int j=0;j<12;j++) {
@@ -50,7 +50,7 @@ namespace Sillyeok
             var form=k.Form>=0 && (k.Fired&NightKit.FormFlag)!=0;
             ui.Words("내 장비와 기술   "+seen+" / 12칸 발동",93,480,516,71,25,Ink);
             Dashes(88,555,536,Ink);
-            string highlight=form?C.Form[k.Form]+" 발동":(k.Fired&NightKit.PairFlag)!=0?
+            string highlight=k.MixCount>0?GearLine(k)+"  "+k.MixCount+"회 발동":form?C.Form[k.Form]+" 발동":(k.Fired&NightKit.PairFlag)!=0?
                 C.Suit[k.Suit]+" 세트 발동":C.Part[k.Items[1]]+"   /   "+C.Part[k.Items[10]];
             ui.Words(highlight,86,565,531,64,26,Berry);
             ui.Words("연습은 근무 수첩에 기록되지 않아.",90,633,518,60,22,DeepSea);
