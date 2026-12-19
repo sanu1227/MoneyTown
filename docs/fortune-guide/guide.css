@@ -776,19 +776,26 @@ tr.same { color: var(--muted); background: #e7e7df; }
 .pair-grid button:hover { background: var(--aqua); }
 .pair-grid button[aria-pressed=true] { background: var(--lemon); box-shadow: inset 0 0 0 2px var(--ink); }
 #effect-text { margin-block: 14px 0; }
-#black-faces:not([hidden]) {
+:is(#black-faces,#gold-faces):not([hidden]) {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px;
   padding: 10px; background: var(--ink); border-radius: 7px;
   scroll-margin-block-start: 140px; margin-bottom: 12px;
 }
-#black-faces button {
+:is(#black-faces,#gold-faces) button {
   display: flex; justify-content: space-between; min-height: 37px; font-size: 14px;
   background: #36355f; color: white; border-radius: 4px; padding: 5px 10px;
 }
-#black-faces b { color: var(--aqua); }
-#black-faces button:hover { background: var(--aqua); color: var(--ink); }
-#black-faces button[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
-#black-faces button:is(:hover,[aria-pressed=true]) b { color: var(--ink); }
+:is(#black-faces,#gold-faces) b { color: var(--aqua); }
+:is(#black-faces,#gold-faces) button:hover { background: var(--aqua); color: var(--ink); }
+:is(#black-faces,#gold-faces) button[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
+:is(#black-faces,#gold-faces) button:is(:hover,[aria-pressed=true]) b { color: var(--ink); }
+#gold-faces:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#gold-faces button { background: #5e3918; }
+#gold-faces b { color: #ffdf61; }
+#gold-faces span#gold-quip, #gold-faces small { grid-column: 1/-1; text-align: center; color: #fff; line-height: 1.45; }
+#gold-faces span#gold-quip { color: var(--lemon); font-weight: 800; padding-top: 4px; }
+#ticket-matrix button.tone7, .ticket-key .tone7 { background: linear-gradient(125deg,#ecac38 20%,#ffefab 46%,#f8c253 72%); color: var(--ink); }
+#ticket-matrix button.tone7[aria-pressed=true] { background: #5e3918; color: var(--lemon); }
 #ticket-matrix button.tone6, .ticket-key .tone6 { background: var(--ink); color: var(--lemon); }
 #ticket-matrix button.tone6[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
 #chance-lab {
@@ -798,23 +805,26 @@ tr.same { color: var(--muted); background: #e7e7df; }
 #turn-count { accent-color: var(--blue); min-width: 115px; flex: 1; }
 #turn-rate { color: #2c3779; font-variant-numeric: tabular-nums; }
 @media (min-width: 771px) {
-  .ticket-key { grid-template-columns: repeat(7,minmax(0,1fr)); }
+  .ticket-key { grid-template-columns: repeat(8,minmax(0,1fr)); }
 }
 @media (max-width: 770px) {
   #chance-lab { display: grid; gap: 5px; text-align: center; }
   #turn-count { width: 100%; }
-  #black-faces:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .ticket-key button:last-child { grid-column: 1/-1; }
-  #black-faces button { padding: 6px; }
+  :is(#black-faces,#gold-faces):not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ticket-key { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  :is(#black-faces,#gold-faces) button { padding: 6px; }
   #departments, #levels { grid-template-columns: 1fr; }
   #departments div, #levels div { font-size: 14px; padding: 6px; }
   .pair-grid > * { padding: 8px 2px; font-size: 12px; }
   #outcome #contract .contract-effect { order: 4; width: 100%; font-size: 13px; }
   #outcome #contract > svg { margin-left: auto; }
 }
+@media (max-width: 440px) {
+  .ticket-key { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 @media (max-width: 590px) {
-  #black-faces button { flex-direction: column; gap: 2px; font-size: 13px; }
-  #black-faces:not([hidden]) { scroll-margin-block-start: 177px; }
+  :is(#black-faces,#gold-faces) button { flex-direction: column; gap: 2px; font-size: 13px; }
+  :is(#black-faces,#gold-faces):not([hidden]) { scroll-margin-block-start: 177px; }
   .pair-grid { margin-inline: -8px; gap: 3px; }
   .pair-grid > * { word-break: normal; font-size: 11px; }
 }

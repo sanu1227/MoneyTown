@@ -50,7 +50,15 @@ function ticketAt(zone, number) {
     number, kind: categories[5], title: '12가지 중 하나', rate: 0.5, color: 6,
     rule: '검은 표 안의 사건을 골라 봐. 적힌 확률은 한 턴에 바로 나올 확률이야.'
   };
-  return { number, kind: categories[0], title: '평소대로', rate: 73.5,
+  if (number === 199) return {
+    number, kind: turnTickets.categories[6], title: '4가지 중 하나', rate: 0.00004, color: 7,
+    rule: '199번도 보통은 평소대로야. 같은 번호 5만 장 중 4장만 금박이야.'
+  };
+  return ordinary(number);
+}
+
+function ordinary(number) {
+  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 73.49996,
     rule: '추가 사건 없이 각자 행동해. 보스전에는 부업 도장도 여기서 써.', color: 5 };
 }
 
@@ -61,12 +69,22 @@ function blackStub(index) {
     title: names[index], rule: rules[index], color: 6, rate: counts[index] / 1000 };
 }
 
-// Same 100,000 slots as the game. The 200th stub spans exactly 500 slots.
+function goldStub(index) {
+  const { names, rules, quips } = turnTickets.gold;
+  if (!Number.isInteger(index) || index < 0 || index >= names.length) throw new RangeError('gold');
+  return { number: 199, suffix: String.fromCharCode(65 + index), kind: turnTickets.categories[6],
+    title: names[index], rule: rules[index], quip: quips[index], color: 7, rate: 0.00001 };
+}
+
+// GoldTicket.Ticket splits four copies of 199 off before BlackTicket.Ticket.
 function drawTicket(zone, slot) {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= 100000) throw new RangeError('wheel');
+  if (!Number.isInteger(slot) || slot < 0 || slot >= 10000000) throw new RangeError('wheel');
   const ticket = ticketAt(zone, 1 + slot % 200);
+  const layer = Math.floor(slot / 100000), sub = slot % 100000;
+  if (ticket.number === 199)
+    return sub === 198 && layer < 4 ? goldStub(layer) : ordinary(199);
   if (ticket.number !== 200) return ticket;
-  let face = Math.floor(slot / 200);
+  let face = Math.floor(sub / 200);
   for (const [i, count] of turnTickets.black.counts.entries()) {
     if (face < count) return blackStub(i);
     face -= count;

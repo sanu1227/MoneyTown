@@ -306,7 +306,7 @@ function showContract() {
 function showRules() {
   openInfo('추첨 규칙', `
     <h3>한 턴에 한 장</h3>
-    <p>매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 200번 검은 표가 0.5%, 보통은 73.5%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
+    <p>매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 200번 검은 표가 0.5%, 199번 중 금박 표는 0.00004%, 보통은 73.49996%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
     <h3>F4로 고르는 난이도</h3>
     <p>적이 우리에게 주는 피해를 방어 전에 조정해. 최소 1, 끝장 추첨과 되갚기는 예외야. 온라인은 방장이 바꾸면 다시 준비해.</p>
     <div id="levels">${turnTickets.shifts.order.map(i=>`<div><b>${turnTickets.shifts.names[i]}</b> ${turnTickets.shifts.rules[i]}</div>`).join('')}</div>
@@ -447,7 +447,7 @@ function ticketChart(zone) {
   let index = 0, draws = 0;
   openInfo(mapZones[zone].name + ' · 턴 추첨표',
     `<div class="wheel-guide">
-      <p>모두 카드를 내면 팀이 함께 <strong>딱 한 장</strong>을 뽑아. 아래 칸은 한 장에 0.5%야. 궁금한 칸을 누르거나 직접 뽑아 봐.</p>
+      <p>모두 카드를 내면 팀이 함께 <strong>딱 한 장</strong>을 뽑아. 각 번호는 0.5%야. 199번 중 5만 장에 4장은 금박, 200번은 모두 검은 표야. 아래에 표시한 건 턴당 확률이야.</p>
       <div class="stub-reader">
         <div id="ticket-text" role="status" aria-live="polite" aria-atomic="true"></div>
         <button id="turn-draw">${icon('die')}한 장 뽑기</button>
@@ -455,24 +455,35 @@ function ticketChart(zone) {
       <div id="chance-lab"><label for="turn-count">한 번 이상 나올 확률</label>
         <input id="turn-count" type="range" min="1" max="250" value="100">
         <output id="turn-rate" for="turn-count"></output></div>
-      <div class="ticket-key" aria-label="종류별 첫 장 보기">${['대박 2%','쪽박 2%','기묘 2%','우리 장치 10%','상대 장치 10%','보통 73.5%','검은 표 0.5%'].map((title, i) =>
-        `<button data-first="${[0,4,8,12,32,52,199][i]}" class="tone${i}">${title}</button>`).join('')}</div>
+      <div class="ticket-key" aria-label="종류별 첫 장 보기">${['대박 2%','쪽박 2%','기묘 2%','우리 장치 10%','상대 장치 10%','보통 73.49996%','검은 표 0.5%','금박 0.00004%'].map((title, i) =>
+        `<button data-first="${[0,4,8,12,32,52,199,198][i]}" class="tone${i}">${title}</button>`).join('')}</div>
+      <div id="gold-faces" hidden>
+        ${turnTickets.gold.names.map((name, i) => `<button data-gold="${i}"><span>${goldStub(i).suffix}　${name}</span><b>${goldStub(i).rate}%</b></button>`).join('')}
+        <span id="gold-quip"></span>
+        <small>이번 경기의 보통 턴에도 기본 행동과 합동기에 적용돼. 다른 사건이 끼어든 턴은 쉬어. 다른 금박이 뜨면 새 효과로 바뀌어.</small>
+      </div>
       <div id="black-faces" hidden>
         ${turnTickets.black.names.map((name, i) => `<button data-black="${i}"><span>${blackStub(i).suffix}　${name}</span><b>${blackStub(i).rate}%</b></button>`).join('')}
       </div>
       <div id="ticket-matrix" aria-label="번호 선택" role="group">${tickets.map((t, i) =>
         `<button class="tone${t.color}" data-stub="${i}" tabindex="-1" aria-label="${digits(t.number)}번 ${t.kind} ${t.title}">${t.number}</button>`).join('')}</div>
-      <p class="hint">뽑은 표는 다시 넣어. 직전에 무엇이 나왔든 다음 턴의 확률은 같아. 실제 게임 첫 화면에서 F2를 누르면 사건별 전투를 직접 볼 수 있어.</p>
+      <p class="hint">뽑은 표는 다시 넣어. 직전에 무엇이 나왔든 다음 턴의 확률은 같아. 게임 첫 화면에서 F2로 시연을 열어. G는 금박 표, B는 검은 표야. 구버전과 함께하는 방에서는 지원하는 표만 나와.</p>
     </div>`, 'large');
   const grid = $('ticket-matrix');
-  const blackFaces = $('black-faces');
+  const blackFaces = $('black-faces'), goldFaces = $('gold-faces');
   const selectedRate = t => {
     const n = Number($('turn-count').value);
     const p = -Math.expm1(n * Math.log1p(-t.rate / 100)) * 100;
-    const printable = p > 99.999 ? '99.999% 초과' : Number(p.toFixed(3)) + '%';
-    $('turn-rate').textContent = `${t.number === 200 && !t.suffix ? '검은 표' : t.color===3 || t.color===4 ? t.kind+' 장치' : t.title}   ·   ${n}턴에 ${printable}`;
+    const printable = p > 99.999 ? '99.999% 초과' : Number(p.toFixed(t.rate < 0.001 ? 5 : 3)) + '%';
+    $('turn-rate').textContent = `${t.number >= 199 && !t.suffix && t.color !== 5 ? t.kind : t.color===3 || t.color===4 ? t.kind+' 장치' : t.title}   ·   ${n}턴에 ${printable}`;
   };
   function show(i, focus = false, drawn = false, t = tickets[i]) {
+    goldFaces.hidden = i !== 198;
+    if (!goldFaces.hidden) {
+      $('gold-quip').textContent = t.quip ? '“' + t.quip + '”' : t.color === 5 ? '이번 199번은 금박이 없어.' : '금박 네 종류 중 하나를 골라 봐.';
+      for (const face of goldFaces.querySelectorAll('button'))
+        face.setAttribute('aria-pressed', t.suffix === goldStub(Number(face.dataset.gold)).suffix);
+    }
     blackFaces.hidden = i !== 199;
     if (!blackFaces.hidden) for (const face of blackFaces.children) {
       face.setAttribute('aria-pressed', t.suffix === blackStub(Number(face.dataset.black)).suffix);
@@ -490,8 +501,12 @@ function ticketChart(zone) {
   }
   $('turn-draw').onclick = () => {
     draws++;
-    const result = drawTicket(zone, Math.floor(Math.random() * 100000));
+    const result = drawTicket(zone, Math.floor(Math.random() * 10000000));
     show(result.number - 1, false, true, result);
+  };
+  goldFaces.onclick = e => {
+    const face = e.target.closest('[data-gold]');
+    if (face) show(198, false, false, goldStub(Number(face.dataset.gold)));
   };
   blackFaces.onclick = e => {
     const face = e.target.closest('[data-black]');
@@ -503,7 +518,7 @@ function ticketChart(zone) {
     const b = e.target.closest('[data-stub]');
     if (b) {
       show(Number(b.dataset.stub), true);
-      if (index === 199) blackFaces.scrollIntoView({ block: 'nearest' });
+      if (index >= 198) (index === 199 ? blackFaces : goldFaces).scrollIntoView({ block: 'nearest' });
     }
   };
   grid.onkeydown = e => {
@@ -512,7 +527,7 @@ function ticketChart(zone) {
     if (!Object.hasOwn(step, e.key)) return;
     e.preventDefault();
     show(Math.min(199,Math.max(0,index + step[e.key])), true);
-    if (index === 199) blackFaces.scrollIntoView({ block: 'nearest' });
+    if (index >= 198) (index === 199 ? blackFaces : goldFaces).scrollIntoView({ block: 'nearest' });
     else grid.children[index].scrollIntoView({block:'nearest'});
   };
   show(0);

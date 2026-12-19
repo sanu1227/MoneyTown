@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, contract
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, contract})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -128,27 +128,35 @@ distinct(turnTickets.names.slice(1), 12);
 assert.equal(turnTickets.rules.length, 13);
 for (let z = 0; z < zones.length; z++) {
   const range = Array.from({ length: 200 }, (_, k) => ticketAt(z, k + 1));
-  assert.deepEqual([0,1,2,3,4,5,6].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,147,1]);
+  assert.deepEqual([0,1,2,3,4,5,6,7].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,146,1,1]);
   for (const t of range) {
     assert.ok(t.title && t.rule && t.kind);
-    assert.equal(t.rate, range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
+    assert.equal(t.rate, t.color === 7 ? 0.00004 : t.color === 5 ? 73.49996 : range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
   }
   assert.equal(range[12].rule, turnTickets.faces[2 * Math.floor(z / 5)]);
   assert.equal(range[51].rule, turnTickets.faces[2 * Math.floor(z / 5) + 1]);
 }
 for (const i of [-1, 0, 201, 6.1]) assert.throws(() => ticketAt(0,i));
 for (const i of [-1, 12, 1.1]) assert.throws(() => blackStub(i));
-for (const i of [-1, 100000, 1.1]) assert.throws(() => drawTicket(0,i));
-const faces = Array(12).fill(0), stubs = Array(201).fill(0);
-for (let i = 0; i < 100000; i++) {
+for (const i of [-1, 4, 1.1]) assert.throws(() => goldStub(i));
+for (const i of [-1, 10000000, 1.1]) assert.throws(() => drawTicket(0,i));
+const gilt = [0,0,0,0], faces = Array(12).fill(0), stubs = Array(201).fill(0);
+for (let i = 0; i < 10000000; i++) {
   const t = drawTicket(0, i);
   stubs[t.number]++;
-  if (t.suffix) faces[t.suffix.charCodeAt(0) - 65]++;
+  if (t.suffix) (t.number === 199 ? gilt : faces)[t.suffix.charCodeAt(0) - 65]++;
 }
-assert.deepEqual(faces,[60,60,60,60,60,60,60,60,9,9,1,1]);
-assert(stubs.slice(1).every(n=>n===500));
+assert.deepEqual(faces,[6000,6000,6000,6000,6000,6000,6000,6000,900,900,100,100]);
+assert.deepEqual(gilt,[1,1,1,1]);
+distinct(turnTickets.gold.names,4);
+for (let i=0;i<4;i++) {
+  assert.deepEqual(goldStub(i),drawTicket(0,198+i*100000));
+  assert.equal(goldStub(i).rate,0.00001);
+}
+assert.equal(drawTicket(29,400198).rate,73.49996);
+assert(stubs.slice(1).every(n=>n===50000));
 distinct(turnTickets.black.names, 12);
-for (const [i,f] of faces.entries()) assert.equal(blackStub(i).rate, f / 1000);
+for (const [i,f] of faces.entries()) assert.equal(blackStub(i).rate, f / 100000);
 const { work, shifts } = turnTickets;
 distinct(shifts.order,6);
 distinct(shifts.names,6);
@@ -165,7 +173,7 @@ for (const main of familyNames) for (const support of familyNames) if (main!==su
   }
 }
 assert.equal(combos.size,64);
-console.log('Turn checks · all 100,000 outcomes, 30 venues × 200 tickets, 12 rare, 12 black, 90 errands, 16 combos × 4 levels.');
+console.log('Turn checks · all 10,000,000 outcomes, 30 venues × 200 tickets, 12 rare, 12 black, 4 gold, 90 errands, 16 combos × 4 levels.');
 distinct(zones.map(z => z.goals.join('/')), 30);
 distinct(streetGoals.map(g => g[0]), 6);
 distinct(streetFloors.map(f => f[0]), 6);

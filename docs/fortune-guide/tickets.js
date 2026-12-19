@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, NightWork and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, NightWork and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -36,7 +36,8 @@ const turnTickets = {
     "쪽박",
     "기묘",
     "장치",
-    "검은 표"
+    "검은 표",
+    "금박 표"
   ],
   "devices": [
     "경품 집게",
@@ -126,6 +127,26 @@ const turnTickets = {
       9,
       1,
       1
+    ]
+  },
+  "gold": {
+    "names": [
+      "놀이공원 인수",
+      "단체 감봉",
+      "퇴근 버튼",
+      "보스 대역"
+    ],
+    "rules": [
+      "팀 완치 · 우리 카드로 적에게 피해 40",
+      "적 완치 · 우리 카드로 옆 동료에게 피해 40",
+      "카드마다 반반 · 적이나 나에게 피해 40",
+      "대역은 적에게 피해 60 · 나머지는 대역에게 피해 20"
+    ],
+    "quips": [
+      "사장님, 첫 업무는 사장님 해고입니다.",
+      "옆 사람 월급에서 빼 주세요.",
+      "왼쪽이 퇴근 맞지?  …오른쪽이었나?",
+      "잠깐, 저 탈 안에 우리 애 있어!"
     ]
   },
   "work": {
