@@ -10,6 +10,8 @@
 
 ![파도랜드 매표소 앞, 네 명이 꿀꺽통과 대결하는 인터넷 방](docs/art-concepts/play/after-hours-fight.png)
 
+[**합동기 썼는데 왜 내가 맞아?** · 실제 전투 5초 보기](docs/preview/Sillyeok-PC-0.14.0-Duet.gif)　깡쇠와 홍시가 같이 쳤다. 장단이 날아갔다.
+
 ## 한 판 해 보기
 
 Windows용 **Sillyeok-PC-0.14.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 함께 둔다.
