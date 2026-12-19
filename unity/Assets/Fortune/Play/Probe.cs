@@ -950,6 +950,7 @@ namespace Sillyeok
             } else if(kind=="profile") {
                 yield return CheckPerformance();
             } else if(kind=="album") {
+                if(Arg("previous")=="yes") yield return CheckPreviousOpening();
                 yield return CheckBindingRestore();
                 int expected=int.Parse(File.ReadAllText(Path.Combine(folder,"album.txt")));
                 CheckThat(readStory,"park comic stayed read across launch");

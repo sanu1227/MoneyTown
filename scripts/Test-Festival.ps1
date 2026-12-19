@@ -9,7 +9,8 @@ param(
     [switch]$LateReturn,
     [switch]$Regroup,
     [switch]$Chorus,
-    [switch]$FullMatch
+    [switch]$FullMatch,
+    [string]$PreviousQA
 )
 $ErrorActionPreference='Stop'
 if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
@@ -24,6 +25,15 @@ $hub=Join-Path $base 'Relay\FortuneRelay.exe'
 if (-not (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath $hub)) {
     throw 'Build the isolated player with Build-Unity.ps1 -Target FestivalQA'
 }
+if($PreviousQA) {
+    if($Mode -ne 'Solo'){throw 'PreviousQA is only used with Solo'}
+    $PreviousQA=(Resolve-Path -LiteralPath $PreviousQA).Path
+    $info=Join-Path $PreviousQA 'Sillyeok_Data\app.info'
+    if($PreviousQA -eq $base -or !(Test-Path -LiteralPath $info) -or
+        (Get-Content -LiteralPath $info -Raw).Trim() -notmatch '^Bokjak\r?\nFestivalChecks$') {
+        throw 'Supply a separate FestivalQA build, never the ordinary game folder'
+    }
+}
 $tag=[Guid]::NewGuid().ToString('N').Substring(0,10)
 $out=Join-Path $base "Checks\$tag"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
@@ -34,7 +44,9 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $log=Join-Path $out "$Kind.log"
     $options=@('-screen-width',$Width,'-screen-height',$Height,'-screen-fullscreen','0',
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
-    $child=Start-Process -FilePath $exe -WindowStyle Hidden -WorkingDirectory $base -ArgumentList ($options+$Extra) -PassThru
+    $work=if($PreviousQA -and $Kind -eq 'solo'){$PreviousQA}else{$base}
+    $player=Join-Path $work 'Sillyeok.exe'
+    $child=Start-Process -FilePath $player -WindowStyle Hidden -WorkingDirectory $work -ArgumentList ($options+$Extra) -PassThru
     $owned.Add($child)
     return $child
 }
@@ -59,7 +71,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CHAIN_OK ' -Quiet)) {
         throw 'Missing causal chain and replay checks'
     }
-    if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_DUOS_OK pairs=6 ' -Quiet)) {
+    if ($Kind -eq 'solo' -and !$PreviousQA -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_DUOS_OK pairs=6 ' -Quiet)) {
         throw 'Missing paired technique coverage'
     }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_BUFFER_OK released' -Quiet)) {
@@ -149,8 +161,35 @@ try {
     if ($Mode -ne 'Network') {
         $solo=Start-FestivalProbe 'solo' @()
         Confirm-FestivalProbe $solo 'solo' 185
-        $album=Start-FestivalProbe 'album' @()
+        $restart=@()
+        if($PreviousQA) {
+            $prior=Join-Path $PreviousQA "Checks\$tag"
+            $oldLog=Join-Path $out 'solo.log'
+            if(!(Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=0\.12\.0$' -Quiet)) {
+                throw 'The previous QA player must be 0.12.0'
+            }
+            New-Item -ItemType Directory -Path "$out\solo\Replays" | Out-Null
+            $copies=@('album.txt','first-clip.json','solo\Replays\plays.json','solo\Replays\plays.json.bak')
+            foreach($item in $copies) {
+                $source=Join-Path $prior $item
+                $dest=Join-Path $out $item
+                Copy-Item -LiteralPath $source -Destination $dest
+                if((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $dest).Hash) {
+                    throw "Copy mismatch in $item"
+                }
+            }
+            $restart=@('--festival-previous','yes')
+        }
+        $album=Start-FestivalProbe 'album' $restart
         Confirm-FestivalProbe $album 'album' 60
+        $albumLog=Join-Path $out 'album.log'
+        if($PreviousQA -and !(Select-String -LiteralPath $albumLog -Pattern '^FESTIVAL_UPGRADE_OK ' -Quiet)) {
+            throw 'Missing opening check after game update'
+        }
+        if(!(Select-String -LiteralPath $albumLog -Pattern '^FESTIVAL_ALL_CUTS_OK clips=12 ' -Quiet)) {
+            throw 'Missing inspection of all saved scenes'
+        }
+        Select-String -LiteralPath $albumLog -Pattern '^FESTIVAL_(UPGRADE|ALL_CUTS)_OK ' | ForEach-Object { $_.Line }
         if (!(Select-String -LiteralPath (Join-Path $out 'album.log') -Pattern '^FESTIVAL_SHELF_OK ' -Quiet)) {
             throw 'Missing replay recovery after relaunch'
         }

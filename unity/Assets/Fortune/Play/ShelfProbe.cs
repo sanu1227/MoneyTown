@@ -70,6 +70,77 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SWAP_OK preserved current film and full list");
         }
 
+        IEnumerator CheckPreviousOpening()
+        {
+            // Only the previous QA player uses this unscoped key in the FestivalChecks profile.
+            CheckThat(!readStory && PlayerPrefs.GetInt("festival.story",0)==1,"older opening recorded");
+            int album=collected,lines=bestBingo;
+            var end=new WaitForEndOfFrame();
+            Select("solo");
+            yield return end;
+            CheckThat(page==Page.Opening && !readStory,"park story for returning players");
+            yield return new WaitForSecondsRealtime(ConditionAt+.15f);
+            yield return end;
+            Shot("upgrade");
+            Select("continue");
+            yield return end;
+            CheckThat(page==Page.Draft && readStory && PlayerPrefs.GetInt(ParkStoryKey)==1,"remember park story");
+            Select("back");
+            yield return end;
+            Select("solo");
+            yield return end;
+            CheckThat(page==Page.Draft && collected==album && bestBingo==lines && fresh==0 &&
+                PlayerPrefs.GetInt("festival.story")==1,"keep previous progress and skip second opening");
+            Select("back");
+            yield return end;
+            CheckThat(page==Page.Home,"leave draft after upgrade");
+            Debug.Log("FESTIVAL_UPGRADE_OK first visit, skip, legacy story, album and bingo preserved");
+        }
+
+        IEnumerator InspectSavedCuts()
+        {
+            var end=new WaitForEndOfFrame();
+            int contacts=0,marks=0,positions=0;
+            for(int i=0;i<shelf.Count;i++) {
+                if(shelfPage!=i/PerLeaf) {
+                    Select("nextShelf");
+                    yield return end;
+                }
+                var saved=shelf[i];
+                string before=Wire.Encode(saved);
+                Select("saved"+i%PerLeaf);
+                yield return end;
+                CheckThat(shelfIndex==i && film==saved.Scene && review!=null && game==null &&
+                    me==saved.Seat && review.Count==saved.Heroes.Length,"open saved scene "+i);
+                if(saved.Mark>=0) {
+                    CheckThat(pausedAt>=0 && FilmIndex==saved.Mark,"saved mark "+i);
+                    marks++;
+                } else CheckThat(pausedAt<0,"unmarked scene starts playing");
+                for(int hit=0;hit<film.Hits.Count;hit++) {
+                    Select("beat"+hit);
+                    yield return end;
+                    var shown=new HitBeat(review,FilmTick);
+                    CheckThat(shown.Landed && shown.Index==hit && Wire.Encode(shown.Hit)==Wire.Encode(film.Hits[hit]),
+                        "saved contact "+i+" / "+hit);
+                    contacts++;
+                    for(int seat=0;seat<review.Count;seat++) {
+                        var pose=review.Players[seat];
+                        int offset=2*(hit*review.Count+seat);
+                        CheckThat(pose.Hero==saved.Heroes[seat] && pose.X==film.Feet[offset] &&
+                            pose.Y==film.Feet[offset+1],"saved hero and position "+i+" / "+hit+" / "+seat);
+                        positions++;
+                    }
+                }
+                Select("return");
+                yield return end;
+                CheckThat(page==Page.Shelf && film==null && review==null && before==Wire.Encode(shelf[i]),
+                    "viewing leaves saved data intact");
+            }
+            while(shelfPage>0) { Select("prevShelf"); yield return end; }
+            Debug.Log("FESTIVAL_ALL_CUTS_OK clips="+shelf.Count+" marks="+marks+" contacts="+contacts+
+                " positions="+positions);
+        }
+
         IEnumerator CheckShelfReboot()
         {
             var end=new WaitForEndOfFrame();
@@ -79,6 +150,7 @@ namespace Sillyeok
             CheckThat(page==Page.Shelf && shelf.State==ShelfState.Ready && count>PerLeaf && count<=ClipShelf.Limit &&
                 Wire.Encode(shelf[0])==File.ReadAllText(Path.Combine(folder,"first-clip.json")),"shelf on separate boot");
             Shot("shelf");
+            yield return InspectSavedCuts();
             Select("nextShelf");
             yield return end;
             CheckThat(shelfPage==1,"second leaf");
