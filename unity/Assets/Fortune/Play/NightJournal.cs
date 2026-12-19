@@ -152,7 +152,10 @@ namespace Sillyeok
             Paper(955,282,594,567,Milk);
             ui.Words(C.Zone[id/4],994,303,322,60,26,Indigo,Left);
             ui.Words(Notes.Defeated(id)?"승리":Notes.Visited(id)?"만남":"미방문",1336,303,164,59,23,Berry,Right);
-            ui.Rival(id,1252,593,445,217);
+            ui.Box(977,369,551,226,Ink);
+            ui.Art(NightGrounds[id/4],-1,982,374,541,216);
+            ui.Oval(1252,556,251,30,Ink,0,.26f);
+            ui.Rival(id,1252,563,393,184);
             ui.Words(C.Stage[id],994,594,508,63,33,Ink);
             ui.Words(C.StageRule[id],998,657,509,72,23,DeepSea);
             Dashes(1004,743,494,Ink);
@@ -198,7 +201,7 @@ namespace Sillyeok
             } else {
                 var p=Notes.Wall[journalPage];
                 ui.Box(74,307,767,333,Ink);
-                ui.Art("Daybreak",-1,80,313,755,321);
+                ui.Art(NightGrounds[p.Stage/4],-1,80,313,755,321);
                 ui.Crew(p.Friend,2,248,618,250,false);
                 ui.Crew(p.Hero,1,670,619,253,true);
                 ui.Oval(459,460,184,184,Ink);

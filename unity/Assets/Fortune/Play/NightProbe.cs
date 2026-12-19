@@ -25,11 +25,35 @@ namespace Sillyeok
             throw new InvalidOperationException("No example run with four discoveries");
         }
 
+        void CheckNightArt()
+        {
+            CheckThat(NightGrounds.Length==C.Zone.Length,"every stop has a backdrop");
+            for(int i=0;i<NightGrounds.Length;i++) {
+                string name=NightGrounds[i];
+                CheckThat(Array.IndexOf(NightGrounds,name)==i && Array.Exists(atlas,t=>t!=null && t.name==name),
+                    "distinct playable venue "+i+" "+name);
+            }
+            for(int i=0;i<C.Stage.Length;i++) {
+                var r=NightCast.Pixels(i);
+                CheckThat(r.x>=0 && r.y>=0 && r.width>0 && r.height>0 && r.xMax<=1122 && r.yMax<=1402,
+                    "opponent bounds "+i);
+            }
+            for(int i=0;i<C.SuitBase;i++) {
+                int sheet=NightItems.Sheet(i);
+                var r=NightItems.Pixels(i);
+                CheckThat(sheet<NightItems.Sheets.Length && r.x>=0 && r.y>=0 && r.width>0 && r.height>0 &&
+                    r.xMax<=1254 && r.yMax<=1254,"item bounds "+i);
+                for(int j=0;j<i;j++) if(sheet==NightItems.Sheet(j))
+                    CheckThat(!r.Equals(NightItems.Pixels(j)),"duplicate image "+i+"/"+j);
+            }
+        }
+
         IEnumerator CheckNight()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
-            CheckThat(journal.Writable && Notes.Shifts==0 && atlas.Length==46,"new book and all atlases");
+            CheckThat(journal.Writable && Notes.Shifts==0,"new book");
+            CheckNightArt();
             Shot("home");
             Select("nightHome"); yield return end;
             Shot("departure");
@@ -39,11 +63,20 @@ namespace Sillyeok
                 CheckThat(journalPage==f,"page order");
                 Select("nightIndex"+(f%2==0?13:15)); yield return end;
                 if(f==0 || f==15) Shot("gear"+f);
+                if(f==12) {
+                    Select("nightIndex14"); yield return end;
+                    Shot("form-art");
+                    Select("nightIndex17"); yield return end;
+                    Shot("suit-art");
+                }
                 Select("nightNext"); yield return end;
             }
             Select("nightBook2"); yield return end;
             for(int j=0;j<6;j++) {
-                Select("nightIndex"+(j*3+3)); yield return end;
+                for(int row=0;row<5;row++) {
+                    Select("nightIndex"+(row*4+3)); yield return end;
+                    CheckThat(journalItem==row*4+3,"zone preview "+(5*j+row));
+                }
                 Shot("leg"+j);
                 Select("nightNext"); yield return end;
             }

@@ -290,7 +290,7 @@ namespace Sillyeok
 
         public void Item(int id,float cx,float cy,float size,float opacity=1,float angle=0,int tint=White)
         {
-            var atlas=textures[NightItems.Sheets[id%14]];
+            var atlas=textures[NightItems.Sheets[NightItems.Sheet(id)]];
             var r=NightItems.Pixels(id);
             float scale=size/Mathf.Max(r.width,r.height);
             float w=r.width*scale,h=r.height*scale;

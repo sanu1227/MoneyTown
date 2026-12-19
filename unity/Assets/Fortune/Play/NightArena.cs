@@ -139,18 +139,21 @@ namespace Sillyeok
         void NightProjectile(HitBeat beat,Vector2 from,Vector2 to)
         {
             var h=beat.Hit;
-            if(h.From<0 || feedback==0 || beat.Motion>=4) return;
+            if(h.From<0 || feedback==0 || beat.Age>=1.2f || beat.FlightProgress<=0) return;
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
             if(code>=C.MachineBase) return;
             float t=beat.FlightProgress;
-            float fade=beat.Landed?1-beat.Motion/4:1;
+            float fade=beat.Landed?.54f*(1-beat.Age/1.2f):1;
             float size=(beat.Heavy?84:61)*(1+.26f*beat.Shock);
             var p=Vector2.Lerp(from,to,t);
-            p.y-=33+Hop(t)*41+22*(1-fade);
-            int art=code<C.FormBase?code:code<C.SuitBase?(code-C.FormBase)/2*14+3:(code-C.SuitBase)/2*14+10;
+            float side=from.x<to.x?-1:1;
+            p.x+=side*size*(.4f+.31f*t);
+            p.y-=34+Hop(t)*49+15*(1-fade);
+            int family=code<C.FormBase?code/14:code<C.SuitBase?(code-C.FormBase)/2:(code-C.SuitBase)/2;
+            int art=code<C.SuitBase?code:family*14+10;
             if(beat.Heavy || h.Source>0) {
                 ui.Oval(p.x,p.y,size*1.1f,size*1.1f,Ink,0,fade*.91f);
-                ui.Oval(p.x,p.y,size,size,Tints[art/14],0,fade);
+                ui.Oval(p.x,p.y,size,size,Tints[family],0,fade);
             }
             ui.Item(art,p.x,p.y,size,fade,(from.x<to.x?1:-1)*(t*48-31));
         }

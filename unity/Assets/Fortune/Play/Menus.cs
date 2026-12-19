@@ -9,10 +9,10 @@ namespace Sillyeok
         {
             ui.Art("Poster",-1,0,0,1600,900);
             ui.TitleLights(Clock,feedback);
-            MainEntry("nightHome","막차 원정","N",58,396,405,Sun);
-            MainEntry("solo","빠른 한판","01",50,476,368,White);
-            MainEntry("multi","친구랑 한판","02",40,555,350,White);
-            MainEntry("book","수첩과 스티커","03",30,634,332,White);
+            MainEntry("nightHome","막차 원정","N",58,406,405,Sun);
+            MainEntry("solo","빠른 한판","01",50,483,368,White);
+            MainEntry("multi","친구랑 한판","02",40,560,350,White);
+            MainEntry("book","수첩과 스티커","03",30,637,332,White);
             MainEntry("shelf","명장면 보관함","F",20,713,314,Milk);
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
             Button("pause","끝내기",204,807,100,52,Indigo,20);

@@ -41,17 +41,15 @@ namespace Sillyeok
             if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
             if(next==Page.NightHome || next==Page.Journal) journal?.Reload();
         }
-        static string NightVenue(NightState n)
-        {
-            switch(n.Leg) {
-                case 1: return "Lagoon";
-                case 2: return "Backstage";
-                case 3: return "Blackout";
-                case 4: return "Fireworks";
-                case 5: return "Daybreak";
-                default: return n.Zone==1 || n.Zone==4?"Bumpers":n.Zone==2?"GrandPrize":"Boardwalk";
-            }
-        }
+        static readonly string[] NightGrounds={
+            "Boardwalk","TokenArcade","PlushDepot","Carousel","Pinball",
+            "Lagoon","GlassTunnel","PiratePier","IceCave","RaceBuoys",
+            "SnackBar","Backstage","RefundDesk","SortingRoom","Canteen",
+            "MirrorHall","HauntedInn","Cinema","ClockTower","Blackout",
+            "Parade","Fireworks","Rooftop","Concert","BalloonFair",
+            "Daybreak","Ferry","CircleLine","Gondola","Runway",
+        };
+        static string NightVenue(NightState n) => NightGrounds[n.Zone];
 
         void UpdateNight()
         {

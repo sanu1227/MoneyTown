@@ -30,9 +30,16 @@ namespace Sillyeok
         void ItemIcon(int code,float cx,float cy,float size,bool dim=false,float angle=0)
         {
             if(code<0) return;
-            int art=code<C.FormBase?code:code<C.SuitBase?(code-C.FormBase)/2*14+3:
-                code<C.MachineBase?(code-C.SuitBase)/2*14+10:0;
-            ui.Item(art,cx,cy,size,dim?.47f:1,angle,dim?Slate:White);
+            float alpha=dim?.47f:1;
+            int tint=dim?Slate:White;
+            if(code<C.SuitBase) ui.Item(code,cx,cy,size,alpha,angle,tint);
+            else if(code<C.MachineBase) {
+                int head=(code-C.SuitBase)/2*14+9;
+                bool three=(code-C.SuitBase)%2==1;
+                ui.Item(head+1,cx-size*.13f,cy+size*.10f,size*.76f,alpha,angle-7,tint);
+                ui.Item(head,cx+size*.19f,cy-size*.26f,size*.55f,alpha,angle+7,tint);
+                if(three) ui.Item(head+2,cx+size*.24f,cy+size*.24f,size*.59f,alpha,angle+14,tint);
+            }
         }
         void Departure()
         {
@@ -41,13 +48,13 @@ namespace Sillyeok
             ui.Box(0,0,1600,10,Sun);
             float spring=feedback==0?0:Mathf.Sin(Clock*3.1f);
             ui.Oval(1164,604,589,73,Ink,0,.23f);
-            ui.Rival(103,1177,611+6*spring,702,526,false,1,-3+spring);
+            ui.Art("Coach",-1,820,122+6*spring,694,520,false,1,-2+spring);
             ui.Crew(3,1,1399,807,207,true);
             ui.Crew(1,2,1257,832,217,true);
             ui.Crew(2,5,1064,806,191,false);
             ui.Crew(0,1,876,833,222,false);
-            ui.Balloon(802,130,315,102,1062,292,true);
-            ui.Words("손님, 표는요?",819,136,282,83,43,Ink,lettering:lettering,rotation:3);
+            ui.Balloon(774,110,315,102,1002,270,true);
+            ui.Words("손님, 표는요?",791,116,282,83,43,Ink,lettering:lettering,rotation:3);
             Paper(54,56,690,788,Milk,25);
             ui.Box(79,78,640,71,Ink,15);
             ui.Words("파도랜드   /   막차 승차권",112,79,450,68,27,Sun,Left);

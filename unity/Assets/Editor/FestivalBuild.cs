@@ -24,7 +24,14 @@ namespace Sillyeok.Editor
             "NightArt/NightItem3","NightArt/NightItem4","NightArt/NightItem5",
             "NightArt/NightItem6","NightArt/NightItem7","NightArt/NightItem8",
             "NightArt/NightItem9","NightArt/NightItem10","NightArt/NightItem11",
-            "NightArt/NightItem12","NightArt/NightItem13"};
+            "NightArt/NightItem12","NightArt/NightItem13",
+            "NightArt/TokenArcade","NightArt/PlushDepot","NightArt/Carousel","NightArt/Pinball",
+            "NightArt/GlassTunnel","NightArt/PiratePier","NightArt/IceCave","NightArt/RaceBuoys",
+            "NightArt/SnackBar","NightArt/RefundDesk","NightArt/SortingRoom","NightArt/Canteen",
+            "NightArt/MirrorHall","NightArt/HauntedInn","NightArt/Cinema","NightArt/ClockTower",
+            "NightArt/Parade","NightArt/Rooftop","NightArt/Concert","NightArt/BalloonFair",
+            "NightArt/Ferry","NightArt/CircleLine","NightArt/Gondola","NightArt/Runway",
+            "NightArt/NightItem14","NightArt/NightItem15","NightArt/Coach"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
@@ -60,6 +67,14 @@ namespace Sillyeok.Editor
         // Check the artist's source without making any player texture readable.
         static void CheckFrames(Texture2D asset)
         {
+            bool cast=asset.name.StartsWith("NightCast",StringComparison.Ordinal);
+            bool icons=asset.name.StartsWith("NightItem",StringComparison.Ordinal);
+            if(cast || icons) {
+                int w=cast?1122:1254,h=cast?1402:1254;
+                if(asset.width!=w || asset.height!=h || asset.isReadable)
+                    throw new InvalidDataException(asset.name+" · 원정 그림 크기와 읽기 설정을 확인하세요.");
+                return;
+            }
             bool group=asset.name=="GroupWin" || asset.name=="GroupLoss";
             if(!group && !PoseFrame.HasPoses(asset.name)) return;
             int side=2*PoseFrame.Cell, checkedPixels=0;

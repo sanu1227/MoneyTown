@@ -7,7 +7,8 @@ namespace Sillyeok
     {
         internal static readonly string[] Sheets={
             "NightItem0","NightItem1","NightItem2","NightItem3","NightItem4","NightItem5","NightItem6",
-            "NightItem7","NightItem8","NightItem9","NightItem10","NightItem11","NightItem12","NightItem13"
+            "NightItem7","NightItem8","NightItem9","NightItem10","NightItem11","NightItem12","NightItem13",
+            "NightItem14","NightItem15"
         };
         static readonly short[] Bounds={
             // 기질
@@ -80,11 +81,24 @@ namespace Sillyeok
             6,358,310,602,  314,344,622,609,  631,332,931,623,  977,324,1235,625,
             6,638,286,926,  308,667,625,895,  629,661,945,893,  948,659,1250,921,
             40,942,272,1246,  314,942,600,1246,  635,949,914,1253,  946,966,1241,1242,
+            // 같은 계열 스킬 변형
+            28,9,307,316,  313,17,608,315,  623,8,937,311,  946,19,1250,299,
+            13,331,295,622,  351,324,579,624,  633,327,917,621,  936,321,1252,616,
+            11,640,303,917,  315,639,621,915,  636,634,922,929,  943,636,1245,929,
+            5,976,310,1209,  319,942,613,1243,  625,960,934,1244,  943,961,1251,1234,
+            // 다른 계열 스킬 변형
+            6,37,313,308,  326,9,615,309,  644,24,926,303,  946,18,1252,291,
+            26,326,279,626,  320,332,619,618,  633,321,931,606,  952,316,1241,625,
+            4,646,306,932,  316,626,621,926,  647,631,886,921,  933,643,1254,902,
+            10,957,301,1247,  329,941,597,1246,  628,947,928,1244,  973,934,1218,1246,
         };
+
+        internal static int Sheet(int id) => id<NightCatalog.FormBase?id%14:14+(id-NightCatalog.FormBase)%2;
 
         internal static Rect Pixels(int id)
         {
-            int i=(id%14*16+id/14)*4;
+            int family=id<NightCatalog.FormBase?id/14:(id-NightCatalog.FormBase)/2;
+            int i=(Sheet(id)*16+family)*4;
             return Rect.MinMaxRect(Bounds[i],Bounds[i+1],Bounds[i+2],Bounds[i+3]);
         }
     }
