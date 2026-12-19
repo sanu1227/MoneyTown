@@ -407,6 +407,35 @@ namespace Sillyeok
             PracticeRate=1;
         }
 
+        IEnumerator CheckBoothLines()
+        {
+            int found=0;
+            for(uint seed=1;seed<40 && found!=7;seed++) {
+                Practice(seed);
+                PracticeRate=0;
+                displayAt=Clock+60;
+                while(game.Phase!=Phase.Result && found!=7) {
+                    local.Tick();
+                    var h=game.Latest;
+                    if(h==null || !h.Blunder || h.At!=game.Now || game.Phase!=Phase.Fight) continue;
+                    CheckThat(BoothReply(new HitBeat(game,Present))==null,"no early line");
+                    var line=BoothLine.Read(game,new HitBeat(game,Present+HitBeat.Flight));
+                    int sample=h.Focus!=0 && line.Text=="귀에 팝콘 꼈어."?1:h.Partner>=0 && h.To>=0?2:
+                        h.To<0 && line.Speaker<0?4:0;
+                    if(sample==0 || (found&sample)!=0) continue;
+                    for(int i=0;i<5;i++) local.Tick();
+                    yield return new WaitForEndOfFrame();
+                    CheckThat(game.Latest==h && lastRole==Roster.Actor(line.Speaker,game) &&
+                        lastLine==line.Text,"wrong hit shows the speaker and reply");
+                    Shot(sample==1?"quip-ear":sample==2?"quip-pair":"quip-rival");
+                    found|=sample;
+                }
+            }
+            PracticeRate=1;
+            CheckThat(found==7,"friend, pair and rival quips");
+            Debug.Log("FESTIVAL_QUIPS_OK no spoilers, single, pair, rival");
+        }
+
         IEnumerator CheckEnding(string shot)
         {
             var end=new WaitForEndOfFrame();
@@ -1288,6 +1317,7 @@ namespace Sillyeok
                 }
                 // A replay fixture reaches its own result. Check the first-match
                 // awards above before allowing another game to earn stickers.
+                yield return CheckBoothLines();
                 yield return CheckChainNotes();
                 CheckParkProps();
                 yield return CheckDuos();

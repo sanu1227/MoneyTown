@@ -11,10 +11,7 @@ namespace Sillyeok
         readonly Rect[] nameplates=new Rect[4],balloons=new Rect[4];
         const float OpponentX=Ring.Center, OpponentY=517;
         bool inspecting;
-        static readonly string[] Excuses={
-            "좋아. 손목은 풀렸네.", "박자 맞추랬지, 친구 맞추랬나?",
-            "팝콘은 안 쏟았지?", "친구야, 숙였어야지."
-        };
+        string lastRole,lastLine,lastReply;
         bool Replay => game.Phase==Phase.Replay;
         string Venue => game.Stage==0?"Boardwalk":game.Stage==1?"Bumpers":"GrandPrize";
         bool ShowingHistory => !Replay && !menu && (inspecting || historyOpen);
@@ -166,7 +163,12 @@ namespace Sillyeok
                     heading=Roster.Rounds[s.Stage]+" · "+Bingo.Names[session.Bingo[filmCell].Kind];
                 ui.Words(heading+"    "+(beat.Index-beat.Start+1)+" / "+count,34,19,268,56,23);
                 ui.Badge(1143,22,431,66,Ink);
-                ui.Words(beat.Landed?Describe(hit):NameOf(hit.From)+"의 한 수",1155,24,407,60,24,Sun);
+                string reply=BoothReply(beat);
+                ui.Words(beat.Landed?Describe(hit):NameOf(hit.From)+"의 한 수",1155,reply==null?24:21,407,reply==null?60:34,24,Sun);
+                if(reply!=null) {
+                    ui.Box(1144,54,428,33,Milk,9);
+                    ui.Words(reply,1154,53,409,33,20,Ink);
+                }
                 if(screenView!=null) {
                     FilmControls(beat);
                     return;
@@ -216,11 +218,7 @@ namespace Sillyeok
                     Broadcast(NameOf(s.Actor)+"의 랜덤 캡슐","피해 8  /  회복 8",true);
                 }
                 else if(report) {
-                    string reply=null;
-                    if(hit.Blunder && (hit.To<0 || (hit.From!=hit.To && hit.Focus!=0))) {
-                        int hero=s.Players[hit.From].Hero;
-                        reply=NameOf(hit.From)+"   “"+(hit.To<0?Roster.Blunders[hero]:Excuses[hero])+"”";
-                    }
+                    string reply=hit.Focus!=0 || hit.To<0 || Technique.IsExtra(hit.Cause)?BoothReply(beat):null;
                     if(hit.Partner>=0) Broadcast(Pair(hit.From,hit.Partner),Caption(hit).Target,false,reply,DuoId(hit.From,hit.Partner));
                     else if(hit.Cause==Technique.Pouch || hit.Cause==Technique.Payback)
                         Broadcast(NameOf(hit.From)+"의 "+Technique.Name(hit.Cause),Caption(hit).Target,false,reply);
@@ -387,6 +385,20 @@ namespace Sillyeok
             }
             historyTick=latest;
         }
+        string BoothReply(HitBeat beat)
+        {
+            var line=BoothLine.Read(game,beat);
+            if(line.Text==null) return null;
+            // The action names the player. The quip belongs to the character.
+            string who=Roster.Actor(line.Speaker,game);
+            if(who!=lastRole || line.Text!=lastLine) {
+                lastRole=who;
+                lastLine=line.Text;
+                lastReply=who+"   “"+line.Text+"”";
+            }
+            return lastReply;
+        }
+
         void Broadcast(string label,string action,bool pendingResult,string reply=null,int crest=-1)
         {
             ui.Art("Broadcast",0,1384,-17,228,208);

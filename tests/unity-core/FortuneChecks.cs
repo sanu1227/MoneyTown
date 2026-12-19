@@ -620,7 +620,8 @@ static class FortuneChecks
         ChorusChecks();
         PaybackChecks.Run();
         ChainNoteChecks.Examples();
-        int explained=0,filmNotes=0;
+        int explained=0,filmNotes=0,liveQuips=0,filmQuips=0;
+        var linesHeard=new HashSet<string>();
         BadRoster(null);
         BadRoster(new[]{0});
         BadRoster(new[]{0,0});
@@ -665,7 +666,7 @@ static class FortuneChecks
                 bool spent=false,promisedHeal=false,promisedDouble=false;
                 int[] prior=new int[n];
                 Impact last=null;
-                var trace=new Dictionary<int,(Impact Hit,int HP,int Enemy,int[] Feet)>();
+                var trace=new Dictionary<int,(Impact Hit,int HP,int Enemy,int[] Feet,BoothLine Reply)>();
                 while(a.Phase!=Phase.Result) {
                     Must(a.Now<3*(Frame.Limit+Frame.IntroTicks+Frame.ReplayTicks+160),"bounded round");
                     Must(a.Phase==b.Phase && a.Team==b.Team && a.Enemy==b.Enemy && a.Stage==b.Stage &&
@@ -766,7 +767,18 @@ static class FortuneChecks
                         }
                         var feet=new int[n*2];
                         for(int i=0;i<n;i++) { feet[2*i]=b.Players[i].X; feet[2*i+1]=b.Players[i].Y; }
-                        trace.Add(b.Now,(b.Latest,b.Team,b.Enemy,feet));
+                        var coming=new HitBeat(b,b.Now+HitBeat.Flight-.01f);
+                        var delivered=new HitBeat(b,b.Now+HitBeat.Flight);
+                        var reply=BoothLine.Read(b,delivered);
+                        Must(BoothLine.Read(b,coming).Text==null && (reply.Text!=null)==b.Latest.Blunder,
+                            "quips require an actual landed mistake");
+                        if(reply.Text!=null) {
+                            Must((reply.Speaker==b.Latest.From || reply.Speaker==b.Latest.To) &&
+                                reply.Text.Length>0 && reply.Text.Length<=18,"short line from a participant");
+                            linesHeard.Add(reply.Text);
+                            liveQuips++;
+                        }
+                        trace.Add(b.Now,(b.Latest,b.Team,b.Enemy,feet,reply));
                         if(Technique.IsBasic(h.Cause)) { stageRolls++; basics++; }
                         Must(a.BasicCount==basics && h.ChargeBefore==charge && b.Latest.ChargeBefore==charge,"only primary actions spend a turn");
                         Must(h.Partner==b.Latest.Partner && a.Capacity==n+1,"same partner and capacity");
@@ -951,6 +963,10 @@ static class FortuneChecks
                             beat.Team==original.HP && beat.Enemy==original.Enemy,"recorded contact and gauges");
                         var cut=new NewsCut(view,i);
                         if(ChainNoteChecks.Read(view.Hits,i)) filmNotes++;
+                        var line=BoothLine.Read(view,beat);
+                        Must(line.Speaker==original.Reply.Speaker && line.Text==original.Reply.Text,
+                            "a replay keeps the speaker and quip independent of later hits");
+                        if(line.Text!=null) filmQuips++;
                         var impact=original.Hit;
                         int pool=impact.To<0?original.Enemy:original.HP;
                         Must(cut.After==pool && cut.Before==pool-impact.Delta && cut.Delta==impact.Delta &&
@@ -1010,6 +1026,8 @@ static class FortuneChecks
         Must(Array.TrueForAll(stickers,p=>p>0) && Keepsakes.Total(-1)==9,"all nine keepsakes reachable");
         Console.WriteLine($"Collected across 9000 seats {string.Join("/",stickers)}");
         Must(cutKinds==(1<<(Technique.Payback+2))-1,"all public techniques appear in the press");
+        Must(liveQuips>0 && filmQuips>0 && linesHeard.Count>=40,"varied misfire reactions in both views");
+        Console.WriteLine($"Booth lines passed | {liveQuips} live | {filmQuips} replay | {linesHeard.Count} quips");
         Must(explained>0 && filmNotes>0,"live and replay chain coverage");
         Console.WriteLine($"Chain notes passed | {explained} live and {filmNotes} replay links");
         Console.WriteLine($"Press checks passed | {frontPages} printed contacts | {Technique.Payback+2} causes");
