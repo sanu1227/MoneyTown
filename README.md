@@ -1,25 +1,34 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.16.0** · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.17.0** · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 해나가 구급 물총으로 적을 살렸다. 해나의 쿠폰 앞치마 덕분에 보리도 살았다. 건우는 자기 실력이라고 우긴다.
 
 파도랜드 폐장조가 함께 뛰는 **2~4인 실시간 협동 게임**이다. 조작하는 동안 누구를 때리고 누굴 살릴지, 어떤 장비가 나올지 전부 운으로 정한다. 체력은 하나다. 마지막까지 아무도 구경만 하지 않는다.
 
-![수상 경주장에서 제트 상어와 싸우는 폐장조](docs/art-concepts/play/expedition-arena.png)
+![수상 경주장에서 열쇠를 가진 두 마리와 호위 둘을 동시에 맞힌 합동기](docs/art-concepts/play/streets-keys.png)
 
 ## 바로 해 보기
 
-Windows에서 **Sillyeok-PC-0.16.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows에서 **Sillyeok-PC-0.17.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 좋아하는 구역부터 둘러보기 | **N → 일반전 연습 → 구역 고르기 → 이 구역 일반전 연습**. 모든 구역이 처음부터 열린다. 첫길에서 R로 다시 뽑고 Space로 출발한다. |
 | 완성 빌드로 보스 한 명 상대하기 | **막차 원정 → 보스 연습**. 선수 선택 뒤 Enter로 뽑고 R로 다시 뽑는다. Space로 시작한다. |
 | 동료 셋과 퇴근하기 | **막차 원정 → 혼자 원정**. 30구역 중 여섯 곳을 지나 막차에 오른다. |
 | 각자 집에서 같이 하기 | **막차 원정 → 친구랑 출발하기**. 한 명이 원정 방을 만들고 12자리 코드를 보낸다. 친구들은 같은 버전에서 Ctrl+V → Enter로 접속한다. 전원 준비가 끝나면 출발한다. |
 | 짧게 경품 한 장 따기 | **빠른 한판**으로 혼자, **친구랑 한판**으로 함께 한다. 기존 세 경기와 [영수증, 빙고, 명장면 보관함](docs/fortune-play.md)을 이용한다. |
 
 **WASD**로 움직이고 **왼쪽 클릭 / J**로 공격한다. Space로 회피, Q로 파고들기, E로 내려찍기를 시도한다. 1~4로 말풍선을 보낸다. 친구의 사고는 아래쪽 이름표와 전투 중 **Tab**에서 확인한다.
+
+## 셋을 잡았는데 왜 또 나와?
+
+![폐쇄 실험실의 빈자리로 뛰어드는 새 적](docs/art-concepts/play/streets-rush.png)
+
+세 자리에 여섯 마리가 줄을 섰다면 **연속 난입**이다. **열쇠 사냥**에서는 네 마리 중 열쇠를 든 둘이 쓰러지자마자 길이 열린다. [일반전 다섯 종류](docs/fortune-expedition.md#세-길을-지나서)마다 승리 조건과 배치가 다르다. 몬스터는 각자 체력과 고유기가 있다. 두 배나 합동기가 적에게 피해를 주면 다른 적도 함께 맞는다.
+
+30개 구역에 가로로 이어지는 길을 하나씩 그렸다. 세 길 끝에는 [구역 보스 전용 경기장](docs/art-concepts/play/expedition-arena.png)이 있다. 한 판에 여섯 구역을 지난다. 모의 원정 기준으로 약 10분(2인), 13분(3인), 16분(4인·혼자) 걸린다.
 
 ## 오늘 뽑은 12칸
 
@@ -28,8 +37,8 @@ Windows에서 **Sillyeok-PC-0.16.0-preview.zip**을 한 폴더에 모두 풀고 
 첫 경기에는 각자 기질, 무기와 스킬을 하나씩 뽑는다. 퇴근할 때쯤이면 스킬 둘, 특성 셋, 장비 세 부위, 궁극기와 [친구가 대신 뽑은 유물](docs/art-concepts/play/expedition-parcels.png)까지 채워진다. 무기에 따라 같은 스킬이 다른 기술로 변하고, 옷을 두세 부위 맞춰 입으면 세트 효과가 열린다.
 
 - **[직원증](docs/art-concepts/play/expedition-chances.png)**에서 다음 부품, 스킬 변형과 세트 확률을 본다. 경기 전에는 우리 팀의 행동 확률과 이번 경기 예상 승률이 함께 나온다.
-- **[근무 수첩](docs/fortune-expedition.md#내일도-남는-것)**에는 부품 224종, 상대 120명, 명찰 16개, 엽서 12장과 선물 사진이 남는다. 보스에게 져도 근무 한 칸을 받는다.
-- **막차원정-도감.html**을 열면 인터넷 없이 빌드를 비교하고 부품 이름이나 효과로 검색할 수 있다. 소스에서는 [직원증 도감](docs/fortune-guide.html)을 브라우저로 연다.
+- **[근무 수첩](docs/fortune-expedition.md#내일도-남는-것)**에는 부품 224종, 전투 120곳의 기록, 명찰 16개, 엽서 12장과 선물 사진이 남는다. 보스에게 져도 근무 한 칸을 받는다.
+- **막차원정-도감.html**을 열면 인터넷 없이 빌드를 비교하고 부품을 검색할 수 있다. 원정 지도에서 전투를 고르면 실제 화면과 고유기가 나온다. 소스에서는 [직원증 도감](docs/fortune-guide.html)을 브라우저로 연다.
 
 [구간별 보상과 16계열의 조합표](docs/fortune-expedition.md) · [빠른 한판의 합동기 5초 보기](docs/preview/Sillyeok-PC-0.15.0-Duet.gif) · [폐장조 원화](docs/art-concepts/closing-crew-prompts.md)
 
