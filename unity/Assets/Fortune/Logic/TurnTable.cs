@@ -134,7 +134,10 @@ namespace Sillyeok
                 default:
                     if(BlackTicket.Is(stub)) { BlackTicket.Card(s,ref target,ref value); return; }
                     var kind=Kind(stub);
-                    if(kind==Surprise.Normal) NightWork.Play(s,bag,ref target,ref value);
+                    if(kind==Surprise.Normal) {
+                        NightStunt.Mount(s,bag,ref target,ref value);
+                        NightWork.Play(s,bag,ref target,ref value);
+                    }
                     // Opening-only tickets (1, 2, 5 and 9) have already
                     // changed HP. They must not also roll a hostile ride.
                     if(kind!=Surprise.Ride) return;

@@ -32,7 +32,7 @@ namespace Sillyeok
                 s.Prize< -1 || s.Prize>=Roster.Awards.Length)) return false;
             if(s.Phase!=Phase.Draw && !Action(s.Cause,s.Actor,s.Partner,s.Streak,s.Double)) return false;
             if(s.Phase==Phase.Fight && (s.TargetAt<=s.PhaseTicks || s.TargetAt>Frame.Limit+128 ||
-                s.PhaseTicks<0 || s.TargetAt-s.PhaseTicks>32)) return false;
+                s.PhaseTicks<0 || s.TargetAt-s.PhaseTicks>(Mounted(s)?NightStunt.Windup+8:32))) return false;
             if(Settled!=Leg+(ended && Boss?1:0) || (Visited&Mask)==0 || (Visited>>(Key+1))!=0 ||
                 (Victories&~Visited)!=0 || ((Victories&Mask)!=0)!=(ended && s.Enemy==0)) return false;
             int tickets=0;
@@ -90,7 +90,7 @@ namespace Sillyeok
                     h.Root>WorkRoll || Spent(Leg)==0)) return false;
                 lastTime=h.At;
             }
-            return true;
+            return ValidStunt(s);
         }
 
         static bool Action(int cause,int actor,int mate,int streak,bool doubled)

@@ -270,6 +270,13 @@ namespace Sillyeok
             }
             if(overtime) return h;
             if(primary && actor>=0 && partner<0) Charge(h.Blunder?2:1);
+            // Use the intended ride result for equipment on the ride. A
+            // magnet or a guard can still change the final victim.
+            if(n.Mounted(h)) {
+                bool towardsUs=NightStunt.To[n.StuntId]!=NightStunt.Opponent;
+                if(n.Leg==1) Shield(towardsUs==(NightStunt.Force[n.StuntId]>0)?actor:Foe,2);
+                if(n.Leg==4) s.Charge=towardsUs?0:s.Capacity;
+            }
             if(actor>=0) {
                 var player=s.Players[actor];
                 if(h.Double && h.Blunder) player.DoubleBlunder=true;

@@ -17,8 +17,10 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--stunts") { CheckStunts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--jobs") { CheckWork(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--gold") { CheckGold(); return; }
+        if(args.Length==1 && args[0]=="--stunt-cast") { CastStunts(); return; }
         if(args.Length==1 && args[0]=="--cast") { Cast(); return; }
         if(args.Length==2 && args[0]=="--shifts") { Shifts(int.Parse(args[1])); return; }
         var time=Stopwatch.StartNew();
@@ -30,6 +32,7 @@ internal static partial class NightChecks
         Archive();
         StampChecks();
         CheckGold();
+        CheckStunts(75);
         int runs=args.Length==0?500:int.Parse(args[0]);
         for(int count=2;count<=4;count++) Series(count,runs);
         var cold=Enumerable.Range(0,Fired.Length).Where(i=>Fired[i]==0).ToArray();

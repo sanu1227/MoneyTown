@@ -16,7 +16,7 @@ internal static partial class NightChecks
         if(index==1) return team==1 && s.Team==s.MaxTeam;
         if(index==4) return team==80 && s.Team==1;
         if(index==5) return turn.FoeChange>=6;
-        if(index==8) return turn.TeamChange<=-45 && turn.FoeChange>=21 && foes>0;
+        if(index==8) return team==78 && foes==15 && turn.TeamChange==-48 && turn.FoeChange==25;
         if(index<TurnSample.BlackStart) return true;
         switch(turn.Stub) {
             case GoldTicket.Owner: return team<60 && turn.Order[0]>=0;
@@ -28,6 +28,32 @@ internal static partial class NightChecks
             case 205: case 210: return team>=60;
             default: return true;
         }
+    }
+
+    // Find a natural boarding take for each prop, with a visible effect
+    // and a different rider on every button. The course is not scripted.
+    static void CastStunts()
+    {
+        var picks=new string[NightStunt.Names.Length];
+        int left=picks.Length;
+        for(uint seed=724091;left>0 && seed<730091;seed++) {
+            var m=Match.ForNight(seed,Heroes(4),new NightRoutes(seed^0x1a67e6d3u).Next()).WithTurns();
+            var s=m.State;
+            var n=s.Night;
+            int leg=-1,start=0;
+            while(s.Phase!=Phase.Result) {
+                if(leg!=n.Leg) { leg=n.Leg; start=s.Turn.Id; }
+                m.NextNightBeat();
+                var h=s.Latest;
+                if(h==null || h.At!=s.Now || !n.Mounted(h) || h.Delta==0 || h.To!=h.Original) continue;
+                int id=n.StuntId;
+                if(picks[id]!=null || n.StuntBy!=(id+n.Leg)%4 || n.Zone%5!=(id+n.Leg)%5) continue;
+                picks[id]=$"new Stop({seed},{n.Zone},{s.Turn.Id-start}), // {id} {n.StuntTitle} {n.StuntBy} {h.Delta}";
+                left--;
+            }
+        }
+        for(int i=0;i<picks.Length;i++) Console.WriteLine(picks[i]??"missing "+i);
+        Check(left==0,"missing stunt takes "+left);
     }
 
     static void Cast()

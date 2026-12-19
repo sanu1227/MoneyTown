@@ -5,18 +5,19 @@ namespace Sillyeok
     // Reconstruct the strip from a resolved contact. No new random draw, no
     // arbitrary chat text and no dependence on the client's replay clock.
     public enum Gag { None, Dodged, RivalMedic, Friend, Self, Duo, FreeCare,
-        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback }
+        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding }
 
     [Serializable]
     public struct Outtake
     {
         public int Turn, Number, Round, At, Stub, From, To, Mate, Speak, Verb;
-        public int Delta, Left, Combo, Unit, Splash;
+        public int Delta, Left, Combo, Unit, Splash, Ride;
         public bool Auto, Twice, Waste;
 
         public static readonly string[] Boasts={"적만 칠게!","다 피한다!","내가 살릴게!","한 방 컷!"};
         public Gag Joke {
             get {
+                if(Ride>0) return Gag.Boarding;
                 if(From>=0 && To>=0 && Left==0 && Delta<0)
                     return From==To?Gag.Oops:Gag.Fired;
                 if(From<0 && To<0 && Left==0 && Delta<0) return Gag.OwnGoal;
@@ -44,6 +45,7 @@ namespace Sillyeok
                 int score=Irony?50:0;
                 if(Left==0 && Delta<0) score+=100;
                 if(Combo!=0 || Mate>=0 || Twice) score+=19;
+                if(Ride>0) score+=175;
                 if(BlackTicket.Is(Stub)) score+=42;
                 if(GoldTicket.Is(Stub)) score+=92;
                 else if(Stub<=TurnTable.Rare) score+=12;
@@ -65,7 +67,8 @@ namespace Sillyeok
             var t=s.Turn;
             if(t==null || !t.Expanded || h.Cause==Technique.Overtime) return;
             int a=h.From,b=h.To;
-            bool jumped=b>=0 && t.Picks[b]==6 && h.Delta<0;
+            int ride=s.Night!=null && s.Night.Mounted(h)?s.Night.StuntId+1:0;
+            bool jumped=ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
             int speaker=jumped?b:a>=0?a:b;
             int unit=-1,others=0;
             if(s.Night!=null && !s.Night.Boss && (a<0 || b<0)) {
@@ -76,7 +79,7 @@ namespace Sillyeok
             }
             var cut=new Outtake {
                 Turn=t.Id, Number=t.Number, Round=s.RoundKey, At=h.At, Stub=t.Stub,
-                From=a, To=b, Mate=h.Partner, Speak=speaker,
+                From=a, To=b, Mate=h.Partner, Speak=speaker, Ride=ride,
                 Verb=speaker>=0?t.Picks[speaker]:0, Auto=speaker>=0 && (t.TimedOut&(1<<speaker))!=0,
                 Delta=h.Delta, Left=b>=0?s.Team:s.Enemy, Unit=unit, Splash=others,
                 Combo=h.Combo, Twice=h.Double, Waste=h.Overflow>0 || s.Night==null && h.Delta==0 && s.Healing
@@ -121,6 +124,11 @@ namespace Sillyeok
                     (uint)c.Splash>5 || c.Unit< -1 || c.Unit>=6 ||
                     c.Joke==Gag.None) return false;
                 bool street=s.Night!=null && c.Round%4!=3;
+                if(c.Ride!=0 && (!street || !s.Night.Stunts || (uint)(c.Ride-1)>=NightStunt.Names.Length ||
+                    (c.Ride-1)/NightStunt.Acts!=c.Round/4 || c.From<0 || c.Speak!=c.From ||
+                    c.Mate==c.From || TurnTable.Kind(c.Stub)!=Surprise.Normal || (s.Night.ActsSeen&(1<<c.Round))==0 ||
+                    c.Round==s.RoundKey && (!s.Night.Arrived || c.Ride!=s.Night.StuntId+1 ||
+                        c.From!=s.Night.StuntBy || c.To!=s.Night.StuntTo || c.Delta!=s.Night.StuntDelta))) return false;
                 if((c.Unit>=0)!=(street && (c.From<0 || c.To<0)) ||
                     c.Splash>0 && (!street || c.To>=0 || c.Delta>=0) ||
                     c.Combo>0 && (street || s.Night==null || c.From<0) ||

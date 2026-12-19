@@ -296,7 +296,7 @@ namespace Sillyeok
             s.Healing=value>0;
             int lead=Technique.Windup(s.Cause,s.Spotlight);
             if(night!=null && !s.Night.Boss) {
-                lead=s.Spotlight?21:11;
+                lead=s.Night.Mounted(s)?NightStunt.Windup:s.Spotlight?21:11;
                 // Let a newly arrived group land before the next strike.
                 if(s.Night.Pack.LastEntry==s.Now) lead+=8;
             }

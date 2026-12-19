@@ -6,7 +6,7 @@ internal static partial class NightChecks
 {
     static void ComicChecks()
     {
-        int gags=0,verified=0,entries=0,changed=0,blunders=0;
+        int paired=0,gags=0,verified=0,entries=0,changed=0,blunders=0;
         for(int size=2;size<=4;size++)
         for(int run=0;run<100;run++) {
             bool night=run%2==0;
@@ -38,6 +38,10 @@ internal static partial class NightChecks
                 latest=c.At; previous=c.Turn;
                 if(c.At!=s.Now) continue;
                 gags|=1<<(int)c.Joke;
+                if(c.Joke==Gag.Boarding && c.Mate>=0) {
+                    Check(c.Mate==s.Latest.Partner && c.Speak==s.Latest.From,"duet on ride");
+                    paired++;
+                }
                 if(b.Turn.CutCount==0 || b.Turn.Cuts[0].Verb!=c.Verb) changed++;
                 var h=s.Latest;
                 Check(h.From==c.From && h.To==c.To && h.Delta==c.Delta && c.At==h.At &&
@@ -62,6 +66,7 @@ internal static partial class NightChecks
             bad=keep; bad.Speak=size; Reject(bad);
             bad=keep; bad.Stub=200; Reject(bad);
             bad=keep; bad.Unit=-2; Reject(bad);
+            bad=keep; bad.Ride=25; Reject(bad);
             bad=keep; bad.Combo=17; Reject(bad);
             bad=keep; bad.Delta=int.MinValue; Reject(bad);
             if(t.CutCount>1) Reject(t.Cuts[1]);
@@ -74,7 +79,7 @@ internal static partial class NightChecks
         while(old.State.Phase!=Phase.Result) old.Tick();
         Check(old.State.Turn.CutCount==0,"do not add captions to legacy rooms");
         int types=NightCatalog.Bits(gags);
-        Check(blunders>1000 && changed>1000 && types>=13 && entries>3000,"natural comedy coverage");
-        Console.WriteLine($"Comic checks · 300 games in pairs, {types} punchlines, {entries} turns, {verified} exact hits, {changed} different captions");
+        Check(paired>0 && (gags&(1<<(int)Gag.Boarding))!=0 && blunders>1000 && changed>1000 && types>=13 && entries>3000,"natural comedy coverage");
+        Console.WriteLine($"Comic checks · 300 games in pairs, {types} punchlines, {entries} turns, {verified} exact hits, {changed} different captions, {paired} duet rides");
     }
 }

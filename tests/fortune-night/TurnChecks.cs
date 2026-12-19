@@ -108,7 +108,10 @@ internal static partial class NightChecks
                     continue;
                 }
                 stall=0;
-                Check(s.Night.Valid(s),"turn state "+s.Turn.Step+" "+s.Night.Key+" "+s.Now);
+                if(!s.Night.Valid(s)) {
+                    Console.WriteLine("cuts "+Wire.Encode(s.Turn.Cuts));
+                    throw new Exception($"turn state {s.Turn.Step} {s.Night.Key} {s.Now}, {s.Night.StuntId} seat {s.Night.StuntBy}");
+                }
                 checks++;
                 if(s.Turn.Step==TurnStep.Showing && s.Turn.At==s.Now) {
                     int ticket=s.Turn.Stub;
@@ -159,14 +162,15 @@ internal static partial class NightChecks
     static void SampleTurns()
     {
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
+        Check(TurnSample.Total==TurnSample.Count+NightStunt.Names.Length,"all boarding scenes");
         int runs=0,frames=0;
-        for(int i=0;i<TurnSample.Count;i++) {
+        for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
             for(int seat=0;seat<4;seat++) {
                 var sample=new TurnSample(i,seat);
                 var p=sample.Round;
                 var s=p.State;
-                int id=s.Turn.Id;
+                int id=s.Turn.Id,opened=s.Now;
                 Check(s.Turn.FunnyCount==0,"no invisible comic");
                 Check(s.Night.IsStreetTrial && s.Night.IsRehearsal && s.Picking && !sample.Ended &&
                     s.Night.Valid(s) && !s.Turn.Chosen(seat) && TurnSample.Venue(i)==s.Night.Zone &&
@@ -187,13 +191,20 @@ internal static partial class NightChecks
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                if(sample.Stunt) {
+                    Check(s.Night.StuntRoll>0 && s.Night.StuntId==i-TurnSample.Count && s.Night.StuntAt>opened &&
+                        s.Night.Arrived && s.Night.StuntDelta!=0 && s.Night.StuntBy==(i-TurnSample.Count+s.Night.Leg)%4,
+                        "ride performance "+i);
+                    Check(s.Turn.CutCount>0 && s.Turn.Cuts[0].Ride==s.Night.StuntId+1 &&
+                        s.Turn.Cuts[0].Delta==s.Night.StuntDelta,"passenger comic "+i);
+                }
                 if(ticket==BlackTicket.Finish) Check(s.Team==80 && s.Enemy==0,"finish whole fight");
                 if(ticket==BlackTicket.Fired) Check(s.Team==0 && s.Enemy>0,"lose whole fight");
                 if(BlackTicket.Is(ticket)) Check(s.Turn.BlackCount>0 && s.Turn.Rare[0]==ticket,"black log");
                 ally=s.Team; foe=s.Enemy; runs++;
             }
         }
-        Console.WriteLine($"Sample reels · {runs} plays, {frames} frames, all {TurnSample.Count} scenes and 4 seats");
+        Console.WriteLine($"Sample reels · {runs} plays, {frames} frames, all {TurnSample.Total} scenes and 4 seats");
     }
 
     static void QuickTurns()

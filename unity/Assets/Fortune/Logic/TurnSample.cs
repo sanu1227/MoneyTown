@@ -14,62 +14,76 @@ namespace Sillyeok
         }
         static readonly Stop[] Scenes={
             // Four lucky, four unlucky and four odd.
-            new Stop(300136,24,10), new Stop(317429,22,6),
-            new Stop(320001,18,1), new Stop(330006,16,13),
-            new Stop(340195,13,1), new Stop(6114810,2,16),
-            new Stop(360009,10,2), new Stop(3103036,0,9),
-            new Stop(382448,11,10), new Stop(390005,21,4),
-            new Stop(1084740,2,11), new Stop(410018,18,3),
+            new Stop(300016,24,11), new Stop(310650,22,8),
+            new Stop(320001,18,7), new Stop(330072,16,12),
+            new Stop(340071,13,3), new Stop(350006,2,6),
+            new Stop(360009,10,3), new Stop(3103036,0,9),
+            new Stop(1010436,11,14), new Stop(390002,21,5),
+            new Stop(1084740,2,11), new Stop(410029,18,9),
             // Two performances per venue, favourable then adverse.
             new Stop(141406,0,7), new Stop(188416,0,4),
             new Stop(4373873,1,1), new Stop(142973,1,8),
             new Stop(567630,2,2), new Stop(97530,2,3),
             new Stop(52087,3,5), new Stop(193117,3,6),
             new Stop(570764,4,6), new Stop(147674,4,4),
-            new Stop(431301,5,9), new Stop(5508381,5,1),
-            new Stop(540002,6,11), new Stop(550000,6,3),
-            new Stop(560000,7,1), new Stop(570000,7,13),
-            new Stop(2410422,8,7), new Stop(590001,8,8),
-            new Stop(600000,9,6), new Stop(4527439,9,7),
-            new Stop(620000,10,12), new Stop(630000,10,7),
-            new Stop(101013,11,6), new Stop(650000,11,7),
-            new Stop(660000,12,10), new Stop(3591940,12,8),
-            new Stop(680000,13,13), new Stop(690000,13,8),
-            new Stop(700002,14,3), new Stop(710001,14,9),
-            new Stop(720000,15,3), new Stop(730000,15,3),
-            new Stop(101010,16,1), new Stop(750003,16,8),
-            new Stop(760001,17,2), new Stop(770000,17,2),
-            new Stop(780001,18,5), new Stop(790000,18,6),
-            new Stop(800000,19,2), new Stop(810002,19,1),
-            new Stop(820000,20,4), new Stop(877896,20,3),
-            new Stop(840000,21,1), new Stop(850000,21,4),
-            new Stop(860000,22,6), new Stop(870000,22,7),
-            new Stop(880006,23,8), new Stop(890000,23,6),
-            new Stop(900002,24,5), new Stop(910003,24,2),
-            new Stop(920000,25,1), new Stop(930000,25,3),
-            new Stop(940000,26,6), new Stop(950001,26,5),
-            new Stop(960002,27,3), new Stop(970000,27,3),
-            new Stop(980000,28,5), new Stop(990002,28,4),
-            new Stop(1000002,29,4), new Stop(1010000,29,1),
+            new Stop(520001,5,2), new Stop(530000,5,8),
+            new Stop(540000,6,5), new Stop(550000,6,3),
+            new Stop(560000,7,3), new Stop(570000,7,1),
+            new Stop(580000,8,13), new Stop(590001,8,2),
+            new Stop(600000,9,8), new Stop(610000,9,7),
+            new Stop(620000,10,11), new Stop(630000,10,7),
+            new Stop(640002,11,12), new Stop(650000,11,4),
+            new Stop(660000,12,3), new Stop(670000,12,10),
+            new Stop(680001,13,1), new Stop(690000,13,3),
+            new Stop(700000,14,8), new Stop(710003,14,3),
+            new Stop(720000,15,4), new Stop(730000,15,2),
+            new Stop(740000,16,1), new Stop(750003,16,8),
+            new Stop(760000,17,4), new Stop(770000,17,4),
+            new Stop(780000,18,4), new Stop(790000,18,5),
+            new Stop(800000,19,4), new Stop(810001,19,4),
+            new Stop(820000,20,10), new Stop(830000,20,2),
+            new Stop(840000,21,5), new Stop(850000,21,1),
+            new Stop(860000,22,6), new Stop(870000,22,5),
+            new Stop(880000,23,5), new Stop(890000,23,9),
+            new Stop(900000,24,6), new Stop(910003,24,2),
+            new Stop(920000,25,5), new Stop(930001,25,5),
+            new Stop(940001,26,5), new Stop(950001,26,5),
+            new Stop(960001,27,11), new Stop(970000,27,6),
+            new Stop(980000,28,5), new Stop(990001,28,6),
+            new Stop(1000002,29,4), new Stop(1010000,29,2),
             // Black tickets, A through L, including both immediate finishes.
-            new Stop(1020581,28,7), new Stop(1031225,5,9),
-            new Stop(202962,12,8), new Stop(1050116,19,4),
-            new Stop(1060277,26,4), new Stop(203001,3,10),
-            new Stop(1080054,10,10), new Stop(1090128,17,6),
-            new Stop(1100655,24,3), new Stop(202712,1,5),
-            new Stop(1147688,8,6), new Stop(1138080,15,9),
-            new Stop(2834741,2,8), new Stop(2496540,3,7), new Stop(2382783,0,7), new Stop(8758389,4,7)
+            new Stop(1021170,28,3), new Stop(1031199,5,14),
+            new Stop(202962,12,8), new Stop(1050336,19,7),
+            new Stop(1060334,26,7), new Stop(203001,3,10),
+            new Stop(1080054,10,14), new Stop(1090229,17,7),
+            new Stop(1100810,24,11), new Stop(1113349,1,6),
+            new Stop(1141786,8,11), new Stop(1147402,15,6),
+            new Stop(2834741,2,8), new Stop(2496540,3,7), new Stop(2382783,0,7), new Stop(4049244,4,10)
         };
+        // The second wheel is conditional on an ordinary ticket. These
+        // entries point to the turn that actually carries the boarding hit.
+        static readonly Stop[] Attractions={
+            new Stop(724109,0,6), new Stop(724104,1,5), new Stop(724112,2,3), new Stop(724192,3,6),
+            new Stop(724101,5,9), new Stop(724115,6,6), new Stop(724226,7,2), new Stop(724134,8,1),
+            new Stop(724100,10,2), new Stop(724158,11,10), new Stop(724129,12,5), new Stop(724119,13,13),
+            new Stop(724098,15,5), new Stop(724204,16,7), new Stop(724163,17,5), new Stop(724114,18,6),
+            new Stop(724113,20,6), new Stop(724112,21,4), new Stop(724106,22,3), new Stop(724102,23,6),
+            new Stop(724134,25,6), new Stop(724092,26,8), new Stop(724098,27,7), new Stop(724160,28,3)
+        };
+        public static int Total => Count+Attractions.Length;
+        public bool Stunt => Index>=Count;
+        static Stop Scene(int index) => index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
         public readonly PracticeRound Round;
         public readonly int Index,Team,Enemy,Charge;
         public Frame State => Round.State;
-        public static int Venue(int index) => Scenes[index].Zone;
+        public static int Venue(int index) => Scene(index).Zone;
         public static bool Matches(int index,int ticket)
         {
-            if((uint)index>=Count) return false;
+            if((uint)index>=Total) return false;
+            if(index>=Count) return ticket>0 && ticket<TurnTable.Tickets && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index<TurnTable.Rare) return ticket==index+1;
             if(index>=GoldStart) return ticket==GoldTicket.First+index-GoldStart;
             if(index>=BlackStart) return ticket==BlackTicket.First+index-BlackStart;
@@ -78,8 +92,8 @@ namespace Sillyeok
 
         public TurnSample(int index,int seat)
         {
-            if((uint)index>=Count) throw new ArgumentOutOfRangeException(nameof(index));
-            var sample=Scenes[index];
+            if((uint)index>=Total) throw new ArgumentOutOfRangeException(nameof(index));
+            var sample=Scene(index);
             Index=index;
             Round=PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true);
             var s=State;
@@ -103,7 +117,7 @@ namespace Sillyeok
             get {
                 var s=State;
                 if(s.Phase==Phase.Replay) return s.Age>=Math.Min(21,s.Night.Replay-1);
-                return s.Phase==Phase.Result || s.Turn.Id!=Scenes[Index].Turn ||
+                return s.Phase==Phase.Result || s.Turn.Id!=Scene(Index).Turn ||
                     s.Turn.Step==TurnStep.Landing && s.Now-s.Turn.At>=TurnTable.Landing-1;
             }
         }

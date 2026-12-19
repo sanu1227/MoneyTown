@@ -85,6 +85,8 @@ namespace Sillyeok
         {
             WorkAt=WorkBy=-1;
             WorkRoll=0;
+            StuntRoll=StuntAt=StuntBy=StuntId=StuntPower=0;
+            StuntSeat=StuntDelta=StuntTeam=StuntEnemy=StuntCharge=0;
             Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;
