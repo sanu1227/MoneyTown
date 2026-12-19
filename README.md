@@ -12,25 +12,25 @@
 
 ## 한 판 해 보기
 
-압축본을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다.
+Windows용 **Sillyeok-PC-0.14.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 함께 둔다.
 
 - **혼자** [연습 경기](docs/art-concepts/play/after-hours-choose.png)에서 내 선수를 선택한다. 친구 세 명은 자동으로 뛴다.
-- **친구와** 2~4명이 같은 버전에서 **친구랑 한판**을 누른다. 한 명이 방을 만들고 복사한 코드를 보낸다. 나머지는 **Ctrl+V → Enter**로 참가한다. 다 모이면 준비 완료를 누른다. 방장이 나가면 방이 닫힌다.
+- **친구와** 2~4명이 같은 버전에서 **친구랑 한판**을 누른다. 한 명이 방을 만들고 12자리 코드를 보낸다. 나머지는 **Ctrl+V → Enter**로 참가한다. [대기실](docs/art-concepts/play/pier-trade.png)에서 원하는 선수를 고르고 다 모이면 준비 완료를 누른다. 방장이 나가면 방이 닫힌다.
 - **전투 전** [우리 팀 행동 확률과 이번 경기 예상 승률](docs/art-concepts/play/after-hours-odds.png)이 함께 나온다. P로 자세히 보고 R로 더 읽을 수 있다. 연습은 멈추고 인터넷 방에서는 한 번에 한해 8초 연장된다.
 
 | 하고 싶은 일 | 기본 조작 |
 |---|---|
 | 이동과 공격 | WASD, 왼쪽 클릭 또는 J. Space로 회피, Q로 파고들기, E로 내려찍기를 시도한다. |
-| 친구의 사고 확인 | 왼쪽 아래에 최근 행동이 나온다. Tab을 누르면 최근 일곱 건과 시작 승률을 본다. 숫자 1~4로 말풍선을 보낸다. |
-| 경기 뒤 이야기 | [결산의 경품표](docs/art-concepts/play/after-hours-win.png)를 누르거나 E로 뒷이야기를 연다. Esc로 돌아간다. |
+| 친구의 사고 확인 | [홍시가 장단을 쳤다면](docs/art-concepts/play/pier-popcorn.png) 왼쪽 아래에 ‘홍시 → 장단 -2’가 뜬다. Tab으로 최근 일곱 건과 시작 승률을 보고, 1~4로 말풍선을 보낸다. |
+| 경기 뒤 이야기 | [결산](docs/art-concepts/play/after-hours-win.png)에서 E로 승패에 따라 달라지는 만화를 연다. P로 [기념사진](docs/art-concepts/play/after-hours-photo.png)을 찍고 S로 저장한다. |
 | 결산에서 다시 보기 | L로 운빨 영수증, B로 빙고, 숫자 1~3으로 명장면을 펼친다. G로 친구와 같은 장면을 볼 수 있다. |
 | 한 장면 남기기 | 다시 보기에서 F로 보관한다. 혼자 다시 보는 중 C로 파도일보를 열고 S를 누르면 별명과 방 코드를 뺀 PNG가 내 PC에 저장된다. |
 
-네 친구는 체력 하나를 나눠 쓴다. 경기마다 받은 도장이 쌓여 한 번에 네 번까지 효과가 이어진다. 타이밍과 입력은 화면 속 동작을 바꾼다. 방향, 적중 대상, 피해와 회복, 최종 승패는 전부 추첨이 정한다.
+두 명이든 네 명이든 체력 하나를 나눠 쓴다. 경기마다 받은 도장이 쌓여 한 번에 네 번까지 효과가 이어진다. 타이밍과 입력은 화면 속 동작을 바꾼다. 방향, 적중 대상, 피해와 회복, 최종 승패는 전부 추첨이 정한다.
 
 인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 같은 사설망에 있다면 **LAN · 직접 연결**도 가능하다.
 
-소스에서 만들 때는 Unity 6.3 LTS, .NET 10 SDK, Rust MSVC x64가 설치된 Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행한다. 실행 파일은 `dist/Festival/Sillyeok.exe`다. [빌드와 검사 방법](docs/fortune-play.md) · [복작시장 개발 기록](https://github.com/sanu1227/MoneyTown/blob/4142afc/README.md)
+소스에서 만들 때는 Unity 6.3 LTS, .NET 10 SDK, Rust MSVC x64가 설치된 Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행한다. 실행 파일은 `dist/Festival/Sillyeok.exe`다. [빌드와 검사 방법](docs/fortune-play.md) · [이전 버전 기록](https://github.com/sanu1227/MoneyTown/blob/4142afc/README.md)
 
 ---
 
