@@ -152,9 +152,9 @@ namespace Sillyeok
         {
             Take(active.Plates,ref active.ShapeCount,cx-w/2,cy-h/2,w,h,c,opacity,0).Set(1,line);
         }
-        public void Pointer(float x,float y,float w,float h,int c)
+        public void Pointer(float x,float y,float w,float h,int c,bool up=false)
         {
-            Take(active.Plates,ref active.ShapeCount,x-w/2,y-h,w,h,c,1,0).Set(2,0);
+            Take(active.Plates,ref active.ShapeCount,x-w/2,up?y:y-h,w,h,c,1,up?180:0).Set(2,0);
         }
         public void Line(Vector2 a,Vector2 b,float width,int c,float opacity=1)
         {

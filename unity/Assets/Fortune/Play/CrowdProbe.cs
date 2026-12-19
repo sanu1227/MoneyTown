@@ -15,12 +15,15 @@ namespace Sillyeok
             var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
             int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
             int shown=0,distant=0,compact=0,drums=0,covered=0;
+            int nearBody=0,talkBody=0,displaced=0,switched=0,priorStage=-1;
+            var below=new bool[4];
             float farDrum=0;
             float maxTail=0,maxOffset=0;
             float longest=0;
             int[] groups={2,3,4,4,4,4,3,4,2};
             int sets=int.TryParse(Arg("crowds"),out int n)?Mathf.Clamp(n,1,24):1;
             for(int k=0;k<groups.Length*sets;k++) {
+                priorStage=-1;
                 int count=groups[k%groups.Length];
                 var heroes=new int[count];
                 for(int i=0;i<count;i++) heroes[i]=i;
@@ -67,6 +70,10 @@ namespace Sillyeok
                         float dy=Mathf.Max(0,Mathf.Abs(box.center.y-tag.center.y)-(box.height+tag.height)*.5f);
                         float tail=Mathf.Sqrt(dx*dx+dy*dy);
                         float offset=Mathf.Abs(spots[i].x-tag.center.x);
+                        if(offset>90) displaced++;
+                        bool low=tag.center.y>spots[i].y-sizes[i]*.46f-lifts[i]*.5f;
+                        if(priorStage==game.Stage && below[i]!=low) switched++;
+                        below[i]=low;
                         if(box.width<128) compact++;
                         if(tail>maxTail) {
                             if(maxTail<=45 && tail>45) Shot("tail-"+frames);
@@ -89,14 +96,19 @@ namespace Sillyeok
                         }
                         if(nameplates[i].Overlaps(numberRect)) { tagHit++; flags|=16; }
                         for(int j=0;j<count;j++) {
+                            var body=PlayerBounds(j);
+                            if(tag.Overlaps(body)) { nearBody++; flags|=128; }
+                            if(box.Overlaps(body)) { talkBody++; flags|=256; }
                             if(box.Overlaps(nameplates[j])) { overTags++; flags|=1; }
                             if(j>=i) continue;
                             if(box.Overlaps(balloons[j])) { overTalk++; flags|=2; }
                             if(nameplates[i].Overlaps(nameplates[j])) { tagTag++; flags|=32; }
                         }
                     }
+                    priorStage=game.Stage;
                     if((flags&~shown)!=0 || frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
-                        frames==258 || frames==286 || frames==711 || frames==765) {
+                        frames==258 || frames==286 || frames==553 || frames==711 || frames==765 || frames==12031 ||
+                        frames==62233 || frames==63940) {
                         shown|=flags;
                         Debug.Log("FESTIVAL_CROWD_FRAME n="+frames+" flags="+flags+" players="+count);
                         Shot("case-"+frames);
@@ -111,9 +123,10 @@ namespace Sillyeok
                 " vsNumbers="+overHit+" bounds="+outside+" nameName="+tagTag+" nameNumber="+tagHit+
                 " drums="+drums+" covered="+covered+" farDrum="+farDrum.ToString("F1")+
                 " far="+distant+" centerGap="+longest.ToString("F1")+" compact="+compact+
-                " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1");
+                " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1")+
+                " displaced="+displaced+" switched="+switched+" tagBody="+nearBody+" speechBody="+talkBody;
             CheckThat(frames>0 && visible>2*frames,"varied exercise");
-            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered==0,stats);
+            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered+nearBody+talkBody==0,stats);
             Debug.Log("FESTIVAL_CROWD_OK "+stats);
         }
     }
