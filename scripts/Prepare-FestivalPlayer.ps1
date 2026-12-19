@@ -31,13 +31,9 @@ $items+=Get-ChildItem -LiteralPath (Join-Path $unity 'ProjectSettings') -File |
     Where-Object { $_.Extension -eq '.asset' -or $_.Name -eq 'ProjectVersion.txt' } |
     ForEach-Object { $_.FullName.Substring($unity.Length+1) }
 
-# A different file set gets a fresh import directory. Removed assets cannot leak into a later build.
-$sha=[Security.Cryptography.SHA256]::Create()
-try {
-    $digest=$sha.ComputeHash([Text.Encoding]::UTF8.GetBytes((($items | Sort-Object) -join '|')))
-} finally { $sha.Dispose() }
-$suffix=[BitConverter]::ToString($digest,0,6).Replace('-','')
-$stage=Join-Path $repo "build\FestivalPlayer-$suffix"
+. (Join-Path $PSScriptRoot 'FestivalStage.ps1')
+$version=[IO.File]::ReadAllText((Join-Path $unity 'ProjectSettings\ProjectVersion.txt')).Trim()
+$stage=Get-FestivalStage (Join-Path $repo 'build') $items $version
 foreach ($relative in $items) {
     $source=Join-Path $unity $relative
     $destination=Join-Path $stage $relative
