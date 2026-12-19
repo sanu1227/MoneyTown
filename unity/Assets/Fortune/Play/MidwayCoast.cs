@@ -35,7 +35,11 @@ namespace Sillyeok
         }
         void Sail(float x,float y)
         {
-            At(x,y,1.12f+Fire*.12f,-4-5*scene.Wind,Left);
+            float turn=scene.Arena?Left:Cos(RaceAngle);
+            float facing=Sign(turn);
+            float size=scene.Arena?1.12f:.76f+.105f*turn;
+            E(x,y+size*37,109*size,8*size,0x232044,.42f);
+            At(x,y,size+Fire*.076f,(-4-4*scene.Wind)*facing,facing*(.58f+.42f*Abs(turn)));
             Q(-101,5,115,-15,77,32,-78,32,K);
             Q(-94,9,106,-9,76,27,-76,27,Cherry);
             Q(-88,10,103,-8,83,7,-79,22,White);

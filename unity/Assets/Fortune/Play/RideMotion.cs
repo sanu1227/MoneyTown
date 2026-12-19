@@ -7,7 +7,7 @@ namespace Sillyeok
     internal readonly struct RideMotion
     {
         public readonly int Zone,Step,Turn,Light,Strength;
-        public readonly float Time,Pulse,Progress,Left,Impact,Wind,Pan,Roll;
+        public readonly float Time,Pulse,Progress,Left,Impact,ImpactAge,Wind,Pan,Roll;
         public readonly bool Active,Good,Spinning,Arena;
         public readonly Vector2[] Receivers;
         public readonly int ReceiverCount;
@@ -43,9 +43,10 @@ namespace Sillyeok
             Wind=strength==0?0:Mathf.Sin(Time*.74f);
             Pan=strength==0?0:Mathf.Sin(Time*.42f)*14f;
             Roll=tray;
-            if(beat.Landed && beat.Age<11 && beat.Hit.Delta!=0) {
+            if(point!=Vector2.zero && beat.Landed && beat.Age<11 && beat.Hit.Delta!=0) {
                 Contact=point;
-                Impact=(1-beat.Age/11)*(beat.Heavy?1:.58f)*strength*.5f;
+                ImpactAge=beat.Age/11;
+                Impact=(1-ImpactAge)*(beat.Heavy?1:.61f)*strength*.5f;
             }
         }
     }

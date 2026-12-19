@@ -20,18 +20,20 @@ namespace Sillyeok
             float y=221+13*Cos(u*1.4f);
             bool transit=Zone==9 || Zone>=25 || Zone==20 || Zone==10 || Zone==13;
             if(transit) {
-                float span=Zone==27?2340:2048;
-                x=800+Left*(Repeat(u*(Zone==27?246:169),span)-span/2);
+                float span=Zone==27?2580:2048;
+                x=800+Left*(Repeat(u*(Zone==27?289:169),span)-span/2);
                 y=Zone==29 || Zone==28?211:239;
             }
             // Rides pull alongside the playfield when the matching ticket is
             // revealed. Never cover the central result placard with the prop.
             float side=scene.Good?-1:1;
+            if(Zone==27 && !scene.Arena) side=Left;
             x=Lerp(x,800+side*517,focus);
             y=Lerp(y,238,focus);
             if(Zone==4) y-=Abs(Sin(Time*2.54f))*44;
             if(Zone==16) y+=10*Sin(Time*2);
             if(Zone==1 || Zone==3) y+=8*Sin(Time*3);
+            FollowTrack(ref x,ref y);
             if(scene.Active) {
                 Glow(x,y,191,136,Lamp,.59f*Fire);
                 Glow(x,340,205,35,Lamp,.41f*Fire);
@@ -45,6 +47,7 @@ namespace Sillyeok
                 default: Departure(x,y); break;
             }
             At(0,0);
+            if(!scene.Arena && Zone==26) PierPosts();
             if(scene.Strength!=0) Horizon();
             if(scene.Active) {
                 Glow(x,y,114*Fire,96*Fire,Lamp,.26f*Fire);
@@ -265,10 +268,74 @@ namespace Sillyeok
             }
             if(scene.Impact<=0) return;
             float a=scene.Impact;
-            float reach=44+81*(1-a);
-            float mx=scene.Contact.x,my=Min(scene.Floor-24,scene.Contact.y+54);
+            float reach=43+103*scene.ImpactAge;
+            float mx=scene.Contact.x,my=Min(scene.Floor-17,scene.Contact.y);
+            if(!scene.Arena) SurfaceImpact(mx,my,reach,a);
             Arc(mx,my,reach,reach*.27f,0,Tau,4,scene.Area==1?Sky:Gold,a*.66f);
             Glow(mx,my,reach,.3f*reach,White,a*.43f);
+        }
+
+        // Kinetic accents at the feet, before recoil moves the body. This is
+        // the same ground used for movement. No extra combat roll or contact.
+        void SurfaceImpact(float x,float y,float size,float alpha)
+        {
+            float t=scene.ImpactAge;
+            float hop=4*t*(1-t);
+            switch(StreetMap.Floor(Zone)) {
+                case StreetMap.Surface.Drift:
+                    for(int i=0;i<8;i++) {
+                        float phase=i*Tau/8+.21f;
+                        float px=x+Cos(phase)*size*1.15f;
+                        float py=y+Sin(phase)*size*.24f;
+                        E(px,py,10,3,Sky,alpha*.62f);
+                        py-=(23+i%3*22)*hop;
+                        E(px,py,5,6+6*hop,Blue,alpha);
+                        E(px-1,py-2,3,5+4*hop,White,alpha);
+                    }
+                    Arc(x,y,size*1.41f,size*.32f,.1f,3,3,Sky,alpha*.85f);
+                    break;
+                case StreetMap.Surface.Spring:
+                    for(int i=0;i<5;i++) {
+                        float length=(i-2)*size*.57f, height=(i%2==0?44:63)*hop;
+                        L(x+length,y+2,x+length,y-height,5,Gold,alpha*.54f);
+                        E(x+length,y-height,12,5,Cream,alpha);
+                    }
+                    Arc(x,y-24*hop,size,size*.26f,0,Tau,3,Gold,alpha);
+                    break;
+                case StreetMap.Surface.Ice:
+                    for(int i=0;i<9;i++) {
+                        float angle=i*Tau/9+.19f;
+                        float dx=Cos(angle)*size*1.25f,dy=Sin(angle)*size*.32f;
+                        float mx=x+.68f*dx-7,my=y+.61f*dy+4;
+                        L(x+dx*.28f,y+dy*.28f,mx,my,4,0x2c529b,alpha);
+                        L(mx,my,x+dx,y+dy,3,White,alpha);
+                        L(mx,my,x+dx-14,y+dy*.5f,2,Sky,alpha);
+                        if(i%2==0) T(x+dx-7,y+dy,x+dx+6,y+dy+2,x+dx-12,y+dy-hop*31,Sky,alpha);
+                    }
+                    break;
+                case StreetMap.Surface.Belt:
+                    for(int i=0;i<4;i++) {
+                        float px=x+Left*(size+i*22);
+                        L(px,y-16,px+Left*17,y,6,Gold,alpha);
+                        L(px,y+16,px+Left*17,y,6,Cream,alpha);
+                        L(x-Left*(i+2)*29,y-13+9*i,x-Left*(size+32*i),y-13+9*i,3,Gold,alpha);
+                    }
+                    break;
+                case StreetMap.Surface.Wind:
+                    for(int i=0;i<7;i++) {
+                        float px=x+Left*(size*1.3f-53+i*17),py=y-9-hop*(14+9*(i%4));
+                        L(px,py,px+35*Left,py-10,3,White,alpha*.86f);
+                        Q(px,py-1,px+12,py-10,px+18,py-5,px+4,py+4,i%2==0?Gold:Sky,alpha);
+                    }
+                    break;
+                default:
+                    for(int i=0;i<9;i++) {
+                        float phase=i*Tau/9+.12f;
+                        float px=x+Cos(phase)*size,py=y+Sin(phase)*size*.29f;
+                        E(px,py-17*hop,6+7*hop,3+4*hop,i%2==1?Cream:Peach,alpha*.69f);
+                    }
+                    break;
+            }
         }
 
         void Foreground()

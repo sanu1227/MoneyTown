@@ -31,6 +31,34 @@ namespace Sillyeok
             return seeds;
         }
 
+        // Compare pixels in the scenery above the combatants, discarding
+        // letterboxing. The same hand is still waiting in both pictures.
+        int SceneryDelta(string before,string after)
+        {
+            var image=new Texture2D(2,2,TextureFormat.RGB24,false);
+            try {
+                Color32[] Photo(string title)
+                {
+                    string file=System.IO.Path.Combine(folder,kind+"-"+title+".png");
+                    CheckThat(image.LoadImage(System.IO.File.ReadAllBytes(file)) &&
+                        image.width==Screen.width && image.height==Screen.height,"park capture "+title);
+                    return image.GetPixels32();
+                }
+                var a=Photo(before);
+                var b=Photo(after);
+                int count=0;
+                for(int y=133;y<=278;y+=3) {
+                    int row=(image.height/2+Mathf.RoundToInt((450-y)*ui.Scale))*image.width;
+                    for(int x=39;x<=1561;x+=4) {
+                        int p=row+image.width/2+Mathf.RoundToInt((x-800)*ui.Scale);
+                        if(Math.Abs(a[p].r-b[p].r)+Math.Abs(a[p].g-b[p].g)+Math.Abs(a[p].b-b[p].b)>28)
+                            count++;
+                    }
+                }
+                return count;
+            } finally { Destroy(image); }
+        }
+
         IEnumerator CheckTurns()
         {
             var end=new WaitForEndOfFrame();
@@ -151,7 +179,31 @@ namespace Sillyeok
                 Select("skip");
                 for(int k=0;k<12;k++) local.Tick();
                 yield return end;
-                if(side==0) Shot("tray"+area);
+                if(side==0) {
+                    Shot("tray"+area);
+                    int heldAt=game.Now, tickets=game.Turn.Draws;
+                    float scenery=rideTime,latest=Clock+4;
+                    while(rideTime<scenery+.56f && Clock<latest) {
+                        local.Tick();
+                        yield return end;
+                    }
+                    CheckThat(rideTime>=scenery+.56f && game.Now==heldAt && game.Picking &&
+                        game.Turn.Draws==tickets && game.Turn.Ready==3,"scenery without rolling "+area);
+                    Shot("park"+area);
+                    int changes=SceneryDelta("tray"+area,"park"+area);
+                    CheckThat(changes>24,"moving park "+area+" pixels="+changes);
+                    Debug.Log("FESTIVAL_DISTRICT_MOTION "+area+" changed="+changes);
+                    if(area==1) {
+                        feedback=0; yield return end;
+                        Shot("still0");
+                        float fixedAt=Clock;
+                        while(Clock<fixedAt+.41f) yield return end;
+                        Shot("still1");
+                        int changesOff=SceneryDelta("still0","still1");
+                        CheckThat(changesOff<10,"disabled scenery "+changesOff);
+                        feedback=2; yield return end;
+                    }
+                }
                 while(game.Turn.Stub==0) StepPractice(local);
                 for(int k=0;k<11;k++) local.Tick();
                 yield return end;
@@ -164,11 +216,13 @@ namespace Sillyeok
                 if(side==0) Shot("field"+area);
             }
             CheckThat(Notes.Shifts==0,"rehearsal archive");
+            Debug.Log("FESTIVAL_LIVING_PARK_OK districts=6 frozenHands=6");
             game=null; local=null;
             Go(Page.NightHome); yield return end;
             Shot("departure");
             Select("turnFilm"); yield return end;
             Shot("cinema");
+            int floors=0;
             for(int index=0;index<TurnSample.Count;index++) {
                 if(index==TurnTable.Rare) { Select("turnFilmRides"); yield return end; }
                 if(index>=TurnTable.Rare && index%10==TurnTable.Rare%10) {
@@ -196,6 +250,13 @@ namespace Sillyeok
                 int cap=600;
                 while(!SampleFinished && --cap>0) {
                     local.Tick();
+                    int floor=(int)StreetMap.Floor(Trip.Zone);
+                    if(feedback==2 && game.Turn.Step==TurnStep.Acting && game.Latest!=null &&
+                        game.Latest.Delta<0 && game.Now-game.Latest.At==6 && (floors&(1<<floor))==0) {
+                        yield return end;
+                        Shot("floor"+floor);
+                        floors|=1<<floor;
+                    }
                     if(game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
                         yield return end;
                         if(index<12 || index%2==0) Shot("scene"+index);
@@ -220,6 +281,8 @@ namespace Sillyeok
             Select("turnFilmRare"); yield return end;
             Select("turnFilmBack"); yield return end;
             CheckThat(page==Page.NightHome && Notes.Shifts==0,"cinema archive");
+            CheckThat(floors==63,"floor contacts "+floors);
+            Debug.Log("FESTIVAL_FLOOR_HITS_OK surfaces=6");
             Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Count);
         }
     }

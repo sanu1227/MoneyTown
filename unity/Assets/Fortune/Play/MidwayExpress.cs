@@ -57,19 +57,33 @@ namespace Sillyeok
                     Wake(122);
                     break;
                 case 27:
-                    At(x,y,1,0,Left);
-                    E(-64,45,209,8,K,.29f);
+                    float zoom=scene.Arena?1:1.26f;
+                    At(x,y,zoom,0,Left);
+                    E(-78,45,196,8,K,.44f);
+                    Tile(-86,6,58,47,5,0x413455,4);
+                    for(int i=0;i<4;i++) L(-88+i*4,-15,-88+i*4,23,2,Slate,.77f);
                     for(int j=0;j<2;j++) {
-                        int a=-j*177;
-                        Q(a-93,31,a-93,-32,a+62,-32,a+99,31,K);
-                        Q(a-87,29,a-87,-27,a+59,-27,a+91,29,Cream);
+                        int a=-j*188;
+                        float rear=j==0?62:84;
+                        Q(a-93,31,a-93,-32,a+rear,-32,a+92,31,K);
+                        Q(a-87,29,a-87,-27,a+rear-3,-27,a+86,29,0xc8244f);
+                        Q(a-87,19,a-87,-19,a+rear-2,-19,a+79,19,Cream);
+                        L(a-82,-29,a+rear-3,-29,2,0xff775f);
                         Windows(4,a-68,-5,33,Gold);
-                        L(a-87,19,a+89,19,9,Cherry);
+                        L(a-87,19,a+84,19,7,0x881b48);
+                        L(a-86,22,a+81,22,2,Gold);
+                        L(a-37,10,a-37,28,2,0x952149);
+                        L(a+30,10,a+30,28,2,0x952149);
+                        Tile(a+51,1,20,42,4,Cherry,2);
+                        Box(a+51,-6,12,16,K);
+                        Box(a+51,-8,9,12,Sky);
+                        L(a+44,16,a+58,16,2,Gold);
+                        Tile(a-39,-36,67,10,3,Slate,2);
                         DrawWheel(a-57,34,11,1.6f); DrawWheel(a+54,34,11,1.6f);
                     }
-                    Q(53,-19,63,-19,78,5,53,5,K);
+                    Q(65,-16,72,-14,80,5,65,5,K);
                     Bulb(85,20,6,Lamp,true);
-                    At(x,y,1,0,Left);
+                    At(x,y,zoom,0,Left);
                     for(int i=0;i<6;i++) E(-273-8*i,-15+8*i,75+35*Sin(Time*4+i),2,Cream,.6f);
                     break;
                 case 28:

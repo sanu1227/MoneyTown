@@ -193,9 +193,11 @@ namespace Sillyeok
             StageCast(beat,tick,wind);
             var push=Vector2.right;
             var point=Vector2.zero;
+            var floorContact=Vector2.zero;
             if(h!=null && beat.Age<16) {
                 ref var a=ref Body(h.From);
                 ref var b=ref Body(h.To);
+                floorContact=b.Ground;
                 bool same=h.From==h.To;
                 push=same?new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
                 if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
@@ -253,7 +255,7 @@ namespace Sillyeok
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             var baseOffset=ui.ArenaOffset;
             bool open=game.Turn!=null && screenView==null && !ShowingHistory;
-            var park=open?new RideMotion(game,beat,point,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers()):default;
+            var park=open?new RideMotion(game,beat,floorContact,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers()):default;
             if(open) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
             if(Street) DrawRoad();
             else ui.Art(Venue,-1,-24,-13.5f,1648,927);
