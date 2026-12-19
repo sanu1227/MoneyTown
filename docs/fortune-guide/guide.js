@@ -1,0 +1,443 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const glyphs = {
+  prev: 'M15 5 8 12l7 7',
+  next: 'M9 5l7 7-7 7',
+  arrow: 'm5 9 7 7 7-7',
+  close: 'M5 5l14 14M19 5 5 19',
+  compare: 'M2 5h8v14H2zM14 5h8v14h-8zM5 9h2m10 6h2',
+  die: 'M9 2 2 9q-2 2 0 4l9 9q2 2 4 0l7-7q2-2 0-4l-9-9q-2-2-4 0ZM11 6h.1M7 10h.1M17 14h.1M13 18h.1M12 12h.1',
+  star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
+  기질: 'm12 2 2.6 6L21 7l-3 5 4 5-7-.5-3 5.5-3-5.5-7 .5 4-5-3-5 6 1z',
+  무기: 'm13 3 8 8-4 4-8-8zM12 11 3 20l2 2 9-9M5 5l4-3m9 15 4-3',
+  스킬: 'M13 2 3 14h8L9 22 21 9h-8l3-7z',
+  특성: 'M8 4 2 12l6 8h8l6-8-6-8zM12 8l3 4-3 4-3-4z',
+  머리: 'M3 14v-2a9 9 0 0 1 18 0v2ZM7 14l-5 5q7 2 14-5M12 4q-4 4-3 10m7-5h1',
+  작업복: 'M8 3 2 6v6l4-1v10h12V11l4 1V6l-6-3q-4 6-8 0Z',
+  신발: 'M4 6q3 2 7-2l3 6 7 4v5H3v-8zM3 16h18M10 10l2-1m1 4 2-1',
+  궁극기: 'M12 2c2 5 8 8 8 13a8 7 0 0 1-16 0q0-4 3-7l1 4c1-2 5-4 4-10Zm0 11q-6 7 0 9 6-2 0-9z',
+  유물: 'M3 10h18v11H3zM2 7h20v4H2zM12 7Q5 6 7 3q3-2 5 4 2-6 5-4 2 3-5 4v14',
+  변형기: 'm14 2-4 7-8 2 7 3 1 8 4-7 8-2-7-3zM3 3l2 2m14 14 2 2',
+  세트: 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5'
+};
+
+function icon(id) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${glyphs[id]}"/></svg>`;
+}
+
+const workers = [
+  ['건우', '힘자랑 기계 담당', 'gunwoo'],
+  ['해나', '퍼레이드 연주자', 'haena'],
+  ['보리', '팝콘 매점 담당', 'bori'],
+  ['시후', '범퍼카 안전요원', 'sihu']
+];
+let worker = 2;
+let current = examples[0];
+let previous = examples[1];
+let recentBuilds = [];
+let serial = 0;
+const twoDigits = n => String(n).padStart(2, '0');
+const tag = (type, name) => `<span class="tag">${icon(type)}${name}</span>`;
+const label = build => build.serial ? `추첨 ${twoDigits(build.serial)}` : `예시 ${twoDigits(examples.indexOf(build) + 1)}`;
+const choices = () => [...examples, ...recentBuilds];
+const options = build => choices().map((b, i) =>
+  `<option value="${i}"${build === b ? ' selected' : ''}>${label(b)} · ${b.title}</option>`).join('');
+
+function openInfo(title, content, kind = '') {
+  $('dialog-title').textContent = title;
+  $('dialog-content').innerHTML = content;
+  $('detail').className = kind;
+  $('detail').showModal();
+  $('dialog-content').scrollTop = 0;
+}
+
+function renderPlayer() {
+  const [name, role, className] = workers[worker];
+  $('portrait').className = className;
+  $('portrait').innerHTML = `<div class="star-one" aria-hidden="true">★</div><div class="star-two" aria-hidden="true">✦</div>
+    <span class="portrait-no" aria-hidden="true">0${worker + 1}</span><div class="picture" role="img" aria-label="${name}"></div>`;
+  $('player').innerHTML = `<b>${name}</b><span>${role}</span><i class="barcode" aria-hidden="true"></i>`;
+  $('crew').innerHTML = workers.map(([n,, c], i) =>
+    `<button class="${c}" data-player="${i}" aria-label="${n} 직원증" aria-pressed="${i === worker}" title="${n}">
+      <i></i><span>${n}</span></button>`).join('');
+  renderStory();
+}
+
+function renderStory() {
+  const mate = workers[(worker + 1) % workers.length][0];
+  const isDraw = !!current.serial;
+  const { innate, weapon, parts } = describe(current);
+  const bottom = isDraw ? [
+    `<b>출근</b> ${innate.name} 기질과 ${weapon.name} 무기를 받았어. 다음 9칸은 ${innate.family} 50%, ${current.support} 30%, 다른 계열은 각 2%야.`,
+    `<b>${mate}의 추첨</b> ${current.gift.bag.join(' · ')} 중 하나. 셋 다 확률은 1/3이야.`,
+    `<b>${parts[11].name}</b> ${parts[11].effect}`
+  ] : current.scene.map(line => line.replaceAll('{짝}', mate));
+  $('story').innerHTML = `<div class="caster"><i aria-hidden="true"></i><strong>${isDraw ? '추첨 내역' : '사고 예시'}</strong></div>
+    <ol>${bottom.map((line, i) => `<li><span>${i+1}</span><p>${line}</p></li>`).join('')}</ol>`;
+}
+
+function renderBuild() {
+  const model = describe(current);
+  const { parts, form, formIndex, set, count } = model;
+  $('pick-build').innerHTML = options(current);
+  $('counter').textContent = label(current) + (current.serial ? '' : ` / ${examples.length}`);
+  $('build-title').innerHTML = current.title + icon('arrow');
+  $('subtitle').textContent = current.story;
+  $('gear').innerHTML = [0, 1, 10, 2, 3, 11, 4, 5, 6, 7, 8, 9].map(i => {
+    const { type, name, family } = parts[i];
+    const hi = form && (i === 1 || i === formIndex + 2);
+    const suit = set && i >= 7 && i <= 9 && family === set.name;
+    return `<button data-slot="${i}" class="part ${hi ? 'linked' : suit ? 'paired' : ''}" aria-label="${type} ${name} 효과 보기">
+      ${icon(type)}<span><small>${type}${i === 11 ? ' · 친구 선물' : ''}</small><b>${name}</b></span>
+    </button>`;
+  }).join('');
+  $('outcome').innerHTML = `<button id="fusion" class="${form ? 'activated' : ''}">
+    ${tag('변형기', '변형기')}<b>${form ? form[2] : '미완성'}</b>${icon('next')}</button>
+    <button id="suit" class="${set ? 'activated' : ''}">
+    ${tag('세트', count ? count + '세트' : '세트')}<b>${set ? set.suit : '서로 다른 장비'}</b>${icon('next')}</button>`;
+  renderStory();
+}
+
+function switchBuild(next) {
+  if (next && next !== current) {
+    previous = current;
+    current = next;
+    renderBuild();
+    $('announce').textContent = `${label(current)} ${current.title}. ${current.story}`;
+  }
+}
+
+function slide(step) {
+  const idx = examples.indexOf(current);
+  const next = idx < 0 ? (step === 1 ? 0 : examples.length - 1) : (idx + step + examples.length) % examples.length;
+  switchBuild(examples[next]);
+}
+
+function generate() {
+  const rolled = { ...drawBuild(), serial: ++serial };
+  recentBuilds.unshift(rolled);
+  if (recentBuilds.length > 12) {
+    const removable = recentBuilds.findLastIndex(b => b !== current);
+    recentBuilds.splice(removable, 1);
+  }
+  switchBuild(rolled);
+}
+
+function badgeText(family) {
+  const [name, event] = family.badge;
+  return `<div class="badge-note"><b>기념 명찰 · ${name}</b> ${event}</div>`;
+}
+
+function showPart(i) {
+  const { parts, form, formIndex, set } = describe(current);
+  const p = parts[i];
+  let note = i === 0 ? badgeText(families.find(row => row.name === p.family)) : '';
+  if (form && (i === formIndex + 2 || i === 1))
+    note = `<h3>${icon('변형기')} ${form[2]}</h3><p>${form[3]}</p>
+      <p class="hint">매 전투 ${parts[formIndex + 2].name}의 첫 발동을 대체해.</p>`;
+  if (set && i >= 7 && i <= 9 && p.family === set.name) note = setNote(describe(current));
+  if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
+  openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
+}
+
+function setNote({ parts, set, count }) {
+  const list = parts.slice(7, 10).map(p => `${p.name} (${p.family})`).join(' · ');
+  return set ? `<h3>${icon('세트')} ${set.suit}</h3><p><b>2세트</b>　${set.two}</p>
+    <p class="${count === 3 ? '' : 'hint'}"><b>3세트${count === 3 ? '' : ' · 미완성'}</b>　${set.three}</p>
+    <p class="hint">${list}</p>` : `<p>${list}</p><p>같은 계열의 장비가 두 부위 이상이면 세트 효과가 열려.</p>`;
+}
+
+function showForm() {
+  const { weapon, skills, form, formIndex } = describe(current);
+  const body = form
+    ? `${tag('변형기', weapon.name + ' × ' + skills[formIndex].name)}
+      <p class="main-effect">${form[3]}</p>
+      <p>매 전투 <b>${skills[formIndex].name}</b>의 첫 발동만 이 기술로 바뀌어. 그 뒤에는 원래 스킬이 나가.</p>`
+    : `<p>${weapon.name}에 맞는 계열의 스킬을 이번엔 못 뽑았어. 두 스킬 모두 원래대로 나가.</p>`;
+  const recipes = combinations.filter(row => row[0] === weapon.family);
+  openInfo(form ? form[2] : '변형기 미완성', `${body}<h3>${weapon.family} 무기의 변형기</h3>
+    ${recipes.map(([, skill, name]) => `<p>${skill} 스킬과 만나면 <b>${name}</b></p>`).join('')}
+    <p class="hint">둘 다 맞으면 먼저 받은 스킬 하나만 바뀌어. 못 쓴 패는 다음 전투에 이어서 써.</p>`);
+}
+
+function showGrowth() {
+  const { parts, innate, form, set, count } = describe(current);
+  const assistant = workers[(worker + 1) % workers.length][0];
+  const relics = giftOptions(current);
+  let step = 0;
+  let wish = '';
+  function preview() {
+    if (step === 0) {
+      const { obtained, probability, matches } = expectedForm(current);
+      if (obtained) return `<b>변형기 완성 · ${obtained[2]}</b><p>${obtained[3]}</p>
+        두 번째 스킬도 궁합이 맞으면 먼저 들어온 스킬을 유지해.`;
+      return `<b>두 번째 스킬로 변형기를 얻을 확률 ${probability}%</b>
+        <p>${matches.map(([, s, title]) => `${s} 스킬 ${tagWeight(current, s)}%면 ${title}`).join(' · ')}</p>`;
+    }
+    if (step === 1) {
+      const head = parts[7].family;
+      return `<b>다음에 같은 계열 작업복이 나올 확률 ${tagWeight(current, head)}%</b>
+        <p>머리는 ${head} 계열. 작업복도 같은 계열이면 신발이 오기 전에 2세트가 열려.</p>
+        ${form ? '변형기 · ' + form[2] : '무기와 맞는 스킬은 이번에 못 뽑았어.'}`;
+    }
+    if (step === 2) {
+      const { targets, probability, count } = expectedGear(current);
+      const result = targets.map(f => `${f} 신발 ${tagWeight(current, f)}%`).join(' + ');
+      return `<b>다음 신발로 ${count}세트가 될 확률 ${probability}%</b><p>${result}</p>
+        ${targets.map(f => {
+          const suit = families.find(row => row.name === f);
+          return `<p>${suit.suit} · ${count === 3 ? suit.three : suit.two}</p>`;
+        }).join('')}`;
+    }
+    if (step === 3) {
+      const left = catalog.filter(p => p.type === '특성' && p.family === innate.family && ![parts[4], parts[5]].includes(p));
+      return `<b>${set ? set.suit + ' ' + count + '세트 완성' : '장비 세 부위의 계열이 전부 달라'}</b>
+        ${set ? `<p>${set.two} ${count === 3 ? set.three : ''}</p>` : ''}
+        <p>다음 특성이 ${innate.family} 계열일 확률은 50%. 그중 ${left.map(p => p.name).join(' · ')}에서 똑같은 확률로 하나가 나와.</p>`;
+    }
+    if (step === 4) {
+      return `<b>${assistant}에게 받고 싶은 유물을 골라 봐.</b>
+        <p>세 후보 모두 1/3이야. 응원으로 결과가 달라지진 않아.</p>
+        <div class="wishes">${relics.map((name, i) => `<button data-wish="${i}" aria-pressed="${name === wish}">
+          <b>${name}</b>${findPart.get(name).effect}</button>`).join('')}</div>`;
+    }
+    return `<b>${assistant}의 선물 · ${parts[11].name}</b>
+      <p>${wish ? (wish === parts[11].name ? '바라던 바로 그 유물이야!' : '기대한 유물은 ' + wish + '. 이번엔 다른 유물이 왔어.') :
+        '세 유물 중 하나를 동료가 대신 뽑아 줬어.'}</p>
+      <p>변형기 ${form?.[2] || '없음'} · ${set ? set.suit + ' ' + count + '세트' : '장비 세트 없음'}</p>`;
+  }
+
+  function update() {
+    const filled = rewards.slice(0, step + 1).flat(2).length;
+    const rows = rewards[step].map((ids, phase) => !ids.length ? '' :
+      `<h3>${phase ? '보스전 직전' : '구역 입장'}</h3>${ids.map(i => {
+        const p = parts[i];
+        return `<div class="drop"><span>${tag(p.type, p.type)}<b>${p.name}</b></span><p>${p.effect}</p></div>`;
+      }).join('')}`).join('');
+    $('track-steps').querySelectorAll('button').forEach((btn, i) => btn.setAttribute('aria-pressed', step === i));
+    $('track-body').innerHTML = `<div class="meter" aria-hidden="true">${slots.map((_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('')}</div>
+      <strong class="tally">${sections[step].section} · ${filled} / 12칸</strong>${rows}
+      <div class="preview">${preview()}</div>`;
+    $('advance').innerHTML = step === 5 ? '직원증으로' : (step === 4 ? assistant + '의 선물 확인' : '다음 구역') + icon('next');
+    $('dialog-content').scrollTop = 0;
+  }
+  openInfo(current.title + ' · 성장 과정',
+    `<div class="switch" id="track-steps" role="group" aria-label="구역별 획득 단계">
+       ${sections.map((_, i) => `<button data-step="${i}">${i+1}구역</button>`).join('')}
+     </div><div id="track-body" aria-live="polite"></div><button class="outline" id="advance"></button>`, 'large');
+  $('track-steps').onclick = e => {
+    const button = e.target.closest('[data-step]');
+    if (button) { step = +button.dataset.step; update(); }
+  };
+  $('track-body').onclick = e => {
+    const button = e.target.closest('[data-wish]');
+    if (button) {
+      wish = relics[+button.dataset.wish];
+      $('track-body').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+    }
+  };
+  $('advance').onclick = () => {
+    if (step === 5) { $('detail').close(); return; }
+    step++;
+    update();
+    $('track-steps').children[step].focus({ preventScroll: true });
+  };
+  update();
+}
+
+function compare() {
+  openInfo('두 빌드 비교', `<div class="pair">
+      <select id="compare-a" aria-label="첫 번째 빌드">${options(current)}</select>
+      <select id="compare-b" aria-label="두 번째 빌드">${options(previous)}</select>
+    </div><div id="diff"></div>`, 'large');
+  function update() {
+    const builds = [$('compare-a'), $('compare-b')].map(select => choices()[+select.value]);
+    const both = builds.map(describe);
+    const rows = [
+      ['변형기', m => m.form ? `${m.form[2]} · ${m.form[3]}` : '원래 스킬로 발동'],
+      ['세트', m => m.set ? `${m.set.suit} ${m.count}세트 · ${m.set.two} ${m.count === 3 ? m.set.three : ''}` : '세 계열 혼합'],
+      ...slots.map((type, i) => [type, m => m.parts[i].name])
+    ];
+    $('diff').innerHTML = `<div class="pair">${builds.map(b => `<p>${b.story}</p>`).join('')}</div>
+      <table><thead><tr><th>비교</th>${builds.map(b => `<th>${b.title}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([name, value]) => {
+        const [a, b] = both.map(value);
+        return `<tr class="${a === b ? 'same' : ''}"><th>${name}</th><td>${a}</td><td>${b}</td></tr>`;
+      }).join('')}</tbody></table>`;
+  }
+  $('compare-a').onchange = $('compare-b').onchange = update;
+  update();
+}
+
+function showRules() {
+  openInfo('추첨 규칙', `<p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
+    <h3>직원증 12칸</h3>
+    <p>기질은 12개 중 하나, 무기는 24개 중 하나. 기질과 무기 계열이 같으면 다른 계열을 하나 더 뽑아.</p>
+    <p>스킬 둘, 특성 셋, 장비 세 부위, 궁극기 하나는 각각 기질 계열 <b>50%</b>, 보조 계열 <b>30%</b>, 나머지 열 계열은 <b>각각 2%</b>야. 동일한 이름은 중복되지 않아.</p>
+    <h3>내 스킬이 언제 나와?</h3>
+    <p>무기와 가진 스킬을 한 장씩 섞어 한 장씩 꺼내. 이번 전투에 못 쓴 패는 다음 경기로 넘어가. 더블에도 한 장을 뽑고 합동기엔 두 사람의 기술이 대신 나와. 궁극기는 보스전 첫 일반 행동에 써.</p>
+    <h3>장비와 기술이 만나면</h3>
+    <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과, 셋이면 추가 효과도 열려. 같은 계열이 둘 이상일 확률은 <b>72.78%</b>야.</p>
+    <p>무기와 맞는 스킬은 매 전투 처음 한 번 변형돼. 둘 다 맞으면 먼저 받은 스킬만 변해. 두 스킬을 모았을 때 변형기가 생길 확률은 <b>59.36%</b>야.</p>
+    <h3>마지막은 친구 손에</h3>
+    <p>내 기질과 친구 기질에서 유물이 하나씩 나와. 기질이 같으면 내 보조 계열이 두 번째 후보야. 남은 계열에서 한 개를 더 뽑아 세 가지 중 하나를 친구가 <b>1/3씩</b> 추첨해.</p>
+    <h3>어떤 게 남아?</h3>
+    <p>원정에서 기질에 적힌 사건을 직접 겪으면 기념 명찰이 남아. 기질 12개에 하나씩이야. 다음 판의 추첨에는 영향을 주지 않아.</p>
+    <h3>이 도감에서</h3>
+    <p>인물 사진은 자유롭게 바꿔 봐. 뽑힌 부품은 그대로야. 성장 과정에서 구역별 보상과 다음 추첨 확률을 볼 수 있어. 제목을 누르면 예시 12개와 최근 추첨 12개를 다시 볼 수 있어. 창을 닫거나 새로고침하면 새로 시작해.</p>
+    <p class="hint">기획을 살펴보는 도감이야. 게임 저장 데이터와 연결되지 않아. 예시 장면은 일어날 수 있는 사고를 글로 쓴 거야.</p>`);
+}
+
+let mode = 'parts';
+function filterList() {
+  const family = $('family').value;
+  const type = $('type').value;
+  const term = $('search').value.replace(/\s/g, '').toLowerCase();
+  const matches = (...texts) => texts.join(' ').replace(/\s/g, '').toLowerCase().includes(term);
+  let count = 0;
+  const groups = families.map(f => {
+    const items = [];
+    if (mode === 'parts' && (!family || family === f.name)) {
+      for (const [i, [name, effect]] of f.parts.entries()) {
+        const slot = partTypes[i];
+        const badge = slot === '기질' ? f.badge.join(' ') + ' 기념 명찰' : '';
+        if ((!type || type === slot) && matches(f.name, slot, name, effect, badge))
+          items.push([slot, slot, name, effect + (badge ? badgeText(f) : '')]);
+      }
+    } else if (mode === 'forms') {
+      for (const [w, s, name, effect] of combinations) {
+        const recipe = w + ' 무기 × ' + s + ' 스킬';
+        if (w === f.name && (!family || w === family || s === family) && matches(recipe, name, effect))
+          items.push(['변형기', s + ' 스킬', name, effect]);
+      }
+    } else if (mode === 'sets' && (!family || family === f.name)) {
+      const clothes = f.parts.slice(9, 12).map(p => p[0]).join(' · ');
+      if (matches(f.name, f.suit, f.two, f.three, clothes))
+        items.push(['세트', '장비 세트', f.suit, `${clothes}<br><b>2세트</b> ${f.two}<br><b>3세트</b> ${f.three}`]);
+    }
+    if (!items.length) return '';
+    count += items.length;
+    return `<section class="family"><h2>${f.name}${mode === 'forms' ? ' 무기' : ''}<small>${f.about}</small></h2>
+      ${items.map(([symbol, label, name, effect]) =>
+        `<div class="entry">${tag(symbol, label)}<b>${name}</b><span>${effect}</span></div>`).join('')}</section>`;
+  });
+  $('results').innerHTML = groups.join('') || '<p class="empty">일치하는 항목이 없어. 검색어나 계열을 바꿔 봐.</p>';
+  $('found').textContent = `${count}개`;
+  $('index-hint').textContent = {
+    parts: '기질부터 유물까지, 한 계열에 14개씩.',
+    forms: '무기와 스킬이 만나면 매 전투 첫 발동이 바뀌어.',
+    sets: '세 부위를 모으면 두 효과가 모두 열려.'
+  }[mode];
+}
+
+function selectMode(next) {
+  mode = next;
+  $('type').hidden = mode !== 'parts';
+  $('mode').querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.mode === mode));
+  filterList();
+}
+
+// 처음은 네 노선 예시, 다시 뽑기부터는 네 판을 같은 규칙으로 섞는다.
+let nights = Array.from({ length: 4 }, (_, n) => sections.map(s => s.zones[n]));
+let night = 0;
+let stop = 0;
+
+function renderMap(focus = false) {
+  const line = nights[night];
+  const station = line[stop];
+  $('nights').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.night) === night));
+  $('stops').innerHTML = line.map((zone, i) =>
+    `<button data-stop="${i}" aria-pressed="${stop === i}"><i>${twoDigits(i + 1)}</i><span>
+      <small>${sections[i].section}</small><b>${zone.name}</b></span>${icon('next')}</button>`).join('');
+  $('station').innerHTML = `<div class="station-title"><span>${twoDigits(stop + 1)}</span><h2>${station.name}</h2></div>
+    <p class="intro">${station.intro}</p>
+    <ol class="fights">${station.fights.map(([name, rule], i) =>
+      `<li><span>${i === 3 ? (stop === 5 ? '최종' : '보스') : `${i + 1}전`}</span><b>${name}</b><p>${rule}</p></li>`).join('')}</ol>
+    <p class="landmark"><b>무대</b> ${station.landmark}</p>`;
+  if (focus) $('stops').children[stop].focus({ preventScroll: true });
+}
+
+function init() {
+  $('prev').innerHTML = icon('prev');
+  $('next').innerHTML = icon('next');
+  $('close').innerHTML = icon('close');
+  $('draw').innerHTML = icon('die') + '랜덤 빌드 뽑기';
+  $('compare').innerHTML = icon('compare') + '빌드 비교';
+  $('family').innerHTML = '<option value="">전체 계열</option>' + familyNames.map(name => `<option>${name}</option>`).join('');
+  $('type').innerHTML = '<option value="">전체 종류</option>' + [...new Set(partTypes)].map(name => `<option>${name}</option>`).join('');
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('[data-tab]').forEach(b => {
+        $(b.dataset.tab).hidden = b !== btn;
+        if (b === btn) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      if (btn.dataset.tab === 'index') selectMode(mode);
+      if (btn.dataset.tab === 'route') renderMap();
+    };
+  });
+  $('prev').onclick = () => slide(-1);
+  $('next').onclick = () => slide(1);
+  $('pick-build').onchange = e => switchBuild(choices()[+e.target.value]);
+  $('draw').onclick = generate;
+  $('compare').onclick = compare;
+  $('growth').onclick = showGrowth;
+  $('rules').onclick = showRules;
+  $('close').onclick = () => $('detail').close();
+  $('detail').onclick = e => {
+    const box = $('detail').getBoundingClientRect();
+    if (e.target === $('detail') && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom))
+      $('detail').close();
+  };
+  $('gear').onclick = e => {
+    const part = e.target.closest('[data-slot]');
+    if (part) showPart(Number(part.dataset.slot));
+  };
+  $('outcome').onclick = e => {
+    if (e.target.closest('#fusion')) showForm();
+    if (e.target.closest('#suit')) openInfo('장비 세트', setNote(describe(current)));
+  };
+  $('crew').onclick = e => {
+    const p = e.target.closest('[data-player]');
+    if (p) {
+      worker = Number(p.dataset.player);
+      renderPlayer();
+      $('crew').children[worker].focus({ preventScroll: true });
+    }
+  };
+  $('search').oninput = $('type').onchange = $('family').onchange = filterList;
+  $('reset').onclick = () => {
+    $('search').value = $('family').value = $('type').value = '';
+    filterList();
+  };
+  $('mode').onclick = e => {
+    const b = e.target.closest('[data-mode]');
+    if (b) selectMode(b.dataset.mode);
+  };
+  $('nights').onclick = e => {
+    const b = e.target.closest('[data-night]');
+    if (b) {
+      night = Number(b.dataset.night);
+      renderMap();
+      $('announce').textContent = `${b.textContent} · ${nights[night][stop].name}`;
+    }
+  };
+  $('stops').onclick = e => {
+    const b = e.target.closest('[data-stop]');
+    if (b) {
+      stop = Number(b.dataset.stop);
+      renderMap(true);
+      $('announce').textContent = `${nights[night][stop].name} · ${nights[night][stop].fights[3][0]}`;
+    }
+  };
+  $('shuffle').onclick = () => {
+    nights = drawNights(Math.random, nights[3]);
+    night = stop = 0;
+    renderMap();
+    $('announce').textContent = `새 노선을 뽑았어. 첫째 밤은 ${nights[0][0].name}에서 출발해.`;
+  };
+  renderPlayer();
+  renderBuild();
+}
+init();

@@ -1,0 +1,186 @@
+'use strict';
+
+// node docs/fortune-guide/check.cjs
+// 도감 데이터와 추첨 규칙만 검산한다. 전투 엔진은 이 문서에 포함하지 않는다.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { runInNewContext } = require('node:vm');
+
+const sources = ['parts', 'builds', 'stages', 'rules'].map(f =>
+  readFileSync(join(__dirname, f + '.js'), 'utf8')).join('\n');
+const {
+  families, familyNames, combinations, examples, sections, slots, catalog,
+  drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
+  expectedForm, giftOptions, rewards
+} = runInNewContext(sources + `
+  ({families, familyNames, combinations, examples, sections, slots, catalog,
+    drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
+    expectedForm, giftOptions, rewards})`);
+
+function distinct(list, n) {
+  assert.equal(list.length, n);
+  assert.equal(new Set(list).size, n);
+}
+
+function near(actual, expected, tolerance = 1e-10) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected);
+}
+
+distinct(familyNames, 12);
+distinct(families.map(f => f.suit), 12);
+distinct(families.map(f => f.badge[0]), 12);
+distinct(families.map(f => f.badge[1]), 12);
+distinct(catalog.map(p => p.name), 168);
+for (const f of families) {
+  assert.ok(f.about && f.two && f.three);
+  const counts = { 기질: 1, 무기: 2, 스킬: 3, 특성: 3, 머리: 1, 작업복: 1, 신발: 1, 궁극기: 1, 유물: 1 };
+  for (const [key, count] of Object.entries(counts))
+    assert.equal(catalog.filter(p => p.family === f.name && p.type === key && p.effect).length, count);
+}
+distinct(combinations.map(([w, s]) => w + '/' + s), 24);
+distinct(combinations.map(row => row[2]), 24);
+for (const tag of familyNames) {
+  assert.equal(combinations.filter(([w]) => w === tag).length, 2);
+  assert.equal(combinations.filter(([, s]) => s === tag).length, 2);
+}
+for (const [w, s, title, effect] of combinations)
+  assert.ok(familyNames.includes(w) && familyNames.includes(s) && title && effect);
+
+assert.deepEqual([...rewards.flat(2)].sort((a,b) => a-b), Array.from({length: 12}, (_, i) => i));
+assert.deepEqual(Array.from(rewards, (_, i) => rewards.slice(0,i+1).flat(2).length), [4,6,8,10,11,12]);
+function validate(build) {
+  const view = describe(build);
+  const { parts, innate, weapon, form, set, count } = view;
+  distinct(build.items, 12);
+  parts.forEach((part, i) => assert.equal(part.type, slots[i]));
+  assert.ok(familyNames.includes(build.support) && innate.family !== build.support);
+  if (innate.family !== weapon.family) assert.equal(build.support, weapon.family);
+  const gifts = giftOptions(build);
+  distinct(gifts, 3);
+  assert.ok(gifts.includes(parts[11].name));
+  assert.ok(!set || count === 2 || count === 3);
+  const info = expectedForm(build);
+  if (info.obtained) assert.equal(form, info.obtained);
+  const shoe = expectedGear(build);
+  assert.equal(shoe.targets.includes(parts[9].family), count === shoe.count);
+  return view;
+}
+distinct(examples.map(b => b.title), 12);
+distinct(examples.map(b => b.items[0]), 12);
+for (const build of examples) {
+  validate(build);
+  assert.equal(build.scene.length, 3);
+}
+
+// 첫 스킬, 두 번째 스킬, 변형 안 됨, 세트 없이 이어지는 경우를 모두 보여 준다.
+const views = examples.map(describe);
+for (const i of [-1,0,1]) assert.ok(views.some(view => view.formIndex === i));
+assert.ok(views.some(view => !view.form && !view.set));
+assert.ok(views.some(view => view.form && !view.set));
+assert.ok(views.some(view => !view.form && view.set));
+assert.ok(views.some(view => view.form && view.count === 3));
+
+// 기질과 무기가 같을 때도 가능한 보조 계열 11개를 모두 포함한다.
+let forms = 0, both = 0, pair = 0, triple = 0, full = 0;
+for (const a of familyNames) for (const w of familyNames) {
+  const alternatives = w === a ? familyNames.filter(tag => tag !== a) : [w];
+  const recipes = combinations.filter(([weapon]) => weapon === w).map(row => row[1]);
+  for (const b of alternatives) {
+    const prior = 1 / (12 * 12 * alternatives.length);
+    const buckets = Array.from({ length: 100 }, (_, k) => drawFamily(a, b, () => (k + .5) / 100));
+    const weights = familyNames.map(tag => {
+      const n = buckets.filter(t => t === tag).length;
+      assert.equal(n, tag === a ? 50 : tag === b ? 30 : 2);
+      return n / 100;
+    });
+    const q = weights.reduce((sum, p, i) => sum + (recipes.includes(familyNames[i]) ? p : 0), 0);
+    forms += prior * (1 - (1 - q) ** 2);
+    both += prior * q * q;
+    for (let i=0; i<12; i++) for (let j=0; j<12; j++) for (let k=0; k<12; k++) {
+      const p = prior * weights[i] * weights[j] * weights[k];
+      if (i === j && j === k) triple += p;
+      else if (i === j || j === k || i === k) pair += p;
+      full += p;
+    }
+    for (const friend of familyNames) {
+      const tags = new Set();
+      for (let k=0; k<10; k++) {
+        const { bag } = drawGift(a, b, friend, () => (k + .5) / 10);
+        distinct(bag,3);
+        bag.forEach(item => tags.add(item));
+      }
+      assert.equal(tags.size,12);
+    }
+  }
+}
+near(full,1);
+near(forms, .5935757575757575);
+near(both,.164);
+near(triple,.15208);
+near(pair,.57576);
+
+distinct(sections.map(s => s.section), 6);
+const zones = sections.flatMap(s => s.zones);
+distinct(zones.map(z => z.name),24);
+distinct(zones.flatMap(z => z.fights.map(f => f[0])),96);
+distinct(zones.flatMap(z => z.fights.map(f => f[1])),96);
+for (const z of zones) assert.ok(z.landmark && z.intro && z.fights.length === 4 && z.fights.every(f => f[0] && f[1]));
+let routes = [''];
+for (const stage of sections) {
+  assert.equal(stage.zones.length, 4);
+  routes = routes.flatMap(r => stage.zones.map(z => r + '/' + z.name));
+}
+distinct(routes,4096);
+
+// 첫 구역 4가지와 나머지 세 곳을 섞는 모든 경우를 구간마다 검사한다.
+const orders = sections.map(() => new Set());
+for (let first=0; first<4; first++) for (let j=0; j<3; j++) for (let k=0; k<2; k++) {
+  const draws = [(first+.5)/4, (j+.5)/3, (k+.5)/2];
+  let n=0;
+  const nights = drawNights(() => draws[n++ % 3]);
+  distinct(nights.flat(),24);
+  sections.forEach((s,i) => orders[i].add(nights.map(row => row[i].name).join('/')));
+}
+orders.forEach(set => assert.equal(set.size,24));
+
+let state = 1719;
+function rng() {
+  state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+  return state / 4294967296;
+}
+let last = [];
+for (let i=0; i<500; i++) {
+  const nights = drawNights(rng, last);
+  distinct(nights.flat(),24);
+  nights[0].forEach((z,j) => assert.notEqual(z,last[j]));
+  last = nights[3];
+}
+
+const samples = 30000;
+const seen = new Set(), changed = new Set(), suits = new Set();
+let gotForm = 0, gotSet = 0, gotBoth = 0, guessedShoes = 0, gotShoes = 0;
+for (let i=0; i<samples; i++) {
+  const b = drawBuild(rng);
+  const { form, set, innate } = validate(b);
+  b.items.forEach(name => seen.add(name));
+  if (form) { gotForm++; changed.add(form[2]); }
+  if (set) { gotSet++; suits.add(set.name); }
+  if (form && set) gotBoth++;
+  const shoe = expectedGear(b);
+  guessedShoes += shoe.probability / 100;
+  if (shoe.targets.includes(describe(b).parts[9].family)) gotShoes++;
+  assert.equal(tagWeight(b,innate.family),50);
+}
+assert.equal(seen.size,168);
+assert.equal(changed.size,24);
+assert.equal(suits.size,12);
+near(gotForm/samples,forms,.015);
+near(gotSet/samples,pair+triple,.015);
+near(gotBoth/samples,forms*(pair+triple),.015);
+near(gotShoes/samples, guessedShoes/samples,.015);
+const pct = v => (100*v).toFixed(4)+'%';
+console.log('PASS · 12 examples / 168 parts / 24 transformations / 12 sets / 96 encounters');
+console.log('4,096 routes · 24 permutations per segment · 500 four-night blocks');
+console.log('exact · form',pct(forms),'two eligible',pct(both),'2pc only',pct(pair),'3pc',pct(triple),'form or set',pct(1-(1-forms)*(1-pair-triple)));
+console.log('seeded draws',samples,'· form',gotForm,'set',gotSet,'both',gotBoth);

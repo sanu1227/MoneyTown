@@ -2,6 +2,8 @@
 
 2026-12-19 KST · 확장 기획안 1차 · 구현 전
 
+> 1차안 기록. 현재 제안은 [막차 원정 2차 기획](fortune-night-run.md)과 [직원증 도감](fortune-guide.html)이다. 아래 여섯 칸 색 조합과 18전 구성은 이전 비교용으로 남긴다.
+
 [현재 전투 규칙](reboot-concept.md) · [파도랜드와 폐장조](fortune-world.md) · [Windows 0.15.0 조작법](fortune-play.md)
 
 > 보리　시후야, 노랑 하나만. 그럼 나 세트야.

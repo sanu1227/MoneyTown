@@ -1,0 +1,124 @@
+'use strict';
+
+// 기획 도감에서만 쓰는 추첨 규칙. 전투 결과나 승률을 계산하지 않는다.
+const slots = ['기질', '무기', '스킬', '스킬', '특성', '특성', '특성', '머리', '작업복', '신발', '궁극기', '유물'];
+const catalog = families.flatMap(f => f.parts.map(([name, effect], i) =>
+  ({ name, effect, family: f.name, type: partTypes[i] })));
+const findPart = new Map(catalog.map(item => [item.name, item]));
+const familyNames = families.map(f => f.name);
+
+function describe(build) {
+  const parts = build.items.map(name => findPart.get(name));
+  const [innate, weapon] = parts;
+  const skills = parts.slice(2, 4);
+  const forms = skills.map(skill =>
+    combinations.find(([w, s]) => w === weapon.family && s === skill.family));
+  const formIndex = forms.findIndex(Boolean);
+  const clothes = parts.slice(7, 10).map(item => item.family);
+  const match = clothes.find((tag, i) => clothes.indexOf(tag) !== i);
+  const set = families.find(f => f.name === match);
+  const count = clothes.filter(tag => tag === match).length;
+  return {
+    parts, innate, weapon, skills,
+    form: forms[formIndex], formIndex, set, count
+  };
+}
+
+function pick(list, rng) {
+  return list[Math.floor(rng() * list.length)];
+}
+
+function shuffled(list, rng) {
+  const copy = list.slice();
+  for (let end = copy.length - 1; end > 0; end--) {
+    const j = Math.floor(rng() * (end + 1));
+    [copy[end], copy[j]] = [copy[j], copy[end]];
+  }
+  return copy;
+}
+
+function drawFamily(a, b, rng) {
+  const roll = Math.floor(rng() * 100);
+  if (roll < 50) return a;
+  if (roll < 80) return b;
+  return familyNames.filter(tag => tag !== a && tag !== b)[Math.floor((roll - 80) / 2)];
+}
+
+function drawGift(a, b, friend, rng) {
+  const second = friend === a ? b : friend;
+  const third = pick(familyNames.filter(tag => tag !== a && tag !== second), rng);
+  const bag = shuffled([a, second, third], rng).map(tag =>
+    catalog.find(item => item.family === tag && item.type === '유물').name);
+  return { bag, won: pick(bag, rng) };
+}
+
+function drawBuild(rng = Math.random) {
+  const a = pick(familyNames, rng);
+  const weapon = pick(catalog.filter(part => part.type === '무기'), rng);
+  const support = weapon.family !== a ? weapon.family : pick(familyNames.filter(tag => tag !== a), rng);
+  const items = [catalog.find(part => part.type === '기질' && part.family === a).name, weapon.name];
+  for (const type of slots.slice(2, 11)) {
+    const tag = drawFamily(a, support, rng);
+    const choices = catalog.filter(part => part.family === tag && part.type === type && !items.includes(part.name));
+    items.push(pick(choices, rng).name);
+  }
+  // 도감은 추첨을 맡은 친구 한 명의 기질도 독립적으로 뽑는다.
+  const friend = pick(familyNames, rng);
+  const gift = drawGift(a, support, friend, rng);
+  items.push(gift.won);
+  const build = { items, support, friend, gift };
+  const { innate, form, set } = describe(build);
+  build.title = form?.[2] || set?.suit || innate.name;
+  build.story = families.find(f => f.name === a).about;
+  return build;
+}
+
+// 네 판 묶음을 새로 시작할 때는 바로 직전 판의 구역만 첫 후보에서 제외한다.
+function drawNights(rng = Math.random, last = []) {
+  const decks = sections.map((s, i) => {
+    const first = pick(s.zones.filter(z => z !== last[i]), rng);
+    return [first, ...shuffled(s.zones.filter(z => z !== first), rng)];
+  });
+  return Array.from({ length: 4 }, (_, i) => decks.map(deck => deck[i]));
+}
+
+// 각 칸의 번호는 slots와 일치한다. 앞쪽은 입장, 뒤쪽은 보스전 직전이다.
+const rewards = [
+  [[0, 1, 2], [4]],
+  [[7], [3]],
+  [[8], [5]],
+  [[10], [9]],
+  [[6], []],
+  [[11], []]
+];
+
+function tagWeight(build, family) {
+  const first = findPart.get(build.items[0]).family;
+  return family === first ? 50 : family === build.support ? 30 : 2;
+}
+
+function expectedGear(build) {
+  const head = findPart.get(build.items[7]).family;
+  const coat = findPart.get(build.items[8]).family;
+  const targets = [...new Set([head, coat])];
+  const probability = targets.reduce((sum, f) => sum + tagWeight(build, f), 0);
+  return { targets, probability, count: targets.length === 1 ? 3 : 2 };
+}
+
+function expectedForm(build) {
+  const w = findPart.get(build.items[1]).family;
+  const firstSkill = findPart.get(build.items[2]).family;
+  const matches = combinations.filter(row => row[0] === w);
+  const obtained = matches.find(row => row[1] === firstSkill);
+  const probability = obtained ? 100 : matches.reduce((sum, row) => sum + tagWeight(build, row[1]), 0);
+  return { obtained, probability, matches };
+}
+
+function giftOptions(build) {
+  if (build.gift) return build.gift.bag;
+  // 예시에서는 보조 계열이 친구 기질이다. 원래 예시의 유물을 포함한 세 후보를 구성한다.
+  const a = findPart.get(build.items[0]).family;
+  const b = build.support;
+  const third = familyNames.find(f => f !== a && f !== b);
+  return [a, b, third].map(f => catalog.find(p => p.family === f && p.type === '유물').name);
+}

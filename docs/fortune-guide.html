@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101637">
+  <title>실력겜 · 막차 원정 도감</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="fortune-guide/guide.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="width">
+      <div class="brand"><strong>실력겜</strong><span>막차 원정</span></div>
+      <nav aria-label="도감">
+        <button data-tab="pass" aria-current="page">직원증</button>
+        <button data-tab="index">부품 도감 <b>168</b></button>
+        <button data-tab="route">원정 지도 <b>96</b></button>
+      </nav>
+      <button id="rules" class="rules"><span aria-hidden="true">?</span> 추첨 규칙</button>
+    </div>
+  </header>
+  <main class="width">
+    <section id="pass" aria-label="내 직원증">
+      <div class="ticket">
+        <div class="identity">
+          <div class="credential"><span>파도랜드</span><i aria-hidden="true"></i><span>폐장조</span></div>
+          <div id="portrait"></div>
+          <div id="player"></div>
+          <div id="crew" role="group" aria-label="직원증 인물 바꾸기"></div>
+          <button id="draw" class="loud"></button>
+        </div>
+        <div class="loadout">
+          <div class="controls">
+            <div class="paging">
+              <button id="prev" aria-label="이전 예시"></button>
+              <strong id="counter"></strong>
+              <button id="next" aria-label="다음 예시"></button>
+            </div>
+            <div class="tools">
+              <button id="growth" class="outline">성장 과정</button>
+              <button id="compare" class="outline"></button>
+            </div>
+          </div>
+          <div id="caption">
+            <div class="picker">
+              <h1 id="build-title"></h1>
+              <select id="pick-build" aria-label="다른 빌드 보기"></select>
+            </div>
+            <p id="subtitle"></p>
+          </div>
+          <div id="gear" aria-label="빌드 구성"></div>
+          <div id="outcome"></div>
+        </div>
+      </div>
+      <aside id="story" aria-label="어떤 일이 벌어질까"></aside>
+    </section>
+    <section id="index" class="paper" aria-label="부품 도감" hidden>
+      <div class="page-head">
+        <h1>부품 도감</h1>
+        <div class="switch" id="mode" role="group" aria-label="도감 종류">
+          <button data-mode="parts">부품 168</button>
+          <button data-mode="forms">변형기 24</button>
+          <button data-mode="sets">장비 세트 12</button>
+        </div>
+      </div>
+      <div class="catalog-tools">
+        <div id="filters">
+          <input type="search" id="search" aria-label="이름이나 효과로 검색" placeholder="이름이나 효과로 검색" maxlength="80">
+          <select id="family" aria-label="계열"></select>
+          <select id="type" aria-label="종류"></select>
+          <button class="outline" id="reset">초기화</button>
+        </div>
+        <div class="result-line"><b id="found" aria-live="polite"></b><span id="index-hint"></span></div>
+      </div>
+      <div id="results"></div>
+    </section>
+    <section id="route" class="paper" aria-label="원정 지도" hidden>
+      <div class="page-head">
+        <h1>원정 지도</h1>
+        <div class="switch" id="nights" role="group" aria-label="연속 네 판 중 보기">
+          <button data-night="0">첫째 밤</button>
+          <button data-night="1">둘째 밤</button>
+          <button data-night="2">셋째 밤</button>
+          <button data-night="3">넷째 밤</button>
+        </div>
+        <button class="outline" id="shuffle">노선 다시 뽑기</button>
+      </div>
+      <p class="map-note">한 판에 6개 구역, 12~24전. 같은 방에서 네 판을 마치면 24개 구역에 전부 들러. 밤과 구역을 눌러 상대를 확인해 봐.</p>
+      <div class="map-body">
+        <div id="stops" role="group" aria-label="방문할 구역"></div>
+        <div id="station"></div>
+      </div>
+    </section>
+    <footer><b>파도랜드 · 폐장조</b><span>막차 원정 기획안 02 &nbsp;/&nbsp; 게임 적용 전</span></footer>
+    <p id="announce" class="sr" role="status"></p>
+  </main>
+  <dialog id="detail" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close" aria-label="닫기" autofocus></button></div>
+    <div id="dialog-content"></div>
+  </dialog>
+  <noscript>도감을 열려면 자바스크립트를 켜 주세요.</noscript>
+  <script src="fortune-guide/parts.js"></script>
+  <script src="fortune-guide/builds.js"></script>
+  <script src="fortune-guide/stages.js"></script>
+  <script src="fortune-guide/rules.js"></script>
+  <script src="fortune-guide/guide.js"></script>
+</body>
+</html>
