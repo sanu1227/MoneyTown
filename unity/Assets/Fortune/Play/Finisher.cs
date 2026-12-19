@@ -71,7 +71,7 @@ namespace Sillyeok
                 if(beat.Hit.To>=0) {
                     ui.Star(p,34+(i%3)*4,side*(36*i+180*t),fade);
                 } else if(game.Stage==0) {
-                    TossCoin(p,t*13+i,fade);
+                    TossToken(p,t*13+i,fade);
                 } else if(game.Stage==1) {
                     var b=p+new Vector2(-side*18,28*Mathf.Sin(i+6*t));
                     var a=p+new Vector2(-side*52,37);

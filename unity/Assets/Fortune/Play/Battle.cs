@@ -147,7 +147,7 @@ namespace Sillyeok
             ui.ArenaOffset=Vector2.zero;
             ui.NextGroup();
             int chainEnd=VisibleChainEnd(beat,tick);
-            drumRect=default;
+            recordRect=default;
             if(!ShowingHistory) {
                 PlayerLabels(chainEnd>=0 || beat.Recap,tick);
                 HoldReturn(beat,wind);

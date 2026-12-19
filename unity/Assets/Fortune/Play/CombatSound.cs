@@ -140,17 +140,17 @@ namespace Sillyeok
                 Note(s,at+.125f,note*2,.19f,.20f);
             }
             switch(pair) {
-                case Duo.Mallet:
+                case Duo.MalletBeat:
                     Pound(0,147); Pound(.125f,196); Bell(.25f,784); break;
-                case Duo.Powder:
+                case Duo.PopSmash:
                     Pound(0,196); Fold(.125f,392); Pound(.375f,147); break;
-                case Duo.Parcel:
+                case Duo.AirHammer:
                     Wing(0,392); Pound(.25f,196); Pound(.375f,147); break;
-                case Duo.Plum:
+                case Duo.PopBeat:
                     Fold(0,392); Bell(.1875f,784); Fold(.3125f,587); break;
-                case Duo.Dawn:
+                case Duo.AirBeat:
                     Bell(0,587); Wing(.1875f,392); Bell(.375f,880); break;
-                case Duo.Gale:
+                case Duo.PopGale:
                     Fold(0,587); Wing(.125f,392); Wing(.3125f,587); break;
             }
             return Clip(Duo.Name(pair),s);

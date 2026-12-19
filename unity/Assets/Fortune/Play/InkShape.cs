@@ -218,7 +218,7 @@ namespace Sillyeok
             mesh.Clear();
             var r=rectTransform.rect;
             if(mode==9) {
-                new DuoArt(mesh,r.width,((Color32)color).a).Draw((int)amount);
+                new DuoArt(mesh,r,((Color32)color).a).Draw((int)amount);
                 return;
             }
             if(mode==8) {

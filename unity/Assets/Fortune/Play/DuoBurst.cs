@@ -5,6 +5,18 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Keep the badge below the rival's paws when there is enough room.
+        // Ease between arcs so a moving pair cannot snap the string across the screen.
+        static float CordBend(Vector2 a,Vector2 b,float rivalSize)
+        {
+            float length=Vector2.Distance(a,b);
+            var mid=(a+b)*.5f;
+            float normal=Mathf.Min(102,length*.18f)*(1-2*Smooth((mid.y-525)/108));
+            float across=1-Smooth((Mathf.Abs(mid.x-OpponentX)-rivalSize*.43f-14)/93);
+            float drop=Mathf.Min(Mathf.Min(302,length*.55f),2*(OpponentY+65-mid.y));
+            return Mathf.Lerp(normal,Mathf.Max(normal,drop),across);
+        }
+
         // The two ends tug together on the same quadratic as the ground cord.
         // This pass is under the fighters. It never points to a future target.
         void KnotCrest(Vector2 start,Vector2 end,float bend,float t)
@@ -32,7 +44,7 @@ namespace Sillyeok
             float r=(54+83*reach)*size;
             int kind=DuoId(beat.Hit.From,beat.Hit.Partner);
             switch(kind) {
-                case Duo.Mallet:
+                case Duo.MalletBeat:
                     Ripple(point,r*2.32f,1,0x30e6ff,opacity);
                     Ripple(point,r*1.78f,1,0xffc50b,opacity*.85f);
                     for(int side=-1;side<=1;side+=2) {
@@ -40,27 +52,27 @@ namespace Sillyeok
                         Slash(point,end+new Vector2(side*.5f,0)*r,end*1.35f-point*.35f,27,0,opacity);
                     }
                     break;
-                case Duo.Powder:
-                    Flour(point,r,t,size,opacity);
+                case Duo.PopSmash:
+                    Kernels(point,r,t,size,opacity);
                     break;
-                case Duo.Parcel:
+                case Duo.AirHammer:
                     Wings(point,r,0,opacity);
                     for(int side=-1;side<=1;side+=2) {
                         var tip=point+new Vector2(side,.74f)*r;
                         Slash(point,point+new Vector2(side*.23f,1.06f)*r,tip,31,0,opacity);
                     }
                     break;
-                case Duo.Plum:
+                case Duo.PopBeat:
                     Ripple(point,r*1.74f,1,0xffcf3e,opacity);
-                    Blossom(point,r,t,opacity);
+                    PopRhythm(point,r,t,size,opacity);
                     break;
-                case Duo.Dawn:
+                case Duo.AirBeat:
                     Wings(point,r,-.22f,opacity);
                     Ripple(point,r*1.91f,.88f,0x50d7ff,opacity);
                     Ripple(point+Vector2.down*(.25f*r),r*1.45f,.84f,Milk,opacity);
                     break;
-                case Duo.Gale:
-                    Gust(point,r,t,opacity);
+                case Duo.PopGale:
+                    Gust(point,r,t,size,opacity);
                     break;
             }
         }
@@ -71,7 +83,7 @@ namespace Sillyeok
             ui.Oval(p.x,p.y,span,span*height,color,6,opacity);
         }
 
-        void Flour(Vector2 p,float r,float t,float size,float alpha)
+        void Kernels(Vector2 p,float r,float t,float size,float alpha)
         {
             ui.Dust(p.x,p.y+r*.29f,-1,1.51f*r,r*.74f,alpha);
             ui.Dust(p.x,p.y+r*.29f,1,1.51f*r,r*.74f,alpha);
@@ -80,10 +92,8 @@ namespace Sillyeok
                 var at=p+dir*r*(.81f+(i%3)*.28f);
                 at.y+=r*(t*t*1.30f-.07f);
                 float tilt=i*31+t*169;
-                float w=(i%3==0?27:19)*size;
-                ui.Box(at.x-w*.5f,at.y-w*.45f,w,.9f*w,Ink,0,alpha,tilt);
-                w*=.72f;
-                ui.Box(at.x-w*.5f,at.y-w*.45f,w,.9f*w,i%3==0?Sun:Milk,0,alpha,tilt);
+                float w=(i%3==0?42:31)*size;
+                ui.Prop(ParkProp.Kernel,at,w,w,tilt,alpha);
             }
         }
 
@@ -99,20 +109,18 @@ namespace Sillyeok
             }
         }
 
-        void Blossom(Vector2 p,float r,float t,float opacity)
+        void PopRhythm(Vector2 p,float r,float t,float size,float opacity)
         {
-            for(int i=0;i<5;i++) {
-                var dir=Spoke(i*1.256637f+.64f*t-1.57f);
-                var a=p+dir*(r*.18f);
-                var b=p+dir*r*1.4f;
-                var bend=p+(dir+Behind(dir)*.21f)*r;
-                ui.Stroke(a,bend,b,52,Ink,opacity);
-                ui.Stroke(a,bend,b,42,0xe40055,opacity);
-                ui.Stroke(a,bend,b,23,0xffe4ef,opacity);
+            Ripple(p,r*2.52f,1,0x30e6ff,opacity);
+            for(int i=0;i<6;i++) {
+                var dir=Spoke(i*Mathf.PI/3+.75f*t-1.57f);
+                var tip=p+dir*(r*1.27f);
+                float w=(i%2==0?43:33)*size;
+                ui.Prop(ParkProp.Kernel,tip,w,w,i*60-t*73,opacity);
             }
         }
 
-        void Gust(Vector2 p,float r,float t,float opacity)
+        void Gust(Vector2 p,float r,float t,float size,float opacity)
         {
             for(int i=0;i<3;i++) {
                 var dir=Spoke(i*2.094395f+3.7f*t);
@@ -124,6 +132,7 @@ namespace Sillyeok
                 ui.Stroke(a,bend,b,14,Aqua,opacity);
                 var trail=bend*.78f+p*.22f;
                 ui.Stroke(a,trail,b-dir*r*.16f,7,Sun,opacity);
+                ui.Prop(ParkProp.Kernel,b,41*size,41*size,i*120+220*t,opacity);
             }
         }
     }

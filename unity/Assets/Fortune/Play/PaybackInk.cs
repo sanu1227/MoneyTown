@@ -30,11 +30,10 @@ namespace Sillyeok
             }
         }
 
-        // A double-headed hand drum with a painted return arrow. The two
-        // clappers spin freely. Its position gives no hint of the next target.
-        Rect drumRect;
-        Vector2 drumAt;
-        int drumStep=-100,drumRoll=-1;
+        // The record announces a return. Its position never hints at the next target.
+        Rect recordRect;
+        Vector2 recordAt;
+        int recordStep=-100,recordRoll=-1;
 
         Vector2 ReturnHand(Figure source,float t)
         {
@@ -44,9 +43,9 @@ namespace Sillyeok
             return new Vector2(Mathf.Clamp(p.x,63,1537),Mathf.Clamp(p.y,202,749));
         }
 
-        bool RecentDrum(int roll) => drumRoll==roll && game.Now>=drumStep && game.Now-drumStep<=8;
+        bool RecentRecord(int roll) => recordRoll==roll && game.Now>=recordStep && game.Now-recordStep<=8;
 
-        // Place the waiting drum beside the injured player or the general
+        // Place the record beside the injured player or rival
         // after the previous amount, names and cheers have claimed their space.
         void HoldReturn(HitBeat beat,float wind)
         {
@@ -54,12 +53,12 @@ namespace Sillyeok
             var source=Body(game.Actor);
             float t=1-Mathf.Clamp01(wind/Technique.Windup(Technique.Payback,false));
             var p=ReturnHand(source,t);
-            bool same=RecentDrum(game.Roll);
+            bool same=RecentRecord(game.Roll);
             float right=source.Chest.x+source.Size*.43f-13;
             float left=source.Chest.x-source.Size*.43f-95;
             float y=p.y-54;
             bool preferLeft=source.Ground.x>800;
-            if(same) preferLeft=drumAt.x<source.Chest.x;
+            if(same) preferLeft=recordAt.x<source.Chest.x;
             else if(numberRect.width>0) preferLeft=numberRect.center.x>=source.Chest.x;
             labelSpace.Start(108,108,142);
             for(int row=0;row<5;row++) {
@@ -70,45 +69,30 @@ namespace Sillyeok
             }
             if(labelSpace.Cost==float.MaxValue) labelSpace.Offer(p.x-54,y,0,0,true);
             if(labelSpace.Cost==float.MaxValue) return;
-            drumRect=labelSpace.Best;
-            drumAt=drumRect.center;
-            drumStep=game.Now;
-            drumRoll=game.Roll;
-            ReturnDrum(drumAt,game.Healing,t,.78f+.22f*Smooth(3*t));
+            recordRect=labelSpace.Best;
+            recordAt=recordRect.center;
+            recordStep=game.Now;
+            recordRoll=game.Roll;
+            ReturnRecord(recordAt,game.Healing,t,.78f+.22f*Smooth(3*t));
         }
 
-        void ReturnDrum(Vector2 p,bool medicine,float t,float scale)
+        void ReturnRecord(Vector2 p,bool medicine,float t,float scale)
         {
-            int rim=medicine?0x0a826e:0xb21137;
-            int color=medicine?0x84ffcd:0xff7861;
-            float angle=feedback>0?Mathf.PI*(.22f+2.15f*t):.36f;
-            var arm=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle))*scale;
+            float angle=feedback>0?-263*t:-17;
+            ui.Prop(medicine?ParkProp.Refill:ParkProp.Rebound,p,93*scale,93*scale,angle);
+            // Keep the return arrow upright even while the record spins.
             Vector2 Pt(float x,float y) => p+new Vector2(x,y)*scale;
-            void Bead(Vector2 at,float w,int dye) => ui.Oval(at.x,at.y,w*scale,w*scale,dye);
-            for(int sign=-1;sign<=1;sign+=2) {
-                var tip=p+arm*(sign*44);
-                var elbow=p+arm*(sign*28)-Behind(arm)*(sign*10);
-                ui.Stroke(p,elbow,tip,7*scale,Ink);
-                ui.Stroke(p,elbow,tip,3*scale,Sun);
-                Bead(tip,16,Ink);
-                Bead(tip,10,color);
-            }
-            Bead(p,68,Ink);
-            Bead(p,61,rim);
-            Bead(Pt(0,-2),52,Sun);
-            Bead(Pt(0,-2),45,Ink);
-            Bead(Pt(0,-2),40,Milk);
-            var turn=Pt(5,-10);
-            ui.Stroke(Pt(-10,10),Pt(20,10),turn,6*scale,rim);
-            ui.Box(p.x-8*scale,p.y-13*scale,16*scale,6*scale,rim);
+            ui.Oval(p.x,p.y,43*scale,43*scale,Ink);
+            ui.Stroke(Pt(-10,10),Pt(20,10),Pt(6,-9),6*scale,White);
+            ui.Box(p.x-9*scale,p.y-12*scale,17*scale,6*scale,White);
             for(int sign=-1;sign<=1;sign+=2)
-                ui.Box(p.x-15*scale,p.y+(-13+sign*4)*scale,13*scale,6*scale,rim,rotation:-sign*42);
+                ui.Box(p.x-15*scale,p.y+(-12+sign*4)*scale,13*scale,6*scale,White,rotation:-sign*42);
         }
 
         void SendReturn(HitBeat beat,Figure source,Vector2 target)
         {
             float t=beat.FlightProgress;
-            var from=!beat.Recap && RecentDrum(beat.Hit.Root)?drumAt:ReturnHand(source,1);
+            var from=!beat.Recap && RecentRecord(beat.Hit.Root)?recordAt:ReturnHand(source,1);
             var end=Vector2.Lerp(from,target,t);
             if(feedback>0) {
                 float arc=Mathf.Min(108,Mathf.Max(0,Mathf.Min(from.y,target.y)-148));
@@ -122,7 +106,7 @@ namespace Sillyeok
                 ui.Stroke(tail,mid,end,10,beat.Damaging?0xff806c:0x8fffc0);
                 ui.Stroke(tail,mid,end,4,Milk);
             }
-            ReturnDrum(end,!beat.Damaging,1+t,1+.19f*Hop(t));
+            ReturnRecord(end,!beat.Damaging,1+t,1+.19f*Hop(t));
         }
     }
 }

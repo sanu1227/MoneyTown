@@ -4,59 +4,66 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    // A cut-paper crest is a single UI mesh. Draw in a 160-square design space
-    // so the same mark works on the cord, the scorebook and a printed page.
+    internal enum ParkProp { Token=Duo.Count, Capsule, Rebound, Refill, Kernel, Lid, Cup, Vinyl, Count }
+
+    // Single UI mesh for a pair of props or an airborne item. The ticket
+    // colors, material and outlines need to hold up at 800x450 too.
     internal readonly struct DuoArt
     {
         readonly VertexHelper mesh;
-        readonly float scale;
+        readonly Vector2 scale;
         readonly byte opacity;
-        const int Gold=0xffad13, Orange=0xee5c15, Raspberry=0xe10741, Grape=0x7922c2,
-                  Blue=0x1a61c7, Sky=0x91edff, Petal=0xff3b8a;
-        public DuoArt(VertexHelper output,float size,byte alpha)
+        const int Gold=0xffad13, Orange=0xe06c0a, Raspberry=0xc90e38, Grape=0x7922c2,
+                  Blue=0x1756cb, Sky=0x97ebff, Ruby=0xff2547;
+        public DuoArt(VertexHelper output,Rect rect,byte alpha)
         {
             mesh=output;
-            scale=size/160;
+            scale=new Vector2(rect.width/160,-rect.height/160);
             opacity=alpha;
         }
 
         public void Draw(int kind)
         {
             switch(kind) {
-                case Duo.Mallet:
-                    Gong(new Vector2(-5,-5),46);
-                    Hammer();
+                case Duo.MalletBeat:
+                    Tambourine(new Vector2(-22,-13),51);
+                    Hammer(new Vector2(33,13),.96f);
                     break;
-                case Duo.Powder:
-                    Fan(false);
-                    Hammer();
+                case Duo.PopSmash:
+                    Popcorn(new Vector2(-21,-6),.96f);
+                    Hammer(new Vector2(35,12),.96f);
                     break;
-                case Duo.Parcel:
+                case Duo.AirHammer:
                     Wings();
-                    Package();
+                    Hammer(new Vector2(23,3),.93f);
                     break;
-                case Duo.Plum:
-                    Fan(true);
-                    Gong(new Vector2(0,12),34);
-                    Flower(new Vector2(0,12),20);
+                case Duo.PopBeat:
+                    Popcorn(new Vector2(-20,-6),.95f);
+                    Tambourine(new Vector2(30,22),44);
                     break;
-                case Duo.Dawn:
+                case Duo.AirBeat:
                     Wings();
-                    Gong(new Vector2(0,4),38);
-                    Glint(new Vector2(24,-21),20);
+                    Tambourine(new Vector2(0,10),47);
                     break;
-                case Duo.Gale:
+                case Duo.PopGale:
                     Wings();
-                    Fan(false,.76f);
-                    Flower(new Vector2(0,-5),14);
+                    Popcorn(new Vector2(0,16),.85f);
                     break;
+                case (int)ParkProp.Token: Token(); break;
+                case (int)ParkProp.Capsule: CapsuleTop(); CapsuleBase(); break;
+                case (int)ParkProp.Rebound: Vinyl(Ruby); break;
+                case (int)ParkProp.Refill: Vinyl(0x21e0a5); break;
+                case (int)ParkProp.Kernel: Kernel(Vector2.zero,74); break;
+                case (int)ParkProp.Lid: CapsuleTop(); break;
+                case (int)ParkProp.Cup: CapsuleBase(); break;
+                case (int)ParkProp.Vinyl: Vinyl(Sun); break;
             }
         }
 
         void Point(Vector2 p,int color)
         {
             var tint=new Color32((byte)(color>>16),(byte)(color>>8),(byte)color,opacity);
-            mesh.AddVert(new Vector2(p.x,-p.y)*scale,tint,Vector2.zero);
+            mesh.AddVert(Vector2.Scale(p,scale),tint,Vector2.zero);
         }
 
         void Quad(Vector2 a,Vector2 b,Vector2 c,Vector2 d,int tint)
@@ -70,23 +77,24 @@ namespace Sillyeok
             mesh.AddTriangle(i,i+2,i+3);
         }
 
-        // All disks of a crest share the same unit circle.
-        static readonly Vector2[] circle=Circle();
-        static Vector2[] Circle()
+        static readonly Vector2[] circle=Directions(24);
+        static readonly Vector2[] star=Directions(10);
+        static Vector2[] Directions(int count)
         {
-            var unit=new Vector2[28];
-            for(int i=0;i<unit.Length;i++) {
-                float a=2*Mathf.PI*i/unit.Length;
-                unit[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
+            var unit=new Vector2[count];
+            for(int i=0;i<count;i++) {
+                float a=2*Mathf.PI*i/count;
+                unit[i]=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
             }
             return unit;
         }
-        void Disk(Vector2 p,float r,int tint)
+
+        void Disk(Vector2 p,float r,int tint,int stride=1)
         {
             int n=mesh.currentVertCount;
-            for(int i=0;i<circle.Length;i++) {
+            for(int i=0;i<circle.Length;i+=stride) {
                 Point(p+circle[i]*r,tint);
-                if(i>=2) mesh.AddTriangle(n,n+i-1,n+i);
+                if(i>=2*stride) mesh.AddTriangle(n,mesh.currentVertCount-2,mesh.currentVertCount-1);
             }
         }
 
@@ -97,78 +105,12 @@ namespace Sillyeok
             Quad(p-x-y,p+x-y,p+x+y,p-x+y,tint);
         }
 
-        void Gong(Vector2 p,float r)
+        void Emblem(Vector2 p,float r,int tint)
         {
-            Disk(p,r,Ink);
-            Disk(p,r*.88f,Blue);
-            Disk(p,r*.77f,Sky);
-            Disk(p,r*.70f,Ink);
-            Disk(p,r*.60f,Orange);
-            Disk(p+new Vector2(0,-.06f*r),r*.52f,Sun);
-            Disk(p,r*.28f,Ink);
-            Disk(p,r*.19f,Gold);
-            Disk(p+new Vector2(-.08f,-.09f)*r,r*.105f,White);
-        }
-
-        void Hammer()
-        {
-            Vector2 u=new Vector2(.80f,-.60f),v=new Vector2(.60f,.80f);
-            var p=new Vector2(24,9);
-            var h=p-45*u;
-            Box(h,u,54,11,Ink);
-            Box(h,u,49,6,Raspberry);
-            Box(h-3*v,u,49,2,Sun);
-            Box(p,v,37,25,Ink);
-            Box(p,v,31,19,Orange);
-            Box(p+4*u,v,31,11,Gold);
-            Box(p+12*u,v,30,3,Milk);
-            for(int side=-1;side<=1;side+=2) {
-                Box(p+22*side*v,v,7,21,Ink);
-                Box(p+22*side*v,v,4,19,Raspberry);
-            }
-            Glint(p+u*28+v*9,15);
-        }
-
-        void Wings()
-        {
-            // Separated tips make the crane recognizable at half resolution.
-            for(int side=-1;side<=1;side+=2) {
-                var root=new Vector2(side*14,17);
-                for(int i=2;i>=0;i--) {
-                    var tip=new Vector2(side*(78-i*6),-51+i*27);
-                    var bend=new Vector2(side*(51-i*3),-22+i*18);
-                    var heel=new Vector2(side*(67-i*8),-7+i*21);
-                    Quad(root+Vector2.up*31,bend,tip,heel,Ink);
-                    Quad(root+Vector2.down*14,root+Vector2.up*31,heel,heel+new Vector2(-side*13,12),Ink);
-                    var edge=heel+new Vector2(-side*6,-4);
-                    Quad(root+Vector2.up*25,bend+Vector2.down*6,tip+new Vector2(-side*8,15),edge,Milk);
-                    Quad(root+Vector2.down*10,root+Vector2.up*19,edge,heel+new Vector2(-side*15,6),Grape);
-                    Quad(root+Vector2.down*3,root+Vector2.up*19,edge,heel+new Vector2(-side*15,1),0xe3c5ff);
-                }
-            }
-        }
-
-        void Package()
-        {
-            var p=new Vector2(0,16);
-            var u=new Vector2(.99f,-.14f);
-            var v=new Vector2(.14f,.99f);
-            Box(p,u,40,31,Ink);
-            Box(p,u,34,25,0xb21337);
-            Box(p-5*v,u,34,19,0xff3947);
-            Box(p-20*v,u,44,13,Ink);
-            Box(p-20*v,u,38,7,Gold);
-            Box(p,u,10,26,Ink);
-            Box(p,u,6,26,Sun);
-            for(int side=-1;side<=1;side+=2) {
-                var knot=p-40*v+side*u*15;
-                Disk(knot,15,Ink);
-                Disk(knot,9,Raspberry);
-                Disk(knot+Vector2.up*3,4,Milk);
-            }
-            Disk(p-34*v,13,Ink);
-            Disk(p-34*v,8,Sun);
-            Glint(p+u*21,12);
+            int root=mesh.currentVertCount;
+            Point(p,tint);
+            for(int i=0;i<10;i++) Point(p+star[i]*(i%2==0?r:r*.51f),tint);
+            for(int i=0;i<10;i++) mesh.AddTriangle(root,root+1+i,root+1+(i+1)%10);
         }
 
         void Glint(Vector2 p,float r)
@@ -177,37 +119,147 @@ namespace Sillyeok
             Quad(p+Vector2.up*r,p+Vector2.right*r*.3f,p+Vector2.down*r,p+Vector2.left*r*.3f,White);
         }
 
-        void Flower(Vector2 p,float r)
+        void Token()
         {
-            for(int edge=0;edge<=1;edge++) for(int i=0;i<5;i++) {
-                var dir=circle[(int)(i*5.6f+21.5f)%circle.Length];
-                Disk(p+dir*(r*.68f),r*(edge==0?.66f:.46f),edge==0?Ink:Petal);
-            }
-            Disk(p,.41f*r,Gold);
-            Disk(p,.24f*r,Milk);
+            var p=Vector2.zero;
+            Disk(p,78,Ink);
+            Disk(p,69,Orange);
+            p.y=-5;
+            Disk(p,64,Sun);
+            Disk(p,54,Orange);
+            Disk(p,48,Gold);
+            Emblem(p,46,Ink);
+            Emblem(p,32,Sun);
+            Glint(new Vector2(-36,-40),18);
         }
 
-        static Vector2 Spoke(int i) => circle[(i+16)%circle.Length];
-
-        void Fan(bool blue,float factor=1)
+        void Tambourine(Vector2 p,float r)
         {
-            var p=new Vector2(0,31*factor);
-            float r=77*factor;
-            for(int i=0;i<10;i++) {
-                var a=Spoke(i)*r;
-                var b=Spoke(i+1)*r;
-                int fill=blue?(i%2==0?Aqua:Sky):(i%2==0?Sun:Milk);
-                Quad(p,p+a,p+b,p,Ink);
-                Quad(p+a*.11f,p+Vector2.Lerp(a,b,.08f)*.93f,
-                     p+Vector2.Lerp(a,b,.92f)*.93f,p+b*.11f,fill);
-                Quad(p+a*.78f,p+a*.92f,p+b*.92f,p+b*.78f,blue?Blue:Raspberry);
-                Quad(p,p+a*.54f,p+b*.54f,p,Ink);
-                var ray=(a+b)*.5f;
-                var edge=new Vector2(-ray.y,ray.x)*.025f;
-                Quad(p-edge,p+ray*.55f-edge,p+ray*.55f+edge,p+edge,Gold);
+            for(int i=0;i<24;i+=4) {
+                var at=p+circle[i]*(.82f*r);
+                Disk(at,.24f*r,Ink,3);
+                Disk(at,.15f*r,Sky,3);
             }
-            Disk(p,12*factor,Ink);
-            Disk(p,6*factor,Gold);
+            Disk(p,r*.86f,Ink);
+            Disk(p,r*.73f,Blue);
+            Emblem(p,r*.65f,Ink);
+            Emblem(p,r*.54f,Sun);
+            Glint(p+r*new Vector2(-.39f,-.41f),.25f*r);
+        }
+
+        void Hammer(Vector2 p,float f)
+        {
+            var u=new Vector2(.80f,-.60f);
+            var v=new Vector2(.60f,.80f);
+            var h=p-(52*f)*u;
+            Box(h,u,47*f,12*f,Ink);
+            Box(h,u,42*f,6*f,Blue);
+            Box(h-3*f*v,u,40*f,1.6f,Sky);
+            var joint=p-13*f*v;
+            var face=p+14*f*v;
+            Disk(joint,34*f,Ink);
+            Box(p,v,15*f,34*f,Ink);
+            Disk(joint,27*f,Ruby);
+            Box(p,v,15*f,27*f,Raspberry);
+            Box(joint+19*f*u,v,17*f,4*f,Milk);
+            Disk(face,33*f,Ink);
+            Disk(face,26*f,Ruby);
+            Emblem(face,23*f,Sun);
+            Glint(p-33*f*v-14*f*u,13*f);
+        }
+
+        void Wings()
+        {
+            // White primary feathers are offset from the prop even at half size.
+            for(int side=-1;side<=1;side+=2) {
+                Vector2 W(float x,float y) => new Vector2(side*x,y);
+                for(int i=2;i>=0;i--) {
+                    float x=79-5*i,y=-67+37*i;
+                    var tip=W(x,y);
+                    var baseTop=W(5,-13+i*18);
+                    var baseBottom=W(12,34+i*13);
+                    var edge=W(x-8,y+43);
+                    Quad(baseTop,tip,edge,baseBottom,Ink);
+                    Quad(baseTop+W(0,9),tip+W(-8,15),edge+W(-5,-4),baseBottom+W(0,-9),Grape);
+                    Quad(baseTop+W(0,9),tip+W(-8,15),edge+W(-7,-13),baseBottom+W(0,-21),Milk);
+                }
+            }
+        }
+
+        void Kernel(Vector2 p,float r)
+        {
+            for(int layer=0;layer<2;layer++) {
+                float lobe=(layer==0?.55f:.41f)*r;
+                int tint=layer==0?Ink:Milk;
+                Disk(p+r*new Vector2(-.06f,-.41f),lobe,tint,2);
+                Disk(p+r*new Vector2(-.43f,.16f),lobe,tint,2);
+                Disk(p+r*new Vector2(.43f,.08f),lobe,tint,2);
+                Disk(p+r*new Vector2(.12f,.38f),lobe,tint,2);
+            }
+            Disk(p+new Vector2(.09f,.23f)*r,.28f*r,Gold,3);
+            Disk(p,.23f*r,Sun,3);
+        }
+
+        void Popcorn(Vector2 p,float f)
+        {
+            for(int i=-1;i<=1;i++)
+                Kernel(p+new Vector2(i*25,-35+13*Mathf.Abs(i))*f,24*f);
+            Vector2 L(float x,float y) => p+new Vector2(x,y)*f;
+            Quad(L(-55,-16),L(55,-16),L(39,63),L(-39,63),Ink);
+            Quad(L(-46,-8),L(46,-8),L(32,55),L(-32,55),Ruby);
+            for(int side=-1;side<=1;side+=2)
+                Quad(L(side*12,-8),L(side*30,-8),L(side*21,55),L(side*8,55),Milk);
+            Box(L(0,-9),Vector2.right,57*f,10*f,Ink);
+            Box(L(0,-9),Vector2.right,50*f,4*f,Sun);
+        }
+
+        void Half(Vector2 p,float r,bool upper,int tint)
+        {
+            int n=mesh.currentVertCount,start=upper?18:6;
+            for(int i=0;i<=12;i++) {
+                Point(p+circle[(start+i)%24]*r,tint);
+                if(i>=2) mesh.AddTriangle(n,n+i-1,n+i);
+            }
+        }
+
+        void CapsuleTop()
+        {
+            var p=Vector2.zero;
+            Half(p,78,true,Ink);
+            Half(p,68,true,0x168fec);
+            Half(p,58,true,Sky);
+            Emblem(new Vector2(4,-17),40,Ink);
+            Emblem(new Vector2(4,-17),30,Sun);
+            Disk(new Vector2(-32,-37),11,White,2);
+        }
+
+        void CapsuleBase()
+        {
+            var p=Vector2.zero;
+            Half(p,78,false,Ink);
+            Half(p,68,false,Raspberry);
+            Half(p,56,false,Ruby);
+            Box(p,Vector2.right,78,9,Ink);
+            Box(p,Vector2.right,70,3,Milk);
+            Disk(p,20,Ink,2);
+            Disk(p,12,Gold,2);
+            Glint(new Vector2(37,28),13);
+        }
+
+        void Vinyl(int band)
+        {
+            var p=Vector2.zero;
+            Disk(p,78,Ink);
+            Disk(p,70,band);
+            Disk(p,63,Ink);
+            Disk(p,53,0x4b4970);
+            Disk(p,48,Ink);
+            for(int i=0;i<24;i+=12)
+                Quad(circle[i+2]*37,circle[i+3]*59,circle[i+5]*59,circle[i+4]*37,Milk);
+            Disk(p,38,band);
+            Disk(p,21,Ink);
+            Disk(p,11,Milk);
+            Glint(new Vector2(-41,-39),12);
         }
     }
 }

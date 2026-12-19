@@ -242,6 +242,8 @@ namespace Sillyeok
                 ui.Rays(point,progress,(beat.Finisher?.98f:.77f)*(1-progress));
             }
             ui.NextGroup();
+            // The opened capsule and loose tokens fly behind faces and held props.
+            if(h!=null && h.Cause==Technique.Pouch && beat.Landed) OpenCapsule(beat,point);
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;
             int count=0;

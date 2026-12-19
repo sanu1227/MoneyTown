@@ -52,9 +52,9 @@ namespace Sillyeok
                         game.Now-game.Latest.At>=4+HitBeat.Flight;
                     if(waiting) {
                         drums++;
-                        farDrum=Mathf.Max(farDrum,Vector2.Distance(drumRect.center,Body(game.Actor).Chest));
-                        if(drumRect.width<=0 || drumRect.Overlaps(numberRect) ||
-                            drumRect.yMin<142 || drumRect.yMax>805 || drumRect.xMin<0 || drumRect.xMax>1600) {
+                        farDrum=Mathf.Max(farDrum,Vector2.Distance(recordRect.center,Body(game.Actor).Chest));
+                        if(recordRect.width<=0 || recordRect.Overlaps(numberRect) ||
+                            recordRect.yMin<142 || recordRect.yMax>805 || recordRect.xMin<0 || recordRect.xMax>1600) {
                             covered++; flags|=64;
                         }
                     }
@@ -84,7 +84,7 @@ namespace Sillyeok
                         visible++;
                         if(box.yMin<129 || box.yMax>808 || box.xMin<0 || box.xMax>1600) { outside++; flags|=8; }
                         if(box.Overlaps(numberRect)) { overHit++; flags|=4; }
-                        if(waiting && (box.Overlaps(drumRect) || tag.Overlaps(drumRect))) {
+                        if(waiting && (box.Overlaps(recordRect) || tag.Overlaps(recordRect))) {
                             covered++; flags|=64;
                         }
                         if(nameplates[i].Overlaps(numberRect)) { tagHit++; flags|=16; }

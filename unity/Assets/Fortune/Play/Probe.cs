@@ -387,6 +387,32 @@ namespace Sillyeok
             PracticeRate=1;
         }
 
+        void CheckParkProps()
+        {
+            var left=new Vector2(480,424);
+            var right=new Vector2(1120,470);
+            float bend=CordBend(left,right,318);
+            CheckThat(bend==CordBend(right,left,318) && (left.y+right.y+bend)*.5f>=OpponentY+64,
+                "crest on the arc clears the plush for both seat orders");
+            CheckThat(CordBend(left,left,318)==0 && CordBend(left,right,318)<=(right-left).magnitude*.55f,
+                "cord length stays local");
+            using(var mesh=new UnityEngine.UI.VertexHelper()) {
+                var bounds=new Rect(-80,-80,160,160);
+                for(int i=0;i<(int)ParkProp.Count;i++) {
+                    mesh.Clear();
+                    new DuoArt(mesh,bounds,183).Draw(i);
+                    CheckThat(mesh.currentVertCount>15 && mesh.currentVertCount<1500 && mesh.currentIndexCount%3==0,
+                        "park prop size "+i);
+                    var vertex=UIVertex.simpleVert;
+                    for(int j=0;j<mesh.currentVertCount;j++) {
+                        mesh.PopulateUIVertex(ref vertex,j);
+                        if(Mathf.Abs(vertex.position.x)>80 || Mathf.Abs(vertex.position.y)>80 || vertex.color.a!=183)
+                            CheckThat(false,"park prop vertex or fade "+i+" at "+vertex.position);
+                    }
+                }
+            }
+        }
+
         IEnumerator CheckDuos()
         {
             var end=new WaitForEndOfFrame();
@@ -435,7 +461,7 @@ namespace Sillyeok
                     CheckThat(CauseAt(game.Hits.Count-1).Contains(Duo.Name(id)) &&
                         new HitBeat(game,Present).Landed,"pair name at contact");
                     Shot("duo-"+id+(damage?"-hit":"-heal"));
-                    if(id==Duo.Plum && damage) {
+                    if(id==Duo.PopBeat && damage) {
                         feedback=0;
                         yield return end;
                         Shot("duo-quiet");
@@ -584,8 +610,8 @@ namespace Sillyeok
                             beat.Enemy==(rival?game.Enemy-hit.Delta:game.Enemy),"no early HP update");
                     }
                     yield return end;
-                    if(wind) CheckThat(drumRect.width>0 && !drumRect.Overlaps(numberRect),
-                        "the waiting drum must leave the original amount visible");
+                    if(wind) CheckThat(recordRect.width>0 && !recordRect.Overlaps(numberRect),
+                        "the waiting record must leave the original amount visible");
                     Shot(stem+(wind?"ready":dt==1?"flight":"land"));
                     recorded++;
                     CheckThat(original==Wire.Encode(game),"drawing returns must not change match state");
@@ -1199,6 +1225,7 @@ namespace Sillyeok
                 // A replay fixture reaches its own result. Check the first-match
                 // awards above before allowing another game to earn stickers.
                 yield return CheckChainNotes();
+                CheckParkProps();
                 yield return CheckDuos();
                 yield return CheckFullCard();
                 yield return CheckFullShelf();

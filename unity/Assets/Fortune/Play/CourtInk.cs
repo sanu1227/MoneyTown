@@ -23,7 +23,7 @@ namespace Sillyeok
                 if(s.Cause==Technique.Pouch) {
                     float side=at.x>800?-1:1;
                     float bounce=feedback>0?Hop(t):.5f;
-                    DrawPouch(lead.Chest+new Vector2(side*lead.Size*.53f,-10-25*bounce),.86f+.16f*bounce);
+                    DrawCapsule(lead.Chest+new Vector2(side*lead.Size*.53f,-10-25*bounce),.86f+.16f*bounce);
                 }
                 if(s.Partner>=0) BindPair(lead,Body(s.Partner),t,hue);
                 if(s.Double) {
@@ -52,8 +52,7 @@ namespace Sillyeok
             ui.Oval(end.x,end.y,r,r*.29f,Ink,8);
             ui.Oval(end.x,end.y,r,r*.29f,hue,4);
             var start=a.Ground;
-            float bend=Mathf.Min(102,Vector2.Distance(start,end)*.18f);
-            if(start.y+end.y>1120) bend=-bend;
+            float bend=CordBend(start,end,Body(-1).Size);
             var mid=(start+end)*.5f+Vector2.up*bend;
             float alpha=.45f+.51f*Smooth(t*3);
             ui.Stroke(start,mid,end,12,Ink,alpha);
@@ -86,14 +85,10 @@ namespace Sillyeok
         void ChargeBoss(Vector2 at,float t)
         {
             if(game.Cause==Technique.Coin) {
-                // Flip a blank brass coin. The two faces remain indistinguishable in flight.
+                // Both faces carry the same star. The result stays hidden in flight.
                 float lift=Hop(t),y=at.y-158-115*lift,x=at.x-34+68*t;
                 float width=14+59*Mathf.Abs(Mathf.Cos(t*10.5f));
-                ui.Oval(x,y,width+8,82,Ink);
-                ui.Oval(x,y,width,74,0xe87f18);
-                ui.Oval(x+2,y-3,width*.88f,68,Sun);
-                ui.Oval(x+2,y-3,width*.69f,57,0xbf6118,3);
-                ui.Box(x-width*.13f,y-14,width*.30f,22,Ink,0,1,16);
+                ui.Prop(ParkProp.Token,new Vector2(x,y),width+10,84,16);
                 for(int i=-1;i<=1;i+=2) {
                     var edge=new Vector2(x+i*49,y+2);
                     ui.Line(edge,edge+new Vector2(8*i,56*lift),5,Milk,lift);
@@ -104,9 +99,7 @@ namespace Sillyeok
                     float alpha=Mathf.Clamp01(t*4-k*.54f);
                     float a=(k-1)*.99f+t*.54f;
                     Vector2 p=at+new Vector2(119*Mathf.Sin(a),-96-118*Mathf.Cos(a)*t);
-                    ui.Oval(p.x,p.y,33,33,Ink,0,alpha);
-                    ui.Oval(p.x,p.y,27,27,Sun,0,alpha);
-                    ui.Box(p.x-5,p.y-5,10,10,Ink,0,alpha,t*180);
+                    ui.Prop(ParkProp.Token,p,35,35,t*180,alpha);
                 }
             } else if(game.Stage==1) {
                 for(int i=0;i<3;i++) {
@@ -117,11 +110,13 @@ namespace Sillyeok
                 }
                 if(game.Cause==Technique.Drum || game.Cause==Technique.Echo) {
                     float side=game.Cause==Technique.Drum?-1:1;
+                    var deck=at+new Vector2(side*121,-134);
+                    ui.Prop(ParkProp.Vinyl,deck,75,75,-side*300*t,t);
                     for(int i=0;i<4;i++) {
-                        var p=at+new Vector2(side*86,-134);
-                        var d=new Vector2(side*Mathf.Cos(.65f*i),-Mathf.Sin(.65f*i));
-                        ui.Line(p+d*31,p+d*(58+47*t),10,Ink,t);
-                        ui.Line(p+d*31,p+d*(53+47*t),5,Sun,t);
+                        float rise=24+34*Hop(Mathf.Repeat(i*.21f+t*1.7f,1));
+                        float x=deck.x+side*(45+13*i)-6;
+                        ui.Box(x,deck.y+17-rise,13,rise,Ink,0,t);
+                        ui.Box(x+3,deck.y+20-rise,7,rise-6,i>1?Sun:Aqua,0,t);
                     }
                 }
             } else {

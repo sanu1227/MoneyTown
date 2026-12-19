@@ -4,7 +4,7 @@ namespace Sillyeok
     // draw are deliberately absent, including when we play an old highlight.
     internal static class Duo
     {
-        public const int Mallet=0, Powder=1, Parcel=2, Plum=3, Dawn=4, Gale=5, Count=6;
+        public const int MalletBeat=0, PopSmash=1, AirHammer=2, PopBeat=3, AirBeat=4, PopGale=5, Count=6;
 
         static readonly string[] names={
             "쾅 하면 짠", "팝콘 대폭발", "로켓 망치", "팝콘 리듬", "에어 탬버린", "팝콘 돌풍"
@@ -15,12 +15,12 @@ namespace Sillyeok
         {
             if((uint)a>=4 || (uint)b>=4) return -1;
             switch((1<<a)|(1<<b)) {
-                case 3: return Mallet;
-                case 5: return Powder;
-                case 9: return Parcel;
-                case 6: return Plum;
-                case 10: return Dawn;
-                case 12: return Gale;
+                case 3: return MalletBeat;
+                case 5: return PopSmash;
+                case 9: return AirHammer;
+                case 6: return PopBeat;
+                case 10: return AirBeat;
+                case 12: return PopGale;
                 default: return -1;
             }
         }

@@ -8,7 +8,7 @@ namespace Sillyeok
         // The first four styles belong to the players, the next three to their opponents.
         static readonly int[] Stain={0xde1821,0x125cbd,0xef700b,0x712bca,0xd85715,0xb92636,0xc11f15};
         static readonly int[] Spark={0xffdc35,0x84fcff,0xffed71,0xf1ceff,0xffd13a,0xffdd71,0xffb83b};
-        static readonly string[] Letter={ "쿵!", "쨍!", "팍!", "퍽!", "꽝!", "둥!", "쩍!" };
+        static readonly string[] Letter={ "쿵!", "쨍!", "팝!", "퍽!", "짤랑!", "쿵!", "푹!" };
         int Weapon(int seat) => seat<0 ? 4+game.Stage : game.Players[seat].Hero;
 
         void Slash(Vector2 a,Vector2 c,Vector2 b,float width,int style,float alpha)
@@ -48,7 +48,7 @@ namespace Sillyeok
         void DrawStrike(HitBeat beat,Vector2 point,Vector2 push)
         {
             var h=beat.Hit;
-            // Flowers fly back from the one who paid. When the tiger pays itself
+            // Candy flies back from the one who paid. When the tiger pays itself
             // the previous victim is the tiger, not the eventual beneficiary.
             int origin=h.Cause==Technique.Bloom && beat.Index>0?game.Hits[beat.Index-1].To:h.From;
             var a=Body(origin);
@@ -60,26 +60,23 @@ namespace Sillyeok
                 SendReturn(beat,a,point);
                 return;
             }
-            if(h.Cause==Technique.Pouch) {
-                if(!beat.Landed) {
-                    float travel=beat.FlightProgress;
-                    var gift=Vector2.Lerp(from,point,travel);
-                    if(feedback>0) gift.y-=Hop(travel)*66;
-                    DrawPouch(gift,1);
-                    return;
-                }
-                ScatterCoins(beat,point);
+            if(h.Cause==Technique.Pouch && !beat.Landed) {
+                float travel=beat.FlightProgress;
+                var gift=Vector2.Lerp(from,point,travel);
+                if(feedback>0) gift.y-=Hop(travel)*66;
+                DrawCapsule(gift,1,feedback>0?travel*320:0);
+                return;
             }
             if(h.Partner>=0 && beat.Landed) DuoBurst(beat,point);
             if(h.Partner>=0 && h.Partner!=h.To) {
                 var friend=Body(h.Partner);
                 Vector2 assist=friend.Chest+Vector2.ClampMagnitude(point-friend.Chest,friend.Size*.29f);
-                if(!beat.Damaging) Petals(beat,assist,point,false);
+                if(!beat.Damaging) CandyTrail(beat,assist,point,false);
                 else if(beat.Motion<4 && beat.FlightProgress>0)
                     SendStrike(beat,Weapon(h.Partner),assist,point,(point-assist).normalized,true);
             }
             if(!beat.Damaging) {
-                Petals(beat,from,point,origin==h.To);
+                CandyTrail(beat,from,point,origin==h.To);
             } else {
                 float t=beat.Motion;
                 if(h.From!=h.To && t<4 && beat.FlightProgress>0 && h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback)
@@ -134,7 +131,7 @@ namespace Sillyeok
                     ui.Oval(point.x,point.y,r,r*.26f,Ink,9,fade);
                     ui.Oval(point.x,point.y,r,r*.26f,Sun,5,fade);
                 }
-                if(style==1 || style==5) {
+                if(style==1) {
                     for(int i=0;i<3;i++) {
                         float u=.3f+i*.29f;
                         Vector2 p=Vector2.Lerp(from,end,u)+Vector2.down*(bow*Hop(u)*.5f);
@@ -143,12 +140,18 @@ namespace Sillyeok
                         ui.Oval(p.x,p.y,r,r,Spark[style],5,fade);
                     }
                 } else if(style==4 && travel<1) {
-                    ui.Oval(end.x,end.y,69,69,Ink);
-                    ui.Oval(end.x,end.y,62,62,Sun);
-                    ui.Box(end.x-9,end.y-9,18,18,Ink,0,1,travel*170);
+                    ui.Prop(ParkProp.Token,end,71,71,feedback>0?travel*170:0);
+                } else if(style==5 && travel<1) {
+                    ui.Prop(ParkProp.Vinyl,end,76,76,feedback>0?-travel*270:0);
                 } else if(style==2 || style==3) {
                     for(int i=-1;i<=1;i+=2)
                         ui.Stroke(from+dir*i*19,mid+dir*i*47,end+dir*i*12,9,White,fade);
+                    if(style==2 && travel<1 && feedback>0) for(int i=0;i<3;i++) {
+                        float u=1-.23f*i;
+                        var p=Vector2.Lerp(from,end,u)+Vector2.down*(bow*Hop(u)*.5f);
+                        float w=i==0?40:29;
+                        ui.Prop(ParkProp.Kernel,p,w,w,travel*220+i*56,fade);
+                    }
                 }
             }
         }
@@ -179,7 +182,7 @@ namespace Sillyeok
             }
         }
 
-        void Petals(HitBeat beat,Vector2 from,Vector2 to,bool self)
+        void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,bool self)
         {
             float fade=1-Smooth((beat.Age-8)/6);
             if(self) {
