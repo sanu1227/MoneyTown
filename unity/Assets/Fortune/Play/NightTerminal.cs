@@ -92,6 +92,10 @@ namespace Sillyeok
                 }
             } else if(n.IsRehearsal) TrialFinish();
             else {
+                if(nightPhoto && Notes.Stamps.Title>0) {
+                    ui.Badge(87,176,238,47,Ink,7);
+                    ui.Words(NightStamps.Names[Notes.Stamps.Title-1],94,178,224,42,21,Sun);
+                }
                 ui.Badge(467,421,151,43,hot?Sun:Ink,6);
                 ui.Words(nightPhoto?"결말 보기":"단체사진 보기",470,420,144,42,18,hot?Ink:Milk);
                 ui.Words(nightPhoto?C.Zone[n.Zone]+"   /   "+C.Stage[n.Enemy]:PostLines[end],84,481,536,70,22,Ink);

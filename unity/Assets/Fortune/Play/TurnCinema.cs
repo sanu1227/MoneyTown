@@ -8,7 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         TurnSample sample;
-        bool rideList,blackList,fromHome;
+        bool rideList,blackList,fromHome,fromStamps;
         int district;
         bool SampleFinished => sample!=null && sample.Ended;
 
@@ -31,13 +31,18 @@ namespace Sillyeok
         {
             if(menu || ReadingNight || turnGuide) return;
             if(id=="turnFilm" && (page==Page.Home || page==Page.NightHome)) {
-                fromHome=page==Page.Home;
+                fromStamps=false; fromHome=page==Page.Home;
                 blackList=rideList=false; district=0;
                 Go(Page.Cinema);
             } else if(sample!=null) {
                 if(id=="turnFilmList") {
                     int previous=sample.Index;
                     game=null; local=null;
+                    if(fromStamps) {
+                        fromStamps=false;
+                        Go(Page.Journal); journalTab=6; OpenStamps(3);
+                        journalItem=previous-TurnSample.BlackStart; return;
+                    }
                     Go(Page.Cinema);
                     focus=blackList?previous-TurnSample.BlackStart:rideList?6+(previous-TurnTable.Rare)%10:previous;
                 } else if(SampleFinished && id=="turnFilmAgain") PlaySample(sample.Index);
@@ -189,7 +194,7 @@ namespace Sillyeok
             if(t.CutCount>0) Button("turnCut","F5   블랙박스",1058,594,237,58,Aqua,22);
             Button("turnFilmNext","N    다음 시연",304,687,308,77,Sun,25);
             Button("turnFilmAgain","Space    한 번 더",631,687,341,77,Indigo,24);
-            Button("turnFilmList","Esc    목록",990,687,304,77,White,25);
+            Button("turnFilmList",fromStamps?"Esc    도장판":"Esc    목록",990,687,304,77,White,25);
         }
 
         void SampleBar(float y,string field,int start,int delta,int end)

@@ -1,0 +1,107 @@
+#if FESTIVAL_PROBE
+using System;
+using System.IO;
+using System.Collections;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        IEnumerator CheckStampUpgrade(string step)
+        {
+            PracticeRate=0;
+            var end=new WaitForEndOfFrame();
+            string path=Path.Combine(folder,NightArchive.Name);
+            CheckThat(journal.Writable && Notes.Valid() && Notes.Pin==1,"read stamp book "+step);
+            Select("nightHome"); yield return end;
+            if(step=="upgrade") {
+                string legacy=File.ReadAllText(path);
+                CheckThat(Notes.Shifts==72 && Notes.Completed==12 && Notes.Escaped==9 && Notes.Stamps.AllTrips==0 &&
+                    Notes.Wall.Length==8 && Notes.Badges==45133 && legacy.Contains("\"Version\":1"),"upgrade old save");
+                Select("nightJournal"); yield return end;
+                Select("nightBook6"); yield return end;
+                Shot("pass-old");
+                Select("nightSealPage4"); yield return end;
+                Shot("pass-locked");
+                CheckThat(!options.Exists(c=>c.Id=="nightSealWear" && c.Active),"locked title");
+                Select("nightHome"); yield return end;
+                var deck=new NightRoutes(14981);
+                for(int i=0;i<Shift.Count;i++) {
+                    int[] route=deck.Next();
+                    bool found=false;
+                    for(uint seed=5000;seed<5400;seed++) {
+                        var match=Match.ForNight(seed,new[]{0,1,2,3},route,31).WithTurns(false,i);
+                        var s=match.State;
+                        while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
+                        if(!s.Won) continue;
+                        CheckThat(journal.Settle(s,2) && !journal.Settle(s,2),"write "+i);
+                        if(i==0) CheckThat(File.ReadAllText(path+".bak")==legacy,"untouched v1 backup");
+                        found=true; break;
+                    }
+                    CheckThat(found,"winning fixture "+i);
+                }
+                CheckThat(File.ReadAllText(path+".v1.bak")==legacy,"original version retained");
+                Select("nightJournal"); yield return end;
+                Select("nightBook6"); yield return end;
+                for(int i=0;i<6;i++) {
+                    Select("nightIndex"+i); yield return end;
+                    if(i==5) Shot("pass-shifts");
+                }
+                Select("nightNext"); yield return end;
+                for(int i=0;i<6;i++) {
+                    Select("nightSealLeg"+i); yield return end;
+                    Select("nightIndex"+(10+i%5)); yield return end;
+                    if(i==5) Shot("pass-jobs");
+                }
+                Select("nightSealGo"); yield return end;
+                CheckThat(journalTab==2 && journalPage==5 && journalItem==13,"district link");
+                Select("nightBook6"); yield return end;
+                Select("nightSealPage2"); yield return end;
+                for(int i=0;i<16;i++) { Select("nightIndex"+i); yield return end; }
+                Shot("pass-combos");
+                Select("nightNext"); yield return end;
+                Select("nightIndex10"); yield return end;
+                Shot("pass-black");
+                Select("nightSealDemo"); yield return end;
+                CheckThat(sample?.Index==TurnSample.BlackStart+10 && Trip.IsRehearsal,"from black index");
+                Select(TurnButtons[0]);
+                int limit=600;
+                while(!SampleFinished && --limit>0) local.Tick();
+                CheckThat(limit>0 && game.Turn.Stub==BlackTicket.Finish,"staff replay resolution");
+                yield return end;
+                Select("turnFilmList"); yield return end;
+                CheckThat(page==Page.Journal && journalTab==6 && journalPage==3 &&
+                    journalItem==10 && Notes.Shifts==108 && Stamps.AllTrips==6,"return to exact stamp");
+                Select("nightNext"); yield return end;
+                for(int i=0;i<12;i++) { Select("nightIndex"+i); yield return end; }
+                Select("nightIndex5"); yield return end;
+                Select("nightSealWear"); yield return end;
+                CheckThat(Stamps.Title==6 && Stamps.ClearedShifts==6 && Notes.Escaped==15,"wear");
+                Shot("pass-title");
+                for(int i=0;i<4;i++) {
+                    Select("nightSealPrint"); yield return end;
+                    string file=Path.Combine(PrintDirectory,stampFile);
+                    var texture=new Texture2D(2,2);
+                    CheckThat(texture.LoadImage(File.ReadAllBytes(file)) && texture.width==1600 && texture.height==900,"export pass");
+                    Destroy(texture);
+                    Select("nightSealHero"); yield return end;
+                }
+                Select("nightHome"); yield return end;
+                Shot("pass-home");
+            } else {
+                CheckThat(Notes.Completed==18 && Notes.Escaped==15 && Stamps.ClearedShifts==6 &&
+                    Notes.Shifts==108 && Stamps.AllTrips==6,"reload trip count");
+                if(step=="reopen") {
+                    CheckThat(Stamps.Title==6 && journal.State==NightFile.Ready && journal.SetPin(1),"persist title");
+                    Shot("pass-reload");
+                } else {
+                    CheckThat(step=="recover" && journal.State==NightFile.Backup && Stamps.Title==6,"restore from backup");
+                    CheckThat(journal.SetTitle(6) && journal.State==NightFile.Ready && !File.Exists(path+".tmp"),"repair");
+                }
+            }
+            Debug.Log("FESTIVAL_PASS_OK "+step+" shifts="+Notes.Shifts+" trips="+Stamps.AllTrips+" title="+Stamps.Title);
+        }
+    }
+}
+#endif

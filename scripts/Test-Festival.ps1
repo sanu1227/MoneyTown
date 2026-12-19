@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -228,6 +228,36 @@ try {
         Write-Output $motion.Line
         Write-Output $marker.Line
         if ($Mode -eq 'Turns') {return}
+    }
+    if ($Mode -eq 'Stamps') {
+        $fixture=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v1.json'
+        $journal=Join-Path $out 'last-bus-v1.json'
+        if(Test-Path -LiteralPath $journal) {throw 'The isolated probe folder is not empty'}
+        Copy-Item -LiteralPath $fixture -Destination $journal
+        foreach($part in 'upgrade','reopen','recover') {
+            if($part -eq 'recover') {
+                # Interrupt an isolated QA rewrite after only half a JSON object.
+                # Confirm that a real player can rebuild the book from .bak.
+                if(!(Test-Path -LiteralPath ($journal+'.bak'))) {throw 'No independent backup'}
+                [IO.File]::WriteAllText($journal,'{"Version":2,"Shifts":')
+                [IO.File]::WriteAllText($journal+'.tmp','{"Version":2,"Shifts":0')
+            }
+            Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-stamps',$part)) 'night' 80
+            $log=Join-Path $out 'night.log'
+            $marker=Select-String -LiteralPath $log -Pattern ("^FESTIVAL_PASS_OK "+$part+" ")
+            if(!$marker) {throw "Missing journal upgrade check $part"}
+            Write-Output $marker.Line
+            Copy-Item -LiteralPath $log -Destination (Join-Path $out ("pass-"+$part+".log"))
+        }
+        $result=Get-Content -LiteralPath $journal -Raw | ConvertFrom-Json
+        if($result.Version -ne 2 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
+            (Test-Path -LiteralPath ($journal+'.tmp'))) {throw 'Incomplete journal after repair'}
+        if((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v1.bak')).Hash) {
+            throw 'Lost original v1 journal'
+        }
+        $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
+        if($cards.Count -ne 4) {throw 'Expected four staff passes'}
+        return
     }
     if ($Mode -eq 'Streets') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-streets','yes')) 'night' 240

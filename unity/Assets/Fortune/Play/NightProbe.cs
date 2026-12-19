@@ -257,6 +257,9 @@ namespace Sillyeok
 
         IEnumerator CheckNight()
         {
+            if(!string.IsNullOrEmpty(Arg("stamps"))) {
+                yield return CheckStampUpgrade(Arg("stamps")); yield break;
+            }
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             CheckThat(journal.Writable && Notes.Shifts==0,"new book");
@@ -529,6 +532,8 @@ namespace Sillyeok
             CheckThat(Notes.Shifts==72 && Notes.Shelf==31 && Notes.NextGoal==0 &&
                 Notes.Bosses==C.Zone.Length && Notes.EndingMask==127 && Notes.Completed==12,"unlocked stories, shelf and frame");
             Shot("veteran");
+            CheckThat(Stamps.AllTrips==12 && Stamps.Trips[0]==12 && Stamps.JobsDone>30 &&
+                Stamps.Levels>0 && Stamps.Title==0 && Stamps.Exits[0]==Notes.Escaped,"real stamp ledger");
             Select("nightPost11"); yield return end;
             CheckThat(journalTab==5 && journalPage==11,"delivery links to mail");
             for(int i=0;i<PostCount;i++) {

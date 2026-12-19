@@ -111,7 +111,8 @@ namespace Sillyeok
         }
         void FlipJournal(int direction)
         {
-            int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):journalTab==5?PostCount:1;
+            int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):journalTab==5?PostCount:journalTab==6?StampTabs.Length:1;
+            if(journalTab==6) { OpenStamps((journalPage+direction+total)%total); return; }
             journalPage=(journalPage+direction+total)%total;
             journalItem=streetInfo=0;
             ClearChoices(options); focus=0;
@@ -126,6 +127,7 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
+                if(journalTab==6 && journalPage==4 && Down(KeyCode.P)) { Activate("nightSealPrint"); return true; }
                 for(int i=0;i<JournalTitles.Length;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
                     Activate("nightBook"+i); return true;
                 }
@@ -201,8 +203,12 @@ namespace Sillyeok
             }
             if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
                 journalTab=int.Parse(id.Substring(9)); streetInfo=journalItem=focus=0;
+                if(journalTab==6) { OpenStamps(0); return; }
                 journalPage=journalTab==5?LatestPost():0;
                 ClearChoices(options); return;
+            }
+            if(page==Page.Journal && journalTab==6 && id.StartsWith("nightSeal",StringComparison.Ordinal)) {
+                StampAction(id); return;
             }
             if(page==Page.Journal && id.StartsWith("nightPost",StringComparison.Ordinal)) {
                 journalTab=5; journalPage=int.Parse(id.Substring(9)); streetInfo=journalItem=focus=0;

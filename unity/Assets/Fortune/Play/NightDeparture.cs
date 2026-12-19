@@ -74,6 +74,10 @@ namespace Sillyeok
             ShiftButton(789,36,267,60);
             ui.Badge(1081,47,459,58,Ink);
             ui.Words("30구역 중 6곳   ·   한 판 12~24전",1096,49,428,52,22,White);
+            if(Notes.Stamps.Title>0) {
+                ui.Badge(935,822,451,61,Ink);
+                ui.Words("폐장조    /    "+NightStamps.Names[Notes.Stamps.Title-1],951,823,417,57,25,Sun);
+            }
             if(!journal.Writable) SaveNotice();
         }
 

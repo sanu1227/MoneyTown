@@ -1,0 +1,112 @@
+using System;
+using UnityEngine;
+using C=Sillyeok.NightCatalog;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        void StaffTitles()
+        {
+            int worn=Stamps.Title-1;
+            for(int i=0;i<NightStamps.Titles;i++) {
+                bool earned=Stamps.Unlocked(i);
+                float x=50+300*(i%3),y=289+140*(i/3);
+                bool hot=Area("nightIndex"+i,x,y,289,130);
+                int fill=PressColor(i==journalItem,hot,earned),ink=PaperText(fill);
+                ui.Box(x,y,289,130,fill,6);
+                ui.Words(NightStamps.Names[i],x+8,y+4,273,51,26,ink);
+                ui.Words(NightStamps.Goal(i),x+9,y+53,271,36,18,ink);
+                ui.Words(worn==i?"착용 중":earned?"획득!":Stamps.Current(i)+" / "+NightStamps.Need(i),
+                    x+10,y+88,269,34,19,earned?Berry:ink);
+            }
+            Paper(967,282,584,573,Milk);
+            ui.Badge(989,309,533,63,Ink);
+            ui.Words("파도랜드    /    폐장조 사원증",1013,309,485,59,24,Sun);
+            ui.Art("Daybreak",-1,999,385,516,191);
+            ui.Portrait(true,stampHero,1009,387,190,false);
+            ui.Badge(1197,414,305,54,Ink,7);
+            ui.Words(Roster.Names[stampHero],1205,418,290,44,26,White);
+            ui.Badge(1197,481,305,55,Sun,7);
+            ui.Words(worn<0?"수습 사원":NightStamps.Names[worn],1205,486,290,44,24,Ink);
+            ui.Words(worn<0?"내가 맡은 구역이 어디더라?":NightStamps.Quips[worn],
+                990,579,533,62,23,Ink);
+            Dashes(994,640,524,Ink);
+            Button("nightSealHero","사진 바꾸기",995,663,230,63,Indigo,21);
+            bool open=Stamps.Unlocked(journalItem);
+            Button("nightSealWear",!open?"조건 미달":journalItem==worn?"칭호 떼기":"선택한 칭호 달기",
+                1231,663,294,63,Aqua,22,open && journal.Writable);
+            Button("nightSealPrint",stampFile==null?"P    내 사원증 저장   ·   PNG":"P    저장한 폴더 열기",995,751,526,68,Sun,23,journal.Writable);
+        }
+
+        void PrintPass()
+        {
+            Texture2D result=null;
+            try {
+                result=NewsPrint.Render(atlas,b=>{
+                    b.Begin();
+                    DrawPass(b,stampHero,Notes);
+                    b.End();
+                });
+                stampFile=NewsPrint.Save(result,PrintDirectory,pass:true);
+                Say("사원증 저장 완료!");
+                Tone(5,.55f);
+            } catch(Exception error) {
+                Debug.LogWarning("Staff pass "+error.GetType().Name);
+                Say("사원증을 저장하지 못했어. 폴더를 확인해 줘.");
+            } finally {
+                if(result) Destroy(result);
+                ClearChoices(options);
+            }
+        }
+
+        // Fixed game data only. In particular, the image has no network
+        // nickname, journey ID, user-supplied text, path or room code.
+        static void DrawPass(Board b,int hero,NightBook book)
+        {
+            var stats=book.Stamps;
+            int title=stats.Title-1,accent=Colors[hero];
+            b.Art("Daybreak",-1,0,0,1600,900);
+            b.Box(0,0,1600,900,Ink,0,.47f);
+            b.Box(92,65,1427,787,Ink,0,.66f);
+            b.Box(76,48,1436,788,Ink);
+            b.Box(84,56,1420,772,Milk);
+            b.Box(84,56,1420,129,Ink);
+            b.Box(104,77,64,85,accent,9);
+            b.Box(162,77,32,85,Sun,9);
+            b.Words("파도랜드   /   폐장조",225,63,660,109,52,White,Left);
+            b.Words("사 원 증",1105,63,325,109,51,Sun,Right);
+            b.Box(117,219,548,574,Ink);
+            b.Art("Daybreak",-1,125,227,532,558);
+            b.Portrait(true,hero,126,248,531,false);
+            b.Badge(132,692,518,84,Sun);
+            b.Words(Roster.Names[hero],149,695,484,73,44,Ink);
+            for(int i=0;i<15;i++) b.Box(697,222+i*39,3,21,Indigo,0,.65f);
+            b.Badge(740,223,705,108,Ink);
+            b.Words(title<0?"수습 사원":NightStamps.Names[title],755,224,675,99,54,Aqua);
+            b.Words("“"+(title<0?"내가 맡은 구역이 어디더라?":NightStamps.Quips[title])+"”",
+                739,343,705,84,31,Ink);
+            string[] labels={"부업 도장","합작기 단계","보스 격파","검은 표"};
+            int[] values={stats.JobsDone,stats.Levels,stats.Stages,C.Bits(stats.Black)};
+            int[] max={90,64,30,12};
+            for(int i=0;i<4;i++) {
+                float x=746+176*i;
+                b.Box(x,443,162,130,Indigo,4);
+                b.Words(labels[i],x+2,449,158,52,25,Milk);
+                b.Words(values[i]+" / "+max[i],x+2,502,158,57,30,Sun);
+            }
+            b.Words("퇴근한 난이도",747,580,318,62,26,DeepSea,Left);
+            b.Words("누적 퇴근   "+book.Escaped+"회",1039,580,397,62,26,Berry,Right);
+            for(int i=0;i<Shift.Count;i++) {
+                float x=800+115*i;
+                int difficulty=Shift.Order[i];
+                bool done=stats.Exits[difficulty]>0;
+                int color=done?Berry:Indigo;
+                b.Oval(x,710,103,103,color,done?0:3);
+                b.Oval(x,710,88,88,done?White:color,2);
+                b.Words(Shift.Names[difficulty],x-49,684,98,51,26,done?Milk:color,rotation:done?-8:0);
+            }
+        }
+    }
+}
