@@ -19,6 +19,7 @@ internal static partial class NightChecks
     {
         var time=Stopwatch.StartNew();
         Invariants();
+        Archive();
         int runs=args.Length==0?500:int.Parse(args[0]);
         for(int count=2;count<=4;count++) Series(count,runs);
         var cold=Enumerable.Range(0,Fired.Length).Where(i=>Fired[i]==0).ToArray();

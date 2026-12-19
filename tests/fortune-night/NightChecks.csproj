@@ -6,5 +6,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Net/Wire.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Net/Reading.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Net/Screening.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/NightArchive.cs" />
   </ItemGroup>
 </Project>

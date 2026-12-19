@@ -435,6 +435,7 @@ static void VerifyInvites()
 
 VerifyInvites();
 RejoinChecks.Run();
+if(args.Length==1 && args[0]=="--night") { NightRooms.Run(); return; }
 if(args.Length==2 && args[0]=="--friends") {
     await VerifyInternet(args[1]);
     return;
@@ -455,6 +456,7 @@ ScreeningChecks.Run();
 ReadingChecks.Run();
 RegroupChecks.Run();
 PaybackRooms.Run();
+NightRooms.Run();
 BufferedChecks.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");
 Check(!Wire.TryAddress("file:///test",out _) && Wire.TryAddress("wss://example.org",out var wss) &&

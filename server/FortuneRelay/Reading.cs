@@ -7,7 +7,7 @@ public sealed partial class Rooms
     static void ReadOdds(Room r,Client sender,Request request)
     {
         var s=r.Session?.State;
-        if(s==null || s.Phase!=Phase.Draw || request.Run!=r.Run || request.Value!=s.Stage) return;
+        if(s==null || s.Phase!=Phase.Draw || request.Run!=r.Run || request.Value!=s.RoundKey) return;
         int seat=r.Clients.IndexOf(sender);
         if(seat<0) return;
         int bit=1<<seat;
@@ -28,7 +28,7 @@ public sealed partial class Rooms
             // Don't extrapolate a vote from a lost connection. An idle player
             // still gets the usual timed start. Repeated requests cannot add time.
             if(r.Readers.Confirmed==(1<<s.Count)-1) {
-                for(int t=Frame.IntroTicks-s.Age;t>0;t--) r.Session.Tick();
+                for(int t=s.DrawTicks-s.Age;t>0;t--) r.Session.Tick();
                 r.Readers=default;
                 return;
             }

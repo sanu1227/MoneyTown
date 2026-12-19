@@ -2,7 +2,7 @@ using System;
 
 namespace Sillyeok
 {
-    // Room time can wait. Match time must always traverse the exact same 108 draw ticks.
+    // Room time can wait. Match time must always traverse every scheduled draw tick.
     [Serializable]
     public struct Reading
     {
@@ -24,7 +24,7 @@ namespace Sillyeok
         public bool Valid(Frame s,Seat[] seats)
         {
             if(s==null || s.Phase!=Phase.Draw) return Confirmed==0 && Reader==0 && Remaining==0;
-            if(s.Age<0 || s.Age>=Frame.IntroTicks || Confirmed<0 || (Confirmed>>seats.Length)!=0 ||
+            if(s.Age<0 || s.Age>=s.DrawTicks || Confirmed<0 || (Confirmed>>seats.Length)!=0 ||
                 Reader<0 || Reader>seats.Length || Remaining<0 || Remaining>Extra ||
                 (!Used && Remaining!=0)) return false;
             for(int i=0;i<seats.Length;i++) if(Ready(i) && !seats[i].Online) return false;

@@ -13,7 +13,7 @@ public sealed partial class Rooms
         internal long Connection;
         internal long LimitAt;
         internal long NextInvite;
-        internal int Requests, BufferedPress;
+        internal int Requests, BufferedPress, Shelf=1;
         internal bool HasName, SupportsLobby, SupportsPayback;
         public string Code => Room.Code;
     }
@@ -23,6 +23,9 @@ public sealed partial class Rooms
         internal string Code;
         internal int Run;
         internal Match Session;
+        internal NightRoutes Routes;
+        internal bool Expedition => Routes!=null;
+        internal int Shelf => Expedition?Clients.Aggregate(1,(bits,c)=>bits|c.Shelf):0;
         internal Reading Readers;
         internal Screening Show;
         internal int ScreenId;
@@ -75,15 +78,20 @@ public sealed partial class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
+            if(packet.SupportsNight && ((uint)packet.Shelf>31 || (uint)packet.Pin>16))
+                return (null,0,"원정 수첩을 확인해 줘.");
             if(packet.Protocol!=Wire.Protocol) return (null,0,Wire.VersionError);
             Room room;
             if(packet.Op=="create") {
                 if(active.Count>=(invite==null?64:1)) return (null,0,"비어 있는 경기장이 없어.");
-                room=new Room { Code=invite??Code() };
+                if(packet.Expedition && !packet.SupportsNight) return (null,0,Wire.VersionError);
+                room=new Room { Code=invite??Code(), Routes=packet.Expedition?new NightRoutes(seed()):null };
                 active.Add(room.Code,room);
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
                     return (null,0,"방 코드를 다시 확인해 줘.");
+                if(room.Expedition && !packet.SupportsNight)
+                    return (null,0,"막차 원정 방이야. 친구와 같은 버전으로 접속해 줘.");
                 if(packet.Op=="resume") {
                     if(string.IsNullOrEmpty(packet.Ticket)) return (null,0,"복귀할 때 쓴 입장권이 필요해.");
                     var seat=room.Clients.Find(c=>c.Ticket==packet.Ticket);
@@ -92,6 +100,7 @@ public sealed partial class Rooms
                     if(room.Session?.State.AllowPayback==true && !packet.SupportsPayback)
                         return (null,0,Wire.VersionError);
                     seat.SupportsPayback=packet.SupportsPayback;
+                    if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
                     seat.Connection=++serial;
                     seat.Public.Online=true;
@@ -106,6 +115,11 @@ public sealed partial class Rooms
             var client=new Client { Room=room,Connection=++serial };
             client.SupportsLobby=packet.SupportsLobby;
             client.SupportsPayback=packet.SupportsPayback;
+            if(room.Expedition) {
+                client.Shelf|=packet.Shelf;
+                client.Public.Pin=packet.Pin;
+                client.Public.Veteran=packet.Veteran;
+            }
             client.Public.Hero=hero;
             client.HasName=Wire.IsName(packet.Name);
             client.Public.Name=client.HasName?packet.Name:Roster.Names[hero];
@@ -132,8 +146,9 @@ public sealed partial class Rooms
             r.Session=null;
             return;
         }
-        r.Session=Match.ForRoom(seed(),r.Clients.Select(c=>c.Public.Hero).ToArray(),
-            r.Clients.All(c=>c.SupportsPayback));
+        int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
+        r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf):
+            Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -183,7 +198,16 @@ public sealed partial class Rooms
                 return true;
             }
             if(Request.FilmCommand(msg.Op)) {
-                ScreenCommand(r,c,msg);
+                if(!r.Expedition) ScreenCommand(r,c,msg);
+                return true;
+            }
+            if(Request.NightCommand(msg.Op)) {
+                if(!r.Expedition || msg.Run!=r.Run) return true;
+                int seat=r.Clients.IndexOf(c);
+                if(msg.Op=="wish") r.Session?.Wish(seat,msg.Value);
+                if(msg.Op=="unwrap") r.Session?.OpenGift(seat);
+                if(msg.Op=="restock" && (uint)msg.Value<=31 && (r.Finished || r.Session==null))
+                    c.Shelf|=msg.Value;
                 return true;
             }
             // Each person may switch votes until every connected player agrees.
@@ -256,6 +280,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
+                Expedition=room.Expedition,Shelf=room.Shelf,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}

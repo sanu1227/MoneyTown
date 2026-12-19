@@ -10,7 +10,11 @@ namespace Sillyeok
         public string Op, Code, Ticket, Name;
         public int Hero, Value, Protocol, Run, Screen;
         // Optional protocol-6 capability advertised with the first hello.
-        public bool SupportsLobby, SupportsPayback;
+        public bool SupportsLobby, SupportsPayback, SupportsNight, Expedition;
+        public int Shelf, Pin;
+        public bool Veteran;
+
+        public static bool NightCommand(string op) => op=="wish" || op=="unwrap" || op=="restock";
 
         public static bool FilmCommand(string op) =>
             op=="inviteFilm" || op=="joinFilm" || op=="exitFilm" || op=="cheerFilm";
@@ -20,7 +24,7 @@ namespace Sillyeok
         public Request GuestCommand()
         {
             if(FilmCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run, Screen=Screen };
-            if(Reading.IsCommand(Op) || Op=="next") return new Request { Op=Op, Value=Value, Run=Run };
+            if(Reading.IsCommand(Op) || NightCommand(Op) || Op=="next") return new Request { Op=Op, Value=Value, Run=Run };
             if(Op=="leave" || Op=="choose" || Op=="ready" || Op=="react" || Op=="press")
                 return new Request { Op=Op, Value=Value };
             return null;
@@ -34,7 +38,8 @@ namespace Sillyeok
         public int Hero;
         // Zero = no request. Otherwise a 1-based hero number requested for a trade.
         public int Want;
-        public bool Online, Ready, Lobby;
+        public bool Online, Ready, Lobby, Veteran;
+        public int Pin;
     }
 
     [Serializable]
@@ -42,7 +47,8 @@ namespace Sillyeok
     {
         public string Code, Ticket, Error;
         public int Self, Run, Protocol;
-        public bool Playing, Retry, CanRegroup;
+        public bool Playing, Retry, CanRegroup, Expedition;
+        public int Shelf;
         public Seat[] Seats;
         public Frame State;
         public Reading Readers;
@@ -181,10 +187,11 @@ namespace Sillyeok
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
             if(CanRegroup && (!Playing || State?.Phase!=Phase.Result || Run<1)) return false;
+            if(Expedition && ((uint)Shelf>31 || (Shelf&1)==0 || Show!=null)) return false;
             int occupied=0;
             for(int i=0;i<Seats.Length;i++) {
                 var p=Seats[i];
-                if(p==null || p.Hero<0 || p.Hero>3 || p.Want<0 || p.Want>4 || p.Want==p.Hero+1 ||
+                if(p==null || (uint)p.Pin>16 || p.Hero<0 || p.Hero>3 || p.Want<0 || p.Want>4 || p.Want==p.Hero+1 ||
                    !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
                 if(p.Lobby && (!CanRegroup || !p.Online || p.Ready)) return false;
                 occupied|=1<<p.Hero;
@@ -192,6 +199,13 @@ namespace Sillyeok
             if(!Readers.Valid(Playing?State:null,Seats)) return false;
             if(!Playing) return Show==null;
             var s=State;
+            if(Expedition) {
+                if(Run<1 || s?.Night==null || !s.Night.Valid(s) || s.Count!=Seats.Length ||
+                    (Shelf&(1<<s.Night.Machine))==0) return false;
+                for(int i=0;i<s.Count;i++) if(s.Players[i].Hero!=Seats[i].Hero) return false;
+                return true;
+            }
+            if(s?.Expeditions!=null && s.Expeditions.Length>0) return false;
             if(s==null || s.Players==null || s.Count!=Seats.Length || s.Count<2 || s.Stage<0 || s.Stage>2 ||
                !MarketRule.Allowed(s.Stage,s.Rule) || s.Charge<0 || s.Charge>s.Capacity ||
                !ValidAction(s.Stage,s.Count,s.Actor,s.Partner,s.PartnerVerb,s.Cause,s.Streak,s.Double) ||
