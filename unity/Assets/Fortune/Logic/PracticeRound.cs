@@ -52,7 +52,7 @@ namespace Sillyeok
             // The practice flag must never travel in a network snapshot.
             while(n.Key<key) game.match.NextNightBeat();
             s.Turn?.Reset(s.Count,true);
-            n.PaidBlack=n.PaidRanks=n.WorkRanks=0;
+            n.PaidGold=n.PaidBlack=n.PaidRanks=n.WorkRanks=0;
             n.Rehearsal=true;
             n.TriggerCount=0;
             for(int i=0;i<s.Count;i++) {

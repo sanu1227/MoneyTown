@@ -154,7 +154,7 @@ namespace Sillyeok
             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
-            if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Ride?.35f:.86f);
+            if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);
             else if(index==6 || index==7) duck=1.15f;
             else if(index==FinishSound) duck=.7f;
             else if(index==2 || index==WrongMedicine || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);

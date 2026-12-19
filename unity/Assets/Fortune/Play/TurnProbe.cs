@@ -149,7 +149,8 @@ namespace Sillyeok
             CheckThat(RareChance(1)=="6.5%" && RareChance(10)=="48.9%" && RareChance(1,false)=="6%" && RareChance(500)==">99.9%","fixed draw chances");
             int draws=game.Turn.Draws;
             Select("turnGuide"); yield return end;
-            CheckThat(turnGuide && options.Count==2 && options[0].Id=="turnGuide","quick summary opens");
+            CheckThat(turnGuide && options.Count==3 && options[0].Id=="turnGuide" &&
+                options[1].Id=="turnBlack" && options[2].Id=="turnGold","quick summary opens");
             Shot("quickreceipt");
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && game.Turn.Draws==draws && options.Exists(o=>o.Id=="again"),"quick summary closed");
@@ -169,7 +170,10 @@ namespace Sillyeok
                     Select("turnBlack"); yield return end;
                     CheckThat(blackGuide && turnGuide,"black list");
                     Shot("black-rules");
-                    Select("turnBlack"); yield return end;
+                    Select("turnGold"); yield return end;
+                    CheckThat(goldGuide && !blackGuide && turnGuide && game.Turn.Gold,"gold list");
+                    Shot("gold-rules");
+                    Select("turnGold"); yield return end;
                     Select("turnGuide"); yield return end;
                 }
                 Select("skip");
@@ -266,6 +270,7 @@ namespace Sillyeok
             for(int index=0;index<TurnSample.Count;index++) {
                 if(index==TurnTable.Rare) { Select("turnFilmRides"); yield return end; }
                 if(index==TurnSample.BlackStart) { Select("turnFilmBlack"); yield return end; Shot("black"); }
+                if(index==TurnSample.GoldStart) { Select("turnFilmGold"); yield return end; Shot("gold"); }
                 if(index>=TurnTable.Rare && index<TurnSample.BlackStart && index%10==TurnTable.Rare%10) {
                     int zone=(index-TurnTable.Rare)/10;
                     Select("turnFilmArea"+zone); yield return end;
@@ -297,6 +302,15 @@ namespace Sillyeok
                         yield return end;
                         Shot("floor"+floor);
                         floors|=1<<floor;
+                    }
+                    if(index>=TurnSample.GoldStart && game.Turn.Step==TurnStep.Showing) {
+                        int age=game.Now-game.Turn.At;
+                        if(age==56 || age==117 || age==136) {
+                            if(age==117) feedback=0;
+                            yield return end;
+                            Shot("gold"+index+"-"+age);
+                            feedback=2;
+                        }
                     }
                     if(game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
                         yield return end;
@@ -334,6 +348,8 @@ namespace Sillyeok
             CheckThat(floors==63,"floor contacts "+floors);
             CheckThat(checkedStrips>0,"rival medic");
             Debug.Log("FESTIVAL_STRIP_OK quick=1 endings=4 medic=1 print=1600x900");
+            CheckThat(tones[RevealCue+(int)Surprise.Gold].length>5f,"gold receipt sound");
+            Debug.Log("FESTIVAL_GOLD_OK four=4 motion=3");
             Debug.Log("FESTIVAL_FLOOR_HITS_OK surfaces=6");
             Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Count);
         }

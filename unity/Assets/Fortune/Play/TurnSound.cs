@@ -7,7 +7,7 @@ namespace Sillyeok
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);
-            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Black?2.75f:1.53f;
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
             var samples=new float[(int)(duration*Hz)];
             if(id==PunchCue) {
                 Note(samples,0,103,.19f,.48f,1);
@@ -41,6 +41,26 @@ namespace Sillyeok
                     Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
                 }
                 Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Gold) {
+                // Receipt printer, ascending calliope, a pause for the reveal,
+                // then an awkward question and a tiny cash-drawer bell.
+                for(int i=0;i<6;i++) {
+                    Note(samples,i*.068f,182+27*i,.071f,.19f,3);
+                    Note(samples,i*.068f,1328+67*i,.077f,.095f,2);
+                }
+                int[] notes={330,415,494,659,830,988,1318};
+                for(int i=0;i<notes.Length;i++) {
+                    float time=.49f+i*.101f;
+                    Note(samples,time,notes[i],.39f,.22f);
+                    Note(samples,time,notes[i]*.5f,.28f,.10f,1);
+                }
+                Note(samples,1.61f,98,.7f,.40f,1);
+                Note(samples,1.63f,988,1.39f,.19f,2);
+                Tambourine(samples,1.66f,1137,.16f);
+                Whistle(samples,2.62f,618,.47f,.18f);
+                Pop(samples,3.32f,286,.27f);
+                Note(samples,3.86f,1661,1.16f,.14f,2);
+                Note(samples,3.93f,1325,1.2f,.11f,2);
             } else if(cue==Surprise.Black) {
                 VinylBrake(samples,0,.48f,.22f);
                 for(int i=0;i<5;i++) Note(samples,.38f+i*.094f,275+i*110,.34f,.24f,2);

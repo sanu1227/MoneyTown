@@ -12,7 +12,7 @@ namespace Sillyeok
         // Optional protocol-6 capability advertised with the first hello.
         // Current clients also send SupportsBlack. Older expedition relays require
         // SupportsStreets, so mixed versions decline in either direction.
-        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, Expedition;
+        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, SupportsGold, Expedition;
         public int Level;
         public int Shelf, Pin;
         public bool Veteran;
@@ -52,7 +52,7 @@ namespace Sillyeok
         public int Self, Run, Protocol;
         public bool Playing, Retry, CanRegroup, Expedition;
         public int Shelf, Level;
-        public bool NewRules;
+        public bool NewRules, GoldRules;
         public Seat[] Seats;
         public Frame State;
         public Reading Readers;
@@ -186,7 +186,7 @@ namespace Sillyeok
         public bool IsValid()
         {
             if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error) || !Shift.Valid(Level) ||
-                (Level!=0 && !NewRules)) return false;
+                ((Level!=0 || GoldRules) && !NewRules)) return false;
             if(Screenings==null || Screenings.Length>1 || (Screenings.Length==1 && Show==null)) return false;
             if((!Wire.IsCode(Code) && !Wire.IsInvite(Code)) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
@@ -204,7 +204,8 @@ namespace Sillyeok
             if(!Readers.Valid(Playing?State:null,Seats)) return false;
             if(!Playing) return Show==null;
             var s=State;
-            if(Level!=(s?.Turn?.Level??0) || (NewRules && s?.Turn?.Expanded!=true)) return false;
+            if(Level!=(s?.Turn?.Level??0) || (NewRules && s?.Turn?.Expanded!=true) ||
+                GoldRules!=(s?.Turn?.Gold==true)) return false;
             if(Expedition) {
                 if(Run<1 || s?.Night==null || !s.Night.Valid(s) || s.Count!=Seats.Length ||
                     (Shelf&(1<<s.Night.Machine))==0) return false;

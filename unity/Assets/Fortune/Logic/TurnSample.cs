@@ -48,7 +48,7 @@ namespace Sillyeok
             new Stop(900002,24,5), new Stop(910003,24,2),
             new Stop(920000,25,1), new Stop(930000,25,3),
             new Stop(940000,26,6), new Stop(950001,26,5),
-            new Stop(960002,27,2), new Stop(970000,27,3),
+            new Stop(960002,27,3), new Stop(970000,27,3),
             new Stop(980000,28,5), new Stop(990002,28,4),
             new Stop(1000002,29,4), new Stop(1010000,29,1),
             // Black tickets, A through L, including both immediate finishes.
@@ -56,10 +56,12 @@ namespace Sillyeok
             new Stop(202962,12,8), new Stop(1050116,19,4),
             new Stop(1060277,26,4), new Stop(203001,3,10),
             new Stop(1080054,10,10), new Stop(1090128,17,6),
-            new Stop(1100655,24,5), new Stop(202712,1,5),
-            new Stop(1147688,8,6), new Stop(1138080,15,9)
+            new Stop(1100655,24,3), new Stop(202712,1,5),
+            new Stop(1147688,8,6), new Stop(1138080,15,9),
+            new Stop(2834741,2,8), new Stop(2496540,3,7), new Stop(2382783,0,7), new Stop(8758389,4,7)
         };
-        public static int BlackStart => Count-BlackTicket.Count;
+        public static int GoldStart => Count-GoldTicket.Count;
+        public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
         public readonly PracticeRound Round;
         public readonly int Index,Team,Enemy,Charge;
@@ -69,6 +71,7 @@ namespace Sillyeok
         {
             if((uint)index>=Count) return false;
             if(index<TurnTable.Rare) return ticket==index+1;
+            if(index>=GoldStart) return ticket==GoldTicket.First+index-GoldStart;
             if(index>=BlackStart) return ticket==BlackTicket.First+index-BlackStart;
             return TurnTable.Kind(ticket)==Surprise.Ride && TurnTable.GoodRide(ticket)==(index%2==0);
         }

@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold;
         public string Code => Room.Code;
     }
 
@@ -22,6 +22,7 @@ public sealed partial class Rooms
     {
         internal string Code;
         internal int Run, Level;
+        internal bool GoldRules => Session==null?Clients.All(c=>c.SupportsGold):Session.State.Turn?.Gold==true;
         internal bool NewRules => Session==null?Clients.All(c=>c.SupportsBlack):Session.State.Turn?.Expanded==true;
         internal Match Session;
         internal NightRoutes Routes;
@@ -80,7 +81,7 @@ public sealed partial class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
-            if(!Shift.Valid(packet.Level) || packet.SupportsBlack && !packet.SupportsTurns ||
+            if(!Shift.Valid(packet.Level) || packet.SupportsGold && !packet.SupportsBlack || packet.SupportsBlack && !packet.SupportsTurns ||
                 (packet.Level!=0 && (!packet.SupportsBlack || packet.Op!="create")))
                 return (null,0,"난이도 설정을 확인해 줘.");
             bool expeditionCapable=packet.SupportsStreets || packet.SupportsTurns;
@@ -97,6 +98,8 @@ public sealed partial class Rooms
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
                     return (null,0,"방 코드를 다시 확인해 줘.");
+                if(!packet.SupportsGold && room.Session?.State.Turn?.Gold==true)
+                    return (null,0,"금박 표가 있는 경기야. 같은 버전으로 돌아와 줘.");
                 if(!packet.SupportsBlack && (room.Level!=0 || room.Session?.State.Turn?.Expanded==true))
                     return (null,0,"검은 표와 난이도를 지원하는 버전으로 접속해 줘.");
                 if(room.Expedition && (!expeditionCapable || room.TurnExpedition!=packet.SupportsTurns))
@@ -112,6 +115,7 @@ public sealed partial class Rooms
                         return (null,0,Wire.VersionError);
                     seat.SupportsTurns=packet.SupportsTurns;
                     seat.SupportsBlack=packet.SupportsBlack;
+                    seat.SupportsGold=packet.SupportsGold;
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
@@ -129,6 +133,7 @@ public sealed partial class Rooms
             client.SupportsLobby=packet.SupportsLobby;
             client.SupportsTurns=packet.SupportsTurns;
             client.SupportsBlack=packet.SupportsBlack;
+            client.SupportsGold=packet.SupportsGold;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -164,7 +169,7 @@ public sealed partial class Rooms
         int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
         r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf):
             Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
-        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,r.Clients.All(c=>c.SupportsBlack));
+        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,r.Clients.All(c=>c.SupportsBlack),r.Clients.All(c=>c.SupportsGold));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -309,7 +314,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
-                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,NewRules=room.NewRules,
+                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,NewRules=room.NewRules,GoldRules=room.GoldRules,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}

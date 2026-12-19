@@ -370,7 +370,7 @@ namespace Sillyeok
             if(night!=null) { ResolveNight(); return; }
             bool basic=Technique.IsBasic(s.Cause);
             if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==MarketRule.Popular &&
-                !(s.Actor>=0 && (s.Turn?.Stub==7 || s.Turn?.Stub==12 || BlackTicket.Is(s.Turn?.Stub??0)))) target=s.Favorite;
+                !(s.Actor>=0 && (s.Turn?.Stub==7 || s.Turn?.Stub==12 || BlackTicket.Is(s.Turn?.Stub??0) || GoldTicket.Applies(s.Turn)))) target=s.Favorite;
             if(s.Cause==Technique.Pouch) value=fortune.Pick(2)==0?-Technique.PouchValue:Technique.PouchValue;
             if(basic) {
                 s.BasicCount++;

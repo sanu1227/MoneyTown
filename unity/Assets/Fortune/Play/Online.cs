@@ -87,7 +87,7 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,Level=creating?shiftLevel:0,
+                SupportsBlack=true,SupportsGold=true,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
             if(internet) link=new FriendsLink(RelayPath,request);

@@ -7,7 +7,7 @@ namespace Sillyeok
     [Serializable]
     public sealed class NightStamps
     {
-        public int Black, Title;
+        public int Black, Gold, Title;
         public int[] Jobs, Contracts, Trips, Exits, Bosses;
 
         public static NightStamps Blank() => new NightStamps {
@@ -83,7 +83,7 @@ namespace Sillyeok
         {
             if(Jobs?.Length!=30 || Contracts?.Length!=16 || Trips?.Length!=Shift.Count ||
                 Exits?.Length!=Shift.Count || Bosses?.Length!=Shift.Count ||
-                (uint)Black>=(1<<BlackTicket.Count)) return false;
+                (uint)Gold>=(1<<GoldTicket.Count) || (uint)Black>=(1<<BlackTicket.Count)) return false;
             int known=0;
             for(int i=0;i<30;i++) {
                 if((uint)Jobs[i]>=8 || (Jobs[i]&~b.Visits[i])!=0) return false;
@@ -97,7 +97,7 @@ namespace Sillyeok
                 complete+=Trips[i]; escaped+=Exits[i]; missed+=Trips[i]-Exits[i];
             }
             return complete<=b.Completed && escaped<=b.Escaped && missed<=b.Completed-b.Escaped &&
-                (b.Shifts>0 || (Black==0 && Levels==0)) && Levels<=b.Shifts*3 && MayWear(Title);
+                (b.Shifts>0 || (Black==0 && Gold==0 && Levels==0)) && Levels<=b.Shifts*3 && MayWear(Title);
         }
 
         internal void Record(Frame s,int seat,int paid)
@@ -112,6 +112,7 @@ namespace Sillyeok
             Contracts[NightWork.Combo(n.Kits[seat])]|=n.SignedRanks(seat);
             // A 0.19 host can only show us the exact black mask at settlement.
             Black|=n.Settled>n.Leg?s.Turn.BlackMask:n.PaidBlack;
+            Gold|=n.PaidGold;
             if(n.Settled==6) {
                 Trips[level]++;
                 if((n.Victories&(1<<23))!=0) Exits[level]++;

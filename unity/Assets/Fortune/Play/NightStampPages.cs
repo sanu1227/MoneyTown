@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증"};
+        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표"};
         NightStamps Stamps => Notes.Stamps;
         int stampLeg,stampHero;
         string stampFile;
@@ -25,6 +25,11 @@ namespace Sillyeok
             if(id.StartsWith("nightSealPage",StringComparison.Ordinal)) {
                 int tab=id[id.Length-1]-'0';
                 if((uint)tab<StampTabs.Length) OpenStamps(tab);
+                return;
+            }
+            if(journalPage==5 && id.StartsWith("nightSealGold",StringComparison.Ordinal)) {
+                int code=id[id.Length-1]-'0';
+                if((uint)code<GoldTicket.Count) { fromStamps=true; PlaySample(TurnSample.GoldStart+code); }
                 return;
             }
             if(id.StartsWith("nightSealLeg",StringComparison.Ordinal) && journalPage==1) {
@@ -54,9 +59,9 @@ namespace Sillyeok
             Button("nightNext","다음",1414,201,139,56,Milk,21);
             for(int i=0;i<StampTabs.Length;i++) {
                 string count=i==0?Stamps.ClearedShifts+" / 6":i==1?Stamps.JobsDone+" / 90":
-                    i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":Stamps.UnlockedCount+" / 12";
-                Button("nightSealPage"+i,StampTabs[i]+"    "+count,197+i*242,201,235,56,
-                    journalPage==i?Aqua:Indigo,21);
+                    i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":i==4?Stamps.UnlockedCount+" / 12":C.Bits(Stamps.Gold)+" / 4";
+                Button("nightSealPage"+i,StampTabs[i]+"    "+count,197+i*202,201,196,56,
+                    journalPage==i?Aqua:Indigo,20);
             }
             switch(journalPage) {
                 case 0: ShiftRecords(); break;
@@ -64,6 +69,7 @@ namespace Sillyeok
                 case 2: ContractStamps(); break;
                 case 3: TicketStamps(); break;
                 case 4: StaffTitles(); break;
+                case 5: GoldGallery(false,true); break;
             }
         }
 

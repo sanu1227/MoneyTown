@@ -8,7 +8,7 @@ namespace Sillyeok
         static int BlackColor(int column) => column==0?0xffce75:column==1?0xf5a6df:0x87f5eb;
         static string BlackTitle(int column) => column==0?"대소동":column==1?"단체 사고":"폐장 특보";
         static string BlackOdds(int column) => column<2?"각 0.06%":"0.009% 이하";
-        static string TurnRates(TurnState t) => t.Expanded?"희귀 6%    검은 표 0.5%    장치 20%    보통 73.5%":"대박 2%     쪽박 2%     기묘 2%     장치 20%     보통 74%";
+        static string TurnRates(TurnState t) => t.Gold?"희귀 6%    검은 표 0.5%    금박 0.00004%    장치 20%":t.Expanded?"희귀 6%    검은 표 0.5%    장치 20%    보통 73.5%":"대박 2%     쪽박 2%     기묘 2%     장치 20%     보통 74%";
 
         string BlackCaption(TurnState t)
         {
@@ -48,7 +48,14 @@ namespace Sillyeok
         {
             bool rolling=t.Step==TurnStep.Spinning;
             float age=Mathf.Max(0,Present-t.At);
+            if(t.Kind==Surprise.Gold) { GoldScene(t,age); return; }
             bool ride=t.Kind==Surprise.Ride;
+            if(!rolling && GoldTicket.Applies(t)) {
+                ui.Badge(345,106,908,80,Ink);
+                ui.Words("금박 유지   /   "+TurnTable.Name(game,t.Gilded),358,110,876,35,22,Sun);
+                ui.Words(GoldTicket.Repeat[t.Gilded-GoldTicket.First],362,145,867,35,21,Milk);
+                return;
+            }
             if(rolling || t.Kind==Surprise.Normal) {
                 float y=92+(feedback>0 && rolling?Mathf.Pow(1-Smooth(age/5),2)*9:0);
                 ui.Badge(637,y,326,58,rolling?Milk:Sun,14);
@@ -143,9 +150,9 @@ namespace Sillyeok
 
         // This describes an independent, fixed number of draws. A real
         // game's length depends on its events; never call it a win forecast.
-        static string RareChance(int draws,bool expanded=true)
+        static string RareChance(int draws,bool expanded=true,bool gold=false)
         {
-            double per=expanded?BlackTicket.SpecialRate:TurnTable.Rare/(double)TurnTable.Tickets;
+            double per=gold?GoldTicket.SpecialRate:expanded?BlackTicket.SpecialRate:TurnTable.Rare/(double)TurnTable.Tickets;
             double percent=100*(1-System.Math.Pow(1-per,draws));
             return percent>99.9?">99.9%":percent.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+"%";
         }
@@ -160,12 +167,13 @@ namespace Sillyeok
             ui.Words("턴 추첨표",79,43,311,85,47,Sun,Left);
             string clock=game.Phase==Phase.Result?"결산":network?game.Picking?"선택 "+t.Seconds+"초 남음":"온라인 진행 중":"잠시 멈춤";
             bool ended=game.Phase==Phase.Result;
-            string hint=ended?t.Draws+ "장 중 특별한 표가 한 번 이상 나올 확률  "+RareChance(t.Draws,t.Expanded):
+            string hint=goldGuide?"금박 표 4종   ·   각각 1,000만 분의 1":ended?t.Draws+ "장 중 특별한 표가 한 번 이상 나올 확률  "+RareChance(t.Draws,t.Expanded,t.Gold):
                 blackGuide?"200번은 검은 표   ·   아래는 매 턴의 실제 확률":"매 턴 200장 중 한 장    ·    같은 번호도 또 나와";
             ui.Words(hint,367,56,659,58,ended?23:26,White,Left);
             ui.Words(clock,1030,60,241,49,21,Aqua,Right);
             Button("turnGuide","F2   닫기",1299,52,211,61,Milk,24);
-            for(int i=0;i<3;i++) {
+            if(goldGuide) GoldGallery(false);
+            else for(int i=0;i<3;i++) {
                 float x=74+488*i;
                 int color=blackGuide?BlackColor(i):DrawColors[i+1];
                 ui.Box(x,141,470,62,color,10);
@@ -194,10 +202,14 @@ namespace Sillyeok
             ui.Words("013~032    "+TurnTable.RideRule(game,true),469,595,607,41,21,Ink,Left);
             ui.Words("033~052    "+TurnTable.RideRule(game,false),469,637,607,41,21,Ink,Left);
             ui.Box(1084,598,4,75,Indigo,0,.3f);
-            ui.Words(t.Expanded?"053~199    보통 73.5%":"053~200    보통 74%",1103,588,393,47,23,Ink);
-            if(t.Expanded) Button("turnBlack",blackGuide?"B   기본표로":"B   200번 검은 표   0.5%",1111,631,379,49,Indigo,20);
+            ui.Words(t.Gold?"보통 73.49996%":t.Expanded?"053~199    보통 73.5%":"053~200    보통 74%",1103,588,393,47,23,Ink);
+            if(t.Gold) {
+                Button("turnBlack",blackGuide?"B   기본표":"B   검은 표",1105,632,188,48,Indigo,19);
+                Button("turnGold",goldGuide?"G   기본표":"G   금박 표",1298,632,194,48,Sun,19);
+            }
+            else if(t.Expanded) Button("turnBlack",blackGuide?"B   기본표로":"B   200번 검은 표   0.5%",1111,631,379,49,Indigo,20);
             else ui.Words("추가 사건 없이 행동",1103,637,393,37,19,Indigo);
-            ui.Words("이번 판   "+t.Draws+"턴     /     대박 "+t.Totals[1]+"   쪽박 "+t.Totals[2]+"   기묘 "+t.Totals[3]+"   장치 "+t.Totals[4]+(t.Expanded?"   검은 표 "+t.BlackCount:""),
+            ui.Words("이번 판   "+t.Draws+"턴     /     대박 "+t.Totals[1]+"   쪽박 "+t.Totals[2]+"   기묘 "+t.Totals[3]+"   장치 "+t.Totals[4]+(t.Expanded?"   검은 표 "+t.BlackCount:"")+(t.GoldCount>0?"   금박 "+t.GoldCount:""),
                 79,697,1080,53,24,Sun,Left);
             ui.Words(t.SpecialCount>4?"뽑음 표시와 아래 기록은 최근 네 장":"기본 행동과 합동기에 카드 효과 적용",1040,699,476,49,19,Slate,Right);
             if(t.SpecialCount==0) {
@@ -210,7 +222,7 @@ namespace Sillyeok
                 string label=OnNight?NightCatalog.Zone[Trip.Zones[where/4]]+"  "+(where%4==3?"보스":(where%4+1)+"길"):
                     Roster.Rounds[where];
                 ui.Words(label+"  ·  "+t.When[i]+"턴",x+19,752,308,34,18,Slate,Left);
-                ui.Words(BlackTicket.Number(card)+"   "+TurnTable.Name(game,card),x+19,782,308,47,24,DrawColors[(int)TurnTable.Kind(card)],Left);
+                ui.Words(TurnTable.Number(card)+"   "+TurnTable.Name(game,card),x+19,782,308,47,24,DrawColors[(int)TurnTable.Kind(card)],Left);
             }
         }
     }

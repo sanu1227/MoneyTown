@@ -9,14 +9,14 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
             wheel=new DrawBag(turnSeed^0xb8f310a1u);
             tricks=new DrawBag(turnSeed^0x053a2b79u);
             if(!Shift.Valid(level) || (!expanded && level!=0)) throw new ArgumentOutOfRangeException(nameof(level));
-            var t=new TurnState {Online=online,Level=level,Expanded=expanded};
+            var t=new TurnState {Online=online,Level=level,Expanded=expanded,Gold=expanded && gold};
             s.Turns=new[]{t};
             t.Reset(s.Count);
             return this;
@@ -118,7 +118,9 @@ namespace Sillyeok
             if(t.Step==TurnStep.Spinning) {
                 if(age<TurnTable.Spin) return;
                 t.Step=TurnStep.Showing; t.At=s.Now;
-                t.Stub=t.Expanded?BlackTicket.Ticket(wheel.Pick(BlackTicket.Range)):1+wheel.Pick(TurnTable.Tickets);
+                t.Stub=t.Gold?GoldTicket.Ticket(wheel.Pick(GoldTicket.Range)):
+                    t.Expanded?BlackTicket.Ticket(wheel.Pick(BlackTicket.Range)):1+wheel.Pick(TurnTable.Tickets);
+                if(GoldTicket.Is(t.Stub)) t.StandIn=t.Stub==GoldTicket.Double?1+tricks.Pick(s.Count):0;
                 if(BlackTicket.Focus(t.Stub)) t.Star=tricks.Pick(s.Count);
                 t.Record(s.RoundKey);
                 if(t.Kind!=Surprise.Normal) TurnTable.Apply(s);

@@ -101,12 +101,12 @@ namespace Sillyeok
 
         // A nibble per seat. Keep the last boss receipt separate: a player
         // can rejoin (or retry saving) during the next, still unpaid district.
-        public int WorkRanks, PaidRanks, PaidBlack;
+        public int WorkRanks, PaidRanks, PaidBlack, PaidGold;
         public int SignedRanks(int seat) => (PaidRanks>>(seat*4))&15;
         internal void SignWork(Frame s)
         {
             PaidRanks=WorkRanks;
-            PaidBlack=s.Turn?.BlackMask??0;
+            PaidBlack=s.Turn?.BlackMask??0; PaidGold=s.Turn?.GoldMask??0;
         }
         public int TaskIndex => NightWork.Task(Zone,Round);
         public int Earned(int leg) => NightCatalog.Bits((WorkDone>>(leg*4))&7);
@@ -122,9 +122,10 @@ namespace Sillyeok
         internal bool WorkValid(Frame s)
         {
             if(s.Turn?.Expanded!=true)
-                return WorkDone==0 && WorkSpent==0 && WorkRoll==0 && WorkRanks==0 && PaidRanks==0 && PaidBlack==0;
+                return WorkDone==0 && WorkSpent==0 && WorkRoll==0 && WorkRanks==0 && PaidRanks==0 && PaidBlack==0 && PaidGold==0;
             if((uint)WorkRanks>=(1<<(4*s.Count)) || (PaidRanks&~WorkRanks)!=0 ||
-                (PaidBlack&~s.Turn.BlackMask)!=0 || (Settled==0 && PaidBlack!=0)) return false;
+                (PaidBlack&~s.Turn.BlackMask)!=0 || (PaidGold&~s.Turn.GoldMask)!=0 ||
+                (Settled==0 && (PaidBlack!=0 || PaidGold!=0))) return false;
             if((WorkDone&~(Visited&0x777777))!=0 || (uint)WorkSpent>=4096 || (uint)WorkRoll>s.Roll ||
                 (!Boss && WorkRoll!=0) || (WorkAt>=0)!=TaskDone || WorkAt< -1 || WorkAt>s.Now ||
                 WorkBy< -1 || WorkBy>=s.Count || (!TaskDone && WorkBy!=-1)) return false;

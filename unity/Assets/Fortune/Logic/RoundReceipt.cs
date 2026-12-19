@@ -116,7 +116,7 @@ namespace Sillyeok
             if(s.Receipts==null || s.Receipts.Length==0) return true;
             if(!Available(s)) return false;
             int limit=Frame.Limit/Technique.Windup(Technique.Basic,false)+1;
-            int strike=((s.Turn?.BlackMask??0)&(1<<(208-BlackTicket.First)))!=0?32:8;
+            int strike=s.Turn?.GoldCount>0?60:((s.Turn?.BlackMask??0)&(1<<(208-BlackTicket.First)))!=0?32:8;
             int minDraws=0,maxDraws=0;
             for(int stage=0;stage<=s.Stage;stage++) {
                 int first=stage*s.Count,low=limit,high=0,duets=0,assists=0,doubles=0,rolls=0;

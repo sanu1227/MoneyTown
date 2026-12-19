@@ -73,7 +73,13 @@ namespace Sillyeok
                 Select("turnFilmList"); yield return end;
                 CheckThat(page==Page.Journal && journalTab==6 && journalPage==3 &&
                     journalItem==10 && Notes.Shifts==108 && Stamps.AllTrips==6,"return to exact stamp");
-                Select("nightNext"); yield return end;
+                Select("nightSealPage5"); yield return end;
+                Shot("pass-gold");
+                Select("nightSealGold3"); yield return end;
+                CheckThat(sample?.Index==TurnSample.GoldStart+3,"gold rehearsal from book");
+                Activate("turnFilmList"); yield return end;
+                CheckThat(journalPage==5 && journalItem==3 && Stamps.Gold==0,"no gold in rehearsals");
+                Select("nightPrev"); yield return end;
                 for(int i=0;i<12;i++) { Select("nightIndex"+i); yield return end; }
                 Select("nightIndex5"); yield return end;
                 Select("nightSealWear"); yield return end;

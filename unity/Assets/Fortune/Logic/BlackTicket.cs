@@ -66,6 +66,11 @@ namespace Sillyeok
             if(Focus(code)) return;
             if(code==201) s.Charge=s.Capacity;
             if(code==210) s.Charge=0;
+            AdjustHealth(s,code);
+            if(code==208 || code==209 || Ends(code)) TurnTable.PlaceRival(t,code==209);
+        }
+        internal static void AdjustHealth(Frame s,int code)
+        {
             s.Team=Health(code,true,s.Team,s.MaxTeam);
             if(s.Night==null || s.Night.Boss) s.Enemy=Health(code,false,s.Enemy,s.MaxEnemy);
             else {
@@ -75,7 +80,6 @@ namespace Sillyeok
                     pack.Life[i]=Health(code,false,pack.Life[i],s.Night.UnitHP(i));
                 s.Enemy=pack.Total;
             }
-            if(code==208 || code==209 || Ends(code)) TurnTable.PlaceRival(t,code==209);
         }
         internal static void Card(Frame s,ref int target,ref int value)
         {

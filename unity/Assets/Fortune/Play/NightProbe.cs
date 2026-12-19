@@ -571,7 +571,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             bool creator=kind=="host",full=Arg("full")=="yes";
             float until=Clock+65;
-            CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules,"night lobby negotiated");
+            CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules,"night lobby negotiated");
             const int onlineLevel=3;
             if(creator) {
                 Select("shiftMenu"); yield return end;
@@ -590,7 +590,7 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(Clock<until && page!=Page.Lost,"expedition entry "+problem);
             }
-            CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Level==onlineLevel,"expedition turn rules");
+            CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip,"entry");
             int initial=me;

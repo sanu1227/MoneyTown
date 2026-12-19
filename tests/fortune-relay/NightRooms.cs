@@ -26,6 +26,30 @@ internal static class NightRooms
             Check(view.IsValid() && view.Playing && !view.NewRules && view.Level==0 &&
                 view.State.Turn!=null && !view.State.Turn.Expanded,"0.18 quick host compatibility");
         }
+        foreach(bool hostGold in new[]{true,false})
+        foreach(bool guestGold in new[]{true,false})
+        foreach(bool expedition in new[]{true,false}) {
+            var rooms=new Rooms(()=>9879121u);
+            Request HelloGold(bool gold,string code=null) => new Request {
+                Op=code==null?"create":"join",Code=code,SupportsTurns=true,SupportsBlack=true,SupportsGold=gold,
+                Expedition=code==null && expedition,Protocol=Wire.Protocol,SupportsPayback=true,SupportsLobby=true
+            };
+            var host=rooms.Enter(HelloGold(hostGold));
+            var guest=rooms.Enter(HelloGold(guestGold,host.player.Code));
+            var before=Wire.Decode<Report>(rooms.Snapshot(host.player,host.id));
+            Check(before.IsValid() && before.NewRules && before.GoldRules==(hostGold && guestGold),"gilded lobby");
+            rooms.Receive(host.player,host.id,new Request {Op="ready",Value=1});
+            rooms.Receive(guest.player,guest.id,new Request {Op="ready",Value=1});
+            var view=Wire.Decode<Report>(rooms.Snapshot(guest.player,guest.id));
+            Check(view.IsValid() && view.Playing && view.State.Turn.Expanded &&
+                view.State.Turn.Gold==(hostGold && guestGold) && view.GoldRules==view.State.Turn.Gold,"0.19 rules");
+            view.GoldRules=!view.GoldRules;
+            Check(!view.IsValid(),"mismatched gilded rules");
+            if(hostGold && guestGold) {
+                var stale=HelloGold(false,guest.player.Code); stale.Op="resume"; stale.Ticket=view.Ticket;
+                Check(rooms.Enter(stale).error!=null,"no downgrade in gold match");
+            }
+        }
         var r=new Rooms(()=>12345u);
         var create=new Request{Op="create",Protocol=Wire.Protocol,SupportsBlack=true,SupportsTurns=true,Level=5};
         var a=r.Enter(create);
@@ -65,7 +89,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -75,7 +99,7 @@ internal static class NightRooms
                 Check(View(i).Seats[i].Pin==i,"badge");
             }
             Check(View().Shelf==(1<<size)-1,"shared shelf");
-            Check(View().NewRules,"current rules advertised");
+            Check(View().NewRules && View().GoldRules,"current rules advertised");
             int level=size==4?5:size==3?3:2;
             void Level(int seat,int select) {
                 Check(rooms.Receive(clients[seat],ids[seat],new Request {Op="level",Value=select,Run=run}),"level command");
@@ -94,7 +118,7 @@ internal static class NightRooms
                 var view=View(); var n=view.State.Night;
                 Check(view.Playing && view.Run==run && n.Key==0,"start");
                 Level(0,1);
-                Check(view.NewRules && view.Level==level && view.State.Turn.Expanded &&
+                Check(view.NewRules && view.GoldRules && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
                 var mismatch=View();
                 mismatch.Level=0;
@@ -136,7 +160,7 @@ internal static class NightRooms
                         Check(rooms.Enter(request).error!=null,"real time resume");
                         request.SupportsStreets=false; request.SupportsTurns=true; request.SupportsLobby=true;
                         Check(rooms.Enter(request).error!=null,"older rules resume");
-                        request.SupportsBlack=true;
+                        request.SupportsGold=request.SupportsBlack=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

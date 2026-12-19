@@ -105,7 +105,7 @@ namespace Sillyeok
             b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
             string cause=c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
                 c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
-            b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+BlackTicket.Number(c.Stub),
+            b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+TurnTable.Number(c.Stub),
                 950,64,602,35,20,Milk,Right);
 
             // The three comic panels use the actual stage art, attacker and

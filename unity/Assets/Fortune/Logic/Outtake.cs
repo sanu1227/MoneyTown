@@ -45,6 +45,7 @@ namespace Sillyeok
                 if(Left==0 && Delta<0) score+=100;
                 if(Combo!=0 || Mate>=0 || Twice) score+=19;
                 if(BlackTicket.Is(Stub)) score+=42;
+                if(GoldTicket.Is(Stub)) score+=92;
                 else if(Stub<=TurnTable.Rare) score+=12;
                 return score+Math.Min(18,Math.Abs(Delta))-(Auto?10:0);
             }
@@ -110,7 +111,8 @@ namespace Sillyeok
                 var c=t.Cuts[i];
                 if(c.Turn<1 || c.Turn>=previous || c.Number<1 || c.Number>c.Turn ||
                     (uint)c.Round>previousRound || c.At<1 || c.At>=previousAt ||
-                    c.Stub<=0 || c.Stub==TurnTable.Tickets || c.Stub>BlackTicket.Last ||
+                    c.Stub<=0 || c.Stub==TurnTable.Tickets || c.Stub>(t.Gold?GoldTicket.Last:BlackTicket.Last) ||
+                    GoldTicket.Is(c.Stub) && (t.GoldMask&(1<<(c.Stub-GoldTicket.First)))==0 ||
                     c.From< -1 || c.From>=s.Count || c.To< -1 || c.To>=s.Count ||
                     c.Mate< -1 || c.Mate>=s.Count || c.Speak< -1 || c.Speak>=s.Count ||
                     (c.Speak<0?c.Verb!=0 || c.From>=0 || c.To>=0 || c.Auto:

@@ -8,7 +8,8 @@ namespace Sillyeok
     public sealed class TurnState
     {
         public TurnStep Step;
-        public bool Online, Expanded;
+        public bool Online, Expanded, Gold;
+        public int GoldCount, GoldMask, Gilded, StandIn;
         public int BlackCount, BlackMask, Level;
         public Outtake[] Cuts=Array.Empty<Outtake>();
         public int FunnyCount;
@@ -30,8 +31,8 @@ namespace Sillyeok
                 return count;
             }
         }
-        public int SpecialCount => Totals[1]+Totals[2]+Totals[3]+BlackCount;
-        public int Total(int kind) => kind==(int)Surprise.Black?BlackCount:Totals[kind];
+        public int SpecialCount => Totals[1]+Totals[2]+Totals[3]+BlackCount+GoldCount;
+        public int Total(int kind) => kind==(int)Surprise.Gold?GoldCount:kind==(int)Surprise.Black?BlackCount:Totals[kind];
         public int Draws => SpecialCount+Totals[0]+Totals[4];
         public bool Chosen(int seat) => (uint)seat<Picks.Length && Picks[seat]>0;
 
@@ -43,9 +44,10 @@ namespace Sillyeok
             }
             if(restart) {
                 FunnyCount=0; Cuts=Array.Empty<Outtake>();
-                Id=BlackCount=BlackMask=0; Array.Clear(Totals,0,5); Array.Clear(Rare,0,4);
+                Id=BlackCount=BlackMask=GoldMask=GoldCount=0; Array.Clear(Totals,0,5); Array.Clear(Rare,0,4);
                 Array.Clear(Where,0,4); Array.Clear(When,0,4);
             }
+            Gilded=StandIn=0;
             Step=TurnStep.None;
             Number=Waited=At=Stub=TimedOut=0;
             Star=Position=-1;
@@ -69,7 +71,11 @@ namespace Sillyeok
         }
         internal void Record(int key)
         {
-            if(BlackTicket.Is(Stub)) {
+            if(GoldTicket.Is(Stub)) {
+                GoldCount++;
+                GoldMask|=1<<(Stub-GoldTicket.First);
+            }
+            else if(BlackTicket.Is(Stub)) {
                 BlackCount++;
                 BlackMask|=1<<(Stub-BlackTicket.First);
             }
@@ -88,6 +94,17 @@ namespace Sillyeok
             if(h.To<0) Foe[slot]+=h.Delta; else Team[slot]+=h.Delta;
         }
 
+        bool SeenGold(int stub) => GoldTicket.Is(stub) && (GoldMask&(1<<(stub-GoldTicket.First)))!=0;
+        bool GoldValid(int count)
+        {
+            if(Gold && !Expanded || !Gold && (GoldCount!=0 || Gilded!=0) ||
+                (uint)GoldCount>Id || (uint)GoldMask>=1<<GoldTicket.Count ||
+                (GoldCount==0)!=(GoldMask==0) || NightCatalog.Bits(GoldMask)>GoldCount ||
+                Gilded!=0 && (Number==0 || !SeenGold(Gilded)) ||
+                GoldTicket.Is(Stub) && Stub!=Gilded) return false;
+            return Gilded==GoldTicket.Double?(uint)(StandIn-1)<count:StandIn==0;
+        }
+
         public static bool Valid(Frame s)
         {
             // A protocol-6 quick host predating turns omits this field.
@@ -102,7 +119,7 @@ namespace Sillyeok
                 (uint)t.At>s.Now || (uint)t.Waited>TurnTable.OnlineSeconds*Frame.Rate ||
                 (uint)t.BlackMask>=1<<BlackTicket.Count || (t.BlackMask==0)!=(t.BlackCount==0) ||
                 NightCatalog.Bits(t.BlackMask)>t.BlackCount || (uint)t.BlackCount>t.Id || !Shift.Valid(t.Level) || (!t.Expanded && (t.Level!=0 || t.BlackCount!=0)) ||
-                (uint)t.Stub>(t.Expanded?BlackTicket.Last:TurnTable.Tickets) || (t.Expanded && t.Stub==TurnTable.Tickets) || (uint)t.TimedOut>=(1<<count) ||
+                !t.GoldValid(count) || (uint)t.Stub>(t.Gold?GoldTicket.Last:t.Expanded?BlackTicket.Last:TurnTable.Tickets) || (t.Expanded && t.Stub==TurnTable.Tickets) || (uint)t.TimedOut>=(1<<count) ||
                 (BlackTicket.Focus(t.Stub)?(uint)t.Star>=count:t.Star!=-1) || t.Position< -1 || t.Position>count ||
                 t.PowerChange< -s.Capacity || t.PowerChange>s.Capacity ||
                 t.TeamChange< -s.MaxTeam || t.TeamChange>s.MaxTeam ||
@@ -122,10 +139,10 @@ namespace Sillyeok
                 (t.Picking && (t.TimedOut!=0 || t.Seconds<=0))) return false;
             for(int i=0;i<4;i++) {
                 bool used=i<t.SpecialCount;
-                if(((uint)t.Rare[i]>TurnTable.Rare && !(BlackTicket.Is(t.Rare[i]) && (t.BlackMask&(1<<(t.Rare[i]-BlackTicket.First)))!=0)) || (t.Rare[i]>0)!=used ||
+                if(((uint)t.Rare[i]>TurnTable.Rare && !t.SeenGold(t.Rare[i]) && !(BlackTicket.Is(t.Rare[i]) && (t.BlackMask&(1<<(t.Rare[i]-BlackTicket.First)))!=0)) || (t.Rare[i]>0)!=used ||
                     (uint)t.Where[i]>s.RoundKey || (uint)t.When[i]>t.Id || (t.When[i]!=0)!=used) return false;
             }
-            if((BlackTicket.Is(t.Stub) || t.Stub>0 && t.Stub<=TurnTable.Rare) &&
+            if((GoldTicket.Is(t.Stub) || BlackTicket.Is(t.Stub) || t.Stub>0 && t.Stub<=TurnTable.Rare) &&
                 (t.Rare[0]!=t.Stub || t.When[0]!=t.Number || t.Where[0]!=s.RoundKey)) return false;
             if(s.Phase==Phase.Draw) return t.Step==TurnStep.None && t.Number==0 && t.Ready==0 && t.Position==-1 && t.Stub==0;
             if(t.Step==TurnStep.None || t.Number==0 || (t.Step!=TurnStep.Picking && t.Ready!=count)) return false;

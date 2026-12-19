@@ -158,7 +158,7 @@ internal static partial class NightChecks
 
     static void SampleTurns()
     {
-        Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count,"all replays");
+        Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Count;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -204,7 +204,7 @@ internal static partial class NightChecks
             var g=new Match(Seed(71+run),0,1,2,3).WithTurns();
             var s=g.State;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
-                Self=0,Playing=true,Seats=seats,State=s};
+                Self=0,Playing=true,NewRules=true,GoldRules=true,Seats=seats,State=s};
             if(run==0) {
                 var direct=new Match.RoundOdds(s).Simulate();
                 var repeat=RoundStart.Estimate(s,0).Simulate();

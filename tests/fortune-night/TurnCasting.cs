@@ -19,6 +19,10 @@ internal static partial class NightChecks
         if(index==8) return turn.TeamChange<=-45 && turn.FoeChange>=21 && foes>0;
         if(index<TurnSample.BlackStart) return true;
         switch(turn.Stub) {
+            case GoldTicket.Owner: return team<60 && turn.Order[0]>=0;
+            case GoldTicket.Bill: return turn.FoeChange>=6 && turn.Order[0]>=0;
+            case GoldTicket.Button: return team<=40 && turn.Order[0]>=0;
+            case GoldTicket.Double: return turn.Order[0]==turn.StandIn-1;
             case 201: case 206: case 211: return team<57;
             case 202: case 212: return turn.FoeChange>=10;
             case 205: case 210: return team>=60;
@@ -38,13 +42,13 @@ internal static partial class NightChecks
             } catch(InvalidOperationException) { }
             int zone=TurnSample.Venue(index), leg=zone/5;
             for(uint seed=300000+(uint)(index*10000);;seed++) {
-                if(seed>=3000000) throw new Exception("no scene "+index);
+                if(seed>=(index>=TurnSample.GoldStart?80000000:8000000)) throw new Exception("no scene "+index);
                 // Skip seeds whose wheel cannot reach the wanted face. The
                 // simulation below must still actually reach it on that road.
                 var bag=new DrawBag(seed^0xb8f310a1u);
                 bool candidate=false;
                 for(int j=1;j<=leg*28+30;j++) {
-                    int code=BlackTicket.Ticket(bag.Pick(BlackTicket.Range));
+                    int code=GoldTicket.Ticket(bag.Pick(GoldTicket.Range));
                     if(j>leg*8 && TurnSample.Matches(index,code)) { candidate=true; break; }
                 }
                 if(!candidate) continue;
