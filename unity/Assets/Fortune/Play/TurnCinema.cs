@@ -8,21 +8,22 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         TurnSample sample;
-        bool rideList,blackList,goldList,fromHome,fromStamps;
+        bool rideList,stuntList,blackList,goldList,fromHome,fromStamps;
         int district;
         bool SampleFinished => sample!=null && sample.Ended;
 
         void PlaySample(int index)
         {
-            if((uint)index>=TurnSample.Count || network && page==Page.Game) return;
+            if((uint)index>=TurnSample.Total || network && page==Page.Game) return;
             var next=new TurnSample(index,selected);
             ClearOdds();
             me=selected; nightMode=true; network=false;
             carry=0; local=next.Round; game=next.State;
             displayAt=Clock; lastPhase=lastShot=-1;
-            goldList=index>=TurnSample.GoldStart;
-            blackList=!goldList && index>=TurnSample.BlackStart;
-            rideList=!goldList && !blackList && index>=TurnTable.Rare;
+            stuntList=next.Stunt;
+            goldList=!stuntList && index>=TurnSample.GoldStart;
+            blackList=!stuntList && !goldList && index>=TurnSample.BlackStart;
+            rideList=!stuntList && !goldList && !blackList && index>=TurnTable.Rare;
             district=Trip.Zone/5;
             Go(Page.Game);
             sample=next;
@@ -33,7 +34,7 @@ namespace Sillyeok
             if(menu || ReadingNight || turnGuide) return;
             if(id=="turnFilm" && (page==Page.Home || page==Page.NightHome)) {
                 fromStamps=false; fromHome=page==Page.Home;
-                goldList=blackList=rideList=false; district=0;
+                stuntList=goldList=blackList=rideList=false; district=0;
                 Go(Page.Cinema);
             } else if(sample!=null) {
                 if(id=="turnFilmList") {
@@ -45,16 +46,17 @@ namespace Sillyeok
                         journalItem=previous-(goldList?TurnSample.GoldStart:TurnSample.BlackStart); return;
                     }
                     Go(Page.Cinema);
-                    focus=goldList?previous-TurnSample.GoldStart:blackList?previous-TurnSample.BlackStart:rideList?6+(previous-TurnTable.Rare)%10:previous;
+                    focus=stuntList?6+(previous-TurnSample.Count)%4:goldList?previous-TurnSample.GoldStart:blackList?previous-TurnSample.BlackStart:rideList?6+(previous-TurnTable.Rare)%10:previous;
                 } else if(SampleFinished && id=="turnFilmAgain") PlaySample(sample.Index);
                 else if(SampleFinished && id=="turnFilmNext") {
-                    int stop=goldList?TurnSample.Count:blackList?TurnSample.GoldStart:rideList?TurnSample.BlackStart:TurnTable.Rare;
-                    int first=goldList?TurnSample.GoldStart:blackList?TurnSample.BlackStart:rideList?TurnTable.Rare:0;
+                    int stop=stuntList?TurnSample.Total:goldList?TurnSample.Count:blackList?TurnSample.GoldStart:rideList?TurnSample.BlackStart:TurnTable.Rare;
+                    int first=stuntList?TurnSample.Count:goldList?TurnSample.GoldStart:blackList?TurnSample.BlackStart:rideList?TurnTable.Rare:0;
                     PlaySample(sample.Index+1==stop?first:sample.Index+1);
                 } else return;
             } else if(page==Page.Cinema) {
                 if(id=="turnFilmBack") Go(fromHome?Page.Home:Page.NightHome);
-                else if(id=="turnFilmRare" || id=="turnFilmRides" || id=="turnFilmBlack" || id=="turnFilmGold") {
+                else if(id=="turnFilmRare" || id=="turnFilmRides" || id=="turnFilmBlack" || id=="turnFilmGold" || id=="turnFilmStunts") {
+                    stuntList=id=="turnFilmStunts";
                     goldList=id=="turnFilmGold";
                     rideList=id=="turnFilmRides"; blackList=id=="turnFilmBlack"; focus=0;
                     ClearChoices(options);
@@ -62,7 +64,7 @@ namespace Sillyeok
                     int.TryParse(id.Substring(12),out int area) && (uint)area<6) {
                     district=area; focus=area; ClearChoices(options);
                 } else if(id.StartsWith("turnFilmPick",StringComparison.Ordinal) &&
-                    int.TryParse(id.Substring(12),out int at) && (uint)at<TurnSample.Count)
+                    int.TryParse(id.Substring(12),out int at) && (uint)at<TurnSample.Total)
                     PlaySample(at);
                 else return;
             } else return;
@@ -83,8 +85,9 @@ namespace Sillyeok
             if(page==Page.Cinema) {
                 if(Down(KeyCode.B)) Activate("turnFilmBlack");
                 else if(Down(KeyCode.G)) Activate("turnFilmGold");
-                else if(Down(KeyCode.F2)) Activate(rideList?"turnFilmRare":goldList?"turnFilmRides":blackList?"turnFilmGold":"turnFilmBlack");
-                else if(rideList && (Down(KeyCode.PageDown) || Down(KeyCode.PageUp)))
+                else if(Down(KeyCode.F7)) Activate("turnFilmStunts");
+                else if(Down(KeyCode.F2)) Activate(stuntList?"turnFilmRare":rideList?"turnFilmStunts":goldList?"turnFilmRides":blackList?"turnFilmGold":"turnFilmBlack");
+                else if((rideList || stuntList) && (Down(KeyCode.PageDown) || Down(KeyCode.PageUp)))
                     Activate("turnFilmArea"+(district+(Down(KeyCode.PageDown)?1:5))%6);
                 else Navigate(pos,false);
                 return true;
@@ -105,18 +108,20 @@ namespace Sillyeok
             ui.Words("사건 시연",57,15,347,77,50,Sun,Left);
             ui.Words("실제 추첨 한 턴   ·   수첩 기록 없음",
                 60,80,449,44,22,Milk,Left);
-            if(goldList) GoldGallery(true);
+            if(stuntList) CinemaStunts();
+            else if(goldList) GoldGallery(true);
             else if(rideList) CinemaRides();
             else CinemaRarities();
-            Button("turnFilmRare","희귀 사건  12",514,37,191,64,rideList||blackList||goldList?Indigo:Sun,22);
-            Button("turnFilmBlack","B   검은 표  12",716,37,203,64,blackList?Sun:Indigo,22);
-            Button("turnFilmGold","G   금박 표  4",930,37,192,64,goldList?Sun:Indigo,22);
-            Button("turnFilmRides","구역 장치  30",1133,37,196,64,rideList?Sun:Indigo,22);
-            Button("turnFilmBack","Esc   뒤로",1343,37,194,64,Milk,23);
+            Button("turnFilmRare","희귀 사건  12",437,37,176,64,rideList||stuntList||blackList||goldList?Indigo:Sun,22);
+            Button("turnFilmBlack","B   검은 표  12",623,37,183,64,blackList?Sun:Indigo,22);
+            Button("turnFilmGold","G   금박 표  4",816,37,174,64,goldList?Sun:Indigo,22);
+            Button("turnFilmRides","구역 장치  30",1000,37,171,64,rideList?Sun:Indigo,22);
+            Button("turnFilmStunts","F7   돌발 탑승  24",1181,37,203,64,stuntList?Sun:Indigo,21);
+            Button("turnFilmBack","Esc   뒤로",1394,37,154,64,Milk,22);
             ui.Box(0,829,1600,71,Ink);
-            ui.Words(goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
+            ui.Words(stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
                 54,835,1088,56,23,Milk,Left);
-            ui.Words(rideList?"PgUp / PgDn    구역 이동":goldList?"F2    장치 보러 가기":blackList?"F2    금박 표 보러 가기":"F2    검은 표 보러 가기",1132,835,414,56,23,Aqua,Right);
+            ui.Words(rideList||stuntList?"PgUp / PgDn    구역 이동":goldList?"F2    장치 보러 가기":blackList?"F2    금박 표 보러 가기":"F2    검은 표 보러 가기",1132,835,414,56,23,Aqua,Right);
         }
 
         void CinemaRarities()
@@ -171,6 +176,36 @@ namespace Sillyeok
             ui.Words(TurnTable.RideRules[district*2+1],950,727,566,65,23,White,Left);
         }
 
+        void CinemaStunts()
+        {
+            for(int i=0;i<6;i++) Button("turnFilmArea"+i,(i+1)+"   "+NightStunt.Props[i],
+                53+251*i,162,234,63,i==district?Sun:Indigo,24);
+            Paper(55,253,482,452,Milk,12);
+            ui.Box(71,269,450,61,Ink,7);
+            ui.Words(NightStunt.Props[district],76,269,439,57,30,Sun);
+            int hero=(district+Mathf.Clamp(focus-6,0,3))%4;
+            StuntDisplay(hero,district,296,603,1.24f);
+            ui.Words("탑승자    "+Roster.Names[hero],80,629,428,54,25,Indigo);
+            for(int i=0;i<4;i++) {
+                int id=district*4+i,seat=(i+district)%4;
+                float x=561+499*(i%2),y=253+236*(i/2);
+                bool hot=Area("turnFilmPick"+(TurnSample.Count+id),x,y,483,216);
+                if(hot) ui.Box(x-6,y-6,495,228,Aqua,16);
+                Paper(x,y,483,216,hot?White:Milk,8);
+                bool good=NightStunt.To[id]==NightStunt.Opponent?NightStunt.Force[id]<0:NightStunt.Force[id]>0;
+                ui.Box(x+12,y+11,459,62,Ink,7);
+                ui.Words(NightStunt.Names[id],x+33,y+11,275,61,28,White,Left);
+                ui.Words(NightStunt.Rate(id),x+295,y+11,151,61,28,Sun,Right);
+                ui.Words(Roster.Names[seat]+"    “"+NightStunt.Lines[id]+"”",x+24,y+78,435,57,26,Ink,Left);
+                ui.Box(x+15,y+144,453,55,good?Mint:Coral,7);
+                ui.Words(NightStunt.Effect(id),x+31,y+143,310,56,24,Ink,Left);
+                ui.Words("시연  ›",x+331,y+143,112,56,23,Ink,Right);
+            }
+            ui.Box(53,728,1492,77,Ink,12);
+            ui.Words("기구 효과",83,728,225,73,24,Aqua,Left);
+            ui.Words(NightStunt.Extras[district],316,728,1198,73,25,White,Left);
+        }
+
         void SampleResult()
         {
             var t=game.Turn;
@@ -179,20 +214,27 @@ namespace Sillyeok
             ui.NextGroup();
             ui.Box(0,0,1600,900,Ink,0,.59f);
             Paper(242,97,1116,706,Milk,15);
-            int color=t.Kind==Surprise.Ride?TurnTable.GoodRide(t.Stub)?Mint:Coral:DrawColors[(int)t.Kind];
+            var n=Trip;
+            bool ride=sample.Stunt && n.Arrived;
+            int color=ride?(n.StuntTo<0?n.StuntDelta<0:n.StuntDelta>0)?Mint:Coral:
+                t.Kind==Surprise.Ride?TurnTable.GoodRide(t.Stub)?Mint:Coral:DrawColors[(int)t.Kind];
             ui.Box(262,117,1073,119,Ink,11);
             ui.Box(274,126,223,99,color,8);
-            ui.Words((BlackTicket.Is(t.Stub)||GoldTicket.Is(t.Stub))?TurnTable.Number(t.Stub):t.Stub.ToString("000")+" / 200",283,128,200,44,22,Ink);
-            ui.Words(t.Kind==Surprise.Ride?"10%":TurnTable.Rate(t.Stub),283,162,200,57,GoldTicket.Is(t.Stub)?28:36,Ink);
-            ui.Words(TurnTable.Name(game,t.Stub),530,123,752,60,37,color,Left);
-            ui.Words(TurnTable.Rule(game,t.Stub),530,182,766,42,23,White,Left);
+            string token=ride?"탑승 시":BlackTicket.Is(t.Stub)||GoldTicket.Is(t.Stub)?TurnTable.Number(t.Stub):t.Stub.ToString("000")+" / 200";
+            ui.Words(token,283,128,200,44,22,Ink);
+            ui.Words(ride?NightStunt.Rate(n.StuntId):t.Kind==Surprise.Ride?"10%":TurnTable.Rate(t.Stub),
+                283,162,200,57,GoldTicket.Is(t.Stub)?28:36,Ink);
+            ui.Words(ride?NightStunt.Props[n.Leg]+"    /    "+n.StuntTitle:TurnTable.Name(game,t.Stub),530,123,752,60,37,color,Left);
+            string receipt=ride?NameOf(n.StuntBy)+"    →    "+(n.StuntTo<0?"적":NameOf(n.StuntTo))+
+                "   "+Plus(n.StuntDelta)+"     ·     위력 "+n.StuntPower+"     /     "+NightStunt.Effect(n.StuntId):TurnTable.Rule(game,t.Stub);
+            ui.Words(receipt,530,182,766,42,23,White,Left);
             ui.Words("한 턴 결산",312,261,238,49,29,Ink,Left);
             ui.Words("추첨 전",550,260,226,49,25,Indigo);
-            ui.Words("사건 직후",787,260,226,49,25,Berry);
+            ui.Words(ride?"탑승 직후":"사건 직후",787,260,226,49,25,Berry);
             ui.Words("턴 종료",1026,260,226,49,25,Indigo);
-            SampleBar(326,"팀 체력",sample.Team,t.TeamChange,game.Team);
-            SampleBar(406,"적 체력",sample.Enemy,t.FoeChange,game.Enemy);
-            SampleBar(486,"합동기",sample.Charge,t.PowerChange,game.Charge);
+            SampleBar(326,"팀 체력",sample.Team,ride?n.StuntTeam-sample.Team:t.TeamChange,game.Team);
+            SampleBar(406,"적 체력",sample.Enemy,ride?n.StuntEnemy-sample.Enemy:t.FoeChange,game.Enemy);
+            SampleBar(486,"합동기",sample.Charge,ride?n.StuntCharge-sample.Charge:t.PowerChange,game.Charge);
             Dashes(300,578,995,Ink);
             ui.Words(C.Zone[Trip.Zone]+"   ·   "+t.Number+"턴     /     시연 결과는 저장되지 않아.",
                 300,592,t.CutCount>0?742:995,63,24,Indigo);

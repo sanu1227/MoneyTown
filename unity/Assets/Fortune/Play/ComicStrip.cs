@@ -26,11 +26,25 @@ namespace Sillyeok
             }
         }
 
+        static readonly string[] Replies={
+            "봉투 필요하세요?", "난 안 샀는데?", "영수증 드릴게요.", "재도전 천 원.",
+            "퇴근도 저렇게 해.", "물 반, 알바 반.", "구명조끼가 너야?", "쟨 수영 잘해.",
+            "문 앞에 두랬잖아.", "쿠폰은 내가 쓸게.", "상자부터 열어!", "별점 좀 부탁해.",
+            "걔도 야근해?", "둘 다 출근 찍어.", "보험 돼요?", "성불 취소됐네.",
+            "실내 행사잖아!", "불발인데 아파.", "출연료 두 배지?", "총구가 이쪽이야.",
+            "기사님도 내려요!", "가방만 먼저 갔어.", "우리 역인데?", "쟤도 직원이야?"
+        };
+
         string Retort(Outtake c)
         {
             if(endingGag==1) return "……";
             if(endingGag==2) return "나만 왜 이래!";
             if(endingGag==3) return "계획대로야!";
+            if(c.Ride>0) {
+                if(c.Delta==0) return c.Waste?"남은 건 포장해.":"방어막이 살렸다.";
+                if(c.To!=NightStunt.Seat(c.Ride-1,c.From,game.Count)) return "예약은 쟤가 했어!";
+                return Replies[c.Ride-1];
+            }
             if(c.Verb==7 && c.From>=0 && c.To<0 && c.Delta>0) return "누굴 살린 거야!";
             if(c.Verb==8 && c.From>=0 && c.To>=0 && c.Left==0) return "우리 한 방 컷.";
             if(c.Verb==5 && c.From!=c.To && c.To>=0 && c.Delta<0) return "나 오늘부터 적이야?";
@@ -69,7 +83,7 @@ namespace Sillyeok
         string CutImpact(Outtake c,bool print)
         {
             string label=CutName(c,c.To,print)+(c.Splash>0?" 외 "+c.Splash+"명  합계":"");
-            return label+(c.Delta==0?"   회복 0":c.Delta>0?"   회복 +"+c.Delta:"   피해 "+(-c.Delta));
+            return label+(c.Delta==0?c.Waste?"   회복 0":"   변화 없음":c.Delta>0?"   회복 +"+c.Delta:"   피해 "+(-c.Delta));
         }
 
         void CutActor(Board b,Outtake c,int who,int pose,float x,float y,float size,bool left,float lift,float angle)
@@ -101,9 +115,9 @@ namespace Sillyeok
             b.Box(0,0,1600,9,Sun);
             b.Box(37,28,305,69,Sun,12);
             b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
-            b.Words(GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
+            b.Words(c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
             b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
-            string cause=c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
+            string cause=c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
                 c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
             b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+TurnTable.Number(c.Stub),
                 950,64,602,35,20,Milk,Right);
@@ -133,8 +147,17 @@ namespace Sillyeok
             b.Box(1127,127,13,550,Ink);
 
             float boast=Hop(age/.4f)*motion;
-            string talk=c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
-            CutActor(b,c,speaker,c.Verb==0?0:StubPoses[c.Verb-5],251,612,337,false,18*boast,4*boast);
+            string talk=c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
+            if(c.Ride>0) {
+                int rider=game.Players[speaker].Hero, leg=(c.Ride-1)/4;
+                float lift=leg==0?56:leg==3?32:15;
+                float y=550-12*boast;
+                var view=new StuntMotion(new Vector2(251,y),lift,173,1,.46f+.08f*boast,1,1,(c.Ride-1)%4,Colors[rider]);
+                var model=new RideMotion(leg,view);
+                b.Midway(model);
+                b.Crew(rider,leg==0?3:1,251,y,173,false,lift,leg==4?18:0,White,1,2);
+                b.Midway(model,true);
+            } else CutActor(b,c,speaker,c.Verb==0?0:StubPoses[c.Verb-5],251,612,337,false,18*boast,4*boast);
             b.Balloon(63,147,377,137,292,341,true);
             b.Words(talk,80,157,341,109,43,Ink,lettering:lettering,rotation:3);
             b.Badge(99,603,312,56,Ink,8);
@@ -151,7 +174,7 @@ namespace Sillyeok
                 CutActor(b,c,c.To,hurt?3:2,self?803:951+28*impact,576,scale,!self,37*impact,hurt?-12-impact*15:8);
                 string from=CutName(c,c.From,print)+(c.Mate>=0?" + "+CutName(c,c.Mate,print):"");
                 b.Box(499,145,600,62,Ink,9);
-                b.Words(from+(self?"   /   스스로":"   /   "+(c.Delta>=0?"치료":"공격")),511,146,576,56,25,White);
+                b.Words(from+(self?"   /   스스로":"   /   "+(c.Delta==0?"접촉":c.Delta>0?"치료":"공격")),511,146,576,56,25,White);
                 b.Words(c.Delta==0?"0":Plus(c.Delta),581,199,437,139,112,hurt?Sun:White,
                     border:4,lettering:lettering,rotation:7);
                 b.Box(492,594,613,65,Ink,10);

@@ -245,6 +245,7 @@ namespace Sillyeok
                 }
             }
 
+            var stunt=Street?RideEmployee(wind):default;
             ExchangeSound(beat,wind);
             float shake=beat.Shock*beat.Power*feedback*.5f;
             if(shake>0) {
@@ -255,7 +256,7 @@ namespace Sillyeok
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             var baseOffset=ui.ArenaOffset;
             bool open=game.Turn!=null && screenView==null && !ShowingHistory;
-            var park=open?new RideMotion(game,beat,floorContact,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers()):default;
+            var park=open?new RideMotion(game,beat,floorContact,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers(),stunt):default;
             if(open) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
             if(Street) DrawRoad();
             else ui.Art(Venue,-1,-24,-13.5f,1648,927);

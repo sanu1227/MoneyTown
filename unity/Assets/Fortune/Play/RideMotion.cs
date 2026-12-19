@@ -8,15 +8,24 @@ namespace Sillyeok
     {
         public readonly int Zone,Step,Turn,Light,Strength;
         public readonly float Time,Pulse,Progress,Left,Impact,ImpactAge,Wind,Pan,Roll;
-        public readonly bool Active,Good,Spinning,Arena;
+        public readonly bool Active,Good,Spinning,Arena,Display;
+        internal RideMotion(int leg,StuntMotion stunt)
+        {
+            this=default;
+            Zone=leg*5;
+            Stunt=stunt;
+            Display=true;
+        }
         public readonly Vector2[] Receivers;
         public readonly int ReceiverCount;
         public readonly Vector2 Contact;
+        internal readonly StuntMotion Stunt;
         public int Area => Zone/5;
         public float Floor => 737-133*Roll;
-        public RideMotion(Frame s,HitBeat beat,Vector2 point,float clock,float tick,int strength,float tray,Vector2[] targets,int count)
+        public RideMotion(Frame s,HitBeat beat,Vector2 point,float clock,float tick,int strength,float tray,Vector2[] targets,int count,StuntMotion stunt=default)
         {
             this=default;
+            Stunt=stunt;
             var t=s.Turn;
             Zone=TurnTable.Zone(s);
             Arena=s.Night==null || s.Night.Boss;

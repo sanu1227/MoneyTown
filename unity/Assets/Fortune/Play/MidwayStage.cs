@@ -9,8 +9,10 @@ namespace Sillyeok
         // foreground. The track is attached to the venue, not to the HUD.
         public void Draw(bool front)
         {
+            if(scene.Display) { StuntProp(front); return; }
             if(front) {
                 Foreground();
+                if(scene.Stunt.Scale>0) StuntProp(true);
                 return;
             }
             if(scene.Arena) Rink();
@@ -55,6 +57,7 @@ namespace Sillyeok
                 ReceiverMarks();
             }
             FloorMarks();
+            if(scene.Stunt.Scale>0) StuntProp(false);
         }
 
         void Horizon()

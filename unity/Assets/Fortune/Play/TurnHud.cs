@@ -165,6 +165,7 @@ namespace Sillyeok
             }
             ui.NextGroup();
             if(HasWork) ShowWork(beat);
+            if(HasStunts) BoardingNotice();
             if(t.Picking) TicketTray(t);
             else {
                 TurnRail(t);

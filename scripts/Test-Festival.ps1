@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -25,8 +25,8 @@ if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or $PreviousQA)) {
     throw 'Use Expedition with Network and current clients. Optional FullMatch includes the same-room rematch.'
 }
-$currentBuild='0.20.0'
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0')
+$currentBuild='0.21.0'
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0')
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -97,8 +97,11 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasBlack=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet
-            if ($turn.Contains('Gold')) {
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.20\.0\s*$' -Quiet
+            $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
+            if ($hasGold) {
+                if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
+            } elseif ($turn.Contains('Gold')) {
                 if ($turn.Gold -isnot [bool] -or $turn.Gold) { throw "Gold in a mixed room on $kind" }
                 foreach($key in 'GoldCount','GoldMask','Gilded','StandIn') {
                     if ($turn[$key] -isnot [long] -or $turn[$key] -ne 0) { throw "Unexpected $key in $kind" }
@@ -107,7 +110,13 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove('Gold')
             }
             if ($hasBlack) {
-                if ($turn.Expanded -ne $true) { throw "0.19 room without black tickets on $kind" }
+                if ($turn.Expanded -ne $true) { throw "Missing shared black tickets on $kind" }
+                foreach($cut in $turn.Cuts) {
+                    if ($cut.Contains('Ride')) {
+                        if ($cut.Ride -isnot [long] -or $cut.Ride -ne 0) { throw "Unexpected boarding in $kind" }
+                        [void]$cut.Remove('Ride')
+                    }
+                }
             } elseif ($turn.Contains('Expanded')) {
                 if ($turn.Expanded -ne $false -or $turn.Cuts.Length -ne 0) {
                     throw "Mixed room used new turn effects in $kind"
@@ -232,8 +241,12 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
 try {
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=88$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=112 boardings=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
+        $strips=Join-Path $out 'strips'
+        for ($i=0;$i -lt 24;$i++) {
+            if (!(Test-Path -LiteralPath (Join-Path $strips ("{0:D2}.jpg" -f $i)))) { throw "Missing boarding strip $i" }
+        }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GOLD_OK four=4 motion=3' -Quiet)) {
             throw 'Missing gold reels'
         }
@@ -279,6 +292,9 @@ try {
     if ($Mode -eq 'Streets') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-streets','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREETS_OK streets=90 bosses=30 goals=5 surfaces=6'
+        $rides=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RIDES_OK props=6 '
+        if(!$rides -or (Get-ChildItem -LiteralPath $out -Filter 'night-ride*.png').Count -ne 18) { throw 'Incomplete rides' }
+        Write-Output $rides.Line
         if (!$marker -or (Get-ChildItem -LiteralPath $out -Filter 'night-street*.png').Count -ne 90 -or
             (Get-ChildItem -LiteralPath $out -Filter 'night-boss*.png').Count -ne 30 -or
             (Get-ChildItem -LiteralPath (Join-Path $out 'guide') -Filter '*.jpg').Count -ne 120) {
@@ -350,12 +366,19 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip') {
+    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip','StuntClip') {
         $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -eq 'NightClip') {2580} else {1680}
         $special=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $special
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
+        if ($Mode -eq 'StuntClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_STUNTCLIP_OK frames=(\d+) rides=6 comics=6 sounds=6 '
+            if(!$evidence){throw 'Incomplete boarding clip'}
+            $expected=[int]$evidence.Matches[0].Groups[1].Value
+            if($expected -lt 1500 -or $expected -gt 3600){throw "Unexpected boarding clip $expected"}
+            Write-Output $evidence.Line
+        }
         if ($Mode -eq 'GoldClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_GOLDCLIP_OK frames=(\d+) gold=2 strips=1 '
             if (!$evidence) { throw 'Incomplete gold showcase' }

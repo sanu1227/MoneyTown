@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업 · 합작기"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업 · 합작기","돌발 탑승"};
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
@@ -42,12 +42,13 @@ namespace Sillyeok
             string detail=Trip.IsStreetTrial?"일반전 연습   /   통과 "+Trip.Wins+" / 3":
                 "승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기");
             ui.Words(detail+"     /     "+RuleName(game.Rule),
-                954,112,592,64,22,White,Right);
+                HasStunts?1131:954,112,HasStunts?418:592,64,HasStunts?19:22,White,Right);
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
             if(nightTab==2) InspectStrikes();
             if(nightTab==3) InspectOutlook();
             if(nightTab==4 && HasWork) InspectWork();
+            if(nightTab==5 && HasStunts) InspectRides();
         }
 
         void InspectSeats()

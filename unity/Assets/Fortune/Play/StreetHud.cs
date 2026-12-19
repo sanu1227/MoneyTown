@@ -81,6 +81,7 @@ namespace Sillyeok
                 }
                 return true;
             }
+            if(BoardingCall(beat)) return true;
             float age=Present-n.Pack.LastEntry-HitBeat.Flight;
             if(!Replay && n.Pack.LastEntry>0 && age>=0 && age<14) {
                 ui.Badge(606,99,389,53,Sun);

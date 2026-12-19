@@ -109,7 +109,7 @@ namespace Sillyeok
             Select("hero2"); yield return end;
             var deck=new NightRoutes(3271);
             nightRoutes=new NightRoutes(3271);
-            int total=0,venues=0,goals=0,surfaces=0;
+            int total=0,venues=0,goals=0,surfaces=0,rides=0,propMask=0,rideResults=0;
             var seen=new bool[C.Stage.Length];
             for(int run=0;run<5;run++) {
                 int[] route=deck.Next();
@@ -150,13 +150,44 @@ namespace Sillyeok
                     } else {
                         venues++; Shot("boss"+n.Zone.ToString("D2"),stage);
                     }
-                    while((InFight || Replay) && game.Now<75000) StepPractice(local);
+                    bool first=false,seenRide=false;
+                    while((InFight || Replay) && game.Now<75000) {
+                        StepPractice(local);
+                        if(n.Mounted(game) && game.TargetAt-game.PhaseTicks==16) {
+                            int leg=n.Leg;
+                            first=(propMask&(1<<leg))==0;
+                            CheckThat(!seenRide && n.Valid(game) && n.StuntPower>=3,"one ride "+stage);
+                            seenRide=true;
+                            rides++;
+                            propMask|=1<<leg;
+                            yield return end;
+                            CheckStreetSigns(stage);
+                            if(first) {
+                                Shot("ride"+leg);
+                                int before=game.Now;
+                                Select("nightSheet"); yield return end;
+                                Select("nightTab5"); yield return end;
+                                Select("nightSeat"+n.StuntBy); yield return end;
+                                CheckThat(nightSheet && nightTab==5 && nightSeat==n.StuntBy &&
+                                    game.Now==before && SheetCount==6,"ride preview "+stage);
+                                Shot("ride-board"+leg);
+                                Select("nightClose"); yield return end;
+                            }
+                        }
+                        if(n.Mounted(game.Latest) && game.Latest.At+HitBeat.Flight+1==game.Now) {
+                            CheckThat(seenRide,"ride without mounted animation");
+                            rideResults++;
+                            if(first) { yield return end; Shot("ride-hit"+n.Leg); }
+                        }
+                    }
                 }
                 yield return end;
                 CheckThat(game.Phase==Phase.Result && Trip.Played==24,"complete route "+run);
             }
             CheckThat(total==90 && venues==30 && goals==31 && surfaces==63 && Array.TrueForAll(seen,v=>v),
                 "every venue, mission and floor");
+            CheckThat(propMask==63 && rides>40 && rides==rideResults,"ride completeness "+rides+"/"+rideResults);
+            Debug.Log("FESTIVAL_RIDES_OK props=6 activations="+rides+" hits="+rideResults);
             Debug.Log("FESTIVAL_STREETS_OK streets="+total+" bosses="+venues+" goals="+C.Bits(goals)+
                 " surfaces="+C.Bits(surfaces));
         }
@@ -571,7 +602,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             bool creator=kind=="host",full=Arg("full")=="yes";
             float until=Clock+65;
-            CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules,"night lobby negotiated");
+            CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules && room.StuntRules,"night lobby negotiated");
             const int onlineLevel=3;
             if(creator) {
                 Select("shiftMenu"); yield return end;

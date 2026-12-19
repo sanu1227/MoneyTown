@@ -303,7 +303,7 @@ namespace Sillyeok
             const int frames=43*MovieFps;
             BeginRecording(frames,out var melody,out var rhythm);
             CheckThat(Notes.Shifts==0 && Notes.Shelf==1,"clean capture book");
-            int[] cuts={0,723,1710,1965,2115,2265,2415};
+            int[] cuts={0,588,1104,1662,1932,2172,2415};
             int[] hands={99,36,12,3,3,3};
             int[] scenes={4,1,8,24,48,66};
             int part=0,seen=0,results=0,contacts=0,choices=0;
@@ -337,8 +337,8 @@ namespace Sillyeok
                         seen|=1<<part;
                     }
                     if(SampleFinished && part<2) {
-                        CheckThat(part==0?sample.Team==80 && t.TeamChange==-79 && game.Team==0:
-                            sample.Team==1 && t.TeamChange==79 && game.Team==67,"sample end "+part);
+                        CheckThat(part==0?sample.Team==80 && t.TeamChange==-79 && game.Team==1:
+                            sample.Team==1 && t.TeamChange==79 && game.Team==80,"sample end "+part);
                         results|=1<<part;
                     }
                 } else if(at==0) {

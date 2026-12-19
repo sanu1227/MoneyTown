@@ -7,7 +7,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool HasWork => OnNight && game.Turn?.Expanded==true;
-        int SheetCount => HasWork?SheetPages.Length:SheetPages.Length-1;
+        int SheetCount => SheetPages.Length-(HasStunts?0:HasWork?1:2);
         static readonly int[] DeptColor={0xff9e79,0x93f5cd,0xffd757,0xd8b1ff};
 
         string JobStatus()

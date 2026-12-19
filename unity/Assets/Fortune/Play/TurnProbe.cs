@@ -267,7 +267,14 @@ namespace Sillyeok
             Shot("cinema");
             int floors=0;
             int checkedStrips=0;
-            for(int index=0;index<TurnSample.Count;index++) {
+            int rides=0;
+            for(int index=0;index<TurnSample.Total;index++) {
+                if(index==TurnSample.Count) { Select("turnFilmStunts"); yield return end; }
+                if(index>=TurnSample.Count && (index-TurnSample.Count)%4==0) {
+                    int districtId=(index-TurnSample.Count)/4;
+                    Select("turnFilmArea"+districtId); yield return end;
+                    Shot("boarding"+districtId);
+                }
                 if(index==TurnTable.Rare) { Select("turnFilmRides"); yield return end; }
                 if(index==TurnSample.BlackStart) { Select("turnFilmBlack"); yield return end; Shot("black"); }
                 if(index==TurnSample.GoldStart) { Select("turnFilmGold"); yield return end; Shot("gold"); }
@@ -303,7 +310,14 @@ namespace Sillyeok
                         Shot("floor"+floor);
                         floors|=1<<floor;
                     }
-                    if(index>=TurnSample.GoldStart && game.Turn.Step==TurnStep.Showing) {
+                    if(sample.Stunt && Trip.Mounted(game) && game.TargetAt-game.PhaseTicks==27) yield return end;
+                    if(sample.Stunt && Trip.Mounted(game) && game.TargetAt-game.PhaseTicks==17) {
+                        yield return end;
+                        Shot("ride"+Trip.StuntId);
+                        rides++;
+                        CheckThat(Trip.StuntId==index-TurnSample.Count && lastBoarding==game.Roll,"boarding cue "+index);
+                    }
+                    if(index>=TurnSample.GoldStart && index<TurnSample.Count && game.Turn.Step==TurnStep.Showing) {
                         int age=game.Now-game.Turn.At;
                         if(age==56 || age==117 || age==136) {
                             if(age==117) feedback=0;
@@ -318,7 +332,7 @@ namespace Sillyeok
                     }
                 }
                 CheckThat(cap>0 && TurnSample.Matches(index,game.Turn.Stub) && Trip.Valid(game) &&
-                    Notes.Shifts==0,"scene finish "+index);
+                    Notes.Shifts==0 && (!sample.Stunt || Trip.Arrived && Trip.StuntId==index-TurnSample.Count),"scene finish "+index);
                 yield return end;
                 if(index<12 || index%10==3 || index>=TurnSample.BlackStart) Shot("outcome"+index);
                 if(game.Turn.CutCount>0 && game.Turn.Cuts[0].From>=0 && game.Turn.Cuts[0].To<0 &&
@@ -329,6 +343,30 @@ namespace Sillyeok
                     Shot("medic");
                     Select("turnCutBack"); yield return end;
                     checkedStrips++;
+                }
+                if(sample.Stunt) {
+                    Select("turnCut"); yield return end;
+                    CheckThat(ComicOpen && game.Turn.Cuts[0].Ride==Trip.StuntId+1,"boarding strip "+index);
+                    comicAt=Clock-2; yield return end;
+                    Shot("gag"+Trip.StuntId);
+                    // Same privacy-safe print path as P. The offline manual
+                    // gets a JPEG, never a screenshot of the operating system.
+                    Select("turnCutSave"); yield return end;
+                    var image=new Texture2D(2,2,TextureFormat.RGB24,false);
+                    try {
+                        CheckThat(!string.IsNullOrEmpty(comicFile) && image.LoadImage(
+                            System.IO.File.ReadAllBytes(System.IO.Path.Combine(PrintDirectory,comicFile))) &&
+                            image.width==1600 && image.height==900,"stunt comic export "+index);
+                        string dir=System.IO.Path.Combine(folder,"strips");
+                        System.IO.Directory.CreateDirectory(dir);
+                        System.IO.File.WriteAllBytes(System.IO.Path.Combine(dir,
+                            Trip.StuntId.ToString("D2")+".jpg"),image.EncodeToJPG(89));
+                    } finally { Destroy(image); }
+                    Select("turnCutBack"); yield return end;
+                }
+                if(index==TurnSample.Total-1) {
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.Count && game.Picking && district==0,"wrap boarding scenes");
                 }
                 if(index==1) {
                     Select("turnFilmAgain"); yield return end;
@@ -351,7 +389,8 @@ namespace Sillyeok
             CheckThat(tones[RevealCue+(int)Surprise.Gold].length>5f,"gold receipt sound");
             Debug.Log("FESTIVAL_GOLD_OK four=4 motion=3");
             Debug.Log("FESTIVAL_FLOOR_HITS_OK surfaces=6");
-            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Count);
+            CheckThat(rides==24,"all passengers "+rides);
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides);
         }
     }
 }
