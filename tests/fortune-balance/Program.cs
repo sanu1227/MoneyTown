@@ -6,6 +6,7 @@ using Sillyeok;
 var format=(CultureInfo)CultureInfo.InvariantCulture.Clone();
 format.NumberFormat.PercentPositivePattern=1;
 CultureInfo.CurrentCulture=format;
+if(args.Length>0 && args[0]=="--openings") return OpeningStudy.Run(args);
 int games=10_000,forecast=0,skip=0;
 bool bands=args.Length>=3 && args[2]=="--bands";
 if(args.Length>4 || (args.Length>=3 && !bands) ||
