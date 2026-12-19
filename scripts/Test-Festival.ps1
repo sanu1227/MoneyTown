@@ -10,7 +10,8 @@ param(
     [switch]$Regroup,
     [switch]$Chorus,
     [switch]$FullMatch,
-    [string]$PreviousQA
+    [string]$PreviousQA,
+    [switch]$PreviousHost
 )
 $ErrorActionPreference='Stop'
 if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
@@ -25,26 +26,38 @@ $hub=Join-Path $base 'Relay\FortuneRelay.exe'
 if (-not (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath $hub)) {
     throw 'Build the isolated player with Build-Unity.ps1 -Target FestivalQA'
 }
+if($PreviousHost -and (!$PreviousQA -or $Mode -ne 'Network')) {
+    throw 'PreviousHost requires Network and a separate PreviousQA folder'
+}
 if($PreviousQA) {
-    if($Mode -ne 'Solo'){throw 'PreviousQA is only used with Solo'}
-    $PreviousQA=(Resolve-Path -LiteralPath $PreviousQA).Path
+    if($Mode -notin 'Solo','Network'){throw 'Use PreviousQA with Solo or Network'}
+    $PreviousQA=[IO.Path]::TrimEndingDirectorySeparator((Resolve-Path -LiteralPath $PreviousQA).Path)
     $info=Join-Path $PreviousQA 'Sillyeok_Data\app.info'
-    if($PreviousQA -eq $base -or !(Test-Path -LiteralPath $info) -or
+    if($PreviousQA -eq $base -or !(Test-Path -LiteralPath (Join-Path $PreviousQA 'Sillyeok.exe') -PathType Leaf) -or
+        !(Test-Path -LiteralPath $info) -or
         (Get-Content -LiteralPath $info -Raw).Trim() -notmatch '^Bokjak\r?\nFestivalChecks$') {
         throw 'Supply a separate FestivalQA build, never the ordinary game folder'
     }
 }
+if ($PreviousHost) { $hub=Join-Path $PreviousQA 'Relay\FortuneRelay.exe' }
+$peerJunction=$null
 $tag=[Guid]::NewGuid().ToString('N').Substring(0,10)
 $out=Join-Path $base "Checks\$tag"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
 Write-Output "QA $out"
 $join=$null
 $owned=[System.Collections.Generic.List[System.Diagnostics.Process]]::new()
+function Test-FestivalPrevious([string]$Kind) {
+    if (!$PreviousQA) {return $false}
+    if ($Mode -eq 'Solo') {return $Kind -eq 'solo'}
+    if ($PreviousHost) {return $Kind -eq 'host'}
+    return $Kind -match '^(guest[0-9]*|latejoin)$'
+}
 function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $log=Join-Path $out "$Kind.log"
     $options=@('-screen-width',$Width,'-screen-height',$Height,'-screen-fullscreen','0',
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
-    $work=if($PreviousQA -and $Kind -eq 'solo'){$PreviousQA}else{$base}
+    $work=if(Test-FestivalPrevious $Kind){$PreviousQA}else{$base}
     $player=Join-Path $work 'Sillyeok.exe'
     $child=Start-Process -FilePath $player -WindowStyle Hidden -WorkingDirectory $work -ArgumentList ($options+$Extra) -PassThru
     $owned.Add($child)
@@ -57,6 +70,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         (Select-String -LiteralPath $log -Pattern 'FESTIVAL_PROBE_FAIL|\w+Exception\:' -Quiet)) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
+    }
+    if ($PreviousQA -and $Mode -eq 'Network') {
+        $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
+        if (!$version -or ((Test-FestivalPrevious $Kind) -ne ($version.Matches[0].Groups[1].Value -eq '0.12.0'))) {
+            throw "Unexpected player version in $Kind"
+        }
+        Write-Output "Mixed $Kind $($version.Matches[0].Groups[1].Value)"
     }
     if (($Kind -eq 'solo' -or ($FullMatch -and $Kind -match '^(host|guest[0-9]*)$')) -and
         !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_RECEIPT_OK ' -Quiet)) {
@@ -207,6 +227,13 @@ try {
         }
     }
     if ($Mode -ne 'Solo') {
+        if ($PreviousQA) {
+            # Both QA players exchange short-lived files relative to their own executable.
+            # Share only this random capture directory and load each game's own runtime.
+            $priorChecks=Join-Path $PreviousQA 'Checks'
+            if (!(Test-Path -LiteralPath $priorChecks)) {New-Item -ItemType Directory -Path $priorChecks | Out-Null}
+            $peerJunction=New-Item -ItemType Junction -Path (Join-Path $priorChecks $tag) -Target $out
+        }
         if ($Internet) {
             $common=@('--festival-internet','yes','--festival-people',$Players)
         } else {
@@ -292,4 +319,11 @@ try {
         $child.Dispose()
     }
     if ($join -and (Test-Path -LiteralPath $join)) { Remove-Item -LiteralPath $join -Force }
+    if ($peerJunction) {
+        $link=Get-Item -LiteralPath $peerJunction.FullName -Force
+        if ($link.LinkType -ne 'Junction' -or $link.Target -ne $out -or $link.Name -ne $tag) {
+            throw 'QA link changed, left untouched'
+        }
+        Remove-Item -LiteralPath $link.FullName -Force
+    }
 }
