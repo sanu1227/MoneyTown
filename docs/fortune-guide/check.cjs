@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract, measuredWins, boarding, rideDraw
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract, measuredWins, boarding, rideDraw})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -60,6 +60,17 @@ function validate(build) {
   distinct(gifts, 3);
   assert.ok(gifts.includes(parts[11].name));
   assert.ok(!set || count === 2 || count === 3);
+  assert.equal(Boolean(view.mix), !set);
+  for (let known=examples.includes(build)?0:3;known<4;known++) {
+    const outlook=clothesOutlook(build,known);
+    assert.equal(outlook.mixed+outlook.pair+outlook.triple, outlook.total);
+    if (known===0) assert.equal(Math.round(outlook.mixed/outlook.total*10000),2755);
+    if (known===2) {
+      const { count, probability } = expectedGear(build);
+      assert.ok(Math.abs((count===3 ? outlook.triple : outlook.pair)*100/outlook.total-probability)<1e-10);
+    }
+    if (known===3) assert.equal(outlook.mixed, Number(!set));
+  }
   const info = expectedForm(build);
   if (info.obtained) assert.equal(form, info.obtained);
   const shoe = expectedGear(build);
@@ -278,3 +289,41 @@ console.log('PASS · 16 examples / 224 parts / 32 transformations / 16 sets / 12
 console.log('15,625 routes · 120 permutations per segment · 500 five-night blocks');
 console.log('exact · form',pct(forms),'two eligible',pct(both),'2pc only',pct(pair),'3pc',pct(triple),'form or set',pct(1-(1-forms)*(1-pair-triple)));
 console.log('seeded draws',samples,'· form',gotForm,'set',gotSet,'both',gotBoth);
+
+distinct(turnTickets.mix.names,16);
+distinct(turnTickets.mix.lines,16);
+const layouts = new Set();
+let assembled = 0, rollFaces = 0;
+for (const head of familyNames) for (const body of familyNames) for (const shoe of familyNames) {
+  const recipe = mixRecipe(head, body, shoe);
+  if (head === body || body === shoe || head === shoe) { assert.equal(recipe, null); continue; }
+  assembled++;
+  const [a,b,c] = [head, body, shoe].map(name => work.group[familyNames.indexOf(name)]);
+  assert.equal(recipe.index, a * 16 + b * 4 + c);
+  layouts.add(recipe.index);
+}
+assert.equal(layouts.size, 64);
+assert.equal(assembled,3360);
+for (let index=0; index<64; index++) {
+  const {head,coat,shoe} = mixAt(index);
+  for (let last=0; last<4; last++) for (const delta of [-80,-5,-2,-1,1,2,5,80]) for (const low of [false,true]) {
+    const rows=gearRoll(index,last,delta,low);
+    const total = test => rows.filter(test).reduce((sum,row) => sum + row.faces, 0);
+    const hurt = [24,8,delta<0?24:8,delta<0?8:24][coat];
+    const target = [0,1,last,2][head];
+    assert.equal(total(()=>true),32);
+    assert.equal(total(row=>row.delta<0),hurt);
+    assert.equal(total(row=>row.to!==target),shoe===3?8:0);
+    assert.equal(total(row=>row.to!==target && row.delta<0),shoe===3?hurt/4:0);
+    assert.equal(total(row=>Math.abs(row.delta)===6),shoe===0?4:0);
+    for (const row of rows) {
+      assert.ok(row.to===target || row.to===(target?0:1));
+      if (shoe!==0) assert.equal(Math.abs(row.delta),[0,low?4:2,Math.min(5, Math.abs(delta)),3][shoe]);
+    }
+    rollFaces+=32;
+  }
+}
+assert.throws(()=>gearRoll(64));
+assert.throws(()=>gearRoll(0,1,0));
+assert.throws(()=>clothesOutlook(examples[0],4));
+console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+rollFaces+' faces.');

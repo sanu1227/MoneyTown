@@ -94,8 +94,8 @@ function renderBuild() {
   }).join('');
   $('outcome').innerHTML = `<button id="fusion" class="${form ? 'activated' : ''}">
     ${tag('변형기', '변형기')}<b>${form ? form[2] : '미완성'}</b>${icon('next')}</button>
-    <button id="suit" class="${set ? 'activated' : ''}">
-    ${tag('세트', count ? count + '세트' : '세트')}<b>${set ? set.suit : '서로 다른 장비'}</b>${icon('next')}</button>
+    <button id="suit" class="activated">
+    ${tag('세트', count ? count + '세트' : '짝짝이')}<b>${set ? set.suit : model.mix.name}</b>${icon('next')}</button>
     <button id="contract"><span class="tag">${icon('die')}합작기</span>
     <b>${model.contract.name}   ·   ${model.contract.level}단계</b>
     <span class="contract-effect">${model.contract.info}</span>${icon('next')}</button>`;
@@ -133,22 +133,23 @@ function badgeText(family) {
 }
 
 function showPart(i) {
-  const { parts, form, formIndex, set } = describe(current);
+  const { parts, form, formIndex, set, mix } = describe(current);
   const p = parts[i];
   let note = i === 0 ? badgeText(families.find(row => row.name === p.family)) : '';
   if (form && (i === formIndex + 2 || i === 1))
     note = `<h3>${icon('변형기')} ${form[2]}</h3><p>${form[3]}</p>
       <p class="hint">매 전투 ${parts[formIndex + 2].name}의 첫 발동을 대체해.</p>`;
   if (set && i >= 7 && i <= 9 && p.family === set.name) note = setNote(describe(current));
+  if (mix && i >= 7 && i <= 9) note = mixCard(mix);
   if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
 }
 
-function setNote({ parts, set, count }) {
+function setNote({ parts, set, count, mix }) {
   const list = parts.slice(7, 10).map(p => `${p.name} (${p.family})`).join(' · ');
   return set ? `<h3>${icon('세트')} ${set.suit}</h3><p><b>2세트</b>　${set.two}</p>
     <p class="${count === 3 ? '' : 'hint'}"><b>3세트${count === 3 ? '' : ' · 미완성'}</b>　${set.three}</p>
-    <p class="hint">${list}</p>` : `<p>${list}</p><p>같은 계열의 장비가 두 부위 이상이면 세트 효과가 열려.</p>`;
+    <p class="hint">${list}</p>` : `<p>${list}</p>${mixCard(mix)}`;
 }
 
 function showForm() {
@@ -165,7 +166,7 @@ function showForm() {
 }
 
 function showGrowth() {
-  const { parts, innate, form, set, count } = describe(current);
+  const { parts, innate, form, set, count, mix } = describe(current);
   const assistant = workers[(worker + 1) % workers.length][0];
   const relics = giftOptions(current);
   let step = 0;
@@ -195,8 +196,8 @@ function showGrowth() {
     }
     if (step === 3) {
       const left = catalog.filter(p => p.type === '특성' && p.family === innate.family && ![parts[4], parts[5]].includes(p));
-      return `<b>${set ? set.suit + ' ' + count + '세트 완성' : '장비 세 부위의 계열이 전부 달라'}</b>
-        ${set ? `<p>${set.two} ${count === 3 ? set.three : ''}</p>` : ''}
+      return `<b>${set ? set.suit + ' ' + count + '세트 완성' : '짝짝이 · ' + mix.name + ' × ' + mix.sole}</b>
+        ${set ? `<p>${set.two} ${count === 3 ? set.three : ''}</p>` : `<p>${mix.target} · ${mix.bias} · ${mix.power}</p>`}
         <p>다음 특성이 ${innate.family} 계열일 확률은 50%. 그중 ${left.map(p => p.name).join(' · ')}에서 똑같은 확률로 하나가 나와.</p>`;
     }
     if (step === 4) {
@@ -208,7 +209,7 @@ function showGrowth() {
     return `<b>${assistant}의 선물 · ${parts[11].name}</b>
       <p>${wish ? (wish === parts[11].name ? '바라던 바로 그 유물이야!' : '기대한 유물은 ' + wish + '. 이번엔 다른 유물이 왔어.') :
         '세 유물 중 하나를 동료가 대신 뽑아 줬어.'}</p>
-      <p>변형기 ${form?.[2] || '없음'} · ${set ? set.suit + ' ' + count + '세트' : '장비 세트 없음'}</p>`;
+      <p>변형기 ${form?.[2] || '없음'} · ${set ? set.suit + ' ' + count + '세트' : mix.name + ' · ' + mix.sole}</p>`;
   }
 
   function update() {
@@ -221,7 +222,7 @@ function showGrowth() {
     $('track-steps').querySelectorAll('button').forEach((btn, i) => btn.setAttribute('aria-pressed', step === i));
     $('track-body').innerHTML = `<div class="meter" aria-hidden="true">${slots.map((_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('')}</div>
       <strong class="tally">${sections[step].section} · ${filled} / 12칸</strong>${rows}
-      <div class="preview">${preview()}</div>`;
+      <div class="preview">${preview()}${step < 4 ? forecastCard(clothesOutlook(current, step)) : ''}</div>`;
     $('advance').innerHTML = step === 5 ? '직원증으로' : (step === 4 ? assistant + '의 선물 확인' : '다음 구역') + icon('next');
     $('dialog-content').scrollTop = 0;
   }
@@ -259,7 +260,7 @@ function compare() {
     const both = builds.map(describe);
     const rows = [
       ['변형기', m => m.form ? `${m.form[2]} · ${m.form[3]}` : '원래 스킬로 발동'],
-      ['세트', m => m.set ? `${m.set.suit} ${m.count}세트 · ${m.set.two} ${m.count === 3 ? m.set.three : ''}` : '세 계열 혼합'],
+      ['장비 조합', m => m.set ? `${m.set.suit} ${m.count}세트 · ${m.set.two} ${m.count === 3 ? m.set.three : ''}` : `${m.mix.name} × ${m.mix.sole} · ${m.mix.target} · ${m.mix.bias} · ${m.mix.power}`],
       ['합작기', m => `${m.contract.name} ${m.contract.level}단계 · ${m.contract.info}`],
       ...slots.map((type, i) => [type, m => m.parts[i].name])
     ];
@@ -315,7 +316,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.21.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
+    <p class="hint">0.22.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
     <h3>일반전에서만 터지는 돌발 탑승</h3>
     <p>첫 적이 퇴장하면 그 길에서 보통 표로 움직이는 첫 직원이 기구에 타. 이미 금박이 붙었으면 그 효과가 우선이야. 원정 지도에서 길을 누르면 이 직원증으로 탔을 때의 위력을 볼 수 있어. 게임에서는 <b>F7</b>, 첫 화면에서는 <b>F2 → F7</b>로 시연을 열어.</p>
     <h3>한마디 했다가 사고를 치면</h3>
@@ -354,6 +355,7 @@ function filterList() {
   const term = $('search').value.replace(/\s/g, '').toLowerCase();
   const matches = (...texts) => texts.join(' ').replace(/\s/g, '').toLowerCase().includes(term);
   let count = 0;
+  if (mode === 'mix') return gearIndex(matches, family);
   const groups = families.map(f => {
     const items = [];
     if (mode === 'parts' && (!family || family === f.name)) {
@@ -689,7 +691,11 @@ function init() {
   $('outcome').onclick = e => {
     if (e.target.closest('#contract')) showContract();
     if (e.target.closest('#fusion')) showForm();
-    if (e.target.closest('#suit')) openInfo('장비 세트', setNote(describe(current)));
+    if (e.target.closest('#suit')) {
+      const model = describe(current);
+      if (model.mix) showGear(model.mix, model.parts);
+      else openInfo('장비 세트', setNote(model));
+    }
   };
   $('crew').onclick = e => {
     const p = e.target.closest('[data-player]');
@@ -699,6 +705,10 @@ function init() {
       $('crew').children[worker].focus({ preventScroll: true });
     }
   };
+  for (const area of [$('results'), $('dialog-content')]) area.addEventListener('click', e => {
+    const tile = e.target.closest('[data-recipe]');
+    if (tile) showGear(mixAt(Number(tile.dataset.recipe)));
+  });
   $('search').oninput = $('type').onchange = $('family').onchange = filterList;
   $('reset').onclick = () => {
     $('search').value = $('family').value = $('type').value = '';

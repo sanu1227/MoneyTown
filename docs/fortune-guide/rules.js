@@ -21,6 +21,7 @@ function describe(build) {
   return {
     parts, innate, weapon, skills,
     form: forms[formIndex], formIndex, set, count,
+    mix: set ? null : mixRecipe(...clothes),
     contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
   };
 }
@@ -92,15 +93,15 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.21.0 · NightChecks --shifts 10000. Quick then expedition, 2/3/4 seats,
+// 0.22.0 · NightChecks --shifts 10000. Quick then expedition, 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8346, 7370, 6101, 4721, 2784, 970],
-  [8348, 6962, 5810, 4729, 2792, 993],
-  [7671, 6525, 5669, 4616, 2977, 1152]
+  [8362, 7311, 6088, 4753, 2732, 1002],
+  [8344, 6965, 5794, 4753, 2732, 986],
+  [7665, 6526, 5658, 4664, 2944, 1164]
 ];
 
 function boarding(zone, build, extra = 0) {
@@ -180,8 +181,8 @@ function drawBuild(rng = Math.random) {
   const gift = drawGift(a, support, friend, rng);
   items.push(gift.won);
   const build = { items, support, friend, gift };
-  const { innate, form, set } = describe(build);
-  build.title = form?.[2] || set?.suit || innate.name;
+  const { innate, form, set, mix } = describe(build);
+  build.title = form?.[2] || set?.suit || mix?.name || innate.name;
   build.story = families.find(f => f.name === a).about;
   return build;
 }
@@ -208,6 +209,65 @@ const rewards = [
 function tagWeight(build, family) {
   const first = findPart.get(build.items[0]).family;
   return family === first ? 50 : family === build.support ? 30 : 20 / (familyNames.length - 2);
+}
+
+// A matching family gets a suit. Otherwise the three independent
+// department codes fix the destination, polarity bias and shoe power.
+function mixRecipe(head, coat, shoe) {
+  const parts = [head, coat, shoe];
+  const ids = parts.map(name => turnTickets.work.group[familyNames.indexOf(name)]);
+  if (!ids.every(Number.isInteger)) throw new RangeError('unknown family');
+  return new Set(parts).size < 3 ? null : mixAt(ids[0] * 16 + ids[1] * 4 + ids[2]);
+}
+
+function mixAt(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('gear index');
+  const m = turnTickets.mix;
+  const head = index >> 4, coat = (index >> 2) & 3, shoe = index & 3;
+  return {
+    index, head, coat, shoe, name: m.names[index >> 2], line: m.lines[index >> 2],
+    target: m.targets[head], bias: m.coats[coat], sole: m.soles[shoe], power: m.boots[shoe]
+  };
+}
+
+// Count the actual 4x8 independent faces. These are the initial hits,
+// before a guard, status effects, overheal or remaining health intervene.
+function gearRoll(index, last = 0, change = -2, low = false) {
+  const { head, coat, shoe } = mixAt(index);
+  if (![0, 1, 2, 3].includes(last) || !Number.isInteger(change) || !change ||
+      Math.abs(change) > 80 || typeof low !== 'boolean') throw new RangeError('gear conditions');
+  const hits = [];
+  for (let face = 0; face < 32; face++) {
+    const boot = face >> 2;
+    const power = [boot === 7 ? 6 : 2, low ? 4 : 2, Math.min(5, Math.abs(change)), 3][shoe];
+    const damage = [true, false, change < 0, change > 0][coat] === ((face & 3) < 3);
+    let to = [0, 1, last, 2][head];
+    if (shoe === 3 && boot >= 6) to = to === 0 ? 1 : 0;
+    const delta = damage ? -power : power;
+    const match = hits.find(h => h.to === to && h.delta === delta);
+    if (match) match.faces++;
+    else hits.push({ to, delta, faces: 1 });
+  }
+  return hits.sort((a,b) => b.faces - a.faces);
+}
+
+// Only count the clothes the player has actually received, even for
+// a preassembled example. All unknown slots use the same 70 tickets.
+function clothesOutlook(build, known) {
+  if (!Number.isInteger(known) || known < 0 || known > 3) throw new RangeError('gear slots');
+  const ready = build.items.slice(7, 7 + known).map(name => findPart.get(name).family);
+  const weights = familyNames.map(name => Math.round(tagWeight(build, name) * 0.7));
+  const counts = [0, 0, 0];
+  function next(weight) {
+    if (ready.length === 3) { counts[3 - new Set(ready).size] += weight; return; }
+    for (let i = 0; i < weights.length; i++) {
+      ready.push(familyNames[i]);
+      next(weight * weights[i]);
+      ready.pop();
+    }
+  }
+  next(1);
+  return { mixed: counts[0], pair: counts[1], triple: counts[2], total: 70 ** (3 - known) };
 }
 
 function expectedGear(build) {

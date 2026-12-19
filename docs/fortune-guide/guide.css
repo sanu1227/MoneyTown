@@ -877,3 +877,65 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   .pair-grid { margin-inline: -8px; gap: 3px; }
   .pair-grid > * { word-break: normal; font-size: 11px; }
 }
+
+/* Four head groups with one row per coat and one column per shoe. */
+#mode { flex-wrap: wrap; }
+.outfits, .assembly, .outfit-slots, .boot-controls {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
+}
+.outfits { grid-template-columns: repeat(4,minmax(0,1fr)); padding: 14px 0; }
+.outfit {
+  display: grid; align-content: start; gap: 6px; text-align: left; padding: 10px 13px 15px;
+  background: var(--milk); color: var(--ink); border: 2px solid var(--ink); border-radius: 9px;
+  font-size: 15px;
+}
+.outfit:hover, .outfit:focus-visible { background: #fff1b2; box-shadow: 2px 3px 0 var(--ink); }
+.outfit i { display: inline-block; font-style: normal; font-size: 15px; padding: 2px 8px;
+  background: var(--ink); color: var(--lemon); margin: 0 6px 0 0; border-radius: 4px; }
+.outfit b { font-size: 22px; margin: 1px 0; }
+.outfit small { color: var(--blue); font-size: 15px; }
+.gear-line { background: var(--ink); color: var(--lemon); padding: 8px 16px; font: bold 25px/1.3 Note,sans-serif; }
+.assembly { margin: 14px 0 3px; }
+.assembly div, .outfit-slots div {
+  display: grid; gap: 4px; border: 2px solid var(--ink); color: var(--ink); background: var(--milk);
+  padding: 9px 10px; border-radius: 7px; font-size: 15px;
+}
+.assembly b { font-size: 18px; }
+.assembly div:first-child { background: var(--aqua); }
+.outfit-slots b { font-size: 20px; }
+.outfit-slots .tag { width: fit-content; }
+.boot-rule { padding: 7px 12px; color: var(--ink); background: #ffec91; border-left: 6px solid var(--pink); }
+.boot-controls label { display: grid; align-content: end; gap: 3px; font-size: 15px; }
+.boot-controls select {
+  width: 100%; min-width: 0; font-size: 17px; background: white; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 6px; min-height: 42px; padding: 4px 6px;
+}
+.boot-roll {
+  display: grid; gap: 12px; grid-template-columns: 143px 1fr 68px 90px; align-items: center;
+  margin: 6px 0; text-align: right; font-variant-numeric: tabular-nums;
+}
+.boot-roll strong { text-align: left; }
+.boot-roll small { color: var(--muted); }
+.boot-meter { height: 13px; background: #deded9; border-radius: 4px; overflow: hidden; }
+.boot-meter i { display: block; height: 100%; background: var(--blue); }
+.blunder .boot-meter i { background: #cc2b4d; }
+@media (max-width: 810px) {
+  .outfits { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .outfit b { font-size: 19px; }
+  .outfit, .outfit small { font-size: 14px; }
+}
+@media (max-width: 540px) {
+  #mode { display: grid; grid-template-columns: repeat(2,1fr); }
+  .assembly, .outfit-slots, .boot-controls { gap: 5px; }
+  .assembly div { padding: 7px 4px; font-size: 12px; text-align: center; }
+  .assembly b { font-size: 14px; }
+  .outfit-slots, .boot-controls { grid-template-columns: 1fr; }
+  .outfit-slots div { grid-template-columns: auto 1fr; align-items: center; padding: 6px; font-size: 13px; }
+  .outfit-slots b { font-size: 15px; }
+  .outfit-slots span:last-child { grid-column: 2; }
+  .boot-controls label { grid-template-columns: 44% 1fr; align-items: center; font-size: 14px; }
+  .boot-controls select { font-size: 15px; }
+  .boot-roll { grid-template-columns: 110px 1fr 77px; font-size: 15px; gap: 5px; }
+  .boot-roll small { display: none; }
+  .outfit { padding: 9px 7px; font-size: 13px; }
+}
