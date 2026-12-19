@@ -9,7 +9,12 @@ namespace Sillyeok
     {
         static readonly string[] OddsNames={"상대 공격","아군 오발","아군 회복","상대 회복"};
         static readonly int[] OddsPaint={Aqua,0xff737d,0xb0f07d,0xffbe57};
-        static readonly int[] DropSlots={1,-1,-1,4,7,-1,-1,3,8,-1,-1,5,10,-1,-1,9,6,-1,-1,-1,11,-1,-1,-1};
+        static int DropSlot(int key)
+        {
+            if(key==0) return 1;
+            for(int i=0;i<C.Slots;i++) if(C.RewardAt(i)==key) return i;
+            return -1;
+        }
         string WinGuess(bool home=false)
         {
             if(prediction.Battles==0) return nightTask==null?"—":"…";
@@ -95,13 +100,14 @@ namespace Sillyeok
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,53,801,270,40,25,Aqua,Left);
             ui.Words("승차권   "+Trip.Tickets+" / 5",53,839,279,38,23,Sun,Left);
             ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
-            Button("nightSheet","Tab   직원증",338,808,239,65,Milk,23);
-            Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",588,808,271,65,Milk,23);
+            Button("nightSheet","Tab   직원증",303,808,179,65,Milk,22);
+            Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",493,808,208,65,Milk,21);
+            Button("nightChances","조합 확률",712,808,164,65,Milk,22);
         }
         void RevealCards()
         {
             var n=Trip;
-            int slot=DropSlots[n.Key];
+            int slot=DropSlot(n.Key);
             string title=n.Key==0?"출근 뽑기    /    기질 · 무기 · 첫 스킬":slot>=0?
                 (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+C.SlotName[slot]):"남은 패가 이어져";
             ui.Words(title,457,377,739,59,29,White,Left,2);
@@ -170,7 +176,7 @@ namespace Sillyeok
             int forWhom=n.GiftFor(me);
             var other=n.Kits[forWhom];
             ui.Words(NameOf(k.Giver)+"에게 받고 싶은 선물 표시",454,369,731,70,28,White,Left,2);
-            ui.Words("각각 1/3   ·   별은 응원만!",1168,375,373,56,23,Sun,Right,2);
+            ui.Words("희망과 관계없이 각각 1/3",1168,375,373,56,23,Sun,Right,2);
             for(int i=0;i<3;i++) {
                 int code=k.Gifts[i];
                 float x=444+i*373;

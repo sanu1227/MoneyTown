@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"내 장비","노선표","전투 기록"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률"};
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
@@ -36,15 +36,16 @@ namespace Sillyeok
             NightTop("원정 직원증",C.Zone[Trip.Zone]+"   /   "+C.Stage[Trip.Enemy]);
             ui.Words(game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
-            for(int i=0;i<3;i++) Button("nightTab"+i,SheetPages[i],45+i*253,117,242,58,i==nightTab?Sun:Indigo,24);
+            for(int i=0;i<SheetPages.Length;i++) Button("nightTab"+i,SheetPages[i],45+i*200,117,190,58,i==nightTab?Sun:Indigo,24);
             ui.Words("승차권 "+Trip.Tickets+"장     /     "+Trip.Played+"번째 경기     /     "+RuleName(game.Rule),
                 845,112,695,64,24,White,Right);
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
             if(nightTab==2) InspectStrikes();
+            if(nightTab==3) InspectOutlook();
         }
 
-        void InspectGear()
+        void InspectSeats()
         {
             int count=game.Count;
             float w=1516f/count;
@@ -59,6 +60,11 @@ namespace Sillyeok
                 ui.Portrait(true,hero,x+13,195,73,false);
                 ui.Words((i+1)+"   "+(i==me?"나  ·  ":"")+NameOf(i),x+95,202,w-128,62,25,hot||chosen?Ink:White,Left);
             }
+        }
+
+        void InspectGear()
+        {
+            InspectSeats();
             var k=Trip.Kits[nightSeat];
             for(int i=0;i<12;i++) {
                 int code=k.Items[i];
@@ -73,7 +79,8 @@ namespace Sillyeok
                 } else ui.Words("?",x+11,y+8,75,89,43,hot||selectedCell?Ink:Slate);
                 ui.Words(C.SlotName[i],x+101,y+6,174,29,18,bright?DeepSea:Slate,Left);
                 ui.Words(code<0?Arrival(C.RewardAt(i)):C.Label(code),x+101,y+33,176,44,22,bright?Ink:White,Left);
-                string state=code<0?"자동 지급":k.FormSlot==i?"변형 발동 패":k.CanPlay(i)?"현재 손패":
+                string state=code<0?"자동 지급":k.FormSlot==i && (k.Used&NightKit.FormFlag)==0?
+                    (k.CanPlay(i)?"현재 손패 · 변형":"변형 대기"):k.CanPlay(i)?"현재 손패":
                     i==10 && k.Ultimate(Trip.Boss)?"발동 대기":k.FiredSlot(i)?"발동 기록 있음":"장착";
                 ui.Words(state,x+101,y+76,173,27,16,bright?Berry:Slate,Left);
             }
@@ -90,7 +97,8 @@ namespace Sillyeok
             if(code>=0) {
                 ItemIcon(code,1074,425,113,false,-4);
                 ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
-                string detail=slot==11?"준 사람   "+NameOf(k.Giver):k.FormSlot==slot?"스킬 변형됨":
+                string detail=slot==11?"준 사람   "+NameOf(k.Giver):k.FormSlot==slot?
+                    ((k.Used&NightKit.FormFlag)==0?"첫 발동 때 변형":"이번 전투 변형 사용함"):
                     k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
                 ui.Words(detail,1154,427,350,53,21,Berry,Left);
                 ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
@@ -114,8 +122,8 @@ namespace Sillyeok
             } else {
                 string combo=f<0?"아직 맞는 스킬이 없어":C.Form[f];
                 ui.Words("변형   /   "+combo,1017,610,493,53,24,Berry,Left);
-                ui.Words(f<0?"무기에 맞는 스킬이 오면 자동 변형돼.\n"+Pairing(k.Weapon,0)+"\n"+Pairing(k.Weapon,1):
-                    Pairing(k.Weapon,f%2)+"\n"+C.FormEffect[f],1017,668,488,131,21,Indigo,Left);
+                ui.Words(f<0?"궁합이 맞으면 전투마다 첫 발동이 변형돼.\n"+Pairing(k.Weapon,0)+"\n"+Pairing(k.Weapon,1):
+                    Pairing(k.Weapon,f%2)+"\n전투당 첫 발동   "+C.FormEffect[f],1017,668,488,131,21,Indigo,Left);
             }
         }
 

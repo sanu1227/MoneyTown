@@ -68,10 +68,7 @@ namespace Sillyeok
                     var opening=new Match.NightOdds(game);
                     nightTask=Task.Run(()=>opening.Simulate());
                 }
-                if(n.NewReward) {
-                    for(int i=0;i<12;i++) if(C.RewardAt(i)==n.Key) nightSlot=i;
-                    if(n.Key==0) nightSlot=1;
-                }
+                if(n.NewReward) nightSlot=DropSlot(n.Key);
             }
             if(nightTask!=null && nightTask.IsCompleted) {
                 if(nightTask.Status==TaskStatus.RanToCompletion) prediction=nightTask.Result;
@@ -138,16 +135,17 @@ namespace Sillyeok
                     NightSheet(false); return true;
                 }
                 for(int i=0;i<game.Count;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
-                    nightSeat=i; nightTab=0; return true;
+                    nightSeat=i; if(nightTab!=3) nightTab=0; return true;
                 }
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
-                    nightTab=(nightTab+(Down(KeyCode.PageDown)?1:2))%3;
+                    int pages=SheetPages.Length;
+                    nightTab=(nightTab+(Down(KeyCode.PageDown)?1:pages-1))%pages;
                     return true;
                 }
                 Navigate(pos,false);
                 return true;
             }
-            if((!InFight && Down(KeyCode.Tab)) || (!InFight && Down(KeyCode.I))) {
+            if(!InFight && Down(KeyCode.Tab) || Down(KeyCode.I) && (!InFight || keys.Owner(KeyCode.I)<0)) {
                 NightSheet(true); return true;
             }
             if(CanRead) {
@@ -186,10 +184,11 @@ namespace Sillyeok
             }
             if(!OnNight) return;
             if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
+            if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
                 if(!ReadingNight) NightSheet(true);
-                nightSeat=int.Parse(id.Substring(9)); nightTab=0; return;
+                nightSeat=int.Parse(id.Substring(9)); if(nightTab!=3) nightTab=0; return;
             }
             if(id.StartsWith("nightTab",StringComparison.Ordinal)) {
                 nightTab=int.Parse(id.Substring(8)); return;

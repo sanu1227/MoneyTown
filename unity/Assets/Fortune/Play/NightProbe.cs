@@ -86,6 +86,15 @@ namespace Sillyeok
                     Shot("route");
                     Select("nightClose"); yield return end;
                 }
+                if(step==0 || step==4 || step==8 || step==12 || step==16 || step==19 || step==20) {
+                    Select("nightChances"); yield return end;
+                    CheckThat(nightSheet && nightTab==3 && nightSeat==me,"build odds "+step);
+                    Shot("chances"+step);
+                    Select("nightSeat"+((me+1)%4)); yield return end;
+                    CheckThat(nightTab==3 && nightSeat!=me,"friend odds "+step);
+                    if(step==8) Shot("friend-odds");
+                    Select("nightClose"); yield return end;
+                }
                 if(n.GiftRound) {
                     for(int tick=0;tick<80;tick++) local.Tick();
                     Select("nightWish2"); yield return end;

@@ -56,14 +56,14 @@ namespace Sillyeok
             ui.Words("2~4인 협동    ·    12~20분    ·    보스 6명",112,285,573,52,26,Berry,Left);
             Dashes(101,352,592,Ink);
             ui.Words("퇴근하려면 마지막 보스를 잡아야 해.",108,371,577,58,29,Ink,Left);
-            ui.Words("이길 때마다 승차권 한 장. 표가 많으면 막차가\n급출발할 때 자기한테 들이받을 확률도 올라가.",109,436,565,89,24,Indigo,Left);
+            ui.Words("구역 보스를 이기면 승차권이 한 장씩 쌓여.\n표가 많을수록 마지막 보스가 급출발 때 다쳐.",109,436,565,89,24,Indigo,Left);
             Button("nightInvite","친구랑 출발하기",104,560,568,77,Sun,31);
             Button("nightSolo","혼자 + 동료 셋",103,646,275,69,Aqua,24);
             Button("nightJournal","근무 수첩",393,646,276,69,White,25);
             ui.Words("근무 "+Notes.Shifts+"칸    /    부품 "+Notes.Found+"개",104,750,365,59,22,DeepSea,Left);
             Button("nightLeave","뒤로",500,747,168,61,Indigo,24);
             ui.Badge(1081,47,459,58,Ink);
-            ui.Words("매번 달라지는 노선  ·  30구역 120전",1096,49,428,52,22,White);
+            ui.Words("30구역 중 6곳   ·   한 판 12~24전",1096,49,428,52,22,White);
             if(!journal.Writable) SaveNotice();
         }
 
