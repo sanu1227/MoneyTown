@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -190,6 +190,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -in 'Turns','All') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12'
+        if (!$marker) { throw 'Missing turn and wheel checks' }
+        Write-Output $marker.Line
+        if ($Mode -eq 'Turns') {return}
+    }
     if ($Mode -eq 'Streets') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-streets','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREETS_OK streets=90 bosses=30 goals=5 surfaces=6'

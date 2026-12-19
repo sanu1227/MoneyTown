@@ -13,7 +13,7 @@ namespace Sillyeok
         static uint NightShowcase(int[] zones,out int hero)
         {
             for(uint seed=1;seed<1000;seed++) {
-                var m=Match.ForNight(seed,new[]{0,1,2,3},zones);
+                var m=Match.ForNight(seed,new[]{0,1,2,3},zones).WithTurns();
                 var s=m.State;
                 while(s.Phase!=Phase.Result && s.Now<75000) m.NextNightBeat();
                 if(!s.Won || s.Night.Tickets<3 || s.Night.Played!=24) continue;
@@ -76,11 +76,11 @@ namespace Sillyeok
             Shot("trial-build");
             Select("nightClose"); yield return end;
             Select("skip"); yield return end;
-            CheckThat(InFight && local.Press(5),"direct input in rehearsal");
+            CheckThat(InFight && StampTurn(5),"direct input in rehearsal");
             int until=game.Now+6000;
             bool cue=false;
             while(game.Phase!=Phase.Result && game.Now<until) {
-                local.Tick();
+                StepPractice(local);
                 if(!cue && game.Cause==Technique.NightSpecial && !Trip.Launched) {
                     yield return end;
                     Shot("trial-launch"); cue=true;
@@ -115,7 +115,7 @@ namespace Sillyeok
                 int[] route=deck.Next();
                 uint seed;
                 for(seed=1;seed<=100;seed++) {
-                    var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf);
+                    var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf).WithTurns();
                     while(match.State.Phase!=Phase.Result && match.State.Now<75000) match.NextNightBeat();
                     if(match.State.Phase==Phase.Result && match.State.Night.Played==24) break;
                 }
@@ -127,7 +127,7 @@ namespace Sillyeok
                     CheckThat(!seen[stage] && n.Valid(game) && game.Phase==Phase.Draw && route[n.Leg]==n.Zone,
                         "unique stage "+stage);
                     seen[stage]=true;
-                    while(game.Phase==Phase.Draw || (InFight && game.Age<6)) local.Tick();
+                    while(game.Phase==Phase.Draw || (InFight && game.Age<6)) StepPractice(local);
                     yield return end;
                     CheckThat(OnNight && InFight && n.Valid(game) && Street!=n.Boss,"fight "+stage);
                     if(Street) {
@@ -144,7 +144,7 @@ namespace Sillyeok
                     } else {
                         venues++; Shot("boss"+n.Zone.ToString("D2"),stage);
                     }
-                    while((InFight || Replay) && game.Now<75000) local.Tick();
+                    while((InFight || Replay) && game.Now<75000) StepPractice(local);
                 }
                 yield return end;
                 CheckThat(game.Phase==Phase.Result && Trip.Played==24,"complete route "+run);
@@ -195,8 +195,8 @@ namespace Sillyeok
             CheckThat(Trip.Id!=id && Trip.Zone==5,"same road, new draw");
             uint seed=1;
             for(;seed<=100;seed++) {
-                var run=PracticeRound.StreetTrial(seed,me,5);
-                while(run.State.Phase!=Phase.Result && run.State.Now<75000) run.Tick();
+                var run=PracticeRound.StreetTrial(seed,me,5,Notes.Shelf,true);
+                while(run.State.Phase!=Phase.Result && run.State.Now<75000) StepPractice(run);
                 if(run.State.Won) break;
             }
             CheckThat(seed<=100,"clear example");
@@ -220,20 +220,20 @@ namespace Sillyeok
                     Shot("road-trail");
                     Select("nightClose"); yield return end;
                 } else {
-                    for(int t=0;t<29;t++) local.Tick();
+                    for(int t=0;t<29;t++) StepPractice(local);
                     yield return end;
                     Select("readMore"); yield return end;
                     CheckThat(studyOdds && !Trip.CanReroll,"read instead of reroll");
                     Shot("road-between"+i);
                 }
                 Select("skip"); yield return end;
-                CheckThat(Street && InFight && local.Press(2),"trial input "+i);
-                for(int t=0;t<4;t++) local.Tick();
+                CheckThat(Street && InFight && StampTurn(7),"trial input "+i);
+                for(int t=0;t<4;t++) StepPractice(local);
                 yield return end;
                 Shot("road-fight"+i);
-                while(InFight && game.Now<75000) local.Tick();
+                while(InFight && game.Now<75000) StepPractice(local);
                 CheckThat(Replay && game.Enemy==0,"street trial pass "+i);
-                while(Replay && game.Now<75000) local.Tick();
+                while(Replay && game.Now<75000) StepPractice(local);
                 yield return end;
             }
             CheckThat(game.Phase==Phase.Result && game.Won && Trip.Wins==3 && Trip.Valid(game) &&
@@ -332,7 +332,7 @@ namespace Sillyeok
                     Select("nightClose"); yield return end;
                 }
                 if(n.GiftRound) {
-                    for(int tick=0;tick<80;tick++) local.Tick();
+                    for(int tick=0;tick<80;tick++) StepPractice(local);
                     Select("nightWish2"); yield return end;
                     CheckThat(n.Kits[me].Wish==2,"gift preference");
                     Shot("wish");
@@ -350,7 +350,7 @@ namespace Sillyeok
                 }
                 if(n.NewReward && step!=0) Shot("drop"+step);
                 if(!n.Boss && n.Round>0) {
-                    for(int t=0;t<26;t++) local.Tick();
+                    for(int t=0;t<26;t++) StepPractice(local);
                     yield return end;
                     Shot("approach"+step);
                     if(step==1) {
@@ -361,10 +361,10 @@ namespace Sillyeok
                 }
                 Select("skip"); yield return end;
                 CheckThat(InFight && !nightSheet && !studyOdds && n.Valid(game),"fight "+step);
-                CheckThat(local.Press(5),"direct input");
+                CheckThat(StampTurn(5),"direct input");
                 bool captured=false,reinforced=false,splashed=false;
                 while(InFight && game.Now<75000) {
-                    local.Tick();
+                    StepPractice(local);
                     var h=game.Latest;
                     if(h==null || !InFight) continue;
                     int age=game.Now-h.At;
@@ -410,7 +410,7 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(Replay && n.Valid(game),"replay "+step);
                 if(!n.Boss) {
-                    while(game.Age<17) local.Tick();
+                    while(game.Age<17) StepPractice(local);
                     yield return end;
                     CheckThat(!new HitBeat(game,game.Now).Recap,"no street replay");
                     if(step<3 || n.Marks!=0) Shot("pass"+step);
@@ -420,20 +420,20 @@ namespace Sillyeok
                     CheckThat(Notes.Shifts==legs && nightPaid==legs,"boss receipt "+step);
                 }
                 if(n.GiftRound) {
-                    while(game.Age<28) local.Tick();
+                    while(game.Age<28) StepPractice(local);
                     yield return end;
                     Shot("wrapped");
                     Select("nightOpen");
-                    while(game.Age<100) local.Tick();
+                    while(game.Age<100) StepPractice(local);
                     yield return end;
                     Shot("open");
                     foreach(var k in n.Kits) CheckThat(k.Unwrapped>=0,"all gifts delivered");
                 } else if(n.Boss) {
-                    while(game.Age<49) local.Tick();
+                    while(game.Age<49) StepPractice(local);
                     yield return end;
                     if(n.Final || n.Leg==0) Shot("finish"+n.Leg);
                 }
-                while(Replay && game.Now<75000) local.Tick();
+                while(Replay && game.Now<75000) StepPractice(local);
                 yield return end;
                 battles++;
             }
@@ -514,7 +514,7 @@ namespace Sillyeok
         {
             for(uint attempt=1;attempt<=200;attempt++) {
                 uint seed=3000u+(uint)index*1000u+attempt;
-                var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf);
+                var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf).WithTurns();
                 var s=match.State;
                 while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
                 if(s.Phase!=Phase.Result) continue;
@@ -537,6 +537,8 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(Clock<until && page!=Page.Lost,"expedition entry "+problem);
             }
+            CheckThat(game.Turn?.Online==true,"expedition turn rules");
+            automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip,"entry");
             int initial=me;
             string run=Trip.Id;
@@ -583,6 +585,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until,"night rejoin "+problem);
                 }
+                CheckThat(automatic,"keeping auto stamps on return");
                 CheckThat(me==initial && room.Run==1 && Trip.Id==run && recovery.Attempts==1 &&
                     string.Join(".",Trip.Zones)==track && nightMode,"kept seat and route");
                 Shot("rejoined");

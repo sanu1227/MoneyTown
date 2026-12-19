@@ -75,7 +75,7 @@ namespace Sillyeok
             ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
             ui.Words(WinGuess(),470,194,230,90,61,Sun);
             ui.Words(n.Final?"급출발 피해   "+(game.Count+1):(n.IsStreetTrial?"세 길 통과   ":"최종 귀가   ")+WinGuess(true),466,289,239,43,23,Aqua);
-            ui.Words("우리 팀 첫 타",753,147,353,49,29,White,Left);
+            ui.Words("기본 행동 확률",753,147,353,49,29,White,Left);
             ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
             var odds=ActionOdds.ForTeam(game.Rule);
             float bar=756;
@@ -100,6 +100,7 @@ namespace Sillyeok
             int extra=votes.Used?Reading.Extra:0;
             int left=game.DrawTicks-game.Age+votes.Remaining;
             int sec=(left+Frame.Rate-1)/Frame.Rate;
+            TurnNotice(744);
             ui.Box(0,782,1600,120,Ink);
             ui.Box(0,782,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
             if(network) {

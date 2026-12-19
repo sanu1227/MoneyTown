@@ -91,7 +91,7 @@ namespace Sillyeok
             if(!FreeRibbon(ribbonX)) { ribbonX=0; return; }
             float fade=1-Smooth((age-23)/7);
             float lift=feedback==2?Hop((age+.25f)/7)*15:0;
-            float y=742-lift+35*(1-fade);
+            float y=(TurnFight?654:742)-lift+35*(1-fade);
             if(feedback==2) {
                 for(int i=0;i<18;i++) {
                     float life=Mathf.Clamp01((age-i%3)/(19+i%9));

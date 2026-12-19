@@ -183,6 +183,7 @@ namespace Sillyeok
                 labelSpace.Body(new Rect(body.Ground.x-body.Size*.46f,top,
                     body.Size*.92f,Street?body.Ground.y+26-top:body.Size*.87f));
             }
+            if(TurnFight) labelSpace.Block(new Rect(0,game.Picking?596:728,1600,300));
             labelSpace.Block(new Rect(0,0,338,142));
             labelSpace.Block(new Rect(1102,0,498,165));
             labelSpace.Block(new Rect(1380,0,220,189));

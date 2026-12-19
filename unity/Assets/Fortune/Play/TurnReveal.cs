@@ -1,0 +1,139 @@
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        void TurnNotice(float y)
+        {
+            if(game.Turn==null) return;
+            if(Area("turnGuide",42,y,1516,38)) ui.Box(37,y-3,1526,44,Sun,6);
+            ui.Box(40,y,1520,37,Ink,9,.97f);
+            ui.Box(47,y+2,216,33,Sun,8);
+            ui.Words("F2   턴 추첨표",57,y,196,36,19,Ink);
+            ui.Words("대박 2%     쪽박 2%     기묘 2%      /      "+TurnTable.RideName(game)+" 20%      /      보통 74%",
+                272,y,864,36,20,Milk);
+            ui.Words("한 턴에 한 번   ·   전원 같은 결과",1131,y,399,36,19,Aqua,Right);
+        }
+
+        // Keep the actual stub hidden while spinning. Only the room ever picks it.
+        void RevealStub(TurnState t)
+        {
+            bool rolling=t.Step==TurnStep.Spinning;
+            float age=Mathf.Max(0,Present-t.At);
+            bool ride=t.Kind==Surprise.Ride;
+            if(rolling || t.Kind==Surprise.Normal) {
+                float y=159+(feedback>0 && rolling?Mathf.Pow(1-Smooth(age/5),2)*22:0);
+                ui.Badge(637,y,326,71,rolling?Milk:Sun,16);
+                int blanks=feedback>0?(int)(age*2)%3:0;
+                string label=rolling?"추첨 중"+(blanks==0?"  ·":blanks==1?"  · ·":"  · · ·"):
+                    t.Stub.ToString("000")+"   /   보통";
+                ui.Words(label,660,y+2,280,64,31,Ink);
+                return;
+            }
+            if(ride) {
+                bool good=TurnTable.GoodRide(t.Stub);
+                int hue=good?Mint:Coral;
+                float y=147+(feedback==0?0:23*(1-Smooth(age/5f)));
+                ui.Badge(395,y,810,108,Ink,20);
+                ui.Box(406,y+4,224,96,hue,17);
+                ui.Words(TurnTable.RideName(game),418,y+10,194,48,26,Ink);
+                ui.Words(t.Stub.ToString("000")+"   ·   10%",420,y+52,193,40,21,Ink);
+                ui.Words(TurnTable.Rule(game,t.Stub),638,y+13,522,50,26,White);
+                ui.Words(TurnChanges(t,good?"우리 쪽으로!":"상대 쪽으로!"),638,y+57,522,36,20,hue);
+                return;
+            }
+            float close=feedback==0?0:Smooth((age-37)/8f);
+            float pop=feedback==0?0:Mathf.Exp(-age*.37f)*Mathf.Cos(age*.82f);
+            float top=169+42*pop-108*close;
+            int color=DrawColors[(int)t.Kind];
+            float alpha=(1-close)*.32f;
+            ui.Box(0,0,1600,731,Ink,0,alpha);
+            if(feedback==2 && age<10) ui.Rays(new Vector2(800,top+79),age/10,.64f*(1-age/10));
+            if(feedback>0) {
+                for(int i=0;i<16;i++) {
+                    float side=i%2==0?1:-1;
+                    float travel=age*(5+i%3);
+                    var point=new Vector2(800+side*(410+21*(i%7)+travel),
+                        top+12+19*(i%8)-travel*.7f+age*age*.12f);
+                    if(point.y>685) continue;
+                    if(i%3==0) ui.Star(point,43+18*Mathf.Sin(age*.42f+i),i*17+age*4,.92f);
+                    else ui.Box(point.x,point.y,13,27,i%3==1?color:Milk,0,.85f,i*37+age*11);
+                }
+            }
+            ui.Box(336,top+9,934,207,Ink,31);
+            ui.Box(324,top,934,207,color,31);
+            ui.Box(333,top+7,916,193,Ink,29);
+            ui.Box(349,top+14,216,179,color,26);
+            ui.Words(TurnTable.Categories[(int)t.Kind],367,top+22,173,69,44,Ink);
+            ui.Words(t.Stub.ToString("000")+" / 200",368,top+86,159,44,25,Ink);
+            ui.Words("0.5%",356,top+121,163,62,35,Ink);
+            for(int j=0;j<10;j++) ui.Box(577-j*2.6f,top+16+j*17,4,9,Milk,0,.75f);
+            ui.Words(TurnTable.Name(game,t.Stub),591,top+8,615,81,51,color);
+            string rule=t.Stub==12?"우리 카드가 모두 "+NameOf(t.Star)+"에게 몰린다":TurnTable.Rule(game,t.Stub);
+            ui.Words(rule,583,top+85,627,57,29,Milk);
+            ui.Words(TurnChanges(t,"이번 턴에만 적용"),572,top+143,619,42,23,Aqua);
+        }
+
+        string TurnChanges(TurnState t,string fallback)
+        {
+            string text="";
+            if(t.FoeChange!=0) text+="적 체력 "+Plus(t.FoeChange)+"   ";
+            if(t.TeamChange!=0) text+="팀 체력 "+Plus(t.TeamChange)+"   ";
+            if(t.PowerChange!=0) text+="합동기 "+Plus(t.PowerChange);
+            return text==""?fallback:text.TrimEnd();
+        }
+
+        void TurnGuide()
+        {
+            var t=game.Turn;
+            ui.NextGroup();
+            ui.Box(0,0,1600,900,Ink,0,.88f);
+            ui.Box(41,29,1516,840,Ink,16);
+            ui.Box(45,28,1510,7,Sun);
+            ui.Words("턴 추첨표",79,43,311,85,47,Sun,Left);
+            string clock=game.Phase==Phase.Result?"결산":network?game.Picking?"선택 "+t.Seconds+"초 남음":"온라인 진행 중":"잠시 멈춤";
+            ui.Words("매 턴 200장 중 한 장    ·    같은 번호도 또 나와",367,56,659,58,26,White,Left);
+            ui.Words(clock,1030,60,241,49,21,Aqua,Right);
+            Button("turnGuide","F2   닫기",1299,52,211,61,Milk,24);
+            for(int i=0;i<3;i++) {
+                float x=74+488*i;
+                int color=DrawColors[i+1];
+                ui.Box(x,141,470,62,color,10);
+                ui.Words(TurnTable.Categories[i+1]+"   2%",x+20,140,229,61,29,Ink,Left);
+                ui.Words("한 장당 0.5%",x+242,144,207,56,22,Ink,Right);
+                for(int j=0;j<4;j++) {
+                    int k=4*i+j+1;
+                    float y=208+92*j;
+                    ui.Box(x,y,470,88,Indigo,6);
+                    ui.Words(k.ToString("000"),x+14,y+4,64,42,20,color);
+                    ui.Words(TurnTable.Names[k],x+84,y+2,364,42,24,White,Left);
+                    ui.Words(TurnTable.Rules[k],x+18,y+43,430,39,19,Milk,Left);
+                }
+            }
+            ui.Box(74,588,1447,99,Milk,10);
+            ui.Box(79,593,366,89,Aqua,9);
+            ui.Words(TurnTable.RideName(game)+"   20%",95,595,333,47,25,Ink);
+            ui.Words("구역 장치   ·   각 10%",95,637,333,38,19,Ink);
+            ui.Words("013~032    "+TurnTable.RideRule(game,true),469,595,607,41,21,Ink,Left);
+            ui.Words("033~052    "+TurnTable.RideRule(game,false),469,637,607,41,21,Ink,Left);
+            ui.Box(1084,598,4,75,Indigo,0,.3f);
+            ui.Words("053~200    보통 74%",1103,595,393,47,24,Ink);
+            ui.Words("추가 사건 없이 행동",1103,637,393,37,19,Indigo);
+            ui.Words("이번 판   "+t.Draws+"턴     /     대박 "+t.Totals[1]+"   쪽박 "+t.Totals[2]+"   기묘 "+t.Totals[3]+"   장치 "+t.Totals[4],
+                79,697,1080,53,24,Sun,Left);
+            ui.Words("기본 행동과 합동기에 카드 효과 적용",1040,699,476,49,19,Slate,Right);
+            if(t.SpecialCount==0) {
+                ui.Words("희귀 사건이 나오면 여기에 최근 네 장이 남아.   장비와 특성은 카드 효과 다음에 발동해.",80,752,1430,77,23,Milk,Left);
+            } else for(int i=0;i<4 && t.Rare[i]!=0;i++) {
+                float x=76+i*365;
+                int card=t.Rare[i];
+                ui.Box(x,752,350,83,Indigo,7);
+                string label=OnNight?(t.Where[i]/4+1)+"-"+(t.Where[i]%4+1):Roster.Rounds[t.Where[i]];
+                ui.Words(label+"  ·  "+t.When[i]+"턴",x+19,752,308,34,18,Slate,Left);
+                ui.Words(card.ToString("000")+"   "+TurnTable.Names[card],x+19,782,308,47,24,DrawColors[(int)TurnTable.Kind(card)],Left);
+            }
+        }
+    }
+}

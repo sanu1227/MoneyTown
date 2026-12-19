@@ -82,6 +82,7 @@ namespace Sillyeok
             photoFile=printError=null;
             ClearScreening();
             page=next;
+            ClearTurns();
             LeaveNightPanel(next);
             receiptOpen=detailsOpen=endingOpen=false;
             studyOdds=false;
@@ -139,7 +140,7 @@ namespace Sillyeok
             var inputMode=naming?IMECompositionMode.On:page==Page.Connect?IMECompositionMode.Off:IMECompositionMode.Auto;
             if(Input.imeCompositionMode!=inputMode) Input.imeCompositionMode=inputMode;
             if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
-            if(page==Page.Game) Advance();
+            if(page==Page.Game) { Advance(); AdvanceTurns(); }
             Soundtrack();
             if(!KeepResults()) PaintPage();
 #if FESTIVAL_PROBE
@@ -164,6 +165,10 @@ namespace Sillyeok
                 case Page.Waiting: case Page.Lost: Signal(); break;
                 case Page.Lobby: Lobby(); break;
                 case Page.Game: DrawMatch(); break;
+            }
+            if(turnGuide) {
+                ClearChoices(pending);
+                TurnGuide();
             }
             if(menu) {
                 ClearChoices(pending);
@@ -190,6 +195,7 @@ namespace Sillyeok
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
             if(ShowingPrint) { NewsKeys(pos); return; }
+            if(TurnKeys(pos)) return;
             if(NightKeys(pos)) return;
             if(!OnNight && EndingKeys(pos)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
@@ -326,6 +332,11 @@ namespace Sillyeok
 
         void CombatInput(int press,int held)
         {
+            if(TurnFight && (game.Between || press>=5)) {
+                buffered=0;
+                if(press>=5 && game.Picking && !ReadingNight) StampTurn(press);
+                return;
+            }
             // One tap survives recovery, even if the player releases a movement key.
             // A step must neither replace a deliberate gesture nor refresh its lifetime.
             if(Clock-pressedAt>.42f) buffered=0;
@@ -340,7 +351,8 @@ namespace Sillyeok
 
         bool TryPlay(int value)
         {
-            if(!InFight || menu || Clock-lastInput<Frame.MoveTicks/(float)Frame.Rate) return false;
+            if(TurnFight && value>=5) return StampTurn(value);
+            if(!InFight || game.Between || menu || Clock-lastInput<Frame.MoveTicks/(float)Frame.Rate) return false;
             if(network) _=link.Command("press",value);
             else if(!local.Press(value)) return false;
             lastInput=Clock;
@@ -352,7 +364,7 @@ namespace Sillyeok
 
         void Advance()
         {
-            if(!network && !menu && !studyOdds && !nightSheet && local!=null) {
+            if(!network && !menu && !turnGuide && !studyOdds && !nightSheet && local!=null) {
                 carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
                 while(carry>=1f/Frame.Rate) {
                     local.Tick();
@@ -382,10 +394,16 @@ namespace Sillyeok
             me=selected;
             carry=0;
             uint start=seed!=0?seed:RandomSeed();
-            local=!nightMode?new PracticeRound(start,me):trialZone>=0?
-                PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf):bossTrial?
-                PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf):
-                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf);
+            bool turns=true;
+#if FESTIVAL_PROBE
+            // Older fixed-time quick match reels exercise the supported legacy
+            // room rhythm. The turns and expedition probes run the shipping path.
+            if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns") turns=false;
+#endif
+            local=!nightMode?new PracticeRound(start,me,turns:turns):trialZone>=0?
+                PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf,turns):bossTrial?
+                PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf,turns):
+                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf,turns);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;
@@ -433,6 +451,7 @@ namespace Sillyeok
                 AdjustAudio(id);
                 return;
             }
+            if(id.StartsWith("turn",StringComparison.Ordinal)) { TurnAction(id); return; }
             Tone(0);
             if(id.StartsWith("night",StringComparison.Ordinal)) { NightAction(id); return; }
             if(ShowingPrint) { NewsAction(id); return; }

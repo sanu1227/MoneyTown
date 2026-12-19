@@ -25,7 +25,7 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
-            if(kind!="night" && kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
+            if(kind!="turns" && kind!="night" && kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
                 kind!="press" && kind!="crowd" && kind!="latejoin" && kind!="clip" && kind!="album" && kind!="profile" && kind!="marathon" && kind!="sound") return;
             if(kind!="solo") Application.targetFrameRate=30;
             string tag=Arg("session");
@@ -1075,7 +1075,9 @@ namespace Sillyeok
             yield return null;
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
-            if(kind=="night") {
+            if(kind=="turns") {
+                yield return CheckTurns();
+            } else if(kind=="night") {
                 if(Arg("streets")=="yes") yield return CheckStreets();
                 else yield return CheckNight();
             } else if(kind=="press") {
@@ -1640,6 +1642,7 @@ namespace Sillyeok
                 int initialSeat=me;
                 coaching=false;
                 bool together=Arg("chorus")=="yes";
+                if(game.Turn!=null) automatic=true;
                 SendCheer(together?3:targetHero+1);
                 while(Array.Exists(game.Players,p=>p.Cheer!=(together?3:p.Hero+1))) {
                     yield return end;

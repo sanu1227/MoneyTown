@@ -21,7 +21,7 @@ namespace Sillyeok
             var n=s.Night;
             float tick=Present;
             var beat=new HitBeat(s,tick);
-            float wind=Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
+            float wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
             DrawExchange(beat,tick,wind);
             ui.ArenaOffset=Vector2.zero;
             ui.NextGroup();
@@ -29,6 +29,7 @@ namespace Sillyeok
             PlayerLabels(true,tick);
             ui.NextGroup();
 
+            if(TurnFight) { TurnBattle(beat,wind); return; }
             if(Street) StreetProgress();
             else {
                 ui.Badge(21,19,355,59,Ink);
@@ -121,9 +122,10 @@ namespace Sillyeok
                 else if(n.Final) line=game.Enemy==0?"막차 탑승!":"막차가 떠났다!";
                 else if(n.Boss) line=game.Enemy==0?"승차권 +1    /    급출발 자해 확률 "+n.CrashChance+"%":"표를 놓쳤어! 다음 구간으로";
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
-            } else if(beat.Landed && beat.Age<13 && (h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
+            } else if(beat.Landed && beat.Age<13 && (TurnFight || h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
                 string from=h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
-                string what=h.Double?"두 배":DamageLabel(h);
+                string what=h.Double?"두 배":TurnFight && h.Order==0 && h.Source==0 && h.Partner<0 && h.Verb>=5?
+                    Gestures[h.Verb-5]:DamageLabel(h);
                 line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+SideName(h)+" "+StrikeValue(h);
                 if(Street && n.Pack.Trail[beat.Index].Spill!=0)
                     line=from+"    "+(h.Partner>=0?"합동기":h.Double?"두 배":"줄폭죽")+"   ·   "+

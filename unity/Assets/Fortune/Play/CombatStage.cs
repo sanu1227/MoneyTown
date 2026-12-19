@@ -84,6 +84,7 @@ namespace Sillyeok
             }
 
             if(Street) for(int i=0;i<s.Count;i++) RoadFooting(ref cast[i],i);
+            if(TurnFight) MakeRoom();
             if(!Replay && StreetWindup && s.Phase==Phase.Fight && wind<=4.5f && s.Cause!=Technique.Overtime) {
                 float t=Smooth((4.5f-wind)/3);
                 LeanBack(s.Actor,s.Verb,t);
@@ -259,7 +260,7 @@ namespace Sillyeok
             numberRect=default;
             bool replaced=Street && h!=null && h.To<0 && Trip.Goal==StreetGoal.Rush &&
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
-            if(h!=null && beat.Age<(replaced?6:15)) DrawStrike(beat,point,push);
+            if(!game.Picking && h!=null && beat.Age<(replaced?6:15)) DrawStrike(beat,point,push);
             if(Street) StreetEffects(beat);
         }
 

@@ -86,7 +86,7 @@ namespace Sillyeok
             link?.Dispose();
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
-                Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsStreets=true,
+                Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
             if(internet) link=new FriendsLink(RelayPath,request);
@@ -146,6 +146,7 @@ namespace Sillyeok
                     recovery.Received(Clock);
                     if(resuming) recoveredUntil=Clock+2.4f;
                     startingRelay=false;
+                    bool resumeAuto=resuming && automatic;
                     resuming=false;
                     if(room==null) {
                         if(internet) invite=Wire.ShowInvite(report.Code);
@@ -172,6 +173,7 @@ namespace Sillyeok
                             sentRun=room.Run;
                             lastPhase=lastShot=-1;
                             Go(Page.Game);
+                            automatic=resumeAuto;
                         }
                         game=room.State;
                         // A packet one tick behind the fractional view must not replay contact.

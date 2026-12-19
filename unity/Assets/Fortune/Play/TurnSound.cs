@@ -1,0 +1,57 @@
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        static AudioClip TicketSound(int id)
+        {
+            var cue=(Surprise)(id-RevealCue);
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:1.53f;
+            var samples=new float[(int)(duration*Hz)];
+            if(id==PunchCue) {
+                Note(samples,0,103,.19f,.48f,1);
+                Note(samples,.015f,711,.061f,.31f,3);
+                Note(samples,.058f,434,.11f,.24f,1);
+                Note(samples,.072f,1320,.21f,.13f,2);
+            } else if(id==DealCue) {
+                for(int i=0;i<4;i++) Note(samples,i*.029f,888+i*144,.076f,.19f,3);
+                Note(samples,.12f,659,.19f,.20f);
+            } else if(id==SpinCue) {
+                for(int i=0;i<6;i++) {
+                    float time=i*(.026f+.006f*i);
+                    Note(samples,time,1060-78*i,.051f,.26f,2);
+                    Note(samples,time,169+32*i,.057f,.24f,1);
+                }
+            } else if(cue==Surprise.Normal) {
+                Note(samples,0,317,.14f,.28f,1);
+                Note(samples,.024f,880,.203f,.21f);
+            } else if(cue==Surprise.Lucky) {
+                int[] notes={392,494,587,784,988,1175,1568};
+                for(int i=0;i<notes.Length;i++) Note(samples,i*.073f,notes[i],.48f,.293f,i==6?2:0);
+                Note(samples,.45f,196,.74f,.31f,1);
+                Tambourine(samples,.48f,770,.19f);
+                Note(samples,.77f,1976,.52f,.18f,2);
+            } else if(cue==Surprise.Unlucky) {
+                Note(samples,0,63,.58f,.43f,1);
+                VinylBrake(samples,.03f,.53f,.28f);
+                for(int i=0;i<3;i++) {
+                    float f=278-i*46;
+                    Note(samples,.44f+i*.19f,f,.47f,.34f);
+                    Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
+                }
+                Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Odd) {
+                for(int i=0;i<6;i++) Pop(samples,i*.107f,i%2==0?412+i*32:1066-i*34,.32f);
+                Whistle(samples,.65f,484,.54f,.25f);
+                Note(samples,1.03f,224,.32f,.36f,1);
+            } else {
+                Note(samples,0,164,.32f,.35f,1);
+                Note(samples,.063f,740,.31f,.27f,2);
+                Note(samples,.214f,554,.45f,.28f,2);
+                Note(samples,.232f,277,.34f,.23f);
+            }
+            return Clip("추첨 "+(id-PunchCue),samples);
+        }
+    }
+}

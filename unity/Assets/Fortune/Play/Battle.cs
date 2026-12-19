@@ -107,6 +107,7 @@ namespace Sillyeok
                 ui.Words(Roster.Beasts[stage]+"   /   이번 경기부터 결승까지",417,25,730,77,30,Milk,TextAnchor.MiddleLeft);
                 OddsDetail(stage,false);
                 ReadingBar();
+            TurnNotice(750);
                 Button("oddsMore","P   도장 보기",1172,30,245,65,Aqua,25);
                 PauseButton();
                 return;
@@ -147,6 +148,7 @@ namespace Sillyeok
                 ReadingMarker(i,x,y,w);
             }
             ReadingBar();
+            TurnNotice(750);
             Button("oddsMore","P   상세",1442,90,141,56,Aqua,22);
             PauseButton();
         }
@@ -170,7 +172,7 @@ namespace Sillyeok
             if(screenView!=null) film.Place(s,beat.Index);
             var hit=beat.Hit;
             float age=beat.Age;
-            float wind=Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
+            float wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
             DrawExchange(beat,tick,wind);
             // Keep name tags, gauges, broadcast and buttons steady even when a hit moves the ring.
             ui.ArenaOffset=Vector2.zero;
@@ -180,6 +182,11 @@ namespace Sillyeok
             if(!ShowingHistory) {
                 PlayerLabels(chainEnd>=0 || beat.Recap,tick);
                 HoldReturn(beat,wind);
+            }
+            if(TurnFight && !ShowingHistory) {
+                ui.NextGroup();
+                TurnBattle(beat,wind);
+                return;
             }
             LearnByPlaying(beat);
             ui.NextGroup();
@@ -226,7 +233,8 @@ namespace Sillyeok
                 // Keep the opening estimate separate from the live health bars.
                 if(ShowingHistory) {
                     ui.Box(1158,18,426,58,Ink,12,.94f);
-                    ui.Words(historyClose,1158,19,426,55,23,Milk);
+                    if(TurnFight && inspecting) Button("turnRecord","기록 닫기",1170,20,390,56,Milk,22);
+                    else ui.Words(historyClose,1158,19,426,55,23,Milk);
                     SealList(beat.VisibleCount);
                     PauseButton();
                     return;

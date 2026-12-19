@@ -127,7 +127,7 @@ namespace Sillyeok
             ui.Words(n.Mission,352,152,200,60,27,Ink);
             ui.Words(n.Order,588,152,661,62,25,White);
             ui.Badge(1157,233,396,40,Ink,8);
-            ui.Words("우리 팀 첫 타   ·   "+RuleName(game.Rule),1174,231,356,41,18,Sun);
+            ui.Words("기본 행동 확률   ·   "+RuleName(game.Rule),1174,231,356,41,18,Sun);
             for(int i=0;i<game.Count;i++) {
                 var p=spots[i];
                 if(Area("nightSeat"+i,p.x-68,p.y-137,136,174)) ui.Oval(p.x,p.y,109,32,Sun,4);

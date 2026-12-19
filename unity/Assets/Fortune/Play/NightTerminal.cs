@@ -126,6 +126,14 @@ namespace Sillyeok
                 ui.Words(p.Friendly.ToString(),1264,y+7,110,56,28,0xffad9a);
                 ui.Words(p.Saved.ToString(),1382,y+7,111,56,28,Aqua);
             }
+            if(s.Turn!=null) {
+                var t=s.Turn;
+                bool hit=Area("turnGuide",80,730,1440,46);
+                ui.Box(80,731,1440,43,hit?Sun:Ink,8);
+                ui.Words("총 "+t.Draws+"턴    /    대박 "+t.Totals[1]+"회      쪽박 "+t.Totals[2]+"회      기묘 "+t.Totals[3]+"회      장치 "+t.Totals[4]+"회",
+                    109,732,952,41,21,hit?Ink:White,Left);
+                ui.Words("F2   희귀 사건 기록",1084,732,399,41,21,hit?Ink:Sun,Right);
+            }
             NightEndButtons();
             if(!journal.Writable) SaveNotice();
         }

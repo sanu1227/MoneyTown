@@ -1,0 +1,145 @@
+#if FESTIVAL_PROBE
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        static void StepPractice(PracticeRound p)
+        {
+            if(p.State.Picking) p.Stamp(p.State.Turn.Id,5+p.State.Turn.Number%4);
+            p.Tick();
+        }
+
+        // Locate naturally dealt demonstrations, never edit a ticket, an
+        // outcome, combat data, a save or the shipping random generator.
+        static uint[] FindFirstStubs()
+        {
+            var seeds=new uint[13];
+            int found=0;
+            for(uint seed=1;seed<100000 && found<12;seed++) {
+                var probe=new PracticeRound(seed,1,new NightRoutes(17).Next(),1,true);
+                while(probe.State.Turn.Stub==0) StepPractice(probe);
+                int ticket=probe.State.Turn.Stub;
+                if(ticket>12 || seeds[ticket]!=0) continue;
+                seeds[ticket]=seed;
+                found++;
+            }
+            if(found!=12) throw new InvalidOperationException("missing real ticket");
+            return seeds;
+        }
+
+        IEnumerator CheckTurns()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            selected=2; feedback=2;
+            Practice(188);
+            yield return end;
+            CheckThat(game.Turn!=null && !OnNight,"quick turns");
+            yield return end;
+            Select("skip"); yield return end;
+            for(int i=0;i<65;i++) local.Tick();
+            CheckThat(game.Picking && game.Turn.Ready==3 && !game.Turn.Chosen(me) && game.Hits.Count==0,"solo hold");
+            yield return end;
+            Shot("quick");
+            Select("turnRecord"); yield return end;
+            CheckThat(ShowingHistory,"quick history");
+            Select("turnRecord"); yield return end;
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide,"quick rules");
+            Select("turnGuide"); yield return end;
+            Select("turnHop"); yield return end;
+            CheckThat(game.Turn.Picks[me]==6 && !StampTurn(7),"one turn stamp");
+            int until=9000;
+            while(!game.Picking || game.Turn.Id==1) {
+                if(--until<=0 || game.Phase==Phase.Result) break;
+                StepPractice(local);
+                if(game.Latest!=null && game.Now==game.Latest.At+5) yield return end;
+            }
+            yield return end;
+            CheckThat(game.Picking && game.Turn.Id==2 && game.Turn.Hits[me+1]>0,"results survive between turns");
+            Shot("second");
+            Select("turnAuto");
+            float deadline=Clock+3;
+            while(!game.Turn.Chosen(me) && Clock<deadline) yield return end;
+            CheckThat(automatic && game.Turn.Chosen(me),"autopick");
+            Select("turnAuto"); yield return end;
+            while(game.Phase!=Phase.Result && game.Now<11000) StepPractice(local);
+            yield return end;
+            CheckThat(!automatic && game.Phase==Phase.Result && game.Moments.Count>0,"quick final");
+            Shot("quickend");
+
+            nightMode=true;
+            var seeds=FindFirstStubs();
+            for(int stub=1;stub<=12;stub++) {
+                trialZone=(stub+3)%5;
+                Practice(seeds[stub]);
+                yield return end;
+                if(stub==1) {
+                    float limit=Clock+8;
+                    while(prediction.Battles==0 && Clock<limit) yield return end;
+                    Shot("before");
+                    Select("turnGuide"); yield return end;
+                    Shot("rules");
+                    Select("turnGuide"); yield return end;
+                }
+                Select("skip");
+                for(int k=0;k<10;k++) local.Tick();
+                yield return end;
+                CheckThat(game.Turn.Ready==3 && game.Picking && game.Night.Valid(game),"waiting "+stub);
+                if(stub==1 || stub==3 || stub==5) Shot("pick"+stub);
+                int verb=5+(stub-1)%4;
+                Select(TurnButtons[verb-5]);
+                CheckThat(game.Turn.Picks[me]==verb,"keyboard or click");
+                while(game.Turn.Step!=TurnStep.Showing) local.Tick();
+                CheckThat(game.Turn.Stub==stub && Trip.Valid(game),"genuine rare "+stub);
+                for(int i=0;i<13;i++) local.Tick();
+                yield return end;
+                Shot("rare"+stub);
+                while(game.Turn.Step==TurnStep.Showing) local.Tick();
+                while(InFight && game.Hits.Count==0) local.Tick();
+                for(int i=0;i<5;i++) local.Tick();
+                yield return end;
+                if(stub<7) Shot("contact"+stub);
+                if(stub==7) {
+                    Select("turnGuide"); yield return end;
+                    Shot("log");
+                    Select("turnGuide"); yield return end;
+                }
+            }
+            int[] inspect={0,9,13,16,23,27};
+            for(int area=0;area<6;area++) for(int side=0;side<=1;side++) {
+                trialZone=inspect[area];
+                uint seed=1;
+                for(;seed<=150;seed++) {
+                    var probe=PracticeRound.StreetTrial(seed,me,trialZone,Notes.Shelf,true);
+                    while(probe.State.Turn.Stub==0) StepPractice(probe);
+                    int ticket=probe.State.Turn.Stub;
+                    if(TurnTable.Kind(ticket)==Surprise.Ride && TurnTable.GoodRide(ticket)==(side==0)) break;
+                }
+                CheckThat(seed<=150,"ride seed "+area);
+                Practice(seed); yield return end;
+                Select("skip");
+                for(int k=0;k<12;k++) local.Tick();
+                yield return end;
+                if(side==0) Shot("tray"+area);
+                while(game.Turn.Stub==0) StepPractice(local);
+                for(int k=0;k<11;k++) local.Tick();
+                yield return end;
+                CheckThat(Trip.Valid(game) && game.Turn.Kind==Surprise.Ride && TurnTable.GoodRide(game.Turn.Stub)==(side==0),
+                    "ride outcome "+area+" "+side);
+                Shot("ride"+area+"-"+side);
+                while(game.Between) local.Tick();
+                for(int k=0;k<5;k++) local.Tick();
+                yield return end;
+                if(side==0) Shot("field"+area);
+            }
+            CheckThat(Notes.Shifts==0,"rehearsal archive");
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12");
+        }
+    }
+}
+#endif

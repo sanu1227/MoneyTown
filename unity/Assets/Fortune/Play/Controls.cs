@@ -66,8 +66,9 @@ namespace Sillyeok
             }
             int press=0,walk=0;
             for(int i=FightKeys.Slam;i>=FightKeys.Attack;i--)
-                if(down(keys[i])) { press=i+1; break; }
-            if(press==0 && down(keys[FightKeys.ExtraAttack])) press=FightKeys.Attack+1;
+                if(down(keys[i]) && !(TurnFight && keys[i]==KeyCode.Mouse0)) { press=i+1; break; }
+            if(press==0 && down(keys[FightKeys.ExtraAttack]) &&
+                !(TurnFight && keys[FightKeys.ExtraAttack]==KeyCode.Mouse0)) press=FightKeys.Attack+1;
             for(int i=3;i>=0 && press==0;i--)
                 if(down(keys[i])) press=i+1;
             for(int i=3;i>=0 && press==0;i--)
