@@ -10,11 +10,11 @@ const { runInNewContext } = require('node:vm');
 const sources = ['parts', 'builds', 'stages', 'rules'].map(f =>
   readFileSync(join(__dirname, f + '.js'), 'utf8')).join('\n');
 const {
-  families, familyNames, combinations, examples, sections, slots, catalog,
+  families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
   expectedForm, giftOptions, rewards
 } = runInNewContext(sources + `
-  ({families, familyNames, combinations, examples, sections, slots, catalog,
+  ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
     expectedForm, giftOptions, rewards})`);
 
@@ -123,6 +123,25 @@ near(pair,0.5724489795918365);
 distinct(sections.map(s => s.section), 6);
 const zones = sections.flatMap(s => s.zones);
 distinct(zones.map(z => z.name),30);
+distinct(zones.map(z => z.goals.join('/')), 30);
+distinct(streetGoals.map(g => g[0]), 6);
+distinct(streetFloors.map(f => f[0]), 6);
+for (const [id] of streetFloors) assert.ok(zones.some(z => z.floor === id));
+for (const [id] of streetGoals.slice(0, 5)) assert.ok(zones.some(z => z.goals.includes(id)));
+for (const zone of zones) {
+  distinct(zone.goals, 3);
+  assert.ok(streetFloors.some(f => f[0] === zone.floor));
+  for (const goal of zone.goals) assert.ok(streetGoals.slice(0, 5).some(g => g[0] === goal));
+}
+const shots = zones.flatMap((z, i) => z.fights.map((_, j) => {
+  const id = String(i * 4 + j).padStart(3, '0');
+  const bytes = readFileSync(join(__dirname, 'screens', id + '.jpg'));
+  assert.ok(bytes.length > 10000, id);
+  assert.equal(bytes.readUInt16BE(0), 0xffd8, id);
+  assert.equal(bytes.readUInt16BE(bytes.length - 2), 0xffd9, id);
+  return bytes.toString('base64');
+}));
+distinct(shots, 120);
 distinct(zones.flatMap(z => z.fights.map(f => f[0])),120);
 distinct(zones.flatMap(z => z.fights.map(f => f[1])),120);
 for (const z of zones) assert.ok(z.landmark && z.intro && z.fights.length === 4 && z.fights.every(f => f[0] && f[1]));

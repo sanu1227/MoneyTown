@@ -87,7 +87,7 @@
         </div>
         <button class="outline" id="shuffle">노선 다시 뽑기</button>
       </div>
-      <p class="map-note">한 판에 6개 구역, 12~24전. 같은 방에서 다섯 판을 마치면 30개 구역에 전부 들러. 밤과 구역을 눌러 상대를 확인해 봐.</p>
+      <p class="map-note">다섯 밤, 30개 구역. 보고 싶은 전투를 눌러 봐. 첫 세 곳은 무리전, 네 번째는 보스전이야.</p>
       <div class="map-body">
         <div id="stops" role="group" aria-label="방문할 구역"></div>
         <div id="station"></div>
@@ -101,6 +101,7 @@
     <div id="dialog-content"></div>
   </dialog>
   <noscript>도감을 열려면 자바스크립트를 켜 주세요.</noscript>
+  <script type="application/json" id="stage-pictures">[]</script>
   <script src="fortune-guide/parts.js"></script>
   <script src="fortune-guide/builds.js"></script>
   <script src="fortune-guide/stages.js"></script>

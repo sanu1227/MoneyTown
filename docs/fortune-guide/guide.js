@@ -343,6 +343,56 @@ let nights = Array.from({ length: 5 }, (_, n) => sections.map(s => s.zones[n]));
 let night = 0;
 let stop = 0;
 
+let mapRound = 0;
+const mapZones = sections.flatMap(s => s.zones);
+const stagePictures = JSON.parse($('stage-pictures').textContent);
+const missionLabel = (station, i) => i === 3
+  ? stop === 5 ? '최종 보스' : '보스'
+  : streetGoals.find(([id]) => id === station.goals[i])[1];
+
+function showFight(announce = false) {
+  const station = nights[night][stop];
+  const [name, rule] = station.fights[mapRound];
+  const boss = mapRound === 3;
+  const label = missionLabel(station, mapRound);
+  const index = 4 * mapZones.indexOf(station) + mapRound;
+  const src = stagePictures[index] || `fortune-guide/screens/${String(index).padStart(3, '0')}.jpg`;
+  const title = `${station.name} · ${label} · ${name}`;
+  const goal = boss
+    ? '일반전에서 한 번 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어.'
+    : streetGoals.find(([id]) => id === station.goals[mapRound])[2];
+  const floor = boss ? '단독 대결' : streetFloors.find(([id]) => id === station.floor)[1];
+  const mob = { Sweep: '3마리', Waves: '2 + 2마리', Keys: '4마리 중 2마리', Rush: '3자리 · 총 6마리', Burst: '4마리' };
+  $('station').querySelectorAll('[data-fight]').forEach(b =>
+    b.setAttribute('aria-pressed', Number(b.dataset.fight) === mapRound));
+  $('preview').innerHTML = `<button class="still" aria-label="${title} 화면 확대">
+      <img width="800" height="450" alt="${title} 게임 화면"><span>확대</span></button>
+    <div class="mission"><strong>${boss ? label : mob[station.goals[mapRound]]}</strong>
+      <small>${floor}</small><p>${goal}</p>
+      <div class="skill-bar"><b id="skill-name">${name} 고유기</b>
+        ${boss ? '' : `<button id="skill-next" aria-label="다음 몬스터 고유기 보기">
+          <span>1 / 3</span>${icon('next')}</button>`}</div>
+      <p id="skill-rule">${rule}</p></div>`;
+  if (!boss) {
+    let kind = 0;
+    $('skill-next').onclick = () => {
+      kind = (kind + 1) % 3;
+      const [who, what] = station.fights[(mapRound + kind) % 3];
+      $('skill-next').querySelector('span').textContent = (kind + 1) + ' / 3';
+      $('skill-name').textContent = who + ' 고유기';
+      $('skill-rule').textContent = what;
+      $('announce').textContent = who + ' 고유기. ' + what;
+    };
+  }
+  const shot = $('preview').querySelector('img');
+  shot.src = src;
+  $('preview').querySelector('button').onclick = () => {
+    openInfo(title, '<div class="full-still"></div>', 'large');
+    $('dialog-content').firstChild.appendChild(shot.cloneNode());
+  };
+  if (announce) $('announce').textContent = `${title}. ${goal} ${rule}`;
+}
+
 function renderMap(focus = false) {
   const line = nights[night];
   const station = line[stop];
@@ -352,9 +402,10 @@ function renderMap(focus = false) {
       <small>${sections[i].section}</small><b>${zone.name}</b></span>${icon('next')}</button>`).join('');
   $('station').innerHTML = `<div class="station-title"><span>${twoDigits(stop + 1)}</span><h2>${station.name}</h2></div>
     <p class="intro">${station.intro}</p>
-    <ol class="fights">${station.fights.map(([name, rule], i) =>
-      `<li><span>${i === 3 ? (stop === 5 ? '최종' : '보스') : `${i + 1}전`}</span><b>${name}</b><p>${rule}</p></li>`).join('')}</ol>
-    <p class="landmark"><b>무대</b> ${station.landmark}</p>`;
+    <ol class="fights" aria-label="전투 화면 고르기">${station.fights.map(([name], i) =>
+      `<li><button data-fight="${i}" aria-controls="preview"><span>${i < 3 ? (i + 1) + '전 · ' : ''}${missionLabel(station, i)}</span><b>${name}</b></button></li>`).join('')}</ol>
+    <div id="preview"></div><p class="landmark"><b>무대</b>${station.landmark}</p>`;
+  showFight();
   if (focus) $('stops').children[stop].focus({ preventScroll: true });
 }
 
@@ -428,12 +479,18 @@ function init() {
     if (b) {
       stop = Number(b.dataset.stop);
       renderMap(true);
-      $('announce').textContent = `${nights[night][stop].name} · ${nights[night][stop].fights[3][0]}`;
+      $('announce').textContent = `${nights[night][stop].name} · ${nights[night][stop].fights[mapRound][0]}`;
     }
+  };
+  $('station').onclick = e => {
+    const b = e.target.closest('[data-fight]');
+    if (!b) return;
+    mapRound = Number(b.dataset.fight);
+    showFight(true);
   };
   $('shuffle').onclick = () => {
     nights = drawNights(Math.random, nights[4]);
-    night = stop = 0;
+    night = stop = mapRound = 0;
     renderMap();
     $('announce').textContent = `새 노선을 뽑았어. 첫째 밤은 ${nights[0][0].name}에서 출발해.`;
   };
