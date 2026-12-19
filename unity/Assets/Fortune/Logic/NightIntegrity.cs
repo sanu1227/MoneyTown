@@ -28,7 +28,7 @@ namespace Sillyeok
             if(Launched && (!Final || s.Phase==Phase.Draw)) return false;
             if(s.Phase==Phase.Draw && (s.Age>=Intro || s.Enemy!=s.MaxEnemy || s.Hits.Count!=0)) return false;
             if(s.Phase==Phase.Replay && s.Age>=Replay) return false;
-            if(s.Phase==Phase.Result && (!Final || s.Won!=(s.Enemy==0) || (uint)s.Star>=s.Count ||
+            if(s.Phase==Phase.Result && ((!LastFight && !(IsStreetTrial && s.Team==0)) || s.Won!=(s.Enemy==0) || (uint)s.Star>=s.Count ||
                 s.Prize< -1 || s.Prize>=Roster.Awards.Length)) return false;
             if(s.Phase!=Phase.Draw && !Action(s.Cause,s.Actor,s.Partner,s.Streak,s.Double)) return false;
             if(s.Phase==Phase.Fight && (s.TargetAt<=s.PhaseTicks || s.TargetAt>Frame.Limit+128 ||

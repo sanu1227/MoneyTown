@@ -59,26 +59,38 @@ namespace Sillyeok
             var n=Trip;
             bool escaped=s.Won;
             int end=!escaped?0:n.Tickets==5?6:1+n.Zone%5;
-            ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
+            if(n.IsStreetTrial) DrawRoad();
+            else ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
-            if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
+            if(n.IsStreetTrial) NightTop("일반전 연습",C.Zone[n.Zone]+"   /   "+(escaped?"세 길 통과!":"체력 소진"));
+            else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
             else NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end]);
-            ui.Words(n.IsRehearsal?"보스전 한 경기   ·   근무 기록 제외":
+            ui.Words(n.IsStreetTrial?"통과   "+n.Wins+" / 3   ·   근무 기록 제외":n.IsRehearsal?"보스전 한 경기   ·   근무 기록 제외":
                 n.Played+"전    "+C.Bits(n.Victories)+"승    /    승차권 "+n.Tickets+"장",
                 839,14,690,70,24,Milk,Right);
             Paper(51,142,602,587,Milk);
             bool hot=!n.IsRehearsal && Area("nightPhoto",73,163,556,316);
             ui.Box(74,164,555,311,hot?Berry:Ink);
             if(nightPhoto || n.IsRehearsal) {
-                ui.Art(NightVenue(n),-1,80,170,543,299);
-                ui.Rival(n.Enemy,356,399,367,222,false,1,escaped?-9:4);
+                if(n.IsStreetTrial) RoadPreview(n.Enemy,80,170,543,299);
+                else {
+                    ui.Art(NightVenue(n),-1,80,170,543,299);
+                    ui.Rival(n.Enemy,356,399,367,222,false,1,escaped?-9:4);
+                }
                 for(int i=0;i<s.Count;i++) {
                     float step=506f/s.Count,x=98+step*(i+.5f);
                     float side=Math.Min(step*1.33f,208);
                     ui.Portrait(escaped,s.Players[i].Hero,x-side*.5f,481-side,side,i>=s.Count*.5f);
                 }
             } else DrawPost(end,80,170,543,299);
-            if(n.IsRehearsal) TrialFinish();
+            if(n.IsStreetTrial) {
+                for(int i=0;i<3;i++) {
+                    int result=n.WinnerAt(n.Leg*4+i);
+                    ui.Words((i+1)+"    "+C.StreetNames[(int)C.Goals[n.Zone*4+i]],103,482+68*i,285,62,26,Ink,Left);
+                    ui.Words(result==1?"통과":result==0?"실패":"미도전",387,482+68*i,220,62,25,
+                        result==1?DeepSea:result==0?Berry:Indigo,Right);
+                }
+            } else if(n.IsRehearsal) TrialFinish();
             else {
                 ui.Badge(467,421,151,43,hot?Sun:Ink,6);
                 ui.Words(nightPhoto?"결말 보기":"단체사진 보기",470,420,144,42,18,hot?Ink:Milk);
@@ -95,7 +107,7 @@ namespace Sillyeok
             }
 
             Paper(685,142,861,587,Indigo);
-            if(n.IsRehearsal) ui.Words("보스전 기록    /    "+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
+            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
             else RouteLine(n,714,173,799);
             ui.Words("오늘의 폐장조",729,256,307,67,31,Sun,Left);
             ui.Words("상대 피해         오발         팀 회복",1137,266,360,49,21,Milk,Right);
@@ -133,7 +145,7 @@ namespace Sillyeok
                 Button("again",(mine.Ready?"재경기 취소":"한 번 더")+"   "+ready+"/"+online,920,783,320,71,Sun,25,online>1);
                 ui.Words(ready>0 && back>0?"한쪽으로 모여 줘!":"모두 고르면 이동",306,791,270,56,20,White,border:2);
             } else {
-                if(Trip.IsRehearsal) Button("nightReturn","원정으로",311,783,240,71,Aqua,24);
+                if(Trip.IsRehearsal) Button("nightReturn",Trip.IsStreetTrial?"다른 구역":"원정으로",311,783,240,71,Aqua,24);
                 else Button("nightReadBook","수첩 보기",311,783,240,71,Aqua,24);
                 Button("redraft","선수 바꾸기",605,783,289,71,Milk,24);
                 Button("again",Trip.IsRehearsal?"새 빌드 뽑기":"다른 노선 한 번 더",908,783,340,71,Sun,25);

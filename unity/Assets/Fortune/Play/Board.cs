@@ -264,11 +264,10 @@ namespace Sillyeok
             rect.texture=image;
             rect.uvRect=new Rect(0,0,1,1);
         }
-        public void Panorama(string name,float progress)
+        public void Panorama(string name,float progress,float x=-24,float y=-13.5f,float w=1648,float h=927)
         {
             var art=textures[name];
-            const float w=1648,h=927;
-            var image=Take(active.Drawings,ref active.ImageCount,-24,-13.5f,w,h,White,1,0);
+            var image=Take(active.Drawings,ref active.ImageCount,x,y,w,h,White,1,0);
             float visible=Mathf.Min(1,w*art.height/(h*art.width));
             image.texture=art;
             image.uvRect=new Rect(Mathf.Clamp01(progress)*(1-visible),0,visible,1);

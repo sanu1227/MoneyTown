@@ -250,7 +250,8 @@ namespace Sillyeok
                         ui.Star(at,73-48*t,t*45,1-t);
                         ui.Oval(at.x,at.y,43+144*t,43+144*t,Sun,5*(1-t),1-t);
                     }
-                    ui.Words("−1",at.x-46,at.y-96-24*t,92,62,39,Sun,border:3,opacity:1-t*.5f);
+                    float fade=p.Down[i]==beat.Hit.At?1-Smooth((beat.Age-3)/3):1-Smooth((beat.Age-5)/5);
+                    ui.Words("−1",at.x-46,at.y-96-24*t,92,62,39,Sun,border:3,opacity:fade);
                 }
             }
             if(!Replay && game.Actor<0 && StreetWindup) {

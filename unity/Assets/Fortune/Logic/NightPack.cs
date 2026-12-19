@@ -62,14 +62,14 @@ namespace Sillyeok
                 Acting< -1 || Acting>=Count || Trail.Count!=(n.Boss?0:s.Hits.Count)) return false;
             if(n.Boss) return true;
             int lanes=0,active=0;
-            bool overtime=s.Phase==Phase.Replay && s.Enemy==0 && s.Latest?.Cause==Technique.Overtime;
+            bool overtime=(s.Phase==Phase.Replay || s.Phase==Phase.Result) && s.Enemy==0 && s.Latest?.Cause==Technique.Overtime;
             for(int i=0;i<Count;i++) {
                 if((uint)Life[i]>n.UnitHP(i) || Joined[i]< -1 || Joined[i]>s.Now ||
                     (Life[i]>0?Down[i]!=-1:Down[i]<=0 || Down[i]>s.Now || Down[i]<=Joined[i])) return false;
                 if(i<n.Front) {
                     if(Joined[i]!=0 || Lane[i]!=i) return false;
                 } else if(Joined[i]<0) {
-                    if(Lane[i]!=-1 || (overtime?Down[i]!=s.Since:Life[i]!=n.UnitHP(i))) return false;
+                    if(Lane[i]!=-1 || (overtime?Down[i]!=s.Latest.At:Life[i]!=n.UnitHP(i))) return false;
                     continue;
                 } else if(Joined[i]==0 || (uint)Lane[i]>=n.Front ||
                     (i!=n.Front && (Joined[i-1]<0 || Joined[i-1]>Joined[i]))) return false;
@@ -202,7 +202,9 @@ namespace Sillyeok
         public NightPack Pack=new NightPack();
         public StreetGoal Goal => NightCatalog.Goals[Enemy];
         public int Units => Boss?0:Goal==StreetGoal.Sweep?3:Goal==StreetGoal.Rush?6:4;
-        public int Front => Boss?0:Goal==StreetGoal.Waves?2:Units==4?4:3;
+        public int Front => FrontSize(Goal);
+        public static int FrontSize(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Waves?2:
+            goal==StreetGoal.Sweep || goal==StreetGoal.Rush?3:4;
         // All six possible pairs of numbered key bearers occur in public setups.
         static readonly int[] Pairs={3,5,9,6,10,12};
         public int Marks => Goal==StreetGoal.Keys?Pairs[Setup%6]:0;
@@ -213,7 +215,8 @@ namespace Sillyeok
             int total=Health(Kits.Length);
             return total/Units+(i<total%Units?1:0);
         }
-        public int UnitArt(int i) => Zone*4+((Round+i+(i>=3?1:0))%3);
+        public int UnitArt(int i) => StreetArt(Enemy,i);
+        public static int StreetArt(int stage,int i) => stage/4*4+((stage%4+i+(i>=3?1:0))%3);
         public string Mission => NightCatalog.StreetNames[(int)Goal];
         public string Order => NightCatalog.Orders[(int)Goal];
     }

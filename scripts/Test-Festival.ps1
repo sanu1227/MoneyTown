@@ -194,7 +194,8 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-streets','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREETS_OK streets=90 bosses=30 goals=5 surfaces=6'
         if (!$marker -or (Get-ChildItem -LiteralPath $out -Filter 'night-street*.png').Count -ne 90 -or
-            (Get-ChildItem -LiteralPath $out -Filter 'night-boss*.png').Count -ne 30) {
+            (Get-ChildItem -LiteralPath $out -Filter 'night-boss*.png').Count -ne 30 -or
+            (Get-ChildItem -LiteralPath (Join-Path $out 'guide') -Filter '*.jpg').Count -ne 120) {
             throw 'Missing street or boss coverage'
         }
         Write-Output $marker.Line
@@ -203,6 +204,9 @@ try {
     if ($Mode -in 'Night','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @()) 'night' 150
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_OK '
+        $trial=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ROADTRIAL_OK zone=5 streets=3 writes=0'
+        if (!$trial) { throw 'Missing street practice confirmation' }
+        Write-Output $trial.Line
         if (!$marker -or $marker.Line -notmatch 'shifts=72 postcards=12 bosses=30') {
             throw 'Missing expedition or long-term collection confirmation'
         }

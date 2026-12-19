@@ -126,15 +126,30 @@ namespace Sillyeok
             ui.Words(FusionRule(family,part),1000,733,509,87,22,Berry);
         }
 
+        void RoadPreview(int stage,float x,float y,float w,float h)
+        {
+            ui.Panorama(Roads[stage/4],stage%4*.5f,x,y,w,h);
+            int front=NightState.FrontSize(C.Goals[stage]);
+            float step=w/(front+1);
+            for(int i=0;i<front;i++) {
+                float cx=x+(i+1)*step,foot=y+h*(.69f+.10f*(i%2));
+                ui.Oval(cx,foot,step*.85f,h*.068f,Ink,0,.45f);
+                ui.Rival(NightState.StreetArt(stage,i),cx,foot,step,h*.52f,i<front/2,rim:1.9f);
+            }
+        }
+
         void CatalogZones()
         {
             int start=journalPage*20,id=start+journalItem;
-            JournalArrows(C.Section[journalPage],6,"각 줄의 마지막은 보스    /    PgUp · PgDn   구간 전환");
+            JournalArrows(C.Section[journalPage],6,"구역이나 임무를 눌러 봐    /    PgUp · PgDn   구간 전환");
             for(int row=0;row<5;row++) {
                 float y=286+row*113;
-                ui.Box(50,y,202,103,Indigo,10);
-                ui.Words(No(5*journalPage+row+1),68,y+7,145,33,19,Sun,Left);
-                ui.Words(C.Zone[5*journalPage+row],68,y+37,166,53,24,White,Left);
+                int zone=5*journalPage+row;
+                bool hover=Area("nightZone"+row,50,y,202,103);
+                int color=id/4==zone?Sun:hover?Aqua:Indigo;
+                ui.Box(50,y,202,103,color,4);
+                ui.Panorama(Roads[zone],.5f,56,y+5,190,60);
+                ui.Words(C.Zone[zone],56,y+65,190,36,20,color==Indigo?White:Ink);
                 for(int col=0;col<4;col++) {
                     int index=row*4+col,enemy=start+index;
                     float x=263+col*169;
@@ -148,20 +163,24 @@ namespace Sillyeok
                         ui.Box(x+116,y+5,41,23,Berry,4);
                         ui.Words("보스",x+117,y+5,38,22,14);
                     }
-                    ui.Words(C.Stage[enemy],x+6,y+73,148,29,17,picked||hot||seen?Ink:White);
+                    ui.Words(col==3?C.Stage[enemy]:C.StreetNames[(int)C.Goals[enemy]],x+6,y+73,148,29,17,picked||hot||seen?Ink:White);
                 }
             }
             Paper(955,282,594,567,Milk);
-            ui.Words(C.Zone[id/4],994,303,322,60,26,Indigo,Left);
-            ui.Words(Notes.Defeated(id)?"승리":Notes.Visited(id)?"만남":"미방문",1336,303,164,59,23,Berry,Right);
-            ui.Box(977,369,551,226,Ink);
-            ui.Art(NightGrounds[id/4],-1,982,374,541,216);
-            ui.Oval(1252,556,251,30,Ink,0,.26f);
-            ui.Rival(id,1252,563,393,184);
-            ui.Words(C.Stage[id],994,594,508,63,33,Ink);
-            ui.Words(C.StageRule[id],998,657,509,72,23,DeepSea);
-            Dashes(1004,743,494,Ink);
-            ui.Words(C.Intro[id/4],998,752,504,76,20,Indigo);
+            bool boss=id%4==3;
+            ui.Words(C.Zone[id/4]+"   /   "+C.StreetNames[(int)C.Goals[id]],989,294,415,55,25,Indigo,Left);
+            ui.Words(Notes.Defeated(id)?"승리":Notes.Visited(id)?"만남":"미방문",1396,294,114,55,20,Berry,Right);
+            ui.Box(977,356,551,214,Ink);
+            if(boss) {
+                ui.Art(NightGrounds[id/4],-1,982,361,541,204);
+                ui.Oval(1252,544,251,30,Ink,0,.26f);
+                ui.Rival(id,1252,543,393,170);
+            } else RoadPreview(id,982,361,541,204);
+            ui.Words(boss?C.Stage[id]:C.Orders[(int)C.Goals[id]],981,572,543,50,25,Ink);
+            string skill=boss?C.StageRule[id]:C.Stage[id]+" 무리   ·   "+C.StageRule[id];
+            ui.Words(skill,992,623,518,80,21,DeepSea);
+            ui.Words(boss?C.Intro[id/4]:C.Footing[(int)StreetMap.Floor(id/4)],989,701,524,57,19,Indigo);
+            Button("nightPractice","이 구역 일반전 연습   ›",990,766,521,62,Sun,24);
         }
 
         void CatalogPins()

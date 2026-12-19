@@ -56,6 +56,47 @@ internal static partial class NightChecks
         }
         Check(bosses.All(n=>n==24) && launches>110 && archive.Book.Shifts==0 && !Directory.Exists(path),
             "five bosses and isolated save");
+        int defeated=0,finished=0,attempts=0;
+        for(int i=0;i<300;i++) {
+            int zone=i%30,seat=i%4,shelf=i%2==0?1:31;
+            uint seed=Seed(i+1602);
+            var drill=PracticeRound.StreetTrial(seed,seat,zone,shelf);
+            var s=drill.State;
+            var n=s.Night;
+            var original=Match.ForNight(seed,Heroes(4),n.Zones,shelf);
+            var other=original.State;
+            while(other.Night.Key<4*(zone/5)) original.NextNightBeat();
+            Check(n.IsStreetTrial && n.Zone==zone && n.Round==0 && n.Valid(s) && n.CanReroll,
+                "street practice opening "+zone);
+            Check(n.Kits[seat].Items.SequenceEqual(other.Night.Kits[seat].Items) && n.Setup==other.Night.Setup &&
+                n.Tickets==other.Night.Tickets && n.Pack.Life.SequenceEqual(other.Night.Pack.Life),"same street deal");
+            int until=s.Now+12000;
+            while(s.Phase!=Phase.Result && s.Now<until) {
+                if(s.Phase==Phase.Draw && s.Age==0) {
+                    if(i<30) {
+                        var odds=new Match.NightOdds(s).Simulate(20,20);
+                        Check(odds.Escapes<=odds.Wins && (!n.LastFight || odds.Escapes==odds.Wins),"three streets only");
+                    }
+                    Check(n.CanReroll==(n.Round==0) && n.Zone==zone && !n.Boss,"trial stayed on the road");
+                    attempts++;
+                }
+                if(s.Phase==Phase.Fight && s.Now%9==0) drill.Press(1+(zone+s.Now)%8);
+                if(s.Phase==Phase.Replay && s.Age==0) {
+                    while(other.Phase!=Phase.Replay) original.NextNightBeat();
+                    Check(n.Valid(s) && other.Night.Key==n.Key && other.Team==s.Team && other.Enemy==s.Enemy &&
+                        s.Now==other.Now && n.Pack.Life.SequenceEqual(other.Night.Pack.Life),"street practice parity");
+                    original.NextNightBeat();
+                }
+                drill.Tick();
+            }
+            Check(s.Phase==Phase.Result && n.Valid(s) && !n.Boss && s.Won==(n.Wins==3) &&
+                (s.Won || s.Team==0),"trial ends before boss "+i);
+            if(s.Won) finished++;
+            else defeated++;
+            Check(!archive.Settle(s,seat) && !book.Record(s,seat,1),"no street trial rewards");
+        }
+        Check(finished>0 && defeated>0 && archive.Book.Shifts==0 && !Directory.Exists(path),"street trial outcomes");
+        Console.WriteLine($"Street trials OK · 30 maps · {attempts} real fights · {finished} clears · {defeated} knockouts · no writes");
         Console.WriteLine($"Trial OK · 120 finals match live deals · {launches} launches · no save writes");
     }
 }

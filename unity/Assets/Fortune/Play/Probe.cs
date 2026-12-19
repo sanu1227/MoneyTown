@@ -116,7 +116,7 @@ namespace Sillyeok
                 OddsFaces[i]-oddsShift[i]==(i==0?6:i==1?2:1),"ten markers and arrows");
         }
 
-        void Shot(string title)
+        void Shot(string title,int guideStage=-1)
         {
             // A hidden Windows player may skip presenting its swap chain. Render the live camera
             // to a same-size target so the test never reads a minimized window or the desktop.
@@ -146,6 +146,11 @@ namespace Sillyeok
                     string path=Path.Combine(folder,kind+"-"+title+".png");
                     CheckThat(!File.Exists(path),"duplicate capture "+title);
                     File.WriteAllBytes(path,tex.EncodeToPNG());
+                    if(guideStage>=0) {
+                        string directory=Path.Combine(folder,"guide");
+                        Directory.CreateDirectory(directory);
+                        File.WriteAllBytes(Path.Combine(directory,guideStage.ToString("D3")+".jpg"),tex.EncodeToJPG(84));
+                    }
                 }
             } finally {
                 camera.targetTexture=saved;

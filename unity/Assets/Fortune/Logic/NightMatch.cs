@@ -80,7 +80,7 @@ namespace Sillyeok
         {
             var s=State;
             var n=s.Night;
-            if(n.Final) {
+            if(n.LastFight || (n.IsStreetTrial && s.Team==0)) {
                 s.Phase=Phase.Result;
                 s.Since=s.Now;
                 s.Won=s.Enemy==0;

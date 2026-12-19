@@ -42,8 +42,9 @@ namespace Sillyeok
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":"일반전 "+(n.Round+1)+" / 3";
-            NightTop(n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight);
-            if(n.IsRehearsal) ui.Words("혼자 + 동료 셋   /   R로 새 빌드와 보스 뽑기",906,17,630,65,24,Aqua,Right);
+            NightTop(n.IsStreetTrial?"일반전 연습":n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight);
+            if(n.IsStreetTrial) ui.Words(n.CanReroll?"동료 셋과 세 길 통과   /   R로 빌드 뽑기":"동료 셋과 세 길 통과   /   연습 중",900,17,635,65,24,Aqua,Right);
+            else if(n.IsRehearsal) ui.Words("혼자 + 동료 셋   /   R로 새 빌드와 보스 뽑기",906,17,630,65,24,Aqua,Right);
             else RouteLine(n,890,18,682);
             int color=n.Boss?Sun:Aqua;
             Paper(38,128,381,616,Milk,13);
@@ -67,7 +68,7 @@ namespace Sillyeok
             ui.Box(720,153,3,181,Slate,0,.35f);
             ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
             ui.Words(WinGuess(),470,194,230,90,61,Sun);
-            ui.Words(n.Final?"급출발 피해   "+(game.Count+1):"최종 귀가   "+WinGuess(true),466,289,239,43,23,Aqua);
+            ui.Words(n.Final?"급출발 피해   "+(game.Count+1):(n.IsStreetTrial?"세 길 통과   ":"최종 귀가   ")+WinGuess(true),466,289,239,43,23,Aqua);
             ui.Words("우리 팀 첫 타",753,147,353,49,29,White,Left);
             ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
             var odds=ActionOdds.ForTeam(game.Rule);
@@ -102,11 +103,11 @@ namespace Sillyeok
                 Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Aqua,23,!votes.Used);
             } else {
                 Button("skip","Space   바로 시작",1247,808,304,66,Sun,25);
-                if(Trip.IsRehearsal) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Aqua,23);
+                if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Aqua,23);
                 else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Aqua,23);
             }
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,53,801,270,40,25,Aqua,Left);
-            ui.Words("승차권   "+Trip.Tickets+" / 5",53,839,279,38,23,Sun,Left);
+            ui.Words(Trip.IsStreetTrial?"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",53,839,279,38,23,Sun,Left);
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
             Button("nightSheet","Tab   직원증",303,808,179,65,Milk,22);
@@ -174,7 +175,7 @@ namespace Sillyeok
                 "기질 "+C.Family[k.Main]+" 50%    ·    보조 "+C.Family[k.Support]+" 30%    ·    다른 계열은 각각 약 1.43%";
             ui.Words(note,485,562,1015,49,24,Berry,Left);
             Dashes(485,620,1003,Ink);
-            ui.Words("공개된 직원증과 체력으로 이번 경기 "+Match.NightOdds.Samples+"회, 귀가까지 "+(n.Final?Match.NightOdds.Samples:Match.NightOdds.Runs)+
+            ui.Words("공개된 직원증과 체력으로 이번 경기 "+Match.NightOdds.Samples+"회, "+(n.IsStreetTrial?"세 길 통과까지 ":"귀가까지 ")+(n.LastFight?Match.NightOdds.Samples:Match.NightOdds.Runs)+
                 "회 모의 진행해.\n표본에 따른 추정치라서 지금 보이는 숫자와 실제 결과는 다를 수 있어.",
                 485,636,1008,79,22,DeepSea,Left);
         }

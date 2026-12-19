@@ -71,11 +71,11 @@ namespace Sillyeok
                     var match=Trial(seed); var s=match.State;
                     do match.NextNightBeat(); while(s.Phase!=Phase.Replay);
                     if(s.Enemy==0) wins++;
-                    if(i>=runs || opening.Final) continue;
+                    if(i>=runs || opening.LastFight) continue;
                     while(s.Phase!=Phase.Result) match.NextNightBeat();
                     if(s.Won) escapes++;
                 }
-                return opening.Final?new Result(wins,wins,samples,samples):new Result(wins,escapes,samples,runs);
+                return opening.LastFight?new Result(wins,wins,samples,samples):new Result(wins,escapes,samples,runs);
             }
         }
     }

@@ -25,6 +25,9 @@ namespace Sillyeok
         // Only the local, non-scoring practice factory can set this flag.
         [NonSerialized] internal bool Rehearsal;
         public bool IsRehearsal => Rehearsal;
+        public bool IsStreetTrial => Rehearsal && !Boss;
+        public bool CanReroll => Rehearsal && (Boss || Round==0);
+        public bool LastFight => Final || (IsStreetTrial && Round==2);
         public int Key => 4*Leg+Round;
         public int Zone => Zones[Leg];
         public int Enemy => Zone*4+Round;

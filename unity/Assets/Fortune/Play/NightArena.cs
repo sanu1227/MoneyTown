@@ -100,7 +100,7 @@ namespace Sillyeok
             float body=step-119;
             string who=(i==me?"나 · ":"")+NameOf(i);
             string desc=novel?C.Label(code):hit==null?C.Family[kit.Main]+"  /  "+C.Label(kit.Items[1]):
-                DamageLabel(hit)+"   ›   "+SideName(hit)+" "+StrikeValue(hit);
+                DamageLabel(hit)+"   ›   "+StrikeTarget(hit)+" "+StrikeValue(hit);
             string effects=StatLine(Trip.On(i));
             bool error=hit!=null && hit.Blunder && !novel;
             ui.Words(who,x+94,809,body,33,20,hot?Ink:i==me?Sun:White,Left);

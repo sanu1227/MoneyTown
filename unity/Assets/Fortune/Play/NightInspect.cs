@@ -31,13 +31,16 @@ namespace Sillyeok
         }
         void InspectNight()
         {
-            ui.Art(Venue,-1,0,0,1600,900);
+            if(Street) DrawRoad();
+            else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.8f);
             NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+(Street?Trip.Mission:C.Stage[Trip.Enemy]));
             ui.Words(Trip.IsRehearsal?"연습용 빌드":game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
             for(int i=0;i<SheetPages.Length;i++) Button("nightTab"+i,SheetPages[i],45+i*200,117,190,58,i==nightTab?Sun:Indigo,24);
-            ui.Words("승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기")+"     /     "+RuleName(game.Rule),
+            string detail=Trip.IsStreetTrial?"일반전 연습   /   통과 "+Trip.Wins+" / 3":
+                "승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기");
+            ui.Words(detail+"     /     "+RuleName(game.Rule),
                 845,112,695,64,24,White,Right);
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
@@ -127,20 +130,55 @@ namespace Sillyeok
             }
         }
 
+        // A visit is recorded on entry. It has no result until the last
+        // hit lands. A road skipped after a knockout remains unplayed.
+        int RouteOutcome(int key) => key==Trip.Key && (game.Phase==Phase.Draw || InFight)?-1:Trip.WinnerAt(key);
+
+        void InspectPracticeRoute()
+        {
+            var n=Trip;
+            for(int i=0;i<3;i++) {
+                float x=49+i*509;
+                int stage=4*n.Zone+i,goal=(int)C.Goals[stage];
+                int win=RouteOutcome(4*n.Leg+i);
+                bool current=n.Round==i;
+                Paper(x,213,480,495,current?Sun:Milk,9);
+                ui.Words((i+1)+"    "+C.StreetNames[goal],x+22,225,287,58,27,Ink,Left);
+                ui.Badge(x+316,234,137,42,win==1?DeepSea:win==0?Berry:Indigo,8);
+                ui.Words(win==1?"통과":win==0?"실패":current?"지금":game.Phase==Phase.Result?"미도전":"다음",x+318,232,133,45,21);
+                RoadPreview(stage,x+16,294,448,189);
+                ui.Words(C.Orders[goal],x+21,488,438,66,23,Ink);
+                Dashes(x+32,557,414,Indigo);
+                ui.Words(C.Stage[stage]+" 무리   ·   고유기",x+23,566,434,42,21,Berry);
+                ui.Words(C.StageRule[stage],x+28,608,424,81,21,Indigo);
+            }
+            ui.Words(RoadNote+"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아.",
+                66,731,1467,81,25,Aqua);
+        }
+
         void InspectRoute()
         {
             var n=Trip;
+            if(n.IsStreetTrial) { InspectPracticeRoute(); return; }
             for(int i=0;i<6;i++) {
-                int zone=n.Zones[i],boss=zone*4+3,won=n.WinnerAt(4*i+3);
+                int zone=n.Zones[i],boss=zone*4+3,won=RouteOutcome(4*i+3);
                 bool current=i==n.Leg;
                 float x=46+i*253;
                 Paper(x,213,241,387,current?Sun:Milk,7);
                 ui.Words((i+1)+"   "+C.Zone[zone],x+14,232,213,53,24,Ink);
-                ui.Rival(boss,x+121,448,190,144,false,i>n.Leg?.65f:1);
-                ui.Words(C.Stage[boss],x+14,451,213,51,22,Ink);
+                ui.Panorama(Roads[zone],.5f,x+10,293,221,89);
+                for(int j=0;j<3;j++) {
+                    int win=RouteOutcome(i*4+j);
+                    bool here=current && n.Round==j;
+                    ui.Box(x+12,386+j*33,217,31,win==1?DeepSea:win==0?Berry:here?Ink:Indigo,4);
+                    string prefix=win==1?"통과":win==0?"실패":here?"지금":i*4+j<n.Key?"생략":(j+1)+"길";
+                    ui.Words(prefix+"   "+C.StreetNames[(int)C.Goals[zone*4+j]],x+15,386+j*33,211,31,17,here?Sun:White);
+                }
+                ui.Rival(boss,x+50,578,77,76,false,i>n.Leg?.7f:1);
+                ui.Words(C.Stage[boss],x+88,492,138,45,19,Ink);
                 string label=current && game.Phase!=Phase.Result?"현재 구간":i>n.Leg?"예정":won==1?"승리":"패배";
-                ui.Badge(x+19,515,202,51,current?Indigo:won==1?DeepSea:won==0?Berry:Ink);
-                ui.Words(label,x+24,516,192,46,21);
+                ui.Badge(x+91,543,132,35,current?Indigo:won==1?DeepSea:won==0?Berry:Ink,5);
+                ui.Words(label,x+92,542,130,35,18);
             }
             Paper(47,634,1504,201,Indigo);
             ui.Words((n.IsRehearsal?"앞의 다섯 구간은 자동 진행   /   자해 확률   ":"급출발   /   마지막 보스가 자신을 칠 확률   ")+n.CrashChance+"%",90,651,775,63,28,Sun,Left);

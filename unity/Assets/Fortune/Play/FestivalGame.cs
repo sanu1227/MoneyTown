@@ -382,14 +382,15 @@ namespace Sillyeok
             me=selected;
             carry=0;
             uint start=seed!=0?seed:RandomSeed();
-            local=!nightMode?new PracticeRound(start,me):bossTrial?
+            local=!nightMode?new PracticeRound(start,me):trialZone>=0?
+                PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf):bossTrial?
                 PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf):
                 new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;
             Go(Page.Game);
-            if(bossTrial) studyOdds=true;
+            if(OnNight && Trip.CanReroll) studyOdds=true;
         }
 
         void Confirm(string id)
@@ -500,7 +501,10 @@ namespace Sillyeok
                 case "bookPrev": book=(book+3)%4;break;
                 case "bookNext": book=(book+1)%4;break;
                 case "start": Practice(); break;
-                case "back": if(page==Page.Connect) ExitRoom(); else Go(nightMode?Page.NightHome:Page.Home); break;
+                case "back":
+                    if(page==Page.Connect) ExitRoom();
+                    else Go(page==Page.Draft && trialZone>=0?Page.Journal:nightMode?Page.NightHome:Page.Home);
+                    break;
                 case "settings": Toggle(true); break;
                 case "screen": ToggleScreen(); break;
                 case "skip": SkipReveal(); break;

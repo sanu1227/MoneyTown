@@ -140,9 +140,9 @@ namespace Sillyeok
                                 f.Ground.x-f.Size*.6f>0 && f.Ground.x+f.Size*.6f<1600 &&
                                 f.Ground.y<756 && f.Chest.y-f.Size*.6f>214,"visible unit "+stage+"/"+unit);
                         }
-                        Shot("street"+(n.Zone*3+n.Round).ToString("D2"));
+                        Shot("street"+(n.Zone*3+n.Round).ToString("D2"),stage);
                     } else {
-                        venues++; Shot("boss"+n.Zone.ToString("D2"));
+                        venues++; Shot("boss"+n.Zone.ToString("D2"),stage);
                     }
                     while((InFight || Replay) && game.Now<75000) local.Tick();
                 }
@@ -155,6 +155,77 @@ namespace Sillyeok
                 " surfaces="+C.Bits(surfaces));
         }
 
+        IEnumerator CheckStreetTrial()
+        {
+            var end=new WaitForEndOfFrame();
+            Select("nightPickRoad"); yield return end;
+            CheckThat(page==Page.Journal && journalTab==2,"road picker from departure");
+            Select("nightNext"); yield return end;
+            Select("nightZone0"); yield return end;
+            Select("nightIndex2"); yield return end;
+            Shot("picker");
+            Select("nightPractice"); yield return end;
+            CheckThat(trialZone==5 && page==Page.Draft,"practice at the wave pool");
+            Select("back"); yield return end;
+            CheckThat(page==Page.Journal && journalPage==1 && journalItem==2 && trialZone<0,"return to same map");
+            Select("nightPractice"); yield return end;
+            Select("hero2"); yield return end;
+            Shot("road-draft");
+            Select("start"); yield return end;
+            CheckThat(OnNight && Trip.IsStreetTrial && Trip.CanReroll && studyOdds,"street deck");
+            string id=Trip.Id;
+            Select("nightRoll"); yield return end;
+            CheckThat(Trip.Id!=id && Trip.Zone==5,"same road, new draw");
+            uint seed=1;
+            for(;seed<=100;seed++) {
+                var run=PracticeRound.StreetTrial(seed,me,5);
+                while(run.State.Phase!=Phase.Result && run.State.Now<75000) run.Tick();
+                if(run.State.Won) break;
+            }
+            CheckThat(seed<=100,"clear example");
+            Practice(seed); yield return end;
+            for(int i=0;i<3;i++) {
+                float deadline=Clock+15;
+                while(prediction.Battles==0 && Clock<deadline) yield return end;
+                CheckThat(Trip.IsStreetTrial && Trip.Round==i && game.Phase==Phase.Draw && Trip.Valid(game)
+                    && prediction.Battles>0 && studyOdds==(i==0) && Trip.CanReroll==(i==0),"street forecast "+i);
+                if(i==0) {
+                    Shot("road-roll");
+                    Select("nightSheet"); yield return end;
+                    Select("nightTab1"); yield return end;
+                    CheckThat(RouteOutcome(Trip.Key)==-1,"open road must not read as a loss");
+                    Shot("road-trail");
+                    Select("nightClose"); yield return end;
+                } else {
+                    for(int t=0;t<29;t++) local.Tick();
+                    yield return end;
+                    Select("readMore"); yield return end;
+                    CheckThat(studyOdds && !Trip.CanReroll,"read instead of reroll");
+                    Shot("road-between"+i);
+                }
+                Select("skip"); yield return end;
+                CheckThat(Street && InFight && local.Press(2),"trial input "+i);
+                for(int t=0;t<4;t++) local.Tick();
+                yield return end;
+                Shot("road-fight"+i);
+                while(InFight && game.Now<75000) local.Tick();
+                CheckThat(Replay && game.Enemy==0,"street trial pass "+i);
+                while(Replay && game.Now<75000) local.Tick();
+                yield return end;
+            }
+            CheckThat(game.Phase==Phase.Result && game.Won && Trip.Wins==3 && Trip.Valid(game) &&
+                Notes.Shifts==0 && Notes.Found==0 && !journal.Settle(game,me),"no trial save");
+            CheckThat(RouteOutcome(Trip.Key)==1,"closed road result");
+            Shot("road-end");
+            Select("again"); yield return end;
+            CheckThat(Trip.Zone==5 && Trip.Round==0 && studyOdds,"replay chosen street");
+            Select("nightReturn"); yield return end;
+            CheckThat(page==Page.Journal && trialZone<0 && !studyOdds,"change zone");
+            Select("nightHome"); yield return end;
+            CheckThat(page==Page.NightHome && !bossTrial && Notes.Shifts==0,"leave street practice");
+            Debug.Log("FESTIVAL_ROADTRIAL_OK zone=5 streets=3 writes=0");
+        }
+
         IEnumerator CheckNight()
         {
             var end=new WaitForEndOfFrame();
@@ -164,6 +235,7 @@ namespace Sillyeok
             Shot("home");
             Select("nightHome"); yield return end;
             Shot("departure");
+            yield return CheckStreetTrial();
             yield return CheckTrial();
             Select("nightJournal"); yield return end;
             Select("nightBook1"); yield return end;

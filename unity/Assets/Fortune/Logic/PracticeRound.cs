@@ -28,12 +28,27 @@ namespace Sillyeok
         // draw. No choices, saved rewards or extra random calls are involved.
         public static PracticeRound BossTrial(uint seed,int seat,int[] route,int shelf=1)
         {
+            return Rehearse(seed,seat,route,23,shelf);
+        }
+
+        public static PracticeRound StreetTrial(uint seed,int seat,int zone,int shelf=1)
+        {
+            if((uint)zone>=NightCatalog.Zone.Length) throw new ArgumentOutOfRangeException(nameof(zone));
+            var route=new NightRoutes(seed^0x1a67e6d3u).Next();
+            route[zone/5]=zone;
+            return Rehearse(seed,seat,route,4*(zone/5),shelf);
+        }
+
+        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf)
+        {
             if(route==null) throw new ArgumentNullException(nameof(route));
             var game=new PracticeRound(seed,seat,route,shelf);
             var s=game.State;
             var n=s.Night;
+            // Fast-forward real fights before enabling the local stop rule.
+            // The practice flag must never travel in a network snapshot.
+            while(n.Key<key) game.match.NextNightBeat();
             n.Rehearsal=true;
-            while(!n.Final) game.match.NextNightBeat();
             n.TriggerCount=0;
             for(int i=0;i<s.Count;i++) {
                 var player=s.Players[i];

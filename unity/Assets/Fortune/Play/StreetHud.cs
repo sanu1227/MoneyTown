@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        string RoadName => (Trip.Leg+1)+"-"+(Trip.Round+1)+"    "+C.Zone[Trip.Zone];
+        string RoadName => (Trip.IsStreetTrial?"연습 "+(Trip.Round+1)+"/3":(Trip.Leg+1)+"-"+(Trip.Round+1))+"    "+C.Zone[Trip.Zone];
         string RoadNote => C.Footing[(int)StreetMap.Floor(Trip.Zone)];
         // Designate twins by the same letter on the ground and in hit history.
         string UnitLetter(int i)
@@ -26,6 +26,15 @@ namespace Sillyeok
             var c=Trip.Pack.Trail[index];
             int id=source?c.By:c.To;
             return id>=0?StreetTarget(id):"적 무리";
+        }
+
+        string StrikeTarget(Impact hit)
+        {
+            if(Street && hit.To<0) {
+                int spill=Trip.Pack.Trail[game.Hits.IndexOf(hit)].Spill;
+                if(spill!=0) return (C.Bits(spill)+1)+"마리";
+            }
+            return SideName(hit);
         }
 
         void StreetProgress()
@@ -59,6 +68,7 @@ namespace Sillyeok
                 string what=clear?(n.Marks!=0?"열쇠 확보!":"길이 열렸다!"):"체력 소진!";
                 string next=(!clear || n.Round==2?"보스전으로":"다음 길로")+
                     (clear?"   ·   보스전 체력 +"+2*game.Count:"");
+                if(n.IsStreetTrial) next=(!clear?"연습 종료":n.Round==2?"세 길 모두 통과!":"다음 길로")+"   ·   "+n.Wins+" / 3";
                 ui.Badge(515,134,562,104,Ink,19);
                 ui.Badge(540,115,264,68,clear?Sun:Chili);
                 ui.Words(what,560,116,225,63,32,clear?Ink:White);
@@ -102,7 +112,7 @@ namespace Sillyeok
             ui.Box(425,19,3,90,Indigo);
             ui.Words("이번 승률",457,11,201,42,22,White);
             ui.Words(WinGuess(),453,47,209,66,42,Sun);
-            ui.Words("최종 귀가",673,11,168,42,21,Slate);
+            ui.Words(n.IsStreetTrial?"세 길 통과":"최종 귀가",673,11,168,42,21,Slate);
             ui.Words(WinGuess(true),667,49,180,62,31,Aqua);
             ui.Box(865,19,3,90,Indigo);
             var odds=ActionOdds.ForTeam(game.Rule);
