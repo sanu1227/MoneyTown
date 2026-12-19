@@ -8,7 +8,8 @@ namespace Sillyeok
         void Home()
         {
             ui.Art("Poster",-1,0,0,1600,900);
-            ui.Words("파도랜드   /   마지막 한 장",42,419,355,50,26,Aqua,TextAnchor.MiddleLeft,2);
+            ui.Box(26,417,353,50,Ink,16,.94f);
+            ui.Words("파도랜드   /   마지막 한 장",43,416,323,50,26,Aqua);
             MainEntry("solo","연습 경기","01",50,478,368,Sun);
             MainEntry("multi","친구랑 한판","02",40,557,350,White);
             MainEntry("book","수첩과 스티커","03",30,636,332,White);
@@ -43,8 +44,8 @@ namespace Sillyeok
 
         void Draft()
         {
-            Title("연습 경기  /  4인","누구랑 한 판 더 할까?",
-                "셋은 알아서 뛰어. 누구를 골라도 확률은 같아.");
+            Title("연습 경기  /  4인","마지막 한 장, 누가 딸래?",
+                "세 판 이기면 저 호랑이는 우리 거야. 셋은 알아서 뛰고, 누굴 골라도 확률은 같아.");
             for(int i=0;i<4;i++) {
                 float x=70+i*370;
                 bool chosen=i==selected;

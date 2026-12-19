@@ -12,7 +12,7 @@ namespace Sillyeok.Editor
         const string PathToScene="Assets/Scenes/Festival.unity";
         const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
         static readonly string[] Art={"Poster","GrandPrize","Mallet","Tambourine","Popcorn","Wing","Rivals","Plush","Broadcast",
-            "LastTicket","Windup","Finish","RivalHit","Boardwalk","Bumpers","Keepsakes"};
+            "LastTicket","Windup","Finish","RivalHit","Boardwalk","Bumpers","Keepsakes","Turnstile","Refund"};
 
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()

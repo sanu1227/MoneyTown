@@ -2,17 +2,19 @@
 
 ## 파도랜드 · 마지막 한 장
 
-2026-12-19 KST · [제목 원화](../../unity/Assets/Fortune/AfterHours/Poster.png) · [16장과 제작 기록](after-hours-prompts.md) · [이야기와 인물](../fortune-world.md)
+2026-12-19 KST · [제목 원화](../../unity/Assets/Fortune/AfterHours/Poster.png) · [18장과 제작 기록](after-hours-prompts.md) · [이야기와 인물](../fortune-world.md)
 
 굵은 먹선, 과장된 표정, 손글씨 말풍선과 네 친구의 색을 유지한다. 배경은 해 질 무렵 바닷가에서 출발해 불이 켜진 범퍼카장과 뽑기 광장으로 이어진다. 회복은 장단이 경품표로 바꾼 분홍 별사탕이 알려 준다.
 
 [![파도랜드 매표소 앞의 4인 협동](play/after-hours-fight.png)](play/after-hours-fight.png)
 
-[도입부](play/after-hours-counter.png) · [선수 선택](play/after-hours-cast.png) · [DJ 쿵](play/after-hours-rink.png) · [솜대장과 경기 전 확률](play/after-hours-odds.png)
+[제목 화면](play/after-hours-home-ticket.png) · [도입부](play/after-hours-counter.png) · [선수 선택](play/after-hours-choose.png) · [DJ 쿵](play/after-hours-rink.png) · [솜대장과 경기 전 확률](play/after-hours-odds.png)
 
 두 선수가 선 위치와 상대의 크기에 따라 연결선이 부드럽게 휜다. 선에 붙은 [날개와 탬버린](play/after-hours-duet.png)이 둘의 조합을 보여 준다. [홍시와 장단](play/after-hours-pop.png)이 함께 때리면 탬버린 박자에 맞춰 팝콘이 튄다.
 
 [꿀꺽통의 별 토큰](play/after-hours-token.png) · [되갚기 레코드](play/after-hours-record.png) · [랜덤 캡슐과 별사탕](play/after-hours-capsule.png)
+
+**승패별 뒷이야기**　[결산 화면](play/after-hours-win.png) · [우승 후 출구](play/after-hours-turnstile.png) · [탈락 후 교환소](play/after-hours-refund.png)
 
 ## 이전 미술 방향 · 호랑이전 I안
 

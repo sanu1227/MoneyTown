@@ -142,7 +142,11 @@ namespace Sillyeok
                 }
                 CheckThat(light-dark>.25f,"empty frame "+title+" range="+(light-dark));
                 if(kind=="clip") File.WriteAllBytes(Path.Combine(folder,"frames",title+".jpg"),tex.EncodeToJPG(97));
-                else File.WriteAllBytes(Path.Combine(folder,kind+"-"+title+".png"),tex.EncodeToPNG());
+                else {
+                    string path=Path.Combine(folder,kind+"-"+title+".png");
+                    CheckThat(!File.Exists(path),"duplicate capture "+title);
+                    File.WriteAllBytes(path,tex.EncodeToPNG());
+                }
             } finally {
                 camera.targetTexture=saved;
                 RenderTexture.active=previous;
@@ -385,6 +389,41 @@ namespace Sillyeok
             CheckThat(shots.Count==Showcase.MarketCount && game.Phase==Phase.Result,"twin and gift outcome captures");
             Debug.Log("FESTIVAL_MARKET_OK count="+shots.Count);
             PracticeRate=1;
+        }
+
+        IEnumerator CheckEnding(string shot)
+        {
+            var end=new WaitForEndOfFrame();
+            string before=Wire.Encode(game);
+            var awards=collected;
+            int keep=feedback;
+            bool victory=game.Won;
+            CheckThat(CanReadEnding && !endingOpen && options[0].Id=="again","rematch stays default");
+            feedback=2;
+            Select("ending");
+            yield return end;
+            CheckThat(endingOpen && CanReadEnding && !options.Exists(c=>c.Id=="again" || c.Id=="regroup" ||
+                c.Id=="readSlip" || c.Id=="bingo"),"ending only");
+            if(!network) Shot(shot+"-first");
+            endingAt=Clock-2;
+            yield return end;
+            yield return end;
+            CheckThat(options[0].Id=="closeEnding" && options.Count==1,"single exit on private panel");
+            Shot(shot);
+            Select("closeEnding");
+            yield return end;
+            if(!network) {
+                feedback=0;
+                Select("ending");
+                yield return end;
+                Shot(shot+"-still");
+                Select("closeEnding");
+                yield return end;
+            }
+            feedback=keep;
+            CheckThat(!endingOpen && CanReadEnding && options[0].Id=="again" && game.Won==victory &&
+                collected==awards && Wire.Encode(game)==before,"private ending never changes match data");
+            Debug.Log("FESTIVAL_ENDING_OK "+(victory?"turnstile":"refund")+" network="+network);
         }
 
         void CheckParkProps()
@@ -1202,6 +1241,7 @@ namespace Sillyeok
                     if(run==0) CheckThat(intros==3 && battles==3 && replays==3 && flower && combo && preview && history && ticket && prize,"missing showcase");
                     yield return end;
                     Shot(run==0?"win":"loss");
+                    yield return CheckEnding(run==0?"ending-turnstile":"ending-refund");
                     yield return CheckReceipt(run==0?"receipt":"receipt-loss");
                     for(int i=0;i<=game.Stage;i++) CheckThat(roundForecasts[i]!=null && titleForecasts[i]!=null,"all visited rounds in the results");
                     yield return CheckCard(run==0?"bingo":"bingo-loss");
@@ -1490,6 +1530,7 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    yield return CheckEnding("ending");
                     yield return CheckReceipt("receipt");
                     yield return CheckCard("bingo");
                     Select("album");

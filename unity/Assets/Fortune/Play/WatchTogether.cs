@@ -130,14 +130,16 @@ namespace Sillyeok
 
         // The invitation uses the caption line, leaving the final cards and
         // rematch controls available to friends who don't want to join.
-        void Invitation(bool board)
+        void Invitation(bool board,bool comic=false)
         {
             shownInvite=Show.Id;
-            float y=board?782:105;
-            ui.Box(59,y,1100,57,Ink,10,.98f);
-            ui.Words(InviteCaption(),83,y,652,55,25,Sun,TextAnchor.MiddleLeft);
-            Button("joinShow","G   같이 보기   "+InviteSeconds()+"초",740,y,269,53,Aqua,22);
-            Button("hideShow","닫기",1017,y,139,53,Milk,21);
+            // Keep the ticket and the smallest character visible at the lower left.
+            float y=comic?811:board?782:105;
+            float x=comic?288:59, join=comic?857:740;
+            ui.Box(x,y,join+419-x,57,Ink,10,.98f);
+            ui.Words(InviteCaption(),x+24,y,join-x-29,55,25,Sun,TextAnchor.MiddleLeft);
+            Button("joinShow","G   같이 보기   "+InviteSeconds()+"초",join,y,269,53,Aqua,22);
+            Button("hideShow","닫기",join+277,y,139,53,Milk,21);
         }
 
         void FilmInvite()

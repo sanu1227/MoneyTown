@@ -12,6 +12,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             var before=Wire.Encode(game);
             bool host=kind=="host", skip=kind=="guest3", reading=kind=="guest2";
+            bool inComic=kind=="guest" && people==3;
             int square=-1,longest=0;
             if(host) {
                 for(int i=0;i<game.Bingo.Length;i++) {
@@ -38,7 +39,12 @@ namespace Sillyeok
                 Select("bingo");
                 yield return end;
             }
-            if(kind=="guest") {
+            if(inComic) {
+                Select("ending");
+                yield return end;
+                endingAt=Clock-3;
+                yield return end;
+            } else if(kind=="guest") {
                 Select("readSlip");
                 yield return end;
                 Select("slipWho0");
@@ -65,6 +71,13 @@ namespace Sillyeok
             }
             if(!host) {
                 CheckThat(!Watching && previous==film && Invited,"invitation never takes over a screen");
+                if(inComic) {
+                    var join=options.Find(o=>o.Id=="joinShow").Bounds;
+                    var decline=options.Find(o=>o.Id=="hideShow").Bounds;
+                    var leave=options.Find(o=>o.Id=="closeEnding").Bounds;
+                    CheckThat(join.y>=800 && !join.Overlaps(decline) && !decline.Overlaps(leave),
+                        "ticket, friend and three separate choices");
+                }
                 Shot("invite");
                 yield return new WaitForSecondsRealtime(.4f);
                 Select(skip?"hideShow":"joinShow");
@@ -117,7 +130,13 @@ namespace Sillyeok
             }
             CheckThat(captured && !Watching && previous==film && bingoOpen==skip && before==Wire.Encode(game),
                 "return to previous view without changing the result");
-            if(kind=="guest") {
+            if(inComic) {
+                CheckThat(endingOpen && CanReadEnding && options[0].Id=="closeEnding","return to same ending");
+                Shot("ending-restored");
+                Select("closeEnding");
+                yield return end;
+                Debug.Log("FESTIVAL_ENDING_RESTORED shared screening");
+            } else if(kind=="guest") {
                 CheckThat(receiptOpen && receiptStage==0 && receiptSeat==-1,"return to same receipt");
                 Select("closeSlip");
                 yield return end;

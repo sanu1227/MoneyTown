@@ -57,6 +57,7 @@ namespace Sillyeok
                 if(film!=null) DrawFilm();
                 else if(bingoOpen && HasCard) BingoResults();
                 else if(receiptOpen) ReceiptView();
+                else if(endingOpen) Ending();
                 else Results();
             }
             else Arena(Present);

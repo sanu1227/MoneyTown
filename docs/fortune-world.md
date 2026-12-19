@@ -1,6 +1,6 @@
 # 실력겜 · 마지막 한 장
 
-[첫 만화](art-concepts/play/after-hours-counter.png) · [선수 선택](art-concepts/play/after-hours-cast.png) · [경기 규칙](reboot-concept.md) · [놀이공원 원화](art-concepts/after-hours-prompts.md)
+[첫 만화](art-concepts/play/after-hours-counter.png) · [선수 선택](art-concepts/play/after-hours-choose.png) · [경기 규칙](reboot-concept.md) · [놀이공원 원화](art-concepts/after-hours-prompts.md)
 
 ## 파도랜드가 문을 닫으면
 
@@ -28,7 +28,7 @@
 
 ## 한 장만
 
-![펀치 기계 단골 깡쇠, 퍼레이드 맨 앞줄 장단, 경품표 총무 홍시, 고소공포증이 있는 휘영](art-concepts/play/after-hours-cast.png)
+![펀치 기계 단골 깡쇠, 퍼레이드 맨 앞줄 장단, 경품표 총무 홍시, 고소공포증이 있는 휘영](art-concepts/play/after-hours-choose.png)
 
 ### 깡쇠
 
@@ -74,9 +74,11 @@
 
 뽑기 기계 안은 바다가 잘 보인다. 간밤엔 불꽃놀이도 했다. 솜대장은 천 장을 모은 손님과 직접 겨루기로 했다.
 
-**이겼다면** 손에 쥔 건 천 번째 경품표. 인형은 출구에 걸렸다. 까랑이 옆으로 눕혀 보라고 방송한다.
+결산에서 **E**를 누르면 그날의 뒷이야기를 볼 수 있다. 보고 싶을 때 혼자 열어 본다. 초대받은 명장면을 보고 와도 읽던 만화가 그대로 펼쳐진다.
 
-**졌다면** 여전히 999장. 까랑은 내일 아침 열 시에 문을 연다고 말한다. 홍시는 말없이 장단의 주머니를 뒤집는다.
+**[이겼다면](art-concepts/play/after-hours-turnstile.png)** 손에 쥔 건 천 번째 경품표. 인형은 출구에 걸렸다. 까랑이 옆으로 눕혀 보라고 방송한다.
+
+**[졌다면](art-concepts/play/after-hours-refund.png)** 여전히 999장. 까랑은 내일 아침 열 시에 문을 연다고 말한다. 홍시가 장단의 주머니까지 탈탈 털었다. 장단은 들고 있던 별사탕을 가만히 내민다.
 
 ---
 

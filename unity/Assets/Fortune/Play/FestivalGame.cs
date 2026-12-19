@@ -79,7 +79,7 @@ namespace Sillyeok
             DropNews();
             ClearScreening();
             page=next;
-            receiptOpen=detailsOpen=false;
+            receiptOpen=detailsOpen=endingOpen=false;
             studyOdds=false;
             film=null;
             review=null;
@@ -181,6 +181,7 @@ namespace Sillyeok
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
             if(news) { NewsKeys(pos); return; }
+            if(EndingKeys(pos)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
                 page==Page.Game && game!=null && game.Phase==Phase.Draw))) {
@@ -470,6 +471,8 @@ namespace Sillyeok
                 case "prevShelf": FlipShelf(shelfPage-1); break;
                 case "nextShelf": FlipShelf(shelfPage+1); break;
                 case "album": albumOpen=true; focus=0; ClearChoices(options); break;
+                case "ending": ToggleEnding(true); break;
+                case "closeEnding": ToggleEnding(false); break;
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
                 case "readSlip": SelectReceipt(game.Stage,me); break;
                 case "oddsMore": ToggleDetails(); break;

@@ -18,7 +18,7 @@ namespace Sillyeok
         bool KeepResults()
         {
             if(page!=Page.Game || session?.Phase!=Phase.Result || menu || albumOpen || film!=null ||
-                Show!=null || Clock<noticeUntil || Clock<closeUntil ||
+                Show!=null || Clock<noticeUntil || Clock<closeUntil || (endingOpen && Clock<endingAt+1.5f) ||
                 pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null) {
                 renderedResult=null;
                 return false;
@@ -186,7 +186,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,8,s.Won?Sun:Chili);
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
             ui.Words(s.Won?"우승!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
-            ui.Words(s.Won?"잠깐, 얘 문에 걸렸어.":"여전히 999장",337,23,665,86,53,White,TextAnchor.MiddleLeft,2);
+            ui.Words(s.Won?"1,000장 모았다!":"여전히 999장",333,23,387,86,49,White,TextAnchor.MiddleLeft,2);
             if(!Invited) {
                 ui.Words(s.Won?"까랑   “옆으로 눕혀 봐요!”":"까랑   “내일 아침 열 시에 봐요.”",
                     72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
@@ -264,6 +264,7 @@ namespace Sillyeok
             }
             for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
             ReceiptButtons();
+            EndingTicket();
             if(Invited) Invitation(false);
             else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
             else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);
