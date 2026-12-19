@@ -453,8 +453,17 @@ namespace Sillyeok
             endingAt=Clock-2;
             yield return end;
             yield return end;
-            CheckThat(options[0].Id=="closeEnding" && options.Count==1,"single exit on private panel");
+            CheckThat(options[0].Id=="closeEnding" && options.Count==2 && options[1].Id=="photo",
+                "exit before the optional picture");
             Shot(shot);
+            Select("photo");
+            yield return end;
+            CheckThat(PrintingPhoto && PrintedName==null && news.width==1600 && news.height==900 &&
+                options[0].Id=="newsBack" && PrintCount==0,"souvenir preview never auto-saves");
+            Shot(shot+"-photo");
+            Select("newsBack");
+            yield return end;
+            CheckThat(!news && endingOpen && options[0].Id=="closeEnding","same comic after preview");
             Select("closeEnding");
             yield return end;
             if(!network) {

@@ -14,7 +14,8 @@ namespace Sillyeok.Editor
         const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
         const string IconPath="Assets/Fortune/AfterHours/Bite.png";
         static readonly string[] Art={"Poster","GrandPrize","Mallet","Tambourine","Popcorn","Wing","Rivals","Plush","Broadcast",
-            "LastTicket","Windup","Finish","RivalHit","Boardwalk","Bumpers","Keepsakes","Turnstile","Refund"};
+            "LastTicket","Windup","Finish","RivalHit","Boardwalk","Bumpers","Keepsakes","Turnstile","Refund",
+            "GroupWin","GroupLoss","PierSunset"};
 
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()

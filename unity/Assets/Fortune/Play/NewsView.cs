@@ -11,7 +11,10 @@ namespace Sillyeok
         NewsCut[] cutsForPrint;
         string[] cutFiles;
         int cutNumber,firstCut;
-        string printError;
+        string printError,photoFile;
+        bool PrintingPhoto => news && cutsForPrint==null;
+        bool ShowingPrint => news && !Watching;
+        string PrintedName => PrintingPhoto?photoFile:cutFiles?[cutNumber];
         bool resumeAfterPrint;
 
         string PrintDirectory
@@ -30,6 +33,20 @@ namespace Sillyeok
             news=null;
             cutFiles=null;
             cutsForPrint=null;
+        }
+
+        void OpenPhoto()
+        {
+            if(!CanReadEnding || !endingOpen || news) return;
+            try {
+                news=NewsPrint.Render(atlas,lettering,new ParkPhoto(session));
+                printError=null;
+                focus=0;
+                ClearChoices(options);
+            } catch(Exception error) {
+                Debug.LogWarning("Photo render "+error.GetType().Name);
+                printError="기념사진을 만들지 못했어. 다시 눌러 줘.";
+            }
         }
 
         void OpenNews()
@@ -68,29 +85,37 @@ namespace Sillyeok
 
         void LeaveNews()
         {
+            bool photo=PrintingPhoto;
             DropNews();
-            if(cutNumber!=firstCut) SeekFilm(cutNumber);
-            else if(resumeAfterPrint) ToggleFilm();
+            printError=null;
+            if(!photo) {
+                if(cutNumber!=firstCut) SeekFilm(cutNumber);
+                else if(resumeAfterPrint) ToggleFilm();
+            }
             focus=0;
             ClearChoices(options);
         }
 
         void WriteNews()
         {
-            if(!news || cutFiles[cutNumber]!=null) return;
+            if(!ShowingPrint || PrintedName!=null) return;
             try {
-                cutFiles[cutNumber]=NewsPrint.Save(news,PrintDirectory);
+                string name=NewsPrint.Save(news,PrintDirectory,PrintingPhoto);
+                if(PrintingPhoto) photoFile=name;
+                else cutFiles[cutNumber]=name;
+                ClearChoices(options);
                 printError=null;
                 Tone(5,.53f);
             } catch(Exception error) {
                 Debug.LogWarning("Front page save "+error.GetType().Name);
                 printError="저장하지 못했어. 폴더 권한과 남은 공간을 확인해 줘.";
+                ClearChoices(options);
             }
         }
 
         void OpenNewsDirectory()
         {
-            if(!news || cutFiles[cutNumber]==null) return;
+            if(!ShowingPrint || PrintedName==null) return;
             try {
                 // This local folder opens only when the user selects its button.
                 var path=PrintDirectory;
@@ -100,16 +125,20 @@ namespace Sillyeok
                 })) {}
             } catch(Exception) {
                 printError="폴더를 열지 못했어. 게임 안내의 저장 경로를 확인해 줘.";
+                ClearChoices(options);
             }
         }
 
         void NewsKeys(Vector2 pos)
         {
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) Activate("newsBack");
-            else if(Input.GetKeyDown(KeyCode.LeftArrow)) Activate("newsLeft");
-            else if(Input.GetKeyDown(KeyCode.RightArrow)) Activate("newsRight");
+            else if(PrintingPhoto && Input.GetKeyDown(KeyCode.P)) Activate("newsBack");
+            else if(PrintingPhoto && Input.GetKeyDown(KeyCode.E)) { LeaveNews(); ToggleEnding(false); }
+            else if(!PrintingPhoto && Input.GetKeyDown(KeyCode.LeftArrow)) Activate("newsLeft");
+            else if(!PrintingPhoto && Input.GetKeyDown(KeyCode.RightArrow)) Activate("newsRight");
             else if(Input.GetKeyDown(KeyCode.S)) Activate("newsSave");
             else if(Invited && Input.GetKeyDown(KeyCode.G)) Activate("newsJoin");
+            else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
             else Navigate(pos,false);
         }
 
@@ -120,27 +149,42 @@ namespace Sillyeok
             else if(id=="newsRight") PrintCut(cutNumber+1);
             else if(id=="newsSave") WriteNews();
             else if(id=="newsFolder") OpenNewsDirectory();
-            else if(id=="newsJoin" && Invited) { LeaveNews(); AcceptFilm(); }
+            else if(id=="newsJoin" && Invited) {
+                if(!PrintingPhoto) LeaveNews();
+                AcceptFilm();
+            }
+            else if(id=="newsDecline") DeclineFilm();
         }
 
         void DrawNews()
         {
             ui.Box(0,0,1600,900,Ink);
             ui.Print(news,120,12,1360,765);
-            int n=cutsForPrint.Length;
-            bool saved=cutFiles[cutNumber]!=null;
+            bool photo=PrintingPhoto;
+            bool saved=PrintedName!=null;
+            // Returning to the comic is the default. Saving always takes an explicit action.
+            if(photo) Button("newsBack","Esc  뒷이야기",1310,809,241,65,White,24);
             if(!saved) Button("newsSave","S   PNG 저장",1060,809,238,65,Sun,25);
             else Button("newsFolder","폴더 열기",1060,809,238,65,Milk,25);
-            Button("newsBack","Esc  돌아가기",1310,809,241,65,White,24);
-            Button("newsLeft","←",48,809,96,65,Milk,29,cutNumber>0);
-            ui.Words((cutNumber+1)+" / "+n+"타",146,807,153,65,28,Sun);
-            Button("newsRight","→",302,809,96,65,Milk,29,cutNumber+1<n);
-            if(Invited) Button("newsJoin","G   같이 보기 초대   "+InviteSeconds()+"초",471,809,492,65,Aqua,24);
-            else if(printError!=null) ui.Words(printError,411,809,633,65,23,Sun);
+            if(!photo) {
+                int n=cutsForPrint.Length;
+                Button("newsBack","Esc  돌아가기",1310,809,241,65,White,24);
+                Button("newsLeft","←",48,809,96,65,Milk,29,cutNumber>0);
+                ui.Words((cutNumber+1)+" / "+n+"타",146,807,153,65,28,Sun);
+                Button("newsRight","→",302,809,96,65,Milk,29,cutNumber+1<n);
+            }
+            float x=photo?62:420,w=photo?960:625;
+            if(Invited) {
+                shownInvite=Show.Id;
+                Button("newsJoin","G    "+room.Seats[Show.Owner].Name+"의 초대   "+InviteSeconds()+"초",
+                    x+12,809,w-182,65,Aqua,24);
+                Button("newsDecline","닫기",x+w-144,809,131,65,Milk,22);
+            }
+            else if(printError!=null) ui.Words(printError,x,809,w,65,23,Sun);
             else {
-                ui.Words(saved?"저장 완료":"파도일보   /   미리보기",438,801,592,40,25,saved?Aqua:White);
-                ui.Words(saved?cutFiles[cutNumber]:"별명 없이 캐릭터 이름으로 내 PC에 저장해.",
-                    420,844,625,37,20,Slate);
+                string title=photo?"파도랜드 기념사진":"파도일보   /   미리보기";
+                ui.Words(saved?"저장 완료":title,x,801,w,40,25,saved?Aqua:White);
+                ui.Words(saved?PrintedName:"별명 없이 캐릭터 이름으로 내 PC에 저장해.",x,844,w,37,20,Slate);
             }
         }
     }

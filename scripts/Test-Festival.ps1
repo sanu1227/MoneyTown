@@ -105,7 +105,10 @@ try {
         Confirm-FestivalProbe $run 'press' 240
         $summary=Select-String -LiteralPath (Join-Path $out 'press.log') -Pattern '^FESTIVAL_PRESS_OK '
         if (!$summary -or $summary.Count -ne 1) { throw 'Missing newspaper check' }
+        $photos=Select-String -LiteralPath (Join-Path $out 'press.log') -Pattern '^FESTIVAL_PHOTOS_OK '
+        if (!$photos -or $photos.Count -ne 1) {throw 'Missing souvenir check'}
         Write-Output $summary.Line
+        Write-Output $photos.Line
         return
     }
     if ($Mode -eq 'Crowd') {

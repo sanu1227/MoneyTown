@@ -10,10 +10,16 @@ namespace Sillyeok
         // Render at the paper's own resolution, isolated from the main camera
         // and the UI. Nothing from the desktop or the lobby enters the image.
         public static Texture2D Render(Texture2D[] art,Font hand,NewsCut[] cuts,int index)
+            => Render(art,b=>NewsLayout.Compose(b,hand,cuts,index));
+
+        public static Texture2D Render(Texture2D[] art,Font hand,ParkPhoto photo)
+            => Render(art,b=>photo.Compose(b,hand));
+
+        static Texture2D Render(Texture2D[] art,Action<Board> compose)
         {
             const int width=1600,height=900;
             var old=RenderTexture.active;
-            var root=new GameObject("호외 인쇄소");
+            var root=new GameObject("파도랜드 인쇄소");
             Camera cam=null;
             RenderTexture page=null;
             Texture2D copy=null;
@@ -32,7 +38,7 @@ namespace Sillyeok
                 page=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32);
                 cam.targetTexture=page;
                 var paper=new Board(root.transform,art,cam);
-                NewsLayout.Compose(paper,hand,cuts,index);
+                compose(paper);
                 Canvas.ForceUpdateCanvases();
                 cam.Render();
                 RenderTexture.active=page;
@@ -54,13 +60,13 @@ namespace Sillyeok
             }
         }
 
-        public static string Save(Texture2D page,string folder)
+        public static string Save(Texture2D page,string folder,bool photo=false)
         {
             var bytes=page.EncodeToPNG();
             if(bytes==null || bytes.Length==0) throw new IOException("Empty front page");
             Directory.CreateDirectory(folder);
             string time=DateTime.Now.ToString("yyyyMMdd_HHmmss_fff",CultureInfo.InvariantCulture);
-            string name="파도일보_"+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
+            string name=(photo?"파도랜드_기념사진_":"파도일보_")+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
             string path=Path.Combine(folder,name);
             string temp=path+".tmp";
             bool created=false;

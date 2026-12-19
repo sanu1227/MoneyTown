@@ -77,6 +77,7 @@ namespace Sillyeok
         void Go(Page next)
         {
             DropNews();
+            photoFile=printError=null;
             ClearScreening();
             page=next;
             receiptOpen=detailsOpen=endingOpen=false;
@@ -180,7 +181,7 @@ namespace Sillyeok
             previousMouse=pos;
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
-            if(news) { NewsKeys(pos); return; }
+            if(ShowingPrint) { NewsKeys(pos); return; }
             if(EndingKeys(pos)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
@@ -418,7 +419,7 @@ namespace Sillyeok
                 return;
             }
             Tone(0);
-            if(news) { NewsAction(id); return; }
+            if(ShowingPrint) { NewsAction(id); return; }
             if(id=="newspaper") { OpenNews(); return; }
             if(id.StartsWith("clap",StringComparison.Ordinal)) { CheerFilm(1+id[4]-'0'); return; }
             if(id=="offerShow") { OfferFilm(); return; }
@@ -472,6 +473,7 @@ namespace Sillyeok
                 case "nextShelf": FlipShelf(shelfPage+1); break;
                 case "album": albumOpen=true; focus=0; ClearChoices(options); break;
                 case "ending": ToggleEnding(true); break;
+                case "photo": OpenPhoto(); break;
                 case "closeEnding": ToggleEnding(false); break;
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
                 case "readSlip": SelectReceipt(game.Stage,me); break;

@@ -17,6 +17,7 @@ namespace Sillyeok
         {
             if(endingOpen==open || !CanReadEnding) return;
             endingOpen=open;
+            printError=null;
             if(open) endingAt=Clock;
             focus=0;
             ClearChoices(options);
@@ -32,6 +33,7 @@ namespace Sillyeok
             if(!endingOpen) return false;
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.JoystickButton1))
                 Activate("closeEnding");
+            else if(Input.GetKeyDown(KeyCode.P)) Activate("photo");
             else if(Invited && Input.GetKeyDown(KeyCode.G)) AcceptFilm();
             else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
             else Navigate(pointer,false);
@@ -56,6 +58,7 @@ namespace Sillyeok
 
         void Ending()
         {
+            if(ShowingPrint) { DrawNews(); return; }
             const int ink=0x211b1a;
             float age=feedback==0?3:Clock-endingAt;
             if(session.Won) {
@@ -84,7 +87,12 @@ namespace Sillyeok
                 }
             }
             Button("closeEnding","결산으로   Esc",1315,804,236,67,Sun,26);
+            Button("photo","P   기념사진",1051,804,232,67,Milk,26);
             if(Invited) Invitation(true,comic:true);
+            else if(printError!=null) {
+                ui.Box(300,804,705,66,Ink,11);
+                ui.Words(printError,310,804,685,65,25,Sun);
+            }
         }
     }
 }

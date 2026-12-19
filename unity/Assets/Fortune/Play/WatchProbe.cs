@@ -13,6 +13,7 @@ namespace Sillyeok
             var before=Wire.Encode(game);
             bool host=kind=="host", skip=kind=="guest3", reading=kind=="guest2";
             bool inComic=kind=="guest" && people==3;
+            bool inPhoto=kind=="guest" && people==2;
             int square=-1,longest=0;
             if(host) {
                 for(int i=0;i<game.Bingo.Length;i++) {
@@ -39,11 +40,15 @@ namespace Sillyeok
                 Select("bingo");
                 yield return end;
             }
-            if(inComic) {
+            if(inComic || inPhoto) {
                 Select("ending");
                 yield return end;
                 endingAt=Clock-3;
                 yield return end;
+                if(inPhoto) {
+                    Select("photo");
+                    yield return end;
+                }
             } else if(kind=="guest") {
                 Select("readSlip");
                 yield return end;
@@ -55,6 +60,7 @@ namespace Sillyeok
             float cursor=film==null?-1:FilmProgress;
             bool frozen=pausedAt>=0;
             var previous=film;
+            var previousPhoto=news;
             File.WriteAllText(Path.Combine(folder,kind+"-watch.ready"),"ready");
             float until=Clock+28;
             while(Directory.GetFiles(folder,"*-watch.ready").Length<people) {
@@ -75,12 +81,14 @@ namespace Sillyeok
                     var join=options.Find(o=>o.Id=="joinShow").Bounds;
                     var decline=options.Find(o=>o.Id=="hideShow").Bounds;
                     var leave=options.Find(o=>o.Id=="closeEnding").Bounds;
-                    CheckThat(join.y>=800 && !join.Overlaps(decline) && !decline.Overlaps(leave),
+                    var picture=options.Find(o=>o.Id=="photo").Bounds;
+                    CheckThat(join.y>=800 && !join.Overlaps(decline) && !decline.Overlaps(picture) &&
+                        !picture.Overlaps(leave),
                         "ticket, friend and three separate choices");
                 }
                 Shot("invite");
                 yield return new WaitForSecondsRealtime(.4f);
-                Select(skip?"hideShow":"joinShow");
+                Select(skip?"hideShow":inPhoto?"newsJoin":"joinShow");
             }
             if(skip) {
                 yield return end;
@@ -130,7 +138,16 @@ namespace Sillyeok
             }
             CheckThat(captured && !Watching && previous==film && bingoOpen==skip && before==Wire.Encode(game),
                 "return to previous view without changing the result");
-            if(inComic) {
+            if(inPhoto) {
+                CheckThat(ShowingPrint && PrintingPhoto && previousPhoto && previousPhoto==news &&
+                    PrintedName==null && PrintCount==0,"return to the unsaved group photo");
+                Shot("photo-restored");
+                Select("newsBack");
+                yield return end;
+                Select("closeEnding");
+                yield return end;
+                Debug.Log("FESTIVAL_PHOTO_RESTORED shared screening");
+            } else if(inComic) {
                 CheckThat(endingOpen && CanReadEnding && options[0].Id=="closeEnding","return to same ending");
                 Shot("ending-restored");
                 Select("closeEnding");

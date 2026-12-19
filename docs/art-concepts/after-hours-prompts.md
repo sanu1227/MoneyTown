@@ -283,3 +283,53 @@ New poses and a dry visual joke. Left to right. Left x=17% is the same green cur
 ```text
 Make a single isolated desktop game icon, square 1:1 canvas, transparent background. Our original comic game's reference scene is supplied only for the design of the item held by the white rabbit. Draw just that exact bitten pink star lollipop as the entire icon, in a bold clean condensed cartoon sticker form. No characters and no text. Centered hero silhouette fills the full square with only a thin transparent margin of 4% on every edge. The shape is an upright plump FIVE-pointed STAR tipped a little to the left; its top point leans a bit to the upper left. Candy itself should be HUGE, occupy ~91% width and ~82% height. A VERY SHORT white lolly stick showing between the two lower points, angled slightly to the bottom right, close to a stub and much shorter than the candy. All parts touch. One prominent scalloped bite missing from the upper-right point edge, exposing golden-yellow cookie inside. Keep the silhouette easily readable, five-pointed star. Broad flat raspberry pink face with small hot red cel-shaded bottom side. ONE simple large emerald-green fat PLUS SIGN, outlined in thick ivory, centered on the pink candy just like in the reference, occupying 42% the width of the icon. Unbroken VERY HEAVY midnight ink cartoon contour, with a narrow cream-white keyline OUTSIDE the ink all around the sticker for dark surfaces. Linework should have human brush energy. One simple short cream shine dash. Instant clarity at 24 pixels. This must work as an indie PC game's taskbar icon. Minimal colors, no gradient, no texture or crumbs, no optical glow, no cast shadow, no other objects, no border box, no badge, no background at all. Crisp, iconic, original comic art. Transparent PNG.
 ```
+
+## 출구 옆 즉석사진
+
+두 장의 엔딩 만화를 입력으로 사용했다. 승패에 맞는 인물 표정과 노을을 별도 파일로 준비했다. 캐릭터 배치, 파도랜드 글씨, 이름, 수상자, 기록과 표 개수는 [게임의 인쇄 코드](../../unity/Assets/Fortune/Play/ParkPhoto.cs)에서 더한다.
+
+### 천 장을 모은 날
+
+[GroupWin.png](../../unity/Assets/Fortune/AfterHours/GroupWin.png) · 투명 배경
+
+1. [Refund.png](../../unity/Assets/Fortune/AfterHours/Refund.png)
+2. [Turnstile.png](../../unity/Assets/Fortune/AfterHours/Turnstile.png)
+
+```text
+Use case: identity-preserve. Create one game-ready transparent square PNG sprite sheet, 2 × 2 exact equal cells, to go with the two supplied illustrations from our original amusement-pier comic. Use the four friends in the references as exact character designs. We are making a souvenir photo booth after they won a match. Keep the loose thick-to-thin black brush lines, flat slightly imperfect screenprinted color, cream paper whites, restrained hatching and spare tiny speckling from the reference. Funny, candid, graphic silhouettes. No glossy render. Do not include any setting, background, furniture, tiger, border, framing, UI, word, number, watermark, confetti, or lightning. True alpha around and between all four subjects.
+Draw FOUR chest-up portraits ONLY, one per square quadrant. Everyone faces camera in an appealing straight-on head-and-shoulders shot. Fairly close, showing the tops of the chest down to a STRAIGHT horizontal crop of each torso just a little below the shoulders, so we can place it behind a painted photo ledge. Full heads, ears, hands and shoulders inside their own cell, with small consistent alpha margins, NO overlapping the horizontal or vertical middle seam, no touching sheet edges. Fill 88% of each cell. Four different reactions, including one deadpan. Precisely this placement:
+TOP LEFT only: olive-mint green round tough little goblin boy, unruly curly black hair, ONE short golden horn, red tied headband, small gold hoop earring, red varsity jacket with cream sleeves. Grinning triumphantly, toothy smile with a tiny fang, right eye squeezed shut and one green thumbs-up close to his cheek, like he's proud but trying too hard.
+TOP RIGHT only: white rabbit, pink long ears flopped diagonally to fit, pink triangular nose, cobalt-blue zipped hoodie. Eyes scrunched up laughing naturally, two small front teeth, both paws tucked against cheeks.
+BOTTOM LEFT only: round orange persimmon child, green leaves and brown stem, tiny yellow hoodie, two simple oval eyes in the same style, blushing in surprised delight, small mouth making an O, proudly raising a SINGLE little yellow ticket with ONE simple red star and scalloped edges with both small hands at chest level. No face added to the ticket.
+BOTTOM RIGHT only: tall lean white red-crowned crane bird with black neck, white face, red crown, long yellow beak, purple varsity vest with white wings. Dignified and entirely deadpan with one eyebrow raised as the camera goes off. Head turned just a little to the left, both eyes discernible if natural. Not a duck, not wearing glasses.
+Preserve the unique proportions, physical warmth and inked style of the exact faces. No cutout outline around the silhouettes. The four portraits must be independent movable layers with only transparent space between them. Quadrant order green red, white blue, orange yellow, white purple. Aspect ratio 1:1.
+```
+
+### 한 장이 모자란 날
+
+[GroupLoss.png](../../unity/Assets/Fortune/AfterHours/GroupLoss.png) · 투명 배경
+
+1. [GroupWin.png](../../unity/Assets/Fortune/AfterHours/GroupWin.png)
+2. [Refund.png](../../unity/Assets/Fortune/AfterHours/Refund.png)
+
+```text
+Use case: identity-preserve. This is another set of photo booth expressions for the SAME four original amusement-pier comic characters. Please edit IMAGE 1 in place. KEEP THE IDENTICAL 2×2 transparent sprite sheet, exact same chest-up, front-facing photo composition, order, transparent gaps between quadrants and all borders, bottom cuts straight at chest level, same scale, costumes, ink lines, coloring and hairstyles. Image 2 is only an acting reference for disappointment after losing by a single prize ticket. No setting, no panel separators, no text, no furniture, no outside symbols, no extra effects, no extra arms. No outline around silhouettes. Transparent background. Square sheet.
+Change only expressions and small props:
+TOP LEFT green goblin, single golden horn and yellow star sticker on forehead, red jacket. He is so tired he fell asleep posing. Both eyes closed, drooling very slightly from corner of mouth, head slightly tilted. One green thumbs-up still raised, comically oblivious.
+TOP RIGHT white rabbit in cobalt zipped hoodie: open eyes looking sheepishly to one side, ears down, with a distressed half smile and one small sweat drop. Holding a WHITE lollipop stick with the TINY pink crescent remnant of a completely eaten lollipop in one paw, close beside his cheek, not touching his mouth. Use the little prop from image 2. NO ticket.
+BOTTOM LEFT orange persimmon kid with leaf, stem, yellow hoodie. BOTH eyes narrowed, tight little mouth and an accusatory, frustrated glare. Both sleeves and little arms folded across his chest. He has no ticket in his hands. Completely remove ticket from this character.
+BOTTOM RIGHT slender white and black crane bird, red crown and yellow beak in purple varsity vest. Hide eyes with ONE bent white feathered WING draped over forehead, facepalming in resignation. Yellow beak still clearly visible pointing down. Wing naturally joins shoulder on one side and does not cross outside this cell.
+All four are unique and funny, staying in character. Thick and thin black brush line. Do not modernize, polish or smooth the art. Transparent all around four individual busts. Make sure each of the four normal chest-up portraits remains comfortably inside their cell as in image 1, nothing drawn in the middle seams. PNG 1:1.
+```
+
+### 관람차 너머 노을
+
+[PierSunset.png](../../unity/Assets/Fortune/AfterHours/PierSunset.png) · 불투명 배경
+
+1. [Refund.png](../../unity/Assets/Fortune/AfterHours/Refund.png)
+2. [Turnstile.png](../../unity/Assets/Fortune/AfterHours/Turnstile.png)
+
+```text
+Use case: scene-removal. Produce an original FULL BLEED 16:9 landscape photo booth BACKDROP for our seaside pier game. These TWO matching hand-inked ending illustrations are the style and location reference. Completely remove ALL characters, table, tickets, barriers and all props in the foreground. Leave no trace of them or shapes resembling them. Show only the amusement park and the sea behind them, viewed from the water, on the same warm cream stock. NO PEOPLE OR ANIMALS. The new background will go behind the happy or sad characters later. Capture the very last bit of warm sunlight turning to violet just after sunset, not night. Keep the hand of the references: confident hand-drawn ultramarine blue lively thin and thick slightly wavering ink contours, warm uncoated cream pulp paper flecks inside flat screenprinted shapes, beautifully sparse and economical. Color palette of French blue, cornflower, peach pinks, cream, deep rich indigo, little hits of yellow-orange. Deliberately a small number of details. No faces, no words or text, no typography, no signs, no logos, no letters, no stars-as-props, no border. No 3D or photographic rendering, no fantasy, no radial rays.
+Composition for a true horizontal postcard. The big round observation wheel is a bold graphic circle centered around x=81%, y=31% of the whole canvas, fully visible with its highest point 8% down from the top edge. Include a small number of chunky orange and red enclosed gondolas and dots of early warm lights on the rim. Across the left third of the canvas the sweeping silhouette of a seaside roller coaster on wooden lattice rises about as high, and a little striped carousel roof below. Low distant pier runs across the full width at about the vertical midpoint. The sky in the upper CENTER, from x=31–65%, is roomy and quiet, no hard marks there; clear coral peach and golden clouds barely edged in pale buttercream. Thin crescent moon in a small clear patch above the coaster if tasteful. The bottom half is clean, deep blue ocean with broken thin bright ripples and long linear reflections of the lights, darker towards the bottom. No near pier, no railing, no beach, no garlands. This backdrop should look like something you'd want to send a friend as a postcard. Landscape 16:9.
+```

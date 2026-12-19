@@ -86,6 +86,14 @@
 
 **[졌다면](art-concepts/play/after-hours-refund.png)** 여전히 999장. 까랑은 내일 아침 열 시에 문을 연다고 말한다. 홍시가 장단의 주머니까지 탈탈 털었다. 장단은 들고 있던 별사탕을 가만히 내민다.
 
+## 출구 옆 즉석사진
+
+> 까랑　자, 거기 둘. 싸우지 말고 이쪽 보세요.
+
+![999장에서 멈춘 홍시와 장단이 노을 앞에서 서로 쳐다본다](art-concepts/play/after-hours-photo-two.png)
+
+사진 한쪽엔 마지막에 센 표의 수가 찍힌다. [천 장을 다 모은 날](art-concepts/play/after-hours-photo.png)에도 까랑은 누가 우리 편을 제일 세게 때렸는지 적어 뒀다. 뒷이야기에서 **P**로 사진을 보고 **S**로 저장한다.
+
 ---
 
 2026-12-19 KST · [이전 복작시장 원안](https://github.com/sanu1227/MoneyTown/blob/4142afc/docs/fortune-world.md)은 해당 시점의 개발 기록으로 보존한다.

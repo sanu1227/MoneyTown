@@ -7,17 +7,38 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        int PrintCount => Directory.Exists(PrintDirectory)?Directory.GetFiles(PrintDirectory).Length:0;
+
+        void CheckPage(string path)
+        {
+            var bytes=File.ReadAllBytes(path);
+            var image=new Texture2D(2,2,TextureFormat.RGB24,false);
+            try {
+                CheckThat(image.LoadImage(bytes) && image.width==1600 && image.height==900,"read printed PNG");
+                var a=news.GetPixels32();
+                var b=image.GetPixels32();
+                int dark=0,light=0;
+                bool equal=a.Length==b.Length;
+                for(int i=0;equal && i<a.Length;i++) {
+                    equal=a[i].r==b[i].r && a[i].g==b[i].g && a[i].b==b[i].b;
+                    if(a[i].r<45 && a[i].g<45 && a[i].b<65) dark++;
+                    if(a[i].r>223 && a[i].g>214 && a[i].b>178) light++;
+                }
+                CheckThat(equal && dark>10000 && light>20000,"full-resolution print equals preview");
+            } finally { Destroy(image); }
+        }
+
         IEnumerator ProbeNews(string label,bool write)
         {
             var end=new WaitForEndOfFrame();
             var scene=film;
             int start=FilmIndex;
             float time=pausedAt;
-            int previous=Directory.Exists(PrintDirectory)?Directory.GetFiles(PrintDirectory).Length:0;
+            int previous=PrintCount;
             Select("newspaper");
             yield return end;
             CheckThat(news && news.width==1600 && news.height==900 && cutNumber==start &&
-                (Directory.Exists(PrintDirectory)?Directory.GetFiles(PrintDirectory).Length:0)==previous,
+                PrintCount==previous,
                 "fixed size and preview stays private");
             if(label!=null) Shot(label);
             if(write) {
@@ -26,21 +47,7 @@ namespace Sillyeok
                 CheckThat(printError==null && !string.IsNullOrEmpty(cutFiles[cutNumber]) &&
                     options.Exists(o=>o.Id=="newsFolder"),"photo ready");
                 string path=Path.Combine(PrintDirectory,cutFiles[cutNumber]);
-                var bytes=File.ReadAllBytes(path);
-                var image=new Texture2D(2,2,TextureFormat.RGB24,false);
-                try {
-                    CheckThat(image.LoadImage(bytes) && image.width==1600 && image.height==900,"read printed PNG");
-                    var a=news.GetPixels32();
-                    var b=image.GetPixels32();
-                    int dark=0,light=0;
-                    bool equal=a.Length==b.Length;
-                    for(int i=0;equal && i<a.Length;i++) {
-                        equal=a[i].r==b[i].r && a[i].g==b[i].g && a[i].b==b[i].b;
-                        if(a[i].r<45 && a[i].g<45 && a[i].b<65) dark++;
-                        if(a[i].r>223 && a[i].g>214 && a[i].b>178) light++;
-                    }
-                    CheckThat(equal && dark>10000 && light>20000,"full-resolution print equals preview");
-                } finally { Destroy(image); }
+                CheckPage(path);
                 Activate("newsSave");
                 CheckThat(Directory.GetFiles(PrintDirectory).Length==previous+1,"one PNG per press");
                 Debug.Log("FESTIVAL_PAPER "+label+" "+Path.GetFileName(path));
@@ -49,6 +56,68 @@ namespace Sillyeok
             yield return end;
             CheckThat(!news && scene==film && (time<0?pausedAt<0:pausedAt==time && FilmIndex==start),
                 "return to the same film cursor");
+        }
+
+        IEnumerator CheckSeasonPhotos()
+        {
+            var end=new WaitForEndOfFrame();
+            int photos=0,papers=PrintCount;
+            for(int roster=3;roster<16;roster++) {
+                var players=new System.Collections.Generic.List<int>();
+                for(int i=0;i<4;i++) if((roster&(1<<i))!=0) players.Add(i);
+                if(players.Count<2) continue;
+                int got=0;
+                for(uint seed=1;seed<=200 && got!=3;seed++) {
+                    var match=new Match(seed,players.ToArray());
+                    while(match.State.Phase!=Phase.Result) match.Tick();
+                    int bit=match.State.Won?1:2;
+                    if((got&bit)!=0) continue;
+                    got|=bit;
+                    game=match.State;
+                    Go(Page.Game);
+                    yield return end;
+                    string before=Wire.Encode(session);
+                    int prior=PrintCount;
+                    string label="photo-"+roster+(session.Won?"-win":"-loss");
+                    Select("ending");
+                    yield return end;
+                    Select("photo");
+                    yield return end;
+                    CheckThat(PrintingPhoto && PrintedName==null && PrintCount==prior &&
+                        options[0].Id=="newsBack" && !options.Exists(c=>c.Id=="newsRight"),"safe photo preview");
+                    Shot(label);
+                    Select("newsSave");
+                    yield return end;
+                    CheckThat(PrintedName!=null && PrintedName.StartsWith("파도랜드_기념사진_") &&
+                        options.Exists(o=>o.Id=="newsFolder") && printError==null,"souvenir ready");
+                    string saved=PrintedName;
+                    string path=Path.Combine(PrintDirectory,saved);
+                    CheckPage(path);
+                    Activate("newsSave");
+                    CheckThat(PrintCount==prior+1,"one souvenir, even on a double tap");
+                    Select("newsBack");
+                    yield return end;
+                    CheckThat(!news && endingOpen && options[0].Id=="closeEnding","same ending");
+                    Select("photo");
+                    yield return end;
+                    CheckThat(PrintingPhoto && PrintedName==saved && options.Exists(o=>o.Id=="newsFolder"),
+                        "keep the folder on reopening the same match");
+                    CheckPage(path);
+                    Select("newsBack");
+                    yield return end;
+                    Select("closeEnding");
+                    yield return end;
+                    CheckThat(!news && !endingOpen && options[0].Id=="again" &&
+                        before==Wire.Encode(session),"unaltered results after saving");
+                    Debug.Log("FESTIVAL_SOUVENIR "+label+" "+saved);
+                    photos++;
+                    players.Reverse();
+                }
+                CheckThat(got==3,"both endings for "+roster);
+            }
+            CheckThat(photos==22 && PrintCount==papers+photos &&
+                Directory.GetFiles(PrintDirectory,"*.tmp").Length==0,"all parties, no temporary images");
+            Debug.Log("FESTIVAL_PHOTOS_OK png="+photos+" rosters=11 checkedRGB="+(1600L*900*photos*2));
         }
 
         IEnumerator CheckPress()
@@ -123,6 +192,7 @@ namespace Sillyeok
                 "press coverage "+causes+" / "+kinds+" / "+returns);
             CheckThat(Directory.GetFiles(PrintDirectory).Length==plates &&
                 Directory.GetFiles(PrintDirectory,"*.png").Length==plates,"no staging files left");
+            yield return CheckSeasonPhotos();
             Debug.Log("FESTIVAL_PRESS_OK png="+plates+" causes="+(Technique.Payback+2)+" flags=8 returns=5 checkedRGB="+(1600L*900*plates));
         }
     }

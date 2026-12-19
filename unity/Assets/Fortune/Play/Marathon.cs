@@ -13,7 +13,7 @@ namespace Sillyeok
         // input paths against a second match with nobody pressing anything.
         sealed class RunStats
         {
-            public int Runs,Wins,Inputs,Contacts,Endings,MaxAudioGap;
+            public int Runs,Wins,Inputs,Contacts,Endings,MaxAudioGap,Portraits;
             int frames,longFrames;
             readonly int[] ms=new int[1001];
             readonly double start=Time.realtimeSinceStartupAsDouble;
@@ -32,9 +32,9 @@ namespace Sillyeok
                 int i=0,total=0;
                 while(i<ms.Length-1 && total+ms[i]<frames*.95) total+=ms[i++];
                 Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                    "FESTIVAL_MARATHON{0} seconds={1:F1} games={2} wins={3} contacts={4} inputs={5} frames={6} p95UpperMs={7} over50={8} heapMiB={9:F2} unityMiB={10:F2} endings={11} audioGapSamples={12}",
+                    "FESTIVAL_MARATHON{0} seconds={1:F1} games={2} wins={3} contacts={4} inputs={5} frames={6} p95UpperMs={7} over50={8} heapMiB={9:F2} unityMiB={10:F2} endings={11} audioGapSamples={12} photos={13}",
                     tag,Elapsed,Runs,Wins,Contacts,Inputs,frames,i,longFrames,
-                    GC.GetTotalMemory(false)/1048576d,Profiler.GetTotalAllocatedMemoryLong()/1048576d,Endings,MaxAudioGap));
+                    GC.GetTotalMemory(false)/1048576d,Profiler.GetTotalAllocatedMemoryLong()/1048576d,Endings,MaxAudioGap,Portraits));
             }
         }
 
@@ -142,7 +142,15 @@ namespace Sillyeok
             var stickers=collected;
             Select("ending");
             do { yield return end; } while(Clock-endingAt<1.65f);
-            CheckThat(endingOpen && options.Count==1 && options[0].Id=="closeEnding","private ending");
+            CheckThat(endingOpen && options.Count==2 && options[0].Id=="closeEnding","private ending");
+            InspectScoreClock(stats);
+            Select("photo");
+            yield return end;
+            CheckThat(PrintingPhoto && PrintedName==null && options[0].Id=="newsBack","photo preview");
+            Select("newsBack");
+            yield return end;
+            CheckThat(endingOpen && !news && PrintCount==0,"unsaved picture released");
+            stats.Portraits++;
             InspectScoreClock(stats);
             Select("closeEnding");
             yield return end;
@@ -207,7 +215,7 @@ namespace Sillyeok
                 uint seed=unchecked(0x31415927u+(uint)stats.Runs*2654435761u);
                 yield return WatchTournament(seed,stats);
             } while(stats.Elapsed<60*minutes);
-            CheckThat(stats.Endings==stats.Runs,"a comic for every finish");
+            CheckThat(stats.Endings==stats.Runs && stats.Portraits==stats.Runs,"comic and photo for every finish");
             stats.Log("_OK");
         }
     }

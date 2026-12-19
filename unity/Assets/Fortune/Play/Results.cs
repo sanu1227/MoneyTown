@@ -66,7 +66,8 @@ namespace Sillyeok
 
         void StartFilm(Moment scene,int square=-1,int mark=-1)
         {
-            DropNews();
+            // A shared screening covers a private picture temporarily.
+            if(!Watching || !PrintingPhoto) DropNews();
             bingoOpen=false;
             filmCell=square;
             markedHit=mark;
@@ -158,7 +159,7 @@ namespace Sillyeok
 
         void DrawFilm()
         {
-            if(news) { DrawNews(); return; }
+            if(ShowingPrint) { DrawNews(); return; }
             // The network updates the result normally. Only drawing uses a separate replay clock.
             float progress=FilmProgress;
             float at=FilmTick;

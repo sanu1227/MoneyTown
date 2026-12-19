@@ -135,7 +135,7 @@ namespace Sillyeok
             shownInvite=Show.Id;
             // Keep the ticket and the smallest character visible at the lower left.
             float y=comic?811:board?782:105;
-            float x=comic?288:59, join=comic?857:740;
+            float x=comic?268:59, join=comic?600:740;
             ui.Box(x,y,join+419-x,57,Ink,10,.98f);
             ui.Words(InviteCaption(),x+24,y,join-x-29,55,25,Sun,TextAnchor.MiddleLeft);
             Button("joinShow","G   같이 보기   "+InviteSeconds()+"초",join,y,269,53,Aqua,22);
