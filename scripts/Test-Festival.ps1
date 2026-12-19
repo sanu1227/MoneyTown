@@ -11,7 +11,8 @@ param(
     [switch]$Chorus,
     [switch]$FullMatch,
     [string]$PreviousQA,
-    [switch]$PreviousHost
+    [switch]$PreviousHost,
+    [string[]]$GuestSizes
 )
 $ErrorActionPreference='Stop'
 if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
@@ -19,6 +20,26 @@ if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 }
 if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
     throw 'Regroup requires Network or All with FullMatch'
+}
+$screens=@{}
+if ($PSBoundParameters.ContainsKey('GuestSizes')) {
+    if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
+    $count=$Players-1
+    if ($Regroup -and $Players -lt 4) { $count++ }
+    if ($GuestSizes.Count -ne $count) { throw "GuestSizes expects $count entries including any late joiner" }
+    $screens['host']=@($Width,$Height)
+    for ($i=1; $i -le $count; $i++) {
+        if ($GuestSizes[$i-1] -notmatch '^([1-9][0-9]{2,3})x([1-9][0-9]{2,3})$') {
+            throw 'Use guest dimensions such as 1024x768'
+        }
+        $w=[int]$Matches[1]
+        $h=[int]$Matches[2]
+        if ($w -lt 800 -or $w -gt 2560 -or $h -lt 450 -or $h -gt 1600) {
+            throw 'Guest sizes need a width of 800..2560 and a height of 450..1600'
+        }
+        $screenKey=if ($i -eq $Players) { 'latejoin' } elseif ($i -eq 1) { 'guest' } else { "guest$i" }
+        $screens[$screenKey]=@($w,$h)
+    }
 }
 $base=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA'
 $exe=Join-Path $base 'Sillyeok.exe'
@@ -55,7 +76,8 @@ function Test-FestivalPrevious([string]$Kind) {
 }
 function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $log=Join-Path $out "$Kind.log"
-    $options=@('-screen-width',$Width,'-screen-height',$Height,'-screen-fullscreen','0',
+    $view=if ($screens.Count) { $screens[$Kind] } else { @($Width,$Height) }
+    $options=@('-screen-width',$view[0],'-screen-height',$view[1],'-screen-fullscreen','0',
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
     $work=if(Test-FestivalPrevious $Kind){$PreviousQA}else{$base}
     $player=Join-Path $work 'Sillyeok.exe'
@@ -70,6 +92,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         (Select-String -LiteralPath $log -Pattern 'FESTIVAL_PROBE_FAIL|\w+Exception\:' -Quiet)) {
         Get-Content -LiteralPath $log -Encoding UTF8 -Tail 26 | Write-Output
         throw "Failed $Kind. See $log"
+    }
+    if ($screens.Count) {
+        $expected=$screens[$Kind] -join 'x'
+        if (!(Select-String -LiteralPath $log -Pattern "^FESTIVAL_PROBE_OK $Kind $expected$" -Quiet)) {
+            throw "Screen size mismatch for $Kind. Expected $expected. See $log"
+        }
+        Write-Output "Screen $Kind $expected"
     }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
