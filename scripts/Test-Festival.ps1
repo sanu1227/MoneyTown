@@ -87,6 +87,12 @@ function Test-FestivalPrevious([string]$Kind) {
     if ($PreviousHost) {return $Kind -eq 'host'}
     return $Kind -match '^(guest[0-9]*|latejoin)$'
 }
+function Remove-FestivalEmptyCutField($Turn,[string]$Field,[string]$Kind) {
+    foreach($cut in $Turn.Cuts) {
+        if($cut[$Field] -isnot [long] -or $cut[$Field] -ne 0){throw "Unexpected $Field in $Kind outtake"}
+        [void]$cut.Remove($Field)
+    }
+}
 function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
@@ -94,6 +100,7 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     if(!(Test-FestivalPrevious $kind)) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
+        Remove-FestivalEmptyCutField $turn 'Parcel' $kind
         if($night.Carries -isnot [bool] -or $night.Carries -or
             $night.Cases -isnot [array] -or $night.Cases.Count -ne 0) {throw "Unexpected parcel in $kind"}
         [void]$night.Remove('Carries')
@@ -148,6 +155,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 }
                 [void]$turn.Remove('Gold')
             }
+            if ($hasBlack -and !(Test-FestivalPrevious $kind)) { Remove-FestivalEmptyCutField $turn 'Parcel' $kind }
             if ($hasBlack) {
                 if ($turn.Expanded -ne $true) { throw "Missing shared black tickets on $kind" }
                 foreach($cut in $turn.Cuts) {
