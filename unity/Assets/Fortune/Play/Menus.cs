@@ -198,7 +198,7 @@ namespace Sillyeok
             ui.Box(97,81,1402,733,Ink,23);
             ui.Badge(157,121,238,58,Sun);
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
-            bool cards=home || game?.Turn!=null;
+            bool cards=TurnControls;
             ui.Words(home?"다 같이 한 장씩 뽑고, 체력은 함께 써.":network?"온라인 경기는 계속 진행 중이야.":"연습 경기를 잠시 멈췄어.",
                 432,112,973,70,34,White,TextAnchor.MiddleLeft);
             ui.Box(152,211,1292,4,Indigo);

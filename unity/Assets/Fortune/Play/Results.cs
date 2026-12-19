@@ -17,7 +17,7 @@ namespace Sillyeok
         // Never retain a countdown, playback, notice, menu or pending forecast.
         bool KeepResults()
         {
-            if(OnNight || page!=Page.Game || session?.Phase!=Phase.Result || menu || albumOpen || film!=null ||
+            if(OnNight || page!=Page.Game || session?.Phase!=Phase.Result || turnGuide || menu || albumOpen || film!=null ||
                 Show!=null || Clock<noticeUntil || Clock<closeUntil || (endingOpen && Clock<endingAt+1.5f) ||
                 pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null) {
                 renderedResult=null;
@@ -212,7 +212,7 @@ namespace Sillyeok
                 ui.Words(s.Won?"까랑   “옆으로 눕혀 봐요!”":"까랑   “내일 아침 열 시에 봐요.”",
                     72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
                 TitlePath();
-                ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
+                if(s.Turn==null) ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
                     851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
             }
             ui.Art("Broadcast",0,1365,-12,203,183);
@@ -289,6 +289,16 @@ namespace Sillyeok
             for(int i=s.Stage+1;i<3;i++) UnvisitedStop(i);
             ReceiptButtons();
             EndingTicket();
+            // Keep rematch first in keyboard order, just as in classic rooms.
+            if(s.Turn!=null && !Invited) {
+                var t=s.Turn;
+                bool hot=Area("turnGuide",850,106,478,48);
+                ui.Box(850,106,478,48,hot?Sun:Indigo,8);
+                ui.Box(856,110,64,40,Sun,6);
+                ui.Words("F2",856,109,64,40,22,Ink);
+                ui.Words(t.Draws+"턴   ·   희귀 "+t.SpecialCount+"장   ·   "+s.Best+"연쇄   ·   체력 "+s.Team,
+                    928,106,386,46,21,hot?Ink:White);
+            }
             if(Invited) Invitation(false);
             else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
             else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);

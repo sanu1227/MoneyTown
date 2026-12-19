@@ -66,9 +66,10 @@ namespace Sillyeok
             }
             int press=0,walk=0;
             for(int i=FightKeys.Slam;i>=FightKeys.Attack;i--)
-                if(down(keys[i]) && !(TurnFight && keys[i]==KeyCode.Mouse0)) { press=i+1; break; }
-            if(press==0 && down(keys[FightKeys.ExtraAttack]) &&
-                !(TurnFight && keys[FightKeys.ExtraAttack]==KeyCode.Mouse0)) press=FightKeys.Attack+1;
+                if(down(keys[i])) { press=i+1; break; }
+            // Navigate consumes card and menu clicks before this code. A click
+            // on open ground can still use the user's assigned mouse binding.
+            if(press==0 && down(keys[FightKeys.ExtraAttack])) press=FightKeys.Attack+1;
             for(int i=3;i>=0 && press==0;i--)
                 if(down(keys[i])) press=i+1;
             for(int i=3;i>=0 && press==0;i--)
@@ -178,6 +179,14 @@ namespace Sillyeok
         };
         static readonly int[] KeyOrder={0,1,2,3,4,13,5,6,7,8,9,10,11,12};
 
+        bool TurnControls => page==Page.Home || game?.Turn!=null;
+        string ControlName(int slot)
+        {
+            if(!TurnControls) return FightKeys.Names[slot];
+            if(slot==FightKeys.ExtraAttack) return "휘두르기 보조 키";
+            return slot>=FightKeys.Attack && slot<=FightKeys.Slam?Gestures[slot-FightKeys.Attack]:FightKeys.Names[slot];
+        }
+
         void ControlSheet()
         {
             ui.Box(0,0,1600,900,Ink,0,.88f);
@@ -196,7 +205,7 @@ namespace Sillyeok
                 int y=190+i%7*62;
                 int hue=i<4?Aqua:i<9?Sun:slot==FightKeys.History?Aqua:Milk;
                 ui.Box(x,y+10,7,31,hue,2);
-                ui.Words(FightKeys.Names[slot],x+25,y,230,53,25,White,TextAnchor.MiddleLeft);
+                ui.Words(ControlName(slot),x+25,y,230,53,25,White,TextAnchor.MiddleLeft);
                 Button(KeyIds[slot],FightKeys.Display(pendingKeys[slot]),x+263,y,286,51,Milk,24);
             }
             ui.Box(153,640,1294,3,Indigo);
@@ -205,13 +214,14 @@ namespace Sillyeok
             Button("keyHistory",pendingKeys.ToggleHistory?"기록   누를 때마다 열기·닫기":"기록   누르는 동안 열기",623,672,390,62,Aqua,23);
             Button("keyDiscard","취소",1037,672,167,62,Indigo,26);
             Button("keySave","저장",1224,672,205,62,Sun,27);
-            ui.Words("공격은 두 키 중 하나만 누르면 돼.     /     Esc  취소     ·     방향키로 선택     ·     Enter  결정",153,750,1294,62,22,Slate);
+            ui.Words(TurnControls?"카드를 누르면 그 동작, 빈 곳을 누르면 왼쪽 클릭에 정한 동작이야.     /     Esc  취소   ·   Enter  결정":
+                "공격은 두 키 중 하나만 누르면 돼.     /     Esc  취소     ·     방향키로 선택     ·     Enter  결정",153,750,1294,62,22,Slate);
             if(listening<0) return;
 
             ClearChoices(pending);
             ui.Box(0,0,1600,900,Ink,0,.81f);
             ui.Badge(313,248,974,400,Milk,24);
-            string title=FightKeys.Names[listening];
+            string title=ControlName(listening);
             if(contested==KeyCode.None) {
                 ui.Words("‘"+title+"’에 쓸 키를 눌러 줘",353,280,894,76,39,Ink);
                 ui.Words("지금은  "+FightKeys.Display(pendingKeys[listening]),356,357,888,56,28,Indigo);
@@ -222,7 +232,7 @@ namespace Sillyeok
                 int other=pendingKeys.Owner(contested);
                 ui.Words("이미 쓰는 키야. 서로 바꿀까?",354,280,892,76,38,Ink);
                 ui.Words(title+"    →    "+FightKeys.Display(contested),355,363,890,56,28,Indigo);
-                ui.Words(FightKeys.Names[other]+"    →    "+FightKeys.Display(pendingKeys[listening]),356,419,888,56,28,Indigo);
+                ui.Words(ControlName(other)+"    →    "+FightKeys.Display(pendingKeys[listening]),356,419,888,56,28,Indigo);
                 Button("keyKeep","취소",454,514,312,73,Milk,28);
                 Button("keySwap","맞바꾸기",833,514,312,73,Sun,28);
             }

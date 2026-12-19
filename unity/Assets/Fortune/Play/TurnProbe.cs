@@ -42,6 +42,10 @@ namespace Sillyeok
             CheckThat(page==Page.Home,"title to cinema and back");
             Select("settings"); yield return end;
             Shot("settings");
+            Select("keyEdit"); yield return end;
+            CheckThat(ControlName(FightKeys.Dodge)=="점프" && ControlName(FightKeys.Dash)=="돌진","turn remap names");
+            Shot("turnkeys");
+            Select("keyDiscard"); yield return end;
             Select("pause"); yield return end;
             Practice(188);
             yield return end;
@@ -78,6 +82,14 @@ namespace Sillyeok
             yield return end;
             CheckThat(!automatic && game.Phase==Phase.Result && game.Moments.Count>0,"quick final");
             Shot("quickend");
+            yield return end;
+            CheckThat(RareChance(1)=="6%" && RareChance(10)=="46.1%" && RareChance(500)==">99.9%","fixed draw chances");
+            int draws=game.Turn.Draws;
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide && options.Count==1 && options[0].Id=="turnGuide","quick summary opens");
+            Shot("quickreceipt");
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && game.Turn.Draws==draws && options.Exists(o=>o.Id=="again"),"quick summary closed");
 
             nightMode=true;
             var seeds=FindFirstStubs();
@@ -99,7 +111,14 @@ namespace Sillyeok
                 CheckThat(game.Turn.Ready==3 && game.Picking && game.Night.Valid(game),"waiting "+stub);
                 if(stub==1 || stub==3 || stub==5) Shot("pick"+stub);
                 int verb=5+(stub-1)%4;
-                Select(TurnButtons[verb-5]);
+                if(stub==1 || stub==2) {
+                    // Click in the arena with the default binding and after
+                    // swapping the primary mouse button to the jump card.
+                    string original=keys.Serialize();
+                    if(stub==2) CheckThat(keys.Assign(FightKeys.Dodge,KeyCode.Mouse0,true),"remap left click");
+                    ReadFightControls(k=>k==KeyCode.Mouse0,k=>false);
+                    CheckThat(keys.Load(original),"restore mouse action");
+                } else Select(TurnButtons[verb-5]);
                 CheckThat(game.Turn.Picks[me]==verb,"keyboard or click");
                 while(game.Turn.Step!=TurnStep.Showing) local.Tick();
                 CheckThat(game.Turn.Stub==stub && Trip.Valid(game),"genuine rare "+stub);
