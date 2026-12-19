@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, GoldTicket, NightWork, NightStunt, NightMix, MixInk and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, NightWork, NightStunt, NightMix, MixInk and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -37,7 +37,8 @@ const turnTickets = {
     "기묘",
     "장치",
     "검은 표",
-    "금박 표"
+    "금박 표",
+    "방송 사고"
   ],
   "devices": [
     "경품 집게",
@@ -147,6 +148,32 @@ const turnTickets = {
       "옆 사람 월급에서 빼 주세요.",
       "왼쪽이 퇴근 맞지?  …오른쪽이었나?",
       "잠깐, 저 탈 안에 우리 애 있어!"
+    ]
+  },
+  "signal": {
+    "names": [
+      "퇴사 인터뷰",
+      "뒷담화 생중계",
+      "경품 대포",
+      "엉터리 구조대",
+      "앵콜 지옥",
+      "인간 저금통"
+    ],
+    "rules": [
+      "첫 타자 → 적 피해 77 · 나머지는 첫 타자 회복 7",
+      "첫 타자 → 옆 동료 피해 77 · 나머지는 첫 타자 회복 7",
+      "포수 체력을 7씩 회복 · 포수는 적과 자신 중 한쪽에 피해 77",
+      "양쪽 체력 1 · 첫 타자 회복 39, 뒤엔 피해 7 · 적과 자신 반반",
+      "팀 차례마다 피해 7, 14, 28, 56 · 매번 적 또는 자신",
+      "저금통에 피해 7씩 · 마지막에 적에게 잃은 체력 × 4 + 1 (최대 77)"
+    ],
+    "quips": [
+      "마지막으로 한마디만 할게요.",
+      "야, 걔 듣고 있는 거 아니지?",
+      "경품은 저쪽으로… 잠깐, 이쪽이야?",
+      "일단 누구든 깨워 봐!",
+      "한 번 더!   …그걸 왜 나한테?",
+      "돈 없다고! 흔들어 봐도 없다니까!"
     ]
   },
   "mix": {

@@ -55,11 +55,15 @@ function ticketAt(zone, number) {
     number, kind: turnTickets.categories[6], title: '4가지 중 하나', rate: 0.00004, color: 7,
     rule: '199번도 보통은 평소대로야. 같은 번호 5만 장 중 4장만 금박이야.'
   };
+  if (number === 198) return {
+    number, kind: categories[7], title: '6가지 중 하나', rate: 0.000006, color: 8,
+    rule: '198번 50만 장 중 단 6장. 특집을 켜면 첫 길과 보스전의 첫 턴에 꼭 등장해.'
+  };
   return ordinary(number);
 }
 
 function ordinary(number) {
-  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 73.49996,
+  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 73.499954,
     rule: '추가 사건 없이 각자 행동해. 보스전에는 부업 도장도 여기서 써.', color: 5 };
 }
 
@@ -77,11 +81,38 @@ function goldStub(index) {
     title: names[index], rule: rules[index], quip: quips[index], color: 7, rate: 0.00001 };
 }
 
-// GoldTicket.Ticket splits four copies of 199 off before BlackTicket.Ticket.
+function signalStub(index) {
+  const { names, rules, quips } = turnTickets.signal;
+  if (!Number.isInteger(index) || index < 0 || index >= names.length) throw new RangeError('signal');
+  return { number: 198, suffix: String.fromCharCode(65 + index), kind: turnTickets.categories[7],
+    title: names[index], rule: rules[index], quip: quips[index], color: 8, rate: 0.000001 };
+}
+
+// One slot at a time, just like the opening turns of the special show.
+// The street column and the boss column never remove one another's acts.
+function showSchedule(rng = Math.random) {
+  const spare = [0, 1].map(() => turnTickets.signal.names.map((_, i) => i));
+  const rows = [];
+  function next() {
+    if (rows.length === 12) return null;
+    const pool = spare[rows.length % 2];
+    const act = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    rows.push(act);
+    return signalStub(act);
+  }
+  return { next, rows, spare };
+}
+
+// Flatten the nested reels only in the field guide. Each of the 500,000
+// copies of 198 has one distinct index. All other old weights repeat ten times.
 function drawTicket(zone, slot) {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= 10000000) throw new RangeError('wheel');
+  if (!Number.isInteger(slot) || slot < 0 || slot >= 100000000) throw new RangeError('wheel');
   const ticket = ticketAt(zone, 1 + slot % 200);
-  const layer = Math.floor(slot / 100000), sub = slot % 100000;
+  if (ticket.number === 198) {
+    const face = Math.floor(slot / 200);
+    return face < 6 ? signalStub(face) : ordinary(198);
+  }
+  const layer = Math.floor(slot / 100000) % 100, sub = slot % 100000;
   if (ticket.number === 199)
     return sub === 198 && layer < 4 ? goldStub(layer) : ordinary(199);
   if (ticket.number !== 200) return ticket;
@@ -93,7 +124,7 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.22.0 · NightChecks --shifts 10000. Quick then expedition, 2/3/4 seats,
+// 0.23.0 · NightChecks --shifts and --special 10000. Quick, regular, special × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
@@ -101,7 +132,10 @@ const measuredWins = [
   [7873, 6481, 5636, 4761, 3146, 1151],
   [8362, 7311, 6088, 4753, 2732, 1002],
   [8344, 6965, 5794, 4753, 2732, 986],
-  [7665, 6526, 5658, 4664, 2944, 1164]
+  [7665, 6526, 5658, 4664, 2944, 1164],
+  [6148, 5823, 5591, 5314, 5013, 4743],
+  [6113, 5809, 5648, 5444, 5230, 4929],
+  [6425, 6073, 5873, 5688, 5485, 5257]
 ];
 
 function boarding(zone, build, extra = 0) {
