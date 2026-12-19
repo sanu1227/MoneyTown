@@ -88,6 +88,12 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
     # Accept exact empty defaults on the newer side, then compare all other data.
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
+    if ($frame.Contains('Turns') -or !(Test-FestivalPrevious $kind)) {
+        if ($frame.Turns -isnot [array] -or $frame.Turns.Length -ne 0) {
+            throw "Unexpected turn state in $kind mixed quick match"
+        }
+        [void]$frame.Remove('Turns')
+    }
     if ($frame.Contains('Expeditions') -or !(Test-FestivalPrevious $kind)) {
         if ($frame.Expeditions -isnot [array] -or $frame.Expeditions.Length -ne 0) {
             throw "Unexpected expedition in $kind quick match"
@@ -136,7 +142,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0','0.16.0') } else { '0.17.0' }
+        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0') } else { '0.18.0' }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -194,6 +200,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
         $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=72$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
+        $motion=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIVING_PARK_OK districts=6 frozenHands=6$'
+        if (!$motion) { throw 'Missing park motion checks' }
+        Write-Output $motion.Line
         Write-Output $marker.Line
         if ($Mode -eq 'Turns') {return}
     }
@@ -298,9 +307,9 @@ try {
         if($PreviousQA) {
             $prior=Join-Path $PreviousQA "Checks\$tag"
             $oldLog=Join-Path $out 'solo.log'
-            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15|16)\.0)$' | Select-Object -First 1
+            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15|16|17)\.0)$' | Select-Object -First 1
             if(!$priorBuild) {
-                throw 'The previous QA player must be 0.12.0, 0.14.0, 0.15.0 or 0.16.0'
+                throw 'The previous QA player must be 0.12.0, 0.14.0, 0.15.0, 0.16.0 or 0.17.0'
             }
             New-Item -ItemType Directory -Path "$out\solo\Replays" | Out-Null
             $copies=@('album.txt','first-clip.json','solo\Replays\plays.json','solo\Replays\plays.json.bak')
