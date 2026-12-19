@@ -95,7 +95,10 @@ function renderBuild() {
   $('outcome').innerHTML = `<button id="fusion" class="${form ? 'activated' : ''}">
     ${tag('변형기', '변형기')}<b>${form ? form[2] : '미완성'}</b>${icon('next')}</button>
     <button id="suit" class="${set ? 'activated' : ''}">
-    ${tag('세트', count ? count + '세트' : '세트')}<b>${set ? set.suit : '서로 다른 장비'}</b>${icon('next')}</button>`;
+    ${tag('세트', count ? count + '세트' : '세트')}<b>${set ? set.suit : '서로 다른 장비'}</b>${icon('next')}</button>
+    <button id="contract"><span class="tag">${icon('die')}합작기</span>
+    <b>${model.contract.name}   ·   ${model.contract.level}단계</b>
+    <span class="contract-effect">${model.contract.info}</span>${icon('next')}</button>`;
   renderStory();
 }
 
@@ -257,6 +260,7 @@ function compare() {
     const rows = [
       ['변형기', m => m.form ? `${m.form[2]} · ${m.form[3]}` : '원래 스킬로 발동'],
       ['세트', m => m.set ? `${m.set.suit} ${m.count}세트 · ${m.set.two} ${m.count === 3 ? m.set.three : ''}` : '세 계열 혼합'],
+      ['합작기', m => `${m.contract.name} ${m.contract.level}단계 · ${m.contract.info}`],
       ...slots.map((type, i) => [type, m => m.parts[i].name])
     ];
     $('diff').innerHTML = `<div class="pair">${builds.map(b => `<p>${b.story}</p>`).join('')}</div>
@@ -270,10 +274,44 @@ function compare() {
   update();
 }
 
+function showContract() {
+  const { work } = turnTickets;
+  const model = describe(current), own = model.contract;
+  const teams = work.dept.map((_, i) => familyNames.filter((_, n) => work.group[n] === i));
+  openInfo('보스전 합작기', `
+    <p class="main-effect">${own.main} · ${work.dept[own.lead]} × ${own.support} · ${work.dept[own.assist]}<br>
+      <strong>${own.name} ${own.level}단계</strong>　${own.info}</p>
+    <p>기본 1단계에서 변형기, 2세트, 3세트를 하나씩 갖출 때마다 1단계씩 올라. 보조 부서가 먼저 위력을 정하고 주력 부서가 표적이나 피해·회복을 바꿔.</p>
+    <div id="departments">${teams.map((list, i) => `<div><b>${work.dept[i]}</b> ${list.join(' · ')}</div>`).join('')}</div>
+    <h3>주력과 보조를 바꿔 보면</h3>
+    <p>같은 단계에서 부서 조합을 비교해 봐. 게임에서는 둘 다 추첨이야.</p>
+    <div class="pair-grid" role="group" aria-label="주력 부서 행과 보조 부서 열">
+      <b>주력　/　보조</b>${work.dept.map(label => `<b>${label}</b>`).join('')}
+      ${work.dept.map((label, i) => `<b>${label}</b>${work.dept.map((_, j) => `
+        <button data-combo="${i*4+j}" aria-label="주력 ${label} 보조 ${work.dept[j]} ${work.skills[i*4+j]}">${work.skills[i*4+j]}</button>`).join('')}`).join('')}
+    </div>
+    <p class="badge-note" id="effect-text" role="status"></p>
+    <p class="hint">일반전 부업에 성공하면 구역마다 최대 세 번. 보스전에서 보통 표가 나오면 다음 우리 카드가 도장 한 개를 자동으로 써. 사용 순서도 추첨이야. 남은 도장은 다음 구역으로 넘어가지 않아.</p>`, 'large');
+  const keys = [...$('detail').querySelectorAll('[data-combo]')];
+  function activate(index) {
+    const row = Math.floor(index / 4), col = index % 4;
+    const demo = contract(teams[row][0], teams[col][1], own.level);
+    keys.forEach((k, i) => k.setAttribute('aria-pressed', i === index));
+    $('effect-text').innerHTML = `<b>${demo.name} ${demo.level}단계</b>　${demo.info}`;
+  }
+  keys.forEach((k, i) => k.onclick = () => activate(i));
+  activate(own.lead * 4 + own.assist);
+}
+
 function showRules() {
   openInfo('추첨 규칙', `
     <h3>한 턴에 한 장</h3>
-    <p>매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 평소대로 행동할 확률은 74%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
+    <p>매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 200번 검은 표가 0.5%, 보통은 73.5%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
+    <h3>F4로 고르는 난이도</h3>
+    <p>적이 우리에게 주는 피해를 방어 전에 조정해. 최소 1, 끝장 추첨과 되갚기는 예외야. 온라인은 방장이 바꾸면 다시 준비해.</p>
+    <div id="levels">${turnTickets.shifts.order.map(i=>`<div><b>${turnTickets.shifts.names[i]}</b> ${turnTickets.shifts.rules[i]}</div>`).join('')}</div>
+    <h3>한마디 했다가 사고를 치면</h3>
+    <p>J로 “적만 칠게!”를 골랐다가 동료를 때렸다면 다음 카드 선택 때 F5를 눌러 봐. R로 마지막 대사를 바꾸고 P로 세 컷을 저장해. 대사와 동작이 달라도 승률은 같아.</p>
     <h3>직원증 12칸</h3>
     <p>기질은 16개 중 하나, 무기는 32개 중 하나. 기질과 무기 계열이 같으면 다른 계열을 하나 더 뽑아.</p>
     <p>스킬 둘, 특성 셋, 장비 세 부위, 궁극기 하나는 각각 기질 계열 <b>50%</b>, 보조 계열 <b>30%</b>, 나머지 14계열은 <b>각각 약 1.43%</b>야. 동일한 이름은 중복되지 않아.</p>
@@ -363,6 +401,11 @@ function showFight(announce = false) {
   const goal = boss
     ? '일반전에서 한 번 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어.'
     : streetGoals.find(([id]) => id === station.goals[mapRound])[2];
+  const work = turnTickets.work;
+  const job = work.schedule[mapZones.indexOf(station) * 3 + mapRound];
+  const combo = describe(current).contract;
+  const errand = boss ? '합작기 · ' + combo.name + ' ' + combo.level + '단계' : '부업 · ' + work.names[job];
+  const errandNote = boss ? combo.info : work.jobs[job] + '   ·   도장 한 개';
   const floor = boss ? '단독 대결' : streetFloors.find(([id]) => id === station.floor)[1];
   const mob = { Sweep: '3마리', Waves: '2 + 2마리', Keys: '4마리 중 2마리', Rush: '3자리 · 총 6마리', Burst: '4마리' };
   $('station').querySelectorAll('[data-fight]').forEach(b =>
@@ -374,7 +417,8 @@ function showFight(announce = false) {
       <div class="skill-bar"><b id="skill-name">${name} 고유기</b>
         ${boss ? '' : `<button id="skill-next" aria-label="다음 몬스터 고유기 보기">
           <span>1 / 3</span>${icon('next')}</button>`}</div>
-      <p id="skill-rule">${rule}</p></div>`;
+      <p id="skill-rule">${rule}</p>
+      <div class="errand"><b>${errand}</b><p>${errandNote}</p></div></div>`;
   if (!boss) {
     let kind = 0;
     $('skill-next').onclick = () => {
@@ -392,7 +436,7 @@ function showFight(announce = false) {
     openInfo(title, '<div class="full-still"></div>', 'large');
     $('dialog-content').firstChild.appendChild(shot.cloneNode());
   };
-  if (announce) $('announce').textContent = `${title}. ${goal} ${rule}`;
+  if (announce) $('announce').textContent = `${title}. ${goal} ${errand} ${errandNote} ${rule}`;
 }
 
 // A paper copy of the game's 200-stub table. Select any number to
@@ -408,33 +452,59 @@ function ticketChart(zone) {
         <div id="ticket-text" role="status" aria-live="polite" aria-atomic="true"></div>
         <button id="turn-draw">${icon('die')}한 장 뽑기</button>
       </div>
-      <div class="ticket-key" aria-label="종류별 첫 장 보기">${['대박 2%','쪽박 2%','기묘 2%','우리 장치 10%','상대 장치 10%','보통 74%'].map((title, i) =>
-        `<button data-first="${[0,4,8,12,32,52][i]}" class="tone${i}">${title}</button>`).join('')}</div>
+      <div id="chance-lab"><label for="turn-count">한 번 이상 나올 확률</label>
+        <input id="turn-count" type="range" min="1" max="250" value="100">
+        <output id="turn-rate" for="turn-count"></output></div>
+      <div class="ticket-key" aria-label="종류별 첫 장 보기">${['대박 2%','쪽박 2%','기묘 2%','우리 장치 10%','상대 장치 10%','보통 73.5%','검은 표 0.5%'].map((title, i) =>
+        `<button data-first="${[0,4,8,12,32,52,199][i]}" class="tone${i}">${title}</button>`).join('')}</div>
+      <div id="black-faces" hidden>
+        ${turnTickets.black.names.map((name, i) => `<button data-black="${i}"><span>${blackStub(i).suffix}　${name}</span><b>${blackStub(i).rate}%</b></button>`).join('')}
+      </div>
       <div id="ticket-matrix" aria-label="번호 선택" role="group">${tickets.map((t, i) =>
         `<button class="tone${t.color}" data-stub="${i}" tabindex="-1" aria-label="${digits(t.number)}번 ${t.kind} ${t.title}">${t.number}</button>`).join('')}</div>
       <p class="hint">뽑은 표는 다시 넣어. 직전에 무엇이 나왔든 다음 턴의 확률은 같아. 실제 게임 첫 화면에서 F2를 누르면 사건별 전투를 직접 볼 수 있어.</p>
     </div>`, 'large');
   const grid = $('ticket-matrix');
-  function show(i, focus = false, drawn = false) {
-    const t = tickets[i];
+  const blackFaces = $('black-faces');
+  const selectedRate = t => {
+    const n = Number($('turn-count').value);
+    const p = -Math.expm1(n * Math.log1p(-t.rate / 100)) * 100;
+    const printable = p > 99.999 ? '99.999% 초과' : Number(p.toFixed(3)) + '%';
+    $('turn-rate').textContent = `${t.number === 200 && !t.suffix ? '검은 표' : t.color===3 || t.color===4 ? t.kind+' 장치' : t.title}   ·   ${n}턴에 ${printable}`;
+  };
+  function show(i, focus = false, drawn = false, t = tickets[i]) {
+    blackFaces.hidden = i !== 199;
+    if (!blackFaces.hidden) for (const face of blackFaces.children) {
+      face.setAttribute('aria-pressed', t.suffix === blackStub(Number(face.dataset.black)).suffix);
+    }
+    $('turn-count').oninput = () => selectedRate(t);
+    selectedRate(t);
     grid.children[index].tabIndex = -1;
     grid.children[index].removeAttribute('aria-pressed');
     index = i;
     grid.children[i].tabIndex = 0;
     grid.children[i].setAttribute('aria-pressed', 'true');
-    $('ticket-text').innerHTML = `<small>${drawn ? draws + '회 추첨' : '번호 보기'} · ${digits(t.number)} / 200</small>
+    $('ticket-text').innerHTML = `<small>${drawn ? draws + '회 추첨' : '번호 보기'} · ${digits(t.number)}${t.suffix ? '-' + t.suffix : ''} / 200</small>
       <strong>${t.kind} · ${t.title} &nbsp; ${t.rate}%</strong><span>${t.rule}</span>`;
-    if (focus) grid.children[i].focus();
+    if (focus) grid.children[i].focus({preventScroll:true});
   }
   $('turn-draw').onclick = () => {
     draws++;
-    show(Math.floor(Math.random() * tickets.length), false, true);
+    const result = drawTicket(zone, Math.floor(Math.random() * 100000));
+    show(result.number - 1, false, true, result);
+  };
+  blackFaces.onclick = e => {
+    const face = e.target.closest('[data-black]');
+    if (face) show(199, false, false, blackStub(Number(face.dataset.black)));
   };
   for (const b of $('detail').querySelectorAll('[data-first]'))
     b.onclick = () => show(Number(b.dataset.first));
   grid.onclick = e => {
     const b = e.target.closest('[data-stub]');
-    if (b) show(Number(b.dataset.stub), true);
+    if (b) {
+      show(Number(b.dataset.stub), true);
+      if (index === 199) blackFaces.scrollIntoView({ block: 'nearest' });
+    }
   };
   grid.onkeydown = e => {
     const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
@@ -442,6 +512,8 @@ function ticketChart(zone) {
     if (!Object.hasOwn(step, e.key)) return;
     e.preventDefault();
     show(Math.min(199,Math.max(0,index + step[e.key])), true);
+    if (index === 199) blackFaces.scrollIntoView({ block: 'nearest' });
+    else grid.children[index].scrollIntoView({block:'nearest'});
   };
   show(0);
 }
@@ -508,6 +580,7 @@ function init() {
     if (part) showPart(Number(part.dataset.slot));
   };
   $('outcome').onclick = e => {
+    if (e.target.closest('#contract')) showContract();
     if (e.target.closest('#fusion')) showForm();
     if (e.target.closest('#suit')) openInfo('장비 세트', setNote(describe(current)));
   };

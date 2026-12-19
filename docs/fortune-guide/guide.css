@@ -750,3 +750,71 @@ tr.same { color: var(--muted); background: #e7e7df; }
 }
 @media (max-height: 520px) { .stub-reader { position: static; } }
 @media (max-width: 355px) { #ticket-matrix { grid-template-columns: repeat(8,minmax(0,1fr)); } }
+
+/* The contract card belongs to this randomly rolled pass. */
+#outcome #contract {
+  grid-column: 1/-1; color: var(--ink); background: #ffccad;
+  min-width: 0; flex-wrap: wrap; row-gap: 4px;
+}
+#contract .contract-effect { font-size: 14px; font-weight: 600; margin-left: auto; }
+#outcome #contract > svg { margin-left: 2px; }
+.errand { margin-top: 11px; border-top: 2px dashed #191a4240; padding-top: 8px; }
+.errand b { color: #852d42; }
+#departments, #levels {
+  display: grid; gap: 5px; font-weight: 600;
+  grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 12px;
+}
+#departments div, #levels div {
+  font-size: 15px; padding: 7px 12px; background: #e4ebff; border-radius: 5px;
+}
+#departments b, #levels b { display: inline-block; min-width: 61px; color: var(--blue); }
+.pair-grid { display: grid; grid-template-columns: .77fr repeat(4,minmax(0,1fr)); gap: 4px; }
+.pair-grid > * { padding: 9px 4px; text-align: center; font-size: 15px; border-radius: 4px; }
+.pair-grid b { display: grid; place-items: center; background: var(--ink); color: white; }
+.pair-grid b:first-child { color: var(--lemon); }
+.pair-grid button { background: #e8e7ef; line-height: 1.25; word-break: keep-all; }
+.pair-grid button:hover { background: var(--aqua); }
+.pair-grid button[aria-pressed=true] { background: var(--lemon); box-shadow: inset 0 0 0 2px var(--ink); }
+#effect-text { margin-block: 14px 0; }
+#black-faces:not([hidden]) {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px;
+  padding: 10px; background: var(--ink); border-radius: 7px;
+  scroll-margin-block-start: 140px; margin-bottom: 12px;
+}
+#black-faces button {
+  display: flex; justify-content: space-between; min-height: 37px; font-size: 14px;
+  background: #36355f; color: white; border-radius: 4px; padding: 5px 10px;
+}
+#black-faces b { color: var(--aqua); }
+#black-faces button:hover { background: var(--aqua); color: var(--ink); }
+#black-faces button[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
+#black-faces button:is(:hover,[aria-pressed=true]) b { color: var(--ink); }
+#ticket-matrix button.tone6, .ticket-key .tone6 { background: var(--ink); color: var(--lemon); }
+#ticket-matrix button.tone6[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
+#chance-lab {
+  display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 700;
+  margin: 15px 0; padding: 14px; border-radius: 5px; background: #f5e6c4;
+}
+#turn-count { accent-color: var(--blue); min-width: 115px; flex: 1; }
+#turn-rate { color: #2c3779; font-variant-numeric: tabular-nums; }
+@media (min-width: 771px) {
+  .ticket-key { grid-template-columns: repeat(7,minmax(0,1fr)); }
+}
+@media (max-width: 770px) {
+  #chance-lab { display: grid; gap: 5px; text-align: center; }
+  #turn-count { width: 100%; }
+  #black-faces:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ticket-key button:last-child { grid-column: 1/-1; }
+  #black-faces button { padding: 6px; }
+  #departments, #levels { grid-template-columns: 1fr; }
+  #departments div, #levels div { font-size: 14px; padding: 6px; }
+  .pair-grid > * { padding: 8px 2px; font-size: 12px; }
+  #outcome #contract .contract-effect { order: 4; width: 100%; font-size: 13px; }
+  #outcome #contract > svg { margin-left: auto; }
+}
+@media (max-width: 590px) {
+  #black-faces button { flex-direction: column; gap: 2px; font-size: 13px; }
+  #black-faces:not([hidden]) { scroll-margin-block-start: 177px; }
+  .pair-grid { margin-inline: -8px; gap: 3px; }
+  .pair-grid > * { word-break: normal; font-size: 11px; }
+}

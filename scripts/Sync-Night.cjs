@@ -84,24 +84,43 @@ console.log(`NightCatalog: ${parts.length} parts, ${partners.length*2} forms, ${
 // The printed stubs, zone-specific names and effects are maintained in the
 // executable rules. Copy just the public table into the offline field guide.
 const turns=fs.readFileSync(path.join(path.dirname(output),'TurnTable.cs'),'utf8');
-function readArray(id, length) {
-  const match=turns.match(new RegExp('string\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
-  assert(match, 'Missing turn data '+id);
+const logic = name => fs.readFileSync(path.join(path.dirname(output),name+'.cs'),'utf8');
+const black = logic('BlackTicket'), work = logic('NightWork'), shifts = logic('Shift');
+function readArray(id, length, text=turns) {
+  const match=text.match(new RegExp('(?:string|int|byte)\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
+  assert(match, 'Missing field guide data '+id);
   const list=JSON.parse('['+match[1].trim().replace(/,$/,'')+']');
   assert.equal(list.length,length);
   return list;
 }
 assert.match(turns,/int Tickets=200, Rare=12, RideFace=20, LastRide=Rare\+RideFace\*2/);
+assert.match(black,/int Faces=500, Range=TurnTable.Tickets\*Faces/);
+const weights=black.match(/Weight\(int code\) => Is\(code\)\?code<209\?(\d+):code<211\?(\d+):(\d+):Faces/);
+assert(weights,'Review black ticket distribution');
 const printable={
   names:readArray('Names',13), rules:readArray('Rules',13),
-  categories:readArray('Categories',5), devices:readArray('Rides',zones.length),
-  faces:readArray('RideRules',sections.length*2)
+  categories:readArray('Categories',6), devices:readArray('Rides',zones.length),
+  faces:readArray('RideRules',sections.length*2),
+  black: {
+    names:readArray('Names',12,black), rules:readArray('Rules',12,black),
+    counts:Array.from({length:12},(_,i)=>Number(weights[i<8?1:i<10?2:3]))
+  },
+  work: {
+    names:readArray('Titles',12,work), jobs:readArray('Jobs',12,work),
+    schedule:readArray('Schedule',zones.length*3,work), dept:readArray('Dept',4,work),
+    group:readArray('Group',16,work), skills:readArray('Names',16,work),
+    lead:readArray('Lead',4,work), assist:readArray('Assist',4,work)
+  },
+  shifts: {
+    order:readArray('Order',6,shifts), names:readArray('Names',6,shifts),
+    rules:readArray('Rules',6,shifts), voices:readArray('Voices',6,shifts)
+  }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable.cs by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, NightWork and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 30 rides.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 30 rides, 90 errands, 16 duets, 6 levels.');

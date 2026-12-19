@@ -20,7 +20,8 @@ function describe(build) {
   const count = clothes.filter(tag => tag === match).length;
   return {
     parts, innate, weapon, skills,
-    form: forms[formIndex], formIndex, set, count
+    form: forms[formIndex], formIndex, set, count,
+    contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
   };
 }
 
@@ -45,8 +46,42 @@ function ticketAt(zone, number) {
       rule: faces[2 * Math.floor(zone / 5) + side], color: 3 + side
     };
   }
-  return { number, kind: categories[0], title: '평소대로', rate: 74,
-    rule: '추가 사건 없이 각자 행동해.', color: 5 };
+  if (number === 200) return {
+    number, kind: categories[5], title: '12가지 중 하나', rate: 0.5, color: 6,
+    rule: '검은 표 안의 사건을 골라 봐. 적힌 확률은 한 턴에 바로 나올 확률이야.'
+  };
+  return { number, kind: categories[0], title: '평소대로', rate: 73.5,
+    rule: '추가 사건 없이 각자 행동해. 보스전에는 부업 도장도 여기서 써.', color: 5 };
+}
+
+function blackStub(index) {
+  const { names, rules, counts } = turnTickets.black;
+  if (!Number.isInteger(index) || index < 0 || index >= names.length) throw new RangeError('face');
+  return { number: 200, suffix: String.fromCharCode(65 + index), kind: turnTickets.categories[5],
+    title: names[index], rule: rules[index], color: 6, rate: counts[index] / 1000 };
+}
+
+// Same 100,000 slots as the game. The 200th stub spans exactly 500 slots.
+function drawTicket(zone, slot) {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= 100000) throw new RangeError('wheel');
+  const ticket = ticketAt(zone, 1 + slot % 200);
+  if (ticket.number !== 200) return ticket;
+  let face = Math.floor(slot / 200);
+  for (const [i, count] of turnTickets.black.counts.entries()) {
+    if (face < count) return blackStub(i);
+    face -= count;
+  }
+  throw new RangeError('black ticket weight');
+}
+
+function contract(main, support, level) {
+  const work = turnTickets.work;
+  const lead = work.group[familyNames.indexOf(main)], assist = work.group[familyNames.indexOf(support)];
+  if (lead == null || assist == null || !Number.isInteger(level) || level < 1 || level > 4)
+    throw new RangeError('contract');
+  const amount = level * [1, 3, 2, 2][assist];
+  return { main, support, level, lead, assist, amount, name: work.skills[lead * 4 + assist],
+    info: work.lead[lead] + ' · ' + work.assist[assist] + amount };
 }
 
 function shuffled(list, rng) {
