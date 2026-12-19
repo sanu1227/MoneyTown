@@ -74,7 +74,7 @@ namespace Sillyeok
         {
             // The closing crew already debuted in 0.15. Its readers should enter
             // the draft immediately. Visiting the new book must leave their progress intact.
-            if(version=="0.15.0" || version=="0.16.0" || version=="0.17.0" || version=="0.18.0") {
+            if(version=="0.15.0" || version=="0.16.0" || version=="0.17.0" || version=="0.18.0" || version=="0.19.0") {
                 int saved=collected,previousLines=bestBingo;
                 var frame=new WaitForEndOfFrame();
                 CheckThat(readStory && PlayerPrefs.GetInt(CrewStoryKey)==1,"existing closing crew reader");

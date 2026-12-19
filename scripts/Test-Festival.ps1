@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -25,6 +25,8 @@ if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or $PreviousQA)) {
     throw 'Use Expedition with Network and current clients. Optional FullMatch includes the same-room rematch.'
 }
+$currentBuild='0.20.0'
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0')
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -94,7 +96,19 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # A 0.18 host or guest negotiates the older turn table. Check and
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
-            if ($turn.Contains('Expanded')) {
+            $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+            $hasBlack=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet
+            if ($turn.Contains('Gold')) {
+                if ($turn.Gold -isnot [bool] -or $turn.Gold) { throw "Gold in a mixed room on $kind" }
+                foreach($key in 'GoldCount','GoldMask','Gilded','StandIn') {
+                    if ($turn[$key] -isnot [long] -or $turn[$key] -ne 0) { throw "Unexpected $key in $kind" }
+                    [void]$turn.Remove($key)
+                }
+                [void]$turn.Remove('Gold')
+            }
+            if ($hasBlack) {
+                if ($turn.Expanded -ne $true) { throw "0.19 room without black tickets on $kind" }
+            } elseif ($turn.Contains('Expanded')) {
                 if ($turn.Expanded -ne $false -or $turn.Cuts.Length -ne 0) {
                     throw "Mixed room used new turn effects in $kind"
                 }
@@ -162,7 +176,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (Test-FestivalPrevious $Kind) { @('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0') } else { '0.19.0' }
+        $allowed=if (Test-FestivalPrevious $Kind) { $priorBuilds } else { $currentBuild }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -218,8 +232,11 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
 try {
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=84$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=88$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GOLD_OK four=4 motion=3' -Quiet)) {
+            throw 'Missing gold reels'
+        }
         $motion=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIVING_PARK_OK districts=6 frozenHands=6$'
         if (!$motion) { throw 'Missing park motion checks' }
         $strip=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_STRIP_OK quick=1 endings=4 medic=1 print=1600x900$'
@@ -333,12 +350,19 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','Story','NightClip') {
-        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -eq 'NightClip') {2160} else {1680}
+    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip') {
+        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -eq 'NightClip') {2580} else {1680}
         $special=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $special
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
+        if ($Mode -eq 'GoldClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_GOLDCLIP_OK frames=(\d+) gold=2 strips=1 '
+            if (!$evidence) { throw 'Incomplete gold showcase' }
+            $expected=[int]$evidence.Matches[0].Groups[1].Value
+            if($expected -lt 1200 -or $expected -ge 6000) {throw "Unexpected film length $expected"}
+            Write-Output $evidence.Line
+        }
         if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
         if ($Mode -eq 'NightClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_NIGHTCLIP_OK frames=$expected scenes=6 results=2 shifts=0 contacts="
@@ -360,9 +384,9 @@ try {
         if($PreviousQA) {
             $prior=Join-Path $PreviousQA "Checks\$tag"
             $oldLog=Join-Path $out 'solo.log'
-            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15|16|17|18)\.0)$' | Select-Object -First 1
-            if(!$priorBuild) {
-                throw 'The previous QA player must be 0.12.0, 0.14.0, 0.15.0, 0.16.0 or 0.17.0'
+            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1
+            if(!$priorBuild -or $priorBuild.Matches[0].Groups[1].Value -notin $priorBuilds) {
+                throw "The previous QA player must be one of $($priorBuilds -join ', ')"
             }
             New-Item -ItemType Directory -Path "$out\solo\Replays" | Out-Null
             $copies=@('album.txt','first-clip.json','solo\Replays\plays.json','solo\Replays\plays.json.bak')

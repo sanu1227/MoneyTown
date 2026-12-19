@@ -300,10 +300,10 @@ namespace Sillyeok
         IEnumerator RecordNight()
         {
             var end=new WaitForEndOfFrame();
-            const int frames=36*MovieFps;
+            const int frames=43*MovieFps;
             BeginRecording(frames,out var melody,out var rhythm);
             CheckThat(Notes.Shifts==0 && Notes.Shelf==1,"clean capture book");
-            int[] cuts={0,723,1290,1545,1695,1845,1995};
+            int[] cuts={0,723,1710,1965,2115,2265,2415};
             int[] hands={99,36,12,3,3,3};
             int[] scenes={4,1,8,24,48,66};
             int part=0,seen=0,results=0,contacts=0,choices=0;
@@ -337,8 +337,8 @@ namespace Sillyeok
                         seen|=1<<part;
                     }
                     if(SampleFinished && part<2) {
-                        CheckThat(part==0?sample.Team==80 && t.TeamChange==-79 && game.Team==6:
-                            sample.Team==1 && t.TeamChange==79 && game.Team==80,"sample end "+part);
+                        CheckThat(part==0?sample.Team==80 && t.TeamChange==-79 && game.Team==0:
+                            sample.Team==1 && t.TeamChange==79 && game.Team==67,"sample end "+part);
                         results|=1<<part;
                     }
                 } else if(at==0) {
@@ -352,7 +352,7 @@ namespace Sillyeok
             }
             movieFrame=-1;
             CheckThat(seen==63 && choices==6 && results==3 && contacts>=10 && Notes.Shifts==0 &&
-                page==Page.Cinema && !rideList,"turn reel coverage "+seen+" contacts="+contacts);
+                page==Page.Cinema && !rideList,"turn reel coverage "+seen+" results="+results+" contacts="+contacts);
             float peak=0;
             foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
             CheckThat(peak>.02f && peak<1,"reel audio "+peak);
