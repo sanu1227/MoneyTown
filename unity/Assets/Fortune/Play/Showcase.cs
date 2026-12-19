@@ -191,7 +191,7 @@ namespace Sillyeok
 
         // Tick counts sum to 25 seconds. Keep the two-beat moves and the four-hit
         // friendly-fire chain intact. The camera only ever jumps forward in one run.
-        public static readonly int[] Duration={59,62,80,120,98,81};
+        public static readonly int[] Duration={60,60,80,100,98,102};
         static bool Scene(int i,Frame f,Impact root,Impact hit)
         {
             switch(i) {
@@ -216,7 +216,17 @@ namespace Sillyeok
                 while(f.Phase!=Phase.Result) {
                     m.Tick();
                     if(f.Phase==Phase.Replay && f.Now<until) break;
-                    if(next==Duration.Length && f.Now>=until) return seed;
+                    // Keep half a second to see the result after the projectile lands.
+                    if(next>0 && f.Now==until-1) {
+                        var last=f.Latest;
+                        if(last==null || until-last.At<Frame.Rate/2+HitBeat.Flight) break;
+                        if(next==Duration.Length) {
+                            // Finish with an actual apology after the player gets hit.
+                            if(last.From==3 && last.To==0 && last.Order==1 && last.Cause==5 && last.Delta>0)
+                                return seed;
+                            break;
+                        }
+                    }
                     if(next>=Duration.Length || f.Phase!=Phase.Fight || f.Latest?.At!=f.Now) continue;
                     var h=f.Latest;
                     var root=f.Hits[f.Hits.Count-1-h.Order];

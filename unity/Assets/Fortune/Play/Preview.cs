@@ -266,6 +266,35 @@ namespace Sillyeok
 
         // One real match, starting with the first customer's seal. Cut between exchanges,
         // never within the four-part mishap or a rival's two-beat move.
+        // Record only actions a player can perform. Reactions follow visible hits.
+        void ShowControls(int frame)
+        {
+            void Step(int verb) => CheckThat(TryPlay(verb),"recorded input accepted");
+            void Reply(int cue)
+            {
+                SendCheer(cue);
+                var player=game.Players[me];
+                CheckThat(player.Cheer==cue && player.CheerAt==game.Now,"recorded cheer accepted");
+            }
+            switch(frame) {
+                // 60 fps. Move, try an attack, then react to the token landing on its owner.
+                case 11: case 40: case 68: Step(1); break;
+                case 102: Step(6); break;
+                case 270: Step(5); break;
+                case 408: Step(7); break;
+                case 538: case 565: Step(4); break;
+                case 656: Step(7); break;
+                case 948: Step(8); break;
+                case 1175: case 1211: Step(2); break;
+                case 1371: Step(5); break;
+                case 273: Reply(1); break;   // Kiosk caught its own token
+                case 725: Reply(2); break;   // Apologize for hitting the rabbit
+                case 1111: Reply(4); break;  // Lost candy
+                case 1320: Reply(3); break;  // Two friends strike the prize
+                case 1448: Reply(4); break;  // Then the crane hits us
+            }
+        }
+
         IEnumerator RecordCombat()
         {
             var end=new WaitForEndOfFrame();
@@ -285,10 +314,7 @@ namespace Sillyeok
                 float exact=at[segment]+(movieFrame-cuts[segment])*(float)Frame.Rate/MovieFps;
                 while(game.Now<(int)exact && game.Phase!=Phase.Result) local.Tick();
                 displayAt=Clock-(exact-(int)exact)/Frame.Rate;
-                if(movieFrame==cuts[2]+48) TryPlay(7);
-                if(movieFrame==cuts[4]+48) TryPlay(8);
-                if(movieFrame==cuts[3]+125) SendCheer(4);
-                if(movieFrame==cuts[5]+150) SendCheer(3);
+                ShowControls(movieFrame);
                 yield return end;
                 CheckThat(InFight && !menu,"combat clip is in arena");
                 var h=game.Latest;
