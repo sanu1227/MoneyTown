@@ -4,8 +4,38 @@ using Sillyeok;
 
 internal static partial class NightChecks
 {
+    // A 0.18 PC peer recorded this public opening before the expanded
+    // tickets existed. Both versions must display identical forecasts.
+    static void OpeningTickets()
+    {
+        var legacy=new Match(7722,2,0).WithTurns(true,0,false).State;
+        legacy.AllowPayback=true;
+        legacy.Rule=0;
+        foreach(var (seat,stamp) in new[]{(0,5),(1,1)}) {
+            legacy.Players[seat].LastSeal=stamp;
+            legacy.Players[seat].Seals=1<<stamp;
+        }
+        var first=new Match.RoundOdds(legacy).Simulate();
+        Check(first.Wins==4044 && first.Titles==3125,"0.18 forecast "+first.Wins+"/"+first.Titles);
+
+        foreach(int venue in new[]{0,5,10,15,20,25})
+        foreach(int stub in new[]{1,2,5,9})
+        foreach(int who in new[]{-1,0})
+        foreach(int power in new[]{-4,3}) {
+            var s=new Match(13,0,1).WithTurns().State;
+            s.Expeditions=new[]{new NightState {Zones=new[]{venue},Round=0}};
+            s.Actor=0; s.Turn.Stub=stub;
+            var draw=new DrawBag(99);
+            int target=who,value=power;
+            TurnTable.Card(s,draw,ref target,ref value);
+            Check(target==who && value==power && draw.Pick(100000)==new DrawBag(99).Pick(100000),
+                "opening unexpectedly applied ride "+venue+"/"+stub);
+        }
+    }
+
     static void TurnChecks()
     {
+        OpeningTickets();
         int[] mix=new int[5];
         for(int i=1;i<=TurnTable.Tickets;i++) mix[(int)TurnTable.Kind(i)]++;
         Check(mix.SequenceEqual(new[]{148,4,4,4,40}),"wheel ranges");
