@@ -16,6 +16,7 @@ namespace Sillyeok
             MainEntry("shelf","명장면 보관함","F",20,713,314,Milk);
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
             Button("pause","끝내기",204,807,100,52,Indigo,20);
+            Button("turnFilm","F2   사건 시연",314,807,175,52,Sun,19);
         }
         void MainEntry(string id,string title,string index,float x,float y,float w,int color)
         {
@@ -61,8 +62,8 @@ namespace Sillyeok
             Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:bossTrial?"막차 원정  /  보스 연습":nightMode?"막차 원정  /  혼자 출발":"연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
                 trialZone>=0?"이 구역까지 온 장비를 뽑아. 동료 셋과 길 세 곳을 통과하면 성공! 수첩에 기록되지 않아.":
                 bossTrial?"동료 셋과 12칸을 모두 뽑고 마지막 보스만 상대해. 연습 결과는 근무 수첩에 남지 않아.":
-                nightMode?"친구 셋은 자동으로 뛰어. 여섯 구역을 지나며 기질과 장비를 뽑아. 누굴 골라도 확률은 같아.":
-                "세 판 이기면 휴게실에 호랑이 베개가 생겨. 나머지 셋은 알아서 뛰어. 누굴 골라도 확률은 같아.");
+                nightMode?"매 턴 네 장 중 하나를 골라. 동료 셋은 알아서 뽑아. 여섯 구역을 지나며 기질과 장비가 쌓여.":
+                "매 턴 네 장 중 하나를 골라. 동료 셋은 알아서 뽑아. 세 판 이기면 휴게실에 호랑이 베개가 생겨.");
             for(int i=0;i<4;i++) {
                 float x=70+i*370;
                 bool chosen=i==selected;
@@ -197,14 +198,23 @@ namespace Sillyeok
             ui.Box(97,81,1402,733,Ink,23);
             ui.Badge(157,121,238,58,Sun);
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
-            ui.Words(home?"방향은 뽑기, 체력은 다 같이!":network?"온라인 경기는 계속 진행 중이야.":"연습 경기를 잠시 멈췄어.",
+            bool cards=home || game?.Turn!=null;
+            ui.Words(home?"다 같이 한 장씩 뽑고, 체력은 함께 써.":network?"온라인 경기는 계속 진행 중이야.":"연습 경기를 잠시 멈췄어.",
                 432,112,973,70,34,White,TextAnchor.MiddleLeft);
             ui.Box(152,211,1292,4,Indigo);
             ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
-            GuideRow(311,moveKey,"뽑힌 방향으로 이동");
-            GuideRow(382,attackKey,"공격 시도");
-            GuideRow(453,dodgeKey,"회피 시도");
-            GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
+            if(cards) {
+                GuideRow(311,TurnKey(0)+" / "+dodgeKey,"휘두르기   /   점프");
+                GuideRow(382,dashKey+" / "+slamKey,"돌진   /   내려찍기");
+                GuideRow(453,"F2   /   F3","턴 추첨표   /   자동 선택");
+                GuideRow(524,moveKey,"결과 공개 중 무작위 이동");
+                ui.Words("한 턴에 한 장만 골라. 카드마다 동작은 달라도 확률은 같아.",166,740,555,44,18,Aqua,Left);
+            } else {
+                GuideRow(311,moveKey,"뽑힌 방향으로 이동");
+                GuideRow(382,attackKey,"공격 시도");
+                GuideRow(453,dodgeKey,"회피 시도");
+                GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
+            }
             GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
             GuideRow(666,historyHint,OnNight?"직원증, 장비와 최근 사건":"확률, 사고 빙고, 도장과 최근 사건");
             ui.Box(744,251,4,384,Indigo);
@@ -217,7 +227,7 @@ namespace Sillyeok
             VolumeRow("effects","효과음",effectsLevel,390);
             Button("feedback","V     "+FeedbackText,798,482,622,61,Milk,22);
             Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",798,562,291,61,Milk,22);
-            Button("recent",showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,562,319,61,showHands?Aqua:Milk,22);
+            Button("recent",cards?(showHands?"선택 중   직전 결과":"선택 중   내 특성"):showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,562,319,61,showHands?Aqua:Milk,22);
             Button("keyEdit","키 바꾸기",274,234,179,57,Sun,23);
             Button("coach",GuideLabel,472,234,227,57,coaching?Aqua:Milk,22);
         }

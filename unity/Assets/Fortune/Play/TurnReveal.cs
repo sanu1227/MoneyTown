@@ -46,7 +46,7 @@ namespace Sillyeok
             }
             float close=feedback==0?0:Smooth((age-37)/8f);
             float pop=feedback==0?0:Mathf.Exp(-age*.37f)*Mathf.Cos(age*.82f);
-            float top=169+42*pop-108*close;
+            float top=106+29*pop-14*close;
             int color=DrawColors[(int)t.Kind];
             float alpha=(1-close)*.32f;
             ui.Box(0,0,1600,731,Ink,0,alpha);
@@ -62,18 +62,47 @@ namespace Sillyeok
                     else ui.Box(point.x,point.y,13,27,i%3==1?color:Milk,0,.85f,i*37+age*11);
                 }
             }
-            ui.Box(336,top+9,934,207,Ink,31);
-            ui.Box(324,top,934,207,color,31);
-            ui.Box(333,top+7,916,193,Ink,29);
-            ui.Box(349,top+14,216,179,color,26);
-            ui.Words(TurnTable.Categories[(int)t.Kind],367,top+22,173,69,44,Ink);
-            ui.Words(t.Stub.ToString("000")+" / 200",368,top+86,159,44,25,Ink);
-            ui.Words("0.5%",356,top+121,163,62,35,Ink);
-            for(int j=0;j<10;j++) ui.Box(577-j*2.6f,top+16+j*17,4,9,Milk,0,.75f);
-            ui.Words(TurnTable.Name(game,t.Stub),591,top+8,615,81,51,color);
+            bool health=t.FoeChange!=0 || t.TeamChange!=0;
+            bool both=t.TeamChange!=0 && t.FoeChange!=0;
+            float x=health?166:356, width=health?1334:934;
+            ui.Box(x+12,top+9,width,207,Ink,31);
+            ui.Box(x,top,width,207,color,31);
+            ui.Box(x+9,top+7,width-18,193,Ink,29);
+            ui.Box(x+25,top+14,216,179,color,26);
+            ui.Foil(t.Stub,x-33,top+104,1.08f+.21f*pop,feedback>0?age:0);
+            ui.Words(TurnTable.Categories[(int)t.Kind],x+76,top+22,145,69,42,Ink);
+            ui.Words(t.Stub.ToString("000")+" / 200",x+76,top+86,142,44,23,Ink);
+            ui.Words("0.5%",x+71,top+121,139,62,35,Ink);
+            for(int j=0;j<10;j++) ui.Box(x+253-j*2.6f,top+16+j*17,4,9,Milk,0,.75f);
+            float body=health?573:630;
+            ui.Words(TurnTable.Name(game,t.Stub),x+261,top+8,body,81,51,color);
             string rule=t.Stub==12?"우리 카드가 모두 "+NameOf(t.Star)+"에게 몰린다":TurnTable.Rule(game,t.Stub);
-            ui.Words(rule,583,top+85,627,57,29,Milk);
-            ui.Words(TurnChanges(t,"이번 턴에만 적용"),572,top+143,619,42,23,Aqua);
+            ui.Words(rule,x+253,top+85,body,57,29,Milk);
+            string hint=t.PowerChange!=0?"합동기   "+(game.Charge-t.PowerChange)+"   ›   "+game.Charge:
+                t.Stub==11?"위력 1과 8이 나올 확률은 각각 50%":
+                t.Stub==1 && Street?"다음 무리에는 적용되지 않아":
+                t.Stub==6?"회복 카드의 대상이 적으로 바뀜":
+                t.Stub==9?"현재 전투 중인 적만 교환":
+                t.Stub==1 || t.Stub==2 || t.Stub==5?"추첨 즉시 적용":"이번 턴에만 적용";
+            ui.Words(hint,x+246,top+143,body,42,23,Aqua);
+            if(!health) return;
+            float right=x+856+(feedback==0?0:24*(1-Smooth((age-2)/7)));
+            if(t.TeamChange!=0) ChangeTicket(true,right,top+(both?16:61),game.Team,t.TeamChange,age);
+            if(t.FoeChange!=0) ChangeTicket(false,right,top+(both?108:61),game.Enemy,t.FoeChange,age);
+        }
+
+        void ChangeTicket(bool team,float x,float y,int current,int delta,float age)
+        {
+            int color=(delta>0)==team?Mint:Coral;
+            ui.Badge(x,y,429,82,Milk,14);
+            ui.Box(x+10,y+6,119,66,Ink,12);
+            ui.Words(team?"팀 체력":"적 체력",x+16,y+6,105,65,23,Milk);
+            ui.Words((current-delta).ToString(),x+134,y+3,88,67,31,Indigo);
+            ui.Words("›",x+211,y-2,35,73,45,Ink);
+            ui.Box(x+252,y+6,166,66,color,10);
+            ui.Words(current.ToString(),x+251,y+4,91,65,39,Ink);
+            ui.Words(Plus(delta),x+331,y+6,76,65,23,Ink);
+            if(feedback>0) ui.Box(x+15,y+71,396*Smooth((age-3)/13),5,Ink,2);
         }
 
         string TurnChanges(TurnState t,string fallback)

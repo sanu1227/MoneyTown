@@ -49,6 +49,67 @@ namespace Sillyeok
             }
         }
 
+        // The central stub gets its own reaction beat. Pose offsets are
+        // gone before the first strike. No role, target or damage is changed.
+        void RespondToTicket(float tick)
+        {
+            var t=game.Turn;
+            if(t.Step!=TurnStep.Showing || t.Stub>TurnTable.Rare) return;
+            float age=tick-t.At;
+            float open=feedback==0?1:Smooth(age/5)*(1-Smooth((age-37)/8));
+            for(int i=0;i<game.Count+(Street?Trip.Units:1);i++) {
+                int slot=i<game.Count?i:BossSlot+i-game.Count;
+                ref var person=ref cast[slot];
+                bool boss=!Street && slot==BossSlot;
+                if(boss) person.Size*=1-.17f*open;
+                float room=331+person.Size+(slot<BossSlot?53:0);
+                person.Ground.y+=Mathf.Max(0,room-person.Ground.y)*open;
+            }
+            if(feedback==0) return;
+            float level=feedback==2?1:.35f;
+            float pulse=Smooth(age/6)*(1-Smooth((age-32)/11))*level;
+            for(int i=0;i<game.Count;i++) {
+                ref var f=ref cast[i];
+                float bounce=Hop((age-4-i*2)/19);
+                float side=f.Left?-1:1;
+                switch(t.Stub) {
+                    case 1: case 2: case 3: case 4:
+                        if(bounce>0 && feedback==2) f.Pose=2;
+                        f.Lift+=46*bounce*level;
+                        f.Tilt+=12*side*bounce*level;
+                        break;
+                    case 5: case 6: case 7: case 8:
+                        if(pulse>.5f) f.Pose=3;
+                        f.Tilt-=side*pulse*(8+5*Mathf.Cos(age*1.2f+i));
+                        f.Lift+=t.Stub==7?34*bounce*level:0;
+                        if(t.Stub==5 || t.Stub==7) f.Tint=pulse>.42f?0xffbca3:White;
+                        break;
+                    case 9:
+                        f.Lift+=pulse*(17+14*Mathf.Sin(age*.26f+i));
+                        f.Tilt+=pulse*11*Mathf.Sin(age*.27f);
+                        break;
+                    case 10:
+                        float flip=Smooth((age-5-i*1.4f)/23);
+                        f.Lift+=level*Hop(flip)*55;
+                        f.Tilt+=feedback==2?360*flip*side:9*side*Hop(flip);
+                        break;
+                    case 11:
+                        f.Tilt+=13*pulse*Mathf.Cos(age*.67f+i);
+                        f.Lift+=19*pulse*Mathf.Abs(Mathf.Sin(age*.32f+i));
+                        break;
+                    case 12:
+                        if(i==t.Star) {
+                            f.Lift+=pulse*50;
+                            if(pulse>.41f) f.Pose=2;
+                        } else {
+                            f.Left=cast[t.Star].Ground.x<f.Ground.x;
+                            f.Tilt+=pulse*(f.Left?-14:14);
+                        }
+                        break;
+                }
+            }
+        }
+
         void TurnBattle(HitBeat beat,float wind)
         {
             var s=game;
@@ -69,11 +130,21 @@ namespace Sillyeok
             else Button("turnRecord","기록",1344,19,126,56,Milk,20);
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
             else Button("pause","메뉴",1476,19,106,56,Milk,20);
-            if(t.Picking) OrderLine(414,90,772,false);
+            if(t.Picking) {
+                OrderLine(414,90,772,false);
+                if(coaching && sample==null && t.Id<=4 && !turnGuide) {
+                    string tip=t.Id==1?"한 장을 클릭하거나 아래 키를 눌러. 모두 고르면 시작!":
+                        t.Id==2?"아래 초상화에 친구별로 지난 턴의 결과가 남아.":
+                        t.Id==3?"F2로 사건 확률을 확인해. F3을 누르면 자동으로 골라.":
+                        "순서는 매 턴 바뀌어. 맨 왼쪽부터 한 명씩 행동해.";
+                    ui.Box(423,147,752,47,Ink,9,.92f);
+                    ui.Words(tip,440,147,718,45,21,Milk);
+                }
+            }
             else if(expedition) {
                 if(!Street || !StreetBanner(beat)) NightCallout(beat,wind);
                 string condition=StatLine(Trip.On(-1));
-                if(condition!="") {
+                if(condition!="" && t.Step!=TurnStep.Showing) {
                     ui.Box(1203,91,372,38,Ink,9,.94f);
                     ui.Words(condition,1219,90,340,38,19,Aqua);
                 }
@@ -221,7 +292,7 @@ namespace Sillyeok
                 (foe!=0?"적 "+Plus(foe)+"   ":"")+(ally!=0?"팀 "+Plus(ally):"");
             if(count!=0 && bodyText=="") bodyText="변화 없음";
             if(count>1) bodyText+="  ·  "+count+"타";
-            if(t.Picking && count!=0) bodyText="직전  "+bodyText;
+            if(t.Picking && count!=0) bodyText=showHands?"직전  "+bodyText:"";
             string effect=OnNight?StatLine(Trip.On(i)):"";
             if(bodyText=="") bodyText=OnNight?C.Family[Trip.Kits[i].Main]:Roster.Seals[game.Players[i].LastSeal];
             ui.Words(bodyText,x+94,842,body,30,19,hot?Ink:ally<0 || foe>0?Coral:Aqua,Left);

@@ -69,7 +69,7 @@ namespace Sillyeok
 
         bool StampTurn(int verb)
         {
-            if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || inspecting || turnGuide) return false;
+            if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || ShowingHistory || turnGuide) return false;
             var t=game.Turn;
             if(t.Chosen(me) || (sentTurn==t.Id && Clock-sentAt<.75f)) return false;
             if(network) _=link.Command("stamp",verb,room.Run,t.Id);

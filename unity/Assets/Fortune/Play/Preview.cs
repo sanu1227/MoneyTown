@@ -303,8 +303,8 @@ namespace Sillyeok
             const int frames=36*MovieFps;
             BeginRecording(frames,out var melody,out var rhythm);
             CheckThat(Notes.Shifts==0 && Notes.Shelf==1,"clean capture book");
-            int[] cuts={0,750,1290,1545,1695,1845,1995};
-            int[] hands={120,54,12,3,3,3};
+            int[] cuts={0,723,1290,1545,1695,1845,1995};
+            int[] hands={99,36,12,3,3,3};
             int[] scenes={4,1,8,24,48,66};
             int part=0,seen=0,results=0,contacts=0,choices=0;
             selected=2;

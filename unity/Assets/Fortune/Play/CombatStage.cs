@@ -96,7 +96,7 @@ namespace Sillyeok
             }
 
             if(Street) for(int i=0;i<s.Count;i++) RoadFooting(ref cast[i],i);
-            if(TurnFight) MakeRoom();
+            if(TurnFight) { MakeRoom(); RespondToTicket(tick); }
             if(!Replay && StreetWindup && s.Phase==Phase.Fight && wind<=4.5f && s.Cause!=Technique.Overtime) {
                 float t=Smooth((4.5f-wind)/3);
                 LeanBack(s.Actor,s.Verb,t);

@@ -36,6 +36,13 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             selected=2; feedback=2;
+            Shot("home");
+            Select("turnFilm"); yield return end;
+            Select("turnFilmBack"); yield return end;
+            CheckThat(page==Page.Home,"title to cinema and back");
+            Select("settings"); yield return end;
+            Shot("settings");
+            Select("pause"); yield return end;
             Practice(188);
             yield return end;
             CheckThat(game.Turn!=null && !OnNight,"quick turns");
@@ -154,6 +161,18 @@ namespace Sillyeok
                 CheckThat(sample!=null && !SampleFinished && Trip.IsStreetTrial && Trip.Valid(game) &&
                     game.Picking && !studyOdds,"scene ready "+index);
                 if(index==1 || index==4 || index==8) Shot("start"+index);
+                for(int j=0;j<game.Count;j++) {
+                    var hero=cast[j];
+                    for(int enemy=0;enemy<Trip.Units;enemy++) {
+                        if((visibleUnits&(1<<enemy))==0) continue;
+                        var other=cast[BossSlot+enemy];
+                        Vector2 d=hero.Chest-other.Chest;
+                        CheckThat(Mathf.Abs(d.x)>=.38f*(hero.Size+other.Size) ||
+                            Mathf.Abs(d.y)>=.36f*(hero.Size+other.Size),"crowded scene "+index+" seat "+j);
+                    }
+                }
+                if(index==6 || index==12) feedback=0;
+                if(index==7 || index==13) feedback=2;
                 Select(TurnButtons[index%4]);
                 int cap=600;
                 while(!SampleFinished && --cap>0) {

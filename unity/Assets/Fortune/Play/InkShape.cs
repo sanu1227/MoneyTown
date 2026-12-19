@@ -130,6 +130,13 @@ namespace Sillyeok
 
         PierCue lights;
         RideMotion road;
+        int foil;
+        float foilScale,foilAge;
+        internal void Foil(int ticket,float scale,float tick)
+        {
+            mode=16; foil=ticket; foilScale=scale; foilAge=tick;
+            SetVerticesDirty();
+        }
         internal void Midway(RideMotion motion,bool front)
         {
             mode=front?15:14;
@@ -272,6 +279,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==16) {
+                new MidwayInk(mesh,default).Foil(foil,foilScale,foilAge);
+                return;
+            }
             if(mode==14 || mode==15) {
                 new MidwayInk(mesh,road).Draw(mode==15);
                 return;

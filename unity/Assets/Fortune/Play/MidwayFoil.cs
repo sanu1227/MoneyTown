@@ -1,0 +1,183 @@
+using static UnityEngine.Mathf;
+
+namespace Sillyeok
+{
+    // Twelve little fairground enamel pins. The outer paper edge separates
+    // them from both the dark ticket and the rich silhouettes of the rides.
+    internal partial struct MidwayInk
+    {
+        public void Foil(int ticket,float zoom,float clock)
+        {
+            int accent=ticket<=4?Gold:ticket<=8?Cherry:0xcf77ff;
+            float angle=Sin(clock*.32f);
+            float bob=Sin(clock*.23f);
+            At(804,458,zoom);
+            Dot(0,0,93,K,.85f);
+            At(800,450,zoom,-9+4*angle);
+            Dot(0,0,95,K);
+            Dot(0,0,91,White);
+            Dot(0,0,84,K);
+            Dot(0,0,81,accent);
+            Dot(0,0,68,K);
+            Dot(0,0,65,Navy);
+            for(int i=0;i<18;i++) {
+                float t=i*Tau/18+clock*.042f;
+                Dot(74*Cos(t),74*Sin(t),3.5f,(i%3==0?K:White),.9f);
+            }
+            Arc(0,0,63,63,3.4f,4.86f,5,White,.32f);
+            switch(ticket) {
+                case 1:
+                    // The clamp snaps down on the exit stamp.
+                    float h=-9*Abs(angle);
+                    Tile(0,40,104,20,4,White,5);
+                    Tile(0,38,84,9,2,Cherry,2);
+                    Tile(0,h+8,83,20,6,Peach,5);
+                    Tile(0,h-10,23,30,6,Gold,4);
+                    Ball(0,h-34,24,Cherry,Berry,4);
+                    L(-22,5+h,26,h+5,5,Cream);
+                    Spark(49,17,15,Gold);
+                    Spark(-57,22,10,Gold);
+                    break;
+                case 2:
+                    Tile(0,1,109,74,9,Gold,6);
+                    Tile(0,0,94,57,6,Cream,3);
+                    for(int i=0;i<2;i++) {
+                        float x=i==0?-16:16;
+                        Arc(x,0,23,19,0,Tau,12,K);
+                        Arc(x,0,20,16,0,Tau,7,Cherry);
+                    }
+                    Dot(-54,0,9,K); Dot(54,0,9,K);
+                    Spark(37,-35,17+4*angle,White); Spark(-40,39,13,White);
+                    break;
+                case 3:
+                    for(int j=0;j<5;j++) Dot(-6,5,55-12*j,j==0?K:j%2==0?Cherry:White);
+                    float d=7+Max(0,angle)*5;
+                    L(d-9,-d+9,54,-54,12,K);
+                    L(d-9,-d+9,54,-54,5,Gold);
+                    Q(25,-26,30,-48,55,-73,54,-50,K);
+                    Q(28,-28,35,-47,51,-64,50,-48,Sky);
+                    Q(25,-26,52,-30,76,-58,51,-54,K);
+                    Q(36,-33,50,-36,65,-51,51,-51,Teal);
+                    Spark(-5,5,13+3*angle,White);
+                    break;
+                case 4: case 8:
+                    Crest(ticket==4?Sky:Cherry);
+                    if(ticket==4) {
+                        Box(0,0,61,24,K); Box(0,0,24,61,K);
+                        Box(0,0,54,16,White); Box(0,0,16,54,White);
+                        Spark(42,-35,13,White);
+                    } else {
+                        for(int row=0;row<3;row++) {
+                            int n=row==2?2:3;
+                            for(int j=0;j<n;j++)
+                                Tile((j-(n-1)*.5f)*23,-19+row*20,20,17,2,j==1?Peach:Cream,1.8f);
+                        }
+                    }
+                    break;
+                case 5:
+                    EnamelHeart();
+                    Arc(15,-8,20,23,PI,Tau,12,K);
+                    Arc(15,-8,17,20,PI,Tau,6,Cream);
+                    Tile(15,15,56,49,6,Gold,5);
+                    Box(15,1,45,5,Cream);
+                    Dot(15,13,8,K); T(15,10,8,30,22,30,K);
+                    break;
+                case 6:
+                    Tile(0,-39,32,26,3,Peach,5);
+                    Tile(0,-24,50,16,5,Sky,4);
+                    Ball(0,15,41,0x98e2ff,Blue,5);
+                    E(0,21,35,30,Pink);
+                    E(0,12,34,11,Cherry);
+                    E(-16,6,9,5,White);
+                    Box(0,22,30,9,White); Box(0,22,9,30,White);
+                    for(int j=0;j<3;j++) Dot(30+8*j,-24-8*j+bob*(3+j),6-j,Sky);
+                    break;
+                case 7:
+                    L(5,-20,21,-49,11,Peach);
+                    L(20,-48,37,-53,9,Cream);
+                    Tile(1,-27,25,19,4,Blue,5);
+                    Dot(-5,16,45,K); Dot(-5,16,39,0x45426a); Dot(1,23,31,0x22213b);
+                    E(-23,-5,12,6,White);
+                    for(int i=0;i<2;i++) {
+                        float x=-15+26*i;
+                        L(x-7,7,x+7,19,5,MilkGold);
+                        L(x+7,7,x-7,19,5,MilkGold);
+                    }
+                    Arc(-1,43,13,12,PI,2*PI,5,White);
+                    Star(41,-51,24+angle*4,Cherry,clock*.12f);
+                    Star(41,-51,16+angle*6,Gold,-clock*.09f);
+                    Dot(41,-51,6,White);
+                    break;
+                case 9:
+                    EnamelHeart();
+                    for(int i=0;i<2;i++) {
+                        float dir=i==0?1:-1;
+                        float yy=i==0?-22:22;
+                        float dx=dir*(4+angle*6);
+                        L(-49*dir+dx,yy,36*dir+dx,yy,24,K);
+                        T(26*dir+dx,yy-26,69*dir+dx,yy,26*dir+dx,yy+26,K);
+                        L(-45*dir+dx,yy,38*dir+dx,yy,14,i==0?Sky:Gold);
+                        T(33*dir+dx,yy-16,59*dir+dx,yy,33*dir+dx,yy+16,i==0?Sky:Gold);
+                    }
+                    break;
+                case 10:
+                    At(800,450,zoom,clock*6.5f);
+                    Dot(0,0,59,K);
+                    for(int i=0;i<2;i++) {
+                        int hue=i==0?Sky:Cherry;
+                        Arc(0,0,54,54,PI*i,PI*(i+1),6,hue);
+                        Dot(0,(i==0?1:-1)*26,22,hue);
+                        L(-14,(i==0?1:-1)*26,14,(i==0?1:-1)*26,8,K);
+                        if(i==0) L(0,13,0,39,8,K);
+                    }
+                    break;
+                case 11:
+                    At(778,433,zoom,-14+8*bob);
+                    Tile(0,0,60,60,9,Cream,5);
+                    E(0,0,12,12,Cherry);
+                    At(820,468,zoom,16-8*bob);
+                    Tile(0,0,61,61,9,Gold,5);
+                    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++)
+                        if(i!=0 || j!=0) Dot(17*i,17*j,5.5f,K);
+                    break;
+                case 12:
+                    Star(0,0,66,K); Star(0,0,55,Gold);
+                    Star(0,0,38,MilkGold);
+                    E(-10,-4,5,10,K); E(10,-4,5,10,K);
+                    Arc(0,5,11,10,0,PI,5,K);
+                    T(-35,-46,-28,-69,-9,-51,K); T(-30,-48,-27,-61,-17,-50,Gold);
+                    Spark(51,-31,17,White);
+                    break;
+            }
+            At(800,450,zoom);
+            Spark(68,-57,15+5*angle,White);
+            Spark(-75,43,11+4*bob,White);
+        }
+
+        const int MilkGold=0xffed88;
+        void EnamelHeart()
+        {
+            for(int layer=0;layer<2;layer++) {
+                int ink=layer==0?K:Cherry;
+                int r=layer==0?34:29;
+                Dot(-23,-17,r,ink);
+                Dot(23,-17,r,ink);
+                float edge=r*1.58f;
+                T(-edge,3,edge,3,0,edge+6,ink);
+            }
+            E(-28,-31,10,6,White,.9f);
+        }
+
+        void Crest(int color)
+        {
+            for(int i=0;i<2;i++) {
+                float x=i==0?56:51,top=i==0?-55:-49;
+                int ink=i==0?K:color;
+                Q(0,top,x,top+16,x-9,20,0,x+5,ink);
+                Q(0,top,-x,top+16,-x+9,20,0,x+5,ink);
+            }
+            Q(0,-47,48,-33,39,19,0,51,K,.18f);
+            L(-41,-26,-36,9,4,White);
+        }
+    }
+}

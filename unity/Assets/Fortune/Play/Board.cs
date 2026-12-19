@@ -190,6 +190,10 @@ namespace Sillyeok
             Take(active.Plates,ref active.ShapeCount,0,0,1600,900,White,full?1f:.34f,0)
                 .Set(11,full?Mathf.Repeat(seconds,8):.72f);
         }
+        internal void Foil(int ticket,float x,float y,float scale,float age)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-150,y-150,300,300,White,1,0).Foil(ticket,scale,age);
+        }
         internal void Midway(RideMotion motion,bool front=false)
         {
             Take(active.Plates,ref active.ShapeCount,-24,-13.5f,1648,927,White,1,0).Midway(motion,front);

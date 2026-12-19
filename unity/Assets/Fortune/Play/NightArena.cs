@@ -66,15 +66,21 @@ namespace Sillyeok
         {
             int value=enemy?beat.Enemy:beat.Team;
             int max=enemy?game.MaxEnemy:game.MaxTeam;
+            int change=TurnFight && game.Turn.Step==TurnStep.Showing?
+                (enemy?game.Turn.FoeChange:game.Turn.TeamChange):0;
+            float fill=value;
+            if(change!=0 && feedback>0) fill-=change*(1-Smooth((Present-game.Turn.At-2)/14));
             float step=(w-29)/max;
             bool changes=beat.Hit!=null && (beat.Hit.To<0)==enemy && beat.Landed;
             ui.Badge(x,y,w,h,Milk,14);
             ui.Box(x+12,y+8,w-24,h-16,Ink,9);
             if(changes && beat.BarTrail>0)
                 ui.Box(x+14,y+9,step*Mathf.Min(max,value-beat.Hit.Delta*beat.BarTrail),h-18,0xff914b,6);
-            if(value>0) {
-                ui.Box(x+14,y+9,step*value,h-18,enemy?Chili:0x08baab,6);
-                ui.Box(x+15,y+10,step*value,5,White,4,.44f);
+            if(change!=0 && feedback>0 && fill!=value)
+                ui.Box(x+14,y+9,step*Mathf.Max(value,value-change),h-18,change>0?Mint:Coral,6);
+            if(fill>0) {
+                ui.Box(x+14,y+9,step*fill,h-18,enemy?Chili:0x08baab,6);
+                ui.Box(x+15,y+10,step*fill,5,White,4,.44f);
             }
             if(changes && feedback>0 && beat.HealingTrail>0)
                 ui.Box(x+14+step*(value-beat.Hit.Delta),y+9,step*beat.Hit.Delta,h-18,0xbaff60,6,beat.HealingTrail);
