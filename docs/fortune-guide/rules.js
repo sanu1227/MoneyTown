@@ -28,6 +28,27 @@ function pick(list, rng) {
   return list[Math.floor(rng() * list.length)];
 }
 
+// One shared draw per turn. The guide exposes the public ticket ranges
+// only, without simulating party equipment, targeting or a combat roll.
+function ticketAt(zone, number) {
+  if (!Number.isInteger(zone) || zone < 0 || zone >= turnTickets.devices.length ||
+      !Number.isInteger(number) || number < 1 || number > 200) throw new RangeError('ticket');
+  const { names, rules, categories, devices, faces } = turnTickets;
+  if (number <= 12) return {
+    number, kind: categories[1 + Math.floor((number - 1) / 4)], title: names[number],
+    rule: rules[number], rate: 0.5, color: Math.floor((number - 1) / 4)
+  };
+  if (number <= 52) {
+    const side = number <= 32 ? 0 : 1;
+    return {
+      number, kind: side ? '상대 편' : '우리 편', title: devices[zone], rate: 10,
+      rule: faces[2 * Math.floor(zone / 5) + side], color: 3 + side
+    };
+  }
+  return { number, kind: categories[0], title: '평소대로', rate: 74,
+    rule: '추가 사건 없이 각자 행동해.', color: 5 };
+}
+
 function shuffled(list, rng) {
   const copy = list.slice();
   for (let end = copy.length - 1; end > 0; end--) {

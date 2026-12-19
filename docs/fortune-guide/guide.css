@@ -682,3 +682,71 @@ tr.same { color: var(--muted); background: #e7e7df; }
   .loud { font-size: 14px; }
   .part b { font-size: 13px; }
 }
+
+/* Every venue uses the same 200 numbers. The two ride faces follow the
+   station selection and stay beside the match preview at all breakpoints. */
+.ride-card {
+  margin: 18px 0 0; padding: 15px 18px;
+  border: var(--edge); border-radius: 5px; box-shadow: 3px 4px 0 var(--ink);
+  background: var(--milk); display: grid;
+  grid-template-columns: minmax(0,1fr) auto; gap: 4px 15px;
+  font-size: 14px;
+}
+.ride-card > div { display: flex; align-items: center; gap: 10px; font-size: 19px; margin-bottom: 4px; }
+.ride-card small { padding: 2px 9px; background: var(--ink); color: var(--lemon); font-size: 13px; border-radius: 3px; }
+.ride-card p { margin: 0; grid-column: 1; }
+.ride-card p b { margin-right: 10px; color: var(--blue); }
+.ride-card p + p b { color: #b82144; }
+#turn-draw, #see-tickets {
+  padding: 11px 14px; background: var(--lemon); color: var(--ink); border: var(--edge);
+  border-radius: 4px; box-shadow: 2px 2px 0 var(--ink);
+  align-self: center; justify-self: center; white-space: nowrap;
+}
+#see-tickets { grid-column: 2; grid-row: 1 / 4; font-size: 15px; }
+#turn-draw:hover, #see-tickets:hover { background: var(--aqua); }
+#turn-draw:active, #see-tickets:active { box-shadow: none; transform: translate(2px,2px); }
+.stub-reader {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; background: var(--ink); color: white;
+  border-radius: 6px; padding: 12px 18px; margin: 12px 0 14px;
+}
+#ticket-text { display: grid; gap: 2px; }
+#ticket-text strong { color: var(--lemon); font-size: 22px; }
+#ticket-text small { font-weight: 700; color: var(--aqua); }
+#ticket-text span { font-size: 15px; }
+.ticket-key { display: grid; gap: 4px; grid-template-columns: repeat(6,minmax(0,1fr)); margin: 12px 0; }
+.ticket-key button { font-size: 13px; border: 2px solid var(--ink); min-height: 36px; font-weight: 800; border-radius: 4px; padding: 3px; }
+#ticket-matrix { display: grid; gap: 3px; grid-template-columns: repeat(20,minmax(0,1fr)); }
+#ticket-matrix button {
+  scroll-margin-block: 128px 12px;
+  letter-spacing: 0; font: 700 13px/1.2 Arial,sans-serif; position: relative;
+  border-radius: 3px; min-height: 28px; color: var(--ink); padding: 0;
+  box-shadow: inset 0 0 0 1px #15153022;
+}
+.wheel-guide .tone0 { background: var(--lemon); }
+.wheel-guide .tone1 { background: #ff8582; }
+.wheel-guide .tone2 { background: #d4aaff; }
+.wheel-guide .tone3 { background: #87f3b5; }
+.wheel-guide .tone4 { background: #ffbb83; }
+.wheel-guide .tone5 { background: #e2e6f3; }
+.ticket-key button:hover, #ticket-matrix button:hover { text-decoration: underline; }
+#ticket-matrix button[aria-pressed="true"] {
+  background: var(--ink); color: white; box-shadow: 0 0 0 2px var(--ink);
+}
+#ticket-matrix button:focus-visible, .ticket-key button:focus-visible { z-index: 1; outline-offset: 0; }
+@media (max-width: 770px) {
+  #ticket-matrix { grid-template-columns: repeat(10,minmax(0,1fr)); }
+  .ticket-key { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 590px) {
+  .ride-card { padding: 12px 15px; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  #see-tickets { grid-column: 1; grid-row: auto; width: 100%; margin-top: 4px; }
+  .stub-reader { display: grid; grid-template-columns: 1fr; padding: 12px; }
+  #ticket-text strong { font-size: 19px; }
+  #turn-draw { width: 100%; }
+  #ticket-matrix button { font-size: 11px; scroll-margin-block-start: 186px; }
+  .ticket-key button { font-size: 12px; }
+}
+@media (max-height: 520px) { .stub-reader { position: static; } }
+@media (max-width: 355px) { #ticket-matrix { grid-template-columns: repeat(8,minmax(0,1fr)); } }

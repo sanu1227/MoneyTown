@@ -80,3 +80,28 @@ if(process.argv.includes('--check')) {
     throw Error('NightCatalog.cs is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(output,source);
 console.log(`NightCatalog: ${parts.length} parts, ${partners.length*2} forms, ${names.length} suits, ${fights.length} encounters.`);
+
+// The printed stubs, zone-specific names and effects are maintained in the
+// executable rules. Copy just the public table into the offline field guide.
+const turns=fs.readFileSync(path.join(path.dirname(output),'TurnTable.cs'),'utf8');
+function readArray(id, length) {
+  const match=turns.match(new RegExp('string\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
+  assert(match, 'Missing turn data '+id);
+  const list=JSON.parse('['+match[1].trim().replace(/,$/,'')+']');
+  assert.equal(list.length,length);
+  return list;
+}
+assert.match(turns,/int Tickets=200, Rare=12, RideFace=20, LastRide=Rare\+RideFace\*2/);
+const printable={
+  names:readArray('Names',13), rules:readArray('Rules',13),
+  categories:readArray('Categories',5), devices:readArray('Rides',zones.length),
+  faces:readArray('RideRules',sections.length*2)
+};
+const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
+const indexText='// Generated from TurnTable.cs by scripts/Sync-Night.cjs\nconst turnTickets = '+
+  JSON.stringify(printable,null,2)+';\n';
+if(process.argv.includes('--check')) {
+  if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
+    throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
+} else fs.writeFileSync(tablePath,indexText);
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 30 rides.');

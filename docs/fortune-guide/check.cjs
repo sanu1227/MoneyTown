@@ -7,16 +7,16 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const sources = ['parts', 'builds', 'stages', 'rules'].map(f =>
+const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
   readFileSync(join(__dirname, f + '.js'), 'utf8')).join('\n');
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -123,6 +123,21 @@ near(pair,0.5724489795918365);
 distinct(sections.map(s => s.section), 6);
 const zones = sections.flatMap(s => s.zones);
 distinct(zones.map(z => z.name),30);
+distinct(turnTickets.devices, zones.length);
+distinct(turnTickets.names.slice(1), 12);
+assert.equal(turnTickets.rules.length, 13);
+for (let z = 0; z < zones.length; z++) {
+  const range = Array.from({ length: 200 }, (_, k) => ticketAt(z, k + 1));
+  assert.deepEqual([0,1,2,3,4,5].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,148]);
+  for (const t of range) {
+    assert.ok(t.title && t.rule && t.kind);
+    assert.equal(t.rate, range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
+  }
+  assert.equal(range[12].rule, turnTickets.faces[2 * Math.floor(z / 5)]);
+  assert.equal(range[51].rule, turnTickets.faces[2 * Math.floor(z / 5) + 1]);
+}
+for (const i of [-1, 0, 201, 6.1]) assert.throws(() => ticketAt(0,i));
+console.log('Turn checks · 30 venues × 200 tickets, 12 rare outcomes and both ride faces.');
 distinct(zones.map(z => z.goals.join('/')), 30);
 distinct(streetGoals.map(g => g[0]), 6);
 distinct(streetFloors.map(f => f[0]), 6);

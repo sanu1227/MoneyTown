@@ -271,7 +271,9 @@ function compare() {
 }
 
 function showRules() {
-  openInfo('추첨 규칙', `<p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
+  openInfo('추첨 규칙', `
+    <h3>한 턴에 한 장</h3>
+    <p>매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 평소대로 행동할 확률은 74%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
     <h3>직원증 12칸</h3>
     <p>기질은 16개 중 하나, 무기는 32개 중 하나. 기질과 무기 계열이 같으면 다른 계열을 하나 더 뽑아.</p>
     <p>스킬 둘, 특성 셋, 장비 세 부위, 궁극기 하나는 각각 기질 계열 <b>50%</b>, 보조 계열 <b>30%</b>, 나머지 14계열은 <b>각각 약 1.43%</b>야. 동일한 이름은 중복되지 않아.</p>
@@ -393,9 +395,61 @@ function showFight(announce = false) {
   if (announce) $('announce').textContent = `${title}. ${goal} ${rule}`;
 }
 
+// A paper copy of the game's 200-stub table. Select any number to
+// inspect it, or draw with replacement. No session state leaves the page.
+function ticketChart(zone) {
+  const tickets = Array.from({ length: 200 }, (_, i) => ticketAt(zone, i + 1));
+  const digits = n => String(n).padStart(3, '0');
+  let index = 0, draws = 0;
+  openInfo(mapZones[zone].name + ' · 턴 추첨표',
+    `<div class="wheel-guide">
+      <p>모두 카드를 내면 팀이 함께 <strong>딱 한 장</strong>을 뽑아. 아래 칸은 한 장에 0.5%야. 궁금한 칸을 누르거나 직접 뽑아 봐.</p>
+      <div class="stub-reader">
+        <div id="ticket-text" role="status" aria-live="polite" aria-atomic="true"></div>
+        <button id="turn-draw">${icon('die')}한 장 뽑기</button>
+      </div>
+      <div class="ticket-key" aria-label="종류별 첫 장 보기">${['대박 2%','쪽박 2%','기묘 2%','우리 장치 10%','상대 장치 10%','보통 74%'].map((title, i) =>
+        `<button data-first="${[0,4,8,12,32,52][i]}" class="tone${i}">${title}</button>`).join('')}</div>
+      <div id="ticket-matrix" aria-label="번호 선택" role="group">${tickets.map((t, i) =>
+        `<button class="tone${t.color}" data-stub="${i}" tabindex="-1" aria-label="${digits(t.number)}번 ${t.kind} ${t.title}">${t.number}</button>`).join('')}</div>
+      <p class="hint">뽑은 표는 다시 넣어. 직전에 무엇이 나왔든 다음 턴의 확률은 같아. 실제 게임 첫 화면에서 F2를 누르면 사건별 전투를 직접 볼 수 있어.</p>
+    </div>`, 'large');
+  const grid = $('ticket-matrix');
+  function show(i, focus = false, drawn = false) {
+    const t = tickets[i];
+    grid.children[index].tabIndex = -1;
+    grid.children[index].removeAttribute('aria-pressed');
+    index = i;
+    grid.children[i].tabIndex = 0;
+    grid.children[i].setAttribute('aria-pressed', 'true');
+    $('ticket-text').innerHTML = `<small>${drawn ? draws + '회 추첨' : '번호 보기'} · ${digits(t.number)} / 200</small>
+      <strong>${t.kind} · ${t.title} &nbsp; ${t.rate}%</strong><span>${t.rule}</span>`;
+    if (focus) grid.children[i].focus();
+  }
+  $('turn-draw').onclick = () => {
+    draws++;
+    show(Math.floor(Math.random() * tickets.length), false, true);
+  };
+  for (const b of $('detail').querySelectorAll('[data-first]'))
+    b.onclick = () => show(Number(b.dataset.first));
+  grid.onclick = e => {
+    const b = e.target.closest('[data-stub]');
+    if (b) show(Number(b.dataset.stub), true);
+  };
+  grid.onkeydown = e => {
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    const step = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-cols, ArrowDown:cols, Home:-index, End:199-index };
+    if (!Object.hasOwn(step, e.key)) return;
+    e.preventDefault();
+    show(Math.min(199,Math.max(0,index + step[e.key])), true);
+  };
+  show(0);
+}
+
 function renderMap(focus = false) {
   const line = nights[night];
   const station = line[stop];
+  const zone = mapZones.indexOf(station);
   $('nights').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.night) === night));
   $('stops').innerHTML = line.map((zone, i) =>
     `<button data-stop="${i}" aria-pressed="${stop === i}"><i>${twoDigits(i + 1)}</i><span>
@@ -404,7 +458,15 @@ function renderMap(focus = false) {
     <p class="intro">${station.intro}</p>
     <ol class="fights" aria-label="전투 화면 고르기">${station.fights.map(([name], i) =>
       `<li><button data-fight="${i}" aria-controls="preview"><span>${i < 3 ? (i + 1) + '전 · ' : ''}${missionLabel(station, i)}</span><b>${name}</b></button></li>`).join('')}</ol>
-    <div id="preview"></div><p class="landmark"><b>무대</b>${station.landmark}</p>`;
+    <div id="preview"></div>
+    <section class="ride-card">
+      <div><b>${turnTickets.devices[zone]}</b><small>매 턴 20%</small></div>
+      <p><b>우리 편 10%</b>${ticketAt(zone, 13).rule}</p>
+      <p><b>상대 편 10%</b>${ticketAt(zone, 33).rule}</p>
+      <button id="see-tickets">${icon('die')}턴 추첨표 보기</button>
+    </section>
+    <p class="landmark"><b>무대</b>${station.landmark}</p>`;
+  $('see-tickets').onclick = () => ticketChart(zone);
   showFight();
   if (focus) $('stops').children[stop].focus({ preventScroll: true });
 }
