@@ -161,6 +161,13 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        internal InkShape Prize(float time)
+        {
+            var shape=Take(active.Plates,ref active.ShapeCount,380,163,156,234,Sun,1,0);
+            shape.Prize(time);
+            return shape;
+        }
+
         internal void RidePass(int stage,float press)
         {
             const int x=62,y=10;

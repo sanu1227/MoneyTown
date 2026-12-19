@@ -32,6 +32,8 @@ namespace Sillyeok
             drawnPointer=previousMouse;
             drawnCard=bingoOpen;
             drawnScale=ui.Scale;
+            // The ticket can move without rebuilding the scoreboard and all its labels.
+            if(keep && prizeTicket) prizeTicket.Prize(PrizeTime);
             return keep;
         }
         Frame review;
@@ -175,6 +177,24 @@ namespace Sillyeok
             if(swapPlay!=null) DrawSwap();
         }
 
+        float awardedAt;
+        const float IssueSeconds=.86f;
+        InkShape prizeTicket;
+        float PrizeTime => feedback>1?Mathf.Clamp01((Clock-awardedAt)/IssueSeconds):1;
+
+        static readonly string[] WaitingLines={null,"첫 곡도 안 틀었는데…","오늘도 바다 보며 자야지."};
+        static readonly string[] FilmKeys={"","1   명장면 보기","1~2   명장면 보기","1~3   명장면 보기"};
+
+        void UnvisitedStop(int stage)
+        {
+            float x=64+stage*498;
+            ui.Box(x+10,581,453,146,Ink,15,.52f);
+            ui.Actor(stage==1?"Rivals":"Plush",stage==1?2:0,x+80,714,123,stage==2,opacity:.92f);
+            ui.Words(Roster.Rounds[stage]+" 미진출   ·   "+Roster.Beasts[stage],x+139,585,318,47,22,Slate);
+            ui.Balloon(x+150,638,301,74,x+125,660,false,Milk);
+            ui.Words(WaitingLines[stage],x+164,640,273,68,25,Ink,lettering:lettering);
+        }
+
         void Results()
         {
             var s=game;
@@ -203,6 +223,7 @@ namespace Sillyeok
             ui.Box(66,176,461,362,Milk,16);
             ui.Oval(296,377,231,34,Ink,0,.22f);
             ui.Actor(Roster.Art[hero],s.Won?2:3,288,388,231);
+            if(s.Won) prizeTicket=ui.Prize(PrizeTime);
             ui.Badge(75,182,157,46,Ink);
             ui.Words("오늘의 선수",80,181,144,44,19,Sun);
             ui.Words(NameOf(winner),98,385,394,54,31,Ink);
@@ -258,13 +279,14 @@ namespace Sillyeok
                 ui.Words("재경기 준비  "+ready+" / "+online+"    ·    모두 준비하면 출발!",393,775,510,80,23,Milk,TextAnchor.MiddleLeft);
             } else if(!network) {
                 Button("redraft","선수 바꾸기",70,775,269,80,Milk,25);
-                ui.Words("1~3   명장면 보기",684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
+                ui.Words(FilmKeys[s.Moments.Count],684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
             }
             if(HasCard) {
                 int lines=new BingoView(s.Bingo).Total;
                 Button("bingo","B    "+BingoTitle(lines),1031,31,302,68,lines>0?Sun:Milk,24);
             }
             for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
+            for(int i=s.Stage+1;i<3;i++) UnvisitedStop(i);
             ReceiptButtons();
             EndingTicket();
             if(Invited) Invitation(false);

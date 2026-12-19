@@ -145,6 +145,8 @@ namespace Sillyeok
 
         void PaintPage()
         {
+            // A repaint can return the prize graphic to the shared pool.
+            prizeTicket=null;
             if(albumOpen) Album();
             else switch(page) {
                 case Page.Home: Home(); break;
@@ -360,7 +362,7 @@ namespace Sillyeok
                 if(oddsStage!=game.Stage) StartOdds();
                 if(game.Phase==Phase.Draw) Tone(3);
                 if(game.Phase==Phase.Fight) Tone(4);
-                if(game.Phase==Phase.Result) { Collect(); Tone(game.Won?6:7); }
+                if(game.Phase==Phase.Result) { awardedAt=Clock; Collect(); Tone(game.Won?6:7); }
             }
             UpdateOdds();
         }

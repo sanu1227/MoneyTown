@@ -88,6 +88,36 @@ namespace Sillyeok
             }
         }
 
+        internal void Prize(float time) => Set(13,time);
+
+        // The paper and both glints share one retained graphic. The centre of
+        // its rectangle is beside the portrait, clear of buttons and numbers.
+        void IssueTicket(VertexHelper mesh)
+        {
+            float spring=amount<1?Mathf.Sin(amount*Mathf.PI):0;
+            float ease=1-(1-amount)*(1-amount);
+            var center=new Vector2(-8*spring,-78+95*ease+53*spring);
+            float side=98*(.54f+.46f*ease);
+            float angle=(14-37*(1-ease)+spring*9)*Mathf.Deg2Rad;
+            var right=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+            var up=new Vector2(-right.y,right.x);
+            new DuoArt(mesh,new Rect(0,0,side,side),255).Draw((int)ParkProp.GoldenTicket);
+            var point=UIVertex.simpleVert;
+            for(int i=0;i<mesh.currentVertCount;i++) {
+                mesh.PopulateUIVertex(ref point,i);
+                point.position=center+right*point.position.x+up*point.position.y;
+                mesh.SetUIVertex(point,i);
+            }
+            if(spring<=0) return;
+            void Spark(Vector2 p,float size)
+            {
+                float s=size*spring;
+                DrawStar(mesh,new Rect(p.x-s/2,p.y-s/2,s,s));
+            }
+            Spark(center+new Vector2(-32,-43),22);
+            Spark(center+new Vector2(42,28),31);
+        }
+
         int stop;
         internal void RidePass(int stage,float press)
         {
@@ -235,6 +265,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==13) {
+                IssueTicket(mesh);
+                return;
+            }
             if(mode==12) {
                 new DuoArt(mesh,r,((Color32)color).a,DuoArt.PassWidth,DuoArt.PassHeight).Pass(stop,amount);
                 return;

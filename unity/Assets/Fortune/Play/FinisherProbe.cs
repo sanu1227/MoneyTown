@@ -6,6 +6,77 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        IEnumerator CheckFinishTickets()
+        {
+            var end=new WaitForEndOfFrame();
+            int visited=0,smallest=99,old=feedback;
+            feedback=2;
+            PracticeRate=0;
+            for(uint seed=1;seed<=512 && visited!=15;seed++) {
+                var choice=new Match(seed,0,1,2,3);
+                while(choice.State.Phase!=Phase.Result) choice.Tick();
+                int style=choice.State.Won?3:choice.State.Stage;
+                if((visited&(1<<style))!=0) continue;
+                Practice(seed);
+                while(game.Phase!=Phase.Result) local.Tick();
+                yield return end;
+                CheckThat(game.Won==choice.State.Won && (prizeTicket!=null)==game.Won &&
+                    options[0].Id=="again" && options[0].Active && CanReadEnding,"last ticket only after a win");
+                string result=Wire.Encode(game);
+                if(game.Won) {
+                    awardedAt=Clock-.38f;
+                    yield return end;
+                    CheckThat(prizeTicket && PrizeTime>0 && PrizeTime<1,"animate only while dispensing");
+                    Shot("prize-flight");
+                    awardedAt=Clock-2;
+                }
+                for(int j=0;j<3;j++) {
+                    bool shown=options.Exists(c=>c.Id=="film"+j && c.Active);
+                    CheckThat(shown==(j<=game.Stage),"only played stages have film buttons");
+                }
+                while(pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null)
+                    yield return end;
+                yield return end;
+                yield return end;
+                int missing=0;
+                bool hint=false;
+                foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                    if(!label.isActiveAndEnabled) continue;
+                    int index=System.Array.IndexOf(WaitingLines,label.text);
+                    if(index>0) missing|=1<<index;
+                    else if(label.text==FilmKeys[game.Stage+1]) hint=true;
+                    else continue;
+                    smallest=Mathf.Min(smallest,label.cachedTextGenerator.fontSizeUsedForBestFit);
+                    CheckThat(smallest>=19 && label.cachedTextGenerator.lineCount==1,"readable stop and key");
+                }
+                int expected=game.Stage==0?6:game.Stage==1?4:0;
+                CheckThat(hint && missing==expected && (!game.Won || PrizeTime==1) && renderedResult==game,
+                    "no missed attractions after reaching the final, static score retained");
+                Shot(game.Won?"prize-still":"stopped-"+style);
+                if(game.Won) {
+                    awardedAt=Clock;
+                    for(feedback=1;feedback>=0;feedback--) {
+                        yield return end;
+                        CheckThat(PrizeTime==1 && prizeTicket,"no motion on reduced or muted feedback");
+                    }
+                    feedback=2;
+                    awardedAt=Clock-2;
+                    Select("bingo");
+                    yield return end;
+                    CheckThat(bingoOpen && !prizeTicket,"no retained ticket over a different panel");
+                    Select("closeBingo");
+                    yield return end;
+                    CheckThat(!bingoOpen && prizeTicket,"prize restored after inspecting the card");
+                }
+                CheckThat(result==Wire.Encode(game),"ticket has no effect on match data");
+                visited|=1<<style;
+            }
+            feedback=old;
+            PracticeRate=1;
+            CheckThat(visited==15,"all exit points");
+            Debug.Log("FESTIVAL_LAST_TICKET_OK endings=4 min="+smallest);
+        }
+
         IEnumerator CheckTitleLights()
         {
             using var mesh=new UnityEngine.UI.VertexHelper();

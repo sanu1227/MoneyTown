@@ -1421,6 +1421,7 @@ namespace Sillyeok
                 }
                 // A replay fixture reaches its own result. Check the first-match
                 // awards above before allowing another game to earn stickers.
+                yield return CheckFinishTickets();
                 yield return CheckPassStamps();
                 yield return CheckBoothLines();
                 yield return CheckChainNotes();
