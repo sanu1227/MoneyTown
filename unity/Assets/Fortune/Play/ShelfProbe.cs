@@ -72,6 +72,27 @@ namespace Sillyeok
 
         IEnumerator CheckPreviousOpening(string version)
         {
+            // The closing crew already debuted in 0.15. Its readers should enter
+            // the draft immediately. Visiting the new book must leave their progress intact.
+            if(version=="0.15.0") {
+                int saved=collected,previousLines=bestBingo;
+                var frame=new WaitForEndOfFrame();
+                CheckThat(readStory && PlayerPrefs.GetInt(CrewStoryKey)==1,"existing closing crew reader");
+                Select("nightHome"); yield return frame;
+                Select("nightJournal"); yield return frame;
+                CheckThat(page==Page.Journal && Notes.Shifts==0 && Notes.Found==0 && Notes.Completed==0,
+                    "separate empty expedition book");
+                Shot("upgrade-book");
+                Select("nightHome"); yield return frame;
+                Select("nightLeave"); yield return frame;
+                Select("solo"); yield return frame;
+                CheckThat(page==Page.Draft && collected==saved && bestBingo==previousLines && fresh==0,
+                    "preserve prior album, bingo and read flag");
+                Select("back"); yield return frame;
+                CheckThat(page==Page.Home,"leave quick draft after expedition visit");
+                Debug.Log("FESTIVAL_UPGRADE_OK from="+version+" crew retained, clean expedition book, album and bingo preserved");
+                yield break;
+            }
             // 0.12 recorded the old comic globally. 0.14 scopes its flag to the QA session.
             string former=version=="0.12.0"?"festival.story":ParkStoryKey;
             CheckThat(!readStory && PlayerPrefs.GetInt(former,0)==1,"older opening recorded");
@@ -148,8 +169,18 @@ namespace Sillyeok
             Select("shelf");
             yield return end;
             int count=shelf.Count;
+            string baseline=File.ReadAllText(Path.Combine(folder,"first-clip.json"));
+            if(!string.IsNullOrEmpty(Arg("previous"))) {
+                // An older recording has no expedition-only hit fields. Compare the
+                // entire upgraded structure and require zero for every new value.
+                var previous=Wire.Decode<SavedPlay>(baseline);
+                CheckThat(previous!=null && previous.Valid(),"original saved play");
+                foreach(var h in previous.Scene.Hits)
+                    CheckThat((h.Source|h.Blocked|h.Overflow|h.Original|h.Raw|h.Aid)==0,"no expedition effects on old hit");
+                baseline=Wire.Encode(previous);
+            }
             CheckThat(page==Page.Shelf && shelf.State==ShelfState.Ready && count>PerLeaf && count<=ClipShelf.Limit &&
-                Wire.Encode(shelf[0])==File.ReadAllText(Path.Combine(folder,"first-clip.json")),"shelf on separate boot");
+                Wire.Encode(shelf[0])==baseline,"shelf on separate boot");
             Shot("shelf");
             yield return InspectSavedCuts();
             Select("nextShelf");

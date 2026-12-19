@@ -64,7 +64,12 @@ if($PreviousQA) {
         throw 'Supply a separate FestivalQA build, never the ordinary game folder'
     }
 }
-if ($PreviousHost) { $hub=Join-Path $PreviousQA 'Relay\FortuneRelay.exe' }
+if ($PreviousHost) {
+    $hub=Join-Path $PreviousQA 'Relay\FortuneRelay.exe'
+    if (-not (Test-Path -LiteralPath $hub -PathType Leaf)) {
+        throw 'The older host must include its own Relay\FortuneRelay.exe. Use the complete FestivalQA build for that version.'
+    }
+}
 $peerJunction=$null
 $tag=[Guid]::NewGuid().ToString('N').Substring(0,10)
 $out=Join-Path $base "Checks\$tag"
@@ -77,6 +82,29 @@ function Test-FestivalPrevious([string]$Kind) {
     if ($Mode -eq 'Solo') {return $Kind -eq 'solo'}
     if ($PreviousHost) {return $Kind -eq 'host'}
     return $Kind -match '^(guest[0-9]*|latejoin)$'
+}
+function Get-FestivalQuickResult([IO.FileInfo]$File) {
+    # Mixed quick rooms only. Older clients have no expedition fields.
+    # Accept exact empty defaults on the newer side, then compare all other data.
+    $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
+    $kind=$File.BaseName -creplace '-final$',''
+    if (!(Test-FestivalPrevious $kind)) {
+        if ($frame.Expeditions -isnot [array] -or $frame.Expeditions.Length -ne 0) {
+            throw "Unexpected expedition in $kind quick match"
+        }
+        [void]$frame.Remove('Expeditions')
+        foreach ($record in @($frame)+@($frame.Moments)+@($frame.Incidents)) {
+            foreach ($hit in $record.Hits) {
+                foreach ($field in 'Source','Blocked','Overflow','Original','Raw','Aid') {
+                    if ($hit[$field] -isnot [long] -or $hit[$field] -ne 0) {
+                        throw "Unexpected $field in $kind quick match"
+                    }
+                    [void]$hit.Remove($field)
+                }
+            }
+        }
+    }
+    return ConvertTo-Json -InputObject $frame -Depth 64 -Compress
 }
 function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $log=Join-Path $out "$Kind.log"
@@ -249,9 +277,9 @@ try {
         if($PreviousQA) {
             $prior=Join-Path $PreviousQA "Checks\$tag"
             $oldLog=Join-Path $out 'solo.log'
-            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14)\.0)$' | Select-Object -First 1
+            $priorBuild=Select-String -LiteralPath $oldLog -Pattern '^SILLYEOK_READY .*version=(0\.(12|14|15)\.0)$' | Select-Object -First 1
             if(!$priorBuild) {
-                throw 'The previous QA player must be 0.12.0 or 0.14.0'
+                throw 'The previous QA player must be 0.12.0, 0.14.0 or 0.15.0'
             }
             New-Item -ItemType Directory -Path "$out\solo\Replays" | Out-Null
             $copies=@('album.txt','first-clip.json','solo\Replays\plays.json','solo\Replays\plays.json.bak')
@@ -356,8 +384,14 @@ try {
             if ($films.Count -ne $Players -or $group.Count -ne 1) { throw 'Inconsistent screening markers' }
             Write-Output "Matched screening time, contact and audience across $Players clients."
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
-            $hashes=@($results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique)
-            if ($results.Count -ne $Players -or $hashes.Count -ne 1) { throw 'Inconsistent match result between players' }
+            $states=if ($PreviousQA) {
+                $results | ForEach-Object { Get-FestivalQuickResult $_ }
+            } else {
+                $results | Get-FileHash | Select-Object -ExpandProperty Hash
+            }
+            if ($results.Count -ne $Players -or @($states | Select-Object -Unique).Count -ne 1) {
+                throw 'Inconsistent match result between players'
+            }
             if ($Regroup) {
                 $size=[Math]::Min(4,$Players+1)
                 $votes=@(Get-ChildItem -LiteralPath $out -Filter '*-vote.ok')

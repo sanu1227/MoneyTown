@@ -3,12 +3,31 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Old = before::Sillyeok;
 using Sillyeok;
 
-// The two assemblies have different type identities. Compare their complete public
-// fields, as sent to players, without formatting any names, tickets or dialogue.
-var options=new JsonSerializerOptions { IncludeFields=true,IgnoreReadOnlyProperties=true };
+// Quick matches predate the expedition fields. If only one revision declares
+// one of these fields, omit exactly its empty default. A stray effect, a null
+// array, any other new field or a change to a shared field still fails parity.
+var resolver=new DefaultJsonTypeInfoResolver();
+resolver.Modifiers.Add(info=>{
+    Type other=info.Type==typeof(Frame)?typeof(Old.Frame):
+        info.Type==typeof(Old.Frame)?typeof(Frame):
+        info.Type==typeof(Impact)?typeof(Old.Impact):
+        info.Type==typeof(Old.Impact)?typeof(Impact):null;
+    if(other==null) return;
+    foreach(var field in info.Properties) {
+        if(other.GetField(field.Name)!=null) continue;
+        if(other.Name=="Frame" && field.Name=="Expeditions")
+            field.ShouldSerialize=(_,value)=>value is not Array { Length:0 };
+        if(other.Name=="Impact" && field.Name is "Source" or "Blocked" or "Overflow" or "Original" or "Raw" or "Aid")
+            field.ShouldSerialize=(_,value)=>value is not 0;
+    }
+});
+var options=new JsonSerializerOptions {
+    IncludeFields=true, IgnoreReadOnlyProperties=true, TypeInfoResolver=resolver
+};
 var left=new ArrayBufferWriter<byte>();
 var right=new ArrayBufferWriter<byte>();
 using var first=new Utf8JsonWriter(left);
