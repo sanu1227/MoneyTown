@@ -10,6 +10,8 @@
 
 [보리](play/crew-bori.png)의 얼굴을 가리지 않도록 앞머리를 옆으로 넘기고 별핀 하나로 고정했다. [통을 끌어당길 때](play/crew-bori-windup.png)와 [앞으로 휘두를 때](play/crew-bori-finish.png)에는 눈매와 입 모양도 바뀐다. 연출을 줄이면 선택 동작을 건너뛴다.
 
+[보리의 표정과 동작 6초](../preview/Sillyeok-PC-0.15.0-Bori.gif)에는 Windows판에서 찍은 [우승 사진](play/crew-photo-smile.png), [매표소](play/crew-counter.png), 선수 선택 세 동작과 [탈락 사진](play/crew-photo-two.png)을 차례로 담았다. 표정이 보이도록 보리 쪽을 확대했다.
+
 - 합동기는 두 사람의 소품을 같이 그린다. [해나와 시후의 삑사리 듀엣](play/crew-duet.png) · [해나와 보리의 팝콘 리듬](play/crew-pop.png)
 - 이야기에는 [우승한 날](play/crew-turnstile.png)과 [한 장 모자란 날](play/crew-refund.png)이 있다. 사진에는 [둘](play/crew-photo-two.png)이든 [넷](play/crew-photo.png)이든 그날 뛴 사람만 나온다.
 
