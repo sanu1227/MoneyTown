@@ -33,11 +33,11 @@ namespace Sillyeok
         {
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.8f);
-            NightTop("원정 직원증",C.Zone[Trip.Zone]+"   /   "+C.Stage[Trip.Enemy]);
-            ui.Words(game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
+            NightTop(Trip.IsRehearsal?"연습 직원증":"원정 직원증",C.Zone[Trip.Zone]+"   /   "+C.Stage[Trip.Enemy]);
+            ui.Words(Trip.IsRehearsal?"연습용 빌드":game.Phase==Phase.Result?"이번 원정":network?"방에서 계속 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중",951,18,362,62,22,Aqua,Right);
             Button("nightClose","닫기",1343,20,212,61,Milk,24);
             for(int i=0;i<SheetPages.Length;i++) Button("nightTab"+i,SheetPages[i],45+i*200,117,190,58,i==nightTab?Sun:Indigo,24);
-            ui.Words("승차권 "+Trip.Tickets+"장     /     "+Trip.Played+"번째 경기     /     "+RuleName(game.Rule),
+            ui.Words("승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기")+"     /     "+RuleName(game.Rule),
                 845,112,695,64,24,White,Right);
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
@@ -143,8 +143,8 @@ namespace Sillyeok
                 ui.Words(label,x+24,516,192,46,21);
             }
             Paper(47,634,1504,201,Indigo);
-            ui.Words("급출발   /   마지막 보스가 자신을 칠 확률   "+n.CrashChance+"%",90,651,775,63,28,Sun,Left);
-            ui.Words("보스전 직전까지 일반전에서 이길 때마다 1인당 체력 +2.\n보스를 이길 때마다 표 한 장, 급출발 때 자해 확률 +12%p.",91,723,777,78,22,White,Left);
+            ui.Words((n.IsRehearsal?"앞의 다섯 구간은 자동 진행   /   자해 확률   ":"급출발   /   마지막 보스가 자신을 칠 확률   ")+n.CrashChance+"%",90,651,775,63,28,Sun,Left);
+            ui.Words("보스전 시작 체력은 1인당 14. 일반전 승리당 2씩 더해.\n구역 보스 승리마다 승차권 한 장과 급출발 자해 확률 +12%p.",91,723,777,78,22,White,Left);
             ui.Words(C.Machine[n.Machine]+"   /   "+(n.Dispensed?"사용함":"첫 합동기 때 발동"),902,651,603,63,25,Aqua,Left);
             ui.Words(C.MachineRule[n.Machine],902,721,594,81,23,White,Left);
         }

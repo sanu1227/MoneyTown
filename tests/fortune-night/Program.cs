@@ -20,6 +20,7 @@ internal static partial class NightChecks
         var time=Stopwatch.StartNew();
         Invariants();
         CheckOutlook();
+        Rehearsals();
         Archive();
         int runs=args.Length==0?500:int.Parse(args[0]);
         for(int count=2;count<=4;count++) Series(count,runs);

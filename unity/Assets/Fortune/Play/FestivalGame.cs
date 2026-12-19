@@ -382,11 +382,14 @@ namespace Sillyeok
             me=selected;
             carry=0;
             uint start=seed!=0?seed:RandomSeed();
-            local=nightMode?new PracticeRound(start,me,nightRoutes.Next(),journal.Book.Shelf):new PracticeRound(start,me);
+            local=!nightMode?new PracticeRound(start,me):bossTrial?
+                PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf):
+                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;
             Go(Page.Game);
+            if(bossTrial) studyOdds=true;
         }
 
         void Confirm(string id)

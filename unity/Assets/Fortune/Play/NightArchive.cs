@@ -68,7 +68,7 @@ namespace Sillyeok
         }
         public bool Settle(Frame frame,int seat)
         {
-            if(frame?.Night==null || !frame.Night.Valid(frame) || (uint)seat>=frame.Count ||
+            if(frame?.Night==null || frame.Night.IsRehearsal || !frame.Night.Valid(frame) || (uint)seat>=frame.Count ||
                 frame.Night.Settled==0) return false;
             return Commit(data=>data.Record(frame,seat,BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0)));
         }

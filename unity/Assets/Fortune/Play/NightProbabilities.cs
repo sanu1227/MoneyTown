@@ -18,11 +18,14 @@ namespace Sillyeok
             var k=Trip.Kits[nightSeat];
             var outlook=new NightOutlook(k);
             Paper(45,292,713,553,Milk);
-            ui.Words(NameOf(nightSeat)+"의 남은 뽑기",84,314,626,60,32,Ink,Left);
-            ui.Words("기질 "+C.Family[k.Main]+" 50%   ·   보조 "+C.Family[k.Support]+" 30%   ·   나머지 각 1.43%",
-                87,379,619,50,21,DeepSea,Left);
-            Dashes(86,444,616,Ink);
             int slot=outlook.Next;
+            bool done=slot<0 || slot==11 && k.Unwrapped>=0;
+            ui.Words(NameOf(nightSeat)+(done?"의 마지막 선물":"의 남은 뽑기"),84,314,626,60,32,Ink,Left);
+            string distribution=done?"유물 당첨!   ·   12칸을 모두 뽑았어.":
+                slot==11?"유물은 세 후보 중 하나   ·   희망과 관계없이 각각 1/3":
+                "기질 "+C.Family[k.Main]+" 50%   ·   보조 "+C.Family[k.Support]+" 30%   ·   나머지 각 1.43%";
+            ui.Words(distribution,87,379,619,50,21,DeepSea,Left);
+            Dashes(86,444,616,Ink);
             if(slot<0 || slot==11) InspectRelics(k);
             else {
                 ui.Words(Arrival(C.RewardAt(slot))+"   /   다음은 "+C.SlotName[slot],88,458,615,54,26,Berry,Left);
@@ -43,8 +46,10 @@ namespace Sillyeok
                 }
             }
             Paper(784,292,767,553,Indigo);
-            ui.Words("원정이 끝날 때까지",825,314,653,60,32,Sun,Left);
-            ui.Words("남은 부위를 모두 받았을 때의 조합 확률이야.",827,378,665,51,21,White,Left);
+            bool fixedGear=k.Items[9]>=0;
+            ui.Words(fixedGear?"완성된 조합":"원정이 끝날 때까지",825,314,653,60,32,Sun,Left);
+            ui.Words(fixedGear?"무기와 두 스킬, 세 부위 장비로 정해진 결과야.":
+                "남은 부위를 모두 받았을 때의 조합 확률이야.",827,378,665,51,21,White,Left);
             Dashes(829,444,661,Slate);
             int main=k.Weapon,other=C.Partners[main];
             string form=k.Form>=0?C.Form[k.Form]+"   ·   "+C.Part[k.Items[k.FormSlot]]+"의 전투당 첫 발동":
@@ -90,7 +95,9 @@ namespace Sillyeok
                 ui.Words(C.Label(code),x+6,660,176,46,21,Ink);
                 ui.Words(picked?"당첨":k.Unwrapped<0?"1/3":"",x+2,700,184,47,22,Berry);
             }
-            ui.Words("희망을 표시해도 셋 중 하나가 균등하게 나와.",88,773,612,47,21,DeepSea,Left);
+            ui.Words(k.Unwrapped>=0?C.Label(k.Unwrapped)+"   ·   "+(k.Wish==0?"희망 표시 없음":
+                k.Gifts[k.Wish-1]==k.Unwrapped?"희망한 선물이 왔어!":"희망과 다른 선물이 왔어."):
+                "내 희망은 친구가 개봉하기 전에 볼 수 있어.",88,773,612,47,21,DeepSea,Left);
         }
     }
 }

@@ -63,11 +63,13 @@ namespace Sillyeok
             ui.Words("2~4인 협동    ·    12~20분    ·    보스 6명",112,285,573,52,26,Berry,Left);
             Dashes(101,352,592,Ink);
             ui.Words("퇴근하려면 마지막 보스를 잡아야 해.",108,371,577,58,29,Ink,Left);
-            ui.Words("구역 보스를 이기면 승차권이 한 장씩 쌓여.\n표가 많을수록 마지막 보스가 급출발 때 다쳐.",109,436,565,89,24,Indigo,Left);
+            ui.Words("구역 보스를 이기면 승차권이 한 장씩 쌓여.\n표가 많을수록 급출발 때 보스가 다칠 확률도 커져.",109,436,565,89,24,Indigo,Left);
             Button("nightInvite","친구랑 출발하기",104,560,568,77,Sun,31);
-            Button("nightSolo","혼자 + 동료 셋",103,646,275,69,Aqua,24);
-            Button("nightJournal","근무 수첩",393,646,276,69,White,25);
-            ui.Words("근무 "+Notes.Shifts+"칸    /    부품 "+Notes.Found+"개",104,750,365,59,22,DeepSea,Left);
+            Button("nightSolo","혼자 원정",103,646,185,69,Aqua,23);
+            Button("nightTrial","보스 연습",295,646,183,69,Indigo,23);
+            Button("nightJournal","근무 수첩",486,646,183,69,White,23);
+            ui.Words("근무 "+Notes.Shifts+"칸    /    부품 "+Notes.Found+"개",104,754,365,54,22,DeepSea,Left);
+            ui.Words("보스 연습에서 완성 빌드로 한 판만 뛰어 봐.",105,718,395,42,18,Indigo,Left);
             Button("nightLeave","뒤로",500,747,168,61,Indigo,24);
             ui.Badge(1081,47,459,58,Ink);
             ui.Words("30구역 중 6곳   ·   한 판 12~24전",1096,49,428,52,22,White);

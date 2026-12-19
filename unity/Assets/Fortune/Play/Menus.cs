@@ -58,7 +58,8 @@ namespace Sillyeok
 
         void Draft()
         {
-            Title(nightMode?"막차 원정  /  연습":"연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
+            Title(bossTrial?"막차 원정  /  보스 연습":nightMode?"막차 원정  /  혼자 출발":"연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
+                bossTrial?"동료 셋과 12칸을 모두 뽑고 마지막 보스만 상대해. 연습 결과는 근무 수첩에 남지 않아.":
                 nightMode?"친구 셋은 자동으로 뛰어. 여섯 보스를 거치며 기질과 장비를 뽑아. 누굴 골라도 확률은 같아.":
                 "세 판 이기면 휴게실에 호랑이 베개가 생겨. 나머지 셋은 알아서 뛰어. 누굴 골라도 확률은 같아.");
             for(int i=0;i<4;i++) {
@@ -86,10 +87,10 @@ namespace Sillyeok
                 ui.Words(Roster.Jobs[i],x+20,y+344,306,45,24,Indigo);
             }
             ui.Words("“"+Roster.Intros[selected]+"”",75,729,936,60,29,White,TextAnchor.MiddleLeft);
-            ui.Words("1~4   선수 선택      /      Enter   출전하기",83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
-            Button("start",nightMode?"원정 출발":"출전하기",1060,753,277,86,Sun,34);
+            ui.Words(bossTrial?"1~4   선수 선택      /      Enter   빌드 뽑기":"1~4   선수 선택      /      Enter   출전하기",83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
+            Button("start",bossTrial?"빌드 뽑기":nightMode?"원정 출발":"출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
-            Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
+            if(!nightMode) Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
             Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
         }
 

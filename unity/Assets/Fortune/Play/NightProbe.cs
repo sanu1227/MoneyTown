@@ -48,6 +48,50 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckTrial()
+        {
+            var end=new WaitForEndOfFrame();
+            Select("nightTrial"); yield return end;
+            CheckThat(bossTrial && page==Page.Draft,"boss trial draft");
+            Select("start"); yield return end;
+            int pool=0;
+            for(int i=0;i<5;i++) {
+                CheckThat(OnNight && Trip.IsRehearsal && Trip.Final && Trip.Valid(game) &&
+                    studyOdds && CanRead && game.Age==0 && (pool&(1<<(Trip.Zone%5)))==0,"fresh kit "+i);
+                pool|=1<<(Trip.Zone%5);
+                if(i<4) { Select("nightRoll"); yield return end; }
+            }
+            float deadline=Clock+15;
+            while(prediction.Battles==0 && Clock<deadline) yield return end;
+            CheckThat(pool==31 && prediction.Battles==Match.NightOdds.Samples &&
+                prediction.Wins==prediction.Escapes,"all trial bosses and one forecast");
+            Shot("trial");
+            Select("nightSeat"+((me+1)%4)); yield return end;
+            CheckThat(nightSheet && nightSeat!=me && !Array.Exists(Trip.Kits[nightSeat].Items,v=>v<0),"all trial slots");
+            Shot("trial-build");
+            Select("nightClose"); yield return end;
+            Select("skip"); yield return end;
+            CheckThat(InFight && local.Press(5),"direct input in rehearsal");
+            int until=game.Now+6000;
+            bool cue=false;
+            while(game.Phase!=Phase.Result && game.Now<until) {
+                local.Tick();
+                if(!cue && game.Cause==Technique.NightSpecial && !Trip.Launched) {
+                    yield return end;
+                    Shot("trial-launch"); cue=true;
+                }
+                if(game.Now%100==0) yield return end;
+            }
+            yield return end;
+            CheckThat(game.Phase==Phase.Result && !journal.Settle(game,me) && Notes.Shifts==0 &&
+                Notes.Found==0 && Notes.EndingMask==0 && Notes.Wall.Length==0,"practice has no persistent rewards");
+            Shot("trial-result");
+            Select("again"); yield return end;
+            CheckThat(OnNight && Trip.IsRehearsal && studyOdds && Trip.Final,"repeat practice");
+            Select("nightReturn"); yield return end;
+            CheckThat(page==Page.NightHome && !bossTrial && !studyOdds && !OnNight && Notes.Shifts==0,"return to real expedition");
+        }
+
         IEnumerator CheckNight()
         {
             var end=new WaitForEndOfFrame();
@@ -57,6 +101,7 @@ namespace Sillyeok
             Shot("home");
             Select("nightHome"); yield return end;
             Shot("departure");
+            yield return CheckTrial();
             Select("nightJournal"); yield return end;
             Select("nightBook1"); yield return end;
             for(int f=0;f<16;f++) {

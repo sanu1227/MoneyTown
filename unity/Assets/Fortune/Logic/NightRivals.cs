@@ -14,12 +14,10 @@ namespace Sillyeok
             internal Record Photo;
         }
         RivalPocket rival;
-        bool launched;
         void BeginRival()
         {
             rival=new RivalPocket();
             if(Id==11) rival.Number=2;
-            launched=false;
         }
         int PullToken()
         {

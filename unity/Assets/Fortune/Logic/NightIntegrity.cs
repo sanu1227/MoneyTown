@@ -25,6 +25,7 @@ namespace Sillyeok
                 s.Roll<0 || s.BasicCount<0 || s.Roll>12000 || s.BasicCount>s.Roll) return false;
             bool ended=s.Phase==Phase.Replay || s.Phase==Phase.Result;
             if(ended?((s.Team==0)==(s.Enemy==0) || s.Hits.Count==0):(s.Team==0 || s.Enemy==0)) return false;
+            if(Launched && (!Final || s.Phase==Phase.Draw)) return false;
             if(s.Phase==Phase.Draw && (s.Age>=Intro || s.Enemy!=s.MaxEnemy || s.Hits.Count!=0)) return false;
             if(s.Phase==Phase.Replay && s.Age>=Replay) return false;
             if(s.Phase==Phase.Result && (!Final || s.Won!=(s.Enemy==0) || (uint)s.Star>=s.Count ||

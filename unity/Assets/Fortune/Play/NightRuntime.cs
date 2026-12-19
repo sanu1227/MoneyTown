@@ -9,8 +9,8 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         NightArchive journal;
-        NightRoutes nightRoutes;
-        bool nightMode,nightSheet,nightMore,nightPhoto;
+        NightRoutes nightRoutes,trialRoutes;
+        bool nightMode,nightSheet,nightMore,nightPhoto,bossTrial;
         int nightSeat,nightSlot,nightTab,nightKey=-1,nightPaid,nightPiece=-1,nightUnlock=-1;
         string nightId;
         float nightRetry;
@@ -33,11 +33,13 @@ namespace Sillyeok
 #endif
             journal=new NightArchive(directory);
             nightRoutes=new NightRoutes(RandomSeed());
+            trialRoutes=new NightRoutes(RandomSeed());
         }
         void LeaveNightPanel(Page next)
         {
             nightSheet=nightMore=false;
             if(next==Page.Home) nightMode=false;
+            if(next!=Page.Game && next!=Page.Draft) bossTrial=false;
             if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
             if(next==Page.NightHome || next==Page.Journal) journal?.Reload();
         }
@@ -61,7 +63,7 @@ namespace Sillyeok
             }
             if(nightKey!=n.Key) {
                 nightKey=n.Key;
-                nightTask=null; prediction=default; nightMore=studyOdds=false;
+                nightTask=null; prediction=default; nightMore=false; studyOdds=n.IsRehearsal;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
                     var opening=new Match.NightOdds(game);
@@ -83,7 +85,7 @@ namespace Sillyeok
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
                 if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
             }
-            if(n.Settled>nightPaid && Clock>=nightRetry) {
+            if(!n.IsRehearsal && n.Settled>nightPaid && Clock>=nightRetry) {
                 var before=Notes;
                 bool ok=journal.Settle(game,me);
                 if(ok || Notes.Paid(n.Id)>=n.Settled) {
@@ -117,7 +119,7 @@ namespace Sillyeok
         {
             if(menu) return false;
             bool back=Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1);
-            if(page==Page.Home && Down(KeyCode.N)) { Activate("nightHome"); return true; }
+            if(page==Page.Home && !albumOpen && film==null && Down(KeyCode.N)) { Activate("nightHome"); return true; }
             if(page==Page.Journal) {
                 if(back) { Activate("nightHome"); return true; }
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
@@ -148,6 +150,7 @@ namespace Sillyeok
                 NightSheet(true); return true;
             }
             if(CanRead) {
+                if(Trip.IsRehearsal && Down(KeyCode.R)) { Activate("nightRoll"); return true; }
                 if(Down(KeyCode.P) || (nightMore && back)) { Activate("nightMore"); return true; }
                 if(Trip.GiftRound) for(int i=1;i<=3;i++)
                     if(Down((KeyCode)((int)KeyCode.Alpha0+i))) { Activate("nightWish"+i); return true; }
@@ -160,11 +163,15 @@ namespace Sillyeok
         {
             if(id=="nightHome") { nightMode=true; Go(Page.NightHome); return; }
             if(id=="nightLeave") { Go(Page.Home); return; }
-            if(id=="nightSolo") {
-                network=false; nightMode=true; Go(Page.Draft); focus=selected; return;
+            if(id=="nightSolo" || id=="nightTrial") {
+                network=false; nightMode=true; bossTrial=id=="nightTrial";
+                Go(Page.Draft); focus=selected; return;
             }
             if(id=="nightInvite") { nightMode=true; RoomBrowser(true); return; }
             if(id=="nightSwitch") { nightMode=!nightMode; edit=""; return; }
+            if(id=="nightReturn" && !network && OnNight && Trip.IsRehearsal) {
+                game=null; local=null; Go(Page.NightHome); return;
+            }
             if(id=="nightReadBook" && !network && OnNight && game.Phase==Phase.Result) {
                 if(nightPaid<Trip.Settled) { Say("아직 수첩을 저장하는 중이야."); return; }
                 game=null; local=null; id="nightJournal";
@@ -189,6 +196,9 @@ namespace Sillyeok
             }
             if(!OnNight) return;
             if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
+            if(id=="nightRoll" && !network && Trip.IsRehearsal && CanRead) {
+                Practice(); return;
+            }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }

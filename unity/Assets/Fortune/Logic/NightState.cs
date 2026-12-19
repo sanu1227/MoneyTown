@@ -21,7 +21,10 @@ namespace Sillyeok
         public int Leg, Round, Tickets, Wins, Settled, Visited, Victories, Machine;
         public int LastCode=-1, LastOwner=-1, LastAt=-1, LastTarget=-2;
         public int DuetMask, TriggerCount, EntryCharge, Setup;
-        public bool Dispensed;
+        public bool Dispensed, Launched;
+        // Only the local, non-scoring practice factory can set this flag.
+        [NonSerialized] internal bool Rehearsal;
+        public bool IsRehearsal => Rehearsal;
         public int Key => 4*Leg+Round;
         public int Zone => Zones[Leg];
         public int Enemy => Zone*4+Round;
@@ -77,7 +80,7 @@ namespace Sillyeok
         }
         internal void Reset()
         {
-            Dispensed=false;
+            Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;
             DuetMask=0;

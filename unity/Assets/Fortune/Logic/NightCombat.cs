@@ -207,8 +207,8 @@ namespace Sillyeok
             root=default;
             for(int i=-1;i<Count;i++) P(i).HitChain=P(i).HitsTogether=0;
             if(s.Cause==Technique.NightSpecial) {
-                if(n.Final && !launched) {
-                    launched=true;
+                if(n.Final && !n.Launched) {
+                    n.Launched=true;
                     Hit(Foe,Pick(100)<n.CrashChance?Foe:Ally(),-(Count+1),C.Launch,Direct);
                 } else Special();
                 if(queue.Count==0) Hit(Foe,Foe,0,C.Rival);

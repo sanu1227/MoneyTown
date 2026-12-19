@@ -24,6 +24,32 @@ namespace Sillyeok
             match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
         }
 
+        // Run the very same deal, fights and automatic parcels up to the final
+        // draw. No choices, saved rewards or extra random calls are involved.
+        public static PracticeRound BossTrial(uint seed,int seat,int[] route,int shelf=1)
+        {
+            if(route==null) throw new ArgumentNullException(nameof(route));
+            var game=new PracticeRound(seed,seat,route,shelf);
+            var s=game.State;
+            var n=s.Night;
+            n.Rehearsal=true;
+            while(!n.Final) game.match.NextNightBeat();
+            n.TriggerCount=0;
+            for(int i=0;i<s.Count;i++) {
+                var player=s.Players[i];
+                player.Dealt=player.Friendly=player.Saved=player.EnemyHeal=0;
+                player.DoubleBlunder=false;
+                var kit=n.Kits[i];
+                kit.Fired=kit.Used;
+                kit.BadgeAt=kit.BadgeStage=kit.GiftAt=kit.GiftStage=-1;
+                kit.GiftTarget=-2;
+                kit.GiftDelta=0;
+                player.Triggers=NightCatalog.Bits(kit.Used);
+                n.TriggerCount+=player.Triggers;
+            }
+            return game;
+        }
+
         public bool Wish(int pick) => match.Wish(human,pick);
         public bool OpenGift() => match.OpenGift(human);
         public bool Press(int value) => match.Press(human,value);
