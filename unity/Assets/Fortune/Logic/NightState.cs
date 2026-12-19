@@ -38,7 +38,7 @@ namespace Sillyeok
         public int Played => NightCatalog.Bits(Visited);
         public int Mask => 1<<Key;
         public NightStatus On(int seat) => Status[seat+1];
-        public int Health(int count) => (Boss?Final?18:14:Round==0?5:Round==1?7:Goal==StreetGoal.Keys?10:8)*count;
+        public int Health(int count) => (Boss?Final?18:14:Goal==StreetGoal.Keys?10:Round==0?5:Round==1?7:8)*count;
         public int Surcharge => Boss?Kits.Length+(Final?1:0):0;
         public int WinnerAt(int step) => (Victories&(1<<step))!=0?1:(Visited&(1<<step))!=0?0:-1;
         public int GiftFor(int giver) {

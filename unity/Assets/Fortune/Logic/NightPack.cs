@@ -200,10 +200,9 @@ namespace Sillyeok
     public sealed partial class NightState
     {
         public NightPack Pack=new NightPack();
-        public StreetGoal Goal => Boss?StreetGoal.Boss:Round==0?StreetGoal.Sweep:Round==1?StreetGoal.Waves:
-            (StreetGoal)((int)StreetGoal.Keys+Zone%3);
-        public int Units => Boss?0:Round==0?3:Goal==StreetGoal.Rush?6:4;
-        public int Front => Boss?0:Round==1?2:Units==4?4:3;
+        public StreetGoal Goal => NightCatalog.Goals[Enemy];
+        public int Units => Boss?0:Goal==StreetGoal.Sweep?3:Goal==StreetGoal.Rush?6:4;
+        public int Front => Boss?0:Goal==StreetGoal.Waves?2:Units==4?4:3;
         // All six possible pairs of numbered key bearers occur in public setups.
         static readonly int[] Pairs={3,5,9,6,10,12};
         public int Marks => Goal==StreetGoal.Keys?Pairs[Setup%6]:0;
@@ -215,16 +214,7 @@ namespace Sillyeok
             return total/Units+(i<total%Units?1:0);
         }
         public int UnitArt(int i) => Zone*4+((Round+i+(i>=3?1:0))%3);
-        public static readonly string[] StreetNames={"골목 소탕","두 무리","열쇠 사냥","연속 난입","줄폭죽","보스"};
-        public static readonly string[] Brief={
-            "흩어진 세 마리를 모두 잡아!",
-            "앞의 두 마리를 잡으면 한 무리가 더 와.",
-            "열쇠를 든 둘을 잡으면 나머지는 도망가.",
-            "잡은 자리에 새 적이 와. 여섯 마리를 잡아!",
-            "한 마리를 잡을 때 다른 적도 피해 1을 받아.",
-            ""
-        };
-        public string Mission => StreetNames[(int)Goal];
-        public string Order => Brief[(int)Goal];
+        public string Mission => NightCatalog.StreetNames[(int)Goal];
+        public string Order => NightCatalog.Orders[(int)Goal];
     }
 }

@@ -7,14 +7,6 @@ namespace Sillyeok
     internal static class StreetMap
     {
         internal enum Surface { Walk, Spring, Drift, Ice, Belt, Wind }
-        static readonly Surface[] Terrain={
-            Surface.Walk,Surface.Spring,Surface.Spring,Surface.Walk,Surface.Spring,
-            Surface.Drift,Surface.Walk,Surface.Drift,Surface.Ice,Surface.Drift,
-            Surface.Walk,Surface.Walk,Surface.Belt,Surface.Belt,Surface.Ice,
-            Surface.Ice,Surface.Walk,Surface.Walk,Surface.Belt,Surface.Spring,
-            Surface.Walk,Surface.Wind,Surface.Wind,Surface.Spring,Surface.Wind,
-            Surface.Walk,Surface.Drift,Surface.Belt,Surface.Wind,Surface.Wind
-        };
         // Rear and near edges of each illustrated walking surface. Vary their
         // contour along the path instead of reserving an empty boss-sized hole.
         static readonly int[] Top={
@@ -33,7 +25,7 @@ namespace Sillyeok
             {520,20, 703,83, 901,15, 1088,78}
         };
 
-        internal static Surface Floor(int zone) => Terrain[zone];
+        internal static Surface Floor(int zone) => NightCatalog.Terrain[zone];
         internal static int Back(int zone,int x)
         {
             int shift=(x-800)/22;
@@ -54,11 +46,16 @@ namespace Sillyeok
         internal static bool Contains(int zone,int x,int y) => x>=99 && x<=1501 &&
             y>=Back(zone,x) && y<=Front(zone,x);
 
+        internal static bool Reversed(NightState n) => n.Goal==StreetGoal.Sweep && n.Zone%5>=3;
+
         internal static void Start(NightState n,int spot,out int x,out int y)
         {
             bool front=spot==0 || spot==2;
             bool right=spot>=2;
-            if(n.Round==0) x=(right?477:188)+(front?56:0);
+            if(n.Goal==StreetGoal.Sweep) {
+                x=(right?477:188)+(front?56:0);
+                if(Reversed(n)) x=1600-x;
+            }
             else if(n.Goal==StreetGoal.Burst) x=(right?1352:248)+(front?49:-49);
             else x=(right?942:632)+(front?35:0);
             y=Ground(n.Zone,x,front?85:13);
@@ -76,7 +73,7 @@ namespace Sillyeok
             }
             x=Formation[row,2*lane];
             int depth=Formation[row,2*lane+1];
-            if(n.Round==1 && n.Zone%2==1) x=1600-x;
+            if(Reversed(n) || (n.Goal==StreetGoal.Waves && n.Zone%2==1)) x=1600-x;
             if(n.Zone%4>=2) depth=100-depth;
             y=Ground(n.Zone,x,depth);
         }

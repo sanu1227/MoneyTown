@@ -6,8 +6,8 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, 'docs/fortune-guide', file + '.js'), 'utf8');
-const { families, combinations, sections, partTypes } = vm.runInNewContext(
-  ['parts','builds','stages'].map(read).join('\n') + '\n;({ families, combinations, sections, partTypes })');
+const { families, combinations, sections, partTypes, streetGoals, streetFloors } = vm.runInNewContext(
+  ['parts','builds','stages'].map(read).join('\n') + '\n;({ families, combinations, sections, partTypes, streetGoals, streetFloors })');
 const names = Array.from(families, f=>f.name);
 assert.equal(names.join('/'), '폭죽/소환/경호/회복/반격/복제/감전/예약/환불/공연/행운/우정/서리/자석/풍선/주방');
 const parts = families.flatMap(f=>f.parts);
@@ -19,6 +19,14 @@ assert.equal(sections.length, 6);
 assert(sections.every(s=>s.zones.length===5));
 assert(zones.every(z=>z.fights.length===4));
 for (const table of [parts, fights]) assert.equal(new Set(table.map(row=>row[0])).size, table.length);
+const goals = streetGoals.map(g=>g[0]), floors = streetFloors.map(f=>f[0]);
+assert.equal(goals.join('/'), 'Sweep/Waves/Keys/Rush/Burst/Boss');
+assert.equal(floors.join('/'), 'Walk/Spring/Drift/Ice/Belt/Wind');
+for (const z of zones) {
+  assert(floors.includes(z.floor));
+  assert(z.goals.length===3 && new Set(z.goals).size===3 && z.goals.every(g=>goals.includes(g) && g!=='Boss'));
+}
+assert.equal(new Set(zones.map(z=>z.goals.join('/'))).size,zones.length);
 const partners = names.map((name,i)=>{
   const a=combinations[i*2], b=combinations[2*i+1];
   assert(a[0]===name && a[1]===name && b[0]===name && b[1]!==name && names.includes(b[1]));
@@ -52,6 +60,15 @@ strings('Form',combinations.map(c=>c[2]),4);
 strings('FormEffect',combinations.map(c=>c[3]));
 strings('Section',sections.map(s=>s.section),3);
 strings('Zone',zones.map(z=>z.name),5);
+strings('StreetNames',streetGoals.map(g=>g[1]),6);
+strings('Orders',streetGoals.map(g=>g[2]));
+strings('Footing',streetFloors.map(f=>f[1]),3);
+source+='        public static readonly StreetGoal[] Goals={\n';
+for(const z of zones) source+='            '+[...z.goals,'Boss'].map(g=>'StreetGoal.'+g).join(', ')+',\n';
+source+='        };\n        internal static readonly StreetMap.Surface[] Terrain={\n';
+for(let i=0;i<zones.length;i+=5)
+  source+='            '+zones.slice(i,i+5).map(z=>'StreetMap.Surface.'+z.floor).join(', ')+',\n';
+source+='        };\n';
 strings('Intro',zones.map(z=>z.intro));
 strings('Place',zones.map(z=>z.landmark));
 strings('Stage',fights.map(f=>f[0]),4);

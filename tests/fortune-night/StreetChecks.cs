@@ -74,7 +74,7 @@ internal static partial class NightChecks
         }
         Check(reached.Count(v=>v)==90 && rules.All(v=>v>0),"cover all 90 streets");
         Check(kills>0 && splashes>0 && escapes>0 && moves>.98*samples,"multitarget / retreat / movement");
-        for(int k=0;k<5;k++) Console.WriteLine($"{NightState.StreetNames[k]} · {rules[k]}/{groups[k]} won · fight {times[k]/20d/groups[k]:F1}s");
+        for(int k=0;k<5;k++) Console.WriteLine($"{NightCatalog.StreetNames[k]} · {rules[k]}/{groups[k]} won · fight {times[k]/20d/groups[k]:F1}s");
         Console.WriteLine($"Pack checks · 90 streets · {contacts} strikes · {splashes} splashes · {escapes} retreats · {moves}/{samples} moves");
         RejectBadPacks();
     }

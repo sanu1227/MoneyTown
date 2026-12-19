@@ -414,6 +414,61 @@ namespace Sillyeok
             "퍼레이드 대로", "불꽃 선착장", "옥상 방송국", "야간 콘서트", "풍선 축제",
             "0번 버스 종점", "막배 부두", "야간 순환선", "구름 승강장", "새벽 활주로",
         };
+        public static readonly string[] StreetNames={
+            "무리 소탕", "기습전", "열쇠 사냥", "연속 난입", "줄폭죽", "보스",
+        };
+        public static readonly string[] Orders={
+            "세 마리를 모두 잡아!",
+            "두 마리를 잡으면 반대쪽에서 둘이 더 와.",
+            "열쇠를 든 둘을 잡으면 길이 열려.",
+            "빈자리에 새 적이 와. 총 여섯 마리!",
+            "한 마리가 쓰러지면 다른 적도 피해 1.",
+            "구역 보스를 잡아!",
+        };
+        public static readonly string[] Footing={
+            "일반 보행", "탄성 바닥  ·  길게 점프", "물살  ·  짧은 걸음",
+            "미끄럼  ·  관성 이동", "운반대  ·  한 방향으로", "돌풍  ·  가끔 가속",
+        };
+        public static readonly StreetGoal[] Goals={
+            StreetGoal.Sweep, StreetGoal.Waves, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Burst, StreetGoal.Waves, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Rush, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Keys, StreetGoal.Burst, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Waves, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Waves, StreetGoal.Burst, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Keys, StreetGoal.Sweep, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Burst, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Sweep, StreetGoal.Waves, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Rush, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Waves, StreetGoal.Sweep, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Sweep, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Rush, StreetGoal.Sweep, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Burst, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Rush, StreetGoal.Burst, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Keys, StreetGoal.Waves, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Keys, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Sweep, StreetGoal.Burst, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Keys, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Keys, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Rush, StreetGoal.Burst, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Waves, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Burst, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Rush, StreetGoal.Waves, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Waves, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Waves, StreetGoal.Sweep, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Sweep, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Burst, StreetGoal.Sweep, StreetGoal.Rush, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Burst, StreetGoal.Keys, StreetGoal.Boss,
+            StreetGoal.Sweep, StreetGoal.Rush, StreetGoal.Waves, StreetGoal.Boss,
+        };
+        internal static readonly StreetMap.Surface[] Terrain={
+            StreetMap.Surface.Walk, StreetMap.Surface.Spring, StreetMap.Surface.Spring, StreetMap.Surface.Walk, StreetMap.Surface.Spring,
+            StreetMap.Surface.Drift, StreetMap.Surface.Walk, StreetMap.Surface.Drift, StreetMap.Surface.Ice, StreetMap.Surface.Drift,
+            StreetMap.Surface.Walk, StreetMap.Surface.Walk, StreetMap.Surface.Belt, StreetMap.Surface.Belt, StreetMap.Surface.Ice,
+            StreetMap.Surface.Ice, StreetMap.Surface.Walk, StreetMap.Surface.Walk, StreetMap.Surface.Belt, StreetMap.Surface.Spring,
+            StreetMap.Surface.Walk, StreetMap.Surface.Wind, StreetMap.Surface.Wind, StreetMap.Surface.Spring, StreetMap.Surface.Wind,
+            StreetMap.Surface.Walk, StreetMap.Surface.Drift, StreetMap.Surface.Belt, StreetMap.Surface.Wind, StreetMap.Surface.Wind,
+        };
         public static readonly string[] Intro={
             "집에 가기 싫은 인형을 달래던 폐장조가 또 셔틀 시간을 놓쳤다.",
             "오락기 한 대가 오늘 딴 코인을 다 삼켰다.",
