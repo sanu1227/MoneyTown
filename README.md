@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.23.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.24.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,10 +10,11 @@
 
 ## 바로 해 보기
 
-Windows에서 **Sillyeok-PC-0.23.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows에서 **Sillyeok-PC-0.24.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 인계품 오배송 | **F2 → F10 → 5 마지막 공연 → 터질 풍선**에서 시후의 짐을 건우가 대신 맞는다. [25개 인계품](docs/fortune-carry.md)은 다음 구역에서 다른 직원이 연다. |
 | 경품 대포의 두 결말 | **F2 → F9 → 경품 대포**에서 보리와 시후를 번갈아 고른다. 정규 원정에서는 한 턴에 1억 분의 1이다. |
 | 열두 번 방송 사고 내기 | **N → F9**로 [특집 방송](docs/fortune-broadcast.md)을 켠다. 첫 길과 보스전 첫 턴에 하나씩 나온다. 온라인에선 방장이 바꾼다. 특집은 수첩과 보상에서 제외된다. |
 | 신발을 던졌다가 돌려받기 | **F2 → F8 → 발사반 → 04 반품화**. 시후가 건우를 때린 뒤 [자기 신발에 맞는다](docs/art-concepts/play/gear-return.png). |
@@ -52,6 +53,7 @@ Windows에서 **Sillyeok-PC-0.23.0-preview.zip**을 한 폴더에 모두 풀고 
 
 첫 경기에는 각자 기질, 무기와 스킬을 하나씩 뽑는다. 퇴근할 때쯤이면 스킬 둘, 특성 셋, 장비 세 부위, 궁극기와 [친구가 대신 뽑은 유물](docs/art-concepts/play/expedition-parcels.png)까지 채워진다. 무기에 따라 같은 스킬이 다른 기술로 변하고, 옷을 두세 부위 맞춰 입으면 세트 효과가 열린다.
 
+- **F10**으로 이전 구역에서 넘어온 짐의 주소, 네 가지 확률과 실제 결과를 본다. 결산에서도 열 수 있다.
 - **F9**에서 이번 구간의 [남은 방송](docs/art-concepts/play/signal-last.png)을 본다. 수첩에서는 정규 원정에서 목격한 방송을 본다.
 - **F8**에서 [짝짝이 장비](docs/fortune-expedition.md#짝짝이-장비)를 본다. 장비 세 부위가 모두 다른 계열이면 표적 × 효과 × 신발로 64가지 추가타가 생긴다. 도장판에는 직접 쓴 조합과 동료가 쓴 조합이 각각 남는다.
 - **F7**에서 [돌발 탑승](docs/fortune-expedition.md#돌발-탑승)을 본다. 첫 적이 퇴장한 뒤 보통 표로 움직이는 직원 한 명이 실제로 기구에 탄다. 부서와 장비 단계에 따라 위력이 바뀐다.
