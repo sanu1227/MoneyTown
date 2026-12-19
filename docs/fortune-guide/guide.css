@@ -697,14 +697,14 @@ tr.same { color: var(--muted); background: #e7e7df; }
 .ride-card p { margin: 0; grid-column: 1; }
 .ride-card p b { margin-right: 10px; color: var(--blue); }
 .ride-card p + p b { color: #b82144; }
-#turn-draw, #see-tickets {
+#turn-draw, #see-tickets, #try-case {
   padding: 11px 14px; background: var(--lemon); color: var(--ink); border: var(--edge);
   border-radius: 4px; box-shadow: 2px 2px 0 var(--ink);
   align-self: center; justify-self: center; white-space: nowrap;
 }
-#see-tickets { grid-column: 2; grid-row: 1 / 4; font-size: 15px; }
-#turn-draw:hover, #see-tickets:hover { background: var(--aqua); }
-#turn-draw:active, #see-tickets:active { box-shadow: none; transform: translate(2px,2px); }
+#see-tickets, #try-case { grid-column: 2; grid-row: 1 / 4; font-size: 15px; }
+#turn-draw:hover, #see-tickets:hover, #try-case:hover { background: var(--aqua); }
+#turn-draw:active, #see-tickets:active, #try-case:active { box-shadow: none; transform: translate(2px,2px); }
 .stub-reader {
   position: sticky; top: 0; z-index: 2;
   display: flex; justify-content: space-between; align-items: center;
@@ -741,7 +741,7 @@ tr.same { color: var(--muted); background: #e7e7df; }
 }
 @media (max-width: 590px) {
   .ride-card { padding: 12px 15px; grid-template-columns: minmax(0,1fr); gap: 8px; }
-  #see-tickets { grid-column: 1; grid-row: auto; width: 100%; margin-top: 4px; }
+  #see-tickets, #try-case { grid-column: 1; grid-row: auto; width: 100%; margin-top: 4px; }
   .stub-reader { display: grid; grid-template-columns: 1fr; padding: 12px; }
   #ticket-text strong { font-size: 19px; }
   #turn-draw { width: 100%; }
@@ -971,4 +971,57 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 }
 @media (min-width: 771px) and (max-width: 920px) {
   #signal-faces button { flex-direction: column; align-items: center; }
+}
+
+/* 짐표와 영수증 */
+#case-stop { background: #ffe3c8; }
+#case-stop > div, .parcel-route { flex-wrap: wrap; }
+.parcel-route, .parcel-stub {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 13px; background: var(--ink); color: var(--milk);
+}
+.parcel-route span { color: var(--aqua); font-size: 14px; }
+.parcel-pair, .parcel-facts, #case-acts { display: grid; gap: 9px; margin: 10px 0; }
+.parcel-pair { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; }
+.parcel-facts { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.parcel label { display: grid; gap: 4px; grid-template-columns: minmax(0,1fr); font-size: 14px; }
+.parcel label span { color: #15378e; }
+.parcel-pair label { padding: 9px; border: 2px solid var(--ink); background: #ffe3c8; }
+.parcel-pair label:last-child { background: #ffec97; }
+.parcel select {
+  width: 100%; padding: 5px 6px; border: 2px solid var(--ink); border-radius: 3px;
+  background: var(--milk); font-size: 15px; font-family: inherit; color: var(--ink);
+}
+#case-swap, #case-roll {
+  background: var(--lemon); border: var(--edge); border-radius: 5px;
+  font: 15px Pado, sans-serif; padding: 9px;
+}
+#case-swap:hover, #case-roll:hover { background: var(--aqua); }
+#case-math { display: grid; border-block: 2px dashed #a69779; padding: 7px 0; text-align: center; }
+#case-math span, #case-acts small { font-size: 13px; color: var(--muted); }
+#case-acts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#case-acts > div {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  background: #c6f7e7; border: 2px solid var(--ink); padding: 6px 9px; font-size: 15px;
+}
+#case-acts > div.bad { background: #ffdcdf; }
+#case-acts > div.open { background: var(--lemon); box-shadow: 3px 3px 0 var(--ink); }
+#case-acts > div.open b::before { content: '▶ '; }
+#case-acts small { grid-column: 1 / -1; }
+#case-roll { color: var(--ink); font: 17px Pado, sans-serif; padding: 10px 15px; }
+#case-reply { flex: 1; font-size: 16px; text-align: center; }
+#case-reply b { color: var(--aqua); }
+.parcel .parcel-note { margin: 9px 0 0; color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  #case-acts > div { grid-template-columns: minmax(0,1fr); }
+  #case-acts strong { color: #183992; }
+}
+@media (max-width: 550px) {
+  .parcel-pair { grid-template-columns: minmax(0,1fr); gap: 4px; }
+  #case-swap { justify-self: center; width: 74px; height: 36px; padding: 0; }
+  .parcel-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #case-acts { gap: 6px; }
+  #case-acts > div { font-size: 14px; padding: 6px; }
+  .parcel-stub { display: grid; justify-content: stretch; }
+  #case-reply { font-size: 14px; }
 }

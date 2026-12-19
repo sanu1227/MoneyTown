@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -217,6 +217,39 @@ for (let zone=0;zone<30;zone++) {
 }
 assert.throws(()=>rideDraw([],8),/ride face/);
 assert.throws(()=>boarding(-1,examples[0]),/zone/);
+const parcel = turnTickets.carry;
+distinct(parcel.names,25);
+distinct(parcel.replies,25);
+const recipients = new Set();
+for (let zone=0; zone<25; zone++) {
+  const leg = Math.floor(zone/5);
+  for (const a of examples) for (const b of examples) {
+    const m = describe(b), {lead} = describe(a).contract, {assist} = m.contract;
+    const rank = 1 + Number(m.formIndex === 0 || (leg >= 1 && m.formIndex === 1)) +
+      (leg < 1 ? 0 : leg < 3 ? Number(m.parts[7].family === m.parts[8].family) : Math.max(0, m.count - 1));
+    const motor = turnTickets.stunts.motor[zone];
+    const boost = motor === 4 ? 1 : motor === m.contract.lead ? 2 : 0;
+    recipients.add(lead * 4 + assist);
+    for (let first=0; first<4; first++) for (const heal of [false,true]) {
+      const data = handoff(zone,a,b,first,heal,first,heal);
+      const amount = 1+first+Number(heal)+rank+boost;
+      const aim = lead===0 ? 0 : lead===1 ? 1 : lead===2 ? first : 2;
+      const raw = (assist===1 || (assist===2 && heal) || (assist===3 && !heal)) ? amount : -amount;
+      const bonus = leg===0 ? [aim,raw*3] : leg===1 ? [2,amount*2] : leg===2 ? [0,amount*2] : leg===3 ? [2,-amount*2] : [0,-amount*3];
+      assert.equal(data.rank,rank);
+      assert.equal(data.power,amount);
+      assert.deepEqual(Array.from(data.acts, x=>[x.target,x.value]), [[aim,raw],[Number(aim===0),raw],[aim,-raw],bonus]);
+      assert.deepEqual(Array.from(data.acts, x=>x.weight),[4,2,1,1]);
+      const hits = Array.from({length:8},(_,f)=>data.acts[rideDraw(data.acts,f)]);
+      assert.equal(data.favorable,hits.filter(h=>(h.target===0)===(h.value<0)).length*12.5);
+    }
+  }
+}
+assert.equal(recipients.size,16);
+assert.throws(()=>handoff(25,examples[0],examples[1],1,true,0,false),/dispatch/);
+assert.throws(()=>handoff(0,examples[0],examples[1],4,true,0,false),/parcel marks/);
+assert.throws(()=>handoff(0,examples[0],examples[1],0,false,4,false),/first hit/);
+console.log('인계품 25종 × 16×16 빌드 × 8가지 첫 타, 발송 및 개봉 검사 통과');
 const combos = new Set();
 for (const main of familyNames) for (const support of familyNames) if (main!==support) {
   for (let lev=1;lev<=4;lev++) {

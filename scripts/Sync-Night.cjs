@@ -86,7 +86,7 @@ console.log(`NightCatalog: ${parts.length} parts, ${partners.length*2} forms, ${
 const turns=fs.readFileSync(path.join(path.dirname(output),'TurnTable.cs'),'utf8');
 const logic = name => fs.readFileSync(path.join(path.dirname(output),name+'.cs'),'utf8');
 const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
-const signal = logic('SignalTicket');
+const signal = logic('SignalTicket'), cargo = logic('NightCarry'), notes = logic('../Play/CarryBoard');
 const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift');
 function readArray(id, length, text=turns) {
   const match=text.match(new RegExp('(?:string|int|byte)\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
@@ -119,6 +119,13 @@ const printable={
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
   },
+  carry: {
+    names:readArray('Names',25,cargo), addresses:readArray('Address',4,cargo),
+    effects:readArray('Filling',4,cargo), labels:readArray('Type',4,cargo),
+    rates:readArray('Rates',4,cargo), rules:readArray('Rule',4,cargo),
+    specials:readArray('Burst',5,cargo), bonus:readArray('Bonus',5,cargo),
+    replies:readArray('ParcelLines',25,notes)
+  },
   mix: {
     names:readArray('Names',16,mix), targets:readArray('Targets',4,mix),
     coats:readArray('Coats',4,mix), soles:readArray('Soles',4,mix), boots:readArray('Boots',4,mix),
@@ -142,10 +149,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, NightWork, NightStunt, NightMix, MixInk and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 6 levels.');

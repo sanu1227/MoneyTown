@@ -316,7 +316,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.23.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
+    <p class="hint">0.24.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
     <h3>F9로 여는 특집 방송</h3>
     <p>정규 원정에서 <b>한 종류에 1억 분의 1</b>인 사고를 보고 싶다면 출발 전에 F9를 눌러 봐. 각 구간의 첫 길과 보스전 첫 턴에 하나씩, 완주하면 열두 번이야. 특집에서는 수첩에 기록을 남기지 않아.</p>
     <div class="am-card">
@@ -326,6 +326,9 @@ function showRules() {
       <p id="am-spare"></p>
     </div>
     <p class="hint">각 열에서 한 번 나온 방송은 그 열에서만 빠져. 길에서 맞은 경품 대포가 바로 다음 보스전에서 또 터질 수도 있어. 다른 턴은 정규 원정과 같은 확률이야.</p>
+    <h3>마지막으로 일한 사람이 짐 싸기</h3>
+    <p>처음 다섯 구역의 보스전에서 마지막으로 행동한 직원이 다음 구역에 짐을 보내. 보낸 직원의 기질로 주소를 정하고 다른 직원의 보조 계열로 내용물을 정해. 남은 세 길에서 처음으로 조건에 맞는 동료가 보통 표로 행동하면 그때 열려. 전투가 끝났거나 기구에 탄 차례, 금박이 붙은 카드라면 다음 기회를 기다려.</p>
+    <p>원정에서 <b>F10</b>을 누르면 누가 보냈는지, 원래 누가 맞을 뻔했는지 나와. 여기서는 원정 지도의 <b>인계품 열기</b>로 실험할 수 있어.</p>
     <h3>일반전에서만 터지는 돌발 탑승</h3>
     <p>첫 적이 퇴장하면 그 길에서 보통 표로 움직이는 첫 직원이 기구에 타. 이미 금박이 붙었으면 그 효과가 우선이야. 원정 지도에서 길을 누르면 이 직원증으로 탔을 때의 위력을 볼 수 있어. 게임에서는 <b>F7</b>, 첫 화면에서는 <b>F2 → F7</b>로 시연을 열어.</p>
     <h3>한마디 했다가 사고를 치면</h3>
@@ -686,7 +689,9 @@ function renderMap(focus = false) {
       <p><b>상대 편 10%</b>${ticketAt(zone, 33).rule}</p>
       <button id="see-tickets">${icon('die')}턴 추첨표 보기</button>
     </section>
+    <section id="case-stop" class="ride-card"></section>
     <p class="landmark"><b>무대</b>${station.landmark}</p>`;
+  parcelCard(line, stop);
   $('see-tickets').onclick = () => ticketChart(zone);
   showFight();
   if (focus) $('stops').children[stop].focus({ preventScroll: true });

@@ -124,18 +124,18 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.23.0 · NightChecks --shifts and --special 10000. Quick, regular, special × 2/3/4 seats,
+// 0.24.0 · NightChecks --shifts and --special 10000. Quick, regular, special × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8362, 7311, 6088, 4753, 2732, 1002],
-  [8344, 6965, 5794, 4753, 2732, 986],
-  [7665, 6526, 5658, 4664, 2944, 1164],
-  [6148, 5823, 5591, 5314, 5013, 4743],
-  [6113, 5809, 5648, 5444, 5230, 4929],
-  [6425, 6073, 5873, 5688, 5485, 5257]
+  [8401, 7394, 6073, 4799, 2728, 945],
+  [8337, 6917, 5834, 4720, 2859, 1025],
+  [7647, 6582, 5610, 4709, 2981, 1129],
+  [6143, 5852, 5579, 5291, 4990, 4767],
+  [6189, 5828, 5605, 5444, 5216, 4950],
+  [6374, 5969, 5871, 5682, 5411, 5280]
 ];
 
 function boarding(zone, build, extra = 0) {
@@ -239,6 +239,37 @@ const rewards = [
   [[6], []],
   [[11], []]
 ];
+
+// 인계품은 다음 구역의 일반전에서 열리므로 그때 받은 슬롯만 센다.
+function handoff(zone, sender, opener, jobs, won, first, heal) {
+  const { carry, work, stunts } = turnTickets;
+  if (!Number.isInteger(zone) || zone < 0 || zone >= carry.names.length) throw new RangeError('dispatch');
+  if (!Number.isInteger(jobs) || jobs < 0 || jobs > 3 || typeof won !== 'boolean') throw new RangeError('parcel marks');
+  if (!Number.isInteger(first) || first < 0 || first > 3 || typeof heal !== 'boolean') throw new RangeError('first hit');
+  const line = Math.floor(zone / 5);
+  const kit = describe(opener), from = describe(sender).contract, to = kit.contract;
+  const owned = new Set([...rewards.slice(0, line + 1).flat(2), ...rewards[line + 1][0]]);
+  const form = kit.formIndex >= 0 && owned.has(kit.formIndex + 2);
+  const pieces = [7, 8, 9].filter(i => owned.has(i) && kit.parts[i].family === kit.set?.name).length;
+  const rank = 1 + Number(form) + Math.max(0, pieces - 1);
+  const motor = stunts.motor[zone];
+  const bonus = motor === 4 ? 1 : to.lead === motor ? 2 : 0;
+  const base = 1 + jobs + Number(won);
+  const power = base + rank + bonus;
+  const aim = [0, 1, first, 2][from.lead];
+  const raw = [false, true, heal, !heal][to.assist] ? power : -power;
+  const burst = [[aim, 3*raw], [2, 2*power], [0, 2*power], [2, -2*power], [0, -3*power]][line];
+  const acts = [[aim, raw], [aim === 0 ? 1 : 0, raw], [aim, -raw], burst].map(([target, value], i) => ({
+    target, value, weight: [4, 2, 1, 1][i], good: target === 0 ? value < 0 : value > 0,
+    title: i === 3 ? carry.specials[line] : carry.labels[i],
+    why: i === 3 ? carry.bonus[line] : carry.rules[i],
+    text: ['적', '받은 직원', '보낸 직원', '다른 동료'][target] + (value < 0 ? ' 피해 ' : ' 회복 ') + Math.abs(value)
+  }));
+  return { name: carry.names[zone], reply: carry.replies[zone], from, to, form, pieces, rank, base, power, bonus,
+    address: carry.addresses[from.lead], effect: carry.effects[to.assist],
+    local: motor === 4 ? '과부하 · 모두 +1' : work.dept[motor] + ' +2', acts,
+    favorable: acts.reduce((sum, act) => sum + (act.good ? act.weight * 12.5 : 0), 0) };
+}
 
 function tagWeight(build, family) {
   const first = findPart.get(build.items[0]).family;
