@@ -6,6 +6,41 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        IEnumerator CheckTitleLights()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var vertex=new UIVertex();
+            int peak=0,frames=0;
+            for(int i=0;i<8*60;i++) {
+                mesh.Clear();
+                new PierInk(mesh,default).Poster(i/60f,1);
+                if(mesh.currentVertCount>0) frames++;
+                peak=Mathf.Max(peak,mesh.currentVertCount);
+                for(int j=0;j<mesh.currentVertCount;j++) {
+                    mesh.PopulateUIVertex(ref vertex,j);
+                    var p=vertex.position;
+                    CheckThat((p.x> -300 || p.y>50) && Mathf.Abs(p.x)<=830 && Mathf.Abs(p.y)<490,
+                        "no light on the nameplate or menu actions");
+                }
+            }
+            mesh.Clear();
+            new PierInk(mesh,default).Poster(0,0);
+            CheckThat(mesh.currentVertCount==0 && peak<520 && frames>300,"bounded midway animation");
+            int old=feedback;
+            var end=new WaitForEndOfFrame();
+            feedback=0;
+            yield return end;
+            Shot("title-off");
+            feedback=1;
+            yield return end;
+            Shot("title-still");
+            feedback=2;
+            yield return end;
+            CheckThat(options[0].Id=="solo" && options[1].Id=="multi","unchanged title choices");
+            feedback=old;
+            Debug.Log("FESTIVAL_TITLE_OK frames="+frames+" peakVertices="+peak);
+        }
+
         // Test geometry in the logical coordinate system before camera shake.
         // Nothing may cross into the central playable area.
         void CheckPierRails()

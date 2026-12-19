@@ -225,6 +225,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==11) {
+                new PierInk(mesh,default).Poster(amount,color.a);
+                return;
+            }
             if(mode==10) {
                 new PierInk(mesh,lights).Draw();
                 return;

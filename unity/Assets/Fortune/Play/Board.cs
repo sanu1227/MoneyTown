@@ -161,6 +161,13 @@ namespace Sillyeok
             Vector2 d=b-a;
             Box((a.x+b.x-d.magnitude)/2,(a.y+b.y-width)/2,d.magnitude+1,width,c,0,opacity,-Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
         }
+        internal void TitleLights(float seconds,int feedback)
+        {
+            if(feedback<=0) return;
+            bool full=feedback>1;
+            Take(active.Plates,ref active.ShapeCount,0,0,1600,900,White,full?1f:.34f,0)
+                .Set(11,full?Mathf.Repeat(seconds,8):.72f);
+        }
         internal void Lights(PierCue cue)
         {
             if(!cue.Visible) return;

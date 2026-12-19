@@ -8,6 +8,7 @@ namespace Sillyeok
         void Home()
         {
             ui.Art("Poster",-1,0,0,1600,900);
+            ui.TitleLights(Clock,feedback);
             ui.Box(26,417,353,50,Ink,16,.94f);
             ui.Words("파도랜드   /   마지막 한 장",43,416,323,50,26,Aqua);
             MainEntry("solo","연습 경기","01",50,478,368,Sun);

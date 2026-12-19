@@ -1069,6 +1069,7 @@ namespace Sillyeok
                 yield return Arg("combat")=="yes"?RecordCombat():Arg("court")=="yes"?RecordCourt():RecordPreview();
             } else if(kind=="solo") {
                 Shot("home");
+                yield return CheckTitleLights();
                 Select("settings");
                 yield return end;
                 CheckThat(menu && showGuide && !options.Exists(c=>c.Id=="solo"),"guide cannot click through");

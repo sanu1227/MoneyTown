@@ -5,7 +5,7 @@ namespace Sillyeok
 {
     // Light the bulbs in the painted rail, in the same camera space and
     // on the same canvas as the stage. No particles or per-bulb objects.
-    internal readonly struct PierInk
+    internal readonly partial struct PierInk
     {
         readonly VertexHelper mesh;
         readonly PierCue cue;
