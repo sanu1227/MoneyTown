@@ -61,6 +61,7 @@ namespace Sillyeok
                 player.DoubleBlunder=false;
                 var kit=n.Kits[i];
                 kit.Fired=kit.Used;
+                kit.MixCount=0;
                 kit.BadgeAt=kit.BadgeStage=kit.GiftAt=kit.GiftStage=-1;
                 kit.GiftTarget=-2;
                 kit.GiftDelta=0;

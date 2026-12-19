@@ -7,6 +7,7 @@ namespace Sillyeok
     public readonly struct NightOutlook
     {
         public readonly int Form, Pair, Triple, Denominator, Next;
+        public int Mixed => Denominator-Pair;
         public const int Tickets=70;
         public NightOutlook(NightKit kit)
         {

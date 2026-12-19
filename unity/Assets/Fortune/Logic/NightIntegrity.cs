@@ -83,14 +83,18 @@ namespace Sillyeok
                     // The telegraph belongs to the rival, the impact to the actual source.
                     !Action(h.Cause,h.Cause==Technique.NightSpecial?-1:h.From,h.Partner,h.Order,h.Double) || h.At<=lastTime || h.At>s.Now ||
                     h.Root<1 || h.Root>s.Roll || (uint)h.Order>=4 || (uint)h.Verb>8 || (uint)h.PartnerVerb>8 ||
-                    (uint)h.Source>NightCatalog.Fare+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
+                    (uint)h.Source>(MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
                     (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
                     (uint)h.ChargeBefore>s.Capacity) return false;
+                if(NightMix.Is(h.Source-1) && (h.From<0 || h.Cause!=Technique.NightEffect || h.Order!=1 ||
+                    h.Source!=NightMix.Code(Kits[h.From])+1 || Kits[h.From].MixAt!=h.At ||
+                    h.Raw!=Kits[h.From].MixRaw || h.Original!=Kits[h.From].MixOriginal ||
+                    h.Delta!=Kits[h.From].MixDelta || h.To!=Kits[h.From].MixTarget)) return false;
                 if(h.Combo!=0 && (!Boss || h.Order!=0 || h.From<0 || h.Combo!=NightWork.Combo(Kits[h.From])+1 ||
                     h.Root>WorkRoll || Spent(Leg)==0)) return false;
                 lastTime=h.At;
             }
-            return ValidStunt(s);
+            return ValidStunt(s) && ValidMix(s);
         }
 
         static bool Action(int cause,int actor,int mate,int streak,bool doubled)
@@ -103,12 +107,12 @@ namespace Sillyeok
         }
         bool Actor(int a) => a>=-1 && a<Kits.Length;
         bool Seat(int a) => a>=-2 && a<Kits.Length;
-        static bool Code(int v) => v>=-1 && v<=NightCatalog.Fare;
+        bool Code(int v) => v>=-1 && v<=(MixedGear?NightMix.End:NightCatalog.Fare);
         static bool Time(int v,int now) => v>=-1 && v<=now;
         bool ValidKit(NightKit k,int now)
         {
             if(k==null || k.Items==null || k.Items.Length!=12 || k.Gifts==null || k.Gifts.Length!=3 ||
-                (uint)k.Support>=16 || (uint)k.Wish>3 || (uint)k.Used>=32768 || (uint)k.Fired>=32768 ||
+                (uint)k.Support>=16 || (uint)k.Wish>3 || (uint)k.Used>=65536 || (uint)k.Fired>=65536 ||
                 (k.Used&~k.Fired)!=0 || !Time(k.At,now) || !Code(k.Last) || !Seat(k.Target) ||
                 !Seat(k.GiftTarget) || !Time(k.GiftAt,now) || !Time(k.BadgeAt,now) ||
                 k.BadgeStage< -1 || k.BadgeStage>=120 || k.GiftStage< -1 || k.GiftStage>=120 ||

@@ -17,6 +17,7 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--mix") { CheckMix(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--stunts") { CheckStunts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--jobs") { CheckWork(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--gold") { CheckGold(); return; }
@@ -25,6 +26,7 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--shifts") { Shifts(int.Parse(args[1])); return; }
         var time=Stopwatch.StartNew();
         Invariants();
+        PrepaidBoots();
         TurnChecks();
         CheckPacks();
         CheckOutlook();
@@ -33,6 +35,7 @@ internal static partial class NightChecks
         StampChecks();
         CheckGold();
         CheckStunts(75);
+        CheckMix(500);
         int runs=args.Length==0?500:int.Parse(args[0]);
         for(int count=2;count<=4;count++) Series(count,runs);
         var cold=Enumerable.Range(0,Fired.Length).Where(i=>Fired[i]==0).ToArray();
@@ -92,7 +95,9 @@ internal static partial class NightChecks
                             specials++;
                         }
                         Check(h.From>=-1 && h.From<count && h.To>=-1 && h.To<count &&
-                            h.Order<=3 && h.Order>=0 && h.Source>=0 && h.Source<=C.Fare+1,"impact");
+                            h.Order<=3 && h.Order>=0 && h.Source>=0 && (h.Source<=C.Fare+1 ||
+                            n.MixedGear && NightMix.Is(h.Source-1) && h.From>=0 && h.Order==1 &&
+                            h.Source==1+NightMix.Code(n.Kits[h.From])),"impact");
                         Check(s.Team>=0 && s.Team<=s.MaxTeam && s.Enemy>=0 && s.Enemy<=s.MaxEnemy,"health");
                         foreach(var status in n.Status) Check(status.Shield>=0 && status.Shield<=4 && status.Balloons>=0 &&
                             status.Balloons<3 && status.Pending>=0 && status.Summons>=0,"status");

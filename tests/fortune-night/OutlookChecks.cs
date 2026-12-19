@@ -37,7 +37,7 @@ internal static partial class NightChecks
                 int pairs=0,triples=0,total=0;
                 var before=new NightOutlook(k);
                 if(slot==10) {
-                    Check(before.Pair==(k.Pieces>=2?1:0) && before.Triple==(k.Pieces==3?1:0),"all gear drawn");
+                    Check(before.Mixed==(NightMix.Code(k)>=0?1:0) && before.Pair==(k.Pieces>=2?1:0) && before.Triple==(k.Pieces==3?1:0),"all gear drawn");
                     branches++;
                     return (k.Pieces>=2?1:0,k.Pieces==3?1:0,1);
                 }
@@ -49,7 +49,7 @@ internal static partial class NightChecks
                     total+=child.total*k.Weight(f);
                     k.Items[slot]=-1;
                 }
-                Check(before.Pair==pairs && before.Triple==triples && before.Denominator==total,"equipment completion");
+                Check(before.Mixed==total-pairs && before.Pair==pairs && before.Triple==triples && before.Denominator==total,"equipment completion");
                 states++;
                 return (pairs,triples,total);
             }

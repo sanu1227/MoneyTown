@@ -195,7 +195,7 @@ namespace Sillyeok
             s.Partner=-1; s.Verb=s.PartnerVerb=0;
             s.Cause=Technique.NightEffect;
             s.Double=s.Spotlight=false;
-            s.Healing=current.Amount>0;
+            s.Healing=current.Amount>0 && !NightMix.Is(current.Code);
             return true;
         }
         void Open(int to,int value)
@@ -238,7 +238,7 @@ namespace Sillyeok
             }
             priority=2;
             if(current.Caster!=null) rival=current.Caster;
-            int to=current.To, actor=current.By;
+            int to=current.To, actor=current.By, hpBeforeImpact=s.Team;
             int amount=Shift.Pressure(s,actor,to,current.Amount);
             h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=h.Aid=0;
             h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
@@ -288,6 +288,7 @@ namespace Sillyeok
                     else player.Saved+=h.Delta;
                 }
             }
+            LandMix(h,hpBeforeImpact);
             if(h.Source>0) Signal(actor,h.Source-1,to,h.Delta);
             if(primary) {
                 root=new Record(h);
@@ -323,6 +324,7 @@ namespace Sillyeok
                         if(played>=C.FormBase) flag=NightKit.FormFlag;
                         Fire(starter,played,flag,h.To);
                         if(playSlot==1) lastWeapon=starter;
+                        QueueMix(starter,h);
                         Card(starter,root.To,played);
                     }
                     if(partner>=0) Duet();

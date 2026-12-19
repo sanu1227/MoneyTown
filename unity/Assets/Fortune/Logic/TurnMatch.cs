@@ -9,7 +9,7 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
@@ -18,7 +18,10 @@ namespace Sillyeok
             if(!Shift.Valid(level) || (!expanded && level!=0)) throw new ArgumentOutOfRangeException(nameof(level));
             var t=new TurnState {Online=online,Level=level,Expanded=expanded,Gold=expanded && gold};
             s.Turns=new[]{t};
-            if(s.Night!=null) s.Night.Stunts=t.Gold && stunts;
+            if(s.Night!=null) {
+                s.Night.Stunts=t.Gold && stunts;
+                s.Night.MixedGear=s.Night.Stunts && mix;
+            }
             t.Reset(s.Count);
             return this;
         }

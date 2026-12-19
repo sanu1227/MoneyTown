@@ -87,6 +87,7 @@ namespace Sillyeok
             WorkRoll=0;
             StuntRoll=StuntAt=StuntBy=StuntId=StuntPower=0;
             StuntSeat=StuntDelta=StuntTeam=StuntEnemy=StuntCharge=0;
+            MixAt=MixBy=MixRoll=0;
             Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;
@@ -95,6 +96,8 @@ namespace Sillyeok
             for(int i=0;i<Status.Length;i++) Status[i]=new NightStatus();
             foreach(var kit in Kits) {
                 kit.Used=0;
+                kit.MixFace=kit.MixAt=kit.MixTarget=kit.MixDelta=kit.MixRaw=kit.MixOriginal=0;
+                kit.MixAnchor=kit.MixChange=kit.MixHP=0;
                 kit.Last=kit.At=-1;
                 kit.Target=-2;
                 kit.Delta=0;

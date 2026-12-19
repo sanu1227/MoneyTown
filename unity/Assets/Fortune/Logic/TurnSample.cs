@@ -14,11 +14,11 @@ namespace Sillyeok
         }
         static readonly Stop[] Scenes={
             // Four lucky, four unlucky and four odd.
-            new Stop(300016,24,11), new Stop(310650,22,8),
+            new Stop(300102,24,6), new Stop(312760,22,10),
             new Stop(320001,18,7), new Stop(330072,16,12),
             new Stop(340071,13,3), new Stop(350006,2,6),
             new Stop(360009,10,3), new Stop(3103036,0,9),
-            new Stop(1010436,11,14), new Stop(390002,21,5),
+            new Stop(1010436,11,14), new Stop(390002,21,4),
             new Stop(1084740,2,11), new Stop(410029,18,9),
             // Two performances per venue, favourable then adverse.
             new Stop(141406,0,7), new Stop(188416,0,4),
@@ -45,18 +45,18 @@ namespace Sillyeok
             new Stop(840000,21,5), new Stop(850000,21,1),
             new Stop(860000,22,6), new Stop(870000,22,5),
             new Stop(880000,23,5), new Stop(890000,23,9),
-            new Stop(900000,24,6), new Stop(910003,24,2),
-            new Stop(920000,25,5), new Stop(930001,25,5),
-            new Stop(940001,26,5), new Stop(950001,26,5),
-            new Stop(960001,27,11), new Stop(970000,27,6),
-            new Stop(980000,28,5), new Stop(990001,28,6),
-            new Stop(1000002,29,4), new Stop(1010000,29,2),
+            new Stop(900000,24,7), new Stop(910003,24,2),
+            new Stop(920000,25,2), new Stop(930001,25,10),
+            new Stop(940000,26,10), new Stop(950001,26,5),
+            new Stop(960001,27,11), new Stop(970001,27,1),
+            new Stop(980000,28,4), new Stop(990001,28,6),
+            new Stop(1000002,29,4), new Stop(1010000,29,1),
             // Black tickets, A through L, including both immediate finishes.
-            new Stop(1021170,28,3), new Stop(1031199,5,14),
+            new Stop(1021124,28,7), new Stop(1031199,5,14),
             new Stop(202962,12,8), new Stop(1050336,19,7),
-            new Stop(1060334,26,7), new Stop(203001,3,10),
+            new Stop(1060334,26,4), new Stop(203001,3,10),
             new Stop(1080054,10,14), new Stop(1090229,17,7),
-            new Stop(1100810,24,11), new Stop(1113349,1,6),
+            new Stop(1101523,24,4), new Stop(1113349,1,6),
             new Stop(1141786,8,11), new Stop(1147402,15,6),
             new Stop(2834741,2,8), new Stop(2496540,3,7), new Stop(2382783,0,7), new Stop(4049244,4,10)
         };
@@ -67,8 +67,8 @@ namespace Sillyeok
             new Stop(724101,5,9), new Stop(724115,6,6), new Stop(724226,7,2), new Stop(724134,8,1),
             new Stop(724100,10,2), new Stop(724158,11,10), new Stop(724129,12,5), new Stop(724119,13,13),
             new Stop(724098,15,5), new Stop(724204,16,7), new Stop(724163,17,5), new Stop(724114,18,6),
-            new Stop(724113,20,6), new Stop(724112,21,4), new Stop(724106,22,3), new Stop(724102,23,6),
-            new Stop(724134,25,6), new Stop(724092,26,8), new Stop(724098,27,7), new Stop(724160,28,3)
+            new Stop(724098,20,4), new Stop(724112,21,4), new Stop(724191,22,2), new Stop(724102,23,6),
+            new Stop(724100,25,14), new Stop(724092,26,8), new Stop(724154,27,1), new Stop(724123,28,7)
         };
         public static int Total => Count+Attractions.Length;
         public bool Stunt => Index>=Count;

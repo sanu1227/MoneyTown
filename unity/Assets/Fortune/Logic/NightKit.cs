@@ -36,10 +36,12 @@ namespace Sillyeok
             if(code<SuitBase) return Form[code-FormBase];
             if(code<MachineBase) return Suit[(code-SuitBase)/2]+(code%2==0?" 2세트":" 3세트");
             if(code<Rival) return Machine[code-MachineBase];
+            if(NightMix.Is(code)) return NightMix.Label(code);
             return code<=Fare?Events[code-Rival]:"";
         }
         public static string Info(int code)
         {
+            if(NightMix.Is(code)) return NightMix.Detail(code);
             if(code<0 || code>=Rival) return "";
             if(code<FormBase) return Effect[code];
             if(code<SuitBase) return FormEffect[code-FormBase];
@@ -69,6 +71,7 @@ namespace Sillyeok
         public int Support, Giver=-1, Wish, Bag, Unwrapped=-1;
         public int Used, Fired, Last=-1, At=-1, Target=-2, Delta, BadgeAt=-1, BadgeStage=-1;
         public int GiftStage=-1, GiftTarget=-2, GiftDelta, GiftAt=-1;
+        public int MixFace, MixAt, MixTarget, MixDelta, MixRaw, MixOriginal, MixCount, MixAnchor, MixChange, MixHP;
         public const int FormFlag=1<<12, PairFlag=1<<13, TripleFlag=1<<14;
         public int Main => Items[0]/14;
         public int Weapon => Items[1]/14;
