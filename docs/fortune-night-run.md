@@ -1,6 +1,8 @@
 # 실력겜 · 막차를 잡아라
 
-2026-12-19 KST · 막차 원정 기획 2차 · Unity 적용 전
+2026-12-19 KST · 막차 원정 기획 2차 · 구현 전 설계 기록
+
+> [Windows 0.16.0 실제 원정](fortune-expedition.md)은 30구역, 120전, 16계열, 224개 부품으로 확장됐다. 아래 수치와 화면은 이전 기획이다.
 
 [직원증을 직접 뽑아 보기](fortune-guide.html)　[현재 전투](reboot-concept.md)　[폐장조 네 사람](fortune-world.md)　[1차 기록](fortune-last-bus.md)
 

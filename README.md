@@ -1,38 +1,41 @@
-# 실력겜 · 마지막 한 장
+# 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.15.0** · [친구 초대와 조작법](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [원화](docs/art-concepts/closing-crew-prompts.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.16.0** · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
-파도랜드 폐장조가 휴게실 소파에 둘 호랑이 인형을 노린다. 경품표 천 장이면 된다. 보리가 두 번 세어 봐도 999장. 해나 손에 들린 별사탕이 딱 한 장짜리다.
+해나가 구급 물총으로 적을 살렸다. 해나의 쿠폰 앞치마 덕분에 보리도 살았다. 건우는 자기 실력이라고 우긴다.
 
-![표를 세는 건우와 보리, 사탕을 든 해나, 눈치챈 시후](docs/art-concepts/play/crew-counter.png)
+파도랜드 폐장조가 함께 뛰는 **2~4인 실시간 협동 게임**이다. 조작하는 동안 누구를 때리고 누굴 살릴지, 어떤 장비가 나올지 전부 운으로 정한다. 체력은 하나다. 마지막까지 아무도 구경만 하지 않는다.
 
-**경품이 결승에 직접 나온다.** 꿀꺽통과 DJ 쿵을 지나 솜대장까지 꺾으면 마지막 한 장을 받는다. 망치로 힘껏 내려찍었는데 우리 팀이 맞거나, 빈사 상태인 호랑이에게 별사탕이 날아가기도 한다.
+![수상 경주장에서 제트 상어와 싸우는 폐장조](docs/art-concepts/play/expedition-arena.png)
 
-![파도랜드 매표소 앞, 네 명이 꿀꺽통과 대결하는 인터넷 방](docs/art-concepts/play/crew-fight.png)
+## 바로 해 보기
 
-[**합동기 썼는데 왜 내가 맞아?** · 실제 전투 5초 보기](docs/preview/Sillyeok-PC-0.15.0-Duet.gif)　건우와 보리가 같이 쳤다. 해나가 날아갔다.
+Windows에서 **Sillyeok-PC-0.16.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
-## 한 판 해 보기
-
-Windows용 **Sillyeok-PC-0.15.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 함께 둔다.
-
-- **혼자** [연습 경기](docs/art-concepts/play/crew-choose.png)에서 내 선수를 선택한다. 친구 세 명은 자동으로 뛴다. 1번 건우는 망치, 2번 해나는 탬버린, [3번 보리](docs/preview/Sillyeok-PC-0.15.0-Bori.gif)는 팝콘 통, 4번 시후는 호루라기를 쓴다. 누굴 골라도 확률은 같다.
-- **친구와** 2~4명이 같은 버전에서 **친구랑 한판**을 누른다. 한 명이 방을 만들고 12자리 코드를 보낸다. 나머지는 **Ctrl+V → Enter**로 참가한다. [대기실](docs/art-concepts/play/crew-trade.png)에서 원하는 선수를 고르고 다 모이면 준비 완료를 누른다. 방장이 나가면 방이 닫힌다.
-- **전투 전** [우리 팀 행동 확률과 이번 경기 예상 승률](docs/art-concepts/play/crew-odds.png)이 함께 나온다. P로 자세히 보고 R로 더 읽을 수 있다. 연습은 멈추고 인터넷 방에서는 한 번에 한해 8초 연장된다.
-
-| 하고 싶은 일 | 기본 조작 |
+| 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
-| 이동과 공격 | WASD, 왼쪽 클릭 또는 J. Space로 회피, Q로 파고들기, E로 내려찍기를 시도한다. |
-| 친구의 사고 확인 | [보리가 해나를 쳤다면](docs/art-concepts/play/crew-popcorn.png) 왼쪽 아래에 ‘보리 → 해나 -2’가 뜬다. Tab으로 최근 일곱 건과 시작 승률을 보고, 1~4로 말풍선을 보낸다. |
-| 경기 뒤 이야기 | [결산](docs/art-concepts/play/crew-win.png)에서 E로 승패에 따라 달라지는 만화를 연다. P로 [기념사진](docs/art-concepts/play/crew-photo.png)을 찍고 S로 저장한다. |
-| 결산에서 다시 보기 | L로 운빨 영수증, B로 빙고, 숫자 1~3으로 명장면을 펼친다. G로 친구와 같은 장면을 볼 수 있다. |
-| 한 장면 남기기 | 다시 보기에서 F로 보관한다. 혼자 다시 보는 중 C로 파도일보를 열고 S를 누르면 별명과 방 코드를 뺀 PNG가 내 PC에 저장된다. |
+| 완성 빌드로 보스 한 명 상대하기 | **막차 원정 → 보스 연습**. 선수 선택 뒤 Enter로 뽑고 R로 다시 뽑는다. Space로 시작한다. |
+| 동료 셋과 퇴근하기 | **막차 원정 → 혼자 원정**. 30구역 중 여섯 곳을 지나 막차에 오른다. |
+| 각자 집에서 같이 하기 | **막차 원정 → 친구랑 출발하기**. 한 명이 원정 방을 만들고 12자리 코드를 보낸다. 친구들은 같은 버전에서 Ctrl+V → Enter로 접속한다. 전원 준비가 끝나면 출발한다. |
+| 짧게 경품 한 장 따기 | **빠른 한판**으로 혼자, **친구랑 한판**으로 함께 한다. 기존 세 경기와 [영수증, 빙고, 명장면 보관함](docs/fortune-play.md)을 이용한다. |
 
-두 명이든 네 명이든 체력 하나를 나눠 쓴다. 경기마다 받은 도장이 쌓여 한 번에 네 번까지 효과가 이어진다. 타이밍과 입력은 화면 속 동작을 바꾼다. 방향, 적중 대상, 피해와 회복, 최종 승패는 전부 추첨이 정한다.
+**WASD**로 움직이고 **왼쪽 클릭 / J**로 공격한다. Space로 회피, Q로 파고들기, E로 내려찍기를 시도한다. 1~4로 말풍선을 보낸다. 친구의 사고는 아래쪽 이름표와 전투 중 **Tab**에서 확인한다.
 
-인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 같은 사설망에 있다면 **LAN · 직접 연결**도 가능하다.
+## 오늘 뽑은 12칸
 
-소스에서 만들 때는 Unity 6.3 LTS, .NET 10 SDK, Rust MSVC x64가 설치된 Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행한다. 실행 파일은 `dist/Festival/Sillyeok.exe`다. [빌드와 검사 방법](docs/fortune-play.md) · [이전 버전 기록](https://github.com/sanu1227/MoneyTown/blob/02129e8/README.md)
+![순환열차를 앞두고 네 명의 장비와 승률을 보여 주는 보스 연습](docs/art-concepts/play/expedition-trial.png)
+
+첫 경기에는 각자 기질, 무기와 스킬을 하나씩 뽑는다. 퇴근할 때쯤이면 스킬 둘, 특성 셋, 장비 세 부위, 궁극기와 [친구가 대신 뽑은 유물](docs/art-concepts/play/expedition-parcels.png)까지 채워진다. 무기에 따라 같은 스킬이 다른 기술로 변하고, 옷을 두세 부위 맞춰 입으면 세트 효과가 열린다.
+
+- **[직원증](docs/art-concepts/play/expedition-chances.png)**에서 다음 부품, 스킬 변형과 세트 확률을 본다. 경기 전에는 우리 팀의 행동 확률과 이번 경기 예상 승률이 함께 나온다.
+- **[근무 수첩](docs/fortune-expedition.md#내일도-남는-것)**에는 부품 224종, 상대 120명, 명찰 16개, 엽서 12장과 선물 사진이 남는다. 보스에게 져도 근무 한 칸을 받는다.
+- **막차원정-도감.html**을 열면 인터넷 없이 빌드를 비교하고 부품 이름이나 효과로 검색할 수 있다. 소스에서는 [직원증 도감](docs/fortune-guide.html)을 브라우저로 연다.
+
+[구간별 보상과 16계열의 조합표](docs/fortune-expedition.md) · [빠른 한판의 합동기 5초 보기](docs/preview/Sillyeok-PC-0.15.0-Duet.gif) · [폐장조 원화](docs/art-concepts/closing-crew-prompts.md)
+
+인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 방장이 게임을 종료하면 방이 닫힌다. 같은 사설망이면 **LAN · 직접 연결**을 쓸 수 있다.
+
+빌드에는 Unity 6.3 LTS, .NET 10 SDK와 Rust MSVC x64가 필요하다. Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행하면 `dist/Festival/Sillyeok.exe`가 나온다. 도감을 넣어 압축할 때는 Node.js도 쓴다. [빌드와 검사 방법](docs/fortune-play.md#로컬-빌드) · [이전 버전 기록](https://github.com/sanu1227/MoneyTown/blob/02129e8/README.md)
 
 ---
 

@@ -1,8 +1,23 @@
-# 실력겜 · Windows 개발판 0.15.0
+# 실력겜 · Windows 개발판 0.16.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
 
-압축본을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 친구와 바로 시작하려면 [친구랑 한판](#각자-집에서-인터넷-방-열기)을 누른다. 혼자라면 ‘연습 경기’를 고른다. 폴더에 중계소와 필요한 런타임이 함께 들어 있다. 스토브 등록 전의 Windows 64비트 개발판이다.
+압축본을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 중계소와 필요한 런타임이 함께 들어 있다. 스토브 등록 전의 Windows 64비트 개발판이다.
+
+## 막차 원정
+
+첫 화면에서 **N** 또는 **막차 원정**을 누른다. 30구역과 120개 전투 중 여섯 곳, 12~24전을 거쳐 최종 보스에 도전한다. 뽑은 기질, 스킬, 특성, 장비, 궁극기와 친구 유물은 이번 판에서 이어 쓴다. 다음 판에는 새로 뽑는다.
+
+- **보스 연습**에서 먼저 완성 빌드를 써 볼 수 있다. R로 새로 뽑고 Space로 시작한다. 한 경기로 끝나며 기록은 남지 않는다.
+- **혼자 원정**은 동료 셋과 함께 한다. 2~4인 방은 **친구랑 출발하기**에서 [인터넷 코드로 초대](#각자-집에서-인터넷-방-열기)한다.
+- 경기 전 **P**로 확률을 읽고 **조합 확률**로 다음 부품과 세트 완성 가능성을 본다. 직원증은 **I**로 고정하고 숫자 1~4로 친구의 장비를 확인한다.
+- **근무 수첩**에서 구역, 부품, 명찰, 선물 사진과 엽서를 확인한다. 동봉한 `막차원정-도감.html`로 효과를 검색하고 두 빌드를 비교할 수 있다.
+
+[원정 6구간과 보상표, 16계열의 스킬 변형, 승차권, 조작과 예상 시간](fortune-expedition.md)
+
+## 빠른 한판과 친구랑 한판
+
+혼자라면 **빠른 한판**, 함께라면 **친구랑 한판**을 고른다. 아래의 연습 경기와 세 경기는 이 모드에 해당한다.
 
 ![건우, 해나, 보리, 시후를 고르는 Windows 선수 선택 화면](art-concepts/play/crew-choose.png)
 
@@ -310,15 +325,15 @@
 
 ### 각자 집에서 인터넷 방 열기
 
-모두 같은 **0.15.0** 압축본을 풀고 **친구랑 한판**을 누른다. 가입이나 공유기 설정 없이 방 코드로 만난다. 통신 규약은 6이다. 0.7.0 이하와는 접속할 수 없다. 0.14.0이나 0.12.0과 함께 플레이하면 같은 번호의 선수가 각자 설치한 버전의 모습과 이름으로 나온다. 배경과 기술 이름, 결산 연출도 버전에 따라 다르다.
+모두 같은 **0.16.0** 압축본을 쓴다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 모두 같은 모드로 접속한다. 통신 규약은 6이다. 원정은 중계소와 참가자 모두 원정 기능을 지원해야 한다. 앞선 개발판과 세 경기를 함께 할 때는 각자의 버전에 따라 선수와 배경, 기술 이름이 다를 수 있다.
 
-1. 한 명이 **방 만들기 → 방 코드 복사**를 누르고 친구에게 코드를 보낸다.
+1. 한 명이 **원정 방 만들기** 또는 **방 만들기**를 누르고 **방 코드 복사**로 얻은 코드를 친구에게 보낸다.
 2. 나머지는 **붙여넣기 → 참가하기**를 누른다. **Ctrl+V → Enter**도 된다. 직접 입력할 때는 붙임표와 대소문자를 무시한다. 영문과 숫자 12자리에 0, 1, I, O는 쓰지 않는다.
 3. 대기실에서 선수를 골라 마지막 친구가 들어오면 모두 **준비 완료**를 누른다. 둘부터 시작할 수 있다. 경기 중 새 친구가 오면 결산까지 기다렸다가 같은 방 대기실에서 합류한다.
 
 **방 코드는 초대할 친구에게만 보낸다.**
 
-코드가 맞는데도 친구가 안 보이면, 각자 ‘친구랑 한판’을 골랐는지 확인한다. LAN과 인터넷은 연결 방식이 다르다.
+코드가 맞는데도 친구가 안 보이면 서로 같은 모드를 골랐는지, 인터넷과 LAN 접속을 구별했는지 확인한다.
 
 **인터넷 방장이 나가면 방이 닫힌다.** 친구가 들어왔을 때는 **방 닫기**를 한 번 더 눌러야 한다. 방장이 혼자 남아도 대기실로 돌아가면 같은 코드로 친구를 다시 부를 수 있다.
 
@@ -480,11 +495,14 @@ dotnet run -c Release --project tests/fortune-balance/FortuneBalance.csproj -- 1
 
 ## 로컬 빌드
 
-Windows, PowerShell 7, Unity 6000.3.26f1의 Windows Standalone 지원, .NET 10 SDK가 필요하다. 인터넷 연결 도구를 빌드하려면 Rust x64 MSVC와 Visual Studio C++ 빌드 도구, Windows SDK도 필요하다. Rust 1.100.1로 검증했다. 빌드 스크립트는 `build/festival-rust/bin/cargo.exe`가 있으면 우선 사용하고, 없으면 PATH에서 Cargo를 찾는다. 의존성은 `server/FestivalTransit/Cargo.lock`에 고정했다. 다음 명령은 저장소 루트에서 실행한다.
+Windows, PowerShell 7, Unity 6000.3.26f1의 Windows Standalone 지원, .NET 10 SDK가 필요하다. 인터넷 연결 도구를 빌드하려면 Rust x64 MSVC와 Visual Studio C++ 빌드 도구, Windows SDK도 필요하다. Rust 1.100.1로 검증했다. 빌드 스크립트는 `build/festival-rust/bin/cargo.exe`가 있으면 우선 사용하고, 없으면 PATH에서 Cargo를 찾는다. 의존성은 `server/FestivalTransit/Cargo.lock`에 고정했다. 검색 도감 검사와 압축본 제작에는 Node.js가 필요하다. 다음 명령은 저장소 루트에서 실행한다.
 
 ```powershell
 dotnet run --project tests/unity-core/UnityCoreChecks.csproj
 dotnet run --project tests/fortune-relay/RelayChecks.csproj
+dotnet run -c Release --project tests/fortune-night -- 10000
+node scripts/Sync-Night.cjs --check
+node docs/fortune-guide/check.cjs
 .\Build-Unity.ps1 -Target Check
 .\Build-Unity.ps1 -Target Festival
 .\scripts\Package-Festival.ps1
@@ -492,13 +510,17 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalPlayer-*`에 복사한다. 이전 게임의 전체 Resources를 묶지 않도록 분리한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.15.0-preview.zip`이다. 패키지 스크립트가 안내문, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.16.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
 
 ```powershell
 .\Build-Unity.ps1 -Target FestivalQA
+# 원정 입구, 보스 연습, 전투, 수첩과 72칸 달성
+.\scripts\Test-Festival.ps1 -Mode Night -Width 1280 -Height 720
+# 인터넷 방에서 각 창의 경기 예측, 복귀, 선물, 최종 상태, 다음 노선을 대조한다.
+.\scripts\Test-Festival.ps1 -Mode Network -Expedition -Internet -FullMatch -Players 4 -Width 1280 -Height 720 -GuestSizes '800x450','1024x768','960x540'
 # 공개 중계망에 실제로 접속하는 검사
 dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/FestivalQA/Relay/FortuneRelay.exe
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Internet -Width 1280 -Height 720
@@ -515,6 +537,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode All -Players 2 -FullMatch -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Network -Players 3 -FullMatch -Width 1024 -Height 768
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Width 1280 -Height 720
+.\scripts\Test-Festival.ps1 -Mode NightClip -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Clip -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Court -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Combat -Width 1600 -Height 900
@@ -527,14 +550,17 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
-검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 다음 네 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
+검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 다음 다섯 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
 
 | 모드 | 길이 | 녹화 범위 |
 | --- | --- | --- |
+| NightClip | 36초 | 한 번의 24전 원정에서 실제로 나온 스킬 변형, 오발, 세트 확률, 친구 선물, 막타와 결말을 발췌한 2,160장 |
 | Clip | 28초 | 타이틀부터 한 판의 하이라이트와 결산까지 |
 | Story | 42초 | 첫 화면과 출전 만화, 선수 선택, 확률표, 세 무대와 결산, 뒷이야기와 기념사진 미리 보기. 우승 결말 포함 |
 | Court | 12초 | 결승에서 연속 이동 |
 | Combat | 25초 | 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기를 포함한 여섯 장면 |
+
+0.16.0 영상 `Sillyeok-PC-0.16.0-Expedition.mp4`에는 [한국어 자막 14개](preview/Sillyeok-PC-0.16.0-Expedition.ko.srt)가 들어 있다. 게임과 같은 판정으로 동료 세 명과 완주한 한 판을 녹화했다. 중간 전투와 대기 시간은 잘라 냈다. 11초에 스케이트를 받아 장비 세 부위를 맞출 확률이 나온다. 19.5초에 해나의 상자를 열고 22.5초부터 보리의 빙판 박치기와 건우의 반격이 이어진다. 마지막에는 순환열차가 스스로 남은 체력 2를 깎는다. 결말을 미리 보고 싶지 않다면 29초까지 보면 된다.
 
 [**합동기 썼는데 왜 내가 맞아?** · 5초 GIF](preview/Sillyeok-PC-0.15.0-Duet.gif)는 전투 영상의 10~15초다. 소리 없이 반복된다. 해나가 처음 날아가는 순간부터 이어진 네 번의 판정은 아래와 같다.
 
@@ -575,10 +601,10 @@ Crowd는 중계에 접속하지 않고 2~4인 경기를 아홉 판씩 진행한�
 
 ### 버전이 다른 친구와 같은 방에서 검사하기
 
-현재 Windows 검사판과 보관한 0.14.0 또는 0.12.0 검사판을 각각 원래 경로에서 실행한다. 아래에서 `$prior`를 이전 **FestivalQA** 폴더로 바꾼다. 일반판은 검사에 쓰지 않는다. 준비한 검사판이 같은 폴더이거나 이전 판의 제품명이 FestivalChecks가 아니면 시작하지 않는다.
+현재 Windows 검사판과 보관한 0.15.0, 0.14.0 또는 0.12.0 검사판을 각각 원래 경로에서 실행한다. 서로 다른 이 버전끼리는 빠른 한판만 지원한다. 아래에서 `$prior`를 이전 **FestivalQA** 폴더로 바꾼다. 일반판은 검사에 쓰지 않는다. 준비한 검사판이 같은 폴더이거나 이전 판의 제품명이 FestivalChecks가 아니면 시작하지 않는다.
 
 ```powershell
-$prior = '.\build\0.14.0\FestivalQA'
+$prior = '.\build\0.15.0\FestivalQA'
 # 이전 버전이 방장. 3인 LAN에서 재접속하고, 대기실로 돌아가 새 친구가 합류한다.
 .\scripts\Test-Festival.ps1 -Mode Network -PreviousQA $prior -PreviousHost -Players 3 -Regroup -LateReturn -FullMatch -Chorus -Width 1024 -Height 768
 
@@ -592,15 +618,17 @@ $prior = '.\build\0.14.0\FestivalQA'
 
 ### 이전 버전에서 이어서 열기
 
-별도 보관해 둔 0.14.0 또는 0.12.0 검사판이 있다면 새 검사판으로 보관함을 열어 볼 수 있다. `-PreviousQA`에는 직접 빌드한 이전 FestivalQA 폴더를 지정한다. 일반 게임 폴더는 사용하지 않는다.
+별도 보관해 둔 0.15.0, 0.14.0 또는 0.12.0 검사판이 있다면 새 검사판으로 보관함을 열어 볼 수 있다. `-PreviousQA`에는 직접 빌드한 이전 FestivalQA 폴더를 지정한다. 일반 게임 폴더는 사용하지 않는다.
 
 ```powershell
-.\scripts\Test-Festival.ps1 -Mode Solo -PreviousQA .\build\0.14.0\FestivalQA -Width 1280 -Height 720
+.\scripts\Test-Festival.ps1 -Mode Solo -PreviousQA .\build\0.15.0\FestivalQA -Width 1280 -Height 720
 ```
+
+0.15.0에서 0.16.0으로 넘어올 때는 이미 읽은 폐장조 만화를 건너뛰고 선수 선택 화면으로 바로 간다. 원정의 빈 수첩을 먼저 열어도 빠른 한판의 스티커, 빙고, 조작키와 명장면은 남는다. 옛 기록에 없던 원정 타격 값 여섯 개가 모두 0인 경우에만 같은 기록으로 인정한다.
 
 0.14.0에서 0.15.0으로 넘어올 때도 스티커 8장과 빙고 기록, 보관함 12칸, 키 설정이 유지됐다. 새 사연은 한 번 나온 뒤 건너뛰었고, 수첩에서 다시 볼 수 있었다.
 
-두 버전 모두 검사 전용 설정과 새 세션을 쓴다. 이전 검사판에서 경기를 진행하고 보관함과 비교용 파일의 사본을 다음 검사에 쓴다. 본편의 저장 파일은 읽지 않는다. 예전에는 도입 만화를 읽었어도 새 사연은 한 번 보여 준다. 스티커, 빙고 최고 기록, 바꾼 키, 선택한 조작 안내가 남는지 확인한다. 예전 명장면에서는 보관된 선수 번호에 맞춰 새 폐장조의 얼굴과 이름을 쓴다.
+두 버전 모두 검사 전용 설정과 새 세션을 쓴다. 이전 검사판에서 경기를 진행하고 보관함과 비교용 파일의 사본을 다음 검사에 쓴다. 본편의 저장 파일은 읽지 않는다. 0.12.0과 0.14.0에서 도입 만화를 읽었어도 새 사연은 한 번 보여 준다. 스티커, 빙고 최고 기록, 바꾼 키, 선택한 조작 안내가 남는지 확인한다. 예전 명장면에서는 보관된 선수 번호에 맞춰 새 폐장조의 얼굴과 이름을 쓴다.
 
 0.12.0에서 0.14.0으로 건너온 검사에서 명장면 12개, 표시해 둔 타격 10개, 타격 27회에 기록한 선수 위치 108개가 일치했다. 보관함을 열어 보는 동안 저장 내용이 그대로인지도 확인한다. 원본이 손상됐을 때 백업으로 복구하는 경로와 더 새 버전의 파일을 덮어쓰지 않는 검사도 따로 수행한다.
 
@@ -675,6 +703,28 @@ Profile은 검사판의 숨은 창에서만 수직 동기화와 프레임 제한
 ```powershell
 .\tests\fortune-parity\Compare.ps1 -Baseline v0.12.0 -Candidate v0.14.0 -Samples 50
 ```
+
+### 0.16.0 검증 기록 · 2026-12-19 KST
+
+[보스 연습](art-concepts/play/expedition-trial.png) · [전투 중 네 명의 결과](art-concepts/play/expedition-arena.png) · [조합 확률](art-concepts/play/expedition-chances.png) · [친구 선물](art-concepts/play/expedition-parcels.png) · [인원별 예상 시간](fortune-expedition.md#한-판은-얼마나-걸릴까)
+
+| 구분 | 확인한 결과 |
+| --- | --- |
+| 빌드와 실행 | Unity 6000.3.26f1의 Check, Windows FestivalQA와 일반판 Festival 빌드를 통과했다. 한글과 공백을 포함한 경로에 ZIP을 풀어 490개 항목의 해시를 대조했다. 일반판이 Direct3D 11로 0.16.0을 표시하며 시작했다. |
+| 원정 3만 판 | 2·3·4인 각각 1만 판을 실제 전투 규칙으로 모의 진행했다. 120명 모두 고유 행동을 썼다. 부품 224종, 변형 32종, 세트 2단계씩 32가지가 전부 발동했다. 입력, 무입력, 시작 예고 건너뛰기를 비교한 60묶음에서 결과가 같았다. |
+| 추첨과 연습 | 장비 3칸이 다 채워진 65,536가지와 일부만 찬 4,368가지, 스킬 조합별 확률을 검사했다. 같은 추첨 번호의 원정과 보스 연습 120쌍에서 장비와 승차권, 최종 결과가 일치했다. 연습은 수첩에 기록되지 않았다. |
+| 직접 실행한 화면 | Windows 검사판에서 800×450, 1280×720, 1024×768, 1680×720으로 연습과 24전 원정을 진행했다. 4:3에서는 위아래, 21:9에서는 좌우에 여백을 두었다. 수첩 검사는 격리된 저장 폴더에 11판을 더 자동 정산해 72칸, 보스 30명, 엽서 12장, 재실행 후 기록을 확인했다. |
+| 인터넷 방 | 같은 Windows PC에서 2인, 3인, 4인으로 각각 인터넷 방을 열어 끝까지 진행했다. 4인 방은 네 가지 해상도에서 한 번 자동 복귀하고 22전을 치렀다. 승차권 5장으로도 마지막 경기에서 졌다. 참여자 전원의 매 경기 예상 승수, 유물 개봉, 최종 상태, 근무 6칸과 재경기 노선이 일치했다. |
+| 기존 보관함 | 0.15.0 검사판의 저장 기록에서 스티커 8장, 빙고, 읽은 만화와 키 설정을 보존했다. 명장면 12편의 표시 10개, 타격 27번과 네 사람의 위치 108개를 대조했다. 같은 계정의 새 원정 수첩은 빈 상태로 열렸다. |
+| 다른 버전과 빠른 한판 | LAN에서 0.16.0 방장과 0.15.0 친구가 세 경기를 치르며 재접속과 단체 상영, 재경기를 확인했다. 반대로 0.15.0 방장이 연 3인 방에서는 0.16.0 친구가 준결승에 돌아왔다. 세 명의 예상치와 정산, 상영한 장면이 같았고 다음 판에는 같은 코드로 네 번째 친구가 합류했다. |
+
+**빠른 한판**은 0.15.0 태그와 0.16.0의 전투 소스 `0612771`을 비교했다. 60가지 자리 배치마다 50개 추첨 번호를 뽑아 되갚기 지원 여부를 바꿔 두 번씩 검사했다. 총 6,000판의 승패와 예측 17,328건, 전투 상태 12,066,385건, 타격·회복 486,642건, 자리별 스티커 지급 판정 19,200건이 일치했다. 이전 버전에 없던 원정 배열이 비어 있고 타격의 새 항목 여섯 개가 0일 때만 비교에서 제외한다.
+
+```powershell
+.\tests\fortune-parity\Compare.ps1 -Baseline v0.15.0 -Candidate 0612771 -Samples 50
+```
+
+시간과 승률은 [모의 원정 결과](fortune-expedition.md#한-판은-얼마나-걸릴까)다. 서로 다른 집의 회선과 PC 조합, 실제 친구들이 설명을 읽고 쉬는 시간은 측정하지 않았다. 독립 실행형 Windows 개발판까지만 확인했고 스토브 배포는 진행하지 않았다.
 
 ### 0.15.0 검증 기록 · 2026-12-19 KST
 
