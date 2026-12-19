@@ -164,6 +164,11 @@ namespace Sillyeok
             Select("nightZone0"); yield return end;
             Select("nightIndex2"); yield return end;
             Shot("picker");
+            Select("nightSpecies1"); yield return end;
+            CheckThat(streetInfo==1 && journalItem==2,"read another unit without changing the road");
+            Shot("picker-skill");
+            Select("nightSpecies2"); yield return end;
+            CheckThat(streetInfo==2,"third monster skill");
             Select("nightPractice"); yield return end;
             CheckThat(trialZone==5 && page==Page.Draft,"practice at the wave pool");
             Select("back"); yield return end;
@@ -190,7 +195,13 @@ namespace Sillyeok
                 CheckThat(Trip.IsStreetTrial && Trip.Round==i && game.Phase==Phase.Draw && Trip.Valid(game)
                     && prediction.Battles>0 && studyOdds==(i==0) && Trip.CanReroll==(i==0),"street forecast "+i);
                 if(i==0) {
+                    string trialBeforePreview=Trip.Id;
                     Shot("road-roll");
+                    Select("nightSpeciesNext"); yield return end;
+                    CheckThat(streetInfo==1 && Trip.Id==trialBeforePreview && Trip.Round==0,"skill preview");
+                    Select("nightSpecies2"); yield return end;
+                    CheckThat(streetInfo==2 && Trip.Pack.Acting==-1,"skill preview without a roll");
+                    Shot("road-skill");
                     Select("nightSheet"); yield return end;
                     Select("nightTab1"); yield return end;
                     CheckThat(RouteOutcome(Trip.Key)==-1,"open road must not read as a loss");

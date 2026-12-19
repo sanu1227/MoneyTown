@@ -145,6 +145,9 @@ namespace Sillyeok
                 float x=228+(i-(count-1)*.5f)*span;
                 float y=357+(i%2)*11;
                 bool marked=(n.Marks&(1<<i))!=0;
+                int kind=NightState.Kind(i);
+                bool hot=Area("nightSpecies"+kind,x-span*.5f,260,span,141);
+                if(hot || kind==streetInfo) ui.Oval(x,y-4,span*.94f,32,hot?Milk:Sun);
                 ui.Oval(x,y,span*.76f,18,Ink,0,.2f);
                 ui.Rival(n.UnitArt(i),x,y,span*1.06f,129,i%2!=0);
                 if(marked) StreetKey(x,y-126,.77f);

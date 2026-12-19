@@ -24,11 +24,14 @@ namespace Sillyeok
                 if(due==to) due=next;
                 to=next;
             }
-            var parcel=new Parcel { Work=new Shot(by,to,amount,code,Delivered,0,extra), Due=due, Roll=s.Roll };
-            if(Id==109 && rival.Open) {
-                rival.Open=false;
-                if(rival.Cleared) { Receive(parcel); return; }
+            var parcel=new Parcel { Work=new Shot(by,to,amount,code,Delivered,0,extra) { Caster=code==C.Rival?rival:null }, Due=due, Roll=s.Roll };
+            if(n.Zone==109/4) for(int i=0;i<rivalCount;i++) {
+                var trap=rivals[i];
+                if(trap.Art!=109 || !trap.Open || !Present(trap)) continue;
+                trap.Open=false;
+                if(trap.Cleared) { Receive(parcel); return; }
                 Reserve(by,Other(to),amount,code,None,extra);
+                break;
             }
             delays.Add(parcel);
             Status(due).Pending++;
@@ -70,7 +73,8 @@ namespace Sillyeok
                     DogGuard(parcel.Due,parcel.Work.Code,parcel.Owner);
                     return;
                 }
-                PetAct(parcel.Work.By,parcel.Kind,parcel.Work.To,parcel.Work.Code,parcel.Owner);
+                using(Source(parcel.Work.Caster))
+                    PetAct(parcel.Work.By,parcel.Kind,parcel.Work.To,parcel.Work.Code,parcel.Owner);
             } else {
                 Status(parcel.Due).Pending--;
                 Receive(parcel);
@@ -79,6 +83,7 @@ namespace Sillyeok
         void Receive(Parcel d)
         {
             var w=d.Work;
+            using var origin=Source(w.Caster);
             int by=w.By,to=w.To,amount=w.Amount;
             if(w.Code==C.Rival && !RivalDelivery(ref w)) return;
             if(w.Code==110 || w.Code==241) w.Amount=Math.Abs(amount)*(Coin()?1:-1);
@@ -97,7 +102,7 @@ namespace Sillyeok
                     d.Work.Amount=-d.Work.Amount;
                     d.Work.Extra=1;
                 } else if(d.Work.Code==C.Rival) {
-                    switch(Id) {
+                    switch(d.Work.Caster?.Art) {
                         case 23: if(h.Delta>0 && d.Work.Amount<0) d.Work.Amount++; break;
                         case 35: if(h.Delta>0 && d.Work.To==h.To) d.Work.Amount=3; break;
                         case 74: if(h.Delta>0) d.Work.Amount=-3; break;
@@ -116,14 +121,15 @@ namespace Sillyeok
         }
         void Summon(int by,int kind,int code,int to=None,bool instant=false,int original=None)
         {
-            if(Id==11) rival.Number=Math.Min(3,rival.Number+1);
-            if(Id==30 && rival.Mark==by) {
-                rival.Mark=None;
+            if(n.Enemy==11) rivals[0].Number=Math.Min(3,rivals[0].Number+1);
+            var match=MarkedBy(30,by);
+            if(match!=null) using(Source(match)) {
+                match.Mark=None;
                 if(Status(by).Spark) { ClearSpark(by); Boom(Foe,by,2,C.Rival); }
             }
             if(kind==Dog) { DogGuard(by,code,original); return; }
             if(instant || kind==Duck) { PetAct(by,kind,to,code,original); return; }
-            delays.Add(new Parcel { Work=new Shot(by,to,0,code), Due=by, Roll=s.Roll,
+            delays.Add(new Parcel { Work=new Shot(by,to,0,code) { Caster=code==C.Rival?rival:null }, Due=by, Roll=s.Roll,
                 Kind=kind,Owner=original });
             Status(by).Summons++;
         }

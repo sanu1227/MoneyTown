@@ -116,7 +116,8 @@ namespace Sillyeok
             string line=null;
             int accent=Sun;
             if(beat.Recap) {
-                if(n.IsRehearsal) line=game.Enemy==0?"보스 연습 성공!":"연습 끝! 또 뽑아 볼까?";
+                if(n.IsStreetTrial) line=game.Enemy==0?"길을 열었어!":"팀 체력 소진!";
+                else if(n.IsRehearsal) line=game.Enemy==0?"보스 연습 성공!":"연습 끝! 또 뽑아 볼까?";
                 else if(n.Final) line=game.Enemy==0?"막차 탑승!":"막차가 떠났다!";
                 else if(n.Boss) line=game.Enemy==0?"승차권 +1    /    급출발 자해 확률 "+n.CrashChance+"%":"표를 놓쳤어! 다음 구간으로";
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
@@ -130,9 +131,10 @@ namespace Sillyeok
                 accent=h.Blunder?0xff9481:Aqua;
             } else if(!Replay && game.Spotlight && wind>0) {
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
-                    game.Cause==Technique.NightSpecial && Street?C.Stage[n.Enemy]+" 무리    고유기!":
+                    game.Cause==Technique.Overtime?"연장전!    마지막 한 방":
+                    game.Cause==Technique.NightSpecial && Street?StreetTarget(n.Pack.Acting)+"    고유기!":
                     game.Cause==Technique.NightSpecial?NameOf(-1)+"    "+(n.Final && !n.Launched?"급출발":"고유기"):
-                    Street && game.Actor<0?"적 무리    두 배!":NameOf(game.Actor)+"    두 배!";
+                    Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting)+"    두 배!":NameOf(game.Actor)+"    두 배!";
             } else if(!Replay && n.LastCode>=0 && Present-n.LastAt>=2 && Present-n.LastAt<16 && n.LastOwner>=0) {
                 line=NameOf(n.LastOwner)+"    "+C.Label(n.LastCode)+" 발동";
                 accent=Aqua;

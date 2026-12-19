@@ -15,10 +15,11 @@ namespace Sillyeok
         struct Shot
         {
             internal int By, To, Amount, Code, Flags, Rank, Orig, Extra;
+            internal RivalPocket Caster;
             internal bool Is(int flag) => (Flags&flag)!=0;
             internal Shot(int by,int to,int amount,int code,int flags=0,int rank=0,int extra=0)
             {
-                By=by; To=Orig=to; Amount=amount; Code=code; Flags=flags; Rank=rank; Extra=extra;
+                By=by; To=Orig=to; Amount=amount; Code=code; Flags=flags; Rank=rank; Extra=extra; Caster=null;
             }
         }
         struct Record
@@ -60,7 +61,6 @@ namespace Sillyeok
         int duetCount, healFoe, skipped;
         bool survived;
         int Count => s.Count;
-        int Id => n.Enemy;
         NightStatus Status(int t) => n.Status[t+1];
         Person P(int t) => persons[t+1];
         NightKit K(int seat) => n.Kits[seat];
@@ -170,7 +170,7 @@ namespace Sillyeok
         {
             if(to< Foe || to>=Count || by<Foe || by>=Count) throw new InvalidOperationException("night target");
             if(queue.Count>=48 || s.Streak>=3) { skipped++; return; }
-            queue.Add(new Shot(by,to,amount,code,flags,priority,extra));
+            queue.Add(new Shot(by,to,amount,code,flags,priority,extra) { Caster=code==C.Rival?rival:null });
         }
         Shot Take()
         {
@@ -204,6 +204,7 @@ namespace Sillyeok
             priority=dmgCount=partyHits=healFoe=0;
             chargeCutoff=serial;
             starter=s.Actor; partner=s.Partner;
+            rival=n.Boss?rivals[0]:n.Pack.Acting<0?null:rivals[n.Pack.Acting];
             playSlot=played=-1;
             root=default;
             for(int i=-1;i<Count;i++) P(i).HitChain=P(i).HitsTogether=0;
@@ -236,6 +237,7 @@ namespace Sillyeok
                 else Open(target,value);
             }
             priority=2;
+            if(current.Caster!=null) rival=current.Caster;
             int to=current.To, amount=current.Amount, actor=current.By;
             h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=h.Aid=0;
             h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
@@ -251,7 +253,7 @@ namespace Sillyeok
             }
             h.To=to;
             if(!n.Boss) {
-                int change=n.Pack.Resolve(s,draw,h,to,amount);
+                int change=n.Pack.Resolve(s,draw,h,to,amount,current.Caster?.Unit??-1);
                 if(to<0) {
                     // Escorts leave when the last key falls. Never credit the
                     // team with damage to those surviving escorts.

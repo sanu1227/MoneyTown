@@ -10,7 +10,9 @@ namespace Sillyeok
     [Serializable]
     public struct StreetContact
     {
-        public int By, To, Spill;
+        // Cast is the unit that opened a signature. A trap it wakes can
+        // actually be delivered by a different unit (By).
+        public int By, To, Spill, Cast;
         public int MainChange(int change) => change+NightCatalog.Bits(Spill);
     }
 
@@ -100,6 +102,7 @@ namespace Sillyeok
                 var c=Trail[k];
                 if(h==null || (h.From<0?!Present(c.By,h.At):c.By!=-1) ||
                     (h.To<0?!Present(c.To,h.At):c.To!=-1) || (c.To>=0 && c.By>=0 && c.By!=c.To)) return false;
+                if(h.Cause==Technique.NightSpecial?!Present(c.Cast,h.At):c.Cast!=-1) return false;
                 int spill=0;
                 if(c.To>=0 && h.Delta<0 && h.Cause!=Technique.Overtime &&
                     ((h.From>=0 && (h.Double || h.Partner>=0)) || (n.Goal==StreetGoal.Burst && Down[c.To]==h.At))) {
@@ -159,12 +162,17 @@ namespace Sillyeok
         // Keep one enemy side for effects such as "pick a side" or shared
         // frost. Only after redirects is a concrete living body selected.
         // Damage never overflows to another unit except for explicit splash.
-        internal int Resolve(Frame s,DrawBag draw,Impact h,int to,int amount)
+        internal int Resolve(Frame s,DrawBag draw,Impact h,int to,int amount,int issuer)
         {
             var n=s.Night;
             int live=InPlay;
-            var contact=new StreetContact { By=-1,To=-1 };
-            if(h.From<0) contact.By=Acting>=0 && (live&(1<<Acting))!=0 ? Acting:NightCatalog.PickBit(draw,live);
+            var contact=new StreetContact { By=-1,To=-1,Cast=h.Cause==Technique.NightSpecial?Acting:-1 };
+            if(h.From<0) {
+                // Delayed effects keep their original caster while it is on
+                // screen. Departed sprites never come back to deliver a hit.
+                int by=issuer>=0?issuer:Acting;
+                contact.By=by>=0 && (live&(1<<by))!=0?by:NightCatalog.PickBit(draw,live);
+            }
             int change=0;
             if(to<0) {
                 int i=contact.To=contact.By>=0?contact.By:NightCatalog.PickBit(draw,live);
@@ -216,7 +224,8 @@ namespace Sillyeok
             return total/Units+(i<total%Units?1:0);
         }
         public int UnitArt(int i) => StreetArt(Enemy,i);
-        public static int StreetArt(int stage,int i) => stage/4*4+((stage%4+i+(i>=3?1:0))%3);
+        public static int Kind(int i) => (i+(i>=3?1:0))%3;
+        public static int StreetArt(int stage,int i) => stage/4*4+((stage%4+Kind(i))%3);
         public string Mission => NightCatalog.StreetNames[(int)Goal];
         public string Order => NightCatalog.Orders[(int)Goal];
     }

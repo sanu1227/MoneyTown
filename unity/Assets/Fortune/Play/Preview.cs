@@ -304,7 +304,7 @@ namespace Sillyeok
             BeginRecording(frames,out var melody,out var rhythm);
             CheckThat(Notes.Shifts==0 && Notes.Shelf==1,"clean capture book");
             int[] cuts= { 0,180,360,540,720,870,1020,1200,1380,1530,1680,1830,2040 };
-            int[] ticks={ 240,384,444,613,954,1165,4829,7992,12172,14000,18989,20515,20608 };
+            int[] ticks={ 207,349,423,790,1235,1540,5292,8100,11569,13736,18812,20731,20813 };
             int[] steps={ 0,0,1,1,2,2,6,10,14,16,22,23,23 };
             int part=0,seen=0;
             bool forecast=false,escape=false;
@@ -312,7 +312,7 @@ namespace Sillyeok
             Select("nightSolo"); yield return end;
             Select("hero2");
             nightRoutes=new NightRoutes(12409);
-            Practice(1064);
+            Practice(433);
             for(movieFrame=0;movieFrame<frames;movieFrame++) {
                 int f=movieFrame;
                 if(part+1<cuts.Length && f==cuts[part+1]) part++;

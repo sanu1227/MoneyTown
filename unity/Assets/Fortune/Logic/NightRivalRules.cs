@@ -7,6 +7,11 @@ namespace Sillyeok
     {
         void ModifyRival(ref int t,ref int amount)
         {
+            for(int i=0;i<rivalCount;i++) if(Present(rivals[i]))
+                using(Source(rivals[i])) ModifyFromRival(ref t,ref amount);
+        }
+        void ModifyFromRival(ref int t,ref int amount)
+        {
             var r=rival;
             int by=current.By;
             if(amount==0 || current.Code==C.Launch) return;
@@ -83,9 +88,14 @@ namespace Sillyeok
         }
         bool InterceptUmbrella(bool charge)
         {
-            if(Id!=45 || !rival.Open || rival.Store!=0) return false;
-            rival.Store=charge?2:1; rival.Open=false;
-            return true;
+            if(n.Zone!=45/4) return false;
+            for(int i=0;i<rivalCount;i++) {
+                var r=rivals[i];
+                if(r.Art!=45 || !r.Open || r.Store!=0 || !Present(r)) continue;
+                r.Store=charge?2:1; r.Open=false;
+                return true;
+            }
+            return false;
         }
         void AfterSignature(Impact h)
         {
@@ -109,13 +119,18 @@ namespace Sillyeok
                     break;
                 case 57: if(h.Overflow>0) Season(Foe,Ally(),false); break;
                 case 103: if(Primary && h.Blocked>0) Strike(Foe,-3); break;
-                case 108: if(h.Blocked>0) queue.RemoveAll(q=>q.Code==C.Rival); break;
+                case 108: if(h.Blocked>0) queue.RemoveAll(q=>q.Caster==rival); break;
                 case 111: if(Primary && r.Cycle%3==1) r.Wound=Math.Max(0,-h.Delta); break;
                 case 116: if(Primary) Strike(t,-1-h.Overflow); break;
             }
         }
 
         void RivalResponse(Impact h)
+        {
+            for(int i=0;i<rivalCount;i++) if(Present(rivals[i]))
+                using(Source(rivals[i])) RespondToHit(h);
+        }
+        void RespondToHit(Impact h)
         {
             var r=rival;
             int t=h.To, by=h.From, delta=h.Delta;

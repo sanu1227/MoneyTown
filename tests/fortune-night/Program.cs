@@ -77,7 +77,7 @@ internal static partial class NightChecks
                             if(h.Source==C.Launch+1) {
                                 Check(n.Final && specials==0,"departure");
                                 launches++; if(h.Original<0) goals++;
-                            } else Signatures[n.Enemy]++;
+                            } else Signatures[n.Boss?n.Enemy:n.UnitArt(n.Pack.Trail[^1].Cast)]++;
                             specials++;
                         }
                         Check(h.From>=-1 && h.From<count && h.To>=-1 && h.To<count &&

@@ -177,9 +177,22 @@ namespace Sillyeok
                 ui.Rival(id,1252,543,393,170);
             } else RoadPreview(id,982,361,541,204);
             ui.Words(boss?C.Stage[id]:C.Orders[(int)C.Goals[id]],981,572,543,50,25,Ink);
-            string skill=boss?C.StageRule[id]:C.Stage[id]+" 무리   ·   "+C.StageRule[id];
-            ui.Words(skill,992,623,518,80,21,DeepSea);
-            ui.Words(boss?C.Intro[id/4]:C.Footing[(int)StreetMap.Floor(id/4)],989,701,524,57,19,Indigo);
+            if(boss) {
+                ui.Words(C.StageRule[id],992,623,518,80,21,DeepSea);
+                ui.Words(C.Intro[id/4],989,701,524,57,19,Indigo);
+            } else {
+                ui.Box(984,361,249,39,Ink,5,.92f);
+                ui.Words(C.Footing[(int)StreetMap.Floor(id/4)],988,361,239,39,18,Aqua);
+                for(int i=0;i<3;i++) {
+                    int art=NightState.StreetArt(id,i);
+                    float x=982+182*i;
+                    bool hot=Area("nightSpecies"+i,x,626,176,52);
+                    ui.Box(x,626,176,52,hot?Aqua:i==streetInfo?Sun:Indigo,4);
+                    ui.Rival(art,x+25,671,47,39);
+                    ui.Words(C.Stage[art],x+47,629,124,45,19,hot || streetInfo==i?Ink:White);
+                }
+                ui.Words(C.StageRule[NightState.StreetArt(id,streetInfo)],989,685,528,75,21,DeepSea);
+            }
             Button("nightPractice","이 구역 일반전 연습   ›",990,766,521,62,Sun,24);
         }
 

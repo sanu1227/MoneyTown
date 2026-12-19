@@ -149,7 +149,7 @@ namespace Sillyeok
                 RoadPreview(stage,x+16,294,448,189);
                 ui.Words(C.Orders[goal],x+21,488,438,66,23,Ink);
                 Dashes(x+32,557,414,Indigo);
-                ui.Words(C.Stage[stage]+" 무리   ·   고유기",x+23,566,434,42,21,Berry);
+                ui.Words("고유기 예시   ·   "+C.Stage[stage],x+23,566,434,42,21,Berry);
                 ui.Words(C.StageRule[stage],x+28,608,424,81,21,Indigo);
             }
             ui.Words(RoadNote+"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아.",

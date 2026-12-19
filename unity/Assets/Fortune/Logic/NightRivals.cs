@@ -5,20 +5,61 @@ namespace Sillyeok
 {
     internal sealed partial class NightCombat
     {
-        // One signature for the whole group, or for a single boss. Never carried between encounters.
+        // Even two copies of the same character remember their own marks,
+        // cycles and previous hits. Only the host needs this private state.
         sealed class RivalPocket
         {
+            internal readonly int Art, Unit;
+            internal RivalPocket(int art,int unit)
+            {
+                Art=art; Unit=unit;
+                if(art==11) Number=2;
+            }
             internal int Mark=None, Other=None, Last=None, Store, Flags, Number, Cycle, Deck=7;
             internal int Sign, Since, Wound, TeamCure, FoeCure, Debtor=None;
             internal bool Open, Cleared;
             internal Record Photo;
         }
+        readonly RivalPocket[] rivals=new RivalPocket[6];
         RivalPocket rival;
+        int rivalCount;
+        int Id => rival?.Art??-1;
         void BeginRival()
         {
-            rival=new RivalPocket();
-            if(Id==11) rival.Number=2;
+            Array.Clear(rivals,0,rivals.Length);
+            rivalCount=n.Boss?1:n.Units;
+            for(int i=0;i<rivalCount;i++)
+                rivals[i]=n.Boss?new RivalPocket(n.Enemy,-1):new RivalPocket(n.UnitArt(i),i);
+            rival=n.Boss?rivals[0]:null;
         }
+
+        // A replacement cannot react to the very hit which opened its lane.
+        bool Present(RivalPocket r) => r.Unit<0 ||
+            (n.Pack.Life[r.Unit]>0 && n.Pack.Joined[r.Unit]>=0 && n.Pack.Joined[r.Unit]<s.Now);
+
+        RivalPocket MarkedBy(int art,int target)
+        {
+            if(n.Zone!=art/4) return null;
+            for(int i=0;i<rivalCount;i++) {
+                var r=rivals[i];
+                if(r.Art==art && r.Mark==target && Present(r)) return r;
+            }
+            return null;
+        }
+
+        // A trap, mark or delivery can trigger inside another monster's skill.
+        // Restore the caller when returning, including on an early exit.
+        readonly struct SourceScope : IDisposable
+        {
+            readonly NightCombat game;
+            readonly RivalPocket saved;
+            internal SourceScope(NightCombat owner,RivalPocket source)
+            {
+                game=owner; saved=owner.rival; owner.rival=source;
+            }
+            public void Dispose() => game.rival=saved;
+        }
+        SourceScope Source(RivalPocket source) => new SourceScope(this,source);
         int PullToken()
         {
             if(rival.Deck==0) rival.Deck=7;

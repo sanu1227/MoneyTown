@@ -10,6 +10,8 @@ internal static partial class NightChecks
         int kills=0, splashes=0, escapes=0, contacts=0, moves=0, samples=0;
         var rules=new int[5]; var times=new int[5]; var groups=new int[5];
         var reached=new bool[120];
+        var styles=new bool[120];
+        int chain=0,mixed=0,uses=0,visitors=0;
         foreach(int count in new[]{2,3,4}) {
             var routes=new NightRoutes((uint)count+43);
             for(int run=1;run<=60;run++) {
@@ -19,7 +21,7 @@ internal static partial class NightChecks
                 int start=0;
                 while(s.Phase!=Phase.Result) {
                     if(s.Phase==Phase.Draw) {
-                        start=s.Now;
+                        start=s.Now; chain=0;
                         if(n.Boss) Check(n.Pack.Count==0 && n.Pack.Trail.Count==0,"boss formation");
                         else {
                             Check(n.Front>=2 && NightCatalog.Bits(n.Pack.InPlay)==n.Front && n.Pack.Total==s.MaxEnemy,
@@ -38,6 +40,7 @@ internal static partial class NightChecks
                             Check(StreetMap.Contains(n.Zone,f.X,f.Y),"walked outside "+n.Enemy);
                         }
                     }
+                    int caster=n.Pack.Acting;
                     game.NextNightBeat();
                     var p=n.Pack;
                     if(n.Boss || s.Phase==Phase.Draw) continue;
@@ -46,6 +49,17 @@ internal static partial class NightChecks
                     if(h==null || s.Now!=h.At) continue;
                     var c=p.Trail[^1];
                     contacts++;
+                    if(h.Cause==Technique.NightSpecial) {
+                        Check(c.Cast==caster && caster>=0,"signature from announced unit");
+                        int style=n.UnitArt(caster);
+                        styles[style]=true;
+                        chain|=1<<(style%4);
+                        if(style!=n.Enemy) visitors++;
+                        uses++;
+                        // This unit sends two separate beats instead of a coin.
+                        if(style==1) Check(h.Raw==-2 && c.By==caster,"DJ special");
+                        if(style==0) Check(h.Raw==-count && c.By==caster,"token special");
+                    } else Check(c.Cast==-1,"false special");
                     if(c.To>=0 && h.Cause!=Technique.Overtime) {
                         Check(c.MainChange(h.Delta)<=n.UnitHP(c.To) && c.MainChange(h.Delta)>=-n.UnitHP(c.To),"body damage");
                         if(p.Down[c.To]==s.Now) kills++;
@@ -57,6 +71,7 @@ internal static partial class NightChecks
                         if(p.Down[i]>=0) Check(p.Life[i]==0,"dead unit healed");
                     }
                     if(s.Phase==Phase.Replay) {
+                        if(NightCatalog.Bits(chain)>1) mixed++;
                         int rule=(int)n.Goal;
                         groups[rule]++;
                         times[rule]+=s.Now-start-n.Intro;
@@ -76,6 +91,8 @@ internal static partial class NightChecks
         Check(kills>0 && splashes>0 && escapes>0 && moves>.98*samples,"multitarget / retreat / movement");
         for(int k=0;k<5;k++) Console.WriteLine($"{NightCatalog.StreetNames[k]} · {rules[k]}/{groups[k]} won · fight {times[k]/20d/groups[k]:F1}s");
         Console.WriteLine($"Pack checks · 90 streets · {contacts} strikes · {splashes} splashes · {escapes} retreats · {moves}/{samples} moves");
+        Check(styles.Count(v=>v)==90 && mixed>0 && visitors>0,"distinct monster actions");
+        Console.WriteLine($"Pack members · {uses} casts · {visitors} outside headline · {mixed} mixed fights · all 90 signatures");
         RejectBadPacks();
     }
 
@@ -94,6 +111,7 @@ internal static partial class NightChecks
         p.Trail.Clear(); Check(!n.Valid(s),"missing contact");
         p.Trail.Add(new StreetContact {To=4}); Check(!n.Valid(s),"unknown victim");
         var bad=c; bad.By=99; p.Trail[0]=bad; Check(!n.Valid(s),"unknown actor");
+        bad=c; bad.Cast=99; p.Trail[0]=bad; Check(!n.Valid(s),"unknown caster");
         bad=c; bad.Spill=127; p.Trail[0]=bad; Check(!n.Valid(s),"impossible splash");
         p.Trail[0]=c;
         Check(n.Valid(s),"restored pack");

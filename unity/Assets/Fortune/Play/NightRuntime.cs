@@ -15,7 +15,7 @@ namespace Sillyeok
         string nightId;
         float nightRetry;
         int journalTab,journalPage,journalItem;
-        int trialZone=-1;
+        int trialZone=-1,streetInfo;
         Task<Match.NightOdds.Result> nightTask;
         Match.NightOdds.Result prediction;
         bool OnNight => page==Page.Game && game?.Night!=null;
@@ -38,7 +38,7 @@ namespace Sillyeok
         }
         void LeaveNightPanel(Page next)
         {
-            nightSheet=nightMore=false;
+            nightSheet=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
             if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; }
             if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
@@ -64,7 +64,7 @@ namespace Sillyeok
             }
             if(nightKey!=n.Key) {
                 nightKey=n.Key;
-                nightTask=null; prediction=default; nightMore=false; studyOdds=n.CanReroll;
+                nightTask=null; prediction=default; nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
                     var opening=new Match.NightOdds(game);
@@ -113,7 +113,7 @@ namespace Sillyeok
         {
             int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):journalTab==5?PostCount:1;
             journalPage=(journalPage+direction+total)%total;
-            journalItem=0;
+            journalItem=streetInfo=0;
             ClearChoices(options); focus=0;
         }
         bool NightKeys(Vector2 pos)
@@ -164,6 +164,11 @@ namespace Sillyeok
         {
             if(id=="nightHome") { nightMode=true; Go(Page.NightHome); return; }
             if(id=="nightLeave") { Go(Page.Home); return; }
+            if(id.StartsWith("nightSpecies",StringComparison.Ordinal)) {
+                if((page==Page.Journal && journalTab==2) || (OnNight && CanRead && Street))
+                    streetInfo=id=="nightSpeciesNext"?(streetInfo+1)%3:id[id.Length-1]-'0';
+                return;
+            }
             if(id=="nightPickRoad" && page==Page.NightHome) {
                 journalTab=2; journalItem=journalPage=0;
                 Go(Page.Journal); return;
@@ -190,19 +195,19 @@ namespace Sillyeok
                 journalTab=journalPage=journalItem=0; Go(Page.Journal); return;
             }
             if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
-                journalTab=int.Parse(id.Substring(9)); journalItem=focus=0;
+                journalTab=int.Parse(id.Substring(9)); streetInfo=journalItem=focus=0;
                 journalPage=journalTab==5?LatestPost():0;
                 ClearChoices(options); return;
             }
             if(page==Page.Journal && id.StartsWith("nightPost",StringComparison.Ordinal)) {
-                journalTab=5; journalPage=int.Parse(id.Substring(9)); journalItem=focus=0;
+                journalTab=5; journalPage=int.Parse(id.Substring(9)); streetInfo=journalItem=focus=0;
                 ClearChoices(options); return;
             }
             if(id=="nightPrev" || id=="nightNext") { FlipJournal(id=="nightPrev"?-1:1); return; }
             if(page==Page.Journal && journalTab==2 && id.StartsWith("nightZone",StringComparison.Ordinal)) {
-                journalItem=int.Parse(id.Substring(9))*4; return;
+                streetInfo=0; journalItem=int.Parse(id.Substring(9))*4; return;
             }
-            if(id.StartsWith("nightIndex",StringComparison.Ordinal)) { journalItem=int.Parse(id.Substring(10)); return; }
+            if(id.StartsWith("nightIndex",StringComparison.Ordinal)) { streetInfo=0; journalItem=int.Parse(id.Substring(10)); return; }
             if(id=="nightWear") {
                 if(!journal.SetPin(Notes.Pin==journalItem+1?0:journalItem+1)) Say("명찰을 저장하지 못했어.");
                 return;

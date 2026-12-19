@@ -20,7 +20,8 @@ namespace Sillyeok
         void Shield(int who,int amount)
         {
             if(amount<=0 || who< -1) return;
-            if(Id==20 && rival.Mark==who) { rival.Mark=None; amount--; }
+            var mark=MarkedBy(20,who);
+            if(mark!=null) { mark.Mark=None; amount--; }
             var st=Status(who);
             int got=Math.Min(4-st.Shield,amount);
             if(got<=0) return;
@@ -42,7 +43,8 @@ namespace Sillyeok
                     if((P(i).Await&Bit(who))!=0) { P(i).Await=0; Shield(who,2); }
                     if(P(i).BounceBy==who) { P(i).BounceBy=None; Hit(i,by,-3,229,Retaliation); }
                 }
-                if(Id==86 && rival.Mark==who) { rival.Mark=None; Boom(Foe,by,2,C.Rival); }
+                var trap=MarkedBy(86,who);
+                if(trap!=null) using(Source(trap)) { trap.Mark=None; Boom(Foe,by,2,C.Rival); }
             }
             return lost;
         }
@@ -50,7 +52,7 @@ namespace Sillyeok
         {
             Status(who).Spark=false;
             P(who).SparkBy=None;
-            if(Id==87) rival.Cleared=true;
+            if(n.Enemy==87) rivals[0].Cleared=true;
         }
         void Ignite(int by,int to,int code,int bonus=0)
         {
@@ -70,7 +72,7 @@ namespace Sillyeok
         void Boom(int by,int to,int damage,int code)
         {
             lastBlast=to;
-            if(Id==87) rival.Number++;
+            if(n.Enemy==87) rivals[0].Number++;
             Hit(by,to,-damage,code,Explosion);
             if(Set(by,0,3)) Hit(by,Other(to),-2,Suit(0,3),Explosion);
         }
@@ -101,7 +103,8 @@ namespace Sillyeok
                 P(conductor).ChargeTwin=P(twin).ChargeTwin=None;
                 if(Status(twin).Charge) Zap(twin,owner,236);
             }
-            if(Id==24 && conductor==rival.Mark) { rival.Mark=None; Hit(Foe,Foe,-1,C.Rival); }
+            var trap=MarkedBy(24,conductor);
+            if(trap!=null) using(Source(trap)) { trap.Mark=None; Hit(Foe,Foe,-1,C.Rival); }
         }
         void Ice(int by,int to)
         {
@@ -146,7 +149,7 @@ namespace Sillyeok
             lastFlyer=to; lastLanding=landing;
             if(to>=0 && by>=0 && by!=to && landing==Foe) Badge(by,14);
             Hit(by,landing,-2,code,0,to);
-            if(Id==119 && by==Foe && code==C.Rival)
+            if(n.Enemy==119 && by==Foe && code==C.Rival)
                 Hit(Foe,landing==Foe?Foe:to,landing==Foe?-4:-2,C.Rival);
             if(Use(to,205)) Shield(to,3);
             if(Use(to,204)) { Hit(to,to,-2,204); Hit(to,Foe,-2,204); }

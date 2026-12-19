@@ -58,8 +58,14 @@ namespace Sillyeok
                 ui.Badge(203,379,196,52,Ink,10);
                 ui.Words("체력   "+game.Enemy,215,377,167,51,24,color);
             }
-            ui.Words(n.Boss?"상대 고유기":C.Stage[n.Enemy]+" 무리  ·  고유기",69,444,322,40,22,Berry,Left);
-            ui.Words(C.StageRule[n.Enemy],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
+            if(n.Boss) ui.Words("상대 고유기",69,444,322,40,22,Berry,Left);
+            else {
+                bool hot=Area("nightSpeciesNext",58,429,339,53);
+                ui.Box(58,429,339,53,hot?Aqua:Sun,8);
+                ui.Words(C.Stage[n.UnitArt(streetInfo)]+" 고유기",67,431,239,45,22,Ink,Left);
+                ui.Words((streetInfo+1)+" / 3  ›",307,431,81,45,21,Indigo);
+            }
+            ui.Words(C.StageRule[n.Boss?n.Enemy:n.UnitArt(streetInfo)],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
             Dashes(70,635,313,Ink);
             ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
                 n.Boss?"야간 할증   ·   아군 한 명  −"+n.Surcharge:"두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);

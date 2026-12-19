@@ -93,7 +93,7 @@ internal static partial class NightChecks
                 x.Pack.Acting==y.Pack.Acting && x.Pack.Down.SequenceEqual(y.Pack.Down),"input changed group");
             if(a.Latest!=null) {
                 var one=x.Pack.Trail[^1]; var two=y.Pack.Trail[^1];
-                Check(one.By==two.By && one.To==two.To && one.Spill==two.Spill,"input changed target");
+                Check(one.By==two.By && one.To==two.To && one.Spill==two.Spill && one.Cast==two.Cast,"input changed target");
             }
         }
         if(live) Check(y.Valid(b),"invalid gesture frame");
