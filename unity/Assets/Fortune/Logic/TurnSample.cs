@@ -87,6 +87,10 @@ namespace Sillyeok
                 if(s.Picking) Round.Stamp(s.Turn.Id,5+s.Turn.Id%4);
                 Round.Tick();
             }
+            // The warm-up set up the scene off camera. Preserve its stats
+            // but don't offer the viewer a strip from an invisible turn.
+            s.Turn.FunnyCount=0;
+            s.Turn.Cuts=Array.Empty<Outtake>();
             Team=s.Team; Enemy=s.Enemy; Charge=s.Charge;
         }
 

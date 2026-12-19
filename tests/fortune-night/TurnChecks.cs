@@ -123,6 +123,7 @@ internal static partial class NightChecks
         Console.WriteLine($"Turn checks · {checks} ticks, {windows} picks, {casts} hits, manual/timeout/skip parity, 12 events, 12 ride outcomes");
         QuickTurns();
         SampleTurns();
+        ComicChecks();
     }
 
     static void SampleTurns()
@@ -136,6 +137,7 @@ internal static partial class NightChecks
                 var p=sample.Round;
                 var s=p.State;
                 int id=s.Turn.Id;
+                Check(s.Turn.FunnyCount==0,"no invisible comic");
                 Check(s.Night.IsStreetTrial && s.Night.IsRehearsal && s.Picking && !sample.Ended &&
                     s.Night.Valid(s) && !s.Turn.Chosen(seat) && TurnSample.Venue(i)==s.Night.Zone &&
                     (i<12 || i>=TurnSample.BlackStart || s.Night.Zone==(i-12)/2),"open scene "+i);

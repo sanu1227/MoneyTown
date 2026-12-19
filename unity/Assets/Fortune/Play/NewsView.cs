@@ -116,6 +116,11 @@ namespace Sillyeok
         void OpenNewsDirectory()
         {
             if(!ShowingPrint || PrintedName==null) return;
+            OpenPrintDirectory();
+        }
+
+        void OpenPrintDirectory()
+        {
             try {
                 // This local folder opens only when the user selects its button.
                 var path=PrintDirectory;

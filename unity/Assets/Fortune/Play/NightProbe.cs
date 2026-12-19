@@ -375,6 +375,15 @@ namespace Sillyeok
                 }
                 Select("skip"); yield return end;
                 CheckThat(InFight && !nightSheet && !studyOdds && n.Valid(game),"fight "+step);
+                if(step==3) {
+                    int now=game.Now;
+                    Select("turnCut"); yield return end;
+                    CheckThat(ComicOpen && game.Picking && !StampTurn(5),"boss keeps stamp until close");
+                    comicAt=Clock-3; yield return end;
+                    Shot("strip");
+                    Select("turnCutBack"); yield return end;
+                    CheckThat(!ComicOpen && game.Now==now && game.Picking,"hand still waits");
+                }
                 CheckThat(StampTurn(5),"direct input");
                 bool captured=false,reinforced=false,splashed=false;
                 while(InFight && game.Now<75000) {
@@ -460,6 +469,12 @@ namespace Sillyeok
             CheckThat(legs==6 && game.Phase==Phase.Result && game.Won && battles==Trip.Played &&
                 strong && chain && flight && swap,"complete six legs, contacts and ending");
             Shot("result");
+            Select("turnCut"); yield return end;
+            CheckThat(ComicOpen && comic.Length==4,"finish strip");
+            Select("turnCutPick3"); yield return end;
+            comicAt=Clock-3; yield return end;
+            Shot("stripend");
+            Select("turnCutBack"); yield return end;
             Select("nightPhoto"); yield return end;
             CheckThat(nightPhoto && nightUnlock==Trip.Kits[me].Main,"group portrait and new badge");
             Shot("group");

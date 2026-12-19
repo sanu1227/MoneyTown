@@ -412,6 +412,7 @@ namespace Sillyeok
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
             s.Turn?.Register(hit);
+            if(trialHits==null) Outtake.Save(s,hit);
             if(trialHits==null) {
                 RoundReceipt.Record(receipts,s,hit);
                 if(hit.Order==0) candidate=new Moment();

@@ -17,7 +17,7 @@ namespace Sillyeok
         // Never retain a countdown, playback, notice, menu or pending forecast.
         bool KeepResults()
         {
-            if(OnNight || page!=Page.Game || session?.Phase!=Phase.Result || turnGuide || menu || albumOpen || film!=null ||
+            if(OnNight || page!=Page.Game || session?.Phase!=Phase.Result || turnGuide || ComicOpen || menu || albumOpen || film!=null ||
                 Show!=null || Clock<noticeUntil || Clock<closeUntil || (endingOpen && Clock<endingAt+1.5f) ||
                 pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null) {
                 renderedResult=null;
@@ -292,12 +292,14 @@ namespace Sillyeok
             // Keep rematch first in keyboard order, just as in classic rooms.
             if(s.Turn!=null && !Invited) {
                 var t=s.Turn;
-                bool hot=Area("turnGuide",850,106,478,48);
-                ui.Box(850,106,478,48,hot?Sun:Indigo,8);
-                ui.Box(856,110,64,40,Sun,6);
-                ui.Words("F2",856,109,64,40,22,Ink);
-                ui.Words(t.Draws+"턴   ·   희귀 "+t.SpecialCount+"장   ·   "+s.Best+"연쇄   ·   체력 "+s.Team,
-                    928,106,386,46,21,hot?Ink:White);
+                float width=t.CutCount>0?278:478;
+                bool hot=Area("turnGuide",850,106,width,48);
+                ui.Box(850,106,width,48,hot?Sun:Indigo,8);
+                ui.Box(856,110,57,40,Sun,6);
+                ui.Words("F2",856,109,57,40,22,Ink);
+                ui.Words(t.Draws+"턴   ·   희귀 "+t.SpecialCount+"장"+(t.CutCount>0?"":"   ·   "+s.Best+"연쇄   ·   체력 "+s.Team),
+                    919,106,width-81,46,21,hot?Ink:White);
+                if(t.CutCount>0) Button("turnCut","F5   블랙박스",1139,106,189,47,Aqua,20);
             }
             if(Invited) Invitation(false);
             else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);

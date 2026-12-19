@@ -123,7 +123,7 @@ namespace Sillyeok
                 string title=expedition?(Trip.IsRehearsal?"연습":(Trip.Leg+1)+"구간")+"   /   "+C.Zone[Trip.Zone]:RoundHeading();
                 ui.Words(title,45,20,324,53,24,Milk,Left);
                 ui.Badge(26,80,283,41,Ink,9);
-                string note=expedition?"보스   ·   승차권 "+Trip.Tickets+"장":Roster.Rounds[s.Stage]+"   ·   "+Roster.Rules[s.Rule];
+                string note=expedition?"보스   ·   승차권 "+Trip.Tickets+"장":Roster.Streets[s.Stage]+"   ·   "+Shift.Names[t.Level];
                 ui.Words(note,45,81,249,38,19,Aqua,Left);
                 NightBar(426,22,742,58,true,beat);
             }
@@ -134,7 +134,16 @@ namespace Sillyeok
             else Button("pause","메뉴",1476,19,106,56,Milk,20);
             if(t.Picking) {
                 OrderLine(414,90,772,false);
-                if(coaching && sample==null && t.Id<=4 && !turnGuide) {
+                if(t.CutCount>0) {
+                    var cut=t.Cuts[0];
+                    Button("turnCut","F5    "+(cut.Turn+1==t.Id?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
+                }
+                if(t.CutCount>0 && t.Cuts[0].Turn+1==t.Id && t.Cuts[0].Irony && !turnGuide) {
+                    var cut=t.Cuts[0];
+                    ui.Box(403,147,792,46,Ink,10,.93f);
+                    ui.Words(NameOf(cut.Speak)+"   “"+Outtake.Boasts[cut.Verb-5]+"”     →     "+
+                        CutImpact(cut,false),421,146,758,45,21,Sun);
+                } else if(coaching && sample==null && t.Id<=4 && !turnGuide) {
                     string tip=t.Id==1?"한 장을 클릭하거나 아래 키를 눌러. 모두 고르면 시작!":
                         t.Id==2?"아래 초상화에 친구별로 지난 턴의 결과가 남아.":
                         t.Id==3?"F2로 사건 확률을 확인해. F3을 누르면 자동으로 골라.":
@@ -224,7 +233,7 @@ namespace Sillyeok
                 ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,732,251,46,20,Milk);
             } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,723,248,42,19,Slate,Left);
 
-            ui.Words(sample!=null?"한 턴 시연   ·   저장 안 함":"동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
+            ui.Words(sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
             ui.Words(TurnRates(game.Turn),690,607,655,43,21,Aqua,Right);
             Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,608,212,42,automatic?Sun:Milk,19);
             int hero=game.Players[me].Hero;
@@ -242,9 +251,9 @@ namespace Sillyeok
                 ui.Oval(x+112,y+120,21,21,Ink);
                 for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,ink,0,.46f);
                 ui.Crew(hero,StubPoses[i],x+59,y+109,101,false,0,i==1?-14:0,White,pale?.47f:1);
-                ui.Box(x+129,y+16,chosen?125:92,36,chosen?Ink:pale?Ink:Indigo,6);
-                ui.Words(chosen?"확정!":TurnKey(i),x+134,y+15,chosen?115:82,35,20,chosen?Sun:White);
-                ui.Words(Gestures[i],x+128,y+54,145,54,28,ink,Left);
+                ui.Box(x+125,y+10,158,32,chosen || pale?Ink:Indigo,6);
+                ui.Words((chosen?"확정":TurnKey(i))+"   "+Gestures[i],x+129,y+8,150,34,19,chosen?Sun:White);
+                ui.Words(t.Expanded?"“"+Outtake.Boasts[i]+"”":Gestures[i],x+118,y+46,172,59,25,ink);
             }
         }
 
@@ -291,7 +300,7 @@ namespace Sillyeok
                 if(beat.Hit.To<0) foe-=beat.Hit.Delta; else ally-=beat.Hit.Delta;
                 count--;
             }
-            string bodyText=count==0?(t.Picking?"":live?"공개 중":"순서 대기"):
+            string bodyText=count==0?(t.Picking?"":t.Expanded?"“"+Outtake.Boasts[t.Picks[i]-5]+"”":live?"공개 중":"순서 대기"):
                 (foe!=0?"적 "+Plus(foe)+"   ":"")+(ally!=0?"팀 "+Plus(ally):"");
             if(count!=0 && bodyText=="") bodyText="변화 없음";
             if(count>1) bodyText+="  ·  "+count+"타";

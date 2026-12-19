@@ -10,6 +10,9 @@ namespace Sillyeok
         public TurnStep Step;
         public bool Online, Expanded;
         public int BlackCount, BlackMask, Level;
+        public Outtake[] Cuts=Array.Empty<Outtake>();
+        public int FunnyCount;
+        public int CutCount => Math.Min(4,FunnyCount);
         public int Id, Number, Waited, At, Stub, Star=-1, Position=-1, TimedOut;
         public int TeamChange, FoeChange, PowerChange;
         public int[] Order, Picks, Team, Foe, Hits;
@@ -39,6 +42,7 @@ namespace Sillyeok
                 Team=new int[count+1]; Foe=new int[count+1]; Hits=new int[count+1];
             }
             if(restart) {
+                FunnyCount=0; Cuts=Array.Empty<Outtake>();
                 Id=BlackCount=BlackMask=0; Array.Clear(Totals,0,5); Array.Clear(Rare,0,4);
                 Array.Clear(Where,0,4); Array.Clear(When,0,4);
             }
@@ -103,6 +107,7 @@ namespace Sillyeok
                 t.PowerChange< -s.Capacity || t.PowerChange>s.Capacity ||
                 t.TeamChange< -s.MaxTeam || t.TeamChange>s.MaxTeam ||
                 t.FoeChange< -s.MaxEnemy || t.FoeChange>s.MaxEnemy) return false;
+            if(!Outtake.Valid(s)) return false;
             int seen=0;
             for(int i=0;i<=count;i++) {
                 int a=t.Order[i];

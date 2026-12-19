@@ -185,7 +185,8 @@ namespace Sillyeok
             SampleBar(486,"합동기",sample.Charge,t.PowerChange,game.Charge);
             Dashes(300,578,995,Ink);
             ui.Words(C.Zone[Trip.Zone]+"   ·   "+t.Number+"턴     /     시연 결과는 저장되지 않아.",
-                300,592,995,63,24,Indigo);
+                300,592,t.CutCount>0?742:995,63,24,Indigo);
+            if(t.CutCount>0) Button("turnCut","F5   블랙박스",1058,594,237,58,Aqua,22);
             Button("turnFilmNext","N    다음 시연",304,687,308,77,Sun,25);
             Button("turnFilmAgain","Space    한 번 더",631,687,341,77,Indigo,24);
             Button("turnFilmList","Esc    목록",990,687,304,77,White,25);

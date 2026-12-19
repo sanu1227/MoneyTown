@@ -15,7 +15,7 @@ namespace Sillyeok
         public static Texture2D Render(Texture2D[] art,Font hand,ParkPhoto photo)
             => Render(art,b=>photo.Compose(b,hand));
 
-        static Texture2D Render(Texture2D[] art,Action<Board> compose)
+        internal static Texture2D Render(Texture2D[] art,Action<Board> compose)
         {
             const int width=1600,height=900;
             var old=RenderTexture.active;
@@ -60,13 +60,13 @@ namespace Sillyeok
             }
         }
 
-        public static string Save(Texture2D page,string folder,bool photo=false)
+        public static string Save(Texture2D page,string folder,bool photo=false,bool comic=false)
         {
             var bytes=page.EncodeToPNG();
             if(bytes==null || bytes.Length==0) throw new IOException("Empty front page");
             Directory.CreateDirectory(folder);
             string time=DateTime.Now.ToString("yyyyMMdd_HHmmss_fff",CultureInfo.InvariantCulture);
-            string name=(photo?"파도랜드_기념사진_":"파도일보_")+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
+            string name=(comic?"실력겜_블랙박스_":photo?"파도랜드_기념사진_":"파도일보_")+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
             string path=Path.Combine(folder,name);
             string temp=path+".tmp";
             bool created=false;

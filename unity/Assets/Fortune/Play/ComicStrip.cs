@@ -1,0 +1,181 @@
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        static string GagName(Gag joke)
+        {
+            switch(joke) {
+                case Gag.Dodged: return "얼굴로 피했다";
+                case Gag.RivalMedic: return "경쟁사 전담 의사";
+                case Gag.Friend: return "우정 테스트";
+                case Gag.Self: return "셀프 계산대";
+                case Gag.Duo: return "둘이 짰냐?";
+                case Gag.FreeCare: return "복지 좋은 적군";
+                case Gag.Oops: return "셀프 퇴근";
+                case Gag.Fired: return "동반 퇴근";
+                case Gag.OwnGoal: return "내부 사정으로 휴무";
+                case Gag.TooLate: return "만피에 물 붓기";
+                case Gag.Close: return "실낱같은 고용";
+                case Gag.Refund: return "한 방 부족";
+                case Gag.Tiny: return "간지럼 주의";
+                default: return "나랑 싸우기";
+            }
+        }
+
+        string Retort(Outtake c)
+        {
+            if(endingGag==1) return "……";
+            if(endingGag==2) return "나만 왜 이래!";
+            if(endingGag==3) return "계획대로야!";
+            if(c.Verb==7 && c.From>=0 && c.To<0 && c.Delta>0) return "누굴 살린 거야!";
+            if(c.Verb==8 && c.From>=0 && c.To>=0 && c.Left==0) return "우리 한 방 컷.";
+            if(c.Verb==5 && c.From!=c.To && c.To>=0 && c.Delta<0) return "나 오늘부터 적이야?";
+            if(c.Mate>=0 && c.Joke==Gag.Duo) return "둘 다 시말서.";
+            if(c.Combo!=0 && c.To>=0 && c.Delta<0) return "도장 도로 내놔.";
+            switch(c.Joke) {
+                case Gag.Dodged: return "바닥은 피했어.";
+                case Gag.RivalMedic: return "거기 정규직 나왔어?";
+                case Gag.Friend: return "우리 편 좀 들어 줘.";
+                case Gag.Self: return "출근한 내가 밉다.";
+                case Gag.FreeCare: return "저쪽에 자리 있어요?";
+                case Gag.Oops: return "출근 취소할게요.";
+                case Gag.Fired: return "내일은 따로 오자.";
+                case Gag.OwnGoal: return "저흰 가도 돼요?";
+                case Gag.TooLate: return "남는 건 포장해 줘.";
+                case Gag.Close: return "1이면 출근 가능.";
+                case Gag.Refund: return "딱 1 모자라!";
+                case Gag.Tiny: return "바람 좀 불었어?";
+                default: return "끼어들지 말자.";
+            }
+        }
+
+        int CutRival(Outtake c)
+        {
+            if(!OnNight) return c.Round;
+            int enemy=Trip.Zones[c.Round/4]*4+c.Round%4;
+            return c.Unit<0?enemy:NightState.StreetArt(enemy,c.Unit);
+        }
+
+        string CutName(Outtake c,int who,bool print)
+        {
+            if(who>=0) return print?Roster.Names[game.Players[who].Hero]:NameOf(who);
+            return OnNight?C.Stage[CutRival(c)]:Roster.Beasts[c.Round];
+        }
+
+        string CutImpact(Outtake c,bool print)
+        {
+            string label=CutName(c,c.To,print)+(c.Splash>0?" 외 "+c.Splash+"명  합계":"");
+            return label+(c.Delta==0?"   회복 0":c.Delta>0?"   회복 +"+c.Delta:"   피해 "+(-c.Delta));
+        }
+
+        void CutActor(Board b,Outtake c,int who,int pose,float x,float y,float size,bool left,float lift,float angle)
+        {
+            b.Oval(x,y-5,size*.58f,size*.069f,Ink,0,.27f);
+            if(who>=0) b.Crew(game.Players[who].Hero,pose,x,y,size,left,lift,angle,White,1,3);
+            else if(OnNight) b.Rival(CutRival(c),x,y-lift,size*.95f,size*.88f,!left,1,angle,White,3);
+            else {
+                string sheet=c.Round==2?"Plush":pose==3?"RivalHit":"Rivals";
+                b.Actor(sheet,c.Round==2?(pose==3?2:0):c.Round*2,x,y,size,!left,lift,angle,White,1,3);
+            }
+        }
+
+        void ComicStrip(Board b,Outtake c,float age,bool print)
+        {
+            int speaker=c.Speak,star=speaker>=0?speaker:0;
+            int responder=c.To>=0 && c.From!=c.To && c.To!=speaker?c.To:
+                c.From<0 && c.To>=0?c.To:(star+1)%game.Count;
+            if(speaker<0) responder=0;
+            bool hurt=c.Delta<0;
+            string where=OnNight?C.Zone[Trip.Zones[c.Round/4]]:Roster.Streets[c.Round];
+            string ground=OnNight?(c.Round%4==3?NightGrounds:Roads)[Trip.Zones[c.Round/4]]:
+                c.Round==0?"Boardwalk":c.Round==1?"Bumpers":"GrandPrize";
+            int color=hurt?0xf26953:0x28b99b;
+            float motion=feedback==2?1:feedback==1?.33f:0;
+            float impact=Hop((age-.43f)/.28f)*motion;
+            float laugh=Hop((age-.98f)/.35f)*motion;
+            b.Box(0,0,1600,900,Ink);
+            b.Box(0,0,1600,9,Sun);
+            b.Box(37,28,305,69,Sun,12);
+            b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
+            b.Words(GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
+            b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
+            string cause=c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
+                c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
+            b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+BlackTicket.Number(c.Stub),
+                950,64,602,35,20,Milk,Right);
+
+            // The three comic panels use the actual stage art, attacker and
+            // target. Hand-drawn rays and shadows stay inside their own frame.
+            b.Box(33,114,1534,575,Milk,11);
+            b.Panorama(ground,.24f,48,127,414,550);
+            b.Box(48,127,414,550,Ink,0,.18f);
+            b.Box(470,127,660,550,color);
+            b.Panorama(ground,.83f,1138,127,413,550);
+            bool smug=endingGag==3 || endingGag==0 && (c.Joke==Gag.OwnGoal || c.Joke==Gag.FreeCare || c.Joke==Gag.Payback);
+            int accent=endingGag==1?Indigo:smug?0xffa024:0x6221ac;
+            b.Box(1138,127,413,550,accent,0,.79f);
+            for(int i=0;i<32;i++) {
+                float a=i*Mathf.PI/16;
+                var ray=new Vector2(Mathf.Cos(a)*306,Mathf.Sin(a)*241);
+                var center=new Vector2(800,394);
+                b.Line(center+ray*(.41f+.08f*(i%3)),center+ray,(i%2==0?22:8),Milk,i%2==0?.43f:.65f);
+            }
+            for(int i=0;i<7;i++) {
+                float x=1174+i*54;
+                b.Box(x,130,10,164+(i*83)%114,Ink,0,.44f);
+                b.Box(x+17,130,4,89+(i*63)%78,Ink,0,.47f);
+            }
+            b.Box(460,127,13,550,Ink);
+            b.Box(1127,127,13,550,Ink);
+
+            float boast=Hop(age/.4f)*motion;
+            string talk=c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
+            CutActor(b,c,speaker,c.Verb==0?0:StubPoses[c.Verb-5],251,612,337,false,18*boast,4*boast);
+            b.Balloon(63,147,377,137,292,341,true);
+            b.Words(talk,80,157,341,109,43,Ink,lettering:lettering,rotation:3);
+            b.Badge(99,603,312,56,Ink,8);
+            b.Words(CutName(c,speaker,print)+(c.Auto?"   /   자동":""),111,604,287,50,25,White);
+
+            if(age>=.47f) {
+                b.Star(new Vector2(835,399),319+impact*70,16+impact*9,.91f);
+                bool self=c.From==c.To;
+                int scale=self?353:299;
+                if(!self) {
+                    if(c.Mate>=0) CutActor(b,c,c.Mate,2,590,460,201,false,12*impact,13);
+                    CutActor(b,c,c.From,5,665+45*impact,581,c.Mate>=0?259:scale,false,6*impact,-8);
+                }
+                CutActor(b,c,c.To,hurt?3:2,self?803:951+28*impact,576,scale,!self,37*impact,hurt?-12-impact*15:8);
+                string from=CutName(c,c.From,print)+(c.Mate>=0?" + "+CutName(c,c.Mate,print):"");
+                b.Box(499,145,600,62,Ink,9);
+                b.Words(from+(self?"   /   스스로":"   /   "+(c.Delta>=0?"치료":"공격")),511,146,576,56,25,White);
+                b.Words(c.Delta==0?"0":Plus(c.Delta),581,199,437,139,112,hurt?Sun:White,
+                    border:4,lettering:lettering,rotation:7);
+                b.Box(492,594,613,65,Ink,10);
+                b.Words(CutImpact(c,print),507,595,583,59,31,hurt?Sun:Aqua);
+            } else b.Words("?",491,222,617,320,184,White,lettering:lettering,rotation:-9);
+
+            if(age>=.98f) {
+                int hero=game.Players[responder].Hero;
+                b.Portrait(smug,hero,1155,277-laugh*17,383,hero!=3);
+                b.Balloon(1150,145,388,151,1331,333,endingGag!=1);
+                b.Words(Retort(c),1175,159,338,106,38,Ink,lettering:lettering,rotation:-2);
+                b.Badge(1195,603,310,56,Ink,8);
+                b.Words(CutName(c,responder,print),1208,604,283,50,25,White);
+            } else b.Words("…",1151,243,380,260,104,White);
+
+            if(!print) return;
+            b.Box(0,718,1600,182,Sun);
+            b.Box(58,742,214,52,Ink,9);
+            b.Words("사건 경위서",67,743,196,49,24,White);
+            b.Words(CutName(c,c.From,true)+(c.Mate>=0?" + "+CutName(c,c.Mate,true):"")+"   →   "+
+                CutImpact(c,true),305,730,1224,75,37,Ink,Left);
+            b.Words("파도랜드   /   폐장조     ·     "+Shift.Names[game.Turn.Level]+"     ·     누적 "+c.Turn+"턴",
+                63,814,978,53,25,Ink,Left);
+            b.Words("그림은 재연, 수치는 실화.",1049,807,492,60,30,Ink,Right,lettering:lettering);
+        }
+    }
+}

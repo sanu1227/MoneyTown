@@ -153,7 +153,8 @@ namespace Sillyeok
         {
             // A repaint can return the prize graphic to the shared pool.
             prizeTicket=null;
-            if(albumOpen) Album();
+            if(ComicOpen) DrawComic();
+            else if(albumOpen) Album();
             else switch(page) {
                 case Page.Home: Home(); break;
                 case Page.NightHome: Departure(); break;
@@ -307,7 +308,7 @@ namespace Sillyeok
         {
             if(!typing && options.Count>0) {
                 int step=0;
-                bool choosing=menu || !InFight || nightSheet || SampleFinished;
+                bool choosing=menu || !InFight || nightSheet || SampleFinished || ComicOpen;
                 if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
                 if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
                 if(step!=0) {
@@ -368,7 +369,7 @@ namespace Sillyeok
 
         void Advance()
         {
-            if(!network && !menu && !turnGuide && !studyOdds && !nightSheet && local!=null) {
+            if(!network && !menu && !turnGuide && !ComicOpen && !studyOdds && !nightSheet && local!=null) {
                 carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
                 while(carry>=1f/Frame.Rate) {
                     if(SampleFinished) { carry=0; break; }

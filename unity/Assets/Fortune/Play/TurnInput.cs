@@ -17,6 +17,7 @@ namespace Sillyeok
         void ClearTurns()
         {
             sample=null;
+            comic=null;
             turnGuide=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
@@ -24,7 +25,7 @@ namespace Sillyeok
 
         bool TurnKeys(Vector2 pos)
         {
-            if(CinemaKeys(pos)) return true;
+            if(ComicKeys(pos) || CinemaKeys(pos)) return true;
             if(inspecting && TurnFight && !OnNight && !menu && !turnGuide) {
                 if(Down(KeyCode.Escape) || Down(keys[FightKeys.History]) || Down(KeyCode.JoystickButton1))
                     inspecting=false;
@@ -60,6 +61,8 @@ namespace Sillyeok
 
         void TurnAction(string id)
         {
+            if(id.StartsWith("turnCut",StringComparison.Ordinal)) { ComicAction(id); return; }
+            if(ComicOpen) return;
             if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
             if(id=="turnBlack" && turnGuide && game.Turn.Expanded) {
@@ -74,7 +77,7 @@ namespace Sillyeok
 
         bool StampTurn(int verb)
         {
-            if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || ShowingHistory || turnGuide) return false;
+            if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || ShowingHistory || turnGuide || ComicOpen) return false;
             var t=game.Turn;
             if(t.Chosen(me) || (sentTurn==t.Id && Clock-sentAt<.75f)) return false;
             if(network) _=link.Command("stamp",verb,room.Run,t.Id);
@@ -88,6 +91,7 @@ namespace Sillyeok
         void AdvanceTurns()
         {
             if(!CanGuide) turnGuide=false;
+            if(ComicOpen && (!CanComic || network && comicTurn!=game.Turn.Id)) CloseComic();
             if(!TurnFight) { if(game?.Turn!=null) inspecting=false; return; }
             var t=game.Turn;
             if(t.Picking) {

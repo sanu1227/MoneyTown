@@ -1,0 +1,134 @@
+using System;
+
+namespace Sillyeok
+{
+    // Reconstruct the strip from a resolved contact. No new random draw, no
+    // arbitrary chat text and no dependence on the client's replay clock.
+    public enum Gag { None, Dodged, RivalMedic, Friend, Self, Duo, FreeCare,
+        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback }
+
+    [Serializable]
+    public struct Outtake
+    {
+        public int Turn, Number, Round, At, Stub, From, To, Mate, Speak, Verb;
+        public int Delta, Left, Combo, Unit, Splash;
+        public bool Auto, Twice, Waste;
+
+        public static readonly string[] Boasts={"적만 칠게!","다 피한다!","내가 살릴게!","한 방 컷!"};
+        public Gag Joke {
+            get {
+                if(From>=0 && To>=0 && Left==0 && Delta<0)
+                    return From==To?Gag.Oops:Gag.Fired;
+                if(From<0 && To<0 && Left==0 && Delta<0) return Gag.OwnGoal;
+                if(To>=0 && Speak==To && Verb==6 && Delta<0) return Gag.Dodged;
+                if(From>=0 && (To>=0?Delta<0:Delta>0)) {
+                    if(Mate>=0) return Gag.Duo;
+                    if(To<0) return Gag.RivalMedic;
+                    return From==To?Gag.Self:Gag.Friend;
+                }
+                if(From<0 && To>=0 && Delta>0) return Gag.FreeCare;
+                if(From>=0 && Delta==0 && Waste) return Gag.TooLate;
+                if(From>=0 && To<0 && Delta==-1 && Verb==8 && Left>0) return Gag.Tiny;
+                if(From<0 && To<0 && Delta<0) return Gag.Payback;
+                if(To>=0 && Left==1 && Delta<0) return Gag.Close;
+                if(From>=0 && To<0 && Left==1 && Delta<0 && Verb==8) return Gag.Refund;
+                return Gag.None;
+            }
+        }
+        public bool Irony => Verb==5 && From>=0 && To>=0 && Delta<0 ||
+            Verb==6 && Speak==To && Delta<0 ||
+            Verb==7 && From>=0 && (To<0?Delta>0:Delta<0) ||
+            Verb==8 && (From>=0 && To>=0 && Delta<0 || From>=0 && To<0 && (Delta>0 || Left==1 || Delta==-1 && Left>0));
+        int Score {
+            get {
+                int score=Irony?50:0;
+                if(Left==0 && Delta<0) score+=100;
+                if(Combo!=0 || Mate>=0 || Twice) score+=19;
+                if(BlackTicket.Is(Stub)) score+=42;
+                else if(Stub<=TurnTable.Rare) score+=12;
+                return score+Math.Min(18,Math.Abs(Delta))-(Auto?10:0);
+            }
+        }
+
+        static int Quality(Outtake[] clips,int index)
+        {
+            int score=clips[index].Score;
+            // Keep different punchlines when two incidents are equally strong.
+            for(int i=0;i<index;i++)
+                if(clips[index].Joke==clips[i].Joke) return score-30;
+            return score;
+        }
+
+        internal static void Save(Frame s,Impact h)
+        {
+            var t=s.Turn;
+            if(t==null || !t.Expanded || h.Cause==Technique.Overtime) return;
+            int a=h.From,b=h.To;
+            bool jumped=b>=0 && t.Picks[b]==6 && h.Delta<0;
+            int speaker=jumped?b:a>=0?a:b;
+            int unit=-1,others=0;
+            if(s.Night!=null && !s.Night.Boss && (a<0 || b<0)) {
+                var trail=s.Night.Pack.Trail;
+                var contact=trail[trail.Count-1];
+                unit=b<0?contact.To:contact.By;
+                others=NightCatalog.Bits(contact.Spill);
+            }
+            var cut=new Outtake {
+                Turn=t.Id, Number=t.Number, Round=s.RoundKey, At=h.At, Stub=t.Stub,
+                From=a, To=b, Mate=h.Partner, Speak=speaker,
+                Verb=speaker>=0?t.Picks[speaker]:0, Auto=speaker>=0 && (t.TimedOut&(1<<speaker))!=0,
+                Delta=h.Delta, Left=b>=0?s.Team:s.Enemy, Unit=unit, Splash=others,
+                Combo=h.Combo, Twice=h.Double, Waste=h.Overflow>0 || s.Night==null && h.Delta==0 && s.Healing
+            };
+            if(cut.Joke==Gag.None) return;
+            if(t.FunnyCount==0) t.Cuts=new Outtake[4];
+            var c=t.Cuts;
+            if(c[0].Turn==t.Id) {
+                if(c[0].Score<cut.Score) c[0]=cut;
+                return;
+            }
+            // Keep the newest turn and three highlights. Only one contact per
+            // turn can enter the album even when several follow-ups land.
+            int last=t.CutCount;
+            if(last==4) {
+                last=3;
+                for(int i=2;i>=0;i--) if(Quality(c,i)<Quality(c,last)) last=i;
+            }
+            for(int i=last;i>0;i--) c[i]=c[i-1];
+            t.FunnyCount++;
+            c[0]=cut;
+        }
+
+        internal static bool Valid(Frame s)
+        {
+            var t=s.Turn;
+            int length=t.Cuts?.Length??0;
+            if(t.FunnyCount==0) return length==0;
+            if(!t.Expanded || (uint)t.FunnyCount>t.Draws || length!=4) return false;
+            int previous=t.Draws+1,previousRound=s.RoundKey,previousAt=s.Now+1;
+            for(int i=0;i<t.CutCount;i++) {
+                var c=t.Cuts[i];
+                if(c.Turn<1 || c.Turn>=previous || c.Number<1 || c.Number>c.Turn ||
+                    (uint)c.Round>previousRound || c.At<1 || c.At>=previousAt ||
+                    c.Stub<=0 || c.Stub==TurnTable.Tickets || c.Stub>BlackTicket.Last ||
+                    c.From< -1 || c.From>=s.Count || c.To< -1 || c.To>=s.Count ||
+                    c.Mate< -1 || c.Mate>=s.Count || c.Speak< -1 || c.Speak>=s.Count ||
+                    (c.Speak<0?c.Verb!=0 || c.From>=0 || c.To>=0 || c.Auto:
+                     c.Verb<5 || c.Verb>8 || c.Speak!=c.From && c.Speak!=c.To) ||
+                    (uint)c.Combo>16 || c.Delta< -s.MaxTeam || c.Delta>s.MaxTeam || (uint)c.Left>s.MaxTeam ||
+                    (uint)c.Splash>5 || c.Unit< -1 || c.Unit>=6 ||
+                    c.Joke==Gag.None) return false;
+                bool street=s.Night!=null && c.Round%4!=3;
+                if((c.Unit>=0)!=(street && (c.From<0 || c.To<0)) ||
+                    c.Splash>0 && (!street || c.To>=0 || c.Delta>=0) ||
+                    c.Combo>0 && (street || s.Night==null || c.From<0) ||
+                    s.Night!=null && (s.Night.Visited&(1<<c.Round))==0 ||
+                    t.Step!=TurnStep.None && c.Turn==t.Id && (c.Number!=t.Number || c.Round!=s.RoundKey || c.Stub!=t.Stub ||
+                        c.Speak>=0 && (c.Verb!=t.Picks[c.Speak] || c.Auto!=((t.TimedOut&(1<<c.Speak))!=0))))
+                    return false;
+                previous=c.Turn; previousRound=c.Round; previousAt=c.At;
+            }
+            return true;
+        }
+    }
+}

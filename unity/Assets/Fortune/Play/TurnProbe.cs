@@ -120,6 +120,32 @@ namespace Sillyeok
             CheckThat(!automatic && game.Phase==Phase.Result && game.Moments.Count>0,"quick final");
             Shot("quickend");
             yield return end;
+            CheckThat(game.Turn.CutCount>=2,"naturally rolled punchlines");
+            Select("turnCut"); yield return end;
+            int first=game.Now;
+            CheckThat(ComicOpen && comicIndex==0,"quick strip");
+            comicAt=Clock-2; yield return end;
+            Shot("strip");
+            Select("turnCutNext"); yield return end;
+            CheckThat(comicIndex==1,"next strip");
+            Select("turnCutPick0"); yield return end;
+            for(int i=1;i<=3;i++) {
+                Select("turnCutEnd"); yield return end;
+                CheckThat(endingGag==i && comicIndex==0,"strip reaction");
+            }
+            Select("turnCutAgain"); yield return end;
+            CheckThat(Clock-comicAt<1 && endingGag==3,"replay reaction");
+            comicAt=Clock-2; yield return end;
+            Shot("smug");
+            Select("turnCutSave"); yield return end;
+            var printedComic=new Texture2D(2,2,TextureFormat.RGB24,false);
+            try {
+                CheckThat(!string.IsNullOrEmpty(comicFile) && printedComic.LoadImage(
+                    System.IO.File.ReadAllBytes(System.IO.Path.Combine(PrintDirectory,comicFile))) &&
+                    printedComic.width==1600 && printedComic.height==900,"PNG print");
+            } finally { Destroy(printedComic); }
+            Select("turnCutBack"); yield return end;
+            CheckThat(!ComicOpen && game.Now==first && options.Exists(o=>o.Id=="again"),"close restored scoreboard");
             CheckThat(RareChance(1)=="6.5%" && RareChance(10)=="48.9%" && RareChance(1,false)=="6%" && RareChance(500)==">99.9%","fixed draw chances");
             int draws=game.Turn.Draws;
             Select("turnGuide"); yield return end;
@@ -236,6 +262,7 @@ namespace Sillyeok
             Select("turnFilm"); yield return end;
             Shot("cinema");
             int floors=0;
+            int checkedStrips=0;
             for(int index=0;index<TurnSample.Count;index++) {
                 if(index==TurnTable.Rare) { Select("turnFilmRides"); yield return end; }
                 if(index==TurnSample.BlackStart) { Select("turnFilmBlack"); yield return end; Shot("black"); }
@@ -280,6 +307,15 @@ namespace Sillyeok
                     Notes.Shifts==0,"scene finish "+index);
                 yield return end;
                 if(index<12 || index%10==3 || index>=TurnSample.BlackStart) Shot("outcome"+index);
+                if(game.Turn.CutCount>0 && game.Turn.Cuts[0].From>=0 && game.Turn.Cuts[0].To<0 &&
+                    game.Turn.Cuts[0].Delta>0 && checkedStrips==0) {
+                    Select("turnCut"); yield return end;
+                    CheckThat(ComicOpen && SampleFinished,"sample strip");
+                    comicAt=Clock-2; yield return end;
+                    Shot("medic");
+                    Select("turnCutBack"); yield return end;
+                    checkedStrips++;
+                }
                 if(index==1) {
                     Select("turnFilmAgain"); yield return end;
                     CheckThat(sample.Index==1 && game.Picking && game.Team==1,"replay ticket");
@@ -296,6 +332,8 @@ namespace Sillyeok
             Select("turnFilmBack"); yield return end;
             CheckThat(page==Page.NightHome && Notes.Shifts==0,"cinema archive");
             CheckThat(floors==63,"floor contacts "+floors);
+            CheckThat(checkedStrips>0,"rival medic");
+            Debug.Log("FESTIVAL_STRIP_OK quick=1 endings=4 medic=1 print=1600x900");
             Debug.Log("FESTIVAL_FLOOR_HITS_OK surfaces=6");
             Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Count);
         }
