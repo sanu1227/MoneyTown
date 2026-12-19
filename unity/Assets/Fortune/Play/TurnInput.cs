@@ -5,7 +5,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        bool automatic,turnGuide;
+        bool automatic,turnGuide,blackGuide;
         int sentTurn=-1,noticedTurn=-1,openedTurn=-1,pickingTurn=-1;
         float pickingAt,sentAt;
         static readonly string[] TurnButtons={"turnHit","turnHop","turnDash","turnSlam"};
@@ -35,6 +35,7 @@ namespace Sillyeok
             if(Down(KeyCode.F2)) { ToggleTurnGuide(); return true; }
             if(turnGuide) {
                 if(Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)) ToggleTurnGuide();
+                else if(game.Turn.Expanded && Down(KeyCode.B)) Activate("turnBlack");
                 else Navigate(pos,false);
                 return true;
             }
@@ -51,6 +52,7 @@ namespace Sillyeok
         {
             if(!turnGuide && !CanGuide) return;
             turnGuide=!turnGuide;
+            blackGuide=false;
             focus=0;
             buffered=0;
             ClearChoices(options);
@@ -60,6 +62,9 @@ namespace Sillyeok
         {
             if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
+            if(id=="turnBlack" && turnGuide && game.Turn.Expanded) {
+                blackGuide=!blackGuide; ClearChoices(options); focus=0; Tone(0); return;
+            }
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }
             if(id=="turnRecord") { inspecting=!inspecting; return; }

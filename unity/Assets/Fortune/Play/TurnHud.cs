@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly int[] DrawColors={Milk,Sun,0xff777c,0xdbadff,Aqua};
+        static readonly int[] DrawColors={Milk,Sun,0xff777c,0xdbadff,Aqua,0x88f9ec};
         static readonly int[] StubPoses={2,1,4,5};
         static readonly int[] StubColors={0xffad73,0x69eadd,0xa9ceff,0xe6adff};
         const int Mint=0x81ffb4,Coral=0xff9586;
@@ -54,9 +54,9 @@ namespace Sillyeok
         void RespondToTicket(float tick)
         {
             var t=game.Turn;
-            if(t.Step!=TurnStep.Showing || t.Stub>TurnTable.Rare) return;
+            if(t.Step!=TurnStep.Showing || t.Stub>TurnTable.Rare && !BlackTicket.Is(t.Stub)) return;
             float age=tick-t.At;
-            float open=feedback==0?1:Smooth(age/5)*(1-Smooth((age-37)/8));
+            float open=feedback==0?1:Smooth(age/5)*(1-Smooth((age-TurnTable.Duration(t.Stub)+9)/8));
             for(int i=0;i<game.Count+(Street?Trip.Units:1);i++) {
                 int slot=i<game.Count?i:BossSlot+i-game.Count;
                 ref var person=ref cast[slot];
@@ -67,17 +67,19 @@ namespace Sillyeok
             }
             if(feedback==0) return;
             float level=feedback==2?1:.35f;
-            float pulse=Smooth(age/6)*(1-Smooth((age-32)/11))*level;
+            float pulse=Smooth(age/6)*(1-Smooth((age-TurnTable.Duration(t.Stub)+14)/11))*level;
             for(int i=0;i<game.Count;i++) {
                 ref var f=ref cast[i];
                 float bounce=Hop((age-4-i*2)/19);
                 float side=f.Left?-1:1;
                 switch(t.Stub) {
+                    case 201: case 209: case 211:
                     case 1: case 2: case 3: case 4:
                         if(bounce>0 && feedback==2) f.Pose=2;
                         f.Lift+=46*bounce*level;
                         f.Tilt+=12*side*bounce*level;
                         break;
+                    case 202: case 203: case 204: case 207: case 208: case 210: case 212:
                     case 5: case 6: case 7: case 8:
                         if(pulse>.5f) f.Pose=3;
                         f.Tilt-=side*pulse*(8+5*Mathf.Cos(age*1.2f+i));
@@ -97,7 +99,7 @@ namespace Sillyeok
                         f.Tilt+=13*pulse*Mathf.Cos(age*.67f+i);
                         f.Lift+=19*pulse*Mathf.Abs(Mathf.Sin(age*.32f+i));
                         break;
-                    case 12:
+                    case 205: case 206: case 12:
                         if(i==t.Star) {
                             f.Lift+=pulse*50;
                             if(pulse>.41f) f.Pose=2;
@@ -222,7 +224,7 @@ namespace Sillyeok
             } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,723,248,42,19,Slate,Left);
 
             ui.Words(sample!=null?"한 턴 시연   ·   저장 안 함":"동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
-            ui.Words("대박 2%     쪽박 2%     기묘 2%     장치 20%     보통 74%",690,607,655,43,21,Aqua,Right);
+            ui.Words(TurnRates(game.Turn),690,607,655,43,21,Aqua,Right);
             Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,608,212,42,automatic?Sun:Milk,19);
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
@@ -253,7 +255,7 @@ namespace Sillyeok
             ui.Box(-9,738,129,55,Sun,10);
             ui.Words(t.Number+"턴",11,738,99,52,26,Ink);
             bool sealedTicket=t.Step==TurnStep.Spinning;
-            string result=sealedTicket?"추첨 중":t.Stub.ToString("000")+"    "+TurnTable.Name(game,t.Stub);
+            string result=sealedTicket?"추첨 중":BlackTicket.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
             ui.Words(result,143,739,301,51,23,accent,Left);
             OrderLine(451,744,887,t.Step==TurnStep.Acting || t.Step==TurnStep.Landing);
             Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Milk,20);

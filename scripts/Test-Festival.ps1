@@ -198,7 +198,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
 try {
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 140
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=72$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=84$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $motion=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIVING_PARK_OK districts=6 frozenHands=6$'
         if (!$motion) { throw 'Missing park motion checks' }

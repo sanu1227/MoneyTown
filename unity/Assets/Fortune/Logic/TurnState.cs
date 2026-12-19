@@ -8,7 +8,8 @@ namespace Sillyeok
     public sealed class TurnState
     {
         public TurnStep Step;
-        public bool Online;
+        public bool Online, Expanded;
+        public int BlackCount, BlackMask, Level;
         public int Id, Number, Waited, At, Stub, Star=-1, Position=-1, TimedOut;
         public int TeamChange, FoeChange, PowerChange;
         public int[] Order, Picks, Team, Foe, Hits;
@@ -26,7 +27,8 @@ namespace Sillyeok
                 return count;
             }
         }
-        public int SpecialCount => Totals[1]+Totals[2]+Totals[3];
+        public int SpecialCount => Totals[1]+Totals[2]+Totals[3]+BlackCount;
+        public int Total(int kind) => kind==(int)Surprise.Black?BlackCount:Totals[kind];
         public int Draws => SpecialCount+Totals[0]+Totals[4];
         public bool Chosen(int seat) => (uint)seat<Picks.Length && Picks[seat]>0;
 
@@ -37,7 +39,7 @@ namespace Sillyeok
                 Team=new int[count+1]; Foe=new int[count+1]; Hits=new int[count+1];
             }
             if(restart) {
-                Id=0; Array.Clear(Totals,0,5); Array.Clear(Rare,0,4);
+                Id=BlackCount=BlackMask=0; Array.Clear(Totals,0,5); Array.Clear(Rare,0,4);
                 Array.Clear(Where,0,4); Array.Clear(When,0,4);
             }
             Step=TurnStep.None;
@@ -63,8 +65,14 @@ namespace Sillyeok
         }
         internal void Record(int key)
         {
-            Totals[(int)Kind]++;
-            if(Stub>TurnTable.Rare) return;
+            if(BlackTicket.Is(Stub)) {
+                BlackCount++;
+                BlackMask|=1<<(Stub-BlackTicket.First);
+            }
+            else {
+                Totals[(int)Kind]++;
+                if(Stub>TurnTable.Rare) return;
+            }
             for(int i=3;i>0;i--) { Rare[i]=Rare[i-1]; Where[i]=Where[i-1]; When[i]=When[i-1]; }
             Rare[0]=Stub; Where[0]=key; When[0]=Number;
         }
@@ -88,8 +96,10 @@ namespace Sillyeok
                 t.Totals?.Length!=5 || t.Rare?.Length!=4 || t.Where?.Length!=4 || t.When?.Length!=4 ||
                 (uint)t.Step>(uint)TurnStep.Landing || (uint)t.Id>12000 || (uint)t.Number>t.Id ||
                 (uint)t.At>s.Now || (uint)t.Waited>TurnTable.OnlineSeconds*Frame.Rate ||
-                (uint)t.Stub>TurnTable.Tickets || (uint)t.TimedOut>=(1<<count) ||
-                (t.Stub==12?(uint)t.Star>=count:t.Star!=-1) || t.Position< -1 || t.Position>count ||
+                (uint)t.BlackMask>=1<<BlackTicket.Count || (t.BlackMask==0)!=(t.BlackCount==0) ||
+                NightCatalog.Bits(t.BlackMask)>t.BlackCount || (uint)t.BlackCount>t.Id || !Shift.Valid(t.Level) || (!t.Expanded && (t.Level!=0 || t.BlackCount!=0)) ||
+                (uint)t.Stub>(t.Expanded?BlackTicket.Last:TurnTable.Tickets) || (t.Expanded && t.Stub==TurnTable.Tickets) || (uint)t.TimedOut>=(1<<count) ||
+                (BlackTicket.Focus(t.Stub)?(uint)t.Star>=count:t.Star!=-1) || t.Position< -1 || t.Position>count ||
                 t.PowerChange< -s.Capacity || t.PowerChange>s.Capacity ||
                 t.TeamChange< -s.MaxTeam || t.TeamChange>s.MaxTeam ||
                 t.FoeChange< -s.MaxEnemy || t.FoeChange>s.MaxEnemy) return false;
@@ -107,9 +117,11 @@ namespace Sillyeok
                 (t.Picking && (t.TimedOut!=0 || t.Seconds<=0))) return false;
             for(int i=0;i<4;i++) {
                 bool used=i<t.SpecialCount;
-                if((uint)t.Rare[i]>TurnTable.Rare || (t.Rare[i]>0)!=used ||
+                if(((uint)t.Rare[i]>TurnTable.Rare && !(BlackTicket.Is(t.Rare[i]) && (t.BlackMask&(1<<(t.Rare[i]-BlackTicket.First)))!=0)) || (t.Rare[i]>0)!=used ||
                     (uint)t.Where[i]>s.RoundKey || (uint)t.When[i]>t.Id || (t.When[i]!=0)!=used) return false;
             }
+            if((BlackTicket.Is(t.Stub) || t.Stub>0 && t.Stub<=TurnTable.Rare) &&
+                (t.Rare[0]!=t.Stub || t.When[0]!=t.Number || t.Where[0]!=s.RoundKey)) return false;
             if(s.Phase==Phase.Draw) return t.Step==TurnStep.None && t.Number==0 && t.Ready==0 && t.Position==-1 && t.Stub==0;
             if(t.Step==TurnStep.None || t.Number==0 || (t.Step!=TurnStep.Picking && t.Ready!=count)) return false;
             if(t.Paused && (s.Phase!=Phase.Fight || s.Actor!=-1 || s.Partner!=-1 || s.Streak!=0 ||

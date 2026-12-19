@@ -29,7 +29,8 @@ namespace Sillyeok
             readonly NightState opening;
             readonly int[] heroes;
             readonly int rule,team;
-            readonly bool turns;
+            readonly bool turns,expanded;
+            readonly int level;
             public readonly int Key;
             public readonly string RunId;
             public NightOdds(Frame view)
@@ -37,6 +38,7 @@ namespace Sillyeok
                 if(view?.Night==null || view.Phase!=Phase.Draw) throw new ArgumentException("night intro only");
                 heroes=Array.ConvertAll(view.Players,p=>p.Hero);
                 turns=view.Turn!=null;
+                expanded=view.Turn?.Expanded??false; level=view.Turn?.Level??0;
                 rule=view.Rule; team=view.Team;
                 opening=view.Night.Snapshot();
                 Key=opening.Key; RunId=opening.Id;
@@ -57,7 +59,7 @@ namespace Sillyeok
             {
                 var n=opening.Snapshot();
                 var trial=new Match(seed,heroes,true,false,n);
-                if(turns) trial.WithTurns();
+                if(turns) trial.WithTurns(false,level,expanded);
                 var s=trial.State;
                 trial.SetRound(n.Boss?2:n.Round==0?0:1,rule);
                 s.Team=team;

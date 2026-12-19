@@ -17,6 +17,7 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--shifts") { Shifts(int.Parse(args[1])); return; }
         var time=Stopwatch.StartNew();
         Invariants();
         TurnChecks();
@@ -48,7 +49,7 @@ internal static partial class NightChecks
         int wins=0, overtime=0, fourth=0, battles=0, slips=0, launches=0, goals=0;
         int[] lengths=new int[runs],groups=new int[4],won=new int[4],stars=new int[6];
         var cast=Heroes(count);
-        var totals=new int[5];
+        var totals=new int[TurnTable.Categories.Length];
         for(int i=0;i<runs;i++) {
             var route=routes.Next();
             var game=Match.ForNight(Seed(i+1),cast,route,31).WithTurns();
@@ -99,7 +100,7 @@ internal static partial class NightChecks
                 Check(n.Tickets>=0 && n.Tickets<=5 && n.Final && s.Won==(s.Enemy==0),"result");
                 battles+=visits;
                 lengths[i]=s.Now;
-                for(int k=0;k<totals.Length;k++) totals[k]+=s.Turn.Totals[k];
+                for(int k=0;k<totals.Length;k++) totals[k]+=s.Turn.Total(k);
                 stars[n.Tickets]++;
                 if(s.Won) wins++;
                 foreach(var k in n.Kits) {

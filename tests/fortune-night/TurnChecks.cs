@@ -9,6 +9,11 @@ internal static partial class NightChecks
         int[] mix=new int[5];
         for(int i=1;i<=TurnTable.Tickets;i++) mix[(int)TurnTable.Kind(i)]++;
         Check(mix.SequenceEqual(new[]{148,4,4,4,40}),"wheel ranges");
+        int[] faces=new int[BlackTicket.Last+1];
+        for(int i=0;i<BlackTicket.Range;i++) faces[BlackTicket.Ticket(i)]++;
+        for(int i=1;i<faces.Length;i++)
+            Check(faces[i]==(i==200?0:BlackTicket.Weight(i)),"ticket weight "+i);
+        Check(faces.Skip(BlackTicket.First).Sum()==500 && faces[211]==1 && faces[212]==1,"black ticket split");
         var routes=new NightRoutes(932);
         var p=new PracticeRound(123,2,routes.Next(),31,true);
         var solo=p.State;
@@ -122,7 +127,7 @@ internal static partial class NightChecks
 
     static void SampleTurns()
     {
-        Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2,"all replays");
+        Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count,"all replays");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Count;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -133,7 +138,7 @@ internal static partial class NightChecks
                 int id=s.Turn.Id;
                 Check(s.Night.IsStreetTrial && s.Night.IsRehearsal && s.Picking && !sample.Ended &&
                     s.Night.Valid(s) && !s.Turn.Chosen(seat) && TurnSample.Venue(i)==s.Night.Zone &&
-                    (i<12 || s.Night.Zone==(i-12)/2),"open scene "+i);
+                    (i<12 || i>=TurnSample.BlackStart || s.Night.Zone==(i-12)/2),"open scene "+i);
                 Check(p.Stamp(id,5+(seat+i)%4),"pick in scene "+i);
                 int guard=900;
                 while(!sample.Ended && --guard>0) {
@@ -150,10 +155,13 @@ internal static partial class NightChecks
                 }
                 Check(guard>0 && sample.Ended && ticket!=0 && !s.Picking && s.Night.IsRehearsal &&
                     (seat==0 || ally==s.Team && foe==s.Enemy),"irrelevant seats and gestures "+i);
+                if(ticket==BlackTicket.Finish) Check(s.Team==80 && s.Enemy==0,"finish whole fight");
+                if(ticket==BlackTicket.Fired) Check(s.Team==0 && s.Enemy>0,"lose whole fight");
+                if(BlackTicket.Is(ticket)) Check(s.Turn.BlackCount>0 && s.Turn.Rare[0]==ticket,"black log");
                 ally=s.Team; foe=s.Enemy; runs++;
             }
         }
-        Console.WriteLine($"Sample reels · {runs} plays, {frames} frames, all 72 scenes and 4 seats");
+        Console.WriteLine($"Sample reels · {runs} plays, {frames} frames, all {TurnSample.Count} scenes and 4 seats");
     }
 
     static void QuickTurns()

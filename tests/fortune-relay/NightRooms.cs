@@ -8,8 +8,39 @@ internal static class NightRooms
         if(!valid) throw new Exception("night room: "+why);
     }
 
+    static void CheckVersions()
+    {
+        foreach(bool modernHost in new[]{false,true}) {
+            var rooms=new Rooms(()=>841737u);
+            Request Hello(bool modern,string code=null) => new Request {
+                Op=code==null?"create":"join",Code=code,SupportsTurns=true,SupportsBlack=modern,
+                Protocol=Wire.Protocol,SupportsPayback=true,SupportsLobby=true
+            };
+            var host=rooms.Enter(Hello(modernHost));
+            var guest=rooms.Enter(Hello(!modernHost,host.player.Code));
+            Check(guest.error==null,"0.18 quick admission");
+            rooms.Receive(host.player,host.id,new Request {Op="level",Value=5});
+            rooms.Receive(host.player,host.id,new Request {Op="ready",Value=1});
+            rooms.Receive(guest.player,guest.id,new Request {Op="ready",Value=1});
+            var view=Wire.Decode<Report>(rooms.Snapshot(guest.player,guest.id));
+            Check(view.IsValid() && view.Playing && !view.NewRules && view.Level==0 &&
+                view.State.Turn!=null && !view.State.Turn.Expanded,"0.18 quick host compatibility");
+        }
+        var r=new Rooms(()=>12345u);
+        var create=new Request{Op="create",Protocol=Wire.Protocol,SupportsBlack=true,SupportsTurns=true,Level=5};
+        var a=r.Enter(create);
+        var b=r.Enter(new Request{Op="join",Protocol=Wire.Protocol,SupportsBlack=true,SupportsTurns=true,Code=a.player.Code});
+        Check(a.error==null && b.error==null,"difficulty at creation");
+        r.Receive(a.player,a.id,new Request {Op="ready",Value=1,Screen=5});
+        r.Receive(b.player,b.id,new Request {Op="ready",Value=1,Screen=5}.GuestCommand());
+        var joined=Wire.Decode<Report>(r.Snapshot(b.player,b.id));
+        Check(joined.Playing && joined.NewRules && joined.Level==5 && joined.IsValid(),"modern quick admission");
+        Check(new Request { Op="level",Value=1 }.GuestCommand()==null,"guest cannot set level");
+    }
+
     public static void Run()
     {
+        CheckVersions();
         int peak=0, snapshots=0;
         foreach(int size in new[]{2,3,4}) {
             uint state=837142u;
@@ -34,7 +65,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -44,11 +75,30 @@ internal static class NightRooms
                 Check(View(i).Seats[i].Pin==i,"badge");
             }
             Check(View().Shelf==(1<<size)-1,"shared shelf");
-            for(int i=0;i<size;i++) Post(i,"ready",1);
+            Check(View().NewRules,"current rules advertised");
+            int level=size==4?5:size==3?3:2;
+            void Level(int seat,int select) {
+                Check(rooms.Receive(clients[seat],ids[seat],new Request {Op="level",Value=select,Run=run}),"level command");
+            }
+            Post(1,"ready",1);
+            Level(1,2); Level(0,Shift.Count); Level(0,-1);
+            Check(View().Level==0 && View().Seats[1].Ready,"guest or invalid level");
+            Level(0,level);
+            Check(View().Level==level && View().Seats.All(p=>!p.Ready),"level resets ready");
+            Post(1,"ready",1);
+            Check(!View().Seats[1].Ready,"old confirmation at a different level");
+            Check(rooms.Enter(new Request {Op="join",Code=invite,Protocol=Wire.Protocol,SupportsTurns=true}).error!=null,"old guest at nonstandard shift");
+            for(int i=0;i<size;i++) Post(i,"ready",1,turn:level);
             int zones=0;
             for(run=1;run<=5;run++) {
                 var view=View(); var n=view.State.Night;
                 Check(view.Playing && view.Run==run && n.Key==0,"start");
+                Level(0,1);
+                Check(view.NewRules && view.Level==level && view.State.Turn.Expanded &&
+                    view.State.Turn.Level==level && View().Level==level,"level stays fixed");
+                var mismatch=View();
+                mismatch.Level=0;
+                Check(!mismatch.IsValid(),"mismatching level");
                 if(run>1) Check((view.Shelf&16)!=0,"new unlock");
                 foreach(int id in n.Zones) {
                     Check((zones&(1<<id))==0,"route repeat"); zones|=1<<id;
@@ -85,6 +135,8 @@ internal static class NightRooms
                         request.SupportsStreets=true;
                         Check(rooms.Enter(request).error!=null,"real time resume");
                         request.SupportsStreets=false; request.SupportsTurns=true; request.SupportsLobby=true;
+                        Check(rooms.Enter(request).error!=null,"older rules resume");
+                        request.SupportsBlack=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

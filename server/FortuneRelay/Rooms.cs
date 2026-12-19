@@ -14,14 +14,15 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack;
         public string Code => Room.Code;
     }
 
     internal sealed class Room
     {
         internal string Code;
-        internal int Run;
+        internal int Run, Level;
+        internal bool NewRules => Session==null?Clients.All(c=>c.SupportsBlack):Session.State.Turn?.Expanded==true;
         internal Match Session;
         internal NightRoutes Routes;
         internal bool TurnExpedition;
@@ -79,6 +80,9 @@ public sealed partial class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
+            if(!Shift.Valid(packet.Level) || packet.SupportsBlack && !packet.SupportsTurns ||
+                (packet.Level!=0 && (!packet.SupportsBlack || packet.Op!="create")))
+                return (null,0,"난이도 설정을 확인해 줘.");
             bool expeditionCapable=packet.SupportsStreets || packet.SupportsTurns;
             if(expeditionCapable && ((uint)packet.Shelf>31 || (uint)packet.Pin>16))
                 return (null,0,"원정 수첩을 확인해 줘.");
@@ -87,12 +91,14 @@ public sealed partial class Rooms
             if(packet.Op=="create") {
                 if(active.Count>=(invite==null?64:1)) return (null,0,"비어 있는 경기장이 없어.");
                 if(packet.Expedition && !expeditionCapable) return (null,0,Wire.VersionError);
-                room=new Room { Code=invite??Code(), Routes=packet.Expedition?new NightRoutes(seed()):null,
+                room=new Room { Code=invite??Code(), Level=packet.Level, Routes=packet.Expedition?new NightRoutes(seed()):null,
                     TurnExpedition=packet.Expedition && packet.SupportsTurns };
                 active.Add(room.Code,room);
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
                     return (null,0,"방 코드를 다시 확인해 줘.");
+                if(!packet.SupportsBlack && (room.Level!=0 || room.Session?.State.Turn?.Expanded==true))
+                    return (null,0,"검은 표와 난이도를 지원하는 버전으로 접속해 줘.");
                 if(room.Expedition && (!expeditionCapable || room.TurnExpedition!=packet.SupportsTurns))
                     return (null,0,"막차 원정 방이야. 친구와 같은 버전으로 접속해 줘.");
                 if(packet.Op=="resume") {
@@ -105,6 +111,7 @@ public sealed partial class Rooms
                     if(room.Session?.State.Turn!=null && !packet.SupportsTurns)
                         return (null,0,Wire.VersionError);
                     seat.SupportsTurns=packet.SupportsTurns;
+                    seat.SupportsBlack=packet.SupportsBlack;
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
@@ -121,6 +128,7 @@ public sealed partial class Rooms
             var client=new Client { Room=room,Connection=++serial };
             client.SupportsLobby=packet.SupportsLobby;
             client.SupportsTurns=packet.SupportsTurns;
+            client.SupportsBlack=packet.SupportsBlack;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -156,7 +164,7 @@ public sealed partial class Rooms
         int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
         r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf):
             Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
-        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true);
+        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,r.Clients.All(c=>c.SupportsBlack));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -200,6 +208,15 @@ public sealed partial class Rooms
             if(++c.Requests>40) return false;
             var r=c.Room;
             if(msg.Op=="leave") { Exit(c,id,true); return false; }
+            if(msg.Op=="level") {
+                // Only the original room owner in the lobby can change the rules.
+                if(r.Session==null && r.Clients[0]==c && r.NewRules && Shift.Valid(msg.Value) &&
+                    msg.Run==r.Run && r.Level!=msg.Value) {
+                    r.Level=msg.Value;
+                    foreach(var member in r.Clients) member.Public.Ready=false;
+                }
+                return true;
+            }
             if(msg.Op=="choose") Choose(r,c,msg.Value);
             if(Reading.IsCommand(msg.Op)) {
                 ReadOdds(r,c,msg);
@@ -230,7 +247,8 @@ public sealed partial class Rooms
                 return true;
             }
             if(msg.Op=="ready" && (r.Session==null || (r.Finished && !r.CanRegroup))) {
-                if(r.Show?.Contains(r.Clients.IndexOf(c))==true) return true;
+                if(r.Show?.Contains(r.Clients.IndexOf(c))==true ||
+                    (c.SupportsBlack && r.Session==null && msg.Value==1 && (msg.Screen!=r.Level || msg.Run!=r.Run))) return true;
                 ReleaseRequests(r,c);
                 c.Public.Ready=msg.Value==1;
                 TryStart(r);
@@ -291,7 +309,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
-                Expedition=room.Expedition,Shelf=room.Shelf,
+                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,NewRules=room.NewRules,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}

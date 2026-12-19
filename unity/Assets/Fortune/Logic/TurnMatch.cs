@@ -9,13 +9,14 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
             wheel=new DrawBag(turnSeed^0xb8f310a1u);
             tricks=new DrawBag(turnSeed^0x053a2b79u);
-            var t=new TurnState {Online=online};
+            if(!Shift.Valid(level) || (!expanded && level!=0)) throw new ArgumentOutOfRangeException(nameof(level));
+            var t=new TurnState {Online=online,Level=level,Expanded=expanded};
             s.Turns=new[]{t};
             t.Reset(s.Count);
             return this;
@@ -117,8 +118,8 @@ namespace Sillyeok
             if(t.Step==TurnStep.Spinning) {
                 if(age<TurnTable.Spin) return;
                 t.Step=TurnStep.Showing; t.At=s.Now;
-                t.Stub=1+wheel.Pick(TurnTable.Tickets);
-                if(t.Stub==12) t.Star=tricks.Pick(s.Count);
+                t.Stub=t.Expanded?BlackTicket.Ticket(wheel.Pick(BlackTicket.Range)):1+wheel.Pick(TurnTable.Tickets);
+                if(BlackTicket.Focus(t.Stub)) t.Star=tricks.Pick(s.Count);
                 t.Record(s.RoundKey);
                 if(t.Kind!=Surprise.Normal) TurnTable.Apply(s);
                 Array.Copy(t.Order,schedule,schedule.Length);

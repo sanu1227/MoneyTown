@@ -238,7 +238,8 @@ namespace Sillyeok
             }
             priority=2;
             if(current.Caster!=null) rival=current.Caster;
-            int to=current.To, amount=current.Amount, actor=current.By;
+            int to=current.To, actor=current.By;
+            int amount=Shift.Pressure(s,actor,to,current.Amount);
             h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=h.Aid=0;
             h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
             h.At=s.Now; h.Root=s.Roll; h.Order=s.Streak; h.Verb=s.Verb;

@@ -91,7 +91,7 @@ namespace Sillyeok
             return total;
         }
 
-        bool WellFormed(int count,int limit)
+        bool WellFormed(int count,int limit,int strike)
         {
             int size=count+1;
             if(Hits?.Length!=size || Heals?.Length!=size || Damage?.Length!=size || Restored?.Length!=size ||
@@ -99,13 +99,13 @@ namespace Sillyeok
                 FullHealth<0 || FullHealth>limit) return false;
             int capped=0,possible=0;
             for(int j=0;j<size;j++) {
-                // A direct team attack is 2 or 4, up to 8 on a double ticket.
+                // A black 200-H can quadruple an 8-point double.
                 // The clinic doubles healing once more. HP can truncate either.
                 if(Hits[j]<0 || Hits[j]>limit || Heals[j]<0 || Heals[j]>limit ||
-                    Damage[j]<Hits[j] || Damage[j]>Hits[j]*8 ||
-                    Restored[j]<0 || Restored[j]>Heals[j]*16) return false;
+                    Damage[j]<Hits[j] || Damage[j]>Hits[j]*strike ||
+                    Restored[j]<0 || Restored[j]>Heals[j]*2*strike) return false;
                 capped+=Math.Max(0,Heals[j]-Restored[j]);
-                possible+=Heals[j]-(Restored[j]+15)/16;
+                possible+=Heals[j]-(Restored[j]+2*strike-1)/(2*strike);
             }
             return Rolls<=limit && Duets+Doubles<=Rolls && FullHealth>=capped && FullHealth<=possible;
         }
@@ -116,12 +116,13 @@ namespace Sillyeok
             if(s.Receipts==null || s.Receipts.Length==0) return true;
             if(!Available(s)) return false;
             int limit=Frame.Limit/Technique.Windup(Technique.Basic,false)+1;
+            int strike=((s.Turn?.BlackMask??0)&(1<<(208-BlackTicket.First)))!=0?32:8;
             int minDraws=0,maxDraws=0;
             for(int stage=0;stage<=s.Stage;stage++) {
                 int first=stage*s.Count,low=limit,high=0,duets=0,assists=0,doubles=0,rolls=0;
                 for(int seat=0;seat<s.Count;seat++) {
                     var row=s.Receipts[first+seat];
-                    if(row==null || !row.WellFormed(s.Count,limit)) return false;
+                    if(row==null || !row.WellFormed(s.Count,limit,strike)) return false;
                     duets+=row.Duets;
                     assists+=row.Assists;
                     doubles+=row.Doubles;

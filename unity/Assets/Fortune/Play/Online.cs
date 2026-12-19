@@ -87,6 +87,7 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
+                SupportsBlack=true,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
             if(internet) link=new FriendsLink(RelayPath,request);
@@ -155,6 +156,8 @@ namespace Sillyeok
                             invite=host+"#"+report.Code;
                         }
                     }
+                    if(page==Page.Lobby && room!=null && room.Level!=report.Level && !report.Playing)
+                        Say("난이도 변경   ·   "+Shift.Names[report.Level]+"   /   다시 준비해 줘.");
                     code=report.Code;
                     room=report;
                     nightMode=room.Expedition;
@@ -273,7 +276,7 @@ namespace Sillyeok
             if(room.CanRegroup) {
                 bool undo=lobby?mine.Lobby:mine.Ready;
                 _=link.Command("next",undo?0:lobby?2:1,room.Run);
-            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1);
+            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,room.Level);
         }
 
         void OnlineAction(string id)
@@ -392,6 +395,7 @@ namespace Sillyeok
             Button("nightSwitch",nightMode?"방 만들기   /   막차 원정":"방 만들기   /   빠른 한판",1154,198,358,59,nightMode?Sun:Milk,22);
             Button("mode",internet?"LAN · 직접 연결":"인터넷 방으로",79,768,268,67,Indigo,22);
             if(internet) ui.Words("친구와 같은 버전으로 접속해 줘.    ·    v"+Application.version,384,769,871,63,22,Milk);
+            ShiftButton(784,198,343,59);
             BackButton("back");
         }
 
@@ -543,6 +547,7 @@ namespace Sillyeok
                 Button("copyCode","코드만 복사",676,746,244,80,White,24);
             }
             Button("exit",ExitLabel,1285,746,233,80,Clock<closeUntil?Chili:White,26);
+            ShiftButton(956,746,301,80);
         }
     }
 }

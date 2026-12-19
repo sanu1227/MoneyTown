@@ -8,7 +8,7 @@ namespace Sillyeok
     {
         public void Foil(int ticket,float zoom,float clock)
         {
-            int accent=ticket<=4?Gold:ticket<=8?Cherry:0xcf77ff;
+            int accent=BlackTicket.Is(ticket)?ticket>=209?0x87f5eb:ticket>=205?0xf5a6df:0xffce75:ticket<=4?Gold:ticket<=8?Cherry:0xcf77ff;
             float angle=Sin(clock*.32f);
             float bob=Sin(clock*.23f);
             At(804,458,zoom);
@@ -25,6 +25,32 @@ namespace Sillyeok
                 Dot(74*Cos(t),74*Sin(t),3.5f,(i%3==0?K:White),.9f);
             }
             Arc(0,0,63,63,3.4f,4.86f,5,White,.32f);
+            if(BlackTicket.Is(ticket)) {
+                // An ominous punch clock. Its eyes follow the gears, the mouth
+                // ejects a different punched timecard for each rare accident.
+                float flap=5*bob;
+                Tile(0,-5,91,83,14,accent,5);
+                Tile(0,-15,79,48,10,Navy,3);
+                bool smile=ticket==201 || ticket==206 || ticket==209 || ticket==211;
+                for(int i=-1;i<=1;i+=2) {
+                    if(smile) {
+                        L(19*i-9,-12,19*i,-24,5,White);
+                        L(19*i,-24,19*i+9,-12,5,White);
+                    } else if(ticket==212 || ticket==203 || ticket==205) {
+                        L(19*i-8,-24,19*i+8,-8,5,Cherry);
+                        L(19*i-8,-8,19*i+8,-24,5,Cherry);
+                    } else {
+                        Dot(19*i,-17,12,White);
+                        Dot(19*i+4*angle,-16,7,K);
+                    }
+                }
+                Tile(0,20,69,7,3,K);
+                Q(-25,19,25,19,30,46+flap,-31,46+flap,White);
+                for(int i=0;i<4;i++) Dot(-17+i*11,30+flap*.3f,3.5f,
+                    ((ticket-200)&(1<<i))!=0?Cherry:K);
+                Tile(-4,-48,30,8,3,White,2);
+                return;
+            }
             switch(ticket) {
                 case 1:
                     // The clamp snaps down on the exit stamp.

@@ -82,7 +82,7 @@ for(int n=2;n<=4;n++) {
         }
         if(turns) {
             if(f.Turn.Draws!=f.Turn.Id) throw new InvalidOperationException("턴 추첨 횟수 불일치");
-            for(int i=0;i<tickets.Length;i++) tickets[i]+=f.Turn.Totals[i];
+            for(int i=0;i<tickets.Length;i++) tickets[i]+=f.Turn.Total(i);
             if(f.Turn.SpecialCount>0) rareGames++;
         }
         if(f.Won) wins++;

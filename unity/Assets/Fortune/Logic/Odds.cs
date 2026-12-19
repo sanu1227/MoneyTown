@@ -43,7 +43,8 @@ namespace Sillyeok
             public const int Trials=4096;
             public readonly int Stage,Rule,Team,Charge;
             readonly int[] heroes,seals,newest;
-            readonly bool allowPayback,turns;
+            readonly bool allowPayback,turns,expanded;
+            readonly int level;
 
             // A tournament ends in exactly one round. Events can overlap, but
             // each counts at most once in the opening round of each simulation.
@@ -84,6 +85,7 @@ namespace Sillyeok
                    opening.Enemy!=Technique.Health(opening.Stage,opening.Count))
                     throw new ArgumentException("A round opening is required",nameof(opening));
                 turns=opening.Turn!=null;
+                expanded=opening.Turn?.Expanded??false; level=opening.Turn?.Level??0;
                 allowPayback=opening.AllowPayback;
                 Stage=opening.Stage;
                 Rule=opening.Rule;
@@ -102,7 +104,7 @@ namespace Sillyeok
             public Forecast Simulate()
             {
                 var trial=new Match(0x953ed69bu,heroes,true,allowPayback);
-                if(turns) trial.WithTurns();
+                if(turns) trial.WithTurns(false,level,expanded);
                 var s=trial.State;
                 int wins=0,finalists=0,titles=0;
                 var events=new int[6];

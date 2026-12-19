@@ -65,6 +65,15 @@ namespace Sillyeok
             PracticeRate=0;
             selected=2; feedback=2;
             Shot("home");
+            foreach(int checkLevel in Shift.Order) {
+                Select("shiftMenu"); yield return end;
+                CheckThat(shiftOpen && options.Count==7,"difficulty selector");
+                if(checkLevel==1) Shot("difficulty");
+                Select("shift"+checkLevel); yield return end;
+                CheckThat(!shiftOpen && shiftLevel==checkLevel,"level applied "+checkLevel);
+            }
+            Select("shiftMenu"); yield return end;
+            Select("shift0"); yield return end;
             Select("turnFilm"); yield return end;
             Select("turnFilmBack"); yield return end;
             CheckThat(page==Page.Home,"title to cinema and back");
@@ -111,10 +120,10 @@ namespace Sillyeok
             CheckThat(!automatic && game.Phase==Phase.Result && game.Moments.Count>0,"quick final");
             Shot("quickend");
             yield return end;
-            CheckThat(RareChance(1)=="6%" && RareChance(10)=="46.1%" && RareChance(500)==">99.9%","fixed draw chances");
+            CheckThat(RareChance(1)=="6.5%" && RareChance(10)=="48.9%" && RareChance(1,false)=="6%" && RareChance(500)==">99.9%","fixed draw chances");
             int draws=game.Turn.Draws;
             Select("turnGuide"); yield return end;
-            CheckThat(turnGuide && options.Count==1 && options[0].Id=="turnGuide","quick summary opens");
+            CheckThat(turnGuide && options.Count==2 && options[0].Id=="turnGuide","quick summary opens");
             Shot("quickreceipt");
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && game.Turn.Draws==draws && options.Exists(o=>o.Id=="again"),"quick summary closed");
@@ -131,6 +140,10 @@ namespace Sillyeok
                     Shot("before");
                     Select("turnGuide"); yield return end;
                     Shot("rules");
+                    Select("turnBlack"); yield return end;
+                    CheckThat(blackGuide && turnGuide,"black list");
+                    Shot("black-rules");
+                    Select("turnBlack"); yield return end;
                     Select("turnGuide"); yield return end;
                 }
                 Select("skip");
@@ -225,7 +238,8 @@ namespace Sillyeok
             int floors=0;
             for(int index=0;index<TurnSample.Count;index++) {
                 if(index==TurnTable.Rare) { Select("turnFilmRides"); yield return end; }
-                if(index>=TurnTable.Rare && index%10==TurnTable.Rare%10) {
+                if(index==TurnSample.BlackStart) { Select("turnFilmBlack"); yield return end; Shot("black"); }
+                if(index>=TurnTable.Rare && index<TurnSample.BlackStart && index%10==TurnTable.Rare%10) {
                     int zone=(index-TurnTable.Rare)/10;
                     Select("turnFilmArea"+zone); yield return end;
                     Shot("aisle"+zone);
@@ -259,13 +273,13 @@ namespace Sillyeok
                     }
                     if(game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At==15) {
                         yield return end;
-                        if(index<12 || index%2==0) Shot("scene"+index);
+                        if(index<12 || index%2==0 || index>=TurnSample.BlackStart) Shot("scene"+index);
                     }
                 }
                 CheckThat(cap>0 && TurnSample.Matches(index,game.Turn.Stub) && Trip.Valid(game) &&
                     Notes.Shifts==0,"scene finish "+index);
                 yield return end;
-                if(index<12 || index%10==3) Shot("outcome"+index);
+                if(index<12 || index%10==3 || index>=TurnSample.BlackStart) Shot("outcome"+index);
                 if(index==1) {
                     Select("turnFilmAgain"); yield return end;
                     CheckThat(sample.Index==1 && game.Picking && game.Team==1,"replay ticket");

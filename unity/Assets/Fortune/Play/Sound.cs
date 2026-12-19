@@ -19,7 +19,7 @@ namespace Sillyeok
         readonly float[] cueGain=new float[Voices];
         static readonly int PunchCue=FirstChime+Roster.Cheers.Length, DealCue=PunchCue+1,
             SpinCue=DealCue+1, RevealCue=SpinCue+1;
-        readonly AudioClip[] tones=new AudioClip[RevealCue+5];
+        readonly AudioClip[] tones=new AudioClip[RevealCue+TurnTable.Categories.Length];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);

@@ -17,6 +17,7 @@ namespace Sillyeok
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
             Button("pause","끝내기",204,807,100,52,Indigo,20);
             Button("turnFilm","F2   사건 시연",314,807,175,52,Sun,19);
+            ShiftButton(501,807,235,52);
         }
         void MainEntry(string id,string title,string index,float x,float y,float w,int color)
         {
@@ -89,11 +90,12 @@ namespace Sillyeok
                 ui.Words(Roster.Jobs[i],x+20,y+344,306,45,24,Indigo);
             }
             ui.Words("“"+Roster.Intros[selected]+"”",75,729,936,60,29,White,TextAnchor.MiddleLeft);
-            ui.Words((bossTrial || trialZone>=0)?"1~4   선수 선택      /      Enter   빌드 뽑기":"1~4   선수 선택      /      Enter   출전하기",83,792,926,49,22,Aqua,TextAnchor.MiddleLeft);
+            ui.Words((bossTrial || trialZone>=0)?"1~4   선수 선택      /      Enter   빌드 뽑기":"1~4   선수 선택      /      Enter   출전하기",83,792,668,49,22,Aqua,TextAnchor.MiddleLeft);
             Button("start",(bossTrial || trialZone>=0)?"빌드 뽑기":nightMode?"원정 출발":"출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             if(!nightMode) Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
             Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
+            ShiftButton(768,775,246,64);
         }
 
         float openingAt;

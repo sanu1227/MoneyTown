@@ -7,7 +7,7 @@ namespace Sillyeok
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);
-            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:1.53f;
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Black?2.75f:1.53f;
             var samples=new float[(int)(duration*Hz)];
             if(id==PunchCue) {
                 Note(samples,0,103,.19f,.48f,1);
@@ -41,6 +41,13 @@ namespace Sillyeok
                     Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
                 }
                 Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Black) {
+                VinylBrake(samples,0,.48f,.22f);
+                for(int i=0;i<5;i++) Note(samples,.38f+i*.094f,275+i*110,.34f,.24f,2);
+                Note(samples,1.04f,74,.87f,.42f,1);
+                Note(samples,1.1f,884,1.28f,.21f,2);
+                Note(samples,1.34f,875,1.08f,.15f,3);
+                Pop(samples,2.1f,316,.25f);
             } else if(cue==Surprise.Odd) {
                 for(int i=0;i<6;i++) Pop(samples,i*.107f,i%2==0?412+i*32:1066-i*34,.32f);
                 Whistle(samples,.65f,484,.54f,.25f);

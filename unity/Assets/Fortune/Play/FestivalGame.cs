@@ -82,6 +82,7 @@ namespace Sillyeok
             photoFile=printError=null;
             ClearScreening();
             page=next;
+            shiftOpen=false;
             ClearTurns();
             LeaveNightPanel(next);
             receiptOpen=detailsOpen=endingOpen=false;
@@ -167,6 +168,7 @@ namespace Sillyeok
                 case Page.Lobby: Lobby(); break;
                 case Page.Game: DrawMatch(); break;
             }
+            if(shiftOpen) { ClearChoices(pending); ShiftSheet(); }
             if(turnGuide) {
                 ClearChoices(pending);
                 TurnGuide();
@@ -195,6 +197,7 @@ namespace Sillyeok
             previousMouse=pos;
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
+            if(ShiftKeys(pos)) return;
             if(ShowingPrint) { NewsKeys(pos); return; }
             if(TurnKeys(pos)) return;
             if(NightKeys(pos)) return;
@@ -402,10 +405,10 @@ namespace Sillyeok
             // room rhythm. The turns and expedition probes run the shipping path.
             if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns") turns=false;
 #endif
-            local=!nightMode?new PracticeRound(start,me,turns:turns):trialZone>=0?
-                PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf,turns):bossTrial?
-                PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf,turns):
-                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf,turns);
+            local=!nightMode?new PracticeRound(start,me,turns:turns,level:shiftLevel):trialZone>=0?
+                PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf,turns,shiftLevel):bossTrial?
+                PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf,turns,shiftLevel):
+                new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf,turns,shiftLevel);
             game=local.State;
             lastPhase=lastShot=-1;
             displayAt=Clock;
@@ -453,6 +456,7 @@ namespace Sillyeok
                 AdjustAudio(id);
                 return;
             }
+            if(id.StartsWith("shift",StringComparison.Ordinal)) { ShiftAction(id); return; }
             if(id.StartsWith("turn",StringComparison.Ordinal)) { TurnAction(id); return; }
             Tone(0);
             if(id.StartsWith("night",StringComparison.Ordinal)) { NightAction(id); return; }

@@ -69,8 +69,9 @@ namespace Sillyeok
             Button("nightPickRoad","일반전 연습",103,646,185,69,Indigo,23);
             Button("nightTrial","보스 연습",295,646,183,69,Indigo,23);
             Button("nightJournal","근무 수첩",486,646,183,69,White,23);
-            Button("turnFilm","F2    사건 시연   ·   0.5% 뽑아 보기",104,739,381,69,Sun,22);
+            Button("turnFilm","F2    사건 시연   ·   검은 표 뽑아 보기",104,739,381,69,Sun,22);
             Button("nightLeave","뒤로",500,739,168,69,Indigo,24);
+            ShiftButton(789,36,267,60);
             ui.Badge(1081,47,459,58,Ink);
             ui.Words("30구역 중 6곳   ·   한 판 12~24전",1096,49,428,52,22,White);
             if(!journal.Writable) SaveNotice();

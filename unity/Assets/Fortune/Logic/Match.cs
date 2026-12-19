@@ -238,11 +238,14 @@ namespace Sillyeok
             s.PartnerVerb=0;
             s.Verb=0;
             s.Double=s.Healing=false;
-            if(s.PhaseTicks>=Frame.Limit) {
+            bool instant=BlackTicket.Ends(s.Turn?.Stub??0);
+            if(s.PhaseTicks>=Frame.Limit || instant) {
+                if(instant) s.Turn.Position=0;
                 s.Actor=-1;
                 s.Cause=Technique.Overtime;
                 if(night!=null) s.Night.Pack.Prepare(fortune,true);
-                target=fortune.Pick(2)==0 ? -1 : fortune.Pick(s.Count);
+                target=instant?(s.Turn.Stub==BlackTicket.Finish?-1:fortune.Pick(s.Count)):
+                    fortune.Pick(2)==0 ? -1 : fortune.Pick(s.Count);
                 value=-(target<0?s.Enemy:s.Team);
                 s.Spotlight=true;
                 s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,true);
@@ -367,7 +370,7 @@ namespace Sillyeok
             if(night!=null) { ResolveNight(); return; }
             bool basic=Technique.IsBasic(s.Cause);
             if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==MarketRule.Popular &&
-                !(s.Actor>=0 && (s.Turn?.Stub==7 || s.Turn?.Stub==12))) target=s.Favorite;
+                !(s.Actor>=0 && (s.Turn?.Stub==7 || s.Turn?.Stub==12 || BlackTicket.Is(s.Turn?.Stub??0)))) target=s.Favorite;
             if(s.Cause==Technique.Pouch) value=fortune.Pick(2)==0?-Technique.PouchValue:Technique.PouchValue;
             if(basic) {
                 s.BasicCount++;
@@ -375,6 +378,7 @@ namespace Sillyeok
             }
             if(s.Frenzy && value<0 && Technique.IsSeal(s.Cause)) value*=2;
             if(s.Rule==MarketRule.Clinic && value>0) value*=2;
+            value=Shift.Pressure(s,s.Actor,target,value);
             int before=target<0?s.Enemy:s.Team;
             int after=Math.Max(0,Math.Min(target<0?s.MaxEnemy:s.MaxTeam,before+value));
             int delta=after-before;

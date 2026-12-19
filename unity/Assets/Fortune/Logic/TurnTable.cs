@@ -3,7 +3,7 @@ using System;
 namespace Sillyeok
 {
     public enum TurnStep { None, Picking, Spinning, Showing, Acting, Landing }
-    public enum Surprise { Normal, Lucky, Unlucky, Odd, Ride }
+    public enum Surprise { Normal, Lucky, Unlucky, Odd, Ride, Black }
 
     // The 200 equally likely stubs are the single source for the printed ranges,
     // the relay and both forecasts. Two faces for each ride, one per side.
@@ -11,11 +11,11 @@ namespace Sillyeok
     {
         public const int Tickets=200, Rare=12, RideFace=20, LastRide=Rare+RideFace*2;
         public const int Spin=7, Landing=12, OnlineSeconds=8;
-        public static Surprise Kind(int stub) => stub<1 || stub>LastRide?Surprise.Normal:
+        public static Surprise Kind(int stub) => BlackTicket.Is(stub)?Surprise.Black:stub<1 || stub>LastRide?Surprise.Normal:
             stub<=4?Surprise.Lucky:stub<=8?Surprise.Unlucky:stub<=Rare?Surprise.Odd:Surprise.Ride;
         public static bool GoodRide(int stub) => stub>Rare && stub<=Rare+RideFace;
-        public static int Duration(int stub) => stub<=Rare?46:stub<=LastRide?24:4;
-        public static readonly string[] Categories={"보통","대박","쪽박","기묘","장치"};
+        public static int Duration(int stub) => BlackTicket.Is(stub)?(stub>=209?91:70):stub<=Rare?46:stub<=LastRide?24:4;
+        public static readonly string[] Categories={"보통","대박","쪽박","기묘","장치","검은 표"};
         public static readonly string[] Names={
             "", "퇴근 도장","평생 이용권","백발백중","안전 요원",
             "체력 압류","무한 리필","전원 자폭","철벽 서비스",
@@ -48,8 +48,8 @@ namespace Sillyeok
             "적 맨 마지막, 합동기 가득", "적 맨 처음, 합동기 0"
         };
         public static string RideRule(Frame s,bool good) => RideRules[(Zone(s)/5)*2+(good?0:1)];
-        public static string Name(Frame s,int stub) => stub<1 || stub>LastRide?"보통":stub<=Rare?Names[stub]:RideName(s);
-        public static string Rule(Frame s,int stub) => stub<1 || stub>LastRide?"기본 확률대로 진행":stub<=Rare?Rules[stub]:
+        public static string Name(Frame s,int stub) => BlackTicket.Is(stub)?BlackTicket.Names[stub-BlackTicket.First]:stub<1 || stub>LastRide?"보통":stub<=Rare?Names[stub]:RideName(s);
+        public static string Rule(Frame s,int stub) => BlackTicket.Is(stub)?BlackTicket.Rules[stub-BlackTicket.First]:stub<1 || stub>LastRide?"기본 확률대로 진행":stub<=Rare?Rules[stub]:
             RideRule(s,GoodRide(stub));
 
         // Never finish a fight without a hit. Only visible living enemies
@@ -65,6 +65,14 @@ namespace Sillyeok
         }
         static int RideLife(int area,int life,int cap) =>
             area==1?Math.Max(1,life-(life+3)/4):Math.Min(cap,life+(cap+4)/5);
+
+        internal static void PlaceRival(TurnState t,bool last)
+        {
+            int index=Array.IndexOf(t.Order,-1),end=t.Order.Length-1;
+            if(last) Array.Copy(t.Order,index+1,t.Order,index,end-index);
+            else Array.Copy(t.Order,0,t.Order,1,index);
+            t.Order[last?end:0]=-1;
+        }
 
         internal static void Apply(Frame s)
         {
@@ -96,12 +104,10 @@ namespace Sillyeok
                 } else s.Enemy=affectFoes?RideLife(area,foes,cap):Change(stub,foes,cap,team,s.MaxTeam);
             }
             if(ride && area==5) {
-                int index=Array.IndexOf(t.Order,-1),dest=good?s.Count:0;
-                if(good) Array.Copy(t.Order,index+1,t.Order,index,s.Count-index);
-                else Array.Copy(t.Order,0,t.Order,1,index);
-                t.Order[dest]=-1;
+                PlaceRival(t,good);
                 s.Charge=good?s.Capacity:0;
             }
+            if(BlackTicket.Is(stub)) BlackTicket.Open(s);
             t.TeamChange=s.Team-team; t.FoeChange=s.Enemy-foes; t.PowerChange=s.Charge-charge;
         }
 
@@ -120,6 +126,7 @@ namespace Sillyeok
                 case 11: value=Math.Sign(value)*(bag.Pick(2)==0?1:8); break;
                 case 12: target=t.Star; break;
                 default:
+                    if(BlackTicket.Is(stub)) { BlackTicket.Card(s,ref target,ref value); return; }
                     if(Kind(stub)!=Surprise.Ride) return;
                     bool good=GoodRide(stub);
                     switch(Zone(s)/5) {
