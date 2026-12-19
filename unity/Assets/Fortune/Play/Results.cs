@@ -211,27 +211,28 @@ namespace Sillyeok
             ui.Words("“"+quote+"”",80,480,428,43,22,Ink,lettering:lettering);
 
             ui.Box(562,168,979,380,Ink,16,.97f);
+            const int first=914,stride=119,column=111;
             if(!RoundReceipt.Available(s)) ui.Words("선수",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
-            for(int j=0;j<5;j++) ui.Words(Roster.Stats[j],845+j*129,186,122,47,21,s.Prize==j?Sun:Slate);
-            ui.Box(605,242,887,2,Indigo);
+            for(int j=0;j<5;j++) ui.Words(Roster.Stats[j],first+j*stride,186,column,47,21,s.Prize==j?Sun:Slate);
+            ui.Box(595,242,905,2,Indigo);
             float row=278f/s.Count;
             for(int i=0;i<s.Count;i++) {
                 var p=s.Players[i];
                 float y=250+i*row+(row-58)*.5f;
-                if(i==winner) ui.Box(594,y,907,58,Indigo,10);
-                ui.Box(607,y+10,8,38,Colors[p.Hero]);
+                if(i==winner) ui.Box(582,y,932,58,Indigo,10);
+                FriendPortrait(p.Hero,593,y+56,61,51,s.Won);
                 var vote=regroup?room.Seats[i]:null;
                 string choice=vote==null?null:!vote.Online?"비움":vote.Lobby?"대기실":vote.Ready?"재경기":null;
-                ui.Words((me==i?"나  ":"")+NameOf(i),630,y,choice==null?166:111,56,24,me==i?Sun:White,TextAnchor.MiddleLeft);
+                ui.Words((me==i?"나  ":"")+NameOf(i),665,y,choice==null?214:158,56,23,me==i?Sun:White,TextAnchor.MiddleLeft);
                 if(choice!=null) {
-                    ui.Box(746,y+10,67,38,vote.Lobby?Aqua:vote.Ready?Sun:Slate,6);
-                    ui.Words(choice,747,y+10,64,38,19,Ink);
+                    ui.Box(828,y+10,67,38,vote.Lobby?Aqua:vote.Ready?Sun:Slate,6);
+                    ui.Words(choice,829,y+10,64,38,19,Ink);
                 }
                 for(int j=0;j<5;j++) {
                     int value=p.Stat(j),color=value==0?Slate:j==2?0xff95a3:j==3?Aqua:White;
-                    float x=845+j*129;
-                    if(s.Prize==j && i==winner) { ui.Box(x+12,y+6,98,46,Sun,10); color=Ink; }
-                    ui.Words(value.ToString(),x,y,122,55,25,color);
+                    float x=first+j*stride;
+                    if(s.Prize==j && i==winner) { ui.Box(x+7,y+6,column-14,46,Sun,10); color=Ink; }
+                    ui.Words(value.ToString(),x,y,column,55,25,color);
                 }
             }
 

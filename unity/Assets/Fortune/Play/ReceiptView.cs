@@ -14,13 +14,13 @@ namespace Sillyeok
         void ReceiptButtons()
         {
             if(!RoundReceipt.Available(game)) return;
-            Button("readSlip","L   운빨 영수증",598,181,222,52,Aqua,22);
+            Button("readSlip","L   운빨 영수증",591,181,292,52,Aqua,22);
             float row=278f/game.Count;
             for(int i=0;i<game.Count;i++) {
                 float y=250+i*row+(row-58)*.5f;
-                bool hot=Area("slipWho"+(i+1),600,y,238,58,true);
-                ui.Words("›",network && room.CanRegroup?810:798,y-3,36,60,36,hot?Sun:Aqua);
-                if(hot) ui.Box(619,y+53,201,4,Sun);
+                bool hot=Area("slipWho"+(i+1),585,y,336,58,true);
+                ui.Words("›",890,y-3,36,60,36,hot?Sun:Aqua);
+                if(hot) ui.Box(665,y+53,229,4,Sun);
             }
         }
 

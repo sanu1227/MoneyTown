@@ -60,6 +60,15 @@ namespace Sillyeok
             else Arena(Present);
         }
 
+        // A portrait in a player's colour links a nickname to the same
+        // fighter before the draw and on the results sheet.
+        void FriendPortrait(int hero,float x,float bottom,float width,float height,bool happy)
+        {
+            ui.Box(x,bottom-height,width,height,Colors[hero],5);
+            float side=width-3;
+            ui.Art(happy?"GroupWin":"GroupLoss",hero,x+2,bottom-side+2,side,side,hero==3);
+        }
+
         void Reveal()
         {
             int stage=game.Stage;
@@ -109,8 +118,8 @@ namespace Sillyeok
                 ui.Box(x,y,w,196,i==me?Sun:Ink,12);
                 ui.Box(x+6,y+6,w-12,184,i==me?0xfff1a2:Milk,9);
                 ui.Box(x+6,y+6,w-12,56,Ink,8);
-                ui.Box(x+20,y+14,11,38,Colors[p.Hero],3);
-                ui.Words((me==i?"나  /  ":"")+NameOf(i),x+38,y+3,w-65,56,24,me==i?Sun:White);
+                FriendPortrait(p.Hero,x+14,y+62,84,56,true);
+                ui.Words((me==i?"나  /  ":"")+NameOf(i),x+104,y+3,w-123,56,24,me==i?Sun:White);
                 ui.Words(Roster.Seals[p.LastSeal],x+12,y+67,w-24,65,32,Ink);
                 ui.Words(Roster.Effects[p.LastSeal],x+13,y+131,w-26,45,21,Indigo);
                 ReadingMarker(i,x,y,w);

@@ -6,6 +6,37 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        void CheckRollCall(bool result)
+        {
+            var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
+            int smallest=int.MaxValue;
+            for(int i=0;i<game.Count;i++) {
+                string name=(me==i?(result?"나  ":"나  /  "):"")+NameOf(i);
+                bool found=false;
+                foreach(var label in labels) {
+                    if(!label.enabled || label.text!=name) continue;
+                    var rect=label.rectTransform.anchoredPosition;
+                    if(result && (rect.x<650 || rect.x>820)) continue;
+                    var printed=label.cachedTextGenerator;
+                    int size=printed.fontSizeUsedForBestFit;
+                    CheckThat(printed.lineCount==1 && size>=20,
+                        "full nickname on one line "+i+" size="+size+" lines="+printed.lineCount);
+                    smallest=Mathf.Min(smallest,size);
+                    found=true;
+                    break;
+                }
+                CheckThat(found,"full player name "+i);
+                if(!result) continue;
+                var area=options.Find(c=>c.Id=="slipWho"+(i+1)).Bounds;
+                CheckThat(area.xMin<=593 && area.xMax>=916 && area.yMin>=244 && area.yMax<534,
+                    "the face and arrow open the same receipt");
+                for(int seat=0;seat<i;seat++)
+                    CheckThat(!area.Overlaps(options.Find(c=>c.Id=="slipWho"+(seat+1)).Bounds),"distinct rows");
+            }
+            Debug.Log("FESTIVAL_FACES_OK count="+game.Count+" result="+result+" fontMin="+smallest);
+            Shot((result?"votes-":"seals-")+game.Count);
+        }
+
         // Stress the in-game camera with real draws and movements, and the
         // maximum frequency of four simultaneous six-letter speakers.
         IEnumerator CheckCrowd()
@@ -40,6 +71,10 @@ namespace Sillyeok
                 feedback=k%3;
                 while(game.Phase!=Phase.Result) {
                     match.Tick();
+                    if(k<3 && game.Stage==0 && game.Phase==Phase.Draw && game.Age==32) {
+                        yield return end;
+                        CheckRollCall(false);
+                    }
                     if(game.Phase!=Phase.Fight) continue;
                     for(int i=0;i<count;i++) {
                         if((game.Now+i*3)%8==0) match.Press(i,1+(i*3+game.Now/8)%8);
@@ -113,6 +148,22 @@ namespace Sillyeok
                         Debug.Log("FESTIVAL_CROWD_FRAME n="+frames+" flags="+flags+" players="+count);
                         Shot("case-"+frames);
                     }
+                }
+                if(k<3) {
+                    room.CanRegroup=true;
+                    for(int i=0;i<count;i++) {
+                        var seat=room.Seats[i];
+                        seat.Online=i!=3;
+                        seat.Lobby=seat.Online && i%2==0;
+                        seat.Ready=seat.Online && !seat.Lobby;
+                    }
+                    yield return end;
+                    CheckRollCall(true);
+                    Select("slipWho"+(me+1));
+                    yield return end;
+                    CheckThat(receiptOpen && receiptSeat==me,"open highlighted player from the expanded row");
+                    Select("closeSlip");
+                    yield return end;
                 }
                 if((k+1)%groups.Length==0)
                     Debug.Log("FESTIVAL_CROWD_SET done="+((k+1)/groups.Length)+" frames="+frames+
