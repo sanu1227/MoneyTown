@@ -445,6 +445,8 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/Fe
 # 로컬 검사
 # 실제 시간으로 2·3·4인 방을 동시에 돌린다. 분 단위이며 마지막 판은 끝까지 본다.
 dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak 120
+# 압축을 푼 실제 배포판의 중계소를 5분 이상 실행한다. 마지막 판은 결산까지 진행한다.
+dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak 5 '.\Sillyeok\Relay\FortuneRelay.exe'
 .\scripts\Test-Festival.ps1 -Mode Solo -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode All -Players 2 -FullMatch -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Network -Players 3 -FullMatch -Width 1024 -Height 768
@@ -508,6 +510,8 @@ $prior = '.\build\0.12.0\FestivalQA'
 ### 연속 플레이 검사
 
 중계소의 `--soak`는 같은 PC에서 2·3·4인 방 세 개에 아홉 연결을 유지한다. 매 판 도장 공개 시간 연장과 확인, 순번을 바꿔 한 사람 연결 끊기와 복귀, 결산 일치, 명장면과 반응을 검사한다. 한 판씩 번갈아 바로 재경기하거나, 선택을 일부러 갈리게 한 뒤 같은 대기실에 돌아와 첫 두 사람의 선수를 교환한다. 같은 코드와 입장권이 유지되는지, 직전 경기에서 늦게 온 선택이 다음 출전을 누르지 않는지도 확인한다. 시간은 분 단위이고, 마지막 판은 결산까지 본다.
+
+`--soak`에 시간만 넣으면 검사 프로젝트가 빌드한 중계소를 쓴다. 압축본에 든 파일을 검사하려면 뒤에 해당 `FortuneRelay.exe`의 경로를 덧붙인다. 이 경우 중계소가 있는 폴더에서 실행하고 `PACKAGED RELAY` 줄에 그 실행 파일의 SHA-256을 남긴다. 중계소는 루프백 주소에만 바인딩한다. 인터넷 방을 검사하는 `--friends`와 별개다.
 
 Marathon은 검사판 하나에서 네 캐릭터를 돌아가며 실제 속도로 여러 판을 진행한다. 지정 시간은 1~360분이다. 시간이 차면 진행 중인 판의 결산과 보관함 검사까지 마친다. 판마다 같은 추첨 번호로 아무도 입력하지 않는 대조 경기를 돌린다. 화면에 그리는 쪽에는 전투 키 기본·방향키 배치, 기록 누르기·유지, 동작, 말풍선, 확률표 멈춤·넘기기와 일시 정지를 넣는다. 판정, 타격 순서, 체력, 시상, 영수증, 빙고와 명장면이 대조 경기와 다르면 검사를 멈춘다. 결산마다 한 장면을 검사 전용 폴더에 보관하고 첫 화면에서 불러온다. 뒷이야기를 보고 나오기 전후의 스티커와 경기 상태, 음악 여섯 트랙의 재생 여부와 위치 차이도 확인한다.
 

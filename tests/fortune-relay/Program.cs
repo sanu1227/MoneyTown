@@ -439,6 +439,15 @@ if(args.Length==2 && args[0]=="--friends") {
     await VerifyInternet(args[1]);
     return;
 }
+bool soak=args.Length>0 && args[0]=="--soak";
+Check(args.Length==0 || (soak && args.Length is 2 or 3),
+    "Usage: RelayChecks [--friends path | --soak minutes [path to packaged FortuneRelay.exe]]");
+string packaged=null;
+if(soak && args.Length==3) {
+    packaged=Path.GetFullPath(args[2]);
+    Check(File.Exists(packaged) && string.Equals(Path.GetFileName(packaged),"FortuneRelay.exe",StringComparison.OrdinalIgnoreCase),
+        "Expected the Windows package's Relay/FortuneRelay.exe");
+}
 for(int i=2;i<=4;i++) Verify(i);
 ShelfChecks.Run();
 VerifyMarketReports();
@@ -459,8 +468,13 @@ int port=((IPEndPoint)reservation.LocalEndpoint).Port;
 reservation.Stop();
 string address="127.0.0.1:"+port;
 Check(Wire.TryAddress(address,out var endpoint),"loopback URI");
-var info=new ProcessStartInfo("dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
-info.ArgumentList.Add(typeof(Rooms).Assembly.Location);
+var info=new ProcessStartInfo(packaged ?? "dotnet"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true};
+if(packaged==null) info.ArgumentList.Add(typeof(Rooms).Assembly.Location);
+else {
+    info.WorkingDirectory=Path.GetDirectoryName(packaged);
+    using var file=File.OpenRead(packaged);
+    Console.WriteLine("PACKAGED RELAY | SHA256 "+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file)));
+}
 info.ArgumentList.Add("--urls");
 info.ArgumentList.Add("http://"+address);
 using var proc=Process.Start(info);
@@ -476,7 +490,7 @@ try {
         await Task.Delay(120);
     }
     Check(healthy,"server available");
-    if(args.Length==2 && args[0]=="--soak") {
+    if(soak) {
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
         await Endurance.Run(endpoint,proc,args[1]);
