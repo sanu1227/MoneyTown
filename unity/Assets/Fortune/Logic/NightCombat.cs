@@ -109,6 +109,7 @@ namespace Sillyeok
             survived=false;
             for(int i=0;i<persons.Length;i++) persons[i]=new Person();
             setup=new DrawBag((uint)n.Setup+1);
+            n.Pack.Start(n);
             BeginRival();
             bool lit=false;
             for(int i=0;i<Count;i++) {
@@ -248,10 +249,21 @@ namespace Sillyeok
                 int rescue=RandomReady(34);
                 if(rescue>=0 && Use(rescue,34,to)) { after=1; survived=true; h.Blocked++; }
             }
-            if(to<0) s.Enemy=after; else s.Team=after;
             h.To=to;
-            h.Delta=after-before;
-            h.Overflow=Math.Max(0,before+amount-max);
+            if(!n.Boss) {
+                int change=n.Pack.Resolve(s,draw,h,to,amount);
+                if(to<0) {
+                    // Escorts leave when the last key falls. Never credit the
+                    // team with damage to those surviving escorts.
+                    h.Delta=change;
+                    s.Enemy=n.StreetCleared?0:before+change;
+                }
+            }
+            if(to>=0 || n.Boss) {
+                if(to<0) s.Enemy=after; else s.Team=after;
+                h.Delta=after-before;
+                h.Overflow=Math.Max(0,before+amount-max);
+            }
             if(overtime) return h;
             if(primary && actor>=0 && partner<0) Charge(h.Blunder?2:1);
             if(actor>=0) {

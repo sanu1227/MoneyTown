@@ -232,6 +232,7 @@ namespace Sillyeok
             if(s.PhaseTicks>=Frame.Limit) {
                 s.Actor=-1;
                 s.Cause=Technique.Overtime;
+                if(night!=null) s.Night.Pack.Prepare(fortune,true);
                 target=fortune.Pick(2)==0 ? -1 : fortune.Pick(s.Count);
                 value=-(target<0?s.Enemy:s.Team);
                 s.Spotlight=true;
@@ -250,6 +251,7 @@ namespace Sillyeok
             s.Actor=schedule[next++];
             if(s.Actor>=0) s.Verb=TakeGesture(s.Actor);
             bool rival=s.Actor<0;
+            if(night!=null) s.Night.Pack.Prepare(fortune,rival);
             bool opener=rival && ++enemyMoves==1 && s.Rule==MarketRule.Entrance;
             // Only a normal draw can take a double. An opener delays the ticket,
             // and a ticket delays a signature move or a charged team strike.
@@ -286,7 +288,11 @@ namespace Sillyeok
             }
             s.Healing=value>0;
             int lead=Technique.Windup(s.Cause,s.Spotlight);
-            if(night!=null && !s.Night.Boss) lead=s.Spotlight?25:13;
+            if(night!=null && !s.Night.Boss) {
+                lead=s.Spotlight?21:11;
+                // Let a newly arrived group land before the next strike.
+                if(s.Night.Pack.LastEntry==s.Now) lead+=8;
+            }
             s.TargetAt=s.PhaseTicks+lead;
         }
 

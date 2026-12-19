@@ -19,6 +19,7 @@ internal static partial class NightChecks
     {
         var time=Stopwatch.StartNew();
         Invariants();
+        CheckPacks();
         CheckOutlook();
         Rehearsals();
         Archive();

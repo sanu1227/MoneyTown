@@ -28,8 +28,10 @@ namespace Sillyeok
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
                 int spot=StartingSpot(i);
-                f.X=f.StartX=CentersX[spot];
-                f.Y=f.StartY=CentersY[spot];
+                int x=CentersX[spot],y=CentersY[spot];
+                if(!n.Boss) StreetMap.Start(n,spot,out x,out y);
+                f.X=f.StartX=x;
+                f.Y=f.StartY=y;
                 f.Verb=f.Cheer=f.CheerAt=0;
                 f.MoveAt=-100;
                 hands[i]=0;

@@ -5,7 +5,7 @@ namespace Sillyeok
 {
     internal sealed partial class NightCombat
     {
-        // Only one rival is present. Its pocket is cleared on every encounter.
+        // One signature for the whole group, or for a single boss. Never carried between encounters.
         sealed class RivalPocket
         {
             internal int Mark=None, Other=None, Last=None, Store, Flags, Number, Cycle, Deck=7;

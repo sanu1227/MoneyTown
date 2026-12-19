@@ -78,19 +78,19 @@ public sealed partial class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
-            if(packet.SupportsNight && ((uint)packet.Shelf>31 || (uint)packet.Pin>16))
+            if(packet.SupportsStreets && ((uint)packet.Shelf>31 || (uint)packet.Pin>16))
                 return (null,0,"원정 수첩을 확인해 줘.");
             if(packet.Protocol!=Wire.Protocol) return (null,0,Wire.VersionError);
             Room room;
             if(packet.Op=="create") {
                 if(active.Count>=(invite==null?64:1)) return (null,0,"비어 있는 경기장이 없어.");
-                if(packet.Expedition && !packet.SupportsNight) return (null,0,Wire.VersionError);
+                if(packet.Expedition && !packet.SupportsStreets) return (null,0,Wire.VersionError);
                 room=new Room { Code=invite??Code(), Routes=packet.Expedition?new NightRoutes(seed()):null };
                 active.Add(room.Code,room);
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
                     return (null,0,"방 코드를 다시 확인해 줘.");
-                if(room.Expedition && !packet.SupportsNight)
+                if(room.Expedition && !packet.SupportsStreets)
                     return (null,0,"막차 원정 방이야. 친구와 같은 버전으로 접속해 줘.");
                 if(packet.Op=="resume") {
                     if(string.IsNullOrEmpty(packet.Ticket)) return (null,0,"복귀할 때 쓴 입장권이 필요해.");

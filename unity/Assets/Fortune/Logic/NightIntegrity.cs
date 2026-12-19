@@ -50,6 +50,7 @@ namespace Sillyeok
                 if(st==null || (uint)st.Shield>4 || (uint)st.Balloons>=3 || (uint)st.Hits>1000 ||
                     (uint)st.Pending>256 || (uint)st.Summons>256) return false;
 
+            if(Pack==null || !Pack.Valid(s)) return false;
             int heroes=0,givers=0;
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];

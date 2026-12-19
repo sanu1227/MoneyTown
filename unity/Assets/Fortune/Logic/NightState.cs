@@ -32,13 +32,13 @@ namespace Sillyeok
         public bool Final => Key==23;
         public bool GiftRound => Key==19;
         public bool NewReward => Round==0 || (Boss && Leg<=3);
-        public int Intro => GiftRound?200:NewReward?154:Frame.IntroTicks;
-        public int Replay => GiftRound?8*Frame.Rate:Frame.ReplayTicks;
+        public int Intro => GiftRound?200:NewReward?154:Boss?Frame.IntroTicks:76;
+        public int Replay => GiftRound?8*Frame.Rate:Boss?Frame.ReplayTicks:28;
         public int CrashChance => 20+12*Tickets;
         public int Played => NightCatalog.Bits(Visited);
         public int Mask => 1<<Key;
         public NightStatus On(int seat) => Status[seat+1];
-        public int Health(int count) => (Round==0?7:Round==1?8:Round==2?10:Final?18:14)*count;
+        public int Health(int count) => (Boss?Final?18:14:Round==0?5:Round==1?7:Goal==StreetGoal.Keys?10:8)*count;
         public int Surcharge => Boss?Kits.Length+(Final?1:0):0;
         public int WinnerAt(int step) => (Victories&(1<<step))!=0?1:(Visited&(1<<step))!=0?0:-1;
         public int GiftFor(int giver) {
@@ -99,6 +99,7 @@ namespace Sillyeok
             copy.Zones=(int[])Zones.Clone();
             copy.Kits=new NightKit[Kits.Length];
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
+            copy.Pack=new NightPack();
             copy.Reset();
             return copy;
         }

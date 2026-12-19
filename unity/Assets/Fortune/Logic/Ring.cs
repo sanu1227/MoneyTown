@@ -24,7 +24,11 @@ namespace Sillyeok
 
         static bool Clear(Frame s,Fighter f,int x,int y,int spacing)
         {
-            if(!Contains(x,y,s.Stage) || !Contains((f.X+x)/2,(f.Y+y)/2,s.Stage)) return false;
+            if(s.Night!=null && !s.Night.Boss) {
+                if(!StreetMap.Clear(s.Night,x,y) ||
+                    !StreetMap.Contains(s.Night.Zone,(f.X+x)/2,(f.Y+y)/2)) return false;
+                spacing-=22;
+            } else if(!Contains(x,y,s.Stage) || !Contains((f.X+x)/2,(f.Y+y)/2,s.Stage)) return false;
             foreach(var other in s.Players) {
                 if(other==f) continue;
                 int dx=x-other.X,dy=y-other.Y;
@@ -46,6 +50,7 @@ namespace Sillyeok
                     if(dot>best) { heading=k; best=dot; }
                 }
             }
+            if(s.Night!=null && !s.Night.Boss) StreetMap.Footing(s,f,verb,ref stride,ref heading);
             f.StartX=f.X;
             f.StartY=f.Y;
             int turn=feet.Pick(2)==0?1:-1;

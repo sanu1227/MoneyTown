@@ -10,7 +10,9 @@ namespace Sillyeok
         public string Op, Code, Ticket, Name;
         public int Hero, Value, Protocol, Run, Screen;
         // Optional protocol-6 capability advertised with the first hello.
-        public bool SupportsLobby, SupportsPayback, SupportsNight, Expedition;
+        // A separate capability key makes both 0.16 hosts and 0.16 guests
+        // decline a mixed expedition without affecting quick games.
+        public bool SupportsLobby, SupportsPayback, SupportsStreets, Expedition;
         public int Shelf, Pin;
         public bool Veteran;
 

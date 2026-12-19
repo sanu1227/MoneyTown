@@ -34,7 +34,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsNight=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsStreets=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) Check(rooms.Enter(new Request {Op="join",Protocol=Wire.Protocol,Code=invite}).error!=null,"old guest");
@@ -79,7 +79,7 @@ internal static class NightRooms
                         for(int j=0;j<31;j++) rooms.Tick();
                         var request=new Request {Op="resume",Protocol=Wire.Protocol,Code=invite,Ticket=saved.Ticket};
                         Check(rooms.Enter(request).error!=null,"legacy resume");
-                        request.SupportsNight=true; request.SupportsLobby=true;
+                        request.SupportsStreets=true; request.SupportsLobby=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

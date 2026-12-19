@@ -88,6 +88,14 @@ internal static partial class NightChecks
             "input or clock changed outcome");
         Check(a.Latest?.Source==b.Latest?.Source && a.Latest?.To==b.Latest?.To &&
             a.Latest?.Delta==b.Latest?.Delta && a.Latest?.From==b.Latest?.From,"changed hit");
+        if(!x.Boss) {
+            Check(x.Pack.Life.SequenceEqual(y.Pack.Life) && x.Pack.Joined.SequenceEqual(y.Pack.Joined) &&
+                x.Pack.Acting==y.Pack.Acting && x.Pack.Down.SequenceEqual(y.Pack.Down),"input changed group");
+            if(a.Latest!=null) {
+                var one=x.Pack.Trail[^1]; var two=y.Pack.Trail[^1];
+                Check(one.By==two.By && one.To==two.To && one.Spill==two.Spill,"input changed target");
+            }
+        }
         if(live) Check(y.Valid(b),"invalid gesture frame");
     }
 }
