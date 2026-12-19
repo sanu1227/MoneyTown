@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] JournalTitles={"근무 기록","부품 도감","구역 도감","명찰","휴게실"};
+        static readonly string[] JournalTitles={"근무 기록","부품 도감","구역 도감","명찰","휴게실","엽서첩"};
 
         void DrawJournal()
         {
@@ -16,13 +16,14 @@ namespace Sillyeok
             NightTop("막차 원정","근무 수첩");
             ui.Words("근무 "+Notes.Shifts+"칸    /    "+Notes.Escaped+"번 퇴근",817,15,480,67,25,Aqua,Right);
             Button("nightHome","원정으로",1342,19,213,64,Milk,24);
-            for(int i=0;i<5;i++) Button("nightBook"+i,(i+1)+"    "+JournalTitles[i],
-                49+i*303,119,289,64,i==journalTab?Sun:Indigo,24);
+            for(int i=0;i<JournalTitles.Length;i++) Button("nightBook"+i,(i+1)+"    "+JournalTitles[i],
+                49+i*252,119,239,64,i==journalTab?Sun:Indigo,24);
             switch(journalTab) {
                 case 1: CatalogItems(); break;
                 case 2: CatalogZones(); break;
                 case 3: CatalogPins(); break;
                 case 4: CatalogWall(); break;
+                case 5: CatalogPosts(); break;
                 default: CatalogProgress(); break;
             }
             if(!journal.Writable) SaveNotice();
@@ -65,12 +66,13 @@ namespace Sillyeok
             ui.Words(b.NextGoal==0?"전부 도착!":"다음까지 "+(b.NextGoal-b.Shifts)+"칸",1215,250,288,52,24,Aqua,Right);
             ui.Words("보스전을 마칠 때마다 한 칸씩 채워져. 져도 괜찮아.",832,315,665,49,23,White,Left);
             for(int i=0;i<5;i++) {
-                int milestone=i==4?72:NightBook.Deliveries[i];
+                int milestone=MailGoal(i);
                 bool full=b.Shifts>=milestone;
-                ui.Badge(828+i*136,389,121,54,full?Aqua:Ink);
-                ui.Words(milestone+(i==4?"  금테":"칸"),830+i*136,389,115,52,21,full?Ink:Slate);
+                bool hot=Area("nightPost"+(7+i),828+i*136,389,121,54);
+                ui.Badge(828+i*136,389,121,54,hot?Sun:full?Aqua:Ink);
+                ui.Words(milestone+(i==4?"  금테":"칸"),830+i*136,389,115,52,21,hot||full?Ink:Slate);
             }
-            ui.Words("처음 네 번은 새 장치, 72칸에는 직원증 금테가 와.",832,456,667,51,22,Milk,Left);
+            ui.Words("각 칸을 누르면 새 장치와 함께 온 엽서를 볼 수 있어.",832,456,667,51,22,Milk,Left);
             Dashes(833,521,661,Slate);
             ui.Words("첫 합동기 때 켜지는 장치     /     친구들과 공유",835,536,660,46,22,Aqua,Left);
             for(int i=0;i<5;i++) {
@@ -213,14 +215,15 @@ namespace Sillyeok
                 ui.Words(C.Zone[p.Stage/4]+"    /    "+C.Stage[p.Stage]+"전    /    "+record,93,725,726,69,23,Indigo);
             }
             Paper(898,283,651,555,Indigo);
-            ui.Words("퇴근길의 결말",944,310,385,61,33,Sun,Left);
+            ui.Words("퇴근길   /   눌러서 보기",944,310,385,61,28,Sun,Left);
             ui.Words(C.Bits(Notes.EndingMask)+" / 7",1348,308,144,60,26,Aqua,Right);
             for(int i=0;i<7;i++) {
                 bool got=(Notes.EndingMask&(1<<i))!=0;
                 float y=396+i*58;
-                ui.Badge(939,y,205,46,got?Aqua:Ink);
-                ui.Words(i==0?"막차 놓침":i==6?"승차권 5장 + 승리":C.Zone[24+i],951,y,181,44,19,got?Ink:Slate);
-                ui.Words(got?NightBook.Endings[i]:"아직 못 봤어",1171,y,332,48,23,got?White:Slate,Left);
+                bool hot=Area("nightPost"+i,932,y,581,47);
+                ui.Badge(939,y,205,46,hot?Sun:got?Aqua:Ink);
+                ui.Words(i==0?"막차 놓침":i==6?"승차권 5장 + 승리":C.Zone[24+i],951,y,181,44,19,got||hot?Ink:Slate);
+                ui.Words(got?NightBook.Endings[i]:"아직 못 봤어",1171,y,332,48,23,hot?Sun:got?White:Slate,Left);
             }
         }
     }

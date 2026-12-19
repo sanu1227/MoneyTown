@@ -275,6 +275,15 @@ namespace Sillyeok
             image.uvRect=uv;
         }
 
+        // Keep a narrow inset so adjacent strips never bleed into a postcard.
+        public void Postcard(string sheet,int index,float x,float y,float width,float height)
+        {
+            var image=Take(active.Drawings,ref active.ImageCount,x,y,width,height,White,1,0);
+            image.texture=textures[sheet];
+            const float margin=.005f, side=.5f-2*margin;
+            image.uvRect=new Rect((index%2)*.5f+margin,(1-index/2)*.5f+margin,side,side);
+        }
+
         public void Rival(int id,float centerX,float bottom,float width,float height,
             bool flip=false,float opacity=1,float rotation=0,int tint=White)
         {

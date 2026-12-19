@@ -12,7 +12,7 @@ namespace Sillyeok
             var n=Trip;
             int receiver=n.GiftFor(me);
             var mine=n.Kits[receiver];
-            ui.Art("Fireworks",-1,0,0,1600,900);
+            ui.Art(NightVenue(n),-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.61f);
             NightTop("다섯 번째 보스","친구 선물 개봉");
             int remaining=Mathf.CeilToInt((6*Frame.Rate-game.Age)/(float)Frame.Rate);
@@ -59,30 +59,35 @@ namespace Sillyeok
             var n=Trip;
             bool escaped=s.Won;
             int end=!escaped?0:n.Tickets==5?6:1+n.Zone%5;
-            ui.Art(escaped?"Daybreak":"Blackout",-1,0,0,1600,900);
+            ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
             NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end]);
             ui.Words(n.Played+"전    "+C.Bits(n.Victories)+"승    /    승차권 "+n.Tickets+"장",
                 839,14,690,70,24,Milk,Right);
             Paper(51,142,602,587,Milk);
-            ui.Box(74,164,555,304,Ink);
-            ui.Art("Daybreak",-1,80,170,543,292);
-            ui.Rival(n.Enemy,356,398,367,222,false,1,escaped?-9:4);
-            for(int i=0;i<s.Count;i++) {
-                float step=506f/s.Count,x=98+step*(i+.5f);
-                float side=Math.Min(step*1.33f,208);
-                ui.Portrait(escaped,s.Players[i].Hero,x-side*.5f,478-side,side,i>=s.Count*.5f);
-            }
-            string story=escaped?(end==6?"표 다섯 장을 내밀자 까랑이 문을 열어 줬다.":"창가에 앉자마자 다들 잠들었다."):
-                "첫차까지 세 시간. 보리가 매점 열쇠를 꺼냈다.";
-            ui.Words(story,92,480,517,60,22,Ink);
+            bool hot=Area("nightPhoto",73,163,556,316);
+            ui.Box(74,164,555,311,hot?Berry:Ink);
+            if(nightPhoto) {
+                ui.Art(NightVenue(n),-1,80,170,543,299);
+                ui.Rival(n.Enemy,356,399,367,222,false,1,escaped?-9:4);
+                for(int i=0;i<s.Count;i++) {
+                    float step=506f/s.Count,x=98+step*(i+.5f);
+                    float side=Math.Min(step*1.33f,208);
+                    ui.Portrait(escaped,s.Players[i].Hero,x-side*.5f,481-side,side,i>=s.Count*.5f);
+                }
+            } else DrawPost(end,80,170,543,299);
+            ui.Badge(467,421,151,43,hot?Sun:Ink,6);
+            ui.Words(nightPhoto?"결말 보기":"단체사진 보기",470,420,144,42,18,hot?Ink:Milk);
+            ui.Words(nightPhoto?C.Zone[n.Zone]+"   /   "+C.Stage[n.Enemy]:PostLines[end],84,481,536,70,22,Ink);
             Dashes(88,555,536,Ink);
             string worked=nightPaid<n.Settled?"저장 확인 중":"근무 "+Notes.Shifts+"칸  /  누적 퇴근 "+Notes.Escaped+"회";
             ui.Words(worked,93,569,515,58,26,DeepSea);
-            string news=nightPiece>=0?"장치 도착!   "+C.Machine[nightPiece]:
-                nightUnlock>=0?"명찰 획득!   "+C.Badge[nightUnlock]:
-                Notes.NextGoal>0?"다음 택배까지 "+(Notes.NextGoal-Notes.Shifts)+"칸":"금테 직원증 사용 중";
-            ui.Words(news,93,628,514,64,23,Berry);
+            string news=nightPiece>=0?"새 장치  "+C.Machine[nightPiece]+"  ·  엽서 도착":
+                Notes.Shifts>=72?"금테 직원증 사용 중":
+                "다음 엽서까지 "+(Notes.NextGoal-Notes.Shifts)+"칸";
+            bool earned=nightUnlock>=0;
+            ui.Words(news,93,621,514,earned?44:70,23,Berry);
+            if(earned) ui.Words("명찰 획득!   "+C.Badge[nightUnlock],93,662,514,41,21,DeepSea);
 
             Paper(685,142,861,587,Indigo);
             RouteLine(n,714,173,799);

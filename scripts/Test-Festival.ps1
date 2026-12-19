@@ -165,7 +165,9 @@ try {
     if ($Mode -in 'Night','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @()) 'night' 150
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_OK '
-        if (!$marker) {throw 'Missing expedition confirmation'}
+        if (!$marker -or $marker.Line -notmatch 'shifts=72 postcards=12 bosses=30') {
+            throw 'Missing expedition or long-term collection confirmation'
+        }
         Write-Output $marker.Line
         if ($Mode -eq 'Night') { return }
     }

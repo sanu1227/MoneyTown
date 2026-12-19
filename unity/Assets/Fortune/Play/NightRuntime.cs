@@ -10,7 +10,7 @@ namespace Sillyeok
     {
         NightArchive journal;
         NightRoutes nightRoutes;
-        bool nightMode,nightSheet,nightMore;
+        bool nightMode,nightSheet,nightMore,nightPhoto;
         int nightSeat,nightSlot,nightTab,nightKey=-1,nightPaid,nightPiece=-1,nightUnlock=-1;
         string nightId;
         float nightRetry;
@@ -55,11 +55,12 @@ namespace Sillyeok
         {
             var n=Trip;
             if(nightId!=n.Id) {
-                nightId=n.Id; nightKey=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
+                nightId=n.Id; nightKey=nightPiece=nightUnlock=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
+                nightPhoto=false;
                 nightSeat=me; nightSlot=0; nightTab=0;
             }
             if(nightKey!=n.Key) {
-                nightKey=n.Key; nightPiece=nightUnlock=-1;
+                nightKey=n.Key;
                 nightTask=null; prediction=default; nightMore=studyOdds=false;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
@@ -107,7 +108,7 @@ namespace Sillyeok
         }
         void FlipJournal(int direction)
         {
-            int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):1;
+            int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):journalTab==5?PostCount:1;
             journalPage=(journalPage+direction+total)%total;
             journalItem=0;
             ClearChoices(options); focus=0;
@@ -122,7 +123,7 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
-                for(int i=0;i<5;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
+                for(int i=0;i<JournalTitles.Length;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
                     Activate("nightBook"+i); return true;
                 }
             }
@@ -172,7 +173,13 @@ namespace Sillyeok
                 journalTab=journalPage=journalItem=0; Go(Page.Journal); return;
             }
             if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
-                journalTab=int.Parse(id.Substring(9)); journalPage=journalItem=focus=0; return;
+                journalTab=int.Parse(id.Substring(9)); journalItem=focus=0;
+                journalPage=journalTab==5?LatestPost():0;
+                ClearChoices(options); return;
+            }
+            if(page==Page.Journal && id.StartsWith("nightPost",StringComparison.Ordinal)) {
+                journalTab=5; journalPage=int.Parse(id.Substring(9)); journalItem=focus=0;
+                ClearChoices(options); return;
             }
             if(id=="nightPrev" || id=="nightNext") { FlipJournal(id=="nightPrev"?-1:1); return; }
             if(id.StartsWith("nightIndex",StringComparison.Ordinal)) { journalItem=int.Parse(id.Substring(10)); return; }
@@ -182,6 +189,7 @@ namespace Sillyeok
             }
             if(!OnNight) return;
             if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
+            if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {

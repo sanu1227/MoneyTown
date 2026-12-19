@@ -204,6 +204,10 @@ namespace Sillyeok
             CheckThat(legs==6 && game.Phase==Phase.Result && game.Won && battles==Trip.Played &&
                 strong && chain && flight && swap,"complete six legs, contacts and ending");
             Shot("result");
+            Select("nightPhoto"); yield return end;
+            CheckThat(nightPhoto && nightUnlock==Trip.Kits[me].Main,"group portrait and new badge");
+            Shot("group");
+            Select("nightPhoto"); yield return end;
             CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Badges!=0 && Notes.Wall.Length==1 &&
                 C.Bits(Notes.Shelf)==2 && !journal.Settle(game,me),"real delivery + no duplicate");
             int family=Trip.Kits[me].Main;
@@ -218,12 +222,68 @@ namespace Sillyeok
             CheckThat(new NightArchive(folder).Book.Pin==family+1,"equipped pin reload");
             Select("nightBook4"); yield return end;
             Shot("wall");
+            Select("nightBook5"); yield return end;
+            CheckThat(journalTab==5 && journalPage==7 && PostOpen(7) && !PostOpen(8),"first mail");
+            Shot("mail");
+            Select("nightNext"); yield return end;
+            CheckThat(journalPage==8 && !PostOpen(journalPage),"locked mail");
+            Shot("mail-locked");
+            int earned=0;
+            for(int i=1;i<=5;i++) if(PostOpen(i)) earned=i;
+            CheckThat(earned>0,"ordinary postcard alongside any bonus");
+            Select("nightBook4"); yield return end;
+            Select("nightPost"+earned); yield return end;
+            CheckThat(journalTab==5 && journalPage==earned,"wall opens ending card");
+            Shot("post");
             Select("nightHome"); yield return end;
             Select("nightSolo"); yield return end;
             Select("start"); yield return end;
             CheckThat(OnNight && Trip.Key==0 && Notes.Shifts==6,"new run keeps permanent progress");
-            Debug.Log("FESTIVAL_NIGHT_OK battles="+battles+" shelves="+Notes.Shelf+" items="+Notes.Found+
-                " used="+Notes.Activated+" pin="+Notes.Pin+" seeds="+seed);
+            string first="FESTIVAL_NIGHT_OK battles="+battles+" shelves="+Notes.Shelf+" items="+Notes.Found+
+                " used="+Notes.Activated+" pin="+Notes.Pin+" seeds="+seed;
+            // Settle other ordinary runs in the isolated probe save. Only the
+            // first complete trip above is presented and tested frame-by-frame.
+            game=null; local=null; Go(Page.NightHome);
+            var deck=new NightRoutes(24616);
+            for(int sample=0;sample<11;sample++) {
+                int[] route=deck.Next();
+                var ending=SampleEnding(route,sample);
+                CheckThat(ending!=null && journal.Settle(ending,me),"settle ending sample "+sample);
+                CheckThat(Notes.Shifts==(2+sample)*6,"running milestones "+sample);
+                yield return end;
+            }
+            Select("nightJournal"); yield return end;
+            CheckThat(Notes.Shifts==72 && Notes.Shelf==31 && Notes.NextGoal==0 &&
+                Notes.Bosses==C.Zone.Length && Notes.EndingMask==127 && Notes.Completed==12,"unlocked stories, shelf and frame");
+            Shot("veteran");
+            Select("nightPost11"); yield return end;
+            CheckThat(journalTab==5 && journalPage==11,"delivery links to mail");
+            for(int i=0;i<PostCount;i++) {
+                Select("nightNext"); yield return end;
+                CheckThat(journalPage==i && PostOpen(i),"postcard "+i);
+                Shot("post"+i);
+            }
+            Select("nightHome"); yield return end;
+            Select("nightSolo"); yield return end;
+            Select("start"); yield return end;
+            Select("nightSheet"); yield return end;
+            CheckThat(nightSheet && Notes.Shifts==72,"veteran frame in new match");
+            Shot("veteran-frame");
+            Debug.Log(first+" shifts="+Notes.Shifts+" postcards="+PostCount+" bosses="+Notes.Bosses);
+        }
+
+        Frame SampleEnding(int[] route,int index)
+        {
+            for(uint attempt=1;attempt<=200;attempt++) {
+                uint seed=3000u+(uint)index*1000u+attempt;
+                var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf);
+                var s=match.State;
+                while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
+                if(s.Phase!=Phase.Result) continue;
+                if(index<5 && !s.Won || index==5 && (!s.Won || s.Night.Tickets!=5) || index==6 && s.Won) continue;
+                return s;
+            }
+            return null;
         }
 
         // Reuse the same Internet invitation, trade and lobby as the short match.

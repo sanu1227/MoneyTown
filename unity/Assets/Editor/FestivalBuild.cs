@@ -31,7 +31,8 @@ namespace Sillyeok.Editor
             "NightArt/MirrorHall","NightArt/HauntedInn","NightArt/Cinema","NightArt/ClockTower",
             "NightArt/Parade","NightArt/Rooftop","NightArt/Concert","NightArt/BalloonFair",
             "NightArt/Ferry","NightArt/CircleLine","NightArt/Gondola","NightArt/Runway",
-            "NightArt/NightItem14","NightArt/NightItem15","NightArt/Coach"};
+            "NightArt/NightItem14","NightArt/NightItem15","NightArt/Coach",
+            "NightArt/LastRide","NightArt/GoldTicket","NightArt/AfterShift"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
