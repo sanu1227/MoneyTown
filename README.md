@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.21.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.22.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,10 +10,11 @@
 
 ## 바로 해 보기
 
-Windows에서 **Sillyeok-PC-0.21.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows에서 **Sillyeok-PC-0.22.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 신발을 던졌다가 돌려받기 | **F2 → F8 → 발사반 → 04 반품화**. 시후가 건우를 때린 뒤 [자기 신발에 맞는다](docs/art-concepts/play/gear-return.png). |
 | 친구를 막차 문에 끼우기 | **F2 → F7 → 막차 돌진 → 문에 끼임**. 시연이 끝나면 **F5**에서 [시후의 반응](docs/fortune-guide/strips/21.jpg)을 본다. |
 | 친구를 보스로 만들기 | **F2 → G → 199-D 보스 대역**. 천만 분의 일로 이런 일이 생긴다. [금박 표 네 장의 규칙](docs/fortune-turns.md#199번의-금박-표)을 확인할 수 있다. |
 | 내 사원증 만들기 | **막차 원정 → 근무 수첩 → 7 도장판 → 사원증**에서 칭호와 인물을 골라 **P**로 저장한다. |
@@ -49,6 +50,7 @@ Windows에서 **Sillyeok-PC-0.21.0-preview.zip**을 한 폴더에 모두 풀고 
 
 첫 경기에는 각자 기질, 무기와 스킬을 하나씩 뽑는다. 퇴근할 때쯤이면 스킬 둘, 특성 셋, 장비 세 부위, 궁극기와 [친구가 대신 뽑은 유물](docs/art-concepts/play/expedition-parcels.png)까지 채워진다. 무기에 따라 같은 스킬이 다른 기술로 변하고, 옷을 두세 부위 맞춰 입으면 세트 효과가 열린다.
 
+- **F8**에서 [짝짝이 장비](docs/fortune-expedition.md#짝짝이-장비)를 본다. 장비 세 부위가 모두 다른 계열이면 표적 × 효과 × 신발로 64가지 추가타가 생긴다. 도장판에는 직접 쓴 조합과 동료가 쓴 조합이 각각 남는다.
 - **F7**에서 [돌발 탑승](docs/fortune-expedition.md#돌발-탑승)을 본다. 첫 적이 퇴장한 뒤 보통 표로 움직이는 직원 한 명이 실제로 기구에 탄다. 부서와 장비 단계에 따라 위력이 바뀐다.
 - **F6**에서 [부업과 합작기](docs/fortune-expedition.md#부업-도장과-합작기)를 본다. 일반전에서 동료를 때려 부업 도장을 받았다면 보스전의 합작기가 한 번 늘어난다. 주력과 보조가 16가지 조합을 만들고 무기 변형과 세트가 합작기를 키운다.
 - **[직원증](docs/art-concepts/play/expedition-chances.png)**에서 다음 부품, 스킬 변형과 세트 확률을 본다. 경기 전에는 우리 팀의 행동 확률과 이번 경기 예상 승률이 함께 나온다.
