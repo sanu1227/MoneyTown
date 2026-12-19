@@ -316,7 +316,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.24.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
+    <p class="hint">0.25.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 특정 빌드로 시작하는 한 경기의 예상 승률과는 달라.</p>
     <h3>F9로 여는 특집 방송</h3>
     <p>정규 원정에서 <b>한 종류에 1억 분의 1</b>인 사고를 보고 싶다면 출발 전에 F9를 눌러 봐. 각 구간의 첫 길과 보스전 첫 턴에 하나씩, 완주하면 열두 번이야. 특집에서는 수첩에 기록을 남기지 않아.</p>
     <div class="am-card">
@@ -329,6 +329,8 @@ function showRules() {
     <h3>마지막으로 일한 사람이 짐 싸기</h3>
     <p>처음 다섯 구역의 보스전에서 마지막으로 행동한 직원이 다음 구역에 짐을 보내. 보낸 직원의 기질로 주소를 정하고 다른 직원의 보조 계열로 내용물을 정해. 남은 세 길에서 처음으로 조건에 맞는 동료가 보통 표로 행동하면 그때 열려. 전투가 끝났거나 기구에 탄 차례, 금박이 붙은 카드라면 다음 기회를 기다려.</p>
     <p>원정에서 <b>F10</b>을 누르면 누가 보냈는지, 원래 누가 맞을 뻔했는지 나와. 여기서는 원정 지도의 <b>인계품 열기</b>로 실험할 수 있어.</p>
+    <h3>보리를 향해 달려온 수레가 해나를 친다면</h3>
+    <p>보통 턴의 첫 적 기본기에는 구역마다 다른 탈것이 따라와. 방향은 해나가 있는 쪽을 기준으로 정해. 1길은 방어막, 2길부터는 바닥 효과야. <b>H</b>로 세 길을 비교하거나 첫 화면 <b>F2 → H</b>에서 실제 90개 장면을 볼 수 있어.</p>
     <h3>일반전에서만 터지는 돌발 탑승</h3>
     <p>첫 적이 퇴장하면 그 길에서 보통 표로 움직이는 첫 직원이 기구에 타. 이미 금박이 붙었으면 그 효과가 우선이야. 원정 지도에서 길을 누르면 이 직원증으로 탔을 때의 위력을 볼 수 있어. 게임에서는 <b>F7</b>, 첫 화면에서는 <b>F2 → F7</b>로 시연을 열어.</p>
     <h3>한마디 했다가 사고를 치면</h3>
@@ -434,10 +436,73 @@ let stop = 0;
 let mapRound = 0;
 const mapZones = sections.flatMap(s => s.zones);
 const stagePictures = JSON.parse($('stage-pictures').textContent);
+const depotPictures = JSON.parse($('depot-pictures').textContent);
 const stripPictures = JSON.parse($('strip-pictures').textContent);
 const missionLabel = (station, i) => i === 3
   ? stop === 5 ? '최종 보스' : '보스'
   : streetGoals.find(([id]) => id === station.goals[i])[1];
+
+function roadCard(zone, boss) {
+  const el = $('road-card');
+  el.hidden = boss;
+  el.replaceChildren();
+  if (boss) return;
+  const p = laneAt(zone, mapRound, 1);
+  el.innerHTML = `<div><b>긴급 출동 · ${p.vehicle}</b><small>${mapRound + 1}길</small></div>
+    <p><b>${p.effect}</b>${p.rule}</p>
+    <p>${p.chance}</p>
+    <button id="try-road">${icon('die')}출동해 보기</button>`;
+  $('try-road').onclick = () => laneTrial(zone, mapRound);
+}
+
+function laneTrial(zone, start) {
+  const stop = laneAt(zone, start, 1);
+  let step = start;
+  let draws = 0;
+  openInfo('긴급 출동 · ' + stop.vehicle, `
+    <div class="lane-feature">
+      <div class="lane-art"><img id="lane-picture" alt="${stop.vehicle} · 게임 시연 화면"></div>
+      <div><strong>${stop.title}</strong>
+        <p>“${stop.talk[0]}”<br>“${stop.talk[1]}”</p></div>
+    </div>
+    <p>길마다 보통 턴의 첫 적 기본기에 한 번 출동해. 장비가 표적을 바꾸면 <b>실제로 맞은 쪽</b>을 기준으로 정해. 이 타격으로 전투가 끝나면 추첨도 끝이야.</p>
+    <div id="road-ways" role="group" aria-label="길 바꾸기">${[0, 1, 2].map(i =>
+      `<button data-leg="${i}">${i + 1}길<span>${laneAt(zone, i, 1).effect}</span></button>`).join('')}</div>
+    <p id="lane-facts"></p>
+    <div id="road-deck" role="group" aria-label="원하는 번호의 방향 보기"></div>
+    <div class="lane-draw"><button id="road-draw">${icon('die')}한 칸 추첨</button>
+       <output id="road-print" aria-live="polite" aria-atomic="true"></output></div>
+    <p class="hint">1칸당 12.5%야. 번호를 누르면 그 칸의 결과를 미리 볼 수 있어. 게임에서는 H로 기록을 열어. 첫 화면 F2 → H에 실제 한 턴 시연이 있어.</p>`, 'lane-trial');
+  const image = $('lane-picture');
+  const depot = Math.floor(zone / 5);
+  image.src = depotPictures[depot] || `fortune-guide/depots/${depot}.png`;
+  image.style.left = -(67 + (zone % 5) * 299) / 264 * 100 + '%';
+  function showNumber(draw, random) {
+    const result = laneAt(zone, step, draw);
+    const who = ['맞은 쪽', '반대쪽', '양쪽'][result.dir];
+    const how = random ? '추첨 ' + (++draws) + '회' : '미리 보기';
+    for (const btn of $('road-deck').children) btn.setAttribute('aria-pressed', Number(btn.dataset.roll) === draw);
+    $('road-print').textContent = how + '　' + draw + '번 · ' + result.direction + ' ' +
+      result.percent + '%　' + who + '에 ' + result.effect + '! “' + result.quip + '”';
+  }
+  function setWay(i) {
+    step = i;
+    draws = 0;
+    const view = laneAt(zone, i, 1);
+    for (const btn of $('road-ways').children) btn.setAttribute('aria-pressed', Number(btn.dataset.leg) === i);
+    $('lane-facts').innerHTML = `<b>${view.rule}</b><br>${view.chance}`;
+    $('road-deck').innerHTML = Array.from({length: 8}, (_, i) => {
+      const slot = laneAt(zone, step, i + 1);
+      return `<button data-roll="${i + 1}" class="lane-${slot.dir}">
+        <span>${i + 1}</span>${['정주행', '반대', '양쪽'][slot.dir]}</button>`;
+    }).join('');
+    for (const btn of $('road-deck').children) btn.onclick = () => showNumber(Number(btn.dataset.roll), false);
+    $('road-print').textContent = '도착한 뒤 추가 효과를 누가 받을지 뽑아 봐.';
+  }
+  for (const btn of $('road-ways').children) btn.onclick = () => setWay(Number(btn.dataset.leg));
+  $('road-draw').onclick = () => showNumber(1 + Math.floor(Math.random() * 8), true);
+  setWay(step);
+}
 
 function rideCard(zone, boss) {
   const root = $('boarding');
@@ -522,6 +587,7 @@ function showFight(announce = false) {
     ? '일반전에서 한 번 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어.'
     : streetGoals.find(([id]) => id === station.goals[mapRound])[2];
   const work = turnTickets.work;
+  roadCard(mapZones.indexOf(station), boss);
   rideCard(mapZones.indexOf(station), boss);
   const job = work.schedule[mapZones.indexOf(station) * 3 + mapRound];
   const combo = describe(current).contract;
@@ -682,8 +748,9 @@ function renderMap(focus = false) {
     <ol class="fights" aria-label="전투 화면 고르기">${station.fights.map(([name], i) =>
       `<li><button data-fight="${i}" aria-controls="preview"><span>${i < 3 ? (i + 1) + '전 · ' : ''}${missionLabel(station, i)}</span><b>${name}</b></button></li>`).join('')}</ol>
     <div id="preview"></div>
+    <section id="road-card" class="ride-card"></section>
     <section id="boarding" class="ride-card"></section>
-    <section class="ride-card">
+    <section id="device-card" class="ride-card">
       <div><b>${turnTickets.devices[zone]}</b><small>매 턴 20%</small></div>
       <p><b>우리 편 10%</b>${ticketAt(zone, 13).rule}</p>
       <p><b>상대 편 10%</b>${ticketAt(zone, 33).rule}</p>

@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -380,3 +380,27 @@ assert.throws(()=>gearRoll(64));
 assert.throws(()=>gearRoll(0,1,0));
 assert.throws(()=>clothesOutlook(examples[0],4));
 console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+rollFaces+' faces.');
+
+distinct(turnTickets.road.vehicles, 30);
+assert.equal(turnTickets.road.talk.length, 60);
+const patterns = [[8,0,0], [6,2,0], [4,2,2]];
+const surfaces = new Set();
+for (let zone = 0; zone < 30; zone++) for (let street = 0; street < 3; street++) {
+  const hits = [0,0,0];
+  for (let draw = 1; draw <= 8; draw++) {
+    const pick = laneAt(zone,street,draw);
+    hits[pick.dir]++;
+    surfaces.add(pick.effect);
+    assert.equal(pick.vehicle, turnTickets.road.vehicles[zone]);
+    assert.equal(pick.title, sections[Math.floor(zone / 5)].zones[zone % 5].name);
+    assert.equal(pick.talk.length, 2);
+    assert.equal(pick.percent, 12.5 * patterns[street][pick.dir]);
+    assert(pick.talk.every(Boolean) && pick.rule && pick.quip && pick.chance && pick.direction);
+    assert.equal(pick.effect==='안전판', street===0);
+  }
+  assert.deepEqual(hits,patterns[street]);
+}
+for (const v of [[-1,0,1],[30,0,1],[0,-1,1],[0,3,1],[0,1,0],[0,1,9],[0,2,2.5]])
+  assert.throws(()=>laneAt(...v),/street roll/);
+assert.equal(surfaces.size,7);
+console.log('긴급 출동 30대 × 3길 × 8칸, 효과 7종과 잘못된 입력 검사 통과');

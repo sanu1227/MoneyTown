@@ -124,19 +124,39 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.24.0 · NightChecks --shifts and --special 10000. Quick, regular, special × 2/3/4 seats,
+// 0.25.0 · NightChecks --shifts and --special 10000. Quick, regular, special × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8401, 7394, 6073, 4799, 2728, 945],
-  [8337, 6917, 5834, 4720, 2859, 1025],
-  [7647, 6582, 5610, 4709, 2981, 1129],
-  [6143, 5852, 5579, 5291, 4990, 4767],
-  [6189, 5828, 5605, 5444, 5216, 4950],
-  [6374, 5969, 5871, 5682, 5411, 5280]
+  [8315, 7361, 6037, 4727, 2699, 934],
+  [8296, 6937, 5842, 4712, 2901, 1027],
+  [7569, 6537, 5610, 4709, 2996, 1171],
+  [6157, 5885, 5611, 5314, 4983, 4702],
+  [6100, 5844, 5687, 5456, 5252, 4989],
+  [6354, 6091, 5854, 5750, 5584, 5346]
 ];
+
+// The eight equally likely outcomes start AFTER a normal enemy attack
+// makes contact. No roll for a boss or a lethal hit.
+function laneAt(zone, street, draw) {
+  const { road } = turnTickets;
+  if (!Number.isInteger(zone) || zone < 0 || zone >= road.vehicles.length ||
+      !Number.isInteger(street) || street < 0 || street >= 3 ||
+      !Number.isInteger(draw) || draw < 1 || draw > 8) throw new RangeError('street roll');
+  const location = sections[Math.floor(zone / 5)].zones[zone % 5];
+  const effect = street === 0 ? 6 : streetFloors.findIndex(([name]) => name === location.floor);
+  const deck = street === 0 ? [8, 0, 0] : street === 1 ? [6, 2, 0] : [4, 2, 2];
+  const dir = draw <= deck[0] ? 0 : draw <= deck[0] + deck[1] ? 1 : 2;
+  return {
+    dir, draw, deck, percent: deck[dir] * 12.5,
+    vehicle: road.vehicles[zone], title: location.name,
+    direction: road.directions[dir], chance: road.chances[street],
+    effect: road.effects[effect], rule: road.rules[effect], quip: road.voices[effect],
+    talk: road.talk.slice(2 * zone, 2 * zone + 2)
+  };
+}
 
 function boarding(zone, build, extra = 0) {
   const { work, stunts } = turnTickets;
