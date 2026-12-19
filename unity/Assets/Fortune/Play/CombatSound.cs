@@ -34,7 +34,7 @@ namespace Sillyeok
                 if(lastSwing!=id) {
                     lastSwing=id;
                     if((upcoming?game.Cause:h.Cause)==Technique.Payback)
-                        Tone(DrumCall,.41f,1.64f,StagePan(actor));
+                        Tone(BrakeCue,.66f,1,StagePan(actor));
                     else if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f)
                         SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb,StagePan(actor));
                 }
@@ -50,7 +50,7 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
-            if(h.Cause==Technique.Pouch) Tone(CoinCall,.42f,beat.Damaging?.78f:1.15f,pan);
+            if(h.Cause==Technique.Pouch) Tone(CapsuleCue,.8f,beat.Damaging?.86f:1.08f,pan);
             if(h.Cause==Technique.Payback) Tone(Smack+5,.52f,beat.Damaging?1.14f:1.28f,pan);
             if(!beat.Damaging) {
                 Tone(h.From>=0 && h.To<0?WrongMedicine:5,h.Delta>0?1:.36f,1,pan);
@@ -68,12 +68,12 @@ namespace Sillyeok
         static AudioClip LandingSound()
         {
             var samples=new float[Hz/2];
-            // A short thump, sand hitting the floor, and a small second bounce.
-            Note(samples,0,76,.42f,.59f,1);
+            // A short thump, the soles skidding, and a smaller bounce.
+            Note(samples,0,76,.42f,.54f,1);
             Note(samples,.014f,218,.19f,.26f,3);
             Note(samples,.048f,432,.17f,.12f,3);
             Note(samples,.103f,102,.28f,.21f,1);
-            return Clip("모래판",samples);
+            return Clip("착지",samples);
         }
 
         static AudioClip BlunderSound(int k)
@@ -85,11 +85,67 @@ namespace Sillyeok
                 Note(samples,.179f,432,.28f,.47f,1);
                 return Clip("아차",samples);
             }
-            // The usual healing call goes up. Handing medicine to the other side falls a fifth.
+            // Healing our side goes up. Giving away candy falls a fifth.
             Note(samples,0,880,.25f,.38f);
             Note(samples,.093f,587,.34f,.42f);
             Note(samples,.193f,294,.44f,.48f,2);
-            return Clip("약 잘못 줬다",samples);
+            return Clip("사탕을 잘못 줬다",samples);
+        }
+
+        // A record decelerating. The pitch ramps live in the clip, independent of the room clock.
+        static void VinylBrake(float[] samples,float at,float length,float gain)
+        {
+            int first=Mathf.RoundToInt(at*Hz),count=Mathf.RoundToInt(length*Hz);
+            double phase=0;
+            for(int i=0;i<count;i++) {
+                double x=i/(double)count;
+                phase+=2*Math.PI*(83+483*(1-x)*(1-x))/Hz;
+                double edge=Math.Sin(Math.PI*x);
+                double tone=Math.Sin(phase+.39*Math.Sin(phase*2))+.17*Math.Sin(5.1*phase);
+                samples[(first+i)%samples.Length]+=(float)(edge*edge*tone*gain);
+            }
+        }
+
+        static void Pop(float[] samples,float at,float pitch,float gain)
+        {
+            // Tiny hollow pitch drop and a papery click for one kernel.
+            int first=Mathf.RoundToInt(at*Hz),count=Hz/11;
+            for(int i=0;i<count;i++) {
+                double t=i/(double)Hz;
+                double phase=2*Math.PI*pitch*(t+.043*(1-Math.Exp(-92*t)));
+                double snap=Math.Min(1,i/26.0)*Math.Exp(-t*71)*Math.Min(1,(count-i)/92.0);
+                samples[(first+i)%samples.Length]+=(float)(gain*snap*(.87*Math.Sin(phase)+.23*Math.Sin(2.73*phase)));
+            }
+            Note(samples,at+.001f,1133,.046f,gain*.39f,3);
+        }
+
+        static void Tambourine(float[] samples,float at,float pitch,float gain)
+        {
+            // Steel jingles and a soft tap, with two slightly late discs.
+            Note(samples,at,pitch*.42f,.19f,gain*.54f,1);
+            Note(samples,at,pitch*1.37f,.36f,gain*.77f,2);
+            Note(samples,at+.019f,pitch*1.54f,.29f,gain*.48f,2);
+            Note(samples,at+.054f,pitch*1.09f,.33f,gain*.46f,2);
+            Note(samples,at+.066f,1560,.10f,gain*.32f,3);
+        }
+
+        static AudioClip CapsuleCall()
+        {
+            var s=new float[Hz/2];
+            Note(s,0,288,.13f,.31f,3);
+            Note(s,.012f,182,.17f,.55f,1);
+            Pop(s,.036f,396,.44f);
+            Note(s,.097f,988,.27f,.29f,2);
+            Note(s,.15f,1319,.31f,.25f,2);
+            return Clip("캡슐이 열렸다",s);
+        }
+
+        static AudioClip RecordCall()
+        {
+            var s=new float[Hz/3];
+            VinylBrake(s,0,.205f,.45f);
+            Note(s,.161f,470,.15f,.2f,3);
+            return Clip("한 번 더",s);
         }
 
         static AudioClip TechniqueCall(int k)
@@ -100,8 +156,9 @@ namespace Sillyeok
                     for(int i=0;i<5;i++) Note(s,i*.086f,1337-i*95,.22f,.33f-i*.034f,2);
                     break;
                 case DrumCall:
-                    Note(s,0,174,.25f,.5f,1);
-                    Note(s,.19f,112,.39f,.57f,1);
+                    Note(s,0,101,.24f,.56f,1);
+                    Backbeat(s,.25f);
+                    VinylBrake(s,.28f,.32f,.33f);
                     break;
                 case TigerCall:
                     Note(s,0,85,.59f,.45f,1);
@@ -122,16 +179,12 @@ namespace Sillyeok
                 Note(s,at,note,.29f,.39f,1);
                 Note(s,at+.005f,note*3,.077f,.16f,1);
             }
-            void Bell(float at,float note)
+            void Shake(float at,float note) => Tambourine(s,at,note,.47f);
+            void Kernels(float at,float note)
             {
-                Note(s,at,note,.46f,.37f,2);
-                Note(s,at+.009f,note*.5f,.41f,.22f);
-            }
-            void Fold(float at,float note)
-            {
-                Note(s,at,note,.119f,.15f,3);
-                Note(s,at+.035f,note,.23f,.35f);
-                Note(s,at+.095f,note*1.5f,.20f,.25f);
+                Pop(s,at,note,.43f);
+                Pop(s,at+.052f,note*.75f,.39f);
+                Pop(s,at+.129f,note*1.5f,.46f);
             }
             void Wing(float at,float note)
             {
@@ -141,17 +194,17 @@ namespace Sillyeok
             }
             switch(pair) {
                 case Duo.MalletBeat:
-                    Pound(0,147); Pound(.125f,196); Bell(.25f,784); break;
+                    Pound(0,147); Pound(.125f,196); Shake(.25f,784); break;
                 case Duo.PopSmash:
-                    Pound(0,196); Fold(.125f,392); Pound(.375f,147); break;
+                    Pound(0,196); Kernels(.125f,392); Pound(.375f,147); break;
                 case Duo.AirHammer:
                     Wing(0,392); Pound(.25f,196); Pound(.375f,147); break;
                 case Duo.PopBeat:
-                    Fold(0,392); Bell(.1875f,784); Fold(.3125f,587); break;
+                    Kernels(0,392); Shake(.1875f,784); Kernels(.3125f,587); break;
                 case Duo.AirBeat:
-                    Bell(0,587); Wing(.1875f,392); Bell(.375f,880); break;
+                    Shake(0,587); Wing(.1875f,392); Shake(.375f,880); break;
                 case Duo.PopGale:
-                    Fold(0,587); Wing(.125f,392); Wing(.3125f,587); break;
+                    Kernels(0,587); Wing(.125f,392); Wing(.3125f,587); break;
             }
             return Clip(Duo.Name(pair),s);
         }
@@ -200,8 +253,8 @@ namespace Sillyeok
             }
             if(!air && !body) switch(style) {
                 case 0: Note(s,.012f,287,.17f,.65f,3); Note(s,.033f,155,.24f,.49f,1); break;
-                case 1: Note(s,0,473,.47f,.73f,2); Note(s,.02f,703,.46f,.46f,2); break;
-                case 2: Note(s,.019f,798,.08f,.41f,3); Note(s,.041f,367,.09f,.46f,3); break;
+                case 1: Tambourine(s,.006f,650,.81f); break;
+                case 2: Pop(s,.013f,441,.66f); Pop(s,.061f,694,.57f); Pop(s,.117f,368,.44f); break;
                 case 3: Note(s,.01f,122,.24f,.48f,1); break;
                 case 4: Note(s,.025f,973,.31f,.35f,2); Note(s,.072f,1537,.25f,.28f,2); break;
                 case 5: Note(s,.021f,82,.45f,.64f,1); break;

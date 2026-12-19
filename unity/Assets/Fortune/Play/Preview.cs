@@ -97,6 +97,40 @@ namespace Sillyeok
             PracticeRate=0;
         }
 
+        void CheckParkScore(float[] melody,float[] kit)
+        {
+            var levels=new StringBuilder();
+            void InspectTrack(float[] samples,int index)
+            {
+                CheckThat(samples.Length==32*Hz,"16 bars at 120 BPM");
+                double sum=0,energy=0;
+                float peak=0;
+                for(int i=0;i<samples.Length;i++) {
+                    float sample=samples[i];
+                    sum+=sample;
+                    energy+=sample*sample;
+                    peak=Mathf.Max(peak,Mathf.Abs(sample));
+                }
+                float seam=Mathf.Abs(samples[samples.Length-1]-samples[0]);
+                double rms=Math.Sqrt(energy/samples.Length);
+                levels.Append(" part").Append(index).Append('=').Append(rms.ToString("F4"))
+                    .Append('/').Append(peak.ToString("F3")).Append('/').Append(seam.ToString("F4"));
+                CheckThat(rms>.008 && rms<.23 && Math.Abs(sum/samples.Length)<.004 &&
+                    peak<.95f && seam<.031f,"score level, DC or seam "+levels);
+            }
+            InspectTrack(melody,0);
+            InspectTrack(kit,1);
+            for(int i=0;i<extraParts.Length;i++) InspectTrack(extraParts[i],i+2);
+            for(int i=0;i<tones.Length;i++) {
+                var samples=sounds[i];
+                float peak=0;
+                foreach(float s in samples) peak=Mathf.Max(peak,Mathf.Abs(s));
+                CheckThat(samples[0]==0 && Mathf.Abs(samples[samples.Length-1])<.001f &&
+                    peak>.05f && peak<.95f,"cue bounds "+i+" peak="+peak);
+            }
+            Debug.Log("FESTIVAL_SCORE_OK cues="+tones.Length+" rms/peak/seam"+levels);
+        }
+
         void CheckPairSounds()
         {
             var ids=new System.Collections.Generic.HashSet<int>();
@@ -140,6 +174,7 @@ namespace Sillyeok
             CheckThat(frames>=120*MovieFps && frames<=360*MovieFps,"representative duration");
             BeginRecording(frames,out var melody,out var rhythm);
             int stages=0,contacts=0,instruments=0;
+            CheckParkScore(melody,rhythm);
             CheckPairSounds();
             int[] played=new int[tones.Length];
             cueCounts=played;

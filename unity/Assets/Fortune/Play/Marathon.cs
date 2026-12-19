@@ -13,7 +13,7 @@ namespace Sillyeok
         // input paths against a second match with nobody pressing anything.
         sealed class RunStats
         {
-            public int Runs,Wins,Inputs,Contacts;
+            public int Runs,Wins,Inputs,Contacts,Endings,MaxAudioGap;
             int frames,longFrames;
             readonly int[] ms=new int[1001];
             readonly double start=Time.realtimeSinceStartupAsDouble;
@@ -32,9 +32,9 @@ namespace Sillyeok
                 int i=0,total=0;
                 while(i<ms.Length-1 && total+ms[i]<frames*.95) total+=ms[i++];
                 Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                    "FESTIVAL_MARATHON{0} seconds={1:F1} games={2} wins={3} contacts={4} inputs={5} frames={6} p95UpperMs={7} over50={8} heapMiB={9:F2} unityMiB={10:F2}",
+                    "FESTIVAL_MARATHON{0} seconds={1:F1} games={2} wins={3} contacts={4} inputs={5} frames={6} p95UpperMs={7} over50={8} heapMiB={9:F2} unityMiB={10:F2} endings={11} audioGapSamples={12}",
                     tag,Elapsed,Runs,Wins,Contacts,Inputs,frames,i,longFrames,
-                    GC.GetTotalMemory(false)/1048576d,Profiler.GetTotalAllocatedMemoryLong()/1048576d));
+                    GC.GetTotalMemory(false)/1048576d,Profiler.GetTotalAllocatedMemoryLong()/1048576d,Endings,MaxAudioGap));
             }
         }
 
@@ -42,6 +42,21 @@ namespace Sillyeok
             a==null?b==null:b!=null && a.Root==b.Root && a.Order==b.Order && a.At==b.At &&
             a.From==b.From && a.To==b.To && a.Delta==b.Delta && a.Cause==b.Cause &&
             a.Cue==b.Cue && a.Partner==b.Partner && a.Double==b.Double && a.ChargeBefore==b.ChargeBefore;
+
+        // A part at zero gain still advances. The mixer can roll over between
+        // two reads, so use circular distance and report the largest observed gap.
+        void InspectScoreClock(RunStats stats)
+        {
+            int length=tune.clip.samples;
+            CheckThat(length==ScoreLength && tune.isPlaying,"park music stopped");
+            int position=tune.timeSamples;
+            for(int i=-1;i<parts.Length;i++) {
+                var part=i<0?beat:parts[i];
+                CheckThat(part.isPlaying && part.clip.samples==length,"stage stem stopped");
+                int d=Math.Abs(position-part.timeSamples);
+                stats.MaxAudioGap=Math.Max(stats.MaxAudioGap,Math.Min(d,length-d));
+            }
+        }
 
         IEnumerator WatchTournament(uint seed,RunStats stats)
         {
@@ -124,6 +139,16 @@ namespace Sillyeok
             CheckThat(RoundReceipt.Available(game) && RoundReceipt.Valid(game),"complete receipt");
             for(int j=0;j<game.Receipts.Length;j++)
                 CheckThat(Wire.Encode(game.Receipts[j])==Wire.Encode(idle.State.Receipts[j]),"receipt changed with input");
+            var stickers=collected;
+            Select("ending");
+            do { yield return end; } while(Clock-endingAt<1.65f);
+            CheckThat(endingOpen && options.Count==1 && options[0].Id=="closeEnding","private ending");
+            InspectScoreClock(stats);
+            Select("closeEnding");
+            yield return end;
+            CheckThat(!endingOpen && options[0].Id=="again" && Wire.Encode(game)==baseline &&
+                collected==stickers,"ending changed match state");
+            stats.Endings++;
             Select("readSlip");
             yield return end;
             Select("slipRound0");
@@ -182,6 +207,7 @@ namespace Sillyeok
                 uint seed=unchecked(0x31415927u+(uint)stats.Runs*2654435761u);
                 yield return WatchTournament(seed,stats);
             } while(stats.Elapsed<60*minutes);
+            CheckThat(stats.Endings==stats.Runs,"a comic for every finish");
             stats.Log("_OK");
         }
     }

@@ -361,10 +361,20 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TECHNIQUE_OK count="+shots.Count);
         }
 
+        int Heard(int first,int tone)
+        {
+            CheckThat(voice-first<=Voices,"cue channel wrap");
+            int count=0;
+            for(int i=first;i<voice;i++) if(cues[i%Voices].clip==tones[tone]) count++;
+            return count;
+        }
+
         IEnumerator CheckMarket()
         {
             var end=new WaitForEndOfFrame();
             var shots=new System.Collections.Generic.HashSet<string>();
+            bool quiet=silent;
+            silent=false;
             Practice(Showcase.Market());
             PracticeRate=0;
             displayAt=Clock+60;
@@ -373,7 +383,12 @@ namespace Sillyeok
                 var image=Showcase.MarketStill(game);
                 if(image==null || !shots.Add(image)) continue;
                 var state=Wire.Encode(game);
+                int sent=voice;
                 yield return end;
+                if(image=="pouch-hit" || image=="pouch-heal" || image=="pouch-ready") {
+                    yield return end;
+                    CheckThat(Heard(sent,CapsuleCue)==(image=="pouch-ready"?0:1),"capsule opens once at contact");
+                }
                 if(game.Phase==Phase.Draw) {
                     float limit=Clock+6;
                     while(openingWins<0 && Clock<limit) yield return end;
@@ -387,7 +402,8 @@ namespace Sillyeok
                 Shot(image);
             }
             CheckThat(shots.Count==Showcase.MarketCount && game.Phase==Phase.Result,"twin and gift outcome captures");
-            Debug.Log("FESTIVAL_MARKET_OK count="+shots.Count);
+            silent=quiet;
+            Debug.Log("FESTIVAL_MARKET_OK count="+shots.Count+" capsule=2");
             PracticeRate=1;
         }
 
@@ -476,11 +492,8 @@ namespace Sillyeok
                         int sent=voice;
                         yield return end;
                         yield return end;
-                        int pairCalls=0;
-                        // A jump from Draw may play a start gong on the same frame.
-                        for(int call=sent;call<voice;call++)
-                            if(cues[call%Voices].clip==tones[DuetCall+upcoming]) pairCalls++;
-                        CheckThat(pairCalls==1 && lastCall==game.Roll,"one correct cue on repeated frames "+upcoming);
+                        // A jump from Draw may play the round cue on the same frame.
+                        CheckThat(Heard(sent,DuetCall+upcoming)==1 && lastCall==game.Roll,"one correct cue on repeated frames "+upcoming);
                         Shot("duo-"+upcoming+"-ready");
                         CheckThat(Wire.Encode(game)==waiting,"cord and call do not change a draw");
                     }
@@ -597,7 +610,9 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
-            int recorded=0;
+            bool quiet=silent;
+            silent=false;
+            int recorded=0,brakes=0;
             foreach(bool rival in new[]{false,true}) {
                 Practice(Showcase.ReturnPair(rival));
                 displayAt=Clock+60;
@@ -639,6 +654,13 @@ namespace Sillyeok
                         shown|=bit;
                     }
                     CheckThat(VisibleReturns(beat)==shown,"two public payback stamps");
+                    if(wind && game.TargetAt-game.PhaseTicks==1) {
+                        int sent=voice;
+                        yield return end;
+                        yield return end;
+                        CheckThat(Heard(sent,BrakeCue)==1,"record cue once before contact");
+                        brakes++;
+                    }
                     if(!(wind?dt==11:dt==1 || dt==5)) continue;
                     var original=Wire.Encode(game);
                     bool healing=wind?game.Healing:hit.From<0;
@@ -657,8 +679,9 @@ namespace Sillyeok
                 }
                 CheckThat(shown==3 && (game.Stage==1 || game.Repaid==0),"reset on entering final");
             }
-            CheckThat(recorded==12,"two signs, two sides, three times");
-            Debug.Log("FESTIVAL_PAYBACK_OK shots="+(recorded+2)+" source, hidden HP, odds, both recipients");
+            silent=quiet;
+            CheckThat(brakes==4 && recorded==12,"two signs, two sides, three times");
+            Debug.Log("FESTIVAL_PAYBACK_OK shots="+(recorded+2)+" returnCues="+brakes+" source, hidden HP, odds, both recipients");
             PracticeRate=1;
         }
 

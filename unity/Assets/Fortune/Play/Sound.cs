@@ -13,7 +13,8 @@ namespace Sillyeok
         float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=DuetCall+Duo.Count;
-        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,FloorSound=BingoCall+3,FirstChime=BingoCall+4,Voices=9;
+        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,FloorSound=BingoCall+3;
+        const int CapsuleCue=FloorSound+1,BrakeCue=CapsuleCue+1,FirstChime=BrakeCue+1,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
         readonly AudioClip[] tones=new AudioClip[FirstChime+Roster.Cheers.Length];
@@ -36,7 +37,7 @@ namespace Sillyeok
             return clip;
         }
 
-        // Plucked strings, a resonant drumhead and the brass overtones of a small gong.
+        // Short pluck, drum head, metallic jingle or noise burst.
         static void Note(float[] samples,float start,float hz,float length,float gain,int type=0)
         {
             int first=(int)(start*Hz),count=(int)(length*Hz);
@@ -83,6 +84,8 @@ namespace Sillyeok
         static AudioClip MakeCue(int k)
         {
             if(k>=FirstChime) return ChimeSound(k-FirstChime+1);
+            if(k==CapsuleCue) return CapsuleCall();
+            if(k==BrakeCue) return RecordCall();
             if(k==FloorSound) return LandingSound();
             if(k==Mistake || k==WrongMedicine) return BlunderSound(k);
             if(k==BingoCall) {
@@ -99,9 +102,12 @@ namespace Sillyeok
             switch(k) {
                 case 0: Note(s,0,880,.105f,.33f); Note(s,.05f,1175,.13f,.28f); break;
                 case 1: Note(s,0,390,.12f,.26f,3); Note(s,.033f,192,.14f,.31f,1); break;
-                case 3: Note(s,0,392,.76f,.51f,2); Note(s,.13f,587,.62f,.22f,2); break;
+                case 3:
+                    Keys(s,0,659,.29f,.41f); Keys(s,.078125f,784,.37f,.37f);
+                    Keys(s,.15625f,1047,.61f,.42f); break;
                 case 4:
-                    Note(s,0,101,.38f,.46f,1); Note(s,.155f,137,.4f,.43f,1); Note(s,.32f,295,.47f,.53f,2); break;
+                    Note(s,0,101,.38f,.46f,1); Note(s,.155f,137,.4f,.43f,1);
+                    Keys(s,.32f,392,.35f,.36f,true); Keys(s,.32f,784,.45f,.38f,true); break;
                 case 5:
                     Note(s,0,587,.39f,.39f); Note(s,.07f,880,.44f,.32f); Note(s,.15f,1175,.63f,.35f); break;
                 case 6:
@@ -113,36 +119,13 @@ namespace Sillyeok
                     Note(s,0,392,.47f,.43f); Note(s,.22f,294,.41f,.43f);
                     Note(s,.44f,220,.67f,.39f); Note(s,.78f,98,.62f,.55f,1); break;
             }
-            return Clip("장단 "+k,s);
+            return Clip("경기 "+k,s);
         }
         void BuildSounds()
         {
             for(int i=0;i<cues.Length;i++) cues[i]=Source();
             for(int i=0;i<tones.Length;i++) tones[i]=MakeCue(i);
-            const float step=.125f;
-            float[] song=new float[Hz*16], percussion=new float[Hz*16];
-            var notes=ScaleNotes;
-            var figure=MarketMotif;
-            for(int bar=0;bar<8;bar++) {
-                int pos=bar*16;
-                for(int j=0;j<4;j++) {
-                    int f=figure[bar*4+j];
-                    float at=(pos+j*4+(j==1?1:0))*step;
-                    Note(song,at,notes[f],j==3?.81f:.59f,.32f);
-                    Note(song,at+.11f,notes[f]*.5f,.74f,.13f);
-                    if(j==2 || (j==3 && bar%2==0)) Note(song,at+.24f,notes[f+2],.32f,.22f);
-                }
-                Note(song,pos*step,notes[figure[bar*4]]*.5f,1.31f,.29f);
-                foreach(int i in new[]{0,5,8,11,14}) Note(percussion,(pos+i)*step,i==0?91:139,.334f,.49f,1);
-                foreach(int i in new[]{2,4,7,10,12,15}) Note(percussion,(pos+i)*step,336,.103f,.22f,3);
-                if(bar%2==0) Note(percussion,pos*step,618,.76f,.20f,2);
-            }
-            tune=Source();
-            beat=Source();
-            tune.clip=Clip("파도랜드",song);
-            beat.clip=Clip("마지막 한 장",percussion);
-            tune.loop=beat.loop=true;
-            BuildParts();
+            BuildScore();
             silent=PlayerPrefs.GetInt("festival.quiet",0)!=0;
             musicLevel=Mathf.Clamp(PlayerPrefs.GetInt("festival.music",10),0,10);
             effectsLevel=Mathf.Clamp(PlayerPrefs.GetInt("festival.effects",10),0,10);
