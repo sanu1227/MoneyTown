@@ -1,0 +1,87 @@
+#if FESTIVAL_PROBE
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        string InspectLobby(int offers,int ready,out int size)
+        {
+            string prompt=null;
+            int incoming=0,punched=0;
+            size=99;
+            foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!label.isActiveAndEnabled) continue;
+                var point=label.rectTransform.anchoredPosition;
+                if(-point.y>=676 && -point.y<=711) {
+                    prompt=label.text;
+                } else if(-point.y>=589 && -point.y<=614) {
+                    int hero=(int)((point.x-78)/368);
+                    if(label.text=="교환 수락") incoming|=1<<hero;
+                    if(label.text=="준비 완료") punched|=1<<hero;
+                } else continue;
+                size=Math.Min(size,label.cachedTextGenerator.fontSizeUsedForBestFit);
+                CheckThat(label.cachedTextGenerator.lineCount==1 && size>=20,"one readable trade row");
+            }
+            CheckThat(prompt!=null && incoming==offers && punched==ready,"keyed ticket on the right character");
+            return prompt;
+        }
+
+        IEnumerator CheckLobbyTickets()
+        {
+            CheckThat(page==Page.Home && room==null && link==null,"empty lobby fixture");
+            var end=new WaitForEndOfFrame();
+            int oldSeat=me,oldPick=selected;
+            var seats=new[]{
+                new Seat { Hero=2,Name="초코맛핫도그",Online=true },
+                new Seat { Hero=0,Name="한밤의솜사탕",Online=true },
+                new Seat { Hero=3,Name="안전벨트매줘",Online=true },
+                new Seat { Hero=1,Name="아이스팝콘왕",Online=true }
+            };
+            room=new Report { Seats=seats,Code="ABCD2345WXYZ" };
+            network=true;
+            me=0;
+            selected=seats[me].Hero;
+            Go(Page.Lobby);
+            int smallest=99;
+            // The three possible requesters have hero keys 1, 4 and 2, in that seat order.
+            for(int m=0;m<8;m++) {
+                int incoming=0,ready=0,count=0,last=0;
+                for(int i=1;i<4;i++) {
+                    var p=seats[i];
+                    p.Want=(m&(1<<(i-1)))!=0?3:0;
+                    p.Ready=p.Want==0 && i==2;
+                    if(p.Ready) ready|=1<<p.Hero;
+                    if(p.Want!=0) { incoming|=1<<p.Hero; count++; last=p.Hero+1; }
+                }
+                seats[0].Want=m==0?2:0;
+                yield return end;
+                string hint=InspectLobby(incoming,ready,out int size);
+                smallest=Math.Min(size,smallest);
+                for(int i=1;i<4;i++) {
+                    var p=seats[i];
+                    string key=(p.Hero+1)+"  "+Roster.Names[p.Hero]+"("+p.Name+")";
+                    CheckThat(hint.Contains(key)==(p.Want!=0),"request follows the hero, not the seat");
+                }
+                CheckThat(hint.Contains(count==1?last+"번을 누르면":count>1?"바꿀 선수의 번호":"2번을 다시"),
+                    "accept one, choose between several, or cancel");
+                if(m==0) Shot("lobby-sent");
+                if(m==1) Shot("lobby-reply");
+                if(m==7) Shot("lobby-three");
+            }
+            foreach(var p in seats) p.Want=0;
+            seats[0].Ready=true;
+            yield return end;
+            CheckThat(InspectLobby(0,4,out _).Contains("준비를 취소") &&
+                !options.Exists(c=>c.Id.StartsWith("pick") && c.Active),"ready locks swaps");
+            ExitRoom();
+            me=oldSeat;
+            selected=oldPick;
+            yield return end;
+            Debug.Log("FESTIVAL_LOBBY_OK masks=8 locked=1 fontMin="+smallest);
+        }
+    }
+}
+#endif

@@ -1106,6 +1106,7 @@ namespace Sillyeok
             } else if(kind=="solo") {
                 Shot("home");
                 yield return CheckTitleLights();
+                yield return CheckLobbyTickets();
                 Select("settings");
                 yield return end;
                 CheckThat(menu && showGuide && !options.Exists(c=>c.Id=="solo"),"guide cannot click through");
@@ -1509,6 +1510,12 @@ namespace Sillyeok
                             yield return end;
                             CheckThat(Clock<until && page==Page.Lobby,"wait for trade");
                         }
+                        int readyMask=0;
+                        foreach(var p in room.Seats) if(p.Ready) readyMask|=1<<p.Hero;
+                        string offer=InspectLobby(1,readyMask,out int hintSize);
+                        CheckThat(offer.Contains(TradeName(room.Seats[0])) && offer.Contains("1번을 누르면"),
+                            "received trade names the requester and hero key");
+                        Debug.Log("FESTIVAL_OFFER_OK number=1 font="+hintSize);
                         Shot("offer");
                     }
                     targetHero=kind=="host"?2:0;

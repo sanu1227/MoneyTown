@@ -443,6 +443,31 @@ namespace Sillyeok
             _=link.Command("choose",hero);
         }
 
+        void SeatTicket(float x,int number,bool ready)
+        {
+            const int y=577,w=216;
+            int paper=ready?Aqua:Sun;
+            ui.Box(x,y,w,49,paper);
+            for(int i=0;i<=1;i++) ui.Oval(x+i*w,y+24,15,15,Ink);
+            for(int i=0;i<4;i++) ui.Box(x+55,y+4+i*11,3,7,Ink);
+            if(ready) {
+                var mid=new Vector2(x+29,y+32);
+                ui.Line(new Vector2(x+20,y+23),mid,6,Ink);
+                ui.Line(mid,new Vector2(x+43,y+15),6,Ink);
+            } else {
+                ui.Words(number.ToString(),x+11,y-1,40,48,28,Ink);
+            }
+            ui.Words(ready?"준비 완료":"교환 수락",x+59,y-1,w-68,48,24,Ink);
+        }
+
+        // Requests are attached to the character numbers printed on the cards.
+        // A friend's join order can be different after a trade or a rematch.
+        static string TradeName(Seat owner)
+        {
+            string hero=Roster.Names[owner.Hero];
+            return string.IsNullOrEmpty(owner.Name) || owner.Name==hero ? hero : hero+"("+owner.Name+")";
+        }
+
         void Lobby()
         {
             var mine=room.Seats[me];
@@ -453,6 +478,8 @@ namespace Sillyeok
             ui.Badge(1166,98,347,73,Ink);
             ui.Words("준비   "+ready+" / "+room.Seats.Length+"명",1175,100,323,64,31,Aqua);
             Button("ready",mine.Ready?"준비 취소":"준비 완료",84,746,290,80,Sun);
+            string requests=null;
+            int single=0;
             for(int hero=0;hero<4;hero++) {
                 float x=78+hero*368;
                 Seat owner=null;
@@ -474,14 +501,24 @@ namespace Sillyeok
                 }
                 string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
                 ui.Words(who,x+15,516,300,61,29,self?Sun:White);
-                string status=free?(mine.Ready?"참가 가능":"선택하기"):owner.Ready?"준비 완료":
-                    offer?"교환 수락":asked?"요청 취소":self?"내 선수":mine.Ready?"준비 중":"교환 요청";
-                ui.Words(status,x+12,576,304,48,23,asked?Sun:offer || (!free && owner.Ready)?Aqua:Slate);
+                if(!free && owner.Ready) {
+                    SeatTicket(x+58,hero+1,true);
+                } else if(offer && !mine.Ready) {
+                    SeatTicket(x+58,hero+1,false);
+                    single=requests==null?hero+1:0;
+                    if(requests!=null) requests+="    ·    ";
+                    requests+=(hero+1)+"  "+TradeName(owner);
+                } else {
+                    string status=free?(mine.Ready?"참가 가능":"선택하기"):
+                        asked?"요청 취소":self?"내 선수":mine.Ready?"준비 중":"교환 요청";
+                    ui.Words(status,x+12,576,304,48,23,asked?Sun:Slate);
+                }
             }
-            string hint=mine.Ready?"준비를 취소하면 선수를 바꿀 수 있어.":mine.Want>0?
-                Roster.Names[mine.Want-1]+" 선수에게 교환 요청을 보냈어. 준비하면 요청이 취소돼.":
+            string hint=mine.Ready?"준비를 취소하면 선수를 바꿀 수 있어.":
+                requests!=null?"받은 요청     "+requests+"        "+(single>0?single+"번을 누르면 서로 바꿔.":"바꿀 선수의 번호를 눌러."):
+                mine.Want>0?Roster.Names[mine.Want-1]+" 선수에게 교환을 요청했어. "+mine.Want+"번을 다시 누르면 취소돼.":
                 "숫자 1~4 또는 클릭으로 선수 선택    ·    서로의 선수를 고르면 자리가 바뀌어.";
-            ui.Words(hint,77,667,1442,53,23,mine.Want>0?Sun:Milk);
+            ui.Words(hint,77,667,1442,53,23,requests!=null || mine.Want>0?Sun:Milk);
             if(internet) Button("copy","방 코드 복사",399,746,300,80,Aqua,27);
             else {
                 Button("copy","초대 복사",399,746,252,80,Aqua,26);
