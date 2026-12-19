@@ -95,7 +95,8 @@ namespace Sillyeok
             if(n.Goal==StreetGoal.Rush && active!=Math.Min(3,Count-NightCatalog.Bits(Gone))) return false;
             if(n.Goal==StreetGoal.Waves && (Joined[2]!=Joined[3] ||
                 (!overtime && ((Gone&3)==3)!=(Joined[2]>=0)))) return false;
-            if(s.Phase==Phase.Fight && s.Streak==0 && (s.Actor<0 ? Acting<0 || (InPlay&(1<<Acting))==0 : Acting!=-1))
+            if(s.Between && Acting!=-1) return false;
+            if(s.Phase==Phase.Fight && !s.Between && s.Streak==0 && (s.Actor<0 ? Acting<0 || (InPlay&(1<<Acting))==0 : Acting!=-1))
                 return false;
             for(int k=0;k<Trail.Count;k++) {
                 var h=s.Hits[k];

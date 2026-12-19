@@ -53,6 +53,10 @@ namespace Sillyeok
         public int Repaid;
         public SealCue Cue;
         public Fighter[] Players;
+        public TurnState[] Turns=Array.Empty<TurnState>();
+        public TurnState Turn => Turns?.Length==1?Turns[0]:null;
+        public bool Picking => Phase==Phase.Fight && Turn?.Picking==true;
+        public bool Between => Phase==Phase.Fight && Turn?.Paused==true;
         public NightState[] Expeditions=Array.Empty<NightState>();
         public NightState Night => Expeditions?.Length==1?Expeditions[0]:null;
         public int RoundKey => Night==null?Stage:Night.Key;

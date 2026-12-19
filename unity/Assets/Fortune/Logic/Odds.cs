@@ -43,7 +43,7 @@ namespace Sillyeok
             public const int Trials=4096;
             public readonly int Stage,Rule,Team,Charge;
             readonly int[] heroes,seals,newest;
-            readonly bool allowPayback;
+            readonly bool allowPayback,turns;
 
             // A tournament ends in exactly one round. Events can overlap, but
             // each counts at most once in the opening round of each simulation.
@@ -83,6 +83,7 @@ namespace Sillyeok
                    opening.Team<=0 || opening.Team>20*opening.Count || (uint)opening.Charge>opening.Capacity ||
                    opening.Enemy!=Technique.Health(opening.Stage,opening.Count))
                     throw new ArgumentException("A round opening is required",nameof(opening));
+                turns=opening.Turn!=null;
                 allowPayback=opening.AllowPayback;
                 Stage=opening.Stage;
                 Rule=opening.Rule;
@@ -101,6 +102,7 @@ namespace Sillyeok
             public Forecast Simulate()
             {
                 var trial=new Match(0x953ed69bu,heroes,true,allowPayback);
+                if(turns) trial.WithTurns();
                 var s=trial.State;
                 int wins=0,finalists=0,titles=0;
                 var events=new int[6];
@@ -117,10 +119,14 @@ namespace Sillyeok
                     s.Now=s.BasicCount=s.Roll=0;
                     trial.previousSlow=-999;
                     trial.trialEvents=0;
+                    s.Turn?.Reset(s.Count,true);
                     trial.SetRound(Stage,Rule);
                     while(true) {
                         s.Now=s.Since+Frame.IntroTicks-1;
-                        do { trial.Tick(); } while(s.Phase==Phase.Fight);
+                        do {
+                            if(s.Between) trial.SkipToAction();
+                            trial.Tick();
+                        } while(s.Phase==Phase.Fight);
                         if(s.Stage==Stage) {
                             for(int i=0;i<events.Length;i++) events[i]+=(trial.trialEvents>>i)&1;
                             if(paid!=null) paid[s.Repaid]++;

@@ -52,7 +52,7 @@ namespace Sillyeok
             var slip=s.Starts[stage];
             var opening=new Frame {
                 Phase=Phase.Draw, Stage=stage, Team=slip.Team, Rule=slip.Rule, Charge=slip.Charge,
-                AllowPayback=s.AllowPayback,
+                AllowPayback=s.AllowPayback, Turns=s.Turn==null?Array.Empty<TurnState>():new[]{new TurnState()},
                 Enemy=Technique.Health(stage,s.Count), Players=new Fighter[s.Count]
             };
             for(int i=0;i<s.Count;i++) {

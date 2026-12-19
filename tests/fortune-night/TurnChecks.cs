@@ -1,0 +1,147 @@
+using System;
+using System.Linq;
+using Sillyeok;
+
+internal static partial class NightChecks
+{
+    static void TurnChecks()
+    {
+        int[] mix=new int[5];
+        for(int i=1;i<=TurnTable.Tickets;i++) mix[(int)TurnTable.Kind(i)]++;
+        Check(mix.SequenceEqual(new[]{148,4,4,4,40}),"wheel ranges");
+        var routes=new NightRoutes(932);
+        var p=new PracticeRound(123,2,routes.Next(),31,true);
+        var solo=p.State;
+        while(solo.Phase==Phase.Draw) p.Tick();
+        int now=solo.Now,team=solo.Team;
+        for(int i=0;i<9000;i++) p.Tick();
+        Check(solo.Picking && solo.Turn.Ready==3 && solo.Now==now && solo.Team==team &&
+            solo.Hits.Count==0 && solo.Turn.Stub==0 && solo.Roll==0 && solo.Turn.Waited==0,"solo waits forever");
+        Check(!p.Stamp(0,8) && !p.Stamp(1,4) && !p.Press(7) && p.Stamp(1,5) && !p.Stamp(1,8),"one pick");
+        p.Tick();
+        Check(!solo.Picking && solo.Turn.Stub==0,"sealed spinner");
+        Check(!p.Stamp(1,7) && !p.Stamp(2,7),"no queue");
+        while(solo.Turn.Stub==0) p.Tick();
+        var t=solo.Turn;
+        Check(t.Step==TurnStep.Showing && t.Draws==1 && solo.Night.Valid(solo),"wheel opens once");
+
+        var net=Match.ForNight(731,Heroes(4),routes.Next()).WithTurns(true);
+        var s=net.State;
+        while(!s.Picking) net.Tick();
+        t=s.Turn;
+        net.Stamp(1,t.Id,5);
+        net.Stamp(3,t.Id,8);
+        for(int i=1;i<TurnTable.OnlineSeconds*Frame.Rate;i++) net.Tick();
+        Check(s.Picking && t.Ready==2 && t.Seconds==1 && t.TimedOut==0 && s.Night.Valid(s),"wait last tick");
+        net.Tick();
+        Check(t.TimedOut==5 && t.Picks[1]==5 && t.Picks[3]==8 && t.Ready==4 && !s.Picking && s.Night.Valid(s),"only missing");
+        int[] picks=t.Picks; t.Picks=new int[3]; Check(!s.Night.Valid(s),"missing seat"); t.Picks=picks;
+        int first=t.Order[0]; t.Order[0]=t.Order[1]; Check(!s.Night.Valid(s),"duplicate actor"); t.Order[0]=first;
+        t.Stub=5; Check(!s.Night.Valid(s),"early reveal"); t.Stub=0;
+        t.Totals[3]=1; Check(!s.Night.Valid(s),"impossible count"); t.Totals[3]=0;
+        t.Rare[1]=int.MaxValue; Check(!s.Night.Valid(s),"rare id"); t.Rare[1]=0;
+        Check(s.Night.Valid(s),"restore");
+
+        int seen=0,windows=0,casts=0,checks=0;
+        int[] rides=new int[6];
+        for(int count=2;count<=4;count++) for(int run=0;run<12;run++) {
+            var route=routes.Next();
+            uint seed=Seed(run+145);
+            var game=Match.ForNight(seed,Heroes(count),route,31).WithTurns();
+            var fast=Match.ForNight(seed,Heroes(count),route,31).WithTurns();
+            var timed=Match.ForNight(seed,Heroes(count),route,31).WithTurns(true);
+            s=game.State;
+            int stall=0;
+            while(s.Phase!=Phase.Result) {
+                if(s.Picking) {
+                    int id=s.Turn.Id;
+                    Check(timed.State.Picking && timed.State.Turn.Id==id,"turn sync");
+                    for(int seat=0;seat<count;seat++) {
+                        Check(game.Stamp(seat,id,5+(seat+id)%4),"legal pick");
+                        Check(!game.Stamp(seat,id,5),"no replacement");
+                    }
+                    for(int tick=0;tick<TurnTable.OnlineSeconds*Frame.Rate-1;tick++) timed.Tick();
+                    windows++;
+                }
+                int previous=s.Now;
+                game.Tick(); timed.Tick();
+                if(previous==s.Now) {
+                    Check(++stall<3 && s.Turn.Step==TurnStep.Spinning,"no hidden stall");
+                    continue;
+                }
+                stall=0;
+                Check(s.Night.Valid(s),"turn state "+s.Turn.Step+" "+s.Night.Key+" "+s.Now);
+                checks++;
+                if(s.Turn.Step==TurnStep.Showing && s.Turn.At==s.Now) {
+                    int ticket=s.Turn.Stub;
+                    Check(ticket==timed.State.Turn.Stub && s.Turn.Order.SequenceEqual(timed.State.Turn.Order),"same draw");
+                    if(ticket<=12) {
+                        seen|=1<<(ticket-1);
+                        Check(s.Turn.Rare[0]==ticket && s.Turn.When[0]==s.Turn.Number &&
+                            s.Turn.Where[0]==s.RoundKey,"rare log");
+                        if(ticket==1) {
+                            if(s.Night.Boss) Check(s.Enemy==1,"boss 1");
+                            else for(int j=0;j<s.Night.Pack.Count;j++) {
+                                var pack=s.Night.Pack;
+                                if((pack.InPlay&(1<<j))!=0) Check(pack.Life[j]==1,"live 1");
+                                if(pack.Joined[j]<0) Check(pack.Life[j]==s.Night.UnitHP(j),"wait intact");
+                            }
+                        }
+                        if(ticket==2) Check(s.Team==s.MaxTeam && s.Charge==s.Capacity,"refill");
+                        if(ticket==5) Check(s.Team==1 && s.Charge==0,"1 hp");
+                    } else if(ticket<=52) {
+                        int area=s.Night.Zone/5;
+                        bool good=ticket<=32;
+                        rides[area]|=good?1:2;
+                        if(area==5) Check(s.Turn.Order[good?count:0]==-1 && s.Charge==(good?s.Capacity:0),"train");
+                    }
+                }
+                if(s.Phase==Phase.Fight && !s.Between) {
+                    for(int j=0;j<count;j++) {
+                        game.Press(j,1+(j+s.Now)%4);
+                        game.React(j,1+(j+s.Now)%4);
+                    }
+                    if(s.Streak==0 && s.Actor>=0) Check(s.Verb==s.Turn.Picks[s.Actor],"seat card retained");
+                }
+                if(s.Latest?.At==s.Now || s.Age==0) {
+                    fast.NextNightBeat();
+                    Same(s,timed.State,true);
+                    Same(s,fast.State,false);
+                    if(s.Latest?.At==s.Now) casts++;
+                }
+            }
+        }
+        Check(seen==4095 && rides.All(x=>x==3),"all 12 events / 6 rides, both sides");
+        Console.WriteLine($"Turn checks · {checks} ticks, {windows} picks, {casts} hits, manual/timeout/skip parity, 12 events, 12 ride outcomes");
+        QuickTurns();
+    }
+
+    static void QuickTurns()
+    {
+        int mask=0,verified=0;
+        var seats=Enumerable.Range(0,4).Select(i=>new Seat {Hero=i,Name="알바"+i,Online=true}).ToArray();
+        for(int run=0;run<750;run++) {
+            var g=new Match(Seed(71+run),0,1,2,3).WithTurns();
+            var s=g.State;
+            var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
+                Self=0,Playing=true,Seats=seats,State=s};
+            if(run==0) {
+                var direct=new Match.RoundOdds(s).Simulate();
+                var repeat=RoundStart.Estimate(s,0).Simulate();
+                Check(repeat.Wins==direct.Wins && repeat.Titles==direct.Titles && s.Age==0,"odds re-entry");
+            }
+            while(true) {
+                if(s.Picking || s.Age==0 || s.Turn.At==s.Now || s.Latest?.At==s.Now || s.Phase==Phase.Result) {
+                    Check(view.IsValid(),"quick turn "+run+" "+s.Phase+" "+s.Stage+" "+s.Turn.Step+" "+s.Now);
+                    verified++;
+                }
+                if(s.Phase==Phase.Result) break;
+                if(s.Picking) for(int seat=0;seat<s.Count;seat++) g.Stamp(seat,s.Turn.Id,5+seat);
+                if(s.Turn.Step==TurnStep.Showing && s.Turn.Stub<=12) mask|=1<<(s.Turn.Stub-1);
+                g.Tick();
+            }
+        }
+        Check(mask==4095,"quick event coverage");
+        Console.WriteLine($"Quick turns · {verified} frames, 750 games, all rare tickets, odds + recording");
+    }
+}

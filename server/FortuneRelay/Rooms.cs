@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns;
         public string Code => Room.Code;
     }
 
@@ -24,6 +24,7 @@ public sealed partial class Rooms
         internal int Run;
         internal Match Session;
         internal NightRoutes Routes;
+        internal bool TurnExpedition;
         internal bool Expedition => Routes!=null;
         internal int Shelf => Expedition?Clients.Aggregate(1,(bits,c)=>bits|c.Shelf):0;
         internal Reading Readers;
@@ -78,19 +79,21 @@ public sealed partial class Rooms
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
-            if(packet.SupportsStreets && ((uint)packet.Shelf>31 || (uint)packet.Pin>16))
+            bool expeditionCapable=packet.SupportsStreets || packet.SupportsTurns;
+            if(expeditionCapable && ((uint)packet.Shelf>31 || (uint)packet.Pin>16))
                 return (null,0,"원정 수첩을 확인해 줘.");
             if(packet.Protocol!=Wire.Protocol) return (null,0,Wire.VersionError);
             Room room;
             if(packet.Op=="create") {
                 if(active.Count>=(invite==null?64:1)) return (null,0,"비어 있는 경기장이 없어.");
-                if(packet.Expedition && !packet.SupportsStreets) return (null,0,Wire.VersionError);
-                room=new Room { Code=invite??Code(), Routes=packet.Expedition?new NightRoutes(seed()):null };
+                if(packet.Expedition && !expeditionCapable) return (null,0,Wire.VersionError);
+                room=new Room { Code=invite??Code(), Routes=packet.Expedition?new NightRoutes(seed()):null,
+                    TurnExpedition=packet.Expedition && packet.SupportsTurns };
                 active.Add(room.Code,room);
             } else {
                 if(packet.Code==null || !active.TryGetValue(packet.Code,out room))
                     return (null,0,"방 코드를 다시 확인해 줘.");
-                if(room.Expedition && !packet.SupportsStreets)
+                if(room.Expedition && (!expeditionCapable || room.TurnExpedition!=packet.SupportsTurns))
                     return (null,0,"막차 원정 방이야. 친구와 같은 버전으로 접속해 줘.");
                 if(packet.Op=="resume") {
                     if(string.IsNullOrEmpty(packet.Ticket)) return (null,0,"복귀할 때 쓴 입장권이 필요해.");
@@ -99,6 +102,9 @@ public sealed partial class Rooms
                     // A resumed client must still understand the active match.
                     if(room.Session?.State.AllowPayback==true && !packet.SupportsPayback)
                         return (null,0,Wire.VersionError);
+                    if(room.Session?.State.Turn!=null && !packet.SupportsTurns)
+                        return (null,0,Wire.VersionError);
+                    seat.SupportsTurns=packet.SupportsTurns;
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
@@ -114,6 +120,7 @@ public sealed partial class Rooms
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
             var client=new Client { Room=room,Connection=++serial };
             client.SupportsLobby=packet.SupportsLobby;
+            client.SupportsTurns=packet.SupportsTurns;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -149,6 +156,7 @@ public sealed partial class Rooms
         int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
         r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf):
             Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
+        if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true);
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -227,6 +235,8 @@ public sealed partial class Rooms
                 c.Public.Ready=msg.Value==1;
                 TryStart(r);
             }
+            if(msg.Op=="stamp" && msg.Run==r.Run)
+                r.Session?.Stamp(r.Clients.IndexOf(c),msg.Screen,msg.Value);
             if(msg.Op=="press") Press(c,msg.Value);
             if(msg.Op=="react" && r.Session!=null) r.Session.React(r.Clients.IndexOf(c),msg.Value);
             return true;
@@ -239,6 +249,7 @@ public sealed partial class Rooms
     {
         var r=c.Room;
         if(verb<1 || verb>8 || r.Session?.State.Phase!=Phase.Fight) return;
+        if(r.Session.State.Turn!=null && (verb>=5 || r.Session.State.Between)) return;
         if(r.Session.Press(r.Clients.IndexOf(c),verb)) c.BufferedPress=0;
         else c.BufferedPress=Match.PreferGesture(c.BufferedPress,verb);
     }
@@ -248,7 +259,7 @@ public sealed partial class Rooms
         for(int i=0;i<r.Clients.Count;i++) {
             var c=r.Clients[i];
             if(c.BufferedPress==0) continue;
-            if(!c.Public.Online || r.Session?.State.Phase!=Phase.Fight ||
+            if(!c.Public.Online || r.Session?.State.Phase!=Phase.Fight || r.Session.State.Between ||
                r.Session.Press(i,c.BufferedPress)) c.BufferedPress=0;
         }
     }

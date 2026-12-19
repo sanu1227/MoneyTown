@@ -50,6 +50,7 @@ namespace Sillyeok
         Match(uint seed,int[] heroes,bool preview,bool allowPayback=true,NightState expedition=null)
         {
             if (heroes == null || heroes.Length < 2 || heroes.Length > 4) throw new ArgumentException("2~4 players");
+            turnSeed=seed;
             fortune = new DrawBag(seed);
             tickets = new DrawBag(seed ^ 0x78f24b31u);
             feet = new DrawBag[heroes.Length];
@@ -84,6 +85,7 @@ namespace Sillyeok
         void SetRound(int stage,int rule)
         {
             var s=State;
+            s.Turn?.Reset(s.Count);
             s.Stage=stage;
             s.Rule=rule;
             s.Enemy=s.MaxEnemy=Technique.Health(stage,s.Count);
@@ -136,10 +138,12 @@ namespace Sillyeok
         {
             var s=State;
             if(s.Phase!=Phase.Fight || seat<0 || seat>=s.Count || verb<1 || verb>8) return false;
+            if(s.Turn!=null && (s.Between || verb>4)) return false;
             var f=s.Players[seat];
             if(s.Now-f.MoveAt<Frame.MoveTicks) return false;
             Move(seat,verb);
             f.Inputs++;
+            if(s.Turn!=null) return true;
             if(s.Actor==seat && Technique.IsBasic(s.Cause)) s.Verb=PreferGesture(s.Verb,verb);
             else if(s.Partner==seat && verb>=5) s.PartnerVerb=verb;
             else hands[seat]=PreferGesture(hands[seat],verb);
@@ -181,6 +185,7 @@ namespace Sillyeok
         {
             var s=State;
             if(s.Phase==Phase.Result) return;
+            if(s.Between) { StepTurn(); return; }
             s.Now++;
             if(s.Phase==Phase.Replay) {
                 if(night!=null && s.Night.GiftRound && s.Age==6*Frame.Rate)
@@ -221,6 +226,10 @@ namespace Sillyeok
         void Prepare()
         {
             var s=State;
+            if(s.Turn!=null && next==schedule.Length && s.PhaseTicks<Frame.Limit) {
+                NewTurn();
+                return;
+            }
             used=0;
             s.Roll++;
             s.Streak=0;
@@ -239,17 +248,10 @@ namespace Sillyeok
                 s.TargetAt=s.PhaseTicks+Technique.Windup(s.Cause,true);
                 return;
             }
-            if(next==schedule.Length) {
-                for(int i=0;i<schedule.Length;i++) schedule[i]=i-1;
-                for(int i=schedule.Length-1;i>0;i--) {
-                    int j=fortune.Pick(i+1), tmp=schedule[i];
-                    schedule[i]=schedule[j];
-                    schedule[j]=tmp;
-                }
-                next=0;
-            }
+            if(next==schedule.Length) Shuffle();
+            if(s.Turn!=null) s.Turn.Position=next;
             s.Actor=schedule[next++];
-            if(s.Actor>=0) s.Verb=TakeGesture(s.Actor);
+            if(s.Actor>=0) s.Verb=s.Turn!=null?s.Turn.Picks[s.Actor]:TakeGesture(s.Actor);
             bool rival=s.Actor<0;
             if(night!=null) s.Night.Pack.Prepare(fortune,rival);
             bool opener=rival && ++enemyMoves==1 && s.Rule==MarketRule.Entrance;
@@ -281,10 +283,12 @@ namespace Sillyeok
                     s.Partner=(s.Actor+1+fortune.Pick(s.Count-1))%s.Count;
                     // A step still suppresses the partner's next automatic shuffle.
                     // Only a deliberate gesture is spent on the assist.
-                    if(hands[s.Partner]>=5) s.PartnerVerb=TakeGesture(s.Partner);
+                    if(s.Turn!=null) s.PartnerVerb=s.Turn.Picks[s.Partner];
+                    else if(hands[s.Partner]>=5) s.PartnerVerb=TakeGesture(s.Partner);
                     amount+=2;
                 } else s.Spotlight=face==ActionOdds.Faces || (face==odds.Attack+odds.Misfire && !rival);
                 value=odds.Heals(face)?amount:-amount;
+                if(!rival && s.Turn!=null) TurnTable.Card(s,tricks,ref target,ref value);
             }
             s.Healing=value>0;
             int lead=Technique.Windup(s.Cause,s.Spotlight);
@@ -362,7 +366,8 @@ namespace Sillyeok
             var s=State;
             if(night!=null) { ResolveNight(); return; }
             bool basic=Technique.IsBasic(s.Cause);
-            if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==MarketRule.Popular) target=s.Favorite;
+            if((basic || s.Cause==Technique.Echo) && target>=0 && s.Rule==MarketRule.Popular &&
+                !(s.Actor>=0 && (s.Turn?.Stub==7 || s.Turn?.Stub==12))) target=s.Favorite;
             if(s.Cause==Technique.Pouch) value=fortune.Pick(2)==0?-Technique.PouchValue:Technique.PouchValue;
             if(basic) {
                 s.BasicCount++;
@@ -402,6 +407,7 @@ namespace Sillyeok
             }
             if(s.Hits.Count==12) s.Hits.RemoveAt(0);
             s.Hits.Add(hit);
+            s.Turn?.Register(hit);
             if(trialHits==null) {
                 RoundReceipt.Record(receipts,s,hit);
                 if(hit.Order==0) candidate=new Moment();

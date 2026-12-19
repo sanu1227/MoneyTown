@@ -14,6 +14,7 @@ namespace Sillyeok
             if(s.Phase==Phase.Draw) s.Now=s.Since+s.DrawTicks-1;
             else if(s.Phase==Phase.Replay) s.Now=s.Since+s.Night.Replay-1;
             else if(s.Phase==Phase.Fight) {
+                SkipToAction();
                 while(s.Now-s.SlowAt<22 && s.PhaseTicks+1<s.TargetAt) Tick();
                 int wait=s.TargetAt-s.PhaseTicks-1;
                 if(wait>0) { s.Now+=wait; s.PhaseTicks+=wait; }
@@ -28,12 +29,14 @@ namespace Sillyeok
             readonly NightState opening;
             readonly int[] heroes;
             readonly int rule,team;
+            readonly bool turns;
             public readonly int Key;
             public readonly string RunId;
             public NightOdds(Frame view)
             {
                 if(view?.Night==null || view.Phase!=Phase.Draw) throw new ArgumentException("night intro only");
                 heroes=Array.ConvertAll(view.Players,p=>p.Hero);
+                turns=view.Turn!=null;
                 rule=view.Rule; team=view.Team;
                 opening=view.Night.Snapshot();
                 Key=opening.Key; RunId=opening.Id;
@@ -54,6 +57,7 @@ namespace Sillyeok
             {
                 var n=opening.Snapshot();
                 var trial=new Match(seed,heroes,true,false,n);
+                if(turns) trial.WithTurns();
                 var s=trial.State;
                 trial.SetRound(n.Boss?2:n.Round==0?0:1,rule);
                 s.Team=team;

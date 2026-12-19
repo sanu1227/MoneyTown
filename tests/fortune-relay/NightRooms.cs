@@ -26,18 +26,21 @@ internal static class NightRooms
                 snapshots++;
                 return report;
             }
-            void Post(int who,string op,int value=0,int when=-1) {
-                var cmd=new Request { Op=op,Value=value,Run=when<0?run:when,Ticket="stripped",Name="stripped" };
+            void Post(int who,string op,int value=0,int when=-1,int turn=0) {
+                var cmd=new Request { Op=op,Value=value,Run=when<0?run:when,Screen=turn,Ticket="stripped",Name="stripped" };
                 var forward=cmd.GuestCommand();
                 Check(forward!=null && forward.Ticket==null && forward.Name==null,"routing "+op);
                 Check(rooms.Receive(clients[who],ids[who],forward),op);
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsStreets=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
-                if(i==0) Check(rooms.Enter(new Request {Op="join",Protocol=Wire.Protocol,Code=invite}).error!=null,"old guest");
+                if(i==0) {
+                    Check(rooms.Enter(new Request {Op="join",Protocol=Wire.Protocol,Code=invite}).error!=null,"old guest");
+                    Check(rooms.Enter(new Request {Op="join",Protocol=Wire.Protocol,Code=invite,SupportsStreets=true}).error!=null,"real time guest");
+                }
                 Check(View(i).Seats[i].Pin==i,"badge");
             }
             Check(View().Shelf==(1<<size)-1,"shared shelf");
@@ -79,7 +82,9 @@ internal static class NightRooms
                         for(int j=0;j<31;j++) rooms.Tick();
                         var request=new Request {Op="resume",Protocol=Wire.Protocol,Code=invite,Ticket=saved.Ticket};
                         Check(rooms.Enter(request).error!=null,"legacy resume");
-                        request.SupportsStreets=true; request.SupportsLobby=true;
+                        request.SupportsStreets=true;
+                        Check(rooms.Enter(request).error!=null,"real time resume");
+                        request.SupportsStreets=false; request.SupportsTurns=true; request.SupportsLobby=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -94,6 +99,22 @@ internal static class NightRooms
                         int reward=View().State.Night.Kits[0].Unwrapped;
                         Check(n.Kits[0].Gifts.Contains(reward),"unwrap");
                         opened=true;
+                    }
+                    Check(s.Turn?.Online==true,"online turns");
+                    if(s.Picking) {
+                        int id=s.Turn.Id;
+                        Post(0,"stamp",5,run-1,id);
+                        Post(0,"stamp",6,run,id-1);
+                        Post(0,"stamp",7,run,id+1);
+                        Post(0,"stamp",4,run,id);
+                        Check(View(1).State.Turn.Ready==0,"late, future or invalid stamps");
+                        for(int i=0;i<size;i++) {
+                            Post(i,"stamp",5+i,run,id);
+                            Post(i,"stamp",8-i,run,id);
+                        }
+                        var locked=View(1).State.Turn;
+                        Check(locked.Ready==size && locked.Picks.SequenceEqual(Enumerable.Range(5,size)) &&
+                            locked.Stub==0 && locked.Step==TurnStep.Picking,"single sealed pick per seat");
                     }
                     if(s.Phase==Phase.Fight) Post(0,"press",1+ticks%8);
                     for(int t=0;t<13;t++) rooms.Tick();
@@ -113,6 +134,6 @@ internal static class NightRooms
             Check(zones==(1<<30)-1 && !View().Playing && View().Code==invite,"regroup");
         }
         Check(peak<32768,"payload");
-        Console.WriteLine($"NIGHT ROOMS PASS | 2-4 players × 5 runs, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
+        Console.WriteLine($"NIGHT ROOMS PASS | turns, 2-4 players × 5 runs, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
     }
 }

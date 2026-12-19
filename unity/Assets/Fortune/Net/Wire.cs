@@ -10,9 +10,9 @@ namespace Sillyeok
         public string Op, Code, Ticket, Name;
         public int Hero, Value, Protocol, Run, Screen;
         // Optional protocol-6 capability advertised with the first hello.
-        // A separate capability key makes both 0.16 hosts and 0.16 guests
-        // decline a mixed expedition without affecting quick games.
-        public bool SupportsLobby, SupportsPayback, SupportsStreets, Expedition;
+        // New clients send only SupportsTurns. Older expedition relays require
+        // SupportsStreets, so mixed versions decline in either direction.
+        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, Expedition;
         public int Shelf, Pin;
         public bool Veteran;
 
@@ -25,7 +25,7 @@ namespace Sillyeok
         // Never forward a second hello, ticket or code as a gameplay action.
         public Request GuestCommand()
         {
-            if(FilmCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run, Screen=Screen };
+            if(Op=="stamp" || FilmCommand(Op)) return new Request { Op=Op, Value=Value, Run=Run, Screen=Screen };
             if(Reading.IsCommand(Op) || NightCommand(Op) || Op=="next") return new Request { Op=Op, Value=Value, Run=Run };
             if(Op=="leave" || Op=="choose" || Op=="ready" || Op=="react" || Op=="press")
                 return new Request { Op=Op, Value=Value };
@@ -228,7 +228,7 @@ namespace Sillyeok
                 s.Players[s.Actor].LastSeal!=s.Cause)) return false;
             if(s.Phase==Phase.Fight && (s.Hits.Count<s.Streak ||
                 !ValidEvent(s.Hits,s.Hits.Count,s.Rule,s.Actor,s.Cause,s.Streak,s.Cue))) return false;
-            if(!Bingo.Valid(s) || !RoundStart.Valid(s)) return false;
+            if(!TurnState.Valid(s) || !Bingo.Valid(s) || !RoundStart.Valid(s)) return false;
             if((uint)s.Repaid>3 || (s.Repaid!=0 && (s.Rule!=MarketRule.Payback || s.Phase==Phase.Draw)))
                 return false;
             if(s.Cause==Technique.Payback && s.Phase==Phase.Fight &&

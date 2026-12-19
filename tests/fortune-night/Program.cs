@@ -19,6 +19,7 @@ internal static partial class NightChecks
     {
         var time=Stopwatch.StartNew();
         Invariants();
+        TurnChecks();
         CheckPacks();
         CheckOutlook();
         Rehearsals();
@@ -32,7 +33,7 @@ internal static partial class NightChecks
         Console.WriteLine("Rarest parts: "+string.Join(", ",Enumerable.Range(0,224).OrderBy(i=>(double)Fired[i]/Math.Max(1,Owned[i])).Take(14).Select(i=>i+"="+Fired[i]+"/"+Owned[i])));
         Console.WriteLine("Finals: "+string.Join(", ",Enumerable.Range(0,5).Select(i=>103+4*i).Select(i=>C.Stage[i]+" "+StageWins[i]+"/"+Seen[i])));
         var watch=Stopwatch.StartNew();
-        var game=Match.ForNight(Seed(74),Heroes(4),new NightRoutes(112).Next());
+        var game=Match.ForNight(Seed(74),Heroes(4),new NightRoutes(112).Next()).WithTurns();
         var odds=new Match.NightOdds(game.State);
         var chance=odds.Simulate();
         Console.WriteLine($"Forecast {chance.WinPercent}% / {chance.HomePercent}% · {watch.ElapsedMilliseconds}ms");
@@ -47,9 +48,10 @@ internal static partial class NightChecks
         int wins=0, overtime=0, fourth=0, battles=0, slips=0, launches=0, goals=0;
         int[] lengths=new int[runs],groups=new int[4],won=new int[4],stars=new int[6];
         var cast=Heroes(count);
+        var totals=new int[5];
         for(int i=0;i<runs;i++) {
             var route=routes.Next();
-            var game=Match.ForNight(Seed(i+1),cast,route,31);
+            var game=Match.ForNight(Seed(i+1),cast,route,31).WithTurns();
             var s=game.State;
             var n=s.Night;
             try {
@@ -97,6 +99,7 @@ internal static partial class NightChecks
                 Check(n.Tickets>=0 && n.Tickets<=5 && n.Final && s.Won==(s.Enemy==0),"result");
                 battles+=visits;
                 lengths[i]=s.Now;
+                for(int k=0;k<totals.Length;k++) totals[k]+=s.Turn.Totals[k];
                 stars[n.Tickets]++;
                 if(s.Won) wins++;
                 foreach(var k in n.Kits) {
@@ -123,6 +126,7 @@ internal static partial class NightChecks
         }
         Array.Sort(lengths);
         Console.WriteLine($"{count}P × {runs} · escape {100.0*wins/runs:0.00}% · {(double)battles/runs:0.00} fights · seconds avg {lengths.Average()/20:0} p10 {lengths[runs/10]/20} p50 {lengths[runs/2]/20} p90 {lengths[runs*9/10]/20}");
+        Console.WriteLine($"Turns {totals.Sum()} ({(double)totals.Sum()/runs:0.00}/run), count {string.Join("/",totals)} · rate {string.Join(" ",totals.Select(t=>(100.0*t/totals.Sum()).ToString("0.000")+"%"))}");
         Console.WriteLine($"Tickets {string.Join("/",stars)}, launch self {goals}/{launches} · KO {slips} · overtime {overtime}/{battles} · chain4 {fourth}");
         Console.WriteLine("Escape no boost/form/set/both "+string.Join(" ",Enumerable.Range(0,4).Select(j=>(100.0*won[j]/Math.Max(groups[j],1)).ToString("0.00")+"%")));
     }

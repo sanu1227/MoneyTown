@@ -8,46 +8,50 @@ namespace Sillyeok
     {
         readonly Match match;
         readonly int human;
-        readonly DrawBag timing,echo,banter;
+        readonly DrawBag timing,echo,banter,stamps;
+        int gatherTicks,turnId;
         int echoCue,echoAt;
         readonly int[] nextMove=new int[4];
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
 
-        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1)
+        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false)
         {
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
             human=seat;
             timing=new DrawBag(seed^0xbb67ae85u);
             echo=new DrawBag(seed^0x3c6ef372u);
             banter=new DrawBag(seed^0xa54ff53au);
+            stamps=new DrawBag(seed^0xab1f978cu);
             match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
+            if(turns) match.WithTurns();
         }
 
         // Run the very same deal, fights and automatic parcels up to the final
         // draw. No choices, saved rewards or extra random calls are involved.
-        public static PracticeRound BossTrial(uint seed,int seat,int[] route,int shelf=1)
+        public static PracticeRound BossTrial(uint seed,int seat,int[] route,int shelf=1,bool turns=false)
         {
-            return Rehearse(seed,seat,route,23,shelf);
+            return Rehearse(seed,seat,route,23,shelf,turns);
         }
 
-        public static PracticeRound StreetTrial(uint seed,int seat,int zone,int shelf=1)
+        public static PracticeRound StreetTrial(uint seed,int seat,int zone,int shelf=1,bool turns=false)
         {
             if((uint)zone>=NightCatalog.Zone.Length) throw new ArgumentOutOfRangeException(nameof(zone));
             var route=new NightRoutes(seed^0x1a67e6d3u).Next();
             route[zone/5]=zone;
-            return Rehearse(seed,seat,route,4*(zone/5),shelf);
+            return Rehearse(seed,seat,route,4*(zone/5),shelf,turns);
         }
 
-        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf)
+        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf,bool turns)
         {
             if(route==null) throw new ArgumentNullException(nameof(route));
-            var game=new PracticeRound(seed,seat,route,shelf);
+            var game=new PracticeRound(seed,seat,route,shelf,turns);
             var s=game.State;
             var n=s.Night;
             // Fast-forward real fights before enabling the local stop rule.
             // The practice flag must never travel in a network snapshot.
             while(n.Key<key) game.match.NextNightBeat();
+            s.Turn?.Reset(s.Count,true);
             n.Rehearsal=true;
             n.TriggerCount=0;
             for(int i=0;i<s.Count;i++) {
@@ -67,6 +71,7 @@ namespace Sillyeok
 
         public bool Wish(int pick) => match.Wish(human,pick);
         public bool OpenGift() => match.OpenGift(human);
+        public bool Stamp(int turn,int verb) => match.Stamp(human,turn,verb);
         public bool Press(int value) => match.Press(human,value);
         public bool React(int cue)
         {
@@ -95,21 +100,29 @@ namespace Sillyeok
 
         public void Tick()
         {
-            match.Tick();
             var s=State;
+            if(s.Picking) {
+                var t=s.Turn;
+                if(turnId!=t.Id) { turnId=t.Id; gatherTicks=0; }
+                if(gatherTicks<10) gatherTicks++;
+                for(int i=1;i<4;i++) {
+                    int actor=(human+i)%4;
+                    if(gatherTicks==3*i) match.Stamp(actor,t.Id,5+stamps.Pick(4));
+                }
+            }
+            match.Tick();
             if(s.Night!=null && s.Night.GiftRound && s.Phase!=Phase.Fight)
                 for(int i=0;i<4;i++) if(i!=human) {
                     if(s.Phase==Phase.Draw && s.Age==24+i*12) match.Wish(i,1+banter.Pick(3));
                     if(s.Phase==Phase.Replay && s.Age==32+i*17) match.OpenGift(i);
                 }
-            if(s.Phase!=Phase.Fight) return;
-            if(s.Age==0) {
-                for(int i=0;i<4;i++) nextMove[i]=14+i*9+timing.Pick(9);
+            if(s.Phase!=Phase.Fight || s.Between) return;
+            if(s.Age==0 || (s.Turn!=null && s.Turn.Number==1 && s.Turn.At==s.Now)) {
+                for(int i=0;i<4;i++) nextMove[i]=s.Age+14+i*9+timing.Pick(9);
                 nextChat=echoCue=0;
                 replyFrom=-1;
                 return;
             }
-
             var hit=s.Latest;
             for(int i=0;i<4;i++) {
                 if(i==human || s.Age<nextMove[i] || s.Actor==i || s.Partner==i) continue;

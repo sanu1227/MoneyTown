@@ -1,0 +1,128 @@
+using System;
+
+namespace Sillyeok
+{
+    // A complete reconnectable turn. The wheel seed and unopened results never
+    // enter a frame. Seat -1 is the enemy side; scores slot 0 is that side.
+    [Serializable]
+    public sealed class TurnState
+    {
+        public TurnStep Step;
+        public bool Online;
+        public int Id, Number, Waited, At, Stub, Star=-1, Position=-1, TimedOut;
+        public int TeamChange, FoeChange, PowerChange;
+        public int[] Order, Picks, Team, Foe, Hits;
+        public int[] Totals=new int[5];
+        // The last four rare tickets, newest first. Keep across a change of venue.
+        public int[] Rare=new int[4], Where=new int[4], When=new int[4];
+        public bool Picking => Step==TurnStep.Picking;
+        public bool Paused => Step!=TurnStep.Acting;
+        public Surprise Kind => TurnTable.Kind(Stub);
+        public int Seconds => TurnTable.OnlineSeconds-Waited/Frame.Rate;
+        public int Ready {
+            get {
+                int count=0;
+                foreach(int p in Picks) if(p!=0) count++;
+                return count;
+            }
+        }
+        public int SpecialCount => Totals[1]+Totals[2]+Totals[3];
+        public int Draws => SpecialCount+Totals[0]+Totals[4];
+        public bool Chosen(int seat) => (uint)seat<Picks.Length && Picks[seat]>0;
+
+        internal void Reset(int count,bool restart=false)
+        {
+            if(Order==null) {
+                Order=new int[count+1]; Picks=new int[count];
+                Team=new int[count+1]; Foe=new int[count+1]; Hits=new int[count+1];
+            }
+            if(restart) {
+                Id=0; Array.Clear(Totals,0,5); Array.Clear(Rare,0,4);
+                Array.Clear(Where,0,4); Array.Clear(When,0,4);
+            }
+            Step=TurnStep.None;
+            Number=Waited=At=Stub=TimedOut=0;
+            Star=Position=-1;
+            ClearResults();
+            Array.Clear(Picks,0,count);
+            for(int i=0;i<=count;i++) Order[i]=i-1;
+        }
+        internal void Begin(int now)
+        {
+            Id++; Number++;
+            Waited=Stub=TimedOut=0; Star=Position=-1;
+            Array.Clear(Picks,0,Picks.Length);
+            Step=TurnStep.Picking; At=now;
+        }
+        internal void ClearResults()
+        {
+            TeamChange=FoeChange=PowerChange=0;
+            Array.Clear(Team,0,Team.Length);
+            Array.Clear(Foe,0,Foe.Length);
+            Array.Clear(Hits,0,Hits.Length);
+        }
+        internal void Record(int key)
+        {
+            Totals[(int)Kind]++;
+            if(Stub>TurnTable.Rare) return;
+            for(int i=3;i>0;i--) { Rare[i]=Rare[i-1]; Where[i]=Where[i-1]; When[i]=When[i-1]; }
+            Rare[0]=Stub; Where[0]=key; When[0]=Number;
+        }
+        internal void Register(Impact h)
+        {
+            if(Position<0 || h.Cause==Technique.Overtime) return;
+            int slot=Order[Position]+1;
+            Hits[slot]++;
+            if(h.To<0) Foe[slot]+=h.Delta; else Team[slot]+=h.Delta;
+        }
+
+        public static bool Valid(Frame s)
+        {
+            // A protocol-6 quick host predating turns omits this field.
+            if(s.Turns==null || s.Turns.Length==0) return true;
+            if(s.Turns.Length!=1) return false;
+            int count=s.Count;
+            var t=s.Turn;
+            if(t==null || t.Order?.Length!=count+1 || t.Picks?.Length!=count ||
+                t.Team?.Length!=count+1 || t.Foe?.Length!=count+1 || t.Hits?.Length!=count+1 ||
+                t.Totals?.Length!=5 || t.Rare?.Length!=4 || t.Where?.Length!=4 || t.When?.Length!=4 ||
+                (uint)t.Step>(uint)TurnStep.Landing || (uint)t.Id>12000 || (uint)t.Number>t.Id ||
+                (uint)t.At>s.Now || (uint)t.Waited>TurnTable.OnlineSeconds*Frame.Rate ||
+                (uint)t.Stub>TurnTable.Tickets || (uint)t.TimedOut>=(1<<count) ||
+                (t.Stub==12?(uint)t.Star>=count:t.Star!=-1) || t.Position< -1 || t.Position>count ||
+                t.PowerChange< -s.Capacity || t.PowerChange>s.Capacity ||
+                t.TeamChange< -s.MaxTeam || t.TeamChange>s.MaxTeam ||
+                t.FoeChange< -s.MaxEnemy || t.FoeChange>s.MaxEnemy) return false;
+            int seen=0;
+            for(int i=0;i<=count;i++) {
+                int a=t.Order[i];
+                if(a< -1 || a>=count || (seen&(1<<(a+1)))!=0 || (uint)t.Hits[i]>4 ||
+                    t.Team[i]< -320 || t.Team[i]>320 || t.Foe[i]< -320 || t.Foe[i]>320) return false;
+                seen|=1<<(a+1);
+                if(i<count && (t.Picks[i]!=0 && (t.Picks[i]<5 || t.Picks[i]>8))) return false;
+            }
+            foreach(int n in t.Totals) if((uint)n>t.Id) return false;
+            int pending=t.Picking || t.Step==TurnStep.Spinning?1:0;
+            if(t.Draws+pending!=t.Id || (pending!=0 && t.Stub!=0) ||
+                (t.Picking && (t.TimedOut!=0 || t.Seconds<=0))) return false;
+            for(int i=0;i<4;i++) {
+                bool used=i<t.SpecialCount;
+                if((uint)t.Rare[i]>TurnTable.Rare || (t.Rare[i]>0)!=used ||
+                    (uint)t.Where[i]>s.RoundKey || (uint)t.When[i]>t.Id || (t.When[i]!=0)!=used) return false;
+            }
+            if(s.Phase==Phase.Draw) return t.Step==TurnStep.None && t.Number==0 && t.Ready==0 && t.Position==-1 && t.Stub==0;
+            if(t.Step==TurnStep.None || t.Number==0 || (t.Step!=TurnStep.Picking && t.Ready!=count)) return false;
+            if(t.Paused && (s.Phase!=Phase.Fight || s.Actor!=-1 || s.Partner!=-1 || s.Streak!=0 ||
+                s.Cause!=Technique.Basic || s.Spotlight || s.Double || s.TargetAt!=s.PhaseTicks+1)) return false;
+            int age=s.Now-t.At;
+            switch(t.Step) {
+                case TurnStep.Picking: return t.Position==-1 && age==0;
+                case TurnStep.Spinning: return t.Position==-1 && age<TurnTable.Spin;
+                case TurnStep.Showing: return t.Position==-1 && t.Stub>0 && age<TurnTable.Duration(t.Stub);
+                case TurnStep.Landing: return t.Position==count && t.Stub>0 && age<TurnTable.Landing;
+                default: return t.Stub>0 && t.Position>=0 && (s.Phase!=Phase.Fight || s.Streak!=0 ||
+                    s.Cause==Technique.Overtime || t.Order[t.Position]==s.Actor);
+            }
+        }
+    }
+}

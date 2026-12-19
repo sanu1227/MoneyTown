@@ -1,0 +1,132 @@
+using System;
+
+namespace Sillyeok
+{
+    public sealed partial class Match
+    {
+        readonly uint turnSeed;
+        DrawBag wheel, tricks;
+
+        // The old room format still plays old quick matches. New clients, the
+        // solo game and their estimators explicitly opt into the same rules.
+        public Match WithTurns(bool online=false)
+        {
+            var s=State;
+            if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
+            wheel=new DrawBag(turnSeed^0xb8f310a1u);
+            tricks=new DrawBag(turnSeed^0x053a2b79u);
+            var t=new TurnState {Online=online};
+            s.Turns=new[]{t};
+            t.Reset(s.Count);
+            return this;
+        }
+
+        // Bind an intent to one specific turn. A repeat, a delayed packet from
+        // a previous turn and an attempt to change a stamped card all fail.
+        public bool Stamp(int seat,int turn,int verb)
+        {
+            var s=State;
+            var t=s.Turn;
+            if(t==null || s.Phase!=Phase.Fight || !t.Picking || (uint)seat>=s.Count ||
+                turn!=t.Id || verb<5 || verb>8 || t.Chosen(seat)) return false;
+            t.Picks[seat]=verb;
+            s.Players[seat].Inputs++;
+            return true;
+        }
+
+        void Shuffle()
+        {
+            for(int i=0;i<schedule.Length;i++) schedule[i]=i-1;
+            for(int i=schedule.Length-1;i>0;i--) {
+                int j=fortune.Pick(i+1),tmp=schedule[i];
+                schedule[i]=schedule[j]; schedule[j]=tmp;
+            }
+            next=0;
+        }
+
+        void Gather()
+        {
+            var s=State;
+            Shuffle();
+            var t=s.Turn;
+            Array.Copy(schedule,t.Order,schedule.Length);
+            t.Begin(s.Now);
+        }
+
+        void NewTurn()
+        {
+            var s=State;
+            s.Actor=s.Partner=-1;
+            s.Spotlight=s.Double=s.Healing=false;
+            s.Verb=s.PartnerVerb=s.Streak=0;
+            s.Cue=SealCue.None;
+            s.Cause=Technique.Basic;
+            s.TargetAt=s.PhaseTicks+1;
+            if(night!=null) s.Night.Pack.Acting=-1;
+            if(s.Turn.Number==0) Gather();
+            else { s.Turn.Step=TurnStep.Landing; s.Turn.At=s.Now; }
+        }
+
+        void FillMissing()
+        {
+            var t=State.Turn;
+            for(int i=0;i<State.Count;i++) if(!t.Chosen(i)) {
+                t.Picks[i]=5+feet[i].Pick(4);
+                t.TimedOut|=1<<i;
+            }
+        }
+
+        void StepTurn()
+        {
+            var s=State;
+            var t=s.Turn;
+            if(t.Picking) {
+                // The combat clock is completely stopped. Even a long human
+                // pause cannot spend the overtime limit, change the popular
+                // target, consume an outcome or age the save/replay clock.
+                if(t.Ready<s.Count) {
+                    if(!t.Online || ++t.Waited<TurnTable.OnlineSeconds*Frame.Rate) return;
+                    FillMissing();
+                }
+                t.ClearResults();
+                t.Step=TurnStep.Spinning; t.At=s.Now;
+                return;
+            }
+            int age=++s.Now-t.At;
+            if(t.Step==TurnStep.Landing) {
+                if(age>=TurnTable.Landing) Gather();
+                return;
+            }
+            if(t.Step==TurnStep.Spinning) {
+                if(age<TurnTable.Spin) return;
+                t.Step=TurnStep.Showing; t.At=s.Now;
+                t.Stub=1+wheel.Pick(TurnTable.Tickets);
+                if(t.Stub==12) t.Star=tricks.Pick(s.Count);
+                t.Record(s.RoundKey);
+                if(t.Kind!=Surprise.Normal) TurnTable.Apply(s);
+                Array.Copy(t.Order,schedule,schedule.Length);
+                return;
+            }
+            if(age<TurnTable.Duration(t.Stub)) return;
+            t.Step=TurnStep.Acting; t.At=s.Now;
+            Prepare();
+        }
+
+        // Forecast and fast-forward use the exact same transition code, only
+        // skipping inert presentation ticks. The reveal is never sampled twice.
+        internal void SkipToAction()
+        {
+            var t=State.Turn;
+            while(t!=null && t.Paused && State.Phase==Phase.Fight) {
+                switch(t.Step) {
+                    case TurnStep.Picking: FillMissing(); break;
+                    case TurnStep.Landing: State.Now=t.At+TurnTable.Landing-1; break;
+                    case TurnStep.Spinning: State.Now=t.At+TurnTable.Spin-1; break;
+                    case TurnStep.Showing: State.Now=t.At+TurnTable.Duration(t.Stub)-1; break;
+                    default: throw new InvalidOperationException("invalid turn");
+                }
+                StepTurn();
+            }
+        }
+    }
+}
