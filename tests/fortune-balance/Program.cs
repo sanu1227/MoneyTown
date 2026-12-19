@@ -6,7 +6,12 @@ using Sillyeok;
 var format=(CultureInfo)CultureInfo.InvariantCulture.Clone();
 format.NumberFormat.PercentPositivePattern=1;
 CultureInfo.CurrentCulture=format;
-if(args.Length>0 && args[0]=="--openings") return OpeningStudy.Run(args);
+bool turns=args.Length>0 && args[0]=="--turns";
+if(turns) {
+    args=args[1..];
+    Console.WriteLine("동시 선택 턴제 · 선택 대기 제외");
+}
+if(args.Length>0 && args[0]=="--openings") return OpeningStudy.Run(args,turns);
 int games=10_000,forecast=0,skip=0;
 bool bands=args.Length>=3 && args[2]=="--bands";
 if(args.Length>4 || (args.Length>=3 && !bands) ||
@@ -14,7 +19,7 @@ if(args.Length>4 || (args.Length>=3 && !bands) ||
    (args.Length>1 && (!int.TryParse(args[1],out forecast) || forecast<0 || forecast>games)) ||
    (bands && forecast==0) ||
    (args.Length==4 && (!int.TryParse(args[3],out skip) || skip<0 || skip>int.MaxValue-games))) {
-    Console.Error.WriteLine("사용법  FortuneBalance [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수] [--bands [건너뛸 판 수]]");
+    Console.Error.WriteLine("사용법  FortuneBalance [--turns] [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수] [--bands [건너뛸 판 수]]");
     return 2;
 }
 if(bands) Console.WriteLine($"추첨 순번 {skip+1:N0}~{skip+games:N0} · 10%p 간격, 하한 포함 · 100%는 마지막 구간에 포함");
@@ -27,9 +32,12 @@ for(int n=2;n<=4;n++) {
     var paid=new PaybackForecasts();
     int wins=0,overtime=0,lines=0;
     long total=0;
+    long[] tickets=new long[TurnTable.Categories.Length];
+    int rareGames=0;
     var distribution=new int[games];
     for(int run=0;run<games;run++) {
         var match=new Match(unchecked((uint)(skip+run+1)*2654435761u),heroes);
+        if(turns) match.WithTurns();
         var f=match.State;
         int first=f.Rule;
         while(f.Phase!=Phase.Result) {
@@ -50,7 +58,7 @@ for(int n=2;n<=4;n++) {
             bool seal=false,four=false,extra=false;
             int paybacks=0,mask=0;
             while(f.Phase==Phase.Fight) {
-                match.Tick();
+                QuickInput.Advance(match);
                 var h=f.Latest;
                 if(h==null || h.At!=f.Now) continue;
                 seal|=Technique.IsSeal(h.Cause);
@@ -72,6 +80,11 @@ for(int n=2;n<=4;n++) {
             openers[first].Observe(f.Stage>0 || f.Won,f.Won);
             for(int i=0;i<=f.Stage;i++) estimates[i].Observe(i<f.Stage || f.Won,f.Won);
         }
+        if(turns) {
+            if(f.Turn.Draws!=f.Turn.Id) throw new InvalidOperationException("턴 추첨 횟수 불일치");
+            for(int i=0;i<tickets.Length;i++) tickets[i]+=f.Turn.Totals[i];
+            if(f.Turn.SpecialCount>0) rareGames++;
+        }
         if(f.Won) wins++;
         if(new BingoView(f.Bingo).Total>0) lines++;
         distribution[run]=f.Now;
@@ -81,6 +94,11 @@ for(int n=2;n<=4;n++) {
     double p90=distribution[(games*9-1)/10]/(double)Frame.Rate;
     Console.WriteLine($"{n}인  우승 {(double)wins/games:P2}  평균 {(double)total/games/Frame.Rate:F1}초  " +
         $"90백분위 {p90:F1}초  빙고 {(double)lines/games:P2}  끝장 추첨 {overtime:N0}회");
+    if(turns) {
+        long count=tickets.Sum();
+        Console.WriteLine($"  평균 {count/(double)games:F2}턴 · 희귀 사건 한 번 이상 {rareGames/(double)games:P3} · 전체 {count:N0}턴");
+        Console.WriteLine("  "+string.Join(" · ",tickets.Select((value,i)=>$"{TurnTable.Categories[i]} {value/(double)count:P3}")));
+    }
     foreach(var pair in rounds) Console.WriteLine($"  {Roster.Rules[pair.Key]}  {pair.Value}");
     foreach(var pair in openers) Console.WriteLine($"  확률표 · {Roster.Rules[pair.Key]}  {pair.Value}");
     paid.Print();
@@ -90,6 +108,20 @@ for(int n=2;n<=4;n++) {
     }
 }
 return 0;
+
+// Use the same stamp as the player. Choosing on the first available tick
+// removes waiting time, but still runs every reveal, hit and regroup.
+static class QuickInput
+{
+    public static void Advance(Match match)
+    {
+        var f=match.State;
+        if(f.Picking) for(int seat=0;seat<f.Count;seat++)
+            if(!match.Stamp(seat,f.Turn.Id,5+(seat+f.Turn.Id)%4))
+                throw new InvalidOperationException("동시 선택에 실패했습니다.");
+        match.Tick();
+    }
+}
 
 sealed class Round
 {

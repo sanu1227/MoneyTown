@@ -49,12 +49,12 @@ static class OpeningStudy
         }
     }
 
-    public static int Run(string[] args)
+    public static int Run(string[] args,bool turns)
     {
         int skip=0;
         if(args.Length<2 || args.Length>3 || !int.TryParse(args[1],out int count) || count<1 || count>1_000_000 ||
             (args.Length==3 && (!int.TryParse(args[2],out skip) || skip<0 || skip>int.MaxValue-count))) {
-            Console.Error.WriteLine("사용법  FortuneBalance --openings 인원별판수 [건너뛸판수]");
+            Console.Error.WriteLine("사용법  FortuneBalance [--turns] --openings 인원별판수 [건너뛸판수]");
             return 2;
         }
         Console.WriteLine($"예선 공개 조건 대조 · 추첨 순번 {skip+1:N0}~{skip+count:N0} · 조건마다 {Trials:N0}회");
@@ -67,6 +67,7 @@ static class OpeningStudy
             int titles=0,passes=0;
             for(int i=0;i<count;i++) {
                 var game=new Match(unchecked((uint)(skip+i+1)*2654435761u),heroes);
+                if(turns) game.WithTurns();
                 var f=game.State;
                 var key=Key(f);
                 if(!forecasts.TryGetValue(key,out var draw)) {
@@ -76,7 +77,7 @@ static class OpeningStudy
                 total.Read(draw);
                 subset.Read(draw);
                 // The trial summary is shared. Play each separate game all the way to its own result.
-                while(f.Phase!=Phase.Result) game.Tick();
+                while(f.Phase!=Phase.Result) QuickInput.Advance(game);
                 bool passed=f.Stage>0;
                 total.Observe(passed,f.Won);
                 subset.Observe(passed,f.Won);
