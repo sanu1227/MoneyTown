@@ -336,7 +336,10 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(!menu,"night clip interrupted");
                 var h=game.Latest;
-                if(InFight && Street && visibleUnits!=0) seen|=1<<(int)Trip.Goal;
+                if(InFight && Street && visibleUnits!=0) {
+                    CheckStreetSigns(Trip.Key);
+                    seen|=1<<(int)Trip.Goal;
+                }
                 if(Street && h!=null && game.Now==h.At+HitBeat.Flight) {
                     if(Trip.Pack.Trail[game.Hits.Count-1].Spill!=0) seen|=32;
                     if(Trip.Pack.LastEntry==h.At) seen|=64;

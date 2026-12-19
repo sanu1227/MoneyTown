@@ -155,6 +155,18 @@ namespace Sillyeok
                 " surfaces="+C.Bits(surfaces));
         }
 
+        void CheckStreetSigns(int step)
+        {
+            for(int k=0;k<roadSignCount;k++) {
+                for(int seat=0;seat<game.Count;seat++)
+                    if(nameplates[seat].Overlaps(roadSigns[k]))
+                        CheckThat(false,"sign behind player name "+step+" at "+game.Now);
+                for(int key=0;key<keyCount;key++)
+                    if(k>=keyCount && roadSigns[k].Overlaps(roadSigns[key]))
+                        CheckThat(false,"sign behind key "+step+" at "+game.Now);
+            }
+        }
+
         IEnumerator CheckStreetTrial()
         {
             var end=new WaitForEndOfFrame();
@@ -286,7 +298,7 @@ namespace Sillyeok
             CheckThat(options.Exists(c=>c.Id=="start" && c.Active),"can start expedition");
             Practice(seed);
             yield return end;
-            int battles=0,legs=0;
+            int battles=0,legs=0,signFrames=0;
             bool strong=false,chain=false,swap=false,flight=false;
             while(game.Phase!=Phase.Result && battles<24) {
                 var n=Trip;
@@ -367,10 +379,11 @@ namespace Sillyeok
                         reinforced=true;
                         Shot("entry"+step);
                     }
-                    if(!n.Boss && !splashed && age==4 && n.Pack.Trail[n.Pack.Trail.Count-1].Spill!=0) {
+                    if(!n.Boss && (age==4 || age==7) && n.Pack.Trail[n.Pack.Trail.Count-1].Spill!=0) {
                         yield return end;
-                        splashed=true;
-                        Shot("sweep"+step);
+                        CheckStreetSigns(step);
+                        signFrames++;
+                        if(!splashed) { splashed=true; Shot("sweep"+step); }
                     }
                     if(!captured && n.Boss && age==3 && game.Hits.Count>=5) {
                         yield return end;
@@ -462,6 +475,8 @@ namespace Sillyeok
             Select("nightSolo"); yield return end;
             Select("start"); yield return end;
             CheckThat(OnNight && Trip.Key==0 && Notes.Shifts==6,"new run keeps permanent progress");
+            CheckThat(signFrames>0,"missing splash frames");
+            Debug.Log("FESTIVAL_ROAD_SIGNS_OK frames="+signFrames);
             string first="FESTIVAL_NIGHT_OK battles="+battles+" shelves="+Notes.Shelf+" items="+Notes.Found+
                 " used="+Notes.Activated+" pin="+Notes.Pin+" seeds="+seed;
             // Settle other ordinary runs in the isolated probe save. Only the

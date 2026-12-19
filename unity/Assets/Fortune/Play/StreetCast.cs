@@ -9,6 +9,14 @@ namespace Sillyeok
         int contactUnit,visibleUnits,clearedUnits;
         readonly int[] streetHP=new int[6];
         readonly float[] unitOpacity=new float[6];
+        // Two keys, one telegraph and at most three secondary numbers.
+        readonly Rect[] roadSigns=new Rect[6];
+        int roadSignCount,keyCount;
+
+        void ReserveSign(float x,float y,float w,float h)
+        {
+            roadSigns[roadSignCount++]=new Rect(x-w/2,y-h/2,w,h);
+        }
 
         static readonly string[] Roads={
             "TrailPrizes","TrailCoins","TrailStitches","TrailPonies","TrailSpring",
@@ -42,6 +50,7 @@ namespace Sillyeok
             var contact=beat.Hit==null?new StreetContact {By=-1,To=-1}:p.Trail[beat.Index];
             contactUnit=contact.To>=0?contact.To:contact.By>=0?contact.By:Mathf.Max(0,p.Acting);
             visibleUnits=clearedUnits=0;
+            roadSignCount=keyCount=0;
             for(int i=0;i<p.Count;i++) {
                 int flag=1<<i;
                 float birth=p.Joined[i]>0?tick-p.Joined[i]-HitBeat.Flight:100;
@@ -222,7 +231,11 @@ namespace Sillyeok
                 ui.Words(letter,x-71,barY-11,30,31,19,Sun,opacity:fade);
             }
             ui.Words(hp.ToString(),x+34,barY-11,42,31,19,White,border:2,opacity:fade);
-            if((n.Marks&(1<<i))!=0) StreetKey(x,y-f.Lift-w-25,1,fade);
+            if((n.Marks&(1<<i))!=0) {
+                StreetKey(x,y-f.Lift-w-25,1,fade);
+                ReserveSign(x,y-f.Lift-w-25,60,38);
+                keyCount++;
+            }
         }
 
         void StreetKey(float x,float y,float scale,float opacity=1)
@@ -245,18 +258,31 @@ namespace Sillyeok
                 var c=p.Trail[beat.Index];
                 float t=Mathf.Clamp01(beat.Motion/8f);
                 for(int i=0;i<p.Count;i++) if((c.Spill&(1<<i))!=0) {
-                    var at=cast[BossSlot+i].Chest;
+                    var target=cast[BossSlot+i];
+                    var at=target.Chest;
                     if(feedback>0) {
                         ui.Star(at,73-48*t,t*45,1-t);
                         ui.Oval(at.x,at.y,43+144*t,43+144*t,Sun,5*(1-t),1-t);
                     }
                     float fade=p.Down[i]==beat.Hit.At?1-Smooth((beat.Age-3)/3):1-Smooth((beat.Age-5)/5);
-                    ui.Words("−1",at.x-46,at.y-96-24*t,92,62,39,Sun,border:3,opacity:fade);
+                    if(fade<=0) continue;
+                    // Keep the gold key in place. Its splash number goes on
+                    // the other side from the red attack warning.
+                    bool marked=(Trip.Marks&(1<<i))!=0;
+                    bool alert=!Replay && game.Actor<0 && p.Acting==i;
+                    float dx=marked || alert?(at.x<102?66:-66):0;
+                    float x=Mathf.Clamp(at.x+dx,36,1564);
+                    float crown=target.Ground.y-target.Lift-target.Size;
+                    float y=Mathf.Max(183,Mathf.Min(at.y-65,crown-25)-24*t);
+                    ReserveSign(x,y,65,52);
+                    ui.Words("−1",x-46,y-31,92,62,39,Sun,border:3,opacity:fade);
                 }
             }
             if(!Replay && game.Actor<0 && StreetWindup) {
                 var f=cast[BossSlot+p.Acting];
-                float x=f.Ground.x+((Trip.Marks&(1<<p.Acting))!=0?51:0),y=f.Ground.y-f.Size-f.Lift-30;
+                float dx=(Trip.Marks&(1<<p.Acting))==0?0:f.Ground.x<102?-59:59;
+                float x=f.Ground.x+dx,y=f.Ground.y-f.Size-f.Lift-30;
+                ReserveSign(x,y,48,48);
                 ui.Oval(x,y,44,44,Ink);
                 ui.Oval(x,y,36,36,Chili);
                 ui.Words("!",x-22,y-23,44,43,30,White);

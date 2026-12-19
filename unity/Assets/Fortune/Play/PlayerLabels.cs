@@ -10,7 +10,7 @@ namespace Sillyeok
         // Four speakers fit in fixed storage, even with every warning visible.
         sealed class LabelSpace
         {
-            readonly Rect[] occupied=new Rect[28];
+            readonly Rect[] occupied=new Rect[36];
             int count,bodies;
             float width,height,minY;
             public Rect Best { get; private set; }
@@ -188,6 +188,7 @@ namespace Sillyeok
             labelSpace.Block(new Rect(1380,0,220,189));
             if(chainVisible || Replay) labelSpace.Block(new Rect(430,0,732,151));
             if(numberRect.width>0) labelSpace.Block(numberRect);
+            if(Street) for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
             for(int i=0;i<game.Count;i++) {
                 Tag(i);
                 balloons[i]=default;
