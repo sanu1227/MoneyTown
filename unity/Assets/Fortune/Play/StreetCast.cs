@@ -222,26 +222,49 @@ namespace Sillyeok
             if(hp<=0) return;
             BandPatch(i,x,y-f.Lift,w,fade);
             if(n.Detour!=0) DetourMarker(i,x,y-f.Lift,w,fade);
-            float barY=y+9;
-            int max=n.UnitHP(i);
-            ui.Box(x-51,barY-3,102,18,Ink,4,fade);
-            ui.Box(x-47,barY,94,11,0x5e2943,2,fade);
-            if(beat.Landed && beat.BarTrail>0 && beat.Damaging) {
-                var c=n.Pack.Trail[beat.Index];
-                float loss=c.To==i?-c.MainChange(beat.Hit.Delta):(c.Spill&(1<<i))!=0?1:0;
-                if(loss>0) ui.Box(x-47,barY,94*Mathf.Min(1,(hp+loss*beat.BarTrail)/max),11,0xffb15e,2,fade);
-            }
-            ui.Box(x-47,barY,94f*hp/max,11,Chili,2,fade);
-            for(int j=1;j<max;j++) ui.Box(x-48+94f*j/max,barY,2,11,Ink,1,.58f*fade);
-            string letter=UnitLetter(i);
-            if(letter!="") {
-                ui.Oval(x-56,barY+5,29,29,Ink,0,fade);
-                ui.Words(letter,x-71,barY-11,30,31,19,Sun,opacity:fade);
-            }
-            ui.Words(hp.ToString(),x+34,barY-11,42,31,19,White,border:2,opacity:fade);
             if((n.Marks&(1<<i))!=0) {
                 StreetKey(x,y-f.Lift-w-25,1,fade);
                 ReserveSign(x,y-f.Lift-w-25,60,38,true);
+            }
+        }
+
+        // Keep the number on its own dark tab, even when a charge, foreground
+        // rail or spotlight crosses a second unit. A/B match the hit log.
+        Rect UnitGauge(int i)
+        {
+            var p=cast[BossSlot+i].Ground;
+            bool twins=UnitLetter(i)!="";
+            float width=twins?145:125;
+            return new Rect(p.x-width*.5f,p.y+4,width,26);
+        }
+
+        void StreetLife(HitBeat beat)
+        {
+            var n=Trip;
+            for(int i=0;i<n.Units;i++) {
+                if((visibleUnits&(1<<i))==0 || streetHP[i]<=0 || unitOpacity[i]<=0) continue;
+                float fade=unitOpacity[i];
+                int hp=streetHP[i],max=n.UnitHP(i);
+                string letter=UnitLetter(i);
+                var box=UnitGauge(i);
+                float x=box.xMax-120,barY=box.y+7;
+                const float span=81;
+                ui.Box(box.x,box.y,box.width,box.height,Ink,6,fade);
+                if(letter!="") ui.Words(letter,box.x+1,box.y-3,24,31,20,Sun,opacity:fade);
+                ui.Box(x,barY,span,12,0x59273f,2,fade);
+                if(beat.Landed && beat.BarTrail>0 && beat.Damaging) {
+                    var c=n.Pack.Trail[beat.Index];
+                    int loss=c.To==i?-c.MainChange(beat.Hit.Delta):(c.Spill&(1<<i))!=0?1:0;
+                    if(loss>0) ui.Box(x,barY,span*Mathf.Min(1,(hp+loss*beat.BarTrail)/max),12,0xffce6a,2,fade);
+                }
+                float filled=span*hp/max;
+                ui.Box(x,barY,filled,12,Chili,2,fade);
+                ui.Box(x+1,barY,filled-1,3,0xff9895,1,fade*.84f);
+                // At small window sizes avoid turning longer gauges into stripes.
+                int step=max<=10?1:5;
+                for(int j=step;j<max;j+=step)
+                    ui.Box(x-1+span*j/max,barY,1.6f,12,Ink,1,fade*(j%5==0?.9f:.5f));
+                ui.Words(hp.ToString(),box.xMax-40,box.y-3,39,31,22,hp*4<=max?Sun:White,opacity:fade);
             }
         }
 

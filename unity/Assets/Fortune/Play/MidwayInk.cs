@@ -18,6 +18,9 @@ namespace Sillyeok
         float X,Y,cos,sin,scale,dir;
         float Time => scene.Time;
         float Fire => scene.Pulse;
+        float Kick => scene.Spring;
+        float Jump => scene.Loose;
+        float Oops => scene.Mistake;
         int Lamp => scene.Light;
         int Zone => scene.Zone;
         float Left => scene.Left;

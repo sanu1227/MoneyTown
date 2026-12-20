@@ -65,8 +65,14 @@ namespace Sillyeok
             Ball(-20,14,10,Peach,Brown,2);
             Ball(20,14,10,Peach,Brown,2);
             E(0,-3,32,28,K); E(0,-4,29,25,Peach);
-            Dot(-12,-7,4,K); Dot(12,-7,4,K);
-            Dot(-13,-8,1.6f,White); Dot(11,-8,1.6f,White);
+            for(int i=-1;i<=1;i+=2) {
+                float x=12*i;
+                if(Oops>.24f) {
+                    L(x-4,-11,x+4,-3,3,K); L(x-4,-3,x+4,-11,3,K);
+                } else {
+                    Dot(x,-7,4,K); Dot(x-1,-8,1.6f,White);
+                }
+            }
             E(0,5,13,9,Cream); E(0,2,5,3,K);
             Arc(0,4,6,5,.1f,3,1.8f,K);
             T(-15,14,0,24,-15,34,Cherry);
@@ -79,30 +85,30 @@ namespace Sillyeok
                 case 0:
                     Cable(x,y-47,Slate);
                     At(x,y,1.1f+Fire*.13f,4*Sin(Time*1.8f));
-                    Claw(.27f+.19f*Sin(Time*3)+Fire*.54f);
-                    At(x,y+31+Fire*52,.72f+Fire*.1f,10*Sin(Time*2));
-                    Token(34,Time*2.6f);
+                    Claw(.27f+.19f*Sin(Time*3)+Fire*.54f+.62f*Oops+.14f*Kick);
+                    At(x+Kick*14,y+31+Fire*52+Jump*(24+29*Oops),.72f+Fire*.1f,10*Sin(Time*2)+Kick*38);
+                    Token(34,Time*2.6f+2*Jump);
                     Spark(17,-21,10+5*Sin(Time*5),White);
                     break;
                 case 1:
                     for(int i=-1;i<=1;i++) {
-                        At(x+68*i,y-19+34*Abs(i)+11*Sin(Time*3.8f-1.4f*i),i==0?1.06f:.71f,18*i);
+                        At(x+(68+19*Jump)*i,y-19+34*Abs(i)+11*Sin(Time*3.8f-1.4f*i)-Jump*(24-8*i),i==0?1.06f:.71f,18*i+41*Kick);
                         Glow(0,0,62,68,Gold,.43f);
-                        Token(37,Time*3.4f+i*.72f);
+                        Token(37,Time*3.4f+i*.72f+3*Kick);
                         Spark(-25,-26,12+5*Sin(Time*5+i),White);
                     }
                     break;
                 case 2:
                     Cable(x,y-31,Gold);
-                    At(x,y,1.1f+Fire*.23f,12*Sin(Time*1.4f));
+                    At(x,y,1.1f+Fire*.23f,12*Sin(Time*1.4f)+Kick*30);
                     Teddy();
                     break;
                 case 3:
                     Cable(x,y,Gold);
-                    At(x,y+Cos(Time*3)*10,1,6*Sin(Time*3),Left);
+                    At(x,y+Cos(Time*3)*10-16*Jump,1,6*Sin(Time*3)-Kick*19,Left);
                     for(int leg=0;leg<2;leg++) {
                         int side=2*leg-1;
-                        float stride=21*Sin(Time*5+PI*leg);
+                        float stride=21*Sin(Time*5+PI*leg)+side*Jump*19;
                         L(25*side,11,44*side+stride,41,19,K);
                         L(25*side,11,44*side+stride,41,11,Cream);
                         Dot(44*side+stride,41,9,K);
@@ -128,7 +134,7 @@ namespace Sillyeok
                     float jump=Abs(Sin(Time*3.4f));
                     Tile(0,48,108,15,6,Cherry);
                     for(int i=0;i<5;i++) Bulb((i-2)*20,47,4,Lamp,(i+(int)(Time*10))%3!=0);
-                    At(x,y+24-jump*45,1+Fire*.15f,-32*Sin(Time*3f));
+                    At(x+Kick*29,y+24-jump*45-Jump*40,1+Fire*.15f,-32*Sin(Time*3f)+Kick*105);
                     Ball(0,0,37,Slate,Navy,5);
                     E(-6,-8,22,18,0x8fabe0);
                     Arc(-1,-1,31,31,3.65f,5.57f,6,White);

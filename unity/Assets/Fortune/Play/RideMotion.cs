@@ -9,6 +9,9 @@ namespace Sillyeok
         public readonly int Zone,Step,Turn,Light,Strength;
         public readonly float Time,Pulse,Progress,Left,Impact,ImpactAge,Wind,Pan,Roll;
         public readonly bool Active,Good,Spinning,Arena,Display;
+        // Local secondary motion. A loose item takes a single arc, fixtures
+        // overshoot their rest position on the way back. Never preview a roll.
+        public readonly float Spring,Loose,Mistake;
         internal RideMotion(int leg,StuntMotion stunt)
         {
             this=default;
@@ -66,6 +69,12 @@ namespace Sillyeok
                 Contact=point;
                 ImpactAge=beat.Age/11;
                 Impact=(1-ImpactAge)*(beat.Heavy?1:.61f)*strength*.5f;
+                if(!Active && strength>0 && (beat.Heavy || beat.Hit.Blunder)) {
+                    float scale=strength*.5f,age=ImpactAge;
+                    Spring=scale*Mathf.Sin(age*2.6f*Mathf.PI)*(1-age)*(1-age);
+                    Loose=scale*4*age*(1-age);
+                    if(beat.Hit.Blunder) Mistake=scale*(1-Mathf.SmoothStep(0,1,(age-.52f)*2.1f));
+                }
             }
         }
     }

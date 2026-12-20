@@ -96,10 +96,12 @@ namespace Sillyeok
             return h.Blocked==0 && h.Raw>=0?FloorSignal.Trigger:FloorSignal.Stop;
         }
 
+        static float MarkWidth(float size,bool opponent) => Mathf.Clamp(size*1.42f,139,opponent?345:245);
+
         void Accent(int slot,FloorSignal sign)
         {
             var f=cast[slot];
-            float w=Mathf.Clamp(f.Size*1.42f,139,slot>=BossSlot?345:245);
+            float w=MarkWidth(f.Size,slot>=BossSlot);
             ui.FloorMark(sign,f.Ground.x,f.Ground.y+3,w);
         }
     }

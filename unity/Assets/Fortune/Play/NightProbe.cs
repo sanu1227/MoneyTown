@@ -97,10 +97,93 @@ namespace Sillyeok
             CheckThat(page==Page.NightHome && !bossTrial && !studyOdds && !OnNight && Notes.Shifts==0,"return to real expedition");
         }
 
+        int edgeTests;
+        float closestInk=800;
+
+        // Freeze the decoration clock and isolate the moving prop from all
+        // floor effects. A real hit must change the prop itself, only on contact.
+        bool CheckAttraction()
+        {
+            var beat=new HitBeat(game,game.Now);
+            if(!beat.Landed || beat.Age!=2 || !beat.Heavy && !beat.Hit.Blunder) return false;
+            RideMotion Read(float age,int setting)
+            {
+                float tick=beat.Hit.At+HitBeat.Flight+age;
+                return new RideMotion(game,new HitBeat(game,tick),new Vector2(522,490),
+                    1.63f,tick,setting,0,rideTargets,0);
+            }
+            var visible=Read(2,2);
+            if(visible.Active) return false;
+            var early=Read(-.1f,2);
+            var quiet=Read(2,0);
+            var half=Read(2,1);
+            var late=Read(11,2);
+            bool Rest(RideMotion r) => r.Spring==0 && r.Loose==0 && r.Mistake==0;
+            CheckThat(Rest(early) && Rest(quiet) && Rest(late) && visible.Loose>0 && visible.Spring>0 &&
+                (visible.Mistake>0)==beat.Hit.Blunder && half.Loose==visible.Loose*.5f,
+                "prop response timing "+Trip.Zone);
+            using var first=new UnityEngine.UI.VertexHelper();
+            using var second=new UnityEngine.UI.VertexHelper();
+            new MidwayInk(first,early).Attraction(460,248);
+            new MidwayInk(second,visible).Attraction(460,248);
+            var a=new UIVertex();
+            var b=new UIVertex();
+            bool moved=first.currentVertCount!=second.currentVertCount;
+            for(int j=0;j<second.currentVertCount;j++) {
+                second.PopulateUIVertex(ref b,j);
+                CheckThat(b.position.sqrMagnitude<3000000,"finite scenery position");
+                if(moved) continue;
+                first.PopulateUIVertex(ref a,j);
+                if((b.position-a.position).sqrMagnitude>1) moved=true;
+            }
+            CheckThat(moved && second.currentVertCount<24000,"moving prop "+Trip.Zone);
+            return true;
+        }
+
+        void CheckInk()
+        {
+            // Same diagonal, ellipse and card mask, drawn once with a single
+            // sample and once through the actual souvenir pipeline.
+            void Chart(Board b)
+            {
+                b.Begin();
+                b.Box(0,0,1600,900,0);
+                b.Line(new Vector2(85,698),new Vector2(1526,217),7,0xffffff);
+                b.Oval(512,246,424,239,0xffffff,5);
+                b.Box(976,587,437,153,0xffffff,49);
+                b.End();
+            }
+            int Read(bool smooth,out int ink)
+            {
+                var sheet=NewsPrint.Render(this,Chart,smooth);
+                try {
+                    var data=sheet.GetPixels32();
+                    int edges=0;
+                    ink=0;
+                    foreach(var pixel in data) {
+                        int value=pixel.r;
+                        if(value>8 && value<247) edges++;
+                        ink+=value;
+                    }
+                    return edges;
+                } finally { Destroy(sheet); }
+            }
+            int hard=Read(false,out int before),soft=Read(true,out int after);
+            int samples=ParkCamera.Samples(1600,900);
+            CheckThat(before>15000000 && Mathf.Abs(before-after)<before*.02f,"unchanged ink coverage "+before+"/"+after+" edges="+hard+"/"+soft+" samples="+samples);
+            CheckThat(samples==1?soft==hard:soft>hard+1000,"smoothed contour "+samples+" "+hard+"/"+soft);
+            var camera=Camera.main;
+            CheckThat(camera.targetTexture==null && (QualitySettings.antiAliasing>1)==camera.allowMSAA,
+                "main camera restored");
+            Debug.Log("FESTIVAL_INK_OK samples="+samples+" hard="+hard+" soft="+soft+
+                " before="+before+" after="+after+" main="+QualitySettings.antiAliasing);
+        }
+
         // Exercise all five route cards without replacing any of the room's
         // spawns. The five runs together must visit all ninety normal fights.
         IEnumerator CheckStreets()
         {
+            CheckInk();
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             CheckNightArt();
@@ -110,6 +193,7 @@ namespace Sillyeok
             var deck=new NightRoutes(3271);
             nightRoutes=new NightRoutes(3271);
             int total=0,venues=0,goals=0,surfaces=0,rides=0,propMask=0,rideResults=0;
+            int gauges=0,twins=0,props=0,mishaps=0;
             var seen=new bool[C.Stage.Length];
             for(int run=0;run<5;run++) {
                 int[] route=deck.Next();
@@ -145,6 +229,13 @@ namespace Sillyeok
                             CheckThat(streetHP[unit]==n.Pack.Life[unit] && unitOpacity[unit]>.95f &&
                                 f.Ground.x-f.Size*.6f>0 && f.Ground.x+f.Size*.6f<1600 &&
                                 f.Ground.y<756 && f.Chest.y-f.Size*.6f>214,"visible unit "+stage+"/"+unit);
+                            var strip=UnitGauge(unit);
+                            CheckThat(strip.x>=0 && strip.xMax<=1600 && strip.yMax<=(game.Picking?587:734),
+                                "uncovered HP "+stage+"/"+unit+" "+strip);
+                            for(int prev=0;prev<unit;prev++) CheckThat(!strip.Overlaps(UnitGauge(prev)),
+                                "overlapping HP "+stage+"/"+unit);
+                            gauges++;
+                            if(UnitLetter(unit)!="") twins++;
                         }
                         Shot("street"+(n.Zone*3+n.Round).ToString("D2"),stage);
                     } else {
@@ -153,6 +244,16 @@ namespace Sillyeok
                     bool first=false,seenRide=false;
                     while((InFight || Replay) && game.Now<75000) {
                         StepPractice(local);
+                        int flag=1<<n.Zone;
+                        if(InFight && game.Latest!=null && game.Now==game.Latest.At+HitBeat.Flight+2 &&
+                            ((props&flag)==0 || game.Latest.Blunder && (mishaps&flag)==0) && CheckAttraction()) {
+                            props|=flag;
+                            if(game.Latest.Blunder) {
+                                mishaps|=flag;
+                                yield return end;
+                                Shot("flinch"+n.Zone.ToString("D2"));
+                            }
+                        }
                         if(n.Mounted(game) && game.TargetAt-game.PhaseTicks==16) {
                             int leg=n.Leg;
                             first=(propMask&(1<<leg))==0;
@@ -187,6 +288,11 @@ namespace Sillyeok
             CheckThat(total==90 && venues==30 && goals==31 && surfaces==63 && Array.TrueForAll(seen,v=>v),
                 "every venue, mission and floor");
             CheckThat(propMask==63 && rides>40 && rides==rideResults,"ride completeness "+rides+"/"+rideResults);
+            CheckThat(gauges>=180 && twins>0,"gauge coverage "+gauges+"/"+twins);
+            CheckThat(C.Bits(props)==30 && mishaps!=0,"venue responses "+C.Bits(props)+" "+props);
+            Debug.Log("FESTIVAL_PROPS_OK motion="+C.Bits(props)+" blunders="+C.Bits(mishaps));
+            CheckThat(edgeTests>=480 && closestInk>8.9f,"actor screen margins");
+            Debug.Log("FESTIVAL_GAUGES_OK openings="+gauges+" twins="+twins+" actors="+edgeTests+" closest="+closestInk);
             Debug.Log("FESTIVAL_RIDES_OK props=6 activations="+rides+" hits="+rideResults);
             Debug.Log("FESTIVAL_STREETS_OK streets="+total+" bosses="+venues+" goals="+C.Bits(goals)+
                 " surfaces="+C.Bits(surfaces));

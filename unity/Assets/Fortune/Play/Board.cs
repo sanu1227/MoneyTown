@@ -81,6 +81,7 @@ namespace Sillyeok
         {
             float next=fixedSize?1:Mathf.Min(Screen.width/1600f,Screen.height/900f);
             if(Scale==next) return;
+            if(!fixedSize) ParkCamera.Configure(Camera.main);
             Scale=next;
             paper.localScale=Vector3.one*Scale;
         }
@@ -181,6 +182,19 @@ namespace Sillyeok
 
 #if FESTIVAL_PROBE
         internal Text LastDropText => active.Labels[active.TextCount-1];
+        internal float ActorClearance(bool outlined)
+        {
+            var image=outlined && StreetInkReady?active.Stickers[active.StickerCount-1]:active.Drawings[active.ImageCount-1];
+            var rt=image.rectTransform;
+            var r=rt.rect;
+            float space=800;
+            for(int corner=0;corner<4;corner++) {
+                var point=new Vector3((corner&1)==0?r.xMin:r.xMax,corner<2?r.yMin:r.yMax);
+                float x=rt.anchoredPosition.x+(rt.localRotation*point).x;
+                space=Mathf.Min(space,Mathf.Min(x,1600-x));
+            }
+            return space;
+        }
 #endif
         internal void FootLight(float x,float y,float width,float height,float opacity)
         {
@@ -485,10 +499,10 @@ namespace Sillyeok
         public void Crew(int hero,int pose,float cx,float feet,float size,bool left=false,float lift=0,
             float tilt=0,int tint=White,float opacity=1,float rim=0,bool mine=false)
         {
-            string sheet=pose==4?"Windup":pose==5?"Finish":Roster.Art[hero];
+            string sheet=PoseFrame.CrewSheet(hero,pose);
             // Sihu's resting stance is the one drawing that faces left in the atlas.
             bool flip=hero==3 && pose==0?!left:left;
-            Actor(sheet,pose>=4?hero:pose,cx,feet,size,flip,lift,tilt,tint,opacity,rim,mine);
+            Actor(sheet,PoseFrame.CrewCell(hero,pose),cx,feet,size,flip,lift,tilt,tint,opacity,rim,mine);
         }
 
         public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0,

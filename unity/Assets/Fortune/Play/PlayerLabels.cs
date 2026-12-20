@@ -192,7 +192,11 @@ namespace Sillyeok
             labelSpace.Block(new Rect(1380,0,220,189));
             if(chainVisible || Replay) labelSpace.Block(new Rect(430,0,732,151));
             if(numberRect.width>0) labelSpace.Block(numberRect);
-            if(Street) for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
+            if(Street) {
+                for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
+                for(int i=0;i<Trip.Units;i++)
+                    if((visibleUnits&(1<<i))!=0 && streetHP[i]>0) labelSpace.Block(UnitGauge(i));
+            }
             for(int i=0;i<game.Count;i++) {
                 Tag(i);
                 balloons[i]=default;

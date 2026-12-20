@@ -39,12 +39,18 @@ namespace Sillyeok
             E(0,-8,34,39,Cream);
             Q(-34,-9,34,-9,35,35,-35,35,Cream);
             for(int i=0;i<3;i++) Dot((i-1)*24,35+wave,11,Cream);
-            E(-15,-10,6,12,K); E(13,-10,6,12,K);
-            Dot(-17,-15,2,White); Dot(11,-15,2,White);
+            Arc(0,-8,30,34,3.44f,4.86f,4,White);
+            for(int i=-1;i<=1;i+=2) {
+                float p=14*i;
+                E(p,-10,6+6*Oops,12+2*Oops,K);
+                if(Oops>0) E(p,-10,9*Oops,11*Oops,White);
+                E(p-2*Oops,-10,4,6,K);
+                Dot(p-2,-15,2,White);
+            }
             E(-23,3,6,3,Pink); E(24,3,6,3,Pink);
-            E(0,12,8,11,K); E(0,19,5,3,Cherry);
-            E(-38,8+wave,10,7,K); E(-37,8+wave,8,5,White);
-            E(38,8-wave,10,7,K); E(37,8-wave,8,5,White);
+            E(0,12+4*Oops,8+4*Oops,11+5*Oops,K); E(0,19+7*Oops,5+Oops,3,Cherry);
+            E(-38,8+wave-24*Jump,10,7,K); E(-37,8+wave-24*Jump,8,5,White);
+            E(38,8-wave-24*Jump,10,7,K); E(37,8-wave-24*Jump,8,5,White);
         }
         void Midnight(float x,float y)
         {
@@ -52,7 +58,7 @@ namespace Sillyeok
             switch(Zone) {
                 case 15:
                     Cable(x,y-38,Gold);
-                    At(x,y,1,12*scene.Wind);
+                    At(x,y,1,12*scene.Wind+23*Kick);
                     E(0,0,48,64,K); E(0,0,43,59,Gold);
                     E(0,0,36,52,K); E(0,0,33,48,Sky);
                     Q(-31,3,18,-39,25,-30,-27,23,White,.84f);
@@ -66,13 +72,17 @@ namespace Sillyeok
                 case 16:
                     for(int j=-1;j<=1;j++) {
                         float d=Sin(Time*2.43f+j*2f);
-                        At(x+92*j,y+d*21,j==0?1.03f:.61f,d*13);
+                        // The job stamp drops to y=198 on the right.
+                        // Duck underneath it before lifting both hands.
+                        float side=SmoothStep(0,1,InverseLerp(896,1090,x));
+                        float centre=Lerp(y+d*21-Jump*(18+8*j),264+d*9-Jump*(13+5*j),side);
+                        At(x+(92+24*Jump)*j,centre,j==0?1.03f:.61f,d*13+Kick*24*j);
                         Glow(0,0,81,93,Sky,.58f);
                         Ghost(d*3);
                     }
                     break;
                 case 17:
-                    At(x,y+14,1+Fire*.12f,-4*scene.Wind,Left);
+                    At(x,y+14,1+Fire*.12f,-4*scene.Wind-Kick*13,Left);
                     Q(76,-8,76,11,516,80+75*Sin(a),506,-126+99*Sin(a),Cream,.23f);
                     Q(76,-7,76,4,356,56+54*Sin(a),356,-60+67*Sin(a),White,.18f);
                     Tile(0,6,112,61,12,Navy,4);
@@ -85,10 +95,11 @@ namespace Sillyeok
                     break;
                 case 18:
                     At(x,y,1.04f);
+                    a+=.61f*Kick;
                     Cog(-69,6,39,-a,Peach);
                     Cog(4,-13,49,.77f*a,Gold);
                     Cog(73,13,36,-a,Peach);
-                    At(x+4,y-13,1,22*Sin(Time*2));
+                    At(x+4,y-13,1,22*Sin(Time*2)+51*Kick);
                     L(0,0,0,74,12,K);
                     L(0,0,0,74,6,Gold);
                     Ball(0,76,15,Gold,Peach);
@@ -109,7 +120,7 @@ namespace Sillyeok
                         float lastX=43*i,lastY=-16;
                         for(int j=0;j<5;j++) {
                             float nextX=i*(61+19*j);
-                            float nextY=15*Sin(j*7+Floor(Time*10))+.27f*j*j;
+                            float nextY=(15+20*Jump)*Sin(j*7+Floor(Time*10))+.27f*j*j;
                             L(lastX,lastY,nextX,nextY,9,Berry,.91f);
                             L(lastX,lastY,nextX,nextY,3,White);
                             lastX=nextX; lastY=nextY;

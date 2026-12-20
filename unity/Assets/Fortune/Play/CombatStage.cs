@@ -289,6 +289,7 @@ namespace Sillyeok
             if(strike) StrikeFlight(beat,point,push);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);
+            if(Street) StreetLife(beat);
             ui.NextGroup();
             LandingBurst(beat);
             numberRect=default;
@@ -329,10 +330,19 @@ namespace Sillyeok
         {
             for(int i=0;i<game.Count;i++) {
                 ref var f=ref cast[i];
-                float edge=f.Size*.49f;
-                f.Ground.x=Mathf.Clamp(f.Ground.x,edge+6,1594-edge);
+                // A sideways knockback rotates the whole trimmed sprite around
+                // its centre. Include the overlay stroke and the moving camera.
+                int hero=game.Players[i].Hero;
+                var frame=PoseFrame.At(PoseFrame.CrewSheet(hero,f.Pose),PoseFrame.CrewCell(hero,f.Pose));
+                float halfUnit=.5f*f.Size/PoseFrame.Cell;
+                float pad=Street?5:0,angle=f.Tilt*Mathf.Deg2Rad;
+                float w=(frame.Right-frame.Left)*halfUnit+pad,h=(frame.Bottom-frame.Top)*halfUnit+pad;
+                float c=Mathf.Abs(Mathf.Cos(angle)),s=Mathf.Abs(Mathf.Sin(angle));
+                float edge=Mathf.Max(w*c+h*s,TurnFight?MarkWidth(f.Size,false)*.5f:f.Size*.49f);
+                float top=(2*frame.Ground-frame.Top-frame.Bottom)*halfUnit+h*c+w*s;
+                f.Ground.x=Mathf.Clamp(f.Ground.x,edge+9-ui.ArenaOffset.x,1591-edge-ui.ArenaOffset.x);
                 f.Ground.y=Mathf.Clamp(f.Ground.y,Ring.Back-12,764);
-                f.Lift=Mathf.Min(f.Lift,Mathf.Max(0,f.Ground.y-134-f.Size*.92f));
+                f.Lift=Mathf.Min(f.Lift,Mathf.Max(0,f.Ground.y+ui.ArenaOffset.y-134-top));
                 spots[i]=f.Ground;
                 sizes[i]=f.Size;
                 lifts[i]=f.Lift;
@@ -367,6 +377,14 @@ namespace Sillyeok
                 if(i==me) ui.Oval(x,y+2,size*.95f,size*.21f,White,3);
             }
             ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
+#if FESTIVAL_PROBE
+            if(kind=="night" || kind=="turns") {
+                float margin=ui.ActorClearance(Street);
+                if(margin<8.9f) CheckThat(false,"cropped employee "+hero+"/"+f.Pose+" left="+margin);
+                edgeTests++;
+                closestInk=Mathf.Min(margin,closestInk);
+            }
+#endif
             if(strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
         }
     }

@@ -76,6 +76,9 @@ namespace Sillyeok
                 }}
             };
 
+        public static string CrewSheet(int hero,int pose) => pose==4?"Windup":pose==5?"Finish":Roster.Art[hero];
+        public static int CrewCell(int hero,int pose) => pose>=4?hero:pose;
+
         public static bool HasPoses(string sheet) => Poses.ContainsKey(sheet);
         public static PoseFrame At(string sheet,int cell) => Poses[sheet][cell];
     }

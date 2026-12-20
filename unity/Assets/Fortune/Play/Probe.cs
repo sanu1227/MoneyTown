@@ -153,23 +153,13 @@ namespace Sillyeok
         {
             // A hidden Windows player may skip presenting its swap chain. Render the live camera
             // to a same-size target so the test never reads a minimized window or the desktop.
-            var camera=Camera.main;
-            var saved=camera.targetTexture;
-            var previous=RenderTexture.active;
-            var buffer=RenderTexture.GetTemporary(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
-            var tex=new Texture2D(buffer.width,buffer.height,TextureFormat.RGB24,false);
+            var tex=ParkCamera.Capture(Camera.main,Screen.width,Screen.height);
             try {
-                camera.targetTexture=buffer;
-                Canvas.ForceUpdateCanvases();
-                camera.Render();
-                RenderTexture.active=buffer;
-                tex.ReadPixels(new Rect(0,0,buffer.width,buffer.height),0,0);
-                tex.Apply();
                 // The pause panel and the mat can share the same ink at the centre and corner.
                 // Sample the whole camera output and reject flat or nearly blank captures.
                 float dark=1,light=0;
                 for(int y=1;y<24;y+=2) for(int x=1;x<40;x+=2) {
-                    float level=tex.GetPixel(buffer.width*x/40,buffer.height*y/24).grayscale;
+                    float level=tex.GetPixel(tex.width*x/40,tex.height*y/24).grayscale;
                     dark=Mathf.Min(dark,level);
                     light=Mathf.Max(light,level);
                 }
@@ -189,9 +179,6 @@ namespace Sillyeok
                     }
                 }
             } finally {
-                camera.targetTexture=saved;
-                RenderTexture.active=previous;
-                RenderTexture.ReleaseTemporary(buffer);
                 Destroy(tex);
             }
         }

@@ -44,14 +44,7 @@ namespace Sillyeok
                 Glow(x,y,191,136,Lamp,.59f*Fire);
                 Glow(x,340,205,35,Lamp,.41f*Fire);
             }
-            switch(scene.Area) {
-                case 0: Arcade(x,y); break;
-                case 1: Coast(x,y); break;
-                case 2: Counter(x,y); break;
-                case 3: Midnight(x,y); break;
-                case 4: Parade(x,y); break;
-                default: Departure(x,y); break;
-            }
+            Attraction(x,y);
             At(0,0);
             if(!scene.Arena && Zone==26) PierPosts();
             if(scene.Strength!=0) Horizon();
@@ -63,6 +56,18 @@ namespace Sillyeok
             FloorMarks();
             if(scene.Road.Visible) RoadPaint(scene.Road);
             if(scene.Stunt.Scale>0) StuntProp(false);
+        }
+
+        internal void Attraction(float x,float y)
+        {
+            switch(scene.Area) {
+                case 0: Arcade(x,y); break;
+                case 1: Coast(x,y); break;
+                case 2: Counter(x,y); break;
+                case 3: Midnight(x,y); break;
+                case 4: Parade(x,y); break;
+                default: Departure(x,y); break;
+            }
         }
 
         void Horizon()

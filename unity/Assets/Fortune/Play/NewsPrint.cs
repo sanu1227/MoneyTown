@@ -15,17 +15,14 @@ namespace Sillyeok
         public static Texture2D Render(FestivalGame art,Font hand,ParkPhoto photo)
             => Render(art,b=>photo.Compose(b,hand));
 
-        internal static Texture2D Render(FestivalGame art,Action<Board> compose)
+        internal static Texture2D Render(FestivalGame art,Action<Board> compose,bool smooth=true)
         {
             const int width=1600,height=900;
-            var old=RenderTexture.active;
             var root=new GameObject("파도랜드 인쇄소");
-            Camera cam=null;
-            RenderTexture page=null;
-            Texture2D copy=null;
+            Board paper=null;
             try {
                 root.transform.position=new Vector3(0,0,-100);
-                cam=root.AddComponent<Camera>();
+                var cam=root.AddComponent<Camera>();
                 cam.enabled=false;
                 cam.clearFlags=CameraClearFlags.SolidColor;
                 cam.backgroundColor=Color.black;
@@ -34,27 +31,14 @@ namespace Sillyeok
                 cam.nearClipPlane=.1f;
                 cam.farClipPlane=3;
                 cam.allowHDR=false;
-                cam.allowMSAA=false;
-                page=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32);
-                cam.targetTexture=page;
-                var paper=new Board(root.transform,art,cam);
-                compose(paper);
-                Canvas.ForceUpdateCanvases();
-                cam.Render();
-                RenderTexture.active=page;
-                copy=new Texture2D(width,height,TextureFormat.RGB24,false);
-                copy.ReadPixels(new Rect(0,0,width,height),0,0,false);
-                copy.Apply(false,false);
-                return copy;
-            }
-            catch {
-                if(copy) UnityEngine.Object.Destroy(copy);
-                throw;
+                cam.allowMSAA=smooth;
+                return ParkCamera.Capture(cam,width,height,()=>{
+                    paper=new Board(root.transform,art,cam);
+                    compose(paper);
+                },smooth);
             }
             finally {
-                RenderTexture.active=old;
-                if(cam) cam.targetTexture=null;
-                if(page) RenderTexture.ReleaseTemporary(page);
+                paper?.Release();
                 root.SetActive(false);
                 UnityEngine.Object.Destroy(root);
             }

@@ -48,7 +48,7 @@ namespace Sillyeok
                     Tile(0,7,158,45,11,Cherry,4);
                     for(int j=0;j<6;j++) Bulb(j*24-60,10,7,Lamp,(j+(int)(Time*5))%4!=0);
                     for(int i=-1;i<=1;i++) {
-                        float height=-29-7*Sin(Time*5+i*2);
+                        float height=-29-7*Sin(Time*5+i*2)-Jump*(22-8*i);
                         if(i==0) {
                             Star(0,height-27,45,K,.22f*scene.Wind);
                             Star(0,height-27,38,Gold,.22f*scene.Wind);
@@ -62,13 +62,13 @@ namespace Sillyeok
                     Tile(0,-12,168,11,5,Gold);
                     break;
                 case 21:
-                    At(x,y-12);
+                    At(x,y-12-Jump*24,1+Kick*.15f,12*Kick);
                     Rocket(0,-4,Repeat(Time*.61f,1),0xff76bf);
                     Rocket(-151,24,Repeat(Time*.61f+.26f,1),Sky);
                     Rocket(157,5,Repeat(Time*.61f+.65f,1),Gold);
                     break;
                 case 22:
-                    At(x,y,1+Fire*.09f,5*Sin(Time*2.7f),Left);
+                    At(x+Kick*17,y+Jump*28,1+Fire*.09f,5*Sin(Time*2.7f)+26*Kick,Left);
                     for(int i=-1;i<=1;i+=2) {
                         L(7*i,3,74*i,-16,14,K);
                         L(8*i,2,75*i,-17,7,Cream);
@@ -90,7 +90,7 @@ namespace Sillyeok
                     for(int i=-1;i<=1;i++) {
                         float q=x+i*124;
                         Cable(q,y-25,Slate);
-                        At(q,y,1,32*Sin(Time*1.78f+i*1.67f));
+                        At(q,y,1,32*Sin(Time*1.78f+i*1.67f)+Kick*(i*19+6));
                         int c=i==-1?Pink:i==0?Sky:Gold;
                         Q(-23,13,23,13,119,382,-119,382,c,.18f+Fire*.1f);
                         Q(-11,13,11,13,63,324,-63,324,White,.095f);
@@ -105,10 +105,10 @@ namespace Sillyeok
                     }
                     break;
                 default:
-                    At(x,y,1,6*scene.Wind);
-                    Balloon(3,-35-7*scene.Wind,Teal,32,102);
-                    Balloon(-51+8*Sin(Time*2),-23,Cherry,28,79);
-                    Balloon(48+6*Cos(Time*2),-21,Pink,28,79);
+                    At(x,y,1,6*scene.Wind+14*Kick);
+                    Balloon(3,-35-7*scene.Wind-Jump*18,Teal,32,102+Jump*18);
+                    Balloon(-51+8*Sin(Time*2)-Jump*13,-23,Cherry,28,79);
+                    Balloon(48+6*Cos(Time*2)+Jump*15,-21,Pink,28,79);
                     Balloon(0,-6,Gold,29,57);
                     Parcel(0,62,54,37,Cherry);
                     break;
