@@ -59,11 +59,15 @@ function ticketAt(zone, number) {
     number, kind: categories[7], title: '6가지 중 하나', rate: 0.000006, color: 8,
     rule: '198번 50만 장 중 단 6장. 특집을 켜면 첫 길과 보스전의 첫 턴에 꼭 등장해.'
   };
+  if (number === 197) return {
+    number, kind: categories[8], title: '6가지 중 하나', rate: 0.0000006, color: 9,
+    rule: '197번 500만 장 중 딱 6장. 약관 체험을 켜면 각 보스전의 첫 턴에 한 장씩 서명해.'
+  };
   return ordinary(number);
 }
 
 function ordinary(number) {
-  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 73.499954,
+  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 73.4999534,
     rule: '추가 사건 없이 각자 행동해. 보스전에는 부업 도장도 여기서 써.', color: 5 };
 }
 
@@ -88,28 +92,47 @@ function signalStub(index) {
     title: names[index], rule: rules[index], quip: quips[index], color: 8, rate: 0.000001 };
 }
 
-// One slot at a time, just like the opening turns of the special show.
-// The street column and the boss column never remove one another's acts.
-function showSchedule(rng = Math.random) {
-  const spare = [0, 1].map(() => turnTickets.signal.names.map((_, i) => i));
+function clauseStub(index) {
+  const { names, rules, employee, reply } = turnTickets.clause;
+  if (!Number.isInteger(index) || index < 0 || index >= names.length) throw new RangeError('clause');
+  return { number: 197, suffix: String.fromCharCode(65 + index), kind: turnTickets.categories[8],
+    title: names[index], rule: rules[index], color: 9, rate: 0.0000001,
+    quip: [employee[index], reply[index]].map(text => text.replace(/\n/g,' ')).join('”　“') };
+}
+
+// Each venue draws from its own bag. A show has two venues, a waiver one.
+function tourSchedule(names, venues, stub, rng) {
+  const spare = Array.from({length:venues}, () => names.map((_, i) => i));
   const rows = [];
   function next() {
-    if (rows.length === 12) return null;
-    const pool = spare[rows.length % 2];
+    const pool = spare[rows.length % venues];
+    if (pool.length === 0) return null;
     const act = pool.splice(Math.floor(rng() * pool.length), 1)[0];
     rows.push(act);
-    return signalStub(act);
+    return stub(act);
   }
   return { next, rows, spare };
 }
 
-// Flatten the nested reels only in the field guide. Each of the 500,000
-// copies of 198 has one distinct index. All other old weights repeat ten times.
+function showSchedule(rng = Math.random) {
+  return tourSchedule(turnTickets.signal.names, 2, signalStub, rng);
+}
+
+function waiverSchedule(rng = Math.random) {
+  return tourSchedule(turnTickets.clause.names, 1, clauseStub, rng);
+}
+
+// Flatten the nested reels only in the field guide. Each of the 5,000,000
+// copies of 197 has one distinct index. All older weights repeat ten times.
 function drawTicket(zone, slot) {
-  if (!Number.isInteger(slot) || slot < 0 || slot >= 100000000) throw new RangeError('wheel');
+  if (!Number.isInteger(slot) || slot < 0 || slot >= 1000000000) throw new RangeError('wheel');
   const ticket = ticketAt(zone, 1 + slot % 200);
-  if (ticket.number === 198) {
+  if (ticket.number === 197) {
     const face = Math.floor(slot / 200);
+    return face < 6 ? clauseStub(face) : ordinary(197);
+  }
+  if (ticket.number === 198) {
+    const face = Math.floor(slot / 200) % 500000;
     return face < 6 ? signalStub(face) : ordinary(198);
   }
   const layer = Math.floor(slot / 100000) % 100, sub = slot % 100000;
@@ -124,7 +147,7 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.25.0 · NightChecks --shifts and --special 10000. Quick, regular, special × 2/3/4 seats,
+// 0.26.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
@@ -135,7 +158,10 @@ const measuredWins = [
   [7569, 6537, 5610, 4709, 2996, 1171],
   [6157, 5885, 5611, 5314, 4983, 4702],
   [6100, 5844, 5687, 5456, 5252, 4989],
-  [6354, 6091, 5854, 5750, 5584, 5346]
+  [6354, 6091, 5854, 5750, 5584, 5346],
+  [5297, 5224, 5173, 5130, 5116, 5045],
+  [5370, 5195, 5149, 5127, 5145, 5086],
+  [5491, 5243, 5263, 5218, 5123, 5048]
 ];
 
 // The eight equally likely outcomes start AFTER a normal enemy attack

@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, showSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -28,6 +28,15 @@ function near(actual, expected, tolerance = 1e-10) {
 }
 
 for (const r of [0, 0.49999, 0.9999999]) {
+  const signed = waiverSchedule(() => r);
+  for (let i = 0; i < 6; i++) {
+    assert.equal(signed.spare[0].length, 6 - i);
+    const act = signed.next();
+    assert.equal(act.title, turnTickets.clause.names[signed.rows[i]]);
+    assert(!signed.spare[0].includes(signed.rows[i]));
+  }
+  assert.equal(signed.next(), null);
+  distinct(signed.rows, 6);
   const schedule = showSchedule(() => r);
   for (let i = 0; i < 12; i++) {
     assert.equal(schedule.spare[i % 2].length, 6 - (i >> 1));
@@ -148,10 +157,10 @@ distinct(turnTickets.names.slice(1), 12);
 assert.equal(turnTickets.rules.length, 13);
 for (let z = 0; z < zones.length; z++) {
   const range = Array.from({ length: 200 }, (_, k) => ticketAt(z, k + 1));
-  assert.deepEqual([0,1,2,3,4,5,6,7,8].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,145,1,1,1]);
+  assert.deepEqual([0,1,2,3,4,5,6,7,8,9].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,144,1,1,1,1]);
   for (const t of range) {
     assert.ok(t.title && t.rule && t.kind);
-    assert.equal(t.rate, t.color === 8 ? 0.000006 : t.color === 7 ? 0.00004 : t.color === 5 ? 73.499954 : range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
+    assert.equal(t.rate, t.color === 9 ? 0.0000006 : t.color === 8 ? 0.000006 : t.color === 7 ? 0.00004 : t.color === 5 ? 73.4999534 : range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
   }
   assert.equal(range[12].rule, turnTickets.faces[2 * Math.floor(z / 5)]);
   assert.equal(range[51].rule, turnTickets.faces[2 * Math.floor(z / 5) + 1]);
@@ -160,13 +169,14 @@ for (const i of [-1, 0, 201, 6.1]) assert.throws(() => ticketAt(0,i));
 for (const i of [-1, 12, 1.1]) assert.throws(() => blackStub(i));
 for (const i of [-1, 4, 1.1]) assert.throws(() => goldStub(i));
 for (const i of [-1, 6, 1.1]) assert.throws(() => signalStub(i));
-for (const i of [-1, 100000000, 1.1]) assert.throws(() => drawTicket(0,i));
-const shows = Array(6).fill(0);
+for (const i of [-1, 6, 1.1]) assert.throws(() => clauseStub(i));
+for (const i of [-1, 1000000000, 1.1]) assert.throws(() => drawTicket(0,i));
+const shows = Array(6).fill(0), clauses = Array(6).fill(0);
 const gilt = [0,0,0,0], faces = Array(12).fill(0), stubs = Array(201).fill(0);
 for (let i = 0; i < 10000000; i++) {
   const t = drawTicket(0, i);
   stubs[t.number]++;
-  if (t.suffix) (t.number === 198 ? shows : t.number === 199 ? gilt : faces)[t.suffix.charCodeAt(0) - 65]++;
+  if (t.suffix) (t.number === 197 ? clauses : t.number === 198 ? shows : t.number === 199 ? gilt : faces)[t.suffix.charCodeAt(0) - 65]++;
 }
 assert.deepEqual(faces,[6000,6000,6000,6000,6000,6000,6000,6000,900,900,100,100]);
 assert.deepEqual(gilt,[1,1,1,1]);
@@ -175,16 +185,28 @@ for (let i=0;i<4;i++) {
   assert.deepEqual(goldStub(i),drawTicket(0,198+i*100000));
   assert.equal(goldStub(i).rate,0.00001);
 }
-assert.equal(drawTicket(29,400198).rate,73.499954);
+assert.equal(drawTicket(29,400198).rate,73.4999534);
 distinct(turnTickets.signal.names,6);
 assert.deepEqual(shows,[1,1,1,1,1,1]);
 for (let i=0;i<500000;i++) {
   const t=drawTicket(29,197+i*200);
   if(i<6) assert.deepEqual(t,signalStub(i));
-  else assert(!t.suffix && t.number===198 && t.rate===73.499954);
+  else assert(!t.suffix && t.number===198 && t.rate===73.4999534);
 }
 for (let layer=1;layer<10;layer++) for (const i of [198,100198,200198,300198,400198,199,99999])
   assert.deepEqual(drawTicket(0,i),drawTicket(0,layer*10000000+i));
+distinct(turnTickets.clause.names,6);
+assert.deepEqual(clauses,[1,1,1,1,1,1]);
+for (let i=0;i<5000000;i++) {
+  const t=drawTicket(29,196+i*200);
+  if(i<6) {
+    assert.deepEqual(t,clauseStub(i));
+    assert.equal(t.rate,0.0000001);
+    assert(t.quip && !t.quip.includes('\n'));
+  } else assert(!t.suffix && t.number===197 && t.rate===73.4999534);
+}
+for (let layer=1;layer<10;layer++) for (const i of [197, 397, 597, 797, 997, 1197, 1397, 99999999])
+  assert.deepEqual(drawTicket(0,i), drawTicket(0,layer*100000000+i));
 assert(stubs.slice(1).every(n=>n===50000));
 distinct(turnTickets.black.names, 12);
 for (const [i,f] of faces.entries()) assert.equal(blackStub(i).rate, f / 100000);
@@ -195,10 +217,13 @@ distinct(Array.from({length:30},(_,i) => work.schedule.slice(3*i,3*i+3).join('/'
 assert.ok(work.schedule.every((v,i) => !!work.jobs[v] && Math.floor(v/4)===i%3));
 distinct(work.names,12);
 distinct(work.skills,16);
-assert.equal(measuredWins.length,9);
-for (const row of measuredWins) {
+assert.equal(measuredWins.length,12);
+for (const [mode, row] of measuredWins.entries()) {
   assert.equal(row.length,6);
-  assert(row.every((n,i) => Number.isInteger(n) && n>0 && n<(i ? row[i-1] : 10000)));
+  assert(row.every(n => Number.isInteger(n) && n>0 && n<10000));
+  // Guaranteed boss clauses dominate the damage modifier in waiver tours.
+  if (mode < 9) assert(row.every((n,i) => !i || n < row[i-1]));
+  else assert(row[0] > row[5]);
 }
 distinct(turnTickets.stunts.names,24);
 distinct(turnTickets.stunts.local,30);
@@ -259,7 +284,7 @@ for (const main of familyNames) for (const support of familyNames) if (main!==su
   }
 }
 assert.equal(combos.size,64);
-console.log('Turn checks · 10,000,000 base outcomes + 500,000 broadcast faces, 30 venues × 200 tickets, 12 rare, 12 black, 4 gold, 90 errands, 16 combos × 4 levels.');
+console.log('Turn checks · 10,000,000 base outcomes + 500,000 broadcast + 5,000,000 clause faces, 30 venues × 200 tickets, 12 rare, 12 black, 4 gold, 90 errands, 16 combos × 4 levels.');
 distinct(zones.map(z => z.goals.join('/')), 30);
 distinct(streetGoals.map(g => g[0]), 6);
 distinct(streetFloors.map(f => f[0]), 6);

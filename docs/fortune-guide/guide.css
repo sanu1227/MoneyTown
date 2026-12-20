@@ -825,24 +825,24 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 .pair-grid button:hover { background: var(--aqua); }
 .pair-grid button[aria-pressed=true] { background: var(--lemon); box-shadow: inset 0 0 0 2px var(--ink); }
 #effect-text { margin-block: 14px 0; }
-:is(#black-faces,#gold-faces,#signal-faces):not([hidden]) {
+:is(#black-faces,#gold-faces,#signal-faces,#clause-faces):not([hidden]) {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px;
   padding: 10px; background: var(--ink); border-radius: 7px;
   scroll-margin-block-start: 140px; margin-bottom: 12px;
 }
-:is(#black-faces,#gold-faces,#signal-faces) button {
+:is(#black-faces,#gold-faces,#signal-faces,#clause-faces) button {
   display: flex; justify-content: space-between; min-height: 37px; font-size: 14px;
   background: #36355f; color: white; border-radius: 4px; padding: 5px 10px;
 }
-:is(#black-faces,#gold-faces,#signal-faces) b { color: var(--aqua); }
-:is(#black-faces,#gold-faces,#signal-faces) button:hover { background: var(--aqua); color: var(--ink); }
-:is(#black-faces,#gold-faces,#signal-faces) button[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
-:is(#black-faces,#gold-faces,#signal-faces) button:is(:hover,[aria-pressed=true]) b { color: var(--ink); }
+:is(#black-faces,#gold-faces,#signal-faces,#clause-faces) b { color: var(--aqua); }
+:is(#black-faces,#gold-faces,#signal-faces,#clause-faces) button:hover { background: var(--aqua); color: var(--ink); }
+:is(#black-faces,#gold-faces,#signal-faces,#clause-faces) button[aria-pressed=true] { background: var(--lemon); color: var(--ink); }
+:is(#black-faces,#gold-faces,#signal-faces,#clause-faces) button:is(:hover,[aria-pressed=true]) b { color: var(--ink); }
 #gold-faces:not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 #gold-faces button { background: #5e3918; }
 #gold-faces b { color: #ffdf61; }
-#gold-faces span#gold-quip, #gold-faces small, #signal-faces #signal-quip, #signal-faces small { grid-column: 1/-1; text-align: center; color: #fff; line-height: 1.45; }
-#gold-faces span#gold-quip, #signal-faces #signal-quip { color: var(--lemon); font-weight: 800; padding-top: 4px; }
+#gold-faces span#gold-quip, #gold-faces small, #signal-faces #signal-quip, #signal-faces small, #clause-faces #clause-quip, #clause-faces small { grid-column: 1/-1; text-align: center; color: #fff; line-height: 1.45; }
+#gold-faces span#gold-quip, #signal-faces #signal-quip, #clause-faces #clause-quip { color: var(--lemon); font-weight: 800; padding-top: 4px; }
 #ticket-matrix button.tone7, .ticket-key .tone7 { background: linear-gradient(125deg,#ecac38 20%,#ffefab 46%,#f8c253 72%); color: var(--ink); }
 #ticket-matrix button.tone7[aria-pressed=true] { background: #5e3918; color: var(--lemon); }
 #ticket-matrix button.tone6, .ticket-key .tone6 { background: var(--ink); color: var(--lemon); }
@@ -859,9 +859,9 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 @media (max-width: 770px) {
   #chance-lab { display: grid; gap: 5px; text-align: center; }
   #turn-count { width: 100%; }
-  :is(#black-faces,#gold-faces,#signal-faces):not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  :is(#black-faces,#gold-faces,#signal-faces,#clause-faces):not([hidden]) { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .ticket-key { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  :is(#black-faces,#gold-faces,#signal-faces) button { padding: 6px; }
+  :is(#black-faces,#gold-faces,#signal-faces,#clause-faces) button { padding: 6px; }
   #departments, #levels { grid-template-columns: 1fr; }
   #departments div, #levels div { font-size: 14px; padding: 6px; }
   .pair-grid > * { padding: 8px 2px; font-size: 12px; }
@@ -872,8 +872,8 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   .ticket-key { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 590px) {
-  :is(#black-faces,#gold-faces,#signal-faces) button { flex-direction: column; gap: 2px; font-size: 13px; }
-  :is(#black-faces,#gold-faces,#signal-faces):not([hidden]) { scroll-margin-block-start: 177px; }
+  :is(#black-faces,#gold-faces,#signal-faces,#clause-faces) button { flex-direction: column; gap: 2px; font-size: 13px; }
+  :is(#black-faces,#gold-faces,#signal-faces,#clause-faces):not([hidden]) { scroll-margin-block-start: 177px; }
   .pair-grid { margin-inline: -8px; gap: 3px; }
   .pair-grid > * { word-break: normal; font-size: 11px; }
 }
@@ -944,10 +944,29 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 #ticket-matrix button.tone8[aria-pressed=true] { background: #ffe2ed; color: #921240; }
 #signal-faces button { background: #841841; }
 #signal-faces b { color: #ffdfa2; }
+#ticket-matrix button.tone9, .ticket-key .tone9 { color: white; background: #07665e; }
+#ticket-matrix button.tone9[aria-pressed=true] { background: #caffed; color: #08594f; }
+#clause-faces button { background: #125948; }
+#clause-faces b { color: #baffd8; }
+#wa-next { margin: 10px 0; color: var(--aqua); font-weight: 800; }
+#wa-stubs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin: 0; padding: 0; list-style: none; }
+#wa-stubs li { padding: 8px 2px; font-size: 14px; background: #35385c; text-align: center; border-radius: 4px; }
+#wa-stubs li.signed { background: #c4ff7e; color: var(--ink); font-weight: 800; }
+#wa-rule { margin-block: 10px 0; padding: 12px; background: #fff6df; color: var(--ink); border-radius: 5px; line-height: 1.55; }
+#wa-rule b { color: #9a1d42; }
+#wa-rule span { margin-top: 6px; display: block; font-weight: 700; }
+#wa-spare { margin: 10px 0 0; font-size: 14px; color: #eee8fa; }
+@media (max-width: 560px) {
+  #wa-stubs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #wa-stubs li, #wa-rule { font-size: 13px; }
+  #shift-rate table { table-layout: fixed; }
+  #shift-rate thead th { word-break: keep-all; line-height: 1.25; }
+}
+@media (max-width: 370px) { #shift-rate tbody td { font-size: 11px; } }
 .am-card { background: var(--ink); color: white; padding: 14px; border-radius: 7px; }
 .am-actions { display: flex; gap: 7px; }
 .am-actions button { min-height: 38px; background: var(--lemon); color: var(--ink); padding: 4px 12px; border-radius: 5px; font-weight: 800; }
-.am-actions #am-reset { background: white; }
+.am-actions #am-reset, .am-actions #wa-reset { background: white; }
 .am-actions button:hover { background: var(--aqua); }
 .am-actions button:disabled { opacity: 0.55; cursor: default; }
 #am-next, #am-spare { margin: 10px 0 0; line-height: 1.55; }
@@ -970,7 +989,7 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   .am-actions button { padding: 4px 8px; font-size: 14px; }
 }
 @media (min-width: 771px) and (max-width: 920px) {
-  #signal-faces button { flex-direction: column; align-items: center; }
+  #signal-faces button, #clause-faces button { flex-direction: column; align-items: center; }
 }
 
 /* 짐표와 영수증 */
