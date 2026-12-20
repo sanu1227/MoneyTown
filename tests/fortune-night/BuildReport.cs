@@ -10,11 +10,11 @@ internal static partial class NightChecks
     // cumulative per-player mask. Do not count a passive just because it exists.
     sealed class KitSample
     {
-        public int Seats, Eligible, Forms, Sets, Pairs, Triples, Mixes, Mixed, BothSkills, NoCombo, Teams, NoComboTeam;
+        public int Seats, Eligible, Forms, Sets, Pairs, Triples, Mixes, Mixed, BothSkills, NoCombo, Teams, NoComboTeam, Tape, OrdinaryOnly, AllOrdinary;
         public readonly int[] Seen=new int[C.Slots], Active=new int[C.Slots];
         public void Observe(NightState n)
         {
-            int before=NoCombo;
+            int before=NoCombo,ordinary=OrdinaryOnly;
             foreach(var k in n.Kits) {
                 Seats++;
                 bool FiredFlag(int flag)=>(k.Fired&flag)!=0;
@@ -25,7 +25,11 @@ internal static partial class NightChecks
                 if(FiredFlag(NightKit.PairFlag)) Pairs++;
                 if(FiredFlag(NightKit.TripleFlag)) Triples++;
                 if(FiredFlag(NightMix.Flag)) Mixed++;
-                if(!FiredFlag(NightKit.FormFlag|NightKit.PairFlag|NightKit.TripleFlag|NightMix.Flag)) NoCombo++;
+                if(k.TapeLog!=0) Tape++;
+                if(!FiredFlag(NightKit.FormFlag|NightKit.PairFlag|NightKit.TripleFlag|NightMix.Flag)) {
+                    NoCombo++;
+                    if(k.TapeLog==0) OrdinaryOnly++;
+                }
                 if(k.FiredSlot(2) && k.FiredSlot(3)) BothSkills++;
                 for(int slot=0;slot<C.Slots;slot++) {
                     if(k.Items[slot]>=0) Seen[slot]++;
@@ -33,6 +37,7 @@ internal static partial class NightChecks
                 }
             }
             if(NoCombo-before==n.Kits.Length) NoComboTeam++;
+            if(OrdinaryOnly-ordinary==n.Kits.Length) AllOrdinary++;
             Teams++;
         }
         public string Report(int leg)
@@ -42,10 +47,11 @@ internal static partial class NightChecks
             if(leg>=4) Check(Sets+Mixes==Seats,"missing outfit");
             string Ratio(int v,int total=-1)=>(100.0*v/(total<0?Seats:total)).ToString("0.00");
             return $"  leg {leg}: form={Ratio(Eligible)}/{Ratio(Forms)} set={Ratio(Sets)}/{Ratio(Pairs)}/{Ratio(Triples)} "+
-                $"mix={Ratio(Mixes)}/{Ratio(Mixed)} bothRawSkills={Ratio(BothSkills)} noCombo={Ratio(NoCombo)} teamNone={Ratio(NoComboTeam,Teams)}";
+                $"mix={Ratio(Mixes)}/{Ratio(Mixed)} bothRawSkills={Ratio(BothSkills)} noCombo={Ratio(NoCombo)} teamNone={Ratio(NoComboTeam,Teams)} "+
+                $"tape={Ratio(Tape)} noneWithTape={Ratio(OrdinaryOnly)} teamNoneWithTape={Ratio(AllOrdinary,Teams)}";
         }
     }
-    static void BuildReport(int runs)
+    static void BuildReport(int runs,bool tape=true)
     {
         if(runs<1 || runs>100000) throw new ArgumentOutOfRangeException(nameof(runs));
         var rows=new string[3];
@@ -56,7 +62,7 @@ internal static partial class NightChecks
             int wins=0;
             long turns=0,battles=0;
             for(int i=0;i<runs;i++) {
-                var m=Match.ForNight(Seed(i+137813),hero,routes.Next(),31).WithTurns();
+                var m=Match.ForNight(Seed(i+137813),hero,routes.Next(),31).WithTurns(tape:tape);
                 var s=m.State;
                 int steps=0,bosses=0;
                 while(s.Phase!=Phase.Result) {

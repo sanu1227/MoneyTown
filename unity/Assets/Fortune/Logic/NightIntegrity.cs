@@ -76,7 +76,7 @@ namespace Sillyeok
                 }
                 if(index!=0) return false;
             }
-            if(!ValidCarry(s)) return false;
+            if(!ValidCarry(s) || !ValidTape(s)) return false;
             int lastTime=-1;
             foreach(var h in s.Hits) {
                 if(!Actor(h.From) || !Actor(h.To) || !Actor(h.Partner) || !Actor(h.Original) ||

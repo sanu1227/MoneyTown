@@ -33,7 +33,7 @@ internal static partial class NightChecks
                 new Match(seed,Heroes(count))).WithTurns(true,level);
             var s=m.State; var t=s.Turn;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
-                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,CarryRules=night,TrafficRules=night,ClauseRules=night,BandRules=night,Level=level,Playing=true,
+                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,CarryRules=night,TrafficRules=night,ClauseRules=night,BandRules=night,TapeRules=night,Level=level,Playing=true,
                 Seats=Heroes(count).Select(k=>new Seat {Hero=k,Name="폐장조"+k,Online=true}).ToArray(),State=s};
             int guard=100000,actions=0;
             bool witnessed=false,reset=false;
@@ -66,6 +66,7 @@ internal static partial class NightChecks
                 if(s.RoundKey==0 && s.Latest?.At==s.Now && s.Latest.From>=0 && s.Latest.Order==0 &&
                     GoldTicket.Applies(t)) {
                     var hit=s.Latest;
+                    Check(hit.Tape==0,"gold always overrides tape");
                     if(!night) {
                         int who=hit.From;
                         if(i==0) Check(hit.To<0 && hit.Delta<0,"buyout");

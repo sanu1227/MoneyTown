@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.27.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.28.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-**0.27.0 Windows 개발판**은 압축 해제 후 실행과 원정 여섯 구간을 검증했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.27.0-preview)에서 빌드할 수 있다.
+0.28.0은 개발 중이다. **0.27.0 Windows 개발판**은 압축 해제 후 실행과 원정 여섯 구간을 검증했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.27.0-preview)에서 빌드할 수 있다.
 
 Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
@@ -58,6 +58,8 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 ## 오늘 뽑은 12칸
 
 ![순환열차를 앞두고 네 명의 장비와 승률을 보여 주는 보스 연습](docs/art-concepts/play/expedition-trial.png)
+
+**무기와 스킬이 안 맞으면** [테이프 개조](docs/fortune-expedition.md#테이프-개조)가 붙는다. 예를 들어 ‘약국 배달’은 6.25%로 한 롤을 다 쓴다. 친구를 때리는 −4에 회복 +12가 붙어 오히려 8을 살릴 수도 있다.
 
 첫 경기에는 각자 기질, 무기와 스킬을 하나씩 뽑는다. 퇴근할 때쯤이면 스킬 둘, 특성 셋, 장비 세 부위, 궁극기와 [친구가 대신 뽑은 유물](docs/art-concepts/play/expedition-parcels.png)까지 채워진다. 무기에 따라 같은 스킬이 다른 기술로 변하고, 옷을 두세 부위 맞춰 입으면 세트 효과가 열린다.
 

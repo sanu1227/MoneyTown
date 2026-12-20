@@ -71,6 +71,7 @@ namespace Sillyeok
         public int[] Items=new int[NightCatalog.Slots];
         public int[] Gifts=new int[3];
         public int Support, Giver=-1, Wish, Bag, Unwrapped=-1;
+        public int TapeLog;
         public int Used, Fired, Last=-1, At=-1, Target=-2, Delta, BadgeAt=-1, BadgeStage=-1;
         public int GiftStage=-1, GiftTarget=-2, GiftDelta, GiftAt=-1;
         public int MixFace, MixAt, MixTarget, MixDelta, MixRaw, MixOriginal, MixCount, MixAnchor, MixChange, MixHP;

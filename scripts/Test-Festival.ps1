@@ -32,11 +32,9 @@ if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chor
 if($Special -and !$Expedition) {throw 'Use Special with Expedition'}
 if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition and without Special'}
 # Verify the binary against the same version Unity writes into the player.
-$editorBuild=Join-Path (Split-Path -Parent $PSScriptRoot) 'unity\Assets\Editor\FestivalBuild.cs'
-$versionLine=@(Select-String -LiteralPath $editorBuild -Pattern '^\s*PlayerSettings\.bundleVersion\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)";')
-if ($versionLine.Count -ne 1) { throw 'Missing or ambiguous player version in FestivalBuild.cs' }
-$currentBuild=$versionLine[0].Matches[0].Groups[1].Value
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0')
+. (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
+$currentBuild=Get-FestivalVersion
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -110,6 +108,20 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Taped -isnot [bool] -or $night.Taped){throw "Unexpected tape agreement in $kind"}
+        [void]$night.Remove('Taped')
+        foreach($kit in $night.Kits) {
+            if($kit.TapeLog -isnot [long] -or $kit.TapeLog -ne 0){throw "Unexpected tape log in $kind"}
+            [void]$kit.Remove('TapeLog')
+        }
+        foreach($hit in $frame.Hits) {
+            if($hit.Tape -isnot [long] -or $hit.Tape -ne 0){throw "Unexpected tape hit in $kind"}
+            [void]$hit.Remove('Tape')
+        }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.27\.0\s*$' -Quiet) {
+            if(!$night.Armbands -or !$night.Clauses -or !$night.Traffic -or !$night.Carries){throw "Missing 0.27 rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         Remove-FestivalEmptyCutField $turn 'Band' $kind
         if($night.Armbands -isnot [bool] -or $night.Armbands -or $night.Bands -isnot [array] -or $night.Bands.Count -ne 0) {
             throw "Unexpected foreman in mixed room $kind"
@@ -237,6 +249,10 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
         [void]$frame.Remove('Expeditions')
         foreach ($record in @($frame)+@($frame.Moments)+@($frame.Incidents)) {
             foreach ($hit in $record.Hits) {
+                if ($hit.Contains('Tape')) {
+                    if ($hit.Tape -isnot [long] -or $hit.Tape -ne 0) { throw "Unexpected tape in $kind" }
+                    [void]$hit.Remove('Tape')
+                }
                 if ($hit.Contains('Combo')) {
                     if ($hit.Combo -isnot [long] -or $hit.Combo -ne 0) { throw "Unexpected combo in $kind" }
                     [void]$hit.Remove('Combo')
@@ -347,6 +363,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-actions','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ACTIONS_OK scenes=3 '
         if(!$proved) { throw 'Missing action visibility checks' }
+        $tapes=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TAPE_OK contacts=5 flip=3 cancelled=1 jackpot=2 emergency=1$'
+        if(!$tapes) {throw 'Missing tape display checks'}
+        Write-Output $tapes.Line
         Write-Output $proved.Line
         return
     }
@@ -675,6 +694,9 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Taped) {throw 'Missing tape agreement'}
+                $taped=@($expeditionState.Kits | Where-Object TapeLog -GT 0).Count
+                Write-Output "Matched tape records on $Players clients ($taped employees used tape)."
                 if(!$expeditionState.Armbands) {throw 'Missing foreman agreement'}
                 if($finalFrame.Turns[0].Level -eq 0) {
                     if($expeditionState.Bands.Count -ne 0) { throw 'Foreman on normal difficulty' }

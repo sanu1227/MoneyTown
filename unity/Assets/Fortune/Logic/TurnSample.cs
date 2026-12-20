@@ -204,9 +204,9 @@ namespace Sillyeok
             Index=index;
             // Earlier episodes use their original rules to preserve their casts.
             Round=sample.LastBoss?
-                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause):
+                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause,tape:false):
                 PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,Band?BandLevel(index-BandStart):0,
-                    carry:Parcel || Road || Clause || Band,traffic:Road || Clause || Band);
+                    carry:Parcel || Road || Clause || Band,traffic:Road || Clause || Band,tape:false);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

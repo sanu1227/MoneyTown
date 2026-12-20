@@ -11,6 +11,7 @@ namespace Sillyeok
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
+            if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
             return h.Source>0?C.Label(h.Source-1):h.Cause==Technique.Duet?"합동기":
                 h.Cause==Technique.Overtime?"연장전":h.From<0?"상대 행동":"기본 행동";
@@ -92,6 +93,10 @@ namespace Sillyeok
                 string state=code<0?"자동 지급":k.FormSlot==i && (k.Used&NightKit.FormFlag)==0?
                     (k.CanPlay(i)?"현재 손패 · 변형":"변형 대기"):k.CanPlay(i)?"현재 손패":
                     i==10 && k.Ultimate(Trip.Boss)?"발동 대기":k.FiredSlot(i)?"발동 기록 있음":"장착";
+                if(HasTape && code>=0 && (i==2 || i==3) && NightTape.Available(k,Trip.Leg)) {
+                    ui.TapeIcon(0,x+69,y+87,43);
+                    state=k.CanPlay(i)?"현재 손패 · 개조":"개조 대기";
+                }
                 ui.Words(state,x+101,y+76,173,27,16,bright?Berry:Slate,Left);
             }
             ui.Words(NextHand(k),56,786,408,64,23,Sun,Left);
@@ -122,7 +127,9 @@ namespace Sillyeok
             Dashes(1011,593,496,Ink);
             int f=k.Form,gear=k.Suit;
             bool outfit=slot>=7 && slot<=9;
-            if(outfit && gear>=0) {
+            if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
+                TapePanel(k,slot);
+            } else if(outfit && gear>=0) {
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,492,46,24,Berry,Left);
                 ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
                 ui.Words("3개    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:Indigo,Left);
@@ -204,6 +211,7 @@ namespace Sillyeok
         string ImpactInfo(Impact h)
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
+            if(h.Tape>0) info+=TapeNumbers(h)+"  ";
             if(h.Aid>0) info+="선회복 "+h.Aid+"  ";
             if(h.Blocked>0) info+="방어 "+h.Blocked+"  ";
             if(h.Overflow>0) info+="초과 "+h.Overflow;

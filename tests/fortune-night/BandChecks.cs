@@ -86,10 +86,12 @@ internal static partial class NightChecks
                 var path=route.Next();
                 int level=i%6;
                 bool party=i%11==1,tour=i%11==2;
-                var play=Match.ForNight(seed,Heroes(size),path,31).WithTurns(true,level,party:party,waiver:tour);
+                // Compare 0.26 and 0.27 with only the band feature toggled.
+                bool legacy=level==0 && i<48;
+                var play=Match.ForNight(seed,Heroes(size),path,31).WithTurns(true,level,party:party,waiver:tour,tape:!legacy);
                 var s=play.State; var n=s.Night;
                 var t=s.Turn;
-                if(i<6 || level==0 && i<48) {
+                if(i<6 || legacy) {
                     var old=Match.ForNight(seed,Heroes(size),path,31).WithTurns(true,level,party:party,waiver:tour,bands:false);
                     var v=old.State;
                     while(v.Phase!=Phase.Result) old.NextNightBeat();

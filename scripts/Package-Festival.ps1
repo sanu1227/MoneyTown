@@ -10,6 +10,14 @@ foreach ($relative in 'Sillyeok.exe','UnityPlayer.dll','Sillyeok_Data\level0','R
 if ([IO.File]::ReadAllLines((Join-Path $game 'Sillyeok_Data\app.info'))[1] -ne '실력겜') {
     throw 'Unexpected player product identifier'
 }
+. (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
+$build=Get-FestivalVersion
+$stamp=Join-Path $game 'festival.version'
+if(!(Test-Path -LiteralPath $stamp -PathType Leaf) -or [IO.File]::ReadAllText($stamp).Trim() -cne $build) {
+    throw "Run Build-Unity.ps1 -Target Festival to publish version $build first."
+}
+$firstLine=Get-Content -LiteralPath (Join-Path $repo 'docs\fortune-start.txt') -Encoding UTF8 -TotalCount 1
+if(!$firstLine.TrimEnd().EndsWith(" $build")) {throw "Version $build missing on the first line of fortune-start.txt"}
 [void][IO.Directory]::CreateDirectory($notice)
 Copy-Item -LiteralPath (Join-Path $repo 'unity\Assets\Resources\OFL.txt') -Destination (Join-Path $notice 'NotoSansCJK-OFL.txt') -Force
 Copy-Item -LiteralPath (Join-Path $repo 'unity\Assets\Fortune\Art\Gaegu-OFL.txt') -Destination (Join-Path $notice 'Gaegu-OFL.txt') -Force
@@ -47,7 +55,7 @@ foreach ($key in $deps.libraries.PSObject.Properties.Name) {
 if ($copied -ne 2) { throw 'Runtime notices were not found' }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive=Join-Path $dist 'Sillyeok-PC-0.27.0-preview.zip'
+$archive=Join-Path $dist "Sillyeok-PC-$build-preview.zip"
 $temp=Join-Path $dist ('Festival-'+[guid]::NewGuid().ToString('N')+'.tmp')
 $files=@(foreach ($item in 'D3D12','MonoBleedingEdge','Sillyeok_Data','Relay','Licenses') {
     if (Test-Path -LiteralPath (Join-Path $game $item)) {

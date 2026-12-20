@@ -29,6 +29,73 @@ namespace Sillyeok
             CheckThat(!turnGuide && game.Now==tick,"close guide");
         }
 
+        IEnumerator CheckTapeActions()
+        {
+            var end=new WaitForEndOfFrame();
+            uint[] seeds={839695,832549,833115,836803,831500};
+            int[] zones={4,8,4,2,9}, actors={0,3,3,1,2};
+            int[] expected={-1,0,8,1,-16};
+            int[] recipes={0,3,7,5,3};
+            int[] outcomes={0,1,2,0,2};
+            int checks=0,flips=0,cancelled=0,jackpot=0,emergency=0;
+            for(int i=0;i<seeds.Length;i++) {
+                trialZone=zones[i];
+                nightMode=true;
+                bossTrial=false;
+                selected=2;
+                shiftLevel=0;
+                Practice(seeds[i]);
+                displayAt=Clock+90;
+                yield return end;
+                CheckThat(HasTape && game.Phase==Phase.Draw,"tape entry");
+                if(i==0 || i==2) {
+                    for(int step=0;step<22;step++) StepPractice(local);
+                    float limit=Clock+10;
+                    do { yield return end; } while(prediction.Battles==0 && Clock<limit);
+                    CheckThat(prediction.Battles>0,"tape forecast");
+                    Shot("tape-open"+i);
+                    Select("nightSeat"+actors[i]); yield return end;
+                    CheckThat(nightSheet && nightSeat==actors[i] && nightSlot==1 &&
+                        NightTape.Available(Trip.Kits[nightSeat],Trip.Leg),"tape on weapon");
+                    Shot("tape-plan"+i);
+                    Select("nightSlot2"); yield return end;
+                    Shot("tape-skill"+i);
+                    Select("nightClose"); yield return end;
+                }
+                int guard=16000;
+                while(game.Phase!=Phase.Result && guard-->0) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(h==null || h.Tape==0 || h.From!=actors[i] || NightTape.Id(h.Tape)!=recipes[i]) continue;
+                    if(game.Now-h.At==0) {
+                        yield return end;
+                        CheckThat(headlineShown!=h,"tape hidden in flight");
+                    }
+                    if(game.Now-h.At!=4) continue;
+                    yield return end;
+                    CheckThat(headlineShown==h && TapeResult(h)==outcomes[i] && h.Delta==expected[i] &&
+                        h.Raw+TapeChange(h)==h.Delta && (StrikeValue(h)=="상쇄!")== (h.Delta==0),"tape result "+i);
+                    if(h.Raw*h.Delta<0) flips++;
+                    if(Cancelled(h)) cancelled++;
+                    if(TapeResult(h)==NightTape.Jackpot) jackpot++;
+                    if(NightTape.Low(NightTape.Read(h.Tape))) emergency++;
+                    Shot("tape-land"+i);
+                    feedback=0;
+                    yield return end;
+                    CheckThat(headlineShown==h && visibleTurn.Hit(h.To),"tape reduced");
+                    if(i==2) Shot("tape-still");
+                    if(h.Delta==0) CheckThat(ContactSignal(h)==FloorSignal.Cancel,"separate tape cancellation");
+                    feedback=2;
+                    checks++;
+                    break;
+                }
+                CheckThat(guard>0 && checks==i+1,"tape shot "+i);
+            }
+            CheckThat(flips==3 && cancelled==1 && jackpot==2 && emergency==1,"five contacts with different outcomes");
+            Debug.Log("FESTIVAL_TAPE_OK contacts="+checks+" flip="+flips+" cancelled="+cancelled+
+                " jackpot="+jackpot+" emergency="+emergency);
+        }
+
         IEnumerator CheckActions()
         {
             var end=new WaitForEndOfFrame();
@@ -115,6 +182,7 @@ namespace Sillyeok
                 }
             }
             CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet && gift && trigger && lines>=32,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
+            yield return CheckTapeActions();
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }
     }

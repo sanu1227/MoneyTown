@@ -16,7 +16,7 @@ namespace Sillyeok
         string PlayName(Impact h)
         {
             if(ClauseHit(h)) return ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First];
-            if(h.Combo>0 || h.Source>0) return DamageLabel(h);
+            if(h.Tape>0 || h.Combo>0 || h.Source>0) return DamageLabel(h);
             if(h.Partner>=0) return "합동기";
             if(h.Cause==Technique.Coin) return h.To<0?"뒷면!":"앞면!";
             if(h.Cause==Technique.Overtime) return "마지막 한 방";
@@ -34,7 +34,7 @@ namespace Sillyeok
             string action=PlayName(h);
             bool multi=Street && Trip.Pack.Trail[beat.Index].Spill!=0;
             string to=StrikeTarget(h);
-            string value=OnNight?StrikeValue(h):Roster.Change(h);
+            string value=Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
             if(multi) value="총 "+value;
             string warning=h.To<0 && h.Delta>0?"적 회복":h.Blunder?h.From==h.To?"자폭":"오발":null;
             if(warning!=null && action!="적 회복!") action+="  "+warning+"!";
@@ -53,6 +53,7 @@ namespace Sillyeok
             int digits=value.Length>=4?82:67;
             ui.Words(to,956,93,199-digits,49,24,Ink);
             ui.Words(value,1161-digits,92,digits,51,29,Ink);
+            if(h.Tape>0) TapeHeadline(beat);
 #if FESTIVAL_PROBE
             headlineShown=h;
 #endif

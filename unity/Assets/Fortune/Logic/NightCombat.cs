@@ -250,7 +250,11 @@ namespace Sillyeok
             h.At=s.Now; h.Root=s.Roll; h.Order=s.Streak; h.Verb=s.Verb;
             h.Focus=s.Spotlight?1:0; h.Double=s.Double; h.Partner=s.Partner;
             h.PartnerVerb=s.PartnerVerb; h.ChargeBefore=energy;
-            if(!overtime) Modify(ref to,ref amount,h);
+            h.Tape=0;
+            if(!overtime) {
+                if(primary && actor>=0 && n.Taped) ApplyTape(h,ref amount);
+                Modify(ref to,ref amount,h);
+            }
             int before=to<0?s.Enemy:s.Team, max=to<0?s.MaxEnemy:s.MaxTeam;
             int after=Clamp(before+amount,max);
             if(!overtime && to>=0 && after==0 && !survived) {

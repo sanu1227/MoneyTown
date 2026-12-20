@@ -10,6 +10,7 @@ namespace Sillyeok
         static string StrikeValue(Impact h)
         {
             if(h.Delta!=0) return Plus(h.Delta);
+            if(Cancelled(h)) return "상쇄!";
             if(h.Blocked>0) return "방어!";
             if(h.Overflow>0) return "가득!";
             return h.Raw<0?"무효":"발동";
@@ -188,6 +189,7 @@ namespace Sillyeok
                 ui.Oval(p.x,p.y,size,size,Tints[family],0,fade);
             }
             ui.Item(art,p.x,p.y,size,fade,(from.x<to.x?1:-1)*(t*48-31));
+            if(h.Tape>0) ui.TapeIcon(beat.Landed?TapeResult(h):0,p.x+side*size*.32f,p.y-size*.21f,size*.76f,fade,side*t*188);
         }
     }
 }

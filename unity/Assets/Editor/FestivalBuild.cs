@@ -163,7 +163,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.27.0";
+                PlayerSettings.bundleVersion="0.28.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
@@ -176,6 +176,7 @@ namespace Sillyeok.Editor
                     extraScriptingDefines=verify?new[]{"FESTIVAL_PROBE"}:Array.Empty<string>()
                 });
                 if(result.summary.result!=BuildResult.Succeeded) throw new InvalidOperationException(result.summary.result.ToString());
+                File.WriteAllText(Path.Combine(Path.GetDirectoryName(exe),"festival.version"),PlayerSettings.bundleVersion);
                 Debug.Log("SILLYEOK_BUILD_OK "+exe);
             } finally {
                 PlayerSettings.companyName=company;

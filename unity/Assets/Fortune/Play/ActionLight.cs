@@ -3,7 +3,7 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger }
+    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger, Cancel }
 
     internal readonly partial struct DuoArt
     {
@@ -43,6 +43,9 @@ namespace Sillyeok
                         Box(p,Vector2.up,8,1.6f,Ink);
                         Box(p,new Vector2(.866f,.5f),8,1.6f,Ink);
                         Box(p,new Vector2(.866f,-.5f),8,1.6f,Ink);
+                    } else if(signal==FloorSignal.Cancel) {
+                        Box(p,new Vector2(.707f,.707f),8,2.2f,Ink);
+                        Box(p,new Vector2(.707f,-.707f),8,2.2f,Ink);
                     } else if(signal==FloorSignal.Stop) {
                         Box(p-Vector2.right*3,Vector2.up,6,1.65f,Ink);
                         Box(p+Vector2.right*3,Vector2.up,6,1.65f,Ink);
@@ -82,6 +85,7 @@ namespace Sillyeok
         FloorSignal ContactSignal(Impact h)
         {
             if(h.Delta!=0) return h.Delta<0?FloorSignal.Hurt:FloorSignal.Recover;
+            if(Cancelled(h)) return FloorSignal.Cancel;
             return OnNight && h.Blocked==0 && h.Overflow==0 && h.Raw>=0?FloorSignal.Trigger:FloorSignal.Stop;
         }
 

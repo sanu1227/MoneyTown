@@ -12,7 +12,7 @@ namespace Sillyeok
         // Optional protocol-6 capability advertised with the first hello.
         // Current clients also send SupportsBlack. Older expedition relays require
         // SupportsStreets, so mixed versions decline in either direction.
-        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, Party, Waiver, Expedition;
+        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, Party, Waiver, Expedition;
         public int Level;
         public int Shelf, Pin;
         public bool Veteran;
@@ -52,7 +52,7 @@ namespace Sillyeok
         public int Self, Run, Protocol;
         public bool Playing, Retry, CanRegroup, Expedition;
         public int Shelf, Level;
-        public bool NewRules, GoldRules, StuntRules, MixRules, SignalRules, CarryRules, TrafficRules, ClauseRules, BandRules, Party, Waiver;
+        public bool NewRules, GoldRules, StuntRules, MixRules, SignalRules, CarryRules, TrafficRules, ClauseRules, BandRules, TapeRules, Party, Waiver;
         public Seat[] Seats;
         public Frame State;
         public Reading Readers;
@@ -114,7 +114,7 @@ namespace Sillyeok
         static bool ValidHit(List<Impact> hits,int index,Frame s,int stage,int rule)
         {
             var h=hits[index];
-            return h!=null && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
+            return h!=null && h.Tape==0 && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
                 h.Delta>=-80 && h.Delta<=80 && h.Verb>=0 && h.Verb<=8 &&
                 h.ChargeBefore>=0 && h.ChargeBefore<=s.Capacity &&
                 (h.Cause!=Technique.Duet || h.ChargeBefore==s.Capacity) &&
@@ -186,7 +186,7 @@ namespace Sillyeok
         public bool IsValid()
         {
             if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error) || !Shift.Valid(Level) ||
-                Waiver && (Party || !ClauseRules) || BandRules && !ClauseRules || ClauseRules && !TrafficRules || TrafficRules && !CarryRules || (Party || CarryRules) && !SignalRules || SignalRules && !MixRules || MixRules && !StuntRules || StuntRules && (!GoldRules || !Expedition) || ((Level!=0 || GoldRules) && !NewRules)) return false;
+                Waiver && (Party || !ClauseRules) || TapeRules && !BandRules || BandRules && !ClauseRules || ClauseRules && !TrafficRules || TrafficRules && !CarryRules || (Party || CarryRules) && !SignalRules || SignalRules && !MixRules || MixRules && !StuntRules || StuntRules && (!GoldRules || !Expedition) || ((Level!=0 || GoldRules) && !NewRules)) return false;
             if(Screenings==null || Screenings.Length>1 || (Screenings.Length==1 && Show==null)) return false;
             if((!Wire.IsCode(Code) && !Wire.IsInvite(Code)) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
@@ -207,7 +207,7 @@ namespace Sillyeok
             if(Level!=(s?.Turn?.Level??0) || (NewRules && s?.Turn?.Expanded!=true) ||
                 GoldRules!=(s?.Turn?.Gold==true) || StuntRules!=(s?.Night?.Stunts==true) ||
                 MixRules!=(s?.Night?.MixedGear==true) || SignalRules!=(s?.Night?.Signals==true) || CarryRules!=(s?.Night?.Carries==true) ||
-                BandRules!=(s?.Night?.Armbands==true) || ClauseRules!=(s?.Night?.Clauses==true) || Waiver!=(s?.Night?.Waiver==true) ||
+                TapeRules!=(s?.Night?.Taped==true) || BandRules!=(s?.Night?.Armbands==true) || ClauseRules!=(s?.Night?.Clauses==true) || Waiver!=(s?.Night?.Waiver==true) ||
                 TrafficRules!=(s?.Night?.Traffic==true) || Party!=(s?.Night?.Party==true)) return false;
             if(Expedition) {
                 if(Run<1 || s?.Night==null || !s.Night.Valid(s) || s.Count!=Seats.Length ||

@@ -27,6 +27,7 @@ namespace Sillyeok
         {
             int stub=turnJournal.Ticket;
             if(h.Order==0 && (ClauseTicket.Is(stub) || SignalTicket.Is(stub))) return TurnTable.Name(game,stub);
+            if(h.Tape>0) return DamageLabel(h);
             if(h.Double) return "두 배!";
             if(h.Source>0 || h.Combo>0) return DamageLabel(h);
             if(h.Cause==Technique.Basic && h.Verb>=5 && h.Verb<=8) return Gestures[h.Verb-5];
@@ -35,6 +36,7 @@ namespace Sillyeok
 
         string DetailValue(Impact h)
         {
+            if(Cancelled(h) && h.Delta==0) return "상쇄  0";
             string strike=h.Delta==0 && h.Blocked==0 && h.Overflow==0?"0":StrikeValue(h);
             if(h.Aid>0) return strike+"  선불 +"+h.Aid;
             if(!Street || !Trip.OnDuty || !Trip.Band.Matches(h)) return strike;
@@ -86,7 +88,9 @@ namespace Sillyeok
                     unit.To>=0?StreetTarget(unit.To):"적 무리":NameOf(h.To);
                 ui.Box(x+42,y+5,6,25,accent,2);
                 ui.Words(by,x+57,y,147,33,20,White,Left);
-                ui.Words((h.Order>0?"↳  ":"")+DetailMove(h),x+207,y,180,33,19,h.Order>0?Sun:Slate);
+                if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
+                ui.Words((h.Order>0?"↳  ":"")+DetailMove(h),h.Tape>0?x+237:x+207,y,h.Tape>0?150:180,33,19,
+                    h.Tape>0?TapeColor(TapeResult(h)):h.Order>0?Sun:Slate);
                 ui.Words("›",x+390,y-1,28,34,23,Aqua);
                 ui.Words(target,x+423,y,151,33,20,Milk,Left);
                 bool bad=h.To<0?h.Delta>0:h.Delta<0;

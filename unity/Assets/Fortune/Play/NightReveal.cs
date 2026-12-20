@@ -135,7 +135,7 @@ namespace Sillyeok
 #endif
             if(full) return;
             ui.Box(x+15,y+249,w-30,34,Ink,5);
-            ui.Words(form?"첫 발동 변형   /   자세히 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+            ui.Words(form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
         void RevealCards()
@@ -176,7 +176,10 @@ namespace Sillyeok
                         string line=n.Key==0?C.Part[k.Items[0]]+"  ·  "+C.Part[k.Items[2]]:
                             slot==11?NameOf(k.Giver)+" 선물":C.Family[focusItem/C.PerFamily]+"  /  "+PieceType(slot);
                         ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
-                        string status=k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
+                        bool patched=HasTape && k.Form<0 && (slot==1 || slot==3);
+                        if(patched) ui.TapeIcon(0,x+w*.69f+31,y+150,46,1,9);
+                        string status=patched?"개조   "+NightTape.Names[NightTape.Recipe(k,slot==1?2:3)]:
+                            k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
                             slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
                             k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":SeeDrop;
                         if(HasWork && status==SeeDrop) status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
