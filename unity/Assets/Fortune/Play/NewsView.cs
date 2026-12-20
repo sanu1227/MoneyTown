@@ -39,7 +39,7 @@ namespace Sillyeok
         {
             if(!CanReadEnding || !endingOpen || news) return;
             try {
-                news=NewsPrint.Render(atlas,lettering,new ParkPhoto(session));
+                news=NewsPrint.Render(this,lettering,new ParkPhoto(session));
                 printError=null;
                 focus=0;
                 ClearChoices(options);
@@ -70,7 +70,7 @@ namespace Sillyeok
         {
             if(cutsForPrint==null || number<0 || number>=cutsForPrint.Length) return;
             try {
-                var next=NewsPrint.Render(atlas,lettering,cutsForPrint,number);
+                var next=NewsPrint.Render(this,lettering,cutsForPrint,number);
                 if(news) Destroy(news);
                 news=next;
                 cutNumber=number;

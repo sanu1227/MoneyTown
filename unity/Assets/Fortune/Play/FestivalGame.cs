@@ -8,6 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame : MonoBehaviour
     {
         public Texture2D[] atlas;
+        [HideInInspector] public Vector2Int[] visiblePixels;
         public Font lettering;
         enum Page { Home, Opening, Book, Draft, Connect, Waiting, Lobby, Game, Lost, Shelf, NightHome, Journal, Cinema }
         sealed class Choice
@@ -60,7 +61,7 @@ namespace Sillyeok
             Application.runInBackground=true;
             QualitySettings.vSyncCount=0;
             if(Application.isBatchMode) AudioListener.volume=0;
-            ui=new Board(transform,atlas);
+            ui=new Board(transform,this);
             previousMouse=ui.Pointer();
             BuildSounds();
             feedback=Mathf.Clamp(PlayerPrefs.GetInt("festival.feedback",2),0,2);

@@ -9,13 +9,13 @@ namespace Sillyeok
     {
         // Render at the paper's own resolution, isolated from the main camera
         // and the UI. Nothing from the desktop or the lobby enters the image.
-        public static Texture2D Render(Texture2D[] art,Font hand,NewsCut[] cuts,int index)
+        public static Texture2D Render(FestivalGame art,Font hand,NewsCut[] cuts,int index)
             => Render(art,b=>NewsLayout.Compose(b,hand,cuts,index));
 
-        public static Texture2D Render(Texture2D[] art,Font hand,ParkPhoto photo)
+        public static Texture2D Render(FestivalGame art,Font hand,ParkPhoto photo)
             => Render(art,b=>photo.Compose(b,hand));
 
-        internal static Texture2D Render(Texture2D[] art,Action<Board> compose)
+        internal static Texture2D Render(FestivalGame art,Action<Board> compose)
         {
             const int width=1600,height=900;
             var old=RenderTexture.active;

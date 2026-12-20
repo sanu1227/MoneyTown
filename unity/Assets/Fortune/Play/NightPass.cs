@@ -49,7 +49,7 @@ namespace Sillyeok
         {
             Texture2D result=null;
             try {
-                result=NewsPrint.Render(atlas,b=>{
+                result=NewsPrint.Render(this,b=>{
                     b.Begin();
                     DrawPass(b,stampHero,Notes);
                     b.End();

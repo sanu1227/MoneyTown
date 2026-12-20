@@ -11,6 +11,7 @@ namespace Sillyeok
         readonly RectTransform paper;
         readonly Font font;
         readonly Dictionary<string,Texture2D> textures=new Dictionary<string,Texture2D>();
+        readonly Dictionary<string,Vector2Int> boundsByName=new Dictionary<string,Vector2Int>();
         // Keep the render order local to each group. When a burst of sand fades,
         // labels and health bars in later groups stay in the same places in the pool.
         sealed class Group
@@ -51,10 +52,18 @@ namespace Sillyeok
         public static readonly int[] Colors={0xff3a45,0x2787ff,0xffbc00,0xbe54ff};
 
         readonly bool fixedSize;
-        public Board(Transform parent,Texture2D[] art,Camera printCamera=null)
+        public Board(Transform parent,FestivalGame game,Camera printCamera=null)
         {
             fixedSize=printCamera!=null;
-            foreach(var t in art) textures.Add(t.name,t);
+            for(int i=0;i<game.atlas.Length;i++) {
+                var t=game.atlas[i];
+                textures.Add(t.name,t);
+                var size=game.visiblePixels?.Length==game.atlas.Length?game.visiblePixels[i]:new Vector2Int(t.width,t.height);
+                if(size.x<=0 || size.y<=0 || t.width-size.x<0 || t.height-size.y<0 ||
+                    t.width-size.x>=4 || t.height-size.y>=4)
+                    throw new InvalidOperationException(t.name+" · 그림 표시 범위 오류");
+                boundsByName.Add(t.name,size);
+            }
             font=Resources.Load<Font>("KoreanFont");
             if(!font) throw new InvalidOperationException("KoreanFont missing");
             var canvas=new GameObject("파도랜드",typeof(Canvas)).GetComponent<Canvas>();
@@ -306,13 +315,24 @@ namespace Sillyeok
             rect.texture=image;
             rect.uvRect=new Rect(0,0,1,1);
         }
+        // The importer's alignment extends only the right and bottom edges.
+        // Pixel-based sprite frames already divide by the full texture size.
+        internal Rect ContentUV(string name,Rect uv)
+        {
+            var t=textures[name];
+            var size=boundsByName[name];
+            float u=(float)size.x/t.width,v=(float)size.y/t.height;
+            return new Rect(uv.x*u,1-(1-uv.y)*v,uv.width*u,uv.height*v);
+        }
+
         public void Panorama(string name,float progress,float x=-24,float y=-13.5f,float w=1648,float h=927)
         {
             var art=textures[name];
             var image=Take(active.Drawings,ref active.ImageCount,x,y,w,h,White,1,0);
-            float visible=Mathf.Min(1,w*art.height/(h*art.width));
+            var content=boundsByName[name];
+            float visible=Mathf.Min(1,w*content.y/(h*content.x));
             image.texture=art;
-            image.uvRect=new Rect(Mathf.Clamp01(progress)*(1-visible),0,visible,1);
+            image.uvRect=ContentUV(name,new Rect(Mathf.Clamp01(progress)*(1-visible),0,visible,1));
         }
 
         public void Art(string name,int cell,float x,float y,float width,float height,
@@ -325,7 +345,7 @@ namespace Sillyeok
             float unit=1f/count;
             Rect uv=cell<0?new Rect(0,0,1,1):new Rect(cell%count*unit,(count-1-cell/count)*unit,unit,unit);
             if(flip) { uv.x+=uv.width; uv.width=-uv.width; }
-            image.uvRect=uv;
+            image.uvRect=ContentUV(name,uv);
         }
 
         // Keep a narrow inset so adjacent strips never bleed into a postcard.
@@ -334,7 +354,7 @@ namespace Sillyeok
             var image=Take(active.Drawings,ref active.ImageCount,x,y,width,height,White,1,0);
             image.texture=textures[sheet];
             const float margin=.005f, side=.5f-2*margin;
-            image.uvRect=new Rect((index%2)*.5f+margin,(1-index/2)*.5f+margin,side,side);
+            image.uvRect=ContentUV(sheet,new Rect((index%2)*.5f+margin,(1-index/2)*.5f+margin,side,side));
         }
 
         // Only small street sprites need separation from the painted road.

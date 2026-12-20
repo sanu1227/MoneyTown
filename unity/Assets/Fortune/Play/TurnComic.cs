@@ -56,7 +56,7 @@ namespace Sillyeok
                 try {
                     // Render from the local roster only. No nickname, room
                     // code, desktop capture or connection string enters a PNG.
-                    pageImage=NewsPrint.Render(atlas,b=>{
+                    pageImage=NewsPrint.Render(this,b=>{
                         b.Begin();
                         ComicStrip(b,comic[comicIndex],3,true);
                         b.End();

@@ -40,9 +40,39 @@ namespace Sillyeok
                 // An exception can stop a coroutine before it reaches the next CheckThat.
                 if(type==LogType.Exception) Application.Quit(1);
             };
+            CheckPackedImages();
             AudioListener.volume=0;
             readStory=kind!="solo" && kind!="clip" && kind!="album";
             StartCoroutine(Check());
+        }
+
+        void CheckPackedImages()
+        {
+            CheckThat(visiblePixels?.Length==atlas.Length,"scene has original pixel sizes");
+            int padded=0;
+            for(int i=0;i<atlas.Length;i++) {
+                var image=atlas[i];
+                var box=visiblePixels[i];
+                CheckThat(image.format==TextureFormat.BC7 && !image.isReadable && image.mipmapCount>1 &&
+                    image.width==((box.x+3)&~3) && image.height==((box.y+3)&~3),
+                    "BC7 image "+image.name);
+                // Pass through the same UV conversion used for panoramas and
+                // portraits. Probe both ends of the sheet and its mirror seam.
+                var all=ui.ContentUV(image.name,new Rect(0,0,1,1));
+                var flip=ui.ContentUV(image.name,new Rect(1,.5f,-.5f,.5f));
+                float w=image.width,h=image.height;
+                CheckThat(all.x==0 && Mathf.Abs(all.yMax-1)*h<.001f &&
+                    Mathf.Abs(all.xMax*w-box.x)<.001f && Mathf.Abs((1-all.y)*h-box.y)<.001f &&
+                    Mathf.Abs(flip.x*w-box.x)<.001f && Mathf.Abs(flip.xMax*w-box.x*.5f)<.001f &&
+                    Mathf.Abs(flip.yMax-1)*h<.001f && Mathf.Abs((1-flip.y)*h-box.y*.5f)<.001f,
+                    "content and mirrored corner "+image.name);
+                if(image.width!=box.x || image.height!=box.y) padded++;
+                if(image.name=="Gunwoo") CheckThat(box==new Vector2Int(1254,1254),"actor ink bounds");
+                if(image.name=="NightCast0") CheckThat(box==new Vector2Int(1122,1402),"rival ink bounds");
+                if(image.name=="TrailSurf") CheckThat(box==new Vector2Int(2061,763),"panorama bounds");
+            }
+            CheckThat(padded>0,"missing image padding");
+            Debug.Log("FESTIVAL_IMAGES_OK count="+atlas.Length+" padded="+padded+" format=BC7");
         }
 
         void CheckThat(bool condition,string reason)

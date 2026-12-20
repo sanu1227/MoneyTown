@@ -8,9 +8,87 @@ using UnityEngine;
 
 namespace Sillyeok.Editor
 {
+    internal sealed class FestivalTextureImporter : AssetPostprocessor
+    {
+        public override uint GetVersion() => 6;
+        void OnPostprocessTexture(Texture2D source)
+        {
+            if(!FestivalBuild.Packed(assetPath) || context.selectedBuildTarget!=BuildTarget.StandaloneWindows64) return;
+            Pack(source);
+            source.wrapMode=TextureWrapMode.Clamp;
+            source.filterMode=FilterMode.Trilinear;
+        }
+
+        static int Block(int size) => (size+3)&~3;
+
+        // Convert top-left sprite coordinates to Unity's bottom-up storage.
+        // The extra edge texels repeat the border and never move a frame.
+        static Color32[] Extend(Color32[] src,int width,int height,int bottom)
+        {
+            int stride=Block(width),rows=Block(height);
+            if(stride==width && rows==height) return src;
+            var copy=new Color32[stride*rows];
+            for(int i=0;i<rows;i++) {
+                int row=Math.Min(height-1,Math.Max(0,i-bottom))*width;
+                Array.Copy(src,row,copy,i*stride,width);
+                for(int j=width;j<stride;j++) copy[i*stride+j]=src[row+width-1];
+            }
+            return copy;
+        }
+
+        static void Pack(Texture2D source)
+        {
+            int w=source.width,h=source.height;
+            int stride=Block(w),height=Block(h);
+            var pixels=Extend(source.GetPixels32(),w,h,height-h);
+            if(!source.Reinitialize(stride,height,TextureFormat.RGBA32,true))
+                throw new InvalidDataException("Cannot align "+source.name);
+            source.SetPixels32(pixels);
+            source.Apply(true,false);
+            // The encoder requires a power of two for an entire mip chain.
+            // Encode each level as one independent block-aligned surface.
+            var packed=new byte[source.mipmapCount][];
+            for(int level=0;level<packed.Length;level++) {
+                int a=Math.Max(1,stride>>level),b=Math.Max(1,height>>level);
+                var tex=new Texture2D(Block(a),Block(b),TextureFormat.RGBA32,false);
+                try {
+                    tex.SetPixels32(level==0?pixels:Extend(source.GetPixels32(level),a,b,0));
+                    tex.Apply(false,false);
+                    EditorUtility.CompressTexture(tex,TextureFormat.BC7,TextureCompressionQuality.Best);
+                    if(tex.format!=TextureFormat.BC7) throw new InvalidDataException("BC7 "+source.name);
+                    packed[level]=tex.GetRawTextureData();
+                } finally {
+                    UnityEngine.Object.DestroyImmediate(tex);
+                }
+            }
+            if(!source.Reinitialize(stride,height,TextureFormat.BC7,true))
+                throw new InvalidDataException("Cannot install "+source.name);
+            for(int level=0;level<packed.Length;level++) source.SetPixelData(packed[level],level);
+            source.Apply(false,false);
+        }
+    }
+
+    // Store the unpadded area in the scene being processed. This leaves the
+    // scene on disk, original art, poses and their authored hit points intact.
+    internal sealed class FestivalImageBounds : IProcessSceneWithReport
+    {
+        public int callbackOrder => 0;
+        public void OnProcessScene(UnityEngine.SceneManagement.Scene scene,BuildReport report)
+        {
+            if(scene.path!=FestivalBuild.PathToScene) return;
+            foreach(var root in scene.GetRootGameObjects()) {
+                var game=root.GetComponentInChildren<FestivalGame>(true);
+                if(!game) continue;
+                game.visiblePixels=new Vector2Int[game.atlas.Length];
+                for(int i=0;i<game.atlas.Length;i++)
+                    game.visiblePixels[i]=FestivalBuild.ContentSize(game.atlas[i]);
+            }
+        }
+    }
+
     public static class FestivalBuild
     {
-        const string PathToScene="Assets/Scenes/Festival.unity";
+        internal const string PathToScene="Assets/Scenes/Festival.unity";
         const string Lettering="Assets/Fortune/Art/Gaegu-Bold.ttf";
         const string IconPath="Assets/Fortune/AfterHours/Bite.png";
         const string Park="AfterHours/", Crew="ClosingCrew/";
@@ -43,6 +121,16 @@ namespace Sillyeok.Editor
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
+        // Only process the art attached to this particular Windows player.
+        // Small item icons already have their own 1024 px BC7 importer.
+        internal static bool Packed(string path)
+        {
+            if(!path.StartsWith("Assets/Fortune/",StringComparison.Ordinal) ||
+                path.StartsWith("Assets/Fortune/NightArt/NightItem",StringComparison.Ordinal)) return false;
+            for(int i=0;i<Art.Length;i++) if(ArtPath(i)==path) return true;
+            return false;
+        }
+
         [MenuItem("실력겜/경기장 열기")]
         public static void Open()
         {
@@ -69,12 +157,53 @@ namespace Sillyeok.Editor
             if(!EditorSceneManager.SaveScene(scene,PathToScene)) throw new IOException(PathToScene);
         }
 
+        internal static Vector2Int ContentSize(Texture2D texture)
+        {
+            string path=AssetDatabase.GetAssetPath(texture);
+            if(!Packed(path)) return new Vector2Int(texture.width,texture.height);
+            var importer=(TextureImporter)AssetImporter.GetAtPath(path);
+            importer.GetSourceTextureWidthAndHeight(out int width,out int height);
+            return new Vector2Int(width,height);
+        }
+
+        // Available to CI without creating another player or staging tree.
+        public static void CheckArtwork()
+        {
+            int padded=0;
+            long bytes=0;
+            var audit=new FestivalInkAudit();
+            for(int i=0;i<Art.Length;i++) {
+                var item=AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPath(i));
+                if(!item) throw new FileNotFoundException(ArtPath(i));
+                CheckPacking(item);
+                CheckFrames(item);
+                Vector2Int view=ContentSize(item);
+                if(Packed(ArtPath(i))) audit.Compare(item,view,ArtPath(i));
+                if(view.x!=item.width || view.y!=item.height) padded++;
+                for(int m=0;m<item.mipmapCount;m++) {
+                    int w=Math.Max(1,item.width>>m),h=Math.Max(1,item.height>>m);
+                    bytes+=16L*((w+3)/4)*((h+3)/4);
+                }
+            }
+            Debug.Log("FESTIVAL_ART_OK textures="+Art.Length+" padded="+padded+" bc7Bytes="+bytes+audit.Report());
+        }
+
+        static void CheckPacking(Texture2D texture)
+        {
+            var content=ContentSize(texture);
+            if(texture.format!=TextureFormat.BC7 || texture.isReadable ||
+                texture.width!=((content.x+3)&~3) || texture.height!=((content.y+3)&~3) ||
+                texture.mipmapCount!=1+Mathf.FloorToInt(Mathf.Log(Mathf.Max(texture.width,texture.height),2)))
+                throw new InvalidDataException(texture.name+" · BC7 그림 크기 또는 밉맵 오류 "+
+                    texture.width+"x"+texture.height+" "+texture.format+" "+texture.mipmapCount);
+        }
         public static void Build() => Run(false);
         public static void BuildQA() => Run(true);
 
         // Check the artist's source without making any player texture readable.
         static void CheckFrames(Texture2D asset)
         {
+            var content=ContentSize(asset);
             bool cast=asset.name.StartsWith("NightCast",StringComparison.Ordinal);
             bool icons=asset.name.StartsWith("NightItem",StringComparison.Ordinal);
             if(cast || icons) {
@@ -85,7 +214,7 @@ namespace Sillyeok.Editor
                         throw new InvalidDataException(asset.name+" · 1254 원본과 Windows BC7 밉맵을 확인하세요. "+asset.format);
                 }
                 int w=cast?1122:1024,h=cast?1402:1024;
-                if(asset.width!=w || asset.height!=h || asset.isReadable)
+                if(content.x!=w || content.y!=h || asset.isReadable)
                     throw new InvalidDataException(asset.name+" · 원정 그림 크기와 읽기 설정을 확인하세요.");
                 return;
             }
@@ -100,7 +229,7 @@ namespace Sillyeok.Editor
             var source=new Texture2D(2,2,TextureFormat.RGBA32,false);
             try {
                 if(!ImageConversion.LoadImage(source,File.ReadAllBytes(AssetDatabase.GetAssetPath(asset))) ||
-                    source.width!=side || source.height!=side || asset.width!=side || asset.height!=side)
+                    source.width!=side || source.height!=side || content.x!=side || content.y!=side)
                     throw new InvalidDataException(asset.name+" · 스프라이트 시트 크기를 확인하세요.");
                 var pixels=source.GetPixels32();
                 if(group) {
@@ -150,6 +279,7 @@ namespace Sillyeok.Editor
                 string file=ArtPath(i);
                 if(!texture || texture.name!=Path.GetFileName(Art[i]) || AssetDatabase.GetAssetPath(texture)!=file)
                     throw new FileNotFoundException(file);
+                CheckPacking(texture);
                 if(verify) CheckFrames(texture);
             }
             string folder=verify?"FestivalQA":"Festival";
@@ -175,7 +305,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.36.0";
+                PlayerSettings.bundleVersion="0.37.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;
