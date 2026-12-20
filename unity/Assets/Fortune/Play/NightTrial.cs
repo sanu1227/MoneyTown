@@ -7,14 +7,13 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        // Both the long route and the stand-alone practice show all twelve
-        // slots when the last boss appears. Each crew member opens their own kit.
+        // Preview one kit at a time. Selecting a player still opens the full sheet.
         void FinalBuilds()
         {
             var n=Trip;
             ui.Words(n.IsRehearsal?"연습 전용   /   기록과 보상은 남지 않아":"마지막 경기   /   12칸 모두 장착!",
                 452,377,744,59,29,White,Left,2);
-            ui.Words("궁금한 사람을 눌러 효과 보기",1185,383,360,47,21,Aqua,Right,2);
+            ui.Words("가리켜 장비 보기  ·  눌러서 상세",1185,383,360,47,21,Aqua,Right,2);
             float step=1114f/game.Count;
             for(int i=0;i<game.Count;i++) {
                 float x=444+i*step,w=step-12;
@@ -28,10 +27,16 @@ namespace Sillyeok
                 ui.Words(player,x+79,450,w-(ready?145:94),54,24,i==me?Sun:White,Left);
                 if(ready) ui.Words("확인",x+w-65,451,54,52,18,Aqua);
                 int focus=k.Form>=0?C.FormBase+k.Form:k.Items[1];
+                string gear=HasMix?GearLine(k):k.Pieces>=2?C.Suit[k.Suit]+" "+k.Pieces+"세트":C.Family[k.Main]+"  ·  "+C.Family[k.Support];
+                if(!hot) {
+                    ItemIcon(focus,x+w*.5f,564,92,false,-6);
+                    ui.Words(C.Label(focus),x+12,614,w-24,49,26,Berry);
+                    ui.Words(gear,x+12,666,w-24,42,21,DeepSea);
+                    continue;
+                }
                 ItemIcon(focus,x+w*.5f-83,556,70,false,-6);
                 ui.Words(C.Label(focus),x+w*.5f-41,513,157,45,22,Berry,Left);
-                string set=HasMix?GearLine(k):k.Pieces>=2?C.Suit[k.Suit]+" "+k.Pieces+"세트":C.Family[k.Main]+"  ·  "+C.Family[k.Support];
-                ui.Words(set,x+w*.5f-41,559,159,35,18,DeepSea,Left);
+                ui.Words(gear,x+w*.5f-41,559,159,35,18,DeepSea,Left);
                 float cell=Mathf.Min(50,(w-27)/6);
                 for(int j=0;j<12;j++) {
                     float px=x+w*.5f+cell*(j%6-2.5f),py=632+49*(j/6);

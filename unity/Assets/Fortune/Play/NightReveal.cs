@@ -150,8 +150,8 @@ namespace Sillyeok
             System.Array.Clear(shownRates,0,shownRates.Length);
             System.Array.Clear(shownBonuses,0,shownBonuses.Length);
 #endif
-            string title=n.Key==0?"출근 뽑기    /    기질 · 무기 · 첫 스킬":slot>=0?
-                (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"남은 패가 이어져";
+            string title=n.Key==0?"오늘의 첫 장비":slot>=0?
+                (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"다음에 나올 수 있는 기술";
             ui.Words(title,457,377,slot>=0?452:721,59,29,White,Left,2);
             if(slot>=0) {
                 ui.Box(915,386,262,42,Ink,7,.94f);
@@ -194,7 +194,7 @@ namespace Sillyeok
                             k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
                             slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
                             k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":DropNote(i,k,slot);
-                        if(HasWork && status==SeeDrop) status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
+                        if(HasWork && n.Boss && n.PunchesLeft>0 && status==SeeDrop) status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
                         ui.Box(x+11,y+253,w-22,31,Tints[focusItem/C.PerFamily],6,.18f);
                         ui.Words(status,x+12,y+252,w-24,31,18,Berry);
 #if FESTIVAL_PROBE

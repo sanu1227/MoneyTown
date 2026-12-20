@@ -60,19 +60,19 @@ namespace Sillyeok
             ui.Words(waiverTour?"약관 체험   /   근무 기록 제외":specialShow?"특집 방송   /   근무 기록 제외":"파도랜드   /   막차 승차권",112,79,450,68,27,Sun,Left);
             ui.Words("근무 "+Notes.Shifts+"칸",493,79,193,68,21,Aqua,Right);
             ui.Words("막차 원정",106,157,575,122,91,Ink,Left);
-            ui.Words(waiverTour?"보스 6명   ·   깨알 약관 6장":specialShow?"방송 사고 6종씩   ·   일반전 6회, 보스전 6회":"2~4인 턴제 협동    ·    여섯 구역",112,285,573,52,26,Berry,Left);
+            ui.Words(waiverTour?"보스 6명   ·   깨알 약관 6장":specialShow?"방송 사고 6종씩   ·   일반전 6회, 보스전 6회":"혼자 또는 친구와   ·   여섯 구역",112,285,573,52,26,Berry,Left);
             Dashes(101,352,592,Ink);
-            ui.Words(waiverTour?"보스마다 약관 한 장에 서명해.":specialShow?"첫 길과 보스전 첫 턴에 방송이 켜져.":"세 길을 뚫고 구역 보스에게 가자.",108,371,577,58,29,Ink,Left);
-            ui.Words(waiverTour?"적이 대신 퇴근할 수도, 우릴 해고할 수도 있어.\n한 번 뽑은 약관은 빼고 나머지 중에서 뽑아.":specialShow?"6종을 첫 길에서 한 번씩, 보스전에서 한 번씩!\n특집에서는 수첩에 기록이나 보상이 남지 않아.":"길마다 무리의 습격을 막거나 열쇠를 찾아.\n보스를 이겨 표를 모으면 막차를 잡기 쉬워져.",109,436,565,89,24,Indigo,Left);
+            ui.Words(waiverTour?"보스마다 약관 한 장에 서명해.":specialShow?"첫 길과 보스전 첫 턴에 방송이 켜져.":"한 장씩 고르면 다 같이 출발!",108,371,577,58,29,Ink,Left);
+            ui.Words(waiverTour?"적이 대신 퇴근할 수도, 우릴 해고할 수도 있어.\n한 번 뽑은 약관은 빼고 나머지 중에서 뽑아.":specialShow?"6종을 첫 길에서 한 번씩, 보스전에서 한 번씩!\n특집에서는 수첩에 기록이나 보상이 남지 않아.":"누구를 때릴지는 운에 맡겨. 체력은 다 같이 써.\n보스를 이겨 표를 모으면 막차를 잡기 쉬워져.",109,436,565,89,24,Indigo,Left);
             Button("nightInvite","친구랑 출발하기",104,552,331,77,Sun,29);
             Button("nightSolo","혼자 원정",443,552,229,77,Aqua,28);
-            Button("nightPickRoad","일반전 연습",103,646,185,69,Indigo,23);
-            Button("nightTrial","보스 연습",295,646,183,69,Indigo,23);
+            Button("nightPickRoad","일반전 연습",103,646,185,69,White,23);
+            Button("nightTrial","보스 연습",295,646,183,69,White,23);
             Button("nightJournal","근무 수첩",486,646,183,69,White,23);
-            Button("turnFilm","F2    사건 시연   ·   "+TurnSample.Total+"편",104,739,381,69,Sun,22);
+            Button("turnFilm","F2    한 턴 체험",104,739,381,69,White,22);
             Button("nightLeave","뒤로",500,739,168,69,Indigo,24);
             ShiftButton(789,36,267,60);
-            Button("shiftBroadcast",specialShow?"F9   방송 끄기":"F9   특집 방송",1074,36,222,60,specialShow?Sun:Indigo,22);
+            Button("shiftBroadcast",specialShow?"F9   방송 끄기":"F9   특집 방송",1074,36,222,60,specialShow?Sun:Milk,22);
             Button("shiftWaiver",waiverTour?"Y   약관 끄기":"Y   약관 체험",1310,36,234,60,waiverTour?Sun:Milk,22);
             if(Notes.Stamps.Title>0) {
                 ui.Badge(935,822,451,61,Ink);

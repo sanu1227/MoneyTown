@@ -11,12 +11,14 @@ namespace Sillyeok
             var n=Trip;
             if(!Street || !n.Stunts || sample!=null || !game.Picking) return;
             bool used=n.StuntRoll!=0,ready=NightStunt.Ready(game) && game.Turn.Gilded==0;
-            string note=used?n.StuntTitle+" 종료":game.Turn.Gilded!=0?"금박 우선":ready?"다음 보통 표에 탑승":"한 마리 잡으면 대기";
-            int hue=ready?Sun:used?Indigo:Ink;
-            if(Area("nightRide",1196,150,381,49)) ui.Box(1191,146,391,57,Aqua,9);
-            ui.Box(1196,150,381,49,hue,8,.96f);
-            ui.Words("F7",1209,149,54,49,19,ready?Ink:Sun);
-            ui.Words(note,1266,149,290,49,20,ready?Ink:Milk,Left);
+            bool hot=Area("nightRide",1390,90,187,52);
+            ui.Box(1390,90,187,52,hot?Milk:ready?Sun:Ink,8,.96f);
+            ui.Words(used?"F7   탑승 끝":ready?"F7   탑승 예정":"F7   놀이기구",1393,90,181,51,20,hot||ready?Ink:Milk);
+            if(hot) {
+                string note=used?n.StuntTitle+" 종료":game.Turn.Gilded!=0?"금박 우선":ready?"다음 보통 표에 탑승":"한 마리 잡으면 대기";
+                ui.Box(1196,148,381,47,Ink,8,.96f);
+                ui.Words(note,1204,148,365,46,20,Aqua);
+            }
         }
 
         bool BoardingCall(HitBeat beat)

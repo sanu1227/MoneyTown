@@ -132,7 +132,7 @@ namespace Sillyeok
                 ui.Words(note,45,81,249,38,19,Aqua,Left);
                 NightBar(426,22,742,58,true,beat);
             }
-            Button("turnGuide","F2  추첨표",1182,19,156,56,Milk,20);
+            Button("turnGuide","F2  확률표",1182,19,156,56,Milk,20);
             if(expedition) Button("nightSheet","직원증",1344,19,126,56,Milk,20);
             else Button("turnRecord","기록",1344,19,126,56,Milk,20);
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
@@ -158,9 +158,9 @@ namespace Sillyeok
                     ui.Words(NameOf(cut.Speak)+"   “"+Outtake.Boasts[cut.Verb-5]+"”     →     "+
                         CutImpact(cut,false),421,146,758,45,21,Sun);
                 } else if(coaching && sample==null && t.Id<=4 && !turnGuide) {
-                    string tip=t.Id==1?"한 장을 클릭하거나 아래 키를 눌러. 모두 고르면 시작!":
+                    string tip=t.Id==1?"카드를 클릭하거나 카드에 적힌 키를 눌러.":
                         t.Id==2?"아래 초상화에 친구별로 지난 턴의 결과가 남아.":
-                        t.Id==3?"F2로 사건 확률을 확인해. F3을 누르면 자동으로 골라.":
+                        t.Id==3?"궁금한 사건은 F2 확률표에서 찾아봐.":
                         "순서는 매 턴 바뀌어. 맨 왼쪽부터 한 명씩 행동해.";
                     ui.Box(423,147,752,47,Ink,9,.92f);
                     ui.Words(tip,440,147,718,45,21,Milk);
@@ -211,9 +211,9 @@ namespace Sillyeok
         bool PreviousTurn(TurnState t,TurnReadout readout)
         {
             if(t.Number>1 && showHands && !turnGuide) return PeekTurn(t,readout);
-            if(!turnGuide && t.Number==1 && !Signing && !Scheduled) {
+            if(!turnGuide && coaching && t.Id==1 && !Signing && !Scheduled) {
                 ui.Box(411,88,778,46,Ink,10,.95f);
-                ui.Words(TurnRates(t),420,88,760,45,HasSignals?19:21,Aqua);
+                ui.Words("모두 고르면 왼쪽부터 차례로 행동해",420,88,760,45,22,Aqua);
             }
             return false;
         }
@@ -249,13 +249,13 @@ namespace Sillyeok
             ui.Box(0,590,1600,4,Sun);
             ui.Box(0,594,318,138,Indigo,18);
             ui.Words("준비  "+t.Ready+" / "+game.Count+"명",30,598,253,33,21,Aqua,Left);
-            ui.Words(wait?mine!=0?"내 표 확정!":"보내는 중…":"한 장 골라!",30,628,264,45,30,White,Left);
+            ui.Words(wait?mine!=0?"선택 완료":"보내는 중…":"한 장 골라!",30,628,264,45,30,White,Left);
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
                 ui.Box(32,678,241,7,Ink,2);
                 ui.Box(32,678,241*left,7,t.Seconds<=3?Coral:Aqua,2);
                 ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,686,267,41,20,Milk);
-            } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,678,265,42,19,Slate,Left);
+            } else ui.Words(sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":"시간 제한 없음",30,678,265,42,19,Slate,Left);
 
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
@@ -365,7 +365,7 @@ namespace Sillyeok
             if(OnNight && t.Picking && sample==null && effect=="" && i==me)
                 effect=ShiftFree?"왼쪽 Shift   손패":"초상화에 올려 손패 보기";
             ui.Words(bodyText,x+94,842,body,30,19,hot?Ink:ally<0 || foe>0?Coral:Aqua,Left);
-            if(effect!="") ui.Words(effect,x+94,869,body,24,15,hot?Indigo:Slate,Left);
+            if(effect!="" && (hot || live || t.Picking)) ui.Words(effect,x+94,869,body,24,15,hot?Indigo:Slate,Left);
         }
     }
 }

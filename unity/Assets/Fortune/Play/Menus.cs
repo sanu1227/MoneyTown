@@ -10,13 +10,13 @@ namespace Sillyeok
             ui.Art("Poster",-1,0,0,1600,900);
             ui.TitleLights(Clock,feedback);
             MainEntry("nightHome","막차 원정","N",58,406,405,Sun);
-            MainEntry("solo","빠른 한판","01",50,483,368,White);
+            MainEntry("solo","혼자 빠른 한판","01",50,483,368,White);
             MainEntry("multi","친구랑 빠른 한판","02",40,560,350,White);
             MainEntry("book","수첩과 스티커","03",30,637,332,White);
             MainEntry("shelf","명장면 보관함","F",20,713,314,Milk);
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
             Button("pause","끝내기",204,807,100,52,Indigo,20);
-            Button("turnFilm","F2   사건 시연",314,807,175,52,Sun,19);
+            Button("turnFilm","F2   사건 시연",314,807,175,52,Milk,19);
             ShiftButton(501,807,235,52);
         }
         void MainEntry(string id,string title,string index,float x,float y,float w,int color)
