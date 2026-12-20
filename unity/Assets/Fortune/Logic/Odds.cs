@@ -50,13 +50,13 @@ namespace Sillyeok
             // each counts at most once in the opening round of each simulation.
             public readonly struct Forecast
             {
-                public readonly int Stage,Wins,Finalists,Titles;
+                public readonly int Stage,Rule,Wins,Finalists,Titles;
                 public readonly int Attacks,Misfires,Saves,Gifts,Duets,Doubles;
                 public readonly int PaidDamage,PaidHeal,PaidBoth;
 
-                internal Forecast(int stage,int wins,int finalists,int titles,int[] events,int[] paid)
+                internal Forecast(int stage,int rule,int wins,int finalists,int titles,int[] events,int[] paid)
                 {
-                    Stage=stage; Wins=wins; Finalists=finalists; Titles=titles;
+                    Stage=stage; Rule=rule; Wins=wins; Finalists=finalists; Titles=titles;
                     Attacks=events[0]; Misfires=events[1]; Saves=events[2]; Gifts=events[3];
                     Duets=events[4]; Doubles=events[5];
                     if(paid!=null) {
@@ -142,7 +142,7 @@ namespace Sillyeok
                         trial.Begin(s.Stage+1);
                     }
                 }
-                return new Forecast(Stage,wins,finalists,titles,events,paid);
+                return new Forecast(Stage,Rule,wins,finalists,titles,events,paid);
             }
 
             public static string Estimate(int wins)

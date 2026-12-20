@@ -502,7 +502,7 @@ static class FortuneChecks
                 Must(prediction.Titles>0 && (a.Stage==2?prediction.Titles==wins:prediction.Titles<wins),
                     "title requires winning every remaining match");
                 var copy=new Match.RoundOdds(b).Simulate();
-                Must(copy.Equals(prediction) && prediction.Stage==a.Stage,"independent opening samples agree");
+                Must(copy.Equals(prediction) && prediction.Stage==a.Stage && prediction.Rule==a.Rule,"independent opening samples agree");
                 int all=0;
                 for(int place=0;place<4;place++) {
                     int count=prediction.FinishCount(place);

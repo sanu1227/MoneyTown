@@ -21,9 +21,10 @@ namespace Sillyeok
             public readonly string[] Rates=new string[6],Totals=new string[4],Percent=new string[4];
             public readonly string[] Draw=new string[4],Counts=new string[4];
 
-            public TrialSheet(Match.RoundOdds.Forecast f,int rule)
+            public TrialSheet(Match.RoundOdds.Forecast f)
             {
                 Sample=f;
+                int rule=f.Rule;
                 if(rule==MarketRule.Payback)
                     Returns="되갚기 예상    오발 "+Match.RoundOdds.Estimate(f.PaidDamage)+
                         "     회복 "+Match.RoundOdds.Estimate(f.PaidHeal)+"     둘 다 "+Match.RoundOdds.Estimate(f.PaidBoth);

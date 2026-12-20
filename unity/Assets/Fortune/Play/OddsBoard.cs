@@ -83,6 +83,13 @@ namespace Sillyeok
             sampleLine="모의전 "+SampleSize+"판 중 "+openingWins.ToString("N0",CultureInfo.InvariantCulture)+"승";
         }
 
+        static bool AcceptsForecast(Frame round,int slot,Match.RoundOdds.Forecast f)
+        {
+            if(round==null || round.Night!=null || slot<0 || slot>round.Stage || f.Stage!=slot) return false;
+            return slot==round.Stage?round.Rule==f.Rule:
+                slot<round.Starts.Count && round.Starts[slot].Rule==f.Rule;
+        }
+
         void UpdateOdds()
         {
             for(int i=0;i<pendingOdds.Length;i++) {
@@ -90,9 +97,14 @@ namespace Sillyeok
                 if(job==null || !job.IsCompleted) continue;
                 pendingOdds[i]=null;
                 if(job.Status==TaskStatus.RanToCompletion) {
-                    sheets[i]=new TrialSheet(job.Result,session.Starts[i].Rule);
-                    stagedWins[i]=job.Result.Wins;
-                    stagedTitles[i]=job.Result.Titles;
+                    // The screen may already be showing another tournament.
+                    // Use the rule the worker actually simulated, and never
+                    // index a newer session's slips with the old stage.
+                    var f=job.Result;
+                    if(!AcceptsForecast(session,i,f)) continue;
+                    sheets[i]=new TrialSheet(f);
+                    stagedWins[i]=f.Wins;
+                    stagedTitles[i]=f.Titles;
                     roundForecasts[i]=Match.RoundOdds.Estimate(stagedWins[i]);
                     titleForecasts[i]=Match.RoundOdds.Estimate(stagedTitles[i]);
                     if(i==oddsStage) DisplayOdds();

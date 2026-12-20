@@ -47,7 +47,7 @@ static class PaybackChecks
         var sample=new Match.RoundOdds(start).Simulate();
         int overlap=sample.PaidBoth;
         int any=sample.PaidDamage+sample.PaidHeal-overlap;
-        Check(sample.Stage==1 && overlap>0 && any<=Match.RoundOdds.Trials &&
+        Check(sample.Stage==1 && sample.Rule==MarketRule.Payback && overlap>0 && any<=Match.RoundOdds.Trials &&
             sample.PaidDamage>=overlap && sample.PaidHeal>=overlap &&
             sample.PaidDamage<sample.Misfires && sample.PaidHeal<sample.Gifts,
             "only effective hits can trigger either seal");

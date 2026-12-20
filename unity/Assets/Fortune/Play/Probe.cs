@@ -114,6 +114,9 @@ namespace Sillyeok
                 sheet.Sample.Titles==stagedTitles[stage],"opening sample preserved");
             bool returns=game.Starts[stage].Rule==MarketRule.Payback;
             var f=sheet.Sample;
+            CheckThat(AcceptsForecast(game,stage,f) && f.Rule==game.Starts[stage].Rule &&
+                !AcceptsForecast(null,stage,f) && !AcceptsForecast(game,(stage+1)%3,f),"match original prediction");
+            if(stage>0) CheckThat(!AcceptsForecast(new Match(1,0,1).State,stage,f),"late forecast after a restart");
             CheckThat((sheet.Returns!=null)==returns && (!returns || game.AllowPayback) &&
                 f.PaidDamage<=f.Misfires && f.PaidHeal<=f.Gifts &&
                 f.PaidBoth>=0 && f.PaidBoth<=Math.Min(f.PaidDamage,f.PaidHeal) &&
