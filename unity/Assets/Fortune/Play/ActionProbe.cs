@@ -8,6 +8,27 @@ namespace Sillyeok
     {
         Impact headlineShown;
 
+        IEnumerator CheckGuideTabs()
+        {
+            var end=new WaitForEndOfFrame();
+            int tick=game.Now;
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide && guidePage==GuidePage.Main && options[0].Id=="turnGuide","main tab / close first");
+            bool expedition=OnNight;
+            CheckThat(options.Count==(expedition?6:3),"only supported guide tabs");
+            Shot(expedition?"tabs":"tabs-quick");
+            string[] links={"turnBlack","turnGold","turnSignals","turnClauses","turnBands"};
+            for(int i=0;i<(expedition?links.Length:2);i++) {
+                Select(links[i]); yield return end;
+                CheckThat(turnGuide && (int)guidePage==i+1 && options.Exists(c=>c.Id=="turnBase" && c.Active),"direct jump "+i);
+                if(expedition) Shot("tabs-"+i);
+            }
+            Select("turnBase"); yield return end;
+            CheckThat(guidePage==GuidePage.Main && game.Now==tick,"one click back to basic, same tick");
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && game.Now==tick,"close guide");
+        }
+
         IEnumerator CheckActions()
         {
             var end=new WaitForEndOfFrame();
@@ -35,6 +56,7 @@ namespace Sillyeok
                     if(scene==0) CheckOdds();
                     else CheckExpeditionOdds();
                     Shot("forecast"+scene);
+                    if(scene<2) yield return CheckGuideTabs();
                 }
                 yield return end;
                 CheckThat(game.Picking && !visibleTurn.Preparing && visibleTurn.Position<0,"no target on hand");

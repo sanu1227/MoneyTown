@@ -62,26 +62,20 @@ namespace Sillyeok
         void BroadcastGuide()
         {
             bool party=Trip.Party;
-            ui.NextGroup();
-            ui.Box(0,0,1600,900,Ink,0,.92f);
-            ui.Box(0,0,1600,8,Sun);
-            ui.Badge(61,34,166,66,Coral,8);
-            ui.Oval(92,67,19,19,Ink);
-            ui.Words("198",108,32,105,66,38,Ink);
-            ui.Words(party?"특집 편성표":"방송 사고",254,23,403,88,47,Sun,Left);
+            ui.Box(65,90,151,41,Coral,6);
+            ui.Oval(92,110,13,13,Ink);
+            ui.Words("198",107,89,97,41,24,Ink);
+            ui.Words(party?"특집 편성표":"방송 사고",235,83,249,53,29,White,Left);
             string header=party?Scheduled?"이번 첫 턴    "+ShowOdds(RemainingShows):"첫 길과 보스전 첫 턴에 한 번씩":
                 "원정 한 턴마다   /   종류당 1억 분의 1";
-            ui.Words(header,619,42,620,61,27,White,Left);
-            Button("turnSignals","F9   기본표",1254,40,160,61,Aqua,21);
-            Button("turnGuide","닫기",1422,40,130,61,Milk,21);
+            ui.Words(header,494,87,746,45,24,Sun,Left);
             ui.Words(party?"첫 길용과 보스전용 표가 6장씩 있어. 뽑은 표는 다시 넣지 않아.":
                 "198번을 뽑으면 50만 장 중 6장에 방송이 들어 있어. 종류당 0.000001%, 여섯 종류 합쳐 0.000006%.",
-                68,118,1475,56,23,Milk,Left);
+                67,134,1470,42,22,Milk,Left);
             InsertCards(false,false,false);
             string footer=party?"특집 외 턴은 정규 확률   ·   특집 원정은 수첩과 보상에서 제외돼.":
                 "사건은 한 턴 동안 우리 카드와 합동기에 적용돼. 자석과 방어막은 그 뒤에 작동해.";
             ui.Words(footer,67,804,1040,65,22,Aqua,Left);
-            ui.Words(network?game.Picking?"선택 "+game.Turn.Seconds+"초 남음":"온라인 진행 중":"F2   닫기",1105,804,430,65,23,Sun,Right);
         }
 
         void InsertCards(bool clauses,bool cinema,bool stamps)

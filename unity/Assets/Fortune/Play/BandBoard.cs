@@ -7,7 +7,6 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        bool bandGuide;
         bool BandKey() => Down(KeyCode.F4) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);
         bool HasBands => OnNight && Trip.Armbands && game.Turn!=null;
         static readonly int[] BandColors={Sun,0xaff979,Aqua,0xffb14b,0xe0abff,0xff8b8a};
@@ -138,16 +137,11 @@ namespace Sillyeok
             int level=game.Turn.Level;
             int color=BandColors[level];
             var n=Trip;
-            ui.NextGroup();
-            ui.Box(0,0,1600,900,Ink,0,.96f);
-            ui.Box(0,0,1600,8,color);
-            ui.Badge(55,37,166,70,color,9);
-            ui.Words(Shift.Names[level],58,37,157,66,34,Ink);
-            ui.Words("둘째 길 완장",250,23,500,97,50,White,Left);
-            ui.Words(Shift.Rules[level],716,41,410,58,28,color,Right);
-            Button("turnBands","F4   기본표",1158,39,185,63,Aqua,22);
-            Button("turnGuide","닫기",1360,39,181,63,Milk,22);
-            ui.Words(B.Orders[level],67,123,1470,57,27,color,Left);
+            ui.Box(65,90,143,41,color,6);
+            ui.Words(Shift.Names[level],70,89,133,41,23,Ink);
+            ui.Words("둘째 길 완장",229,83,398,53,29,White,Left);
+            ui.Words(Shift.Rules[level],652,86,574,46,23,color,Right);
+            ui.Words(B.Orders[level],67,134,1470,48,25,color,Left);
             ui.Words(level==B.Inferno?"폭탄은 최대 체력의 25% 감소. 최소 1은 남아. 꽃가루는 무사 통과, 케이크는 완치!":
                 level==0?"소풍·산책은 보너스, 야근·철야는 적 보호, 지옥은 상자 추첨이야.":
                 "처음 나온 적 중 하나가 완장을 차. 열쇠 사냥에서는 열쇠를 가진 두 마리 중 하나야.",
@@ -174,7 +168,6 @@ namespace Sillyeok
                 ui.Words(result,x+166,y+103,534,47,21,Indigo,Left);
             }
             ui.Words("한 구역에서 한 번만. 밀려온 지원군은 완장을 물려받지 않아.",62,807,1140,60,23,Milk,Left);
-            ui.Words(network?(game.Picking?"선택 "+game.Turn.Seconds+"초 남음":"온라인 진행 중"):"F2   닫기",1208,807,332,60,22,Aqua,Right);
         }
     }
 }

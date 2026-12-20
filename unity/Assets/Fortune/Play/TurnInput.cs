@@ -5,7 +5,14 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        bool automatic,turnGuide,blackGuide,goldGuide,signalGuide;
+        bool automatic,turnGuide;
+        enum GuidePage { Main, Black, Gold, Signal, Clause, Band }
+        GuidePage guidePage;
+        bool blackGuide => guidePage==GuidePage.Black;
+        bool goldGuide => guidePage==GuidePage.Gold;
+        bool signalGuide => guidePage==GuidePage.Signal;
+        bool clauseGuide => guidePage==GuidePage.Clause;
+        bool bandGuide => guidePage==GuidePage.Band;
         int soloSpeed;
         bool SpeedControl => TurnFight && !network && local!=null && sample==null && !game.Turn.Online;
         int sentTurn=-1,noticedTurn=-1,openedTurn=-1,pickingTurn=-1;
@@ -62,10 +69,32 @@ namespace Sillyeok
         {
             if(!turnGuide && !CanGuide) return;
             turnGuide=!turnGuide;
-            bandGuide=blackGuide=goldGuide=signalGuide=clauseGuide=false;
+            guidePage=GuidePage.Main;
             focus=0;
             buffered=0;
             ClearChoices(options);
+        }
+
+        bool GuideAction(string id)
+        {
+            if(!turnGuide && !CanGuide) return false;
+            GuidePage target;
+            switch(id) {
+                case "turnBase" when turnGuide: target=GuidePage.Main; break;
+                case "turnBlack" when turnGuide && game.Turn.Expanded: target=GuidePage.Black; break;
+                case "turnGold" when turnGuide && game.Turn.Gold: target=GuidePage.Gold; break;
+                case "turnSignals" when HasSignals: target=GuidePage.Signal; break;
+                case "turnClauses" when HasClauses: target=GuidePage.Clause; break;
+                case "turnBands" when HasBands:
+                case "turnBandsHint" when HasBands: target=GuidePage.Band; break;
+                default: return false;
+            }
+            if(!turnGuide) ToggleTurnGuide();
+            guidePage=target==guidePage?GuidePage.Main:target;
+            ClearChoices(options);
+            focus=0;
+            Tone(0);
+            return true;
         }
 
         void TurnAction(string id)
@@ -74,27 +103,7 @@ namespace Sillyeok
             if(ComicOpen) return;
             if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
-            if((id=="turnBands" || id=="turnBandsHint") && HasBands && (CanGuide || turnGuide)) {
-                if(!turnGuide) ToggleTurnGuide();
-                blackGuide=goldGuide=signalGuide=clauseGuide=false;
-                bandGuide=!bandGuide; ClearChoices(options); focus=0; Tone(0); return;
-            }
-            if(id=="turnClauses" && HasClauses && (CanGuide || turnGuide)) {
-                if(!turnGuide) ToggleTurnGuide();
-                bandGuide=blackGuide=goldGuide=signalGuide=false;
-                clauseGuide=!clauseGuide; ClearChoices(options); focus=0; Tone(0); return;
-            }
-            if(id=="turnSignals" && HasSignals && (CanGuide || turnGuide)) {
-                if(!turnGuide) ToggleTurnGuide();
-                bandGuide=clauseGuide=blackGuide=goldGuide=false;
-                signalGuide=!signalGuide; ClearChoices(options); focus=0; Tone(0); return;
-            }
-            if(id=="turnBlack" && turnGuide && game.Turn.Expanded) {
-                bandGuide=clauseGuide=signalGuide=goldGuide=false; blackGuide=!blackGuide; ClearChoices(options); focus=0; Tone(0); return;
-            }
-            if(id=="turnGold" && turnGuide && game.Turn.Gold) {
-                bandGuide=clauseGuide=signalGuide=blackGuide=false; goldGuide=!goldGuide; ClearChoices(options); focus=0; Tone(0); return;
-            }
+            if(GuideAction(id)) return;
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(id=="turnRecap" && game.Picking) { turnJournal.Pinned=!turnJournal.Pinned; Tone(0); return; }
             if(id=="turnPace" && SpeedControl) { soloSpeed=(soloSpeed+1)%3; Tone(0); return; }

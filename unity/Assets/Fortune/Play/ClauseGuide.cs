@@ -7,7 +7,6 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        bool clauseGuide;
         bool HasClauses => OnNight && Trip.Clauses && game.Turn!=null;
         bool Signing => HasClauses && Trip.SignHere && (game.Phase==Phase.Draw ||
             game.Turn.Number==1 && (game.Picking || game.Turn.Step==TurnStep.Spinning));
@@ -60,24 +59,18 @@ namespace Sillyeok
         }
         void ClauseGuide()
         {
-            ui.NextGroup();
-            ui.Box(0,0,1600,900,Ink,0,.94f);
-            ui.Box(0,0,1600,8,SealingWax);
-            ui.Badge(61,34,166,66,Sun,8);
-            ui.Words("제197조",66,34,155,64,29,Ink);
-            ui.Words("깨알 약관",252,26,353,85,47,White,Left);
+            ui.Box(65,90,151,41,Sun,6);
+            ui.Words("제197조",72,89,137,41,22,Ink);
+            ui.Words("깨알 약관",235,83,249,53,29,White,Left);
             string header=Signing?"첫 턴   /   "+NextClause():Trip.Waiver?"보스전 첫 턴마다 한 장씩":"원정 한 턴마다    ·    각각 10억 분의 1";
-            ui.Words(header,574,40,678,63,28,Sun,Left);
-            Button("turnClauses","Y   기본표",1254,40,160,61,Aqua,21);
-            Button("turnGuide","닫기",1422,40,130,61,Milk,21);
+            ui.Words(header,480,87,760,45,24,Sun,Left);
             ui.Words(Trip.Waiver?"보스 서명   "+C.Bits(Trip.Signed)+" / 6    ·    한 번 뽑은 약관은 다음 보스의 추첨에서 빠져.":
                 "197번이 나오면 500만 장 중 한 장을 뽑아. 여섯 종류 합쳐 0.0000006%.",
-                63,114,1478,64,24,Milk,Left);
+                67,134,1470,42,22,Milk,Left);
             InsertCards(true,false,false);
             string note=Trip.Waiver?"보스 첫 턴 외에는 정규 확률. 체험은 수첩 기록과 보상에서 제외돼.":
                 "직원과 적이 한 턴 동안 함께 적용해. 난이도, 자석, 방어막, 구역 효과도 그대로야.";
             ui.Words(note,63,804,1100,64,22,Aqua,Left);
-            ui.Words(network?game.Picking?"선택 "+game.Turn.Seconds+"초 남음":"온라인 진행 중":"F2   닫기",1163,804,372,64,22,Sun,Right);
         }
 
         void SignatureStatus(float x,float y,int bit,int color)

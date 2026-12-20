@@ -159,27 +159,60 @@ namespace Sillyeok
             return percent>99.9?">99.9%":percent.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+"%";
         }
 
+        void GuideHeader()
+        {
+            var t=game.Turn;
+            ui.NextGroup();
+            ui.Box(0,0,1600,900,Ink,0,.93f);
+            ui.Box(0,0,1600,8,Sun);
+            ui.Box(43,13,1516,865,Ink,15,.92f);
+            ui.Words("턴 확률표",72,17,202,61,34,Sun,Left);
+            Button("turnGuide","F2   닫기",1350,20,184,55,Milk,23);
+            int count=1+(t.Expanded?1:0)+(t.Gold?1:0)+(HasSignals?1:0)+(HasClauses?1:0)+(HasBands?1:0);
+            float pitch=1053f/count,left=281;
+            void Tab(GuidePage pageId,string id,string text,int accent)
+            {
+                bool current=pageId==guidePage;
+                float w=pitch-9;
+                bool hot=(!current || pageId!=GuidePage.Main) && Area(id,left,20,w,55);
+                int paper=current?accent:hot?Milk:Indigo;
+                ui.Box(left,20,w,55,paper,8);
+                ui.Words(text,left+9,19,w-18,52,23,current || hot?Ink:White);
+                ui.Box(left+1,69,w-8,6,accent,2);
+                if(current) {
+                    float cx=left+w*.5f;
+                    ui.Box(cx-6,68,12,12,accent,0,1,45);
+                }
+                left+=pitch;
+            }
+            Tab(GuidePage.Main,"turnBase","기본표",Sun);
+            if(t.Expanded) Tab(GuidePage.Black,"turnBlack","B   검은 표",0xd5b1ff);
+            if(t.Gold) Tab(GuidePage.Gold,"turnGold","G   금박",0xffbe51);
+            if(HasSignals) Tab(GuidePage.Signal,"turnSignals","F9   방송",Coral);
+            if(HasClauses) Tab(GuidePage.Clause,"turnClauses","Y   약관",Aqua);
+            if(HasBands) Tab(GuidePage.Band,"turnBands","F4   완장",BandColors[t.Level]);
+
+            bool timed=network && game.Picking;
+            string clock=game.Phase==Phase.Result?"결산":!network?"잠시 멈춤":
+                timed?"선택 "+t.Seconds+"초 남음":"온라인 진행 중";
+            ui.Words(clock,1264,88,257,42,21,timed && t.Seconds<=5?Coral:Aqua,Right);
+        }
+
         void TurnGuide()
         {
+            GuideHeader();
             if(bandGuide && HasBands) { BandGuide(); return; }
             if(clauseGuide && HasClauses) { ClauseGuide(); return; }
             if(signalGuide && HasSignals) { BroadcastGuide(); return; }
             var t=game.Turn;
-            ui.NextGroup();
-            ui.Box(0,0,1600,900,Ink,0,.88f);
-            ui.Box(41,29,1516,840,Ink,16);
-            ui.Box(45,28,1510,7,Sun);
-            ui.Words("턴 추첨표",79,43,311,85,47,Sun,Left);
-            string clock=game.Phase==Phase.Result?"결산":network?game.Picking?"선택 "+t.Seconds+"초 남음":"온라인 진행 중":"잠시 멈춤";
             bool ended=game.Phase==Phase.Result;
-            string hint=HasClauses && Trip.Waiver?(Signing?"첫 턴에 약관 확정   /   Y 약관":"보스 첫 턴을 제외한 확률   /   Y 약관"):HasSignals && Trip.Party?(Scheduled?"첫 턴에 특집 확정   /   F9 편성표":"특집을 제외한 턴의 확률   /   F9 편성표"):goldGuide?"금박 표 4종   ·   각각 1,000만 분의 1":ended?t.Draws+ "장 중 특별한 표가 한 번 이상 나올 확률  "+RareChance(t.Draws,t.Expanded,t.Gold,HasSignals,HasClauses):
-                blackGuide?"200번은 검은 표   ·   아래는 매 턴의 실제 확률":"매 턴 200장 중 한 장    ·    같은 번호도 또 나와";
-            ui.Words(hint,367,56,HasBands?610:659,58,ended?23:26,White,Left);
-            if(HasBands) {
-                ui.Words(clock,988,60,135,49,18,Aqua,Right);
-                Button("turnBands","F4   완장",1145,52,144,61,BandColors[t.Level],21);
-            } else ui.Words(clock,1030,60,241,49,21,Aqua,Right);
-            Button("turnGuide","F2   닫기",1299,52,211,61,Milk,24);
+            string hint=goldGuide?"199번 금박 표 4종   ·   각각 1,000만 분의 1":
+                blackGuide?"200번 검은 표   ·   아래는 매 턴의 실제 확률":
+                HasClauses && Trip.Waiver?(Signing?"첫 턴에 약관 확정   /   Y 약관":"보스 첫 턴을 제외한 확률   /   Y 약관"):
+                HasSignals && Trip.Party?(Scheduled?"첫 턴에 특집 확정   /   F9 방송":"특집을 제외한 턴의 확률   /   F9 방송"):
+                ended?t.Draws+"장 중 특별한 표가 한 번 이상 나올 확률  "+RareChance(t.Draws,t.Expanded,t.Gold,HasSignals,HasClauses):
+                "매 턴 200장 중 한 장    ·    같은 번호도 또 나와";
+            ui.Words(hint,80,86,1166,46,24,Milk,Left);
             if(goldGuide) GoldGallery(false);
             else for(int i=0;i<3;i++) {
                 float x=74+488*i;
@@ -211,25 +244,10 @@ namespace Sillyeok
             ui.Words("033~052    "+TurnTable.RideRule(game,false),469,637,607,41,21,Ink,Left);
             ui.Box(1084,598,4,75,Indigo,0,.3f);
             ui.Words(HasClauses?"보통 73.4999534%":HasSignals?"보통 73.499954%":t.Gold?"보통 73.49996%":t.Expanded?"053~199    보통 73.5%":"053~200    보통 74%",1103,588,393,47,23,Ink);
-            if(HasClauses) {
-                Button("turnBlack",blackGuide?"B 기본":"B 검정",1093,632,95,48,Indigo,17);
-                Button("turnGold",goldGuide?"G 기본":"G 금박",1193,632,96,48,Sun,17);
-                Button("turnSignals","F9 방송",1294,632,108,48,Coral,17);
-                Button("turnClauses","Y 약관",1407,632,99,48,Aqua,17);
-            } else if(HasSignals) {
-                Button("turnBlack",blackGuide?"B 기본":"B 검은 표",1093,632,124,48,Indigo,18);
-                Button("turnGold",goldGuide?"G 기본":"G 금박",1221,632,125,48,Sun,18);
-                Button("turnSignals","F9 방송",1351,632,139,48,Coral,18);
-            }
-            else if(t.Gold) {
-                Button("turnBlack",blackGuide?"B   기본표":"B   검은 표",1105,632,188,48,Indigo,19);
-                Button("turnGold",goldGuide?"G   기본표":"G   금박 표",1298,632,194,48,Sun,19);
-            }
-            else if(t.Expanded) Button("turnBlack",blackGuide?"B   기본표로":"B   200번 검은 표   0.5%",1111,631,379,49,Indigo,20);
-            else ui.Words("추가 사건 없이 행동",1103,637,393,37,19,Indigo);
+            ui.Words("추가 사건 없이 행동",1103,635,393,38,21,Indigo);
             ui.Words("이번 판   "+t.Draws+"턴     /     대박 "+t.Totals[1]+"   쪽박 "+t.Totals[2]+"   기묘 "+t.Totals[3]+"   장치 "+t.Totals[4]+(t.Expanded?"   검은 표 "+t.BlackCount:"")+(t.GoldCount>0?"   금박 "+t.GoldCount:"")+(t.SignalCount>0?"   방송 "+t.SignalCount:"")+(t.ClauseCount>0?"   약관 "+t.ClauseCount:""),
                 79,697,1080,53,24,Sun,Left);
-            ui.Words(t.SpecialCount>4?"뽑음 표시와 아래 기록은 최근 네 장":"기본 행동과 합동기에 카드 효과 적용",1040,699,476,49,19,Slate,Right);
+            ui.Words(t.SpecialCount>4?"뽑음 표시와 아래 기록은 최근 네 장":"기본 행동과 합동기에 카드 효과 적용",1160,699,356,49,19,Slate,Right);
             if(t.SpecialCount==0) {
                 ui.Words("희귀 사건이 나오면 여기에 최근 네 장이 남아.   장비와 특성은 카드 효과 다음에 발동해.",80,752,1430,77,23,Milk,Left);
             } else for(int i=0;i<4 && t.Rare[i]!=0;i++) {
