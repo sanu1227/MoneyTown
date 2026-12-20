@@ -115,7 +115,7 @@ namespace Sillyeok
         static bool ValidHit(List<Impact> hits,int index,Frame s,int stage,int rule)
         {
             var h=hits[index];
-            return h!=null && h.Tape==0 && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
+            return h!=null && h.Tape==0 && h.Drawn==0 && h.To>=-1 && h.To<s.Count && h.At>=0 && h.At<=s.Now &&
                 h.Delta>=-80 && h.Delta<=80 && h.Verb>=0 && h.Verb<=8 &&
                 h.ChargeBefore>=0 && h.ChargeBefore<=s.Capacity &&
                 (h.Cause!=Technique.Duet || h.ChargeBefore==s.Capacity) &&

@@ -395,7 +395,8 @@ namespace Sillyeok
             float w=r.width*scale,h=r.height*scale;
             var image=Take(active.Drawings,ref active.ImageCount,cx-w*.5f,cy-h*.5f,w,h,tint,opacity,angle);
             image.texture=atlas;
-            image.uvRect=new Rect(r.x/atlas.width,1-r.yMax/atlas.height,r.width/atlas.width,r.height/atlas.height);
+            const float source=NightItems.SourceSide;
+            image.uvRect=new Rect(r.x/source,1-r.yMax/source,r.width/source,r.height/source);
         }
 
         public void DetourIcon(int sign,float cx,float cy,float side,float tilt=0,float opacity=1)

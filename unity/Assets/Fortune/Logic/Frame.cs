@@ -33,6 +33,9 @@ namespace Sillyeok
         public int Partner=-1, PartnerVerb, ChargeBefore;
         // Zero is an ordinary hit. Expedition events use NightCatalog index + 1.
         public int Source, Blocked, Overflow, Original, Raw, Aid, Combo, Tape;
+        // Actual card activated by a primary hit, index + 1. The impact itself
+        // can still be a normal attack. Zero also covers older relays.
+        public int Drawn;
         public bool Double;
         public SealCue Cue;
         public bool Blunder { get { return From >= 0 && (To < 0 ? Delta > 0 : Delta < 0); } }

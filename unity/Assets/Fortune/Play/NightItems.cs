@@ -5,6 +5,8 @@ namespace Sillyeok
     // Untrimmed 1254 × 1254 sheets. Each contains one category across 16 families.
     internal static class NightItems
     {
+        // Sprite bounds use original pixels, even if Unity scales the atlas during import.
+        internal const int SourceSide=1254;
         internal static readonly string[] Sheets={
             "NightItem0","NightItem1","NightItem2","NightItem3","NightItem4","NightItem5","NightItem6",
             "NightItem7","NightItem8","NightItem9","NightItem10","NightItem11","NightItem12","NightItem13",

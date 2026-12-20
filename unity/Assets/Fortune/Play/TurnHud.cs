@@ -192,7 +192,9 @@ namespace Sillyeok
                 float step=232f/s.Capacity;
                 ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
             }
+            hoveredHand=-1;
             for(int i=0;i<s.Count;i++) TurnFriend(beat,readout,i);
+            if(expedition && t.Picking) HandPopup(beat,ShiftFree && Input.GetKey(KeyCode.LeftShift));
         }
 
         void QuickCallout(HitBeat beat,float wind)
@@ -327,6 +329,7 @@ namespace Sillyeok
             int ally=readout.Team(i),foe=readout.Foe(i),count=readout.Hits(i);
             float step=1230f/game.Count,x=364+step*i;
             bool hot=OnNight && Area("nightSeat"+i,x,805,step-6,91);
+            if(hot && t.Picking) hoveredHand=i;
             bool live=readout.Owner==i;
             bool assist=!live && readout.Position>=0 && beat.Caption && beat.Hit.At>=t.At &&
                 (beat.Hit.From==i || beat.Hit.Partner==i);
@@ -348,7 +351,17 @@ namespace Sillyeok
             if(count>1) bodyText+="  ·  "+count+"타";
             if(t.Picking && count!=0) bodyText=showHands?"직전  "+bodyText:"";
             string effect=OnNight?StatLine(Trip.On(i)):"";
-            if(bodyText=="") bodyText=OnNight?C.Family[Trip.Kits[i].Main]:Roster.Seals[game.Players[i].LastSeal];
+            if(bodyText=="") bodyText=OnNight?t.Picking?PocketLine(Trip.Kits[i]):C.Family[Trip.Kits[i].Main]:
+                Roster.Seals[game.Players[i].LastSeal];
+            if(OnNight && !t.Picking && readout.Position>=0 && count>0) {
+                var card=LastCard(i,beat);
+                if(card!=null) {
+                    HandPin(card,x,beat,live);
+                    if(effect=="" || live) effect=C.Label(card.Drawn-1)+(effect==""?"  발동":"   ·   "+effect);
+                }
+            }
+            if(OnNight && t.Picking && sample==null && effect=="" && i==me)
+                effect=ShiftFree?"왼쪽 Shift   손패":"초상화에 올려 손패 보기";
             ui.Words(bodyText,x+94,842,body,30,19,hot?Ink:ally<0 || foe>0?Coral:Aqua,Left);
             if(effect!="") ui.Words(effect,x+94,869,body,24,15,hot?Indigo:Slate,Left);
         }

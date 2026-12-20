@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.33.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.34.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -18,6 +18,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 다음에 누가 뭘 쓸까 | 원정에서 카드를 고를 때 화면 아래 **친구 초상화**에 마우스를 올리면 [손패와 확률](docs/fortune-turns.md#다음-손패)이 보인다. 내 패는 **왼쪽 Shift**를 누르고 있어도 보인다. |
 | 오늘은 뭐가 터질까 | **F2 → R**로 415편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
 | 누가 사고를 쳤더라 | **N → 근무 수첩 → 8 사고첩**에서 내 기록과 동료 기록을 펼친다. [88칸과 칭호 8종](docs/fortune-expedition.md#사고첩)을 모을 수 있다. |
 | 내 치료비가 적한테 갔다 | **F2 → K → 셀프 펀치 → 옆집 위로금**. [직업병](docs/fortune-habits.md)이 256분의 1로 폭주한다. |

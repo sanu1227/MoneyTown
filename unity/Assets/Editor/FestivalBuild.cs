@@ -78,7 +78,13 @@ namespace Sillyeok.Editor
             bool cast=asset.name.StartsWith("NightCast",StringComparison.Ordinal);
             bool icons=asset.name.StartsWith("NightItem",StringComparison.Ordinal);
             if(cast || icons) {
-                int w=cast?1122:1254,h=cast?1402:1254;
+                if(icons) {
+                    var importer=(TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(asset));
+                    importer.GetSourceTextureWidthAndHeight(out int ow,out int oh);
+                    if(ow!=1254 || oh!=1254 || asset.mipmapCount<2 || asset.format!=TextureFormat.BC7)
+                        throw new InvalidDataException(asset.name+" · 1254 원본과 Windows BC7 밉맵을 확인하세요. "+asset.format);
+                }
+                int w=cast?1122:1024,h=cast?1402:1024;
                 if(asset.width!=w || asset.height!=h || asset.isReadable)
                     throw new InvalidDataException(asset.name+" · 원정 그림 크기와 읽기 설정을 확인하세요.");
                 return;
@@ -169,7 +175,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.33.0";
+                PlayerSettings.bundleVersion="0.34.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

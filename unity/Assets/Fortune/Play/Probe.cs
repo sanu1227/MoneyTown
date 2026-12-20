@@ -1090,6 +1090,7 @@ namespace Sillyeok
                 else yield return CheckTurns();
             } else if(kind=="night") {
                 if(Arg("streets")=="yes") yield return CheckStreets();
+                else if(Arg("hands")=="yes") yield return CheckHands();
                 else if(Arg("detours")=="yes") yield return CheckDetours();
                 else yield return CheckNight();
             } else if(kind=="press") {

@@ -87,6 +87,9 @@ namespace Sillyeok
                     (uint)h.Source>(Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
                     (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
                     (uint)h.ChargeBefore>s.Capacity) return false;
+                if(h.Drawn!=0 && (h.Order!=0 || h.From<0 || h.Partner>=0 || h.Source!=0 ||
+                    h.Drawn<1 || h.Drawn>NightCatalog.SuitBase ||
+                    !Kits[h.From].HasPlayed(h.Drawn-1,Boss,h.Double))) return false;
                 if(NightCarry.Is(h.Source-1) && (Leg==0 || Boss || Incoming.Key!=Key ||
                     h.Source!=NightCarry.Start+Origin+1 || !Incoming.Matches(h))) return false;
                 if(NightMix.Is(h.Source-1) && (h.From<0 || h.Cause!=Technique.NightEffect || h.Order!=1 ||

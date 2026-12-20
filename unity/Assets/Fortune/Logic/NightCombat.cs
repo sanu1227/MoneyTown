@@ -224,8 +224,7 @@ namespace Sillyeok
                 if(starter>=0 && partner<0) {
                     var kit=K(starter);
                     playSlot=kit.Play(draw,n.Boss,s.Double);
-                    played=playSlot==kit.FormSlot && (kit.Used&NightKit.FormFlag)==0
-                        ?C.FormBase+kit.Form:kit.Items[playSlot];
+                    played=kit.CardCode(playSlot);
                 }
                 if(value>0 && s.Rule==MarketRule.Clinic) value*=2;
                 current=new Shot(starter,to,value,-1);
@@ -252,7 +251,7 @@ namespace Sillyeok
             h.At=s.Now; h.Root=s.Roll; h.Order=s.Streak; h.Verb=s.Verb;
             h.Focus=s.Spotlight?1:0; h.Double=s.Double; h.Partner=s.Partner;
             h.PartnerVerb=s.PartnerVerb; h.ChargeBefore=energy;
-            h.Tape=0;
+            h.Drawn=h.Tape=0;
             if(!overtime) {
                 if(primary && actor>=0 && n.Taped) ApplyTape(h,ref amount);
                 Modify(ref to,ref amount,h);
@@ -339,6 +338,7 @@ namespace Sillyeok
                         var kit=K(starter);
                         int flag=1<<playSlot;
                         if(played>=C.FormBase) flag=NightKit.FormFlag;
+                        h.Drawn=played+1;
                         Fire(starter,played,flag,h.To);
                         if(playSlot==1) lastWeapon=starter;
                         QueueMix(starter,h);

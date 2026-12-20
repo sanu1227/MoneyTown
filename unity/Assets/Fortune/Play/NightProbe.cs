@@ -47,7 +47,7 @@ namespace Sillyeok
                 int sheet=NightItems.Sheet(i);
                 var r=NightItems.Pixels(i);
                 CheckThat(sheet<NightItems.Sheets.Length && r.x>=0 && r.y>=0 && r.width>0 && r.height>0 &&
-                    r.xMax<=1254 && r.yMax<=1254,"item bounds "+i);
+                    r.xMax<=NightItems.SourceSide && r.yMax<=NightItems.SourceSide,"item bounds "+i);
                 for(int j=0;j<i;j++) if(sheet==NightItems.Sheet(j))
                     CheckThat(!r.Equals(NightItems.Pixels(j)),"duplicate image "+i+"/"+j);
             }

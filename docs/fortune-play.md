@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.33.0
+# 실력겜 · Windows 개발판 0.34.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
 
@@ -366,7 +366,7 @@
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-모두 같은 **0.33.0** 압축본을 쓴다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
+모두 같은 **0.34.0** 압축본을 쓴다. 0.34.0부터 참가자가 [다음 손패](fortune-turns.md#다음-손패)를 볼 수 있다. 중계소도 0.34.0 이상이면 실제로 발동한 카드가 타격에 찍힌다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
 
 1. 한 명이 **원정 방 만들기** 또는 **방 만들기**를 누르고 **방 코드 복사**로 얻은 코드를 친구에게 보낸다.
 2. 나머지는 **붙여넣기 → 참가하기**를 누른다. **Ctrl+V → Enter**도 된다. 직접 입력할 때는 붙임표와 대소문자를 무시한다. 영문과 숫자 12자리에 0, 1, I, O는 쓰지 않는다.
@@ -573,7 +573,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.33.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.34.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
@@ -583,6 +583,7 @@ node docs/fortune-guide/check.cjs
 # 동시 선택, 28개 사건, 장치 양면, 시연 88편, 블랙박스, 결산 추첨표와 키 변경
 .\scripts\Test-Festival.ps1 -Mode Turns -Width 1280 -Height 720
 # 수첩 형식 1·2·3 → 4, 사고첩 88칸, 사원증 저장, 칭호 유지, 이전 저장 복구와 미발견 표 시연
+.\scripts\Test-Festival.ps1 -Mode Hands -Width 1120 -Height 630
 .\scripts\Test-Festival.ps1 -Mode Stamps -Width 800 -Height 450
 # 199-D, 199-B 두 사건과 세 컷 만화를 연달아 녹화한다.
 .\scripts\Test-Festival.ps1 -Mode GoldClip -Width 1280 -Height 720
@@ -623,6 +624,12 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
+
+### 손패와 장비 그림 검증 · 0.34.0
+
+- `dotnet run --project tests/fortune-night -c Release -- --hands 2400`에서 2~4인 총 7,200판, 무기·스킬·궁극기·변형 128종의 실제 발동 1,394,160건을 손패와 대조했다. 변형 172,333건, 궁극기 63,207건, 두 배 공격 125,713건을 포함한다.
+- `scripts/Test-Festival.ps1 -Mode Hands`를 800×450, 960×540, 1120×630, 1024×768, 1366×768에서 실행했다. 매번 손패 56개와 설명 108줄, 착탄 전후 62건, 직전 턴 내역 2회를 확인했다. 원정 24전, 타격 연출 93건, 사고첩 복구와 이전 형식 읽기, 샛길 150전도 통과했다.
+- 원본 1254×1254의 좌표를 유지하고 Windows용 장비 그림 16장만 1024×1024 BC7로 가져온다. 1120×630에서 같은 패 세 장의 테두리와 글자를 대조했다. QA 플레이어 데이터 폴더는 같은 밉맵을 쓴 압축 전 707.0MiB에서 600.4MiB로 줄었다. 0.33.0은 675.1MiB였다.
 
 ### 셋째 길 검증 · 0.33.0
 

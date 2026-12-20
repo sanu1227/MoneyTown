@@ -17,6 +17,7 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--hands") { CheckHandCards(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--detours") { CheckDetours(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--habit-cast") { CastHabits(); return; }
         if(args.Length==2 && args[0]=="--habits") { CheckHabits(int.Parse(args[1])); return; }

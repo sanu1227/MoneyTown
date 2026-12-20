@@ -28,7 +28,7 @@ namespace Sillyeok
         {
             if(k.Ultimate(Trip.Boss)) return "첫 일반 행동  ·  궁극기";
             int cards=C.Bits(k.Hand);
-            if(cards==1) return "다음 패  "+C.Part[k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3]];
+            if(cards==1) return "다음 패  "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3));
             return "남은 "+cards+"장  ·  각각 "+(cards==2?"50%":"1/3");
         }
 
@@ -122,8 +122,8 @@ namespace Sillyeok
         void DropDetail(NightKit k,int slot,float x,float y,float w)
         {
             int item=k.Items[slot];
-            bool form=k.FormSlot==slot && (k.Used&NightKit.FormFlag)==0;
-            int code=form?C.FormBase+k.Form:item;
+            int code=k.CardCode(slot);
+            bool form=code>=C.FormBase;
             string effect=C.Info(code);
             bool full=effect.Length>44;
             ui.Box(x+8,y+65,w-16,222,Milk,5);

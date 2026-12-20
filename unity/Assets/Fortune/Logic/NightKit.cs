@@ -119,6 +119,20 @@ namespace Sillyeok
         public bool FiredSlot(int slot) => (Fired&(1<<slot))!=0;
         public int Weight(int family) => family==Main?35:family==Support?21:1;
         public bool CanPlay(int slot) => slot>=1 && slot<=3 && (Hand&(1<<slot))!=0;
+
+        // Public options, never the next random draw. A double attack bypasses
+        // the boss opener, and the opener itself leaves the ordinary bag intact.
+        public int Cards(bool boss,bool doubled=false) => !doubled && Ultimate(boss)?1<<10:Hand;
+        public int CardCode(int slot) => slot>=2 && slot<=3 && slot==FormSlot && (Used&FormFlag)==0?
+            NightCatalog.FormBase+Form:Items[slot];
+
+        internal bool HasPlayed(int code,bool boss,bool doubled)
+        {
+            if(code>=NightCatalog.FormBase)
+                return Form>=0 && code==NightCatalog.FormBase+Form && (Used&FormFlag)!=0;
+            int slot=Slot(code);
+            return (slot>=1 && slot<=3 || slot==10 && boss && !doubled) && (Used&(1<<slot))!=0;
+        }
         public bool Ultimate(bool boss) => boss && Items[10]>=0 && (Used&(1<<10))==0;
         internal static int Other(DrawBag rng,int a,int b=-1)
         {
@@ -166,8 +180,9 @@ namespace Sillyeok
         }
         internal int Play(DrawBag draw,bool boss,bool doubled)
         {
-            if(!doubled && Ultimate(boss)) return 10;
-            int mask=Hand,slot=NightCatalog.PickBit(draw,mask);
+            int mask=Cards(boss,doubled);
+            if(mask==(1<<10)) return 10;
+            int slot=NightCatalog.PickBit(draw,mask);
             Bag=mask&~(1<<slot);
             return slot;
         }
