@@ -176,13 +176,35 @@ namespace Sillyeok
                 ui.Words(hits+"타",left+width-39,y-15,39,30,17,Milk);
             }
             if(team==0 && enemy==0) {
-                ui.Words("변화 없음",left,y-16,room,32,20,hot?Indigo:Slate,Left);
+                SeatBalance(i,hits,left,y,room,hot);
                 return;
             }
             bool split=team!=0 && enemy!=0;
             float unit=split?Mathf.Min(room*.5f,117):room;
             if(enemy!=0) SeatDelta(i,false,enemy,left,y,unit,hot);
             if(team!=0) SeatDelta(i,true,team,left+(split?unit:0),y,unit,hot);
+        }
+
+        void SeatBalance(int seat,int hits,float left,float y,float room,bool hot)
+        {
+            var line=TurnBalance.Read(turnJournal,game,seat,hits);
+            int ink=hot?Indigo:Slate;
+            float word=line.Paired?(line.Sides==3?47:28):room;
+            ui.Words(line.Label,left,y-16,word,32,20,ink,Left);
+#if FESTIVAL_PROBE
+            seatReason[seat]=ui.LastDropText;
+#endif
+            if(!line.Paired) return;
+            float width=Mathf.Min(63,(room-word)*.5f);
+            for(int i=0;i<2;i++) {
+                int value=i==0?line.First:line.Second;
+                bool bad=(line.Sides==2)==(value>0);
+                int color=line.Sides==3?ink:hot?(bad?0xa9163c:0x005972):bad?Coral:Aqua;
+                ui.Words(i==0?line.Lead:line.Tail,left+word+i*width,y-16,width-2,32,22,color,Left);
+#if FESTIVAL_PROBE
+                seatOpposites[seat,i]=ui.LastDropText;
+#endif
+            }
         }
 
         void SeatDelta(int i,bool team,int value,float x,float y,float width,bool hot)

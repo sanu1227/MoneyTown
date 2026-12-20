@@ -117,13 +117,38 @@ namespace Sillyeok
             return cut;
         }
 
+        // A hostile move can be delivered by a friend. The shuffled order,
+        // not the first hit's actor, owns the chain and its net HP totals.
+        // When the next hand opens, the network has already shuffled again.
+        int orderSize;
+        readonly int[] order=new int[5];
+        internal int StartOf(Frame frame,int seat,int visible)
+        {
+            var t=frame.Turn;
+            if(t==null || (uint)seat>=frame.Count || orderSize!=frame.Count+1 ||
+                key!=frame.RoundKey || id!=(t.Picking?t.Id-1:t.Id) ||
+                visible<1 || visible>4 || visible>t.Hits[seat+1]) return -1;
+            int start=0;
+            for(int i=0;i<orderSize;i++) {
+                int owner=order[i];
+                if(owner!=seat) { start+=t.Hits[owner+1]; continue; }
+                if(start+visible>Count) return -1;
+                for(int j=0;j<visible;j++) {
+                    var h=contacts[start+j];
+                    if(h==null || h.Order!=j || h.Root!=contacts[start].Root) return -1;
+                }
+                return start;
+            }
+            return -1;
+        }
+
         internal void Reset()
         {
             if(id<0) return;
             Pinned=false;
             selectable=false;
             id=key=-1;
-            Unison=Ticket=Count=Known=0;
+            orderSize=Unison=Ticket=Count=Known=0;
             Reply=null;
             Array.Clear(contacts,0,Capacity);
             Array.Clear(trail,0,Capacity);
@@ -149,6 +174,10 @@ namespace Sillyeok
                 Pinned=false;
                 Unison=TurnBanter.Together(t);
                 Reply=null;
+            }
+            if(orderSize==0 && (t.Step==TurnStep.Acting || t.Step==TurnStep.Landing)) {
+                orderSize=t.Order.Length;
+                Array.Copy(t.Order,order,orderSize);
             }
             if(t.Stub>0) Ticket=t.Stub;
             if((uint)total>Capacity) return;

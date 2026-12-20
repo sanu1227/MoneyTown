@@ -195,12 +195,99 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BANTER_OK hands=15 lines="+lines+" groups="+groups+" answers="+answers);
         }
 
+        IEnumerator CheckNeutralStrip()
+        {
+            var end=new WaitForEndOfFrame();
+            var saved=new HashSet<string>();
+            var route=new NightRoutes(41163);
+            int labels=0,pairs=0,hold=0;
+            var required=new[]{"lost","gained","guard","waste","quick","cancel","unknown","before","impact"};
+            for(int run=-3;run<24;run++) {
+                int size=run<0?5+run:4;
+                var seats=size==2?new[]{0,1}:size==3?new[]{0,1,2}:new[]{0,1,2,3};
+                uint seed=unchecked((uint)(4342+run)*2654435761u);
+                nightMode=run>=0;
+                me=size-1;
+                var match=nightMode?Match.ForNight(seed,seats,route.Next(),31).WithTurns(true,run%6):
+                    new Match(seed,seats).WithTurns(true,0);
+                game=match.State;
+                Go(Page.Game);
+                turnJournal.Reset();
+                int guard=90000;
+                while(game.Phase!=Phase.Result && --guard>0) {
+                    var t=game.Turn;
+                    turnJournal.Observe(game);
+                    if(game.Picking) {
+                        bool rendered=false;
+                        for(int i=0;i<size;i++) {
+                            int hits=t.Hits[i+1];
+                            if(hits<=0 || t.Team[i+1]!=0 || t.Foe[i+1]!=0) continue;
+                            var line=TurnBalance.Read(turnJournal,game,i,hits);
+                            string key=line.Paired?line.First<0?"lost":"gained":
+                                line.Label.Contains("방어")?"guard":line.Label.Contains("초과")?"waste":
+                                line.Label.Contains("가득")?"quick":line.Label.Contains("상쇄")?"cancel":null;
+                            if(key==null || !saved.Add(key)) continue;
+                            displayAt=Clock+115;
+                            yield return end;
+                            CheckTurnStrip();
+                            CheckStripLabel(seatReason[i],line.Label);
+                            if(line.Paired) {
+                                CheckStripLabel(seatOpposites[i,0],line.Lead);
+                                CheckStripLabel(seatOpposites[i,1],line.Tail);
+                                CheckThat(seatOpposites[i,0].rectTransform.position.x<seatOpposites[i,1].rectTransform.position.x,
+                                    "opposing amounts in contact order");
+                                pairs++;
+                            } else CheckThat(seatOpposites[i,0]==null && seatOpposites[i,1]==null,"no stale opposing pair");
+                            Shot("balance-"+key);
+                            labels++;
+                            rendered=true;
+                        }
+                        if(rendered && saved.Add("unknown")) {
+                            turnJournal.Reset();
+                            turnJournal.Observe(game);
+                            yield return end;
+                            int count=0;
+                            for(int i=0;i<size;i++) if(seatReason[i]!=null) {
+                                CheckStripLabel(seatReason[i],"체력 합계 0");
+                                count++;
+                            }
+                            CheckThat(count>0,"late join zero total");
+                            Shot("balance-unknown");
+                        }
+                        for(int i=0;i<size;i++) CheckThat(match.Stamp(i,t.Id,5+i),"stamp after neutral total");
+                    }
+                    int actor=game.Actor;
+                    var prev=game.Latest;
+                    match.Tick();
+                    var h=game.Latest;
+                    if(!saved.Contains("before") && nightMode && InFight && h!=null && h!=prev &&
+                        h.Order==0 && actor>=0 && h.Delta==0 && h.Overflow>0) {
+                        displayAt=Clock+115;
+                        turnJournal.Observe(game);
+                        yield return end;
+                        CheckThat(seatReason[actor]==null && visibleTurn.Hits(actor)==0,"reason not shown in flight");
+                        Shot("balance-before"); saved.Add("before");
+                        for(int k=0;k<HitBeat.Flight;k++) match.Tick();
+                        yield return end;
+                        CheckThat(visibleTurn.Hits(actor)==1 && seatReason[actor]!=null &&
+                            seatReason[actor].text.Contains("초과"),"reason on landing");
+                        Shot("balance-impact"); saved.Add("impact"); hold++;
+                    }
+                }
+                CheckThat(guard>0,"neutral script finishes");
+                if(saved.IsSupersetOf(required)) break;
+            }
+            CheckThat(saved.IsSupersetOf(required) && hold==1 && pairs==2,"neutral scenes "+string.Join(",",saved));
+            Debug.Log("FESTIVAL_BALANCE_OK labels="+labels+" pairs="+pairs+" late=1 flight=1");
+        }
+
         IEnumerator CheckPictures()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2;
             yield return CheckBanter();
+            yield return CheckNeutralStrip();
             var route=new NightRoutes(1952);
             var shown=new HashSet<string>();
             var book=turnJournal;

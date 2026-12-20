@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.53.0
+# 실력겜 · Windows 개발판 0.54.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
 
@@ -15,6 +15,8 @@
 **F2 → I → 컵과 대형 사고**에서 배관 파열을 골라 보자. 1·2구간에서는 회복이 전부 넘쳤을 때 [리필 사고](fortune-expedition.md#리필-사고)가 터진다. **F8**로 친구의 맛과 컵, 실제로 받은 수치를 본다. **G**로 리필과 옷 조합을 오간다.
 
 ## 방금 누가 때렸어?
+
+[친구 밑에 적힌 두 숫자](fortune-turns.md#피해를-받았는데-체력은-그대로야)는 피해와 회복의 합계가 같을 때 뜬다. **팀 -2 +2**라면 먼저 맞고 다시 회복했다. **적 초과 4**라면 적이 회복 4를 받지 못했다.
 
 빠른 한판과 막차 원정 모두 두 번째 턴부터 **한 타씩**을 누른다. [팀과 적의 체력 전후 비교](fortune-turns.md#지난-턴을-한-타씩)를 보며 `[`와 `]`로 넘긴다. 아래 초상화를 누르면 [친구 한 명의 장면](fortune-turns.md#친구만-따라가기)만 남는다. 내 카드는 바로 아래에서 고른다.
 
@@ -397,7 +399,7 @@
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-모두 같은 **0.53.0** 압축본을 쓴다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
+모두 같은 **0.54.0** 압축본을 쓴다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
 
 중계소와 전원이 0.51.0 이상이면 [수습반](fortune-expedition.md#수습반)이 출동한다. 0.50.0 이상이면 첫길에 [퍼레이드](fortune-expedition.md#첫길-퍼레이드)를 뽑는다. 중계소와 전원이 0.49.0 이상이면 [2+1 사은품](fortune-expedition.md#21-사은품), 0.47.0 이상이면 [즉석 콤비](fortune-expedition.md#즉석-콤비)가 열린다. [막차 환승](fortune-expedition.md#막차-환승)은 중계소와 전원이 0.44.0 이상일 때 열린다. 중계소와 전원이 0.42.0 이상이면 둘째 길에 놀이 부스가 열린다. 중계소와 전원이 0.40.0 이상이면 [선물 리본](fortune-ribbons.md)이 최종전 궁극기 첫 타에 붙을 수 있다. 탈 대타는 중계소와 전원이 0.39.0 이상일 때 나온다. 시작 후에는 탈 지원을 끌 수 없다. 0.36.0부터 정규 원정의 비밀 메뉴 발동 기록이 개인 수첩에 남는다. 0.35.0 중계소에 재접속할 때는 다음 보스 정산에서 기록을 받는다. 중계소와 참가자 전원이 0.35.0 이상이면 [비밀 메뉴](fortune-expedition.md#비밀-메뉴)도 나온다. 0.34.0부터 참가자가 [다음 손패](fortune-turns.md#다음-손패)를 볼 수 있다. 중계소도 0.34.0 이상이면 실제로 발동한 카드가 타격에 찍힌다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
 
@@ -611,7 +613,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.53.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.54.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
@@ -678,6 +680,11 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
+
+### 체력 합계가 0인 차례 · 0.54.0
+
+- `dotnet run -c Release --project tests/fortune-night -- --balance 1000`으로 세 인원에서 차례 주인, 발사와 착탄, 다음 턴과 늦은 복귀를 비교한다.
+- Windows `-Mode Pictures`에서 빠른 한 판과 원정의 두 숫자와 방어·초과·상쇄, 도중 복귀와 착탄 직전·직후를 확인한다.
 
 ### 리필 사고 · 0.53.0
 

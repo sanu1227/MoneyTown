@@ -18,7 +18,6 @@ namespace Sillyeok
         };
         static string RibbonSize(int value) => value.ToString()+"~"+(value+2);
         bool HasRibbon(Impact h) => OnNight && Trip.Tied(h);
-        bool RibbonZero(Impact h) => HasRibbon(h) && Trip.Tie(h.From).Amount(Trip.Kits[h.From])==0;
 
         void Bow(int id,float cx,float cy,float width) => DrawBow(ui,id,cx,cy,width);
         static void DrawBow(Board board,int id,float cx,float cy,float width)
