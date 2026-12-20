@@ -489,34 +489,64 @@ const missionLabel = (station, i) => i === 3
   ? stop === 5 ? '최종 보스' : '보스'
   : streetGoals.find(([id]) => id === station.goals[i])[1];
 
+function paradePrint(index) {
+  const mark = [
+    '<path fill="#ff3865" d="M14 8q9-3 18 0t20-1l-5 12 5 13q-10 4-19 0t-19 0z"/><path fill="none" d="M14 8 9 56"/><circle cx="14" cy="7" r="4" fill="#ffdd19"/><path fill="#ffed44" d="m31 12 3 6 7 1-5 4 1 7-6-4-6 3 1-6-5-5 7 1z"/>',
+    '<g transform="rotate(39 32 32)"><rect x="22" y="4" width="20" height="56" rx="9" fill="#16ddf6"/><path fill="#ff4d60" d="M22 15h20v8H22zm0 26h20v8H22z"/><path d="M22 28h20v8H22z" fill="#fbdf33"/><path d="M29 10v4" stroke="white"/></g><path fill="#ffdd22" d="m12 12 3 6 7 1-5 5 1 6-6-3-6 3 1-6-5-5 7-1z"/>',
+    '<path d="M32 57Q9 56 9 43q18-1 23 14 4-16 23-14Q54 56 32 57" fill="#5ce69e"/><path d="M22 14C24 1 39 2 42 14c14-4 20 10 11 19 8 13-5 22-14 15-7 11-21 4-19-6C4 45 2 30 12 25 7 15 16 10 22 14" fill="#ff5fa5"/><circle fill="#ffe460" cx="32" cy="29" r="13"/><path d="M26 26v2m12-2v2m-9 6q3 3 6 0" fill="none"/>',
+    '<path d="M40 20 48 6"/><circle fill="#fcdb20" cx="49" cy="7" r="5"/><path fill="#53dfff" d="M8 41C8 0 56 0 56 41z"/><rect x="5" y="31" width="54" height="19" rx="8" fill="#ff3c57"/><rect x="3" y="46" width="58" height="10" rx="5" fill="#4b5778"/><path fill="#ffdb1b" d="m32 30 3 6 7 1-5 4 1 7-6-4-6 3 1-6-5-5 7 1z"/><path d="M13 40h4m30 0h4" stroke="white"/>',
+    '<path d="M4 50C10 15 32-1 52 16q10 11-6 18-4-13-13-2c-3 8 8 16 25 13v10H5z" fill="#24c5ff"/><path d="M12 28C24 8 42 5 53 16q9 11-4 18c-8 6-3-8-11-5-18 7 4-19-16 0q-7 5-10-1" fill="#fff"/><path d="M10 46q3-10 10-12" stroke="#fff" fill="none"/><path d="M5 55h54" stroke-width="6"/>',
+    '<path fill="#ef4263" d="m10 27 44-5 3 29-44 5z"/><path fill="none" stroke="#ffdf35" d="m15 34 7 15 10-17 10 15 9-17"/><path fill="#61faff" d="m10 48 47-5 1 8-47 5z"/><rect x="6" y="21" width="52" height="11" rx="5" fill="#fff9de" transform="rotate(-6 32 26)"/><path d="m7 6 16 10M54 4 40 15"/><circle cx="23" cy="16" r="6" fill="#57ffff"/><circle cx="40" cy="15" r="6" fill="#ff5563"/>',
+    '<circle fill="white" cx="29" cy="35" r="26"/><circle cx="29" cy="35" r="19" fill="none" stroke="#fe3350" stroke-width="6"/><circle cx="29" cy="35" r="8" fill="#ffcb2a"/><path fill="#47e5f4" d="M29 35 44 10l10-1 6-5-1 10-1 8z"/><path d="m13 16 34 37" stroke-width="10"/><path d="m13 16 34 37" stroke="#ff4861" stroke-width="5"/>'
+  ];
+  return '<svg class="sign-print" viewBox="0 0 64 64" stroke="#15162f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+mark[index]+'</svg>';
+}
+
 function detourCard(zone) {
   const el = $('detour-card');
-  el.hidden = mapRound !== 1 && mapRound !== 2;
+  el.hidden = mapRound === 3;
   el.replaceChildren();
   if (el.hidden) return;
   const booth = mapRound===1;
-  const base = detourAt(mapZones[zone], 1, booth).goal[1];
+  const base = streetAt(mapZones[zone], 1, mapRound).goal[1];
+  if(mapRound===0) {
+    el.innerHTML = `<div><b>첫길 퍼레이드</b><small>도착할 때 추첨</small></div>
+      <p><b>기본 50%</b>위 사진은 ${base} 장면이야. 나머지 50%는 여섯 가지 행진 중 하나야.</p>
+      <p><b>오발 대행진 1%</b>적을 회복시켰는데 이겼다고?</p>
+      <button id="try-parade">${icon('die')}퍼레이드 뽑기</button>`;
+    $('try-parade').onclick = () => detourTrial(zone,0);
+    return;
+  }
   if(booth) {
     el.innerHTML = `<div><b>둘째 길 놀이 부스</b><small>도착할 때 추첨</small></div>
       <p><b>기본 50%</b>위 사진은 ${base}일 때야. 나머지 50%는 놀이 부스!</p>
       <p><b>부스 5종 · 각 10%</b>딱 7점이면 통과. 6점에서 4를 더하면 몇 점일까?</p>
       <button id="try-booth">${icon('die')}부스 뽑기</button>`;
-    $('try-booth').onclick = () => detourTrial(zone, true);
+    $('try-booth').onclick = () => detourTrial(zone,1);
     return;
   }
   el.innerHTML = `<div><b>셋째 길 샛길</b><small>도착할 때 추첨</small></div>
     <p><b>기본 50%</b>위 사진은 ${base}일 때야. 나머지 50%는 다섯 가지 샛길이야.</p>
     <p><b>황금 종 1%</b>세 마리 중 한 마리만 쓰러뜨리면 통과!</p>
     <button id="try-detour">${icon('die')}표지판 뽑기</button>`;
-  $('try-detour').onclick = () => detourTrial(zone);
+  $('try-detour').onclick = () => detourTrial(zone,2);
 }
 
-function detourTrial(zone, booth = false) {
+function detourTrial(zone, street) {
   const station = mapZones[zone];
-  const { percent } = booth ? turnTickets.booths : turnTickets.detours;
-  const draw = face => detourAt(station,face,booth);
+  const parade=street===0, booth=street===1;
+  const { percent } = [turnTickets.parades,turnTickets.booths,turnTickets.detours][street];
+  const draw = face => streetAt(station,face,street);
   const totals = percent.map(() => 0);
-  const tips = booth ? [
+  const tips = parade ? [
+    '기본 길이야. 행진을 누르면 누가 무슨 일로 통과했는지 한 장면씩 볼 수 있어.',
+    '같은 직원이 연달아 때리면 바통은 그대로야. 다른 직원이 적을 때려야 넘어가.',
+    '한 번에 여러 적이 다쳐도 한 칸. 적을 회복시켜도 세 칸! 체력이 그대로면 꽃이 안 펴.',
+    '화살표를 따라 바로 옆 차까지 부딪혀. 이미 모두 맞았다면 한 번 더 부딪히지 않아.',
+    '세 번째 타격이 아군을 맞혀도 돼. 팀 체력이 0이 되면 실패야.',
+    '실제로 변한 체력을 비교해. 피해 3 뒤에 회복 3도 짝이야. 0은 건너뛰어.',
+    '아군을 치거나 적을 회복시켜야 해. 자기 발을 찍어도 성공! 단, 우리 팀은 살아 있어야 해.'
+  ] : booth ? [
     '원래 길이야. 위에서 놀이 부스를 누르면 타격 예시를 한 장씩 볼 수 있어.',
     '집게 밑에 있는 적이 맞으면 체력이 남아 있어도 끝! 쓰러진 자리는 건너뛰어.',
     '쓰러진 적의 판은 마지막 모습으로 남아. 한 번에 여러 판이 뒤집힐 수도 있어.',
@@ -535,12 +565,15 @@ function detourTrial(zone, booth = false) {
   const cards = percent.map((count,i) => {
     const c = draw(first(i));
     return `<button data-path="${i}" aria-pressed="false">
-      <i class="sign-print" aria-hidden="true" style="--dx:${(i%3)*50}%;--dy:${i<3?0:100}%"></i>
+      ${parade ? paradePrint(i) : `<i class="sign-print" aria-hidden="true" style="--dx:${(i%3)*50}%;--dy:${i<3?0:100}%"></i>`}
       <b>${i ? c.goal[1] : '기본 길'}</b><span>${count}%</span>
       <small>${count === 1 ? 100 : c.range.join('–')}번</small>
       <strong>0회</strong></button>`;
   });
-  const road=booth?'둘째':'셋째';
+  const road=['첫','둘째','셋째'][street];
+  const note=parade ? '적을 전부 잡아도 통과해. 100번 뽑아도 1% 행진이 한 번도 안 나올 수 있어.' :
+    booth ? '타격 순서는 설명용 예시야. 실제 대상은 운이 정해. 다 쓰러뜨려도 통과해.' :
+      '뽑을 때마다 확률은 같아. 100번 안에 황금 종이 한 번도 안 나올 수도 있어.';
   openInfo(station.name + ' · '+road+' 길 추첨', `
     <p class="hint">표지판이나 번호를 눌러 조건을 찾아봐. 실제 원정은 ${road} 길에 도착해야 추첨해.</p>
     <div class="detour-grid" role="group" aria-label="표지판별 확률">${cards.join('')}</div>
@@ -550,7 +583,7 @@ function detourTrial(zone, booth = false) {
       <button id="sign-batch">100번 뽑기</button><b id="sign-draws">총 0회</b></div>
     <label class="detour-range"><span>번호 확인</span><input id="sign-face" type="range" min="1" max="100" value="1">
       <output id="sign-number" for="sign-face">1번</output></label>
-    <p class="hint">${booth?'타격 순서는 설명용 예시야. 실제 대상은 운이 정해. 다 쓰러뜨려도 통과해.':'뽑을 때마다 확률은 같아. 100번 안에 황금 종이 한 번도 안 나올 수도 있어.'} 게임 내 연습은 막차 원정 → 일반전 연습 → ${booth?'B':'D'}.</p>`, booth ? 'large detour booth' : 'large detour');
+    <p class="hint">${note} 게임 내 연습은 막차 원정 → 일반전 연습 → ${['A','B','D'][street]}.</p>`, parade ? 'large detour parade' : booth ? 'large detour booth' : 'large detour');
   const buttons = [...$('dialog-content').querySelectorAll('[data-path]')];
   function show(face,drawn) {
     const c = draw(face);
@@ -565,10 +598,10 @@ function detourTrial(zone, booth = false) {
       `<div><small>${drawn?'추첨 결과':'미리 보기'} · ${face}번</small><b>${c.goal[1]}</b>
        <strong>${c.goal[2]}</strong></div><p>${tips[c.sign]}</p>`;
     const sample = $('sign-example');
-    sample.hidden = !booth || !c.sign;
+    sample.hidden = street===2 || !c.sign;
     sample.replaceChildren();
     if(sample.hidden) return;
-    const plays = boothScene(c.sign);
+    const plays = parade ? paradeScene(c.sign) : boothScene(c.sign);
     let step = 0;
     sample.innerHTML = `<div aria-live="polite"><small></small><strong></strong><p></p></div>
       <button id="sign-step" type="button"></button>`;
