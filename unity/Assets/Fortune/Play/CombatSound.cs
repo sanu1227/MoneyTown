@@ -84,6 +84,32 @@ namespace Sillyeok
             return Clip("출동 "+NightRescue.Results[result],pcm);
         }
 
+        // Compressing air inside a cup makes each bubble rise in pitch.
+        // Two small pops for the ordinary refill. The last note is carried
+        // by glass, ice, a rising spray or the bass of a broken pipe.
+        static AudioClip PourCue(int result)
+        {
+            bool rare=result>=NightFizz.Fountain,broken=result==NightFizz.Rupture;
+            var pcm=new float[rare?Hz*3/5:Hz*3/10];
+            for(int i=0;i<(rare?5:2);i++) {
+                int start=i*Hz*67/1000;
+                float pitch=broken?375-60*i:result==NightFizz.Ice?920+390*i:460+i*201;
+                int length=Hz/13;
+                for(int j=0;j<length;j++) {
+                    float t=(float)j/length,phase=pitch*(1+.44f*t)*j/Hz;
+                    float envelope=Mathf.Min(t*18,1)*(1-t)*(1-t);
+                    pcm[start+j]+=.46f*envelope*Mathf.Sin(6.283185f*phase);
+                }
+            }
+            if(result==NightFizz.Lid) Note(pcm,.108f,1174.7f,.15f,.25f,2);
+            if(result==NightFizz.Ice) Note(pcm,.134f,2310,.102f,.24f,2);
+            if(rare) {
+                Note(pcm,.15f,broken?116.5f:1174.7f,.28f,.24f,1);
+                Note(pcm,.30f,broken?73.4f:1760,.25f,.23f);
+            }
+            return Clip("리필 "+NightFizz.Names[result],pcm);
+        }
+
         void ExchangeSound(HitBeat beat,float wind)
         {
             if((menu && !network) || (Watching && !Show.Started)) return;
@@ -147,6 +173,10 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(Street && NightFizz.Is(h.Source-1)) {
+                int result=Trip.DrinkAt(Trip.Leg).Result;
+                Tone(FirstCupCue+result,result>=NightFizz.Fountain?.72f:.55f,1,pan);
+            }
             if(Street && NightRescue.Is(h.Source-1)) {
                 int call=Trip.RescueAt(Trip.Leg).Result;
                 Tone(FirstRescueCue+call,call>=NightRescue.Approved?.71f:.53f,1,pan);

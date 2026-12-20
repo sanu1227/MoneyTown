@@ -26,7 +26,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 다음에 누가 뭘 쓸까 | 원정에서 카드를 고를 때 화면 아래 **친구 초상화**에 마우스를 올리면 [손패와 확률](docs/fortune-turns.md#다음-손패)이 보인다. 내 패는 **왼쪽 Shift**를 누르고 있어도 보인다. |
 | 보스까지 단골이라니 | **F2 → D → 교환과 대박**. [2+1 사은품](docs/fortune-expedition.md#21-사은품)을 연 보리가 [보스를 쓰러뜨리거나](docs/art-concepts/play/night-bonus-sellout.png) [전액 환불해 준다](docs/art-concepts/play/night-bonus-refund.png). 각각 개봉당 0.001%다. |
 | 친구가 도와주러 왔다가 팀을 전멸시켰다 | **F2 → X → 무기 난입과 대형 사고 → 자비 부담**을 연다. [수습반 64조합](docs/fortune-expedition.md#수습반)의 다섯 결과는 [부품 도감](docs/fortune-guide.html)에서도 비교할 수 있다. |
-| 오늘은 뭐가 터질까 | **F2 → R**로 797편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
+| 오늘은 뭐가 터질까 | **F2 → R**로 821편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
 | 누가 사고를 쳤더라 | **N → 근무 수첩 → 8 사고첩**에서 내 기록과 동료 기록을 펼친다. [310칸과 사고첩 칭호 44종](docs/fortune-expedition.md#사고첩)을 모은다. **N**으로 이번 원정의 새 발견을 넘긴다. 탈·리본·콤비·사은품·수습반에서 **C → S**로 [한 컷](docs/art-concepts/play/night-keepsake-ribbon.png)을 저장한다. |
 | 내 치료비가 적한테 갔다 | **F2 → K → 셀프 펀치 → 옆집 위로금**. [직업병](docs/fortune-habits.md)이 256분의 1로 폭주한다. |
 | 다 같이 한쪽을 찍었는데 | **F2 → U → 사진사 고양이 → 단체 사진**. 누가 카메라를 돌렸는지 결산과 F5에서 확인한다. |

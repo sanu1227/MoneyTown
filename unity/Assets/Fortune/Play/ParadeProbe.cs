@@ -6,6 +6,37 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // A drill can support refills while its three streets remain the
+        // ordinary objectives. Inspect the active setups, not protocol flags.
+        void CheckRegularReturn()
+        {
+            CheckThat(Trip.Zone==6 && Trip.Round==0 && Trip.IsStreetTrial && !Trip.SingleStreet &&
+                Trip.Parade==0 && Trip.Booth==0 && Trip.Detour==0 && Trip.Drinks && !Trip.Scored &&
+                trialSign==0 && trialBooth==0 && trialParade==0 && Trip.Valid(game),"return to regular route");
+            int full=0;
+            for(int zone=0;zone<10;zone++) {
+                int mask=0;
+                for(int attempt=0;attempt<8 && mask!=7;attempt++) {
+                    var p=PracticeRound.RegularStreet((uint)(830664+zone*193+attempt),me,zone,Notes.Shelf,0);
+                    var s=p.State; var n=s.Night;
+                    int guard=16000;
+                    while(s.Phase!=Phase.Result && --guard>0) {
+                        if(s.Phase==Phase.Draw && (mask&(1<<n.Round))==0) {
+                            CheckThat(n.Zone==zone && n.Round<3 && !n.SingleStreet && n.IsStreetTrial &&
+                                n.Parade==0 && n.Booth==0 && n.Detour==0 && n.Drinks && n.Valid(s),
+                                "ordinary path "+zone+" / "+n.Round);
+                            mask|=1<<n.Round;
+                        }
+                        StepPractice(p);
+                    }
+                    CheckThat(guard>0 && !n.Scored && n.Valid(s),"ordinary drill finish "+zone);
+                }
+                if(mask==7) full++;
+            }
+            CheckThat(full==10,"ordinary street coverage");
+            Debug.Log("FESTIVAL_ORDINARY_OK zones="+full+" streets=30 writes=0");
+        }
+
         IEnumerator CheckParadePlay()
         {
             var end=new WaitForEndOfFrame();
@@ -138,8 +169,7 @@ namespace Sillyeok
             Select("nightParades"); yield return end;
             Select("nightPractice"); yield return end;
             Select("start"); yield return end;
-            CheckThat(Trip.Zone==6 && !Trip.Parades && Trip.Parade==0 && !Trip.SingleStreet &&
-                !Trip.Booths && !Trip.Detours,"return to regular route");
+            CheckRegularReturn();
             CheckThat(battles==180 && levels==63 && examples==126 && faces==630 && changes>100 &&
                 arrivals>138 && exits>60 && healed && misfire,"parade coverage "+
                 battles+"/"+levels+"/"+examples+"/"+faces+"/"+arrivals+"/"+changes+"/"+healed+"/"+misfire);

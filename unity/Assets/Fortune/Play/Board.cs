@@ -204,6 +204,11 @@ namespace Sillyeok
         {
             Take(active.Plates,ref active.ShapeCount,135,centre-93,1330,186,White,1,0).Surf(time,lift);
         }
+        internal void SodaCup(int id,float x,float y,float size,float pop=0,float tilt=0,float opacity=1)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt)
+                .Set(29,id*128+Mathf.RoundToInt(Mathf.Clamp01(pop)*100));
+        }
         internal void RescueRing(int id,float x,float y,float size,float pop=0,float tilt=0,float opacity=1,bool showWeapon=true)
         {
             if(!showWeapon) id+=NightRescue.Count;

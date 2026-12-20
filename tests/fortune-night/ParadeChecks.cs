@@ -8,8 +8,50 @@ internal static partial class NightChecks
 {
     // Independent street rules. Exercise all formations, look at the
     // pre-contact frame as well as the outcome and never replace a bad run.
+    // The initial street was already dealt before the regular-drill
+    // request was applied. Its outgoing parade affected tape splash.
+    static void CheckFirstFloor()
+    {
+        int unseated=0;
+        for(uint i=0;i<128;i++) {
+            uint seed=i==0?830664:i*38699;
+            int zone=i==0?3:(int)(i%5);
+            var route=new NightRoutes(seed^0x1a67e6d3u).Next();
+            route[0]=zone;
+            var publicPlay=new PracticeRound(seed,2,route,1,true);
+            var drill=PracticeRound.RegularStreet(seed,2,zone);
+            var s=drill.State;
+            var n=s.Night;
+            Check(n.Valid(s) && n.Drinks && n.Parades && n.Parade==0 && n.Setup<500000000 &&
+                n.IsStreetTrial && !n.SingleStreet && n.Zone==zone && !n.Scored &&
+                s.Enemy==n.Pack.Life.Sum(),"ordinary first street");
+            if(publicPlay.State.Night.Parade!=0) unseated++;
+            if(i!=0) continue;
+            foreach(var game in new[]{drill,publicPlay}) {
+                var f=game.State;
+                bool ordinary=game==drill;
+                int guard=2400;
+                while(--guard>0) {
+                    if(f.Picking) game.Stamp(f.Turn.Id,5+f.Turn.Number%4);
+                    game.Tick();
+                    var h=f.Latest;
+                    if(h==null || h.At!=f.Now || h.From!=3 || h.Tape==0) continue;
+                    int spread=NightCatalog.Bits(f.Night.Pack.Trail.Last().Spill);
+                    Check(f.Night.Parade==(ordinary?0:3) && f.Night.FizzLog.Length==0 && h.Raw==2 &&
+                        NightTape.Change(h.Tape,h.Raw,h.Original)==-3 && h.Delta==(ordinary?-1:-2) &&
+                        spread==(ordinary?0:1) && f.Night.Valid(f),"tape split on opening formation");
+                    break;
+                }
+                Check(guard>0,"landed tape");
+            }
+        }
+        Check(unseated>0 && unseated<128,"both parade and ordinary deals");
+        Console.WriteLine($"FIRST_DRILL_OK starts=128 swapped={unseated} tape=-1 parade=-2");
+    }
+
     static void CheckParades(int per)
     {
+        CheckFirstFloor();
         Check(per>=1 && per<=25000,"parade runs");
         int[] ends={50,62,74,84,92,99,100},needs={0,3,6,4,3,2,1};
         for(int i=0;i<100;i++) {

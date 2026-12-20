@@ -175,7 +175,7 @@ namespace Sillyeok
             Select(button); yield return end;
             Select("nightPractice"); yield return end;
             Select("start"); yield return end;
-            CheckThat(Trip.Zone==6 && Trip.Round==0 && Trip.Detour==0 && Trip.Booth==0 && !Trip.Detours && !Trip.Booths,"restore ordinary streets");
+            CheckRegularReturn();
             Select("nightReturn"); yield return end;
             Select("nightHome"); yield return end;
             CheckThat(page==Page.NightHome && Notes.Shifts==0 && contact>=120 && changes>=40,"detour coverage "+contact+" "+changes);

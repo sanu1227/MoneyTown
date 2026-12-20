@@ -114,6 +114,8 @@ namespace Sillyeok
 
         void NightSheet(bool show)
         {
+            drinkPanel=show && OnNight && Trip.Drinks && Trip.Leg<NightFizz.Legs;
+            cupLeg=-1;
             nightSheet=show; billLeg=-1; stopKey=-1; duetSheet=false; actLeg=-1;
             baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
@@ -281,13 +283,17 @@ namespace Sillyeok
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
                 caseView=from; return;
             }
-            if(BillAction(id) || RescueAction(id)) return;
-            if(id=="nightMix" && HasMix) {
+            if(DrinkAction(id) || BillAction(id) || RescueAction(id)) return;
+            if((id=="nightMix" || id=="nightClothes") && HasMix) {
                 if(!nightSheet) {
                     NightSheet(true);
-                    nightSeat=RescueSeat(nightSeat);
+                    nightSeat=CupSeat(RescueSeat(nightSeat));
                 }
-                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue)) nightSeat=sample.Employee;
+                if(id=="nightClothes") drinkPanel=false;
+                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue || sample.Drink)) {
+                    nightSeat=sample.Employee;
+                    if(id=="nightMix") drinkPanel=Trip.Drinks && sample.Drink;
+                }
                 nightTab=6; return;
             }
             if(id=="nightHabit" && HasHabits) {

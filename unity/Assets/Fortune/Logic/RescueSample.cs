@@ -33,7 +33,7 @@ namespace Sillyeok
         static readonly byte[] Uniforms={2,4,10,12,19,23,27,31,32,38,40,44,51,55,59,62,28,21,58,27,15,35,60,17};
         static readonly byte[] Callers={1,0,1,0,3,3,2,0,1,0,0,2,3,0,3,0,3,1,3,1,2,1,3,3};
         public static int RescueStart => BonusStart+Coupons.Length;
-        public bool Rescue => Index>=RescueStart;
+        public bool Rescue => Index>=RescueStart && Index<DrinkStart;
         public static int Uniform(int item) => Uniforms[item];
         public static int Caller(int item) => Callers[item];
         public static int Response(int item) => item<16?NightRescue.Regular:item<20?NightRescue.Weapon:

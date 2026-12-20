@@ -253,6 +253,7 @@ namespace Sillyeok
             if(current.Caster!=null) rival=current.Caster;
             if(NightBonus.Is(current.Code)) OpenBonus();
             if(NightRescue.Is(current.Code)) OpenRescue();
+            if(NightFizz.Is(current.Code)) OpenDrink();
             int to=current.To, actor=current.By, hpBeforeImpact=s.Team;
             if(NightHabit.Is(current.Code)) DrawHabit();
             int amount=Shift.Pressure(s,actor,to,current.Amount);
@@ -329,6 +330,7 @@ namespace Sillyeok
             LandMix(h,hpBeforeImpact);
             if(NightBonus.Is(current.Code)) LandBonus(h);
             if(NightRescue.Is(current.Code)) LandRescue(h);
+            if(NightFizz.Is(current.Code)) LandDrink(h);
             LandCase(h);
             DropBand(h);
             if(h.Source>0) Signal(actor,h.Source-1,to,h.Delta);
@@ -396,6 +398,7 @@ namespace Sillyeok
                 priority=2;
                 Reactions(h);
                 RivalResponse(h);
+                if(primary && starter>=0 && partner<0) QueueDrink(h);
             }
             if(primary) ObserveFirst(h);
             RecordHit(h,primary);

@@ -45,13 +45,17 @@ namespace Sillyeok
         // WithTurns is negotiated after ForNight has filled the opening
         // hand. Change only the formation. Never deal the starting items or
         // apply passives again, and never advance a random stream.
-        internal void OpeningParade(int trial=0)
+        internal void OpeningParade(int trial=-1)
         {
             var n=State.Night;
             if(!n.Parades || trialHits!=null || n.Key!=0) return;
+            // The first deal predates the practice flag. A normal drill
+            // can replace an already seated parade as well as the reverse.
+            bool wasParade=n.Parade!=0;
+            if(trial==0) n.Setup=NightDetour.Rehearse(n.Setup,0);
             if(trial>0) n.Setup=NightParade.Rehearse(n.Setup,trial);
             n.PostParade();
-            if(n.Parade==0) return;
+            if(n.Parade==0 && !wasParade) return;
             PlaceNightTeam();
             night.ArrangeUnits();
         }
@@ -154,7 +158,7 @@ namespace Sillyeok
             if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
             if(s.Streak<3 && night.FollowUp()) {
-                s.TargetAt=s.PhaseTicks+(s.Night.Repeating(s)?NightHabit.Windup:s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:s.Night.Wrapping(s)?NightBonus.Windup:s.Night.Responding(s)?NightRescue.Windup:Technique.Windup(Technique.NightEffect,false));
+                s.TargetAt=s.PhaseTicks+(s.Night.Repeating(s)?NightHabit.Windup:s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:s.Night.Wrapping(s)?NightBonus.Windup:s.Night.Responding(s)?NightRescue.Windup:s.Night.Pouring(s)?NightFizz.Windup:Technique.Windup(Technique.NightEffect,false));
                 return;
             }
             Prepare();

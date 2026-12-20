@@ -39,7 +39,8 @@ namespace Sillyeok
             int bonus=Trip.Bonuses?NightBonus.Id(k):-1;
             Paper(46,291,662,551,Milk);
             ui.Words("지급 장비",84,306,337,68,32,Ink,Left);
-            ui.Words("머리   ×   작업복   ×   신발",379,311,293,62,21,Berry,Right);
+            if(Trip.Drinks) Button("nightDrinkSwitch","G   리필 컵",487,307,192,56,Sun,22);
+            else ui.Words("머리   ×   작업복   ×   신발",379,311,293,62,21,Berry,Right);
             for(int i=0;i<3;i++) {
                 float y=bills?363+i*115:387+i*143;
                 int id=k.Items[i+7],dept=id<0?-1:NightWork.Department(id/C.PerFamily);

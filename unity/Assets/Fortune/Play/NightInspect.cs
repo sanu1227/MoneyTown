@@ -12,6 +12,10 @@ namespace Sillyeok
             if(h==null) return "";
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
+            if(NightFizz.Is(h.Source-1)) {
+                var drink=Trip.DrinkAt(Trip.Leg);
+                return drink.Seen && Present>=drink.At+HitBeat.Flight?SodaName(drink.Id,drink.Result):NightFizz.Title;
+            }
             if(NightRescue.Is(h.Source-1)) {
                 var a=Trip.RescueAt(Trip.Leg);
                 return a.Matches(h) && Present>=a.At+HitBeat.Flight?NightRescue.Result(a.Id,a.Result):NightRescue.Title;
@@ -47,7 +51,10 @@ namespace Sillyeok
             if(nightTab==3) InspectOutlook();
             if(nightTab==4 && HasWork) InspectWork();
             if(nightTab==5 && HasStunts) InspectRides();
-            if(nightTab==6 && HasMix) InspectMix();
+            if(nightTab==6 && HasMix) {
+                if(drinkPanel && Trip.Drinks) DrinkPanel();
+                else InspectMix();
+            }
             if(nightTab==7 && HasCarry) InspectCases();
             if(nightTab==8 && HasTraffic) InspectRoads();
             if(nightTab==9 && HasHabits) InspectHabit();
@@ -156,7 +163,7 @@ namespace Sillyeok
             } else if(outfit && gear>=0) {
                 string next=Trip.Rescues && k.Pieces==3?"수습반":Trip.Bonuses && NightBonus.Id(k)>=0?"사은품":null;
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,next!=null?306:492,46,24,Berry,Left);
-                if(next!=null) Button("nightMix","F8   "+next,1327,604,172,53,Sun,21);
+                if(next!=null) Button("nightClothes","F8   "+next,1327,604,172,53,Sun,21);
                 ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
                 ui.Words("3개    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:Indigo,Left);
             } else if(outfit && HasMix) {
@@ -164,7 +171,7 @@ namespace Sillyeok
                 ui.Words(mix<0?"겹치면 세트, 다르면 짝짝이":NightMix.Label(mix)+"   /   "+NightMix.Soles[NightMix.Shoe(mix)],1016,604,488,48,24,Berry,Left);
                 ui.Words(mix<0?"머리·작업복·신발의 계열이 전부 다르면\n장비 세 개가 모여 추가타를 만들어.":NightMix.Detail(mix),
                     1016,656,488,74,21,Ink,Left);
-                Button("nightMix","F8   장비 조합 보기",1016,750,482,61,Sun,23);
+                Button("nightClothes",drinkPanel?"장비 조합 보기":"F8   장비 조합 보기",1016,750,482,61,Sun,23);
             } else if(outfit) {
                 ui.Words("세트 효과",1016,611,488,47,25,Berry,Left);
                 ui.Words(code<0?"같은 계열의 방어구가 두 개면 세트 효과가 붙어. 세 개면 효과가 하나 더 생겨.":
@@ -221,6 +228,11 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(NightFizz.Is(h.Source-1)) {
+                var drink=Trip.DrinkAt(Trip.Leg);
+                if(drink.Seen && Present>=drink.At+HitBeat.Flight)
+                    info+=NightFizz.Title+" "+NightFizz.Rate(drink.Result)+MeterChange(drink.Gain)+"  ";
+            }
             if(NightRescue.Is(h.Source-1)) info+=NightRescue.Title+" "+NightRescue.Rate(Trip.RescueAt(Trip.Leg).Result)+"  ";
             if(HasPair(h)) info+=ActRate(Trip.TandemAt(Trip.Leg))+"  ";
             if(HasTram(h)) info+="환승   "+NightTransfer.Names[Trip.Transfer(h.From).Result]+"  ";
@@ -255,6 +267,7 @@ namespace Sillyeok
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
                 if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,509,y+21,50);
                 else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,509,y+21,50);
                 else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,509,y+21,50);
                 else if(NightRecipe.Is(h.Source-1)) ui.Item(h.Source-1,509,y+22,39);

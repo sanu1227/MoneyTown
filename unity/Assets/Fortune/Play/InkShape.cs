@@ -341,6 +341,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==29) {
+                new DuoArt(mesh,r,((Color32)color).a).SodaCup((int)amount);
+                return;
+            }
             if(mode==28) {
                 new DuoArt(mesh,r,((Color32)color).a).RescueRing((int)amount);
                 return;

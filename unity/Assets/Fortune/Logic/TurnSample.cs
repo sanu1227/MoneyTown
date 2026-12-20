@@ -241,7 +241,7 @@ namespace Sillyeok
         public static int TapeStart => BandStart+Armbands.Length;
         public static int VisitorStart => TapeStart+TapeScenes.Length;
         public static int HabitStart => VisitorStart+VisitorScenes.Length;
-        public static int Total => RescueStart+ResponderScenes.Length;
+        public static int Total => DrinkStart+RefillScenes.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
@@ -273,7 +273,7 @@ namespace Sillyeok
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=RescueStart?ResponderScenes[index-RescueStart]:index>=BonusStart?Coupons[index-BonusStart]:index>=TandemStart?DoubleBills[index-TandemStart]:index>=TransferStart?LastTrams[index-TransferStart]:
+        static Stop Scene(int index) => index>=DrinkStart?RefillScenes[index-DrinkStart]:index>=RescueStart?ResponderScenes[index-RescueStart]:index>=BonusStart?Coupons[index-BonusStart]:index>=TandemStart?DoubleBills[index-TandemStart]:index>=TransferStart?LastTrams[index-TransferStart]:
             index>=RibbonStart?ParcelsWithRibbon[index-RibbonStart]:index>=MaskStart?Costumes[index-MaskStart]:index>=MenuStart?Orders[index-MenuStart]:index>=HabitStart?Habits[index-HabitStart]:index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
             index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
@@ -308,7 +308,7 @@ namespace Sillyeok
             var sample=Scene(index);
             Index=index;
             // Earlier episodes use their original rules to preserve their casts.
-            Round=Rescue?PracticeRound.RegularStreet(sample.Seed,seat,sample.Zone):
+            Round=(Drink || Rescue)?PracticeRound.RegularStreet(sample.Seed,seat,sample.Zone):
                 Bonus?PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true):
                 Tandem?PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,bonuses:false):
                 (Transfer || Ribbon)?PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,transfers:Transfer,tandems:false):

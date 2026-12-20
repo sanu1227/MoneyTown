@@ -170,7 +170,7 @@ internal static partial class NightChecks
             for(int run=0;run<per;run++) {
                 uint seed=Seed(run+89622);
                 var route=routes.Next();
-                Match Play(bool rescue) => Match.ForNight(seed,Heroes(seats),route,31).WithTurns(true,0,rescues:rescue);
+                Match Play(bool rescue) => Match.ForNight(seed,Heroes(seats),route,31).WithTurns(true,0,rescues:rescue,drinks:false);
                 var m=Play(true); var s=m.State; var n=s.Night;
                 var repeat=run<25?Play(true):null;
                 var previous=run<2000?Play(false):null;

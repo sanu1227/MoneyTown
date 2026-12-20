@@ -36,6 +36,7 @@ namespace Sillyeok
             if(code<SuitBase) return Form[code-FormBase];
             if(code<MachineBase) return Suit[(code-SuitBase)/2]+(code%2==0?" 2세트":" 3세트");
             if(code<Rival) return Machine[code-MachineBase];
+            if(NightFizz.Is(code)) return NightFizz.Label(code-NightFizz.Start);
             if(NightRescue.Is(code)) return NightRescue.Label(code-NightRescue.Start);
             if(NightBonus.Is(code)) return NightBonus.Label(code-NightBonus.Start);
             if(NightTransfer.Is(code)) return NightTransfer.Label(code);
@@ -47,6 +48,7 @@ namespace Sillyeok
         }
         public static string Info(int code)
         {
+            if(NightFizz.Is(code)) return NightFizz.Detail(code-NightFizz.Start);
             if(NightRescue.Is(code)) return NightRescue.Detail(code-NightRescue.Start);
             if(NightBonus.Is(code)) return NightBonus.Detail(code-NightBonus.Start);
             if(NightTransfer.Is(code)) return (code==NightTransfer.Start?"적":"나")+"에게 피해 "+NightTransfer.Force+".";

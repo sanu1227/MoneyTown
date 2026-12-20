@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,238,147}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,262,147}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==21 && entries.Length==21,"all shelves");
+        Check(entries.Distinct().Count()==22 && entries.Length==22,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -211,7 +211,7 @@ internal static partial class NightChecks
             TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.TransferStart==TurnSample.RibbonStart+68 &&
             TurnSample.TandemStart==TurnSample.TransferStart+NightTransfer.Count &&
             TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
-            TurnSample.Total==TurnSample.RescueStart+24,"all boarding scenes");
+            TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.Total==TurnSample.DrinkStart+24,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -256,6 +256,17 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Drink) {
+                    int item=i-TurnSample.DrinkStart;
+                    var a=s.Night.DrinkAt(0);
+                    Check(a.Seen && a.At>opened && a.Owner==sample.Employee && !sample.Rescue && a.Key==0 &&
+                        a.Id==TurnSample.OrderId(item) && a.Result==TurnSample.FlavorRoll(item) && a.Waste>0 &&
+                        s.Night.FizzLog.Length==1 && (item>=16 || NightFizz.Flavor(a.Id)==item) &&
+                        (item<16 || item>=20 || NightFizz.Cup(a.Id)==item-16) &&
+                        (item!=20 || a.Gain==2 && a.Delta<0) && (item!=21 || a.Blocked>0 && a.Delta==0) &&
+                        (item<22 || a.To==a.Owner && a.Delta==(item==22?33:-80) && a.Gain==(item==22?4:-5)),
+                        "refill sample "+item);
                 }
                 if(sample.Rescue) {
                     int item=i-TurnSample.RescueStart;

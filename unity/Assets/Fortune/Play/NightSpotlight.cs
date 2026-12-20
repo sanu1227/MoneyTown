@@ -98,6 +98,10 @@ namespace Sillyeok
 
         string PeakCause(H h,bool print)
         {
+            if(NightFizz.Is(h.Source-1)) {
+                var drink=Trip.DrinkAt(h.Key/4);
+                if(drink.Seen && drink.At==h.At) return SodaName(drink.Id,drink.Result);
+            }
             if(NightRescue.Is(h.Source-1)) {
                 var call=Trip.RescueAt(h.Key/4);
                 if(call.Seen && call.At==h.At) return NightRescue.Result(call.Id,call.Result);
@@ -110,6 +114,10 @@ namespace Sillyeok
 
         string PeakEvent(H h)
         {
+            if(NightFizz.Is(h.Source-1)) {
+                var drink=Trip.DrinkAt(h.Key/4);
+                if(drink.Seen && drink.At==h.At) return NightFizz.Title+"   /   "+SodaRate(drink);
+            }
             if(NightRescue.Is(h.Source-1)) {
                 var call=Trip.RescueAt(h.Key/4);
                 if(call.Seen && call.At==h.At) return NightRescue.Title+"   /   "+RescueRate(call);
