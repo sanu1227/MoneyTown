@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems;
         public string Code => Room.Code;
     }
 
@@ -24,6 +24,7 @@ public sealed partial class Rooms
         internal int Run, Level, Pace, ExtraHalf;
         internal bool PaceRules => GoldRules && Clients.All(c=>c.SupportsPace);
         internal bool Party, Waiver;
+        internal bool TandemRules => Expedition && (Session==null?Clients.All(c=>c.SupportsTandems):Session.State.Night?.Tandems==true);
         internal bool TransferRules => Expedition && (Session==null?Clients.All(c=>c.SupportsTransfers):Session.State.Night?.Transfers==true);
         internal bool BoothRules => Expedition && (Session==null?Clients.All(c=>c.SupportsBooths):Session.State.Night?.Booths==true);
         internal bool RibbonRules => Expedition && (Session==null?Clients.All(c=>c.SupportsRibbons):Session.State.Night?.Ribbons==true);
@@ -100,6 +101,7 @@ public sealed partial class Rooms
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
             if(packet.SupportsPace && !packet.SupportsGold) return (null,0,Wire.VersionError);
+            if(packet.SupportsTandems && !packet.SupportsTransfers) return (null,0,Wire.VersionError);
             if(packet.SupportsTransfers && !packet.SupportsBooths) return (null,0,Wire.VersionError);
             if(packet.SupportsBooths && !packet.SupportsRibbons) return (null,0,Wire.VersionError);
             if(packet.SupportsRibbons && !packet.SupportsMasks) return (null,0,Wire.VersionError);
@@ -142,6 +144,8 @@ public sealed partial class Rooms
                     return (null,0,"배속으로 진행 중인 방이야. 0.32 이상으로 돌아와 줘.");
                 if(!packet.SupportsDetours && room.Session?.State.Night?.Detours==true)
                     return (null,0,"샛길이 열리는 방이야. 0.33 이상으로 돌아와 줘.");
+                if(!packet.SupportsTandems && room.Session?.State.Night?.Tandems==true)
+                    return (null,0,"즉석 콤비가 있는 원정이야. 0.47 이상으로 돌아와 줘.");
                 if(!packet.SupportsTransfers && room.Session?.State.Night?.Transfers==true)
                     return (null,0,"스킬 환승이 있는 원정이야. 0.44 이상으로 돌아와 줘.");
                 if(!packet.SupportsBooths && room.Session?.State.Night?.Booths==true)
@@ -207,6 +211,7 @@ public sealed partial class Rooms
                     seat.SupportsRibbons=packet.SupportsRibbons;
                     seat.SupportsBooths=packet.SupportsBooths;
                     seat.SupportsTransfers=packet.SupportsTransfers;
+                    seat.SupportsTandems=packet.SupportsTandems;
                     if(!seat.SupportsPace && room.Pace!=0) SetPace(room,0);
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
@@ -243,6 +248,7 @@ public sealed partial class Rooms
             client.SupportsRibbons=packet.SupportsRibbons;
             client.SupportsBooths=packet.SupportsBooths;
             client.SupportsTransfers=packet.SupportsTransfers;
+            client.SupportsTandems=packet.SupportsTandems;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -288,7 +294,8 @@ public sealed partial class Rooms
             waiver:r.Waiver,bands:r.Clients.All(c=>c.SupportsBands),tape:r.Clients.All(c=>c.SupportsTape),
             visitors:r.Clients.All(c=>c.SupportsVisitors),habits:r.Clients.All(c=>c.SupportsHabits),
             detours:r.Clients.All(c=>c.SupportsDetours),recipes:r.Clients.All(c=>c.SupportsRecipes),masks:r.Clients.All(c=>c.SupportsMasks),
-            ribbons:r.Clients.All(c=>c.SupportsRibbons),booths:r.Clients.All(c=>c.SupportsBooths),transfers:r.Clients.All(c=>c.SupportsTransfers));
+            ribbons:r.Clients.All(c=>c.SupportsRibbons),booths:r.Clients.All(c=>c.SupportsBooths),transfers:r.Clients.All(c=>c.SupportsTransfers),
+            tandems:r.Clients.All(c=>c.SupportsTandems));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -455,7 +462,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
-                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,RibbonRules=room.RibbonRules,BoothRules=room.BoothRules,TransferRules=room.TransferRules,Party=room.Party,Waiver=room.Waiver,
+                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,RibbonRules=room.RibbonRules,BoothRules=room.BoothRules,TransferRules=room.TransferRules,TandemRules=room.TandemRules,Party=room.Party,Waiver=room.Waiver,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}

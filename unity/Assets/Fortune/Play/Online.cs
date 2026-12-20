@@ -87,7 +87,7 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,
+                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,
                 Party=creating && nightMode && specialShow,Waiver=creating && nightMode && waiverTour,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };

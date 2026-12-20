@@ -80,7 +80,7 @@ namespace Sillyeok
                 }
                 if(index!=0) return false;
             }
-            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s) || !ValidTies(s) || !ValidTransfers(s)) return false;
+            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s) || !ValidTies(s) || !ValidTransfers(s) || !ValidPairs(s)) return false;
             if(Recipes) {
                 if(!KnownMenu(LastCode)) return false;
                 foreach(var k in Kits) if(!KnownMenu(k.Last)) return false;

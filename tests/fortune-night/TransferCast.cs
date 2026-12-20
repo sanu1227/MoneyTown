@@ -14,7 +14,7 @@ internal static partial class NightChecks
         int attempts=0;
         void Consider(uint seed)
         {
-            var p=PracticeRound.BossTrial(seed,0,new NightRoutes(seed^0x1a67e6d3u).Next(),1,true);
+            var p=PracticeRound.BossTrial(seed,0,new NightRoutes(seed^0x1a67e6d3u).Next(),1,true,tandems:false);
             var s=p.State; var n=s.Night; var t=s.Turn;
             attempts++;
             int guard=4000,mask=0;

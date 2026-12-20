@@ -45,7 +45,7 @@ namespace Sillyeok
 
         void SeatInSheet(int seat)
         {
-            nightSeat=seat; baseSkillView=false;
+            nightSeat=seat; baseSkillView=false; actLeg=-1;
             if(nightTab==1 || nightTab==2 || nightTab==7 || nightTab==8) nightTab=0;
         }
 
@@ -71,6 +71,9 @@ namespace Sillyeok
                 return true;
             }
             if(!open) return false;
+            if(nightTab==4 && Trip.Tandems && down(KeyCode.J)) {
+                ToggleActSheet(); return true;
+            }
             if(nightTab==1 && !Trip.IsRehearsal && (down(KeyCode.LeftBracket) || down(KeyCode.RightBracket))) {
                 ShiftStop(down(KeyCode.LeftBracket)?-1:1); return true;
             }
@@ -125,7 +128,7 @@ namespace Sillyeok
                         ui.Box(x+10,y+6,49,30,Ink,3);
                         ui.Words(key,x+11,y+5,46,31,18,hue);
                     }
-                    ui.Words(SheetPages[id],x+pad+3,y-1,w-pad-6,43,22,ink);
+                    ui.Words(id==4 && Trip.Tandems && duetSheet?NightTandem.Title:SheetPages[id],x+pad+3,y-1,w-pad-6,43,22,ink);
                 }
             }
             string detail=n.IsStreetTrial?n.SingleStreet?PracticeName(n):"통과 "+(n.Wins-(PendingWin?1:0))+" / 3":n.IsRehearsal?"보스 연습":

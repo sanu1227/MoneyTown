@@ -183,6 +183,7 @@ namespace Sillyeok
             if(ClauseHit(h)) { FlyStamp(beat,from,to); return; }
             if(h.From<0) return;
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
+            if(HasPair(h)) { FlyClapper(beat,from,to); return; }
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
             if(NightTransfer.Is(code)) { FlyTram(beat,code,from,to); return; }
             if(NightRecipe.Is(code)) { TossMenu(beat,code,from,to); return; }

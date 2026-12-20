@@ -238,6 +238,8 @@ namespace Sillyeok
         {
             bool primary=s.Streak==0, overtime=s.Cause==Technique.Overtime;
             int energy=s.Charge;
+            TandemNote pair=default;
+            if(primary && n.CanPair(s)) pair=CastPair(ref target,ref value);
             if(primary) {
                 if(overtime) { queue.Clear(); current=new Shot(Foe,target,value,-1); }
                 else Open(target,value);
@@ -287,6 +289,7 @@ namespace Sillyeok
                 // clamping and rescue, never the attempted strength.
                 var trail=n.Pack.Trail;
                 n.MarkImpact(trail[trail.Count-1],h.Delta,h.At);
+                if(pair.Seen) n.NotePair(pair,h,s.Team);
                 if(n.StreetCleared) s.Enemy=0;
             }
             if(overtime) return h;

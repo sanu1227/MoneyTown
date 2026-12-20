@@ -98,7 +98,7 @@ namespace Sillyeok
 
         string PeakCause(H h,bool print)
         {
-            string move=h.Before?"피격 직전 선회복":h.Ride>0?NightStunt.Names[h.Ride-1]:
+            string move=PeakPair(h,out var a)?PairLabel(a):h.Before?"피격 직전 선회복":h.Ride>0?NightStunt.Names[h.Ride-1]:
                 h.Tape>0?NightTape.Names[h.Tape-1]:h.Combo>0?NightWork.Names[h.Combo-1]:
                 h.Source>0?C.Label(h.Source-1):h.Partner>0?"합동기":"기본 행동";
             return h.Partner==0?move:move+"   + "+Shorten(PeakName(h.Partner-1,print),5);
@@ -106,6 +106,7 @@ namespace Sillyeok
 
         string PeakEvent(H h)
         {
+            if(PeakPair(h,out var a)) return NightTandem.Title+"    /    "+ActRate(a);
             if(h.Ride>0) return "돌발 탑승    /    탑승 시 "+NightStunt.Rate(h.Ride-1);
             int code=h.Ticket;
             if(code==0) return "";

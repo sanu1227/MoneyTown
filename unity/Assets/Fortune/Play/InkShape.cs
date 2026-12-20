@@ -300,6 +300,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==24) {
+                new DuoArt(mesh,r,((Color32)color).a).Clapper((int)amount);
+                return;
+            }
             if(mode==23) { DrawFootLight(mesh,r); return; }
             if(mode==22) {
                 new DuoArt(mesh,r,((Color32)color).a,64,64).TapeRoll((int)amount);

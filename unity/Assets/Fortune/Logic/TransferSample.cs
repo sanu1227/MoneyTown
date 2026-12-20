@@ -13,6 +13,6 @@ namespace Sillyeok
             new Stop(4192713,27,5,1,true), // 내가 내렸네 -39
         };
         public static int TransferStart => RibbonStart+ParcelsWithRibbon.Length;
-        public bool Transfer => Index>=TransferStart;
+        public bool Transfer => Index>=TransferStart && Index<TandemStart;
     }
 }

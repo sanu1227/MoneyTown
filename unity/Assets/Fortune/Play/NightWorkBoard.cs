@@ -55,6 +55,7 @@ namespace Sillyeok
             var n=Trip;
             var k=n.Kits[nightSeat];
             InspectSeats();
+            if(n.Tandems && duetSheet) { ActSheet(); return; }
             Paper(47,291,681,551,Milk);
             ui.Box(63,306,649,85,Ink,10);
             ui.Words((n.Leg+1)+"구간    "+C.Zone[n.Zone],87,310,400,75,32,Sun,Left);
@@ -105,7 +106,11 @@ namespace Sillyeok
             }
             string progress=(k.Form>=0?C.Form[k.Form]:"스킬 변형 대기")+"    /    "+GearLine(k);
             ui.Words(progress,782,718,719,52,22,Aqua,Left);
-            ui.Words("원래 표적과 체력을 먼저 확인해. 다음엔 특성과 장비가 이어져.",781,770,734,46,19,Milk,Left);
+            if(n.Tandems) {
+                ui.Clapper(1,821,790,73,1,7);
+                ui.Words("일반전   ·   두 사람의 특성이 만나면?",875,770,373,49,20,Milk,Left);
+                Button("nightDuet","J   즉석 콤비  ›",1261,770,253,49,Sun,22);
+            } else ui.Words("원래 표적과 체력을 먼저 확인해. 다음엔 특성과 장비가 이어져.",781,770,734,46,19,Milk,Left);
         }
     }
 }

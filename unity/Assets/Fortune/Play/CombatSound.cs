@@ -9,6 +9,46 @@ namespace Sillyeok
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
+        // The snap replaces the second weapon layer. Only the two
+        // one-in-ten-thousand results have a tail longer than a beat.
+        static AudioClip ClapperCue(int outcome)
+        {
+            bool rare=outcome>=NightTandem.Payday;
+            var pcm=new float[rare?Hz/2:Hz/4];
+            Note(pcm,0,1520,.034f,.5f,3);
+            Note(pcm,.003f,690,.072f,.34f,1);
+            Note(pcm,.009f,2023,.046f,.27f,3);
+            switch(outcome) {
+                case NightTandem.Script:
+                    Note(pcm,.049f,928,.117f,.21f);
+                    break;
+                case NightTandem.Reverse:
+                    Note(pcm,.037f,702,.113f,.24f);
+                    Note(pcm,.095f,398,.142f,.25f);
+                    break;
+                case NightTandem.Twice:
+                    Note(pcm,.076f,1780,.038f,.43f,3);
+                    Note(pcm,.079f,820,.108f,.31f,1);
+                    break;
+                case NightTandem.Swap:
+                    Note(pcm,.038f,494,.125f,.26f,2);
+                    Note(pcm,.11f,740,.127f,.23f,2);
+                    break;
+                case NightTandem.Payday:
+                    Note(pcm,.043f,988,.19f,.19f,2);
+                    Note(pcm,.112f,1175,.23f,.23f,2);
+                    Note(pcm,.182f,1480,.29f,.26f,2);
+                    Note(pcm,.182f,740,.28f,.17f);
+                    break;
+                case NightTandem.Prop:
+                    Note(pcm,.047f,118,.35f,.47f,1);
+                    Note(pcm,.067f,178,.21f,.19f,3);
+                    Note(pcm,.195f,79,.27f,.18f,1);
+                    break;
+            }
+            return Clip("슬레이트 "+NightTandem.Outcomes[outcome],pcm);
+        }
+
         void ExchangeSound(HitBeat beat,float wind)
         {
             if((menu && !network) || (Watching && !Show.Started)) return;
@@ -72,6 +112,10 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(HasPair(h)) {
+                int outcome=Trip.TandemAt(Trip.Leg).Result;
+                Tone(FirstClapCue+outcome,outcome>=NightTandem.Payday?.78f:.57f,1,pan);
+            }
             if(Street && Trip.OnDuty && Trip.Band.Matches(h))
                 Tone(FirstBandCue+BandSound(game.Turn.Level,Trip.Band.Face),.82f,1,pan);
             if(ClauseHit(h))
@@ -102,7 +146,7 @@ namespace Sillyeok
             if(h.Cause==Technique.Drum) pitch*=1.24f;
             if(h.Cause==Technique.Echo) pitch*=.79f;
             Tone(Smack+Weapon(h.From),h.Partner>=0?.69f:beat.Heavy?.88f:.81f,pitch,pan);
-            if(h.Partner>=0) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
+            if(h.Partner>=0 && !HasPair(h)) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
             if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,.72f,pitch);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
         }

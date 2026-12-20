@@ -1111,6 +1111,7 @@ namespace Sillyeok
                 else if(Arg("hands")=="yes") yield return CheckHands();
                 else if(Arg("finishes")=="yes") yield return CheckFinishes();
                 else if(Arg("highlights")=="yes") yield return CheckHighlights();
+                else if(Arg("tandems")=="yes") yield return CheckTandems();
                 else if(Arg("transfers")=="yes") yield return CheckTransfers();
                 else if(Arg("ribbons")=="yes") yield return CheckRibbons();
                 else if(Arg("masks")=="yes") yield return CheckMasks();

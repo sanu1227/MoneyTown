@@ -7,11 +7,12 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static string DamageLabel(Impact h)
+        string DamageLabel(Impact h)
         {
             if(h==null) return "";
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
+            if(HasPair(h)) return PairLabel(Trip.TandemAt(Trip.Leg));
             return h.Source>0?C.Label(h.Source-1):h.Cause==Technique.Duet?"합동기":
                 h.Cause==Technique.Overtime?"연장전":h.From<0?"상대 행동":"기본 행동";
         }
@@ -214,6 +215,7 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(HasPair(h)) info+=ActRate(Trip.TandemAt(Trip.Leg))+"  ";
             if(HasTram(h)) info+="환승   "+NightTransfer.Names[Trip.Transfer(h.From).Result]+"  ";
             if(HasRibbon(h)) info+="리본 "+RibbonRoute(Trip.Tie(h.From),Trip.Kits[h.From])+"  ";
             if(h.Aid>0) info+="선회복 "+h.Aid+"  ";
@@ -221,7 +223,7 @@ namespace Sillyeok
             if(h.Overflow>0) info+="초과 "+h.Overflow;
             if(Street) {
                 int extra=C.Bits(Trip.Pack.Trail[game.Hits.IndexOf(h)].Spill);
-                if(extra>0) return "주 표적 "+Plus(h.Delta+extra)+"  ·  다른 "+extra+"마리 각 −1";
+                if(extra>0) return (HasPair(h)?ActRate(Trip.TandemAt(Trip.Leg))+"  /  ":"")+"주 표적 "+Plus(h.Delta+extra)+"  ·  다른 "+extra+"마리 각 −1";
             }
             if(info=="") info=h.Raw==h.Delta?"":"기본값 "+Plus(h.Raw);
             return info;
@@ -245,7 +247,8 @@ namespace Sillyeok
                 ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
-                if(NightRecipe.Is(h.Source-1)) ui.Item(h.Source-1,509,y+22,39);
+                if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                else if(NightRecipe.Is(h.Source-1)) ui.Item(h.Source-1,509,y+22,39);
                 else if(NightHabit.Is(h.Source-1)) ui.HabitPin(HabitArt(h.Source-1),509,y+22,39);
                 else if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);
                 ui.Words(DamageLabel(h),551,y,231,45,21,Indigo,Left);

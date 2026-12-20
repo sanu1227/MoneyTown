@@ -18,7 +18,7 @@ namespace Sillyeok
             if(ClauseHit(h)) return ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First];
             if(HasRibbon(h)) return RibbonHitName(h);
             if(h.Tape>0 || h.Combo>0 || h.Source>0) return DamageLabel(h);
-            if(h.Partner>=0) return "합동기";
+            if(h.Partner>=0) return DamageLabel(h);
             if(h.Cause==Technique.Coin) return h.To<0?"뒷면!":"앞면!";
             if(h.Cause==Technique.Overtime) return "마지막 한 방";
             if(h.Double) return "두 배!";
@@ -57,6 +57,7 @@ namespace Sillyeok
             if(h.Tape>0) TapeHeadline(beat);
             else if(HasRibbon(h)) RibbonHeadline(h);
             else if(HasTram(h)) TransferHeadline(h);
+            else if(HasPair(h)) PairHeadline(beat);
 #if FESTIVAL_PROBE
             headlineShown=h;
 #endif

@@ -13,25 +13,20 @@ namespace Sillyeok
         static Frame HighlightRun(int count)
         {
             int[] heroes=count==2?new[]{1,2}:count==3?new[]{1,0,3}:new[]{0,1,2,3};
-            var maps=new NightRoutes((uint)(1421+count));
-            for(uint seed=301;seed<1301;seed++) {
-                var match=Match.ForNight(seed,heroes,maps.Next(),31).WithTurns(false,count-1);
-                var s=match.State;
-                while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
-                var h=s.Night.Highlights;
-                if(count==2 && Array.Exists(h,p=>!p.Seen) ||
-                    count==3 && Array.Exists(h,p=>p.Spill>0) ||
-                    count==4 && s.Won && s.Night.Highlight(2,H.EnemyHeal).Seen &&
-                        Array.Exists(h,p=>p.Ride!=0) && s.Turn.CutCount>0) return s;
-            }
-            throw new InvalidOperationException("No highlight sample for "+count);
+            // Real routes with a blank cell (2), a splash and three duets
+            // (3), and a successful finish with a stunt, comic and duet (4).
+            uint seed=count==2?2103u:count==3?2270u:2024u;
+            var match=Match.ForNight(seed,heroes,new NightRoutes(seed+314).Next(),31).WithTurns(false,count-1);
+            var s=match.State;
+            while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
+            return s;
         }
 
         IEnumerator CheckHighlights()
         {
             var end=new WaitForEndOfFrame();
             int visits=Notes.Completed,people=0,columns=0,saved=feedback;
-            int zero=0,multi=0,rides=0,events=0;
+            int zero=0,multi=0,rides=0,events=0,pairs=0;
             for(int size=2;size<=4;size++) {
                 game=HighlightRun(size);
                 network=false; local=null; nightMode=true; me=size-1;
@@ -69,6 +64,11 @@ namespace Sillyeok
                         if(a.Ticket!=0) {
                             CheckThat(PeakEvent(a).Length>0,"incident label");
                             if(events++==0) Shot("peak-event");
+                        }
+                        if(PeakPair(a,out var pair)) {
+                            CheckThat(PeakEvent(a).Contains(ActRate(pair)) && PeakCause(a,true).StartsWith(PairLabel(pair)) &&
+                                a.Delta==pair.Delta && pair.Lead==i,"tandem with partner and outcome");
+                            if(pairs++==0) Shot("peak-duet");
                         }
                         if(a.Spill>0 && multi++==0) Shot("peak-spill");
                         if(a.Ride>0 && rides++==0) Shot("peak-ride");
@@ -114,8 +114,8 @@ namespace Sillyeok
                     n.Highlights=old;
                 }
             }
-            CheckThat(Notes.Completed==visits+3 && zero*multi*rides*events>0,"no double payout and several scene types");
-            var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(4707).Next(),31).WithTurns(true,5);
+            CheckThat(Notes.Completed==visits+3 && zero*multi*rides*events>0 && pairs>=4,"no double payout and several scene types");
+            var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(4756).Next(),31).WithTurns(true,1);
             while(gold.State.Phase!=Phase.Result && gold.State.Now<75000) gold.NextNightBeat();
             game=gold.State; me=0;
             Go(Page.Game); yield return end;
@@ -128,7 +128,7 @@ namespace Sillyeok
             Shot("peak-gold");
             feedback=saved;
             Debug.Log("FESTIVAL_HIGHLIGHTS_OK groups=3 people="+people+" columns="+columns+
-                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides);
+                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs);
         }
 
         void CheckPeakPrint(string id)

@@ -97,6 +97,7 @@ namespace Sillyeok
         {
             var h=row.Hit;
             if(Ruling(row)) return BlackTicket.Ends(h.Ticket)?"검은 표 한 장으로 승패 확정":"시간 초과    ·    승리 50%    /    패배 50%";
+            if(PeakPair(h,out var a)) return PairLabel(a);
             string name=h.Source==0 && h.Combo==0 && h.Tape==0 && h.Ride==0 && h.Partner==0?
                 row.Cause==Technique.NightSpecial?"고유기":h.Delta>0?"회복":h.To==row.From?"자폭":
                 h.To>=0 && row.From>=0?"오발":"공격":PeakCause(h,false);
@@ -165,7 +166,7 @@ namespace Sillyeok
                 return "남은 체력과 관계없이 한쪽이 탈락해.";
             if(h.Spill>0) return "주 표적 "+Plus(h.Delta+h.Spill)+"   ·   다른 "+h.Spill+"마리 각 -1"+
                 (ticket==""?"":"    /    "+ticket);
-            if(h.To>=0 && row.Won) return "팀 회복으로 마지막 한 칸을 당겼어!";
+            if(h.To>=0 && row.Won) return "팀 회복으로 마지막 한 칸을 당겼어!"+(PeakPair(h,out _)?"    /    "+ticket:"");
             if(Trip.Bands!=null && Trip.Bands.Length==6 && Trip.Bands[row.Key/4].At==h.At) {
                 var band=Trip.Bands[row.Key/4];
                 return NightBand.Outcome(game.Turn.Level,band.Face)+"    /    "+BandEffectText(game.Turn.Level,band);

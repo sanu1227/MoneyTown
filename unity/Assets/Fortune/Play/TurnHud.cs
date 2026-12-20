@@ -167,7 +167,7 @@ namespace Sillyeok
                 }
             }
             else if(expedition) {
-                if(!BandBanner(beat) && !CarryBanner(beat) && !MixBanner(beat) && !HabitBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
+                if(!CastIntro(beat,wind) && !BandBanner(beat) && !CarryBanner(beat) && !MixBanner(beat) && !HabitBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
                 string condition=StatLine(Trip.On(-1));
                 if(condition!="" && t.Step!=TurnStep.Showing) {
                     ui.Box(1203,91,372,38,Ink,9,.94f);
@@ -363,10 +363,18 @@ namespace Sillyeok
                     else if(effect=="" || live) effect=C.Label(card.Drawn-1)+(effect==""?"  발동":"   ·   "+effect);
                 }
             }
+            bool duet=false;
+            if(OnNight && Trip.Tandems && !t.Picking && t.Step!=TurnStep.Showing) {
+                var a=VisibleAct(Trip.Leg);
+                if(a.Seen && a.Key==Trip.Key && a.At>=t.At && (a.Lead==i || a.Mate==i)) {
+                    duet=true;
+                    effect=(i==a.Lead?PairLabel(a):"짝꿍 "+NameOf(a.Lead))+"  ·  "+NightTandem.Outcomes[a.Result];
+                }
+            }
             if(OnNight && t.Picking && sample==null && effect=="" && i==me)
                 effect=ShiftFree?"왼쪽 Shift   손패":"초상화에 올려 손패 보기";
             ui.Words(bodyText,x+94,842,body,30,19,hot?Ink:ally<0 || foe>0?Coral:Aqua,Left);
-            if(effect!="" && (hot || live || t.Picking)) ui.Words(effect,x+94,869,body,24,15,hot?Indigo:Slate,Left);
+            if(effect!="" && (duet || hot || live || t.Picking)) ui.Words(effect,x+94,869,body,24,duet?17:15,hot?Indigo:duet?Sun:Slate,Left);
         }
     }
 }

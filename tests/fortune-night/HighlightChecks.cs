@@ -8,7 +8,9 @@ internal static partial class NightChecks
     static void GildedHighlights()
     {
         int banks=0,raw=0,finished=0;
-        const uint route=4707;
+        // The new street duets can outscore the original kept highlight.
+        // Exercise both the old itinerary and a current gold carry winner.
+        foreach(uint route in new uint[]{4707,4756})
         foreach(uint seed in GoldStarts)
         foreach(int count in new[]{2,3,4})
         foreach(int level in Shift.Order) {
@@ -38,7 +40,7 @@ internal static partial class NightChecks
             }
         }
         Console.WriteLine($"HIGHLIGHT_GOLD_OK direct={raw} carry={banks} finishes={finished}");
-        Check(banks>0 && raw>0,"gold carry and activation both seen");
+        Check(banks>0 && raw>0 && finished>0,"gold carry and activation both seen");
     }
 
     static void HighlightGames(int per)

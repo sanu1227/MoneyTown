@@ -67,6 +67,7 @@ namespace Sillyeok
         bool StreetBanner(HitBeat beat)
         {
             var n=Trip;
+            if(beat.Caption && HasPair(beat.Hit) && (!Replay || beat.Age<10)) return false;
             if(Replay && beat.Age>=5) {
                 bool clear=game.Enemy==0;
                 string what=clear?(n.Booth!=0?(n.BoothProgress(n.SignScore)==n.StreetNeed?NightBooth.Shouts[n.Booth]:"전부 소탕!"):
@@ -75,6 +76,7 @@ namespace Sillyeok
                     (clear?"   ·   보스전 체력 +"+2*game.Count:"");
                 if(n.IsStreetTrial) next=n.SingleStreet?PracticeName(n)+"   ·   "+n.Mission:(!clear?"연습 종료":n.Round==2?"세 길 모두 통과!":"다음 길로")+"   ·   "+n.Wins+" / 3";
                 if(clear && n.Detour>0 && n.Progress(n.Pack.Gone,n.SignScore)!=n.StreetNeed) what="전부 소탕!";
+                if(HasPair(game.Latest)) next=ActRate(n.TandemAt(n.Leg))+"    ·    "+next;
                 ui.Badge(440,106,720,116,Ink,14);
                 ui.Box(449,115,230,98,clear?Sun:Chili,9);
                 ui.Words(what,460,114,207,96,31,clear?Ink:White);
