@@ -5,6 +5,7 @@ internal static partial class NightChecks
 {
     static void ReadoutChecks(int rounds)
     {
+        int longTurns=0,most=0,details=0;
         int frames=0,contacts=0,turns=0,early=0,chains=0,recaps=0,aid=0,crates=0;
         for(int size=2;size<=4;size++) {
             var route=new NightRoutes((uint)(size+1948));
@@ -15,16 +16,32 @@ internal static partial class NightChecks
                         party:run%9==3,waiver:run%9==4);
                 var s=match.State;
                 var t=s.Turn;
+                var journal=new TurnJournal();
+                var joined=new TurnJournal();
+                var trace=new System.Collections.Generic.List<Impact>(20);
                 int team=0,foe=0,owner=-2,prior=-2;
                 for(int tick=0;s.Phase!=Phase.Result;tick++) {
                     Check(tick<100000,"readout run did not finish");
+                    journal.Observe(s);
                     if(s.Picking) {
                         if(t.Number!=1) {
                             var last=new TurnReadout(s,new HitBeat(s,s.Now));
                             last.Totals(out int a,out int b,out int count);
                             Check(last.Position==-1 && a==s.Team-team && b==s.Enemy-foe && count>=size+1,"complete previous turn");
+                            Check(count==trace.Count && journal.Count==count && journal.Known==count && journal.Ticket>0,"every contact survives");
+                            joined.Reset(); joined.Observe(s);
+                            Check(joined.Count==count && joined.Known==Math.Min(12,count) && joined.Ticket==0,"late join keeps original count");
+                            int cut=journal.ColumnBreak();
+                            Check(cut<=10 && count-cut<=10 && (count<=10?cut==count:Math.Abs(count-2*cut)<=4),"balanced receipt");
+                            if(count>12) longTurns++;
+                            most=Math.Max(most,count);
+                            for(int i=0;i<count;i++) {
+                                Check(journal[i]==trace[i] && joined[i]==(i<count-12?null:trace[i]),"no invented early contacts");
+                                details++;
+                            }
                             turns++;
                         }
+                        trace.Clear();
                         team=s.Team; foe=s.Enemy;
                         owner=prior=-2;
                         for(int seat=0;seat<size;seat++) Check(match.Stamp(seat,t.Id,5+seat),"stamp");
@@ -39,6 +56,7 @@ internal static partial class NightChecks
                     var hit=s.Latest;
                     if(hit!=null && hit!=old) {
                         prior=owner;
+                        trace.Add(hit);
                         contacts++;
                         if(queued!=t.Position) early++;
                         if(hit.Order>0) chains++;
@@ -67,6 +85,6 @@ internal static partial class NightChecks
             }
         }
         Check(early>0 && turns>0 && recaps>0 && chains>0,"missing coverage");
-        Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates}");
+        Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates} entries={details} over12={longTurns} max={most}");
     }
 }

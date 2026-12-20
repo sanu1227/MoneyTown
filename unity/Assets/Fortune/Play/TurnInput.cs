@@ -18,6 +18,7 @@ namespace Sillyeok
         {
             sample=null;
             comic=null;
+            turnJournal.Reset();
             turnGuide=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
@@ -93,6 +94,7 @@ namespace Sillyeok
                 bandGuide=clauseGuide=signalGuide=blackGuide=false; goldGuide=!goldGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
+            if(id=="turnRecap" && game.Picking) { turnJournal.Pinned=!turnJournal.Pinned; Tone(0); return; }
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }
             if(id=="turnRecord") { inspecting=!inspecting; return; }
             int button=Array.IndexOf(TurnButtons,id);

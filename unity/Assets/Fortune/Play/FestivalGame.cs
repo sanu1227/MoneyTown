@@ -141,7 +141,10 @@ namespace Sillyeok
             var inputMode=naming?IMECompositionMode.On:page==Page.Connect?IMECompositionMode.Off:IMECompositionMode.Auto;
             if(Input.imeCompositionMode!=inputMode) Input.imeCompositionMode=inputMode;
             if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
-            if(page==Page.Game) { Advance(); AdvanceTurns(); }
+            if(page==Page.Game) {
+                Advance(); AdvanceTurns();
+                if(game!=null) turnJournal.Observe(game);
+            }
             Soundtrack();
             if(!KeepResults()) PaintPage();
 #if FESTIVAL_PROBE

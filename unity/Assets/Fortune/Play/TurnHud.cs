@@ -134,12 +134,13 @@ namespace Sillyeok
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
             else Button("pause","메뉴",1476,19,106,56,Milk,20);
             if(t.Picking) {
-                PreviousTurn(t,readout);
+                bool details=PreviousTurn(t,readout);
                 if(t.CutCount>0) {
                     var cut=t.Cuts[0];
                     Button("turnCut","F5    "+(cut.Turn+1==t.Id?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
                 }
-                if((Signing || Scheduled) && !turnGuide) {
+                if(details) ContactSheet(t);
+                else if((Signing || Scheduled) && !turnGuide) {
                     bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);
                     ui.Words(Signing?"첫 턴 약관   /   "+NextClause()+"     Y   약관":"특집 방송   /   "+ShowOdds(RemainingShows)+"     F9   편성표",420,146,760,45,21,hot?Ink:Sun);
@@ -201,22 +202,14 @@ namespace Sillyeok
             ui.Words(line,465,91,670,50,23,show?h.Blunder?Coral:Aqua:Sun);
         }
 
-        void PreviousTurn(TurnState t,TurnReadout readout)
+        bool PreviousTurn(TurnState t,TurnReadout readout)
         {
-            if(t.Number>1 && showHands && !turnGuide) {
-                readout.Totals(out int team,out int foe,out int hits);
-                ui.Box(450,88,700,48,Ink,10,.96f);
-                ui.Box(457,93,143,37,Indigo,7);
-                ui.Words("지난 "+(t.Number-1)+"턴",459,93,139,35,20,Milk);
-                ui.Words("우리 팀  "+Plus(team),609,89,197,43,23,team<0?Coral:Aqua);
-                ui.Box(817,101,2,22,Indigo);
-                ui.Words("적  "+Plus(foe),828,89,172,43,23,foe>0?Coral:Aqua);
-                ui.Words("총 "+hits+"타",1012,92,125,37,20,Milk);
-            }
-            else if(!turnGuide && t.Number==1 && !Signing && !Scheduled) {
+            if(t.Number>1 && showHands && !turnGuide) return PeekTurn(t,readout);
+            if(!turnGuide && t.Number==1 && !Signing && !Scheduled) {
                 ui.Box(411,88,778,46,Ink,10,.95f);
                 ui.Words(TurnRates(t),420,88,760,45,HasSignals?19:21,Aqua);
             }
+            return false;
         }
 
         void OrderLine(float x,float y,float width,TurnReadout readout)

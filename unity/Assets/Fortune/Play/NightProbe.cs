@@ -339,6 +339,7 @@ namespace Sillyeok
             Practice(seed);
             yield return end;
             int battles=0,legs=0,signFrames=0,earnedShots=0,contractShots=0;
+            bool groupDetails=false,wideDetails=false;
             bool strong=false,chain=false,swap=false,flight=false,mixWind=false,mixReceipt=false;
             while(game.Phase!=Phase.Result && battles<24) {
                 var n=Trip;
@@ -456,6 +457,21 @@ namespace Sillyeok
                 bool captured=false,reinforced=false,splashed=false;
                 while(InFight && game.Now<75000) {
                     StepPractice(local);
+                    turnJournal.Observe(game);
+                    if(game.Picking && game.Turn.Number>1 && (!groupDetails && Street || !wideDetails && turnJournal.Count>12)) {
+                        yield return end;
+                        Select("turnRecap"); yield return end;
+                        CheckThat(turnJournal.Pinned && turnJournal.Known==turnJournal.Count &&
+                            options.Exists(o=>o.Id==TurnButtons[1] && o.Active),"all actions visible while picking");
+                        if(turnJournal.Count>12) {
+                            Shot("turnWide");
+                            wideDetails=true;
+                        } else Shot("turnGroup");
+                        groupDetails|=Street;
+                        for(int wait=0;wait<12 && game.Picking;wait++) StepPractice(local);
+                        yield return end;
+                        CheckThat(!turnJournal.Pinned && turnJournal.Count==0,"fresh turn clears pinned details");
+                    }
                     var h=game.Latest;
                     if(h==null || !InFight) continue;
                     int age=game.Now-h.At;
@@ -553,6 +569,7 @@ namespace Sillyeok
             }
             CheckThat(legs==6 && game.Phase==Phase.Result && game.Won && battles==Trip.Played &&
                 strong && chain && flight && swap,"complete six legs, contacts and ending");
+            CheckThat(groupDetails && wideDetails,"street and long turn records");
             Shot("result");
             Select("nightCarry"); yield return end;
             CheckThat(nightSheet && nightTab==7 && Trip.Cases.Length==5 && Trip.OpenedCases>0,"complete delivery log");

@@ -110,6 +110,13 @@ namespace Sillyeok
             yield return end;
             CheckThat(game.Picking && game.Turn.Id==2 && game.Turn.Hits[me+1]>0,"results survive between turns");
             Shot("second");
+            int beforePick=game.Turn.Ready;
+            Select("turnRecap"); yield return end;
+            CheckThat(turnJournal.Pinned && turnJournal.Count>=5 && turnJournal.Count==turnJournal.Known &&
+                game.Picking && game.Turn.Ready==beforePick,"opening turn details did not choose a pose");
+            Shot("turnDetails");
+            Select("turnRecap"); yield return end;
+            CheckThat(!turnJournal.Pinned,"release turn details");
             Select("turnAuto");
             float deadline=Clock+3;
             while(!game.Turn.Chosen(me) && Clock<deadline) yield return end;
