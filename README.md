@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.45.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.46.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -18,6 +18,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 적이 남았는데 왜 이겼어? | **원정 → 노선표**에서 [끝난 길이나 보스](docs/fortune-expedition.md#경기별-마지막-한-방)를 누른다. `[`와 `]`로 경기마다 누가 무엇을 했는지 넘겨 본다. |
 | 누가 막차를 치료했어? | **N → 원정 결산 → 1~4**로 [직원별 활약과 사고](docs/fortune-expedition.md#직원별-명장면)를 비교한다. **Q / E**로 항목을 바꾸고 **P**로 [두 컷 사진](docs/art-concepts/play/night-peak-print.png)을 저장한다. |
 | 팔찌 하나로 주말 출근 | **F2 → P → 같은 팔찌**에서 [선물 리본](docs/fortune-ribbons.md)을 풀어 보자. 같은 친구가 보낸 팔찌로 유급 휴가와 주말 출근이 각각 0.01%로 갈린다. |
 | 동전이 서면 누가 맞을까 | **F2 → L → 특별 주문**에서 [동전 세우기](docs/fortune-expedition.md#비밀-메뉴)를 양쪽으로 돌려 보자. 적 피해 16과 우리 팀 피해 16은 각각 발동당 1/128이다. |
