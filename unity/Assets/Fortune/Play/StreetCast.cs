@@ -46,6 +46,8 @@ namespace Sillyeok
 
         // The room resolves the entire contact in one tick. Delay all victims
         // (including splash), replacements and the objective until visual impact.
+        const float StreetHandoff=6;
+
         void PlacePack(HitBeat beat,float tick)
         {
             var n=Trip;
@@ -68,10 +70,11 @@ namespace Sillyeok
                 }
                 if(age>=0) clearedUnits|=flag;
                 streetHP[i]=hp;
-                // The next rush unit reuses a lane. Give the outgoing body
-                // four ticks alone, then bring the replacement in from the edge.
+                // An animated entrant approaches from the edge. A still
+                // replacement goes straight to the same footprint, so it must
+                // wait for the previous hit and splash numbers to clear.
                 bool swap=n.Refill && p.Joined[i]>0;
-                float delay=swap && feedback>0?4:0;
+                float delay=swap?(feedback>0?4:StreetHandoff):0;
                 if(p.Joined[i]<0 || birth<delay || age>=14) continue;
                 visibleUnits|=flag;
                 StreetMap.Position(n,i,out int px,out int py);
@@ -87,7 +90,7 @@ namespace Sillyeok
                 // early retreat drags the amount right off the screen.
                 bool finalHit=beat.Hit!=null && beat.Hit.To<0 && contactUnit==i;
                 float leave=Replay && game.Enemy==0 && hp>0?
-                    (finalHit?Smooth((beat.Age-7)/7f):Smooth((beat.Age-1)/10f)):0;
+                    (finalHit?Smooth((beat.Age-7)/7f):Smooth((beat.Age-5)/9f)):0;
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
                 float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
                 float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
@@ -97,13 +100,6 @@ namespace Sillyeok
                 float y=py+Mathf.Cos(phase*.56f)*10*drift;
                 float leap=Hop(approach)*48+Hop(leave)*62;
                 float tilt=side*(approach*19-leave*30)+(wave*3+impact*17*side)*drift;
-                if(age>=0 && !beat.Finisher) {
-                    float t=Mathf.Clamp01(age/10);
-                    leap+=drift*Hop(t)*83;
-                    tilt+=drift*t*side*104;
-                    x-=drift*t*t*side*66;
-                    size*=1-.65f*Smooth((age-3)/6);
-                }
                 float fade=beat.Finisher?Smooth((age-7)/6):Smooth((age-3)/5);
                 if(beat.Prize==i) {
                     float pull=feedback==0?0:Smooth(beat.Motion/9f);
@@ -115,12 +111,36 @@ namespace Sillyeok
                     tilt=drift*wave*9*pull;
                     fade=Smooth((beat.Age-11)/3);
                 }
+                if(n.Refill && feedback==0 && age>=StreetHandoff && p.Down[i]==p.LastEntry) {
+                    visibleUnits&=~flag;
+                    fade=1;
+                }
                 unitOpacity[i]=(1-fade)*(1-leave)*(1-approach*(swap?1:.62f));
                 cast[BossSlot+i]=new Figure {
                     Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling?side<0:side>0,
                     Lift=leap+drift*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt,
                     Tint=impact>0 && beat.Age<1.5f && feedback>0?0xffa898:White
                 };
+            }
+        }
+
+        // The strike lands where the opponent stood. Let the defeated toy
+        // tumble away only after that spot and the attack path have been set.
+        void TumbleToys(HitBeat beat,float tick)
+        {
+            if(beat.Finisher || clearedUnits==0) return;
+            var p=Trip.Pack;
+            for(int i=0;i<p.Count;i++) {
+                if((clearedUnits&visibleUnits&(1<<i))==0) continue;
+                ref var f=ref cast[BossSlot+i];
+                float age=tick-p.Down[i]-HitBeat.Flight;
+                f.Size*=1-.65f*Smooth((age-3)/6);
+                if(feedback==0) continue;
+                StreetMap.Position(Trip,i,out int x,out _);
+                float side=x<800?-1:1,t=Mathf.Clamp01(age/10);
+                f.Lift+=Hop(t)*83;
+                f.Tilt+=t*side*104;
+                f.Ground.x-=t*t*side*66;
             }
         }
 

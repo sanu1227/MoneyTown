@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -914,6 +914,13 @@ try {
         if(!$seats){throw 'Missing turn HUD coverage'}
         Write-Output $seats.Line
         Write-Output $marker.Line
+        return
+    }
+    if ($Mode -eq 'Sight') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-sight','yes')) 'night' 120
+        $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
+        if(!$lines) {throw 'Missing contact placement checks'}
+        Write-Output $lines.Line
         return
     }
     if ($Mode -eq 'Gauges') {

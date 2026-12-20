@@ -1,0 +1,157 @@
+#if FESTIVAL_PROBE
+using System.Collections;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        // These conservative circles describe a head and the centre of a
+        // torso. They are readability estimates, not collision or targeting.
+        float BystanderMargin(HitBeat beat,Vector2 centre,out bool crew)
+        {
+            float closest=9999;
+            crew=false;
+            var h=beat.Hit;
+            int spill=Street?Trip.Pack.Trail[beat.Index].Spill:0;
+            for(int k=0;k<game.Count+(Street?Trip.Units:1);k++) {
+                bool friend=k<game.Count;
+                int unit=k-game.Count;
+                if(friend) {
+                    if(k==h.From || k==h.Partner || k==h.To) continue;
+                } else {
+                    if((h.To<0 || h.From<0) && unit==contactUnit) continue;
+                    if(Street && ((visibleUnits&(1<<unit))==0 || streetHP[unit]<=0 ||
+                        unitOpacity[unit]<.5f || (spill&(1<<unit))!=0)) continue;
+                }
+                var f=cast[friend?k:BossSlot+unit];
+                var neck=f.Ground-new Vector2(0,f.Lift+f.Size*(friend?.69f:.61f));
+                var middle=f.Ground-new Vector2(0,f.Lift+f.Size*.39f);
+                float d=Mathf.Min(Vector2.Distance(centre,neck)-f.Size*.215f,
+                    Vector2.Distance(centre,middle)-f.Size*(friend?.19f:.255f));
+                d-=beat.Power*(h.To<0?48:35);
+                if(d<closest) { closest=d; crew=friend; }
+            }
+            return closest;
+        }
+
+        IEnumerator CheckSight()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0; automatic=false; showHands=true; network=false; local=null;
+            int frames=0,old=0,player=0,onRoad=0,goals=0,stage=0,images=0,worst=0;
+            int initial=0,handoff=0,plain=0,quiet=0,sameLane=0,detail=0;
+            var buckets=new int[(int)StreetGoal.Misfire+1];
+            int spins=0,waiting=0,entered=0;
+            bool wheel=false,cars=false,swap=false;
+            int take=-1;
+            for(int size=2;size<=4;size++) {
+                var seats=size==2?new[]{0,1}:size==3?new[]{1,2,3}:new[]{0,1,2,3};
+                me=size-1;
+                var route=new NightRoutes((uint)(791+size));
+                for(int run=0;run<36;run++) {
+                    feedback=run%3;
+                    uint seed=unchecked((uint)(11398+run*41+size)*2654435761u);
+                    var match=run%6==0?new Match(seed,seats).WithTurns(true,run%6):
+                        Match.ForNight(seed,seats,route.Next(),31).WithTurns(true,run%6,party:run%11==3,waiver:run%11==4);
+                    game=match.State; nightMode=game.Night!=null;
+                    Go(Page.Game);
+                    int ticks=0;
+                    displayAt=Clock+600;
+                    while(game.Phase!=Phase.Result && ++ticks<90000) {
+                        var t=game.Turn;
+                        if(game.Picking) for(int i=0;i<size;i++)
+                            CheckThat(match.Stamp(i,t.Id,5+(i+t.Id)%4),"stamp sight");
+                        match.Tick();
+                        if((!InFight && !Replay) || game.Picking || game.Hits.Count==0) continue;
+                        var beat=new HitBeat(game,game.Now);
+                        if(t.Step==TurnStep.Spinning && t.Number>1 && t.At==game.Now) {
+                            CheckThat(!beat.Caption && !beat.Receipt && beat.VisibleCount==game.Hits.Count &&
+                                beat.Team==game.Team && beat.Enemy==game.Enemy,"spinner clears ink but keeps receipts");
+                            spins++;
+                            if(!wheel && size==4 && OnNight && !Street) {
+                                displayAt=Clock+600;
+                                yield return end;
+                                CheckThat(headlineShown==null && numberRect.width==0,"one spinner, no prior hit");
+                                Shot("sight-wheel"); wheel=true;
+                            }
+                        }
+                        if(Street && Trip.Refill && feedback==0 && beat.Landed && !Replay &&
+                            Trip.Pack.LastEntry==beat.Hit.At && beat.Age<=StreetHandoff) {
+                            StageCast(beat,game.Now,game.TargetAt-game.PhaseTicks);
+                            bool arrived=beat.Age>=StreetHandoff;
+                            for(int i=0;i<Trip.Units;i++) {
+                                bool visible=(visibleUnits&(1<<i))!=0;
+                                if(Trip.Pack.Down[i]==beat.Hit.At)
+                                    CheckThat(visible!=arrived,"visible until replacement");
+                                if(Trip.Pack.Joined[i]!=beat.Hit.At) continue;
+                                CheckThat(visible==arrived,"only one occupant in the lane");
+                                if(arrived) entered++; else waiting++;
+                            }
+                            if(!swap && take<0 && beat.Age==0 && beat.Hit.Partner>=0 && Trip.Goal==StreetGoal.Tail) {
+                                take=beat.Hit.At;
+                                displayAt=Clock+600; yield return end;
+                                Shot("sight-out");
+                            } else if(take==beat.Hit.At && arrived && !swap) {
+                                displayAt=Clock+600; yield return end;
+                                Shot("sight-in"); swap=true;
+                            }
+                        }
+                        if(!cars && Street && Trip.Goal==StreetGoal.Cars && beat.Age==5 && beat.Hit.To<0 &&
+                            !beat.Finisher && feedback==2 && Trip.Pack.Down[Trip.Pack.Trail[beat.Index].To]==beat.Hit.At) {
+                            displayAt=Clock+600; yield return end;
+                            Shot("sight-cars"); cars=true;
+                        }
+                        if(!beat.Damaging || !beat.Landed || beat.Motion>=4 || beat.Hit.Cause==Technique.Overtime) continue;
+                        var h=beat.Hit;
+                        visibleTurn=new TurnReadout(game,beat);
+                        float wind=game.Between?200:Replay?0:game.TargetAt-game.PhaseTicks;
+                        StageCast(beat,game.Now,wind);
+                        var a=Body(h.From); var b=Body(h.To);
+                        var push=h.From==h.To?h.Partner>=0?(b.Chest-Body(h.Partner).Chest).normalized:
+                            new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
+                        var point=StrikePoint(beat,push);
+                        if(Street) TumbleToys(beat,game.Now);
+                        float before=BystanderMargin(beat,point,out bool friend);
+                        if(Street) { goals|=1<<(int)Trip.Goal; stage|=1<<Trip.Zone; }
+                        frames++;
+                        if(beat.Age<1) initial++;
+                        if(before>=0) continue;
+                        old++;
+                        if(Street) buckets[(int)Trip.Goal]++;
+                        if(Street && h.To<0 && Trip.Refill && Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At)
+                            handoff++;
+                        if(feedback==0) quiet++;
+                        if(beat.Age<1) plain++;
+                        if(before< -16 && beat.Age<1) sameLane++;
+                        if(before< -16 && detail++<5)
+                            Debug.Log("FESTIVAL_SIGHT_TRACE "+(Street?Trip.Goal.ToString():"boss")+" fb="+feedback+
+                                " end="+beat.Finisher+" crew="+friend+" from="+h.From+" to="+h.To+" at="+beat.Age+" gap="+before);
+                        if(friend) player++;
+                        if(Street) onRoad++;
+                        if(before< -16) worst++;
+                        if(images<4 && before< -6 && beat.Age>0 && (int)beat.Age%2==1) {
+                            displayAt=Clock+600;
+                            yield return end;
+                            Shot("sight"+images);
+                            Debug.Log("FESTIVAL_SIGHT_FRAME "+images+" "+(Street?Trip.Goal.ToString():"boss")+
+                                " run="+run+" tick="+game.Now+" from="+h.From+" to="+h.To+" gap="+before);
+                            images++;
+                        }
+                    }
+                    CheckThat(game.Phase==Phase.Result,"finish sight "+run);
+                    if((run&3)==3) yield return end;
+                }
+            }
+            CheckThat(frames>10000 && NightCatalog.Bits(stage)==30,"sight coverage "+frames);
+            Debug.Log("FESTIVAL_SIGHT_STATS early="+initial+" touch="+plain+" deep="+sameLane+" swap="+handoff+
+                " low="+quiet+" goals="+string.Join(",",buckets));
+            Debug.Log("FESTIVAL_LANES_OK spins="+spins+" waiting="+waiting+" entered="+entered+" shots="+wheel+"/"+swap+"/"+cars);
+            CheckThat(spins>1000 && waiting>0 && entered>0 && plain==0 && handoff==0 && worst==0,
+                "quiet handoff and impact space");
+            Debug.Log("FESTIVAL_SIGHT_OK games=108 contacts="+frames+" covered="+old+" crew="+player+" streets="+onRoad+
+                " deep="+worst+" maps="+NightCatalog.Bits(stage)+" goals="+NightCatalog.Bits(goals)+" images="+images);
+        }
+    }
+}
+#endif

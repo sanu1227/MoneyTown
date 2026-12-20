@@ -99,7 +99,11 @@ namespace Sillyeok
             }
             if(BoardingCall(beat)) return true;
             float age=Present-n.Pack.LastEntry-HitBeat.Flight;
-            if(!Replay && n.Pack.LastEntry>0 && age>=0 && age<14) {
+            // Give the outgoing contact its own headline. A later hit
+            // always takes precedence over the reinforcement notice.
+            if(!Replay && (game.Turn==null || game.Turn.Step==TurnStep.Acting || game.Turn.Step==TurnStep.Landing) &&
+                n.Pack.LastEntry>0 && age>=(n.Refill?StreetHandoff:0) && age<14 &&
+                (!beat.Landed || beat.Hit.At<=n.Pack.LastEntry)) {
                 ui.Badge(606,99,389,53,Sun);
                 ui.Words(n.Goal==StreetGoal.Waves?"두 번째 무리 등장!":n.Goal==StreetGoal.Tail && (visibleUnits&32)!=0?"꼬리표 등장!":"추가 난입!",633,96,338,55,24,Ink);
                 return true;

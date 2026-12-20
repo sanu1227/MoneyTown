@@ -188,6 +188,24 @@ namespace Sillyeok
             }
         }
 
+        Vector2 StrikePoint(HitBeat beat,Vector2 push)
+        {
+            var h=beat.Hit;
+            var b=Body(h.To);
+            bool same=h.From==h.To;
+            var point=b.Chest;
+            if(!same) point-=push*b.Size*(h.To<0?.265f:.34f);
+            if(h.To<0 && beat.Damaging) point.y+=b.Size*.065f;
+            if(h.To>=0 && beat.Damaging) {
+                float height=Mathf.Lerp(.24f,.35f,Mathf.Abs(push.x));
+                point.y=b.Ground.y-b.Size*(same?.32f:height)-b.Lift;
+            }
+            if(h.To<0 && !beat.Damaging) point=b.Ground-b.Size*new Vector2(.087f,game.Stage==2?.68f:.75f);
+            if(h.Partner>=0 && h.To<0 && beat.Damaging)
+                point=b.Ground-new Vector2(16*push.x,b.Size*.24f);
+            return point;
+        }
+
         void DrawExchange(HitBeat beat,float tick,float wind)
         {
             var h=beat.Hit;
@@ -206,16 +224,7 @@ namespace Sillyeok
                 bool same=h.From==h.To;
                 push=same?new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
                 if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
-                point=b.Chest;
-                if(!same) point-=push*b.Size*(h.To<0?.265f:.34f);
-                if(h.To<0 && beat.Damaging) point.y+=b.Size*.065f;
-                if(h.To>=0 && beat.Damaging) {
-                    float height=Mathf.Lerp(.24f,.35f,Mathf.Abs(push.x));
-                    point.y=b.Ground.y-b.Size*(same?.32f:height)-b.Lift;
-                }
-                if(h.To<0 && !beat.Damaging) point=b.Ground-b.Size*new Vector2(.087f,game.Stage==2?.68f:.75f);
-                if(h.Partner>=0 && h.To<0 && beat.Damaging)
-                    point=b.Ground-new Vector2(16*push.x,b.Size*.24f);
+                point=StrikePoint(beat,push);
                 if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=Technique.Overtime) {
                     if(h.From>=0) {
                         Swing(h.From,beat,point,false);
@@ -250,6 +259,7 @@ namespace Sillyeok
                 }
             }
 
+            if(Street) TumbleToys(beat,tick);
             var stunt=Street?RideEmployee(wind):default;
             ExchangeSound(beat,wind);
             float shake=beat.Shock*beat.Power*feedback*.5f;
@@ -287,7 +297,7 @@ namespace Sillyeok
             if(open) { BroadcastBurst(beat,point); StampBurst(beat,point); }
             bool replaced=Street && h!=null && h.To<0 && Trip.Refill &&
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
-            bool strike=!game.Picking && h!=null && beat.Age<(replaced?6:15);
+            bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
             if(strike) StrikeFlight(beat,point,push);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);

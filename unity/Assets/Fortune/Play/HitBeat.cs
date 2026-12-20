@@ -112,7 +112,15 @@ namespace Sillyeok
                 int step=(int)play;
                 Index=Start+step;
                 Age=(play-step)*ReplaySpan-ReplayLead;
-            } else Age=last<0?999:now-frame.Latest.At-Flight;
+            } else {
+                // Gathering stops the match clock. An instant second choice
+                // must not put the previous hit over the new spinner, even if
+                // its caption would have had two more ticks left to live.
+                var turn=frame.Turn;
+                bool next=turn!=null && frame.Phase==Phase.Fight &&
+                    (turn.Picking || turn.Step==TurnStep.Spinning || turn.Step==TurnStep.Showing);
+                Age=last<0 || (next && frame.Latest.At<turn.At)?999:now-frame.Latest.At-Flight;
+            }
             Hit=Index<0?null:frame.Hits[Index];
             Finisher=final && last>=0 && Index==last && (frame.Enemy==0 || frame.Team==0);
             // The crane holds a specific enemy. A splash can win the toy
