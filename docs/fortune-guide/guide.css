@@ -926,6 +926,7 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 }
 @media (max-width: 540px) {
   #mode { display: grid; grid-template-columns: repeat(2,1fr); }
+  #mode button:last-child:nth-child(odd) { grid-column: 1/-1; }
   .assembly, .outfit-slots, .boot-controls { gap: 5px; }
   .assembly div { padding: 7px 4px; font-size: 12px; text-align: center; }
   .assembly b { font-size: 14px; }
@@ -1141,4 +1142,55 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   #band-grid { grid-template-columns: repeat(16,minmax(0,1fr)); }
   #band-crate { padding: 10px; }
   .box-keys button { font-size: 13px; }
+}
+
+/* One piece of tape per leg. Stripes match the warning at the counter. */
+dialog.tape-shop { width: min(780px, 95vw); }
+.tape-options, .tape-form, .tape-chart { display: grid; gap: 10px; margin: 12px 0; }
+.tape-options { grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%),1fr)); }
+.tape-choice {
+  padding: 10px; border: 2px solid var(--ink); border-radius: 8px; background: var(--lemon);
+  display: grid; text-align: left; color: var(--ink); gap: 3px;
+}
+.tape-choice:hover, .tape-choice:focus-visible { background: var(--aqua); }
+.tape-choice small, .tape-choice span { font-size: 14px; }
+.tape-item { border-top: 5px solid var(--ink); }
+.tape-banner {
+  display: grid; gap: 3px; position: relative; padding: 9px 18px 10px 31px;
+  color: var(--ink); background: var(--lemon); border: 2px solid var(--ink);
+}
+.tape-banner::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 15px;
+  background: repeating-linear-gradient(135deg, var(--ink) 0 8px, transparent 8px 16px);
+}
+.tape-banner strong, .tape-choice b { font-size: 20px; }
+.tape-form { grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%),1fr)); }
+.tape-form label { display: grid; gap: 5px; color: var(--muted); font-size: 14px; }
+.tape-form select {
+  min-width: 0; width: 100%; min-height: 42px; font-size: 17px;
+  background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 6px; padding: 4px 8px;
+}
+.tape-chart { grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%),1fr)); }
+.tape-outcome {
+  display: grid; gap: 6px; padding: 11px; font-size: 16px; font-variant-numeric: tabular-nums;
+  border: 2px solid var(--ink); border-radius: 7px; background: var(--milk);
+}
+.tape-odds { display: flex; justify-content: space-between; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tape-odds strong { font-size: 20px; }
+.tape-meter { height: 9px; overflow: hidden; border-radius: 2px; background: #e1e1d9; }
+.tape-meter i { display: block; height: 100%; background: var(--blue); }
+.type-1 .tape-meter i { background: var(--pink); }
+.type-2 .tape-meter i { background: #ffab00; }
+.tape-sum { color: var(--muted); padding: 3px 0; text-align: center; }
+.tape-outcome > b { border-radius: 4px; text-align: center; padding: 5px 2px; font-size: 19px; }
+.tape-outcome .good { background: var(--aqua); }
+.tape-outcome .bad { background: #ffb6b4; }
+.tape-outcome .blank { background: #e1e1d9; }
+.tape-tip { font: bold 21px/1.25 var(--note); color: var(--blue); }
+@media (max-width: 680px) {
+  .tape-chart { grid-template-columns: 1fr; }
+  .tape-outcome { gap: 5px; padding: 8px 10px; }
+  .tape-sum { padding: 0; }
+  .tape-banner strong { font-size: 17px; }
+  .tape-form { gap: 6px; }
 }

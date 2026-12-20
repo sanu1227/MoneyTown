@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -867,6 +867,70 @@ const turnTickets = {
       "원래 표적이 아군이면 위력 +",
       "반반으로 위력 1 또는 +"
     ]
+  },
+  "tape": {
+    "names": [
+      "두 줄 폭죽",
+      "압박 붕대",
+      "소리 폭탄",
+      "착불 대포",
+      "연고 발사기",
+      "구급 김밥",
+      "확성기 처방",
+      "약국 배달",
+      "앙코르 포",
+      "맥박 박자",
+      "무한 박수",
+      "울림 배송",
+      "유도 로켓",
+      "찾아가는 약통",
+      "신청곡 도착",
+      "주소 자동 완성"
+    ],
+    "actions": [
+      "피해 추가",
+      "회복 추가",
+      "원래 효과 증폭",
+      "적은 피해 · 팀은 회복"
+    ],
+    "parts": [
+      "심지",
+      "붕대",
+      "앰프",
+      "송장"
+    ],
+    "results": [
+      "찰싹",
+      "거꾸로",
+      "한 롤 다!"
+    ],
+    "normal": [
+      12,
+      14,
+      8,
+      10
+    ],
+    "reverse": [
+      4,
+      2,
+      6,
+      5
+    ],
+    "strength": [
+      3,
+      5,
+      0,
+      2,
+      3,
+      0,
+      2,
+      4,
+      8,
+      -1,
+      -1,
+      12
+    ],
+    "emergency": 5
   },
   "bands": {
     "jobs": [

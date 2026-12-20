@@ -21,6 +21,7 @@ function describe(build) {
   return {
     parts, innate, weapon, skills,
     form: forms[formIndex], formIndex, set, count,
+    tape: formIndex >= 0 ? [] : skills.map(skill => tapeFor(weapon.family, skill.family)),
     mix: set ? null : mixRecipe(...clothes),
     contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
   };
@@ -147,21 +148,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.27.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.28.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8435, 7421, 6037, 4780, 2755, 927],
-  [8361, 6934, 5842, 4677, 2859, 939],
-  [7672, 6520, 5610, 4649, 2967, 1105],
-  [6157, 5866, 5611, 5327, 4952, 4728],
-  [6195, 5847, 5687, 5449, 5234, 5070],
-  [6456, 6024, 5854, 5742, 5469, 5343],
-  [5323, 5177, 5173, 5067, 5126, 5016],
-  [5381, 5184, 5149, 5126, 5187, 5039],
-  [5559, 5207, 5263, 5254, 5115, 5097]
+  [8431, 7338, 6015, 4820, 2746, 979],
+  [8351, 6949, 5838, 4725, 2797, 984],
+  [7669, 6544, 5594, 4766, 3005, 1189],
+  [6185, 5810, 5589, 5307, 5018, 4765],
+  [6145, 5833, 5669, 5434, 5172, 5046],
+  [6473, 6050, 5880, 5663, 5469, 5318],
+  [5312, 5201, 5163, 5099, 5114, 5050],
+  [5328, 5179, 5173, 5116, 5150, 5079],
+  [5545, 5192, 5189, 5151, 5119, 5061]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -437,4 +438,25 @@ function giftOptions(build) {
   const actual = findPart.get(build.items[11]).family;
   const third = actual !== a && actual !== b ? actual : familyNames.find(f => f !== a && f !== b);
   return [a, b, third].map(f => catalog.find(p => p.family === f && p.type === '유물').name);
+}
+
+// One tape roll modifies a single contact before shields or redirection.
+function tapeFor(weapon, skill) {
+  const a = familyNames.indexOf(weapon), b = familyNames.indexOf(skill);
+  if (a < 0 || b < 0 || combinations.some(([w,s]) => w === weapon && s === skill)) return -1;
+  return 4 * turnTickets.work.group[a] + turnTickets.work.group[b];
+}
+
+function tapeForecast(code, raw, ally, low) {
+  if (!Number.isInteger(code) || code < 0 || code >= 16 || !Number.isInteger(raw) ||
+      raw === 0 || Math.abs(raw) > 512 || typeof ally !== 'boolean' || typeof low !== 'boolean')
+    throw new RangeError('잘못된 테이프 개조 조건');
+  const t = turnTickets.tape, part = code % 4;
+  const normal = t.normal[part], reverse = t.reverse[part];
+  const dir = [-1, 1, Math.sign(raw), ally ? 1 : -1][Math.floor(code / 4)];
+  return [normal, reverse, 16 - normal - reverse].map((weight, i) => {
+    const power = part === 1 && i === 0 && low ? t.emergency : t.strength[3 * part + i];
+    const change = dir * (i === 1 ? -1 : 1) * (power === -1 ? Math.abs(raw) : power);
+    return { title: t.results[i], weight, chance: 100 * weight / 16, change, net: raw + change };
+  }).filter(item => item.weight);
 }

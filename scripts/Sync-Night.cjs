@@ -89,6 +89,8 @@ const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
 const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
 const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
+const tape = logic('NightTape');
+assert.match(tape,/Count=16, Faces=16, Clips=40/);
 assert.match(bands,/Faces=256, Blast=192, Cake=256/);
 assert.match(bands,/setup\*2654435761u\+0x9a6081b5u/);
 const signal = logic('SignalTicket'), cargo = logic('NightCarry'), notes = logic('../Play/CarryBoard');
@@ -163,6 +165,12 @@ const printable={
     group:readArray('Group',16,work), skills:readArray('Names',16,work),
     lead:readArray('Lead',4,work), assist:readArray('Assist',4,work)
   },
+  tape: {
+    names:readArray('Names',16,tape), actions:readArray('Actions',4,tape),
+    parts:readArray('Parts',4,tape), results:readArray('Results',3,tape),
+    normal:readArray('Normal',4,tape), reverse:readArray('Reverse',4,tape),
+    strength:readArray('Strength',12,tape), emergency:Number(tape.match(/const int Emergency=(\d+);/)[1])
+  },
   bands: {
     jobs:readArray('Jobs',6,bands), rules:readArray('Rules',6,bands),
     orders:readArray('Orders',6,bands), pairs:readArray('Pairs',6,pack)
@@ -173,7 +181,7 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)

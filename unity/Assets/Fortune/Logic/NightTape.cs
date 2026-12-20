@@ -27,7 +27,11 @@ namespace Sillyeok
             "위력 2   /   거꾸로 4   /   대박 8",
             "기본 위력만큼   /   거꾸로 같은 양   /   대박 12"
         };
-        static readonly int[] Normal={12,14,8,10}, Reverse={4,2,6,5};
+        static readonly int[] Normal={12,14,8,10};
+        static readonly int[] Reverse={4,2,6,5};
+        // Three outcome columns per skill. -1 uses the magnitude of the hit.
+        static readonly int[] Strength={3,5,0, 2,3,0, 2,4,8, -1,-1,12};
+        public const int Emergency=5;
 
         public static int Recipe(NightKit k,int slot)
         {
@@ -67,10 +71,9 @@ namespace Sillyeok
         public static int Power(int recipe,int result,bool low,int raw)
         {
             if(Weight(recipe,result)==0) throw new ArgumentOutOfRangeException();
-            int part=recipe%4;
-            if(result==Jackpot) return part==2?8:12;
-            bool reverse=result==Backwards;
-            return part==0?(reverse?5:3):part==1?(reverse?3:low?5:2):part==2?(reverse?4:2):Math.Abs(raw);
+            if(recipe%4==1 && result==Holds && low) return Emergency;
+            int value=Strength[3*(recipe%4)+result];
+            return value<0?Math.Abs(raw):value;
         }
         public static int Change(int hit,int raw,int original)
         {

@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -25,6 +25,33 @@ function distinct(list, n) {
 
 function near(actual, expected, tolerance = 1e-10) {
   assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected);
+}
+
+distinct(turnTickets.tape.names, 16);
+const tapes = familyNames.flatMap(w => familyNames.map(s => tapeFor(w, s))).filter(t => t >= 0);
+assert.equal(tapes.length, 224);
+assert.equal(new Set(tapes).size, 16);
+assert.equal(tapeFor('?', '??'), -1);
+for (const [w, s] of combinations) assert.equal(tapeFor(w, s), -1);
+for (let code = 0; code < 16; ++code) {
+  const part = code % 4;
+  for (const ally of [true, false]) for (const low of [true, false]) {
+    for (let raw = -8; raw <= 8; ++raw) {
+      if (raw === 0) continue;
+      const row = tapeForecast(code, raw, ally, low);
+      const direction = [-1, 1, Math.sign(raw), ally ? 1 : -1][code >> 2];
+      const values = [[3, -5], [low ? 5 : 2, -3], [2, -4, 8], [Math.abs(raw), -Math.abs(raw), 12]][part];
+      const chances = [[75, 25], [87.5, 12.5], [50, 37.5, 12.5], [62.5, 31.25, 6.25]][part];
+      assert.deepEqual(Array.from(row, r => r.chance), chances);
+      near(row.reduce((sum, r) => sum + r.weight, 0), 16);
+      assert.deepEqual(Array.from(row, r => r.net), values.map(n => raw + n * direction));
+    }
+  }
+}
+assert.equal(tapeForecast(7, -4, true, false)[2].net, 8);
+assert.equal(tapeForecast(11, -4, false, false)[1].net, 0);
+for (const args of [[-1, 2], [16, 2], [0, 0], [1, 2.5], [3, 513], [1.5, 4]]) {
+  assert.throws(() => tapeForecast(...args, true, false), /테이프/);
 }
 
 for (const r of [0, 0.49999, 0.9999999]) {

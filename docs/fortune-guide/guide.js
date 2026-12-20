@@ -93,7 +93,7 @@ function renderBuild() {
     </button>`;
   }).join('');
   $('outcome').innerHTML = `<button id="fusion" class="${form ? 'activated' : ''}">
-    ${tag('변형기', '변형기')}<b>${form ? form[2] : '미완성'}</b>${icon('next')}</button>
+    ${tag('변형기', form ? '변형기' : '개조')}<b>${form ? form[2] : turnTickets.tape.names[model.tape[0]]}</b>${icon('next')}</button>
     <button id="suit" class="activated">
     ${tag('세트', count ? count + '세트' : '짝짝이')}<b>${set ? set.suit : model.mix.name}</b>${icon('next')}</button>
     <button id="contract"><span class="tag">${icon('die')}합작기</span>
@@ -141,6 +141,7 @@ function showPart(i) {
       <p class="hint">매 전투 ${parts[formIndex + 2].name}의 첫 발동을 대체해.</p>`;
   if (set && i >= 7 && i <= 9 && p.family === set.name) note = setNote(describe(current));
   if (mix && i >= 7 && i <= 9) note = mixCard(mix);
+  if (!form && i >= 1 && i <= 3) note = tapeChoices(describe(current), i === 1 ? -1 : i - 2);
   if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
 }
@@ -158,9 +159,9 @@ function showForm() {
     ? `${tag('변형기', weapon.name + ' × ' + skills[formIndex].name)}
       <p class="main-effect">${form[3]}</p>
       <p>매 전투 <b>${skills[formIndex].name}</b>의 첫 발동만 이 기술로 바뀌어. 그 뒤에는 원래 스킬이 나가.</p>`
-    : `<p>${weapon.name}에 맞는 계열의 스킬을 이번엔 못 뽑았어. 두 스킬 모두 원래대로 나가.</p>`;
+    : tapeChoices(describe(current));
   const recipes = combinations.filter(row => row[0] === weapon.family);
-  openInfo(form ? form[2] : '변형기 미완성', `${body}<h3>${weapon.family} 무기의 변형기</h3>
+  openInfo(form ? form[2] : '테이프 개조', `${body}<h3>${weapon.family} 무기의 변형기</h3>
     ${recipes.map(([, skill, name]) => `<p>${skill} 스킬과 만나면 <b>${name}</b></p>`).join('')}
     <p class="hint">둘 다 맞으면 먼저 받은 스킬 하나만 바뀌어. 못 쓴 패는 다음 전투에 이어서 써.</p>`);
 }
@@ -183,7 +184,7 @@ function showGrowth() {
       const head = parts[7].family;
       return `<b>다음에 같은 계열 작업복이 나올 확률 ${Number(tagWeight(current, head).toFixed(2))}%</b>
         <p>머리는 ${head} 계열. 작업복도 같은 계열이면 신발이 오기 전에 2세트가 열려.</p>
-        ${form ? '변형기 · ' + form[2] : '무기와 맞는 스킬은 이번에 못 뽑았어.'}`;
+        ${form ? '변형기 · ' + form[2] : '이번 구간에서 먼저 쓰는 스킬에 테이프를 감아.'}`;
     }
     if (step === 2) {
       const { targets, probability, count } = expectedGear(current);
@@ -209,7 +210,7 @@ function showGrowth() {
     return `<b>${assistant}의 선물 · ${parts[11].name}</b>
       <p>${wish ? (wish === parts[11].name ? '바라던 바로 그 유물이야!' : '기대한 유물은 ' + wish + '. 이번엔 다른 유물이 왔어.') :
         '세 유물 중 하나를 동료가 대신 뽑아 줬어.'}</p>
-      <p>변형기 ${form?.[2] || '없음'} · ${set ? set.suit + ' ' + count + '세트' : mix.name + ' · ' + mix.sole}</p>`;
+      <p>${form ? '변형기 ' + form[2] : '테이프 개조'} · ${set ? set.suit + ' ' + count + '세트' : mix.name + ' · ' + mix.sole}</p>`;
   }
 
   function update() {
@@ -259,7 +260,7 @@ function compare() {
     const builds = [$('compare-a'), $('compare-b')].map(select => choices()[+select.value]);
     const both = builds.map(describe);
     const rows = [
-      ['변형기', m => m.form ? `${m.form[2]} · ${m.form[3]}` : '원래 스킬로 발동'],
+      ['무기 조합', m => m.form ? `${m.form[2]} · ${m.form[3]}` : '테이프 개조 · ' + m.tape.map(code => turnTickets.tape.names[code]).join(' / ')],
       ['장비 조합', m => m.set ? `${m.set.suit} ${m.count}세트 · ${m.set.two} ${m.count === 3 ? m.set.three : ''}` : `${m.mix.name} × ${m.mix.sole} · ${m.mix.target} · ${m.mix.bias} · ${m.mix.power}`],
       ['합작기', m => `${m.contract.name} ${m.contract.level}단계 · ${m.contract.info}`],
       ...slots.map((type, i) => [type, m => m.parts[i].name])
@@ -308,6 +309,8 @@ function showRules() {
   openInfo('추첨 규칙', `
     <h3>한 턴에 한 장</h3>
     <p>정규 원정에서는 매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 검은 표 0.5%, 금박 0.00004%, 방송 사고 0.000006%, 약관 0.0000006%, 보통 73.4999534%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
+    <h3>맞는 스킬이 없다면</h3>
+    <p>한 구간에 한 번, 보통 표로 처음 쓴 개인 스킬에 테이프를 감아. 무기 부서는 방향, 스킬 부서는 위력과 사고 확률을 정해. 변형이 생기면 개조는 끝나. <b>부품 도감 → 개조 16</b>에서 피해와 회복을 바꿔 봐.</p>
     <h3>F4로 고르는 난이도</h3>
     <p>적이 우리에게 주는 피해를 방어 전에 조정해. 최소 1, 끝장 추첨과 되갚기는 예외야. 온라인은 방장이 바꾸면 다시 준비해.</p>
     <div id="levels">${turnTickets.shifts.order.map(i=>`<div><b>${turnTickets.shifts.names[i]}</b> ${turnTickets.shifts.rules[i]}</div>`).join('')}</div>
@@ -318,7 +321,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.27.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">0.28.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -413,6 +416,7 @@ function filterList() {
   const term = $('search').value.replace(/\s/g, '').toLowerCase();
   const matches = (...texts) => texts.join(' ').replace(/\s/g, '').toLowerCase().includes(term);
   let count = 0;
+  if (mode === 'tape') return tapeIndex(matches, family);
   if (mode === 'mix') return gearIndex(matches, family);
   const groups = families.map(f => {
     const items = [];
@@ -925,6 +929,8 @@ function init() {
     }
   };
   for (const area of [$('results'), $('dialog-content')]) area.addEventListener('click', e => {
+    const tape = e.target.closest('[data-tape]');
+    if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
     const tile = e.target.closest('[data-recipe]');
     if (tile) showGear(mixAt(Number(tile.dataset.recipe)));
   });
