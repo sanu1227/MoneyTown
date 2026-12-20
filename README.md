@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.52.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.53.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-**0.52.0 Windows 개발판**에서는 [동료 사고첩](docs/fortune-expedition.md#동료와-벌인-사고)에 실제로 터진 사고를 모으고 [친구별로 지난 턴](docs/fortune-turns.md#친구만-따라가기)을 다시 볼 수 있다. 인터넷 4인 24전과 세 명 동시 복귀 두 차례, 0.51과의 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.52.0-preview)에서 빌드할 수 있다.
+**0.53.0 Windows 개발판**에서는 가득 찬 체력에 회복이 또 들어가면 [리필 사고](docs/fortune-expedition.md#리필-사고)가 터질 수 있다. **F2 → I**에서 컵 4종과 맛 16종, 백만 분의 1짜리 두 사고를 시연한다. 인터넷 4인 24전과 세 명 동시 복귀 두 차례, 0.52와의 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.53.0-preview)에서 빌드할 수 있다.
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
