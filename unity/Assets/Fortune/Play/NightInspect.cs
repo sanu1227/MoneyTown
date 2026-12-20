@@ -110,8 +110,9 @@ namespace Sillyeok
         {
             int slot=nightSlot,code=k.Items[slot];
             Paper(973,288,579,561,Milk);
-            ui.Words(C.SlotName[slot]+(code>=0?"   /   "+C.Family[code/14]:""),1015,312,490,43,22,DeepSea,Left);
+            ui.Words(C.SlotName[slot]+(code>=0?"   /   "+C.Family[code/14]:""),1015,312,286,43,22,DeepSea,Left);
             if(code>=0) {
+                DrawBadge(k,slot);
                 ItemIcon(code,1074,425,113,false,-4);
                 ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
                 string detail=slot==11?"준 사람   "+NameOf(k.Giver):slot==3 && Trip.Recipes && NightRecipe.Id(k)>=0?

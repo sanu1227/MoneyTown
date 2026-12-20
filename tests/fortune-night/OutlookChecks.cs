@@ -4,9 +4,48 @@ using C=Sillyeok.NightCatalog;
 
 internal static partial class NightChecks
 {
+    static void CheckPieceOdds()
+    {
+        long legal=0;
+        for(int run=1;run<=1200;run++) {
+            var bag=new DrawBag(Seed(run));
+            var k=new NightKit();
+            k.Deal(bag);
+            for(int slot=3;slot<11;slot++) k.Add(slot,bag);
+            k.Invite(bag,1,(run*7)%16);
+            k.Add(11,bag);
+            for(int slot=0;slot<12;slot++) {
+                int denominators=0;
+                for(int item=0;item<C.FormBase;item++) {
+                    int hits=NightOutlook.DrawWeight(k,slot,item,out int total);
+                    if(!C.Fits(slot,item)) { Check(hits==0,"wrong slot"); continue; }
+                    int f=item/14,ways=C.Variants(slot);
+                    bool seen=false;
+                    for(int j=0;j<slot;j++) {
+                        int used=k.Items[j];
+                        seen|=used==item;
+                        if(C.Fits(slot,used) && used/14==f) ways--;
+                    }
+                    if(seen || slot==11 && Array.IndexOf(k.Gifts,item)<0) {
+                        Check(hits==0 && k.Items[slot]!=item,"excluded reward");
+                        continue;
+                    }
+                    int count=slot==0?16:slot==1?32:slot==11?3:70*ways;
+                    int expected=slot<2 || slot==11?1:f==k.Main?35:f==k.Support?21:1;
+                    Check(total==count && hits==expected,"historical draw");
+                    denominators+=hits*3360/total;
+                    legal++;
+                }
+                Check(denominators==3360,"one full draw");
+            }
+        }
+        Console.WriteLine("PIECE_ODDS_OK builds=1200 slots=14400 positive="+legal);
+    }
+
     // Count every continuation independently of the closed forms used in the UI.
     static void CheckOutlook()
     {
+        CheckPieceOdds();
         int states=0,branches=0;
         for(int family=0;family<16;family++) {
             var k=new NightKit();

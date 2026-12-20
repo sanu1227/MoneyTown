@@ -195,7 +195,7 @@ namespace Sillyeok
             if(Street) {
                 for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
                 for(int i=0;i<Trip.Units;i++)
-                    if((visibleUnits&(1<<i))!=0 && streetHP[i]>0) labelSpace.Block(UnitGauge(i));
+                    if(game.Phase!=Phase.Draw && unitBars[i].width>0) labelSpace.Block(UnitGauge(i));
             }
             for(int i=0;i<game.Count;i++) {
                 Tag(i);

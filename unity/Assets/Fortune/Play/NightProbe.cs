@@ -310,7 +310,29 @@ namespace Sillyeok
             }
         }
 
-        UnityEngine.UI.Text activeDropText;
+        UnityEngine.UI.Text activeDropText,shownChance;
+        readonly UnityEngine.UI.Text[] shownRates=new UnityEngine.UI.Text[4], shownBonuses=new UnityEngine.UI.Text[4];
+
+        int CheckReceipt(int slot,int skip)
+        {
+            int small=99;
+            for(int i=0;i<game.Count;i++) {
+                if(i==skip) continue;
+                var line=shownRates[i];
+                var note=shownBonuses[i];
+                var k=Trip.Kits[i];
+                CheckThat(line && note && line.text==DropLine(k,slot) && note.text.Length>0,"draw receipt seat "+i+" slot "+slot);
+                int hits=NightOutlook.DrawWeight(k,slot,k.Items[slot],out int total);
+                CheckThat(hits>0 && total>=hits && (slot==1?total==32:line.text.EndsWith(DropRate(k,slot))),"shown chance "+i+"/"+slot);
+                foreach(var label in new[]{line,note}) {
+                    int size=label.cachedTextGenerator.fontSizeUsedForBestFit;
+                    CheckThat(size>=15 && label.cachedTextGenerator.characterCountVisible>=label.text.Length,
+                        "drop label "+label.text+" size "+size);
+                    small=System.Math.Min(small,size);
+                }
+            }
+            return small;
+        }
 
         void CheckDropText(UnityEngine.UI.Text label)
         {
@@ -338,13 +360,14 @@ namespace Sillyeok
             bool mouse=focusMouse;
             int turn=game.Now;
             focusMouse=false;
-            int smallest=100;
+            int smallest=100,receipt=100;
             var end=new WaitForEndOfFrame();
             for(int i=0;i<game.Count;i++) {
                 var k=n.Kits[i];
                 focus=options.FindIndex(c=>c.Id=="nightSeat"+i && c.Active);
                 CheckThat(focus>=0,"available drop card "+i);
                 yield return end;
+                receipt=System.Math.Min(receipt,CheckReceipt(slot,i));
                 var text=activeDropText;
                 int code=k.CardCode(slot,n.Recipes);
                 CheckThat(text && text.text==C.Info(code) && text.text.Length>0 && game.Now==turn && !nightSheet,
@@ -353,13 +376,32 @@ namespace Sillyeok
                 smallest=System.Math.Min(smallest,text.cachedTextGenerator.fontSizeUsedForBestFit);
                 if(i==1 || code>=C.FormBase) Shot("unfold"+n.Key+"-"+i);
             }
+            shownChance=null;
             Select("nightSeat"+(game.Count-1)); yield return end;
             CheckThat(nightSheet && nightSeat==game.Count-1 && nightSlot==slot,"jump to new slot "+slot);
+            CheckThat(shownChance && shownChance.text.EndsWith(DropRate(n.Kits[nightSeat],slot)),"same chance in sheet");
+            if(n.Key==20) {
+                int rares=0,checkedSlots=0;
+                for(int s=0;s<game.Count;s++) {
+                    Select("nightSeat"+s); yield return end;
+                    for(int j=0;j<C.Slots;j++) {
+                        shownChance=null;
+                        Select("nightSlot"+j); yield return end;
+                        var kit=n.Kits[s];
+                        CheckThat(shownChance && shownChance.text.EndsWith(DropRate(kit,j)) &&
+                            shownChance.cachedTextGenerator.fontSizeUsedForBestFit>=18,"chance after final gift "+s+"/"+j);
+                        if(UnlikelyDraw(kit,j) && ++rares==1) Shot("drop-star");
+                        checkedSlots++;
+                    }
+                }
+                CheckThat(rares>0,"at least one rare draw");
+                Debug.Log("FESTIVAL_RECEIPTS_OK labels="+checkedSlots+" stars="+rares);
+            }
             Select("nightClose"); yield return end;
             focus=saved;
             focusMouse=mouse;
             yield return end;
-            Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count);
+            Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count+" receipt="+receipt);
         }
 
         void CheckExpeditionOdds()
@@ -684,6 +726,7 @@ namespace Sillyeok
                     if(!n.Boss && !reinforced && n.Pack.LastEntry>0 && game.Now-n.Pack.LastEntry==8) {
                         yield return end;
                         reinforced=true;
+                        AssertGauges(new HitBeat(game,Present));
                         Shot("entry"+step);
                     }
                     if(!n.Boss && (age==4 || age==7) && n.Pack.Trail[n.Pack.Trail.Count-1].Spill!=0) {

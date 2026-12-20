@@ -47,6 +47,33 @@ namespace Sillyeok
             }
         }
 
+        // Chance of this exact piece at the moment of its draw. Read only
+        // earlier slots of the same type so a filled sheet keeps the odds
+        // it actually had. A gift is conditional on its three visible options.
+        public static int DrawWeight(NightKit kit,int slot,int item,out int total)
+        {
+            total=1;
+            if(!C.Fits(slot,item)) return 0;
+            if(slot<=1) {
+                total=C.Families*C.Variants(slot);
+                return 1;
+            }
+            if(slot==11) {
+                total=3;
+                return System.Array.IndexOf(kit.Gifts,item)>=0?1:0;
+            }
+            int family=item/C.PerFamily;
+            int variants=C.Variants(slot);
+            for(int i=0;i<slot;i++) {
+                int before=kit.Items[i];
+                if(!C.Fits(slot,before) || before/C.PerFamily!=family) continue;
+                if(before==item) return 0;
+                variants--;
+            }
+            total=Tickets*variants;
+            return kit.Weight(family);
+        }
+
         public static int Remaining(NightKit k,int slot,int family)
         {
             int result=0;

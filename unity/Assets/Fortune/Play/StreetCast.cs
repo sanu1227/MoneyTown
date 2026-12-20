@@ -242,19 +242,12 @@ namespace Sillyeok
 
         // Keep the number on its own dark tab, even when a charge, foreground
         // rail or spotlight crosses a second unit. A/B match the hit log.
-        Rect UnitGauge(int i)
-        {
-            var p=cast[BossSlot+i].Ground;
-            bool twins=UnitLetter(i)!="";
-            float width=twins?145:125;
-            return new Rect(p.x-width*.5f,p.y+4,width,26);
-        }
-
         void StreetLife(HitBeat beat)
         {
+            PlaceGauges(beat);
             var n=Trip;
             for(int i=0;i<n.Units;i++) {
-                if(beat.Prize==i || (visibleUnits&(1<<i))==0 || streetHP[i]<=0 || unitOpacity[i]<=0) continue;
+                if(unitBars[i].width<=0) continue;
                 float fade=unitOpacity[i];
                 int hp=streetHP[i],max=n.UnitHP(i);
                 string letter=UnitLetter(i);
@@ -299,6 +292,16 @@ namespace Sillyeok
             if(beat.Hit!=null) PopBalloons(beat);
             if(Trip.Booth!=0) BoothHit(beat);
             var p=Trip.Pack;
+            if(!Replay && (!TurnFight || visibleTurn.Preparing) && game.Actor<0 && StreetWindup) {
+                var f=cast[BossSlot+p.Acting];
+                float dx=(Trip.Marks&(1<<p.Acting))==0?0:f.Ground.x<102?-59:59;
+                float x=f.Ground.x+dx,y=f.Ground.y-f.Size-f.Lift-30;
+                var pos=PlaceSmallSign(new Vector2(x,y),new Vector2(f.Ground.x,y+30),48,48);
+                x=pos.x; y=pos.y;
+                ui.Oval(x,y,44,44,Ink);
+                ui.Oval(x,y,36,36,Chili);
+                ui.Words("!",x-22,y-23,44,43,30,White);
+            }
             if(beat.Hit!=null && beat.Landed && beat.Age<10) {
                 var c=p.Trail[beat.Index];
                 float t=Mathf.Clamp01(beat.Motion/8f);
@@ -319,18 +322,10 @@ namespace Sillyeok
                     float x=Mathf.Clamp(at.x+dx,36,1564);
                     float crown=target.Ground.y-target.Lift-target.Size;
                     float y=Mathf.Max(183,Mathf.Min(at.y-65,crown-25)-24*t);
-                    ReserveSign(x,y,65,52);
+                    var pos=PlaceSmallSign(new Vector2(x,y),new Vector2(at.x,crown),65,52);
+                    x=pos.x; y=pos.y;
                     ui.Words("−1",x-46,y-31,92,62,39,Sun,border:3,opacity:fade);
                 }
-            }
-            if(!Replay && (!TurnFight || visibleTurn.Preparing) && game.Actor<0 && StreetWindup) {
-                var f=cast[BossSlot+p.Acting];
-                float dx=(Trip.Marks&(1<<p.Acting))==0?0:f.Ground.x<102?-59:59;
-                float x=f.Ground.x+dx,y=f.Ground.y-f.Size-f.Lift-30;
-                ReserveSign(x,y,48,48);
-                ui.Oval(x,y,44,44,Ink);
-                ui.Oval(x,y,36,36,Chili);
-                ui.Words("!",x-22,y-23,44,43,30,White);
             }
             if(feedback==0) return;
             for(int i=0;i<p.Count;i++) {

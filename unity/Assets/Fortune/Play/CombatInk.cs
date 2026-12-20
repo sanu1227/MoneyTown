@@ -263,7 +263,8 @@ namespace Sillyeok
             y=Mathf.Clamp(y,shout?(boss?242:255):boss?195:214,679);
             int stamp=h.At*2+(beat.Recap?1:0);
             float radius=b.Size*.49f+(h.Delta==0?79:35);
-            if(stamp!=numberAt) {
+            bool fresh=stamp!=numberAt;
+            if(fresh) {
                 numberAt=stamp;
                 float preferred=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
                 float best=float.MaxValue;
@@ -285,6 +286,8 @@ namespace Sillyeok
             if(h.Delta==0) y=Mathf.Clamp(y+numberRise,196,655);
             float side=numberSide;
             float x=Mathf.Clamp(b.Ground.x+side*radius,90,1510);
+            bool detail=h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0);
+            if(Street) PlaceStreetNumber(b,fresh,shout,detail,side,ref x,ref y);
             float pop=Hop(Mathf.Clamp01((age+.6f)/4));
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             float angle=beat.Heavy?side*(6+5*pop):0;
@@ -301,9 +304,8 @@ namespace Sillyeok
                 ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
             }
-            bool detail=h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0);
-            float halfWidth=detail?88:h.Delta==0?72:68;
-            numberRect=Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?65:40));
+            float halfWidth=detail?89:h.Delta==0?72:68;
+            numberRect=Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?69:40));
             if(detail) {
                 bool seal=Technique.IsSeal(h.Cause);
                 if(seal) ui.Seal(h.Cause,new Vector2(x-68,y+50),32,0,fade);

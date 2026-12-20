@@ -187,12 +187,14 @@ namespace Sillyeok
                 ui.Line(a,b,9,0xd58048);
             }
             BoothIcon(3,x,y,164+pulse*24,-5+pulse*11);
+            ReserveSign(x,y,152,152);
             // A running player can briefly cross the cabinet. Keep the
             // arithmetic in the stationary header and leave room for the name.
             for(int i=0;i<game.Count;i++) {
                 var p=cast[i].Ground;
                 if(Mathf.Abs(p.x-x)<138 && p.y>y+22 && p.y<y+326) return;
             }
+            ReserveSign(x,y+109,106,55);
             ui.Badge(x-53,y+82,106,55,Ink,6);
             ui.Words(shownScore+" / 7",x-48,y+81,96,53,25,Sun);
         }
@@ -214,6 +216,7 @@ namespace Sillyeok
                 ui.Box(post-2,y-35,4,97,Milk);
                 if(!flag) continue;
                 int color=i==2?Aqua:Chili;
+                ReserveSign(post,y-58,74,46);
                 ui.Badge(post-36,y-79,72,43,color,6);
                 ui.Words(i==2?"우리":"적",post-35,y-79,70,42,20,Ink);
             }
@@ -228,6 +231,7 @@ namespace Sillyeok
                 ui.Line(p+new Vector2(-4,6),p+new Vector2(4,-6),6,Milk,.9f);
             }
             BoothIcon(5,x,y+27-stretch*22,139,-steps*5);
+            ReserveSign(x,y+27-stretch*22,114,92);
         }
 
         void BoothMarker(int i,float x,float y,float size,float fade,HitBeat beat)

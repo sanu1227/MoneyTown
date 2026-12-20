@@ -290,13 +290,15 @@ namespace Sillyeok
             if(strike) StrikeFlight(beat,point,push);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);
-            if(Street) StreetLife(beat);
             ui.NextGroup();
             LandingBurst(beat);
             numberRect=default;
             if(strike && beat.Landed) StrikeContact(beat,point,push);
             if(open) { LaunchGear(beat,tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
-            if(Street) StreetEffects(beat);
+            if(Street) {
+                StreetEffects(beat);
+                StreetLife(beat);
+            }
         }
 
         void PaintCast(Impact h,HitBeat beat)
@@ -309,6 +311,9 @@ namespace Sillyeok
                 int at=count++;
                 bool lead=striking && seat>=0 && (seat==h.From || seat==h.Partner);
                 float depth=lead?float.MaxValue:cast[seat<0?BossSlot-1-seat:seat].Ground.y;
+                // A defeated unit spinning out of a crowded lane should
+                // never pass over the face of a teammate still in play.
+                if(Street && seat<0 && streetHP[-1-seat]<=0 && beat.Prize!=-1-seat) depth-=1000;
                 while(at>0 && depth<orderDepth[at-1]) {
                     orderDepth[at]=orderDepth[at-1];
                     orderSeat[at]=orderSeat[at-1];
