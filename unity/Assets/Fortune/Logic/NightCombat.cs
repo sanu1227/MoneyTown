@@ -93,6 +93,12 @@ namespace Sillyeok
             persons=new Person[Count+1];
         }
 
+        internal void ArrangeUnits()
+        {
+            n.Pack.Start(n);
+            BeginRival();
+        }
+
         internal void Start()
         {
             queue.Clear();
@@ -109,9 +115,8 @@ namespace Sillyeok
             survived=false;
             for(int i=0;i<persons.Length;i++) persons[i]=new Person();
             setup=new DrawBag((uint)n.Setup+1);
-            n.Pack.Start(n);
+            ArrangeUnits();
             n.AssignBand();
-            BeginRival();
             bool lit=false;
             for(int i=0;i<Count;i++) {
                 if(Use(i,154)) P(i).Partner=Friend(i);
@@ -289,7 +294,7 @@ namespace Sillyeok
                 // A tug can finish on a real team heal. Use final HP after
                 // clamping and rescue, never the attempted strength.
                 var trail=n.Pack.Trail;
-                n.MarkImpact(trail[trail.Count-1],h.Delta,h.At);
+                n.MarkImpact(trail[trail.Count-1],h,s.Team>0);
                 if(pair.Seen) n.NotePair(pair,h,s.Team);
                 if(n.StreetCleared) s.Enemy=0;
             }

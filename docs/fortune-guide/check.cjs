@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -387,9 +387,9 @@ for (const row of measuredTenths) {
 }
 assert.equal(surveyTime(measuredTenths[0][5]), '0:52');
 assert.equal(surveyTime(measuredTenths[0][2]), '1:28');
-assert.equal(surveyTime(measuredTenths[5][2]), '17:38');
-assert.equal(surveyTime(measuredTenths[7][2]), '8:41');
-assert.equal(surveyTime(measuredTenths[10][2]), '10:19');
+assert.equal(surveyTime(measuredTenths[5][2]), '17:08');
+assert.equal(surveyTime(measuredTenths[7][2]), '8:35');
+assert.equal(surveyTime(measuredTenths[10][2]), '10:01');
 assert.equal(measuredWins.length,12);
 for (const [mode, row] of measuredWins.entries()) {
   assert.equal(row.length,6);
@@ -459,10 +459,25 @@ for (const main of familyNames) for (const support of familyNames) if (main!==su
 assert.equal(combos.size,64);
 console.log('Turn checks · 10,000,000 base outcomes + 500,000 broadcast + 5,000,000 clause faces, 30 venues × 200 tickets, 12 rare, 12 black, 4 gold, 90 errands, 16 combos × 4 levels.');
 distinct(zones.map(z => z.goals.join('/')), 30);
-distinct(streetGoals.map(g => g[0]), 16);
+distinct(streetGoals.map(g => g[0]), 22);
+for (const bad of [-1,3,1.5,NaN,false]) assert.throws(() => streetAt(zones[0], 1, bad));
+for (const face of [-1,0,1.5,101,NaN]) assert.throws(() => streetAt(zones[0], face, 0));
+for (const sign of [-1,0,3.5,7,NaN]) assert.throws(() => paradeScene(sign));
+for (let sign=1;sign<=6;sign++) {
+  const scenes=paradeScene(sign);
+  assert.ok(scenes.length>=3 && scenes.every(([score,caption])=>score && caption));
+}
+assert.equal(paradeScene(1).at(-1)[0], '건우 · 3 / 3');
+assert.equal(paradeScene(5).at(-1)[0], '3 · 3');
 for (const zone of zones) {
-  const bins = [0,0,0,0,0,0], booths=[0,0,0,0,0,0];
+  const bins = [0,0,0,0,0,0], booths=[0,0,0,0,0,0], parades=[0,0,0,0,0,0,0];
   for (let face = 1; face <= 100; face++) {
+    const show=streetAt(zone,face,0);
+    assert.equal(show.sign, [50,62,74,84,92,99,100].findIndex(end=>face<=end));
+    assert.ok(show.range[0]<=face && show.range[1]>=face);
+    assert.equal(show.goal[0],show.sign ? streetGoals[15+show.sign][0] : zone.goals[0]);
+    if(show.sign) assert.ok(show.banner && show.goal[1] && show.goal[2]);
+    parades[show.sign]++;
     const booth=detourAt(zone, face, true);
     assert.equal(booth.goal[0],booth.sign ? streetGoals[10+booth.sign][0] : zone.goals[1]);
     assert.equal(booth.sign,Math.max(0,Math.floor((face-1)/10)-4));
@@ -477,6 +492,7 @@ for (const zone of zones) {
   }
   assert.deepEqual(bins, [50,15,15,10,9,1]);
   assert.deepEqual(booths, [50,10,10,10,10,10]);
+  assert.deepEqual(parades, [50,12,12,10,8,7,1]);
 }
 for(const face of [-1,0,100.5,101,NaN]) assert.throws(() => detourAt(zones[0], face, true));
 for(let sign=1;sign<=5;sign++) {
@@ -494,7 +510,7 @@ for(let start=0;start<=6;start++) {
 }
 assert.equal(dartScore(6,4),4);
 for(const [start,damage] of [[-1,1],[7,1],[1,1.5],[1,-1]]) assert.throws(()=>dartScore(start,damage));
-console.log('놀이 부스와 샛길 · 30구역 × 2길 × 100칸, 다트 점수 1,799건 확인');
+console.log('첫길 퍼레이드와 부스, 샛길 · 30구역 × 3길 × 100칸, 다트 점수 1,799건 확인');
 for(const face of [-1,0,100.5,101,NaN]) assert.throws(() => detourAt(zones[0], face));
 distinct(streetFloors.map(f => f[0]), 6);
 for (const [id] of streetFloors) assert.ok(zones.some(z => z.floor === id));

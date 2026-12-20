@@ -49,6 +49,8 @@ namespace Sillyeok
         public int Detour => Round==2?SignAt(Leg):0;
         public StreetGoal GoalAt(int leg,int road)
         {
+            int parade=road==0?FloatAt(leg):0;
+            if(parade>0 && parade<=NightParade.Count) return NightParade.Type(parade);
             int booth=road==NightBooth.Street?StallAt(leg):0;
             if(booth>0 && booth<=NightBooth.Count) return NightBooth.Type(booth);
             int sign=road==2?SignAt(leg):0;
@@ -78,6 +80,7 @@ namespace Sillyeok
         public int NeedAt(int key)
         {
             var goal=GoalAt(key/4,key%4);
+            if(goal>=StreetGoal.Relay) return NightParade.Need(goal);
             if(goal>=StreetGoal.Claw) return NeedForBooth(goal);
             switch(goal) {
                 case StreetGoal.Keys: case StreetGoal.Circuit: return 2;
@@ -110,15 +113,17 @@ namespace Sillyeok
             return before;
         }
 
-        internal void MarkImpact(StreetContact target,int delta,int at)
+        internal void MarkImpact(StreetContact target,Impact h,bool alive)
         {
-            if(Detour==0 && Booth==0) return;
+            if(Parade==0 && Detour==0 && Booth==0) return;
             SignBefore=SignScore;
-            SignScore=Booth>0?NextBoothScore(SignBefore,target,delta,at):NextScore(SignBefore,target,delta);
+            SignScore=Parade>0?NightParade.Next(Goal,SignBefore,h,alive):
+                Booth>0?NextBoothScore(SignBefore,target,h.Delta,h.At):NextScore(SignBefore,target,h.Delta);
         }
 
         internal bool ValidScore(Frame s)
         {
+            if(Parade>0) return ValidParadeScore(s);
             if(Booth>0) return ValidBoothScore(s);
             if(Goal!=StreetGoal.Balloons && Goal!=StreetGoal.Meter || s.Hits.Count==0)
                 return SignScore==0 && SignBefore==0;
@@ -135,6 +140,7 @@ namespace Sillyeok
         // The view supplies pre-impact counters until the prop lands.
         public int Progress(int fallen,int score)
         {
+            if(Parade>0) return NightParade.Points(Goal,fallen,score);
             if(Booth>0) return BoothProgress(score);
             switch(Goal) {
                 case StreetGoal.Balloons: return NightCatalog.Bits(score);

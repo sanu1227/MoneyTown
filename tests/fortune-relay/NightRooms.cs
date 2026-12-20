@@ -118,6 +118,22 @@ internal static class NightRooms
                 p.SupportsBonuses=aware;
                 return p;
             }
+            Request March(bool aware,string code=null) {
+                var p=Sale(true,code);
+                p.SupportsParades=aware;
+                return p;
+            }
+            var fakeParade=March(true); fakeParade.SupportsBonuses=false;
+            Check(rooms.Enter(fakeParade).error!=null,"parades without bonus rules");
+            var band=rooms.Enter(March(first));
+            var fan=rooms.Enter(March(!first,band.player.Code));
+            rooms.Receive(band.player,band.id,new Request {Op="ready",Value=1});
+            rooms.Receive(fan.player,fan.id,new Request {Op="ready",Value=1});
+            var oldParade=Wire.Decode<Report>(rooms.Snapshot(fan.player,fan.id));
+            Check(oldParade.IsValid() && oldParade.Playing && oldParade.BonusRules && !oldParade.ParadeRules &&
+                !oldParade.State.Night.Parades && oldParade.State.Night.Floats==0,"0.49 keeps bonuses in either seat");
+            oldParade.ParadeRules=true;
+            Check(!oldParade.IsValid(),"parade mismatch");
             var fakeSale=Sale(true); fakeSale.SupportsTandems=false;
             Check(rooms.Enter(fakeSale).error!=null,"bonus without tandem");
             var clerk=rooms.Enter(Sale(first));
@@ -395,7 +411,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -449,7 +465,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.BonusRules && n.Bonuses && view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.ParadeRules && n.Parades && view.BonusRules && n.Bonuses && view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -530,11 +546,14 @@ internal static class NightRooms
                         request.SupportsTandems=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop bonus rules mid-run");
                         request.SupportsBonuses=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop parade rules mid-run");
+                        request.SupportsParades=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
                         Check(View(1).State.Night.Id==n.Id && View(1).State.Night.Zones.SequenceEqual(n.Zones) &&
-                            View(1).State.Night.Stalls==n.Stalls && View(1).State.Night.SignScore==n.SignScore,"resume route and booths");
+                            View(1).State.Night.Stalls==n.Stalls && View(1).State.Night.Floats==n.Floats &&
+                            View(1).State.Night.SignScore==n.SignScore,"resume route, parades and booths");
                         resumed=true;
                     }
                     if(n.GiftRound && s.Phase==Phase.Replay && !opened) {

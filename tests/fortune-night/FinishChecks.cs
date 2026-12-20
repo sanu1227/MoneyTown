@@ -10,7 +10,7 @@ internal static partial class NightChecks
         Check(per>0 && per<=30000,"run count");
         int total=0,omitted=0,exits=0,failed=0,react=0,own=0,splash=0,tug=0,peak=0,hold=0;
         int overtime=0,clocked=0,fired=0;
-        var modes=new int[16];
+        var modes=new int[NightCatalog.StreetNames.Length];
         var maps=new NightRoutes(94104);
         for(int run=0;run<per*3;run++) {
             int count=2+run%3,level=(run/3)%6,special=(run/18)%3;
@@ -96,6 +96,7 @@ internal static partial class NightChecks
             bad=old; bad.Aid=4; Reject(bad,"prepaid");
             bad=old; bad.Hit.Delta=0; Reject(bad,"zero cannot end a fight");
             bad=old; bad.Hit.Delta=-old.Hit.Delta; Reject(bad,"wrong direction");
+            bad=old; bad.PoolBefore++; Reject(bad,"altered prior pool");
             Check(c.Valid(clone),"restored");
         }
         Check(peak<32768 && exits>0 && failed>0 && own>0 && react>0 &&

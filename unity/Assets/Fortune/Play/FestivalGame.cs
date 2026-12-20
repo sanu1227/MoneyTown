@@ -430,6 +430,7 @@ namespace Sillyeok
             if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns") turns=false;
 #endif
             var next=!nightMode?new PracticeRound(start,me,turns:turns,level:shiftLevel):trialZone>=0?
+                trialParade>0?PracticeRound.ParadeTrial(start,me,trialZone,trialParade,Notes.Shelf,shiftLevel):
                 trialBooth>0?PracticeRound.BoothTrial(start,me,trialZone,trialBooth,Notes.Shelf,shiftLevel):
                 trialSign>0?PracticeRound.DetourTrial(start,me,trialZone,trialSign,Notes.Shelf,shiftLevel):
                 PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf,turns,shiftLevel):bossTrial?

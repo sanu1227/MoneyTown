@@ -8,14 +8,18 @@ internal static partial class NightChecks
     static void CheckHandCards(int runs)
     {
         Check(runs>0 && runs<=5000,"card run count");
+        int older=0,bound=0;
         var counts=new int[4];
         int dealt=0,forms=0,menus=0,openers=0,doubles=0,allies=0,snapshots=0,untouched=0;
         var seen=new HashSet<int>();
         int[] masks=new int[4], ordinary=new int[4], flags=new int[4];
         var before=new int[4,11];
-        for(int size=2;size<=4;size++) for(int i=0;i<runs;i++) {
+        for(int size=2;size<=4;size++) for(int i=0;i<runs+6;i++) {
             var seed=Seed(240000+i);
-            var match=Match.ForNight(seed,Heroes(size),new NightRoutes(seed).Next()).WithTurns(false,i%6);
+            // The last pre-card protocol ended at detours. It could never
+            // claim a transfer or a boss coupon without showing a weapon.
+            bool legacy=i>=runs;
+            var match=Match.ForNight(seed,Heroes(size),new NightRoutes(seed).Next()).WithTurns(false,i%6,recipes:!legacy);
             var s=match.State;
             var n=s.Night;
             int previous=-1;
@@ -68,12 +72,19 @@ internal static partial class NightChecks
                 if(h.To>=0) allies++;
                 counts[C.Bits(mask)]++;
                 seen.Add(code);
+                bool receipt=n.Transferred(h) || n.BonusRoll==h.Root;
+                if(receipt || legacy || dealt%241==0) {
+                    int played=h.Drawn;
+                    h.Drawn=0;
+                    Check(n.Valid(s)!=receipt,$"card receipt key={key} actor={owner} seed={i} legacy={legacy}");
+                    if(legacy) older++; else if(receipt) bound++;
+                    h.Drawn=played;
+                }
                 if(dealt%241==0) {
                     int expected=h.Drawn;
                     h.Drawn=-1; Check(!n.Valid(s),"negative card");
                     h.Drawn=C.SuitBase+1; Check(!n.Valid(s),"suit as draw");
                     h.Drawn=kit.Items[0]+1; Check(!n.Valid(s),"trait as draw");
-                    h.Drawn=0; Check(n.Valid(s),"older host without card");
                     h.Drawn=expected;
                     var copy=Wire.Decode<Frame>(Wire.Encode(s));
                     Check(copy.Night.Valid(copy) && copy.Latest.Drawn==expected,"draw reconnect");
@@ -83,6 +94,7 @@ internal static partial class NightChecks
             }
         }
         Check(counts[1]>0 && counts[2]>0 && counts[3]>0 && forms>0 && openers>0 && allies>0,"draw coverage");
-        Console.WriteLine($"HAND_OK runs={3*runs} cards={dealt} names={seen.Count} chances={counts[1]}/{counts[2]}/{counts[3]} forms={forms} recipes={menus} ults={openers} doubles={doubles} allies={allies} other={untouched} wire={snapshots}");
+        Check(older>0 && (runs<100 || bound>0),"old host and weapon receipt coverage");
+        Console.WriteLine($"HAND_OK runs={3*runs} prior=18 cards={dealt} names={seen.Count} chances={counts[1]}/{counts[2]}/{counts[3]} forms={forms} recipes={menus} ults={openers} doubles={doubles} allies={allies} other={untouched} wire={snapshots} legacy={older} bound={bound}");
     }
 }

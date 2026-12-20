@@ -24,14 +24,15 @@ namespace Sillyeok
             if(t.Step==TurnStep.Spinning) return 1-Smooth(age/TurnTable.Spin);
             return 0;
         }
+        static float LaneDepth(float height,float amount) => height-Mathf.Max(0,height-299)*(1-(.88f-.29f*amount));
+
         void MakeRoom()
         {
             float amount=Tray();
-            float depth=.88f-.29f*amount;
             for(int i=0;i<game.Count+(Street?Trip.Units:1);i++) {
                 int slot=i<game.Count?i:BossSlot+i-game.Count;
                 ref var f=ref cast[slot];
-                f.Ground.y-=Mathf.Max(0,f.Ground.y-299)*(1-depth);
+                f.Ground.y=LaneDepth(f.Ground.y,amount);
                 f.Size*=1-.105f*amount;
                 if(Street && amount>0 && i<game.Count) {
                     // Stagger the rows sideways as the card rail slides up.

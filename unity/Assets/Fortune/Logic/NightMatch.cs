@@ -17,7 +17,7 @@ namespace Sillyeok
 
         // Practice may specify an already public route sign. No online
         // command accepts a setup, an objective or a destination.
-        internal int TrialStreet=-1,TrialSign,TrialBooth;
+        internal int TrialStreet=-1,TrialSign,TrialBooth,TrialParade;
         void BeginNight()
         {
             var s=State;
@@ -26,13 +26,37 @@ namespace Sillyeok
             SetRound(n.Boss?2:n.Round==0?0:1,draw==0?MarketRule.First:draw==1?MarketRule.Knot:MarketRule.Clinic);
             n.Arrive(luggage);
             n.Setup=luggage.Pick(1000000000);
-            if(n.Key==TrialStreet) n.Setup=TrialBooth>0?
+            if(n.Key==TrialStreet) n.Setup=TrialParade>0?NightParade.Rehearse(n.Setup,TrialParade):TrialBooth>0?
                 NightBooth.Rehearse(n.Setup,TrialBooth):NightDetour.Rehearse(n.Setup,TrialSign);
+            n.PostParade();
             n.PostBooth();
             n.PostSign();
-            s.Enemy=s.MaxEnemy=n.Health(s.Count);
+            PlaceNightTeam();
             if(n.Round==0) { s.Team=s.MaxTeam; s.Charge=n.Wins=0; }
             if(n.Boss) s.Team=(14+2*n.Wins)*s.Count;
+            n.EntryCharge=s.Charge;
+            night.Start();
+        }
+
+        // WithTurns is negotiated after ForNight has filled the opening
+        // hand. Change only the formation. Never deal the starting items or
+        // apply passives again, and never advance a random stream.
+        internal void OpeningParade(int trial=0)
+        {
+            var n=State.Night;
+            if(!n.Parades || trialHits!=null || n.Key!=0) return;
+            if(trial>0) n.Setup=NightParade.Rehearse(n.Setup,trial);
+            n.PostParade();
+            if(n.Parade==0) return;
+            PlaceNightTeam();
+            night.ArrangeUnits();
+        }
+
+        void PlaceNightTeam()
+        {
+            var s=State;
+            var n=s.Night;
+            s.Enemy=s.MaxEnemy=n.Health(s.Count);
             s.Actor=-1;
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
@@ -45,8 +69,6 @@ namespace Sillyeok
                 f.MoveAt=-100;
                 hands[i]=0;
             }
-            n.EntryCharge=s.Charge;
-            night.Start();
         }
 
         public bool Wish(int seat,int pick)

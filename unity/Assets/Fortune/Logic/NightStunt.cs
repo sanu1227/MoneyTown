@@ -109,7 +109,9 @@ namespace Sillyeok
         {
             if(!Mounted(h)) return;
             StuntSeat=h.To+2; StuntDelta=h.Delta;
-            StuntTeam=s.Team; StuntEnemy=s.Enemy; StuntCharge=s.Charge;
+            // A heal can carry a parade across the finish. Record the
+            // health actually left on the float, before the cast runs off.
+            StuntTeam=s.Team; StuntEnemy=Parade>0?Pack.Total:s.Enemy; StuntCharge=s.Charge;
         }
         public int StuntCount => NightCatalog.Bits(ActsSeen);
         public bool Mounted(Frame s) => StuntRoll!=0 && StuntRoll==s.Roll && s.Streak==0 && s.Phase==Phase.Fight && !s.Between;
@@ -124,6 +126,7 @@ namespace Sillyeok
                 (uint)StuntTeam>s.MaxTeam || (uint)StuntEnemy>s.MaxEnemy || (uint)StuntCharge>s.Capacity ||
                 StuntDelta< -s.MaxTeam || StuntDelta>s.MaxTeam ||
                 (uint)((StuntTo<0?StuntEnemy:StuntTeam)-StuntDelta)>(StuntTo<0?s.MaxEnemy:s.MaxTeam))) return false;
+            if(Parade>0 && Arrived && Mounted(s.Latest) && (s.Latest.At==s.Now || s.Phase!=Phase.Fight) && StuntEnemy!=Pack.Total) return false;
             if(StuntRoll==0) return StuntAt==0 && StuntBy==0 && StuntId==0 && StuntPower==0;
             if((uint)StuntRoll>s.Roll || (uint)StuntBy>=s.Count || (uint)(StuntId-4*Leg)>=4 ||
                 StuntAt<s.Since && s.Phase==Phase.Fight || (uint)StuntAt>s.Now ||

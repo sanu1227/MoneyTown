@@ -17,6 +17,8 @@ namespace Sillyeok
         {
             for(int i=0;i<roadSignCount;i++) {
                 var r=roadSigns[i];
+                if((Trip.Goal==StreetGoal.Flowers && r.width==320 || Trip.Goal==StreetGoal.Drums && r.width==68) && numberRect.width>0)
+                    CheckThat(!r.Overlaps(numberRect),"parade display under hit "+Trip.Goal+" at "+game.Now);
                 if(Trip.Goal==StreetGoal.Tug && r.width==74 && r.height==46) {
                     pennants++;
                     for(int j=0;j<game.Count;j++)
@@ -107,19 +109,20 @@ namespace Sillyeok
             silent=true;
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
             int sets=int.TryParse(Arg("gauge-sets"),out int wanted)?Mathf.Clamp(wanted,1,10):1;
-            // Standard streets plus all five stalls and detours across the
-            // same thirty zones. Use actual snap, reduced and full motion.
+            // Rotate the six parades, five stalls and five detours across
+            // the same thirty zones. All 480 variants run in six sets.
             for(int batch=0;batch<sets;batch++)
-            for(int series=0;series<3;series++) for(int z=0;z<30;z++) {
+            for(int series=0;series<4;series++) for(int z=0;z<30;z++) {
                 selected=(z+batch)%4;
                 feedback=(series+z/5+batch)%3;
                 renderModes|=1<<feedback;
                 shiftLevel=(series+z+batch)%Shift.Count;
                 trialZone=z;
-                trialSign=series==2?z%5+1:0;
-                trialBooth=series==1?z%5+1:0;
+                trialSign=series==2?(z+batch)%NightDetour.Count+1:0;
+                trialBooth=series==1?(z+batch)%NightBooth.Count+1:0;
+                trialParade=series==3?(z+batch)%NightParade.Count+1:0;
                 Practice((uint)(541+z*739+series*41+batch*28573));
-                CheckThat(OnNight && Trip.Zone==z && Trip.Detour==trialSign && Trip.Booth==trialBooth,"real practice "+series+"/"+z);
+                CheckThat(OnNight && Trip.Zone==z && Trip.Parade==trialParade && Trip.Detour==trialSign && Trip.Booth==trialBooth,"real practice "+series+"/"+z);
                 studyOdds=false;
                 displayAt=Clock+600;
                 int street=-1,samples=0;
@@ -153,7 +156,7 @@ namespace Sillyeok
                 CheckThat(game.Phase==Phase.Result && Notes.Shifts==0,"practice stopped");
             }
             CheckThat(frames>900*sets && barsTested>1900*sets && barsShifted>0 && barsRaised>0 && barsRescued>0 &&
-                NightCatalog.Bits(goals)==15 && renderModes==7 && incoming>0 && fromHand>110 && landed>500 && trays>50 && streetNumbers>500 && smallMarks>0 && farNumber<235,
+                NightCatalog.Bits(goals)==21 && renderModes==7 && incoming>0 && fromHand>110 && landed>500 && trays>50 && streetNumbers>500 && smallMarks>0 && farNumber<235,
                 "coverage "+frames+"/"+barsTested+"/"+barsRescued+"/"+goals+"/"+incoming+"/"+fromHand+"/"+trays+
                 " numbers="+streetNumbers+" maxOffset="+farNumber+" small="+smallMarks+" tight="+compactNumbers+" raised="+barsRaised);
             Debug.Log("FESTIVAL_GAUGE_MOTION_OK stages="+stages+" frames="+frames+" bars="+barsTested+

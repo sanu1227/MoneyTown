@@ -9,6 +9,9 @@ namespace Sillyeok
     {
         public NightHighlight Hit;
         public int From,By,Cause,Team,Left,Prior,Score,Aid;
+        // For a parade, a hit in either direction can cross the same finish
+        // line. Keep the relevant pool just before this impact (after any aid).
+        public int PoolBefore;
         public bool Double;
 
         public int Key => Hit.Key;
@@ -34,6 +37,7 @@ namespace Sillyeok
                 var pack=n.Pack;
                 row.By=pack.Trail[pack.Trail.Count-1].By+1;
                 row.Left=pack.Total;
+                if(n.Parade>0) row.PoolBefore=(h.To<0?row.Left:row.Team)-h.Delta;
                 row.Prior=n.Progress(n.BeforeContact(h.At),n.SignBefore);
                 row.Score=n.Progress(pack.Gone,n.SignScore);
             }
@@ -83,9 +87,17 @@ namespace Sillyeok
                     h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam || (uint)row.Team>s.MaxTeam ||
                     (uint)row.Left>HealthAt(key,s.Count) || (!row.Won && row.Left==0) ||
                     (uint)row.Aid>3 || row.Aid>0 && (h.To<0 || h.Delta>0)) return false;
-                // Only moving the rope to our end can win on a heal.
-                // Otherwise the losing side took a real hit.
-                if(row.Won && h.To>=0) {
+                if(row.Goal(this)>=StreetGoal.Relay) {
+                    int cap=h.To<0?HealthAt(key,s.Count):s.MaxTeam;
+                    if(row.PoolBefore<=0 || row.PoolBefore>cap ||
+                        row.PoolBefore+h.Delta!=(h.To<0?row.Left:row.Team)) return false;
+                } else if(row.PoolBefore!=0) return false;
+                // A parade may end on a nonlethal hit to a friend, or a
+                // heal for either side. Older roads keep their exact rules.
+                if(row.Escaped && row.Goal(this)>=StreetGoal.Relay) {
+                    if(!NightParade.Exit(row.Goal(this),row) ||
+                        h.To>=0 && h.Delta<0 && row.Team-h.Delta>s.MaxTeam) return false;
+                } else if(row.Won && h.To>=0) {
                     if(h.Delta<=0 || row.Goal(this)!=StreetGoal.Tug || !row.Escaped ||
                         row.Score-row.Prior!=1 || h.Delta>row.Team) return false;
                 } else if(h.Delta>=0 || row.Won!=(h.To<0) || -h.Delta<=h.Spill) return false;

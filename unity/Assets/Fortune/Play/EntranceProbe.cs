@@ -22,6 +22,25 @@ namespace Sillyeok
             }
         }
 
+        void CheckTravelRange(SurveyRoute route)
+        {
+            // Read the survey independently. A new combat rule can move the
+            // four-seat average over a half-minute boundary.
+            int before=shiftLevel;
+            try {
+                foreach(int level in Shift.Order) {
+                    shiftLevel=level;
+                    int Minutes(int seats) => (int)System.Math.Round(
+                        new ShiftSurvey(route,seats,level).Seconds/60d,System.MidpointRounding.AwayFromZero);
+                    int from=Minutes(2),to=Minutes(4),middle=Minutes(3);
+                    CheckThat(from>0 && from<=middle && middle<=to,"survey duration by party size "+route+" / "+level);
+                    string span=from==to?from.ToString():from+"~"+to;
+                    string actual=TravelRange(route!=SurveyRoute.Quick);
+                    CheckThat(actual=="약 "+span+"분","invitation duration "+route+" / "+level+" expected "+span+" got "+actual);
+                }
+            } finally { shiftLevel=before; }
+        }
+
         IEnumerator CheckSurveyCards()
         {
             var end=new WaitForEndOfFrame();
@@ -91,8 +110,8 @@ namespace Sillyeok
                         Select("shiftMenu"); yield return end;
                         Select("shiftBroadcast"); yield return end;
                         Select("shiftMenu"); yield return end;
-                        CheckThat(ShowEnabled && ChosenTour==SurveyRoute.Broadcast && TravelRange(true)=="약 8~11분",
-                            "broadcast invitation duration");
+                        CheckThat(ShowEnabled && ChosenTour==SurveyRoute.Broadcast,"broadcast invitation");
+                        CheckTravelRange(SurveyRoute.Broadcast);
                         Shot("invite-show");
                         Select("shiftMenu"); yield return end;
                         Select("shiftBroadcast"); yield return end;
@@ -126,7 +145,8 @@ namespace Sillyeok
             }
             Select("nightHome"); yield return end;
             Shot("departure");
-            CheckThat(TravelRange(true)=="약 12~18분" && TravelRange(false)=="약 1~2분","default tour times");
+            CheckTravelRange(SurveyRoute.Regular);
+            CheckTravelRange(SurveyRoute.Quick);
             Select("shiftMenu"); yield return end;
             CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Regular,"night default");
             Select("shiftBroadcast"); yield return end;
@@ -136,6 +156,7 @@ namespace Sillyeok
             Select("shiftWaiver"); yield return end;
             CheckThat(SurveyMode==SurveyRoute.Contract && WaiverOn && !ShowEnabled,"contract stats");
             CheckSurveyText();
+            CheckTravelRange(SurveyRoute.Contract);
             Shot("survey-waiver");
             Select("shiftWaiver"); yield return end;
             Select("shiftMenu"); yield return end;

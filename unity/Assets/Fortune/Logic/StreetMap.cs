@@ -26,7 +26,13 @@ namespace Sillyeok
             {1060,12, 1206,86, 1348,13, 1474,86},
             {490,76, 686,16, 914,17, 1110,77},
             {685,88, 490,11, 872,10, 1088,13},
-            {991,75, 1211,12, 1412,82, 0,0}
+            {991,75, 1211,12, 1412,82, 0,0},
+            {806,23, 1114,51, 1414,85, 0,0},
+            {842,78, 1140,11, 1437,78, 0,0},
+            {546,82, 573,10, 1027,10, 1054,82},
+            {851,81, 1117,44, 1379,10, 0,0},
+            {160,46, 397,46, 1203,46, 1440,46},
+            {436,78, 140,12, 1164,78, 1460,12}
         };
 
         internal static Surface Floor(int zone) => NightCatalog.Terrain[zone];
@@ -51,7 +57,8 @@ namespace Sillyeok
             y>=Back(zone,x) && y<=Front(zone,x);
 
         static bool Row(NightState n) => n.Goal==StreetGoal.Flip || n.Goal==StreetGoal.Darts ||
-            n.Goal==StreetGoal.Sweep || n.Goal==StreetGoal.Meter || n.Goal==StreetGoal.Bell;
+            n.Goal==StreetGoal.Sweep || n.Goal==StreetGoal.Meter || n.Goal==StreetGoal.Bell ||
+            n.Goal==StreetGoal.Relay || n.Goal==StreetGoal.Flowers || n.Goal==StreetGoal.Wave;
         internal static bool Reversed(NightState n) => Row(n) && n.Zone%5>=3;
 
         internal static void Start(NightState n,int spot,out int x,out int y)
@@ -63,7 +70,7 @@ namespace Sillyeok
                 if(Reversed(n)) x=1600-x;
             }
             else if(n.Goal==StreetGoal.Tug) x=130+(spot%2)*126+(right?278:0);
-            else if(n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling) x=(right?1352:248)+(front?49:-49);
+            else if(n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Cars) x=(right?1352:248)+(front?49:-49);
             else x=(right?942:632)+(front?35:0);
             y=Ground(n.Zone,x,front?85:13);
         }
@@ -73,6 +80,9 @@ namespace Sillyeok
             int lane=n.Pack.Lane[id];
             int row;
             switch(n.Goal) {
+                case StreetGoal.Relay: case StreetGoal.Flowers: case StreetGoal.Cars:
+                case StreetGoal.Wave: case StreetGoal.Drums: case StreetGoal.Misfire:
+                    row=9+n.Parade; break;
                 case StreetGoal.Darts: row=9; break;
                 case StreetGoal.Flip: case StreetGoal.Sweep: case StreetGoal.Meter: case StreetGoal.Bell: row=n.Zone%2; break;
                 case StreetGoal.Waves: row=2; lane=id; break;

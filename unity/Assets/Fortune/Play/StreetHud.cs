@@ -47,6 +47,7 @@ namespace Sillyeok
             ui.Words(RoadNote,45,82,250,38,19,Aqua,Left);
             if(HasBands && game.Turn.Level!=0)
                 Button("turnBands","F4  완장",417,20,128,55,n.OnDuty?BandColors[game.Turn.Level]:Milk,20);
+            if(n.Parade!=0) { ParadeProgress(); return; }
             if(n.Booth!=0) { BoothProgress(); return; }
             if(n.Detour!=0) { DetourProgress(); return; }
             ui.Badge(557,17,486,67,Ink);
@@ -75,6 +76,10 @@ namespace Sillyeok
                 string next=(!clear || n.Round==2?"보스전으로":"다음 길로")+
                     (clear?"   ·   보스전 체력 +"+2*game.Count:"");
                 if(n.IsStreetTrial) next=n.SingleStreet?PracticeName(n)+"   ·   "+n.Mission:(!clear?"연습 종료":n.Round==2?"세 길 모두 통과!":"다음 길로")+"   ·   "+n.Wins+" / 3";
+                if(clear && n.Parade>0) {
+                    what=ParadePoints==n.StreetNeed?NightParade.Shouts[n.Parade]:"전부 소탕!";
+                    if(n.IsStreetTrial && ParadePoints==n.StreetNeed) next=ParadeResult(NightFinish.Read(game));
+                }
                 if(clear && n.Detour>0 && n.Progress(n.Pack.Gone,n.SignScore)!=n.StreetNeed) what="전부 소탕!";
                 if(HasPair(game.Latest)) next=ActRate(n.TandemAt(n.Leg))+"    ·    "+next;
                 ui.Badge(440,106,720,116,Ink,14);
@@ -83,7 +88,7 @@ namespace Sillyeok
                 var h=game.Latest;
                 string cause=game.Turn!=null?StopHeadline(NightFinish.Read(game)):SideName(h,true)+"   ›   "+StrikeTarget(h)+" "+StrikeValue(h);
                 ui.Words(cause,698,113,442,52,25,clear?Aqua:Coral,Left);
-                ui.Words(next,698,161,384,49,22,White,Left);
+                ui.Words(next,698,161,367,49,22,White,Left);
                 float dx=feedback==0?0:Mathf.Sin(beat.Age*.47f)*9;
                 for(int j=0;j<2;j++) {
                     var p=new Vector2(1100+dx+j*23,186);
@@ -154,7 +159,11 @@ namespace Sillyeok
         void StreetLineup()
         {
             var n=Trip;
-            ui.Words(n.Mission,64,144,329,55,29,White);
+            if(n.Parade>0) {
+                ui.ParadeIcon(n.Parade,89,172,60,0,-8);
+                ui.Words(n.Mission,122,144,181,55,25,White);
+                ui.Words(NightParade.Percent[n.Parade]+"%",307,144,73,55,24,ParadeColors[n.Parade],Right);
+            } else ui.Words(n.Mission,64,144,329,55,29,White);
             if(n.Booth!=0) BoothIcon(n.Booth,96,172,51);
             else if(n.Detour!=0) ui.DetourIcon(n.Detour,96,172,51);
             int count=n.Front;

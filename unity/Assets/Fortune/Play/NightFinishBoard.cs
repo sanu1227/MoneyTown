@@ -201,6 +201,10 @@ namespace Sillyeok
             string ticket=PeakEvent(h);
             if(Ruling(row) && !BlackTicket.Ends(h.Ticket))
                 return "남은 체력과 관계없이 한쪽이 탈락해.";
+            if(row.Won && row.Goal(Trip)>=StreetGoal.Relay && row.FinishedJob(Trip)) {
+                string pool=(h.To<0?"적":"팀")+"  "+row.PoolBefore+" → "+(h.To<0?row.Left:row.Team);
+                return ParadeResult(row)+"    /    "+pool;
+            }
             if(h.Spill>0) return "주 표적 "+Plus(h.Delta+h.Spill)+"   ·   다른 "+h.Spill+"마리 각 -1"+
                 (ticket==""?"":"    /    "+ticket);
             if(h.To>=0 && row.Won) return "팀 회복으로 마지막 한 칸을 당겼어!"+(PeakPair(h,out _)?"    /    "+ticket:"");

@@ -8,9 +8,9 @@ internal static partial class NightChecks
     static void GildedHighlights()
     {
         int banks=0,raw=0,finished=0;
-        // The new street duets can outscore the original kept highlight.
-        // Exercise both the old itinerary and a current gold carry winner.
-        foreach(uint route in new uint[]{4707,4756})
+        // A new parade can end the opening before a kept gold ticket
+        // fires. Include a current carry winner as well as both older routes.
+        foreach(uint route in new uint[]{4707,4756,4702})
         foreach(uint seed in GoldStarts)
         foreach(int count in new[]{2,3,4})
         foreach(int level in Shift.Order) {

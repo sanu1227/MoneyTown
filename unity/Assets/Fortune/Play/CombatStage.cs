@@ -271,6 +271,7 @@ namespace Sillyeok
             KeepInside();
             TheatreShade(tick);
             if(Street && Trip.Detour!=0) DetourFloor();
+            if(Street && Trip.Parade!=0) ParadeFloor(beat);
             if(Street && Trip.Booth!=0) BoothFloor(beat);
             DrawFloor(beat,wind);
             LandingDust(beat);

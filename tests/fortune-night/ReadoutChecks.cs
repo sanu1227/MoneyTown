@@ -134,8 +134,9 @@ internal static partial class NightChecks
                     // Escorts leave alive on objective maps. The scene closes but
                     // their remaining life must never score as damage.
                     int escorts=0;
-                    if(s.Night!=null && !s.Night.Boss && s.Enemy==0)
+                    if(s.Night!=null && !s.Night.Boss && s.Enemy==0 && beat.Landed)
                         foreach(int life in s.Night.Pack.Life) escorts+=life;
+                    Check((uint)beat.Enemy<=s.MaxEnemy && (uint)beat.Team<=s.MaxTeam,"health visible while in flight");
                     if(team+us!=beat.Team || foe+them!=beat.Enemy+escorts)
                         throw new Exception($"turn sums {seed}/{tick} {t.Id}/{t.Stub} {team}+{us} vs {beat.Team}, {foe}+{them} vs {beat.Enemy}");
                     if(hit!=null && hit.At>=t.At && line.Owner>=-1 && (!beat.Landed || beat.Recap))

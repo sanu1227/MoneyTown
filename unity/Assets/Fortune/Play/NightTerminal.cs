@@ -68,7 +68,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.41f);
             if(ShowPeaks && (uint)peakSeat<s.Count) { PeakPair(); return; }
             bool found=n.Scored && nightPaid==n.Settled && HasNewRecords;
-            if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
+            if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Parade!=0?"행진 성공!":n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
             else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
             else NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end],found?455:762);
             if(found) ResultFindings();
@@ -118,7 +118,7 @@ namespace Sillyeok
             }
 
             Paper(685,142,861,587,Indigo);
-            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Booth!=0?"부스 기록    /    ":n.Detour!=0?"샛길 기록    /    ":"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
+            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Parade!=0?"퍼레이드 기록    /    ":n.Booth!=0?"부스 기록    /    ":n.Detour!=0?"샛길 기록    /    ":"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
             ui.Words(ShowPeaks?"직원별 명장면":"오늘의 폐장조",723,257,185,62,26,Sun,Left);
             if(n.Carries) Button("nightCarry","F10  인계품 "+n.OpenedCases+"/5",907,264,169,48,Milk,19);
             for(int j=0;j<H.Columns;j++) {

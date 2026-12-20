@@ -91,7 +91,7 @@ namespace Sillyeok
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
                 float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
                 float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
-                float sway=n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?13:33;
+                float sway=n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?13:33;
                 float exit=finalHit?Mathf.Clamp((side<0?px:1600-px)-126,0,123):574;
                 float x=px+side*(approach*246+leave*exit)+(wave*sway+side*impact*43)*drift;
                 float y=py+Mathf.Cos(phase*.56f)*10*drift;
@@ -117,7 +117,7 @@ namespace Sillyeok
                 }
                 unitOpacity[i]=(1-fade)*(1-leave)*(1-approach*(swap?1:.62f));
                 cast[BossSlot+i]=new Figure {
-                    Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling?side<0:side>0,
+                    Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling?side<0:side>0,
                     Lift=leap+drift*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt,
                     Tint=impact>0 && beat.Age<1.5f && feedback>0?0xffa898:White
                 };
@@ -236,6 +236,7 @@ namespace Sillyeok
             if(hp>0 && n.Goal==StreetGoal.Burst)
                 ui.Oval(x,y,w*.92f,w*.19f,0xff6b28,4,fade);
             ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f);
+            if(n.Goal==StreetGoal.Cars && hp>0) ParadeCar(x,y,w,fade,beat);
             if(hp<=0 || beat.Prize==i) return;
             BandPatch(i,x,y-f.Lift,w,fade);
             if(n.Booth!=0) BoothMarker(i,x,y-f.Lift,w,fade,beat);
@@ -296,6 +297,7 @@ namespace Sillyeok
         {
             BandBurst();
             if(beat.Hit!=null) PopBalloons(beat);
+            if(Trip.Parade!=0) ParadeHit(beat);
             if(Trip.Booth!=0) BoothHit(beat);
             var p=Trip.Pack;
             if(!Replay && (!TurnFight || visibleTurn.Preparing) && game.Actor<0 && StreetWindup) {

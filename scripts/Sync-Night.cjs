@@ -20,7 +20,7 @@ assert(sections.every(s=>s.zones.length===5));
 assert(zones.every(z=>z.fights.length===4));
 for (const table of [parts, fights]) assert.equal(new Set(table.map(row=>row[0])).size, table.length);
 const goals = streetGoals.map(g=>g[0]), floors = streetFloors.map(f=>f[0]);
-assert.equal(goals.join('/'), 'Sweep/Waves/Keys/Rush/Burst/Boss/Balloons/Circuit/Tail/Meter/Bell/Claw/Flip/Darts/Bowling/Tug');
+assert.equal(goals.join('/'), 'Sweep/Waves/Keys/Rush/Burst/Boss/Balloons/Circuit/Tail/Meter/Bell/Claw/Flip/Darts/Bowling/Tug/Relay/Flowers/Cars/Wave/Drums/Misfire');
 assert.equal(floors.join('/'), 'Walk/Spring/Drift/Ice/Belt/Wind');
 for (const z of zones) {
   assert(floors.includes(z.floor));
@@ -106,6 +106,9 @@ assert(props.length===30 && props.every(n=>n>=0));
 const visitors = logic('VisitorTicket');
 assert.match(visitors,/Envelope=191, Guests=6, Cases=4, Faces=100/);
 assert.deepEqual(pack.match(/enum StreetGoal \{([^}]+)\}/)[1].split(',').map(k=>k.trim()),Array.from(goals));
+const parades = logic('NightParade');
+assert.match(parades,/Count=6, Baton=1, Flower=2, Cars=3, Wave=4, Drums=5, Wrong=6/);
+assert.match(parades,/const int Bucket=10000000;/);
 const booth = logic('NightBooth');
 assert.match(booth,/Count=5, Chance=10, Street=1, Bullseye=7, Finish=2/);
 assert.match(booth,/Math\.Max\(0,setup\/Bucket-4\)/);
@@ -220,6 +223,9 @@ const printable={
     group:readArray('Group',16,work), skills:readArray('Names',16,work),
     lead:readArray('Lead',4,work), assist:readArray('Assist',4,work)
   },
+  parades: {
+    percent:readArray('Percent',7,parades), shouts:readArray('Shouts',7,parades)
+  },
   booths: {
     percent:[50,10,10,10,10,10], shouts:readArray('Shouts',6,booth)
   },
@@ -257,7 +263,7 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightDetour, NightBooth, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)

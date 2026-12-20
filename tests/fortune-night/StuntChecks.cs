@@ -67,7 +67,7 @@ internal static partial class NightChecks
                 var h=s.Latest;
                 if(h==null || h.At!=s.Now || !n.Mounted(h)) continue;
                 Check(n.Arrived && n.StuntTo==h.To && n.StuntDelta==h.Delta && n.StuntTeam==s.Team &&
-                    n.StuntEnemy==s.Enemy && n.StuntCharge==s.Charge,"exact ride receipt");
+                    n.StuntEnemy==(n.Parade>0?n.Pack.Life.Sum():s.Enemy) && n.StuntCharge==s.Charge,"exact ride receipt");
                 if(run<3) {
                     var copy=Wire.Decode<Frame>(Wire.Encode(s));
                     Check(copy.Night.Valid(copy) && copy.Night.Arrived,"resume on impact");

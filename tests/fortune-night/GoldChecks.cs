@@ -21,7 +21,7 @@ internal static partial class NightChecks
         Check(groups.SequenceEqual(new[]{7349996,200000,200000,200000,2000000,50000,4,0,0,0,0}),"group counts");
         Check(Math.Abs(GoldTicket.SpecialRate-.0650004)<1e-10,"gold rate");
 
-        int trips=0,inspected=0,passive=0,absorbed=0;
+        int trips=0,inspected=0,passive=0,absorbed=0,departed=0,previous=0;
         foreach(int count in new[]{2,3,4})
         foreach(int level in Shift.Order)
         for(int sample=0;sample<GoldStarts.Length;sample++)
@@ -33,7 +33,7 @@ internal static partial class NightChecks
                 new Match(seed,Heroes(count))).WithTurns(true,level);
             var s=m.State; var t=s.Turn;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
-                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,CarryRules=night,TrafficRules=night,ClauseRules=night,BandRules=night,TapeRules=night,VisitorRules=night,HabitRules=night,DetourRules=night,RecipeRules=night,MaskRules=night,RibbonRules=night,BoothRules=night,TransferRules=night,TandemRules=night,BonusRules=night,Level=level,Playing=true,
+                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,CarryRules=night,TrafficRules=night,ClauseRules=night,BandRules=night,TapeRules=night,VisitorRules=night,HabitRules=night,DetourRules=night,RecipeRules=night,MaskRules=night,RibbonRules=night,BoothRules=night,TransferRules=night,TandemRules=night,BonusRules=night,ParadeRules=night,Level=level,Playing=true,
                 Seats=Heroes(count).Select(k=>new Seat {Hero=k,Name="폐장조"+k,Online=true}).ToArray(),State=s};
             int guard=100000,actions=0;
             bool witnessed=false,reset=false;
@@ -41,6 +41,28 @@ internal static partial class NightChecks
                 if(s.Picking || s.Age==0 || t.At==s.Now || s.Latest?.At==s.Now || s.Phase==Phase.Result) {
                     Check(view.IsValid(),"gold view "+code+" "+night+" step="+t.Step+" phase="+s.Phase+" now="+s.Now+
                         " delta="+s.Latest?.Delta+" actor="+s.Actor+" r="+s.RoundKey+" c="+count);
+                    if(night && s.Latest is Impact h) {
+                        var n=s.Night;
+                        if(n.Parade>0 && n.Mounted(h) && h.To<0 && h.Delta>0 && s.Enemy==0 && h.At==s.Now) {
+                            Check(n.StuntEnemy==n.Pack.Life.Sum() && n.StuntEnemy>=h.Delta,"heal before exit");
+                            int saved=n.StuntEnemy; n.StuntEnemy=0;
+                            Check(!view.IsValid(),"departed enemies still had HP");
+                            n.StuntEnemy=saved;
+                            departed++;
+                        }
+                        var a=n.BonusAt(n.Leg);
+                        if(a.Seen && a.Matches(h) && t.Step==TurnStep.Showing && t.At==s.Now) {
+                            int now=a.To<0?s.Enemy:s.Team;
+                            if(now!=a.Left) {
+                                int slot=Array.IndexOf(n.BonusLog,a);
+                                Check(now-a.Left==(a.To<0?t.FoeChange:t.TeamChange),"new draw after coupon");
+                                n.BonusLog[slot].Left=now;
+                                Check(!view.IsValid(),"reject altered receipt after new ticket");
+                                n.BonusLog[slot]=a;
+                                previous++;
+                            }
+                        }
+                    }
                     inspected++;
                 }
                 if(s.RoundKey==0 && t.Draws==1 && !witnessed) {
@@ -89,6 +111,8 @@ internal static partial class NightChecks
             trips++;
         }
         Check(passive>0 && absorbed>0,"no passive sample "+passive+"/"+absorbed);
+        Check(previous>0 && departed>0,"late coupon or healed float coverage");
+        Console.WriteLine($"CARRY_HP_OK arrivals={departed} receipts={previous}");
         Console.WriteLine($"Gold · {GoldTicket.Range} faces · {trips} games · {inspected} states · {passive} carry, {absorbed} other turns");
     }
 }

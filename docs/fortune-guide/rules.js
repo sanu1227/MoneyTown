@@ -594,17 +594,62 @@ function habitForecast(code, second, third, key, first, low, charge) {
 // The first fifty faces keep the original road. Game and guide use the
 // same hundredths of the setup roll, independently on each street.
 function detourAt(station, face, booth = false) {
+  return streetAt(station,face,booth ? 1 : 2);
+}
+
+function streetAt(station, face, street) {
+  if (!Number.isInteger(street) || street < 0 || street > 2) throw new RangeError('street');
   if (!Number.isInteger(face) || face<1 || face>100) throw new RangeError('1–100');
-  const { percent, shouts } = booth ? turnTickets.booths : turnTickets.detours;
+  const { percent, shouts } = [turnTickets.parades,turnTickets.booths,turnTickets.detours][street];
   let start = 1;
   for (const [sign, count] of percent.entries()) {
     if (face < start+count) {
-      const goal = sign ? streetGoals[(booth ? 10 : 5)+sign] : streetGoals.find(row => row[0]===station.goals[booth ? 1 : 2]);
+      const goal = sign ? streetGoals[[15,10,5][street]+sign] : streetGoals.find(row => row[0]===station.goals[street]);
       return { sign, goal, range: [start, start+count-1], banner: shouts[sign] };
     }
     start += count;
   }
   throw new Error('Missing sign');
+}
+
+function paradeScene(sign) {
+  switch(sign) {
+    case 1: return [
+      ['건우 · 1 / 3', '건우가 먼저 한 대! 바통을 받았어.'],
+      ['건우 · 1 / 3', '건우가 한 번 더 쳤어. 아직 주자가 같아.'],
+      ['해나 · 2 / 3', '해나가 적에게 피해를 줘서 바통을 넘겨받았어.'],
+      ['건우 · 3 / 3', '다시 건우 차례. 두 명으로도 충분해.']
+    ];
+    case 2: return [
+      ['한 송이 · 1 / 6', '시후가 적에게 피해 5를 줬어. 한 번에 한 칸이야.'],
+      ['네 송이 · 4 / 6', '보리가 그 적을 2만큼 회복시켰어. 꽃이 세 송이 폈어!'],
+      ['네 송이 · 4 / 6', '아군 회복! 이미 최대 체력이어서 꽃은 그대로야.'],
+      ['활짝 · 6 / 6', '적이 또 회복했어. 마지막 두 칸까지 다 찼어!']
+    ];
+    case 3: return [
+      ['A · B · C · D', '네 대가 순서대로 달려. 남은 체력은 3, 1, 2, 1이야.'],
+      ['A · C · D', 'A가 1을 잃고 옆 차 B도 1을 잃어서 멈췄어.'],
+      ['A · C', 'C가 1을 잃고 D도 멈췄어. 이제 남은 체력은 A가 2, C가 1.'],
+      ['운행 끝', 'A를 2만큼 쳤어. 비어 있는 B를 지나 C도 마지막 1을 잃었어.']
+    ];
+    case 4: return [
+      ['첫 타', '보리의 공격으로 적 체력이 2 줄었어.'],
+      ['2연쇄', '적이 반격해서 팀 체력이 3 줄었어.'],
+      ['3연쇄', '이어진 효과가 적을 1 회복했어. 세 번째 타격이라 통과!']
+    ];
+    case 5: return [
+      ['첫 소리 · 2', '건우가 적 체력을 2 깎았어.'],
+      ['다시 · 3', '해나가 같은 적에게 3을 줘서 기다리는 숫자가 바뀌었어.'],
+      ['그대로 · 3', '방어막이 전부 막아 피해 0. 이번 타격은 건너뛰어.'],
+      ['3 · 3', '보리가 적 체력을 3 채웠어. 부호가 달라도 짝이 맞아!']
+    ];
+    case 6: return [
+      ['팀 체력 8', '적이 때린 건 우리 실수가 아니야.'],
+      ['팀 체력 8', '건우가 적을 맞혔어. 길이 계속 막혀 있어.'],
+      ['팀 체력 6', '시후가 자기 발을 찍었어. 다행히 체력이 남아서 통과!']
+    ];
+    default: throw new RangeError('parade');
+  }
 }
 
 // Short worked examples, not selectable moves in the game. Compute the

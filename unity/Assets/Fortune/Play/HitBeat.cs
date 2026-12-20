@@ -118,6 +118,9 @@ namespace Sillyeok
             // The crane holds a specific enemy. A splash can win the toy
             // while the direct victim still gets the normal finishing throw.
             var n=frame.Night;
+            // Clearing an objective sends the entire pack offscreen. Until
+            // the contact lands it is still here, even on a winning heal.
+            if(Finisher && Age<0 && n!=null && !n.Boss && Enemy==0) Enemy=n.Pack.Total;
             Prize=Finisher && Age>=0 && n!=null && n.Goal==StreetGoal.Claw && n.SignScore==4?
                 n.PrizeAt(Hit.At):-1;
             direct=Prize<0?-1:n.Pack.Trail[Index].To;

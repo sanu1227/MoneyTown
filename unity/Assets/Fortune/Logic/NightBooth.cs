@@ -38,7 +38,7 @@ namespace Sillyeok
         // for the route, armband history and a resumed room after a boss.
         public int StallAt(int leg) => (Stalls>>(leg*3))&7;
         public int Booth => Round==NightBooth.Street?StallAt(Leg):0;
-        public bool SingleStreet => IsStreetTrial && (Booth>0 || Detour>0);
+        public bool SingleStreet => IsStreetTrial && (Parade>0 || Booth>0 || Detour>0);
 
         internal void PostBooth()
         {

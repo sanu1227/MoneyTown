@@ -40,8 +40,8 @@ namespace Sillyeok
         {
             nightSheet=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
-            if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialBooth=trialSign=0; }
-            if(next==Page.NightHome || next==Page.Home) boothChoice=signChoice=0;
+            if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialParade=trialBooth=trialSign=0; }
+            if(next==Page.NightHome || next==Page.Home) paradeChoice=boothChoice=signChoice=0;
             if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
             if(next==Page.NightHome || next==Page.Journal) journal?.Reload();
         }
@@ -137,6 +137,9 @@ namespace Sillyeok
             bool back=Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1);
             if(page==Page.Home && !albumOpen && film==null && Down(KeyCode.N)) { Activate("nightHome"); return true; }
             if(page==Page.Journal) {
+                if(journalTab==2 && (Down(KeyCode.A) || back && paradeChoice!=0)) {
+                    Activate("nightParades"); return true;
+                }
                 if(journalTab==2 && (Down(KeyCode.B) || back && boothChoice!=0)) {
                     Activate("nightBooths"); return true;
                 }
@@ -202,12 +205,12 @@ namespace Sillyeok
                 return;
             }
             if(id=="nightPickRoad" && page==Page.NightHome) {
-                journalTab=2; journalItem=journalPage=boothChoice=signChoice=0;
+                journalTab=2; journalItem=journalPage=paradeChoice=boothChoice=signChoice=0;
                 Go(Page.Journal); return;
             }
             if(id=="nightPractice" && page==Page.Journal && journalTab==2) {
                 network=false; nightMode=true; bossTrial=false;
-                trialZone=5*journalPage+journalItem/4; trialSign=signChoice; trialBooth=boothChoice;
+                trialZone=5*journalPage+journalItem/4; trialSign=signChoice; trialBooth=boothChoice; trialParade=paradeChoice;
                 Go(Page.Draft); focus=selected; return;
             }
             if(id=="nightSolo" || id=="nightTrial") {
@@ -234,7 +237,7 @@ namespace Sillyeok
                 journalTab=journalPage=journalItem=0; Go(Page.Journal); return;
             }
             if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
-                journalTab=int.Parse(id.Substring(9)); boothChoice=signChoice=streetInfo=journalItem=focus=0;
+                journalTab=int.Parse(id.Substring(9)); paradeChoice=boothChoice=signChoice=streetInfo=journalItem=focus=0;
                 if(journalTab==7) { OpenDiscoveries(0); return; }
                 if(journalTab==6) { OpenStamps(0); return; }
                 journalPage=journalTab==5?LatestPost():0;
@@ -256,7 +259,7 @@ namespace Sillyeok
             }
             if(id.StartsWith("nightIndex",StringComparison.Ordinal)) {
                 streetInfo=0; journalItem=int.Parse(id.Substring(10));
-                if(journalTab==2 && journalItem%4!=AttractionColumn) boothChoice=signChoice=0;
+                if(journalTab==2 && journalItem%4!=AttractionColumn) paradeChoice=boothChoice=signChoice=0;
                 if(journalTab==7 && journalPage==4) ChooseFit();
                 return;
             }

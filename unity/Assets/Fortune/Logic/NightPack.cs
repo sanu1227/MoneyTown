@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Sillyeok
 {
     public enum StreetGoal { Sweep, Waves, Keys, Rush, Burst, Boss, Balloons, Circuit, Tail, Meter, Bell,
-        Claw, Flip, Darts, Bowling, Tug }
+        Claw, Flip, Darts, Bowling, Tug, Relay, Flowers, Cars, Wave, Drums, Misfire }
 
     // One contact per Frame.Hits entry, only for a street battle. Spill is the
     // mask of other bodies that each lost one HP on the same contact.
@@ -106,13 +106,20 @@ namespace Sillyeok
                     (h.To<0?!Present(c.To,h.At):c.To!=-1) || (c.To>=0 && c.By>=0 && c.By!=c.To)) return false;
                 if(h.Cause==Technique.NightSpecial?!Present(c.Cast,h.At):c.Cast!=-1) return false;
                 int spill=0;
-                if(c.To>=0 && h.Delta<0 && h.Cause!=Technique.Overtime &&
-                    ((h.From>=0 && (h.Double || h.Partner>=0)) || n.Scatter(c.To,Down[c.To]==h.At,h.At))) {
-                    for(int i=0;i<Count;i++) if(i!=c.To && Present(i,h.At)) spill|=1<<i;
+                if(c.To>=0 && h.Delta<0 && h.Cause!=Technique.Overtime) {
+                    int others=0;
+                    for(int i=0;i<Count;i++) if(i!=c.To && Present(i,h.At)) others|=1<<i;
+                    spill=Splash(n,h,c.To,others);
                 }
                 if(c.Spill!=spill) return false;
             }
             return true;
+        }
+
+        int Splash(NightState n,Impact h,int unit,int others)
+        {
+            if(h.From>=0 && (h.Double || h.Partner>=0) || n.Scatter(unit,Down[unit]==h.At,h.At)) return others;
+            return n.Goal==StreetGoal.Cars?NightParade.Bump(unit,others):0;
         }
 
         bool Present(int unit,int at) => (uint)unit<Count && Joined[unit]>=0 && Joined[unit]<at &&
@@ -191,9 +198,8 @@ namespace Sillyeok
                     h.Overflow=Math.Max(0,Life[i]+amount-cap);
                     Life[i]=after;
                     if(after==0) Down[i]=s.Now;
-                    if(change<0 && ((h.From>=0 && (h.Double || h.Partner>=0)) ||
-                        n.Scatter(i,after==0,s.Now))) {
-                        contact.Spill=live&~(1<<i);
+                    if(change<0) {
+                        contact.Spill=Splash(n,h,i,live&~(1<<i));
                         for(int j=0;j<Count;j++) if((contact.Spill&(1<<j))!=0) {
                             if(--Life[j]==0) Down[j]=s.Now;
                             change--;
@@ -218,13 +224,14 @@ namespace Sillyeok
         public int Front => FrontSize(Goal);
         public static int FrontSize(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Waves?2:
             goal==StreetGoal.Sweep || goal==StreetGoal.Rush || goal==StreetGoal.Tail ||
-            goal==StreetGoal.Meter || goal==StreetGoal.Bell || goal==StreetGoal.Flip || goal==StreetGoal.Darts?3:4;
+            goal==StreetGoal.Meter || goal==StreetGoal.Bell || goal==StreetGoal.Flip || goal==StreetGoal.Darts ||
+            goal==StreetGoal.Relay || goal==StreetGoal.Flowers || goal==StreetGoal.Wave?3:4;
         // All six possible pairs of numbered key bearers occur in public setups.
         static readonly int[] Pairs={3,5,9,6,10,12};
         public int Marks => Goal==StreetGoal.Keys?Pairs[Setup%6]:0;
         public int Objective => Marks!=0?Marks:(1<<Units)-1;
         public bool StreetCleared => !Boss && ((Pack.Gone&Objective)==Objective ||
-            (Detour>0 || Booth>0) && Progress(Pack.Gone,SignScore)==StreetNeed);
+            (Parade>0 || Detour>0 || Booth>0) && Progress(Pack.Gone,SignScore)==StreetNeed);
         public int UnitHP(int i)
         {
             // One sturdy pin and three lighter ones. The arrow moves if

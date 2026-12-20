@@ -137,8 +137,16 @@ namespace Sillyeok
                     for(int i=0;i<s.Hits.Count;i++) {
                         var h=s.Hits[i];
                         if(h.At!=a.At && (h.Root!=a.Root || h.Order!=1)) continue;
-                        if(!a.Matches(h) || i>0 && !a.Follows(s.Hits[i-1],Kits[a.Owner]) ||
-                            i==s.Hits.Count-1 && a.Left!=(a.To<0?s.Enemy:s.Team)) return false;
+                        if(!a.Matches(h) || i>0 && !a.Follows(s.Hits[i-1],Kits[a.Owner])) return false;
+                        if(i==s.Hits.Count-1) {
+                            // The next ticket may change both pools before
+                            // anyone acts. The receipt is the earlier total.
+                            int left=a.To<0?s.Enemy:s.Team;
+                            var t=s.Turn;
+                            if(a.At<t.At && (t.Step==TurnStep.Showing || t.Step==TurnStep.Acting))
+                                left-=a.To<0?t.FoeChange:t.TeamChange;
+                            if(a.Left!=left) return false;
+                        }
                         found=true;
                     }
                     if(!found && a.At>=s.Hits[0].At) return false;

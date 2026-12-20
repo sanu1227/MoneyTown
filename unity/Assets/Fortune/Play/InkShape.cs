@@ -289,6 +289,47 @@ namespace Sillyeok
             }
         }
 
+        // Two continuous strips. Separate rotated plates leave hairline gaps
+        // at each bend and stack several layers of alpha on a moving crest.
+        internal void Surf(float time,float impact)
+        {
+            if(mode==27 && tip.x==time && tip.y==impact) return;
+            tip=new Vector2(time,impact);
+            mode=27;
+            SetVerticesDirty();
+        }
+
+        void DrawSurf(VertexHelper mesh,Rect r)
+        {
+            const int steps=96;
+            const int rows=4;
+            for(int layer=0;layer<2;layer++) {
+                Color32 crest=new Color32(236,255,255,225);
+                Color32 face=layer==0?new Color32(35,226,244,180):new Color32(10,171,255,185);
+                Color32 deep=layer==0?new Color32(15,128,230,130):new Color32(32,68,208,84);
+                for(int k=0;k<=steps;k++) {
+                    float u=(float)k/steps;
+                    float edge=Mathf.Clamp01(11*Mathf.Min(u,1-u));
+                    float phase=layer*1.75f+u*16-tip.x*.185f;
+                    float height=(13+15*tip.y)*Mathf.Sin(phase)+4*Mathf.Sin(2*phase+.5f);
+                    float x=r.xMin+r.width*u;
+                    float y=r.center.y+33-34*layer+height;
+                    float w=edge*(4+Mathf.Sin(phase));
+                    float curl=edge*(4+3*Mathf.Cos(phase));
+                    int first=mesh.currentVertCount;
+                    mesh.AddVert(new Vector2(x+curl,y),crest,Vector2.zero);
+                    mesh.AddVert(new Vector2(x+curl,y-w),crest,Vector2.zero);
+                    mesh.AddVert(new Vector2(x+curl,y-w-2*edge),face,Vector2.zero);
+                    mesh.AddVert(new Vector2(x,y-edge*(49+height*.44f)),deep,Vector2.zero);
+                    if(k==0) continue;
+                    for(int i=first;i<first+rows-1;i++) {
+                        mesh.AddTriangle(i-rows,i,i-rows+1);
+                        mesh.AddTriangle(i-rows+1,i,i+1);
+                    }
+                }
+            }
+        }
+
         public void Set(int kind,float value)
         {
             if(kind==mode && value==amount) return;
@@ -300,6 +341,11 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==27) { DrawSurf(mesh,r); return; }
+            if(mode==26) {
+                new DuoArt(mesh,r,((Color32)color).a).Parade((int)amount);
+                return;
+            }
             if(mode==25) {
                 new DuoArt(mesh,r,((Color32)color).a).LuckyBag((int)amount);
                 return;

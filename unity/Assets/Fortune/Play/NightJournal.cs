@@ -162,17 +162,18 @@ namespace Sillyeok
                     ui.Box(x,y,160,103,picked?Sun:hot?Aqua:seen?Milk:Ink,7);
                     ui.Rival(enemy,x+80,y+75,136,69,false,seen||picked||hot?1:.48f);
                     if(won) ui.Oval(x+23,y+18,17,17,DeepSea);
+                    if(col==0) ui.ParadeIcon(paradeChoice,x+131,y+24,43,0,-8);
                     if(col==1) BoothIcon(boothChoice,x+131,y+24,39);
                     if(col==2) ui.DetourIcon(signChoice,x+132,y+23,43,8);
                     if(col==3) {
                         ui.Box(x+116,y+5,41,23,Berry,4);
                         ui.Words("보스",x+117,y+5,38,22,14);
                     }
-                    ui.Words(col==3?C.Stage[enemy]:col==1 && boothChoice>0?BoothName(boothChoice):col==2 && signChoice>0?SignName(signChoice):C.StreetNames[(int)C.Goals[enemy]],x+6,y+73,148,29,17,picked||hot||seen?Ink:White);
+                    ui.Words(col==3?C.Stage[enemy]:col==0 && paradeChoice>0?ParadeName(paradeChoice):col==1 && boothChoice>0?BoothName(boothChoice):col==2 && signChoice>0?SignName(signChoice):C.StreetNames[(int)C.Goals[enemy]],x+6,y+73,148,29,17,picked||hot||seen?Ink:White);
                 }
             }
             Paper(955,282,594,567,Milk);
-            if(AttractionColumn>0) { CatalogSigns(id/4); return; }
+            if(PickingAttraction) { CatalogSigns(id/4); return; }
             bool boss=id%4==3;
             ui.Words(C.Zone[id/4]+"   /   "+C.StreetNames[(int)C.Goals[id]],989,294,415,55,25,Indigo,Left);
             ui.Words(Notes.Defeated(id)?"승리":Notes.Visited(id)?"만남":"미방문",1396,294,114,55,20,Berry,Right);
@@ -199,9 +200,8 @@ namespace Sillyeok
                 }
                 ui.Words(C.StageRule[NightState.StreetArt(id,streetInfo)],989,685,528,75,21,DeepSea);
             }
-            Button("nightPractice","기본 세 길   ›",978,766,192,62,Sun,22);
-            Button("nightBooths","B   놀이 부스",1177,766,182,62,Aqua,21);
-            Button("nightDetours","D   샛길",1366,766,156,62,Aqua,21);
+            Button("nightPractice","기본 세 길  ›",978,766,156,62,Sun,21);
+            for(int i=0;i<3;i++) Button(StreetPages[i],StreetShortcuts[i],1141+i*130,766,123,62,Aqua,21);
         }
 
         void CatalogPins()

@@ -1123,6 +1123,7 @@ namespace Sillyeok
                 else if(Arg("ribbons")=="yes") yield return CheckRibbons();
                 else if(Arg("masks")=="yes") yield return CheckMasks();
                 else if(Arg("recipes")=="yes") yield return CheckMenuTrials();
+                else if(Arg("parades")=="yes") yield return CheckParadePlay();
                 else if(Arg("booths")=="yes") yield return CheckDetours(true);
                 else if(Arg("detours")=="yes") yield return CheckDetours();
                 else yield return CheckNight();
