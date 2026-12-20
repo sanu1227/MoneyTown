@@ -193,13 +193,13 @@ namespace Sillyeok
 
         void QuickCallout(HitBeat beat,float wind)
         {
-            var h=beat.Hit;
-            bool show=beat.Caption;
-            if(!show && (!game.Spotlight || wind<2)) return;
+            if(beat.Caption) { HitHeadline(beat); return; }
+            if(beat.Hit!=null && !beat.Landed || !game.Spotlight || wind<2) return;
             ui.Badge(445,90,710,56,Ink,10);
-            string line=show?Describe(h):
-                game.Cause==Technique.Overtime?"끝장 추첨!":NameOf(game.Actor)+"   "+(game.Double?"두 배!":Technique.Name(game.Cause));
-            ui.Words(line,465,91,670,50,23,show?h.Blunder?Coral:Aqua:Sun);
+            string line=game.Cause==Technique.Overtime?"끝장 추첨!":
+                game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
+                NameOf(game.Actor)+"   "+(game.Double?"두 배!":Technique.Name(game.Cause));
+            ui.Words(line,465,91,670,50,23,Sun);
         }
 
         bool PreviousTurn(TurnState t,TurnReadout readout)

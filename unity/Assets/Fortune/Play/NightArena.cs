@@ -123,16 +123,19 @@ namespace Sillyeok
             var n=Trip;
             string line=null;
             int accent=Sun;
+            if(TurnFight && !beat.Recap) {
+                if(beat.Caption) { HitHeadline(beat); return; }
+                if(h!=null && !beat.Landed) return;
+            }
             if(beat.Recap) {
                 if(n.IsStreetTrial) line=game.Enemy==0?"길을 열었어!":"팀 체력 소진!";
                 else if(n.IsRehearsal) line=game.Enemy==0?"보스 연습 성공!":"연습 끝! 또 뽑아 볼까?";
                 else if(n.Final) line=game.Enemy==0?"막차 탑승!":"막차가 떠났다!";
                 else if(n.Boss) line=game.Enemy==0?"승차권 +1    /    급출발 자해 확률 "+n.CrashChance+"%":"표를 놓쳤어! 다음 구간으로";
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
-            } else if(beat.Caption && (TurnFight || h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
+            } else if(beat.Caption && (h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
                 string from=h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
-                string what=ClauseHit(h)?ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First]:h.Combo>0?DamageLabel(h):h.Double?"두 배":TurnFight && h.Order==0 && h.Source==0 && h.Partner<0 && h.Verb>=5?
-                    Gestures[h.Verb-5]:DamageLabel(h);
+                string what=h.Combo>0?DamageLabel(h):h.Double?"두 배":DamageLabel(h);
                 line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+SideName(h)+" "+StrikeValue(h);
                 if(Street && n.Pack.Trail[beat.Index].Spill!=0)
                     line=from+"    "+(h.Partner>=0?"합동기":h.Double?"두 배":"줄폭죽")+"   ·   "+

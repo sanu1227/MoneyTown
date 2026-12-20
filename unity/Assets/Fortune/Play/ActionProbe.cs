@@ -6,6 +6,8 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        Impact headlineShown;
+
         IEnumerator CheckActions()
         {
             var end=new WaitForEndOfFrame();
@@ -13,7 +15,8 @@ namespace Sillyeok
             selected=2;
             trialRoutes=new NightRoutes(17021);
             int stamps=0,arrivals=0,visible=0;
-            bool heal=false,misfire=false,duet=false,echo=false;
+            bool heal=false,misfire=false,duet=false,echo=false,gift=false,trigger=false;
+            int lines=0;
             for(int scene=0;scene<3;scene++) {
                 nightMode=scene!=0;
                 trialZone=scene==1?6:-1;
@@ -41,6 +44,7 @@ namespace Sillyeok
                     if(game.Latest!=old && game.Latest!=null && game.Latest.Cause!=Technique.Overtime) {
                         yield return end;
                         if(observed==0) Shot("air"+scene);
+                        CheckThat(headlineShown==null,"no headline in flight");
                         CheckThat(Present==game.Now && !visibleTurn.Preparing && visibleTurn.Receiver< -1 &&
                             visibleTurn.Actor==game.Latest.From,"hidden until contact scene="+scene+" frame="+game.Now+" render="+Present+
                             " shot="+game.Latest.At+" actual="+visibleTurn.Actor+"/"+visibleTurn.Receiver+" expected="+game.Latest.From+
@@ -52,6 +56,18 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(visibleTurn.Actor==h.From && visibleTurn.Partner==h.Partner &&
                         visibleTurn.Hit(h.To),"one visible contact");
+                    if(headlineShown!=null) {
+                        CheckThat(headlineShown==h,"source and result of this hit");
+                        if(!trigger && OnNight && StrikeValue(h)=="발동") {
+                            CheckThat(ContactSignal(h)==FloorSignal.Trigger,"status trigger distinct from block");
+                            Shot("trigger");
+                            trigger=true;
+                        }
+                        int swing=h.To<0?-h.Delta:h.Delta;
+                        CheckThat(ResultInk(h)==(swing>0?Board.Aqua:swing<0?Coral:Board.Slate),"color by team outcome");
+                        lines++;
+                        if(!gift && h.To<0 && h.Delta>0) { Shot("gift"); gift=true; }
+                    } else CheckThat(scene>0,"all quick hits have headlines");
                     if(observed<3) Shot("impact"+scene+"-"+observed);
                     if(!heal && h.Delta>0) { Shot("heal"); heal=true; }
                     if(!misfire && h.From!=h.To && h.To>=0 && h.Blunder) { Shot("misfire"); misfire=true; }
@@ -67,8 +83,8 @@ namespace Sillyeok
                     observed++; visible++;
                 }
             }
-            CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
-            Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3");
+            CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet && gift && trigger && lines>=32,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
+            Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }
     }
 }

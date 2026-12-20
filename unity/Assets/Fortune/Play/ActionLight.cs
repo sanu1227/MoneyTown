@@ -3,7 +3,7 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    internal enum FloorSignal { Turn, Hurt, Recover, Stop }
+    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger }
 
     internal readonly partial struct DuoArt
     {
@@ -12,7 +12,7 @@ namespace Sillyeok
         internal void FloorMark(FloorSignal signal)
         {
             bool lead=signal==FloorSignal.Turn;
-            int accent=lead?Sun:signal==FloorSignal.Hurt?0xff694b:signal==FloorSignal.Recover?0x8cffac:Sky;
+            int accent=lead || signal==FloorSignal.Trigger?Sun:signal==FloorSignal.Hurt?0xff694b:signal==FloorSignal.Recover?0x8cffac:Sky;
             Vector2 At(int i,float r) {
                 var p=circle[i%24];
                 return new Vector2(61*p.x*r,11*p.y*r);
@@ -39,7 +39,11 @@ namespace Sillyeok
                     Disk(p,14,Ink);
                     Disk(p,11,accent);
                     var u=signal==FloorSignal.Hurt?new Vector2(.8f,.6f):Vector2.right;
-                    if(signal==FloorSignal.Stop) {
+                    if(signal==FloorSignal.Trigger) {
+                        Box(p,Vector2.up,8,1.6f,Ink);
+                        Box(p,new Vector2(.866f,.5f),8,1.6f,Ink);
+                        Box(p,new Vector2(.866f,-.5f),8,1.6f,Ink);
+                    } else if(signal==FloorSignal.Stop) {
                         Box(p-Vector2.right*3,Vector2.up,6,1.65f,Ink);
                         Box(p+Vector2.right*3,Vector2.up,6,1.65f,Ink);
                     } else {
@@ -72,7 +76,13 @@ namespace Sillyeok
             if(lead>=-1 && source>=0 && (!landed || receiver!=source)) Accent(source,FloorSignal.Turn);
             int partner=visibleTurn.Partner;
             if(partner>=0 && (!landed || partner!=receiver)) Accent(partner,FloorSignal.Turn);
-            if(landed) Accent(receiver,beat.Hit.Delta<0?FloorSignal.Hurt:beat.Hit.Delta>0?FloorSignal.Recover:FloorSignal.Stop);
+            if(landed) Accent(receiver,ContactSignal(beat.Hit));
+        }
+
+        FloorSignal ContactSignal(Impact h)
+        {
+            if(h.Delta!=0) return h.Delta<0?FloorSignal.Hurt:FloorSignal.Recover;
+            return OnNight && h.Blocked==0 && h.Overflow==0 && h.Raw>=0?FloorSignal.Trigger:FloorSignal.Stop;
         }
 
         void Accent(int slot,FloorSignal sign)

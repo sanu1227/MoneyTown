@@ -192,6 +192,9 @@ namespace Sillyeok
         {
             var h=beat.Hit;
             visibleTurn=TurnFight?new TurnReadout(game,beat):default;
+#if FESTIVAL_PROBE
+            headlineShown=null;
+#endif
             StageCast(beat,tick,wind);
             var push=Vector2.right;
             var point=Vector2.zero;
