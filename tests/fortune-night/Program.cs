@@ -19,6 +19,7 @@ internal static partial class NightChecks
     {
         if(args.Length==2 && args[0]=="--journal-curve") { JournalCurve(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--stamps") { CheckSouvenirs(); StampChecks(); DiscoveryChecks(); return; }
+        if(args.Length==2 && args[0]=="--highlights") { HighlightGames(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--transfer-cast") { CastTransfers(); return; }
         if(args.Length==2 && args[0]=="--transfers") { TransferGames(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--ribbons") { CheckRibbons(int.Parse(args[1])); return; }
@@ -83,6 +84,7 @@ internal static partial class NightChecks
         CheckMasks(1);
         CheckRibbons(4);
         TransferGames(18);
+        HighlightGames(18);
         CheckSignals();
         CheckClauses();
         BandChecks(120);

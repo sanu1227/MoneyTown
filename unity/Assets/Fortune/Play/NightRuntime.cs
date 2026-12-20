@@ -61,7 +61,7 @@ namespace Sillyeok
             if(nightId!=n.Id) {
                 if(n.Scored) ClearDiscoveries();
                 nightId=n.Id; nightKey=nightPiece=nightUnlock=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
-                nightPhoto=false;
+                nightPhoto=false; peakSeat=-1; printedPeaks=0;
                 nightSeat=me; nightSlot=0; nightTab=0;
             }
             if(nightKey!=n.Key) {
@@ -112,7 +112,7 @@ namespace Sillyeok
             baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
             historyOpen=false;
-            if(show) { nightSeat=me; nightTab=0; }
+            if(show) { nightSeat=ShowPeaks && peakSeat>=0?peakSeat:me; nightTab=0; }
             buffered=focus=0;
             ClearChoices(options);
         }
@@ -171,6 +171,7 @@ namespace Sillyeok
             if(!OnNight) return false;
             if(ReadSheetKeys(Down,Held)) return true;
             if(ReadingNight) { Navigate(pos,false); return true; }
+            if(PeakKeys(Down)) return true;
             if(!InFight && Down(KeyCode.Tab) || Down(KeyCode.I) && (!InFight || keys.Owner(KeyCode.I)<0)) {
                 NightSheet(true); return true;
             }
@@ -262,6 +263,7 @@ namespace Sillyeok
             if(id=="nightRoll" && !network && Trip.CanReroll && CanRead) {
                 Practice(); return;
             }
+            if(id.StartsWith("nightPeak",StringComparison.Ordinal)) { PeakAction(id); return; }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
             if(id=="nightCarry" && HasCarry) {
                 NightSheet(true); nightTab=7; caseView=-1; return;

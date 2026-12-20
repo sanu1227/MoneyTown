@@ -93,6 +93,7 @@ namespace Sillyeok
                 s.Phase=Phase.Result;
                 s.Since=s.Now;
                 s.Won=s.Enemy==0;
+                CloseHighlights();
                 s.PresentAward(tickets);
                 return;
             }
@@ -116,7 +117,10 @@ namespace Sillyeok
             s.Hits.Add(hit);
             s.Turn?.Register(hit);
             s.Night.NoteRide(s,hit);
-            if(trialHits==null) Outtake.Save(s,hit);
+            if(trialHits==null) {
+                TallyHighlights(hit);
+                Outtake.Save(s,hit);
+            }
             s.Night.NoteWork(s,hit);
             s.Best=Math.Max(s.Best,s.Streak+1);
             if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }

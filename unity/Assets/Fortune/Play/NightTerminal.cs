@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using static Sillyeok.Board;
 using C=Sillyeok.NightCatalog;
+using H=Sillyeok.NightHighlight;
 
 namespace Sillyeok
 {
@@ -65,6 +66,7 @@ namespace Sillyeok
             if(n.IsStreetTrial) DrawRoad();
             else ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
+            if(ShowPeaks && (uint)peakSeat<s.Count) { PeakPair(); return; }
             bool found=n.Scored && nightPaid==n.Settled && HasNewRecords;
             if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
             else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
@@ -117,27 +119,44 @@ namespace Sillyeok
 
             Paper(685,142,861,587,Indigo);
             if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Booth!=0?"부스 기록    /    ":n.Detour!=0?"샛길 기록    /    ":"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
-            ui.Words("오늘의 폐장조",729,256,224,67,31,Sun,Left);
-            if(n.Carries) Button("nightCarry","F10  인계품 "+n.OpenedCases+"/5",946,265,190,48,Milk,19);
-            ui.Words("상대 피해",1142,266,110,49,21,Milk);
-            ui.Words("오발",1264,266,110,49,21,Milk);
-            ui.Words("팀 회복",1382,266,111,49,21,Milk);
-            Dashes(726,332,769,Slate);
+            ui.Words(ShowPeaks?"직원별 명장면":"오늘의 폐장조",723,257,185,62,26,Sun,Left);
+            if(n.Carries) Button("nightCarry","F10  인계품 "+n.OpenedCases+"/5",907,264,169,48,Milk,19);
+            for(int j=0;j<H.Columns;j++) {
+                int col=PeakOrder[j];
+                ui.Words(PeakLabels[col],1086+j*105,263,103,52,21,H.Helps(col)?Aqua:Coral);
+            }
+            Dashes(722,328,786,Slate);
             float row=Math.Min(140,355f/s.Count);
             for(int i=0;i<s.Count;i++) {
-                float y=350+i*row+(row-88)*.5f;
+                float y=348+i*row+(row-88)*.5f;
                 var p=s.Players[i];
                 var k=n.Kits[i];
-                ItemIcon(k.Items[1],763,y+39,65,false,-7);
-                ui.Words((i==me?"나 · ":"")+NameOf(i),815,y+1,303,39,24,i==me?Sun:White,Left);
+                bool peek=ShowPeaks && Area("nightPeak"+i,711,y-7,806,86);
+                if(ShowPeaks) {
+                    ui.Box(711,y-6,804,83,peek?Sun:Ink,8,peek?1:.59f);
+                    ui.Box(713,y+1,40,68,peek?Ink:i==me?Sun:Slate,6);
+                    ui.Words((i+1).ToString(),712,y+1,42,65,24,peek?White:Ink);
+                }
+                ItemIcon(k.Items[1],ShowPeaks?792:761,y+35,60,false,-7);
+                float start=ShowPeaks?833:802;
+                ui.Words((i==me?"나 · ":"")+NameOf(i)+(ShowPeaks?"   ›":""),start,y-1,1076-start,40,24,
+                    peek?Ink:i==me?Sun:White,Left);
                 string detail=k.Form>=0?C.Form[k.Form]:C.Label(k.Items[1]);
                 if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
                 else if(k.MixCount>0) detail+="   "+NightMix.Label(NightMix.Code(k))+" ×"+k.MixCount;
-                ui.Words(detail,815,y+40,305,31,18,Aqua,Left);
-                ui.Words(p.Dealt.ToString(),1142,y+7,110,56,28,White);
-                ui.Words(p.Friendly.ToString(),1264,y+7,110,56,28,0xffad9a);
-                ui.Words(p.Saved.ToString(),1382,y+7,111,56,28,Aqua);
+                ui.Words(detail,start,y+38,1080-start,31,18,peek?Indigo:Slate,Left);
+                for(int j=0;j<H.Columns;j++) {
+                    int col=PeakOrder[j];
+                    ui.Words(p.Stat(col).ToString(),1086+j*105,y+6,103,55,28,peek?Ink:H.Helps(col)?Aqua:Coral);
+                }
             }
+            ShiftFooter();
+            if(!n.IsRehearsal) RouteLine(714,164,799);
+        }
+
+        void ShiftFooter()
+        {
+            var s=game;
             if(s.Turn!=null) {
                 var t=s.Turn;
                 bool hit=Area("turnGuide",80,730,t.CutCount>0?1214:1440,46);
@@ -148,13 +167,13 @@ namespace Sillyeok
                 if(t.CutCount>0) Button("turnCut","F5   블랙박스",1300,729,220,44,Aqua,20);
             }
             NightEndButtons();
-            if(!n.IsRehearsal) RouteLine(714,164,799);
             if(!journal.Writable) SaveNotice();
         }
 
         void NightEndButtons()
         {
-            Button("nightSheet","Tab   직원증",51,783,242,71,Milk,24);
+            string badge=ShowPeaks && peakSeat>=0?Shorten(NameOf(peakSeat),4)+" 직원증":"직원증";
+            Button("nightSheet","Tab   "+badge,51,783,242,71,Milk,24);
             if(network) {
                 var mine=room.Seats[me];
                 int back=0,ready=0,online=0;

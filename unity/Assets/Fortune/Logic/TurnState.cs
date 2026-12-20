@@ -187,6 +187,10 @@ namespace Sillyeok
             return Gilded==GoldTicket.Double?(uint)(StandIn-1)<count:StandIn==0;
         }
 
+        internal bool SawSpecial(int code) => SeenMask(code) || SeenVisitor(code) || SeenClause(code) ||
+            SeenSignal(code) || SeenGold(code) ||
+            BlackTicket.Is(code) && (BlackMask&(1<<(code-BlackTicket.First)))!=0;
+
         public static bool Valid(Frame s)
         {
             // A protocol-6 quick host predating turns omits this field.
@@ -221,7 +225,7 @@ namespace Sillyeok
                 (t.Picking && (t.TimedOut!=0 || t.Seconds<=0))) return false;
             for(int i=0;i<4;i++) {
                 bool used=i<t.SpecialCount;
-                if(((uint)t.Rare[i]>TurnTable.Rare && !t.SeenMask(t.Rare[i]) && !t.SeenVisitor(t.Rare[i]) && !t.SeenClause(t.Rare[i]) && !t.SeenSignal(t.Rare[i]) && !t.SeenGold(t.Rare[i]) && !(BlackTicket.Is(t.Rare[i]) && (t.BlackMask&(1<<(t.Rare[i]-BlackTicket.First)))!=0)) || (t.Rare[i]>0)!=used ||
+                if(((uint)t.Rare[i]>TurnTable.Rare && !t.SawSpecial(t.Rare[i])) || (t.Rare[i]>0)!=used ||
                     (uint)t.Where[i]>s.RoundKey || (uint)t.When[i]>t.Id || (t.When[i]!=0)!=used) return false;
             }
             if((MaskTicket.Is(t.Stub) || VisitorTicket.Is(t.Stub) || ClauseTicket.Is(t.Stub) || SignalTicket.Is(t.Stub) || GoldTicket.Is(t.Stub) || BlackTicket.Is(t.Stub) || t.Stub>0 && t.Stub<=TurnTable.Rare) &&
