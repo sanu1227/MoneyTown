@@ -17,7 +17,7 @@ namespace Sillyeok
         {
             for(int i=turnJournal.Count-1;i>=0;i--) {
                 var h=turnJournal[i];
-                if(h==null || h.From!=seat || h.Drawn<=0 || h.Drawn>C.SuitBase) continue;
+                if(h==null || h.From!=seat || h.Drawn<=0 || h.Drawn>C.SuitBase && !NightRecipe.Is(h.Drawn-1)) continue;
                 if(beat.Hit!=null && !beat.Landed && h.At>=beat.Hit.At) continue;
                 return h;
             }
@@ -25,13 +25,13 @@ namespace Sillyeok
         }
 
         static string DrawRate(int size) => size==1?"100%":size==2?"50%":"1/3";
-        static int CardFamily(int code) => code>=C.FormBase?(code-C.FormBase)/2:code/C.PerFamily;
+        static int CardFamily(int code) => NightRecipe.Is(code)?(code-NightRecipe.Start)/3:code>=C.FormBase?(code-C.FormBase)/2:code/C.PerFamily;
         string PocketLine(NightKit k)
         {
             if(k.Ultimate(Trip.Boss)) return "다음   궁극기";
             int count=C.Bits(k.Hand);
             if(count!=1) return "손패 "+count+"장   ·   각 "+DrawRate(count);
-            return "다음   "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3));
+            return "다음   "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3,Trip.Recipes));
         }
 
         // Stamp the item beside its owner. A follow-up may be intercepted or
@@ -78,14 +78,14 @@ namespace Sillyeok
             int col=0;
             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
                 float x=left+stride*col++,w=stride-10;
-                int code=k.CardCode(slot),family=CardFamily(code);
+                int code=k.CardCode(slot,Trip.Recipes),family=CardFamily(code);
                 bool form=code>=C.FormBase;
                 ui.Box(x+5,276,w,237,Milk,8);
                 ui.Box(x+5,276,w,7,Tints[family],2);
                 ui.Oval(x+76,343,97,97,Ink);
                 ui.Oval(x+76,343,87,87,Tints[family]);
                 ui.Item(code,x+76,343,96,1,-6);
-                ui.Words(form?"변형   /   "+C.SlotName[slot]:C.SlotName[slot]+"   /   "+C.Family[family],
+                ui.Words(NightRecipe.Is(code)?"비밀 메뉴   /   "+C.Family[family]:form?"변형   /   "+C.SlotName[slot]:C.SlotName[slot]+"   /   "+C.Family[family],
                     x+146,293,w-248,40,19,Indigo,Left);
                 ui.Box(x+w-91,295,78,38,form?Sun:Indigo,7);
                 ui.Words(DrawRate(count),x+w-88,293,72,40,21,form?Ink:Milk);

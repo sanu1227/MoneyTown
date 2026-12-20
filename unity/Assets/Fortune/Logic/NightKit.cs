@@ -36,6 +36,7 @@ namespace Sillyeok
             if(code<SuitBase) return Form[code-FormBase];
             if(code<MachineBase) return Suit[(code-SuitBase)/2]+(code%2==0?" 2세트":" 3세트");
             if(code<Rival) return Machine[code-MachineBase];
+            if(NightRecipe.Is(code)) return NightRecipe.Label(code);
             if(NightHabit.Is(code)) return NightHabit.Label(code);
             if(NightCarry.Is(code)) return NightCarry.Names[code-NightCarry.Start];
             if(NightMix.Is(code)) return NightMix.Label(code);
@@ -43,6 +44,7 @@ namespace Sillyeok
         }
         public static string Info(int code)
         {
+            if(NightRecipe.Is(code)) return NightRecipe.Detail(code);
             if(NightHabit.Is(code)) return NightHabit.Detail(code);
             if(NightCarry.Is(code)) return NightCarry.Bonus[(code-NightCarry.Start)/5];
             if(NightMix.Is(code)) return NightMix.Detail(code);
@@ -123,11 +125,20 @@ namespace Sillyeok
         // Public options, never the next random draw. A double attack bypasses
         // the boss opener, and the opener itself leaves the ordinary bag intact.
         public int Cards(bool boss,bool doubled=false) => !doubled && Ultimate(boss)?1<<10:Hand;
-        public int CardCode(int slot) => slot>=2 && slot<=3 && slot==FormSlot && (Used&FormFlag)==0?
-            NightCatalog.FormBase+Form:Items[slot];
+        public int CardCode(int slot,bool recipes)
+        {
+            if(slot==3 && recipes && (Used&NightRecipe.Flag)==0) {
+                int recipe=NightRecipe.Id(this);
+                if(recipe>=0) return NightRecipe.Start+recipe;
+            }
+            return slot>=2 && slot<=3 && slot==FormSlot && (Used&FormFlag)==0?
+                NightCatalog.FormBase+Form:Items[slot];
+        }
 
         internal bool HasPlayed(int code,bool boss,bool doubled)
         {
+            if(NightRecipe.Is(code))
+                return NightRecipe.Id(this)==code-NightRecipe.Start && (Used&NightRecipe.Flag)!=0;
             if(code>=NightCatalog.FormBase)
                 return Form>=0 && code==NightCatalog.FormBase+Form && (Used&FormFlag)!=0;
             int slot=Slot(code);

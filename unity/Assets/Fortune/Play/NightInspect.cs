@@ -89,6 +89,11 @@ namespace Sillyeok
                     ui.TapeIcon(0,x+69,y+87,43);
                     state=k.CanPlay(i)?"현재 손패 · 개조":"개조 대기";
                 }
+                if(i==3 && Trip.Recipes) {
+                    if(code<0) state="비밀 메뉴 "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily));
+                    else if(NightRecipe.Id(k)>=0)
+                        state=(k.Used&NightRecipe.Flag)==0?"비밀 메뉴 대기":"비밀 메뉴 사용";
+                }
                 ui.Words(state,x+101,y+76,173,27,16,bright?Berry:Slate,Left);
             }
             ui.Words(NextHand(k),56,786,408,64,23,Sun,Left);
@@ -104,7 +109,8 @@ namespace Sillyeok
             if(code>=0) {
                 ItemIcon(code,1074,425,113,false,-4);
                 ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
-                string detail=slot==11?"준 사람   "+NameOf(k.Giver):k.FormSlot==slot?
+                string detail=slot==11?"준 사람   "+NameOf(k.Giver):slot==3 && Trip.Recipes && NightRecipe.Id(k)>=0?
+                    "두 번째 발동부터 기본 스킬":k.FormSlot==slot?
                     ((k.Used&NightKit.FormFlag)==0?"첫 발동 때 변형":"이번 전투 변형 사용함"):
                     HasMix && slot>=7 && slot<=9?GearLine(k):
                     k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
@@ -119,7 +125,9 @@ namespace Sillyeok
             Dashes(1011,593,496,Ink);
             int f=k.Form,gear=k.Suit;
             bool outfit=slot>=7 && slot<=9;
-            if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
+            if(Trip.Recipes && slot==3 && code<0) MenuCandidates(k);
+            else if(Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0) MenuDetails(k);
+            else if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
             else if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
                 TapePanel(k,slot);
             } else if(outfit && gear>=0) {
@@ -233,7 +241,8 @@ namespace Sillyeok
                 ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
-                if(NightHabit.Is(h.Source-1)) ui.HabitPin(HabitArt(h.Source-1),509,y+22,39);
+                if(NightRecipe.Is(h.Source-1)) ui.Item(h.Source-1,509,y+22,39);
+                else if(NightHabit.Is(h.Source-1)) ui.HabitPin(HabitArt(h.Source-1),509,y+22,39);
                 else if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);
                 ui.Words(DamageLabel(h),551,y,231,45,21,Indigo,Left);
                 ui.Words("›   "+SideName(h),793,y,214,45,21,Ink,Left);

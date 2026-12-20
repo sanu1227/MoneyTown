@@ -4,7 +4,7 @@ namespace Sillyeok
 {
     // A real, reproducible rehearsal. The catalogue stores only a route
     // seed, venue, turn number and featured employee. No ticket or damage override is available.
-    public sealed class TurnSample
+    public sealed partial class TurnSample
     {
         readonly struct Stop
         {
@@ -241,7 +241,7 @@ namespace Sillyeok
         public static int TapeStart => BandStart+Armbands.Length;
         public static int VisitorStart => TapeStart+TapeScenes.Length;
         public static int HabitStart => VisitorStart+VisitorScenes.Length;
-        public static int Total => HabitStart+Habits.Length;
+        public static int Total => MenuStart+Orders.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
@@ -251,7 +251,7 @@ namespace Sillyeok
         public bool Band => Index>=BandStart && Index<TapeStart;
         public bool Tape => Index>=TapeStart && Index<VisitorStart;
         public bool Visitor => Index>=VisitorStart && Index<HabitStart;
-        public bool Habit => Index>=HabitStart;
+        public bool Habit => Index>=HabitStart && Index<MenuStart;
         public Impact HabitHit {
             get {
                 if(!Habit) return null;
@@ -273,7 +273,7 @@ namespace Sillyeok
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=HabitStart?Habits[index-HabitStart]:index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
+        static Stop Scene(int index) => index>=MenuStart?Orders[index-MenuStart]:index>=HabitStart?Habits[index-HabitStart]:index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
             index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
@@ -304,11 +304,13 @@ namespace Sillyeok
             var sample=Scene(index);
             Index=index;
             // Earlier episodes use their original rules to preserve their casts.
-            Round=sample.LastBoss?
+            Round=Menu && sample.LastBoss?
+                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true):
+                sample.LastBoss?
                 PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause,tape:false):
                 PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,Band?BandLevel(index-BandStart):0,
-                    carry:Parcel || Road || Clause || Band || Tape || Visitor || Habit,traffic:Road || Clause || Band || Tape || Visitor || Habit,
-                    tape:Tape || Visitor || Habit,visitors:Visitor || Habit,habits:Habit);
+                    carry:Parcel || Road || Clause || Band || Tape || Visitor || Habit || Menu,traffic:Road || Clause || Band || Tape || Visitor || Habit || Menu,
+                    tape:Tape || Visitor || Habit || Menu,visitors:Visitor || Habit || Menu,habits:Habit || Menu,recipes:Menu);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

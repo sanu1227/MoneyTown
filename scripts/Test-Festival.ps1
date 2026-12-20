@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Recipes','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -36,7 +36,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -110,6 +110,12 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Recipes -isnot [bool] -or $night.Recipes){throw "Unexpected recipes in $kind"}
+        [void]$night.Remove('Recipes')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.34\.0\s*$' -Quiet) {
+            if(!$night.Detours){throw "Missing detours in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         foreach($hit in $frame.Hits) {
             if($hit.Drawn -isnot [long] -or $hit.Drawn -lt 0 -or $hit.Drawn -gt 256 -or
                 ($hit.Drawn -ne 0 -and ($PreviousHost -or $hit.Order -ne 0 -or $hit.From -lt 0 -or
@@ -260,7 +266,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -432,7 +438,7 @@ try {
         $light=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIGHT_OK contacts=[1-9][0-9]* neutral=[1-9][0-9]* cues=4$'
         if(!$light) { throw 'Missing stage, effect or dry contact checks' }
         Write-Output $light.Line
-        $signs=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIGN_OK frames=78 peak=([7-9]|[1-9][0-9]+)$'
+        $signs=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIGN_OK frames=312 peak=([7-9]|[1-9][0-9]+)$'
         if(!$signs) {throw 'Missing simultaneous street sign check'}
         Write-Output $signs.Line
         $desk=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SHEET_OK tabs=10 counts=7 hold=1 toggle=1 clock=2$'
@@ -474,9 +480,9 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=415 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=469 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=14 shuffle=2 deck=415$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=15 shuffle=2 deck=469$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -543,6 +549,13 @@ try {
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
         if($cards.Count -ne 4) {throw 'Expected four staff passes'}
+        return
+    }
+    if ($Mode -eq 'Recipes') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-recipes','yes')) 'night' 210
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECIPE_OK pages=9 orders=54 bonus=6 '
+        if(!$marker) {throw 'Missing recipe coverage'}
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Hands') {

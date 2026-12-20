@@ -123,10 +123,20 @@ namespace Sillyeok
                 }
             }
             float r=feedback==0?60:59+39*Mathf.Sin(Mathf.Clamp01(age/12)*Mathf.PI);
+            // The travelling stamp expands as it crosses the marked units.
+            // Ease underneath their keys before the two silhouettes touch.
+            float half=(r+14)*.5f;
+            for(int i=0;i<keyCount;i++) {
+                var key=roadSigns[i];
+                float gap=Mathf.Abs(arriving.x-key.center.x)-key.width*.5f-half;
+                if(gap>=36 || arriving.y+half<key.yMin-12) continue;
+                float floor=key.yMax+half+5;
+                if(arriving.y<floor) arriving.y=Mathf.Lerp(floor,arriving.y,Smooth(gap/36));
+            }
             ui.Oval(arriving.x,arriving.y,r+14,r+14,Ink,0,.92f*fade);
             ui.Oval(arriving.x,arriving.y,r+7,r+7,color,0,fade);
             BandItem(ui,arriving,r*.86f,level,b.Face,fade);
-            ReserveSign(arriving.x,arriving.y,r+13,r+13);
+            ReserveSign(arriving.x,arriving.y,r+14,r+14);
             if(helped && age<10)
                 ui.Oval(other.Chest.x,other.Chest.y,other.Size+24+age*4,other.Size+31+age*4,color,6,1-age/10);
         }

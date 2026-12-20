@@ -9,6 +9,7 @@ namespace Sillyeok
         // A transformation replaces only its first matching skill this fight.
         void Card(int me,int target,int id)
         {
+            if(NightRecipe.Is(id)) { Cook(me,target,id); return; }
             int a,b,c,mask,sign=root.Sign;
             var self=P(me);
             void Send(int to,int amount,int flags=0) => Hit(me,to,amount,id,flags);
@@ -73,7 +74,7 @@ namespace Sillyeok
                     if(self.Hitter==None) Shield(me,2);
                     else Send(self.Hitter,-Math.Min(4,self.Loss),Retaliation);
                     break;
-                case 60: self.Aim=1; break;
+                case 60: self.Aim=id; break;
                 case 61: a=Strip(me,3,me); if(a==0) Shield(me,2); else Send(target,-a,Retaliation); break;
                 case 68:
                     if(self.Hitter==None) Send(Any(),-2,Retaliation);
@@ -151,7 +152,7 @@ namespace Sillyeok
                 case 127: if(sign<0) Charge(); else Shield(Friend(me),2); break;
                 case 128: Send(lastPartner>=0?lastPartner:Friend(me),2); break;
                 case 129: self.FrontRow=true; break;
-                case 130: self.Mic=true; break;
+                case 130: self.Mic=id; break;
                 case 131: Charge(); Send(me,1); Send(Friend(me),1); break;
                 case 138: Charge(s.Capacity); Send(Ally(),2); Send(Foe,2); break;
                 // Arcade
@@ -281,7 +282,8 @@ namespace Sillyeok
         {
             int code=current.Code, by=h.From;
             if(code==C.Rival) AfterSignature(h);
-            if(code==47 && h.Overflow>0) Hit(by,h.To,-h.Overflow,47);
+            if((code==47 || code==NightRecipe.HalfDose) && h.Overflow>0) Hit(by,h.To,-h.Overflow,code);
+            if(code==NightRecipe.Instructions && h.Overflow>0) Hit(by,Opposite(h.To),-h.Overflow,code);
             if(code==230 && h.Overflow>0) {
                 int to=Opposite(h.To);
                 for(int i=0;i<queue.Count;i++) {

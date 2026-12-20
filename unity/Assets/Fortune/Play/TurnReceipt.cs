@@ -88,7 +88,7 @@ namespace Sillyeok
                     unit.To>=0?StreetTarget(unit.To):"적 무리":NameOf(h.To);
                 ui.Box(x+42,y+5,6,25,accent,2);
                 ui.Words(by,x+57,y,147,33,20,White,Left);
-                bool mark=h.Tape>0 || h.Drawn>0 && h.Drawn<=NightCatalog.SuitBase;
+                bool mark=h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
                 if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
                 else if(mark) ui.Item(h.Drawn-1,x+222,y+17,32);
                 ui.Words((h.Order>0?"↳  ":"")+DetailMove(h),mark?x+237:x+207,y,mark?150:180,33,19,

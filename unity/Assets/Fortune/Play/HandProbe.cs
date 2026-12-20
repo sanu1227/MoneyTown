@@ -16,7 +16,8 @@ namespace Sillyeok
             var options=label.GetGenerationSettings(label.rectTransform.rect.size);
             int low=99,count=0;
             using(var measure=new TextGenerator()) {
-                for(int code=0;code<C.SuitBase;code++) {
+                for(int code=0;code<=NightRecipe.End;code++) {
+                    if(code>=C.SuitBase && !NightRecipe.Is(code)) continue;
                     int part=code%14;
                     if(code<C.FormBase && (part==0 || part>5 && part!=12)) continue;
                     string line=C.Info(code);
@@ -26,7 +27,7 @@ namespace Sillyeok
                 }
             }
             Debug.Log("FESTIVAL_HAND_TEXT_OK descriptions="+count+" minimum="+low);
-            CheckThat(count==128 && low>=17,"all possible hand cards "+count+"/"+low);
+            CheckThat(count==128+NightRecipe.Count && low>=17,"all possible hand cards "+count+"/"+low);
         }
 
         IEnumerator CheckHands()
@@ -36,6 +37,7 @@ namespace Sillyeok
             Select("nightHome"); yield return end;
             Select("nightSolo"); yield return end;
             selected=2; shiftLevel=0; trialRoutes=new NightRoutes(17021);
+            int menuViews=0;
             int shapes=0,previews=0,labels=0,impacts=0,reviews=0;
             bool forms=false,opener=false,earlier=false,landing=false,two=false;
             for(int run=0;run<6;run++) {
@@ -64,9 +66,9 @@ namespace Sillyeok
                             int col=0;
                             bool form=false;
                             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
-                                int code=k.CardCode(slot);
+                                int code=k.CardCode(slot,Trip.Recipes);
                                 CheckThat(shownCards[col]==code && shownDetails[col].text==C.Info(code),"visible card "+code);
-                                form|=code>=C.FormBase;
+                                form|=code>=C.FormBase && code<C.SuitBase;
                                 col++;
                                 labels++;
                             }
@@ -80,6 +82,16 @@ namespace Sillyeok
                             if(game.Turn.Number>1 && !earlier && LastCard(seat,new HitBeat(game,Present))!=null) {
                                 Shot("palm-last"); earlier=true;
                             }
+                            if(menuViews==0 && Trip.Recipes && NightRecipe.Id(k)>=0 && k.CanPlay(3) &&
+                                (k.Used&NightRecipe.Flag)==0) {
+                                Shot("palm-dish");
+                                Select("nightSeat"+seat); yield return end;
+                                Select("nightSlot3"); yield return end;
+                                CheckThat(nightSeat==seat && nightSlot==3 && ReadingNight,"menu selected");
+                                Shot("palm-menu");
+                                Select("nightClose"); yield return end;
+                                menuViews++;
+                            }
                             previews++;
                         }
                         focus=0; focusMouse=false; yield return end;
@@ -87,6 +99,9 @@ namespace Sillyeok
                         if(!two && game.Turn.Number==1) {
                             Select("nightSeat1"); yield return end;
                             CheckThat(!PreviewHandOpen && nightSeat==1 && ReadingNight,"seat click opens same employee");
+                            Select("nightSlot3"); yield return end;
+                            CheckThat(nightSlot==3 && Trip.Kits[1].Items[3]<0,"potential pair");
+                            Shot("palm-candidates");
                             Select("nightClose"); yield return end;
                             two=true;
                         }
@@ -118,6 +133,7 @@ namespace Sillyeok
                 }
                 CheckThat(Trip.Valid(game) && !PreviewHandOpen,"close on end");
             }
+            CheckThat(menuViews>0,"see a menu in a real hand");
             CheckThat(shapes==14 && forms && opener && earlier && landing && reviews>0 && impacts>=10,
                 "hand fixtures "+shapes+"/"+forms+"/"+opener+"/"+earlier+"/"+impacts);
             Debug.Log("FESTIVAL_HANDS_OK shapes=3 form="+forms+" opener="+opener+" peeks="+previews+

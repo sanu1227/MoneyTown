@@ -28,7 +28,7 @@ namespace Sillyeok
         {
             if(k.Ultimate(Trip.Boss)) return "첫 일반 행동  ·  궁극기";
             int cards=C.Bits(k.Hand);
-            if(cards==1) return "다음 패  "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3));
+            if(cards==1) return "다음 패  "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3,Trip.Recipes));
             return "남은 "+cards+"장  ·  각각 "+(cards==2?"50%":"1/3");
         }
 
@@ -122,13 +122,14 @@ namespace Sillyeok
         void DropDetail(NightKit k,int slot,float x,float y,float w)
         {
             int item=k.Items[slot];
-            int code=k.CardCode(slot);
+            int code=k.CardCode(slot,Trip.Recipes);
+            bool menuCard=NightRecipe.Is(code);
             bool form=code>=C.FormBase;
             string effect=C.Info(code);
             bool full=effect.Length>44;
             ui.Box(x+8,y+65,w-16,222,Milk,5);
-            ItemIcon(item,x+41,y+91,43,false,-5);
-            ui.Words((form && full?"변형 · ":"")+C.Label(code),x+68,y+65,w-101,49,22,Ink,Left);
+            ItemIcon(menuCard?code:item,x+41,y+91,43,false,-5);
+            ui.Words((menuCard && full?"비밀 · ":form && full?"변형 · ":"")+C.Label(code),x+68,y+65,w-101,49,22,Ink,Left);
             if(full) ui.Words("›",x+w-41,y+65,30,47,29,DeepSea);
             ui.Box(x+17,y+114,w-34,3,Tints[item/C.PerFamily]);
             ui.Words(effect,x+16,y+118,w-32,full?163:128,22,Indigo,Left);
@@ -137,7 +138,7 @@ namespace Sillyeok
 #endif
             if(full) return;
             ui.Box(x+15,y+249,w-30,34,Ink,5);
-            ui.Words(form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+            ui.Words(menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
         void RevealCards()
@@ -178,9 +179,10 @@ namespace Sillyeok
                         string line=n.Key==0?C.Part[k.Items[0]]+"  ·  "+C.Part[k.Items[2]]:
                             slot==11?NameOf(k.Giver)+" 선물":C.Family[focusItem/C.PerFamily]+"  /  "+PieceType(slot);
                         ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
+                        int recipe=slot==3 && n.Recipes?NightRecipe.Id(k):-1;
                         bool patched=HasTape && k.Form<0 && (slot==1 || slot==3);
                         if(patched) ui.TapeIcon(0,x+w*.69f+31,y+150,46,1,9);
-                        string status=patched?"개조   "+NightTape.Names[NightTape.Recipe(k,slot==1?2:3)]:
+                        string status=recipe>=0?"비밀 메뉴   "+NightRecipe.Names[recipe]:patched?"개조   "+NightTape.Names[NightTape.Recipe(k,slot==1?2:3)]:
                             k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
                             slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
                             k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":SeeDrop;
@@ -191,7 +193,7 @@ namespace Sillyeok
                         int j=0,count=C.Bits(k.Hand);
                         for(int a=1;a<=3;a++) if(k.CanPlay(a)) {
                             float side=Mathf.Min(53,(w-18)/count);
-                            ItemIcon(k.Items[a],x+w*.5f+(j++-(count-1)*.5f)*side,y+248,side-5);
+                            ItemIcon(k.CardCode(a,n.Recipes),x+w*.5f+(j++-(count-1)*.5f)*side,y+248,side-5);
                         }
                     }
                 }

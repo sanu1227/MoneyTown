@@ -10,7 +10,8 @@ namespace Sillyeok
         {
             if(s==null || s.Night!=this || s.Players==null || s.Count<2 || s.Count>4 ||
                 !Guid.TryParseExact(Id,"N",out _) || !NightRoutes.Valid(Zones) ||
-                (uint)Leg>=6 || (uint)Round>=4 || !ValidSigns() || (uint)Machine>=5 || !TurnState.Valid(s) || !ValidSignals(s.Turn) || !ValidClauses(s.Turn) ||
+                (uint)Leg>=6 || (uint)Round>=4 || !ValidSigns() || (uint)Machine>=5 || !TurnState.Valid(s) ||
+                (Recipes && (!Habits || s.Turn==null || s.Turn.Online && !Detours)) || !ValidSignals(s.Turn) || !ValidClauses(s.Turn) ||
                 Kits==null || Kits.Length!=s.Count || Status==null || Status.Length!=s.Count+1 ||
                 (uint)s.Phase>3 || s.Since<0 || s.Since>s.Now || s.Now>120000 ||
                 (uint)s.Stage>2 || s.Stage!=(Boss?2:Round==0?0:1) ||
@@ -77,6 +78,10 @@ namespace Sillyeok
                 if(index!=0) return false;
             }
             if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s)) return false;
+            if(Recipes) {
+                if(!KnownMenu(LastCode)) return false;
+                foreach(var k in Kits) if(!KnownMenu(k.Last)) return false;
+            }
             int lastTime=-1;
             foreach(var h in s.Hits) {
                 if(!Actor(h.From) || !Actor(h.To) || !Actor(h.Partner) || !Actor(h.Original) ||
@@ -84,11 +89,11 @@ namespace Sillyeok
                     // The telegraph belongs to the rival, the impact to the actual source.
                     !Action(h.Cause,h.Cause==Technique.NightSpecial?-1:h.From,h.Partner,h.Order,h.Double) || h.At<=lastTime || h.At>s.Now ||
                     h.Root<1 || h.Root>s.Roll || (uint)h.Order>=4 || (uint)h.Verb>8 || (uint)h.PartnerVerb>8 ||
-                    (uint)h.Source>(Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
+                    !Code(h.Source-1) || !KnownMenu(h.Source-1) || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
                     (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
                     (uint)h.ChargeBefore>s.Capacity) return false;
                 if(h.Drawn!=0 && (h.Order!=0 || h.From<0 || h.Partner>=0 || h.Source!=0 ||
-                    h.Drawn<1 || h.Drawn>NightCatalog.SuitBase ||
+                    h.Drawn<1 || (h.Drawn>NightCatalog.SuitBase && (!Recipes || !NightRecipe.Is(h.Drawn-1))) ||
                     !Kits[h.From].HasPlayed(h.Drawn-1,Boss,h.Double))) return false;
                 if(NightCarry.Is(h.Source-1) && (Leg==0 || Boss || Incoming.Key!=Key ||
                     h.Source!=NightCarry.Start+Origin+1 || !Incoming.Matches(h))) return false;
@@ -113,12 +118,21 @@ namespace Sillyeok
         }
         bool Actor(int a) => a>=-1 && a<Kits.Length;
         bool Seat(int a) => a>=-2 && a<Kits.Length;
-        bool Code(int v) => v>=-1 && v<=(Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
+        // The order may be delivered by a copied action, a friend's microphone
+        // or a charged rival. Its original card still had to be played.
+        bool KnownMenu(int code)
+        {
+            if(!NightRecipe.Is(code)) return true;
+            foreach(var k in Kits)
+                if((k.Used&NightRecipe.Flag)!=0 && NightRecipe.Id(k)==code-NightRecipe.Start) return true;
+            return false;
+        }
+        bool Code(int v) => v>=-1 && v<=(Recipes?NightRecipe.End:Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
         static bool Time(int v,int now) => v>=-1 && v<=now;
         bool ValidKit(NightKit k,int now)
         {
             if(k==null || k.Items==null || k.Items.Length!=12 || k.Gifts==null || k.Gifts.Length!=3 ||
-                (uint)k.Support>=16 || (uint)k.Wish>3 || (uint)k.Used>=65536 || (uint)k.Fired>=65536 ||
+                (uint)k.Support>=16 || (uint)k.Wish>3 || (uint)k.Used>=1<<17 || (uint)k.Fired>=1<<17 ||
                 (k.Used&~k.Fired)!=0 || !Time(k.At,now) || !Code(k.Last) || !Seat(k.Target) ||
                 !Seat(k.GiftTarget) || !Time(k.GiftAt,now) || !Time(k.BadgeAt,now) ||
                 k.BadgeStage< -1 || k.BadgeStage>=120 || k.GiftStage< -1 || k.GiftStage>=120 ||
@@ -132,6 +146,7 @@ namespace Sillyeok
             if(k.Main==k.Support || (k.Weapon!=k.Main && k.Weapon!=k.Support) ||
                 (k.Bag&~(k.Size==2?6:14))!=0 ||
                 (k.Form<0 && (k.Fired&NightKit.FormFlag)!=0) ||
+                ((k.Fired&NightRecipe.Flag)!=0 && (!Recipes || NightRecipe.Id(k)<0)) ||
                 (k.Pieces<2 && (k.Fired&NightKit.PairFlag)!=0) ||
                 (k.Pieces<3 && (k.Fired&NightKit.TripleFlag)!=0)) return false;
             if(Key<19) return k.Giver==-1 && k.Unwrapped==-1 && k.Wish==0;

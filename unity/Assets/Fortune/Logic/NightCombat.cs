@@ -41,8 +41,8 @@ namespace Sillyeok
             internal int ShockLink=None, Drag=None, Partner=None, Bestie=None, DuplicateAt=None, MirrorAt=None;
             internal int BounceBy=None, ChargeTwin=None, Bumper, StopBy=None, BumperBy=None;
             internal int SaltSeen, LinkCode, LinkAt, ShotAt, CoinAt, BumperAt, MagnetTime, HandOffAt;
-            internal int Await, Owes, Rebate, Aim, Job, Food, HitsTogether;
-            internal bool WheelMiss, FrontRow, Echo, Guitar, Bus, Mic, Paired, Slippers, Spotlight, LooseCoin;
+            internal int Await, Owes, Rebate, Aim, Job, Food, HitsTogether, Mic;
+            internal bool WheelMiss, FrontRow, Echo, Guitar, Bus, Paired, Slippers, Spotlight, LooseCoin;
             internal Record Basic;
         }
         readonly Frame s;
@@ -224,7 +224,7 @@ namespace Sillyeok
                 if(starter>=0 && partner<0) {
                     var kit=K(starter);
                     playSlot=kit.Play(draw,n.Boss,s.Double);
-                    played=kit.CardCode(playSlot);
+                    played=kit.CardCode(playSlot,n.Recipes);
                 }
                 if(value>0 && s.Rule==MarketRule.Clinic) value*=2;
                 current=new Shot(starter,to,value,-1);
@@ -337,7 +337,8 @@ namespace Sillyeok
                     if(starter>=0 && partner<0) {
                         var kit=K(starter);
                         int flag=1<<playSlot;
-                        if(played>=C.FormBase) flag=NightKit.FormFlag;
+                        if(NightRecipe.Is(played)) flag=NightRecipe.Flag;
+                        else if(played>=C.FormBase) flag=NightKit.FormFlag;
                         h.Drawn=played+1;
                         Fire(starter,played,flag,h.To);
                         if(playSlot==1) lastWeapon=starter;

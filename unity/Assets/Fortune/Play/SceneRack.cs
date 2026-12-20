@@ -4,7 +4,7 @@ namespace Sillyeok
 {
     // Keep the recorded order stable. The four shelves control only browsing.
     internal enum Reel {
-        Rare,Rides,Black,Gold,Stunts,Mix,Signals,Parcels,Roads,Clauses,Bands,Tape,Visitors,Habits
+        Rare,Rides,Black,Gold,Stunts,Mix,Signals,Parcels,Roads,Clauses,Bands,Tape,Visitors,Habits,Recipes
     }
 
     internal sealed class SceneRack
@@ -38,14 +38,15 @@ namespace Sillyeok
             new Entry("Bands","완장","F4",TurnSample.BandStart),
             new Entry("Tape","개조","T",TurnSample.TapeStart,4),
             new Entry("Visitors","손님 난입","U",TurnSample.VisitorStart,6),
-            new Entry("Habits","직업병","K",TurnSample.HabitStart,6)
+            new Entry("Habits","직업병","K",TurnSample.HabitStart,6),
+            new Entry("Recipes","비밀 메뉴","L",TurnSample.MenuStart,9)
         };
         public static readonly string[] Titles={"추첨표","돌발 사건","구역","빌드"};
         public static readonly Reel[][] Groups={
             new[]{Reel.Rare,Reel.Black,Reel.Gold},
             new[]{Reel.Visitors,Reel.Signals,Reel.Clauses},
             new[]{Reel.Rides,Reel.Stunts,Reel.Roads,Reel.Bands},
-            new[]{Reel.Tape,Reel.Mix,Reel.Parcels,Reel.Habits}
+            new[]{Reel.Tape,Reel.Mix,Reel.Parcels,Reel.Habits,Reel.Recipes}
         };
         public static readonly int[] Totals=new int[Groups.Length];
         static SceneRack()

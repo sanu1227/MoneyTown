@@ -189,6 +189,26 @@ namespace Sillyeok
             }
         }
 
+        // The second street inherits the real first street. New item effects
+        // change which seeds reach a four-way splash with both keys still up.
+        uint OverlapSeed(int level,uint first)
+        {
+            for(uint seed=first;seed<first+128;seed++) {
+                var p=PracticeRound.StreetTrial(seed,selected,trialZone,Notes.Shelf,true,level);
+                var s=p.State;
+                var n=s.Night;
+                while(s.Phase!=Phase.Result && n.Round<=1 && !n.Band.Used && s.Now<75000) {
+                    if(s.Picking) p.Stamp(s.Turn.Id,5);
+                    p.Tick();
+                }
+                var pack=n.Pack;
+                if(s.Phase==Phase.Fight && n.Band.Used && n.Goal==StreetGoal.Keys &&
+                    NightCatalog.Bits(pack.InPlay&n.Objective)==2 && pack.Trail.Count>0 &&
+                    NightCatalog.Bits(pack.Trail[pack.Trail.Count-1].Spill)==3) return seed;
+            }
+            throw new System.InvalidOperationException("Missing two-key splash for level "+level);
+        }
+
         IEnumerator CheckManySigns()
         {
             var end=new WaitForEndOfFrame();
@@ -200,28 +220,33 @@ namespace Sillyeok
             trialZone=16;
             selected=0;
             for(int level=3;level<=4;level++) {
-                shiftLevel=level;
-                Practice(level==3?6u:2u);
-                displayAt=Clock+90;
-                yield return end;
-                while(game.Phase!=Phase.Result && Trip.Round<=1 && !Trip.Band.Used && game.Now<75000) {
-                    if(game.Picking) local.Stamp(game.Turn.Id,5);
-                    local.Tick();
-                }
-                CheckThat(Trip.Band.Used && Trip.Goal==StreetGoal.Keys &&
-                    NightCatalog.Bits(Trip.Pack.Trail[Trip.Pack.Trail.Count-1].Spill)==3,"full key splash");
-                for(int i=0;i<=12;i++) {
-                    if(i>0) local.Tick();
-                    foreach(int amount in new[]{0,1,2}) {
-                        feedback=amount;
-                        yield return end;
-                        CheckStreetSigns(Trip.Key);
-                        if(i==3) {
-                            CheckThat(roadSignCount>=7 && keyCount==2,"keep all simultaneous signs");
-                            if(amount==2) Shot("signs"+level);
+                uint seed=0;
+                for(int path=0;path<4;path++) {
+                    shiftLevel=level;
+                    seed=OverlapSeed(level,seed+1);
+                    Debug.Log("FESTIVAL_OVERLAP level="+level+" seed="+seed);
+                    Practice(seed);
+                    displayAt=Clock+90;
+                    yield return end;
+                    while(game.Phase!=Phase.Result && Trip.Round<=1 && !Trip.Band.Used && game.Now<75000) {
+                        if(game.Picking) local.Stamp(game.Turn.Id,5);
+                        local.Tick();
+                    }
+                    CheckThat(Trip.Band.Used && Trip.Goal==StreetGoal.Keys &&
+                        NightCatalog.Bits(Trip.Pack.Trail[Trip.Pack.Trail.Count-1].Spill)==3,"full key splash");
+                    for(int i=0;i<=12;i++) {
+                        if(i>0) local.Tick();
+                        foreach(int amount in new[]{0,1,2}) {
+                            feedback=amount;
+                            yield return end;
+                            CheckStreetSigns(Trip.Key);
+                            if(i==3) {
+                                CheckThat(roadSignCount>=7 && keyCount==2,"keep all simultaneous signs");
+                                if(amount==2 && path==0) Shot("signs"+level);
+                            }
+                            peak=Mathf.Max(peak,roadSignCount);
+                            frames++;
                         }
-                        peak=Mathf.Max(peak,roadSignCount);
-                        frames++;
                     }
                 }
             }

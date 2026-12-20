@@ -200,7 +200,7 @@ namespace Sillyeok
                         CheckThat(false,"sign behind player name "+step+" at "+game.Now);
                 for(int key=0;key<keyCount;key++)
                     if(k>=keyCount && roadSigns[k].Overlaps(roadSigns[key]))
-                        CheckThat(false,"sign behind key "+step+" at "+game.Now);
+                        CheckThat(false,"sign behind key "+step+" at "+game.Now+" effect "+feedback+" "+k+" "+roadSigns[k]+" key "+key+" "+roadSigns[key]);
             }
         }
 
@@ -240,7 +240,7 @@ namespace Sillyeok
                 CheckThat(focus>=0,"available drop card "+i);
                 yield return end;
                 var text=activeDropText;
-                int code=k.FormSlot==slot && (k.Used&NightKit.FormFlag)==0?C.FormBase+k.Form:k.Items[slot];
+                int code=k.CardCode(slot,n.Recipes);
                 CheckThat(text && text.text==C.Info(code) && text.text.Length>0 && game.Now==turn && !nightSheet,
                     "correct card without opening sheet "+n.Key+"/"+i);
                 if(n.Key==0 && i==0) CheckDropText(text);
@@ -794,7 +794,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);

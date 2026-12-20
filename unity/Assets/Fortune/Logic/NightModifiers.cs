@@ -57,9 +57,9 @@ namespace Sillyeok
                 int horns=0;
                 for(int i=0;i<Count;i++) if(P(i).Aim!=0) horns|=Bit(i);
                 if(horns!=0) {
-                    int extra=Choose(horns); P(extra).Aim=0;
+                    int extra=Choose(horns),horn=P(extra).Aim; P(extra).Aim=0;
                     if(Pick(Count+1)==Count) to=extra;
-                    if(to==extra) Hit(extra,Foe,-3,60,Retaliation);
+                    if(to==extra) Hit(extra,Foe,-3,horn,Retaliation);
                 }
             }
             if(to>=0 && !shared) {
@@ -93,10 +93,12 @@ namespace Sillyeok
                 for(int i=0;i<Count;i++) if(P(i).Insurance!=0) mask|=Bit(i);
                 int owner=Choose(mask);
                 if(owner>=0) {
-                    int part=Math.Min(2,loss/2);
+                    int part=Math.Min(2,loss/2),policy=P(owner).Insurance,friend=Friend(to);
                     loss-=part; P(owner).Insurance=0;
                     int save=priority; priority=0;
-                    Hit(owner,Friend(to),-part,158,Shared); priority=save;
+                    Hit(owner,friend,-part,policy,Shared);
+                    if(policy==NightRecipe.Candy) { Hit(owner,to,1,policy); Hit(owner,friend,1,policy); }
+                    priority=save;
                 }
             }
             if(p.Prepaid>0 && to>=0) {
@@ -164,9 +166,9 @@ namespace Sillyeok
                 Hit(me,self.DuplicateAt,sign,Suit(5),Duplicate);
                 self.DuplicateAt=None;
             }
-            for(int i=0;i<Count;i++) if(i!=me && P(i).Mic) {
-                P(i).Mic=false;
-                Hit(me,Any(),-2,130);
+            for(int i=0;i<Count;i++) if(i!=me && P(i).Mic!=0) {
+                int source=P(i).Mic; P(i).Mic=0;
+                Hit(me,Any(),-2,source);
             }
             if(Use(me,14)) Summon(me,Turret,14);
             if(Use(me,70)) {

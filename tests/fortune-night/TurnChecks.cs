@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,48,186,153}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,48,186,207}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==14 && entries.Length==14,"all shelves");
+        Check(entries.Distinct().Count()==15 && entries.Length==15,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -207,7 +207,7 @@ internal static partial class NightChecks
             TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.ClauseStart==TurnSample.RoadStart+90 &&
             TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
             TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.HabitStart==TurnSample.VisitorStart+VisitorTicket.Count &&
-            TurnSample.Total==TurnSample.HabitStart+NightHabit.Count,"all boarding scenes");
+            TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.Total==TurnSample.MenuStart+54,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -252,6 +252,18 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Menu) {
+                    int item=i-TurnSample.MenuStart;
+                    var open=sample.MenuHit;
+                    Check(s.Night.Recipes && open!=null && open.At>opened && open.From==sample.Employee &&
+                        open.Drawn==NightRecipe.Start+TurnSample.Dish(item)+1 && !s.Night.Scored,"menu scene "+i);
+                    if(item>=48) {
+                        var last=s.Hits.Last(h=>h.Root==open.Root && h.Source==open.Drawn);
+                        Check(last.Delta<0 && (last.To<0)==(item%2==0) &&
+                            (item<50?last.Delta==-16:item==50?last.Delta==-8:item==51?last.Delta==-2:true),
+                            "menu bonus target "+item);
+                    }
                 }
                 if(sample.Habit) {
                     var h=sample.HabitHit;

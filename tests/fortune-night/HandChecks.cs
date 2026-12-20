@@ -9,7 +9,7 @@ internal static partial class NightChecks
     {
         Check(runs>0 && runs<=5000,"card run count");
         var counts=new int[4];
-        int dealt=0,forms=0,openers=0,doubles=0,allies=0,snapshots=0,untouched=0;
+        int dealt=0,forms=0,menus=0,openers=0,doubles=0,allies=0,snapshots=0,untouched=0;
         var seen=new HashSet<int>();
         int[] masks=new int[4], ordinary=new int[4], flags=new int[4];
         var before=new int[4,11];
@@ -29,7 +29,7 @@ internal static partial class NightChecks
                     Check(ordinary[seat]==k.Hand && (ordinary[seat]&~14)==0 && k.Hand!=0,"uncommitted hand");
                     Check(masks[seat]==(k.Ultimate(n.Boss)?1024:k.Hand),"opener priority");
                     for(int slot=1;slot<=3;slot++)
-                        before[seat,slot]=(ordinary[seat]&(1<<slot))!=0?k.CardCode(slot):-1;
+                        before[seat,slot]=(ordinary[seat]&(1<<slot))!=0?k.CardCode(slot,n.Recipes):-1;
                     before[seat,10]=k.Items[10];
                 }
                 match.NextNightBeat();
@@ -55,7 +55,11 @@ internal static partial class NightChecks
                     openers++;
                 } else {
                     Check(kit.Bag==(ordinary[owner]&~(1<<slotUsed)),"removed exactly one card");
-                    if(code>=C.FormBase) {
+                    if(NightRecipe.Is(code)) {
+                        Check(n.Recipes && slotUsed==3 && (flags[owner]&NightRecipe.Flag)==0 &&
+                            NightRecipe.Id(kit)==code-NightRecipe.Start,"first secret menu");
+                        menus++;
+                    } else if(code>=C.FormBase) {
                         Check((flags[owner]&NightKit.FormFlag)==0 && code-C.FormBase==kit.Form,"first form");
                         forms++;
                     }
@@ -79,6 +83,6 @@ internal static partial class NightChecks
             }
         }
         Check(counts[1]>0 && counts[2]>0 && counts[3]>0 && forms>0 && openers>0 && allies>0,"draw coverage");
-        Console.WriteLine($"HAND_OK runs={3*runs} cards={dealt} names={seen.Count} chances={counts[1]}/{counts[2]}/{counts[3]} forms={forms} ults={openers} doubles={doubles} allies={allies} other={untouched} wire={snapshots}");
+        Console.WriteLine($"HAND_OK runs={3*runs} cards={dealt} names={seen.Count} chances={counts[1]}/{counts[2]}/{counts[3]} forms={forms} recipes={menus} ults={openers} doubles={doubles} allies={allies} other={untouched} wire={snapshots}");
     }
 }

@@ -59,12 +59,15 @@ namespace Sillyeok
                 if(hot) ui.Box(x-5,68,width+10,59,White,9);
                 ui.Badge(x,72,width,51,chosen?Milk:Indigo,8);
                 if(chosen) ui.Box(x+12,117,width-24,6,accent,1);
+                float start=12;
                 if(part.Key.Length!=0) {
-                    ui.Box(x+12,81,49,33,chosen?Ink:0x141536,4);
-                    ui.Words(part.Key,x+11,78,50,39,19,accent);
+                    float keyWidth=part.Key.Length>1?46:35;
+                    ui.Box(x+12,81,keyWidth,33,chosen?Ink:0x141536,4);
+                    ui.Words(part.Key,x+12,78,keyWidth,39,19,accent);
+                    start+=keyWidth+4;
                 }
-                ui.Words(part.Title,x+28,72,width-74,46,25,chosen?Ink:White);
-                ui.Words(part.Count.ToString(),x+width-59,73,50,45,21,chosen?Indigo:Slate);
+                ui.Words(part.Title,x+start,72,width-start-45,46,group.Length>4?23:25,chosen?Ink:White);
+                ui.Words(part.Count.ToString(),x+width-44,73,35,45,20,chosen?Indigo:Slate);
             }
             Button("turnFilmLuck","R   한 편 뽑기",1331,14,222,51,Aqua,23);
             Button("turnFilmBack","Esc   뒤로",1331,72,222,51,Milk,22);

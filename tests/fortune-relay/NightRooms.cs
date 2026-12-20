@@ -98,6 +98,23 @@ internal static class NightRooms
                 p.SupportsTraffic=p.SupportsCarry=true;
                 return p;
             }
+            var fakeRecipe=New(true); fakeRecipe.SupportsRecipes=true;
+            Check(rooms.Enter(fakeRecipe).error!=null,"menu without detour support");
+            var chef=New(true);
+            chef.SupportsDetours=chef.SupportsHabits=chef.SupportsBands=chef.SupportsTape=chef.SupportsVisitors=true;
+            chef.SupportsRecipes=first;
+            var kitchen=rooms.Enter(chef);
+            var cook=New(true,kitchen.player.Code);
+            cook.SupportsDetours=cook.SupportsHabits=cook.SupportsBands=cook.SupportsTape=cook.SupportsVisitors=true;
+            cook.SupportsRecipes=!first;
+            var baker=rooms.Enter(cook);
+            rooms.Receive(kitchen.player,kitchen.id,new Request {Op="ready",Value=1});
+            rooms.Receive(baker.player,baker.id,new Request {Op="ready",Value=1});
+            var order=Wire.Decode<Report>(rooms.Snapshot(kitchen.player,kitchen.id));
+            Check(order.IsValid() && order.Playing && order.DetourRules && !order.RecipeRules &&
+                !order.State.Night.Recipes,"0.34 in either seat retains detours without recipes");
+            order.RecipeRules=true;
+            Check(!order.IsValid(),"secret menu mismatch");
             var fakeSign=New(true); fakeSign.SupportsDetours=true;
             Check(rooms.Enter(fakeSign).error!=null,"side street without habit support");
             var pilot=New(true);
@@ -277,7 +294,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -331,7 +348,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -398,6 +415,8 @@ internal static class NightRooms
                         request.SupportsHabits=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop detours mid-run");
                         request.SupportsDetours=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop recipes mid-run");
+                        request.SupportsRecipes=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

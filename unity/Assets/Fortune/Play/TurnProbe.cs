@@ -25,7 +25,7 @@ namespace Sillyeok
             Select("turnFilmArea4"); yield return end;
             Select("turnFilmGroup1"); yield return end;
             Select("turnFilmGroup3"); yield return end;
-            CheckThat(habitList && district==4,"last page of last tab in a section");
+            CheckThat(recipeList && district==4,"last page of last tab in a section");
             Select("turnFilmLuck"); yield return end;
             int first=sample.Index;
             CheckThat(randomScreening && Trip.IsRehearsal && !Trip.Scored && game.Picking &&
@@ -45,7 +45,7 @@ namespace Sillyeok
             Select("turnFilmGroup0"); yield return end;
             Select("turnFilmRare"); yield return end;
             CheckThat(reel==Reel.Rare && options[0].Id=="turnFilmPick0","first catalogue section");
-            Debug.Log("FESTIVAL_RACK_OK groups=4 reels=14 shuffle=2 deck="+TurnSample.Total);
+            Debug.Log("FESTIVAL_RACK_OK groups=4 reels=15 shuffle=2 deck="+TurnSample.Total);
         }
 
         static void StepPractice(PracticeRound p)
@@ -320,11 +320,12 @@ namespace Sillyeok
             Shot("departure");
             Select("turnFilm"); yield return end;
             Shot("cinema");
+            yield return CheckMenuScenes();
             int floors=0;
             int checkedStrips=0,tapeHits=0,tapeClips=0,visits=0,habitHits=0,habitClips=0;
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
             CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
-            for(int index=0;index<TurnSample.Total;index++) {
+            for(int index=0;index<TurnSample.MenuStart;index++) {
                 int section=SceneRack.Get(SceneRack.At(index)).Section;
                 if(section!=CurrentReel.Section) {
                     Select("turnFilmGroup"+section); yield return end;
@@ -734,7 +735,7 @@ namespace Sillyeok
                         Select("turnCutBack"); yield return end;
                     }
                 }
-                if(index==TurnSample.Total-1) {
+                if(index==TurnSample.MenuStart-1) {
                     Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.HabitStart && game.Picking && sample.Habit && district==0,"wrap habits");
                 }

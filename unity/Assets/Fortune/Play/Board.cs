@@ -389,6 +389,14 @@ namespace Sillyeok
 
         public void Item(int id,float cx,float cy,float size,float opacity=1,float angle=0,int tint=White)
         {
+            if(NightRecipe.Is(id)) {
+                int recipe=id-NightRecipe.Start;
+                float dx=size*.185f,dy=size*.145f;
+                // Keep the ingredients readable from the original skill illustrations.
+                Item(NightRecipe.First(recipe),cx-dx,cy-dy,size*.73f,opacity,angle-13,tint);
+                Item(NightRecipe.Second(recipe),cx+dx,cy+dy,size*.74f,opacity,angle+11,tint);
+                return;
+            }
             var atlas=textures[NightItems.Sheets[NightItems.Sheet(id)]];
             var r=NightItems.Pixels(id);
             float scale=size/Mathf.Max(r.width,r.height);
