@@ -90,6 +90,7 @@ const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
 const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
 const ribbon = logic('NightRibbon');
+const tram = logic('NightTransfer');
 assert.match(ribbon,/Colors=4, Count=C.Families\*Colors, Faces=10000, Jackpot=32/);
 assert.match(ribbon,/face<9500\?Straight:face<9998\?Reversed:face==9998\?DayOff:Overtime/);
 const masks = logic('MaskTicket');
@@ -153,6 +154,9 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  transfers: {
+    names:readArray('Names',6,tram), rates:readArray('Rates',6,tram)
   },
   ribbon: {
     labels:readArray('Color',4,ribbon), rules:readArray('Rule',4,ribbon), events:readArray('Events',4,ribbon),
@@ -237,10 +241,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 24 habits, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 6 transfer results, 24 habits, 6 levels.');

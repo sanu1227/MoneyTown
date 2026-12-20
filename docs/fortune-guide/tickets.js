@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -177,6 +177,24 @@ const turnTickets = {
       "일단 누구든 깨워 봐!",
       "한 번 더!   …그걸 왜 나한테?",
       "돈 없다고! 흔들어 봐도 없다니까!"
+    ]
+  },
+  "transfers": {
+    "names": [
+      "첫 스킬",
+      "둘째 스킬",
+      "두 장 동승",
+      "친구 새치기",
+      "적 강제 하차",
+      "내가 내렸네"
+    ],
+    "rates": [
+      "40%",
+      "40%",
+      "15%",
+      "4.998%",
+      "0.001%",
+      "0.001%"
     ]
   },
   "ribbon": {

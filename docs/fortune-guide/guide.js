@@ -148,6 +148,7 @@ function showPart(i) {
   if (mix && i >= 7 && i <= 9) note = mixCard(mix);
   if (!form && i >= 1 && i <= 3) note = tapeChoices(describe(current), i === 1 ? -1 : i - 2);
   if (i === 2 || i === 3) note = skillNote(describe(current)) + note;
+  if (i === 1 || i === 2 || i === 3) note = transferButton(describe(current)) + note;
   if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
   if (i === 10 || i === 11) note += ribbonLauncher(parts);
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
@@ -268,7 +269,7 @@ function compare() {
     const both = builds.map(describe);
     const rows = [
       ['무기 조합', m => m.form ? `${m.form[2]} · ${m.form[3]}` : '테이프 개조 · ' + m.tape.map(code => turnTickets.tape.names[code]).join(' / ')],
-      ['비밀 메뉴', m => m.menu ? m.menu.name + ' · ' + m.menu.effect : '서로 다른 계열'],
+      ['스킬 조합', m => m.menu ? m.menu.name + ' · ' + m.menu.effect : '환승 · 무기가 마지막이면 전투당 한 번'],
       ['장비 조합', m => m.set ? `${m.set.suit} ${m.count}세트 · ${m.set.two} ${m.count === 3 ? m.set.three : ''}` : `${m.mix.name} × ${m.mix.sole} · ${m.mix.target} · ${m.mix.bias} · ${m.mix.power}`],
       ['합작기', m => `${m.contract.name} ${m.contract.level}단계 · ${m.contract.info}`],
       ...slots.map((type, i) => [type, m => m.parts[i].name])
@@ -329,7 +330,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.42.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">0.44.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -1108,7 +1109,7 @@ function init() {
     if (part) showPart(Number(part.dataset.slot));
   };
   $('outcome').onclick = e => {
-    if (e.target.closest('#dish')) showDish();
+    if (e.target.closest('#dish')) describe(current).menu ? showDish() : showTransfer();
     if (e.target.closest('#habits')) showHabit(habitParts(describe(current))[0], true);
     if (e.target.closest('#contract')) showContract();
     if (e.target.closest('#fusion')) showForm();
@@ -1127,6 +1128,8 @@ function init() {
     }
   };
   for (const area of [$('results'), $('dialog-content')]) area.addEventListener('click', e => {
+    if (e.target.closest('[data-tram-open]')) { showTransfer(); return; }
+    if (e.target.closest('[data-tram-menu]')) { showDish(); return; }
     if (e.target.closest('[data-ribbon-open]')) { showRibbons(); return; }
     const dish = e.target.closest('[data-dish]');
     if (dish) showDish(Number(dish.dataset.dish), Number(dish.dataset.lead));

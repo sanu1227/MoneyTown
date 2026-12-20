@@ -4,7 +4,9 @@ const dishPercent = value => Number(value.toFixed(3)) + '%';
 
 function dishButton(model) {
   const currentDish = model.menu;
-  const text = currentDish ? currentDish.name : '후보 두 가지';
+  if (!currentDish) return `<button id="dish" class="activated"><span class="tag">${icon('스킬')}환승</span>
+    <b>무기가 마지막이면</b>${icon('next')}</button>`;
+  const text = currentDish.name;
   return `<button id="dish" class="${currentDish ? 'activated' : ''}">
     <span class="tag">${icon('스킬')}비밀 메뉴</span>
     <b>${text}</b>${icon('next')}</button>`;
@@ -17,7 +19,7 @@ function skillNote(model) {
   const badge = item ? item.name : part.family + ' 스킬이 또 나왔다면';
   return `<h3>${icon('스킬')} 비밀 메뉴 · ${badge}</h3>
     ${item ? `<p>${item.effect}</p><p class="hint">이 경기에 스킬 2가 처음 나올 때만. 두 번째부터는 ${model.skills[1].name}.</p>` :
-    `<p class="hint">${part.name}과 ${model.skills[1].name}은 계열이 달라. 지금은 원래 스킬이 나와.</p>`}
+    `<p class="hint">${part.name}과 ${model.skills[1].name}은 계열이 달라. 무기가 마지막에 나오면 환승이 열려.</p>`}
     <div class="dish-shortcuts">${options.map(o => `<button data-dish="${o.dish.id}" data-lead="${catalog.indexOf(part)}">
       <span>+ ${o.second.name}</span><b>${o.dish.name}   ${dishPercent(o.rate)} ›</b></button>`).join('')}</div>`;
 }
@@ -62,7 +64,8 @@ function showDish(id, lead) {
     <p id="dish-chance" class="hint"></p>
     <div id="dish-pair" aria-label="같은 계열의 스킬 2 후보"></div>
     <div id="dish-preview" aria-live="polite"></div>
-    <p class="hint">스킬 두 장을 모두 뽑기 전에는 12/35 (약 34.29%). 처음부터 자동 추첨해. 여기서 바꿔도 직원증은 그대로야.</p>`);
+    <p class="hint">스킬 두 장을 모두 뽑기 전에는 12/35 (약 34.29%). 처음부터 자동 추첨해. 여기서 바꿔도 직원증은 그대로야.</p>
+    ${transferButton(model)}`);
   let chosen = second;
   function render() {
     const opts = secretChances(current, first);

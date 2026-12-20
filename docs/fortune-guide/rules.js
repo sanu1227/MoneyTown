@@ -193,21 +193,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.42.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.44.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8324, 7307, 6143, 4871, 2977, 1157],
-  [8279, 6959, 5862, 4779, 2972, 1188],
-  [7688, 6631, 5688, 4891, 3263, 1351],
-  [6128, 5810, 5594, 5404, 5049, 4752],
-  [6164, 5788, 5615, 5488, 5249, 4951],
-  [6462, 6076, 5917, 5744, 5530, 5222],
-  [5232, 5261, 5107, 5152, 5080, 5056],
-  [5245, 5199, 5183, 5147, 5089, 5100],
-  [5502, 5244, 5180, 5169, 5071, 5042]
+  [8299, 7385, 6221, 4918, 3049, 1207],
+  [8243, 7024, 5872, 4886, 3048, 1204],
+  [7663, 6635, 5782, 4876, 3215, 1354],
+  [6159, 5899, 5563, 5447, 5065, 4744],
+  [6209, 5886, 5690, 5539, 5270, 4967],
+  [6515, 6027, 5841, 5736, 5489, 5230],
+  [5263, 5254, 5096, 5168, 5016, 5029],
+  [5290, 5232, 5187, 5097, 5084, 5108],
+  [5594, 5242, 5172, 5152, 5086, 5078]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -618,6 +618,35 @@ function secretChances(build, first) {
   const rate = tagWeight(build, first.family) / 2;
   return catalog.filter(p => p.type === '스킬' && p !== first && p.family === first.family)
     .map(second => ({ second, rate, dish: secretMenu(first, second) }));
+}
+
+// The order is revealed one card at a time. A transfer ticket is drawn
+// only when a loaded weapon really comes out last. Keep this deck local.
+function lastWeaponChance(cards) {
+  if (!Array.isArray(cards) || cards.length > 3 || new Set(cards).size !== cards.length ||
+      !cards.every(i => [1, 2, 3].includes(i))) throw new RangeError('hand');
+  const left = 3 - cards.length;
+  return left && !cards.includes(1) ? 1 / left : 0;
+}
+
+function transferFace(face) {
+  if (!Number.isInteger(face) || face < 0 || face >= 100000) throw new RangeError('transfer face');
+  const names = turnTickets.transfers;
+  let end = 0;
+  for (let i = 0; i < names.rates.length; i++) {
+    end += Math.round(parseFloat(names.rates[i]) * 1000);
+    if (face < end) return i;
+  }
+  throw new Error('incomplete transfer table');
+}
+
+function transferDraw(cards, rng = Math.random) {
+  lastWeaponChance(cards);
+  if (cards.length === 3) throw new RangeError('empty bag');
+  const card = pick([1, 2, 3].filter(i => !cards.includes(i)), rng);
+  const next = cards.concat(card);
+  const result = next.length === 3 && card === 1 ? transferFace(Math.floor(rng() * 100000)) : -1;
+  return { cards: next, result };
 }
 
 // One existing hit is changed, before redirection or shields. No simulated

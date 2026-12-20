@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.43.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.44.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -21,10 +21,11 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 팔찌 하나로 주말 출근 | **F2 → P → 같은 팔찌**에서 [선물 리본](docs/fortune-ribbons.md)을 풀어 보자. 같은 친구가 보낸 팔찌로 유급 휴가와 주말 출근이 각각 0.01%로 갈린다. |
 | 동전이 서면 누가 맞을까 | **F2 → L → 특별 주문**에서 [동전 세우기](docs/fortune-expedition.md#비밀-메뉴)를 양쪽으로 돌려 보자. 적 피해 16과 우리 팀 피해 16은 각각 발동당 1/128이다. |
 | 다음에 누가 뭘 쓸까 | 원정에서 카드를 고를 때 화면 아래 **친구 초상화**에 마우스를 올리면 [손패와 확률](docs/fortune-turns.md#다음-손패)이 보인다. 내 패는 **왼쪽 Shift**를 누르고 있어도 보인다. |
-| 오늘은 뭐가 터질까 | **F2 → R**로 687편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
+| 오늘은 뭐가 터질까 | **F2 → R**로 693편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
 | 누가 사고를 쳤더라 | **N → 근무 수첩 → 8 사고첩**에서 내 기록과 동료 기록을 펼친다. [230칸과 칭호 32종](docs/fortune-expedition.md#사고첩)을 모은다. **N**으로 이번 원정의 새 발견을 넘긴다. **O** 탈이나 **P** 리본에서 **C → S**로 [한 컷](docs/art-concepts/play/night-keepsake-ribbon.png)을 저장한다. |
 | 내 치료비가 적한테 갔다 | **F2 → K → 셀프 펀치 → 옆집 위로금**. [직업병](docs/fortune-habits.md)이 256분의 1로 폭주한다. |
 | 다 같이 한쪽을 찍었는데 | **F2 → U → 사진사 고양이 → 단체 사진**. 누가 카메라를 돌렸는지 결산과 F5에서 확인한다. |
+| 남의 차례에 끼어들어 나를 때리기 | **F2 → V → 친구 새치기**. [환승 6종](docs/fortune-expedition.md#막차-환승)에서 두 장 동승과 10만 분의 1짜리 하차도 본다. |
 | 약값이랑 배송비가 같아서 취소 | **F2 → T → 구호반 무기 → 약국 배달 → 거꾸로**. 개조 16종이 만드는 40가지 장면 중 하나다. |
 | 폭탄인 줄 알았는데 | **F2 → F4 → 진짜 생일**을 고른다. [둘째 길](docs/fortune-bands.md)에서 체력 61인 팀이 케이크 하나로 살아난다. |
 | 전 직원 유급 병가 | **F2 → Y → 유급 병가**에서 ‘진료 완료’와 ‘오진’을 번갈아 본다. 정규 원정에서는 한 턴에 10억 분의 1로 뽑힌다. |

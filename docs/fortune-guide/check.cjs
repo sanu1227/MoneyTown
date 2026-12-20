@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -629,6 +629,37 @@ for (const v of [[-1,0,1],[30,0,1],[0,-1,1],[0,3,1],[0,1,0],[0,1,9],[0,2,2.5]])
 assert.equal(surfaces.size,7);
 console.log('긴급 출동 30대 × 3길 × 8칸, 효과 7종과 잘못된 입력 검사 통과');
 
+{
+  const bins = Array(6).fill(0);
+  for (let i = 0; i < 100000; i++) bins[transferFace(i)]++;
+  assert.equal(bins.join(','), '40000,40000,15000,4998,1,1');
+  assert.equal(new Set(turnTickets.transfers.names).size, 6);
+  for (const i of [-1,100000,2.7]) assert.throws(() => transferFace(i), /transfer face/);
+  for (const bad of [[0], [4], [1,1], null, [1,3,2,1]]) assert.throws(() => lastWeaponChance(bad), /hand/);
+  let last = 0;
+  const orders = new Set();
+  for (const a of [.05,.39,.95]) for (const b of [.15,.85]) {
+    const stream = [a,b,.63,.999991];
+    const draw = () => stream.shift();
+    let cards = [];
+    for (let i = 0; i < 3; i++) {
+      const next = transferDraw(cards, draw);
+      assert.equal(cards.length, i);
+      assert.equal(lastWeaponChance(cards), cards.includes(1) ? 0 : 1 / (3 - i));
+      assert.equal(next.result, i === 2 && next.cards[2] === 1 ? 5 : -1);
+      cards = next.cards;
+    }
+    assert.equal(new Set(cards).size, 3);
+    orders.add(cards.join(''));
+    if (cards[2] === 1) last++;
+    assert.equal(stream.length, cards[2] === 1 ? 0 : 1);
+    assert.equal(lastWeaponChance(cards), 0);
+    assert.throws(() => transferDraw(cards), /empty bag/);
+  }
+  assert.equal(last, 2);
+  assert.equal(orders.size, 6);
+  console.log('Transfer checks · six orders, six tickets, 100000 faces');
+}
 const ribbons = turnTickets.ribbon;
 assert.equal(ribbons.names.length, 64);
 assert.equal(new Set(ribbons.names).size, 64);
