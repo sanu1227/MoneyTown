@@ -281,7 +281,9 @@ namespace Sillyeok
             ui.Words(t.Number+"턴",11,738,99,52,26,Ink);
             bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
             string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
-            if(t.Picking) {
+            if(PlaybackButtons() && t.Picking) {
+                ui.Words("평소 행동만 빠르게",137,740,299,49,21,Aqua,Left);
+            } else if(t.Picking) {
                 ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);
             } else if(t.Kind==Surprise.Clause && !sealedTicket) {
                 ui.Words(TurnTable.Name(game,t.Stub),143,734,300,29,19,accent,Left);
@@ -291,7 +293,19 @@ namespace Sillyeok
                 ui.Words(BroadcastLine(t,readout,beat),143,760,300,30,17,Milk,Left);
             } else ui.Words(result,143,739,301,51,23,accent,Left);
             OrderLine(451,744,887,readout);
-            Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Milk,20);
+        }
+
+        bool PlaybackButtons()
+        {
+            if(!SpeedControl) {
+                Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Milk,20);
+                return false;
+            }
+            Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Milk,19);
+            bool hover=Area("turnPace",1490,740,94,48);
+            ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Milk:Aqua,9);
+            ui.Words(soloSpeed==0?"1배":soloSpeed==1?"1.5배":"2배",1498,hover?736:739,77,47,21,Ink);
+            return hover;
         }
 
         void TurnFriend(HitBeat beat,TurnReadout readout,int i)

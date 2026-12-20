@@ -93,6 +93,11 @@ namespace Sillyeok
             CheckThat(game.Picking && game.Turn.Ready==3 && !game.Turn.Chosen(me) && game.Hits.Count==0,"solo hold");
             yield return end;
             Shot("quick");
+            for(int i=1;i<=3;i++) {
+                Select("turnPace"); yield return end;
+                CheckThat(soloSpeed==i%3 && TurnPace.Rate(game,soloSpeed)==1 && game.Picking && !automatic,"solo pace keeps hand");
+                if(i==1) Shot("pace");
+            }
             Select("turnRecord"); yield return end;
             CheckThat(ShowingHistory,"quick history");
             Select("turnRecord"); yield return end;
@@ -114,6 +119,8 @@ namespace Sillyeok
             Select("turnRecap"); yield return end;
             CheckThat(turnJournal.Pinned && turnJournal.Count>=5 && turnJournal.Count==turnJournal.Known &&
                 game.Picking && game.Turn.Ready==beforePick,"opening turn details did not choose a pose");
+            CheckThat(options.Exists(c=>c.Id=="turnSheetBody" && !c.Active && c.Bounds.yMax<=590) &&
+                options.Exists(c=>c.Id=="turnSheetTitle" && !c.Active),"paper consumes empty-space clicks");
             Shot("turnDetails");
             Select("turnRecap"); yield return end;
             CheckThat(!turnJournal.Pinned,"release turn details");
@@ -352,6 +359,7 @@ namespace Sillyeok
                     }
                 }
                 int began=game.Now,lastSeal=-1;
+                CheckThat(!options.Exists(c=>c.Id=="turnPace"),"demonstrations keep their timing");
                 Select(TurnButtons[index%4]);
                 int cap=600;
                 while(!SampleFinished && --cap>0) {

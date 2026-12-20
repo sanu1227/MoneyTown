@@ -57,11 +57,15 @@ namespace Sillyeok
             if(t.FoeChange!=0) info+="    적 "+Plus(t.FoeChange);
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
             if(book.Known<count) info+="    기록 없는 "+(count-book.Known)+"타도 합계에 포함";
+            // In the arena a click on empty ground stamps the default pose.
+            // Swallow clicks on the paper itself, including the ticket title.
+            Area("turnSheetTitle",413,137,774,54,false);
             ui.Box(413,141,774,45,Ink,9,.98f);
             ui.Words(info,424,142,752,41,21,Sun);
             int cut=book.ColumnBreak();
             int rows=System.Math.Max(cut,count-cut);
             float height=rows*37+16;
+            Area("turnSheetBody",left-3,191,width+6,height+6,false);
             ui.Box(left-3,191,width+6,height+6,Ink,10);
             ui.Box(left,194,width,height,Indigo,7);
             if(wide) ui.Box(799,202,2,height-16,Aqua,1);

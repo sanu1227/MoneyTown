@@ -6,6 +6,8 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool automatic,turnGuide,blackGuide,goldGuide,signalGuide;
+        int soloSpeed;
+        bool SpeedControl => TurnFight && !network && local!=null && sample==null && !game.Turn.Online;
         int sentTurn=-1,noticedTurn=-1,openedTurn=-1,pickingTurn=-1;
         float pickingAt,sentAt;
         static readonly string[] TurnButtons={"turnHit","turnHop","turnDash","turnSlam"};
@@ -95,6 +97,7 @@ namespace Sillyeok
             }
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(id=="turnRecap" && game.Picking) { turnJournal.Pinned=!turnJournal.Pinned; Tone(0); return; }
+            if(id=="turnPace" && SpeedControl) { soloSpeed=(soloSpeed+1)%3; Tone(0); return; }
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }
             if(id=="turnRecord") { inspecting=!inspecting; return; }
             int button=Array.IndexOf(TurnButtons,id);

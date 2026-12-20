@@ -373,11 +373,11 @@ namespace Sillyeok
         void Advance()
         {
             if(!network && !menu && !turnGuide && !ComicOpen && !studyOdds && !nightSheet && local!=null) {
-                carry+=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
-                while(carry>=1f/Frame.Rate) {
+                float budget=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
+                int speed=sample==null?soloSpeed:0;
+                while(budget>0 && TurnPace.Next(ref budget,ref carry,TurnPace.Rate(game,speed))) {
                     if(SampleFinished) { carry=0; break; }
                     local.Tick();
-                    carry-=1f/Frame.Rate;
                 }
             }
             if(game==null) return;
