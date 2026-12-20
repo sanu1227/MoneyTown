@@ -46,13 +46,14 @@ namespace Sillyeok
         internal static bool Contains(int zone,int x,int y) => x>=99 && x<=1501 &&
             y>=Back(zone,x) && y<=Front(zone,x);
 
-        internal static bool Reversed(NightState n) => n.Goal==StreetGoal.Sweep && n.Zone%5>=3;
+        static bool Row(NightState n) => n.Goal==StreetGoal.Sweep || n.Goal==StreetGoal.Meter || n.Goal==StreetGoal.Bell;
+        internal static bool Reversed(NightState n) => Row(n) && n.Zone%5>=3;
 
         internal static void Start(NightState n,int spot,out int x,out int y)
         {
             bool front=spot==0 || spot==2;
             bool right=spot>=2;
-            if(n.Goal==StreetGoal.Sweep) {
+            if(Row(n)) {
                 x=(right?477:188)+(front?56:0);
                 if(Reversed(n)) x=1600-x;
             }
@@ -66,7 +67,7 @@ namespace Sillyeok
             int lane=n.Pack.Lane[id];
             int row;
             switch(n.Goal) {
-                case StreetGoal.Sweep: row=n.Zone%2; break;
+                case StreetGoal.Sweep: case StreetGoal.Meter: case StreetGoal.Bell: row=n.Zone%2; break;
                 case StreetGoal.Waves: row=2; lane=id; break;
                 case StreetGoal.Burst: row=5; break;
                 default: row=3+(n.Zone+n.Round)%2; break;

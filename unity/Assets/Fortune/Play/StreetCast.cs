@@ -54,6 +54,7 @@ namespace Sillyeok
             var contact=beat.Hit==null?new StreetContact {By=-1,To=-1}:p.Trail[beat.Index];
             contactUnit=contact.To>=0?contact.To:contact.By>=0?contact.By:Mathf.Max(0,p.Acting);
             visibleUnits=clearedUnits=0;
+            shownScore=beat.Hit!=null && !beat.Landed?n.SignBefore:n.SignScore;
             roadSigns.Clear(); keyCount=0;
             for(int i=0;i<p.Count;i++) {
                 int flag=1<<i;
@@ -69,7 +70,7 @@ namespace Sillyeok
                 streetHP[i]=hp;
                 // The next rush unit reuses a lane. Give the outgoing body
                 // four ticks alone, then bring the replacement in from the edge.
-                bool swap=n.Goal==StreetGoal.Rush && p.Joined[i]>0;
+                bool swap=n.Refill && p.Joined[i]>0;
                 float delay=swap && feedback>0?4:0;
                 if(p.Joined[i]<0 || birth<delay || age>=14) continue;
                 visibleUnits|=flag;
@@ -78,7 +79,8 @@ namespace Sillyeok
                 float phase=tick*.145f+i*1.9f;
                 float wave=Mathf.Sin(phase*.79f);
                 float side=px<800?-1:1;
-                float approach=intro?1-Smooth((game.Age-i*1.5f)/12f):
+                // Direct detour practice starts on a paused hand, with no approach ticks.
+                float approach=intro?n.CanReroll?0:1-Smooth((game.Age-i*1.5f)/12f):
                     1-Smooth((birth-delay)/(swap?5:9));
                 float leave=Replay && game.Enemy==0 && hp>0?Smooth((beat.Age-1)/10f):0;
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
@@ -109,7 +111,7 @@ namespace Sillyeok
         {
             var n=Trip;
             if(game.Phase==Phase.Draw) {
-                float t=feedback==0?1:Smooth((game.Age-seat*1.7f)/15f);
+                float t=feedback==0 || n.CanReroll?1:Smooth((game.Age-seat*1.7f)/15f);
                 f.Left=StreetMap.Reversed(n);
                 f.Ground.x+=(f.Left?240:-240)*(1-t);
                 if(t<1) {
@@ -219,6 +221,7 @@ namespace Sillyeok
             ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f);
             if(hp<=0) return;
             BandPatch(i,x,y-f.Lift,w,fade);
+            if(n.Detour!=0) DetourMarker(i,x,y-f.Lift,w,fade);
             float barY=y+9;
             int max=n.UnitHP(i);
             ui.Box(x-51,barY-3,102,18,Ink,4,fade);
@@ -258,6 +261,7 @@ namespace Sillyeok
         void StreetEffects(HitBeat beat)
         {
             BandBurst();
+            if(beat.Hit!=null) PopBalloons(beat);
             var p=Trip.Pack;
             if(beat.Hit!=null && beat.Landed && beat.Age<10) {
                 var c=p.Trail[beat.Index];

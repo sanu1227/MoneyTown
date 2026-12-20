@@ -398,6 +398,15 @@ namespace Sillyeok
             image.uvRect=new Rect(r.x/atlas.width,1-r.yMax/atlas.height,r.width/atlas.width,r.height/atlas.height);
         }
 
+        public void DetourIcon(int sign,float cx,float cy,float side,float tilt=0,float opacity=1)
+        {
+            // Real transparent gap at 505 px, just above the gauge's red sparks.
+            int height=sign<3?505:519;
+            float k=side/Mathf.Max(512,height),w=k*512,h=k*height;
+            var uv=new Rect(sign%3/3f,sign<3?519/1024f:0,1f/3,height/1024f);
+            Print(textures["Detours"],uv,cx-w*.5f,cy-h*.5f,w,h,White,opacity,tilt,0);
+        }
+
         public void HabitPin(int kind,float cx,float cy,float side,float tilt=0,float opacity=1)
         {
             var uv=new Rect(kind%3/3f,kind<3?.5f:0,1f/3,.5f);

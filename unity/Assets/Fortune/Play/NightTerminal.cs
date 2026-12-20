@@ -63,18 +63,18 @@ namespace Sillyeok
             else ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
             bool found=n.Scored && nightPaid==n.Settled && discoveryGain>0;
-            if(n.IsStreetTrial) NightTop("일반전 연습",C.Zone[n.Zone]+"   /   "+(escaped?"세 길 통과!":"체력 소진"));
+            if(n.IsStreetTrial) NightTop(n.Detour!=0?"샛길 연습":"일반전 연습",C.Zone[n.Zone]+"   /   "+(escaped?n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
             else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
             else NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end],found?455:762);
             if(found) ResultFindings();
-            ui.Words(n.IsStreetTrial?"통과   "+n.Wins+" / 3   ·   근무 기록 제외":n.IsRehearsal?"보스전 한 경기   ·   근무 기록 제외":
+            ui.Words(n.IsStreetTrial?n.Detour!=0?n.Mission+" 한 경기   ·   근무 기록 제외":"통과   "+n.Wins+" / 3   ·   근무 기록 제외":n.IsRehearsal?"보스전 한 경기   ·   근무 기록 제외":
                 n.Played+"전    "+C.Bits(n.Victories)+"승    /    승차권 "+n.Tickets+"장",
                 found?1100:839,14,found?429:690,70,24,Milk,Right);
             Paper(51,142,602,587,Milk);
             bool hot=!n.IsRehearsal && Area("nightPhoto",73,163,556,316);
             ui.Box(74,164,555,311,hot?Berry:Ink);
             if(nightPhoto || n.IsRehearsal) {
-                if(n.IsStreetTrial) RoadPreview(n.Enemy,80,170,543,299);
+                if(n.IsStreetTrial) RoadPreview(n.Enemy,80,170,543,299,n.Goal);
                 else {
                     ui.Art(NightVenue(n),-1,80,170,543,299);
                     ui.Rival(n.Enemy,356,399,367,222,false,1,escaped?-9:4);
@@ -88,8 +88,8 @@ namespace Sillyeok
             if(n.IsStreetTrial) {
                 for(int i=0;i<3;i++) {
                     int result=n.WinnerAt(n.Leg*4+i);
-                    ui.Words((i+1)+"    "+C.StreetNames[(int)C.Goals[n.Zone*4+i]],103,482+68*i,285,62,26,Ink,Left);
-                    ui.Words(result==1?"통과":result==0?"실패":"미도전",387,482+68*i,220,62,25,
+                    ui.Words((i+1)+"    "+C.StreetNames[(int)n.GoalAt(n.Leg,i)],103,482+68*i,285,62,26,Ink,Left);
+                    ui.Words(n.Detour!=0 && i<2?"준비 완료":result==1?"통과":result==0?"실패":"미도전",387,482+68*i,220,62,25,
                         result==1?DeepSea:result==0?Berry:Indigo,Right);
                 }
             } else if(n.IsRehearsal) TrialFinish();
@@ -113,7 +113,7 @@ namespace Sillyeok
             }
 
             Paper(685,142,861,587,Indigo);
-            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
+            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Detour!=0?"샛길 기록    /    ":"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
             ui.Words("오늘의 폐장조",729,256,224,67,31,Sun,Left);
             if(n.Carries) Button("nightCarry","F10   인계품 "+n.OpenedCases+"/5",953,265,223,48,Sun,20);
             ui.Words("상대 피해         오발         팀 회복",1137,266,360,49,21,Milk,Right);

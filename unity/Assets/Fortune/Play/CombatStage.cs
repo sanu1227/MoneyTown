@@ -270,6 +270,7 @@ namespace Sillyeok
             if(open) ui.Midway(park);
             KeepInside();
             TheatreShade(tick);
+            if(Street && Trip.Detour!=0) DetourFloor();
             DrawFloor(beat,wind);
             LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
@@ -282,7 +283,7 @@ namespace Sillyeok
             // The opened capsule and loose tokens fly behind faces and held props.
             if(h!=null && h.Cause==Technique.Pouch && beat.Landed) OpenCapsule(beat,point);
             if(open) { BroadcastBurst(beat,point); StampBurst(beat,point); }
-            bool replaced=Street && h!=null && h.To<0 && Trip.Goal==StreetGoal.Rush &&
+            bool replaced=Street && h!=null && h.To<0 && Trip.Refill &&
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?6:15);
             if(strike) StrikeFlight(beat,point,push);

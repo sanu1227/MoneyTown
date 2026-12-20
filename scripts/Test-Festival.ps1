@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -36,7 +36,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -110,9 +110,15 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.31\.0\s*$' -Quiet) {
+        if($night.Detours -isnot [bool] -or $night.Detours){throw "Unexpected detours in $kind"}
+        [void]$night.Remove('Detours')
+        foreach($field in 'Signs','SignScore','SignBefore') {
+            if($night[$field] -isnot [long] -or $night[$field] -ne 0){throw "Unexpected $field in $kind"}
+            [void]$night.Remove($field)
+        }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(31|32)\.0\s*$' -Quiet) {
             if(!$night.Habits -or !$night.Visitors -or $night.PaidVisitors -isnot [long] -or $night.PaidVisitors -ne $turn.VisitorMask) {
-                throw "Invalid 0.31 rules or guest list in $kind"
+                throw "Invalid 0.31/0.32 rules or guest list in $kind"
             }
             return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
         }
@@ -244,7 +250,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -523,6 +529,13 @@ try {
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
         if($cards.Count -ne 4) {throw 'Expected four staff passes'}
+        return
+    }
+    if ($Mode -eq 'Detours') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-detours','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DETOURS_OK zones=30 variants=5 battles=150 writes=0 '
+        if(!$marker) {throw 'Missing detour coverage'}
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Streets') {

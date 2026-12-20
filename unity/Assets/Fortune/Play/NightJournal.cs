@@ -128,10 +128,10 @@ namespace Sillyeok
             ui.Words(FusionRule(family,part),1000,733,509,87,22,Berry);
         }
 
-        void RoadPreview(int stage,float x,float y,float w,float h)
+        void RoadPreview(int stage,float x,float y,float w,float h,StreetGoal? objective=null)
         {
             ui.Panorama(Roads[stage/4],stage%4*.5f,x,y,w,h);
-            int front=NightState.FrontSize(C.Goals[stage]);
+            int front=NightState.FrontSize(objective??C.Goals[stage]);
             float step=w/(front+1);
             for(int i=0;i<front;i++) {
                 float cx=x+(i+1)*step,foot=y+h*(.69f+.10f*(i%2));
@@ -161,14 +161,16 @@ namespace Sillyeok
                     ui.Box(x,y,160,103,picked?Sun:hot?Aqua:seen?Milk:Ink,7);
                     ui.Rival(enemy,x+80,y+75,136,69,false,seen||picked||hot?1:.48f);
                     if(won) ui.Oval(x+23,y+18,17,17,DeepSea);
+                    if(col==2) ui.DetourIcon(signChoice,x+132,y+23,43,8);
                     if(col==3) {
                         ui.Box(x+116,y+5,41,23,Berry,4);
                         ui.Words("보스",x+117,y+5,38,22,14);
                     }
-                    ui.Words(col==3?C.Stage[enemy]:C.StreetNames[(int)C.Goals[enemy]],x+6,y+73,148,29,17,picked||hot||seen?Ink:White);
+                    ui.Words(col==3?C.Stage[enemy]:col==2 && signChoice>0?SignName(signChoice):C.StreetNames[(int)C.Goals[enemy]],x+6,y+73,148,29,17,picked||hot||seen?Ink:White);
                 }
             }
             Paper(955,282,594,567,Milk);
+            if(signChoice>0) { CatalogSigns(id/4); return; }
             bool boss=id%4==3;
             ui.Words(C.Zone[id/4]+"   /   "+C.StreetNames[(int)C.Goals[id]],989,294,415,55,25,Indigo,Left);
             ui.Words(Notes.Defeated(id)?"승리":Notes.Visited(id)?"만남":"미방문",1396,294,114,55,20,Berry,Right);
@@ -195,7 +197,8 @@ namespace Sillyeok
                 }
                 ui.Words(C.StageRule[NightState.StreetArt(id,streetInfo)],989,685,528,75,21,DeepSea);
             }
-            Button("nightPractice","이 구역 일반전 연습   ›",990,766,521,62,Sun,24);
+            Button("nightPractice","기본 세 길 연습   ›",982,766,276,62,Sun,23);
+            Button("nightDetours","D   샛길 연습",1276,766,242,62,Aqua,22);
         }
 
         void CatalogPins()

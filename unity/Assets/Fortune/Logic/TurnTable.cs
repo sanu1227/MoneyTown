@@ -114,6 +114,7 @@ namespace Sillyeok
             if(SignalTicket.Is(stub)) SignalTicket.Open(s);
             if(ClauseTicket.Is(stub)) ClauseTicket.Open(s);
             if(VisitorTicket.Is(stub)) VisitorTicket.Open(s,tricks);
+            if(street && s.Night.Detour>0) s.Night.AfterReveal();
             t.TeamChange=s.Team-team; t.FoeChange=s.Enemy-foes; t.PowerChange=s.Charge-charge;
         }
 

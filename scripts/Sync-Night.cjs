@@ -20,11 +20,11 @@ assert(sections.every(s=>s.zones.length===5));
 assert(zones.every(z=>z.fights.length===4));
 for (const table of [parts, fights]) assert.equal(new Set(table.map(row=>row[0])).size, table.length);
 const goals = streetGoals.map(g=>g[0]), floors = streetFloors.map(f=>f[0]);
-assert.equal(goals.join('/'), 'Sweep/Waves/Keys/Rush/Burst/Boss');
+assert.equal(goals.join('/'), 'Sweep/Waves/Keys/Rush/Burst/Boss/Balloons/Circuit/Tail/Meter/Bell');
 assert.equal(floors.join('/'), 'Walk/Spring/Drift/Ice/Belt/Wind');
 for (const z of zones) {
   assert(floors.includes(z.floor));
-  assert(z.goals.length===3 && new Set(z.goals).size===3 && z.goals.every(g=>goals.includes(g) && g!=='Boss'));
+  assert(z.goals.length===3 && new Set(z.goals).size===3 && z.goals.every(g=>goals.slice(0,5).includes(g)));
 }
 assert.equal(new Set(zones.map(z=>z.goals.join('/'))).size,zones.length);
 const partners = names.map((name,i)=>{
@@ -91,6 +91,9 @@ const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
 const visitors = logic('VisitorTicket');
 assert.match(visitors,/Envelope=191, Guests=6, Cases=4, Faces=100/);
+const detours = logic('NightDetour');
+assert.match(detours,/Count=5;/);
+assert.match(detours,/int face=setup\/10000000;/);
 const habit = logic('NightHabit');
 const pins = logic('../Play/HabitCinema');
 assert.match(habit,/Count=24, End=Start\+Count-1/);
@@ -175,6 +178,9 @@ const printable={
     schedule:readArray('Schedule',zones.length*3,work), dept:readArray('Dept',4,work),
     group:readArray('Group',16,work), skills:readArray('Names',16,work),
     lead:readArray('Lead',4,work), assist:readArray('Assist',4,work)
+  },
+  detours: {
+    percent:readArray('Percent',6,detours), shouts:readArray('Shouts',6,detours)
   },
   habit: {
     names:readArray('Names',24,habit), first:readArray('First',6,habit),

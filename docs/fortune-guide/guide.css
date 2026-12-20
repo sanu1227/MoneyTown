@@ -1289,3 +1289,42 @@ dialog.tape-shop { width: min(780px, 95vw); }
   #habits .habit-why { order: 4; width: 100%; font-size: 13px; }
   #outcome #habits > svg { margin-left: auto; }
 }
+
+dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6vw,24px); }
+#sign-batch { background: var(--ink); color: white; }
+#sign-batch:hover, .detour-roll #sign-roll:hover { color: var(--ink); background: var(--aqua); }
+.detour-grid { margin: 12px 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+.detour-grid button { background: #fff8dc; color: var(--ink); border: 2px solid var(--ink); border-radius: 7px;
+  padding: 6px 10px; display: grid; grid-template-columns: 52px 1fr auto; gap: 0 6px; text-align: left;
+  align-items: center; font-size: 16px; box-shadow: 0 2px var(--ink); }
+.detour-grid button[aria-pressed=true] { background: var(--lemon); box-shadow: 0 4px var(--ink); }
+.detour-grid button:hover { background: #8dffeb; }
+.detour-grid small { color: #364976; font-size: 13px; }
+.detour-grid strong { text-align: right; color: #992143; font-size: 13px; }
+.sign-print { width: 52px; grid-row: span 2; aspect-ratio: 1;
+  background: url("../../unity/Assets/Fortune/NightArt/Detours.png") no-repeat; background-size: 300% 200%; background-position: var(--dx) var(--dy); }
+.detour-stub { padding: 15px 23px; background: var(--ink); color: white; border-radius: 8px; }
+.detour-stub div, .detour-roll, .detour-range { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 15px; }
+.detour-stub div b { color: var(--lemon); font-size: 22px; }
+.detour-stub small { color: #80fae8; }
+.detour-stub p { color: #e5ebff; margin: 5px 0 0; font-size: 15px; line-height: 1.55; }
+.detour-roll { margin: 13px 0; }
+.detour-roll b { margin-left: auto; }
+.detour-roll button { font-size: 16px; padding: 9px 18px; }
+#sign-roll { background: var(--lemon); color: var(--ink); }
+.detour-range { padding: 5px 0; font-size: 15px; }
+.detour-range input { flex: 1; min-width: 90px; height: 30px; accent-color: var(--blue); }
+.detour-range output { width: 54px; text-align: right; }
+@media (max-width: 940px) {
+  .detour-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 590px) {
+  .detour-grid { gap: 7px; }
+  .detour-grid button { grid-template-columns: 1fr auto; padding: 7px; min-height: 73px; font-size: 14px; }
+  .detour-grid small, .detour-grid strong { font-size: 12px; }
+  .detour-grid button .sign-print { grid-row: 1; grid-column: span 2; width: 43px; margin: 0 auto; }
+  .detour-stub { padding: 10px 13px; }
+  .detour-roll { gap: 7px; }
+  .detour-roll button { padding: 8px 10px; font-size: 14px; }
+  .detour-roll b { font-size: 13px; }
+}

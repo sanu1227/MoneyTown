@@ -39,7 +39,7 @@ namespace Sillyeok.Editor
             "NightArt/TrailPrism","NightArt/TrailBoo","NightArt/TrailFilm","NightArt/TrailCogs","NightArt/TrailAtom",
             "NightArt/TrailSamba","NightArt/TrailSparks","NightArt/TrailAntenna","NightArt/TrailEncore","NightArt/TrailFloat",
             "NightArt/TrailStation","NightArt/TrailPort","NightArt/TrailRail","NightArt/TrailAltitude","NightArt/TrailHangar",
-            "NightArt/Visitors","NightArt/Habits"};
+            "NightArt/Visitors","NightArt/Habits","NightArt/Detours"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
@@ -83,7 +83,7 @@ namespace Sillyeok.Editor
                     throw new InvalidDataException(asset.name+" · 원정 그림 크기와 읽기 설정을 확인하세요.");
                 return;
             }
-            if(asset.name=="Visitors" || asset.name=="Habits") {
+            if(asset.name=="Visitors" || asset.name=="Habits" || asset.name=="Detours") {
                 if(asset.width!=1536 || asset.height!=1024 || asset.isReadable)
                     throw new InvalidDataException(asset.name+" · 여섯 칸 그림의 크기와 읽기 설정을 확인하세요.");
                 return;
@@ -169,7 +169,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.32.0";
+                PlayerSettings.bundleVersion="0.33.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

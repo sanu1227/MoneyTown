@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast, detourAt
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast, detourAt})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -388,7 +388,19 @@ for (const main of familyNames) for (const support of familyNames) if (main!==su
 assert.equal(combos.size,64);
 console.log('Turn checks · 10,000,000 base outcomes + 500,000 broadcast + 5,000,000 clause faces, 30 venues × 200 tickets, 12 rare, 12 black, 4 gold, 90 errands, 16 combos × 4 levels.');
 distinct(zones.map(z => z.goals.join('/')), 30);
-distinct(streetGoals.map(g => g[0]), 6);
+distinct(streetGoals.map(g => g[0]), 11);
+for (const zone of zones) {
+  const bins = [0,0,0,0,0,0];
+  for (let face = 1; face <= 100; face++) {
+    const card = detourAt(zone, face);
+    assert.equal(card.goal[0], card.sign ? streetGoals[5+card.sign][0] : zone.goals[2]);
+    assert.ok(card.range[0] <= face && face <= card.range[1]);
+    assert.ok(card.banner && card.goal[1] && card.goal[2]);
+    bins[card.sign]++;
+  }
+  assert.deepEqual(bins, [50,15,15,10,9,1]);
+}
+for(const face of [-1,0,100.5,101,NaN]) assert.throws(() => detourAt(zones[0], face));
 distinct(streetFloors.map(f => f[0]), 6);
 for (const [id] of streetFloors) assert.ok(zones.some(z => z.floor === id));
 for (const [id] of streetGoals.slice(0, 5)) assert.ok(zones.some(z => z.goals.includes(id)));

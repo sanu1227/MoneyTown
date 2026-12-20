@@ -66,6 +66,7 @@ namespace Sillyeok
         void Draft()
         {
             Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:bossTrial?"보스 연습":nightMode?"막차 원정  /  혼자 출발":"빠른 경기  /  폐장조","누구로 출근할까?",
+                trialSign>0?SignName(trialSign)+"   /   앞의 두 길을 통과한 체력과 장비로 시작해. 연습은 수첩에 남지 않아.":
                 trialZone>=0?"이 구역에 맞춰 장비를 뽑고 세 길을 통과해. 연습은 근무 수첩에 남지 않아.":
                 bossTrial?"동료 셋과 장비 12칸을 뽑고 마지막 보스에 도전해. 연습은 근무 수첩에 남지 않아.":
                 nightMode?"남은 세 명은 알아서 움직여. 여섯 구역을 지나는 동안 매번 다른 장비와 기술을 뽑아.":

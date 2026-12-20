@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        string RoadName => (sample!=null?"시연":Trip.IsStreetTrial?"연습 "+(Trip.Round+1)+"/3":(Trip.Leg+1)+"-"+(Trip.Round+1))+"    "+C.Zone[Trip.Zone];
+        string RoadName => (sample!=null?"시연":Trip.IsStreetTrial?Trip.Detour!=0?"샛길 연습":"연습 "+(Trip.Round+1)+"/3":(Trip.Leg+1)+"-"+(Trip.Round+1))+"    "+C.Zone[Trip.Zone];
         string RoadNote => C.Footing[(int)StreetMap.Floor(Trip.Zone)];
         // Designate twins by the same letter on the ground and in hit history.
         string UnitLetter(int i)
@@ -47,6 +47,7 @@ namespace Sillyeok
             ui.Words(RoadNote,45,82,250,38,19,Aqua,Left);
             if(HasBands && game.Turn.Level!=0)
                 Button("turnBands","F4  완장",417,20,128,55,n.OnDuty?BandColors[game.Turn.Level]:Milk,20);
+            if(n.Detour!=0) { DetourProgress(); return; }
             ui.Badge(557,17,486,67,Ink);
             ui.Badge(571,25,198,48,Sun,10);
             ui.Words(n.Mission,584,22,171,51,25,Ink);
@@ -67,10 +68,10 @@ namespace Sillyeok
             var n=Trip;
             if(Replay && beat.Age>=5) {
                 bool clear=game.Enemy==0;
-                string what=clear?(n.Marks!=0?"열쇠 확보!":"길이 열렸다!"):"체력 소진!";
+                string what=clear?(n.Marks!=0?"열쇠 확보!":NightDetour.Shouts[n.Detour]):"체력 소진!";
                 string next=(!clear || n.Round==2?"보스전으로":"다음 길로")+
                     (clear?"   ·   보스전 체력 +"+2*game.Count:"");
-                if(n.IsStreetTrial) next=(!clear?"연습 종료":n.Round==2?"세 길 모두 통과!":"다음 길로")+"   ·   "+n.Wins+" / 3";
+                if(n.IsStreetTrial) next=n.Detour!=0?"샛길 연습   ·   "+n.Mission:(!clear?"연습 종료":n.Round==2?"세 길 모두 통과!":"다음 길로")+"   ·   "+n.Wins+" / 3";
                 ui.Badge(515,134,562,104,Ink,19);
                 ui.Badge(540,115,264,68,clear?Sun:Chili);
                 ui.Words(what,560,116,225,63,32,clear?Ink:White);
@@ -87,7 +88,7 @@ namespace Sillyeok
             float age=Present-n.Pack.LastEntry-HitBeat.Flight;
             if(!Replay && n.Pack.LastEntry>0 && age>=0 && age<14) {
                 ui.Badge(606,99,389,53,Sun);
-                ui.Words(n.Goal==StreetGoal.Waves?"두 번째 무리 등장!":"추가 난입!",633,96,338,55,24,Ink);
+                ui.Words(n.Goal==StreetGoal.Waves?"두 번째 무리 등장!":n.Goal==StreetGoal.Tail && (visibleUnits&32)!=0?"꼬리표 등장!":"추가 난입!",633,96,338,55,24,Ink);
                 return true;
             }
             return false;
@@ -103,6 +104,7 @@ namespace Sillyeok
             if(game.Turn!=null) ui.Midway(new RideMotion(game,beat,Vector2.zero,RideTime(),Present,feedback,0,rideTargets,0));
             StageCast(beat,Present,200);
             KeepInside();
+            if(n.Detour!=0) DetourFloor();
             ui.NextGroup();
             PaintCast(null,beat);
             ui.NextGroup();
@@ -116,14 +118,18 @@ namespace Sillyeok
             ui.Box(425,19,3,90,Indigo);
             ui.Words("이번 승률",457,11,201,42,22,White);
             ui.Words(WinGuess(),453,47,209,66,42,Sun);
-            ui.Words(n.IsStreetTrial?"세 길 통과":"최종 귀가",673,11,168,42,21,Slate);
-            ui.Words(WinGuess(true),667,49,180,62,31,Aqua);
+            bool trial=n.IsStreetTrial && n.Detour!=0;
+            ui.Words(trial?"실전 등장":n.IsStreetTrial?"세 길 통과":"최종 귀가",673,11,168,42,21,Slate);
+            ui.Words(trial?NightDetour.Percent[n.Detour]+"%":WinGuess(true),667,49,180,62,31,Aqua);
             ui.Box(865,19,3,90,Indigo);
             ChanceColumns(883,9,704,true);
-            ui.Badge(326,147,946,74,Ink);
-            ui.Badge(337,154,232,60,Sun);
-            ui.Words(n.Mission,352,152,200,60,27,Ink);
-            ui.Words(n.Order,588,152,661,62,25,White);
+            if(n.Detour!=0) DetourIntro();
+            else {
+                ui.Badge(326,147,946,74,Ink);
+                ui.Badge(337,154,232,60,Sun);
+                ui.Words(n.Mission,352,152,200,60,27,Ink);
+                ui.Words(n.Order,588,152,661,62,25,White);
+            }
             if(HasTraffic) RoadForecast(false);
             ui.Badge(1157,233,396,40,Ink,8);
             ui.Words("기본 행동 확률   ·   "+RuleName(game.Rule),1174,231,356,41,18,Sun);
@@ -139,6 +145,7 @@ namespace Sillyeok
         {
             var n=Trip;
             ui.Words(n.Mission,64,144,329,55,29,White);
+            if(n.Detour!=0) ui.DetourIcon(n.Detour,96,172,51);
             int count=n.Front;
             float span=(count==2?147:count==3?109:84);
             for(int i=0;i<count;i++) {
@@ -151,6 +158,7 @@ namespace Sillyeok
                 ui.Oval(x,y,span*.76f,18,Ink,0,.2f);
                 ui.Rival(n.UnitArt(i),x,y,span*1.05f,108,i%2!=0);
                 if(marked) StreetKey(x,y-99,.71f);
+                else if(n.Goal==StreetGoal.Circuit) Socket(new Vector2(x,y-96),(n.CircuitA&(1<<i))!=0,true,31);
                 ui.Words(n.UnitHP(i).ToString(),x-29,y,58,40,22,White,border:2);
             }
             ui.Words(n.Order,64,204,329,54,20,Ink);

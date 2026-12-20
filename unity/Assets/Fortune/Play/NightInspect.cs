@@ -153,20 +153,20 @@ namespace Sillyeok
             var n=Trip;
             for(int i=0;i<3;i++) {
                 float x=49+i*509;
-                int stage=4*n.Zone+i,goal=(int)C.Goals[stage];
+                int stage=4*n.Zone+i,goal=(int)n.GoalAt(n.Leg,i);
                 int win=RouteOutcome(4*n.Leg+i);
                 bool current=n.Round==i;
                 Paper(x,213,480,495,current?Sun:Milk,9);
                 ui.Words((i+1)+"    "+C.StreetNames[goal],x+22,225,287,58,27,Ink,Left);
                 ui.Badge(x+316,234,137,42,win==1?DeepSea:win==0?Berry:Indigo,8);
-                ui.Words(win==1?"통과":win==0?"실패":current?"지금":game.Phase==Phase.Result?"미도전":"다음",x+318,232,133,45,21);
-                RoadPreview(stage,x+16,294,448,189);
+                ui.Words(n.Detour!=0 && i<2?"준비 완료":win==1?"통과":win==0?"실패":current?"지금":game.Phase==Phase.Result?"미도전":"다음",x+318,232,133,45,21);
+                RoadPreview(stage,x+16,294,448,189,(StreetGoal)goal);
                 ui.Words(C.Orders[goal],x+21,488,438,66,23,Ink);
                 Dashes(x+32,557,414,Indigo);
                 ui.Words("고유기 예시   ·   "+C.Stage[stage],x+23,566,434,42,21,Berry);
                 ui.Words(C.StageRule[stage],x+28,608,424,81,21,Indigo);
             }
-            ui.Words(RoadNote+"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아.",
+            ui.Words(RoadNote+(n.Detour!=0?"     /     첫 두 길을 통과한 상태로 시작해. 기록은 남지 않아.":"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아."),
                 66,731,1467,81,25,Aqua);
         }
 
@@ -186,7 +186,7 @@ namespace Sillyeok
                     bool here=current && n.Round==j;
                     ui.Box(x+12,386+j*33,217,31,win==1?DeepSea:win==0?Berry:here?Ink:Indigo,4);
                     string prefix=win==1?"통과":win==0?"실패":here?"지금":i*4+j<n.Key?"생략":(j+1)+"길";
-                    ui.Words(prefix+"   "+C.StreetNames[(int)C.Goals[zone*4+j]],x+15,386+j*33,211,31,17,here?Sun:White);
+                    ui.Words(prefix+"   "+C.StreetNames[(int)n.GoalAt(i,j)],x+15,386+j*33,211,31,17,here?Sun:White);
                 }
                 ui.Rival(boss,x+50,578,77,76,false,i>n.Leg?.7f:1);
                 ui.Words(C.Stage[boss],x+88,492,138,45,19,Ink);

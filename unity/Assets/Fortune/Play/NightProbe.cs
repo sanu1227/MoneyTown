@@ -115,12 +115,12 @@ namespace Sillyeok
                 int[] route=deck.Next();
                 uint seed;
                 for(seed=1;seed<=100;seed++) {
-                    var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf).WithTurns();
+                    var match=Match.ForNight(seed,new[]{0,1,2,3},route,Notes.Shelf).WithTurns(detours:false);
                     while(match.State.Phase!=Phase.Result && match.State.Now<75000) match.NextNightBeat();
                     if(match.State.Phase==Phase.Result && match.State.Night.Played==24) break;
                 }
                 CheckThat(seed<=100,"route reached all stops");
-                Practice(seed);
+                Practice(seed,detours:false);
                 while(game.Phase!=Phase.Result && game.Now<75000) {
                     var n=Trip;
                     int stage=n.Enemy;
@@ -794,7 +794,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);

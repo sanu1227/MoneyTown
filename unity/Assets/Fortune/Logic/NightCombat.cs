@@ -267,8 +267,8 @@ namespace Sillyeok
             if(!n.Boss) {
                 int change=n.Pack.Resolve(s,draw,h,to,amount,current.Caster?.Unit??-1);
                 if(to<0) {
-                    // Escorts leave when the last key falls. Never credit the
-                    // team with damage to those surviving escorts.
+                    // Escorts retreat when an objective is complete. Never
+                    // credit the team with damage to unhit survivors.
                     h.Delta=change;
                     s.Enemy=n.StreetCleared?0:before+change;
                 }

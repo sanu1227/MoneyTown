@@ -56,12 +56,12 @@ namespace Sillyeok
                 ui.Box(84,y+8,105,72,color,8);
                 ui.Words(complete?"도장":passed?"종료":now?"진행 중":(i+1)+"길",88,y+8,97,70,22,White);
                 ui.Words(NightWork.Titles[task],208,y+1,263,44,25,Ink,Left);
-                ui.Words(C.StreetNames[(int)C.Goals[n.Zone*4+i]],475,y+1,197,44,20,Indigo,Right);
+                ui.Words(C.StreetNames[(int)n.GoalAt(n.Leg,i)],475,y+1,197,44,20,Indigo,Right);
                 ui.Words(NightWork.Jobs[task],209,y+42,464,39,21,Indigo,Left);
             }
             Dashes(80,706,607,Ink);
             ui.Words("보스전 합작기   "+n.Spent(n.Leg)+"회 사용  /  "+n.PunchesLeft+"회 남음",83,716,601,52,26,Ink,Left);
-            ui.Words(n.IsStreetTrial?"일반전 연습은 세 길까지만 진행해.":"이번 구역 보스전에서 보통 표가 나오면\n우리 편 행동 순서대로 한 장씩 자동 사용해.",83,770,614,61,19,Indigo,Left);
+            ui.Words(n.IsStreetTrial?n.Detour!=0?"샛길 하나가 끝나면 연습 종료.":"일반전 연습은 세 길까지만 진행해.":"이번 구역 보스전에서 보통 표가 나오면\n우리 편 행동 순서대로 한 장씩 자동 사용해.",83,770,614,61,19,Indigo,Left);
 
             int combo=NightWork.Combo(k),lead=combo/4,support=combo%4;
             int colorA=DeptColor[lead],colorB=DeptColor[support];

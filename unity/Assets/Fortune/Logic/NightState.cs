@@ -26,7 +26,7 @@ namespace Sillyeok
         [NonSerialized] internal bool Rehearsal;
         public bool IsRehearsal => Rehearsal;
         public bool IsStreetTrial => Rehearsal && !Boss;
-        public bool CanReroll => Rehearsal && (Boss || Round==0);
+        public bool CanReroll => Rehearsal && (Boss || Round==0 || Detour>0);
         public bool LastFight => Final || (IsStreetTrial && Round==2);
         public int Key => 4*Leg+Round;
         public int Zone => Zones[Leg];
@@ -41,7 +41,17 @@ namespace Sillyeok
         public int Played => NightCatalog.Bits(Visited);
         public int Mask => 1<<Key;
         public NightStatus On(int seat) => Status[seat+1];
-        public int Health(int count) => (Boss?Final?18:14:Goal==StreetGoal.Keys?10:Round==0?5:Round==1?7:8)*count;
+        public int Health(int count)
+        {
+            if(Boss) return (Final?18:14)*count;
+            switch(Goal) {
+                case StreetGoal.Bell: return 3;
+                case StreetGoal.Keys: case StreetGoal.Meter: return 10*count;
+                case StreetGoal.Circuit: case StreetGoal.Balloons: return 11*count;
+                case StreetGoal.Tail: return 9*count;
+                default: return (Round==0?5:Round==1?7:8)*count;
+            }
+        }
         public int Surcharge => Boss?Kits.Length+(Final?1:0):0;
         public int WinnerAt(int step) => (Victories&(1<<step))!=0?1:(Visited&(1<<step))!=0?0:-1;
         public int GiftFor(int giver) {
@@ -84,6 +94,7 @@ namespace Sillyeok
         }
         internal void Reset()
         {
+            SignScore=SignBefore=0;
             WorkAt=WorkBy=-1;
             WorkRoll=0;
             CaseRoll=CaseBy=CaseAt=0;

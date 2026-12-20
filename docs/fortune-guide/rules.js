@@ -169,21 +169,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.30.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.33.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8405, 7331, 5937, 4802, 2738, 1049],
-  [8276, 6834, 5864, 4724, 2828, 1050],
-  [7592, 6608, 5737, 4647, 3069, 1161],
-  [6111, 5834, 5553, 5309, 5030, 4767],
-  [6117, 5834, 5659, 5541, 5181, 5036],
-  [6425, 6095, 5908, 5742, 5530, 5319],
-  [5351, 5221, 5170, 5088, 5080, 5007],
-  [5385, 5255, 5230, 5122, 5166, 5118],
-  [5556, 5284, 5177, 5144, 5190, 5078]
+  [8342, 7322, 6058, 4785, 2739, 1034],
+  [8273, 6937, 5780, 4713, 2830, 1068],
+  [7674, 6570, 5676, 4729, 3115, 1227],
+  [6101, 5878, 5506, 5394, 5088, 4744],
+  [6133, 5841, 5595, 5442, 5246, 5072],
+  [6424, 6061, 5885, 5685, 5459, 5282],
+  [5344, 5251, 5181, 5151, 5104, 5027],
+  [5355, 5166, 5148, 5176, 5150, 5087],
+  [5552, 5317, 5205, 5175, 5141, 5047]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -505,4 +505,20 @@ function habitForecast(code, second, third, key, first, low, charge) {
     return { faces, factor, amount, target: aim, heading: h.endings[i], chance: faces * 100 / 256,
       good: aim === '적' ? amount < 0 : amount > 0 };
   }).filter(row => row.faces > 0);
+}
+
+// The station's original third road occupies the first fifty faces.
+// The game draws at arrival. Fixed faces here are for inspecting the table.
+function detourAt(station, face) {
+  if (!Number.isInteger(face) || face<1 || face>100) throw new RangeError('1–100');
+  const { percent, shouts } = turnTickets.detours;
+  let start = 1;
+  for (const [sign, count] of percent.entries()) {
+    if (face < start+count) {
+      const goal = sign ? streetGoals[5+sign] : streetGoals.find(row => row[0]===station.goals[2]);
+      return { sign, goal, range: [start, start+count-1], banner: shouts[sign] };
+    }
+    start += count;
+  }
+  throw new Error('Missing third road');
 }

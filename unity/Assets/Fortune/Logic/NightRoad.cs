@@ -89,7 +89,7 @@ namespace Sillyeok
                     if(!p.Empty) return false;
                     continue;
                 }
-                var goal=C.Goals[4*Zone+i];
+                var goal=GoalAt(Leg,i);
                 if(i>Round || WinnerAt(4*Leg+i)<0 || p.Root<=roll || p.Root>s.Roll ||
                     p.Start<=last || p.Start>s.Now || (uint)p.Unit>=UnitCount(goal) || !Actor(p.Aim) ||
                     (i==Round && (p.Start<s.Since && !p.Hit || s.Phase==Phase.Draw ||

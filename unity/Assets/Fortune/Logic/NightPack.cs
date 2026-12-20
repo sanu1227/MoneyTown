@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Sillyeok
 {
-    public enum StreetGoal { Sweep, Waves, Keys, Rush, Burst, Boss }
+    public enum StreetGoal { Sweep, Waves, Keys, Rush, Burst, Boss, Balloons, Circuit, Tail, Meter, Bell }
 
     // One contact per Frame.Hits entry, only for a street battle. Spill is the
     // mask of other bodies that each lost one HP on the same contact.
@@ -92,7 +92,7 @@ namespace Sillyeok
             }
             if((n.StreetCleared?0:Total)!=s.Enemy ||
                 (!n.StreetCleared && active==0) || (s.Phase==Phase.Draw && Acting!=-1)) return false;
-            if(n.Goal==StreetGoal.Rush && active!=Math.Min(3,Count-NightCatalog.Bits(Gone))) return false;
+            if(n.Refill && active!=Math.Min(3,Count-NightCatalog.Bits(Gone))) return false;
             if(n.Goal==StreetGoal.Waves && (Joined[2]!=Joined[3] ||
                 (!overtime && ((Gone&3)==3)!=(Joined[2]>=0)))) return false;
             if(s.Between && Acting!=-1) return false;
@@ -201,6 +201,7 @@ namespace Sillyeok
                     if(after==0 || contact.Spill!=0) Enter(n,s.Now);
                 }
             }
+            n.MarkImpact(contact,change);
             if(Trail.Count==12) Trail.RemoveAt(0);
             Trail.Add(contact);
             return change;
@@ -210,17 +211,20 @@ namespace Sillyeok
     public sealed partial class NightState
     {
         public NightPack Pack=new NightPack();
-        public StreetGoal Goal => NightCatalog.Goals[Enemy];
+        public StreetGoal Goal => GoalAt(Leg,Round);
         public int Units => UnitCount(Goal);
-        internal static int UnitCount(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Sweep?3:goal==StreetGoal.Rush?6:4;
+        internal static int UnitCount(StreetGoal goal) =>
+            goal==StreetGoal.Tail || goal==StreetGoal.Rush?6:goal==StreetGoal.Waves?4:FrontSize(goal);
         public int Front => FrontSize(Goal);
         public static int FrontSize(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Waves?2:
-            goal==StreetGoal.Sweep || goal==StreetGoal.Rush?3:4;
+            goal==StreetGoal.Sweep || goal==StreetGoal.Rush || goal==StreetGoal.Tail ||
+            goal==StreetGoal.Meter || goal==StreetGoal.Bell?3:4;
         // All six possible pairs of numbered key bearers occur in public setups.
         static readonly int[] Pairs={3,5,9,6,10,12};
         public int Marks => Goal==StreetGoal.Keys?Pairs[Setup%6]:0;
         public int Objective => Marks!=0?Marks:(1<<Units)-1;
-        public bool StreetCleared => !Boss && (Pack.Gone&Objective)==Objective;
+        public bool StreetCleared => !Boss && ((Pack.Gone&Objective)==Objective ||
+            Detour>0 && Progress(Pack.Gone,SignScore)==StreetNeed);
         public int UnitHP(int i)
         {
             int total=Health(Kits.Length);

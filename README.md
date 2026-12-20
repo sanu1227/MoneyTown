@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.32.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.33.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -38,6 +38,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 큰소리쳤다가 사고 친 장면 보기 | 카드에 적힌 한마디를 고른다. 사고가 나면 다음 선택 때나 결산에서 **F5**를 누른다. R로 결말을 바꾸고 P로 세 컷을 저장한다. |
 | 난이도 바꾸기 | 첫 화면이나 대기실에서 **F4**. 소풍부터 지옥까지 여섯 가지다. 온라인은 방장이 고른다. |
 | 체력 1에서 살아나는 순간 보기 | **F2 → 005 체력 압류**. 한 장을 골라 끝까지 본다. Space로 같은 턴을 다시 보거나 Esc로 12가지 사건과 30곳의 장치를 골라 본다. |
+| 황금 종을 기다리지 않고 만나기 | **N → 일반전 연습 → D → 황금 종**. 실전에서는 셋째 길에 도착할 때 1% 확률로 뜬다. [샛길 다섯 곳](docs/fortune-expedition.md#셋째-길의-샛길) |
 | 좋아하는 구역부터 둘러보기 | **N → 일반전 연습 → 구역 고르기 → 이 구역 일반전 연습**. 모든 구역이 처음부터 열린다. 첫길에서 R로 다시 뽑고 Space로 출발한다. |
 | 완성 빌드로 보스 한 명 상대하기 | **막차 원정 → 보스 연습**. 선수 선택 뒤 Enter로 뽑고 R로 다시 뽑는다. Space로 시작한다. |
 | 동료 셋과 퇴근하기 | **막차 원정 → 혼자 원정**. 30구역 중 여섯 곳을 지나 막차에 오른다. |

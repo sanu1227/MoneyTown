@@ -416,6 +416,7 @@ namespace Sillyeok
         };
         public static readonly string[] StreetNames={
             "무리 소탕", "기습전", "열쇠 사냥", "연속 난입", "줄폭죽", "보스",
+            "물풍선", "전원 차단", "꼬리잡기", "펀치왕", "황금 종",
         };
         public static readonly string[] Orders={
             "세 마리를 모두 잡아!",
@@ -424,6 +425,11 @@ namespace Sillyeok
             "빈자리에 새 적이 와. 총 여섯 마리!",
             "한 마리가 쓰러지면 다른 적도 피해 1.",
             "구역 보스를 잡아!",
+            "풍선 넷을 터뜨려! 완치하면 다시 부풀어.",
+            "동그라미와 세모를 한 마리씩 잡아!",
+            "꼬리표를 단 여섯 번째 적만 잡아!",
+            "누적 타격 75%를 채우거나 모두 잡아!",
+            "모두 체력 1. 한 마리만 잡으면 끝!",
         };
         public static readonly string[] Footing={
             "일반 보행", "탄성 바닥  ·  길게 점프", "물살  ·  짧은 걸음",

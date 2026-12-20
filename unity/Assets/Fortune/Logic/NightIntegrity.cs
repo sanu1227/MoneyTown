@@ -10,7 +10,7 @@ namespace Sillyeok
         {
             if(s==null || s.Night!=this || s.Players==null || s.Count<2 || s.Count>4 ||
                 !Guid.TryParseExact(Id,"N",out _) || !NightRoutes.Valid(Zones) ||
-                (uint)Leg>=6 || (uint)Round>=4 || (uint)Machine>=5 || !TurnState.Valid(s) || !ValidSignals(s.Turn) || !ValidClauses(s.Turn) ||
+                (uint)Leg>=6 || (uint)Round>=4 || !ValidSigns() || (uint)Machine>=5 || !TurnState.Valid(s) || !ValidSignals(s.Turn) || !ValidClauses(s.Turn) ||
                 Kits==null || Kits.Length!=s.Count || Status==null || Status.Length!=s.Count+1 ||
                 (uint)s.Phase>3 || s.Since<0 || s.Since>s.Now || s.Now>120000 ||
                 (uint)s.Stage>2 || s.Stage!=(Boss?2:Round==0?0:1) ||
@@ -50,7 +50,7 @@ namespace Sillyeok
                 if(st==null || (uint)st.Shield>4 || (uint)st.Balloons>=3 || (uint)st.Hits>1000 ||
                     (uint)st.Pending>256 || (uint)st.Summons>256) return false;
 
-            if(Pack==null || !Pack.Valid(s) || !WorkValid(s) || !ValidBands(s)) return false;
+            if(Pack==null || !Pack.Valid(s) || !ValidScore(s) || !WorkValid(s) || !ValidBands(s)) return false;
             int heroes=0,givers=0;
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
