@@ -16,6 +16,7 @@ namespace Sillyeok
         }
         readonly Figure[] cast=new Figure[BossSlot+6];
         readonly float[] strokes=new float[4];
+        TurnReadout visibleTurn;
         ref Figure Body(int seat) => ref cast[seat<0?BossSlot+contactUnit:seat];
         ref Figure WindingUp(int seat) => ref cast[seat>=0?seat:Street && Trip.Pack.Acting>=0?
             BossSlot+Trip.Pack.Acting:BossSlot+contactUnit];
@@ -190,6 +191,7 @@ namespace Sillyeok
         void DrawExchange(HitBeat beat,float tick,float wind)
         {
             var h=beat.Hit;
+            visibleTurn=TurnFight?new TurnReadout(game,beat):default;
             StageCast(beat,tick,wind);
             var push=Vector2.right;
             var point=Vector2.zero;
@@ -352,9 +354,11 @@ namespace Sillyeok
             int hero=game.Players[i].Hero;
             float x=f.Ground.x,y=f.Ground.y,size=f.Size;
             ui.Oval(x,y+3,size*.82f-f.Lift*.6f,size*.15f,0x442859,0,.30f);
-            ui.Oval(x,y+2,size*.86f,size*.16f,Ink,5);
-            ui.Oval(x,y+2,size*.85f,size*.15f,Colors[hero],3);
-            if(i==me) ui.Oval(x,y+2,size*.95f,size*.21f,White,3);
+            if(!TurnFight || !visibleTurn.Active(i) && !visibleTurn.Hit(i)) {
+                ui.Oval(x,y+2,size*.86f,size*.16f,Ink,5);
+                ui.Oval(x,y+2,size*.85f,size*.15f,Colors[hero],3);
+                if(i==me) ui.Oval(x,y+2,size*.95f,size*.21f,White,3);
+            }
             ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
             if(strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
         }

@@ -116,7 +116,7 @@ namespace Sillyeok
         {
             var s=game;
             var t=s.Turn;
-            var readout=new TurnReadout(s,beat);
+            var readout=visibleTurn;
             bool expedition=OnNight;
             if(Street) StreetProgress();
             else {

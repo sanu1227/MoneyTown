@@ -27,6 +27,7 @@ internal static partial class NightChecks
                         if(t.Number!=1) {
                             var last=new TurnReadout(s,new HitBeat(s,s.Now));
                             last.Totals(out int a,out int b,out int count);
+                            Check(!last.Preparing && last.Actor==-2 && last.Receiver==-2,"no combat marker on the next hand");
                             Check(last.Position==-1 && a==s.Team-team && b==s.Enemy-foe && count>=size+1,"complete previous turn");
                             Check(count==trace.Count && journal.Count==count && journal.Known==count && journal.Ticket>0,"every contact survives");
                             joined.Reset(); joined.Observe(s);
@@ -67,6 +68,10 @@ internal static partial class NightChecks
                     var line=new TurnReadout(s,beat);
                     if(hit!=null && hit.At>=t.At && (!beat.Landed || beat.Caption || beat.Recap)) {
                         if(line.Owner!=prior) throw new Exception($"owner {seed}/{tick} {line.Owner} expected {prior} pos {t.Position} age {beat.Age}");
+                        if(beat.Hit.Cause!=Technique.Overtime) {
+                            Check(!line.Preparing && line.Actor==beat.Hit.From && line.Partner==beat.Hit.Partner,"visible actor");
+                            Check(line.Receiver==(beat.Landed?beat.Hit.To:-2),"receiver only after contact");
+                        }
                         if(beat.Recap) recaps++;
                     }
                     if(hit?.Cause==Technique.Overtime) continue;

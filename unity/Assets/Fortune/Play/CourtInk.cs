@@ -10,7 +10,8 @@ namespace Sillyeok
         {
             if(ShowingHistory || beat.Recap) return;
             if(Street) StreetTracks();
-            if(!Replay && StreetWindup && (beat.Hit==null || beat.Landed)) {
+            ActionLights(beat);
+            if(!Replay && StreetWindup && (!TurnFight || visibleTurn.Preparing) && (beat.Hit==null || beat.Landed)) {
                 var s=game;
                 var lead=WindingUp(s.Actor);
                 int hue=s.Double?Sun:s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
@@ -18,8 +19,10 @@ namespace Sillyeok
                 float r=lead.Size*(1.25f-.25f*t);
                 var at=lead.Ground;
                 float opacity=.60f+.37f*t;
-                ui.Oval(at.x,at.y,r,r*.29f,Ink,8,opacity);
-                ui.Oval(at.x,at.y,r,r*.29f,hue,4,opacity);
+                if(!TurnFight) {
+                    ui.Oval(at.x,at.y,r,r*.29f,Ink,8,opacity);
+                    ui.Oval(at.x,at.y,r,r*.29f,hue,4,opacity);
+                }
                 if(s.Cue!=SealCue.None) FreeSeal(at,lead.Size,t,s.Cue==SealCue.Twin?Aqua:Chili);
                 if(s.Cause==Technique.Pouch) {
                     float side=at.x>800?-1:1;
@@ -50,8 +53,10 @@ namespace Sillyeok
         {
             float r=b.Size*(1.25f-.25f*t);
             var end=b.Ground;
-            ui.Oval(end.x,end.y,r,r*.29f,Ink,8);
-            ui.Oval(end.x,end.y,r,r*.29f,hue,4);
+            if(!TurnFight) {
+                ui.Oval(end.x,end.y,r,r*.29f,Ink,8);
+                ui.Oval(end.x,end.y,r,r*.29f,hue,4);
+            }
             var start=a.Ground;
             float bend=CordBend(start,end,Body(-1).Size);
             var mid=(start+end)*.5f+Vector2.up*bend;

@@ -6,7 +6,10 @@ namespace Sillyeok
     {
         readonly TurnState turn;
         readonly int hiddenSeat,hiddenHits,hiddenTeam,hiddenFoe;
-        public readonly int Position;
+        public readonly int Position,Actor,Partner,Receiver;
+        public readonly bool Preparing;
+        public bool Active(int seat) => turn!=null && seat>=0 && (seat==Actor || seat==Partner);
+        public bool Hit(int seat) => turn!=null && seat==Receiver;
         public int Owner => Position<0?-2:turn.Order[Position];
         public int Team(int seat) => turn.Team[seat+1]-(seat==hiddenSeat?hiddenTeam:0);
         public int Foe(int seat) => turn.Foe[seat+1]-(seat==hiddenSeat?hiddenFoe:0);
@@ -28,6 +31,8 @@ namespace Sillyeok
             hiddenSeat=-2;
             hiddenHits=hiddenTeam=hiddenFoe=0;
             Position=turn.Position;
+            Actor=Partner=Receiver=-2;
+            Preparing=false;
             if(Position<0) return;
             bool overtime=frame.Cause==Technique.Overtime;
             var h=beat.Hit;
@@ -36,6 +41,11 @@ namespace Sillyeok
             if(h==null || h.At<turn.At || h.Cause==Technique.Overtime ||
                 (!beat.Recap && beat.Landed && !beat.Caption)) {
                 if(overtime) Position=-1;
+                else if(turn.Step==TurnStep.Acting) {
+                    Preparing=true;
+                    Actor=frame.Actor;
+                    Partner=frame.Partner;
+                }
                 return;
             }
             if(h.Root<frame.Roll && !overtime) Position--;
@@ -43,6 +53,9 @@ namespace Sillyeok
 
             // During a replay only the final chain can be rewound. During
             // normal play at most one impact is still in flight.
+            Actor=h.From;
+            Partner=h.Partner;
+            if(beat.Landed) Receiver=h.To;
             hiddenSeat=turn.Order[Position];
             for(int i=beat.VisibleCount;i<frame.Hits.Count;i++) {
                 var pending=frame.Hits[i];

@@ -1,0 +1,85 @@
+using UnityEngine;
+using static Sillyeok.Board;
+
+namespace Sillyeok
+{
+    internal enum FloorSignal { Turn, Hurt, Recover, Stop }
+
+    internal readonly partial struct DuoArt
+    {
+        // A pair of arrows points to the actor's feet. The recipient gets
+        // either an impact notch, a cross, or the two bars of a blocked hit.
+        internal void FloorMark(FloorSignal signal)
+        {
+            bool lead=signal==FloorSignal.Turn;
+            int accent=lead?Sun:signal==FloorSignal.Hurt?0xff694b:signal==FloorSignal.Recover?0x8cffac:Sky;
+            Vector2 At(int i,float r) {
+                var p=circle[i%24];
+                return new Vector2(61*p.x*r,11*p.y*r);
+            }
+            void Arc(DuoArt art,int i,float outer,float inner,int color) {
+                art.Quad(At(i,outer),At(i+1,outer),At(i+1,inner),At(i,inner),color);
+            }
+            for(int i=0;i<24;i++) {
+                Arc(this,i,1.26f,.61f,Ink);
+                Arc(this,i,1.12f,.78f,accent);
+            }
+            for(int side=-1;side<=1;side+=2) {
+                Vector2 p=new Vector2(63*side,-7);
+                if(lead) {
+                    Vector2 tip=p-new Vector2(20*side,0);
+                    for(int j=0;j<2;j++) {
+                        Vector2 end=tip+new Vector2((j==0?0:5)*side,0);
+                        float w=j==0?32:24;
+                        float h=j==0?13:9;
+                        Quad(end,end+new Vector2(w*side,-h),end+new Vector2((w-4)*side,0),
+                            end+new Vector2(w*side,h),j==0?Ink:Sun);
+                    }
+                } else {
+                    Disk(p,14,Ink);
+                    Disk(p,11,accent);
+                    var u=signal==FloorSignal.Hurt?new Vector2(.8f,.6f):Vector2.right;
+                    if(signal==FloorSignal.Stop) {
+                        Box(p-Vector2.right*3,Vector2.up,6,1.65f,Ink);
+                        Box(p+Vector2.right*3,Vector2.up,6,1.65f,Ink);
+                    } else {
+                        Box(p,u,8,2.5f,Ink);
+                        if(signal==FloorSignal.Recover) Box(p,Vector2.up,8,2.5f,Ink);
+                    }
+                }
+            }
+        }
+    }
+
+    public sealed partial class FestivalGame
+    {
+        bool CueUnit(int unit) => unit>=0 && unit<Trip.Units && (visibleUnits&(1<<unit))!=0 &&
+            unitOpacity[unit]>.42f && streetHP[unit]>0;
+
+        void ActionLights(HitBeat beat)
+        {
+            if(!TurnFight || visibleTurn.Position<0) return;
+            int lead=visibleTurn.Actor,target=visibleTurn.Receiver;
+            int source=lead<0?BossSlot:lead;
+            int receiver=target<0?BossSlot:target;
+            if(Street) {
+                var contact=visibleTurn.Preparing?new StreetContact { By=Trip.Pack.Acting,To=-1 }:
+                    Trip.Pack.Trail[beat.Index];
+                if(lead<0) source=CueUnit(contact.By)?BossSlot+contact.By:-1;
+                if(target<0) receiver=CueUnit(contact.To)?BossSlot+contact.To:-1;
+            }
+            bool landed=target>=-1 && receiver>=0;
+            if(lead>=-1 && source>=0 && (!landed || receiver!=source)) Accent(source,FloorSignal.Turn);
+            int partner=visibleTurn.Partner;
+            if(partner>=0 && (!landed || partner!=receiver)) Accent(partner,FloorSignal.Turn);
+            if(landed) Accent(receiver,beat.Hit.Delta<0?FloorSignal.Hurt:beat.Hit.Delta>0?FloorSignal.Recover:FloorSignal.Stop);
+        }
+
+        void Accent(int slot,FloorSignal sign)
+        {
+            var f=cast[slot];
+            float w=Mathf.Clamp(f.Size*1.42f,139,slot>=BossSlot?345:245);
+            ui.FloorMark(sign,f.Ground.x,f.Ground.y+3,w);
+        }
+    }
+}

@@ -170,6 +170,11 @@ namespace Sillyeok
             return shape;
         }
 
+        internal void FloorMark(FloorSignal signal,float x,float y,float width)
+        {
+            float h=width*.35f;
+            Take(active.Plates,ref active.ShapeCount,x-width*.5f,y-h*.5f,width,h,White,1,0).Set(19,(int)signal);
+        }
         internal void StaffPhoto(int hero,float x,float y,float w,float h,bool chosen,bool empty=false)
         {
             Take(active.Plates,ref active.ShapeCount,x,y,w,h,White,1,0).Set(17,hero+(empty?4:chosen?8:0));

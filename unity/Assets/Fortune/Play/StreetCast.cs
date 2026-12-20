@@ -280,7 +280,7 @@ namespace Sillyeok
                     ui.Words("−1",x-46,y-31,92,62,39,Sun,border:3,opacity:fade);
                 }
             }
-            if(!Replay && game.Actor<0 && StreetWindup) {
+            if(!Replay && (!TurnFight || visibleTurn.Preparing) && game.Actor<0 && StreetWindup) {
                 var f=cast[BossSlot+p.Acting];
                 float dx=(Trip.Marks&(1<<p.Acting))==0?0:f.Ground.x<102?-59:59;
                 float x=f.Ground.x+dx,y=f.Ground.y-f.Size-f.Lift-30;

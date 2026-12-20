@@ -183,7 +183,7 @@ namespace Sillyeok
                 labelSpace.Body(new Rect(body.Ground.x-body.Size*.46f,top,
                     body.Size*.92f,Street?body.Ground.y+26-top:body.Size*.87f));
             }
-            if(TurnFight) labelSpace.Block(new Rect(0,game.Picking?596:728,1600,300));
+            if(TurnFight) labelSpace.Block(new Rect(0,game.Picking?586:728,1600,300));
             labelSpace.Block(new Rect(0,0,338,142));
             labelSpace.Block(new Rect(1102,0,498,165));
             labelSpace.Block(new Rect(1380,0,220,189));
@@ -203,7 +203,7 @@ namespace Sillyeok
             int shade=Colors[game.Players[i].Hero];
             bool away=network && !room.Seats[i].Online;
             bool star=!Replay && game.Favorite==i;
-            bool warning=!Replay && game.Spotlight && (game.Actor==i || game.Partner==i) && game.TargetAt-game.PhaseTicks>6;
+            bool warning=!TurnFight && !Replay && game.Spotlight && (game.Actor==i || game.Partner==i) && game.TargetAt-game.PhaseTicks>6;
             string name=PlayerCaption(i,away,star);
             float w=Mathf.Clamp(26+name.Length*16,65,223);
             float left=p.x-w*.5f-5;
@@ -228,9 +228,11 @@ namespace Sillyeok
                 ui.Pointer(pin,under?y-14:y+43,25,17,Ink,under);
                 ui.Pointer(pin,under?y-10:y+39,16,11,shade,under);
             }
-            ui.Box(x-w*.5f,y,w,29,Ink,6,.93f);
+            bool actor=TurnFight && visibleTurn.Active(i);
+            if(actor) ui.Box(x-w*.5f-3,y-3,w+6,36,Ink,7);
+            ui.Box(x-w*.5f,y,w,29,actor?Sun:Ink,6,actor?1:.93f);
             ui.Box(x-w*.5f+6,y+4,4,21,shade,2);
-            ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,i==me||star?Sun:White);
+            ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,actor?Ink:i==me||star?Sun:White);
             if(warning) {
                 int verb=game.Actor==i?game.Verb:game.PartnerVerb;
                 string sign=verb==7?dashKey:verb==8?slamKey:"!";
