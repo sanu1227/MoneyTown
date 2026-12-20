@@ -412,6 +412,9 @@ try {
         $light=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIGHT_OK contacts=[1-9][0-9]* neutral=[1-9][0-9]* cues=4$'
         if(!$light) { throw 'Missing stage, effect or dry contact checks' }
         Write-Output $light.Line
+        $signs=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIGN_OK frames=78 peak=([7-9]|[1-9][0-9]+)$'
+        if(!$signs) {throw 'Missing simultaneous street sign check'}
+        Write-Output $signs.Line
         $desk=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SHEET_OK tabs=10 counts=7 hold=1 toggle=1 clock=2$'
         if(!$desk) {throw 'Missing sheet navigation / countdown checks'}
         Write-Output $desk.Line

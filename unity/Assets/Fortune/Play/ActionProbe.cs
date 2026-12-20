@@ -189,6 +189,46 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckManySigns()
+        {
+            var end=new WaitForEndOfFrame();
+            int peak=0,frames=0;
+            // Two surviving keys, a uniform badge and its moving effect,
+            // plus splash damage on all three secondary targets.
+            nightMode=true;
+            bossTrial=false;
+            trialZone=16;
+            selected=0;
+            for(int level=3;level<=4;level++) {
+                shiftLevel=level;
+                Practice(level==3?6u:2u);
+                displayAt=Clock+90;
+                yield return end;
+                while(game.Phase!=Phase.Result && Trip.Round<=1 && !Trip.Band.Used && game.Now<75000) {
+                    if(game.Picking) local.Stamp(game.Turn.Id,5);
+                    local.Tick();
+                }
+                CheckThat(Trip.Band.Used && Trip.Goal==StreetGoal.Keys &&
+                    NightCatalog.Bits(Trip.Pack.Trail[Trip.Pack.Trail.Count-1].Spill)==3,"full key splash");
+                for(int i=0;i<=12;i++) {
+                    if(i>0) local.Tick();
+                    foreach(int amount in new[]{0,1,2}) {
+                        feedback=amount;
+                        yield return end;
+                        CheckStreetSigns(Trip.Key);
+                        if(i==3) {
+                            CheckThat(roadSignCount>=7 && keyCount==2,"keep all simultaneous signs");
+                            if(amount==2) Shot("signs"+level);
+                        }
+                        peak=Mathf.Max(peak,roadSignCount);
+                        frames++;
+                    }
+                }
+            }
+            CheckThat(peak>=7,"previous sign buffer limit");
+            Debug.Log("FESTIVAL_SIGN_OK frames="+frames+" peak="+peak);
+        }
+
         IEnumerator CheckActions()
         {
             var end=new WaitForEndOfFrame();
@@ -299,6 +339,7 @@ namespace Sillyeok
             yield return CheckTapeActions();
             CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");
+            yield return CheckManySigns();
             cueCounts=null;
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }

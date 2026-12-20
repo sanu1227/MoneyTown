@@ -7,10 +7,10 @@ namespace Sillyeok
     {
         // Work in the same 1600 x 900 space as the HUD. Try the preferred
         // location, then slide to the nearest free interval in the same row.
-        // Four speakers fit in fixed storage, even with every warning visible.
+        // Reuse space for four speakers, growing for unusual combinations.
         sealed class LabelSpace
         {
-            readonly Rect[] occupied=new Rect[36];
+            Rect[] occupied=new Rect[36];
             int count,bodies;
             float width,height,minY;
             public Rect Best { get; private set; }
@@ -18,8 +18,11 @@ namespace Sillyeok
             public float Cost { get; private set; }
 
             public void Reset() { count=bodies=0; }
-            public void Body(Rect r) { occupied[count++]=r; bodies++; }
-            public void Block(Rect r) { occupied[count++]=r; }
+            public void Body(Rect r) { Block(r); bodies++; }
+            public void Block(Rect r) {
+                if(count==occupied.Length) System.Array.Resize(ref occupied,count*2);
+                occupied[count++]=r;
+            }
 
             public void Start(float w,float h,float minimum=94)
             {

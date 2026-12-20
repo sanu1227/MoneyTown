@@ -9,13 +9,17 @@ namespace Sillyeok
         int contactUnit,visibleUnits,clearedUnits;
         readonly int[] streetHP=new int[6];
         readonly float[] unitOpacity=new float[6];
-        // Two keys, one telegraph and at most three secondary numbers.
-        readonly Rect[] roadSigns=new Rect[6];
-        int roadSignCount,keyCount;
+        // Keys, a badge, its burst, splash numbers and the next windup
+        // can coexist. Reuse the buffer, growing only at a new high water mark.
+        readonly System.Collections.Generic.List<Rect> roadSigns=new System.Collections.Generic.List<Rect>(12);
+        int roadSignCount => roadSigns.Count;
+        int keyCount;
 
-        void ReserveSign(float x,float y,float w,float h)
+        void ReserveSign(float x,float y,float w,float h,bool key=false)
         {
-            roadSigns[roadSignCount++]=new Rect(x-w/2,y-h/2,w,h);
+            var box=new Rect(x-w/2,y-h/2,w,h);
+            if(key) roadSigns.Insert(keyCount++,box);
+            else roadSigns.Add(box);
         }
 
         static readonly string[] Roads={
@@ -50,7 +54,7 @@ namespace Sillyeok
             var contact=beat.Hit==null?new StreetContact {By=-1,To=-1}:p.Trail[beat.Index];
             contactUnit=contact.To>=0?contact.To:contact.By>=0?contact.By:Mathf.Max(0,p.Acting);
             visibleUnits=clearedUnits=0;
-            roadSignCount=keyCount=0;
+            roadSigns.Clear(); keyCount=0;
             for(int i=0;i<p.Count;i++) {
                 int flag=1<<i;
                 float birth=p.Joined[i]>0?tick-p.Joined[i]-HitBeat.Flight:100;
@@ -234,8 +238,7 @@ namespace Sillyeok
             ui.Words(hp.ToString(),x+34,barY-11,42,31,19,White,border:2,opacity:fade);
             if((n.Marks&(1<<i))!=0) {
                 StreetKey(x,y-f.Lift-w-25,1,fade);
-                ReserveSign(x,y-f.Lift-w-25,60,38);
-                keyCount++;
+                ReserveSign(x,y-f.Lift-w-25,60,38,true);
             }
         }
 
