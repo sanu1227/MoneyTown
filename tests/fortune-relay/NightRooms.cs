@@ -98,6 +98,22 @@ internal static class NightRooms
                 p.SupportsTraffic=p.SupportsCarry=true;
                 return p;
             }
+            var unsupportedBand=New(false); unsupportedBand.SupportsBands=true;
+            Check(rooms.Enter(unsupportedBand).error!=null,"bands without clauses");
+            var foreman=New(true); foreman.SupportsBands=first; foreman.Level=NightBand.Inferno;
+            var bossSeat=rooms.Enter(foreman);
+            var recruit=New(true,bossSeat.player.Code); recruit.SupportsBands=!first;
+            var second=rooms.Enter(recruit);
+            var approved=new Request {Op="ready",Value=1,Screen=NightBand.Inferno};
+            rooms.Receive(bossSeat.player,bossSeat.id,approved);
+            rooms.Receive(second.player,second.id,approved);
+            var compatibility=Wire.Decode<Report>(rooms.Snapshot(second.player,second.id));
+            Check(compatibility.IsValid() && compatibility.Playing && !compatibility.BandRules &&
+                compatibility.ClauseRules && !compatibility.State.Night.Armbands &&
+                compatibility.State.Night.Bands.Length==0 && compatibility.Level==NightBand.Inferno,
+                "0.26 in either seat keeps clauses at hell difficulty");
+            compatibility.BandRules=true;
+            Check(!compatibility.IsValid(),"mixed band rule");
             var invalidInsert=New(true);
             invalidInsert.SupportsTraffic=false;
             Check(rooms.Enter(invalidInsert).error!=null,"insert without vehicles");
@@ -197,7 +213,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -251,7 +267,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -308,6 +324,8 @@ internal static class NightRooms
                         request.SupportsTraffic=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop contracts mid-run");
                         request.SupportsClauses=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop armbands mid-run");
+                        request.SupportsBands=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -345,6 +363,16 @@ internal static class NightRooms
                 Check(requested && opened && resumed && n.Settled==6 && view.CanRegroup,"complete");
                 if(party) Check(n.StreetShows==SignalTicket.All && n.BossShows==SignalTicket.All,"12 shows");
                 if(waiver) Check(n.Signed==ClauseTicket.All && !n.Scored && n.PaidClauses==0,"six bosses signed");
+                var absent=View(); absent.BandRules=false;
+                Check(!absent.IsValid(),"room missing band agreement");
+                Check(n.Bands.Length==6 && n.Bands.Count(b=>b.Assigned)==NightCatalog.Bits(n.Visited&0x222222),"armbands visited");
+                if(n.Bands.Any(b=>b.Used)) {
+                    var peer=View(1).State.Night;
+                    Check(peer.Bands.SequenceEqual(n.Bands),"same stamped incidents on all seats");
+                    var damaged=View();
+                    damaged.State.Night.Bands[Array.FindIndex(n.Bands,b=>b.Used)].Change++;
+                    Check(!damaged.IsValid(),"modified arm band after result");
+                }
                 var unsigned=View(); unsigned.Waiver=!waiver;
                 Check(!unsigned.IsValid(),"waiver mismatch");
                 var stale=View(); stale.Party=!party;

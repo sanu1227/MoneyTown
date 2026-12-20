@@ -72,6 +72,8 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(Street && Trip.OnDuty && Trip.Band.Matches(h))
+                Tone(FirstBandCue+BandSound(game.Turn.Level,Trip.Band.Face),.82f,1,pan);
             if(ClauseHit(h))
                 Tone(FirstStampCue+game.Turn.Stub-ClauseTicket.First,Mathf.Abs(h.Raw)>=30?.89f:.61f,
                     h.From<0?.94f:1+.031f*h.From,pan);

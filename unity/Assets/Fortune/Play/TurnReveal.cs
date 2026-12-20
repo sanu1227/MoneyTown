@@ -161,6 +161,7 @@ namespace Sillyeok
 
         void TurnGuide()
         {
+            if(bandGuide && HasBands) { BandGuide(); return; }
             if(clauseGuide && HasClauses) { ClauseGuide(); return; }
             if(signalGuide && HasSignals) { BroadcastGuide(); return; }
             var t=game.Turn;
@@ -173,8 +174,11 @@ namespace Sillyeok
             bool ended=game.Phase==Phase.Result;
             string hint=HasClauses && Trip.Waiver?(Signing?"첫 턴에 약관 확정   /   Y 약관":"보스 첫 턴을 제외한 확률   /   Y 약관"):HasSignals && Trip.Party?(Scheduled?"첫 턴에 특집 확정   /   F9 편성표":"특집을 제외한 턴의 확률   /   F9 편성표"):goldGuide?"금박 표 4종   ·   각각 1,000만 분의 1":ended?t.Draws+ "장 중 특별한 표가 한 번 이상 나올 확률  "+RareChance(t.Draws,t.Expanded,t.Gold,HasSignals,HasClauses):
                 blackGuide?"200번은 검은 표   ·   아래는 매 턴의 실제 확률":"매 턴 200장 중 한 장    ·    같은 번호도 또 나와";
-            ui.Words(hint,367,56,659,58,ended?23:26,White,Left);
-            ui.Words(clock,1030,60,241,49,21,Aqua,Right);
+            ui.Words(hint,367,56,HasBands?610:659,58,ended?23:26,White,Left);
+            if(HasBands) {
+                ui.Words(clock,988,60,135,49,18,Aqua,Right);
+                Button("turnBands","F4   완장",1145,52,144,61,BandColors[t.Level],21);
+            } else ui.Words(clock,1030,60,241,49,21,Aqua,Right);
             Button("turnGuide","F2   닫기",1299,52,211,61,Milk,24);
             if(goldGuide) GoldGallery(false);
             else for(int i=0;i<3;i++) {

@@ -183,6 +183,7 @@ namespace Sillyeok
                         Life[j]=0; Down[j]=s.Now;
                     }
                 } else {
+                    amount=n.ProtectUnit(s,h,i,amount);
                     int cap=n.UnitHP(i);
                     int after=Math.Max(0,Math.Min(cap,Life[i]+amount));
                     change=after-Life[i];

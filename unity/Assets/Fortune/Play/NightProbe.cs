@@ -687,7 +687,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);

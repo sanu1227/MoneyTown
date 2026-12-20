@@ -87,6 +87,8 @@ namespace Sillyeok
             Tone(0);
         }
 
+        static string ShiftNote(int level) => level==1?"팀 20% 회복":level==2?"합동기 +3":level==3?"동료 피해 3 방어":
+            level==4?"한 번 체력 1로 생존":"폭탄 75% · 케이크 1/256";
         void ShiftSheet()
         {
             int level=CurrentShift;
@@ -117,7 +119,9 @@ namespace Sillyeok
                     for(int j=0;j<6;j++) ui.Box(x+277+j*19,y+55-5*j,14,11+5*j,Ink,2,j<=i?1:.16f);
                 }
                 ui.Words(Shift.Rules[value],x+34,y+85,367,46,26,Indigo,Left);
-                ui.Words(Shift.Voices[value],x+34,y+136,371,42,20,Ink,Left);
+                bool plan=ShowSetting && (page!=Page.Lobby || room.BandRules);
+                ui.Words(plan?(value==0?"둘째 길   /   완장 없음":NightBand.Jobs[value]+"   ·   "+ShiftNote(value)):Shift.Voices[value],
+                    x+34,y+136,371,42,20,Ink,Left);
             }
             ui.Box(142,691,1316,1,White,0,.35f);
             if(ShowSetting) {

@@ -45,7 +45,8 @@ namespace Sillyeok
                 ui.Box(1195,89,375,40,Ink,8,.9f);
                 ui.Words(opponent,1207,89,349,39,19,Aqua);
             }
-            if(!Street || !StreetBanner(beat)) NightCallout(beat,wind);
+            bool clearBanner=Street && StreetBanner(beat);
+            if(!(Street && BandBanner(beat)) && !clearBanner) NightCallout(beat,wind);
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,5,Milk);
             NightBar(13,812,338,42,false,beat);

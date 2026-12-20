@@ -45,6 +45,8 @@ namespace Sillyeok
             ui.Words(RoadName,48,20,326,51,26,White,Left);
             ui.Badge(28,82,287,39,Ink,9);
             ui.Words(RoadNote,45,82,250,38,19,Aqua,Left);
+            if(HasBands && game.Turn.Level!=0)
+                Button("turnBands","F4  완장",417,20,128,55,n.OnDuty?BandColors[game.Turn.Level]:Milk,20);
             ui.Badge(557,17,486,67,Ink);
             ui.Badge(571,25,198,48,Sun,10);
             ui.Words(n.Mission,584,22,171,51,25,Ink);
@@ -135,6 +137,7 @@ namespace Sillyeok
                 var p=spots[i];
                 if(Area("nightSeat"+i,p.x-68,p.y-137,136,174)) ui.Oval(p.x,p.y,109,32,Sun,4);
             }
+            if(n.OnDuty) BandForecast();
             RevealFooter();
         }
 

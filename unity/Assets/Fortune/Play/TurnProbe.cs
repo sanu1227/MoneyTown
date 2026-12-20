@@ -270,6 +270,7 @@ namespace Sillyeok
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
             CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
             for(int index=0;index<TurnSample.Total;index++) {
+                if(index==TurnSample.BandStart) { Select("turnFilmBands"); yield return end; Shot("bands"); }
                 int signed=index-TurnSample.ClauseStart;
                 int road=index-TurnSample.RoadStart;
                 if(signed==0) { Select("turnFilmClauses"); yield return end; Shot("agreements"); }
@@ -570,7 +571,14 @@ namespace Sillyeok
                     } finally { Destroy(image); }
                     Select("turnCutBack"); yield return end;
                 }
+                if(sample.Band) {
+                    CheckThat(Trip.Band.Used && game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Foreman,"band strip "+index);
+                }
                 if(index==TurnSample.Total-1) {
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.BandStart && game.Picking && sample.Band,"wrap armbands");
+                }
+                if(index==TurnSample.BandStart-1) {
                     Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.ClauseStart && game.Picking && sample.Clause,"wrap signed scenes");
                 }

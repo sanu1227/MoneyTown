@@ -17,6 +17,8 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==1 && args[0]=="--band-cast") { CastBands(); return; }
+        if(args.Length==2 && args[0]=="--bands") { BandChecks(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--clauses") { CheckClauses(); return; }
         if(args.Length==2 && args[0]=="--waiver") { Shifts(int.Parse(args[1]),waiver:true); return; }
         if(args.Length==1 && args[0]=="--clause-cast") { CastClauses(); return; }
@@ -48,6 +50,7 @@ internal static partial class NightChecks
         CheckGold();
         CheckSignals();
         CheckClauses();
+        BandChecks(120);
         ParcelTests(100);
         RoadTests(100);
         CheckStunts(75);

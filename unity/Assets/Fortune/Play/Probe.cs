@@ -1082,7 +1082,8 @@ namespace Sillyeok
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
             if(kind=="turns") {
-                if(Arg("waiver")=="yes") yield return CheckWaiver();
+                if(Arg("bands")=="yes") yield return CheckBands();
+                else if(Arg("waiver")=="yes") yield return CheckWaiver();
                 else if(Arg("broadcast")=="yes") yield return CheckBroadcasts();
                 else yield return CheckTurns();
             } else if(kind=="night") {

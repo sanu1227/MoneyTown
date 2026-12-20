@@ -41,6 +41,7 @@ namespace Sillyeok
             if(endingGag==1) return "……";
             if(endingGag==2) return "나만 왜 이래!";
             if(endingGag==3) return "계획대로야!";
+            if(c.Joke==Gag.Foreman) return BandSpeech(c,true);
             if(c.Joke==Gag.Traffic) return RoadLines[2*Trip.Zones[c.Round/4]+1];
             if(c.Joke==Gag.Delivery) return ParcelReply(c);
             if(c.Joke==Gag.Clause) return ClauseReply(c);
@@ -121,13 +122,15 @@ namespace Sillyeok
             b.Box(0,0,1600,9,Sun);
             b.Box(37,28,305,69,Sun,12);
             b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
+            bool foreman=c.Joke==Gag.Foreman;
+            var duty=foreman?Trip.Bands[c.Round/4]:default;
             bool signed=c.Joke==Gag.Clause,aired=c.Joke==Gag.Broadcast;
             if(signed && speaker>=0 && speaker==responder) responder=(speaker+1)%game.Count;
             int vehicle=c.Vehicle>0?Trip.Zones[c.Round/4]:-1;
             int dir=vehicle>=0?NightRoad.Direction(c.Round%4,c.Vehicle):-1;
-            b.Words(signed?TurnTable.Name(game,c.Stub):vehicle>=0?NightRoad.Vehicles[vehicle]:c.Parcel>0?NightCarry.Names[c.Parcel-1]:aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
+            b.Words(foreman?NightBand.Outcome(c.Band,duty.Face):signed?TurnTable.Name(game,c.Stub):vehicle>=0?NightRoad.Vehicles[vehicle]:c.Parcel>0?NightCarry.Names[c.Parcel-1]:aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
             b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
-            string cause=signed?(Trip.Waiver && c.Round%4==3 && c.Number==1?"약관 체험":"약관   10억 분의 1"):vehicle>=0?NightRoad.Directions[dir]+"    "+RoadRate(c.Round%4,dir):c.Parcel>0?"인계품   /   "+NightCarry.Stamp(c.Parcel-1,Trip.Cases[c.Round/4-1].Face):aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
+            string cause=foreman?BandRate(c.Band,duty.Face):signed?(Trip.Waiver && c.Round%4==3 && c.Number==1?"약관 체험":"약관   10억 분의 1"):vehicle>=0?NightRoad.Directions[dir]+"    "+RoadRate(c.Round%4,dir):c.Parcel>0?"인계품   /   "+NightCarry.Stamp(c.Parcel-1,Trip.Cases[c.Round/4-1].Face):aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
                 c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
             b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+TurnTable.Number(c.Stub),
                 950,64,602,35,20,Milk,Right);
@@ -157,7 +160,7 @@ namespace Sillyeok
             b.Box(1127,127,13,550,Ink);
 
             float boast=Hop(age/.4f)*motion;
-            string talk=signed?ClauseBoast(c):vehicle>=0?RoadLines[2*vehicle]:c.Parcel>0?"나 열어 본다?":aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
+            string talk=foreman?BandSpeech(c,false):signed?ClauseBoast(c):vehicle>=0?RoadLines[2*vehicle]:c.Parcel>0?"나 열어 본다?":aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
             if(c.Ride>0) {
                 int rider=game.Players[speaker].Hero, leg=(c.Ride-1)/4;
                 float lift=leg==0?56:leg==3?32:15;
@@ -172,6 +175,11 @@ namespace Sillyeok
                 Trunk(b,new Vector2(373,498-18*boast),c.Parcel-1,130,-11+7*boast);
                 b.Badge(63,521,149,59,Sun,9);
                 b.Words("인계 완료",66,521,143,56,22,Ink);
+            }
+            if(foreman) {
+                BandItem(b,new Vector2(381,490-15*boast),120,c.Band,duty.Face,1);
+                b.Badge(58,522,153,56,BandColors[c.Band],9);
+                b.Words("둘째 길",61,519,148,56,23,Ink);
             }
             if(signed) {
                 b.Oval(122,522,110,110,Milk);
@@ -206,7 +214,7 @@ namespace Sillyeok
                 b.Words(c.Delta==0?"0":Plus(c.Delta),581,199,437,139,112,hurt?Sun:White,
                     border:4,lettering:lettering,rotation:7);
                 b.Box(492,594,613,65,Ink,10);
-                b.Words(CutImpact(c,print),507,595,583,59,31,hurt?Sun:Aqua);
+                b.Words(foreman?BandEffectText(c.Band,duty):CutImpact(c,print),507,595,583,59,31,hurt?Sun:Aqua);
             } else b.Words("?",491,222,617,320,184,White,lettering:lettering,rotation:-9);
 
             if(age>=.98f) {

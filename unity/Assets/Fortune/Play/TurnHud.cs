@@ -142,6 +142,8 @@ namespace Sillyeok
                     bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);
                     ui.Words(Signing?"첫 턴 약관   /   "+NextClause()+"     Y   약관":"특집 방송   /   "+ShowOdds(RemainingShows)+"     F9   편성표",420,146,760,45,21,hot?Ink:Sun);
+                } else if(HasBands && Trip.OnDuty && !turnGuide) {
+                    BandHint();
                 } else if(HasCarry && !turnGuide && Trip.CanDeliver && t.Number==1) {
                     CarryNotice();
                 } else if(t.CutCount>0 && t.Cuts[0].Turn+1==t.Id && t.Cuts[0].Irony && !turnGuide) {
@@ -159,7 +161,7 @@ namespace Sillyeok
                 }
             }
             else if(expedition) {
-                if(!CarryBanner(beat) && !MixBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
+                if(!BandBanner(beat) && !CarryBanner(beat) && !MixBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
                 string condition=StatLine(Trip.On(-1));
                 if(condition!="" && t.Step!=TurnStep.Showing) {
                     ui.Box(1203,91,372,38,Ink,9,.94f);

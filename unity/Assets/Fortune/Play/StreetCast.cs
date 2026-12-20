@@ -214,6 +214,7 @@ namespace Sillyeok
                 ui.Oval(x,y,w*.92f,w*.19f,0xff6b28,4,fade);
             ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f);
             if(hp<=0) return;
+            BandPatch(i,x,y-f.Lift,w,fade);
             float barY=y+9;
             int max=n.UnitHP(i);
             ui.Box(x-51,barY-3,102,18,Ink,4,fade);
@@ -253,6 +254,7 @@ namespace Sillyeok
 
         void StreetEffects(HitBeat beat)
         {
+            BandBurst();
             var p=Trip.Pack;
             if(beat.Hit!=null && beat.Landed && beat.Age<10) {
                 var c=p.Trail[beat.Index];

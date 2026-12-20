@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -104,6 +104,16 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        Remove-FestivalEmptyCutField $turn 'Band' $kind
+        if($night.Armbands -isnot [bool] -or $night.Armbands -or $night.Bands -isnot [array] -or $night.Bands.Count -ne 0) {
+            throw "Unexpected foreman in mixed room $kind"
+        }
+        [void]$night.Remove('Armbands')
+        [void]$night.Remove('Bands')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.26\.0\s*$' -Quiet) {
+            if(!$night.Clauses -or !$night.Traffic -or !$night.Carries) {throw "Shared contract rules missing in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         foreach($k in 'ClauseCount','ClauseMask','Proof') {
             if($turn[$k] -isnot [long] -or $turn[$k] -ne 0){throw "Unexpected $k in $kind"}
             [void]$turn.Remove($k)
@@ -175,7 +185,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22|23|24|25)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22|23|24|25|26)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -187,6 +197,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 }
                 [void]$turn.Remove('Gold')
             }
+            if ($hasBlack -and $turn.Cuts.Count -gt 0 -and $turn.Cuts[0].Contains('Band')) { Remove-FestivalEmptyCutField $turn 'Band' $kind }
             if ($hasBlack -and $turn.Cuts.Count -gt 0 -and $turn.Cuts[0].Contains('Vehicle')) { Remove-FestivalEmptyCutField $turn 'Vehicle' $kind }
             if ($hasBlack) {
                 if ($turn.Expanded -ne $true) { throw "Missing shared black tickets on $kind" }
@@ -326,6 +337,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -in 'Bands','All') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-bands','yes')) 'turns' 200
+        $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BANDS_OK scenes=12 cues=7'
+        if(!$proved) { throw 'Missing second street armbands' }
+        Write-Output $proved.Line
+        if($Mode -eq 'Bands') { return }
+    }
     if ($Mode -in 'Waiver','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-waiver','yes')) 'turns' 200
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_WAIVER_OK signs=6 recording=0'
@@ -342,7 +360,7 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=315 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=327 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -637,6 +655,18 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Armbands) {throw 'Missing foreman agreement'}
+                if($finalFrame.Turns[0].Level -eq 0) {
+                    if($expeditionState.Bands.Count -ne 0) { throw 'Foreman on normal difficulty' }
+                } else {
+                    if($expeditionState.Bands.Count -ne 6) {throw 'No foreman records'}
+                    foreach($leg in 0..5) {
+                        $visited=($expeditionState.Visited -band (2 -shl (4*$leg))) -ne 0
+                        if(($expeditionState.Bands[$leg].Pin -gt 0) -ne $visited) {throw "Wrong foreman for segment $leg"}
+                    }
+                    $used=@($expeditionState.Bands | Where-Object At -GT 0).Count
+                    Write-Output "Matched all 6 foreman records ($used triggered) on $Players clients."
+                }
                 if(!$expeditionState.Carries -or $expeditionState.Cases.Count -ne 5) {throw 'Missing luggage'}
                 if(!$expeditionState.Clauses -or $expeditionState.Waiver -ne [bool]$Waiver) {throw 'Missing contract agreement'}
                 if($Waiver) {

@@ -113,6 +113,7 @@ namespace Sillyeok
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
             if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
             if(Carries) copy.Cases=Array.ConvertAll(Cases,p=>p.Copy());
+            if(Bands!=null && Bands.Length!=0) copy.Bands=(BandNote[])Bands.Clone();
             copy.Pack=new NightPack();
             copy.PaidClauses=copy.PaidSignals=copy.PaidMix=copy.PaidGold=copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;
             copy.Reset();

@@ -76,6 +76,48 @@ namespace Sillyeok
             return Clip("계약서   "+ClauseTicket.Names[code],s);
         }
 
+        static int BandSound(int level,int face) => level!=NightBand.Inferno?level-1:
+            face==NightBand.Cake?6:face>NightBand.Blast?5:4;
+        static AudioClip BandJingle(int code)
+        {
+            var s=new float[Hz];
+            switch(code) {
+                case 0: // A paper bag opens and an apple bounces.
+                    Pop(s,.01f,390,.38f);
+                    Note(s,.11f,880,.21f,.24f,2);
+                    Note(s,.23f,1109,.36f,.23f,2);
+                    break;
+                case 1:
+                    for(int i=0;i<3;i++) Note(s,.02f+i*.097f,495+253*i,.24f,.23f,1);
+                    break;
+                case 2: // Metal brim
+                    Desk(s,0,.72f);
+                    Note(s,.017f,1139,.29f,.27f,2);
+                    Note(s,.019f,1894,.23f,.15f,3);
+                    break;
+                case 3:
+                    Note(s,.006f,117,.31f,.36f,1);
+                    Note(s,.19f,147,.31f,.31f,1);
+                    Note(s,.318f,698,.32f,.19f,2);
+                    break;
+                case 4:
+                    Pop(s,.018f,139,.66f);
+                    Note(s,.012f,69,.54f,.42f,1);
+                    Desk(s,.09f,.64f);
+                    break;
+                case 5:
+                    VinylBrake(s,.002f,.29f,.35f);
+                    Pop(s,.274f,584,.23f);
+                    Note(s,.32f,334,.23f,.18f,3);
+                    break;
+                case 6:
+                    int[] bells={659,784,1047,1318,1568};
+                    for(int i=0;i<bells.Length;i++) Note(s,.016f+.083f*i,bells[i],.51f,.19f,2);
+                    Note(s,.328f,523,.53f,.19f);
+                    break;
+            }
+            return Clip("완장 "+code,s);
+        }
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);

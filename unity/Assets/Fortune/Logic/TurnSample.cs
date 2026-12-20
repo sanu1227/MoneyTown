@@ -148,22 +148,34 @@ namespace Sillyeok
             new Stop(551530357,27,10,3,true), new Stop(1459823240,26,1,3,true),
             new Stop(285958146,25,1,2,true), new Stop(863266265,29,3,0,true)
         };
+        // These crews roll the same armband effects in real street practice.
+        static readonly Stop[] Armbands={
+            new Stop(503968,0,6,0), new Stop(504317,13,6,1),
+            new Stop(603618,11,11,0), new Stop(603412,9,5,2),
+            new Stop(703733,7,3,0), new Stop(705973,27,3,1),
+            new Stop(803711,4,8,0), new Stop(804240,17,4,3),
+            new Stop(903732,2,4,0), new Stop(903560,28,8,0),
+            new Stop(905084,16,9,3), new Stop(903923,19,5,1)
+        };
+        public static int BandLevel(int scene) => Math.Min(NightBand.Inferno,1+scene/2);
         public static int MixStart => Count+Attractions.Length;
         public static int SignalStart => MixStart+Showcases.Length;
         public static int CarryStart => SignalStart+Broadcasts.Length;
         public static int RoadStart => CarryStart+Parcels.Length;
         public static int ClauseStart => RoadStart+Trucks.Length;
-        public static int Total => ClauseStart+Agreements.Length;
+        public static int BandStart => ClauseStart+Agreements.Length;
+        public static int Total => BandStart+Armbands.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
         public bool Parcel => Index>=CarryStart && Index<RoadStart;
         public bool Road => Index>=RoadStart && Index<ClauseStart;
-        public bool Clause => Index>=ClauseStart;
+        public bool Clause => Index>=ClauseStart && Index<BandStart;
+        public bool Band => Index>=BandStart;
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
+        static Stop Scene(int index) => index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
@@ -174,6 +186,7 @@ namespace Sillyeok
         public static bool Matches(int index,int ticket)
         {
             if((uint)index>=Total) return false;
+            if(index>=BandStart) return ticket>0 && ticket<200 && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=ClauseStart) return ticket==ClauseTicket.First+(index-ClauseStart)/2;
             if(index>=CarryStart) return ticket>0 && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=SignalStart) return ticket==SignalTicket.First+(index-SignalStart)/2;
@@ -192,7 +205,8 @@ namespace Sillyeok
             // Earlier episodes use their original rules to preserve their casts.
             Round=sample.LastBoss?
                 PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause):
-                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,carry:Parcel || Road || Clause,traffic:Road || Clause);
+                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,Band?BandLevel(index-BandStart):0,
+                    carry:Parcel || Road || Clause || Band,traffic:Road || Clause || Band);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {
@@ -204,6 +218,7 @@ namespace Sillyeok
             // The warm-up set up the scene off camera. Preserve its stats
             // but don't offer the viewer a strip from an invisible turn.
             s.Night.RoadReel=Road;
+            s.Night.BandReel=Band;
             s.Turn.FunnyCount=0;
             s.Turn.Cuts=Array.Empty<Outtake>();
             Team=s.Team; Enemy=s.Enemy; Charge=s.Charge;

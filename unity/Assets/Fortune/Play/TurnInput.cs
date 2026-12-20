@@ -34,6 +34,7 @@ namespace Sillyeok
             }
             if(!CanGuide && !turnGuide) return false;
             if(Down(KeyCode.F2)) { ToggleTurnGuide(); return true; }
+            if(HasBands && BandKey()) { Activate("turnBands"); return true; }
             if(HasClauses && Down(KeyCode.Y) && (turnGuide || !InFight || keys.Owner(KeyCode.Y)<0)) {
                 Activate("turnClauses"); return true;
             }
@@ -58,7 +59,7 @@ namespace Sillyeok
         {
             if(!turnGuide && !CanGuide) return;
             turnGuide=!turnGuide;
-            blackGuide=goldGuide=signalGuide=clauseGuide=false;
+            bandGuide=blackGuide=goldGuide=signalGuide=clauseGuide=false;
             focus=0;
             buffered=0;
             ClearChoices(options);
@@ -70,21 +71,26 @@ namespace Sillyeok
             if(ComicOpen) return;
             if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
+            if((id=="turnBands" || id=="turnBandsHint") && HasBands && (CanGuide || turnGuide)) {
+                if(!turnGuide) ToggleTurnGuide();
+                blackGuide=goldGuide=signalGuide=clauseGuide=false;
+                bandGuide=!bandGuide; ClearChoices(options); focus=0; Tone(0); return;
+            }
             if(id=="turnClauses" && HasClauses && (CanGuide || turnGuide)) {
                 if(!turnGuide) ToggleTurnGuide();
-                blackGuide=goldGuide=signalGuide=false;
+                bandGuide=blackGuide=goldGuide=signalGuide=false;
                 clauseGuide=!clauseGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(id=="turnSignals" && HasSignals && (CanGuide || turnGuide)) {
                 if(!turnGuide) ToggleTurnGuide();
-                clauseGuide=blackGuide=goldGuide=false;
+                bandGuide=clauseGuide=blackGuide=goldGuide=false;
                 signalGuide=!signalGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(id=="turnBlack" && turnGuide && game.Turn.Expanded) {
-                clauseGuide=signalGuide=goldGuide=false; blackGuide=!blackGuide; ClearChoices(options); focus=0; Tone(0); return;
+                bandGuide=clauseGuide=signalGuide=goldGuide=false; blackGuide=!blackGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(id=="turnGold" && turnGuide && game.Turn.Gold) {
-                clauseGuide=signalGuide=blackGuide=false; goldGuide=!goldGuide; ClearChoices(options); focus=0; Tone(0); return;
+                bandGuide=clauseGuide=signalGuide=blackGuide=false; goldGuide=!goldGuide; ClearChoices(options); focus=0; Tone(0); return;
             }
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }

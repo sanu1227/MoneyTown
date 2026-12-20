@@ -113,6 +113,9 @@ namespace Sillyeok
                 if(later.To<0) Enemy-=later.Delta;
                 else Team-=later.Delta;
                 Team-=later.Aid;
+                if(frame.Night?.OnDuty==true && frame.Turn.Level!=NightBand.Stroll &&
+                    !NightBand.Guards(frame.Turn.Level) && frame.Night.Band.Matches(later))
+                    Team-=frame.Night.Band.Change;
             }
         }
     }

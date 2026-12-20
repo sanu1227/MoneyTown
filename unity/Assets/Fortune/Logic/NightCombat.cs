@@ -110,6 +110,7 @@ namespace Sillyeok
             for(int i=0;i<persons.Length;i++) persons[i]=new Person();
             setup=new DrawBag((uint)n.Setup+1);
             n.Pack.Start(n);
+            n.AssignBand();
             BeginRival();
             bool lit=false;
             for(int i=0;i<Count;i++) {
@@ -293,6 +294,7 @@ namespace Sillyeok
             }
             LandMix(h,hpBeforeImpact);
             LandCase(h);
+            DropBand(h);
             if(h.Source>0) Signal(actor,h.Source-1,to,h.Delta);
             if(primary) {
                 root=new Record(h);

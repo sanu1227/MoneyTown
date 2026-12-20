@@ -71,6 +71,7 @@ internal static partial class NightChecks
             bad=keep; bad.Stub=200; Reject(bad);
             bad=keep; bad.Unit=-2; Reject(bad);
             bad=keep; bad.Ride=25; Reject(bad);
+            bad=keep; bad.Band=6; Reject(bad);
             bad=keep; bad.Vehicle=9; Reject(bad);
             bad=keep; bad.Combo=17; Reject(bad);
             bad=keep; bad.Delta=int.MinValue; Reject(bad);

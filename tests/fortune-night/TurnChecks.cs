@@ -164,7 +164,7 @@ internal static partial class NightChecks
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
         Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
             TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.ClauseStart==TurnSample.RoadStart+90 &&
-            TurnSample.Total==TurnSample.ClauseStart+ClauseTicket.Count*2,"all boarding scenes");
+            TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.Total==TurnSample.BandStart+12,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -209,6 +209,16 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Band) {
+                    var b=s.Night.Band;
+                    int clip=i-TurnSample.BandStart;
+                    int[] delta={16,16,3,3,2,3,5,4,-20,-12,0,19};
+                    int[] crates={38,8,229,256};
+                    Check(s.Night.OnDuty && b.At>opened && b.By==sample.Employee && b.Change==delta[clip] &&
+                        b.Face==(clip<8?0:crates[clip-8]) && !s.Night.Scored &&
+                        s.Turn.Level==TurnSample.BandLevel(clip) && s.Turn.CutCount==1 &&
+                        s.Turn.Cuts[0].Joke==Gag.Foreman && s.Turn.Cuts[0].At==b.At,"armband clip "+clip);
                 }
                 if(sample.Clause) {
                     int clip=i-TurnSample.ClauseStart;

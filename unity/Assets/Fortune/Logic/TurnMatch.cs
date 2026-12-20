@@ -9,7 +9,7 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false,bool bands=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
@@ -31,6 +31,11 @@ namespace Sillyeok
                 s.Night.Traffic=s.Night.Carries && traffic;
                 s.Night.Clauses=s.Night.Traffic && clauses;
                 s.Night.Waiver=waiver;
+                s.Night.Armbands=s.Night.Clauses && bands;
+                if(s.Night.Armbands && level!=0) {
+                    if(s.Night.Bands.Length==0) s.Night.Bands=new BandNote[6];
+                    if(level==NightBand.Inferno) night.CrateSeed(turnSeed);
+                }
                 if(s.Night.Clauses) inserts=ClauseTicket.Insert(turnSeed);
                 if(s.Night.Traffic) {
                     if(s.Night.Passes.Length==0) s.Night.Passes=new RoadPass[3];
