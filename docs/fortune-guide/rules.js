@@ -147,22 +147,53 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.26.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.27.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8315, 7361, 6037, 4727, 2699, 934],
-  [8296, 6937, 5842, 4712, 2901, 1027],
-  [7569, 6537, 5610, 4709, 2996, 1171],
-  [6157, 5885, 5611, 5314, 4983, 4702],
-  [6100, 5844, 5687, 5456, 5252, 4989],
-  [6354, 6091, 5854, 5750, 5584, 5346],
-  [5297, 5224, 5173, 5130, 5116, 5045],
-  [5370, 5195, 5149, 5127, 5145, 5086],
-  [5491, 5243, 5263, 5218, 5123, 5048]
+  [8435, 7421, 6037, 4780, 2755, 927],
+  [8361, 6934, 5842, 4677, 2859, 939],
+  [7672, 6520, 5610, 4649, 2967, 1105],
+  [6157, 5866, 5611, 5327, 4952, 4728],
+  [6195, 5847, 5687, 5449, 5234, 5070],
+  [6456, 6024, 5854, 5742, 5469, 5343],
+  [5323, 5177, 5173, 5067, 5126, 5016],
+  [5381, 5184, 5149, 5126, 5187, 5039],
+  [5559, 5207, 5263, 5254, 5115, 5097]
 ];
+
+// A fresh setup belongs only to this illustration. A match keeps its box roll
+// private until the armband is dropped. Only the starting squad is eligible.
+function bandRoster(zone, setup) {
+  if (!Number.isInteger(zone) || zone < 0 || zone >= 30 ||
+      !Number.isInteger(setup) || setup < 0 || setup >= 1000000000) throw new RangeError('street setup');
+  const s = sections[Math.floor(zone / 5)].zones[zone % 5];
+  const goal = s.goals[1];
+  const count = ({ Sweep: 3, Waves: 2, Rush: 3, Keys: 4, Burst: 4 })[goal];
+  const keys = goal === 'Keys' ? turnTickets.bands.pairs[setup % 6] : 0;
+  const names = Array.from({ length: count }, (_, i) => s.fights[(i + (i >= 3 ? 2 : 1)) % 3][0]);
+  const candidates = names.map((_, i) => i).filter(i => !keys || keys & (1 << i));
+  const n = candidates.length;
+  let x = ((Math.imul(setup, 2654435761) + 0x9a6081b5) >>> 0) || 0x1a2b3c4d;
+  do {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+  } while ((x >>> 0) < 4294967296 % n);
+  return names.map((name, i) => ({
+    name: name + (names.indexOf(name) === names.lastIndexOf(name) ? '' : i === names.indexOf(name) ? 'A' : 'B'),
+    key: Boolean(keys & (1 << i)), selected: candidates[(x >>> 0) % n] === i
+  }));
+}
+
+function bandCase(face, hp, max = 80) {
+  if (!Number.isInteger(face) || face < 1 || face > 256 ||
+      !Number.isInteger(hp) || !Number.isInteger(max) || hp < 1 || hp > max) throw new RangeError('box result');
+  return { face, title: face <= 192 ? '꽝! 폭탄' : face === 256 ? '생일 케이크' : '꽃가루 대포',
+    before: hp, after: face <= 192 ? Math.max(1, hp - Math.floor(max / 4)) : face === 256 ? max : hp };
+}
 
 // The eight equally likely outcomes start AFTER a normal enemy attack
 // makes contact. No roll for a boss or a lethal hit.

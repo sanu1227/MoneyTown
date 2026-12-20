@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -211,6 +211,36 @@ assert(stubs.slice(1).every(n=>n===50000));
 distinct(turnTickets.black.names, 12);
 for (const [i,f] of faces.entries()) assert.equal(blackStub(i).rate, f / 100000);
 const { work, shifts } = turnTickets;
+distinct(turnTickets.bands.jobs,6);
+distinct(turnTickets.bands.pairs,6);
+for(let z=0;z<30;z++) {
+  const goal=sections[Math.floor(z/5)].zones[z%5].goals[1];
+  const selected=new Set();
+  for(let setup=0;setup<192;setup++) {
+    const roster=bandRoster(z,setup);
+    distinct(roster.map(m=>m.name),({Sweep:3,Rush:3,Waves:2,Keys:4,Burst:4})[goal]);
+    assert.equal(roster.filter(m=>m.selected).length,1);
+    assert.equal(roster.filter(m=>m.key).length,goal==='Keys'?2:0);
+    const leader=roster.find(m=>m.selected);
+    if(goal==='Keys') assert(leader.key);
+    selected.add(leader.name);
+  }
+  assert.equal(selected.size,bandRoster(z,0).length);
+}
+for (let hp=1;hp<=80;hp++) {
+  const counts={};
+  for(let f=1;f<=256;f++) {
+    const r=bandCase(f,hp);
+    assert.equal(r.after, f<=192?Math.max(1,hp-20):f===256?80:hp);
+    counts[r.title]=(counts[r.title]||0)+1;
+  }
+  assert.deepEqual(counts,{'꽝! 폭탄':192,'꽃가루 대포':63,'생일 케이크':1});
+}
+for(const f of [0,257,NaN,1.5]) assert.throws(()=>bandCase(f,20));
+for(const z of [-1,30,2.5]) assert.throws(()=>bandRoster(z,3));
+assert.throws(()=>bandRoster(1,1000000000));
+assert.throws(()=>bandCase(1,0));
+console.log('Armbands · 30 stations × 192 formations, 80 health values × 256 boxes');
 distinct(shifts.order,6);
 distinct(shifts.names,6);
 distinct(Array.from({length:30},(_,i) => work.schedule.slice(3*i,3*i+3).join('/')),30);

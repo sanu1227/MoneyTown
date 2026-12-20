@@ -697,14 +697,14 @@ tr.same { color: var(--muted); background: #e7e7df; }
 .ride-card p { margin: 0; grid-column: 1; }
 .ride-card p b { margin-right: 10px; color: var(--blue); }
 .ride-card p + p b { color: #b82144; }
-#turn-draw, #see-tickets, #try-case {
+#turn-draw, #see-tickets, :is(#try-case,#try-band) {
   padding: 11px 14px; background: var(--lemon); color: var(--ink); border: var(--edge);
   border-radius: 4px; box-shadow: 2px 2px 0 var(--ink);
   align-self: center; justify-self: center; white-space: nowrap;
 }
-#see-tickets, #try-case { grid-column: 2; grid-row: 1 / 4; font-size: 15px; }
-#turn-draw:hover, #see-tickets:hover, #try-case:hover { background: var(--aqua); }
-#turn-draw:active, #see-tickets:active, #try-case:active { box-shadow: none; transform: translate(2px,2px); }
+#see-tickets, :is(#try-case,#try-band) { grid-column: 2; grid-row: 1 / 4; font-size: 15px; }
+#turn-draw:hover, #see-tickets:hover, :is(#try-case,#try-band):hover { background: var(--aqua); }
+#turn-draw:active, #see-tickets:active, :is(#try-case,#try-band):active { box-shadow: none; transform: translate(2px,2px); }
 .stub-reader {
   position: sticky; top: 0; z-index: 2;
   display: flex; justify-content: space-between; align-items: center;
@@ -741,7 +741,7 @@ tr.same { color: var(--muted); background: #e7e7df; }
 }
 @media (max-width: 590px) {
   .ride-card { padding: 12px 15px; grid-template-columns: minmax(0,1fr); gap: 8px; }
-  #see-tickets, #try-case { grid-column: 1; grid-row: auto; width: 100%; margin-top: 4px; }
+  #see-tickets, :is(#try-case,#try-band) { grid-column: 1; grid-row: auto; width: 100%; margin-top: 4px; }
   .stub-reader { display: grid; grid-template-columns: 1fr; padding: 12px; }
   #ticket-text strong { font-size: 19px; }
   #turn-draw { width: 100%; }
@@ -1100,4 +1100,45 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   .lane-draw { margin-top: 14px; }
   #road-print { font-size: 15px; }
   #road-deck button { font-size: 12px; }
+}
+
+/* The small squares are a probability strip. Large labelled buttons show
+   individual examples, independently of the randomized draw. */
+#band-card { background: #d6f9f4; }
+#band-options, .box-keys { display: grid; gap: 5px; grid-template-columns: repeat(6,minmax(0,1fr)); margin: 12px 0; }
+#band-options button, .box-keys button, #band-roll {
+  border: var(--edge); padding: 7px 2px; background: var(--milk); color: var(--ink);
+  font-size: 15px; min-height: 42px; border-radius: 5px;
+}
+#band-options button[aria-pressed=true], #band-roll { background: var(--lemon); }
+#band-squad { display: flex; gap: 8px; align-items: center; }
+#band-assign { white-space: nowrap; }
+#band-assign:disabled { opacity: .55; cursor: default; }
+#band-roster { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; align-items: stretch; }
+#band-roster span { padding: 6px; background: #30395e; text-align: center;
+  font-size: 15px; word-break: keep-all; border-radius: 4px; }
+#band-roster span.wears { background: var(--aqua); color: var(--ink); }
+#band-roster small { display: block; font-size: 13px; }
+#band-crate { padding: 16px; background: #e7e8ee; border: var(--edge); }
+#band-crate label { display: flex; justify-content: space-between; }
+#band-hp { width: 100%; accent-color: var(--blue); min-height: 29px; cursor: pointer; margin: 0 0 8px; }
+#band-grid { display: grid; grid-template-columns: repeat(32,minmax(0,1fr)); gap: 2px; }
+#band-grid i { height: 9px; }
+#band-grid i:nth-child(-n+192), .box-keys button:first-child { background: #b91b40; color: white; }
+#band-grid i:nth-child(n+193), .box-keys button:nth-child(2) { background: #2263a8; color: white; }
+#band-grid i:last-child, .box-keys button:last-child { background: #ffdd31; }
+#band-grid i.found { outline: 2px solid var(--ink); box-shadow: inset 0 0 0 2px white; }
+.box-keys { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.box-keys b { display: block; }
+.box-keys button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px; }
+#band-roll { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; }
+#band-roll svg { width: 20px; height: 20px; }
+#band-effect { margin-top: 10px; text-align: center; font-size: 18px; word-break: keep-all; }
+@media(max-width: 600px) {
+  #band-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #band-squad { display: block; }
+  #band-assign { margin-top: 8px; }
+  #band-grid { grid-template-columns: repeat(16,minmax(0,1fr)); }
+  #band-crate { padding: 10px; }
+  .box-keys button { font-size: 13px; }
 }

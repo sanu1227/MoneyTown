@@ -311,12 +311,14 @@ function showRules() {
     <h3>F4로 고르는 난이도</h3>
     <p>적이 우리에게 주는 피해를 방어 전에 조정해. 최소 1, 끝장 추첨과 되갚기는 예외야. 온라인은 방장이 바꾸면 다시 준비해.</p>
     <div id="levels">${turnTickets.shifts.order.map(i=>`<div><b>${turnTickets.shifts.names[i]}</b> ${turnTickets.shifts.rules[i]}</div>`).join('')}</div>
+    <h3>원정 둘째 길의 반장</h3>
+    <p>둘째 길에서만 완장을 찬 적 하나가 등장해. 소풍은 회복, 산책은 합동기 충전, 보통은 휴무야. 야근은 호위, 철야는 한 번 버티기, 지옥은 폭탄 상자야. 지도에서 둘째 길을 고르고 <b>완장 체험</b>을 누르면 여섯 난이도를 비교할 수 있어.</p>
     <h3>몇 명이 같이 해?</h3>
     <div id="party-size" role="group" aria-label="시뮬레이션 인원">
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.26.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">0.27.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -601,6 +603,87 @@ function boardingTrial(zone, ride) {
   refresh();
 }
 
+function bandCard(zone) {
+  const el = $('band-card');
+  el.hidden = mapRound !== 1;
+  if (el.hidden) { el.replaceChildren(); return; }
+  const rules = { Sweep: '처음 세 마리', Rush: '선발 세 마리', Keys: '열쇠를 든 두 마리',
+    Waves: '첫 무리 두 마리', Burst: '처음 네 마리' };
+  const pool = rules[mapZones[zone].goals[1]];
+  el.innerHTML = `<div><b>둘째 길 완장</b><small>F4</small></div>
+    <p><b>추첨</b>${pool} 중 하나. 지원군에게는 넘어가지 않아.</p>
+    <p><b>지옥</b>선물 상자 256개 중 딱 하나만 생일 케이크야.</p>
+    <button id="try-band">${icon('die')}완장 체험</button>`;
+  $('try-band').onclick = () => bandTrial(zone);
+}
+
+function bandTrial(zone) {
+  const { bands, shifts } = turnTickets;
+  openInfo(mapZones[zone].name + ' · 둘째 길 완장', `
+    <p class="hint">온라인 원정에선 방장이 출발 전에 난이도를 정해. 여기서는 같은 무리에 난이도를 바꿔 가며 비교해 봐.</p>
+    <div id="band-options" role="group" aria-label="완장 난이도">${shifts.order.map(i =>
+      `<button data-band="${i}">${shifts.names[i]}</button>`).join('')}</div>
+    <div class="am-card" id="band-squad">
+      <div id="band-roster" aria-live="polite"></div>
+      <div class="am-actions"><button id="band-assign">다시 배정</button></div>
+    </div>
+    <h3 id="band-title"></h3>
+    <p id="band-note"></p>
+    <div id="band-crate">
+      <label for="band-hp">팀 체력 <output id="band-before" for="band-hp">13 / 80</output></label>
+      <input type="range" id="band-hp" min="1" max="80" value="13" aria-label="상자를 열기 전 체력">
+      <div id="band-grid" aria-hidden="true">${'<i></i>'.repeat(256)}</div>
+      <div class="box-keys" role="group" aria-label="결과별 예시">
+        <button data-case="192"><b>폭탄</b>192 / 256</button>
+        <button data-case="193"><b>꽃가루</b>63 / 256</button>
+        <button data-case="256"><b>케이크</b>1 / 256</button>
+      </div>
+      <button id="band-roll">${icon('die')}상자 뽑기</button>
+      <div id="band-effect" role="status" aria-live="polite"></div>
+    </div>
+    <p class="hint">원정에서 둘째 길을 건너뛰면 완장도 쉬어. 직접 보고 싶다면 게임 첫 화면에서 F2를 누르고 F4를 눌러.</p>`);
+  let level = 5, setup = Math.floor(Math.random()*1000000000), face = 256, draws = 0;
+  function openBox(example) {
+    const c = bandCase(face, Number($('band-hp').value));
+    $('band-before').textContent = c.before + ' / 80';
+    $('band-effect').textContent = (example ? '예시' : '추첨 ' + draws + '회') +
+      '  ·  ' + face + '번 ' + c.title + '  ·  팀 체력 ' + c.before + ' → ' + c.after;
+    const grid = $('band-grid');
+    grid.querySelector('.found')?.classList.remove('found');
+    grid.children[face - 1].classList.add('found');
+    document.querySelectorAll('[data-case]').forEach(b => b.setAttribute('aria-pressed',
+      Number(b.dataset.case) === (face <= 192 ? 192 : face === 256 ? 256 : 193)));
+  }
+  function assign() {
+    const squad = bandRoster(zone, setup);
+    const guard = squad.find(m => m.selected);
+    $('band-roster').innerHTML = squad.map(m => `<span${level && m.selected ? ' class="wears"' : ''}>
+      ${m.name}<small>${m.key ? (level && m.selected ? '열쇠 · ' : '열쇠') : ''}${level && m.selected ? bands.jobs[level] : ''}</small></span>`).join('');
+    $('band-title').textContent = shifts.names[level] + '  ·  ' + shifts.rules[level] + '  ·  ' +
+      (level ? guard.name + ' ' : '') + bands.jobs[level];
+  }
+  function changeLevel(value) {
+    level = value;
+    document.querySelectorAll('[data-band]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.band) === level));
+    $('band-note').textContent = bands.orders[level] + ' ' + [
+      '보통에서는 평소대로 싸워.', '예를 들어 체력 13 / 80이면 16을 더 받아 29가 돼.',
+      '네 명일 때 합동기가 이미 4 / 5라면 한 칸만 더 받아.',
+      '다른 적이 피해 7을 받아야 한다면 3을 막고 4만 받아. 본인에게는 발동하지 않아.',
+      '체력 4인 적이 직격으로 피해 7을 받으면 3만 받아. 옆으로 번진 피해에는 발동하지 않아.',
+      '폭탄은 최대 체력의 25%만큼 빼고 최소 1을 남겨. 케이크는 완전히 회복해.'][level];
+    $('band-crate').hidden = level !== 5;
+    $('band-assign').disabled = level === 0;
+    assign();
+  }
+  $('band-options').querySelectorAll('button').forEach(b => b.onclick = () => changeLevel(Number(b.dataset.band)));
+  $('band-assign').onclick = () => { setup = Math.floor(Math.random()*1000000000); assign(); };
+  $('band-roll').onclick = () => { draws++; face = Math.floor(Math.random()*256)+1; openBox(false); };
+  document.querySelectorAll('[data-case]').forEach(b => b.onclick = () => { face = Number(b.dataset.case); openBox(true); });
+  $('band-hp').oninput = () => openBox(true);
+  changeLevel(5);
+  openBox(true);
+}
+
 function showFight(announce = false) {
   const station = nights[night][stop];
   const [name, rule] = station.fights[mapRound];
@@ -613,6 +696,7 @@ function showFight(announce = false) {
     ? '일반전에서 한 번 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어.'
     : streetGoals.find(([id]) => id === station.goals[mapRound])[2];
   const work = turnTickets.work;
+  bandCard(mapZones.indexOf(station));
   roadCard(mapZones.indexOf(station), boss);
   rideCard(mapZones.indexOf(station), boss);
   const job = work.schedule[mapZones.indexOf(station) * 3 + mapRound];
@@ -770,6 +854,7 @@ function renderMap(focus = false) {
     <ol class="fights" aria-label="전투 화면 고르기">${station.fights.map(([name], i) =>
       `<li><button data-fight="${i}" aria-controls="preview"><span>${i < 3 ? (i + 1) + '전 · ' : ''}${missionLabel(station, i)}</span><b>${name}</b></button></li>`).join('')}</ol>
     <div id="preview"></div>
+    <section id="band-card" class="ride-card" hidden></section>
     <section id="road-card" class="ride-card"></section>
     <section id="boarding" class="ride-card"></section>
     <section id="device-card" class="ride-card">

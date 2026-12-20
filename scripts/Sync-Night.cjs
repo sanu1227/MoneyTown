@@ -87,7 +87,10 @@ const turns=fs.readFileSync(path.join(path.dirname(output),'TurnTable.cs'),'utf8
 const logic = name => fs.readFileSync(path.join(path.dirname(output),name+'.cs'),'utf8');
 const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
 const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
+const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
+assert.match(bands,/Faces=256, Blast=192, Cake=256/);
+assert.match(bands,/setup\*2654435761u\+0x9a6081b5u/);
 const signal = logic('SignalTicket'), cargo = logic('NightCarry'), notes = logic('../Play/CarryBoard');
 const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift');
 function readArray(id, length, text=turns) {
@@ -159,6 +162,10 @@ const printable={
     schedule:readArray('Schedule',zones.length*3,work), dept:readArray('Dept',4,work),
     group:readArray('Group',16,work), skills:readArray('Names',16,work),
     lead:readArray('Lead',4,work), assist:readArray('Assist',4,work)
+  },
+  bands: {
+    jobs:readArray('Jobs',6,bands), rules:readArray('Rules',6,bands),
+    orders:readArray('Orders',6,bands), pairs:readArray('Pairs',6,pack)
   },
   shifts: {
     order:readArray('Order',6,shifts), names:readArray('Names',6,shifts),
