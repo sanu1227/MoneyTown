@@ -28,6 +28,9 @@ namespace Sillyeok
             if(!CanReview) return false;
             if(turnJournal.Pinned && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1)))
                 return ReviewAction("turnRecap");
+            if(down(KeyCode.PageUp) || down(KeyCode.JoystickButton2)) return ReviewAction("turnPhotoPrevSeat");
+            if(down(KeyCode.PageDown) || down(KeyCode.JoystickButton3)) return ReviewAction("turnPhotoNextSeat");
+            if(turnJournal.FocusSeat>=0 && down(KeyCode.Home)) return ReviewAction("turnPhotoAll");
             if(down(KeyCode.LeftBracket) || down(KeyCode.JoystickButton4)) return ReviewAction("turnPhotoPrev");
             if(down(KeyCode.RightBracket) || down(KeyCode.JoystickButton5)) return ReviewAction("turnPhotoNext");
             return false;
@@ -37,7 +40,14 @@ namespace Sillyeok
         {
             if(!CanReview) return false;
             var book=turnJournal;
-            if(id=="turnRecap") book.Pinned=!book.Pinned;
+            int seat=Array.IndexOf(FriendPictureIds,id);
+            if(seat>=0) {
+                if(!book.Pinned || !book.Focus(seat)) return false;
+            } else if(id=="turnPhotoPrevSeat" || id=="turnPhotoNextSeat") {
+                if(!book.NextSeat(game.Count,id=="turnPhotoPrevSeat"?-1:1)) return false;
+            } else if(id=="turnPhotoAll") {
+                if(book.FocusSeat<0 || !book.Focus(book.FocusSeat)) return false;
+            } else if(id=="turnRecap") book.Pinned=!book.Pinned;
             else if(id=="turnPhoto" && book.Selected>=0) book.BackToList();
             else if(id=="turnPhoto" || id=="turnPhotoNext") {
                 if(!book.Move(1)) return false;
@@ -107,8 +117,10 @@ namespace Sillyeok
                 if(stop>=0 && stop<=26) return rule.Substring(0,stop+1);
             }
             int previous=turnJournal.Selected-1;
-            if(h.Order>0 && previous>=0 && turnJournal[previous] is Impact prior && prior.Root==h.Root)
-                return DetailMove(prior)+" 다음에 발동";
+            if(h.Order>0 && previous>=0 && turnJournal[previous] is Impact prior && prior.Root==h.Root) {
+                string last=PhotoMove(prior);
+                return last==PhotoMove(h)?"같은 효과가 한 번 더 터졌어.":last+" 다음에 발동";
+            }
             if(h.Blunder) return h.To<0?"상대 체력을 채워 줬어.":h.From==h.To?"던진 사람도 맞은 사람도 나.":"같은 팀이 맞았어.";
             if(h.Order>0) return "앞선 타격에 이어진 효과";
             if(h.From<0) return "상대가 뽑은 행동";
@@ -198,12 +210,10 @@ namespace Sillyeok
             string actor=h.Partner>=0?Pair(h.From,h.Partner):PhotoActor(h.From,mark.By);
             string target=PhotoActor(h.To,mark.To);
             string headline=book.Ticket>0?TurnTable.Name(game,book.Ticket):"기록 "+book.Known+"타";
-            string count=(index+1)+" / "+book.Count;
             int tone=ResultInk(h);
             Area("turnSheetTitle",413,137,774,54,false);
             ui.Box(413,141,774,45,Ink,9);
-            ui.Words((t.Number-1)+"턴   "+headline,437,142,311,42,22,White,Left);
-            ui.Words("장면   "+count,714,142,210,42,22,Aqua);
+            PictureHeading(book,h,t.Number-1,index,headline);
             bool close=Area("turnPhotoClose",1002,140,175,49);
             ui.Box(1014,145,163,37,close?Sun:Indigo,7);
             ui.Words("Esc   닫기",1021,144,145,38,20,close?Ink:Milk);
@@ -237,9 +247,12 @@ namespace Sillyeok
             ui.Box(1244,522,133,46,next?Sun:Indigo,6);
             ui.Words("[   이전",227,522,122,44,22,prev?Ink:Milk);
             ui.Words("다음   ]",1247,522,122,44,22,next?Ink:Milk);
-            float width=Mathf.Min(104,872f/book.Count);
+            int seat=book.FocusSeat;
+            int total=seat<0?book.Count:book.SeatCount(seat),shown=0;
+            float width=Mathf.Min(104,872f/total);
             for(int i=0;i<book.Count;i++) {
-                float x=800+(i-book.Count*.5f)*width;
+                if(seat>=0 && !book.Involves(i,seat)) continue;
+                float x=800+(shown++-total*.5f)*width;
                 bool seen=book[i]!=null;
                 bool hot=Area(PictureIds[i],x,516,width,56,seen);
                 bool here=i==book.Selected;

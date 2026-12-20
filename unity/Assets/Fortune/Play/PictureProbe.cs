@@ -21,6 +21,71 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckFriendNavigation(string place)
+        {
+            var end=new WaitForEndOfFrame();
+            var book=turnJournal;
+            var t=game.Turn;
+            int now=game.Now,ready=t.Ready,shown=0,empty=0;
+            int first=-1,last=-1,most=-1;
+            for(int i=0;i<game.Count;i++) {
+                string id=FriendPictureIds[i];
+                int count=book.SeatCount(i);
+                CheckThat(options.Exists(c=>c.Id==id && c.Active==(count>0)) &&
+                    !options.Exists(c=>c.Id=="nightSeat"+i && c.Active),"friend action "+i);
+                if(count==0) {
+                    CheckThat(!ReviewAction(id) && book.FocusSeat<0,"empty friend");
+                    empty++;
+                    continue;
+                }
+                if(first<0) first=i;
+                last=i;
+                if(most<0 || count>book.SeatCount(most)) most=i;
+                Select(id); yield return end;
+                CheckPictureButtons();
+                int index=book.Selected;
+                CheckThat(book.FocusSeat==i && book.Involves(index,i) && book.SeatCount(i,index)==1 &&
+                    options.Exists(c=>c.Id=="turnPhotoAll") && !PreviewHandOpen,"focused participant");
+                for(int j=0;j<book.Count;j++) {
+                    string slot=PictureIds[j];
+                    bool active=options.Exists(c=>c.Id==slot && c.Active);
+                    CheckThat(active==book.Involves(j,i),"visible participant timeline "+j);
+                    if(!active) CheckThat(!ReviewAction(slot) && book.Selected==index,"no ghost jumps");
+                }
+                Select("turnPhotoPrev"); yield return end;
+                CheckThat(book.SeatCount(i,book.Selected)==count && book.Involves(book.Selected,i),"last for actor");
+                Select("turnPhotoNext"); yield return end;
+                CheckThat(book.Selected==index && book.FocusSeat==i,"first for actor");
+                Select(i==first?"turnPhotoAll":id); yield return end;
+                CheckThat(book.FocusSeat<0 && book.Selected==index && book.Pinned,"unfiltered photo");
+                Select("turnPhoto"); yield return end;
+                CheckThat(book.Selected<0 && book.Pinned,"return to list");
+                shown++;
+            }
+            CheckThat(first>=0 && ReviewKeys(k=>k==KeyCode.PageDown) && book.FocusSeat==first,"first friend");
+            yield return end;
+            if(shown>1) {
+                CheckThat(ReviewKeys(k=>k==KeyCode.PageUp) && book.FocusSeat==last,"prior friend");
+                CheckThat(ReviewKeys(k=>k==KeyCode.JoystickButton3) && book.FocusSeat==first,"next friend");
+                CheckThat(ReviewKeys(k=>k==KeyCode.JoystickButton2) && book.FocusSeat==last,"last friend");
+            }
+            CheckThat(ReviewKeys(k=>k==KeyCode.Home) && book.FocusSeat<0,"home to all");
+            yield return end;
+            Select(FriendPictureIds[most]); yield return end;
+            if(place=="late") {
+                int k=book.Selected;
+                CheckThat(k>0 && book[k-1]!=null && PhotoMove(book[k-1])==PhotoMove(book[k]) &&
+                    PhotoNote(book[k],book.StreetAt(k),book.Health(k))=="같은 효과가 한 번 더 터졌어.",
+                    "two successive contacts of the same move");
+            }
+            Shot("friend-"+place);
+            CheckThat(t.Ready==ready && game.Now==now && CanReview && book.Pinned && book.FocusSeat==most,"no stamp or clock");
+            Select("turnPhoto"); yield return end;
+            CheckThat(book.FocusSeat<0 && book.Selected<0 && book.Pinned,"leave friend by list");
+            Debug.Log("FESTIVAL_FRIEND_PICTURES_OK "+place+" people="+shown+" empty="+empty+
+                " total="+book.Count+" saved="+book.Known+" follow="+book.SeatCount(most));
+        }
+
         IEnumerator CheckPictureNavigation(string place)
         {
             var end=new WaitForEndOfFrame();
@@ -30,6 +95,7 @@ namespace Sillyeok
             CheckThat(CanReview && book.Pinned && book.Selected==-1 && first>=0 && first<book.Count,
                 "open list before inspecting "+place);
             CheckPictureButtons();
+            yield return CheckFriendNavigation(place);
             Select(PictureIds[first]); yield return end;
             CheckPictureButtons();
             CheckThat(book.Selected==first && book.Pinned && !PreviewHandOpen &&
@@ -47,7 +113,10 @@ namespace Sillyeok
             yield return end;
             CheckThat(book.Selected==book.Count-1,"last visible");
             Select("turnPhotoClose"); yield return end;
-            CheckThat(!book.Pinned && book.Selected<0,"close by mouse");
+            CheckThat(!book.Pinned && book.Selected<0 && book.FocusSeat<0 &&
+                !ReviewAction(FriendPictureIds[me]) &&
+                !options.Exists(c=>System.Array.IndexOf(FriendPictureIds,c.Id)>=0) &&
+                (!OnNight || options.Exists(c=>c.Id=="nightSeat"+me && c.Active)),"close by mouse");
             Select("turnPhoto"); yield return end;
             CheckThat(book.Selected==first && ReviewKeys(k=>k==KeyCode.Escape),"close by key");
             yield return end;
@@ -69,14 +138,17 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2;
-            var seats=new[]{0,1,2,3};
             var route=new NightRoutes(1952);
             var shown=new HashSet<string>();
             var book=turnJournal;
             int longest=0,late=0,opened=0,cleared=0;
-            const int need=14;
-            for(int run=-1;run<70;run++) {
+            var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth"};
+            for(int run=-3;run<70;run++) {
                 bool night=run>=0;
+                var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
+                string example=run==-3?"pair":run==-2?"three":night?"road":"quick";
+                me=Mathf.Min(2,seats.Length-1);
                 uint seed=unchecked((uint)(10586+run*4)*2654435761u);
                 var match=night?Match.ForNight(seed,seats,route.Next(),31).WithTurns(true,run%6,
                     party:run%9==3,waiver:run%9==4):new Match(188,seats).WithTurns(true,0);
@@ -95,10 +167,10 @@ namespace Sillyeok
                         int count=book.Count;
                         bool full=count==20 && longest<20;
                         longest=Mathf.Max(longest,count);
-                        if(full || !shown.Contains(night?"road":"quick")) {
+                        if(full || !shown.Contains(example)) {
                             displayAt=Clock+115;
                             yield return end;
-                            string name=full?"full":night?"road":"quick";
+                            string name=full?"full":example;
                             shown.Add(name);
                             Select("turnRecap"); yield return end;
                             Shot("ledger-"+name);
@@ -111,6 +183,7 @@ namespace Sillyeok
                             var h=book[i];
                             string test=!night?null:
                                 NightBonus.Is(h.Source-1)?"gift":
+                                NightRescue.Is(h.Source-1)?"rescue":
                                 HasPair(h)?"duet":
                                 HasRibbon(h)?"ribbon":
                                 h.Tape>0?"tape":
@@ -158,7 +231,7 @@ namespace Sillyeok
                         if(!night) break;
                     }
                     bool reviewing=book.Selected>=0;
-                    for(int seat=0;seat<4;seat++) CheckThat(match.Stamp(seat,t.Id,5+seat),"pose accepted beside photo");
+                    for(int seat=0;seat<seats.Length;seat++) CheckThat(match.Stamp(seat,t.Id,5+seat),"pose accepted beside photo");
                     match.Tick();
                     book.Observe(game);
                     if(reviewing) {
@@ -167,9 +240,9 @@ namespace Sillyeok
                     }
                 }
                 CheckThat(guard>0,"picture search stopped");
-                if(shown.Count>=need+1 && longest==20) break;
+                if(shown.IsSupersetOf(required) && longest==20) break;
             }
-            CheckThat(longest==20 && late==12 && shown.Count>=need+1 && cleared>0,
+            CheckThat(longest==20 && late==12 && shown.IsSupersetOf(required) && cleared>0,
                 "picture coverage "+longest+"/"+late+" labels "+string.Join(",",shown));
             Debug.Log("FESTIVAL_PICTURES_OK quick=1 night=1 longest="+longest+" joined="+late+
                 " examples="+opened+" advance="+cleared+" cases="+string.Join(",",shown));

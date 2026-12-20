@@ -45,7 +45,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0','0.48.0','0.49.0','0.50.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0','0.48.0','0.49.0','0.50.0','0.51.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -187,6 +187,10 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        # 0.51 and 0.52 share the complete expedition result format.
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.51\.0\s*$' -Quiet) {
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Rescues -isnot [bool] -or $night.Rescues -or $night.RescueRoll -isnot [long] -or
            $night.RescueRoll -ne 0 -or $night.RescueLog -isnot [array] -or $night.RescueLog.Length) {
             throw "Unexpected rescue in $kind"
@@ -464,7 +468,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -878,6 +882,11 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
         if(!$marker) {throw 'Missing previous-turn photo checks'}
+        foreach($scene in 'pair','three','quick','road','full','late') {
+            $friends=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_FRIEND_PICTURES_OK $scene people="
+            if(!$friends) {throw "Missing friend photo checks for $scene"}
+            Write-Output $friends.Line
+        }
         Write-Output $marker.Line
         return
     }
@@ -1179,7 +1188,8 @@ try {
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasParades=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
+            $hasRescues=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.51\.0\s*$' -Quiet)
+            $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
             $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
             $hashes=if ($PreviousQA) {
@@ -1189,7 +1199,7 @@ try {
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
-                if(!$PreviousQA) {
+                if($hasRescues) {
                     $calls=$expeditionState.RescueLog
                     if(!$expeditionState.Rescues -or $expeditionState.RescueRoll -ne 0 -or $calls -isnot [array] -or $calls.Length -gt 2) {
                         throw 'Missing rescue agreement'

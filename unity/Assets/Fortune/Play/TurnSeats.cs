@@ -16,6 +16,10 @@ namespace Sillyeok
             int hero=game.Players[i].Hero;
             int ally=readout.Team(i),foe=readout.Foe(i),count=readout.Hits(i);
             float step=1230f/game.Count,x=364+step*i;
+            if(t.Picking && turnJournal.Pinned && CanReview) {
+                PictureSeat(i,hero,x,step);
+                return;
+            }
             bool hot=OnNight && Area("nightSeat"+i,x,805,step-6,91);
             if(hot && t.Picking) hoveredHand=i;
             bool live=readout.Owner==i;

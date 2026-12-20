@@ -25,9 +25,9 @@ namespace Sillyeok
             ui.Words("우리 팀  "+Plus(team),597,89,168,43,23,team<0?Coral:Aqua);
             ui.Box(768,101,2,22,Indigo);
             ui.Words("적  "+Plus(foe),778,89,135,43,23,foe>0?Coral:Aqua);
-            ui.Words("총 "+hits+"타",916,92,115,37,20,Milk);
+            ui.Words("전체 "+hits+"타",916,92,115,37,20,Milk);
             ui.Box(1039,93,139,37,image||picture?Sun:Indigo,8);
-            ui.Words(picture?"전체 내역":"한 타씩  ›",1042,92,133,36,20,image||picture?Ink:ready?Aqua:Slate);
+            ui.Words(picture?"목록으로":"한 타씩  ›",1042,92,133,36,20,image||picture?Ink:ready?Aqua:Slate);
             return open;
         }
 
@@ -70,7 +70,7 @@ namespace Sillyeok
             if(t.FoeChange!=0) info+="    적 "+Plus(t.FoeChange);
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
             if(book.Known<count) info+="    기록 없는 "+(count-book.Known)+"타도 합계에 포함";
-            else info+="    /    누르면 한 타씩";
+            else info+=book.Pinned?"    /    아래 초상화로 모아 보기":"    /    누르면 한 타씩";
             // In the arena a click on empty ground stamps the default pose.
             // Swallow clicks on the paper itself, including the ticket title.
             Area("turnSheetTitle",413,137,774,54,false);

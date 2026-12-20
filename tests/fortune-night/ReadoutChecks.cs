@@ -5,6 +5,62 @@ internal static partial class NightChecks
 {
     static void ReadoutChecks(int rounds)
     {
+        int followed=0,skips=0,shared=0,mine=0;
+        void CheckFriends(TurnJournal book,int seats)
+        {
+            book.Pinned=false;
+            Check(book.FocusSeat<0 && !book.Focus(-1) && !book.Focus(seats) && !book.Focus(int.MaxValue) &&
+                !book.NextSeat(1,1) && !book.NextSeat(5,-1) && !book.NextSeat(seats,0) && !book.Pinned,
+                "reject unknown player");
+            var present=new bool[seats];
+            int available=0,first=-1,last=-1;
+            for(int seat=0;seat<seats;seat++) {
+                var order=new int[book.Count];
+                int count=0;
+                for(int i=0;i<book.Count;i++) {
+                    var h=book[i];
+                    if(h!=null && (h.From==seat || h.Partner==seat || h.To==seat)) {
+                        if(h.From==seat && h.To==seat) mine++;
+                        if(h.Partner==seat) shared++;
+                        order[count++]=i;
+                    } else skips++;
+                    Check(book.SeatCount(seat,i)==count,"ordered contact tally");
+                }
+                Check(book.SeatCount(seat)==count && book.Focus(seat)==(count>0),"player tally");
+                if(count==0) { Check(!book.Pinned && book.Selected==-1,"empty view did not open"); continue; }
+                if(first<0) first=seat;
+                last=seat; available++; present[seat]=true;
+                Check(book.Selected==order[0] && book.FocusSeat==seat && book.Pinned,"first visible contact");
+                for(int i=0;i<count;i++) {
+                    Check(book.Selected==order[i] && book.Move(1),"chronological player review");
+                    followed++;
+                }
+                for(int i=count-1;i>=0;i--)
+                    Check(book.Move(-1) && book.Selected==order[i],"reverse player review");
+                for(int i=0;i<book.Count;i++) {
+                    var h=book[i];
+                    if(h==null || h.From!=seat && h.To!=seat && h.Partner!=seat) {
+                        Check(!book.Select(i) && book.Selected==order[0],"foreign picture");
+                    }
+                }
+                Check(book.Focus(seat) && book.FocusSeat<0 && book.Selected==order[0] && book.Pinned,
+                    "show all, keep photo");
+                book.Pinned=false;
+            }
+            Check(book.NextSeat(seats,1)==(available!=0) && book.FocusSeat==first,"first on record");
+            if(available!=0) {
+                Check(book.NextSeat(seats,-1)==(available>1) && book.FocusSeat==last,"previous skip missing player");
+                for(int i=0;i<seats;i++) if(present[i]) {
+                    int prior=book.Selected;
+                    var h=book[prior];
+                    Check(book.NextSeat(seats,1)==(available>1) && book.FocusSeat==i,"next on record");
+                    if(h.From==i || h.To==i || h.Partner==i) Check(book.Selected==prior,"keep shared frame");
+                }
+                book.BackToList();
+                Check(book.Pinned && book.FocusSeat<0 && book.Selected<0,"back to all contacts");
+            }
+            book.Pinned=false;
+        }
         int longTurns=0,most=0,details=0,reviewed=0,missing=0,resumed=0,holes=0;
         int frames=0,contacts=0,turns=0,early=0,chains=0,recaps=0,aid=0,crates=0;
         for(int size=2;size<=4;size++) {
@@ -81,6 +137,10 @@ internal static partial class NightChecks
                                 }
                                 details++;
                             }
+                            CheckFriends(journal,size);
+                            CheckFriends(joined,size);
+                            CheckFriends(interrupted,size);
+                            journal.Pinned=true;
                             journal.BackToList();
                             Check(journal.Selected==-1 && journal.Pinned && journal.Move(-1) && journal.Selected==count-1,
                                 "back to the list, wrap to the last hit");
@@ -100,7 +160,7 @@ internal static partial class NightChecks
                     if(s.Phase==Phase.Fight && t.Step==TurnStep.Acting && s.Streak==0)
                         owner=s.Cause==Technique.Overtime?-2:s.Actor;
                     var old=s.Latest;
-                    if(!s.Picking) Check(!journal.Pinned && journal.Selected==-1 && !journal.Move(1) && !journal.Select(0),
+                    if(!s.Picking) Check(!journal.Pinned && journal.FocusSeat<0 && journal.Selected==-1 && !journal.Move(1) && !journal.Select(0) && !journal.Focus(0),
                         "new hand cleared the old picture");
                     var hp=(s.Team,s.Enemy);
                     match.Tick();
@@ -147,6 +207,8 @@ internal static partial class NightChecks
         }
         Check(early>0 && turns>0 && recaps>0 && chains>0,"missing coverage");
         Check(resumed+holes==details && reviewed+missing-resumed==details*2,"late join count and review total");
+        Check(followed>0 && skips>0 && shared>0 && mine>0,"reviewable roles");
+        Console.WriteLine($"FRIENDS_OK related={followed} skipped={skips} partner={shared} self={mine}");
         Console.WriteLine($"PICTURES_OK HP={reviewed} missing={missing} recovered={resumed} holes={holes} turns={turns}");
         Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates} entries={details} over12={longTurns} max={most}");
     }

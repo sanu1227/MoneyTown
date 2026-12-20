@@ -28,16 +28,57 @@ namespace Sillyeok
             get => pinned;
             set {
                 pinned=value;
-                if(!value) Selected=-1;
+                if(!value) BackToList();
             }
         }
         internal int Selected { get; private set; }=-1;
+        internal int FocusSeat { get; private set; }=-1;
+
+        // Names on these frames are actual actors, partners and recipients.
+        // Don't infer a participant from a chain total or an intended target.
+        internal bool Involves(int index,int seat)
+        {
+            if((uint)seat>=4 || (uint)index>=Count) return false;
+            var h=contacts[index];
+            return h!=null && (h.From==seat || h.Partner==seat || h.To==seat);
+        }
+        internal int SeatCount(int seat,int through=Capacity)
+        {
+            int total=0;
+            for(int i=0;i<Count && i<=through;i++) if(Involves(i,seat)) total++;
+            return total;
+        }
+        internal bool Focus(int seat)
+        {
+            if(!selectable || (uint)seat>=4) return false;
+            if(FocusSeat==seat) { FocusSeat=-1; return true; }
+            for(int i=0;i<Count;i++) if(Involves(i,seat)) {
+                // If a partner is already in the picture, keep this same
+                // instant when switching from one character to the other.
+                if(!Involves(Selected,seat)) Selected=i;
+                Pinned=true;
+                FocusSeat=seat;
+                return true;
+            }
+            return false;
+        }
+        internal bool NextSeat(int count,int delta)
+        {
+            if(!selectable || count<2 || count>4 || delta!=1 && delta!=-1) return false;
+            int seat=FocusSeat>=0?FocusSeat:delta>0?-1:count;
+            for(int i=0;i<count;i++) {
+                seat=(seat+delta+count)%count;
+                if(seat!=FocusSeat && Focus(seat)) return true;
+            }
+            return false;
+        }
         internal bool Ready(Frame frame) => selectable && Known>0 && frame.Picking &&
             id==frame.Turn.Id-1 && key==frame.RoundKey;
         internal ContactHealth Health(int index) => marks[index];
         internal bool Select(int index)
         {
-            if(!selectable || (uint)index>=Count || contacts[index]==null) return false;
+            if(!selectable || (uint)index>=Count || contacts[index]==null ||
+                FocusSeat>=0 && !Involves(index,FocusSeat)) return false;
             Pinned=true;
             Selected=index;
             return true;
@@ -52,7 +93,7 @@ namespace Sillyeok
             }
             return false;
         }
-        internal void BackToList() => Selected=-1;
+        internal void BackToList() { Selected=FocusSeat=-1; }
         internal int Count { get; private set; }
         internal int Known { get; private set; }
         internal int Ticket { get; private set; }
