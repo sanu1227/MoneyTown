@@ -113,7 +113,11 @@ namespace Sillyeok
             Shot("home");
             foreach(int checkLevel in Shift.Order) {
                 Select("shiftMenu"); yield return end;
-                CheckThat(shiftOpen && options.Count==7,"difficulty selector");
+                CheckSurveyText();
+                foreach(int value in Shift.Order)
+                    CheckThat(options.Exists(c=>c.Id=="shift"+value && c.Active),"difficulty card "+value);
+                foreach(string control in new[]{"shiftRoute","shiftParty2","shiftParty3","shiftParty4","shiftMenu"})
+                    CheckThat(options.Exists(c=>c.Id==control && c.Active),"difficulty selector "+control);
                 if(checkLevel==1) Shot("difficulty");
                 Select("shift"+checkLevel); yield return end;
                 CheckThat(!shiftOpen && shiftLevel==checkLevel,"level applied "+checkLevel);
