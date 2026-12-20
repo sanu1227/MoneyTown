@@ -139,8 +139,11 @@ namespace Sillyeok
                 }
                 ItemIcon(k.Items[1],ShowPeaks?792:761,y+35,60,false,-7);
                 float start=ShowPeaks?833:802;
-                ui.Words((i==me?"나 · ":"")+NameOf(i)+(ShowPeaks?"   ›":""),start,y-1,1076-start,40,24,
-                    peek?Ink:i==me?Sun:White,Left);
+                var vote=network?room.Seats[i]:null;
+                string choice=EndChoice(vote);
+                ui.Words((i==me?"나 · ":"")+NameOf(i)+(ShowPeaks?"   ›":""),start,y-1,
+                    (choice==null?1076:1001)-start,40,24,peek?Ink:i==me?Sun:White,Left);
+                if(choice!=null) EndBadge(vote,choice,1009,y,peek);
                 string detail=k.Form>=0?C.Form[k.Form]:C.Label(k.Items[1]);
                 if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
                 else if(k.MixCount>0) detail+="   "+NightMix.Label(NightMix.Code(k))+" ×"+k.MixCount;
@@ -183,8 +186,10 @@ namespace Sillyeok
                     if(person.Ready) ready++;
                 }
                 if(room.CanRegroup) Button("regroup",(mine.Lobby?"대기실 취소":"대기실")+"   "+back+"/"+online,596,783,302,71,Aqua,23);
-                Button("again",(mine.Ready?"재경기 취소":"한 번 더")+"   "+ready+"/"+online,920,783,320,71,Sun,25,online>1);
-                ui.Words(ready>0 && back>0?"한쪽으로 모여 줘!":"모두 고르면 이동",306,791,270,56,20,White,border:2);
+                Button("again",(mine.Ready?"재경기 취소":"한 번 더")+"   "+ready+"/"+online,920,783,320,71,Sun,25,online>1 || mine.Ready);
+                string hint=room.ReturnSeconds>0?"친구 복귀 대기  "+room.ReturnSeconds+"초":
+                    online<2?"대기실에서 친구 초대":ready>0 && back>0?"한쪽으로 모여 줘!":"모두 고르면 이동";
+                ui.Words(hint,306,791,270,56,20,room.ReturnSeconds>0?Sun:White,border:2);
             } else {
                 if(Trip.IsRehearsal) Button("nightReturn",Trip.IsStreetTrial?"다른 구역":"원정으로",311,783,240,71,Aqua,24);
                 else Button("nightReadBook","수첩 보기",311,783,240,71,Aqua,24);

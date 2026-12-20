@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="RelayChecks" />
     <Compile Include="../../unity/Assets/Fortune/Logic/*.cs" Link="Logic/%(Filename)%(Extension)" />
     <Compile Include="../../unity/Assets/Fortune/Net/Wire.cs" Link="Net/Wire.cs" />
     <Compile Include="../../unity/Assets/Fortune/Net/Screening.cs" Link="Net/Screening.cs" />

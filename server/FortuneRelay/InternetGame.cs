@@ -130,7 +130,7 @@ internal static class InternetGame
                 Remove(index,true);
                 return;
             }
-            var friend=new Peer(joined.player,joined.id);
+            var friend=new Peer(joined.player,joined.id,packet.SupportsPatches);
             friends.Add(index,friend);
             pipe.WriteLine(index+" "+friend.Snapshot(rooms));
         }
@@ -184,10 +184,24 @@ internal static class InternetGame
         return true;
     }
 
+    internal static string GuestInput(Request input)
+    {
+        var command=input.GuestCommand();
+        // Wire ignores read-only properties. Serialize this narrow anonymous
+        // type directly so even a zero-valued cancellation reaches the host.
+        return command==null?null:JsonSerializer.Serialize(new {
+            command.Op,command.Value,command.Run,command.Screen
+        });
+    }
+
     static async Task Guest(Request hello,Process transit,StreamReader input,Task<string> local)
     {
         var pipe=transit.StandardInput;
+        // Old hosts ignore the extra flag. Only this ordered helper stream
+        // carries patches. Unity still receives ordinary verified reports.
+        hello.SupportsPatches=true;
         pipe.WriteLine("1 "+Wire.Encode(hello));
+        string previous=null;
         using var timer=new PeriodicTimer(TimeSpan.FromSeconds(2));
         var ping=timer.WaitForNextTickAsync().AsTask();
         var incoming=transit.StandardOutput.ReadLineAsync();
@@ -197,8 +211,8 @@ internal static class InternetGame
             if(local.IsCompleted) {
                 var request=Decode(await local);
                 if(request==null) return;
-                var command=request.GuestCommand();
-                if(command!=null) pipe.WriteLine("1 "+Wire.Encode(command));
+                var command=GuestInput(request);
+                if(command!=null) pipe.WriteLine("1 "+command);
                 if(request.Op=="leave") return;
                 local=input.ReadLineAsync();
             }
@@ -207,7 +221,8 @@ internal static class InternetGame
                     if(!joined) Console.WriteLine(Fail(NoRoom));
                     return;
                 }
-                var report=Wire.Decode<Report>(text);
+                string expanded=ReportStream.Read(previous,text);
+                var report=Wire.Decode<Report>(expanded);
                 if(report?.Protocol!=Wire.Protocol) { Console.WriteLine(Fail(Wire.VersionError)); return; }
                 if(!string.IsNullOrEmpty(report.Error)) {
                     var reason=report.Error;
@@ -219,6 +234,7 @@ internal static class InternetGame
                     return;
                 }
                 joined=true;
+                previous=expanded;
                 Console.WriteLine(Wire.Encode(report));
                 incoming=transit.StandardOutput.ReadLineAsync();
             }

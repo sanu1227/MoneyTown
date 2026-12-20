@@ -195,6 +195,16 @@ namespace Sillyeok
             ui.Words(WaitingLines[stage],x+164,640,273,68,25,Ink,lettering:lettering);
         }
 
+        static string EndChoice(Seat vote) =>
+            vote==null?null:!vote.Online?"비움":vote.Lobby?"대기실":vote.Ready?"재경기":null;
+
+        void EndBadge(Seat vote,string choice,float x,float y,bool hot)
+        {
+            int paper=vote.Lobby?Aqua:vote.Ready?Sun:Slate;
+            ui.Box(x,y,67,38,hot?Ink:paper,6);
+            ui.Words(choice,x+1,y,64,38,19,hot?paper:Ink);
+        }
+
         void Results()
         {
             var s=game;
@@ -243,12 +253,9 @@ namespace Sillyeok
                 if(i==winner) ui.Box(582,y,932,58,Indigo,10);
                 FriendPortrait(p.Hero,593,y+56,61,51,s.Won);
                 var vote=regroup?room.Seats[i]:null;
-                string choice=vote==null?null:!vote.Online?"비움":vote.Lobby?"대기실":vote.Ready?"재경기":null;
+                string choice=EndChoice(vote);
                 ui.Words((me==i?"나  ":"")+NameOf(i),665,y,choice==null?214:158,56,23,me==i?Sun:White,TextAnchor.MiddleLeft);
-                if(choice!=null) {
-                    ui.Box(828,y+10,67,38,vote.Lobby?Aqua:vote.Ready?Sun:Slate,6);
-                    ui.Words(choice,829,y+10,64,38,19,Ink);
-                }
+                if(choice!=null) EndBadge(vote,choice,828,y+10,false);
                 for(int j=0;j<5;j++) {
                     int value=p.Stat(j),color=value==0?Slate:j==2?0xff95a3:j==3?Aqua:White;
                     float x=first+j*stride;
@@ -265,9 +272,9 @@ namespace Sillyeok
                     if(seat.Lobby) back++;
                 }
                 bool returning=room.Seats[me].Lobby;
-                Button("again",(waiting?"재경기 취소":"재경기")+"   "+playing+"/"+online,931,775,327,80,Sun,29,online>=2);
+                Button("again",(waiting?"재경기 취소":"재경기")+"   "+playing+"/"+online,931,775,327,80,Sun,29,online>=2 || waiting);
                 Button("regroup",(returning?"대기실 취소":"대기실")+"   "+back+"/"+online,608,775,301,80,Aqua,28);
-                string guide=online<2?"대기실에서 친구를\n다시 초대해 줘.":back>0 && playing>0?
+                string guide=room.ReturnSeconds>0?"친구 복귀 대기\n"+room.ReturnSeconds+"초 남음":online<2?"대기실에서 친구를\n다시 초대해 줘.":back>0 && playing>0?
                     "선택이 갈렸어!\n한쪽으로 모여 줘.":back>0?"대기실로 가면\n친구 초대 · 선수 교체":"모두 같은 쪽을\n고르면 이동해.";
                 ui.Words(guide,371,775,224,80,22,back>0 && playing>0?Sun:Milk);
             } else Button("again",network?(waiting?"준비 취소":"재경기 준비"):"다시 한판",923,775,335,80,Sun,31);
@@ -276,7 +283,7 @@ namespace Sillyeok
             if(network && !regroup) {
                 int ready=0,online=0;
                 foreach(var seat in room.Seats) if(seat.Online) { online++; if(seat.Ready) ready++; }
-                ui.Words("재경기 준비  "+ready+" / "+online+"    ·    모두 준비하면 출발!",393,775,510,80,23,Milk,TextAnchor.MiddleLeft);
+                ui.Words(room.ReturnSeconds>0?"친구 복귀 대기   "+room.ReturnSeconds+"초":"재경기 준비  "+ready+" / "+online+"    ·    모두 준비하면 출발!",393,775,510,80,23,Milk,TextAnchor.MiddleLeft);
             } else if(!network) {
                 Button("redraft","선수 바꾸기",70,775,269,80,Milk,25);
                 ui.Words(FilmKeys[s.Moments.Count],684,777,224,74,22,Slate,TextAnchor.MiddleLeft);

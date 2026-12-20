@@ -10,7 +10,7 @@ public sealed partial class Rooms
         internal Room Room;
         internal string Ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         internal readonly Seat Public = new Seat { Online=true };
-        internal long Connection;
+        internal long Connection, HeldUntil;
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
@@ -76,13 +76,15 @@ public sealed partial class Rooms
         lock(gate) {
             clock++;
             foreach(var r in active.Values) {
-                if(r.Empty && clock-r.EmptySince>=30*Frame.Rate) {
+                if(r.Empty && clock-r.EmptySince>=Wire.ReturnWindow*Frame.Rate) {
                     active.Remove(r.Code);
                     continue;
                 }
                 AdvanceMatch(r);
                 FlushPresses(r);
                 TickScreen(r);
+                if(invite!=null && r.Finished && !r.Empty && r.Clients.Any(p=>p.HeldUntil==clock))
+                    TryStart(r);
             }
         }
     }
@@ -217,6 +219,7 @@ public sealed partial class Rooms
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
                     seat.Connection=++serial;
+                    seat.HeldUntil=0;
                     seat.Public.Online=true;
                     return (seat,seat.Connection,null);
                 }
@@ -266,10 +269,20 @@ public sealed partial class Rooms
 
     bool Connected(Client c,long id) => c!=null && c.Public.Online && c.Connection==id && active.ContainsKey(c.Code);
 
+    // Keep the completed run available while a friend's automatic reconnect
+    // is in flight. The latest unexpected drop determines the group wait.
+    int ReturnSeconds(Room r)
+    {
+        if(invite==null || !r.Finished) return 0;
+        long end=clock;
+        foreach(var c in r.Clients) end=Math.Max(end,c.HeldUntil);
+        return (int)((end-clock+Frame.Rate-1)/Frame.Rate);
+    }
+
     void TryStart(Room r)
     {
         if(r.Session!=null && !r.Finished) return;
-        if(r.Empty) return;
+        if(r.Empty || ReturnSeconds(r)>0) return;
         bool lobby=r.CanRegroup && r.Clients.All(c=>!c.Public.Online || c.Public.Lobby);
         if(!lobby && r.Clients.Any(c=>c.Public.Online && !c.Public.Ready)) return;
         r.Show=null;
@@ -447,6 +460,7 @@ public sealed partial class Rooms
             c.BufferedPress=0;
             ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
+            else if(invite!=null && r.Session!=null) c.HeldUntil=clock+Wire.ReturnWindow*Frame.Rate;
             if(r.Session==null) r.Clients.Remove(c);
             if(r.Empty) {
                 r.EmptySince=clock;
@@ -465,6 +479,7 @@ public sealed partial class Rooms
                 Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,RibbonRules=room.RibbonRules,BoothRules=room.BoothRules,TransferRules=room.TransferRules,TandemRules=room.TandemRules,Party=room.Party,Waiver=room.Waiver,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
+                ReturnSeconds=ReturnSeconds(room),
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
             });
         }

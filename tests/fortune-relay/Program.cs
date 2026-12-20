@@ -348,16 +348,20 @@ static async Task<Report> Until(IRoomLink link,Func<Report,bool> predicate)
     throw new Exception("No matching snapshot");
 }
 
-static async Task VerifyInternet(string path)
+static async Task VerifyInternet(string path,string guestPath=null)
 {
     string exe=Path.GetFullPath(path);
-    Check(File.Exists(exe) && File.Exists(Path.Combine(Path.GetDirectoryName(exe),"FestivalTransit.exe")),"build the Windows relay first");
+    string otherExe=guestPath==null?exe:Path.GetFullPath(guestPath);
+    foreach(string binary in new[]{exe,otherExe})
+        Check(File.Exists(binary) && File.Exists(Path.Combine(Path.GetDirectoryName(binary),"FestivalTransit.exe")),"build the Windows relay first");
     var clients=new List<FriendsLink>();
     var reports=new List<Report>();
     var time=Stopwatch.StartNew();
     FriendsLink Add(Request request)
     {
-        var link=new FriendsLink(exe,request);
+        // The second guest shares the host version. The first and third
+        // exercise the other relay's inputs, rejoin and explicit leave.
+        var link=new FriendsLink(clients.Count%2==1?otherExe:exe,request);
         clients.Add(link);
         return link;
     }
@@ -396,7 +400,7 @@ static async Task VerifyInternet(string path)
         Console.WriteLine($"GAME PASS | input + cheer to another guest in {time.ElapsedMilliseconds} ms");
         clients[1].Dispose();
         await Until(owner,r=>!r.Seats[1].Online);
-        clients[1]=new FriendsLink(exe,Join(lobby.Code,reports[1].Ticket));
+        clients[1]=new FriendsLink(otherExe,Join(lobby.Code,reports[1].Ticket));
         var back=await Until(clients[1],r=>r.IsValid() && r.Playing && r.Self==1 && r.Run==1);
         Check(back.State.Now>game.State.Now && back.State.Players[1].Inputs>0,"private resume");
         await clients[3].Leave();
@@ -409,6 +413,7 @@ static async Task VerifyInternet(string path)
         using(var stale=new FriendsLink(exe,Join(lobby.Code))) {
             await Until(stale,r=>r.Retry && r.Error?.Contains("방을 찾을 수 없어")==true);
         }
+        if(guestPath!=null) Console.WriteLine("MIXED RELAYS PASS | seats 1 and 3, input, rejoin, leave");
         Console.WriteLine("INTERNET PASS | 4 players, full room, ticket rejection, leave, resume, host shutdown, expired code");
     } finally {
         foreach(var client in clients) client.Dispose();
@@ -435,16 +440,19 @@ static void VerifyInvites()
 
 VerifyInvites();
 RejoinChecks.Run();
+ReturnChecks.Run();
+StreamChecks.Bounds();
+if(args.Length==1 && args[0]=="--stream") { StreamChecks.Run(); return; }
 if(args.Length==2 && args[0]=="--time-rooms") { PaceRooms.Measure(int.Parse(args[1])); return; }
 if(args.Length==1 && args[0]=="--pace") { PaceRooms.Run(); return; }
 if(args.Length==1 && args[0]=="--night") { NightRooms.Run(); return; }
-if(args.Length==2 && args[0]=="--friends") {
-    await VerifyInternet(args[1]);
+if(args.Length is 2 or 3 && args[0]=="--friends") {
+    await VerifyInternet(args[1],args.Length==3?args[2]:null);
     return;
 }
 bool soak=args.Length>0 && args[0]=="--soak";
 Check(args.Length==0 || (soak && args.Length is 2 or 3),
-    "Usage: RelayChecks [--friends path | --soak minutes [path to packaged FortuneRelay.exe]]");
+    "Usage: RelayChecks [--friends path [alternate guest path] | --stream | --soak minutes [path to packaged FortuneRelay.exe]]");
 string packaged=null;
 if(soak && args.Length==3) {
     packaged=Path.GetFullPath(args[2]);

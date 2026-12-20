@@ -7,6 +7,7 @@ param(
     [ValidateRange(1,24)][int]$CrowdSets=1,
     [switch]$Internet,
     [switch]$RelayGap,
+    [switch]$ResultGap,
     [switch]$LateReturn,
     [switch]$Regroup,
     [switch]$Chorus,
@@ -23,6 +24,9 @@ param(
     [string[]]$GuestSizes
 )
 $ErrorActionPreference='Stop'
+if($ResultGap -and (!$Internet -or !$FullMatch -or $Mode -ne 'Network' -or $PreviousQA -or $Regroup)) {
+    throw 'ResultGap requires current Network, Internet, FullMatch and rematch'
+}
 if($RelayGap -and (!$Internet -or !$Expedition -or !$FullMatch -or $Mode -ne 'Network' -or $PreviousQA)) {
     throw 'RelayGap requires current Network, Internet, Expedition and FullMatch'
 }
@@ -41,7 +45,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -114,6 +118,39 @@ function Remove-FestivalUnusedMasks($Turn,[string]$Kind) {
     }
     if($Turn.MaskLog -isnot [array] -or $Turn.MaskLog.Length) {throw "Unexpected MaskLog in $Kind"}
     [void]$Turn.Remove('MaskLog')
+}
+# All probes from this command run on the same PC. Compare timestamps
+# of the first frame at a stop; do not estimate delay from log file dates.
+function Measure-FestivalArrival($Finishes) {
+    $times=@{}
+    $logs=Get-ChildItem -LiteralPath $out -Filter '*.log' | Where-Object BaseName -Match '^(host|guest[0-9]*)$'
+    if($logs.Count -ne $Players){throw 'Missing room timeline'}
+    foreach($log in $logs) {
+        $records=Select-String -LiteralPath $log.FullName -Pattern '^FESTIVAL_ROOM_STEP key=(\d+) turn=\d+ ms=(\d+)$'
+        $times[$log.BaseName]=@{}
+        foreach($line in $records) {
+            $groups=$line.Matches[0].Groups
+            $times[$log.BaseName][[int]$groups[1].Value]=[long]$groups[2].Value
+        }
+        if(!(Select-String -LiteralPath $log.FullName -Pattern "^FESTIVAL_RANKED_OK saved=$($Finishes.Length) " -Quiet)){
+            throw "Incomplete route estimates on $($log.BaseName)"
+        }
+    }
+    $values=@(foreach($f in $Finishes) {
+        $key=[int]$f.Hit.Key
+        if($key -eq 0){continue}
+        foreach($seat in $times.Keys) {
+            if(!$times[$seat].ContainsKey($key)){throw "Missing arrival at stop $key on $seat"}
+            if($seat -eq 'host'){continue}
+            $gap=[Math]::Abs($times[$seat][$key]-$times.host[$key])
+            if($RelayGap -and $key -eq 21){ continue }
+            $gap
+        }
+    }) | Sort-Object
+    if(!$values){throw 'No common arrivals'}
+    $p95=$values[[int][Math]::Ceiling(.95*$values.Count)-1]
+    Write-Output "Room arrivals (excluding forced returns) n=$($values.Count), p95=$p95 ms, max=$($values[-1]) ms"
+    if($values[-1] -gt 2000){Write-Warning 'At least one guest took over 2s to see an opening'}
 }
 function Confirm-FestivalFinishes($Frame) {
     $run=$Frame.Expeditions[0]
@@ -389,7 +426,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -544,6 +581,10 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
        !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_CHORUS_OK ' -Quiet)) {
         throw "Missing same-phrase cheer for $Kind"
     }
+    if($ResultGap -and $Kind -match '^(host|guest[0-9]*)$' -and
+       !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_RESULT_GAP_OK seats=$Players host=$($Kind -eq 'host')$" -Quiet)) {
+        throw "Missing reconnect at result for $Kind"
+    }
     if($Regroup -and $Kind -match '^(host|guest[0-9]*|latejoin)$' -and
        !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REGROUP_OK ' -Quiet)) {
         throw "Missing regroup confirmation for $Kind"
@@ -555,6 +596,10 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
             throw "Missing in-run recovery check for $Kind"
         }
         Write-Output $actual.Line
+        if($RelayGap -and $Kind -eq 'host' -and
+           !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_GAP_EXTEND key=2[1-3]$' -Quiet)) {
+            throw 'Host did not request extra time for returning guests'
+        }
         if([int]$actual.Matches[0].Groups[2].Value -gt $gaps) {
             Write-Warning "$Kind needed an unscheduled reconnect during the match"
         }
@@ -1006,6 +1051,7 @@ try {
         if ($Special) { $common+=@('--festival-broadcast','yes') }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         if ($RelayGap) { $common+=@('--festival-relay-gap','yes') }
+        if ($ResultGap) { $common+=@('--festival-result-gap','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
         if ($Regroup) { $common+=@('--festival-regroup','yes') }
         if ($Chorus) { $common+=@('--festival-chorus','yes') }
@@ -1038,15 +1084,26 @@ try {
         Confirm-FestivalProbe $creator 'host' 20
         $forecasts=@(Get-ChildItem -LiteralPath $out -Filter '*-odds.txt')
         $predictions=@($forecasts | Get-Content | Select-Object -Unique)
-        if ($forecasts.Count -ne $Players -or $predictions.Count -ne 1) { throw 'Inconsistent opening estimates' }
+        if ($forecasts.Count -ne $Players -or $predictions.Count -ne 1) {
+            foreach($file in $forecasts) {
+                $trace=([IO.File]::ReadAllText($file.FullName) -split ' next=')[0]
+                $keys=[regex]::Matches($trace,'\b(\d+)=\d+/\d+') | ForEach-Object { $_.Groups[1].Value }
+                Write-Warning ("{0} reported openings 0,{1}" -f $file.BaseName,($keys -join ','))
+            }
+            throw 'Inconsistent opening estimates'
+        }
         Write-Output "Matched opening estimates on $Players players. Trial wins by stage $predictions"
         if ($Expedition -and $FullMatch) {
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
-            $hashes=if ($PreviousQA) {
+            # 0.47 and 0.48 share their complete combat record. Require the same
+            # bytes and the same history validation as a single-version room.
+            $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
+            $fullHistory=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.47\.0\s*$' -Quiet)
+            $hashes=if (!$fullHistory) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
-            if(!$PreviousQA) {
+            if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
                 if(!$expeditionState.Tandems -or $expeditionState.PairLog -isnot [array] -or $expeditionState.PairLog.Length -gt 5) {
@@ -1066,6 +1123,7 @@ try {
                 }
                 Write-Output "Matched $($expeditionState.PairLog.Length) street duets across $Players clients."
                 Confirm-FestivalFinishes $finalFrame
+                if(!$PreviousQA){ Measure-FestivalArrival $expeditionState.Finishes }
                 Write-Output "Matched $($expeditionState.Finishes.Length) final contacts on $Players clients."
                 $peaks=$expeditionState.Highlights
                 if($peaks.Length -ne 4*$Players) {throw 'Missing highlight summaries'}

@@ -1024,10 +1024,17 @@ namespace Sillyeok
             }
             coaching=false;
             SendCheer(3);
-            while(party?game.Turn.Step!=TurnStep.Showing || game.Now-game.Turn.At<36:game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs==0)) {
+            // A first-turn event can settle a wave without two ordinary
+            // attacks. Inspect the acknowledged cards as soon as they turn
+            // over, and verify the attacks separately during the full run.
+            bool sawTwoHits=false;
+            while(party?game.Turn.Step!=TurnStep.Showing || game.Now-game.Turn.At<36:
+                game.Turn.Picking || game.Turn.Step==TurnStep.Spinning || Array.Exists(game.Players,p=>p.Inputs==0)) {
                 TryPlay(7);
                 yield return end;
-                CheckThat(Clock<until && InFight,"night network action "+problem);
+                CheckThat(Clock<until && InFight,"night network action "+problem+" clock="+game.Now+
+                    " hits="+game.BasicCount+" phase="+game.Phase+" step="+game.Turn.Step+" missed="+game.Turn.TimedOut);
+                sawTwoHits|=game.BasicCount>=2;
             }
             if(party) CheckThat(game.Turn.Kind==Surprise.Signal && Trip.Party,"network show");
             Shot("arena");
@@ -1073,14 +1080,17 @@ namespace Sillyeok
                 bool exercise=Arg("relay-gap")=="yes" && !creator;
                 bool startedGap=false,finishedGap=false,sawDelay=false;
                 float gapStart=0;
-                int interruptions=0,priorLeg=-1;
+                int interruptions=0,priorLeg=-1,heldKey=-1;
+                bool waitForGuests=creator && Arg("relay-gap")=="yes";
                 until=Clock+3050;
                 while(game.Phase!=Phase.Result) {
                     CheckThat(Clock<until && OnNight && Trip.Id==run && room.Seats.Length==people && Trip.Valid(game),"running "+problem);
                     var n=Trip;
+                    sawTwoHits|=game.BasicCount>=2;
                     if(priorLeg!=n.Key) {
                         priorLeg=n.Key;
-                        Debug.Log("FESTIVAL_ROOM_STEP key="+n.Key+" turn="+game.Turn.Number);
+                        Debug.Log("FESTIVAL_ROOM_STEP key="+n.Key+" turn="+game.Turn.Number+
+                            " ms="+DateTime.UtcNow.Ticks/TimeSpan.TicksPerMillisecond);
                     }
                     if(exercise && !startedGap && key==20 && InFight) {
                         CheckThat(delivered && n.Key==20 && automatic && !Hosting && internet,"late gift gap setup");
@@ -1092,10 +1102,20 @@ namespace Sillyeok
                         sawDelay=true;
                         Shot("gift-delay");
                     }
+                    // A single turn can end the gift fight while three guests
+                    // wait for heartbeat timeout. Use the host's real extension
+                    // on the next preview, before acknowledging it. Keep strict
+                    // per-fight agreement even across this forced outage.
+                    if(waitForGuests && CanRead && n.Key>20 && heldKey<0) {
+                        heldKey=n.Key;
+                        Select("readMore");
+                        Debug.Log("FESTIVAL_GAP_EXTEND key="+heldKey);
+                    }
                     if(CanRead && n.GiftRound && !asked) {
                         Select("nightWish"+(1+me%3)); asked=true;
                     }
                     if(CanRead && n.Key>key && prediction.Battles>0 && game.Age>=Reading.Settled &&
+                        (heldKey!=n.Key || Readers.Used) &&
                         (!n.GiftRound || Array.TrueForAll(n.Kits,k=>k.Wish>0))) {
                         if(creator && (n.Boss || n.NewReward)) Shot("odds"+n.Key);
                         key=n.Key;
@@ -1144,6 +1164,8 @@ namespace Sillyeok
                     CheckThat(page==Page.Game,"night room left early "+problem);
                 }
                 CheckThat(!exercise || startedGap && finishedGap && !silenceReports,"exercise completed");
+                CheckThat(!waitForGuests || heldKey>20,"host held next preview");
+                CheckThat(party || sawTwoHits,"at least two ordinary actions observed");
                 Debug.Log("FESTIVAL_GAP_TOTAL expected="+(exercise?1:0)+" observed="+interruptions);
                 CheckThat(asked && opened && delivered && key==23 && Trip.Valid(game) && Trip.Party==party,"shared finish");
                 if(waiver) CheckThat(Trip.Waiver && Trip.Signed==ClauseTicket.All && Trip.PaidClauses==0 &&
@@ -1208,11 +1230,12 @@ namespace Sillyeok
                 Select("turnCutBack"); yield return end;
                 int[] route=Trip.Zones;
                 int shelf=Notes.Shelf;
+                if(Arg("result-gap")=="yes") yield return CheckResultGap(people);
                 Select("again");
                 until=Clock+45;
                 while(room.Run==1) {
                     yield return end;
-                    CheckThat(Clock<until && page==Page.Game,"rematch");
+                    CheckThat(Clock<until && page==Page.Game,"rematch page="+page+" seats="+room?.Seats?.Length+" age="+(int)(Clock-reportAt));
                 }
                 CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && Trip.Party==party && Trip.Waiver==waiver && Trip.Signed==0 && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
                     "night room rematch and delivery");

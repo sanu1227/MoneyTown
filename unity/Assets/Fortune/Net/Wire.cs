@@ -16,6 +16,11 @@ namespace Sillyeok
         public int Level;
         public int Shelf, Pin;
         public bool Veteran;
+#if !UNITY_5_3_OR_NEWER
+        // Only a relay that knows how to reconstruct reports can opt in.
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool SupportsPatches;
+#endif
 
         public static bool NightCommand(string op) => op=="wish" || op=="unwrap" || op=="restock";
 
@@ -49,7 +54,7 @@ namespace Sillyeok
     public sealed class Report
     {
         public string Code, Ticket, Error;
-        public int Self, Run, Protocol;
+        public int Self, Run, Protocol, ReturnSeconds;
         public bool Playing, Retry, CanRegroup, Expedition;
         public int Shelf, Level, Pace;
         public bool PaceRules;
@@ -195,14 +200,18 @@ namespace Sillyeok
                 Self<0 || Self>=Seats.Length) return false;
             if(CanRegroup && (!Playing || State?.Phase!=Phase.Result || Run<1)) return false;
             if(Expedition && ((uint)Shelf>31 || (Shelf&1)==0 || Show!=null)) return false;
+            bool absent=false;
             int occupied=0;
             for(int i=0;i<Seats.Length;i++) {
                 var p=Seats[i];
                 if(p==null || (uint)p.Pin>16 || p.Hero<0 || p.Hero>3 || p.Want<0 || p.Want>4 || p.Want==p.Hero+1 ||
                    !Wire.IsName(p.Name) || (occupied&(1<<p.Hero))!=0) return false;
                 if(p.Lobby && (!CanRegroup || !p.Online || p.Ready)) return false;
+                if(!p.Online) absent=true;
                 occupied|=1<<p.Hero;
             }
+            if(ReturnSeconds!=0 && ((uint)ReturnSeconds>Wire.ReturnWindow || !absent || !Playing ||
+               State?.Phase!=Phase.Result || !Wire.IsInvite(Code))) return false;
             if(!Readers.Valid(Playing?State:null,Seats)) return false;
             if(!Playing) return Show==null;
             var s=State;
@@ -277,6 +286,7 @@ namespace Sillyeok
         public const string Local="127.0.0.1:17627";
         public const string Alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
         public const int InviteLength=12;
+        public const int ReturnWindow=30;
         public static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
         public static bool IsInvite(string key)
         {

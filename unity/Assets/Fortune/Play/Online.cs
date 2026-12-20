@@ -115,6 +115,24 @@ namespace Sillyeok
             } catch(Exception) { Say("중계소를 열 수 없어. 주소와 실행 파일을 확인해 줘."); }
         }
 
+#if FESTIVAL_PROBE
+        // Only report timing and public phase counters. Room identity, names
+        // and tickets stay out of logs, even in a failed Internet check.
+        float nextPulse;
+        int pulsePhase=-1;
+        void TracePulse(Report view,int length)
+        {
+            var s=view?.State;
+            if(!internet || !view.Playing || s?.Night?.Key!=23) return;
+            float age=Clock-reportAt;
+            if(Clock<nextPulse && age<2 && pulsePhase==(int)s.Phase) return;
+            nextPulse=Clock+3;
+            pulsePhase=(int)s.Phase;
+            int online=Array.FindAll(view.Seats,p=>p.Online).Length;
+            Debug.Log("FESTIVAL_PULSE utc="+(int)DateTime.UtcNow.TimeOfDay.TotalMilliseconds+" tick="+s.Now+
+                " phase="+s.Phase+" age="+(int)(age*1000)+" bytes="+length+" online="+online+" hold="+view.ReturnSeconds);
+        }
+#endif
         void UpdateLink()
         {
             if(page==Page.Lost && room!=null && recovery.BeginIfDue(Clock)) {
@@ -153,6 +171,9 @@ namespace Sillyeok
                         Lost("원래 자리를 확인하지 못했어. 방장에게 새 코드를 받아 줘.",false);
                         return;
                     }
+#if FESTIVAL_PROBE
+                    TracePulse(report,Wire.Utf8.GetByteCount(raw));
+#endif
                     reportAt=Clock;
                     recovery.Received(Clock);
                     if(resuming) recoveredUntil=Clock+2.4f;
@@ -224,6 +245,11 @@ namespace Sillyeok
 
         void Lost(string why,bool canReturn)
         {
+#if FESTIVAL_PROBE
+            if(room?.State?.Night?.Key==23 && internet)
+                Debug.Log("FESTIVAL_REPORT_STOP utc="+(int)DateTime.UtcNow.TimeOfDay.TotalMilliseconds+" phase="+
+                    room.State.Phase+" tick="+room.State.Now+" closed="+link?.Closed+" age="+(int)((Clock-reportAt)*1000));
+#endif
             bool retry=page==Page.Game || recovery.Dialing;
             startingRelay=false;
             link?.Dispose();

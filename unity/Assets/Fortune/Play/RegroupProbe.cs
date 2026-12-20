@@ -7,6 +7,72 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // The host votes while the guests still have their result open.
+        // Disconnect all guest pipes together. Every guest must see the
+        // same final frame again, then start a new match with fresh votes.
+        IEnumerator CheckResultGap(int people)
+        {
+            var end=new WaitForEndOfFrame();
+            var before=room;
+            bool host=Hosting;
+            var result=Wire.Encode(game);
+            float until=Clock+45;
+            CheckThat(internet && room.CanRegroup && room.Run==1 && room.ReturnSeconds==0,"internet result");
+            File.WriteAllText(Path.Combine(folder,kind+"-ending.ok"),"ready");
+            while(Directory.GetFiles(folder,"*-ending.ok").Length<people) {
+                yield return end;
+                CheckThat(Clock<until && page==Page.Game,"all reached ending");
+            }
+            if(host) Select("again");
+            while(!room.Seats[0].Ready) {
+                yield return end;
+                CheckThat(Clock<until && page==Page.Game,"host voted");
+            }
+            if(host) {
+                while(System.Array.Exists(room.Seats,s=>s.Online && s!=room.Seats[0])) {
+                    yield return end;
+                    CheckThat(Clock<until && page==Page.Game && room.Run==1,"protect result on drop");
+                }
+                CheckThat(room.ReturnSeconds>0 && room.Seats.Length==people && room.Seats[0].Ready &&
+                    options.Exists(c=>c.Id=="again" && c.Active),"can undo held vote");
+                int absent=0,votes=0;
+                foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                    if(!label.isActiveAndEnabled) continue;
+                    if(label.text=="비움") absent++;
+                    if(label.text=="재경기") votes++;
+                }
+                CheckThat(absent==people-1 && votes==1,"status by each name "+absent+" "+votes);
+                Shot("hold");
+                Select("again");
+                while(room.Seats[0].Ready) {
+                    yield return end;
+                    CheckThat(Clock<until && page==Page.Game,"undo held vote");
+                }
+            } else {
+                link.Dispose();
+                while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"result interrupt"); }
+                CheckThat(recovery.Queued && room!=null,"queued at result");
+                while(page!=Page.Game) {
+                    yield return end;
+                    CheckThat(Clock<until,"return at result "+problem);
+                }
+                CheckThat(Clock<recoveredUntil && !room.Seats[me].Ready,"fresh vote on return");
+            }
+            while(room.ReturnSeconds>0 || System.Array.Exists(room.Seats,s=>!s.Online) || room.Seats[0].Ready) {
+                yield return end;
+                CheckThat(Clock<until && page==Page.Game && room.Run==1,"all guests return");
+            }
+            CheckThat(room.Seats.Length==people && Rejoin.SameSeat(before,room) && Wire.Encode(game)==result &&
+                room.CanRegroup && room.ReturnSeconds==0,"unchanged final after outage");
+            Shot("all-back");
+            File.WriteAllText(Path.Combine(folder,kind+"-restored.ok"),"back");
+            while(Directory.GetFiles(folder,"*-restored.ok").Length<people) {
+                yield return end;
+                CheckThat(Clock<until && room.Run==1,"every seat sees original result");
+            }
+            Debug.Log("FESTIVAL_RESULT_GAP_OK seats="+people+" host="+host);
+        }
+
         IEnumerator CheckRegroup(int original)
         {
             var end=new WaitForEndOfFrame();

@@ -1806,6 +1806,7 @@ namespace Sillyeok
                     yield return end;
                     yield return CheckFilm(false);
                     yield return CheckScreening(people);
+                    if(Arg("result-gap")=="yes") yield return CheckResultGap(people);
                     if(Arg("regroup")=="yes") yield return CheckRegroup(people);
                     else {
                         Select("again");

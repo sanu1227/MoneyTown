@@ -4,7 +4,7 @@ namespace FestivalRelay;
 
 // A separate stream per connection. The exact serialized report contains
 // private seat and session data, so it cannot be shared even within a room.
-internal sealed class Peer(Rooms.Client player,long id)
+internal sealed class Peer(Rooms.Client player,long id,bool patches=false)
 {
     public readonly Rooms.Client Player=player;
     public readonly long Id=id;
@@ -20,6 +20,8 @@ internal sealed class Peer(Rooms.Client player,long id)
         long now=Environment.TickCount64;
         if(next==last && now<heartbeat) return "";
         heartbeat=now+1500;
-        return last=next;
+        string message=patches?ReportStream.Pack(last,next):next;
+        last=next;
+        return message;
     }
 }
