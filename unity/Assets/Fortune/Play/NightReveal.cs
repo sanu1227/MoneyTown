@@ -114,7 +114,7 @@ namespace Sillyeok
             Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",493,808,208,65,Milk,21);
             Button("nightChances","조합 확률",712,808,164,65,Milk,22);
         }
-        const string SeeDrop="가리켜서 효과 보기";
+        const string SeeDrop="직원증 열기   ›";
         static string PieceType(int slot) => slot==7?"머리 장비":C.SlotName[slot];
 
         void DropDetail(NightKit k,int slot,float x,float y,float w)
@@ -147,7 +147,11 @@ namespace Sillyeok
 #endif
             string title=n.Key==0?"출근 뽑기    /    기질 · 무기 · 첫 스킬":slot>=0?
                 (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"남은 패가 이어져";
-            ui.Words(title,457,377,739,59,29,White,Left,2);
+            ui.Words(title,457,377,slot>=0?452:721,59,29,White,Left,2);
+            if(slot>=0) {
+                ui.Box(915,386,262,42,Ink,7,.94f);
+                ui.Words("카드에 올려 효과 보기",923,385,246,42,20,Sun);
+            }
             ui.Words(C.Machine[n.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
             float cell=1114f/game.Count;
             for(int i=0;i<game.Count;i++) {
@@ -160,7 +164,8 @@ namespace Sillyeok
                 Paper(x,y,w,294,hot?Sun:i==me?0xfff5ce:Milk,7);
                 ui.Box(x+7,y+7,w-14,57,Ink,6);
                 ui.Box(x+10,y+11,8,47,Colors[hero],2);
-                ui.Words((i==me?"나  /  ":"")+NameOf(i),x+32,y+7,w-49,54,25,i==me?Sun:White,Left);
+                bool confirmed=network && Readers.Ready(i);
+                ui.Words((i==me?"나  /  ":"")+NameOf(i),x+32,y+7,w-(confirmed?112:49),54,25,i==me?Sun:White,Left);
                 int focusItem=slot>=0?k.Items[slot]:k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3];
                 if(hot && slot>=0) DropDetail(k,slot,x,y,w);
                 else {
@@ -185,9 +190,9 @@ namespace Sillyeok
                         }
                     }
                 }
-                if(network && Readers.Ready(i)) {
-                    ui.Box(x+w-89,y+13,75,44,Aqua,5);
-                    ui.Words("확인",x+w-86,y+13,69,41,18,Ink);
+                if(confirmed) {
+                    ui.Box(x+w-73,y+13,59,44,Aqua,5);
+                    ui.Words("확인",x+w-70,y+13,53,41,18,Ink);
                 }
             }
         }
