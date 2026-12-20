@@ -194,7 +194,7 @@ namespace Sillyeok
         uint OverlapSeed(int level,uint first)
         {
             for(uint seed=first;seed<first+128;seed++) {
-                var p=PracticeRound.StreetTrial(seed,selected,trialZone,Notes.Shelf,true,level);
+                var p=PracticeRound.RegularStreet(seed,selected,trialZone,Notes.Shelf,level);
                 var s=p.State;
                 var n=s.Night;
                 while(s.Phase!=Phase.Result && n.Round<=1 && !n.Band.Used && s.Now<75000) {

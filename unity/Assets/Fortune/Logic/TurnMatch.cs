@@ -9,7 +9,7 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false,bool bands=true,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool parades=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false,bool bands=true,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool parades=true,bool rescues=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
@@ -44,7 +44,9 @@ namespace Sillyeok
                 s.Night.Tandems=s.Night.Transfers && tandems;
                 s.Night.Bonuses=s.Night.Tandems && bonuses;
                 s.Night.Parades=s.Night.Bonuses && s.Night.Booths && parades;
+                s.Night.Rescues=s.Night.Parades && rescues;
                 if(s.Night.Parades) OpeningParade();
+                if(s.Night.Rescues) night.RescueSeed(turnSeed);
                 if(s.Night.Bonuses) night.BonusSeed(turnSeed);
                 if(s.Night.Tandems) night.CastSeed(turnSeed);
                 if(s.Night.Transfers) night.TransferSeed(turnSeed);

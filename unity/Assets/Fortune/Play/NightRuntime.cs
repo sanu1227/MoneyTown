@@ -281,10 +281,13 @@ namespace Sillyeok
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
                 caseView=from; return;
             }
-            if(BillAction(id)) return;
+            if(BillAction(id) || RescueAction(id)) return;
             if(id=="nightMix" && HasMix) {
-                if(!nightSheet) NightSheet(true);
-                if(sample!=null && (sample.Mix || sample.Bonus)) nightSeat=sample.Employee;
+                if(!nightSheet) {
+                    NightSheet(true);
+                    nightSeat=RescueSeat(nightSeat);
+                }
+                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue)) nightSeat=sample.Employee;
                 nightTab=6; return;
             }
             if(id=="nightHabit" && HasHabits) {

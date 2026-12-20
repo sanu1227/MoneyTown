@@ -158,8 +158,11 @@ namespace Sillyeok
 #endif
             string title=n.Key==0?"오늘의 첫 장비":slot>=0?
                 (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"다음에 나올 수 있는 기술";
-            ui.Words(title,457,377,slot>=0?452:721,59,29,White,Left,2);
-            if(slot>=0) {
+            int ready=C.Bits(n.Responders());
+            ui.Words(title,457,377,slot>=0 || ready>0?452:721,59,29,White,Left,2);
+            if(ready>0) {
+                Button("nightMix","F8   수습반 "+ready+"명 대기",915,384,262,46,Aqua,20);
+            } else if(slot>=0) {
                 ui.Box(915,386,262,42,Ink,7,.94f);
                 ui.Words(slot==1?"무기 "+DropRate(n.Kits[0],slot)+"   ·   올리면 효과":"카드에 올려 효과 보기",923,385,246,42,20,Sun);
             }
@@ -199,6 +202,8 @@ namespace Sillyeok
                         bool tram=slot==3 && n.Transfers && NightTransfer.Paired(k);
                         string status=tram?"환승   ·   무기가 마지막일 때":recipe>=0?"비밀 메뉴   "+NightRecipe.Names[recipe]:patched?"개조   "+NightTape.Names[NightTape.Recipe(k,slot==1?2:3)]:
                             k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
+                            slot==9 && n.Rescues && k.Pieces==3?"3세트   ·   5구역부터 수습반":
+                            slot==9 && n.Bonuses && NightBonus.Id(k)>=0?"2세트   ·   보스 사은품":
                             slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
                             k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":DropNote(i,k,slot);
                         if(HasWork && n.Boss && n.PunchesLeft>0 && status==SeeDrop) status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";

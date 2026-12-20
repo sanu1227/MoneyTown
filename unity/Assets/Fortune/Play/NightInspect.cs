@@ -12,6 +12,10 @@ namespace Sillyeok
             if(h==null) return "";
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
+            if(NightRescue.Is(h.Source-1)) {
+                var a=Trip.RescueAt(Trip.Leg);
+                return a.Matches(h) && Present>=a.At+HitBeat.Flight?NightRescue.Result(a.Id,a.Result):NightRescue.Title;
+            }
             if(HasPair(h)) return PairLabel(Trip.TandemAt(Trip.Leg));
             return h.Source>0?C.Label(h.Source-1):h.Cause==Technique.Duet?"합동기":
                 h.Cause==Technique.Overtime?"연장전":h.From<0?"상대 행동":"기본 행동";
@@ -150,7 +154,9 @@ namespace Sillyeok
             else if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
                 TapePanel(k,slot);
             } else if(outfit && gear>=0) {
-                ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,492,46,24,Berry,Left);
+                string next=Trip.Rescues && k.Pieces==3?"수습반":Trip.Bonuses && NightBonus.Id(k)>=0?"사은품":null;
+                ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,next!=null?306:492,46,24,Berry,Left);
+                if(next!=null) Button("nightMix","F8   "+next,1327,604,172,53,Sun,21);
                 ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
                 ui.Words("3개    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:Indigo,Left);
             } else if(outfit && HasMix) {
@@ -215,6 +221,7 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(NightRescue.Is(h.Source-1)) info+=NightRescue.Title+" "+NightRescue.Rate(Trip.RescueAt(Trip.Leg).Result)+"  ";
             if(HasPair(h)) info+=ActRate(Trip.TandemAt(Trip.Leg))+"  ";
             if(HasTram(h)) info+="환승   "+NightTransfer.Names[Trip.Transfer(h.From).Result]+"  ";
             if(HasRibbon(h)) info+="리본 "+RibbonRoute(Trip.Tie(h.From),Trip.Kits[h.From])+"  ";
@@ -248,6 +255,7 @@ namespace Sillyeok
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
                 if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,509,y+21,50);
                 else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,509,y+21,50);
                 else if(NightRecipe.Is(h.Source-1)) ui.Item(h.Source-1,509,y+22,39);
                 else if(NightHabit.Is(h.Source-1)) ui.HabitPin(HabitArt(h.Source-1),509,y+22,39);

@@ -28,6 +28,10 @@ namespace Sillyeok
             n.Setup=luggage.Pick(1000000000);
             if(n.Key==TrialStreet) n.Setup=TrialParade>0?NightParade.Rehearse(n.Setup,TrialParade):TrialBooth>0?
                 NightBooth.Rehearse(n.Setup,TrialBooth):NightDetour.Rehearse(n.Setup,TrialSign);
+            // Ordinary three-street practice uses the normal half of
+            // each public setup. Only that drill can advance beyond its
+            // opening street. Previews inherit the same practice flag.
+            else if(n.IsStreetTrial && n.Parades) n.Setup=NightDetour.Rehearse(n.Setup,0);
             n.PostParade();
             n.PostBooth();
             n.PostSign();
@@ -150,7 +154,7 @@ namespace Sillyeok
             if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
             if(s.Streak<3 && night.FollowUp()) {
-                s.TargetAt=s.PhaseTicks+(s.Night.Repeating(s)?NightHabit.Windup:s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:s.Night.Wrapping(s)?NightBonus.Windup:Technique.Windup(Technique.NightEffect,false));
+                s.TargetAt=s.PhaseTicks+(s.Night.Repeating(s)?NightHabit.Windup:s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:s.Night.Wrapping(s)?NightBonus.Windup:s.Night.Responding(s)?NightRescue.Windup:Technique.Windup(Technique.NightEffect,false));
                 return;
             }
             Prepare();

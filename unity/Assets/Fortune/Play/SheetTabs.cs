@@ -65,7 +65,7 @@ namespace Sillyeok
                 else if(nightTab==i+4) NightSheet(false);
                 else {
                     if(i==3) caseView=-1;
-                    if(sample!=null && ((sample.Mix || sample.Bonus) && i==2 || sample.Habit && i==5)) nightSeat=sample.Employee;
+                    if(sample!=null && ((sample.Mix || sample.Bonus || sample.Rescue) && i==2 || sample.Habit && i==5)) nightSeat=sample.Employee;
                     JumpSheet(i+4);
                 }
                 return true;

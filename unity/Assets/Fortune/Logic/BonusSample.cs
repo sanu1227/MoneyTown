@@ -64,7 +64,7 @@ namespace Sillyeok
         };
         static readonly byte[] SpecialItems={3,30,38,11,23,35,2,9};
         public static int BonusStart => TandemStart+DoubleBills.Length;
-        public bool Bonus => Index>=BonusStart;
+        public bool Bonus => Index>=BonusStart && Index<RescueStart;
         public static int BonusItem(int item) => item<NightBonus.Count?item:SpecialItems[item-NightBonus.Count];
         public static int BonusOutcome(int item) => item<48?NightBonus.Plain:item<51?NightBonus.Exchange:
             item<54?NightBonus.Wholesale:item==54?NightBonus.Sellout:NightBonus.Refund;

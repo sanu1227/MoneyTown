@@ -22,8 +22,9 @@ namespace Sillyeok
             FirstBootCue=FirstRideCue+NightStunt.Props.Length, FirstSignalCue=FirstBootCue+NightMix.Soles.Length,
             FirstCaseCue=FirstSignalCue+SignalTicket.Count, FirstRoadCue=FirstCaseCue+5, FirstStampCue=FirstRoadCue+6,
             FirstBandCue=FirstStampCue+ClauseTicket.Count, BandCues=7, FirstNeutralCue=FirstBandCue+BandCues,
-            FirstClapCue=FirstNeutralCue+4, FirstBagCue=FirstClapCue+NightTandem.Results;
-        readonly AudioClip[] tones=new AudioClip[FirstBagCue+NightBonus.Weights.Length];
+            FirstClapCue=FirstNeutralCue+4, FirstBagCue=FirstClapCue+NightTandem.Results,
+            FirstRescueCue=FirstBagCue+NightBonus.Weights.Length;
+        readonly AudioClip[] tones=new AudioClip[FirstRescueCue+NightRescue.Weights.Length];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -98,6 +99,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstRescueCue) return RescueCue(k-FirstRescueCue);
             if(k>=FirstBagCue) return BagCue(k-FirstBagCue);
             if(k>=FirstClapCue) return ClapperCue(k-FirstClapCue);
             if(k>=FirstNeutralCue) return NeutralCue(k-FirstNeutralCue);

@@ -162,7 +162,7 @@ internal static partial class NightChecks
             var s=match.State;
             var t=s.Turn;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
-                Self=0,Expedition=true,Shelf=31,NewRules=true,GoldRules=true,StuntRules=true,MixRules=true,SignalRules=true,CarryRules=true,TrafficRules=true,ClauseRules=true,BandRules=true,TapeRules=true,VisitorRules=true,HabitRules=true,DetourRules=true,RecipeRules=true,MaskRules=true,RibbonRules=true,BoothRules=true,TransferRules=true,TandemRules=true,BonusRules=true,ParadeRules=true,Level=level,Playing=true,
+                Self=0,Expedition=true,Shelf=31,NewRules=true,GoldRules=true,StuntRules=true,MixRules=true,SignalRules=true,CarryRules=true,TrafficRules=true,ClauseRules=true,BandRules=true,TapeRules=true,VisitorRules=true,HabitRules=true,DetourRules=true,RecipeRules=true,MaskRules=true,RibbonRules=true,BoothRules=true,TransferRules=true,TandemRules=true,BonusRules=true,ParadeRules=true,RescueRules=true,Level=level,Playing=true,
                 Seats=Heroes(count).Select(k=>new Seat {Hero=k,Name="손님"+k,Online=true}).ToArray(),State=s};
             while(!s.Picking) { match.Tick(); old.Tick(); }
             for(int i=0;i<count;i++) {

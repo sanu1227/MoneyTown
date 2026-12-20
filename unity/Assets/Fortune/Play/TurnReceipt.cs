@@ -105,9 +105,10 @@ namespace Sillyeok
                     unit.To>=0?StreetTarget(unit.To):"적 무리":NameOf(h.To);
                 ui.Box(x+42,y+5,6,25,accent,2);
                 ui.Words(by,x+57,y,147,33,20,White,Left);
-                bool mark=HasPair(h) || HasTram(h) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
+                bool mark=HasPair(h) || HasTram(h) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
                 if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
                 else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,x+220,y+14,34);
+                else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,x+221,y+16,38);
                 else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,x+221,y+16,38);
                 else if(HasTram(h)) ui.Tram(Trip.Transfer(h.From).Result,x+222,y+17,41);
                 else if(mark) ui.Item(h.Drawn-1,x+222,y+17,32);

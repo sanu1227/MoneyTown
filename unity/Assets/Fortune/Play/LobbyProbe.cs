@@ -146,6 +146,11 @@ namespace Sillyeok
                 Shot("survey-earlier");
                 room.ParadeRules=true;
                 yield return end;
+                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
+                    c=>c.isActiveAndEnabled && c.text.Contains("수습반이 없는 방")),"pre-rescue guest rates");
+                Shot("survey-before-rescues");
+                room.RescueRules=true;
+                yield return end;
                 CheckThat(CanSurvey && !ShiftOwner && SurveySeats==2 && options[focus].Id=="shiftMenu" &&
                     !options.Exists(c=>c.Active && c.Id!="shiftMenu"),"guest only sees this room");
                 CheckSurveyText();

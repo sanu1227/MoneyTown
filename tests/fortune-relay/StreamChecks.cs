@@ -67,7 +67,7 @@ internal static class StreamChecks
                 SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
                 SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,
                 SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,
-                SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true,
+                SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true,SupportsRescues=true,
                 Expedition=i==0,Shelf=31,Pin=i };
             hello.SupportsPatches=true;
             var entry=rooms.Enter(hello);

@@ -67,6 +67,23 @@ namespace Sillyeok
             return Clip("사은품 "+(result==NightBonus.Exchange?"교환":NightBonus.Outcomes[result]),pcm);
         }
 
+        // Short two-note whistle on contact. Only the two extreme results
+        // continue into a high or low glissando after the impact sound.
+        static AudioClip RescueCue(int result)
+        {
+            bool good=result==NightRescue.Approved;
+            bool rare=result>=NightRescue.Approved;
+            var pcm=new float[rare?Hz/2:Hz*3/10];
+            Note(pcm,0,380,.058f,.25f,1);
+            Note(pcm,.007f,1175,.085f,.28f,2);
+            float pitch=result==NightRescue.Again?660:result==NightRescue.Weapon?1760:
+                result==NightRescue.Deducted?523:1568;
+            Note(pcm,.087f,pitch,.13f,.31f);
+            if(rare) for(int i=0;i<4;i++)
+                Note(pcm,.18f+i*.052f,good?880+220*i:660-155*i,.102f,.22f,2);
+            return Clip("출동 "+NightRescue.Results[result],pcm);
+        }
+
         void ExchangeSound(HitBeat beat,float wind)
         {
             if((menu && !network) || (Watching && !Show.Started)) return;
@@ -130,6 +147,10 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(Street && NightRescue.Is(h.Source-1)) {
+                int call=Trip.RescueAt(Trip.Leg).Result;
+                Tone(FirstRescueCue+call,call>=NightRescue.Approved?.71f:.53f,1,pan);
+            }
             if(OnNight && NightBonus.Is(h.Source-1)) {
                 int coupon=Trip.BonusAt(Trip.Leg).Result;
                 Tone(FirstBagCue+coupon,coupon>=NightBonus.Sellout?.72f:.53f,1,pan);

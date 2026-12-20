@@ -50,10 +50,11 @@ namespace Sillyeok
             ui.Words(fixedGear?"완성된 조합":"원정이 끝날 때까지",825,314,653,60,32,Sun,Left);
             if(HasMix) {
                 bool hasBonus=Trip.Bonuses && NightBonus.Id(k)>=0;
-                string mix=hasBonus?GearLine(k):outlook.Mixed==0?"같은 계열 두 부위 이상":outlook.Mixed==outlook.Denominator?
+                bool rescue=Trip.Rescues && k.Pieces==3;
+                string mix=hasBonus || rescue?GearLine(k):outlook.Mixed==0?"같은 계열 두 부위 이상":outlook.Mixed==outlook.Denominator?
                     GearLine(k):"짝짝이 조합 확률    "+Pct(outlook.Mixed,outlook.Denominator);
                 ui.Words(mix,827,378,446,51,22,White,Left);
-                Button("nightMix",hasBonus?"F8   사은품":Trip.Bonuses?"F8   옷 조합":"F8   짝짝이",1293,373,202,56,Sun,20);
+                Button("nightMix",rescue?"F8   수습반":hasBonus?"F8   사은품":Trip.Bonuses?"F8   옷 조합":"F8   짝짝이",1293,373,202,56,Sun,20);
             } else ui.Words(fixedGear?"무기와 두 스킬, 세 부위 장비로 정해진 결과야.":
                 "남은 부위를 모두 받았을 때의 조합 확률이야.",827,378,665,51,21,White,Left);
             Dashes(829,444,661,Slate);

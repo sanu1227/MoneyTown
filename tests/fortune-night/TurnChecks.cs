@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,238,123}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,238,147}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==20 && entries.Length==20,"all shelves");
+        Check(entries.Distinct().Count()==21 && entries.Length==21,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -210,7 +210,8 @@ internal static partial class NightChecks
             TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.MaskStart==TurnSample.MenuStart+54 &&
             TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.TransferStart==TurnSample.RibbonStart+68 &&
             TurnSample.TandemStart==TurnSample.TransferStart+NightTransfer.Count &&
-            TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.Total==TurnSample.BonusStart+56,"all boarding scenes");
+            TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
+            TurnSample.Total==TurnSample.RescueStart+24,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -255,6 +256,16 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Rescue) {
+                    int item=i-TurnSample.RescueStart;
+                    var a=s.Night.RescueAt(s.Night.Leg);
+                    Check(a.Seen && a.At>opened && a.Owner==sample.Employee && a.Starter==TurnSample.Caller(item) &&
+                        s.Night.Key==16 && a.Id==TurnSample.Uniform(item) && a.Result==TurnSample.Response(item) &&
+                        a.Delta!=0 && !sample.Bonus && s.Night.RescueLog.Length==1 &&
+                        (item>=16 || NightRescue.Suit(a.Id)==item) && (item<16 || item>=20 || NightRescue.Dept(a.Id)==item-16) &&
+                        (item!=20 || a.Change<0 && a.Delta<0) && (item!=21 || a.Change>0 && a.Delta>0) &&
+                        (item<22 || a.To==a.Starter && a.Delta==(item==22?19:-79)),"rescue sample "+item);
                 }
                 if(sample.Bonus) {
                     int item=i-TurnSample.BonusStart;

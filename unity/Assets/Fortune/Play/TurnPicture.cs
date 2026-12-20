@@ -95,6 +95,7 @@ namespace Sillyeok
                 note+=NightBand.Guards(level)?"완장 방어":(level==NightBand.Stroll?"합동기 ":"완장 ")+Plus(Trip.Band.Change);
             }
             if(note.Length>0) return note.TrimEnd();
+            if(NightRescue.Is(h.Source-1)) return RescueRate(Trip.RescueAt(Trip.Leg));
             if(NightBonus.Is(h.Source-1)) return BonusRate(Trip.BonusAt(Trip.Leg));
             if(HasPair(h)) return ActRate(Trip.TandemAt(Trip.Leg));
             if(HasRibbon(h)) return "리본   "+RibbonRoute(Trip.Tie(h.From),Trip.Kits[h.From]);
@@ -157,7 +158,9 @@ namespace Sillyeok
             if(!self) PhotoFighter(h.From,mark.By,from+pop*14,feet,couple?176:209,true,false,pop);
             PhotoFighter(h.To,mark.To,to,feet,211,false,hurt,pop);
             if(h.Delta>0) ui.Prop(ParkProp.Hearts,new Vector2(to+71,302-pop*12),67,67,12);
-            if(NightBonus.Is(h.Source-1))
+            if(NightRescue.Is(h.Source-1))
+                ui.RescueRing(h.Source-NightRescue.Start-1,self?347:493,390-pop*24,105,1,-9);
+            else if(NightBonus.Is(h.Source-1))
                 ui.LuckyBag(h.Source-NightBonus.Start-1,self?347:493,390-pop*24,105,1,-9);
             else if(h.Tape>0) ui.TapeIcon(TapeResult(h),self?350:497,405-pop*15,72);
             else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,503,403-pop*17,85);

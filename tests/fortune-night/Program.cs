@@ -20,6 +20,9 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--journal-curve") { JournalCurve(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--stamps") { CheckSouvenirs(); StampChecks(); DiscoveryChecks(); return; }
         if(args.Length==2 && args[0]=="--bonuses") { CheckBonuses(int.Parse(args[1])); return; }
+        if(args.Length==2 && args[0]=="--rescues") { CheckRescues(int.Parse(args[1])); return; }
+        if(args.Length==1 && args[0]=="--rescue-guide") { ExportRescuePreview(); return; }
+        if(args.Length==1 && args[0]=="--rescue-cast") { CastRescues(); return; }
         if(args.Length==1 && args[0]=="--bonus-cast") { CastBonuses(); return; }
         if(args.Length==2 && args[0]=="--tandems") { CheckTandems(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--finishes") { CheckFinishes(int.Parse(args[1])); return; }
@@ -80,6 +83,7 @@ internal static partial class NightChecks
         CheckPacks();
         CheckBooths(30);
         CheckParades(50);
+        CheckRescues(60);
         CheckOutlook();
         Rehearsals();
         Archive();
@@ -169,6 +173,7 @@ internal static partial class NightChecks
                             // A rival may wake a queued drone or parcel before it was due.
                             n.Recipes && NightRecipe.Is(h.Source-1) &&
                             (h.Order>0?h.Cause==Technique.NightEffect:h.Cause==Technique.NightSpecial && h.Drawn==0) ||
+                            n.Rescues && !n.Boss && NightRescue.Is(h.Source-1) && n.RescueAt(n.Leg).Matches(h) ||
                             n.Bonuses && n.Boss && NightBonus.Is(h.Source-1) && n.BonusAt(n.Leg).Matches(h) ||
                             n.Transfers && NightTransfer.Is(h.Source-1) && h.From>=0 && h.Order>0 &&
                             h.Cause==Technique.NightEffect && n.Transfer(h.From).Root==h.Root &&

@@ -433,7 +433,7 @@ namespace Sillyeok
                 trialParade>0?PracticeRound.ParadeTrial(start,me,trialZone,trialParade,Notes.Shelf,shiftLevel):
                 trialBooth>0?PracticeRound.BoothTrial(start,me,trialZone,trialBooth,Notes.Shelf,shiftLevel):
                 trialSign>0?PracticeRound.DetourTrial(start,me,trialZone,trialSign,Notes.Shelf,shiftLevel):
-                PracticeRound.StreetTrial(start,me,trialZone,Notes.Shelf,turns,shiftLevel):bossTrial?
+                PracticeRound.RegularStreet(start,me,trialZone,Notes.Shelf,shiftLevel):bossTrial?
                 PracticeRound.BossTrial(start,me,trialRoutes.Next(),Notes.Shelf,turns,shiftLevel):
                 new PracticeRound(start,me,nightRoutes.Next(),Notes.Shelf,turns,shiftLevel,turns && specialShow,waiver:turns && waiverTour,detours:detours);
             if(next==null) { Say(trialBooth>0?"첫길을 넘지 못했어. 한 번 더 뽑아 봐.":"앞의 두 길을 넘지 못했어. 한 번 더 뽑아 봐."); return; }

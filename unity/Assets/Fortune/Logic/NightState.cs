@@ -110,7 +110,7 @@ namespace Sillyeok
             CaseRoll=CaseBy=CaseAt=0;
             StuntRoll=StuntAt=StuntBy=StuntId=StuntPower=0;
             StuntSeat=StuntDelta=StuntTeam=StuntEnemy=StuntCharge=0;
-            MixAt=MixBy=MixRoll=BonusRoll=HabitRoll=HabitTurn=0;
+            MixAt=MixBy=MixRoll=BonusRoll=RescueRoll=HabitRoll=HabitTurn=0;
             Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;
@@ -133,6 +133,7 @@ namespace Sillyeok
             copy.Kits=new NightKit[Kits.Length];
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
             if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
+            if(Rescues) copy.RescueLog=(RescueNote[])RescueLog.Clone();
             if(Bonuses) copy.BonusLog=(BonusNote[])BonusLog.Clone();
             if(Tandems) copy.PairLog=(TandemNote[])PairLog.Clone();
             if(Carries) copy.Cases=Array.ConvertAll(Cases,p=>p.Copy());

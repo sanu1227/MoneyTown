@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -187,6 +187,15 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Rescues -isnot [bool] -or $night.Rescues -or $night.RescueRoll -isnot [long] -or
+           $night.RescueRoll -ne 0 -or $night.RescueLog -isnot [array] -or $night.RescueLog.Length) {
+            throw "Unexpected rescue in $kind"
+        }
+        foreach($key in 'Rescues','RescueRoll','RescueLog') { [void]$night.Remove($key) }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet) {
+            if(!$night.Parades -or $night.Floats -isnot [long]) {throw "Lost parades in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Parades -isnot [bool] -or $night.Parades -or $night.Floats -isnot [long] -or $night.Floats -ne 0) {
             throw "Unexpected opening parade in $kind"
         }
@@ -700,7 +709,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=773 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=797 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -708,10 +717,13 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TRANSFER_OK scenes=6 arrivals=6 rare=2 ' -Quiet)) {
             throw 'Missing transfer trials from full turn test'
         }
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RESCUES_OK suits=16 weapons=4 previews=24 hits=24 receipts=24 sounds=5$' -Quiet)) {
+            throw 'Missing rescue scenes from full turn test'
+        }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=20 shuffle=2 deck=773$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=21 shuffle=2 deck=797$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -794,6 +806,16 @@ try {
         if($cards.Count -ne 9 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 2) {
             throw 'Expected seven staff passes and two unique journal comics'
         }
+        return
+    }
+    if ($Mode -eq 'Rescues') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-rescues','yes')) 'night' 200
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RESCUES_OK suits=16 weapons=4 previews=24 hits=24 receipts=24 sounds=5$'
+        if(!$marker) {throw 'Missing uniform rehearsals'}
+        if(!(Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RESCUE_ROUTE_OK ready=1 manual=1 follow=1 replay=1$' -Quiet)) {
+            throw 'Missing live uniform shortcuts'
+        }
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Bonuses') {
@@ -1160,13 +1182,34 @@ try {
             $hasParades=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
             $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
-            $hashes=if (!$hasParades) {
+            $hashes=if ($PreviousQA) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$PreviousQA) {
+                    $calls=$expeditionState.RescueLog
+                    if(!$expeditionState.Rescues -or $expeditionState.RescueRoll -ne 0 -or $calls -isnot [array] -or $calls.Length -gt 2) {
+                        throw 'Missing rescue agreement'
+                    }
+                    $prior=3
+                    foreach($call in $calls) {
+                        $leg=$call.Key -shr 2
+                        if($leg -le $prior -or $leg -gt 5 -or ($call.Key -band 3) -eq 3 -or !($expeditionState.Visited -band (1 -shl $call.Key)) -or
+                           $call.Owner -lt 0 -or $call.Owner -ge $Players -or $call.Starter -lt 0 -or $call.Starter -ge $Players -or
+                           $call.Owner -eq $call.Starter -or $call.Id -notin (0..63) -or $call.Result -notin (0..4) -or $call.Raw -eq 0 -or
+                           $call.Anchor -lt -1 -or $call.Anchor -ge $Players -or $call.Change -eq 0 -or ($call.Anchor -lt 0) -ne ($call.Change -gt 0) -or
+                           $call.To -lt -1 -or $call.To -ge $Players -or ($call.To -lt 0) -ne ($call.Unit -gt 0) -or $call.Spill -notin (0..5) -or
+                           $call.Left -lt 0 -or $call.Left -le ($call.Delta+$call.Spill) -or $call.Aid -notin (0..3) -or
+                           $call.Blocked -notin (0..6) -or $call.Overflow -lt 0 -or $call.At -le 0 -or $call.Turn -le 0) {
+                            throw "Invalid rescue in district $leg"
+                        }
+                        $prior=$leg
+                    }
+                    Write-Output "Matched $($calls.Length) rescue receipts on $Players clients."
+                }
                 if($hasParades) {
                     if(!$expeditionState.Parades -or $expeditionState.Floats -lt 0 -or $expeditionState.Floats -ge (1 -shl 18)) { throw 'Missing parade rules' }
                     $floats=foreach($index in 0..5) {

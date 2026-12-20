@@ -11,7 +11,7 @@ namespace Sillyeok
         static readonly string[] GearRoles={"표적","효과","위력"};
         string GearLine(NightKit k)
         {
-            if(k.Suit>=0) return C.Suit[k.Suit]+" "+k.Pieces+"세트"+(HasMix && Trip.Bonuses && NightBonus.Id(k)>=0?" + 사은품":"");
+            if(k.Suit>=0) return C.Suit[k.Suit]+" "+k.Pieces+"세트"+(HasMix && Trip.Bonuses && NightBonus.Id(k)>=0?" + 사은품":HasMix && Trip.Rescues && k.Pieces==3?" + 수습반":"");
             int code=M.Code(k);
             return HasMix?(code<0?"장비 수령 중":"짝짝이 · "+M.Label(code)):"세트 없음";
         }
@@ -35,6 +35,7 @@ namespace Sillyeok
             var k=Trip.Kits[nightSeat];
             int code=M.Code(k);
             bool bills=Trip.Bonuses && Trip.Key>=15;
+            int rescue=Trip.Rescues?NightRescue.Id(k):-1;
             int bonus=Trip.Bonuses?NightBonus.Id(k):-1;
             Paper(46,291,662,551,Milk);
             ui.Words("지급 장비",84,306,337,68,32,Ink,Left);
@@ -54,8 +55,10 @@ namespace Sillyeok
                 ui.Words(id<0?"미정":bonus>=0?(i==NightBonus.Place(bonus)?NightBonus.Extras[i]:"세트 구성품"):k.Suit>=0?(id/14==k.Suit?"세트 구성품":"개별 장비"):GearRule(i,dept),
                     471,y+42,190,67,21,White);
             }
-            if(bills) BillRow();
+            if(rescue>=0) RescueRow();
+            else if(bills) BillRow();
             Paper(735,291,817,551,Indigo);
+            if(rescue>=0) { RescuePanel(rescue); return; }
             if(bonus>=0) { BonusPanel(k,bonus); return; }
             if(code<0) { GearForecast(k); return; }
 
@@ -104,7 +107,7 @@ namespace Sillyeok
             }
             Row(0,"짝짝이  64종",o.Mixed,Aqua);
             Row(1,Trip.Bonuses?"2세트  +  사은품":"딱 2세트",o.Pair-o.Triple,Sun);
-            Row(2,"3세트",o.Triple,Coral);
+            Row(2,Trip.Rescues?"3세트  +  수습반":"3세트",o.Triple,Coral);
             Dashes(782,643,710,Slate);
             ui.Words(set?GearLine(k):"짝짝이 조립법",782,662,711,51,25,Sun,Left);
             ui.Words(set?"2개   "+C.Two[k.Suit]+"\n3개   "+C.Three[k.Suit]:

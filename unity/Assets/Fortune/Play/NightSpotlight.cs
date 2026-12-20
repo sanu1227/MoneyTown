@@ -98,6 +98,10 @@ namespace Sillyeok
 
         string PeakCause(H h,bool print)
         {
+            if(NightRescue.Is(h.Source-1)) {
+                var call=Trip.RescueAt(h.Key/4);
+                if(call.Seen && call.At==h.At) return NightRescue.Result(call.Id,call.Result);
+            }
             string move=PeakPair(h,out var a)?PairLabel(a):h.Before?"피격 직전 선회복":h.Ride>0?NightStunt.Names[h.Ride-1]:
                 h.Tape>0?NightTape.Names[h.Tape-1]:h.Combo>0?NightWork.Names[h.Combo-1]:
                 h.Source>0?C.Label(h.Source-1):h.Partner>0?"합동기":"기본 행동";
@@ -106,6 +110,10 @@ namespace Sillyeok
 
         string PeakEvent(H h)
         {
+            if(NightRescue.Is(h.Source-1)) {
+                var call=Trip.RescueAt(h.Key/4);
+                if(call.Seen && call.At==h.At) return NightRescue.Title+"   /   "+RescueRate(call);
+            }
             if(NightBonus.Is(h.Source-1)) {
                 var bill=Trip.BonusAt(h.Key/4);
                 if(bill.Seen && bill.At==h.At) return NightBonus.Title+"   /   "+BonusRate(bill);

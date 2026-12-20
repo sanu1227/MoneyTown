@@ -464,7 +464,7 @@ namespace Sillyeok
             CheckThat(Trip.Id!=id && Trip.Zone==5,"same road, new draw");
             uint seed=1;
             for(;seed<=100;seed++) {
-                var run=PracticeRound.StreetTrial(seed,me,5,Notes.Shelf,true);
+                var run=PracticeRound.RegularStreet(seed,me,5,Notes.Shelf);
                 while(run.State.Phase!=Phase.Result && run.State.Now<75000) StepPractice(run);
                 if(run.State.Won) break;
             }
@@ -989,7 +989,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                Trip.Parades==room.ParadeRules && Trip.Bonuses==room.BonusRules && Trip.Tandems==room.TandemRules && Trip.Transfers==room.TransferRules && Trip.Booths==room.BoothRules && Trip.Ribbons==room.RibbonRules && Trip.Masks==room.MaskRules && Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Rescues==room.RescueRules && Trip.Parades==room.ParadeRules && Trip.Bonuses==room.BonusRules && Trip.Tandems==room.TandemRules && Trip.Transfers==room.TransferRules && Trip.Booths==room.BoothRules && Trip.Ribbons==room.RibbonRules && Trip.Masks==room.MaskRules && Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);
