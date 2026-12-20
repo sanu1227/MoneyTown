@@ -103,7 +103,27 @@ try {
     $e=New-CacheFixture 5
     $f=New-CacheFixture 6
     foreach ($dir in $b,$c,$d,$e,$f) {Assert-StorageFixture $dir 'Library\example' $true}
-    Write-Output 'Storage PASS | recent runs, budget, pinned and modified files, exports, unknowns, links, cache identity, live Unity'
+    $lockName='Temp\UnityLockfile'
+    $start=[datetime]::UtcNow.AddMinutes(-1)
+    foreach ($folder in $untouched,$d,$e) {Set-StorageFixture $folder $lockName ''}
+    # Neither an outside directory, an opted-out stage nor a pre-existing
+    # nonempty lock can be modified, even with a matching time range.
+    foreach ($folder in $untouched,$d,$b) {
+        Reset-FestivalFailedBuild $folder $start ([datetime]::UtcNow)
+        Assert-StorageFixture $folder $lockName $true
+    }
+    $file=Join-Path $e $lockName
+    Reset-FestivalFailedBuild $e $start.AddMinutes(-1) $start
+    Assert-StorageFixture $e $lockName $true
+    $busy=[IO.File]::Open($file,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    try {
+        Reset-FestivalFailedBuild $e $start ([datetime]::UtcNow)
+        Assert-StorageFixture $e $lockName $true
+    } finally { $busy.Dispose() }
+    Reset-FestivalFailedBuild $e $start ([datetime]::UtcNow) | Out-Null
+    Assert-StorageFixture $e $lockName $false
+    Assert-StorageFixture $e 'Library\example' $true
+    Write-Output 'Storage PASS | recent runs, budget, pinned and modified files, exports, unknowns, links, cache identity, live Unity, compile retry'
 } finally {
     $here=(Resolve-Path -LiteralPath $work).Path
     if ($here -ne [IO.Path]::GetFullPath((Join-Path $workRoot $caseName)) -or

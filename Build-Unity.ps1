@@ -37,7 +37,17 @@ $args = @('-batchmode','-quit','-projectPath',"`"$project`"",'-executeMethod',$m
 if ($Target -eq 'Android') { $args += @('-buildTarget','Android') }
 if ($Target -in @('Windows','Verification','Festival','FestivalQA')) { $args += @('-buildTarget','Win64') }
 if ($Target -in @('Festival','FestivalQA')) { $args += @('-festivalOutput',('"' + $dest + '"')) }
+$canRetry = $Target -in @('Festival','FestivalQA') -and !(Test-Path -LiteralPath (Join-Path $project 'Temp\UnityLockfile'))
+$startedUtc = [datetime]::UtcNow
 $process = Start-Process -FilePath $UnityPath -ArgumentList $args -WindowStyle Hidden -Wait -PassThru
+if ($canRetry -and $process.HasExited -and $process.ExitCode -ne 0) {
+    try {
+        . (Join-Path $PSScriptRoot 'scripts\FestivalStorage.ps1')
+        Reset-FestivalFailedBuild $project $startedUtc $process.ExitTime.ToUniversalTime()
+    } catch {
+        Write-Warning "Festival failed-build cache left untouched: $($_.Exception.Message)"
+    }
+}
 if ($process.ExitCode -eq 198) { throw "Unity 라이선스를 인식하지 못했습니다. Unity Hub를 정상 실행해 기존 라이선스를 갱신한 뒤 다시 빌드하세요. 로그: $log" }
 if ($process.ExitCode -ne 0) { throw "Unity 검증 또는 빌드 실패. 로그: $log" }
 if ($Target -in @('Festival','FestivalQA')) {

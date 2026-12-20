@@ -136,6 +136,37 @@ function Get-FestivalStageStamp([IO.DirectoryInfo]$Dir) {
     Get-FestivalFileKey $inputInfo.ToArray()
 }
 
+# A failed batch compile can leave an empty UnityLockfile, forcing a new
+# import cache on every retry. Only the caller that waited for that process
+# can release its own marker. Do not sweep locks while selecting a project.
+function Reset-FestivalFailedBuild([string]$Stage,[datetime]$StartedUtc,[datetime]$EndedUtc) {
+    $root=Join-Path (Split-Path -Parent $PSScriptRoot) 'build'
+    $dir=[IO.DirectoryInfo]::new($Stage)
+    if ($dir.Parent.FullName -ne $root -or $dir.FullName -ne $Stage -or
+        $dir.Name -cnotmatch '^FestivalCode-[A-F0-9]{12}-[1-9]\d*$' -or
+        $StartedUtc -ge $EndedUtc -or $EndedUtc -gt [datetime]::UtcNow) {return}
+    $temp=Join-Path $Stage 'Temp'
+    if (!(Test-FestivalStoragePath $temp) -or (Test-Path -LiteralPath (Join-Path $Stage '.keep'))) {return}
+    $path=Join-Path $temp 'UnityLockfile'
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) {return}
+    $lock=Get-Item -LiteralPath $path -Force
+    if ($lock.Length -ne 0 -or $lock.LinkType -or $lock.Attributes -band [IO.FileAttributes]::ReparsePoint -or
+        $lock.LastWriteTimeUtc -lt $StartedUtc -or $lock.LastWriteTimeUtc -gt $EndedUtc -or
+        $lock.CreationTimeUtc -lt $StartedUtc -or $lock.CreationTimeUtc -gt $EndedUtc) {return}
+    try {
+        $handle=[IO.File]::Open($path,[IO.FileMode]::Open,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None)
+    } catch [IO.IOException] {return}
+    try {
+        if ($handle.Length -ne 0) {return}
+    } finally { $handle.Dispose() }
+    $again=Get-Item -LiteralPath $path -Force
+    if ($again.LastWriteTimeUtc -ne $lock.LastWriteTimeUtc -or $again.CreationTimeUtc -ne $lock.CreationTimeUtc -or
+        $again.Length -ne 0 -or $again.LinkType -or ($again.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+        !(Test-FestivalStoragePath $temp) -or (Resolve-Path -LiteralPath $path).Path -ne $path) {return}
+    Remove-Item -LiteralPath $path -ErrorAction Stop
+    Write-Output "Festival build cache available for retry: $($dir.Name)"
+}
+
 function Complete-FestivalBuildCache([string]$Stage) {
     $root=Join-Path (Split-Path -Parent $PSScriptRoot) 'build'
     $current=[IO.DirectoryInfo]::new($Stage)
