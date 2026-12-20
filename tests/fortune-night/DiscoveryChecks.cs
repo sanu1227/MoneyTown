@@ -11,7 +11,7 @@ internal static partial class NightChecks
     static void DiscoveryChecks()
     {
         var maps=new NightRoutes(18307);
-        int tapes=0,habits=0,guards=0,empty=0;
+        int tapes=0,habits=0,guards=0,empty=0,faces=0,knots=0;
         const int Runs=360; // Whole sets of 3 party sizes x 6 difficulties.
         for(int i=0;i<Runs;i++) {
             int count=2+i/6%3;
@@ -22,11 +22,25 @@ internal static partial class NightChecks
             ulong[] words=new ulong[count];
             ulong total=0;
             int seen=0,cases=0;
+            int[] suits=new int[MaskTicket.Fits],owners=new int[NightRibbon.Count],results=new int[NightRibbon.Count];
+            int previousTurn=0;
             var ledgers=Enumerable.Range(0,count).Select(_=>NightBook.Blank()).ToArray();
             while(s.Phase!=Phase.Result) {
                 match.NextNightBeat();
                 var h=s.Latest;
+                var t=s.Turn;
+                if(MaskTicket.Is(t.Stub) && t.Id!=previousTurn) {
+                    suits[MaskTicket.Fit(t.Stub)]|=1<<MaskTicket.Suit(t.Stub);
+                    previousTurn=t.Id;
+                    faces++;
+                }
                 if(h!=null && h.At==s.Now) {
+                    if(n.Tied(h)) {
+                        int id=NightRibbon.Id(n.Kits[h.From]);
+                        owners[id]|=1<<h.From;
+                        results[id]|=1<<n.Tie(h.From).Result;
+                        knots++;
+                    }
                     if(h.Tape!=0) {
                         int id=T.Clip(T.Id(h.Tape),T.Outcome(T.Read(h.Tape)));
                         words[h.From]|=1UL<<id;
@@ -45,6 +59,12 @@ internal static partial class NightChecks
                     var b=ledgers[j];
                     Check(b.Record(s,j,(uint)(i+3)) && b.Valid() && !b.Record(s,j,7),"single stamp per boss");
                     var d=b.Stamps.Discoveries;
+                    Check(d.Costumes.SequenceEqual(suits),"mask contact log");
+                    for(int k=0;k<NightRibbon.Count;k++) {
+                        var actual=d.Ribbon(k);
+                        Check(actual.Self==((owners[k]&(1<<j))!=0) && actual.Peer==((owners[k]&~(1<<j))!=0) &&
+                            actual.Outcomes==results[k] && d.Saw(5,k)==(owners[k]!=0),"ribbon credit "+k);
+                    }
                     int peerHabits=0;
                     ulong peer=0;
                     for(int p=0;p<count;p++) if(p!=j) {peer|=words[p];peerHabits|=mine[p];}
@@ -66,6 +86,7 @@ internal static partial class NightChecks
             Check(!n.Valid(s),"unissued visitor stamp");
             n.PaidVisitors=paid;
         }
+        Check(faces>0 && knots>0,"verified both new types");
         Check(guards==Runs*3*6 && tapes>1000 && habits>1000 && empty>0,
             $"coverage: {guards} checks, {tapes} tape, {habits} habit, {empty} no change");
         foreach(Action<NightFindings> forge in new Action<NightFindings>[] {
@@ -75,6 +96,6 @@ internal static partial class NightChecks
             forge(b.Stamps.Discoveries);
             Check(!b.Valid(),"unearned stamp");
         }
-        Console.WriteLine($"Discovery checks · {guards} personal receipts, {tapes} tape, {habits} habit, {empty} blocked or full");
+        Console.WriteLine($"Discovery checks · {guards} personal receipts, {faces} suits, {knots} knots, {tapes} tape, {habits} habit, {empty} blocked or full");
     }
 }

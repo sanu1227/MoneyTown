@@ -59,7 +59,7 @@ namespace Sillyeok
         {
             var n=Trip;
             if(nightId!=n.Id) {
-                if(n.Scored) { recentFinds.Clear(); titleGain=0; }
+                if(n.Scored) ClearDiscoveries();
                 nightId=n.Id; nightKey=nightPiece=nightUnlock=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
                 nightPhoto=false;
                 nightSeat=me; nightSlot=0; nightTab=0;
@@ -137,11 +137,16 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
+                if(journalTab==7 && Down(KeyCode.C)) {
+                    DiscoveryAction("nightFindPrint"); return true;
+                }
                 if(journalTab==7 && discoveryGain>0 && Down(KeyCode.N)) {
                     DiscoveryAction("nightFindNext"); return true;
                 }
-                if(Down(KeyCode.T) || Down(KeyCode.U) || Down(KeyCode.K) || Down(KeyCode.L)) {
-                    int next=Down(KeyCode.T)?0:Down(KeyCode.U)?1:Down(KeyCode.K)?2:3;
+                bool printPage=journalTab==6 && journalPage==4;
+                if(Down(KeyCode.T) || Down(KeyCode.U) || Down(KeyCode.K) || Down(KeyCode.L) ||
+                    Down(KeyCode.O) || (!printPage && Down(KeyCode.P))) {
+                    int next=Down(KeyCode.T)?0:Down(KeyCode.U)?1:Down(KeyCode.K)?2:Down(KeyCode.L)?3:Down(KeyCode.O)?4:5;
                     if(journalTab==7 && journalPage==next) BrowseDiscovery(1);
                     else OpenDiscoveries(next);
                     return true;
@@ -241,6 +246,7 @@ namespace Sillyeok
             if(id.StartsWith("nightIndex",StringComparison.Ordinal)) {
                 streetInfo=0; journalItem=int.Parse(id.Substring(10));
                 if(journalTab==2 && journalItem%4!=2) signChoice=0;
+                if(journalTab==7 && journalPage==4) ChooseFit();
                 return;
             }
             if(id=="nightWear") {

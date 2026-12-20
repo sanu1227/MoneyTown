@@ -11,22 +11,40 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] DiscoveryTabs={"T   개조","U   손님","K   직업병","L   비밀 메뉴"};
-        static readonly Reel[] DiscoveryLists={Reel.Tape,Reel.Visitors,Reel.Habits,Reel.Recipes};
+        static readonly string[] DiscoveryTabs={"T   개조","U   손님","K   직업병","L   메뉴","O   탈","P   리본"};
+        static readonly Reel[] DiscoveryLists={Reel.Tape,Reel.Visitors,Reel.Habits,Reel.Recipes,Reel.Masks,Reel.Ribbons};
         // This strip lasts through journal browsing and previews, until a new
         // scored run starts. Permanent stamps are the only data written.
         readonly List<(int tab,int entry)> recentFinds=new List<(int,int)>();
         int discoveryGain => recentFinds.Count;
         int latestSection => recentFinds[0].tab;
         int latestEntry => recentFinds[0].entry;
-        int titleGain,latestTitle;
+        int titleGain,latestTitle,newEntries,extraEndings;
+        readonly int[] newFits=new int[MaskTicket.Suits], newDeliveries=new int[NightRibbon.Count];
+
+        void ClearDiscoveries()
+        {
+            recentFinds.Clear();
+            souvenirFiles.Clear();
+            titleGain=newEntries=extraEndings=0;
+            Array.Clear(newFits,0,newFits.Length);
+            Array.Clear(newDeliveries,0,newDeliveries.Length);
+        }
         bool HasNewRecords => discoveryGain>0 || titleGain>0;
-        // The last six highlights compare outcomes, not additional recipes.
-        static int CollectibleCount(int tab) => tab==3?NightRecipe.Count:SceneRack.Get(DiscoveryLists[tab]).Count;
-        int CollectiblePages => CollectibleCount(journalPage)/DiscoveryPage.PerPage;
+        int chosenFit;
+        static int CollectibleCount(int tab) => tab==3?NightRecipe.Count:tab==4?MaskTicket.Suits:
+            tab==5?NightRibbon.Count:SceneRack.Get(DiscoveryLists[tab]).Count;
+        int FindingsPerPage => journalPage==4?MaskTicket.PerGroup:journalPage==5?8:DiscoveryPage.PerPage;
+        int CollectiblePages => CollectibleCount(journalPage)/FindingsPerPage;
+        int FindingScene => DiscoveryPage.Start+(journalPage==4?journalItem*MaskTicket.Fits+chosenFit:journalItem);
+        void ChooseFit()
+        {
+            chosenFit=0;
+            for(int i=MaskTicket.Fits-1;i>=0;i--) if((newFits[journalItem]&(1<<i))!=0) { chosenFit=i; return; }
+            for(int i=MaskTicket.Fits-1;i>=0;i--) if(Discoveries.HasFit(journalItem,i)) { chosenFit=i; return; }
+        }
         void TallyDiscoveries(NightStamps earlier)
         {
-            int count=Discoveries.Count-earlier.Discoveries.Count;
             int newTitles=Stamps.UnlockedCount-earlier.UnlockedCount;
             if(newTitles>0) {
                 titleGain+=newTitles;
@@ -34,17 +52,39 @@ namespace Sillyeok
                     latestTitle=i; break;
                 }
             }
-            if(count<=0) return;
-            for(int i=0;i<DiscoveryLists.Length;i++) {
-                for(int j=CollectibleCount(i)-1;j>=0;j--) {
-                    if(Discoveries.Saw(i,j) && !earlier.Discoveries.Saw(i,j))
-                        recentFinds.Insert(0,(i,j));
+            TrackEntries(earlier.Discoveries,Discoveries);
+        }
+
+        // A second result on the same page deserves a link, but does not
+        // move the permanent completion counter or duplicate the N cycle.
+        void TrackEntries(NightFindings before,NightFindings now)
+        {
+            for(int tab=0;tab<DiscoveryLists.Length;tab++) {
+                for(int id=CollectibleCount(tab)-1;id>=0;id--) {
+                    if(!now.Saw(tab,id)) continue;
+                    bool first=!before.Saw(tab,id);
+                    int added=0;
+                    if(tab==4) {
+                        for(int j=0;j<MaskTicket.Fits;j++)
+                            if(now.HasFit(id,j) && !before.HasFit(id,j)) added|=1<<j;
+                        newFits[id]|=added;
+                    } else if(tab==5) {
+                        added=now.Ribbon(id).Outcomes&~before.Ribbon(id).Outcomes;
+                        newDeliveries[id]|=added;
+                    }
+                    if(!first && added==0) continue;
+                    if(first) newEntries++;
+                    if(added!=0) extraEndings+=C.Bits(added)-(first?1:0);
+                    recentFinds.Remove((tab,id));
+                    recentFinds.Insert(0,(tab,id));
                 }
             }
         }
         void ResultFindings()
         {
-            string label=discoveryGain==0?"새 칭호  +"+titleGain:"사고첩  +"+discoveryGain+(titleGain>0?"    칭호  +"+titleGain:"");
+            string label=extraEndings==0?
+                discoveryGain==0?"새 칭호  +"+titleGain:"사고첩  +"+discoveryGain+(titleGain>0?"    칭호  +"+titleGain:""):
+                (newEntries>0?"새 칸 "+newEntries+"    ":"")+"새 결말 "+extraEndings+(titleGain>0?"    칭호 "+titleGain:"");
             if(network) {
                 ui.Badge(763,23,327,58,Aqua,10);
                 ui.Words(label,770,22,310,57,22,Ink);
@@ -52,7 +92,7 @@ namespace Sillyeok
         }
         NightFindings Discoveries => Stamps.Discoveries;
         SceneRack.Entry DiscoveryPage => SceneRack.Get(DiscoveryLists[journalPage]);
-        int DiscoveryGroup => journalItem/DiscoveryPage.PerPage;
+        int DiscoveryGroup => journalItem/FindingsPerPage;
         static int TapeOf(int index)
         {
             int pos=index%10;
@@ -66,12 +106,13 @@ namespace Sillyeok
                 for(int i=0;i<CollectibleCount(tab);i++) if(Discoveries.Saw(tab,i)) { entry=i; break; }
             }
             journalItem=Math.Max(0,entry);
+            if(tab==4) ChooseFit();
             ClearChoices(options); focus=0;
         }
         void BrowseDiscovery(int delta)
         {
             int pages=CollectiblePages;
-            OpenDiscoveries(journalPage,((DiscoveryGroup+delta+pages)%pages)*DiscoveryPage.PerPage);
+            OpenDiscoveries(journalPage,((DiscoveryGroup+delta+pages)%pages)*FindingsPerPage);
         }
         void DiscoveryAction(string id)
         {
@@ -81,19 +122,26 @@ namespace Sillyeok
                 OpenDiscoveries(next.tab,next.entry);
                 return;
             }
-            if(id=="nightFindStart") { fromStamps=true; PlaySample(DiscoveryPage.Start+journalItem); return; }
-            if(id=="nightFindTitle") { int title=journalPage==3?28+DiscoveryGroup:16+2*journalPage; journalTab=6; OpenStamps(4); journalItem=title; return; }
+            if(id=="nightFindPrint") { OpenSouvenir(); return; }
+            if(id=="nightFindStart") { fromStamps=true; PlaySample(FindingScene); return; }
+            if(id=="nightFindTitle") { int title=journalPage==5?42:journalPage==4?36:journalPage==3?28+DiscoveryGroup:16+2*journalPage; journalTab=6; OpenStamps(4); journalItem=title; return; }
             int at=id[id.Length-1]-'0';
             if(id.StartsWith("nightFindTab",StringComparison.Ordinal) && (uint)at<DiscoveryTabs.Length)
                 OpenDiscoveries(at);
             else if(id.StartsWith("nightFindRow",StringComparison.Ordinal) && (uint)at<CollectiblePages)
-                OpenDiscoveries(journalPage,at*DiscoveryPage.PerPage);
+                OpenDiscoveries(journalPage,at*FindingsPerPage);
+            else if(id.StartsWith("nightFindFit",StringComparison.Ordinal) && journalPage==4 && (uint)at<MaskTicket.Fits)
+                chosenFit=at;
         }
         string WhoSaw(int kind,int id)
         {
             var d=Discoveries;
             if(!d.Saw(kind,id)) return "미발견";
-            if(kind==1) return "함께 목격";
+            if(kind==1 || kind==4) return "함께 목격";
+            if(kind==5) {
+                var tie=d.Ribbon(id);
+                return tie.Self?tie.Peer?"나 + 동료":"나":"동료";
+            }
             bool mine=kind==3?d.Ordered(id,true):kind==0?d.Taped(id,true):(d.Self&(1<<id))!=0;
             bool them=kind==3?d.Ordered(id,false):kind==0?d.Taped(id,false):(d.Peers&(1<<id))!=0;
             return mine?them?"나 + 동료":"나":"동료";
@@ -107,15 +155,17 @@ namespace Sillyeok
         void CatalogDiscoveries()
         {
             var d=Discoveries;
-            int tab=journalPage,group=DiscoveryGroup,n=DiscoveryPage.PerPage,pages=CollectiblePages;
+            int tab=journalPage,group=DiscoveryGroup,n=FindingsPerPage,pages=CollectiblePages;
             for(int i=0;i<DiscoveryTabs.Length;i++) {
-                int count=i==0?d.TapeCount:i==1?d.GuestCount:i==2?d.HabitCount:d.MenuCount;
-                Button("nightFindTab"+i,DiscoveryTabs[i]+"   "+count+" / "+CollectibleCount(i),
-                    52+226*i,206,i==3?235:215,59,i==tab?Sun:Indigo,22);
+                int count=i==0?d.TapeCount:i==1?d.GuestCount:i==2?d.HabitCount:i==3?d.MenuCount:i==4?d.CostumeCount:d.RibbonCount;
+                Button("nightFindTab"+i,DiscoveryTabs[i]+"   "+count+"/"+CollectibleCount(i),
+                    51+183*i,206,174,59,i==tab?Sun:Indigo,21);
             }
-            ui.Words("사고첩    "+d.Count+" / "+NightFindings.Total,994,202,303,66,29,Sun,Left);
-            Button("nightFindTitle","칭호 보기    ›",1300,206,245,59,Aqua,22);
+            ui.Words("전체   "+d.Count+" / "+NightFindings.Total,1151,202,210,66,24,Sun);
+            Button("nightFindTitle","칭호 보기   ›",1377,206,172,59,Aqua,22);
             if(tab==3) { MenuDiscoveries(); return; }
+            if(tab==4) { CostumeDiscoveries(); return; }
+            if(tab==5) { RibbonDiscoveries(); return; }
             int w=922/pages;
             for(int i=0;i<pages;i++) {
                 float x=51+w*i;
@@ -200,8 +250,13 @@ namespace Sillyeok
         }
         void DiscoveryPlay()
         {
-            Button("nightFindStart","이 장면 시연하기    ›",1028,720,477,72,Sun,25);
-            ui.Words("시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
+            if(CanPrintSouvenir) {
+                string label=journalPage==5?"정상 배송":MaskTicket.Modes[chosenFit];
+                Button("nightFindStart",label+" 시연   ›",1013,720,252,72,Sun,23);
+                Button("nightFindPrint",printError==null?"C   한 컷 보기":"C   다시 그리기",1275,720,240,72,Aqua,23);
+            }
+            else Button("nightFindStart",journalPage==5?"정상 배송 시연하기   ›":journalPage==4?MaskTicket.Modes[chosenFit]+"   시연하기   ›":"이 장면 시연하기    ›",1028,720,477,72,Sun,25);
+            ui.Words(CanPrintSouvenir?"시연은 연습용이야. 한 컷에는 내 기록을 담아.":journalPage>=4?"직접 목격하면 한 컷을 저장할 수 있어.":"시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
             ui.Words("정규 원정의 보스 정산 때만 기록해.     ·     PgUp / PgDn    묶음 이동",54,847,
                 discoveryGain==0?1482:912,46,20,Milk);
             if(discoveryGain==0) return;

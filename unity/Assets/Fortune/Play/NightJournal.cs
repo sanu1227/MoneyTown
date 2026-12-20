@@ -11,6 +11,7 @@ namespace Sillyeok
 
         void DrawJournal()
         {
+            if(ShowingPrint) { DrawNews(); return; }
             ui.Art("Backstage",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.75f);
             NightTop("막차 원정","근무 수첩");

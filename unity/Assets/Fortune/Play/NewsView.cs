@@ -14,7 +14,8 @@ namespace Sillyeok
         string printError,photoFile;
         bool PrintingPhoto => news && cutsForPrint==null;
         bool ShowingPrint => news && !Watching;
-        string PrintedName => PrintingPhoto?photoFile:cutFiles?[cutNumber];
+        bool PrintingJournal => PrintingPhoto && page==Page.Journal;
+        string PrintedName => PrintingJournal?SouvenirFilename:PrintingPhoto?photoFile:cutFiles?[cutNumber];
         bool resumeAfterPrint;
 
         string PrintDirectory
@@ -100,8 +101,9 @@ namespace Sillyeok
         {
             if(!ShowingPrint || PrintedName!=null) return;
             try {
-                string name=NewsPrint.Save(news,PrintDirectory,PrintingPhoto);
-                if(PrintingPhoto) photoFile=name;
+                string name=NewsPrint.Save(news,PrintDirectory,PrintingPhoto,souvenir:PrintingJournal);
+                if(PrintingJournal) souvenirFiles[SouvenirKey]=name;
+                else if(PrintingPhoto) photoFile=name;
                 else cutFiles[cutNumber]=name;
                 ClearChoices(options);
                 printError=null;
@@ -137,8 +139,8 @@ namespace Sillyeok
         void NewsKeys(Vector2 pos)
         {
             if(Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.JoystickButton1)) Activate("newsBack");
-            else if(PrintingPhoto && Input.GetKeyDown(KeyCode.P)) Activate("newsBack");
-            else if(PrintingPhoto && Input.GetKeyDown(KeyCode.E)) { LeaveNews(); ToggleEnding(false); }
+            else if(PrintingPhoto && Input.GetKeyDown(PrintingJournal?KeyCode.C:KeyCode.P)) Activate("newsBack");
+            else if(PrintingPhoto && !PrintingJournal && Input.GetKeyDown(KeyCode.E)) { LeaveNews(); ToggleEnding(false); }
             else if(!PrintingPhoto && Input.GetKeyDown(KeyCode.LeftArrow)) Activate("newsLeft");
             else if(!PrintingPhoto && Input.GetKeyDown(KeyCode.RightArrow)) Activate("newsRight");
             else if(Input.GetKeyDown(KeyCode.S)) Activate("newsSave");
@@ -168,7 +170,7 @@ namespace Sillyeok
             bool photo=PrintingPhoto;
             bool saved=PrintedName!=null;
             // Returning to the comic is the default. Saving always takes an explicit action.
-            if(photo) Button("newsBack","Esc  뒷이야기",1310,809,241,65,White,24);
+            if(photo) Button("newsBack",PrintingJournal?"Esc  사고첩":"Esc  뒷이야기",1310,809,241,65,White,24);
             if(!saved) Button("newsSave","S   PNG 저장",1060,809,238,65,Sun,25);
             else Button("newsFolder","폴더 열기",1060,809,238,65,Milk,25);
             if(!photo) {
@@ -187,7 +189,7 @@ namespace Sillyeok
             }
             else if(printError!=null) ui.Words(printError,x,809,w,65,23,Sun);
             else {
-                string title=photo?"파도랜드 기념사진":"파도일보   /   미리보기";
+                string title=PrintingJournal?"실력겜   /   사고첩 미리보기":photo?"파도랜드 기념사진":"파도일보   /   미리보기";
                 ui.Words(saved?"저장 완료":title,x,801,w,40,25,saved?Aqua:White);
                 ui.Words(saved?PrintedName:"별명 없이 캐릭터 이름으로 내 PC에 저장해.",x,844,w,37,20,Slate);
             }

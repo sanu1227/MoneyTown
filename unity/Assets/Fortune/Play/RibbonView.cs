@@ -20,24 +20,25 @@ namespace Sillyeok
         bool HasRibbon(Impact h) => OnNight && Trip.Tied(h);
         bool RibbonZero(Impact h) => HasRibbon(h) && Trip.Tie(h.From).Amount(Trip.Kits[h.From])==0;
 
-        void Bow(int id,float cx,float cy,float width)
+        void Bow(int id,float cx,float cy,float width) => DrawBow(ui,id,cx,cy,width);
+        static void DrawBow(Board board,int id,float cx,float cy,float width)
         {
             int hue=RibbonHue(id),fold=RibbonFold[id%R.Colors];
             float u=width/100;
             for(int side=-1;side<=1;side+=2) {
                 var a=new Vector2(cx+3*u*side,cy);
                 var b=a+new Vector2(20*side*u,(side<0?38:31)*u);
-                ui.Line(a,b,21*u,Ink);
-                ui.Line(a,b,13*u,fold);
+                board.Line(a,b,21*u,Ink);
+                board.Line(a,b,13*u,fold);
                 float edge=cx+side*25*u;
-                ui.Oval(edge,cy-6*u,52*u,46*u,Ink);
-                ui.Oval(edge,cy-6*u,42*u,36*u,hue);
-                ui.Oval(edge+side*5*u,cy-10*u,16*u,10*u,Milk);
-                ui.Line(a,a+new Vector2(23*side*u,2*u),9*u,fold);
+                board.Oval(edge,cy-6*u,52*u,46*u,Ink);
+                board.Oval(edge,cy-6*u,42*u,36*u,hue);
+                board.Oval(edge+side*5*u,cy-10*u,16*u,10*u,Milk);
+                board.Line(a,a+new Vector2(23*side*u,2*u),9*u,fold);
             }
-            ui.Box(cx-14*u,cy-15*u,28*u,32*u,Ink,4*u);
-            ui.Box(cx-9*u,cy-10*u,18*u,22*u,hue,3*u);
-            ui.Box(cx-6*u,cy-7*u,11*u,6*u,White,1*u);
+            board.Box(cx-14*u,cy-15*u,28*u,32*u,Ink,4*u);
+            board.Box(cx-9*u,cy-10*u,18*u,22*u,hue,3*u);
+            board.Box(cx-6*u,cy-7*u,11*u,6*u,White,1*u);
         }
 
         // An offer is just the three visible gifts and the recipient's

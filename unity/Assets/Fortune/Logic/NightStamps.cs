@@ -17,7 +17,7 @@ namespace Sillyeok
             Exits=new int[Shift.Count],Bosses=new int[Shift.Count],SelfGear=new int[4],PeerGear=new int[4]
         };
 
-        public const int Titles=36;
+        public const int Titles=48;
         public static readonly string[] Names={
             "고양이 손","도시락 원정대","칼퇴의 정석","시계 도둑","내일의 나","염라의 단골",
             "일당백","파도랜드 지박령","합작의 달인","과잉 전력","문어발 경영","전 구역 순경",
@@ -26,7 +26,9 @@ namespace Sillyeok
             "버릇 나왔다","일인삼역","폐장조 관찰자","사고 백과사전",
             "첫 주문","한 입만","저도 같은 걸로","비밀 단골",
             "오리 불꽃단","약국 문지기","복수 대행","벼락 예약",
-            "공짜 앵콜","행운 나눔회","냉장고 자석","하늘 매점"
+            "공짜 앵콜","행운 나눔회","냉장고 자석","하늘 매점",
+            "오늘의 대타","뒤통수도 얼굴","공기 반 사람 반","일인 삼탈","순회 공연","탈의실 열쇠",
+            "풀면 내 거","택배 구경꾼","우리 커플이야?","네 가지 포장","단골 수취인","분실물 없는 날"
         };
         public static readonly string[] Quips={
             "오늘 처음 나왔는데요?", "일단 먹고 놀자.", "정시 퇴근도 실력입니다.",
@@ -41,7 +43,11 @@ namespace Sillyeok
             "저기요, 메뉴판엔 없던데요.","한 입씩만 먹어도 배불러요.","쟤 시키는 거 보고 골랐어요.",
             "네, 안 적힌 것도 다 먹어 봤어요.","깃털에 불붙었어! 물!","처방전 없으면 돌아가세요.",
             "저 대신 한 대만 쳐 줄래요?","내일 맞을 거 미리 맞았어요.","환불은 받았고 한 곡 더요!",
-            "당첨금은 반씩, 벌금은 네가.","붙여 둔 쿠폰 어디 갔지?","다 먹으면 접시 좀 잡아 줘요."
+            "당첨금은 반씩, 벌금은 네가.","붙여 둔 쿠폰 어디 갔지?","다 먹으면 접시 좀 잡아 줘요.",
+            "오늘은 웃기만 하면 된댔는데.","눈구멍이 왜 뒤에 있죠?","나 좀 빼 줘. 문에 걸렸어.",
+            "분명 같은 탈인데요.","다음 공연은 어디예요?","사장님 빼고 다 해 봤어요.",
+            "풀기도 전에 터졌어.","나도 뜯는 소리만 들을게.","같은 거 받았다고 소문내지 마.",
+            "색깔마다 사고가 달라요.","이름 안 써도 제 거예요.","빠진 건 제 주말뿐입니다."
         };
         // Each page has one head, four coats and four shoes. The two
         // disjoint roles may both have worn the same recipe in one trip.
@@ -112,6 +118,18 @@ namespace Sillyeok
                 case 32: case 33: case 34: case 35:
                     int first=2*(i-28);
                     return NightCatalog.Family[first]+"·"+NightCatalog.Family[first+1]+" 메뉴 6종";
+                case 36: return "탈 대타 첫 목격";
+                case 37: return "앞뒤 반대 탈 3종";
+                case 38: return "공기 과다 첫 목격";
+                case 39: return "같은 탈 기본 결말 3개";
+                case 40: return "탈 6묶음에서 한 종씩";
+                case 41: return "탈 30종 목격";
+                case 42: return "내 리본 첫 발동";
+                case 43: return "동료 리본 4종 목격";
+                case 44: return "나와 동료 같은 리본";
+                case 45: return "리본 네 색 목격";
+                case 46: return "궁극기별 리본 한 종씩";
+                case 47: return "리본 64종 목격";
                 default: return "보스 30종 격파";
             }
         }
@@ -137,12 +155,25 @@ namespace Sillyeok
                 case 25: return NightFindings.Sum(Discoveries.PeerMenus);
                 case 26: return Discoveries.Matched;
                 case 27: return Discoveries.MenuCount;
-                default: return i>=28 && i<Titles?Discoveries.Orders(i-28):Stages;
+                case 36: case 41: return Discoveries.CostumeCount;
+                case 37: return NightCatalog.Bits(Discoveries.Costumes[MaskTicket.Backwards]);
+                case 38: return NightCatalog.Bits(Discoveries.Costumes[MaskTicket.Giant]);
+                case 39: return Discoveries.TripleCount;
+                case 40: return Discoveries.VisitedGroups;
+                case 42: return Discoveries.RibbonTypes(RibbonMemory.Mine);
+                case 43: return Discoveries.RibbonTypes(RibbonMemory.Others);
+                case 44: return Discoveries.RibbonTypes(RibbonMemory.Mine|RibbonMemory.Others);
+                case 45: return Discoveries.RibbonGroups(true);
+                case 46: return Discoveries.RibbonGroups(false);
+                case 47: return Discoveries.RibbonCount;
+                default: return i>=28 && i<36?Discoveries.Orders(i-28):Stages;
             }
         }
         public static int Need(int i) => i==6?12:i==7?90:i==8 || i==13?4:i==10 || i==14?16:i==11?30:i==15?64:
             i==17 || i==21?3:i==18?VisitorTicket.Guests:i==22?NightHabit.Count:i==23?NightFindings.Original:
-            i==25?4:i==27?NightRecipe.Count:i>=28 && i<Titles?NightFindings.MenuPageSize:1;
+            i==25?4:i==27?NightRecipe.Count:i>=28 && i<36?NightFindings.MenuPageSize:
+            i==37?3:i==40?MaskTicket.Groups:i==41?MaskTicket.Suits:i==43 || i==45?4:
+            i==46?NightCatalog.Families:i==47?NightRibbon.Count:1;
         public bool Unlocked(int i) => (uint)i<Titles && Current(i)>=Need(i);
         public bool MayWear(int title) => title==0 || Unlocked(title-1);
         public int UnlockedCount {
@@ -154,7 +185,7 @@ namespace Sillyeok
             if(Jobs?.Length!=30 || Contracts?.Length!=16 || Trips?.Length!=Shift.Count ||
                 Exits?.Length!=Shift.Count || Bosses?.Length!=Shift.Count ||
                 (uint)Clauses>ClauseTicket.All || (uint)Broadcasts>SignalTicket.All || (uint)Gold>=(1<<GoldTicket.Count) || (uint)Black>=(1<<BlackTicket.Count)) return false;
-            if(Discoveries==null || !Discoveries.Valid(b.Shifts)) return false;
+            if(Discoveries==null || !Discoveries.Valid(b.Shifts,b.Completed)) return false;
             if(SelfGear?.Length!=4 || PeerGear?.Length!=4) return false;
             for(int head=0;head<4;head++) if((uint)Combined(head)>65535) return false;
             // One loadout per seat and run. No one has shoes before boss four.

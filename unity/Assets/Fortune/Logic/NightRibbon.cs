@@ -98,6 +98,15 @@ namespace Sillyeok
         public int Route;
         public bool Bonus;
         public bool Seen => Root!=0;
+        internal static bool ValidRoute(int route,int aim,int to,int amount)
+        {
+            bool magnet=(route&Pulled)!=0,guard=(route&Covered)!=0,share=(route&SharedHeal)!=0;
+            if((uint)route>5 || route!=0 && amount==0 ||
+                route==0 && aim!=to || route==Pulled && aim==to ||
+                (guard || share) && (to<0 || !magnet && (aim<0 || aim==to)) ||
+                guard && amount>=0 || share && amount<=0) return false;
+            return true;
+        }
         public int Power(NightKit k) => NightRibbon.Power(k.Items[10],k.Items[11],Bonus);
         public int Amount(NightKit k) => NightRibbon.Tied(NightRibbon.Id(k),Power(k),Raw,Aim,Result);
         public bool Matches(Impact h) => h!=null && Seen && h.Root==Root && h.Order==0 && h.At==At &&
@@ -130,13 +139,7 @@ namespace Sillyeok
                     !Actor(a.Aim) || !Actor(a.To) || a.Delta< -s.MaxTeam || a.Delta>s.MaxTeam ||
                     NightRibbon.Id(Kits[i])<0 || s.Hits.Count==0) return false;
                 int amount=a.Amount(Kits[i]);
-                bool magnet=(a.Route&RibbonNote.Pulled)!=0;
-                bool guard=(a.Route&RibbonNote.Covered)!=0;
-                bool share=(a.Route&RibbonNote.SharedHeal)!=0;
-                if((uint)a.Route>5 || a.Route!=0 && amount==0 ||
-                    a.Route==0 && a.Aim!=a.To || a.Route==RibbonNote.Pulled && a.Aim==a.To ||
-                    (guard || share) && (a.To<0 || !magnet && (a.Aim<0 || a.Aim==a.To)) ||
-                    guard && amount>=0 || share && amount<=0) return false;
+                if(!RibbonNote.ValidRoute(a.Route,a.Aim,a.To,amount)) return false;
                 for(int j=0;j<i;j++) if(Ties[j].Root==a.Root || Ties[j].At==a.At) return false;
                 bool found=false;
                 foreach(var h in s.Hits) {

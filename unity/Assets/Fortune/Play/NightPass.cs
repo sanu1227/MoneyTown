@@ -11,9 +11,9 @@ namespace Sillyeok
         {
             int worn=Stamps.Title-1;
             int page=journalItem/12,first=page*12;
-            for(int tab=0;tab<3;tab++) {
-                string label=tab==0?"근무":tab==1?"사고":"비밀 메뉴";
-                Button("nightSealJob"+tab,label+" 칭호   12",50+300*tab,285,288,61,page==tab?Sun:Indigo,24);
+            for(int tab=0;tab<NightStamps.Titles/12;tab++) {
+                string label=tab==0?"근무":tab==1?"사고":tab==2?"비밀 메뉴":"탈 · 리본";
+                Button("nightSealJob"+tab,label+"   12",50+225*tab,285,214,61,page==tab?Sun:Indigo,24);
             }
             for(int i=first;i<first+12;i++) {
                 bool earned=Stamps.Unlocked(i);
@@ -71,12 +71,32 @@ namespace Sillyeok
         static int PassMenu(NightStamps stats)
         {
             int title=stats.Title-1;
-            if(title<24) return -1;
+            if(title<24 || title>=36) return -1;
             var d=stats.Discoveries;
             for(int id=0;id<NightRecipe.Count;id++) {
                 bool mine=d.Ordered(id,true),peer=d.Ordered(id,false);
                 if(title==24?mine:title==25?peer:title==26?mine && peer:
                     (title==27 || id/NightFindings.MenuPageSize==title-28) && (mine||peer)) return id;
+            }
+            return -1;
+        }
+
+        static int PassKeepsake(NightStamps stats)
+        {
+            int title=stats.Title-1;
+            var d=stats.Discoveries;
+            if(title<36) return -1;
+            if(title<42) {
+                for(int i=0;i<MaskTicket.Suits;i++) {
+                    if(!d.HasSuit(i) || title==37 && !d.HasFit(i,MaskTicket.Backwards) ||
+                        title==38 && !d.HasFit(i,MaskTicket.Giant)) continue;
+                    if(title==39 && !(d.HasFit(i,0) && d.HasFit(i,1) && d.HasFit(i,2))) continue;
+                    return i;
+                }
+            } else for(int i=0;i<NightRibbon.Count;i++) {
+                var note=d.Ribbon(i);
+                if(note.Seen && (title!=42 || note.Self) && (title!=43 || note.Peer) &&
+                    (title!=44 || note.Self && note.Peer)) return i;
             }
             return -1;
         }
@@ -104,20 +124,36 @@ namespace Sillyeok
             b.Words(Roster.Names[hero],149,695,484,73,44,Ink);
             for(int i=0;i<15;i++) b.Box(697,222+i*39,3,21,Indigo,0,.65f);
             b.Badge(740,223,705,108,Ink);
-            int menu=PassMenu(stats);
+            int menu=PassMenu(stats),souvenir=PassKeepsake(stats);
+            bool framed=menu>=0 || souvenir>=0;
             if(menu>=0) {
                 b.Item(NightRecipe.First(menu),807,275,82,1,-9);
                 b.Item(NightRecipe.Second(menu),1378,275,82,1,9);
+            } else if(souvenir>=0 && title<42) {
+                b.Rival(MaskTicket.Boss(souvenir),808,317,98,90,false,rim:2);
+                b.Item(MaskTicket.Family[souvenir]*C.PerFamily+1,1377,275,82,1,9);
+            } else if(souvenir>=0) {
+                b.Item(stats.Discoveries.Ribbon(souvenir).Gift,806,275,85,1,-9);
+                DrawBow(b,souvenir,1379,272,94);
             }
-            b.Words(title<0?"수습 사원":NightStamps.Names[title],menu<0?755:865,224,menu<0?675:455,99,54,Aqua);
+            b.Words(title<0?"수습 사원":NightStamps.Names[title],framed?865:755,224,framed?455:675,99,54,Aqua);
             b.Words("“"+(title<0?"내가 맡은 구역이 어디더라?":NightStamps.Quips[title])+"”",
                 739,343,705,84,31,Ink);
             bool finds=title>=16;
             var d=stats.Discoveries;
-            bool menus=title>=24;
+            bool menus=title>=24 && title<36;
             string[] labels=menus?new[]{"내 메뉴","동료 메뉴","둘 다 발동","비밀 메뉴"}:finds?new[]{"개조 결과","손님 결말","직업병","사고첩"}:new[]{"부업 도장","합작기 단계","보스 격파","검은 표"};
             int[] values=menus?new[]{NightFindings.Sum(d.SelfMenus),NightFindings.Sum(d.PeerMenus),d.Matched,d.MenuCount}:finds?new[]{d.TapeCount,d.GuestCount,d.HabitCount,d.Count}:new[]{stats.JobsDone,stats.Levels,stats.Stages,C.Bits(stats.Black)};
             int[] max=menus?new[]{48,48,48,48}:finds?new[]{40,24,24,NightFindings.Total}:new[]{90,64,30,12};
+            if(title>=42) {
+                labels=new[]{"내 리본","동료 리본","같은 조합","리본 수집"};
+                values=new[]{d.RibbonTypes(1),d.RibbonTypes(2),d.RibbonTypes(3),d.RibbonCount};
+                max=new[]{64,64,64,64};
+            } else if(title>=36) {
+                labels=new[]{"구간","탈 수집","세 결말","착용 결과"};
+                values=new[]{d.VisitedGroups,d.CostumeCount,d.TripleCount,d.FitCount};
+                max=new[]{MaskTicket.Groups,MaskTicket.Suits,MaskTicket.Suits,MaskTicket.Count};
+            }
             for(int i=0;i<4;i++) {
                 float x=746+176*i;
                 b.Box(x,443,162,130,Indigo,4);

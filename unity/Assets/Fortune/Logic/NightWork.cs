@@ -102,6 +102,9 @@ namespace Sillyeok
         // A nibble per seat. Keep the last boss receipt separate: a player
         // can rejoin (or retry saving) during the next, still unpaid district.
         public int WorkRanks, PaidRanks, PaidBlack, PaidGold, PaidVisitors, PaidMenus;
+        // A copy of the settled log. The live turn mask can already include
+        // events from a later, unpaid leg when a disconnected player returns.
+        public int[] PaidMasks=Array.Empty<int>();
         public int FiredMenus {
             get {
                 int mask=0;
@@ -113,11 +116,14 @@ namespace Sillyeok
         public int SignedRanks(int seat) => (PaidRanks>>(seat*4))&15;
         internal void ClearReceipts()
         {
+            PaidMasks=Array.Empty<int>();
             PaidMenus=PaidVisitors=PaidClauses=PaidSignals=PaidMix=PaidGold=PaidBlack=PaidRanks=WorkRanks=0;
         }
         internal void SignWork(Frame s)
         {
             PaidVisitors=Scored?s.Turn?.VisitorMask??0:0;
+            PaidMasks=Scored && Masks && s.Turn?.MaskLog?.Length==MaskTicket.Fits?
+                (int[])s.Turn.MaskLog.Clone():Array.Empty<int>();
             PaidMix=FiredMix;
             PaidMenus=Scored?FiredMenus:0;
             PaidRanks=WorkRanks;
@@ -138,6 +144,14 @@ namespace Sillyeok
         }
         internal bool WorkValid(Frame s)
         {
+            if(PaidMasks?.Length>0) {
+                if(!Scored || !Masks || Settled==0 || PaidMasks.Length!=MaskTicket.Fits ||
+                    s.Turn?.MaskLog?.Length!=MaskTicket.Fits) return false;
+                for(int i=0;i<MaskTicket.Fits;i++) {
+                    int current=s.Turn.MaskLog[i];
+                    if((PaidMasks[i]&~current)!=0 || Settled>Leg && PaidMasks[i]!=current) return false;
+                }
+            }
             if((PaidVisitors&~(s.Turn?.VisitorMask??0))!=0 || (Settled==0 || !Visitors || !Scored) && PaidVisitors!=0) return false;
             if(s.Turn?.Expanded!=true)
                 return WorkDone==0 && WorkSpent==0 && WorkRoll==0 && WorkRanks==0 && PaidRanks==0 && PaidBlack==0 && PaidGold==0;

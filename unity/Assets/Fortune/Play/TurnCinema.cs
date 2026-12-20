@@ -71,6 +71,12 @@ namespace Sillyeok
                     if(fromStamps) {
                         fromStamps=false;
                         Go(Page.Journal);
+                        if(maskList || ribbonList) {
+                            int offset=previous-CurrentReel.Start;
+                            OpenDiscoveries(maskList?4:5,maskList?offset/MaskTicket.Fits:offset);
+                            if(maskList) chosenFit=offset%MaskTicket.Fits;
+                            return;
+                        }
                         if(habitList || visitorList || tapeList || recipeList) {
                             OpenDiscoveries(tapeList?0:visitorList?1:recipeList?3:2,previous-CurrentReel.Start);
                             return;
@@ -90,7 +96,8 @@ namespace Sillyeok
                 } else if(SampleFinished && id=="turnFilmAgain") PlaySample(sample.Index);
                 else if(SampleFinished && id=="turnFilmNext") {
                     int next=sample.Index+1;
-                    int limit=fromStamps && recipeList?CurrentReel.Start+NightRecipe.Count:CurrentReel.End;
+                    int limit=fromStamps && recipeList?CurrentReel.Start+NightRecipe.Count:
+                        fromStamps && ribbonList?CurrentReel.Start+NightRibbon.Count:CurrentReel.End;
                     PlaySample(randomScreening && !fromStamps?scenes.Draw():next>=limit?CurrentReel.Start:next);
                 } else return;
             } else if(page==Page.Cinema) {

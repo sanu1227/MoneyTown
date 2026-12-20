@@ -44,13 +44,13 @@ namespace Sillyeok
             }
         }
 
-        public static string Save(Texture2D page,string folder,bool photo=false,bool comic=false,bool pass=false)
+        public static string Save(Texture2D page,string folder,bool photo=false,bool comic=false,bool pass=false,bool souvenir=false)
         {
             var bytes=page.EncodeToPNG();
             if(bytes==null || bytes.Length==0) throw new IOException("Empty front page");
             Directory.CreateDirectory(folder);
             string time=DateTime.Now.ToString("yyyyMMdd_HHmmss_fff",CultureInfo.InvariantCulture);
-            string name=(pass?"파도랜드_사원증_":comic?"실력겜_블랙박스_":photo?"파도랜드_기념사진_":"파도일보_")+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
+            string name=(souvenir?"파도랜드_사고첩_":pass?"파도랜드_사원증_":comic?"실력겜_블랙박스_":photo?"파도랜드_기념사진_":"파도일보_")+time+"_"+Guid.NewGuid().ToString("N").Substring(0,6)+".png";
             string path=Path.Combine(folder,name);
             string temp=path+".tmp";
             bool created=false;

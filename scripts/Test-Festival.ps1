@@ -40,7 +40,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -121,12 +121,24 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     if(!(Test-FestivalPrevious $kind)) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
+        # The live costume log must still match. Only the side running 0.41
+        # can export the extra receipt. An older host cannot send one.
+        $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($PreviousHost) {
+            if($night.PaidMasks.Count) {throw "Unexpected settled masks from old host in $kind"}
+        } elseif(($night.PaidMasks -isnot [array]) -or ($night.PaidMasks -join ',') -ne ($turn.MaskLog -join ',')) {
+            throw "Lost settled mask log in $kind"
+        }
+        [void]$night.Remove('PaidMasks')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.40\.0\s*$' -Quiet) {
+            if(!$night.Ribbons -or $night.Ties.Length -ne $Players) {throw "Lost ribbon rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Ribbons -isnot [bool] -or $night.Ribbons -or $night.Ties -isnot [array] -or $night.Ties.Count) {
             throw "Unexpected ribbon rules in $kind"
         }
         [void]$night.Remove('Ties')
         [void]$night.Remove('Ribbons')
-        $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
         if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.39\.0\s*$' -Quiet) {
             $pages=if($turn.MaskCount -eq 0){0}else{5}
             if(!$night.Masks -or $turn.MaskLog -isnot [array] -or $turn.MaskLog.Length -ne $pages) {throw "Lost costume rules in $kind"}
@@ -307,7 +319,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -573,7 +585,11 @@ try {
         $fixture2=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v2.json'
         $fixture3=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v3.json'
         $fixture4=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v4.json'
-        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3','legacy4') {
+        $fixture5=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v5.json'
+        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3','legacy5','legacy4') {
+            if($part -eq 'legacy5') {
+                Copy-Item -LiteralPath $fixture5 -Destination $journal -Force
+            }
             if($part -eq 'legacy4') {
                 Copy-Item -LiteralPath $fixture4 -Destination $journal -Force
             }
@@ -588,15 +604,15 @@ try {
                 # Interrupt an isolated QA rewrite after only half a JSON object.
                 # Confirm that a real player can rebuild the book from .bak.
                 if(!(Test-Path -LiteralPath ($journal+'.bak'))) {throw 'No independent backup'}
-                [IO.File]::WriteAllText($journal,'{"Version":5,"Shifts":')
-                [IO.File]::WriteAllText($journal+'.tmp','{"Version":5,"Shifts":0')
+                [IO.File]::WriteAllText($journal,'{"Version":6,"Shifts":')
+                [IO.File]::WriteAllText($journal+'.tmp','{"Version":6,"Shifts":0')
             }
             Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-stamps',$part)) 'night' 80
             $log=Join-Path $out 'night.log'
             $marker=Select-String -LiteralPath $log -Pattern ("^FESTIVAL_PASS_OK "+$part+" ")
             if(!$marker) {throw "Missing journal upgrade check $part"}
             if($part -eq 'upgrade') {
-                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=136 stamps=[1-9][0-9]* titles=36$'
+                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=230 stamps=[1-9][0-9]* titles=48$'
                 if(!$found) {throw 'Missing discovery checks'}
                 Write-Output $found.Line
             }
@@ -610,7 +626,10 @@ try {
         if((Get-FileHash -LiteralPath $fixture4).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v4.bak')).Hash) {
             throw 'Lost original v4 journal'
         }
-        if($result.Version -ne 5 -or $result.Stamps.Discoveries.Visitors -ne 1065297 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
+        if((Get-FileHash -LiteralPath $fixture5).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v5.bak')).Hash) {
+            throw 'Lost original v5 journal'
+        }
+        if($result.Version -ne 6 -or $result.Stamps.Discoveries.Visitors -ne 1065297 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
             (Test-Path -LiteralPath ($journal+'.tmp'))) {throw 'Incomplete journal after repair'}
         if((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v1.bak')).Hash) {
             throw 'Lost original v1 journal'
@@ -619,7 +638,9 @@ try {
             throw 'Lost original v2 journal'
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
-        if($cards.Count -ne 5) {throw 'Expected four staff passes and a menu pass'}
+        if($cards.Count -ne 9 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 2) {
+            throw 'Expected seven staff passes and two unique journal comics'
+        }
         return
     }
     if ($Mode -eq 'Ribbons') {
