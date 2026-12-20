@@ -91,6 +91,36 @@ internal static class NightRooms
                 !shared.State.Night.Carries,"0.23 fallback with broadcasts");
             shared.CarryRules=true;
             Check(!shared.IsValid(),"mismatched shipment room");
+            Request New(bool aware,string code=null)
+            {
+                var p=Hello(true,code);
+                p.SupportsClauses=aware;
+                p.SupportsTraffic=p.SupportsCarry=true;
+                return p;
+            }
+            var invalidInsert=New(true);
+            invalidInsert.SupportsTraffic=false;
+            Check(rooms.Enter(invalidInsert).error!=null,"insert without vehicles");
+            var impossible=New(false);
+            impossible.Waiver=true;
+            Check(rooms.Enter(impossible).error!=null,"old client requests waiver");
+            var both=New(true);
+            both.Party=both.Waiver=true;
+            Check(rooms.Enter(both).error!=null,"two special openings");
+            var trial=New(true);
+            trial.Waiver=true;
+            var manager=rooms.Enter(trial);
+            Check(manager.error==null && rooms.Enter(New(false,manager.player.Code)).error!=null,"reject old waiver visitor");
+            var hearing=rooms.Enter(New(first));
+            var visitor=rooms.Enter(New(!first,hearing.player.Code));
+            rooms.Receive(hearing.player,hearing.id,new Request {Op="waiver",Value=1});
+            rooms.Receive(hearing.player,hearing.id,new Request {Op="ready",Value=1});
+            rooms.Receive(visitor.player,visitor.id,new Request {Op="ready",Value=1});
+            var older=Wire.Decode<Report>(rooms.Snapshot(visitor.player,visitor.id));
+            Check(older.IsValid() && older.Playing && older.TrafficRules && older.State.Night.Traffic &&
+                !older.ClauseRules && !older.State.Night.Clauses && !older.Waiver,"0.25 in either seat");
+            older.ClauseRules=true;
+            Check(!older.IsValid(),"mismatched clause room");
             var noCarry=Hello(true);
             noCarry.SupportsTraffic=true;
             Check(rooms.Enter(noCarry).error!=null,"road without carry");
@@ -124,6 +154,7 @@ internal static class NightRooms
             var group=rooms.Enter(special);
             Check(group.error==null && rooms.Enter(Hello(false,group.player.Code)).error!=null,"host-only show");
         }
+        Check(new Request { Op="waiver",Value=1 }.GuestCommand()==null,"guest cannot sign for everyone");
         Check(new Request { Op="party",Value=1 }.GuestCommand()==null,"guest cannot choose special");
         var r=new Rooms(()=>12345u);
         var create=new Request{Op="create",Protocol=Wire.Protocol,SupportsBlack=true,SupportsTurns=true,Level=5};
@@ -141,8 +172,9 @@ internal static class NightRooms
     {
         CheckVersions();
         int peak=0, snapshots=0;
-        foreach(bool party in new[]{false,true})
+        foreach(int programme in new[]{0,1,2})
         foreach(int size in new[]{2,3,4}) {
+            bool waiver=programme==2,party=programme==1;
             uint state=837142u;
             var rooms=new Rooms(()=>unchecked(++state*2654435761u),size==3?"ABCDEF234567":null);
             var clients=new Rooms.Client[size];
@@ -165,7 +197,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -198,14 +230,28 @@ internal static class NightRooms
             Check(View().Party && View().Seats.All(p=>!p.Ready),"special resets approvals");
             Post(1,"ready",1,turn:level);
             Check(!View().Seats[1].Ready,"delayed approval after show change");
-            if(!party) Special(0,0,run);
-            for(int i=0;i<size;i++) Post(i,"ready",1,turn:Shift.Confirmation(level,party));
+            void Sign(int who,int value,int epoch)
+            {
+                Check(rooms.Receive(clients[who],ids[who],new Request {Op="waiver",Value=value,Run=epoch}),"waiver command");
+            }
+            Post(1,"ready",1,turn:Shift.Confirmation(level,true));
+            Sign(1,1,run); Sign(0,1,run+1); Sign(0,2,run);
+            Check(View().Party && !View().Waiver && View().Seats[1].Ready,"reject late/non-host waiver");
+            Sign(0,1,run);
+            Check(View().Waiver && !View().Party && View().Seats.All(p=>!p.Ready),"replace show and reset approvals");
+            Post(1,"ready",1,turn:Shift.Confirmation(level,true));
+            Check(!View().Seats[1].Ready,"old special approval after signing");
+            if(party) Special(0,1,run);
+            else if(!waiver) Sign(0,0,run);
+            for(int i=0;i<size;i++) Post(i,"ready",1,turn:Shift.Confirmation(level,party,waiver));
             int zones=0;
             for(run=1;run<=5;run++) {
                 var view=View(); var n=view.State.Night;
                 Check(view.Playing && view.Run==run && n.Key==0,"start");
                 Level(0,1);
                 Special(0,party?0:1,run);
+                Sign(0,waiver?0:1,run);
+                Check(view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -239,7 +285,7 @@ internal static class NightRooms
                         Check(View().State.Phase==Phase.Fight,"ready skip");
                         lastKey=n.Key;
                     }
-                    if(!resumed && n.Leg==2 && s.Phase==Phase.Fight) {
+                    if(!resumed && n.Leg==2 && s.Phase==Phase.Fight && (!waiver || n.Boss && s.Turn.Step==TurnStep.Showing)) {
                         var saved=View(1);
                         rooms.Exit(clients[1],ids[1]);
                         for(int j=0;j<31;j++) rooms.Tick();
@@ -258,7 +304,10 @@ internal static class NightRooms
                         request.SupportsSignals=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop packages mid-run");
                         request.SupportsCarry=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop vehicles mid-run");
                         request.SupportsTraffic=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop contracts mid-run");
+                        request.SupportsClauses=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -295,6 +344,9 @@ internal static class NightRooms
                 }
                 Check(requested && opened && resumed && n.Settled==6 && view.CanRegroup,"complete");
                 if(party) Check(n.StreetShows==SignalTicket.All && n.BossShows==SignalTicket.All,"12 shows");
+                if(waiver) Check(n.Signed==ClauseTicket.All && !n.Scored && n.PaidClauses==0,"six bosses signed");
+                var unsigned=View(); unsigned.Waiver=!waiver;
+                Check(!unsigned.IsValid(),"waiver mismatch");
                 var stale=View(); stale.Party=!party;
                 Check(!stale.IsValid(),"party mismatch");
                 var broken=View();
@@ -311,6 +363,6 @@ internal static class NightRooms
             Check(zones==(1<<30)-1 && !View().Playing && View().Code==invite,"regroup");
         }
         Check(peak<32768,"payload");
-        Console.WriteLine($"NIGHT ROOMS PASS | turns, 2-4 players × 5 runs × standard/special, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
+        Console.WriteLine($"NIGHT ROOMS PASS | turns, 2-4 players × 5 runs × standard/special/waiver, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
     }
 }

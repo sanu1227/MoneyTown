@@ -127,6 +127,7 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
+                if(Down(KeyCode.Y)) { journalTab=6; OpenStamps(8); return true; }
                 if(Down(KeyCode.F9)) { journalTab=6; OpenStamps(7); return true; }
                 if(Down(KeyCode.F8)) {
                     if(journalTab!=6 || journalPage!=6) { journalTab=6; OpenStamps(6); }

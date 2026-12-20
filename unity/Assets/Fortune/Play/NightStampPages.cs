@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표","짝짝이","방송"};
+        static readonly string[] StampTabs={"난이도","부업","합작기","검은 표","사원증","금박 표","짝짝이","방송","약관"};
         NightStamps Stamps => Notes.Stamps;
         int stampLeg,stampHero;
         string stampFile;
@@ -27,9 +27,9 @@ namespace Sillyeok
                 if((uint)tab<StampTabs.Length) OpenStamps(tab);
                 return;
             }
-            if(journalPage==7 && id.StartsWith("nightSealShow",StringComparison.Ordinal) &&
-                int.TryParse(id.Substring(13),out int clip) && (uint)clip<SignalTicket.Count*2) {
-                fromStamps=true; PlaySample(TurnSample.SignalStart+clip); return;
+            if((journalPage==7 || journalPage==8) && id.StartsWith("nightSealShow",StringComparison.Ordinal) &&
+                int.TryParse(id.Substring(13),out int clip) && (uint)clip<(journalPage==8?ClauseTicket.Count:SignalTicket.Count)*2) {
+                fromStamps=true; PlaySample((journalPage==8?TurnSample.ClauseStart:TurnSample.SignalStart)+clip); return;
             }
             if(journalPage==6) {
                 if(id.StartsWith("nightSealHead",StringComparison.Ordinal)) {
@@ -73,9 +73,9 @@ namespace Sillyeok
             for(int i=0;i<StampTabs.Length;i++) {
                 string count=i==0?Stamps.ClearedShifts+" / 6":i==1?Stamps.JobsDone+" / 90":
                     i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":i==4?Stamps.UnlockedCount+" / "+NightStamps.Titles:
-                    i==5?C.Bits(Stamps.Gold)+" / 4":i==6?Stamps.GearCount+" / 64":C.Bits(Stamps.Broadcasts)+" / 6";
-                Button("nightSealPage"+i,StampTabs[i]+"   "+count,197+i*152,201,146,56,
-                    journalPage==i?Aqua:Indigo,19);
+                    i==5?C.Bits(Stamps.Gold)+" / 4":i==6?Stamps.GearCount+" / 64":C.Bits(i==7?Stamps.Broadcasts:Stamps.Clauses)+" / 6";
+                Button("nightSealPage"+i,StampTabs[i]+"  "+count,197+i*135,201,130,56,
+                    journalPage==i?Aqua:Indigo,18);
             }
             switch(journalPage) {
                 case 0: ShiftRecords(); break;
@@ -85,7 +85,7 @@ namespace Sillyeok
                 case 4: StaffTitles(); break;
                 case 5: GoldGallery(false,true); break;
                 case 6: GearStamps(); break;
-                case 7: BroadcastCards(false,true); break;
+                case 7: case 8: InsertCards(journalPage==8,false,true); break;
             }
         }
 

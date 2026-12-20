@@ -5,7 +5,7 @@ namespace Sillyeok
     // Reconstruct the strip from a resolved contact. No new random draw, no
     // arbitrary chat text and no dependence on the client's replay clock.
     public enum Gag { None, Dodged, RivalMedic, Friend, Self, Duo, FreeCare,
-        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery, Traffic }
+        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery, Traffic, Clause }
 
     [Serializable]
     public struct Outtake
@@ -20,6 +20,7 @@ namespace Sillyeok
                 if(Vehicle>0) return Gag.Traffic;
                 if(Parcel>0) return Gag.Delivery;
                 if(Ride>0) return Gag.Boarding;
+                if(ClauseTicket.Is(Stub)) return Gag.Clause;
                 if(SignalTicket.Is(Stub)) return Gag.Broadcast;
                 if(From>=0 && To>=0 && Left==0 && Delta<0)
                     return From==To?Gag.Oops:Gag.Fired;
@@ -52,6 +53,11 @@ namespace Sillyeok
                 if(Parcel>0) score+=390;
                 if(Ride>0) score+=175;
                 if(BlackTicket.Is(Stub)) score+=42;
+                if(ClauseTicket.Is(Stub)) {
+                    score+=600;
+                    if(From<0 && Stub!=ClauseTicket.Captain && Stub!=ClauseTicket.Copy) score+=180;
+                    if(From>=0 && (Stub==ClauseTicket.Captain || Stub==ClauseTicket.Copy)) score+=180;
+                }
                 if(SignalTicket.Is(Stub)) {
                     score+=210;
                     // Prefer the actual incident over an incidental refill.
@@ -84,10 +90,12 @@ namespace Sillyeok
             int ride=s.Night!=null && s.Night.Mounted(h)?s.Night.StuntId+1:0;
             // A broadcast strip depicts an employee's own card. Do not put
             // the presenter's words in the mouth of a follower or the rival.
+            bool signed=ClauseTicket.Is(t.Stub);
+            if(signed && h.Order!=0) return;
             bool aired=SignalTicket.Is(t.Stub);
             if(aired && (a<0 || h.Order!=0)) return;
             int parcel=NightCarry.Is(h.Source-1)?h.Source-NightCarry.Start:0;
-            bool jumped=!aired && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
+            bool jumped=!signed && !aired && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
             int speaker=jumped?b:a>=0?a:b;
             int unit=-1,others=0;
             if(s.Night!=null && !s.Night.Boss && (a<0 || b<0)) {
@@ -133,7 +141,8 @@ namespace Sillyeok
                 var c=t.Cuts[i];
                 if(c.Turn<1 || c.Turn>=previous || c.Number<1 || c.Number>c.Turn ||
                     (uint)c.Round>previousRound || c.At<1 || c.At>=previousAt ||
-                    c.Stub<=0 || c.Stub==TurnTable.Tickets || c.Stub>(s.Night?.Signals==true?SignalTicket.Last:t.Gold?GoldTicket.Last:BlackTicket.Last) ||
+                    c.Stub<=0 || c.Stub==TurnTable.Tickets || c.Stub>(s.Night?.Clauses==true?ClauseTicket.Last:s.Night?.Signals==true?SignalTicket.Last:t.Gold?GoldTicket.Last:BlackTicket.Last) ||
+                    ClauseTicket.Is(c.Stub) && (!t.SeenClause(c.Stub) || c.Speak!=(c.From>=0?c.From:c.To) || c.Combo!=0) ||
                     SignalTicket.Is(c.Stub) && (!t.SeenSignal(c.Stub) || c.From<0 || c.Speak!=c.From || c.Combo!=0) ||
                     GoldTicket.Is(c.Stub) && (t.GoldMask&(1<<(c.Stub-GoldTicket.First)))==0 ||
                     c.From< -1 || c.From>=s.Count || c.To< -1 || c.To>=s.Count ||

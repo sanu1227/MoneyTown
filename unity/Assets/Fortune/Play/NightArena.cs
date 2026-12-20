@@ -130,13 +130,18 @@ namespace Sillyeok
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
             } else if(beat.Landed && beat.Age<13 && (TurnFight || h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
                 string from=h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
-                string what=h.Combo>0?DamageLabel(h):h.Double?"두 배":TurnFight && h.Order==0 && h.Source==0 && h.Partner<0 && h.Verb>=5?
+                string what=ClauseHit(h)?ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First]:h.Combo>0?DamageLabel(h):h.Double?"두 배":TurnFight && h.Order==0 && h.Source==0 && h.Partner<0 && h.Verb>=5?
                     Gestures[h.Verb-5]:DamageLabel(h);
                 line=(h.Order>0?(h.Order+1)+"연쇄    ":"")+from+"   "+what+"   ›   "+SideName(h)+" "+StrikeValue(h);
                 if(Street && n.Pack.Trail[beat.Index].Spill!=0)
                     line=from+"    "+(h.Partner>=0?"합동기":h.Double?"두 배":"줄폭죽")+"   ·   "+
                         (C.Bits(n.Pack.Trail[beat.Index].Spill)+1)+"마리    총 피해 "+(-h.Delta);
                 accent=h.Blunder?0xff9481:Aqua;
+            } else if(!Replay && wind>0 && game.Streak==0 && game.Cause!=Technique.Overtime &&
+                ClauseTicket.Is(game.Turn?.Stub??0) && game.Turn.Step==TurnStep.Acting) {
+                string issuer=Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting):NameOf(game.Actor);
+                line=issuer+"   /   "+ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First]+" 결재 중";
+                accent=ClauseHues[game.Turn.Stub-ClauseTicket.First];
             } else if(!Replay && game.Spotlight && wind>0) {
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
                     game.Cause==Technique.Overtime?(BlackTicket.Ends(game.Turn?.Stub??0)?"검은 표    판정 확정":"연장전!    마지막 한 방"):
@@ -157,7 +162,9 @@ namespace Sillyeok
         void NightProjectile(HitBeat beat,Vector2 from,Vector2 to)
         {
             var h=beat.Hit;
-            if(h.From<0 || feedback==0 || beat.Age>=1.2f || beat.FlightProgress<=0) return;
+            if(feedback==0 || beat.Age>=1.2f || beat.FlightProgress<=0) return;
+            if(ClauseHit(h)) { FlyStamp(beat,from,to); return; }
+            if(h.From<0) return;
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
             if(NightCarry.Is(code)) { FlyCase(beat,to); return; }

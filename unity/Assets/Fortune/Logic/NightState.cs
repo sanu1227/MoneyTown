@@ -114,7 +114,7 @@ namespace Sillyeok
             if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
             if(Carries) copy.Cases=Array.ConvertAll(Cases,p=>p.Copy());
             copy.Pack=new NightPack();
-            copy.PaidSignals=copy.PaidMix=copy.PaidGold=copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;
+            copy.PaidClauses=copy.PaidSignals=copy.PaidMix=copy.PaidGold=copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;
             copy.Reset();
             return copy;
         }

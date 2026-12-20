@@ -106,6 +106,16 @@ namespace Sillyeok
                 CheckThat(SampleFinished && game.Team==0 && Stamps.Broadcasts==0,"sample doesn't count");
                 Select("turnFilmList"); yield return end;
                 CheckThat(journalPage==7 && Notes.Shifts==108,"back to broadcasts");
+                Select("nightSealPage8"); yield return end;
+                Shot("pass-fineprint");
+                Select("nightSealShow7"); yield return end;
+                CheckThat(sample.Clause && sample.Index==TurnSample.ClauseStart+7 && !Trip.Boss,"from clause stamps");
+                Select("turnHop"); limit=800;
+                while(!SampleFinished && --limit>0) local.Tick();
+                yield return end;
+                CheckThat(SampleFinished && game.Team==0 && Stamps.Clauses==0,"practice signature not saved");
+                Select("turnFilmList"); yield return end;
+                CheckThat(journalPage==8 && Notes.Shifts==108,"back to fine print");
                 Select("nightSealPage4"); yield return end;
                 for(int i=0;i<NightStamps.Titles;i++) { Select("nightIndex"+i); yield return end; }
                 Select("nightIndex12"); yield return end;

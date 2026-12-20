@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -12,6 +12,7 @@ param(
     [switch]$FullMatch,
     [switch]$Expedition,
     [switch]$Special,
+    [switch]$Waiver,
     [string]$PreviousQA,
     [switch]$PreviousHost,
     [ValidatePattern('^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$')][string]$SavePrefixes,
@@ -24,12 +25,13 @@ if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
     throw 'Regroup requires Network or All with FullMatch'
 }
-if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or ($PreviousQA -and $Special))) {
+if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or ($PreviousQA -and ($Special -or $Waiver)))) {
     throw 'Use Expedition with Network. The optional Special needs current clients.'
 }
 if($Special -and !$Expedition) {throw 'Use Special with Expedition'}
-$currentBuild='0.25.0'
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0')
+if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition and without Special'}
+$currentBuild='0.26.0'
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0')
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -102,6 +104,24 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        foreach($k in 'ClauseCount','ClauseMask','Proof') {
+            if($turn[$k] -isnot [long] -or $turn[$k] -ne 0){throw "Unexpected $k in $kind"}
+            [void]$turn.Remove($k)
+        }
+        foreach($k in 'PaidClauses','Signed') {
+            if($night[$k] -isnot [long] -or $night[$k] -ne 0){throw "Unexpected $k in $kind"}
+            [void]$night.Remove($k)
+        }
+        foreach($k in 'Clauses','Waiver') {
+            if($night[$k] -isnot [bool] -or $night[$k]){throw "Unexpected $k in $kind"}
+            [void]$night.Remove($k)
+        }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.25\.0\s*$' -Quiet) {
+            if(!$night.Traffic -or $night.Passes.Count -ne 3 -or !$night.Carries -or $night.Cases.Count -ne 5) {
+                throw "Shared traffic missing in $kind"
+            }
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         Remove-FestivalEmptyCutField $turn 'Vehicle' $kind
         if($night.Traffic -isnot [bool] -or $night.Traffic -or
             $night.Passes -isnot [array] -or $night.Passes.Count -ne 0) {throw "Unexpected vehicle in $kind"}
@@ -149,13 +169,13 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # A 0.18 host or guest negotiates the older turn table. Check and
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
-            foreach($key in 'SignalCount','SignalMask') {
+            foreach($key in 'SignalCount','SignalMask','ClauseCount','ClauseMask','Proof') {
                 if(!$turn.Contains($key) -and (Test-FestivalPrevious $kind)){continue}
                 if($turn[$key] -isnot [long] -or $turn[$key] -ne 0){throw "Unexpected $key in $kind"}
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22|23|24)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22|23|24|25)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -167,7 +187,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 }
                 [void]$turn.Remove('Gold')
             }
-            if ($hasBlack -and !(Test-FestivalPrevious $kind)) { Remove-FestivalEmptyCutField $turn 'Vehicle' $kind }
+            if ($hasBlack -and $turn.Cuts.Count -gt 0 -and $turn.Cuts[0].Contains('Vehicle')) { Remove-FestivalEmptyCutField $turn 'Vehicle' $kind }
             if ($hasBlack) {
                 if ($turn.Expanded -ne $true) { throw "Missing shared black tickets on $kind" }
                 foreach($cut in $turn.Cuts) {
@@ -252,7 +272,7 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
     if ($PreviousQA -and $Mode -eq 'Network') {
         $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { @('0.22.0','0.23.0','0.24.0') } else { $priorBuilds }
+        $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { @('0.22.0','0.23.0','0.24.0','0.25.0') } else { $priorBuilds }
         if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
             throw "Unexpected player version in $Kind"
         }
@@ -306,6 +326,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -in 'Waiver','All') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-waiver','yes')) 'turns' 200
+        $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_WAIVER_OK signs=6 recording=0'
+        if(!$proved) { throw 'Missing six boss signatures' }
+        Write-Output $proved.Line
+        if($Mode -eq 'Waiver') { return }
+    }
     if ($Mode -in 'Broadcast','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-broadcast','yes')) 'turns' 200
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BROADCAST_OK street=6 boss=6 recording=0'
@@ -315,7 +342,7 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=303 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=315 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -448,12 +475,19 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip','StuntClip','SignalClip') {
+    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
         $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -eq 'NightClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
+        if ($Mode -eq 'ClauseClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_CLAUSECLIP_OK frames=(\d+) episodes=3 hits='
+            if(!$evidence){throw 'Incomplete contract showcase'}
+            $expected=[int]$evidence.Matches[0].Groups[1].Value
+            if($expected -lt 1500 -or $expected -gt 6000){throw "Unexpected contract clip $expected"}
+            Write-Output $evidence.Line
+        }
         if ($Mode -eq 'SignalClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_SIGNALCLIP_OK frames=(\d+) episodes=3 hits='
             if(!$evidence){throw 'Incomplete broadcast showcase'}
@@ -557,6 +591,7 @@ try {
             $common=@('--festival-port',$port,'--festival-people',$Players)
         }
         if ($Expedition) { $common+=@('--festival-night','yes') }
+        if ($Waiver) { $common+=@('--festival-waiver','yes') }
         if ($Special) { $common+=@('--festival-broadcast','yes') }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
@@ -603,6 +638,13 @@ try {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
                 if(!$expeditionState.Carries -or $expeditionState.Cases.Count -ne 5) {throw 'Missing luggage'}
+                if(!$expeditionState.Clauses -or $expeditionState.Waiver -ne [bool]$Waiver) {throw 'Missing contract agreement'}
+                if($Waiver) {
+                    if($expeditionState.Party -or $expeditionState.Signed -ne 63 -or $expeditionState.PaidClauses -ne 0) {
+                        throw 'Invalid signing history'
+                    }
+                    Write-Output "Matched six signatures without archival records on $Players clients."
+                }
                 if(!$expeditionState.Traffic -or $expeditionState.Passes.Count -ne 3) {throw 'Missing vehicle lanes'}
                 $driven=@($expeditionState.Passes | Where-Object At -GT 0).Count
                 Write-Output "Matched 3 final district vehicle logs ($driven crossed) on $Players clients."

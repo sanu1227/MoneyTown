@@ -5,16 +5,18 @@ namespace Sillyeok
     public sealed partial class Match
     {
         readonly uint turnSeed;
-        DrawBag wheel, tricks, broadcasts;
+        DrawBag wheel, tricks, broadcasts, inserts;
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
             if(party && (s.Night==null || !expanded || !gold || !stunts || !mix || !signals))
                 throw new ArgumentException("party requires a current expedition");
+            if(waiver && (party || s.Night==null || !expanded || !gold || !stunts || !mix || !signals || !carry || !traffic || !clauses))
+                throw new ArgumentException("waiver requires a current non-broadcast expedition");
             wheel=new DrawBag(turnSeed^0xb8f310a1u);
             tricks=new DrawBag(turnSeed^0x053a2b79u);
             if(!Shift.Valid(level) || (!expanded && level!=0)) throw new ArgumentOutOfRangeException(nameof(level));
@@ -27,6 +29,9 @@ namespace Sillyeok
                 s.Night.Party=party;
                 s.Night.Carries=s.Night.Signals && carry;
                 s.Night.Traffic=s.Night.Carries && traffic;
+                s.Night.Clauses=s.Night.Traffic && clauses;
+                s.Night.Waiver=waiver;
+                if(s.Night.Clauses) inserts=ClauseTicket.Insert(turnSeed);
                 if(s.Night.Traffic) {
                     if(s.Night.Passes.Length==0) s.Night.Passes=new RoadPass[3];
                     night.RoadSeed(turnSeed);
@@ -136,6 +141,7 @@ namespace Sillyeok
                 t.Stub=t.Gold?GoldTicket.Ticket(wheel.Pick(GoldTicket.Range)):
                     t.Expanded?BlackTicket.Ticket(wheel.Pick(BlackTicket.Range)):1+wheel.Pick(TurnTable.Tickets);
                 if(broadcasts!=null) t.Stub=SignalTicket.Deal(s.Night,broadcasts,t.Stub,t.Number==1);
+                if(inserts!=null) t.Stub=ClauseTicket.Deal(s.Night,inserts,t.Stub,t.Number==1);
                 if(GoldTicket.Is(t.Stub)) t.StandIn=t.Stub==GoldTicket.Double?1+tricks.Pick(s.Count):0;
                 if(BlackTicket.Focus(t.Stub)) t.Star=tricks.Pick(s.Count);
                 t.Record(s.RoundKey);

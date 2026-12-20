@@ -1082,7 +1082,8 @@ namespace Sillyeok
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
             if(kind=="turns") {
-                if(Arg("broadcast")=="yes") yield return CheckBroadcasts();
+                if(Arg("waiver")=="yes") yield return CheckWaiver();
+                else if(Arg("broadcast")=="yes") yield return CheckBroadcasts();
                 else yield return CheckTurns();
             } else if(kind=="night") {
                 if(Arg("streets")=="yes") yield return CheckStreets();
@@ -1119,7 +1120,8 @@ namespace Sillyeok
                 PlayerPrefs.Save();
                 Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
             } else if(kind=="clip") {
-                if(Arg("signalclip")=="yes") yield return RecordSignals();
+                if(Arg("clauseclip")=="yes") yield return RecordSignals(true);
+                else if(Arg("signalclip")=="yes") yield return RecordSignals();
                 else if(Arg("stuntclip")=="yes") yield return RecordStunts();
                 else if(Arg("goldclip")=="yes") yield return RecordGold();
                 else if(Arg("nightclip")=="yes") yield return RecordNight();

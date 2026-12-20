@@ -77,56 +77,61 @@ namespace Sillyeok
             ui.Words(party?"첫 길용과 보스전용 표가 6장씩 있어. 뽑은 표는 다시 넣지 않아.":
                 "198번을 뽑으면 50만 장 중 6장에 방송이 들어 있어. 종류당 0.000001%, 여섯 종류 합쳐 0.000006%.",
                 68,118,1475,56,23,Milk,Left);
-            BroadcastCards(false,false);
+            InsertCards(false,false,false);
             string footer=party?"특집 외 턴은 정규 확률   ·   특집 원정은 수첩과 보상에서 제외돼.":
                 "사건은 한 턴 동안 우리 카드와 합동기에 적용돼. 자석과 방어막은 그 뒤에 작동해.";
             ui.Words(footer,67,804,1040,65,22,Aqua,Left);
             ui.Words(network?game.Picking?"선택 "+game.Turn.Seconds+"초 남음":"온라인 진행 중":"F2   닫기",1105,804,430,65,23,Sun,Right);
         }
 
-        void BroadcastCards(bool cinema,bool stamps)
+        void InsertCards(bool clauses,bool cinema,bool stamps)
         {
-            bool party=!cinema && !stamps && Trip.Party;
+            bool inGame=!cinema && !stamps;
+            bool party=inGame && !clauses && Trip.Party;
             float top=stamps?332:cinema?204:187;
             float gap=stamps?175:201;
             float height=gap-15;
             if(cinema) {
-                ui.Words("방송 사고 6종   ·   한 턴에 각각 1억 분의 1",66,137,760,57,26,Sun,Left);
-                ui.Words("같은 사고, 다른 결말. 옆의 두 얼굴을 눌러 봐.",818,137,714,57,24,Milk,Right);
+                ui.Words(clauses?"깨알 약관 6종   ·   한 턴에 각각 10억 분의 1":"방송 사고 6종   ·   한 턴에 각각 1억 분의 1",66,137,760,57,26,Sun,Left);
+                ui.Words("한 장에 두 편씩. 옆의 얼굴을 누르면 시작해.",818,137,714,57,24,Milk,Right);
             }
             if(stamps) {
-                ui.Words("방송 사고    /    정규 원정에서 만난 뒤 구간 정산 시 도장이 찍혀.",
+                ui.Words((clauses?"깨알 약관":"방송 사고")+"    /    정규 원정에서 만난 뒤 구간 정산 시 도장이 찍혀.",
                     62,265,977,58,23,Milk,Left);
-                ui.Words("특집과 시연은 기록 제외",1075,265,455,58,22,Aqua,Right);
+                ui.Words("특집·체험·시연은 기록 제외",1075,265,455,58,22,Aqua,Right);
             }
             for(int i=0;i<6;i++) {
                 float x=57+i%2*752,y=top+i/2*gap;
-                int color=BroadcastColors[i],bit=1<<i;
-                bool signed=stamps?(Stamps.Broadcasts&bit)!=0:!cinema && (game.Turn.SignalMask&bit)!=0;
+                int color=clauses?ClauseHues[i]:BroadcastColors[i],bit=1<<i;
+                int ticket=clauses?ClauseTicket.First+i:SignalTicket.First+i;
+                int mask=stamps?(clauses?Stamps.Clauses:Stamps.Broadcasts):
+                    inGame?(clauses?game.Turn.ClauseMask:game.Turn.SignalMask):0;
+                bool signed=(mask&bit)!=0;
                 ui.Box(x+3,y+6,735,height,Ink,12);
                 ui.Box(x,y,735,height,Milk,12);
                 ui.Box(x+6,y+6,111,height-12,color,10);
-                ui.Words(SignalTicket.Number(SignalTicket.First+i),x+10,y+9,104,45,23,Ink);
+                ui.Words(TurnTable.Number(ticket),x+10,y+9,104,45,23,Ink);
                 float mid=y+height*.57f;
-                ui.Prop(BroadcastArt[i],new Vector2(x+59,mid+10),81,81,-10);
-                ui.Words(SignalTicket.Names[i],x+134,y+8,326,55,31,Ink,Left);
-                ui.Words(BroadcastText[i],x+134,y+56,354,height-63,20,Indigo,Left);
+                ui.Prop(clauses?ClauseArt[i]:BroadcastArt[i],new Vector2(x+59,mid+10),81,81,-10);
+                ui.Words(TurnTable.Name(null,ticket),x+134,y+8,326,55,31,Ink,Left);
+                ui.Words(clauses?ClauseText[i]:BroadcastText[i],x+134,y+56,354,height-63,20,Indigo,Left);
                 if(stamps && signed) {
                     ui.Badge(x+365,y+18,102,32,Berry,7);
                     ui.Words("목격",x+365,y+16,102,34,18,White);
                 }
                 if(cinema || stamps) {
                     for(int j=0;j<2;j++) {
-                        int id=i*2+j,index=TurnSample.SignalStart+id;
+                        int id=i*2+j,index=(clauses?TurnSample.ClauseStart:TurnSample.SignalStart)+id;
                         float a=x+498+j*113;
                         bool hit=Area(stamps?"nightSealShow"+id:"turnFilmPick"+index,a,y+10,107,height-20);
                         ui.Box(a,y+10,106,height-20,hit?Sun:Ink,7);
                         float face=stamps?75:87;
                         ui.Portrait(j==0,TurnSample.Performer(index),a+53-face/2,y+18,face,j==1);
-                        ui.Words(TurnSample.Boss(index)?"막차":"첫 길",a+2,y+height-77,102,29,17,hit?Ink:color);
-                        ui.Words(BroadcastPairs[id],a+1,y+height-50,104,33,19,hit?Ink:White);
+                        ui.Words(TurnSample.Boss(index)?"막차":clauses?"일반전":"첫 길",a+2,y+height-77,102,29,17,hit?Ink:color);
+                        ui.Words(clauses?ClausePairs[id]:BroadcastPairs[id],a+1,y+height-50,104,33,19,hit?Ink:White);
                     }
-                } else if(party) {
+                } else if(clauses && Trip.Waiver) SignatureStatus(x+501,y+37,bit,color);
+                else if(party) {
                     for(int j=0;j<2;j++) {
                         bool used=((j==0?Trip.StreetShows:Trip.BossShows)&bit)!=0;
                         float a=y+27+j*70;
@@ -136,8 +141,8 @@ namespace Sillyeok
                     }
                 } else {
                     ui.Box(x+500,y+34,207,117,Ink,11);
-                    ui.Words(SignalTicket.Rate,x+503,y+40,202,53,28,color);
-                    ui.Words(signed?"이번 원정에 등장":"1억 분의 1",x+501,y+89,206,51,19,White);
+                    ui.Words(TurnTable.Rate(ticket),x+503,y+40,202,53,clauses?25:28,color);
+                    ui.Words(signed?"이번 원정에 등장":clauses?"10억 분의 1":"1억 분의 1",x+501,y+89,206,51,19,White);
                 }
             }
         }

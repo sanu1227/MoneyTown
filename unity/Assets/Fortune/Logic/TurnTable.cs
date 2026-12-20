@@ -3,7 +3,7 @@ using System;
 namespace Sillyeok
 {
     public enum TurnStep { None, Picking, Spinning, Showing, Acting, Landing }
-    public enum Surprise { Normal, Lucky, Unlucky, Odd, Ride, Black, Gold, Signal }
+    public enum Surprise { Normal, Lucky, Unlucky, Odd, Ride, Black, Gold, Signal, Clause }
 
     // The 200 equally likely stubs are the single source for the printed ranges,
     // the relay and both forecasts. Two faces for each ride, one per side.
@@ -11,11 +11,11 @@ namespace Sillyeok
     {
         public const int Tickets=200, Rare=12, RideFace=20, LastRide=Rare+RideFace*2;
         public const int Spin=7, Landing=12, OnlineSeconds=8;
-        public static Surprise Kind(int stub) => SignalTicket.Is(stub)?Surprise.Signal:GoldTicket.Is(stub)?Surprise.Gold:BlackTicket.Is(stub)?Surprise.Black:stub<1 || stub>LastRide?Surprise.Normal:
+        public static Surprise Kind(int stub) => ClauseTicket.Is(stub)?Surprise.Clause:SignalTicket.Is(stub)?Surprise.Signal:GoldTicket.Is(stub)?Surprise.Gold:BlackTicket.Is(stub)?Surprise.Black:stub<1 || stub>LastRide?Surprise.Normal:
             stub<=4?Surprise.Lucky:stub<=8?Surprise.Unlucky:stub<=Rare?Surprise.Odd:Surprise.Ride;
         public static bool GoodRide(int stub) => stub>Rare && stub<=Rare+RideFace;
-        public static int Duration(int stub) => SignalTicket.Is(stub)?123:GoldTicket.Is(stub)?144:BlackTicket.Is(stub)?(stub>=209?91:70):stub<=Rare?46:stub<=LastRide?24:4;
-        public static readonly string[] Categories={"보통","대박","쪽박","기묘","장치","검은 표","금박 표","방송 사고"};
+        public static int Duration(int stub) => ClauseTicket.Is(stub)?147:SignalTicket.Is(stub)?123:GoldTicket.Is(stub)?144:BlackTicket.Is(stub)?(stub>=209?91:70):stub<=Rare?46:stub<=LastRide?24:4;
+        public static readonly string[] Categories={"보통","대박","쪽박","기묘","장치","검은 표","금박 표","방송 사고","깨알 약관"};
         public static readonly string[] Names={
             "", "퇴근 도장","평생 이용권","백발백중","안전 요원",
             "체력 압류","무한 리필","전원 자폭","철벽 서비스",
@@ -48,10 +48,10 @@ namespace Sillyeok
             "적 맨 마지막, 합동기 가득", "적 맨 처음, 합동기 0"
         };
         public static string RideRule(Frame s,bool good) => RideRules[(Zone(s)/5)*2+(good?0:1)];
-        public static string Number(int stub) => SignalTicket.Is(stub)?SignalTicket.Number(stub):GoldTicket.Is(stub)?GoldTicket.Number(stub):BlackTicket.Number(stub);
-        public static string Rate(int stub) => SignalTicket.Is(stub)?SignalTicket.Rate:GoldTicket.Is(stub)?GoldTicket.Rate:BlackTicket.Rate(stub);
-        public static string Name(Frame s,int stub) => SignalTicket.Is(stub)?SignalTicket.Names[stub-SignalTicket.First]:GoldTicket.Is(stub)?GoldTicket.Names[stub-GoldTicket.First]:BlackTicket.Is(stub)?BlackTicket.Names[stub-BlackTicket.First]:stub<1 || stub>LastRide?"보통":stub<=Rare?Names[stub]:RideName(s);
-        public static string Rule(Frame s,int stub) => SignalTicket.Is(stub)?SignalTicket.Rules[stub-SignalTicket.First]:GoldTicket.Is(stub)?GoldTicket.Rules[stub-GoldTicket.First]:BlackTicket.Is(stub)?BlackTicket.Rules[stub-BlackTicket.First]:stub<1 || stub>LastRide?"기본 확률대로 진행":stub<=Rare?Rules[stub]:
+        public static string Number(int stub) => ClauseTicket.Is(stub)?ClauseTicket.Number(stub):SignalTicket.Is(stub)?SignalTicket.Number(stub):GoldTicket.Is(stub)?GoldTicket.Number(stub):BlackTicket.Number(stub);
+        public static string Rate(int stub) => ClauseTicket.Is(stub)?ClauseTicket.Rate:SignalTicket.Is(stub)?SignalTicket.Rate:GoldTicket.Is(stub)?GoldTicket.Rate:BlackTicket.Rate(stub);
+        public static string Name(Frame s,int stub) => ClauseTicket.Is(stub)?ClauseTicket.Names[stub-ClauseTicket.First]:SignalTicket.Is(stub)?SignalTicket.Names[stub-SignalTicket.First]:GoldTicket.Is(stub)?GoldTicket.Names[stub-GoldTicket.First]:BlackTicket.Is(stub)?BlackTicket.Names[stub-BlackTicket.First]:stub<1 || stub>LastRide?"보통":stub<=Rare?Names[stub]:RideName(s);
+        public static string Rule(Frame s,int stub) => ClauseTicket.Is(stub)?ClauseTicket.Rules[stub-ClauseTicket.First]:SignalTicket.Is(stub)?SignalTicket.Rules[stub-SignalTicket.First]:GoldTicket.Is(stub)?GoldTicket.Rules[stub-GoldTicket.First]:BlackTicket.Is(stub)?BlackTicket.Rules[stub-BlackTicket.First]:stub<1 || stub>LastRide?"기본 확률대로 진행":stub<=Rare?Rules[stub]:
             RideRule(s,GoodRide(stub));
 
         // Never finish a fight without a hit. Only visible living enemies
@@ -112,6 +112,7 @@ namespace Sillyeok
             if(BlackTicket.Is(stub)) BlackTicket.Open(s);
             if(GoldTicket.Is(stub)) GoldTicket.Open(s);
             if(SignalTicket.Is(stub)) SignalTicket.Open(s);
+            if(ClauseTicket.Is(stub)) ClauseTicket.Open(s);
             t.TeamChange=s.Team-team; t.FoeChange=s.Enemy-foes; t.PowerChange=s.Charge-charge;
         }
 
@@ -121,6 +122,7 @@ namespace Sillyeok
             int stub=t.Stub;
             // Only ordinary turns inherit the gold card rule. Other events
             // resolve in full, and unused work punches stay available.
+            if(ClauseTicket.Is(stub)) { ClauseTicket.Card(s,bag,ref target,ref value); return; }
             if(SignalTicket.Is(stub)) { SignalTicket.Card(s,bag,ref target,ref value); return; }
             if(GoldTicket.Applies(t)) { GoldTicket.Card(s,bag,ref target,ref value); return; }
             // Other players' card choices, timing and movement never consume this stream.

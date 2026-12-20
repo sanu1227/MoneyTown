@@ -7,7 +7,7 @@ namespace Sillyeok
     [Serializable]
     public sealed class NightStamps
     {
-        public int Black, Gold, Broadcasts, Title;
+        public int Black, Gold, Broadcasts, Clauses, Title;
         public int[] Jobs, Contracts, Trips, Exits, Bosses, SelfGear, PeerGear;
 
         public static NightStamps Blank() => new NightStamps {
@@ -110,7 +110,7 @@ namespace Sillyeok
         {
             if(Jobs?.Length!=30 || Contracts?.Length!=16 || Trips?.Length!=Shift.Count ||
                 Exits?.Length!=Shift.Count || Bosses?.Length!=Shift.Count ||
-                (uint)Broadcasts>SignalTicket.All || (uint)Gold>=(1<<GoldTicket.Count) || (uint)Black>=(1<<BlackTicket.Count)) return false;
+                (uint)Clauses>ClauseTicket.All || (uint)Broadcasts>SignalTicket.All || (uint)Gold>=(1<<GoldTicket.Count) || (uint)Black>=(1<<BlackTicket.Count)) return false;
             if(SelfGear?.Length!=4 || PeerGear?.Length!=4) return false;
             for(int head=0;head<4;head++) if((uint)Combined(head)>65535) return false;
             // One loadout per seat and run. No one has shoes before boss four.
@@ -150,6 +150,7 @@ namespace Sillyeok
             Black|=n.Settled>n.Leg?s.Turn.BlackMask:n.PaidBlack;
             Gold|=n.PaidGold;
             Broadcasts|=n.PaidSignals;
+            Clauses|=n.PaidClauses;
             if(n.Settled==6) {
                 Trips[level]++;
                 if((n.Victories&(1<<23))!=0) Exits[level]++;

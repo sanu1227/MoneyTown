@@ -44,10 +44,42 @@ namespace Sillyeok
             return Clip("방송 사고 "+scene,s);
         }
 
+        // Snap, ink pad and wooden desk. The return sound varies with
+        // the form: time clock, pile-up, till, heart, copier and gavel.
+        static void Desk(float[] s,float at,float strength)
+        {
+            Note(s,at,106,.29f,.33f*strength,1);
+            Note(s,at+.014f,223,.13f,.19f*strength,3);
+            Note(s,at+.096f,361,.063f,.12f*strength,3);
+        }
+        static AudioClip StampCue(int code)
+        {
+            var s=new float[Hz];
+            Desk(s,0,1);
+            switch(code) {
+                case 0:
+                    Note(s,.114f,1047,.57f,.25f,2); Note(s,.213f,1568,.59f,.18f,2); break;
+                case 1:
+                    Desk(s,.17f,.72f); Note(s,.21f,54,.54f,.34f,1); break;
+                case 2:
+                    for(int i=0;i<4;i++) Note(s,.107f+i*.061f,1318-163*i,.33f,.19f,2);
+                    break;
+                case 3:
+                    Note(s,.1f,746,.149f,.22f); Note(s,.311f,988,.28f,.19f); break;
+                case 4:
+                    VinylBrake(s,.11f,.31f,.22f);
+                    Note(s,.39f,633,.16f,.22f,3); break;
+                case 5:
+                    Note(s,.05f,552,.25f,.17f,1);
+                    Desk(s,.285f,.85f); Desk(s,.456f,.56f); break;
+            }
+            return Clip("계약서   "+ClauseTicket.Names[code],s);
+        }
+
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);
-            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Clause?7.18f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
             var samples=new float[(int)(duration*Hz)];
             if(id==PunchCue) {
                 Note(samples,0,103,.19f,.48f,1);
@@ -81,6 +113,27 @@ namespace Sillyeok
                     Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
                 }
                 Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Clause) {
+                // The front desk flips six folders and lands its seal at
+                // tick 29. The park employee hears the reply at tick 67.
+                for(int i=0;i<6;i++) {
+                    float t=.03f+i*.2f;
+                    Note(samples,t,197+61*i,.153f,.12f,3);
+                    Note(samples,t+.043f,1748-119*i,.074f,.119f,3);
+                    Note(samples,t+.075f,653+67*i,.168f,.09f,2);
+                }
+                Desk(samples,1.45f,1.19f);
+                int[] tones={523,659,784,1047,988,784,587,554};
+                for(int i=0;i<tones.Length;i++) {
+                    float t=(i<4?1.63f:3.35f)+(i%4)*.169f;
+                    Note(samples,t,tones[i],.57f,.219f);
+                    Note(samples,t,tones[i]/2f,.397f,.146f,1);
+                }
+                VinylBrake(samples,3.345f,.42f,.11f);
+                Desk(samples,4.78f,.61f);
+                Note(samples,5.03f,494,.33f,.17f,2);
+                Note(samples,5.35f,440,.53f,.13f,2);
+                Desk(samples,6.43f,.43f);
             } else if(cue==Surprise.Signal) {
                 // A test tone, four mic handoffs and a public-address chime.
                 // The red light goes on at tick 29 (1.45 s), then leave some

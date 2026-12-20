@@ -10,7 +10,7 @@ namespace Sillyeok
         {
             if(s==null || s.Night!=this || s.Players==null || s.Count<2 || s.Count>4 ||
                 !Guid.TryParseExact(Id,"N",out _) || !NightRoutes.Valid(Zones) ||
-                (uint)Leg>=6 || (uint)Round>=4 || (uint)Machine>=5 || !TurnState.Valid(s) || !ValidSignals(s.Turn) ||
+                (uint)Leg>=6 || (uint)Round>=4 || (uint)Machine>=5 || !TurnState.Valid(s) || !ValidSignals(s.Turn) || !ValidClauses(s.Turn) ||
                 Kits==null || Kits.Length!=s.Count || Status==null || Status.Length!=s.Count+1 ||
                 (uint)s.Phase>3 || s.Since<0 || s.Since>s.Now || s.Now>120000 ||
                 (uint)s.Stage>2 || s.Stage!=(Boss?2:Round==0?0:1) ||

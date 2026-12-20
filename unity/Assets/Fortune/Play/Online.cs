@@ -87,7 +87,8 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,Party=creating && nightMode && specialShow,Level=creating?shiftLevel:0,
+                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,
+                Party=creating && nightMode && specialShow,Waiver=creating && nightMode && waiverTour,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
             if(internet) link=new FriendsLink(RelayPath,request);
@@ -139,6 +140,10 @@ namespace Sillyeok
                         Lost("막차 원정을 지원하는 새 중계소가 필요해.",false);
                         return;
                     }
+                    if(room==null && creating && nightMode && (waiverTour && !report.Waiver || specialShow && !report.Party)) {
+                        Lost("이 중계소에선 선택한 체험을 열 수 없어. 새 중계소로 열어 줘.",false);
+                        return;
+                    }
                     if(resuming && !Rejoin.SameSeat(room,report)) {
                         Lost("원래 자리를 확인하지 못했어. 방장에게 새 코드를 받아 줘.",false);
                         return;
@@ -158,6 +163,9 @@ namespace Sillyeok
                     }
                     if(page==Page.Lobby && room!=null && room.Level!=report.Level && !report.Playing)
                         Say("난이도 변경   ·   "+Shift.Names[report.Level]+"   /   다시 준비해 줘.");
+                    else if(page==Page.Lobby && room!=null && !report.Playing &&
+                        (room.Waiver!=report.Waiver || room.Party!=report.Party))
+                        Say((report.Waiver?"약관 체험":report.Party?"특집 방송":"정규 원정")+" 변경   /   다시 준비해 줘.");
                     code=report.Code;
                     room=report;
                     nightMode=room.Expedition;
@@ -276,7 +284,7 @@ namespace Sillyeok
             if(room.CanRegroup) {
                 bool undo=lobby?mine.Lobby:mine.Ready;
                 _=link.Command("next",undo?0:lobby?2:1,room.Run);
-            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,Shift.Confirmation(room.Level,room.Party));
+            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,Shift.Confirmation(room.Level,room.Party,room.Waiver));
         }
 
         void OnlineAction(string id)

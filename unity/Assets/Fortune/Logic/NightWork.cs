@@ -107,7 +107,8 @@ namespace Sillyeok
         {
             PaidMix=FiredMix;
             PaidRanks=WorkRanks;
-            PaidSignals=Party?0:s.Turn?.SignalMask??0;
+            PaidClauses=Scored?s.Turn?.ClauseMask??0:0;
+            PaidSignals=Scored?s.Turn?.SignalMask??0:0;
             PaidBlack=s.Turn?.BlackMask??0; PaidGold=s.Turn?.GoldMask??0;
         }
         public int TaskIndex => NightWork.Task(Zone,Round);

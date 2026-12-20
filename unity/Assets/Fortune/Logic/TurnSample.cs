@@ -138,20 +138,32 @@ namespace Sillyeok
             new Stop(335002,28,2,3), new Stop(335006,28,5,0), new Stop(335006,28,8,2),
             new Stop(338001,29,4,3), new Stop(338004,29,4,1), new Stop(338004,29,8,3),
         };
+        // Two natural rolls for each 197 insert. In particular, a doctor
+        // can heal the wrong team and a report can incriminate its author.
+        static readonly Stop[] Agreements={
+            new Stop(254339768,29,3,3,true), new Stop(27568919,0,11,0),
+            new Stop(102037317,1,2,2), new Stop(1335049054,28,7,0,true),
+            new Stop(1050873573,25,4,0,true), new Stop(471672157,2,1,0),
+            new Stop(379642787,27,2,0,true), new Stop(333586344,3,9,2),
+            new Stop(551530357,27,10,3,true), new Stop(1459823240,26,1,3,true),
+            new Stop(285958146,25,1,2,true), new Stop(863266265,29,3,0,true)
+        };
         public static int MixStart => Count+Attractions.Length;
         public static int SignalStart => MixStart+Showcases.Length;
         public static int CarryStart => SignalStart+Broadcasts.Length;
         public static int RoadStart => CarryStart+Parcels.Length;
-        public static int Total => RoadStart+Trucks.Length;
+        public static int ClauseStart => RoadStart+Trucks.Length;
+        public static int Total => ClauseStart+Agreements.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
         public bool Parcel => Index>=CarryStart && Index<RoadStart;
-        public bool Road => Index>=RoadStart;
+        public bool Road => Index>=RoadStart && Index<ClauseStart;
+        public bool Clause => Index>=ClauseStart;
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
+        static Stop Scene(int index) => index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
@@ -162,6 +174,7 @@ namespace Sillyeok
         public static bool Matches(int index,int ticket)
         {
             if((uint)index>=Total) return false;
+            if(index>=ClauseStart) return ticket==ClauseTicket.First+(index-ClauseStart)/2;
             if(index>=CarryStart) return ticket>0 && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=SignalStart) return ticket==SignalTicket.First+(index-SignalStart)/2;
             if(index>=Count) return ticket>0 && ticket<TurnTable.Tickets && TurnTable.Kind(ticket)==Surprise.Normal;
@@ -178,8 +191,8 @@ namespace Sillyeok
             Index=index;
             // Earlier episodes use their original rules to preserve their casts.
             Round=sample.LastBoss?
-                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road,traffic:Road):
-                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,carry:Parcel || Road,traffic:Road);
+                PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause):
+                PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,carry:Parcel || Road || Clause,traffic:Road || Clause);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

@@ -100,12 +100,12 @@ namespace Sillyeok
                 ui.Words(nightPhoto?"결말 보기":"단체사진 보기",470,420,144,42,18,hot?Ink:Milk);
                 ui.Words(nightPhoto?C.Zone[n.Zone]+"   /   "+C.Stage[n.Enemy]:PostLines[end],84,481,536,70,22,Ink);
                 Dashes(88,555,536,Ink);
-                string worked=n.Party?"특집 방송   /   "+s.Turn.SignalCount+"건 송출":nightPaid<n.Settled?"저장 확인 중":"근무 "+Notes.Shifts+"칸  /  누적 퇴근 "+Notes.Escaped+"회";
+                string worked=n.Waiver?"약관 체험   /   보스 "+C.Bits(n.Signed)+"명 서명":n.Party?"특집 방송   /   "+s.Turn.SignalCount+"건 송출":nightPaid<n.Settled?"저장 확인 중":"근무 "+Notes.Shifts+"칸  /  누적 퇴근 "+Notes.Escaped+"회";
                 ui.Words(worked,93,569,515,58,26,DeepSea);
-                string news=n.Party?"특집은 수첩과 보상에서 제외돼.":nightPiece>=0?"새 장치  "+C.Machine[nightPiece]+"  ·  엽서 도착":
+                string news=n.Waiver?"약관 체험은 수첩과 보상에서 제외돼.":n.Party?"특집은 수첩과 보상에서 제외돼.":nightPiece>=0?"새 장치  "+C.Machine[nightPiece]+"  ·  엽서 도착":
                     Notes.Shifts>=72?"금테 직원증 사용 중":
                     "다음 엽서까지 "+(Notes.NextGoal-Notes.Shifts)+"칸";
-                bool earned=!n.Party && nightUnlock>=0;
+                bool earned=n.Scored && nightUnlock>=0;
                 ui.Words(news,93,621,514,earned?44:70,23,Berry);
                 if(earned) ui.Words("명찰 획득!   "+C.Badge[nightUnlock],93,662,514,41,21,DeepSea);
             }
@@ -136,7 +136,7 @@ namespace Sillyeok
                 var t=s.Turn;
                 bool hit=Area("turnGuide",80,730,t.CutCount>0?1214:1440,46);
                 ui.Box(80,731,1440,43,hit?Sun:Ink,8);
-                ui.Words("총 "+t.Draws+"턴    /    대박 "+t.Totals[1]+"회      쪽박 "+t.Totals[2]+"회      기묘 "+t.Totals[3]+"회      장치 "+t.Totals[4]+"회"+(t.Expanded?"      검은 표 "+t.BlackCount+"회":"")+(t.GoldCount>0?"    금박 "+t.GoldCount+"회":"")+(t.SignalCount>0?"    방송 "+t.SignalCount+"회":""),
+                ui.Words("총 "+t.Draws+"턴    /    대박 "+t.Totals[1]+"회      쪽박 "+t.Totals[2]+"회      기묘 "+t.Totals[3]+"회      장치 "+t.Totals[4]+"회"+(t.Expanded?"      검은 표 "+t.BlackCount+"회":"")+(t.GoldCount>0?"    금박 "+t.GoldCount+"회":"")+(t.SignalCount>0?"    방송 "+t.SignalCount+"회":"")+(t.ClauseCount>0?"    약관 "+t.ClauseCount+"회":""),
                     109,732,952,41,21,hit?Ink:White,Left);
                 ui.Words("F2   희귀 사건 기록",1072,732,t.CutCount>0?203:411,41,21,hit?Ink:Sun,Right);
                 if(t.CutCount>0) Button("turnCut","F5   블랙박스",1300,729,220,44,Aqua,20);

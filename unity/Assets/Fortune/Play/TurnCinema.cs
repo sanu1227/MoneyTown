@@ -8,15 +8,22 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         TurnSample sample;
-        enum Reel { Rare, Black, Gold, Rides, Stunts, Mix, Signals, Parcels, Roads }
-        static readonly string[] ReelKeys={"turnFilmRare","turnFilmBlack","turnFilmGold","turnFilmRides","turnFilmStunts","turnFilmMix","turnFilmSignals","turnFilmCases","turnFilmRoads"};
-        static readonly string[] ReelNames={"희귀 12","B 검정 12","G  금박 4","장치 30","F7  탑승 24","F8 신발 64","F9 방송 12","F10 짐 25","H 출동 90"};
+        enum Reel { Rare, Black, Gold, Signals, Clauses, Rides, Stunts, Roads, Mix, Parcels }
+        static readonly string[] ReelKeys={
+            "turnFilmRare","turnFilmBlack","turnFilmGold","turnFilmSignals","turnFilmClauses",
+            "turnFilmRides","turnFilmStunts","turnFilmRoads","turnFilmMix","turnFilmCases"
+        };
+        static readonly string[] ReelNames={
+            "기본 사건  12","B   검은 표  12","G   금박  4","F9   방송  12","Y   약관  12",
+            "구역 장치  60","F7   탑승  24","H   출동  90","F8   짝짝이  64","F10   인계품  25"
+        };
         Reel reel;
         bool fromHome,fromStamps;
         bool blackList => reel==Reel.Black;
         bool goldList => reel==Reel.Gold;
         bool rideList => reel==Reel.Rides;
         bool stuntList => reel==Reel.Stunts;
+        bool clauseList => reel==Reel.Clauses;
         bool signalList => reel==Reel.Signals;
         bool mixList => reel==Reel.Mix;
         bool caseList => reel==Reel.Parcels;
@@ -30,13 +37,14 @@ namespace Sillyeok
                 case Reel.Gold: return TurnSample.GoldStart;
                 case Reel.Stunts: return TurnSample.Count;
                 case Reel.Mix: return TurnSample.MixStart;
+                case Reel.Clauses: return TurnSample.ClauseStart;
                 case Reel.Signals: return TurnSample.SignalStart;
                 case Reel.Parcels: return TurnSample.CarryStart;
                 case Reel.Roads: return TurnSample.RoadStart;
                 default: return 0;
             }
         }
-        static Reel ReelAt(int index) => index>=TurnSample.RoadStart?Reel.Roads:index>=TurnSample.CarryStart?Reel.Parcels:index>=TurnSample.SignalStart?Reel.Signals:index>=TurnSample.MixStart?Reel.Mix:index>=TurnSample.Count?Reel.Stunts:
+        static Reel ReelAt(int index) => index>=TurnSample.ClauseStart?Reel.Clauses:index>=TurnSample.RoadStart?Reel.Roads:index>=TurnSample.CarryStart?Reel.Parcels:index>=TurnSample.SignalStart?Reel.Signals:index>=TurnSample.MixStart?Reel.Mix:index>=TurnSample.Count?Reel.Stunts:
             index>=TurnSample.GoldStart?Reel.Gold:index>=TurnSample.BlackStart?Reel.Black:index>=TurnTable.Rare?Reel.Rides:Reel.Rare;
         int SceneFocus(int index)
         {
@@ -74,7 +82,7 @@ namespace Sillyeok
                     if(fromStamps) {
                         fromStamps=false;
                         Go(Page.Journal); journalTab=6;
-                        if(signalList) { OpenStamps(7); return; }
+                        if(signalList || clauseList) { OpenStamps(clauseList?8:7); return; }
                         if(mixList) {
                             int idInBook=previous-TurnSample.MixStart;
                             OpenStamps(6); stampLeg=idInBook/16; journalItem=idInBook%16;
@@ -123,6 +131,7 @@ namespace Sillyeok
                 if(Down(KeyCode.B)) Activate("turnFilmBlack");
                 else if(Down(KeyCode.G)) Activate("turnFilmGold");
                 else if(Down(KeyCode.H)) Activate("turnFilmRoads");
+                else if(Down(KeyCode.Y)) Activate("turnFilmClauses");
                 else if(Down(KeyCode.F7)) Activate("turnFilmStunts");
                 else if(Down(KeyCode.F8)) Activate("turnFilmMix");
                 else if(Down(KeyCode.F9)) Activate("turnFilmSignals");
@@ -149,23 +158,24 @@ namespace Sillyeok
             ui.Box(0,0,1600,132,Ink);
             ui.Box(0,0,1600,7,Sun);
             ui.Words("사건 시연",44,15,234,77,49,Sun,Left);
-            ui.Words("실제 한 턴   ·   기록 없음",
+            ui.Words("실제 "+TurnSample.Total+"편   ·   기록 제외",
                 46,80,238,44,19,Milk,Left);
             if(roadList) CinemaRoads();
             else if(caseList) CinemaCases();
-            else if(signalList) BroadcastCards(true,false);
+            else if(signalList || clauseList) InsertCards(clauseList,true,false);
             else if(mixList) CinemaMix();
             else if(stuntList) CinemaStunts();
             else if(goldList) GoldGallery(true);
             else if(rideList) CinemaRides();
             else CinemaRarities();
             for(int i=0;i<ReelNames.Length;i++)
-                Button(ReelKeys[i],ReelNames[i],285+i*124,37,117,64,(int)reel==i?Sun:Indigo,18);
+                Button(ReelKeys[i],ReelNames[i],283+i%5*221,15+i/5*56,211,49,(int)reel==i?Sun:Indigo,21);
             Button("turnFilmBack","Esc  뒤로",1410,37,140,64,Milk,21);
             ui.Box(0,829,1600,71,Ink);
-            ui.Words(roadList?"길마다 보통 턴의 첫 적 기본기에 출동해. 경고한 상대가 바뀔 수도 있어.":caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
+            ui.Words(clauseList?"원정에서 Y를 누르면 보스 여섯 명이 서로 다른 약관에 서명해. 체험 원정은 수첩에 남지 않아.":roadList?"길마다 보통 턴의 첫 적 기본기에 출동해. 경고한 상대가 바뀔 수도 있어.":caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
                 54,835,1088,56,23,Milk,Left);
-            ui.Words(caseList?"PgUp / PgDn    출발지 전환":signalList?"F2    인계품 보러 가기":mixList?"PgUp / PgDn    머리 전환":roadList||rideList||stuntList?"PgUp / PgDn    구역 이동":goldList?"F2    장치 보러 가기":blackList?"F2    금박 표 보러 가기":"F2    검은 표 보러 가기",1132,835,414,56,23,Aqua,Right);
+            string hint=caseList?"출발지":mixList?"머리 장비":"구역";
+            ui.Words(ReelPages>1?"PgUp / PgDn    "+hint+" 이동":"F2    다음 목록",1132,835,414,56,23,Aqua,Right);
         }
 
         void CinemaRarities()
@@ -267,10 +277,10 @@ namespace Sillyeok
                 t.Kind==Surprise.Ride?TurnTable.GoodRide(t.Stub)?Mint:Coral:DrawColors[(int)t.Kind];
             ui.Box(262,117,1073,119,Ink,11);
             ui.Box(274,126,223,99,color,8);
-            string token=ride?"탑승 시":sample.Signal?SignalTicket.Number(t.Stub):BlackTicket.Is(t.Stub)||GoldTicket.Is(t.Stub)?TurnTable.Number(t.Stub):t.Stub.ToString("000")+" / 200";
+            string token=ride?"탑승 시":t.Stub>TurnTable.Tickets?TurnTable.Number(t.Stub):t.Stub.ToString("000")+" / 200";
             ui.Words(token,283,128,200,44,22,Ink);
             ui.Words(ride?NightStunt.Rate(n.StuntId):t.Kind==Surprise.Ride?"10%":TurnTable.Rate(t.Stub),
-                283,162,200,57,sample.Signal?26:GoldTicket.Is(t.Stub)?28:36,Ink);
+                283,162,200,57,sample.Clause?24:sample.Signal?26:GoldTicket.Is(t.Stub)?28:36,Ink);
             ui.Words(ride?NightStunt.Props[n.Leg]+"    /    "+n.StuntTitle:TurnTable.Name(game,t.Stub),530,123,752,60,37,color,Left);
             string receipt=ride?NameOf(n.StuntBy)+"    →    "+(n.StuntTo<0?"적":NameOf(n.StuntTo))+
                 "   "+Plus(n.StuntDelta)+"     ·     위력 "+n.StuntPower+"     /     "+NightStunt.Effect(n.StuntId):TurnTable.Rule(game,t.Stub);
@@ -283,7 +293,7 @@ namespace Sillyeok
             SampleBar(406,"적 체력",sample.Enemy,ride?n.StuntEnemy-sample.Enemy:t.FoeChange,game.Enemy);
             SampleBar(486,"합동기",sample.Charge,ride?n.StuntCharge-sample.Charge:t.PowerChange,game.Charge);
             Dashes(300,578,995,Ink);
-            ui.Words(sample.Signal?BroadcastEnd[sample.Index-TurnSample.SignalStart]:C.Zone[Trip.Zone]+"   ·   "+t.Number+"턴     /     시연 결과는 저장되지 않아.",
+            ui.Words(sample.Clause?ClauseEnd[sample.Index-TurnSample.ClauseStart]:sample.Signal?BroadcastEnd[sample.Index-TurnSample.SignalStart]:C.Zone[Trip.Zone]+"   ·   "+t.Number+"턴     /     시연 결과는 저장되지 않아.",
                 300,592,t.CutCount>0?742:995,63,24,Indigo);
             if(t.CutCount>0) Button("turnCut","F5   블랙박스",1058,594,237,58,Aqua,22);
             SampleButtons();

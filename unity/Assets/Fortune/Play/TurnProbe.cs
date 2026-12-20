@@ -267,10 +267,12 @@ namespace Sillyeok
             Shot("cinema");
             int floors=0;
             int checkedStrips=0;
-            int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0;
+            int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
             CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
             for(int index=0;index<TurnSample.Total;index++) {
+                int signed=index-TurnSample.ClauseStart;
                 int road=index-TurnSample.RoadStart;
+                if(signed==0) { Select("turnFilmClauses"); yield return end; Shot("agreements"); }
                 if(road==0) {
                     Select("turnFilmRoads"); yield return end;
                     // Count actual Play() calls even on slow ticks. A held windup
@@ -279,7 +281,7 @@ namespace Sillyeok
                     cueCounts=new int[tones.Length];
                 }
                 bool horn=false;
-                if(road>=0 && road%15==0) {
+                if(signed<0 && road>=0 && road%15==0) {
                     Select("turnFilmArea"+road/15); yield return end; Shot("garage"+road/15);
                 }
                 bool takeRoad=road>=0 && (road<3 || road%9==5 || road==86 || road==75 || road==89);
@@ -327,6 +329,21 @@ namespace Sillyeok
                 if(index==6 || index==12) feedback=0;
                 if(index==7 || index==13) feedback=2;
                 if(sample.Road) feedback=road==6?0:road==7?1:2;
+                if(sample.Clause) {
+                    feedback=signed==1?0:signed==2?1:2;
+                    CheckThat(!Trip.Waiver && Trip.Clauses && !Trip.Scored,"real signed scene");
+                    if(signed==0) {
+                        Select("turnGuide"); yield return end;
+                        CheckThat(turnGuide && !clauseGuide,"real odds");
+                        Shot("realOdds");
+                        Select("turnClauses"); yield return end;
+                        CheckThat(clauseGuide,"all fine print");
+                        Shot("finePrint");
+                        Select("turnClauses"); yield return end;
+                        Select("turnGuide"); yield return end;
+                    }
+                }
+                int began=game.Now,lastSeal=-1;
                 Select(TurnButtons[index%4]);
                 int cap=600;
                 while(!SampleFinished && --cap>0) {
@@ -409,6 +426,33 @@ namespace Sillyeok
                         yield return end;
                         if(parcel%5==3 || parcel==19 || parcel==24) Shot("opened"+parcel);
                     }
+                    if(sample.Clause) {
+                        var t=game.Turn;
+                        if(t.Step==TurnStep.Showing) {
+                            int age=game.Now-t.At;
+                            if(age==0 || age==29 || age==97) yield return end;
+                            if(age==29 && signed==0) Shot("wax");
+                            if(age==97) {
+                                CheckThat(t.Kind==Surprise.Clause && t.Star==sample.Employee &&
+                                    t.Stub==ClauseTicket.First+signed/2 && Trip.Valid(game),"clause casting "+signed);
+                                agreements++;
+                                Shot("clause"+signed);
+                            }
+                        }
+                        if(t.Step==TurnStep.Acting && game.TargetAt-game.PhaseTicks==4 && game.Streak==0 && t.Position==0) {
+                            yield return end;
+                            Shot("raise"+signed);
+                        }
+                        if(game.Latest!=null && game.Latest.At>began && game.Latest.Order==0) {
+                            int age=game.Now-game.Latest.At;
+                            if(age==2 || age==6) yield return end;
+                            if(age==6 && lastSeal!=game.Latest.Root) {
+                                stamped++;
+                                lastSeal=game.Latest.Root;
+                                Shot("ink"+signed+"-"+lastSeal);
+                            }
+                        }
+                    }
                     if(sample.Signal && game.Turn.Step==TurnStep.Acting && game.Actor==sample.Employee &&
                         game.Streak==0 && game.TargetAt-game.PhaseTicks==3) {
                         yield return end; Shot("signalWind"+episode);
@@ -488,6 +532,16 @@ namespace Sillyeok
                     Select("turnCutBack"); yield return end;
                     parcels++;
                 }
+                if(sample.Clause) {
+                    CheckThat(game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Clause && !Trip.Scored,
+                        "signed gag "+signed);
+                    Shot("invoice"+signed);
+                    Select("turnCut"); yield return end;
+                    CheckThat(ComicOpen,"filed incident "+signed);
+                    comicAt=Clock-3; yield return end;
+                    Shot("stampGag"+signed);
+                    Select("turnCutBack"); yield return end;
+                }
                 if(sample.Signal) {
                     CheckThat(game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Broadcast,"live mic strip");
                     Select("turnCut"); yield return end;
@@ -517,6 +571,10 @@ namespace Sillyeok
                     Select("turnCutBack"); yield return end;
                 }
                 if(index==TurnSample.Total-1) {
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.ClauseStart && game.Picking && sample.Clause,"wrap signed scenes");
+                }
+                if(index==TurnSample.ClauseStart-1) {
                     Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.RoadStart && game.Picking && sample.Road && district==0,"wrap roads");
                 }
@@ -560,6 +618,14 @@ namespace Sillyeok
             CheckThat(rides==24,"all passengers "+rides);
             CheckThat(gear==NightMix.Count,"all shoes "+gear);
             CheckThat(parcels==25 && broadcasts==12 && tones[RevealCue+(int)Surprise.Signal].length>6,"all show scenes and music");
+            int stampsPlayed=0;
+            for(int i=0;i<ClauseTicket.Count;i++) {
+                CheckThat(cueCounts[FirstStampCue+i]>=2,"missing clause audio "+i);
+                stampsPlayed+=cueCounts[FirstStampCue+i];
+            }
+            CheckThat(agreements==12 && tones[RevealCue+(int)Surprise.Clause].length>7 &&
+                cueCounts[RevealCue+(int)Surprise.Clause]==12 && stamped>=30,"twelve contracts and contact sounds");
+            Debug.Log("FESTIVAL_CLAUSES_OK scenes="+agreements+" contacts="+stamped+" sounds="+stampsPlayed);
             cueCounts=null;
             CheckThat(horns==90 && passed==90 && bends==17,"crossings "+horns+"/"+passed+"/"+bends);
             Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels+" roads="+passed);

@@ -265,7 +265,11 @@ namespace Sillyeok
                 else s.Double=true;
             }
             s.Spotlight=true;
-            if(rival && !opener && !s.Double && enemyMoves>=nextSpecial) {
+            if(rival && ClauseTicket.Is(s.Turn?.Stub??0)) {
+                // The rival signs instead of using its next attack. Defer a
+                // due signature to its next ordinary slot.
+                ClauseTicket.Card(s,tricks,ref target,ref value);
+            } else if(rival && !opener && !s.Double && enemyMoves>=nextSpecial) {
                 nextSpecial=enemyMoves+2;
                 if(night!=null) {
                     s.Cause=Technique.NightSpecial;

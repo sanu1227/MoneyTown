@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -38,7 +38,8 @@ const turnTickets = {
     "장치",
     "검은 표",
     "금박 표",
-    "방송 사고"
+    "방송 사고",
+    "깨알 약관"
   ],
   "devices": [
     "경품 집게",
@@ -174,6 +175,40 @@ const turnTickets = {
       "일단 누구든 깨워 봐!",
       "한 번 더!   …그걸 왜 나한테?",
       "돈 없다고! 흔들어 봐도 없다니까!"
+    ]
+  },
+  "clause": {
+    "names": [
+      "대리 퇴근",
+      "독박 반장",
+      "과다 환급",
+      "유급 병가",
+      "복사기 폭주",
+      "내부 고발"
+    ],
+    "rules": [
+      "팀 완치 · 적이 자신에게 피해 80, 직원도 적에게 20씩",
+      "직원 전원과 적이 이번 반장에게 피해 20씩",
+      "양쪽 체력 절반 · 직원마다 반반으로 한쪽 회복 20 · 더 늘어난 쪽에 적이 피해 80",
+      "팀 체력 1 · 적이 팀 회복 80 · 직원은 현재 팀 체력만큼 적 공격",
+      "적이 반반으로 한쪽에 피해 8 · 직원은 실제 맞은 대상에게 40씩",
+      "직원은 ¼로 자신, 나머지는 적에게 피해 4 · 팀이 한 번이라도 맞으면 적, 아니면 팀에 80"
+    ],
+    "employee": [
+      "제 퇴근도\n찍어 주실 거죠?",
+      "반장 오늘까지만\n할게요.",
+      "더 받은 쪽이\n물어내래!",
+      "오늘부터\n아프겠습니다.",
+      "한 장만\n뽑으랬잖아!",
+      "제발 한 명만\n맞아 봐."
+    ],
+    "reply": [
+      "네. 제 이마에\n찍었습니다.",
+      "내일 것도\n미리 줄게.",
+      "영수증은\n드릴까요?",
+      "다 나으셨네요.\n출근하시죠.",
+      "40부라면서요?",
+      "본인이 직접\n맞으셔도 됩니다."
     ]
   },
   "road": {

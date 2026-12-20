@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly int[] DrawColors={Milk,Sun,0xff777c,0xdbadff,Aqua,0x88f9ec,0xffcb49,0xff95ac};
+        static readonly int[] DrawColors={Milk,Sun,0xff777c,0xdbadff,Aqua,0x88f9ec,0xffcb49,0xff95ac,0xaaff83};
         static readonly int[] StubPoses={2,1,4,5};
         static readonly int[] StubColors={0xffad73,0x69eadd,0xa9ceff,0xe6adff};
         const int Mint=0x81ffb4,Coral=0xff9586;
@@ -138,10 +138,10 @@ namespace Sillyeok
                     var cut=t.Cuts[0];
                     Button("turnCut","F5    "+(cut.Turn+1==t.Id?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
                 }
-                if(Scheduled && !turnGuide) {
-                    bool hot=Area("turnSignals",403,147,792,46);
+                if((Signing || Scheduled) && !turnGuide) {
+                    bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);
-                    ui.Words("특집 방송   /   "+ShowOdds(RemainingShows)+"     F9   편성표",420,146,760,45,21,hot?Ink:Sun);
+                    ui.Words(Signing?"첫 턴 약관   /   "+NextClause()+"     Y   약관":"특집 방송   /   "+ShowOdds(RemainingShows)+"     F9   편성표",420,146,760,45,21,hot?Ink:Sun);
                 } else if(HasCarry && !turnGuide && Trip.CanDeliver && t.Number==1) {
                     CarryNotice();
                 } else if(t.CutCount>0 && t.Cuts[0].Turn+1==t.Id && t.Cuts[0].Irony && !turnGuide) {
@@ -159,7 +159,7 @@ namespace Sillyeok
                 }
             }
             else if(expedition) {
-                if(!CarryBanner(beat) && !MixBanner(beat) && !RoadBanner(beat,wind) && (!Street || !StreetBanner(beat))) NightCallout(beat,wind);
+                if(!CarryBanner(beat) && !MixBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
                 string condition=StatLine(Trip.On(-1));
                 if(condition!="" && t.Step!=TurnStep.Showing) {
                     ui.Box(1203,91,372,38,Ink,9,.94f);
@@ -174,7 +174,7 @@ namespace Sillyeok
             if(HasStunts) BoardingNotice();
             if(t.Picking) TicketTray(t);
             else {
-                TurnRail(t);
+                TurnRail(t,beat);
                 if(t.Step==TurnStep.Spinning || t.Step==TurnStep.Showing) RevealStub(t);
             }
             ui.NextGroup();
@@ -241,7 +241,7 @@ namespace Sillyeok
             } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,723,248,42,19,Slate,Left);
 
             ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
-            ui.Words(Scheduled?"첫 길과 보스에서 각각 한 번씩 추첨해":TurnRates(game.Turn),690,607,655,43,HasSignals?19:21,Aqua,Right);
+            ui.Words(Signing?"이번 첫 턴은 보스가 직접 서명해":Scheduled?"첫 길과 보스에서 각각 한 번씩 추첨해":TurnRates(game.Turn),690,607,655,43,HasSignals?19:21,Aqua,Right);
             Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,608,212,42,automatic?Sun:Milk,19);
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
@@ -264,16 +264,19 @@ namespace Sillyeok
             }
         }
 
-        void TurnRail(TurnState t)
+        void TurnRail(TurnState t,HitBeat beat)
         {
             int accent=DrawColors[(int)t.Kind];
             ui.Box(0,732,1600,65,Ink,0,.95f);
             ui.Box(0,732,1600,3,accent);
             ui.Box(-9,738,129,55,Sun,10);
             ui.Words(t.Number+"턴",11,738,99,52,26,Ink);
-            bool sealedTicket=t.Step==TurnStep.Spinning || (t.Kind==Surprise.Signal && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
+            bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
             string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
-            if(t.Kind==Surprise.Signal && !sealedTicket) {
+            if(t.Kind==Surprise.Clause && !sealedTicket) {
+                ui.Words(TurnTable.Name(game,t.Stub),143,734,300,29,19,accent,Left);
+                ui.Words(beat.Hit!=null && !beat.Landed?"서류 전달 중…":ClauseLine(t),143,760,300,30,17,Milk,Left);
+            } else if(t.Kind==Surprise.Signal && !sealedTicket) {
                 ui.Words(SignalTicket.Names[t.Stub-SignalTicket.First],143,734,300,29,19,accent,Left);
                 ui.Words(BroadcastLine(t),143,760,300,30,17,Milk,Left);
             } else ui.Words(result,143,739,301,51,23,accent,Left);
@@ -295,7 +298,7 @@ namespace Sillyeok
             ui.Oval(x+52,851,66,66,live?Sun:accent);
             ui.Portrait(!live || t.Team[slot]>=0,hero,x+18,816,68,false);
             float body=step-113;
-            string who=(SignalTicket.Is(t.Stub) && t.Star==i && t.Step!=TurnStep.Showing?"마이크  ":t.StandIn==i+1?"대역  ":i==me?"나  ":"")+NameOf(i);
+            string who=(t.Stub==ClauseTicket.Captain && t.Star==i && t.Step!=TurnStep.Showing?"반장  ":SignalTicket.Is(t.Stub) && t.Star==i && t.Step!=TurnStep.Showing?"마이크  ":t.StandIn==i+1?"대역  ":i==me?"나  ":"")+NameOf(i);
             string tag=t.Picking?(ready?"확정":"고르는 중"):
                 ((t.TimedOut&(1<<i))!=0?"자동  ":"")+Gestures[t.Picks[i]-5];
             ui.Words(who,x+94,808,body*.54f,37,21,hot?Ink:i==me?Sun:White,Left);

@@ -663,14 +663,15 @@ namespace Sillyeok
             float until=Clock+65;
             CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules && room.StuntRules,"night lobby negotiated");
             const int onlineLevel=3;
-            bool party=Arg("broadcast")=="yes";
+            bool party=Arg("broadcast")=="yes",waiver=Arg("waiver")=="yes";
             if(creator) {
                 Select("shiftMenu"); yield return end;
                 CheckThat(shiftOpen && ShiftOwner,"shift leader");
                 if(party) { Select("shiftBroadcast"); yield return end; }
+                if(waiver) { Select("shiftWaiver"); yield return end; }
                 Select("shift"+onlineLevel);
             }
-            while(room.Level!=onlineLevel || room.Party!=party) {
+            while(room.Level!=onlineLevel || room.Party!=party || room.Waiver!=waiver) {
                 yield return end;
                 CheckThat(page==Page.Lobby && Clock<until,"shift update");
             }
@@ -685,7 +686,8 @@ namespace Sillyeok
             CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
-                room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party,"entry");
+                room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
+                HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);
@@ -778,12 +780,14 @@ namespace Sillyeok
                     CheckThat(page==Page.Game,"night room left early "+problem);
                 }
                 CheckThat(asked && opened && delivered && key==23 && Trip.Valid(game) && Trip.Party==party,"shared finish");
-                if(party) CheckThat(Notes.Shifts==0 && Notes.Completed==0 && Notes.Found==0 && nightPaid==0 &&
+                if(waiver) CheckThat(Trip.Waiver && Trip.Signed==ClauseTicket.All && Trip.PaidClauses==0 &&
+                    Stamps.Clauses==0 && Notes.Shifts==0 && Notes.Completed==0 && Notes.Found==0 && nightPaid==0,"waiver no rewards");
+                else if(party) CheckThat(Notes.Shifts==0 && Notes.Completed==0 && Notes.Found==0 && nightPaid==0 &&
                     Trip.StreetShows==63 && Trip.BossShows==63 && Stamps.Broadcasts==0,"online shows outside archive");
                 else CheckThat(Notes.Shifts==6 && Notes.Completed==1 && Notes.Found==12 &&
                     nightPaid==6 && C.Bits(Notes.Shelf)==2,"online final and local delivery");
                 int owned=0,seen=0;
-                for(int i=0;i<people;i++) if(!party && Trip.Kits[i].MixCount>0) {
+                for(int i=0;i<people;i++) if(!party && !waiver && Trip.Kits[i].MixCount>0) {
                     int id=NightMix.Code(Trip.Kits[i])-NightMix.Start;
                     CheckThat(HasMix && Stamps.SeenGear(id,i==me),"settled party recipe");
                     if(i==me) owned++; else seen++;
@@ -825,7 +829,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until && page==Page.Game,"rematch");
                 }
-                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && Trip.Party==party && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
+                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && Trip.Party==party && Trip.Waiver==waiver && Trip.Signed==0 && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
                     "night room rematch and delivery");
                 for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
                 while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }

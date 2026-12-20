@@ -78,8 +78,9 @@ namespace Sillyeok
             ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
             ui.Words(WinGuess(),470,194,230,90,61,Sun);
             ui.Words(n.Final?"급출발 아군 피해   "+Shift.Incoming(game.Turn?.Level??0,game.Count+1):(n.IsStreetTrial?"세 길 통과   ":"최종 귀가   ")+WinGuess(true),466,289,239,43,23,Aqua);
-            ui.Words(Scheduled?"둘째 턴부터 기본 행동":"기본 행동 확률",753,147,353,49,29,White,Left);
-            if(Scheduled) Button("turnSignals","F9   "+(RemainingShows==1?ShowOdds(1):"첫 턴 특집   ·   각 1/"+RemainingShows),1131,150,375,46,Sun,20);
+            ui.Words(Signing || Scheduled?"둘째 턴부터 기본 행동":"기본 행동 확률",753,147,353,49,29,White,Left);
+            if(Signing) Button("turnClauses","Y   "+(Unread==1?NextClause():"첫 턴 약관   ·   각 1/"+Unread),1131,150,375,46,Sun,20);
+            else if(Scheduled) Button("turnSignals","F9   "+(RemainingShows==1?ShowOdds(1):"첫 턴 특집   ·   각 1/"+RemainingShows),1131,150,375,46,Sun,20);
             else ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
             var odds=ActionOdds.ForTeam(game.Rule);
             float bar=756;

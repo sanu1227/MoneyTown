@@ -87,6 +87,7 @@ const turns=fs.readFileSync(path.join(path.dirname(output),'TurnTable.cs'),'utf8
 const logic = name => fs.readFileSync(path.join(path.dirname(output),name+'.cs'),'utf8');
 const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
 const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
+const clause = logic('ClauseTicket');
 const signal = logic('SignalTicket'), cargo = logic('NightCarry'), notes = logic('../Play/CarryBoard');
 const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift');
 function readArray(id, length, text=turns) {
@@ -102,6 +103,8 @@ assert.match(gold,/int Range=10000000,First=213,Count=4,/);
 assert.match(gold,/face==198 && roll\/BlackTicket.Range<Count/);
 assert.match(signal,/Envelope=198,Faces=500000,Range=TurnTable\.Tickets\*Faces/);
 assert.match(signal,/First=GoldTicket\.Last\+1,Count=6/);
+assert.match(clause,/Envelope=197,Faces=5000000,Range=TurnTable\.Tickets\*Faces/);
+assert.match(clause,/First=SignalTicket\.Last\+1, Count=6/);
 const weights=black.match(/Weight\(int code\) => Is\(code\)\?code<209\?(\d+):code<211\?(\d+):(\d+):Faces/);
 assert(weights,'Review black ticket distribution');
 assert.match(traffic,/Faces=8;/);
@@ -109,7 +112,7 @@ assert.match(traffic,/street==0\?0:street==1\?face>6\?1:0:face<=4\?0:face<=6\?1:
 assert.deepEqual([...floors],['Walk','Spring','Drift','Ice','Belt','Wind']);
 const printable={
   names:readArray('Names',13), rules:readArray('Rules',13),
-  categories:readArray('Categories',8), devices:readArray('Rides',zones.length),
+  categories:readArray('Categories',9), devices:readArray('Rides',zones.length),
   faces:readArray('RideRules',sections.length*2),
   black: {
     names:readArray('Names',12,black), rules:readArray('Rules',12,black),
@@ -122,6 +125,10 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  clause: {
+    names:readArray('Names',6,clause), rules:readArray('Rules',6,clause),
+    employee:readArray('Employee',6,clause), reply:readArray('Reply',6,clause)
   },
   road: {
     vehicles:readArray('Vehicles',30,traffic), effects:readArray('Reactions',7,traffic),
@@ -159,10 +166,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 6 levels.');

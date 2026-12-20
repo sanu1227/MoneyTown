@@ -102,13 +102,13 @@ namespace Sillyeok
         public int StreetShows,BossShows,PaidSignals;
         public bool ShowSlot => Party && (Boss || Round==0);
         public int Shown => Boss?BossShows:StreetShows;
-        public bool Scored => !Party && !IsRehearsal;
+        public bool Scored => !Party && !Waiver && !IsRehearsal;
 
         internal bool ValidSignals(TurnState t)
         {
             if(!Signals) return !Party && StreetShows==0 && BossShows==0 && PaidSignals==0;
             if(t==null || !MixedGear || (PaidSignals&~t.SignalMask)!=0 ||
-                (Settled==0 || Party) && PaidSignals!=0) return false;
+                (Settled==0 || !Scored) && PaidSignals!=0) return false;
             if(!Party) return StreetShows==0 && BossShows==0;
             if(IsRehearsal || ((StreetShows|BossShows)&~t.SignalMask)!=0) return false;
             bool opened=t.Number>1 || t.Stub>0;
