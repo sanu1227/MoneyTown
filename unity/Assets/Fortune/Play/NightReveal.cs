@@ -61,14 +61,7 @@ namespace Sillyeok
                 ui.Badge(203,379,196,52,Ink,10);
                 ui.Words("체력   "+game.Enemy,215,377,167,51,24,color);
             }
-            if(n.Boss) ui.Words("상대 고유기",69,444,322,40,22,Berry,Left);
-            else {
-                bool hot=Area("nightSpeciesNext",58,429,339,53);
-                ui.Box(58,429,339,53,hot?Aqua:Sun,8);
-                ui.Words(C.Stage[n.UnitArt(streetInfo)]+" 고유기",67,431,239,45,22,Ink,Left);
-                ui.Words((streetInfo+1)+" / 3  ›",307,431,81,45,21,Indigo);
-            }
-            ui.Words(C.StageRule[n.Boss?n.Enemy:n.UnitArt(streetInfo)],69,491,322,133,24,Ink,TextAnchor.UpperLeft);
+            RivalCard();
             if(!n.Boss && HasTraffic) RoadForecast(true);
             else {
                 Dashes(70,635,313,Ink);

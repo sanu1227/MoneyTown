@@ -134,6 +134,8 @@ namespace Sillyeok
         {
             var h=row.Hit;
             if(Ruling(row)) return BlackTicket.Ends(h.Ticket)?"검은 표 한 장으로 승패 확정":"시간 초과    ·    승리 50%    /    패배 50%";
+            if(row.Boss && row.Cause==Technique.NightSpecial && h.Source==C.Rival+1 && h.Order==0)
+                return C.StageMove[row.Stage(Trip)];
             if(PeakPair(h,out var a)) return PairLabel(a);
             string name=h.Source==0 && h.Combo==0 && h.Tape==0 && h.Ride==0 && h.Partner==0?
                 row.Cause==Technique.NightSpecial?"고유기":h.Delta>0?"회복":h.To==row.From?"자폭":

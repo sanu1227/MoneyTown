@@ -119,6 +119,10 @@ internal static partial class NightChecks
         RoadTests(100);
         CheckStunts(75);
         CheckMix(500);
+        Check(C.StageMove.Length==120 && C.Stage.Length==C.StageMove.Length &&
+            C.StageRule.Length==C.Stage.Length && C.StageMove.Distinct().Count()==120 &&
+            C.StageHint.Length==C.Stage.Length && C.StageHint.All(text=>text.Length>0 && text.Length<=27) &&
+            C.StageMove.All(text=>text.Length>0 && text.Length<=8 && text.Trim()==text),"rival signs");
         int runs=args.Length==0?500:int.Parse(args[0]);
         for(int count=2;count<=4;count++) Series(count,runs);
         var cold=Enumerable.Range(0,Fired.Length).Where(i=>Fired[i]==0).ToArray();

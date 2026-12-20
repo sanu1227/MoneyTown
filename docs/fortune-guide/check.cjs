@@ -7,14 +7,14 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 
-const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
+const sources = ['parts', 'builds', 'stages', 'signs', 'tickets', 'rules'].map(f =>
   readFileSync(join(__dirname, f + '.js'), 'utf8')).join('\n');
 const {
-  families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
+  families, familyNames, combinations, examples, sections, streetGoals, streetFloors, rivalSigns, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
   expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview
 } = runInNewContext(sources + `
-  ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
+  ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, rivalSigns, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
     expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview})`);
 
@@ -539,6 +539,14 @@ distinct(shots, 120);
 distinct(turnTickets.stunts.names.map((_, i) => photo('strips', String(i).padStart(2,'0'))), 24);
 distinct(zones.flatMap(z => z.fights.map(f => f[0])),120);
 distinct(zones.flatMap(z => z.fights.map(f => f[1])),120);
+distinct(zones.flatMap(z => z.fights.map(f => f[2])),120);
+distinct(zones.flatMap(z => z.fights.map(f => f[3])),120);
+distinct(rivalSigns.entries.map((e,id) => {
+  assert.equal(e.name,zones[id >> 2].fights[id % 4][0]);
+  const icon=rivalSigns.svg(id,42);
+  assert(icon.startsWith('<svg ') && !/undefined|NaN/.test(icon));
+  return icon;
+}),120);
 for (const z of zones) assert.ok(z.landmark && z.intro && z.fights.length === 4 && z.fights.every(f => f[0] && f[1]));
 let routes = [''];
 for (const stage of sections) {

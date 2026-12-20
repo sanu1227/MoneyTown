@@ -111,12 +111,8 @@ namespace Sillyeok
             if(HasPair(h)) return ActRate(Trip.TandemAt(Trip.Leg));
             if(HasRibbon(h)) return "리본   "+RibbonRoute(Trip.Tie(h.From),Trip.Kits[h.From]);
             if(h.Tape>0) return TapeNumbers(h);
-            if(h.Cause==Technique.NightSpecial && h.From<0 && h.Order==0 &&
-                (!Street || (uint)unit.Cast<Trip.Units)) {
-                string rule=C.StageRule[Street?Trip.UnitArt(unit.Cast):Trip.Enemy];
-                int stop=rule.IndexOf('.');
-                if(stop>=0 && stop<=26) return rule.Substring(0,stop+1);
-            }
+            int move=MoveArt(h);
+            if(move>=0) return C.StageHint[move];
             int previous=turnJournal.Selected-1;
             if(h.Order>0 && previous>=0 && turnJournal[previous] is Impact prior && prior.Root==h.Root) {
                 string last=PhotoMove(prior);
@@ -171,7 +167,9 @@ namespace Sillyeok
             if(!self) PhotoFighter(h.From,mark.By,from+pop*14,feet,couple?176:209,true,false,pop);
             PhotoFighter(h.To,mark.To,to,feet,211,false,hurt,pop);
             if(h.Delta>0) ui.Prop(ParkProp.Hearts,new Vector2(to+71,302-pop*12),67,67,12);
-            if(NightFizz.Is(h.Source-1))
+            int move=MoveArt(h);
+            if(move>=0) ui.MoveStamp(move,self?347:493,387-pop*22,108,-9);
+            else if(NightFizz.Is(h.Source-1))
                 ui.SodaCup(h.Source-NightFizz.Start-1,self?347:493,390-pop*24,105,1,-9);
             else if(NightRescue.Is(h.Source-1))
                 ui.RescueRing(h.Source-NightRescue.Start-1,self?347:493,390-pop*24,105,1,-9);

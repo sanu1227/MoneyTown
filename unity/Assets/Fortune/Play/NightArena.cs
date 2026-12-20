@@ -166,10 +166,9 @@ namespace Sillyeok
                 accent=ClauseHues[game.Turn.Stub-ClauseTicket.First];
             } else if(!Replay && game.Spotlight && wind>0) {
                 if(TurnFight && game.Cause==Technique.Overtime) return;
+                if(game.Cause==Technique.NightSpecial) { MoveWindup(wind); return; }
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
                     game.Cause==Technique.Overtime?"끝장 추첨    승리 50% · 패배 50%":
-                    game.Cause==Technique.NightSpecial && Street?StreetTarget(n.Pack.Acting)+"    고유기!":
-                    game.Cause==Technique.NightSpecial?NameOf(-1)+"    "+(n.Final && !n.Launched?"급출발":"고유기"):
                     Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting)+"    두 배!":NameOf(game.Actor)+"    두 배!";
             } else if(!Replay && n.LastCode>=0 && Present-n.LastAt>=2 && Present-n.LastAt<16 && n.LastOwner>=0) {
                 line=NameOf(n.LastOwner)+"    "+C.Label(n.LastCode)+" 발동";
@@ -187,7 +186,11 @@ namespace Sillyeok
             var h=beat.Hit;
             if(feedback==0 || beat.Age>=1.2f || beat.FlightProgress<=0) return;
             if(ClauseHit(h)) { FlyStamp(beat,from,to); return; }
-            if(h.From<0) return;
+            if(h.From<0) {
+                int move=MoveArt(h);
+                if(move>=0) FlyMove(move,beat,from,to);
+                return;
+            }
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
             if(HasPair(h)) { FlyClapper(beat,from,to); return; }
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];

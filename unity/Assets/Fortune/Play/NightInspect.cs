@@ -10,6 +10,8 @@ namespace Sillyeok
         string DamageLabel(Impact h)
         {
             if(h==null) return "";
+            int move=MoveArt(h);
+            if(move>=0) return C.StageMove[move];
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
             if(NightFizz.Is(h.Source-1)) {
@@ -203,7 +205,8 @@ namespace Sillyeok
                 RoadPreview(stage,x+16,294,448,189,(StreetGoal)goal);
                 ui.Words(C.Orders[goal],x+21,488,438,66,23,Ink);
                 Dashes(x+32,557,414,Indigo);
-                ui.Words("고유기 예시   ·   "+C.Stage[stage],x+23,566,434,42,21,Berry);
+                ui.MoveStamp(stage,x+52,587,49);
+                ui.Words(C.Stage[stage]+"   ·   "+C.StageMove[stage],x+83,566,373,42,21,Berry,Left);
                 ui.Words(C.StageRule[stage],x+28,608,424,81,21,Indigo);
             }
             ui.Words(RoadNote+(n.Parade!=0?"     /     첫길 퍼레이드 한 경기만 연습해. 기록은 남지 않아.":n.Booth!=0?"     /     첫길을 통과한 상태로 부스 한 경기만 연습해. 기록은 남지 않아.":n.Detour!=0?"     /     첫 두 길을 통과한 상태로 시작해. 기록은 남지 않아.":"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아."),
@@ -266,7 +269,9 @@ namespace Sillyeok
                 ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
-                if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                int move=MoveArt(h);
+                if(move>=0) ui.MoveStamp(move,509,y+22,43);
+                else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
                 else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,509,y+21,50);
                 else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,509,y+21,50);
                 else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,509,y+21,50);

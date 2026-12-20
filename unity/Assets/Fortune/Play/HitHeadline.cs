@@ -87,12 +87,15 @@ namespace Sillyeok
 #endif
             int text=warning!=null?Coral:h.Order>0?Sun:White;
             bool split=note!="";
-            ui.Words(action,613,split?90:93,228,split?29:49,split?22:24,split?White:text);
+            int move=MoveArt(h);
+            int pad=move>=0?52:0;
+            if(move>=0) RivalSeal(move,642,119,44+6*pop,-9*pop);
+            ui.Words(action,613+pad,split?90:93,228-pad,split?29:49,split?22:24,split?White:text);
 #if FESTIVAL_PROBE
             WatchHit(1,action);
 #endif
             if(split) {
-                ui.Words(note,613,117,228,27,20,text);
+                ui.Words(note,613+pad,117,228-pad,27,20,text);
 #if FESTIVAL_PROBE
                 WatchHit(2,note);
 #endif

@@ -204,6 +204,11 @@ namespace Sillyeok
         {
             Take(active.Plates,ref active.ShapeCount,135,centre-93,1330,186,White,1,0).Surf(time,lift);
         }
+        internal void MoveStamp(int id,float x,float y,float size,float tilt=0,float opacity=1)
+        {
+            if((uint)id>=RivalInkData.Count) return;
+            Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt).Set(30,id);
+        }
         internal void SodaCup(int id,float x,float y,float size,float pop=0,float tilt=0,float opacity=1)
         {
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt)

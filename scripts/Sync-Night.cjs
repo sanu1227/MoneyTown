@@ -72,13 +72,25 @@ source+='        };\n';
 strings('Intro',zones.map(z=>z.intro));
 strings('Place',zones.map(z=>z.landmark));
 strings('Stage',fights.map(f=>f[0]),4);
+assert.equal(new Set(fights.map(f=>f[2])).size,120);
+assert(fights.every(f=>f[2] && f[2].length<=8));
+strings('StageMove',fights.map(f=>f[2]),4);
+assert(fights.every(f=>f[3] && f[3].length<=27));
+strings('StageHint',fights.map(f=>f[3]),2);
 strings('StageRule',fights.map(f=>f[1]));
 source+='    }\n}\n';
 const output = path.join(root,'unity/Assets/Fortune/Logic/NightCatalog.cs');
+const signsFile = path.join(root,'unity/Assets/Fortune/Play/RivalInkData.cs');
+const signs = require('./Pack-FestivalSigns.cjs')(vm.runInNewContext(read('signs')+'\n;rivalSigns'),fights);
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(output,'utf8').replaceAll('\r\n','\n')!==source)
     throw Error('NightCatalog.cs is stale, run node scripts/Sync-Night.cjs');
-} else fs.writeFileSync(output,source);
+  if(fs.readFileSync(signsFile,'utf8').replaceAll('\r\n','\n')!==signs)
+    throw Error('RivalInkData.cs is stale, run node scripts/Sync-Night.cjs');
+} else {
+  fs.writeFileSync(output,source);
+  fs.writeFileSync(signsFile,signs);
+}
 console.log(`NightCatalog: ${parts.length} parts, ${partners.length*2} forms, ${names.length} suits, ${fights.length} encounters.`);
 
 // The printed stubs, zone-specific names and effects are maintained in the

@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -836,6 +836,16 @@ try {
         if($cards.Count -ne 15 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 5) {
             throw 'Expected ten staff passes and five unique journal comics'
         }
+        return
+    }
+    if ($Mode -eq 'Signatures') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-signatures','yes')) 'night' 200
+        $art=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_MOVE_ART_OK shapes=120 draws=720 vertices=\d+$'
+        if(!$art) {throw 'Missing signature artwork'}
+        Write-Output $art.Line
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGNATURES_OK unique=120 named=1\d\d launches=\d+ contacts=\d+ scenes=9 linked=[1-9]\d*$'
+        if(!$marker) {throw 'Missing signature rehearsals'}
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Drinks') {
