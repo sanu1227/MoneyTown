@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.42.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.43.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -41,6 +41,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 큰소리쳤다가 사고 친 장면 보기 | 카드에 적힌 한마디를 고른다. 사고가 나면 다음 선택 때나 결산에서 **F5**를 누른다. R로 결말을 바꾸고 P로 세 컷을 저장한다. |
 | 난이도 바꾸기 | 첫 화면이나 대기실에서 **F4**. 소풍부터 지옥까지 여섯 가지다. 온라인은 방장이 고른다. |
 | 체력 1에서 살아나는 순간 보기 | **F2 → 005 체력 압류**. 한 장을 골라 끝까지 본다. Space로 같은 턴을 다시 보거나 Esc로 12가지 사건과 30곳의 장치를 골라 본다. |
+| 친구가 0.48%짜리 스킬을 뽑았다 | **N → 원정 → 두 번째 보스전**. [건우의 구명튜브](docs/art-concepts/play/night-rare-pull.png)에 왜 별이 붙었는지는 [직원증의 당첨 확률](docs/fortune-expedition.md#이걸-뽑을-확률은)에서 확인한다. |
 | 다트 7에서 6 + 4가 4가 되는 이유 | **N → 일반전 연습 → B → 다트 7**. 7점을 넘기면 남은 만큼 되돌아온다. [둘째 길 놀이 부스 다섯 곳](docs/fortune-expedition.md#둘째-길의-놀이-부스) |
 | 황금 종을 기다리지 않고 만나기 | **N → 일반전 연습 → D → 황금 종**. 실전에서는 셋째 길에 도착할 때 1% 확률로 뜬다. [샛길 다섯 곳](docs/fortune-expedition.md#셋째-길의-샛길) |
 | 좋아하는 구역부터 둘러보기 | **N → 일반전 연습 → 구역 고르기 → 이 구역 일반전 연습**. 모든 구역이 처음부터 열린다. 첫길에서 R로 다시 뽑고 Space로 출발한다. |
