@@ -1395,3 +1395,57 @@ dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6v
   #mask-five, #mask-suits { grid-template-columns: repeat(2,minmax(0,1fr)); }
   #mask-five button:last-child, #mask-suits button:last-child { grid-column: 1/-1; }
 }
+
+/* The gift receipt sits behind its two ingredients on the employee card. */
+.bow-0 { --bow: #ff8774; }
+.bow-1 { --bow: #81ecdd; }
+.bow-2 { --bow: #ffdc47; }
+.bow-3 { --bow: #dcaaff; }
+.ribbon-mini, .ribbon-launch, .ribbon-summary {
+  background: var(--bow); color: var(--ink); border-radius: 5px;
+}
+.ribbon-mini { display: block; margin-top: 8px; font-weight: 700; font-size: 13px; padding: 5px 7px; }
+.ribbon-launch, .ribbon-summary, .ribbon-intro {
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center;
+}
+.ribbon-launch, .ribbon-summary {
+  width: 100%; border: 2px solid var(--ink); padding: 11px 15px; margin: 13px 0;
+}
+.ribbon-launch { font-size: 15px; font-weight: 700; text-align: left; }
+.ribbon-launch:hover { box-shadow: 3px 3px 0 var(--ink); transform: translate(-2px,-2px); }
+.ribbon-launch span, .ribbon-summary b { display: inline-flex; align-items: center; gap: 7px; }
+.ribbon-launch svg, .ribbon-summary svg { width: 22px; height: 22px; }
+#ribbon-lab { word-break: keep-all; }
+#ribbon-lab p { margin: 6px 0; }
+#ribbon-lab :where(button,select) {
+  border-radius: 5px; border: 2px solid var(--ink); color: var(--ink); background: var(--paper);
+  font-size: 15px; font-weight: 700; padding: 8px; width: 100%; min-width: 0; min-height: 40px;
+}
+#ribbon-lab button:is(:hover,[aria-pressed=true]) { background: var(--lemon); }
+#ribbon-lab button[aria-pressed=true] { box-shadow: inset 0 -4px var(--ink); }
+#ribbon-lab label { font-size: 15px; font-weight: 700; }
+#ribbon-lab select { display: block; margin: 4px 0; }
+#ribbon-lab #ribbon-reset { width: max-content; font-size: 14px; }
+.ribbon-intro p { flex: 1 1 390px; font-size: 15px; }
+.ribbon-pair, .ribbon-bag, .ribbon-controls, #ribbon-results {
+  display: grid; gap: 8px; margin-top: 9px; grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.ribbon-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#ribbon-power { width: 100%; min-height: 32px; margin: 8px 0 0; accent-color: var(--blue); cursor: pointer; }
+#ribbon-value { font-size: 17px; color: var(--blue); padding: 0 4px; }
+.ribbon-check { display: flex; gap: 10px; min-height: 40px; align-items: center; cursor: pointer; }
+#ribbon-bonus { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--blue); }
+#ribbon-results { grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 12px; }
+#ribbon-results div { text-align: center; background: var(--ink); border-radius: 6px; color: #fff; padding: 9px 3px; }
+#ribbon-results b { display: block; font-size: 20px; color: var(--lemon); margin: 5px 0; }
+#ribbon-results span { font-size: 14px; font-weight: 700; }
+#ribbon-results .good b { color: #81ecdd; }
+#ribbon-results .oops b { color: #ff9988; }
+@media (max-width: 690px) {
+  #ribbon-results, .ribbon-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ribbon-controls label:last-of-type { grid-column: span 2; }
+  .ribbon-pair, .ribbon-bag { grid-template-columns: 1fr; }
+  .ribbon-summary { padding: 10px; gap: 3px; font-size: 15px; }
+  .ribbon-intro { gap: 2px; }
+  #ribbon-lab #ribbon-reset { margin-left: auto; }
+}

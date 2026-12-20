@@ -149,6 +149,7 @@ function showPart(i) {
   if (!form && i >= 1 && i <= 3) note = tapeChoices(describe(current), i === 1 ? -1 : i - 2);
   if (i === 2 || i === 3) note = skillNote(describe(current)) + note;
   if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
+  if (i === 10 || i === 11) note += ribbonLauncher(parts);
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
 }
 
@@ -211,12 +212,12 @@ function showGrowth() {
       return `<b>${assistant}에게 받고 싶은 유물을 골라 봐.</b>
         <p>세 후보 모두 1/3이야. 응원으로 결과가 달라지진 않아.</p>
         <div class="wishes">${relics.map((name, i) => `<button data-wish="${i}" aria-pressed="${name === wish}">
-          <b>${name}</b>${findPart.get(name).effect}</button>`).join('')}</div>`;
+          <b>${name}</b>${findPart.get(name).effect}${ribbonLabel(parts[10], findPart.get(name))}</button>`).join('')}</div>`;
     }
     return `<b>${assistant}의 선물 · ${parts[11].name}</b>
       <p>${wish ? (wish === parts[11].name ? '바라던 바로 그 유물이야!' : '기대한 유물은 ' + wish + '. 이번엔 다른 유물이 왔어.') :
         '세 유물 중 하나를 동료가 대신 뽑아 줬어.'}</p>
-      <p>${form ? '변형기 ' + form[2] : '테이프 개조'} · ${set ? set.suit + ' ' + count + '세트' : mix.name + ' · ' + mix.sole}</p>`;
+      <p>${form ? '변형기 ' + form[2] : '테이프 개조'} · ${set ? set.suit + ' ' + count + '세트' : mix.name + ' · ' + mix.sole}</p>${ribbonLauncher(parts)}`;
   }
 
   function update() {
@@ -328,7 +329,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.39.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">0.40.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -365,6 +366,7 @@ function showRules() {
     <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과, 셋이면 추가 효과도 열려. 같은 계열이 둘 이상일 확률은 <b>72.45%</b>야.</p>
     <p>무기와 맞는 스킬은 매 전투 처음 한 번 변형돼. 둘 다 맞으면 먼저 받은 스킬만 변해. 두 스킬을 모았을 때 변형기가 생길 확률은 <b>57.21%</b>야.</p>
     <h3>마지막은 친구 손에</h3>
+    <p>최종전에서는 궁극기와 유물이 선물 리본을 만들어. 직원증에서 둘 중 하나를 열면 리본이 첫 타에 미치는 영향을 계산해 볼 수 있어.</p>
     <p>내 기질과 친구 기질에서 유물이 하나씩 나와. 기질이 같으면 내 보조 계열이 두 번째 후보야. 남은 계열에서 한 개를 더 뽑아 세 가지 중 하나를 친구가 <b>1/3씩</b> 추첨해.</p>
     <h3>어떤 게 남아?</h3>
     <p>원정에서 기질에 적힌 사건을 직접 겪으면 기념 명찰이 남아. 기질 16개에 하나씩이야. 다음 판의 추첨에는 영향을 주지 않아.</p>
@@ -1089,6 +1091,7 @@ function init() {
     }
   };
   for (const area of [$('results'), $('dialog-content')]) area.addEventListener('click', e => {
+    if (e.target.closest('[data-ribbon-open]')) { showRibbons(); return; }
     const dish = e.target.closest('[data-dish]');
     if (dish) showDish(Number(dish.dataset.dish), Number(dish.dataset.lead));
     const pin = e.target.closest('[data-pin]');

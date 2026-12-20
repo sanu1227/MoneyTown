@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, dishAt
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, tieRibbon, dishAt
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, dishAt})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, tieRibbon, dishAt})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -604,3 +604,27 @@ for (const v of [[-1,0,1],[30,0,1],[0,-1,1],[0,3,1],[0,1,0],[0,1,9],[0,2,2.5]])
   assert.throws(()=>laneAt(...v),/street roll/);
 assert.equal(surfaces.size,7);
 console.log('긴급 출동 30대 × 3길 × 8칸, 효과 7종과 잘못된 입력 검사 통과');
+
+const ribbons = turnTickets.ribbon;
+assert.equal(ribbons.names.length, 64);
+assert.equal(new Set(ribbons.names).size, 64);
+assert.equal(ribbons.rates.map(s => Math.round(parseFloat(s) * 100)).join(','), '9500,498,1,1');
+assert.equal(ribbons.conditions.length, 16);
+const ribbonIds = new Set();
+for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) {
+  const group = [0,2,1,1,3,2,0,3,3,2,2,1,0,3,0,1][b];
+  for (const raw of [-9,-3,-1,1,3,9]) for (const to of [-1,0]) for (const ready of [false,true]) {
+    const t = tieRibbon(a,b,ready,raw,to);
+    const force = 2 + Number(a === b) + 2 * Number(ready);
+    const same = raw < 0 ? raw - force : raw + force;
+    const value = [raw - force, raw + force, same, -same][group];
+    assert.equal(t.id, 4*a+group);
+    assert.equal(t.power, force);
+    assert.equal(t.hits.join(','), [value, -value, to < 0 ? -32 : 32, to < 0 ? 32 : -32].join(','));
+    ribbonIds.add(t.id);
+  }
+}
+assert.equal(ribbonIds.size, 64);
+for (const input of [[-1,0],[0,16],[0,0,false,0],[1,2,true,0.5,1],[2,3,true,512,4]])
+  assert.throws(() => tieRibbon(...input));
+console.log('Ribbon checks · 16 ultimates × 16 gifts, 64 ribbons, 6,144 contacts, 4 results');

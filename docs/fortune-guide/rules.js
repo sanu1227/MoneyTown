@@ -193,21 +193,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.39.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.40.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8364, 7431, 6225, 4871, 2952, 1149],
-  [8441, 7029, 5958, 4890, 3068, 1135],
-  [7637, 6690, 5781, 4829, 3196, 1299],
-  [6169, 5880, 5619, 5298, 5049, 4732],
-  [6165, 5846, 5634, 5472, 5254, 5074],
-  [6553, 6176, 5882, 5725, 5449, 5294],
-  [5310, 5226, 5186, 5202, 5125, 5085],
-  [5289, 5207, 5185, 5097, 5166, 5099],
-  [5467, 5295, 5184, 5190, 5161, 5101]
+  [8332, 7361, 6114, 4940, 2992, 1147],
+  [8396, 7021, 5920, 4834, 3063, 1171],
+  [7568, 6549, 5736, 4792, 3196, 1267],
+  [6167, 5873, 5605, 5289, 5031, 4730],
+  [6177, 5835, 5639, 5454, 5232, 5062],
+  [6534, 6148, 5878, 5706, 5442, 5308],
+  [5304, 5222, 5186, 5202, 5128, 5085],
+  [5285, 5204, 5183, 5090, 5167, 5098],
+  [5444, 5278, 5180, 5185, 5157, 5098]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -566,4 +566,25 @@ function secretChances(build, first) {
   const rate = tagWeight(build, first.family) / 2;
   return catalog.filter(p => p.type === '스킬' && p !== first && p.family === first.family)
     .map(second => ({ second, rate, dish: secretMenu(first, second) }));
+}
+
+// One existing hit is changed, before redirection or shields. No simulated
+// gift or preview can advance a run or change the selected example.
+function tieRibbon(art, gift, bonus = false, raw = -3, target = -1) {
+  if (![art, gift].every(value => Number.isInteger(value) && value >= 0 && value < 16) ||
+      !Number.isInteger(raw) || !raw || Math.abs(raw) > 512 ||
+      !Number.isInteger(target) || target < -1 || target > 3) throw new RangeError('리본 계산 범위');
+  const info = turnTickets.ribbon;
+  const color = turnTickets.work.group[gift];
+  const id = 4 * art + color;
+  const base = 2 + Number(art === gift);
+  const power = base + (bonus ? 2 : 0);
+  const value = [raw - power, raw + power, raw + Math.sign(raw) * power,
+    -raw - Math.sign(raw) * power][color];
+  const good = target === -1 ? -32 : 32;
+  return {
+    id, color, art, gift, base, power, name: info.names[id], wrap: info.labels[color],
+    rule: info.rules[color], condition: info.conditions[art],
+    hits: [value || 0, -value || 0, good, -good]
+  };
 }

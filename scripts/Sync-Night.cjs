@@ -89,6 +89,9 @@ const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
 const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
 const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
+const ribbon = logic('NightRibbon');
+assert.match(ribbon,/Colors=4, Count=C.Families\*Colors, Faces=10000, Jackpot=32/);
+assert.match(ribbon,/face<9500\?Straight:face<9998\?Reversed:face==9998\?DayOff:Overtime/);
 const masks = logic('MaskTicket');
 assert.match(masks,/Envelope=185, Groups=6, PerGroup=5, Suits=Groups\*PerGroup, Fits=5/);
 assert.match(masks,/Faces=10000, First=VisitorTicket.Last\+1/);
@@ -146,6 +149,10 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  ribbon: {
+    labels:readArray('Color',4,ribbon), rules:readArray('Rule',4,ribbon), events:readArray('Events',4,ribbon),
+    rates:readArray('Rates',4,ribbon), conditions:readArray('Conditions',16,ribbon), names:readArray('Names',64,ribbon)
   },
   masks: {
     weights:readArray('Weight',5,masks), modes:readArray('Modes',5,masks), effects:readArray('Effects',5,masks),
@@ -229,4 +236,4 @@ if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 24 habits, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 24 habits, 6 levels.');
