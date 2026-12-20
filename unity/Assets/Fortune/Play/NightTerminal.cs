@@ -145,7 +145,9 @@ namespace Sillyeok
                     (choice==null?1076:1001)-start,40,24,peek?Ink:i==me?Sun:White,Left);
                 if(choice!=null) EndBadge(vote,choice,1009,y,peek);
                 string detail=k.Form>=0?C.Form[k.Form]:C.Label(k.Items[1]);
-                if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
+                var bill=ReceiptFor(i);
+                if(bill.Seen) detail+="    2+1 "+NightBonus.Result(bill.Id,bill.Result);
+                else if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
                 else if(k.MixCount>0) detail+="   "+NightMix.Label(NightMix.Code(k))+" ×"+k.MixCount;
                 ui.Words(detail,start,y+38,1080-start,31,18,peek?Indigo:Slate,Left);
                 for(int j=0;j<H.Columns;j++) {

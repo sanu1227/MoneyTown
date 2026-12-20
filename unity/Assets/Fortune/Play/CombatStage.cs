@@ -294,7 +294,7 @@ namespace Sillyeok
             LandingBurst(beat);
             numberRect=default;
             if(strike && beat.Landed) StrikeContact(beat,point,push);
-            if(open) { LaunchGear(beat,tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
+            if(open) { LaunchGear(beat,tick); FoldBag(tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
             if(Street) {
                 StreetEffects(beat);
                 StreetLife(beat);

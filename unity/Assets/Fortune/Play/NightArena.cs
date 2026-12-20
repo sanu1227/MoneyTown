@@ -47,7 +47,9 @@ namespace Sillyeok
                 ui.Words(opponent,1207,89,349,39,19,Aqua);
             }
             bool clearBanner=Street && StreetBanner(beat);
-            if(!(Street && BandBanner(beat)) && !clearBanner) NightCallout(beat,wind);
+            // A finishing bonus enters Replay immediately. Preserve the same
+            // sealed bag and impact for its live frames before the rewind.
+            if(!(Street && BandBanner(beat)) && !clearBanner && !BonusBanner(beat)) NightCallout(beat,wind);
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,5,Milk);
             NightBar(13,812,338,42,false,beat);
@@ -104,7 +106,8 @@ namespace Sillyeok
             ui.Box(x,807,step-7,88,hot?Milk:live?Indigo:Ink,5);
             ui.Box(x+4,811,7,77,color,2);
             if(live) ui.Oval(x+53,851,69,69,Sun);
-            if(NightTransfer.Is(code)) ui.Tram(code-NightTransfer.Start+NightTransfer.Eject,x+52,851,live?87:71);
+            if(NightBonus.Is(code)) ui.LuckyBag(code-NightBonus.Start,x+52,851,live?81:68,live?1:0,6);
+            else if(NightTransfer.Is(code)) ui.Tram(code-NightTransfer.Start+NightTransfer.Eject,x+52,851,live?87:71);
             else if(NightRecipe.Is(code)) ui.Item(code,x+52,851,live?64:55);
             else if(NightHabit.Is(code)) ui.HabitPin(HabitArt(code),x+52,851,live?65:55);
             else if(code<C.MachineBase) ItemIcon(code,x+52,851,live?63:52);
@@ -185,6 +188,7 @@ namespace Sillyeok
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
             if(HasPair(h)) { FlyClapper(beat,from,to); return; }
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
+            if(NightBonus.Is(code)) { FlyBonus(beat,to); return; }
             if(NightTransfer.Is(code)) { FlyTram(beat,code,from,to); return; }
             if(NightRecipe.Is(code)) { TossMenu(beat,code,from,to); return; }
             if(NightHabit.Is(code)) { FlyHabit(beat,code,from,to); return; }

@@ -127,6 +127,7 @@ namespace Sillyeok
                     a.Source!=0 || a.Tape!=0) ||
                 (uint)a.Combo>NightWork.Names.Length || (uint)a.Tape>NightTape.Count ||
                 a.Combo!=0 && (a.Order>0 || a.Key%4!=3) || a.Tape!=0 && (!Taped || a.Order>0 || a.Combo!=0 || a.Partner!=0 || a.Source!=0)) return false;
+            if(NightBonus.Is(a.Source-1) && !BonusAt(a.Key/4).Matches(a,seat)) return false;
             if(a.To<0 && a.Key%4!=3) {
                 int size=UnitCount(GoalAt(a.Key/4,a.Key%4));
                 if(a.Unit<1 || a.Unit>size || (uint)a.Spill>=size || a.Spill>0 && a.Delta> -a.Spill) return false;

@@ -33,7 +33,7 @@ namespace Sillyeok
         public static int SceneMate(int item) => Partners[item];
         static readonly int[] GuestCombos={10,13,13,14,4,11,13,13};
         public static int TandemStart => TransferStart+LastTrams.Length;
-        public bool Tandem => Index>=TandemStart;
+        public bool Tandem => Index>=TandemStart && Index<BonusStart;
         public static int ScenePair(int item) => item<16?item:GuestCombos[item-16];
         public static int SceneEffect(int item) => item<16?0:item<22?1+(item-16)/2:item-18;
     }

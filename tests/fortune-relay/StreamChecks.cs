@@ -67,7 +67,7 @@ internal static class StreamChecks
                 SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
                 SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,
                 SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,
-                SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,
+                SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,
                 Expedition=i==0,Shelf=31,Pin=i };
             hello.SupportsPatches=true;
             var entry=rooms.Enter(hello);
@@ -75,7 +75,9 @@ internal static class StreamChecks
             clients[i]=entry.player; ids[i]=entry.id;
             hello.Op="resume";
             hello.Ticket=Wire.Decode<Report>(rooms.Snapshot(clients[i],ids[i])).Ticket;
-            Check(Wire.Utf8.GetByteCount(Wire.Encode(hello))<=1024,"resume fits transport");
+            hello.Name="가나다라마바사아자차";
+            int size=Wire.Utf8.GetByteCount(Wire.Encode(hello));
+            Check(size<=1024,"resume fits transport "+size);
         }
         for(int i=0;i<4;i++) Check(rooms.Receive(clients[i],ids[i],new Request {
             Op="ready", Value=1, Screen=Shift.Confirmation(0,false) }),"ready");

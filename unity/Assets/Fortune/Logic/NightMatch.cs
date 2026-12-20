@@ -128,7 +128,7 @@ namespace Sillyeok
             if(s.Enemy==0 || s.Team==0) { CloseNightFight(); return; }
             if((s.Spotlight || s.Streak>=2) && s.Now-previousSlow>=600) previousSlow=s.SlowAt=s.Now;
             if(s.Streak<3 && night.FollowUp()) {
-                s.TargetAt=s.PhaseTicks+(s.Night.Repeating(s)?NightHabit.Windup:s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:Technique.Windup(Technique.NightEffect,false));
+                s.TargetAt=s.PhaseTicks+(s.Night.Repeating(s)?NightHabit.Windup:s.Night.InFlight(s)?NightCarry.Windup:s.Night.Mixing(s)?NightMix.Windup:s.Night.Wrapping(s)?NightBonus.Windup:Technique.Windup(Technique.NightEffect,false));
                 return;
             }
             Prepare();

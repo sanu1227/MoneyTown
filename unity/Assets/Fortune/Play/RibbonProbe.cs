@@ -12,7 +12,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             int saved=feedback,visits=Notes.Shifts,casts=0,pages=0,matches=0,adjusted=0,bonus=0;
             if(!whole) { Select("turnFilm"); yield return end; }
-            Select("turnFilmGroup3"); yield return end;
+            Select("turnFilmGroup4"); yield return end;
             Select("turnFilmRibbons"); yield return end;
             CheckThat(ribbonList && ReelPages==17 && CurrentReel.Count==68,"ribbon gallery");
             for(int item=0;item<68;item++) {
@@ -92,11 +92,7 @@ namespace Sillyeok
                 CheckThat(page==Page.Cinema && ribbonList && options[CurrentReel.Focus(index)].Id=="turnFilmPick"+index,
                     "back to ribbon "+index);
             }
-            if(whole) {
-                Select("turnFilmTape"); yield return end;
-                Select("turnFilmGroup0"); yield return end;
-                Select("turnFilmRare"); yield return end;
-            } else { Select("turnFilmBack"); yield return end; }
+            yield return LeaveScreening(whole);
             feedback=saved;
             CheckThat(Notes.Shifts==visits && matches>=4 && bonus>0 && casts==68 && pages==17,"ribbon coverage");
             Debug.Log("FESTIVAL_RIBBON_OK pages="+pages+" scenes=68 hits="+casts+" pairs="+matches+" bonus="+bonus+" adjusted="+adjusted);

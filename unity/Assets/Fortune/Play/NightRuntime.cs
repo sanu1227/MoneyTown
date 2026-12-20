@@ -114,7 +114,7 @@ namespace Sillyeok
 
         void NightSheet(bool show)
         {
-            nightSheet=show; stopKey=-1; duetSheet=false; actLeg=-1;
+            nightSheet=show; billLeg=-1; stopKey=-1; duetSheet=false; actLeg=-1;
             baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
             historyOpen=false;
@@ -278,9 +278,10 @@ namespace Sillyeok
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
                 caseView=from; return;
             }
+            if(BillAction(id)) return;
             if(id=="nightMix" && HasMix) {
                 if(!nightSheet) NightSheet(true);
-                if(sample!=null && sample.Mix) nightSeat=sample.Employee;
+                if(sample!=null && (sample.Mix || sample.Bonus)) nightSeat=sample.Employee;
                 nightTab=6; return;
             }
             if(id=="nightHabit" && HasHabits) {

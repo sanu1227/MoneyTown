@@ -11,7 +11,7 @@ namespace Sillyeok
         static readonly string[] GearRoles={"표적","효과","위력"};
         string GearLine(NightKit k)
         {
-            if(k.Suit>=0) return C.Suit[k.Suit]+" "+k.Pieces+"세트";
+            if(k.Suit>=0) return C.Suit[k.Suit]+" "+k.Pieces+"세트"+(HasMix && Trip.Bonuses && NightBonus.Id(k)>=0?" + 사은품":"");
             int code=M.Code(k);
             return HasMix?(code<0?"장비 수령 중":"짝짝이 · "+M.Label(code)):"세트 없음";
         }
@@ -34,25 +34,29 @@ namespace Sillyeok
             InspectSeats();
             var k=Trip.Kits[nightSeat];
             int code=M.Code(k);
+            bool bills=Trip.Bonuses && Trip.Key>=15;
+            int bonus=Trip.Bonuses?NightBonus.Id(k):-1;
             Paper(46,291,662,551,Milk);
             ui.Words("지급 장비",84,306,337,68,32,Ink,Left);
             ui.Words("머리   ×   작업복   ×   신발",379,311,293,62,21,Berry,Right);
             for(int i=0;i<3;i++) {
-                float y=387+i*143;
+                float y=bills?363+i*115:387+i*143;
                 int id=k.Items[i+7],dept=id<0?-1:NightWork.Department(id/C.PerFamily);
-                ui.Box(74,y,605,124,Ink,8);
-                ui.Box(84,y+9,106,106,id<0?Indigo:DeptColor[dept],6);
+                ui.Box(74,y,605,bills?111:124,Ink,8);
+                ui.Box(84,y+(bills?6:9),106,bills?99:106,id<0?Indigo:DeptColor[dept],6);
                 if(id<0) ui.Words("?",84,y+9,106,106,48,Slate);
-                else ItemIcon(id,137,y+61,88,false,i==1?5:-6);
+                else ItemIcon(id,137,y+(bills?55:61),88,false,i==1?5:-6);
                 ui.Words(C.SlotName[7+i],211,y+9,249,40,19,Slate,Left);
                 ui.Words(id<0?Arrival(C.RewardAt(i+7))+" 지급":C.Label(id),210,y+43,245,62,25,Milk,Left);
                 ui.Box(456,y+23,3,77,Indigo);
                 string role=id<0?GearRoles[i]:C.Family[id/14]+"  ·  "+NightWork.Dept[dept];
                 ui.Words(role,471,y+10,190,40,18,id<0?Slate:DeptColor[dept]);
-                ui.Words(id<0?"미정":k.Suit>=0?(id/14==k.Suit?"세트 구성품":"개별 장비"):GearRule(i,dept),
+                ui.Words(id<0?"미정":bonus>=0?(i==NightBonus.Place(bonus)?NightBonus.Extras[i]:"세트 구성품"):k.Suit>=0?(id/14==k.Suit?"세트 구성품":"개별 장비"):GearRule(i,dept),
                     471,y+42,190,67,21,White);
             }
+            if(bills) BillRow();
             Paper(735,291,817,551,Indigo);
+            if(bonus>=0) { BonusPanel(k,bonus); return; }
             if(code<0) { GearForecast(k); return; }
 
             int shoe=M.Shoe(code);
@@ -79,11 +83,11 @@ namespace Sillyeok
                     778,699,717,105,20,White,Left);
             }
         }
-        void GearReceipt(int step,float x,string title,string value)
+        void GearReceipt(int step,float x,string title,string value,float y=685)
         {
-            ui.Box(x,685,225,114,step==2?Sun:Ink,9);
-            ui.Words(title,x+9,689,207,41,19,step==2?Indigo:Aqua);
-            ui.Words(value,x+10,727,205,56,23,step==2?Ink:White);
+            ui.Box(x,y,225,114,step==2?Sun:Ink,9);
+            ui.Words(title,x+9,y+4,207,41,19,step==2?Indigo:Aqua);
+            ui.Words(value,x+10,y+42,205,56,23,step==2?Ink:White);
         }
         void GearForecast(NightKit k)
         {
@@ -99,7 +103,7 @@ namespace Sillyeok
                 ui.Words(Pct(value,o.Denominator),1340,y,149,50,26,value==0?Slate:color,Right);
             }
             Row(0,"짝짝이  64종",o.Mixed,Aqua);
-            Row(1,"딱 2세트",o.Pair-o.Triple,Sun);
+            Row(1,Trip.Bonuses?"2세트  +  사은품":"딱 2세트",o.Pair-o.Triple,Sun);
             Row(2,"3세트",o.Triple,Coral);
             Dashes(782,643,710,Slate);
             ui.Words(set?GearLine(k):"짝짝이 조립법",782,662,711,51,25,Sun,Left);

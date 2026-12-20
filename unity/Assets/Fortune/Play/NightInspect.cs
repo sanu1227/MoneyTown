@@ -248,6 +248,7 @@ namespace Sillyeok
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
                 if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,509,y+21,50);
                 else if(NightRecipe.Is(h.Source-1)) ui.Item(h.Source-1,509,y+22,39);
                 else if(NightHabit.Is(h.Source-1)) ui.HabitPin(HabitArt(h.Source-1),509,y+22,39);
                 else if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);

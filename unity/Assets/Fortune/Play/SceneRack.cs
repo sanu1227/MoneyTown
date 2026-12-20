@@ -2,9 +2,9 @@ using System;
 
 namespace Sillyeok
 {
-    // Keep the recorded order stable. The four shelves control only browsing.
+    // Keep the recorded order stable. The five shelves control only browsing.
     internal enum Reel {
-        Rare,Rides,Black,Gold,Stunts,Mix,Signals,Parcels,Roads,Clauses,Bands,Tape,Visitors,Habits,Recipes,Masks,Ribbons,Transfers,Tandems
+        Rare,Rides,Black,Gold,Stunts,Mix,Signals,Parcels,Roads,Clauses,Bands,Tape,Visitors,Habits,Recipes,Masks,Ribbons,Transfers,Tandems,Bonuses
     }
 
     internal sealed class SceneRack
@@ -44,14 +44,16 @@ namespace Sillyeok
             new Entry("Masks","탈 대타","O",TurnSample.MaskStart,MaskTicket.Suits),
             new Entry("Ribbons","선물 리본","P",TurnSample.RibbonStart,NightCatalog.Families+1),
             new Entry("Transfers","환승","V",TurnSample.TransferStart),
-            new Entry("Tandems","콤비","J",TurnSample.TandemStart,6)
+            new Entry("Tandems","콤비","J",TurnSample.TandemStart,6),
+            new Entry("Bonuses","사은품","D",TurnSample.BonusStart,7)
         };
-        public static readonly string[] Titles={"추첨표","돌발 사건","구역","빌드"};
+        public static readonly string[] Titles={"추첨표","돌발 사건","구역","빌드","동료"};
         public static readonly Reel[][] Groups={
             new[]{Reel.Rare,Reel.Black,Reel.Gold},
             new[]{Reel.Visitors,Reel.Masks,Reel.Signals,Reel.Clauses},
             new[]{Reel.Rides,Reel.Stunts,Reel.Roads,Reel.Bands},
-            new[]{Reel.Tape,Reel.Mix,Reel.Parcels,Reel.Habits,Reel.Recipes,Reel.Transfers,Reel.Ribbons,Reel.Tandems}
+            new[]{Reel.Tape,Reel.Mix,Reel.Bonuses,Reel.Habits,Reel.Recipes},
+            new[]{Reel.Parcels,Reel.Transfers,Reel.Ribbons,Reel.Tandems}
         };
         public static readonly int[] Totals=new int[Groups.Length];
         static SceneRack()

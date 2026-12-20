@@ -12,7 +12,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             int saved=feedback,visits=Notes.Shifts,casts=0,rare=0,contacts=0;
             if(!whole) { Select("turnFilm"); yield return end; }
-            Select("turnFilmGroup3"); yield return end;
+            Select("turnFilmGroup4"); yield return end;
             Select("turnFilmTransfers"); yield return end;
             CheckThat(transferList && ReelPages==1 && CurrentReel.Count==X.Count,"last train panel");
             Shot("transfer-list");
@@ -87,11 +87,7 @@ namespace Sillyeok
                 CheckThat(page==Page.Cinema && transferList && options[CurrentReel.Focus(index)].Id=="turnFilmPick"+index,
                     "back to passenger "+index);
             }
-            if(whole) {
-                Select("turnFilmTape"); yield return end;
-                Select("turnFilmGroup0"); yield return end;
-                Select("turnFilmRare"); yield return end;
-            } else { Select("turnFilmBack"); yield return end; }
+            yield return LeaveScreening(whole);
             feedback=saved;
             CheckThat(Notes.Shifts==visits && casts==6 && rare==2 && contacts>=7,"six unscored transfers");
             Debug.Log("FESTIVAL_TRANSFER_OK scenes=6 arrivals="+casts+" rare="+rare+" contacts="+contacts);

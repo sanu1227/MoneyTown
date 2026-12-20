@@ -106,6 +106,10 @@ namespace Sillyeok
 
         string PeakEvent(H h)
         {
+            if(NightBonus.Is(h.Source-1)) {
+                var bill=Trip.BonusAt(h.Key/4);
+                if(bill.Seen && bill.At==h.At) return NightBonus.Title+"   /   "+BonusRate(bill);
+            }
             if(PeakPair(h,out var a)) return NightTandem.Title+"    /    "+ActRate(a);
             if(h.Ride>0) return "돌발 탑승    /    탑승 시 "+NightStunt.Rate(h.Ride-1);
             int code=h.Ticket;

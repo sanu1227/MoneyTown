@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Gauges','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Gauges','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -45,7 +45,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0','0.46.0','0.47.0','0.48.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -180,6 +180,15 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Bonuses -isnot [bool] -or $night.Bonuses -or $night.BonusRoll -isnot [long] -or
+           $night.BonusRoll -ne 0 -or $night.BonusLog -isnot [array] -or $night.BonusLog.Length) {
+            throw "Unexpected 2+1 receipts in $kind"
+        }
+        foreach($key in 'Bonuses','BonusRoll','BonusLog') { [void]$night.Remove($key) }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet) {
+            if(!$night.Tandems -or $night.PairLog -isnot [array]) {throw "Lost street duets in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Tandems -isnot [bool] -or $night.Tandems -or $night.PairLog -isnot [array] -or $night.PairLog.Length) {
             throw "Unexpected tandem agreement in $kind"
         }
@@ -426,7 +435,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -665,7 +674,10 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=717 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
+            throw 'Missing 2+1 rehearsals in full run'
+        }
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=773 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -676,7 +688,7 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=19 shuffle=2 deck=717$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=20 shuffle=2 deck=773$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -759,6 +771,13 @@ try {
         if($cards.Count -ne 9 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 2) {
             throw 'Expected seven staff passes and two unique journal comics'
         }
+        return
+    }
+    if ($Mode -eq 'Bonuses') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-bonuses','yes')) 'night' 250
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$'
+        if(!$marker) {throw 'Missing 2+1 rehearsals'}
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Tandems') {
@@ -1095,17 +1114,37 @@ try {
         Write-Output "Matched opening estimates on $Players players. Trial wins by stage $predictions"
         if ($Expedition -and $FullMatch) {
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
-            # 0.47 and 0.48 share their complete combat record. Require the same
-            # bytes and the same history validation as a single-version room.
+            # A 0.47 or 0.48 room still records all street duets. Ignore
+            # only the three checked empty bonus fields on newer clients.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $fullHistory=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.47\.0\s*$' -Quiet)
-            $hashes=if (!$fullHistory) {
+            $fullHistory=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
+            $hashes=if ($PreviousQA) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$PreviousQA) {
+                    $bills=$expeditionState.BonusLog
+                    if(!$expeditionState.Bonuses -or $expeditionState.BonusRoll -ne 0 -or $bills -isnot [array] -or $bills.Length -gt 3) {
+                        throw 'Missing 2+1 agreement'
+                    }
+                    $lastBill=2
+                    foreach($bill in $bills) {
+                        $key=$bill.Leg*4+3
+                        if($bill.Leg -le $lastBill -or $bill.Leg -gt 5 -or !($expeditionState.Visited -band (1 -shl $key)) -or
+                           $bill.Owner -lt 0 -or $bill.Owner -ge $Players -or $bill.Id -notin (0..47) -or $bill.Result -notin (0..4) -or
+                           $bill.Change -eq 0 -or $bill.Raw -eq 0 -or $bill.Left -lt 0 -or $bill.Left -le $bill.Delta -or
+                           $bill.Original -lt -1 -or $bill.Original -ge $Players -or $bill.To -lt -1 -or $bill.To -ge $Players -or
+                           $bill.Blocked -notin (0..6) -or $bill.Aid -notin (0..3) -or $bill.Overflow -lt 0 -or
+                           ($bill.Result -ge 3 -and ($bill.Original -ne -1 -or $bill.Raw -ne (200*$bill.Result-700)))) {
+                            throw "Unexpected 2+1 receipt at $key"
+                        }
+                        $lastBill=$bill.Leg
+                    }
+                    Write-Output "Matched $($bills.Length) boss gift receipts across $Players clients."
+                }
                 if(!$expeditionState.Tandems -or $expeditionState.PairLog -isnot [array] -or $expeditionState.PairLog.Length -gt 5) {
                     throw 'Missing tandem agreement'
                 }

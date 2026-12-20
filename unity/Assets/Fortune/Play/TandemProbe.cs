@@ -27,7 +27,7 @@ namespace Sillyeok
                     Mathf.Abs((float)(sum/pcm.Length))<.004f && pcm[0]==0 && pcm[pcm.Length-1]==0,"clapper "+i);
             }
             if(!whole) { Select("turnFilm"); yield return end; }
-            Select("turnFilmGroup3"); yield return end;
+            Select("turnFilmGroup4"); yield return end;
             Select("turnFilmTandems"); yield return end;
             CheckThat(tandemList && ReelPages==6 && CurrentReel.Count==24,"six tandem pages");
             for(int item=0;item<24;item++) {
@@ -136,11 +136,7 @@ namespace Sillyeok
                 CheckThat(page==Page.Cinema && tandemList && options[CurrentReel.Focus(index)].Id=="turnFilmPick"+index,
                     "back to double bill "+item);
             }
-            if(whole) {
-                Select("turnFilmTape"); yield return end;
-                Select("turnFilmGroup0"); yield return end;
-                Select("turnFilmRare"); yield return end;
-            } else { Select("turnFilmBack"); yield return end; }
+            yield return LeaveScreening(whole);
             for(int i=0;i<T.Results;i++) CheckThat(cueCounts[FirstClapCue+i]==calls[i] && calls[i]>0,"contact sound "+i);
             feedback=saved; silent=muted; effectsLevel=oldLevel; cueCounts=oldCounts;
             CheckThat(Notes.Shifts==visits && acts==24 && combinations==65535 && results==63 && preview==24,

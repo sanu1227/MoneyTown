@@ -49,6 +49,24 @@ namespace Sillyeok
             return Clip("슬레이트 "+NightTandem.Outcomes[outcome],pcm);
         }
 
+        // A till latch, followed by a short scan. Only the two exceptional
+        // receipts add a third note so the usual impact still comes through.
+        static AudioClip BagCue(int result)
+        {
+            var pcm=new float[result>=NightBonus.Sellout?Hz/2:Hz*3/10];
+            Note(pcm,0,310,.045f,.32f,1);
+            Note(pcm,.003f,2120,.026f,.28f,3);
+            Note(pcm,.042f,1320,.079f,.25f);
+            float high=result==NightBonus.Sellout?1760:result==NightBonus.Refund?880:
+                result==NightBonus.Exchange?988:result==NightBonus.Wholesale?1568:1320;
+            if(result!=NightBonus.Plain) Note(pcm,.122f,high,.147f,.21f,2);
+            if(result>=NightBonus.Sellout) {
+                Note(pcm,.213f,high*.5f,.234f,.28f);
+                Note(pcm,.269f,result==NightBonus.Refund?329.6f:1318.5f,.218f,.20f,2);
+            }
+            return Clip("사은품 "+(result==NightBonus.Exchange?"교환":NightBonus.Outcomes[result]),pcm);
+        }
+
         void ExchangeSound(HitBeat beat,float wind)
         {
             if((menu && !network) || (Watching && !Show.Started)) return;
@@ -112,6 +130,10 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(OnNight && NightBonus.Is(h.Source-1)) {
+                int coupon=Trip.BonusAt(Trip.Leg).Result;
+                Tone(FirstBagCue+coupon,coupon>=NightBonus.Sellout?.72f:.53f,1,pan);
+            }
             if(HasPair(h)) {
                 int outcome=Trip.TandemAt(Trip.Leg).Result;
                 Tone(FirstClapCue+outcome,outcome>=NightTandem.Payday?.78f:.57f,1,pan);

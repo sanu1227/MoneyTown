@@ -113,6 +113,22 @@ internal static class NightRooms
                 return p;
             }
             Check(rooms.Enter(Cast(false,true)).error!=null,"tandem without transfers");
+            Request Sale(bool aware,string code=null) {
+                var p=Cast(true,true,code);
+                p.SupportsBonuses=aware;
+                return p;
+            }
+            var fakeSale=Sale(true); fakeSale.SupportsTandems=false;
+            Check(rooms.Enter(fakeSale).error!=null,"bonus without tandem");
+            var clerk=rooms.Enter(Sale(first));
+            var regular=rooms.Enter(Sale(!first,clerk.player.Code));
+            rooms.Receive(clerk.player,clerk.id,new Request {Op="ready",Value=1});
+            rooms.Receive(regular.player,regular.id,new Request {Op="ready",Value=1});
+            var oldBill=Wire.Decode<Report>(rooms.Snapshot(regular.player,regular.id));
+            Check(oldBill.IsValid() && oldBill.Playing && oldBill.TandemRules && !oldBill.BonusRules &&
+                !oldBill.State.Night.Bonuses,"0.48 keeps tandems in either seat");
+            oldBill.BonusRules=true;
+            Check(!oldBill.IsValid(),"bonus mismatch");
             var director=rooms.Enter(Cast(true,first));
             var duetGuest=rooms.Enter(Cast(true,!first,director.player.Code));
             rooms.Receive(director.player,director.id,new Request {Op="ready",Value=1});
@@ -379,7 +395,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -433,7 +449,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.BonusRules && n.Bonuses && view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -512,6 +528,8 @@ internal static class NightRooms
                         request.SupportsTransfers=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop tandem rules mid-run");
                         request.SupportsTandems=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop bonus rules mid-run");
+                        request.SupportsBonuses=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -557,6 +575,7 @@ internal static class NightRooms
                     friendNotes.Highlights.SequenceEqual(n.Highlights),"rejoined guest has all individual peaks");
                 Check(n.Finishes.Length==n.Played && friendNotes.Finishes.SequenceEqual(n.Finishes),
                     "rejoined guest has last contact of every played fight");
+                Check(friendNotes.BonusLog.SequenceEqual(n.BonusLog),"same bonus notes after reconnect");
                 Check(friendNotes.PairLog.SequenceEqual(n.PairLog),"same tandem outcomes after reconnect");
                 var corruptHistory=View();
                 corruptHistory.State.Night.Finishes=n.Finishes.Skip(1).ToArray();

@@ -13,9 +13,9 @@ namespace Sillyeok
         static Frame HighlightRun(int count)
         {
             int[] heroes=count==2?new[]{1,2}:count==3?new[]{1,0,3}:new[]{0,1,2,3};
-            // Real routes with a blank cell (2), a splash and three duets
-            // (3), and a successful finish with a stunt, comic and duet (4).
-            uint seed=count==2?2103u:count==3?2270u:2024u;
+            // A blank column (2), a wholesale gift and three duets (3),
+            // then an exchanged gift, stunts, comic and winning finish (4).
+            uint seed=count==2?2237u:count==3?5318u:2042u;
             var match=Match.ForNight(seed,heroes,new NightRoutes(seed+314).Next(),31).WithTurns(false,count-1);
             var s=match.State;
             while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
@@ -26,7 +26,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             int visits=Notes.Completed,people=0,columns=0,saved=feedback;
-            int zero=0,multi=0,rides=0,events=0,pairs=0;
+            int zero=0,multi=0,rides=0,events=0,pairs=0,bills=0;
             for(int size=2;size<=4;size++) {
                 game=HighlightRun(size);
                 network=false; local=null; nightMode=true; me=size-1;
@@ -69,6 +69,14 @@ namespace Sillyeok
                             CheckThat(PeakEvent(a).Contains(ActRate(pair)) && PeakCause(a,true).StartsWith(PairLabel(pair)) &&
                                 a.Delta==pair.Delta && pair.Lead==i,"tandem with partner and outcome");
                             if(pairs++==0) Shot("peak-duet");
+                        }
+                        if(NightBonus.Is(a.Source-1)) {
+                            var gift=n.BonusAt(a.Key/4);
+                            CheckThat(gift.Seen && gift.Owner==i && gift.Delta==a.Delta && gift.At==a.At &&
+                                PeakEvent(a).Contains(BonusRate(gift)) && PeakCause(a,true)==NightBonus.Label(gift.Id),
+                                "gift linked to the same printed receipt "+size);
+                            bills|=1<<gift.Result;
+                            Shot("peak-bill"+size);
                         }
                         if(a.Spill>0 && multi++==0) Shot("peak-spill");
                         if(a.Ride>0 && rides++==0) Shot("peak-ride");
@@ -115,6 +123,8 @@ namespace Sillyeok
                 }
             }
             CheckThat(Notes.Completed==visits+3 && zero*multi*rides*events>0 && pairs>=4,"no double payout and several scene types");
+            CheckThat((bills&(1<<NightBonus.Exchange))!=0 && (bills&(1<<NightBonus.Wholesale))!=0,
+                "exchanged and wholesale gifts in highlights");
             var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(4756).Next(),31).WithTurns(true,1);
             while(gold.State.Phase!=Phase.Result && gold.State.Now<75000) gold.NextNightBeat();
             game=gold.State; me=0;
@@ -128,7 +138,7 @@ namespace Sillyeok
             Shot("peak-gold");
             feedback=saved;
             Debug.Log("FESTIVAL_HIGHLIGHTS_OK groups=3 people="+people+" columns="+columns+
-                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs);
+                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills);
         }
 
         void CheckPeakPrint(string id)

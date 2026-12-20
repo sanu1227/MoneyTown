@@ -95,7 +95,7 @@ namespace Sillyeok
         int surveySeats=4;
         bool surveyNight;
         bool SurveyPractice => page==Page.Draft && (trialZone>=0 || bossTrial);
-        bool CanSurvey => !SurveyPractice && (page!=Page.Lobby || (room.Expedition?room.TandemRules:room.GoldRules));
+        bool CanSurvey => !SurveyPractice && (page!=Page.Lobby || (room.Expedition?room.BonusRules:room.GoldRules));
         int SurveySeats => page==Page.Lobby?Mathf.Clamp(room.Seats.Length,2,4):surveySeats;
         SurveyRoute SurveyMode => page==Page.Home?(surveyNight?SurveyRoute.Regular:SurveyRoute.Quick):
             WaiverOn?SurveyRoute.Contract:ShowEnabled?SurveyRoute.Broadcast:ShowSetting?SurveyRoute.Regular:SurveyRoute.Quick;

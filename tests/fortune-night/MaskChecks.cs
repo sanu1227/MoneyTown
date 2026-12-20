@@ -146,7 +146,7 @@ internal static partial class NightChecks
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
                 Self=0,Expedition=true,Shelf=31,NewRules=true,GoldRules=true,StuntRules=true,MixRules=true,
                 SignalRules=true,CarryRules=true,TrafficRules=true,ClauseRules=true,BandRules=true,TapeRules=true,
-                VisitorRules=true,HabitRules=true,DetourRules=true,RecipeRules=true,MaskRules=true,RibbonRules=true,BoothRules=true,TransferRules=true,TandemRules=true,Level=level,Playing=true,
+                VisitorRules=true,HabitRules=true,DetourRules=true,RecipeRules=true,MaskRules=true,RibbonRules=true,BoothRules=true,TransferRules=true,TandemRules=true,BonusRules=true,Level=level,Playing=true,
                 Seats=Heroes(count).Select(k=>new Seat {Hero=k,Name="직원"+k,Online=true}).ToArray(),State=s};
             while(!s.Picking) { modern.Tick(); prior.Tick(); }
             for(int j=0;j<count;j++) {
@@ -175,7 +175,7 @@ internal static partial class NightChecks
             clone.Rare[0]=clone.Stub=185+i/25;
             Check(!read.IsValid(),"unopened mask");
             clone.Rare[0]=clone.Stub=t.Stub;
-            read.TandemRules=read.State.Night.Tandems=read.TransferRules=read.State.Night.Transfers=read.BoothRules=read.State.Night.Booths=read.RibbonRules=read.State.Night.Ribbons=read.MaskRules=read.State.Night.Masks=false;
+            read.BonusRules=read.State.Night.Bonuses=read.TandemRules=read.State.Night.Tandems=read.TransferRules=read.State.Night.Transfers=read.BoothRules=read.State.Night.Booths=read.RibbonRules=read.State.Night.Ribbons=read.MaskRules=read.State.Night.Masks=false;
             Check(!read.IsValid(),"old room cannot claim masks");
             int start=s.Now,target=M.Target(t),power=t.MaskPower;
             if(power>0 && s.Rule==MarketRule.Clinic) power*=2;

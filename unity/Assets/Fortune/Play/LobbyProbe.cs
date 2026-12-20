@@ -136,7 +136,7 @@ namespace Sillyeok
                     "no modern rates in old room");
                 Shot("survey-old");
                 Select("shiftMenu"); yield return end;
-                room.NewRules=room.GoldRules=room.TandemRules=room.BandRules=room.ClauseRules=room.SignalRules=true;
+                room.NewRules=room.GoldRules=room.BonusRules=room.TandemRules=room.BandRules=room.ClauseRules=room.SignalRules=true;
                 room.Pace=2;
                 me=1;
                 Select("shiftMenu"); yield return end;

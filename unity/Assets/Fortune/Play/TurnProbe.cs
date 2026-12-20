@@ -7,10 +7,25 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Leave each section through its own first reel. Its last tab is
+        // remembered, so a shortcut on another shelf may no longer exist.
+        IEnumerator LeaveScreening(bool whole)
+        {
+            var end=new WaitForEndOfFrame();
+            if(!whole) {
+                Select("turnFilmBack"); yield return end;
+                yield break;
+            }
+            Select(SceneRack.Get(SceneRack.Groups[CurrentReel.Section][0]).Id); yield return end;
+            Select("turnFilmGroup0"); yield return end;
+            Select("turnFilmRare"); yield return end;
+            CheckThat(reel==Reel.Rare && options[0].Id=="turnFilmPick0","returned to first ticket");
+        }
+
         IEnumerator CheckFilmMenu()
         {
             var end=new WaitForEndOfFrame();
-            for(int i=0;i<4;i++) {
+            for(int i=0;i<SceneRack.Groups.Length;i++) {
                 CheckThat(SectionKey(k=>k==(i%2==0?KeyCode.Alpha1:KeyCode.Keypad1)+i),"shelf key "+i);
                 yield return end;
                 CheckThat(CurrentReel.Section==i && options.Exists(x=>x.Id=="turnFilmLuck"),"shelf "+i);
@@ -24,12 +39,12 @@ namespace Sillyeok
             }
             Select("turnFilmArea5"); yield return end;
             Select("turnFilmGroup1"); yield return end;
-            Select("turnFilmGroup3"); yield return end;
+            Select("turnFilmGroup4"); yield return end;
             CheckThat(tandemList && district==5,"last page of last tab in a section");
             Select("turnFilmRibbons"); yield return end;
             Select("turnFilmArea4"); yield return end;
             Select("turnFilmGroup1"); yield return end;
-            Select("turnFilmGroup3"); yield return end;
+            Select("turnFilmGroup4"); yield return end;
             CheckThat(ribbonList && district==4,"ribbon page survives section change");
             Select("turnFilmLuck"); yield return end;
             int first=sample.Index;
@@ -50,7 +65,7 @@ namespace Sillyeok
             Select("turnFilmGroup0"); yield return end;
             Select("turnFilmRare"); yield return end;
             CheckThat(reel==Reel.Rare && options[0].Id=="turnFilmPick0","first catalogue section");
-            Debug.Log("FESTIVAL_RACK_OK groups=4 reels=19 shuffle=2 deck="+TurnSample.Total);
+            Debug.Log("FESTIVAL_RACK_OK groups=5 reels=20 shuffle=2 deck="+TurnSample.Total);
         }
 
         static void StepPractice(PracticeRound p)
@@ -334,6 +349,7 @@ namespace Sillyeok
             yield return CheckRibbons(true);
             yield return CheckTransfers(true);
             yield return CheckTandems(true);
+            yield return CheckBonuses(true);
             int floors=0;
             int checkedStrips=0,tapeHits=0,tapeClips=0,visits=0,habitHits=0,habitClips=0;
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;

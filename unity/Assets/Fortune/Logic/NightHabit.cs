@@ -177,7 +177,7 @@ namespace Sillyeok
         {
             // Never replace a special, a mixed outfit, a courier, or a taped
             // skill. The same four-contact cap applies to the whole reaction.
-            if(!n.Habits || n.HabitTurn==s.Turn.Number || playSlot<1 || playSlot>3 || n.MixRoll==s.Roll || h.Tape!=0 ||
+            if(!n.Habits || n.HabitTurn==s.Turn.Number || playSlot<1 || playSlot>3 || n.MixRoll==s.Roll || n.BonusRoll==s.Roll || h.Tape!=0 ||
                 h.Cause!=Technique.Basic || h.Combo!=0 || n.Mounted(h) || s.Turn.Kind!=Surprise.Normal ||
                 GoldTicket.Applies(s.Turn) || n.CanDeliver && h.From!=n.Incoming.Sender) return;
             var kit=K(h.From);

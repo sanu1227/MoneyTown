@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly int[] SectionHue={Sun,0xff9789,Aqua,0xceaaff};
+        static readonly int[] SectionHue={Sun,0xff9789,Aqua,0xceaaff,0xa9ec71};
 
         void RememberReel()
         {
@@ -40,15 +40,15 @@ namespace Sillyeok
             ui.Words("사건 시연",45,15,210,65,44,Sun,Left);
             ui.Words("전체 "+TurnSample.Total+"편  ·  기록 제외",46,77,217,40,19,Milk,Left);
             for(int i=0;i<SceneRack.Titles.Length;i++) {
-                float x=262+i*263;
+                float x=262+i*210;
                 int tint=SectionHue[i];
-                bool on=which==i,hot=Area("turnFilmGroup"+i,x,14,250,51);
-                if(hot) ui.Box(x-5,10,260,60,White,9);
-                ui.Badge(x,14,250,51,on?tint:Indigo,9);
-                ui.Oval(x+30,40,33,33,on?Ink:tint);
-                ui.Words((i+1).ToString(),x+8,18,44,41,21,on?tint:Ink);
-                ui.Words(SceneRack.Titles[i],x+50,14,126,49,26,on?Ink:White);
-                ui.Words(SceneRack.Totals[i]+"편",x+172,16,67,46,19,on?Ink:Slate);
+                bool on=which==i,hot=Area("turnFilmGroup"+i,x,14,199,51);
+                if(hot) ui.Box(x-5,10,209,60,White,9);
+                ui.Badge(x,14,199,51,on?tint:Indigo,9);
+                ui.Oval(x+24,40,33,33,on?Ink:tint);
+                ui.Words((i+1).ToString(),x+2,18,44,41,21,on?tint:Ink);
+                ui.Words(SceneRack.Titles[i],x+45,14,92,49,23,on?Ink:White);
+                ui.Words(SceneRack.Totals[i]+"편",x+138,16,53,46,18,on?Ink:Slate);
             }
             var group=SceneRack.Groups[which];
             float step=1052f/group.Length;

@@ -200,6 +200,11 @@ namespace Sillyeok
         {
             Take(active.Plates,ref active.ShapeCount,x-width/2,y-height,width,height,0xfff5b2,opacity,0).Set(23,0);
         }
+        internal void LuckyBag(int id,float x,float y,float size,float open=0,float tilt=0,float opacity=1)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt)
+                .Set(25,id*128+Mathf.RoundToInt(Mathf.Clamp01(open)*100));
+        }
         internal void Clapper(int id,float x,float y,float size,float open=0,float tilt=0,float opacity=1)
         {
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt)

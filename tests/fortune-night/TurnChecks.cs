@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,305}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,238,123}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==19 && entries.Length==19,"all shelves");
+        Check(entries.Distinct().Count()==20 && entries.Length==20,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -197,7 +197,7 @@ internal static partial class NightChecks
                 Check(seen.All(v=>v),"no skipped scenes");
             }
         }
-        Console.WriteLine("Cinema menu · 4 sections, "+entries.Length+" reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
+        Console.WriteLine("Cinema menu · 5 sections, "+entries.Length+" reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
     }
 
     static void SampleTurns()
@@ -210,7 +210,7 @@ internal static partial class NightChecks
             TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.MaskStart==TurnSample.MenuStart+54 &&
             TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.TransferStart==TurnSample.RibbonStart+68 &&
             TurnSample.TandemStart==TurnSample.TransferStart+NightTransfer.Count &&
-            TurnSample.Total==TurnSample.TandemStart+24,"all boarding scenes");
+            TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.Total==TurnSample.BonusStart+56,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -255,6 +255,14 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Bonus) {
+                    int item=i-TurnSample.BonusStart;
+                    var a=s.Night.BonusAt(s.Night.Leg);
+                    Check(a.Seen && a.At>opened && a.Owner==sample.Employee && s.Night.Final &&
+                        a.Id==TurnSample.BonusItem(item) && a.Result==TurnSample.BonusOutcome(item) &&
+                        a.To==a.Original && a.Delta!=0 && !sample.Tandem && s.Night.BonusLog.Length==1 &&
+                        (item<54 || a.To<0 && a.Delta==(item==54?-68:42)),"2+1 performance "+item);
                 }
                 if(sample.Tandem) {
                     int item=i-TurnSample.TandemStart;
