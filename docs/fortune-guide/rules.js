@@ -24,6 +24,7 @@ function describe(build) {
     tape: formIndex >= 0 ? [] : skills.map(skill => tapeFor(weapon.family, skill.family)),
     mix: set ? null : mixRecipe(...clothes),
     bonus: count === 2 ? outfitBill(...clothes) : null,
+    rescue: count === 3 ? rescueAt(4*familyNames.indexOf(match) + turnTickets.work.group[familyNames.indexOf(weapon.family)]) : null,
     contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
   };
 }
@@ -430,6 +431,41 @@ function bonusPreview(index, anchor, change) {
     else if (outcome > 2) { target=-1; amount=outcome === 3 ? -100 : 100; }
     return { name:outcome === 1 ? item.exchange : data.outcomes[outcome], faces, target, amount };
   });
+}
+
+// The helper is 1P, the player who made the mistake is 2P.
+// The displayed accident amount is the change that actually landed.
+// These are the next hit's signed amounts before redirection and shields.
+function rescueAt(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('rescue item');
+  const data = turnTickets.rescue;
+  const suit = Math.floor(index/4), dept = index%4;
+  return { index, suit, dept, family:familyNames[suit], name:data.names[suit], rule:data.remedies[suit],
+    special:data.specials[dept], alternate:data.weaponRules[dept] };
+}
+
+function rescuePreview(index, seats, anchor, change) {
+  const item = rescueAt(index);
+  if (!Number.isInteger(seats) || seats < 2 || seats > 4 ||
+      !Number.isInteger(anchor) || anchor < -1 || anchor >= seats ||
+      !Number.isInteger(change) || Math.abs(change) > 80 || (anchor < 0 ? change <= 0 : change >= 0))
+    throw new RangeError('rescue input');
+  const data = turnTickets.rescue;
+  const helper = 0, starter = 1, enemy = -1;
+  const hurt = anchor !== enemy, patient = hurt ? anchor : helper;
+  const x = Math.min(6,Math.abs(change)), same = hurt ? -x : x;
+  const suit = [
+    [enemy,-4], [patient,4], [enemy,hurt ? -6 : -3], [patient,x+2],
+    [enemy,-2*x], [anchor,-same], [enemy,hurt ? -2 : -7], [starter,anchor === starter ? 7 : 3],
+    [anchor,-2*same], [enemy,-2*seats], x%2 ? [enemy,-7] : [starter,7], [helper,2*seats],
+    [anchor,hurt ? 5 : -3], hurt ? [enemy,-x-2] : [helper,x+2],
+    hurt && anchor !== starter ? [anchor,6] : [enemy,-3], x <= 3 ? [enemy,-6] : [helper,6]
+  ][item.suit];
+  const weapon = [[enemy,-12], [starter,12], [anchor,-4*same], [hurt ? enemy : helper,4*same]][item.dept];
+  return [suit, [anchor,2*same], weapon, [starter,data.cost], [starter,-data.cost]].map(([target,amount],i) => ({
+    name:i === 0 ? item.name : i === 2 ? item.special : data.results[i],
+    faces:data.weights[i], target, amount
+  }));
 }
 
 function mixRecipe(head, coat, shoe) {

@@ -77,6 +77,82 @@ function showBill(item, kit) {
   update();
 }
 
+function rescueLink(item) {
+  return `<h3>수습반 · ${item.name}</h3><p>${item.rule}　/　${item.special} 14.998%</p>
+    <button class="outline" data-rescue="${item.index}" data-worn>동료가 사고를 치면?</button>`;
+}
+
+function rescueIndex(matches, family) {
+  const {work, rescue} = turnTickets;
+  let count = 0;
+  const cases = familyNames.map((tag, suit) => {
+    if (family && family !== tag) return '';
+    const tiles = work.dept.map((department, dept) => {
+      const item = rescueAt(suit*4+dept);
+      const weapons = familyNames.filter((_,f) => work.group[f] === dept);
+      if (!matches(item.family, item.name, item.rule, item.special, item.alternate, department, families[suit].suit,
+          weapons.join(' '), twoDigits(item.index+1), rescue.results.join(' '))) return '';
+      count++;
+      return `<button class="outfit" data-rescue="${item.index}">
+        <span><i>${twoDigits(item.index+1)}</i>${department} 무기</span>
+        <b>${item.special}</b><small>${item.alternate}</small>
+        <span>${weapons.join(' · ')}</span></button>`;
+    }).join('');
+    return !tiles ? '' : `<section class="family">
+      <h2>${tag} 3세트 · ${rescue.names[suit]} <small>${rescue.remedies[suit]}</small></h2>
+      <div class="outfits">${tiles}</div></section>`;
+  });
+  $('results').innerHTML = cases.join('') || '<p class="empty">조건에 맞는 수습반이 없어. 계열이나 검색어를 바꿔 봐.</p>';
+  $('found').textContent = count + '개';
+  $('index-hint').textContent = '옷 세 벌은 같은 계열. 무기를 눌러 사고 크기와 동료 수에 따라 누가 얼마나 맞는지 비교해 봐.';
+}
+
+function showRescue(item, kit) {
+  const {work} = turnTickets;
+  const labels = ['적 회복', '1P 피격', '2P 자폭', '3P 피격', '4P 피격'];
+  const worn = kit ? kit.slice(7,10).map(p=>p.name) : families[item.suit].parts.slice(9,12).map(p=>p[0]);
+  openInfo(`${item.family} 수습반 · ${item.name}`, `
+    <p class="gear-line">${worn.join(' + ')}</p>
+    <p><strong>2P</strong>가 사고를 쳤어. <strong>1P</strong>가 수습하러 가면 어떻게 될까?</p>
+    <div class="boot-controls rescue-controls">
+      <label>1P 무기 부서<select id="rescue-weapon">${work.dept.map((name,i)=>`<option value="${i}" ${i===item.dept?'selected':''}>${name}</option>`).join('')}</select></label>
+      <label>팀 인원<select id="rescue-size"><option value="2">2인</option><option value="3">3인</option><option value="4" selected>4인</option></select></label>
+      <label>2P의 사고<select id="rescue-accident"></select></label>
+      <label>실제 체력 변화 <output id="rescue-value" for="rescue-magnitude"></output><input id="rescue-magnitude" type="range" min="1" max="80" value="3"></label>
+    </div>
+    <p class="boot-rule" id="rescue-rule"></p>
+    <div id="rescue-rolls" aria-live="polite"></div>
+    <p class="hint">수습반이 출동한 뒤의 확률이야. 수치는 방어·대신 맞기·체력 한도를 적용하기 전이야. 직원끼리는 체력을 공유해.</p>
+    <p class="hint">5·6구역 일반전에서 구역마다 한 번 출동해. 보통 표의 첫 기본 행동 때문에 팀이 다치거나 적이 회복한 뒤 전투가 이어져야 해. 이미 이어질 공격이 있으면 다음 기회를 기다려. 후보가 여럿이면 한 명을 균등하게 뽑아.</p>
+    <p class="hint">게임에서 F2 → X를 누르면 실제로 출동한 장면 24편을 볼 수 있어.</p>`, 'large rescue-sheet');
+  const accident = $('rescue-accident'), size = $('rescue-size'), magnitude = $('rescue-magnitude');
+  function update() {
+    const index = 4*item.suit + Number($('rescue-weapon').value);
+    const config = rescueAt(index);
+    const anchor = Number(accident.value), n = Number(magnitude.value);
+    const change = anchor < 0 ? n : -n;
+    const rows = rescuePreview(index,Number(size.value),anchor,change);
+    $('rescue-value').textContent = (change>0?'+':'') + change;
+    $('rescue-rule').innerHTML = `<b>X = ${Math.min(n,6)} (최대 6)</b><span>${config.rule}</span><span>${config.special} · ${config.alternate}</span>`;
+    $('rescue-rolls').innerHTML = rows.map(row => {
+      const who = row.target < 0 ? '적' : (row.target+1)+'P';
+      const good = (row.target < 0) === (row.amount < 0);
+      return `<div class="bill-row ${good?'boon':'blunder'}">
+        <span>${row.name}</span><b>${who} ${row.amount>0?'회복':'피해'} ${Math.abs(row.amount)}</b>
+        <span>${row.faces/1000}%</span></div>`;
+    }).join('');
+  }
+  function chooseSize() {
+    const current = accident.value;
+    accident.innerHTML = labels.slice(0,Number(size.value)+1).map((label,i)=>`<option value="${i-1}">${label}</option>`).join('');
+    accident.value = current && Number(current)<Number(size.value) ? current : '0';
+    update();
+  }
+  $('rescue-weapon').onchange = accident.onchange = magnitude.oninput = update;
+  size.onchange = chooseSize;
+  chooseSize();
+}
+
 function gearIndex(matches, family) {
   const { work, mix } = turnTickets;
   const group = family ? work.group[familyNames.indexOf(family)] : -1;
