@@ -32,6 +32,7 @@ namespace Sillyeok
 
         public bool Damaging => Hit!=null && Hit.Delta<0;
         public bool Landed => Age>=0 && Hit!=null;
+        public bool Caption => Landed && Age<13;
         public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;
         public float Motion => Age<0 ? Age : Math.Max(0,Age-Freeze);
         public float FlightProgress => Ease(1+Age/Flight);
@@ -81,6 +82,15 @@ namespace Sillyeok
             return t*t*(3-2*t);
         }
 
+        internal static int TeamDelta(Frame frame,Impact hit)
+        {
+            int change=hit.Aid+(hit.To<0?0:hit.Delta);
+            if(frame.Night?.OnDuty==true && frame.Turn.Level!=NightBand.Stroll &&
+                !NightBand.Guards(frame.Turn.Level) && frame.Night.Band.Matches(hit))
+                change+=frame.Night.Band.Change;
+            return change;
+        }
+
         public HitBeat(Frame frame,float now)
         {
             Team=frame.Team;
@@ -111,11 +121,7 @@ namespace Sillyeok
                 var later=frame.Hits[i];
                 Charge=later.ChargeBefore;
                 if(later.To<0) Enemy-=later.Delta;
-                else Team-=later.Delta;
-                Team-=later.Aid;
-                if(frame.Night?.OnDuty==true && frame.Turn.Level!=NightBand.Stroll &&
-                    !NightBand.Guards(frame.Turn.Level) && frame.Night.Band.Matches(later))
-                    Team-=frame.Night.Band.Change;
+                Team-=TeamDelta(frame,later);
             }
         }
     }

@@ -102,6 +102,8 @@ namespace Sillyeok
             ClauseTicket.Witness(this,h);
             int slot=Order[Position]+1;
             Hits[slot]++;
+            // Prepaid aid is part of this hit even when it cancels the damage exactly.
+            Team[slot]+=h.Aid;
             if(h.To<0) Foe[slot]+=h.Delta; else Team[slot]+=h.Delta;
         }
 

@@ -116,6 +116,7 @@ namespace Sillyeok
         {
             var s=game;
             var t=s.Turn;
+            var readout=new TurnReadout(s,beat);
             bool expedition=OnNight;
             if(Street) StreetProgress();
             else {
@@ -133,7 +134,7 @@ namespace Sillyeok
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
             else Button("pause","메뉴",1476,19,106,56,Milk,20);
             if(t.Picking) {
-                OrderLine(414,90,772,false);
+                PreviousTurn(t,readout);
                 if(t.CutCount>0) {
                     var cut=t.Cuts[0];
                     Button("turnCut","F5    "+(cut.Turn+1==t.Id?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
@@ -175,10 +176,8 @@ namespace Sillyeok
             if(HasWork) ShowWork(beat);
             if(HasStunts) BoardingNotice();
             if(t.Picking) TicketTray(t);
-            else {
-                TurnRail(t,beat);
-                if(t.Step==TurnStep.Spinning || t.Step==TurnStep.Showing) RevealStub(t);
-            }
+            TurnRail(t,beat,readout);
+            if(t.Step==TurnStep.Spinning || t.Step==TurnStep.Showing) RevealStub(t);
             ui.NextGroup();
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,4,Milk);
@@ -188,13 +187,13 @@ namespace Sillyeok
                 float step=232f/s.Capacity;
                 ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
             }
-            for(int i=0;i<s.Count;i++) TurnFriend(beat,i);
+            for(int i=0;i<s.Count;i++) TurnFriend(beat,readout,i);
         }
 
         void QuickCallout(HitBeat beat,float wind)
         {
             var h=beat.Hit;
-            bool show=h!=null && beat.Landed && beat.Age<13;
+            bool show=beat.Caption;
             if(!show && (!game.Spotlight || wind<2)) return;
             ui.Badge(445,90,710,56,Ink,10);
             string line=show?Describe(h):
@@ -202,14 +201,32 @@ namespace Sillyeok
             ui.Words(line,465,91,670,50,23,show?h.Blunder?Coral:Aqua:Sun);
         }
 
-        void OrderLine(float x,float y,float width,bool active)
+        void PreviousTurn(TurnState t,TurnReadout readout)
+        {
+            if(t.Number>1 && showHands && !turnGuide) {
+                readout.Totals(out int team,out int foe,out int hits);
+                ui.Box(450,88,700,48,Ink,10,.96f);
+                ui.Box(457,93,143,37,Indigo,7);
+                ui.Words("지난 "+(t.Number-1)+"턴",459,93,139,35,20,Milk);
+                ui.Words("우리 팀  "+Plus(team),609,89,197,43,23,team<0?Coral:Aqua);
+                ui.Box(817,101,2,22,Indigo);
+                ui.Words("적  "+Plus(foe),828,89,172,43,23,foe>0?Coral:Aqua);
+                ui.Words("총 "+hits+"타",1012,92,125,37,20,Milk);
+            }
+            else if(!turnGuide && t.Number==1 && !Signing && !Scheduled) {
+                ui.Box(411,88,778,46,Ink,10,.95f);
+                ui.Words(TurnRates(t),420,88,760,45,HasSignals?19:21,Aqua);
+            }
+        }
+
+        void OrderLine(float x,float y,float width,TurnReadout readout)
         {
             var t=game.Turn;
             float step=width/t.Order.Length;
             ui.Box(x-7,y-3,width+14,49,Ink,10,.96f);
             for(int i=0;i<t.Order.Length;i++) {
                 int who=t.Order[i];
-                bool live=active && i==t.Position,done=active && i<t.Position;
+                bool live=i==readout.Position,done=i<readout.Position;
                 float left=x+i*step;
                 int accent=who<0?Coral:Colors[game.Players[who].Hero];
                 ui.Box(left+1,y+1,step-2,40,live?Sun:done?Ink:Indigo,9);
@@ -229,28 +246,24 @@ namespace Sillyeok
         {
             int mine=t.Picks[me];
             bool wait=mine!=0 || (sentTurn==t.Id && Clock-sentAt<.75f);
-            ui.Box(0,601,1600,196,Ink,0,.95f);
-            ui.Box(0,601,1600,5,Sun);
-            ui.Box(0,606,318,191,Indigo,29);
-            ui.Words(t.Number+"턴",31,614,149,52,36,Sun,Left);
-            ui.Words(t.Ready+" / "+game.Count+"명",158,621,121,39,22,Aqua,Right);
-            ui.Words(wait?mine!=0?"내 표 확정!":"보내는 중…":"한 장 골라!",30,664,250,49,30,White,Left);
+            ui.Box(0,590,1600,142,Ink,0,.96f);
+            ui.Box(0,590,1600,4,Sun);
+            ui.Box(0,594,318,138,Indigo,18);
+            ui.Words("준비  "+t.Ready+" / "+game.Count+"명",30,598,253,33,21,Aqua,Left);
+            ui.Words(wait?mine!=0?"내 표 확정!":"보내는 중…":"한 장 골라!",30,628,264,45,30,White,Left);
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
-                ui.Box(32,717,241,7,Ink,2);
-                ui.Box(32,717,241*left,7,t.Seconds<=3?Coral:Aqua,2);
-                ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,732,251,46,20,Milk);
-            } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,723,248,42,19,Slate,Left);
+                ui.Box(32,678,241,7,Ink,2);
+                ui.Box(32,678,241*left,7,t.Seconds<=3?Coral:Aqua,2);
+                ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,686,267,41,20,Milk);
+            } else ui.Words(sample!=null?"선택하면 시연 시작":"고를 때까지 기다릴게",30,678,265,42,19,Slate,Left);
 
-            ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",346,607,338,43,22,Milk,Left);
-            ui.Words(Signing?"이번 첫 턴은 보스가 직접 서명해":Scheduled?"첫 길과 보스에서 각각 한 번씩 추첨해":TurnRates(game.Turn),690,607,655,43,HasSignals?19:21,Aqua,Right);
-            Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,608,212,42,automatic?Sun:Milk,19);
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
-                float x=335+311*i,y=660;
+                float x=335+311*i,y=605;
                 bool chosen=mine==5+i;
                 bool hot=Area(TurnButtons[i],x,y-4,300,131,!wait);
-                if(chosen || hot) y-=6;
+                if(chosen || hot) y-=4;
                 int fill=chosen?Sun:hot?White:wait?Indigo:Milk,ink=wait && !chosen?Slate:Ink;
                 bool pale=wait && !chosen;
                 if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen?Mint:Aqua,15);
@@ -266,55 +279,50 @@ namespace Sillyeok
             }
         }
 
-        void TurnRail(TurnState t,HitBeat beat)
+        void TurnRail(TurnState t,HitBeat beat,TurnReadout readout)
         {
-            int accent=DrawColors[(int)t.Kind];
+            int accent=t.Picking?Sun:DrawColors[(int)t.Kind];
             ui.Box(0,732,1600,65,Ink,0,.95f);
             ui.Box(0,732,1600,3,accent);
             ui.Box(-9,738,129,55,Sun,10);
             ui.Words(t.Number+"턴",11,738,99,52,26,Ink);
             bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
             string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
-            if(t.Kind==Surprise.Clause && !sealedTicket) {
+            if(t.Picking) {
+                ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);
+            } else if(t.Kind==Surprise.Clause && !sealedTicket) {
                 ui.Words(TurnTable.Name(game,t.Stub),143,734,300,29,19,accent,Left);
                 ui.Words(beat.Hit!=null && !beat.Landed?"서류 전달 중…":ClauseLine(t),143,760,300,30,17,Milk,Left);
             } else if(t.Kind==Surprise.Signal && !sealedTicket) {
                 ui.Words(SignalTicket.Names[t.Stub-SignalTicket.First],143,734,300,29,19,accent,Left);
-                ui.Words(BroadcastLine(t),143,760,300,30,17,Milk,Left);
+                ui.Words(BroadcastLine(t,readout,beat),143,760,300,30,17,Milk,Left);
             } else ui.Words(result,143,739,301,51,23,accent,Left);
-            OrderLine(451,744,887,t.Step==TurnStep.Acting || t.Step==TurnStep.Landing);
+            OrderLine(451,744,887,readout);
             Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Milk,20);
         }
 
-        void TurnFriend(HitBeat beat,int i)
+        void TurnFriend(HitBeat beat,TurnReadout readout,int i)
         {
             var t=game.Turn;
-            int slot=i+1,hero=game.Players[i].Hero;
+            int hero=game.Players[i].Hero;
+            int ally=readout.Team(i),foe=readout.Foe(i),count=readout.Hits(i);
             float step=1230f/game.Count,x=364+step*i;
             bool hot=OnNight && Area("nightSeat"+i,x,805,step-6,91);
-            bool live=t.Position>=0 && t.Order[t.Position]==i;
+            bool live=readout.Owner==i;
+            bool assist=!live && readout.Position>=0 && beat.Caption && beat.Hit.At>=t.At &&
+                (beat.Hit.From==i || beat.Hit.Partner==i);
             bool ready=t.Chosen(i);
             int accent=Colors[hero],paper=hot?Milk:live?Indigo:Ink;
             ui.Box(x,806,step-7,89,paper,6);
             ui.Box(x+4,811,7,77,accent,2);
-            ui.Oval(x+52,851,66,66,live?Sun:accent);
-            ui.Portrait(!live || t.Team[slot]>=0,hero,x+18,816,68,false);
+            ui.Oval(x+52,851,66,66,live?Sun:assist?Aqua:accent);
+            ui.Portrait(!live || ally>=0,hero,x+18,816,68,false);
             float body=step-113;
             string who=(t.Stub==ClauseTicket.Captain && t.Star==i && t.Step!=TurnStep.Showing?"반장  ":SignalTicket.Is(t.Stub) && t.Star==i && t.Step!=TurnStep.Showing?"마이크  ":t.StandIn==i+1?"대역  ":i==me?"나  ":"")+NameOf(i);
-            string tag=t.Picking?(ready?"확정":"고르는 중"):
+            string tag=assist?(beat.Hit.Partner==i?"합동기":"연쇄"):t.Picking?(ready?"확정":"고르는 중"):
                 ((t.TimedOut&(1<<i))!=0?"자동  ":"")+Gestures[t.Picks[i]-5];
             ui.Words(who,x+94,808,body*.54f,37,21,hot?Ink:i==me?Sun:White,Left);
             ui.Words(tag,x+96+body*.54f,809,body*.46f,35,18,hot?Indigo:ready?Aqua:Slate,Right);
-            int ally=t.Team[slot],foe=t.Foe[slot],count=t.Hits[slot];
-            // Respect the flight delay. The frame already contains the result
-            // while the projectile is still travelling to the target.
-            int last=t.Position;
-            if(beat.Hit!=null && beat.Hit.Root<game.Roll && game.Cause!=Technique.Overtime) last--;
-            if(!t.Picking && beat.Hit!=null && !beat.Landed && count>0 && last>=0 && t.Order[last]==i &&
-                beat.Hit.Cause!=Technique.Overtime) {
-                if(beat.Hit.To<0) foe-=beat.Hit.Delta; else ally-=beat.Hit.Delta;
-                count--;
-            }
             string bodyText=count==0?(t.Picking?"":t.Expanded?"“"+Outtake.Boasts[t.Picks[i]-5]+"”":live?"공개 중":"순서 대기"):
                 (foe!=0?"적 "+Plus(foe)+"   ":"")+(ally!=0?"팀 "+Plus(ally):"");
             if(count!=0 && bodyText=="") bodyText="변화 없음";

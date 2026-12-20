@@ -132,18 +132,23 @@ namespace Sillyeok
             }
         }
 
-        string BroadcastLine(TurnState t)
+        string BroadcastLine(TurnState t,TurnReadout readout,HitBeat beat)
         {
-            if(t.Step!=TurnStep.Acting || t.Position<0 || t.Position>=game.Count)
+            if(t.Step==TurnStep.Acting && beat.Hit!=null && beat.Hit.At>=t.At && (!beat.Landed || beat.Caption)) {
+                if(!beat.Landed) return "방송 중…";
+                if(beat.Hit.Order>0) return "이어서   ·   연쇄 "+(beat.Hit.Order+1);
+                return NameOf(beat.Hit.From)+"   ›   "+SideName(beat.Hit)+" "+StrikeValue(beat.Hit);
+            }
+            if(t.Step!=TurnStep.Acting || readout.Position<0 || readout.Position>=game.Count)
                 return NameOf(t.Star)+"  /  "+(SignalTicket.Closer(t.Stub)?"마지막 차례":"첫 차례");
             if(game.Streak!=0) return "이어서   ·   연쇄 "+(game.Streak+1);
-            bool lead=t.Order[t.Position]==t.Star;
+            bool lead=readout.Owner==t.Star;
             switch(t.Stub) {
                 case SignalTicket.Quit: return lead?"적에게  −77":"첫 타자 회복  +7";
                 case SignalTicket.Live: return lead?"옆 동료에게  −77":"첫 타자 회복  +7";
                 case SignalTicket.Cannon: return lead?"반반   적 / 자신  −77":"포수 회복  +7";
                 case SignalTicket.Rescue: return lead?"반반   적 / 자신  +39":"반반   적 / 자신  −7";
-                case SignalTicket.Encore: return "반반   적 / 자신  −"+(7<<t.Position);
+                case SignalTicket.Encore: return "반반   적 / 자신  −"+(7<<readout.Position);
                 default: return lead?"적에게  −"+SignalTicket.Cash(game.MaxTeam-game.Team):"저금통에  −7";
             }
         }
