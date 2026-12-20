@@ -48,6 +48,12 @@ if ($Target -in @('Festival','FestivalQA')) {
     foreach ($file in 'Sillyeok.exe','Relay\FortuneRelay.exe','Relay\FestivalTransit.exe','Relay\FestivalTransit-NOTICES.txt','UnityPlayer.dll') {
         if (-not (Test-Path -LiteralPath (Join-Path $dest $file))) { throw "누락된 실행 파일 $file" }
     }
+    try {
+        . (Join-Path $PSScriptRoot 'scripts\FestivalStorage.ps1')
+        Complete-FestivalBuildCache $project
+    } catch {
+        Write-Warning "Festival cache retention skipped: $($_.Exception.Message)"
+    }
     Write-Output "실력겜 실행 폴더 $dest"
 }
 Write-Output "Unity $Target 성공. 로그: $log"

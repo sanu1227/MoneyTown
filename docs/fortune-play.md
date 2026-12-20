@@ -610,6 +610,13 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
+### 검증 저장공간
+
+- Windows 빌드가 성공하면 `build`의 자동 관리 대상 중 현재 캐시와 직전 캐시를 남긴다. 사용 중인 Unity 폴더와 입력 파일이 바뀐 폴더, 보관 표시가 있는 폴더는 건드리지 않는다.
+- `Test-Festival.ps1`이 끝나면 새로 관리하는 카메라 캡처는 모드별로 최근 두 번까지 남긴다. 전체 예산은 2 GiB다. 이번 실행은 예산을 넘어도 남긴다. PNG와 자동 출력한 JPG 프레임이 대상이다. 저장 데이터, 만화, 로그, 음원, MP4, 배포 ZIP은 포함하지 않는다.
+- 오래 볼 결과는 실행할 때 `-KeepCaptures`를 붙이거나 검사 폴더에 `.keep` 파일을 둔다. 이 결과는 자동 정리와 예산에서 제외한다. 이전 검증 폴더에는 자동 관리 표시를 소급해서 붙이지 않는다.
+- 보관 동작만 확인할 때는 `.\scripts\Test-FestivalStorage.ps1`을 실행한다. 작은 임시 폴더를 사용하므로 게임을 시작하지 않는다.
+
 검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 다음 다섯 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
 
 | 모드 | 길이 | 녹화 범위 |

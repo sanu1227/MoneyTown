@@ -28,6 +28,11 @@ function Test-FestivalStageTree([string]$Stage,[Collections.Generic.HashSet[stri
     return $true
 }
 
+function Get-FestivalStageGroup([string[]]$Files,[string]$EditorVersion) {
+    $fixed=@($Files | Where-Object {$_ -notmatch '^Assets\\Fortune\\.+\.cs(\.meta)?$'})
+    Get-FestivalFileKey ($fixed+@($EditorVersion))
+}
+
 function Get-FestivalStage([string]$BuildRoot,[string[]]$Files,[string]$EditorVersion) {
     $included=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($file in $Files) { [void]$included.Add($file) }
@@ -38,8 +43,7 @@ function Get-FestivalStage([string]$BuildRoot,[string[]]$Files,[string]$EditorVe
     if ((Test-FestivalStageTree $old $included) -and (Test-Path -LiteralPath $priorVersion -PathType Leaf) -and
         [IO.File]::ReadAllText($priorVersion).Trim() -ceq $EditorVersion) {return $old}
 
-    $fixed=@($Files | Where-Object {$_ -notmatch '^Assets\\Fortune\\.+\.cs(\.meta)?$'})
-    $group=Get-FestivalFileKey ($fixed+@($EditorVersion))
+    $group=Get-FestivalStageGroup $Files $EditorVersion
     $prefix="FestivalCode-$group-"
     if (Test-Path -LiteralPath $BuildRoot -PathType Container) {
         foreach ($candidate in Get-ChildItem -LiteralPath $BuildRoot -Filter "$prefix*" -Directory |

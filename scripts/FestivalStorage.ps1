@@ -1,0 +1,163 @@
+# Only completed jobs marked by this checkout are eligible. Never accept a removal
+# path from a marker. Keep regular players, archives, recordings and user saves.
+. (Join-Path $PSScriptRoot 'FestivalStage.ps1')
+
+function Test-FestivalStoragePath([string]$Path) {
+    $repo=[IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
+    $dir=[IO.DirectoryInfo]::new($Path)
+    if ($dir.FullName -ne $Path -or !$Path.StartsWith($repo+'\',[StringComparison]::OrdinalIgnoreCase)) {return $false}
+    while ($dir) {
+        if (!$dir.Exists -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {return $false}
+        if ($dir.FullName -eq $repo) {return $true}
+        $dir=$dir.Parent
+    }
+    return $false
+}
+
+function Get-FestivalManagedRuns([string]$Root,[string]$Pattern,[string]$Marker) {
+    if (!(Test-FestivalStoragePath $Root)) {return}
+    foreach ($dir in [IO.DirectoryInfo]::new($Root).EnumerateDirectories()) {
+        if ($dir.Name -cnotmatch $Pattern -or $dir.Attributes -band [IO.FileAttributes]::ReparsePoint) {continue}
+        $file=[IO.FileInfo]::new((Join-Path $dir.FullName $Marker))
+        if (!$file.Exists -or $file.Length -gt 2048 -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Test-Path -LiteralPath (Join-Path $dir.FullName '.keep'))) {continue}
+        try {$meta=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($file.FullName)) -ErrorAction Stop}
+        catch {continue}
+        if ($meta.v -ne 1 -or $meta.name -cne $dir.Name -or $meta.key -cnotmatch '^[A-F0-9]{12}$' -or
+            $meta.mode -notmatch '^[a-z0-9]+$' -or $meta.bytes -notmatch '^\d{1,16}$') {continue}
+        [pscustomobject]@{Dir=$dir; Marker=$file; Ended=$file.LastWriteTimeUtc; Mode=$meta.mode; Key=$meta.key; Bytes=[long]$meta.bytes}
+    }
+}
+
+function Set-FestivalManagedRun([IO.DirectoryInfo]$Dir,[string]$Marker,[string]$Mode,[string]$Key,[long]$Bytes) {
+    $file=Join-Path $Dir.FullName $Marker
+    if (!(Test-FestivalStoragePath $Dir.FullName) -or (Test-Path -LiteralPath (Join-Path $Dir.FullName '.keep'))) {return}
+    if (Test-Path -LiteralPath $file) {
+        $old=Get-Item -LiteralPath $file -Force
+        if ($old.PSIsContainer -or ($old.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $old.LinkType) {return}
+    }
+    $meta=@{v=1; name=$Dir.Name; mode=$Mode; key=$Key; bytes=$Bytes} | ConvertTo-Json -Compress
+    [IO.File]::WriteAllText($file,$meta,[Text.UTF8Encoding]::new($false))
+}
+
+function Get-FestivalCameraFiles([IO.DirectoryInfo]$Dir) {
+    # The image names below are written by FestivalGame.Shot and the guide
+    # export probes. Do not descend into saved comics, albums or profiles.
+    foreach ($file in $Dir.EnumerateFiles('*.png')) {
+        if ($file.Name -cmatch '^(solo|turns|night|host|guest[23]?|album|latejoin|press|crowd|profile|marathon|sound)-[A-Za-z0-9_-]+\.png$' -and
+            !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {$file}
+    }
+    foreach ($sub in 'frames','guide','strips') {
+        $from=[IO.DirectoryInfo]::new((Join-Path $Dir.FullName $sub))
+        if (!$from.Exists -or $from.Attributes -band [IO.FileAttributes]::ReparsePoint) {continue}
+        $pattern=switch($sub) {frames {'^shot\d{4,8}\.jpg$'} guide {'^\d{3}\.jpg$'} strips {'^\d{2}\.jpg$'}}
+        foreach ($file in $from.EnumerateFiles('*.jpg')) {
+            if ($file.Name -cmatch $pattern -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {$file}
+        }
+    }
+}
+
+function Get-FestivalOutputKey([IO.FileInfo[]]$Files) {
+    $rows=foreach ($file in $Files) {
+        $file.Directory.Name+'\'+$file.Name+'|'+$file.Length+'|'+$file.LastWriteTimeUtc.Ticks
+    }
+    Get-FestivalFileKey $rows
+}
+
+function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptures) {
+    if ($Id -cnotmatch '^[a-f0-9]{10}$' -or $Mode -notmatch '^[a-z0-9]+$') {throw 'Unexpected QA id or mode'}
+    $root=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA\Checks'
+    $dir=[IO.DirectoryInfo]::new((Join-Path $root $Id))
+    if (!(Test-FestivalStoragePath $dir.FullName)) {return}
+    $marker='.festival-captures.json'
+    if ($KeepCaptures) {
+        $keep=Join-Path $dir.FullName '.keep'
+        if (!(Test-Path -LiteralPath $keep)) {[IO.File]::Open($keep,[IO.FileMode]::CreateNew).Dispose()}
+    } else {
+        $frames=@(Get-FestivalCameraFiles $dir)
+        if ($frames.Count) {
+            Set-FestivalManagedRun $dir $marker $Mode (Get-FestivalOutputKey $frames) ($frames | Measure-Object Length -Sum).Sum
+        }
+    }
+    $runs=@(Get-FestivalManagedRuns $root '^[a-f0-9]{10}$' $marker | Sort-Object Ended -Descending)
+    $seen=@{}
+    $used=0L
+    $freed=0L
+    foreach ($run in $runs) {
+        $seen[$run.Mode]++
+        if ($run.Dir.Name -eq $Id -or ($seen[$run.Mode] -le 2 -and $used+$run.Bytes -le 2GB)) {
+            $used+=$run.Bytes
+            continue
+        }
+        $path=$run.Dir.FullName
+        if (!(Test-FestivalStoragePath $path) -or $run.Dir.Parent.FullName -ne $root) {continue}
+        $frames=@(Get-FestivalCameraFiles $run.Dir)
+        if (!$frames.Count -or (Get-FestivalOutputKey $frames) -cne $run.Key) {continue}
+        # Recheck each parent before touching any file. No recursive QA deletion.
+        foreach ($folder in @($frames.DirectoryName | Select-Object -Unique)) {
+            if (!(Test-FestivalStoragePath $folder) -or
+                ($folder -ne $path -and [IO.Path]::GetDirectoryName($folder) -ne $path)) {throw 'Unexpected image directory'}
+        }
+        if ((Test-Path -LiteralPath (Join-Path $path '.keep')) -or !$run.Marker.Exists) {continue}
+        foreach ($file in $frames) {Remove-Item -LiteralPath $file.FullName -ErrorAction Stop}
+        Remove-Item -LiteralPath $run.Marker.FullName -ErrorAction Stop
+        $freed+=$run.Bytes
+    }
+    if ($freed) {Write-Output "Retired $([math]::Round($freed/1MB,1)) MiB of older QA images"}
+}
+
+function Get-FestivalStageStamp([IO.DirectoryInfo]$Dir) {
+    if ($Dir.Name -cnotmatch '^FestivalCode-[A-F0-9]{12}-[1-9]\d*$' -or !(Test-FestivalStoragePath $Dir.FullName)) {return}
+    $names=@('Assets','Library','Logs','Packages','ProjectSettings','UserSettings','.festival-stage.json')
+    foreach ($entry in $Dir.EnumerateFileSystemInfos()) {
+        if ($entry.Name -notin $names -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {return}
+    }
+    $relative=[Collections.Generic.List[string]]::new()
+    $inputInfo=[Collections.Generic.List[string]]::new()
+    $opts=[IO.EnumerationOptions]::new()
+    $opts.RecurseSubdirectories=$true
+    $opts.IgnoreInaccessible=$false
+    $opts.AttributesToSkip=0
+    foreach ($entry in $Dir.EnumerateFileSystemInfos('*',$opts)) {
+        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {return}
+        if ($entry.Attributes -band [IO.FileAttributes]::Directory) {continue}
+        $name=$entry.FullName.Substring($Dir.FullName.Length+1)
+        if ($name -notmatch '^(Assets|Packages|ProjectSettings)\\') {continue}
+        $relative.Add($name)
+        $inputInfo.Add($name+'|'+$entry.Length+'|'+$entry.LastWriteTimeUtc.Ticks)
+    }
+    foreach ($need in 'Assets\Scenes\Festival.unity','Assets\Editor\FestivalBuild.cs','ProjectSettings\ProjectVersion.txt','Packages\manifest.json') {
+        if (!$relative.Contains($need)) {return}
+    }
+    # Only a real stage generated from this resource set and editor version.
+    $version=[IO.File]::ReadAllText((Join-Path $Dir.FullName 'ProjectSettings\ProjectVersion.txt')).Trim()
+    $key=Get-FestivalStageGroup $relative.ToArray() $version
+    if ($Dir.Name -cnotlike "FestivalCode-$key-*") {return}
+    Get-FestivalFileKey $inputInfo.ToArray()
+}
+
+function Complete-FestivalBuildCache([string]$Stage) {
+    $root=Join-Path (Split-Path -Parent $PSScriptRoot) 'build'
+    $current=[IO.DirectoryInfo]::new($Stage)
+    if ($current.Parent.FullName -ne $root) {return}
+    $key=Get-FestivalStageStamp $current
+    if (!$key) {return}
+    $marker='.festival-stage.json'
+    Set-FestivalManagedRun $current $marker 'build' $key 0
+    # The current cache and one prior compatible fallback can be reused.
+    $older=Get-FestivalManagedRuns $root '^FestivalCode-[A-F0-9]{12}-[1-9]\d*$' $marker |
+        Where-Object {$_.Dir.FullName -ne $current.FullName -and $_.Mode -eq 'build'} |
+        Sort-Object Ended -Descending | Select-Object -Skip 1
+    foreach ($run in $older) {
+        $path=$run.Dir.FullName
+        if ((Get-FestivalStageStamp $run.Dir) -cne $run.Key) {continue}
+        $real=(Resolve-Path -LiteralPath $path).Path
+        if ($real -ne $path -or $real -eq $current.FullName -or [IO.Path]::GetDirectoryName($real) -ne $root -or
+            !(Test-FestivalStoragePath $real) -or (Test-Path -LiteralPath (Join-Path $real 'Temp')) -or
+            (Test-Path -LiteralPath (Join-Path $real '.keep'))) {continue}
+        $run.Marker.Refresh()
+        if (!$run.Marker.Exists -or $run.Marker.LastWriteTimeUtc -ne $run.Ended) {continue}
+        Remove-Item -LiteralPath $real -Force -Recurse -ErrorAction Stop
+        Write-Output "Retired older Festival build cache $($run.Dir.Name)"
+    }
+}

@@ -15,6 +15,7 @@ param(
     [switch]$Waiver,
     [string]$PreviousQA,
     [switch]$PreviousHost,
+    [switch]$KeepCaptures,
     [ValidatePattern('^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$')][string]$SavePrefixes,
     [string[]]$GuestSizes
 )
@@ -732,5 +733,12 @@ try {
             throw 'QA link changed, left untouched'
         }
         Remove-Item -LiteralPath $link.FullName -Force
+    }
+    # All image comparisons have finished and no player is writing this run.
+    try {
+        . (Join-Path $PSScriptRoot 'FestivalStorage.ps1')
+        Complete-FestivalCaptures $tag $Mode -KeepCaptures:$KeepCaptures
+    } catch {
+        Write-Warning "QA image retention skipped: $($_.Exception.Message)"
     }
 }
