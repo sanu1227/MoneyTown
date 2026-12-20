@@ -23,7 +23,7 @@ namespace Sillyeok
         void ShiftButton(float x,float y,float width,float height=60)
         {
             int level=CurrentShift;
-            Button("shiftMenu",(WaiverOn?"F4   약관   ·   ":ShowEnabled?"F4   특집   ·   ":"F4    난이도   ")+Shift.Names[level],x,y,width,height,
+            Button("shiftMenu",(page==Page.NightHome?"F4    난이도   ":WaiverOn?"F4   약관   ·   ":ShowEnabled?"F4   특집   ·   ":"F4    난이도   ")+Shift.Names[level],x,y,width,height,
                 ShiftColors[Array.IndexOf(Shift.Order,level)],21);
         }
 
@@ -47,6 +47,11 @@ namespace Sillyeok
         {
             if(!ShiftPage || menu) return;
             if(SurveyAction(id)) return;
+            if(id=="shiftRegular" && page==Page.NightHome && !shiftOpen) {
+                specialShow=waiverTour=false;
+                Tone(0);
+                return;
+            }
             if(id=="shiftWaiver") {
                 if(!CanSign) {
                     if(page==Page.Lobby) Say(room.ClauseRules?"방장만 약관을 바꿀 수 있어.":"모두 0.26 이상이어야 약관 체험을 켤 수 있어.");
@@ -95,7 +100,7 @@ namespace Sillyeok
         int surveySeats=4;
         bool surveyNight;
         bool SurveyPractice => page==Page.Draft && (trialZone>=0 || bossTrial);
-        bool CanSurvey => !SurveyPractice && (page!=Page.Lobby || (room.Expedition?room.BonusRules:room.GoldRules));
+        bool CanSurvey => !SurveyPractice && (page!=Page.Lobby || (room.Expedition?room.ParadeRules:room.GoldRules));
         int SurveySeats => page==Page.Lobby?Mathf.Clamp(room.Seats.Length,2,4):surveySeats;
         SurveyRoute SurveyMode => page==Page.Home?(surveyNight?SurveyRoute.Regular:SurveyRoute.Quick):
             WaiverOn?SurveyRoute.Contract:ShowEnabled?SurveyRoute.Broadcast:ShowSetting?SurveyRoute.Regular:SurveyRoute.Quick;
@@ -117,8 +122,10 @@ namespace Sillyeok
             ui.Words("오늘 근무 강도",138,73,435,83,51,Sun,Left);
             if(!CanSurvey) {
                 ui.Words("현재   "+Shift.Names[CurrentShift],866,89,342,56,31,Aqua,Right);
-                ui.Words(SurveyPractice?"연습에서는 한 판 전체의 승률과 시간을 표시하지 않아.":
-                    "이 방의 전투 규칙이 달라 승률과 시간을 표시하지 않아.",143,166,1275,53,26,Milk,Left);
+                string note=SurveyPractice?"연습에서는 한 판 전체의 승률과 시간을 표시하지 않아.":
+                    room.Expedition && room.BonusRules && !room.ParadeRules?"퍼레이드가 없는 방이야. 이번 경기 확률은 입장 후 확인해.":
+                    "이 방의 전투 규칙이 달라 승률과 시간을 표시하지 않아.";
+                ui.Words(note,143,166,1275,53,26,Milk,Left);
                 return;
             }
             string name=route==SurveyRoute.Quick?"빠른 한 판":route==SurveyRoute.Contract?"약관 체험":
@@ -147,6 +154,7 @@ namespace Sillyeok
 
         SurveyRoute ChosenTour => waiverTour?SurveyRoute.Contract:specialShow?SurveyRoute.Broadcast:SurveyRoute.Regular;
 
+        static string SurveyChance(ShiftSurvey cell) => cell.Wins/100+"."+(cell.Wins%100).ToString("00")+"%";
         static string SurveyTime(int seconds) => seconds<60?seconds+"초":seconds/60+"분 "+(seconds%60).ToString("00")+"초";
 
         string TravelRange(bool tour)
@@ -185,7 +193,7 @@ namespace Sillyeok
             ui.Words(Shift.Rules[value],x+32,y+65,203,42,24,Indigo,Left);
             if(CanSurvey) {
                 var cell=new ShiftSurvey(route,SurveySeats,value);
-                string wins=cell.Wins/100+"."+(cell.Wins%100).ToString("00")+"%";
+                string wins=SurveyChance(cell);
                 ui.Words(wins,x+240,y+5,152,69,36,Ink,Right);
                 float gap=cell.Seconds<60?56:cell.Seconds<600?96:119;
                 SurveyClock(x+377-gap,y+86,1,Indigo);

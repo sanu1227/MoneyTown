@@ -140,6 +140,12 @@ namespace Sillyeok
                 room.Pace=2;
                 me=1;
                 Select("shiftMenu"); yield return end;
+                CheckThat(!CanSurvey && !ShiftOwner && room.BonusRules && !room.ParadeRules,"pre-parade guest rates");
+                CheckThat(System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
+                    c=>c.isActiveAndEnabled && c.text.Contains("퍼레이드가 없는 방")),"explain different survey rules");
+                Shot("survey-earlier");
+                room.ParadeRules=true;
+                yield return end;
                 CheckThat(CanSurvey && !ShiftOwner && SurveySeats==2 && options[focus].Id=="shiftMenu" &&
                     !options.Exists(c=>c.Active && c.Id!="shiftMenu"),"guest only sees this room");
                 CheckSurveyText();

@@ -57,6 +57,57 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckDeparture()
+        {
+            var end=new WaitForEndOfFrame();
+            int was=shiftLevel;
+            var labels=new[]{"정규 원정","특집 방송","약관 체험"};
+            var modes=new[]{SurveyRoute.Regular,SurveyRoute.Broadcast,SurveyRoute.Contract};
+            for(int i=0;i<modes.Length;i++) {
+                if(i!=0) { Select(i==1?"shiftBroadcast":"shiftWaiver"); yield return end; }
+                foreach(int level in Shift.Order) {
+                    Select("shiftMenu"); yield return end;
+                    Select("shift"+level); yield return end;
+                    CheckThat(page==Page.NightHome && !shiftOpen && ChosenTour==modes[i] && CurrentShift==level,
+                        "ticket rule "+modes[i]+" / "+level);
+                    var stats=new ShiftSurvey(modes[i],4,level);
+                    var texts=GetComponentsInChildren<UnityEngine.UI.Text>();
+                    string risk=(stats.Wins/100m).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"%";
+                    string clock=(stats.Seconds/60)+"분 "+(stats.Seconds%60).ToString("00")+"초";
+                    foreach(var value in new[]{risk,clock,labels[i],"막차 원정"}) {
+                        var line=System.Array.Find(texts,c=>c.isActiveAndEnabled && c.text.Contains(value));
+                        CheckThat(line!=null && line.cachedTextGenerator.lineCount==1 &&
+                            line.cachedTextGenerator.fontSizeUsedForBestFit>=(value==clock || value==risk?37:22),
+                            "visible departure "+value);
+                    }
+                    foreach(var l in texts) {
+                        if(!l.isActiveAndEnabled || string.IsNullOrEmpty(l.text)) continue;
+                        CheckThat(l.cachedTextGenerator.lineCount==1 &&
+                            l.cachedTextGenerator.characterCountVisible>=l.text.Length &&
+                            l.cachedTextGenerator.fontSizeUsedForBestFit>=18,
+                            "ticket line "+l.text+" / "+l.cachedTextGenerator.fontSizeUsedForBestFit);
+                    }
+                    bool skip=System.Array.Exists(texts,c=>c.isActiveAndEnabled && c.text.Contains("기록 · 보상 제외"));
+                    CheckThat(skip==(i!=0) && options[0].Id=="nightInvite","expedition score and default focus");
+                    for(int a=0;a<options.Count;a++) {
+                        var rect=options[a].Bounds;
+                        CheckThat(rect.xMin>=0 && rect.yMin>=0 && rect.xMax<=1600 && rect.yMax<=900,"on ticket "+options[a].Id);
+                        for(int b=0;b<a;b++) CheckThat(!rect.Overlaps(options[b].Bounds),"ticket buttons "+options[a].Id+" "+options[b].Id);
+                    }
+                    if(level==0) Shot("ticket-"+i);
+                }
+            }
+            int motion=feedback;
+            feedback=0; yield return end;
+            Shot("ticket-still");
+            feedback=motion;
+            Select("shiftRegular"); yield return end;
+            Select("shiftMenu"); yield return end;
+            Select("shift"+was); yield return end;
+            CheckThat(ChosenTour==SurveyRoute.Regular && CurrentShift==was,"return to ordinary route");
+            Debug.Log("FESTIVAL_TICKET_OK routes=3 levels=6 buttons="+options.Count);
+        }
+
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
@@ -145,6 +196,7 @@ namespace Sillyeok
             }
             Select("nightHome"); yield return end;
             Shot("departure");
+            yield return CheckDeparture();
             CheckTravelRange(SurveyRoute.Regular);
             CheckTravelRange(SurveyRoute.Quick);
             Select("shiftMenu"); yield return end;

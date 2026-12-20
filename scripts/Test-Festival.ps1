@@ -668,6 +668,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-entrance','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8'
         if(!$proved) { throw 'Missing home or staff selection checks' }
+        $ticket=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_OK routes=3 levels=6 buttons=11'
+        if(!$ticket) {throw 'Missing departure chance and time checks'}
+        Write-Output $ticket.Line
         Write-Output $proved.Line
         return
     }

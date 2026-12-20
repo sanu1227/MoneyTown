@@ -155,7 +155,7 @@ namespace Sillyeok
 
         // Keep the microphone in screen coordinates, including its cable and
         // grille. Swing it between portraits before handing it to the host.
-        void Microphone(float x,float y,float size,float sway)
+        void Microphone(float x,float y,float size,float sway,bool behind=false)
         {
             Vector2 aim=new Vector2(Mathf.Sin(sway),Mathf.Cos(sway)),cross=new Vector2(aim.y,-aim.x);
             Vector2 point(float dx,float dy) => new Vector2(x,y)+size*(cross*dx+aim*dy);
@@ -164,7 +164,8 @@ namespace Sillyeok
             void grip(float dy,float w,float h,int color) =>
                 ui.Line(point(-w,dy),point(w,dy),size*h,color);
             Vector2 tip=point(0,124);
-            ui.Stroke(tip,tip+new Vector2(11,56),tip+new Vector2(91,22),9*size,Ink);
+            if(behind) ui.Stroke(tip,tip+new Vector2(-9,82),tip+new Vector2(-101,47),9*size,Ink);
+            else ui.Stroke(tip,tip+new Vector2(11,56),tip+new Vector2(91,22),9*size,Ink);
             rod(0,11,123,36,Ink); rod(0,13,117,24,0x495279);
             rod(-7,41,115,5,White); rod(2,69,87,9,Ink); rod(2,70,77,6,Coral);
             grip(45,18,18,Ink); grip(45,14,9,Sun);
