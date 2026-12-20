@@ -19,6 +19,7 @@ param(
     [switch]$PreviousHost,
     [switch]$KeepCaptures,
     [ValidatePattern('^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$')][string]$SavePrefixes,
+    [ValidateRange(1,10)][int]$GaugeSets=1,
     [string[]]$GuestSizes
 )
 $ErrorActionPreference='Stop'
@@ -685,9 +686,9 @@ try {
         return
     }
     if ($Mode -eq 'Gauges') {
-        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-gauges','yes')) 'night' 270
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-gauges','yes','--festival-gauge-sets',"$GaugeSets")) 'night' (270*$GaugeSets)
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GAUGE_MOTION_OK stages=.* goals=15 .* writes=0'
-        if(!$marker) {throw 'Missing movement coverage'}
+        if(!$marker -or $marker.Line -notmatch " sets=$GaugeSets ") {throw 'Missing movement coverage'}
         Write-Output $marker.Line
         return
     }

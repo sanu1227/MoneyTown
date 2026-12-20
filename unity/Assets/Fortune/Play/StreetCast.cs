@@ -82,12 +82,18 @@ namespace Sillyeok
                 // Direct detour practice starts on a paused hand, with no approach ticks.
                 float approach=intro?n.CanReroll?0:1-Smooth((game.Age-i*1.5f)/12f):
                     1-Smooth((birth-delay)/(swap?5:9));
-                float leave=Replay && game.Enemy==0 && hp>0?Smooth((beat.Age-1)/10f):0;
+                // A booth can finish with a living target. Let its last number
+                // land before this one character steps out, otherwise an
+                // early retreat drags the amount right off the screen.
+                bool finalHit=beat.Hit!=null && beat.Hit.To<0 && contactUnit==i;
+                float leave=Replay && game.Enemy==0 && hp>0?
+                    (finalHit?Smooth((beat.Age-7)/7f):Smooth((beat.Age-1)/10f)):0;
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
                 float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
                 float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
                 float sway=n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?13:33;
-                float x=px+side*(approach*246+leave*574)+(wave*sway+side*impact*43)*drift;
+                float exit=finalHit?Mathf.Clamp((side<0?px:1600-px)-126,0,123):574;
+                float x=px+side*(approach*246+leave*exit)+(wave*sway+side*impact*43)*drift;
                 float y=py+Mathf.Cos(phase*.56f)*10*drift;
                 float leap=Hop(approach)*48+Hop(leave)*62;
                 float tilt=side*(approach*19-leave*30)+(wave*3+impact*17*side)*drift;

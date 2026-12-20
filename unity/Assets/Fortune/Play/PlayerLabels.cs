@@ -153,6 +153,35 @@ namespace Sillyeok
                 return Take(tag.center.x,tag.y);
             }
 
+            // With horizontal sliding, the closest valid row is either
+            // level with the target, at a limit or just past an obstacle.
+            // Try those rows exactly, including gaps shorter than a step.
+            public void Nearest(Vector2 at,float maxY)
+            {
+                var best=Best;
+                float distance=Cost==float.MaxValue?float.MaxValue:(best.center-at).sqrMagnitude;
+                float x=at.x-width*.5f;
+                void Row(float top) {
+                    top=Mathf.Clamp(top,minY,maxY-height);
+                    float dy=top+height*.5f-at.y;
+                    if(dy*dy>=distance) return;
+                    Cost=float.MaxValue;
+                    Offer(x,top,0,0);
+                    if(Cost==float.MaxValue) return;
+                    float d=(Best.center-at).sqrMagnitude;
+                    if(d>=distance) return;
+                    distance=d;
+                    best=Best;
+                }
+                Row(at.y-height*.5f);
+                for(int i=0;i<count;i++) {
+                    Row(occupied[i].yMax+1);
+                    Row(occupied[i].yMin-height-1);
+                }
+                Best=best;
+                Cost=distance;
+            }
+
             public Rect Take(float center,float top)
             {
                 if(Cost==float.MaxValue) {

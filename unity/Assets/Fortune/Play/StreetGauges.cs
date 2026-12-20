@@ -50,10 +50,14 @@ namespace Sillyeok
         // Clamp at the edge of the arena, then test the whole number and
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
-        void PlaceStreetNumber(Figure target,bool fresh,bool shout,bool detail,float side,
+        bool smallAmount;
+        void PlaceStreetNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,
             ref float x,ref float y)
         {
-            float w=detail?178:144,top=shout?86:45,h=top+(detail?69:42);
+            if(fresh) smallAmount=false;
+            float smallW=neutral?144:114,smallH=neutral?87:78,smallTop=neutral?45:39;
+            float w=smallAmount?smallW:detail?178:144,top=smallAmount?smallTop:shout?86:45;
+            float h=smallAmount?smallH:top+(detail?69:42);
             float lower=GaugeLimit-h;
             float upper=Replay?243:195;
             float origin=target.Ground.x;
@@ -81,24 +85,17 @@ namespace Sillyeok
                     labelSpace.Offer(mid,below,0,distance+32);
                 }
             }
-            // In a tight corner the nearest space on a chosen side can
-            // actually be closer to the next character. Search above and
-            // below the victim as well before accepting that long a jump.
+            // If the only slot on this side is on another actor, put the
+            // number beside the recipient. Drop the duplicate skill line
+            // only as a last resort. A miss still needs its full emblem.
             if(labelSpace.Cost==float.MaxValue || (labelSpace.Best.center-target.Chest).sqrMagnitude>198*198) {
-                bool found=labelSpace.Cost<float.MaxValue;
-                var chosen=labelSpace.Best;
-                labelSpace.Start(w,h,upper);
-                for(int i=0;i<=11;i++) {
-                    float delta=i*20;
-                    if(labelSpace.Cost<=delta) break;
-                    float mid=origin-w*.5f;
-                    float center=target.Chest.y-h*.5f;
-                    labelSpace.Offer(mid,Mathf.Clamp(center-delta,upper,lower),0,delta);
-                    if(i>0) labelSpace.Offer(mid,Mathf.Clamp(center+delta,upper,lower),0,delta+3);
+                labelSpace.Nearest(target.Chest,GaugeLimit);
+                if(!smallAmount && labelSpace.Cost>198*198 && (!neutral || detail || shout)) {
+                    labelSpace.Start(smallW,smallH,upper);
+                    labelSpace.Nearest(target.Chest,GaugeLimit);
+                    smallAmount=true;
+                    top=smallTop;
                 }
-                if(found && (labelSpace.Cost==float.MaxValue ||
-                    (labelSpace.Best.center-target.Chest).sqrMagnitude>(chosen.center-target.Chest).sqrMagnitude))
-                    labelSpace.Offer(chosen.x,chosen.y,0,0);
             }
             var rect=labelSpace.Take(origin,row);
             x=rect.center.x;

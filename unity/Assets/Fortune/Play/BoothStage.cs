@@ -216,9 +216,19 @@ namespace Sillyeok
                 ui.Box(post-2,y-35,4,97,Milk);
                 if(!flag) continue;
                 int color=i==2?Aqua:Chili;
-                ReserveSign(post,y-58,74,46);
-                ui.Badge(post-36,y-79,72,43,color,6);
-                ui.Words(i==2?"우리":"적",post-35,y-79,70,42,20,Ink);
+                // Dashing employees can cross either goal. Leave the post
+                // fixed on the scale and move its pennant above the runner.
+                KeepStreetClear(false);
+                var home=new Vector2(post,y-58);
+                labelSpace.Start(74,46,Replay?244:198);
+                labelSpace.Offer(post-37,y-81,0,0);
+                if(labelSpace.Cost>1) labelSpace.Nearest(home,y-35);
+                var pin=labelSpace.Take(post,y-81).center;
+                if((pin-home).sqrMagnitude>4)
+                    ui.Line(new Vector2(post,y-35),pin,7,Ink);
+                ReserveSign(pin.x,pin.y,74,46);
+                ui.Badge(pin.x-36,pin.y-21,72,43,color,6);
+                ui.Words(i==2?"우리":"적",pin.x-35,pin.y-21,70,42,20,Ink);
             }
             float bob=feedback==0?0:4*Mathf.Sin(Present*.2f);
             Vector2 a=new Vector2(237,y-17),d=new Vector2(1363,y-17);

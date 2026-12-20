@@ -8,7 +8,7 @@ namespace Sillyeok
     {
         int barsTested,barsShifted,barsRaised,barsRescued,barScreens;
         float farPin,farNumber;
-        int streetNumbers,farCount,smallMarks;
+        int streetNumbers,farCount,smallMarks,compactNumbers,pennants,raisedFlags;
 
         // Nothing is injected into the room. Compare the old underfoot box
         // with what the actual renderer chose, including the case in which
@@ -17,6 +17,15 @@ namespace Sillyeok
         {
             for(int i=0;i<roadSignCount;i++) {
                 var r=roadSigns[i];
+                if(Trip.Goal==StreetGoal.Tug && r.width==74 && r.height==46) {
+                    pennants++;
+                    for(int j=0;j<game.Count;j++)
+                        CheckThat(!r.Overlaps(GaugeBody(j)),"pennant behind employee "+j+" at "+game.Now);
+                    for(int j=0;j<Trip.Units;j++) if((visibleUnits&(1<<j))!=0 && unitOpacity[j]>.08f)
+                        CheckThat(!r.Overlaps(GaugeBody(BossSlot+j)),"pennant and enemy "+j);
+                    if(Mathf.Abs(r.center.x-668)>.5f && Mathf.Abs(r.center.x-932)>.5f &&
+                        ++raisedFlags<=3) Shot("gauge-pennant"+raisedFlags);
+                }
                 if(!((r.width==65 && r.height==52) || (r.width==48 && r.height==48))) continue;
                 smallMarks++;
                 CheckThat(r.y>=194 && r.yMax<=GaugeLimit+.01f && !r.Overlaps(numberRect),"small sign and main amount "+r);
@@ -34,7 +43,17 @@ namespace Sillyeok
                 }
                 var hit=Body(beat.Hit.To);
                 float length=Vector2.Distance(hit.Chest,numberRect.center);
-                if(length>232 && ++farCount<=6) Shot("gauge-far"+farCount);
+                if(smallAmount && ++compactNumbers<=3) Shot("gauge-tight"+compactNumbers);
+                if(Replay && Trip.Goal==StreetGoal.Flip && Trip.Zone==1 && beat.Hit.To<0 && beat.Age==7)
+                    Shot("gauge-flip"+game.Now);
+                if(Trip.Goal==StreetGoal.Tug &&
+                    beat.Hit.Delta==2 && beat.Hit.Order==1 && DamageLabel(beat.Hit)=="메가폰")
+                    Shot("gauge-rope"+game.Now);
+                if(length>232 && ++farCount<=6) {
+                    Debug.Log("FESTIVAL_GAUGE_FAR zone="+Trip.Zone+" round="+Trip.Round+" goal="+Trip.Goal+
+                        " tick="+game.Now+" to="+beat.Hit.To+" distance="+length+" rect="+numberRect);
+                    Shot("gauge-far"+farCount);
+                }
                 farNumber=Mathf.Max(farNumber,length);
                 CheckThat(numberRect.x>=0 && numberRect.xMax<=1600 && numberRect.y>=195 &&
                     numberRect.yMax<=GaugeLimit+.01f,"floating bounds "+game.Now);
@@ -87,17 +106,19 @@ namespace Sillyeok
             PracticeRate=0;
             silent=true;
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
+            int sets=int.TryParse(Arg("gauge-sets"),out int wanted)?Mathf.Clamp(wanted,1,10):1;
             // Standard streets plus all five stalls and detours across the
             // same thirty zones. Use actual snap, reduced and full motion.
+            for(int batch=0;batch<sets;batch++)
             for(int series=0;series<3;series++) for(int z=0;z<30;z++) {
-                selected=z%4;
-                feedback=(series+z/5)%3;
+                selected=(z+batch)%4;
+                feedback=(series+z/5+batch)%3;
                 renderModes|=1<<feedback;
-                shiftLevel=(series+z)%Shift.Count;
+                shiftLevel=(series+z+batch)%Shift.Count;
                 trialZone=z;
                 trialSign=series==2?z%5+1:0;
                 trialBooth=series==1?z%5+1:0;
-                Practice((uint)(541+z*739+series*41));
+                Practice((uint)(541+z*739+series*41+batch*28573));
                 CheckThat(OnNight && Trip.Zone==z && Trip.Detour==trialSign && Trip.Booth==trialBooth,"real practice "+series+"/"+z);
                 studyOdds=false;
                 displayAt=Clock+600;
@@ -131,13 +152,14 @@ namespace Sillyeok
                 }
                 CheckThat(game.Phase==Phase.Result && Notes.Shifts==0,"practice stopped");
             }
-            CheckThat(frames>900 && barsTested>1900 && barsShifted>0 && barsRaised>0 && barsRescued>0 &&
+            CheckThat(frames>900*sets && barsTested>1900*sets && barsShifted>0 && barsRaised>0 && barsRescued>0 &&
                 NightCatalog.Bits(goals)==15 && renderModes==7 && incoming>0 && fromHand>110 && landed>500 && trays>50 && streetNumbers>500 && smallMarks>0 && farNumber<235,
-                "coverage "+frames+"/"+barsTested+"/"+barsRescued+"/"+goals+"/"+incoming+"/"+fromHand+"/"+trays);
+                "coverage "+frames+"/"+barsTested+"/"+barsRescued+"/"+goals+"/"+incoming+"/"+fromHand+"/"+trays+
+                " numbers="+streetNumbers+" maxOffset="+farNumber+" small="+smallMarks+" tight="+compactNumbers+" raised="+barsRaised);
             Debug.Log("FESTIVAL_GAUGE_MOTION_OK stages="+stages+" frames="+frames+" bars="+barsTested+
                 " shifted="+barsShifted+" raised="+barsRaised+" player="+barsRescued+" maxLine="+farPin+
                 " numbers="+streetNumbers+" small="+smallMarks+" far="+farCount+" maxOffset="+farNumber+
-                " goals="+NightCatalog.Bits(goals)+" incoming="+incoming+" impacts="+landed+" trays="+trays+" writes=0");
+                " flags="+pennants+" moved="+raisedFlags+" tight="+compactNumbers+" sets="+sets+" goals="+NightCatalog.Bits(goals)+" incoming="+incoming+" impacts="+landed+" trays="+trays+" writes=0");
         }
     }
 }

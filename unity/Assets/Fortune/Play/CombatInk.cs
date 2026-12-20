@@ -287,10 +287,13 @@ namespace Sillyeok
             float side=numberSide;
             float x=Mathf.Clamp(b.Ground.x+side*radius,90,1510);
             bool detail=h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0);
-            if(Street) PlaceStreetNumber(b,fresh,shout,detail,side,ref x,ref y);
+            if(Street) PlaceStreetNumber(b,fresh,shout,detail,h.Delta==0,side,ref x,ref y);
+            bool compact=Street && smallAmount;
+            if(compact) detail=shout=false;
             float pop=Hop(Mathf.Clamp01((age+.6f)/4));
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
-            float angle=beat.Heavy?side*(6+5*pop):0;
+            if(compact) size=Mathf.RoundToInt(44+pop*7);
+            float angle=!compact && beat.Heavy?side*(6+5*pop):0;
             if(shout && beat.Motion<6)
                 ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
@@ -301,11 +304,13 @@ namespace Sillyeok
             else {
                 if(h.Delta>0 && h.Partner>=0)
                     ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);
-                ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
+                float half=compact?57:77;
+                ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
             }
             float halfWidth=detail?89:h.Delta==0?72:68;
-            numberRect=Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?69:40));
+            numberRect=compact && h.Delta!=0?new Rect(x-57,y-39,114,78):
+                Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?69:40));
             if(detail) {
                 bool seal=Technique.IsSeal(h.Cause);
                 if(seal) ui.Seal(h.Cause,new Vector2(x-68,y+50),32,0,fade);
