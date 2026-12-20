@@ -194,10 +194,10 @@ namespace Sillyeok
             if(HasBands) Tab(GuidePage.Band,"turnBands","F4   완장",BandColors[t.Level]);
             if(HasVisitors) Tab(GuidePage.Visitor,"turnVisitors","U   손님",VisitColor);
 
-            bool timed=network && game.Picking;
+            bool timed=network && game.Picking,due=false;
             string clock=game.Phase==Phase.Result?"결산":!network?"잠시 멈춤":
-                timed?"선택 "+t.Seconds+"초 남음":"온라인 진행 중";
-            ui.Words(clock,1264,88,257,42,21,timed && t.Seconds<=5?Coral:Aqua,Right);
+                timed?ChoiceClock(t,me,out due):"온라인 진행 중";
+            ui.Words(clock,1264,88,257,42,21,due && t.Seconds<=3?Coral:due?Sun:Aqua,Right);
         }
 
         void TurnGuide()

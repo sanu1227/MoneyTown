@@ -816,6 +816,15 @@ namespace Sillyeok
             }
             CheckThat(voted && !Readers.Used && Readers.Count==0,"all players confirmed night draw");
             Debug.Log("FESTIVAL_READY_OK night players="+people);
+            if(creator && game.Picking && !game.Turn.Chosen(me)) {
+                automatic=false;
+                Select("nightSheet"); yield return end;
+                CheckThat(nightSheet && game.Picking && !game.Turn.Chosen(me),"show pending choice in staff pass");
+                Shot("pending-choice");
+                Select("nightClose"); yield return end;
+                CheckThat(!ReadingNight && game.Picking && !game.Turn.Chosen(me),"close pass without submitting a move");
+                automatic=true;
+            }
             coaching=false;
             SendCheer(3);
             while(party?game.Turn.Step!=TurnStep.Showing || game.Now-game.Turn.At<36:game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs==0)) {

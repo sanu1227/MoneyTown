@@ -90,8 +90,12 @@ namespace Sillyeok
             }
             if(h.Cause==Technique.Pouch) Tone(CapsuleCue,.8f,beat.Damaging?.86f:1.08f,pan);
             if(h.Cause==Technique.Payback) Tone(Smack+5,.52f,beat.Damaging?1.14f:1.28f,pan);
-            if(!beat.Damaging) {
-                Tone(h.From>=0 && h.To<0?WrongMedicine:5,h.Delta>0?1:.36f,1,pan);
+            if(h.Delta==0) {
+                Tone(FirstNeutralCue+NeutralIndex(ContactSignal(h)),.68f,1,pan);
+                return;
+            }
+            if(h.Delta>0) {
+                Tone(h.From>=0 && h.To<0?WrongMedicine:5,1,1,pan);
                 return;
             }
             float pitch=beat.Recap?.885f:1;

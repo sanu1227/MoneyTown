@@ -179,11 +179,16 @@ namespace Sillyeok
             if(code>=C.MachineBase) return;
             float t=beat.FlightProgress;
             float fade=beat.Landed?.54f*(1-beat.Age/1.2f):1;
-            float size=(beat.Heavy?84:61)*(1+.26f*beat.Shock);
-            var p=Vector2.Lerp(from,to,t);
+            float size=(beat.Heavy?76:57)*(1+.16f*beat.Shock);
+            var p=Vector2.Lerp(from,to,t)+Vector2.down*(PathBend(beat,from,to)*Hop(t)*.5f);
             float side=from.x<to.x?-1:1;
-            p.x+=side*size*(.4f+.31f*t);
-            p.y-=34+Hop(t)*49+15*(1-fade);
+            // A self hit has no path. Let the item orbit beside the actor.
+            if(h.From==h.To) {
+                var f=Body(h.To);
+                side=f.Ground.x>800?-1:1;
+                p.x=f.Ground.x+side*(f.Size*.44f+size*.46f);
+                p.y=f.Chest.y-39*Hop(t);
+            }
             int family=code<C.FormBase?code/14:code<C.SuitBase?(code-C.FormBase)/2:(code-C.SuitBase)/2;
             int art=code<C.SuitBase?code:family*14+10;
             if(beat.Heavy || h.Source>0) {

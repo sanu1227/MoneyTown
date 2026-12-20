@@ -243,7 +243,7 @@ namespace Sillyeok
                         if(Street && h.To<0) b.Tilt-=side*k*9;
                         else b.Tilt=-side*k*(h.To<0?9:18);
                         if(beat.Age<beat.Freeze && feedback>0) b.Tint=feedback==2?0xff9380:0xffd9c5;
-                    } else if(h.To<0) {
+                    } else if(h.To<0 && h.Delta>0) {
                         b.Pose=4;
                         b.Lift=22*Hop(beat.Age/8.2f);
                     }
@@ -269,6 +269,7 @@ namespace Sillyeok
             ui.ArenaOffset=baseOffset;
             if(open) ui.Midway(park);
             KeepInside();
+            TheatreShade(tick);
             DrawFloor(beat,wind);
             LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
@@ -281,14 +282,16 @@ namespace Sillyeok
             // The opened capsule and loose tokens fly behind faces and held props.
             if(h!=null && h.Cause==Technique.Pouch && beat.Landed) OpenCapsule(beat,point);
             if(open) { BroadcastBurst(beat,point); StampBurst(beat,point); }
+            bool replaced=Street && h!=null && h.To<0 && Trip.Goal==StreetGoal.Rush &&
+                Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
+            bool strike=!game.Picking && h!=null && beat.Age<(replaced?6:15);
+            if(strike) StrikeFlight(beat,point,push);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);
             ui.NextGroup();
             LandingBurst(beat);
             numberRect=default;
-            bool replaced=Street && h!=null && h.To<0 && Trip.Goal==StreetGoal.Rush &&
-                Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
-            if(!game.Picking && h!=null && beat.Age<(replaced?6:15)) DrawStrike(beat,point,push);
+            if(strike && beat.Landed) StrikeContact(beat,point,push);
             if(open) { LaunchGear(beat,tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
             if(Street) StreetEffects(beat);
         }

@@ -21,8 +21,8 @@ namespace Sillyeok
             SpinCue=DealCue+1, RevealCue=SpinCue+1, FirstRideCue=RevealCue+TurnTable.Categories.Length,
             FirstBootCue=FirstRideCue+NightStunt.Props.Length, FirstSignalCue=FirstBootCue+NightMix.Soles.Length,
             FirstCaseCue=FirstSignalCue+SignalTicket.Count, FirstRoadCue=FirstCaseCue+5, FirstStampCue=FirstRoadCue+6,
-            FirstBandCue=FirstStampCue+ClauseTicket.Count, BandCues=7;
-        readonly AudioClip[] tones=new AudioClip[FirstBandCue+BandCues];
+            FirstBandCue=FirstStampCue+ClauseTicket.Count, BandCues=7, FirstNeutralCue=FirstBandCue+BandCues;
+        readonly AudioClip[] tones=new AudioClip[FirstNeutralCue+4];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -36,7 +36,16 @@ namespace Sillyeok
         }
         static AudioClip Clip(string name,float[] samples)
         {
-            for(int i=0;i<samples.Length;i++) samples[i]=Mathf.Clamp(samples[i],-.95f,.95f);
+            // Keep layered hits intact. Trimming individual peaks flattens the transient.
+            float peak=0;
+            for(int i=0;i<samples.Length;i++) peak=Mathf.Max(peak,Mathf.Abs(samples[i]));
+            if(peak>.9f) {
+                float gain=.9f/peak;
+                for(int i=0;i<samples.Length;i++) samples[i]*=gain;
+#if FESTIVAL_PROBE
+                Debug.Log("FESTIVAL_CUE_GAIN "+name+" peak="+peak+" gain="+gain);
+#endif
+            }
             var clip=AudioClip.Create(name,samples.Length,1,Hz,false);
             clip.SetData(samples,0);
             return clip;
@@ -88,6 +97,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstNeutralCue) return NeutralCue(k-FirstNeutralCue);
             if(k>=FirstBandCue) return BandJingle(k-FirstBandCue);
             if(k>=FirstStampCue) return StampCue(k-FirstStampCue);
             if(k>=FirstRoadCue) return RoadSound(k-FirstRoadCue);
@@ -164,7 +174,8 @@ namespace Sillyeok
             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
-            if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
+            if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
+            else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
             else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Clause?2.8f:index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);
             else if(index==6 || index==7) duck=1.15f;
             else if(index==FinishSound) duck=.7f;

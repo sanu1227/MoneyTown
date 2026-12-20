@@ -9,7 +9,7 @@ namespace Sillyeok
         readonly FightKeys keys=new FightKeys();
         readonly FightKeys pendingKeys=new FightKeys();
         static readonly Func<KeyCode,bool> Down=Input.GetKeyDown,Held=Input.GetKey;
-        bool keyEditor,historyOpen;
+        bool keyEditor,historyOpen,suppressHistory;
         int listening=-1;
         KeyCode contested;
         string keyWarning;
@@ -59,7 +59,12 @@ namespace Sillyeok
         {
             if(keys.ToggleHistory) {
                 if(down(keys[FightKeys.History])) historyOpen=!historyOpen;
-            } else historyOpen=held(keys[FightKeys.History]);
+            } else {
+                bool reading=held(keys[FightKeys.History]);
+                if(!reading || down(keys[FightKeys.History])) suppressHistory=false;
+                historyOpen=reading && !suppressHistory;
+            }
+            if(OnNight && historyOpen) { buffered=0; return; }
             for(int i=0;i<4;i++) if(down(keys[FightKeys.Cheer+i])) {
                 SendCheer(i+1);
                 break;

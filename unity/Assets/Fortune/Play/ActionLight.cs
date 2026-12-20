@@ -3,7 +3,7 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger, Cancel }
+    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger, Cancel, Full }
 
     internal readonly partial struct DuoArt
     {
@@ -12,7 +12,7 @@ namespace Sillyeok
         internal void FloorMark(FloorSignal signal)
         {
             bool lead=signal==FloorSignal.Turn;
-            int accent=lead || signal==FloorSignal.Trigger?Sun:signal==FloorSignal.Hurt?0xff694b:signal==FloorSignal.Recover?0x8cffac:Sky;
+            int accent=lead || signal==FloorSignal.Trigger?Sun:signal==FloorSignal.Hurt?0xff694b:signal==FloorSignal.Recover?0x8cffac:signal==FloorSignal.Full?Milk:Sky;
             Vector2 At(int i,float r) {
                 var p=circle[i%24];
                 return new Vector2(61*p.x*r,11*p.y*r);
@@ -46,6 +46,8 @@ namespace Sillyeok
                     } else if(signal==FloorSignal.Cancel) {
                         Box(p,new Vector2(.707f,.707f),8,2.2f,Ink);
                         Box(p,new Vector2(.707f,-.707f),8,2.2f,Ink);
+                    } else if(signal==FloorSignal.Full) {
+                        Box(p,Vector2.right,8,2.4f,Ink);
                     } else if(signal==FloorSignal.Stop) {
                         Box(p-Vector2.right*3,Vector2.up,6,1.65f,Ink);
                         Box(p+Vector2.right*3,Vector2.up,6,1.65f,Ink);
@@ -76,8 +78,12 @@ namespace Sillyeok
                 if(target<0) receiver=CueUnit(contact.To)?BossSlot+contact.To:-1;
             }
             bool landed=target>=-1 && receiver>=0;
-            if(lead>=-1 && source>=0 && (!landed || receiver!=source)) Accent(source,FloorSignal.Turn);
             int partner=visibleTurn.Partner;
+            // Never pick out the recipient before the contact. Include the
+            // second employee in the same light during a joint attack.
+            if(lead>=-1 && (source>=0 || partner>=0 || landed))
+                LightParticipants(source,partner,landed?receiver:-1);
+            if(lead>=-1 && source>=0 && (!landed || receiver!=source)) Accent(source,FloorSignal.Turn);
             if(partner>=0 && (!landed || partner!=receiver)) Accent(partner,FloorSignal.Turn);
             if(landed) Accent(receiver,ContactSignal(beat.Hit));
         }
@@ -86,7 +92,8 @@ namespace Sillyeok
         {
             if(h.Delta!=0) return h.Delta<0?FloorSignal.Hurt:FloorSignal.Recover;
             if(Cancelled(h)) return FloorSignal.Cancel;
-            return OnNight && h.Blocked==0 && h.Overflow==0 && h.Raw>=0?FloorSignal.Trigger:FloorSignal.Stop;
+            if(!OnNight || h.Overflow>0) return FloorSignal.Full;
+            return h.Blocked==0 && h.Raw>=0?FloorSignal.Trigger:FloorSignal.Stop;
         }
 
         void Accent(int slot,FloorSignal sign)

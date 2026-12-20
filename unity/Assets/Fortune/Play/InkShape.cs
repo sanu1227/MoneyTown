@@ -268,6 +268,27 @@ namespace Sillyeok
             }
         }
 
+        // A soft pool fading up into the rafters. One mesh with feathered
+        // edges so the stage doesn't blink as crew change position.
+        void DrawFootLight(VertexHelper mesh,Rect r)
+        {
+            Color32 lit=color;
+            for(int row=0;row<3;row++) {
+                float y=r.yMin+r.height*(row==0?0:row==1?.24f:1);
+                float radius=r.width*(row==0?.5f:row==1?.44f:.18f);
+                for(int i=-2;i<=2;i++) {
+                    Color32 ink=lit;
+                    int edge=Mathf.Abs(i);
+                    ink.a=(byte)(lit.a*(row==2 || edge==2?0:edge==1?.72f:1)*(row==1?.84f:1));
+                    mesh.AddVert(new Vector2(r.center.x+i*.5f*radius,y),ink,Vector2.zero);
+                    if(row==0 || i==-2) continue;
+                    int n=mesh.currentVertCount-1;
+                    mesh.AddTriangle(n-6,n-1,n);
+                    mesh.AddTriangle(n-6,n,n-5);
+                }
+            }
+        }
+
         public void Set(int kind,float value)
         {
             if(kind==mode && value==amount) return;
@@ -279,6 +300,7 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==23) { DrawFootLight(mesh,r); return; }
             if(mode==22) {
                 new DuoArt(mesh,r,((Color32)color).a,64,64).TapeRoll((int)amount);
                 return;

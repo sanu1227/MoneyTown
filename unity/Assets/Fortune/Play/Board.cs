@@ -173,6 +173,10 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
         internal Text LastDropText => active.Labels[active.TextCount-1];
 #endif
+        internal void FootLight(float x,float y,float width,float height,float opacity)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-width/2,y-height,width,height,0xfff5b2,opacity,0).Set(23,0);
+        }
         internal void TapeIcon(int result,float x,float y,float size,float alpha=1,float rotation=0)
         {
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,alpha,rotation).Set(22,result);

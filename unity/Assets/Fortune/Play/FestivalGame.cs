@@ -327,7 +327,7 @@ namespace Sillyeok
         {
             if(!typing && options.Count>0) {
                 int step=0;
-                bool choosing=menu || !InFight || nightSheet || SampleFinished || ComicOpen;
+                bool choosing=menu || !InFight || OnNight && ReadingNight || SampleFinished || ComicOpen;
                 if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
                 if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
                 if(step!=0) {

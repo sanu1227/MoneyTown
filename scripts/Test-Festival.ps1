@@ -397,6 +397,12 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-actions','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ACTIONS_OK scenes=3 '
         if(!$proved) { throw 'Missing action visibility checks' }
+        $light=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIGHT_OK contacts=[1-9][0-9]* neutral=[1-9][0-9]* cues=4$'
+        if(!$light) { throw 'Missing stage, effect or dry contact checks' }
+        Write-Output $light.Line
+        $desk=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SHEET_OK tabs=10 counts=7 hold=1 toggle=1 clock=2$'
+        if(!$desk) {throw 'Missing sheet navigation / countdown checks'}
+        Write-Output $desk.Line
         $tapes=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TAPE_OK contacts=5 flip=3 cancelled=1 jackpot=2 emergency=1$'
         if(!$tapes) {throw 'Missing tape display checks'}
         Write-Output $tapes.Line

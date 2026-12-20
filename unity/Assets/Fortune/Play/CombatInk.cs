@@ -45,14 +45,15 @@ namespace Sillyeok
             }
         }
 
-        void DrawStrike(HitBeat beat,Vector2 point,Vector2 push)
+        // Traces and airborne items pass behind faces. Sparks and the
+        // actual signed result are painted on top at contact.
+        void StrikeFlight(HitBeat beat,Vector2 point,Vector2 push)
         {
             var h=beat.Hit;
             // Candy flies back from the one who paid. When the tiger pays itself
             // the previous victim is the tiger, not the eventual beneficiary.
             int origin=h.Cause==Technique.Bloom && beat.Index>0?game.Hits[beat.Index-1].To:h.From;
             var a=Body(origin);
-            var b=Body(h.To);
             int style=Weapon(h.From);
             Vector2 from=a.Chest;
             if(origin!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
@@ -67,23 +68,31 @@ namespace Sillyeok
                 DrawCapsule(gift,1,feedback>0?travel*320:0);
                 return;
             }
-            if(h.Partner>=0 && beat.Landed) DuoBurst(beat,point);
             if(h.Partner>=0 && h.Partner!=h.To) {
                 var friend=Body(h.Partner);
                 Vector2 assist=friend.Chest+Vector2.ClampMagnitude(point-friend.Chest,friend.Size*.29f);
-                if(!beat.Damaging) CandyTrail(beat,assist,point,false);
+                if(h.Delta>0) CandyTrail(beat,assist,point,false);
+                else if(h.Delta==0) NeutralPath(beat,assist,point);
                 else if(beat.Motion<4 && beat.FlightProgress>0)
                     SendStrike(beat,Weapon(h.Partner),assist,point,(point-assist).normalized,true);
             }
-            if(!beat.Damaging) {
-                CandyTrail(beat,from,point,origin==h.To);
-            } else {
+            if(h.Delta>0) CandyTrail(beat,from,point,origin==h.To);
+            else if(h.Delta==0) {
+                if(origin!=h.To) NeutralPath(beat,from,point);
+            } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
+                h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) SendStrike(beat,style,from,point,push);
+            if(OnNight) NightProjectile(beat,from,point);
+        }
+
+        void StrikeContact(HitBeat beat,Vector2 point,Vector2 push)
+        {
+            var h=beat.Hit;
+            var b=Body(h.To);
+            int style=Weapon(h.From);
+            if(h.Partner>=0) DuoBurst(beat,point);
+            if(beat.Damaging) {
                 float t=beat.Motion;
-                if(h.From!=h.To && t<4 && beat.FlightProgress>0 && h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback)
-                    SendStrike(beat,style,from,point,push);
-                if(beat.Landed && t<6) {
-                    Splinters(beat,style,point,push);
-                }
+                if(t<6) Splinters(beat,style,point,push);
                 if(!beat.Thrown && t>5 && t<10) {
                     float slide=(t-5)/5;
                     for(int i=0;i<4;i++) {
@@ -94,15 +103,32 @@ namespace Sillyeok
                     }
                 }
             }
-            if(OnNight) NightProjectile(beat,from,point);
-            if(beat.Landed && !ShowingHistory) Number(beat,b,push,style);
+            if(!ShowingHistory) Number(beat,b,push,style);
+        }
+
+        float PathBend(HitBeat beat,Vector2 from,Vector2 point,bool assist=false)
+        {
+            float distance=Vector2.Distance(from,point);
+            if(beat.Hit.Delta>=0) return Mathf.Min(174,distance*.58f);
+            float bow=Mathf.Min(83,distance*.18f);
+            int verb=assist?beat.Hit.PartnerVerb:beat.Hit.Verb;
+            if(verb==7) bow*=.16f;
+            if(verb==8) bow=Mathf.Min(188,distance*.43f);
+            if(assist && verb!=8) bow=-bow;
+            // A misfire crossing the ring should pass above or below the rival's face.
+            if(beat.Hit.From>=0 && beat.Hit.To>=0 && (from.x-OpponentX)*(point.x-OpponentX)<0) {
+                float pathY=Mathf.Lerp(from.y,point.y,Mathf.InverseLerp(from.x,point.x,OpponentX));
+                if(pathY>316 && pathY<485) bow=-Mathf.Min(255,2*(485-pathY));
+            }
+            return bow;
         }
 
         void SendStrike(HitBeat beat,int style,Vector2 from,Vector2 point,Vector2 push,bool assist=false)
         {
             float power=beat.Power,travel=beat.FlightProgress;
             float fade=1-Smooth(beat.Motion/4);
-            Vector2 end=Vector2.Lerp(from,point,travel);
+            float curve=PathBend(beat,from,point,assist);
+            Vector2 end=Vector2.Lerp(from,point,travel)+Vector2.down*(curve*Hop(travel)*.5f);
             Vector2 dir=Behind(push);
             from=Vector2.Lerp(from,point,1-fade);
             if(style==6) {
@@ -113,16 +139,8 @@ namespace Sillyeok
                     Slash(tip-down*103,tip+push*31,tip+down*49,22,style,fade);
                 }
             } else {
-                float bow=Mathf.Min(83,Vector2.Distance(from,end)*.18f);
                 int verb=assist?beat.Hit.PartnerVerb:beat.Hit.Verb;
-                if(verb==7) bow*=.16f;
-                if(verb==8) bow=Mathf.Min(188,Vector2.Distance(from,end)*.43f);
-                if(assist && verb!=8) bow=-bow;
-                // A misfire crossing the ring should pass above or below the rival's face.
-                if(beat.Hit.From>=0 && beat.Hit.To>=0 && (from.x-OpponentX)*(point.x-OpponentX)<0) {
-                    float pathY=Mathf.Lerp(from.y,point.y,Mathf.InverseLerp(from.x,point.x,OpponentX));
-                    if(pathY>316 && pathY<485) bow=-Mathf.Min(255,2*(485-pathY));
-                }
+                float bow=curve*travel*travel;
                 var mid=(from+end)*.5f+Vector2.down*bow;
                 Slash(from,mid,end,(style==3?18:29)*power,style,fade);
                 if(verb==7 && feedback>0) for(int i=-1;i<=1;i+=2)
@@ -187,7 +205,7 @@ namespace Sillyeok
         {
             float fade=1-Smooth((beat.Age-8)/6);
             if(self) {
-                if(beat.Landed) Cross(to.x+61,to.y-47-beat.Age*5,fade);
+                if(beat.Landed && beat.Hit.Delta>0) Cross(to.x+61,to.y-47-beat.Age*5,fade);
                 return;
             }
             float distance=Vector2.Distance(from,to);
@@ -217,20 +235,20 @@ namespace Sillyeok
 
         Rect numberRect;
         int numberAt=-1;
-        float numberSide;
+        float numberSide,numberRise;
 
         // Leave the victim and nearby players' faces visible. Pick a side once at
         // contact so the figure stays on that side through knockback and recovery.
-        float Crowd(float x,float y,int victim)
+        float Crowd(float x,float y,int victim,float width)
         {
             float cost=0;
             for(int i=Street?-Trip.Units:-1;i<game.Count;i++) {
                 if(Street && i<0 && (visibleUnits&(1<<(-1-i)))==0) continue;
                 var actor=cast[i<0?BossSlot-1-i:i];
                 var offset=actor.Chest-new Vector2(x,y);
-                float dx=actor.Size*.4f+53-Mathf.Abs(offset.x);
+                float dx=actor.Size*.4f+width-Mathf.Abs(offset.x);
                 float dy=actor.Size*.39f+56-Mathf.Abs(offset.y);
-                if(dx>0 && dy>0) cost+=dx*dy*(i==victim?2:1);
+                if(dx>0 && dy>0) cost+=dx*dy*(i==(victim<0?-1-contactUnit:victim)?2:1);
             }
             return cost;
         }
@@ -244,14 +262,27 @@ namespace Sillyeok
             bool shout=beat.Heavy && h.Order==0;
             y=Mathf.Clamp(y,shout?(boss?242:255):boss?195:214,679);
             int stamp=h.At*2+(beat.Recap?1:0);
-            float radius=b.Size*.49f+35;
+            float radius=b.Size*.49f+(h.Delta==0?79:35);
             if(stamp!=numberAt) {
                 numberAt=stamp;
                 float preferred=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
-                float left=Crowd(Mathf.Max(90,b.Ground.x-radius),y,h.To);
-                float right=Crowd(Mathf.Min(1510,b.Ground.x+radius),y,h.To);
-                numberSide=Mathf.Abs(left-right)<180?preferred:left<right?-1:1;
+                float best=float.MaxValue;
+                // The dry badge is wider than a signed number. At the edge of
+                // the arena it may need to rise above a neighbouring face.
+                int rows=h.Delta==0?4:1;
+                for(int i=0;i<rows;i++) {
+                    float row=Mathf.Clamp(y+(i==0?0:i==1?-62:i==2?61:-120),207,643);
+                    float span=h.Delta==0?74:53;
+                    float left=Crowd(Mathf.Max(90,b.Ground.x-radius),row,h.To,span);
+                    float right=Crowd(Mathf.Min(1510,b.Ground.x+radius),row,h.To,span);
+                    float cost=Mathf.Min(left,right)+i*480;
+                    if(cost>=best) continue;
+                    best=cost;
+                    numberSide=Mathf.Abs(left-right)<180?preferred:left<right?-1:1;
+                    numberRise=i==0?0:row-y;
+                }
             }
+            if(h.Delta==0) y=Mathf.Clamp(y+numberRise,196,655);
             float side=numberSide;
             float x=Mathf.Clamp(b.Ground.x+side*radius,90,1510);
             float pop=Hop(Mathf.Clamp01((age+.6f)/4));
@@ -263,12 +294,16 @@ namespace Sillyeok
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
             if(Street && Trip.Pack.Trail[beat.Index].Spill!=0)
                 text=Plus(Trip.Pack.Trail[beat.Index].MainChange(h.Delta));
-            if(!beat.Damaging && h.Partner>=0)
-                ui.Oval(x,y,Mathf.Min(132,size*(h.Delta==0?2.21f:1.84f)),size*1.21f,Ink,0,.88f*fade);
-            ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
-                TextAnchor.MiddleCenter,4,fade,rotation:angle);
+            if(h.Delta==0) NeutralBadge(ContactSignal(h),text,x,y,fade);
+            else {
+                if(h.Delta>0 && h.Partner>=0)
+                    ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);
+                ui.Words(text,x-77,y-48,154,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
+                    TextAnchor.MiddleCenter,4,fade,rotation:angle);
+            }
             bool detail=h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0);
-            numberRect=Rect.MinMaxRect(x-(detail?87:68),y-(shout?86:45),x+(detail?87:68),y+(detail?65:40));
+            float halfWidth=detail?88:h.Delta==0?72:68;
+            numberRect=Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?65:40));
             if(detail) {
                 bool seal=Technique.IsSeal(h.Cause);
                 if(seal) ui.Seal(h.Cause,new Vector2(x-68,y+50),32,0,fade);

@@ -108,6 +108,7 @@ namespace Sillyeok
         void NightSheet(bool show)
         {
             nightSheet=show;
+            if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
             historyOpen=false;
             if(show) { nightSeat=me; nightTab=0; }
             buffered=focus=0;
@@ -152,51 +153,8 @@ namespace Sillyeok
             }
             if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
             if(!OnNight) return false;
-            if(HasHabits && Down(KeyCode.K) && (nightSheet || !InFight || keys.Owner(KeyCode.K)<0)) {
-                if(nightSheet && nightTab==9) NightSheet(false);
-                else Activate("nightHabit");
-                return true;
-            }
-            if(HasTraffic && Down(KeyCode.H) && (nightSheet || !InFight || keys.Owner(KeyCode.H)<0)) {
-                if(nightSheet && nightTab==8) NightSheet(false);
-                else Activate("nightTraffic");
-                return true;
-            }
-            if(HasCarry && Down(KeyCode.F10)) {
-                if(nightSheet && nightTab==7) NightSheet(false);
-                else Activate("nightCarry");
-                return true;
-            }
-            if(HasMix && Down(KeyCode.F8)) {
-                if(nightSheet && nightTab==6) NightSheet(false);
-                else Activate("nightMix");
-                return true;
-            }
-            if(HasStunts && Down(KeyCode.F7)) {
-                if(nightSheet && nightTab==5) NightSheet(false);
-                else Activate("nightRide");
-                return true;
-            }
-            if(HasWork && Down(KeyCode.F6)) {
-                if(nightSheet && nightTab==4) NightSheet(false);
-                else Activate("nightWork");
-                return true;
-            }
-            if(nightSheet) {
-                if(back || Down(KeyCode.I) || Down(KeyCode.Tab) || Down(keys[FightKeys.History])) {
-                    NightSheet(false); return true;
-                }
-                for(int i=0;i<game.Count;i++) if(Down((KeyCode)((int)KeyCode.Alpha1+i))) {
-                    nightSeat=i; if(nightTab<3) nightTab=0; return true;
-                }
-                if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
-                    int pages=SheetCount;
-                    nightTab=(nightTab+(Down(KeyCode.PageDown)?1:pages-1))%pages;
-                    return true;
-                }
-                Navigate(pos,false);
-                return true;
-            }
+            if(ReadSheetKeys(Down,Held)) return true;
+            if(ReadingNight) { Navigate(pos,false); return true; }
             if(!InFight && Down(KeyCode.Tab) || Down(KeyCode.I) && (!InFight || keys.Owner(KeyCode.I)<0)) {
                 NightSheet(true); return true;
             }
@@ -284,7 +242,7 @@ namespace Sillyeok
             if(id=="nightCarry" && HasCarry) {
                 NightSheet(true); nightTab=7; caseView=-1; return;
             }
-            if(nightSheet && nightTab==7 && HasCarry && id.StartsWith("nightCase",StringComparison.Ordinal) &&
+            if(ReadingNight && nightTab==7 && HasCarry && id.StartsWith("nightCase",StringComparison.Ordinal) &&
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
                 caseView=from; return;
             }
@@ -310,7 +268,7 @@ namespace Sillyeok
                     int drop=DropSlot(Trip.Key);
                     if(game.Phase==Phase.Draw && drop>=0 && !Trip.GiftRound && !nightMore) nightSlot=drop;
                 }
-                nightSeat=int.Parse(id.Substring(9)); if(nightTab<3) nightTab=0; return;
+                SeatInSheet(int.Parse(id.Substring(9))); return;
             }
             if(id.StartsWith("nightTab",StringComparison.Ordinal)) {
                 nightTab=int.Parse(id.Substring(8)); return;

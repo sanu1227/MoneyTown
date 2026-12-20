@@ -103,13 +103,101 @@ namespace Sillyeok
                 " jackpot="+jackpot+" emergency="+emergency);
         }
 
+        IEnumerator CheckSheetSelection()
+        {
+            var end=new WaitForEndOfFrame();
+            int first=game.Now,peer=(me+1)%game.Count;
+            for(int count=4;count<=SheetPages.Length;count++) {
+                int tab=0,seen=0;
+                for(int j=0;j<count;j++) {
+                    CheckThat((uint)tab<count && (seen&(1<<tab))==0,"reachable page "+tab);
+                    seen|=1<<tab;
+                    int next=ShiftTab(tab,count,1);
+                    CheckThat(ShiftTab(next,count,-1)==tab,"page backwards");
+                    tab=next;
+                }
+                CheckThat(tab==0 && seen==(1<<count)-1,"all tabs reachable "+count);
+            }
+            var timer=new TurnState { Picks=new int[4],Waited=Frame.Rate*6 };
+            CheckThat(ChoiceClock(timer,peer,out bool due)=="자동 선택까지  2초" && due,"due");
+            timer.Picks[peer]=6;
+            CheckThat(ChoiceClock(timer,peer,out due)=="선택 완료   ·   2초" && !due,"picked");
+
+            // Feed the binding reader the same key states as a held keyboard.
+            // Don't synthesize operating system events or change saved bindings.
+            bool toggle=keys.ToggleHistory;
+            var binding=keys[FightKeys.History];
+            bool Holding(KeyCode k) => k==binding;
+            bool None(KeyCode k) => false;
+            keys.ToggleHistory=false;
+            ReadFightControls(Holding,Holding);
+            CheckThat(ReadingNight && !nightSheet,"hold ID");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.Alpha1+peer,Holding) && nightSeat==peer,"hold and inspect peer");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.K,Holding) && nightTab==9 && nightSeat==peer,"keep seat when opening habit");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.Keypad1+me,Holding) && nightTab==9 && nightSeat==me,"numpad seat");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.PageDown,Holding) && nightTab==1,"next group");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.F10,Holding) && nightTab==7,"read parcel");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.Alpha1+peer,Holding) && nightTab==0 && nightSeat==peer,"back to inventory");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.Escape,Holding) && !ReadingNight,"dismiss while held");
+            ReadFightControls(None,Holding);
+            CheckThat(!ReadingNight,"no bounce after escape");
+            ReadFightControls(None,None);
+            ReadFightControls(Holding,Holding);
+            CheckThat(ReadingNight && ReadSheetKeys(None,None) && !ReadingNight,"release");
+            keys.ToggleHistory=true;
+            ReadFightControls(Holding,Holding);
+            CheckThat(ReadingNight && !ReadSheetKeys(None,None) && ReadingNight && ReadSheetKeys(Holding,Holding) &&
+                !ReadingNight,"toggle and toggle back");
+            keys.ToggleHistory=toggle;
+            NightSheet(true); yield return end;
+            for(int i=0;i<SheetOrder.Length;i++) {
+                int id=SheetOrder[i];
+                Select("nightTab"+id); yield return end;
+                CheckThat(ReadingNight && nightTab==id && options.Exists(o=>o.Id=="nightClose"),"inspect tab "+id);
+                Shot("desk"+id);
+            }
+            Select("nightClose"); yield return end;
+            CheckThat(!ReadingNight && game.Now==first && !game.Turn.Chosen(me),"examining never sends an attack");
+            Debug.Log("FESTIVAL_SHEET_OK tabs=10 counts=7 hold=1 toggle=1 clock=2");
+        }
+
+        void VerifyStageLight(Impact h,bool landed)
+        {
+            int target=-1;
+            int lead=h.From>=0?h.From:BossSlot;
+            if(Street) {
+                var contact=Trip.Pack.Trail[game.Hits.Count-1];
+                if(h.From<0) lead=CueUnit(contact.By)?BossSlot+contact.By:-1;
+                if(landed && h.To<0 && CueUnit(contact.To)) target=BossSlot+contact.To;
+            } else if(landed && h.To<0) target=BossSlot;
+            if(landed && h.To>=0) target=h.To;
+            int mask=(lead<0?0:1<<lead)|(target<0?0:1<<target)|(h.Partner<0?0:1<<h.Partner);
+            CheckThat(litSeats==mask && litReceiver==target,
+                "visible stage at "+game.Now+" got "+litSeats+" / "+litReceiver+" expected "+mask+" / "+target);
+        }
+
+        void CheckNeutralCues()
+        {
+            for(int i=0;i<4;i++) {
+                float[] pcm=ReadMono(tones[FirstNeutralCue+i]);
+                float peak=0;
+                double sum=0,energy=0;
+                foreach(float x in pcm) { sum+=x; energy+=x*x; peak=Mathf.Max(peak,Mathf.Abs(x)); }
+                float rms=Mathf.Sqrt((float)(energy/pcm.Length));
+                CheckThat(peak>.1f && peak<.95f && rms>.015f && rms<.23f &&
+                    Mathf.Abs((float)(sum/pcm.Length))<.004f && pcm[0]==0 && pcm[pcm.Length-1]==0,"neutral sound "+i);
+            }
+        }
+
         IEnumerator CheckActions()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             selected=2;
             trialRoutes=new NightRoutes(17021);
-            int stamps=0,arrivals=0,visible=0;
+            int stamps=0,arrivals=0,visible=0,status=0;
+            silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
+            CheckNeutralCues();
             bool heal=false,misfire=false,duet=false,echo=false,gift=false,trigger=false;
             int lines=0;
             for(int scene=0;scene<3;scene++) {
@@ -134,7 +222,9 @@ namespace Sillyeok
                 }
                 yield return end;
                 CheckThat(game.Picking && !visibleTurn.Preparing && visibleTurn.Position<0,"no target on hand");
+                CheckThat(litSeats==0 && litReceiver<0,"no light before action");
                 Shot("pick"+scene);
+                if(scene==1) yield return CheckSheetSelection();
                 int observed=0;
                 for(int tick=0;InFight && tick<5000 && observed<32;tick++) {
                     var old=game.Latest;
@@ -144,10 +234,12 @@ namespace Sillyeok
                     if(t.Step==TurnStep.Acting && game.Latest==null && game.TargetAt-game.PhaseTicks==6) {
                         yield return end;
                         CheckThat(visibleTurn.Preparing && visibleTurn.Actor==game.Actor && visibleTurn.Receiver< -1,"first actor");
+                        CheckThat(litReceiver==-1,"no light on a reserved target");
                         Shot("wind"+scene); stamps++;
                     }
                     if(game.Latest!=old && game.Latest!=null && game.Latest.Cause!=Technique.Overtime) {
                         yield return end;
+                        VerifyStageLight(game.Latest,false);
                         if(observed==0) Shot("air"+scene);
                         CheckThat(headlineShown==null,"no headline in flight");
                         CheckThat(Present==game.Now && !visibleTurn.Preparing && visibleTurn.Receiver< -1 &&
@@ -157,8 +249,23 @@ namespace Sillyeok
                         arrivals++;
                     }
                     var h=game.Latest;
+                    if(h!=null && game.Now-h.At==1 && observed<3 && h.Cause!=Technique.Overtime) {
+                        yield return end;
+                        VerifyStageLight(h,false);
+                        Shot("throw"+scene+"-"+observed);
+                    }
                     if(h==null || t.Picking || game.Now-h.At!=4 || h.Cause==Technique.Overtime) continue;
+                    int healing=cueCounts[5]+cueCounts[WrongMedicine];
+                    int dry=h.Delta==0?FirstNeutralCue+NeutralIndex(ContactSignal(h)):-1;
+                    int heard=dry<0?0:cueCounts[dry];
                     yield return end;
+                    VerifyStageLight(h,true);
+                    if(dry>=0) {
+                        CheckThat(cueCounts[dry]==heard+1 && cueCounts[5]+cueCounts[WrongMedicine]==healing,
+                            "neutral effect without heal sound "+ContactSignal(h)+" at "+game.Now);
+                        if(status<5) Shot("nochange"+status);
+                        status++;
+                    }
                     CheckThat(visibleTurn.Actor==h.From && visibleTurn.Partner==h.Partner &&
                         visibleTurn.Hit(h.To),"one visible contact");
                     if(headlineShown!=null) {
@@ -190,6 +297,9 @@ namespace Sillyeok
             }
             CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet && gift && trigger && lines>=32,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
             yield return CheckTapeActions();
+            CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");
+            Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");
+            cueCounts=null;
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }
     }
