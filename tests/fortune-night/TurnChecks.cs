@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,262,147}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,218,262,147}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==22 && entries.Length==22,"all shelves");
+        Check(entries.Distinct().Count()==23 && entries.Length==23,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -211,7 +211,8 @@ internal static partial class NightChecks
             TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.TransferStart==TurnSample.RibbonStart+68 &&
             TurnSample.TandemStart==TurnSample.TransferStart+NightTransfer.Count &&
             TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
-            TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.Total==TurnSample.DrinkStart+24,"all boarding scenes");
+            TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.CharmStart==TurnSample.DrinkStart+24 &&
+            TurnSample.Total==TurnSample.CharmStart+32,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -256,6 +257,19 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Charm) {
+                    int item=i-TurnSample.CharmStart;
+                    var n=s.Night;
+                    var a=n.CharmAt(n.Leg);
+                    Check(a.Seen && a.At>opened && a.Owner==sample.Employee && !sample.Drink && n.Boss &&
+                        a.Zone==TurnSample.Pendant(item) && a.Ring==TurnSample.Clasp(item) &&
+                        a.Result==TurnSample.CharmFace(item) && a.Fee>0 && n.CharmLog.Length==1 &&
+                        (n.WinnerAt(a.Leg*4-1)==1)==TurnSample.WonCharm(item) &&
+                        (item>=25 || a.Zone==item && a.Ring==item%16 && a.Result==NightCharm.Forward) &&
+                        (item<25 || a.Result!=NightCharm.Forward) &&
+                        (item<30 || a.Raw==-99 && a.Left==0 && a.To==(item==30?-1:a.Owner) &&
+                            a.Delta==(item==30?-32:-34)),"charm sample "+item);
                 }
                 if(sample.Drink) {
                     int item=i-TurnSample.DrinkStart;

@@ -15,7 +15,7 @@ namespace Sillyeok
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
 
-        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false,bool carry=true,bool traffic=true,bool waiver=false,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool parades=true,bool rescues=true,bool drinks=true)
+        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false,bool carry=true,bool traffic=true,bool waiver=false,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool parades=true,bool rescues=true,bool drinks=true,bool charms=true)
         {
             if((party || waiver) && !turns) throw new ArgumentException("turns required for special broadcast");
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
@@ -25,14 +25,22 @@ namespace Sillyeok
             banter=new DrawBag(seed^0xa54ff53au);
             stamps=new DrawBag(seed^0xab1f978cu);
             match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
-            if(turns) match.WithTurns(false,level,party:party,carry:carry,traffic:traffic,waiver:waiver,tape:tape,visitors:visitors,habits:habits,detours:detours,recipes:recipes,masks:masks,ribbons:ribbons,booths:booths,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:parades,rescues:rescues,drinks:drinks);
+            if(turns) match.WithTurns(false,level,party:party,carry:carry,traffic:traffic,waiver:waiver,tape:tape,visitors:visitors,habits:habits,detours:detours,recipes:recipes,masks:masks,ribbons:ribbons,booths:booths,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:parades,rescues:rescues,drinks:drinks,charms:charms);
         }
 
         // Run the very same deal, fights and automatic parcels up to the final
         // draw. No choices, saved rewards or extra random calls are involved.
-        public static PracticeRound BossTrial(uint seed,int seat,int[] route,int shelf=1,bool turns=false,int level=0,bool carry=true,bool traffic=true,bool tape=true,bool visitors=true,bool habits=true,bool recipes=true,bool masks=true,bool ribbons=true,bool transfers=true,bool tandems=true,bool bonuses=true)
+        public static PracticeRound BossTrial(uint seed,int seat,int[] route,int shelf=1,bool turns=false,int level=0,bool carry=true,bool traffic=true,bool tape=true,bool visitors=true,bool habits=true,bool recipes=true,bool masks=true,bool ribbons=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool fullRules=false)
         {
-            return Rehearse(seed,seat,route,23,shelf,turns,level,carry,traffic,tape,visitors,habits,recipes:recipes,masks:masks,ribbons:ribbons,transfers:transfers,tandems:tandems,bonuses:bonuses);
+            return Rehearse(seed,seat,route,23,shelf,turns,level,carry,traffic,tape,visitors,habits,recipes:recipes,masks:masks,ribbons:ribbons,transfers:transfers,tandems:tandems,bonuses:bonuses,fullRules:fullRules,keyrings:fullRules && turns);
+        }
+
+        public static PracticeRound CharmTrial(uint seed,int seat,int previous)
+        {
+            if((uint)previous>=NightCharm.Count) throw new ArgumentOutOfRangeException(nameof(previous));
+            var route=new NightRoutes(seed^0x1a67e6d3u).Next();
+            route[previous/5]=previous;
+            return Rehearse(seed,seat,route,(previous/5+1)*4+3,1,true,0,true,true,true,true,true,fullRules:true,keyrings:true);
         }
 
         public static PracticeRound StreetTrial(uint seed,int seat,int zone,int shelf=1,bool turns=false,int level=0,bool carry=true,bool traffic=true,bool tape=true,bool visitors=true,bool habits=true,bool recipes=true,bool masks=true,bool ribbons=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool fullRules=false)
@@ -85,14 +93,13 @@ namespace Sillyeok
             return null;
         }
 
-        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf,bool turns,int level,bool carry,bool traffic,bool tape,bool visitors,bool habits,int sign=0,bool recipes=true,bool masks=true,bool ribbons=true,int booth=0,bool transfers=true,bool tandems=true,bool bonuses=true,int parade=0,bool fullRules=false)
+        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf,bool turns,int level,bool carry,bool traffic,bool tape,bool visitors,bool habits,int sign=0,bool recipes=true,bool masks=true,bool ribbons=true,int booth=0,bool transfers=true,bool tandems=true,bool bonuses=true,int parade=0,bool fullRules=false,bool keyrings=false)
         {
             if(route==null) throw new ArgumentNullException(nameof(route));
-            // Later rehearsal deals have no cup. Keep their warm-up random
-            // streams stable for existing episodes and their film library.
-            bool drinks=key<4*NightFizz.Legs && (fullRules || sign>0 || booth>0 || parade>0);
-            var game=new PracticeRound(seed,seat,route,shelf,turns,level,carry:carry,traffic:traffic,tape:tape,visitors:visitors,habits:habits,detours:fullRules || parade>0 || sign>0 || booth>0,recipes:recipes,masks:masks,ribbons:ribbons,booths:fullRules || drinks || parade>0 || booth>0,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:fullRules || drinks || parade>0,drinks:drinks);
-            if(fullRules || sign>0 || booth>0 || parade>0) {
+            // Keep earlier episodes on their original warm-up rules.
+            bool drinks=keyrings || key<4*NightFizz.Legs && (fullRules || sign>0 || booth>0 || parade>0);
+            var game=new PracticeRound(seed,seat,route,shelf,turns,level,carry:carry,traffic:traffic,tape:tape,visitors:visitors,habits:habits,detours:fullRules || parade>0 || sign>0 || booth>0,recipes:recipes,masks:masks,ribbons:ribbons,booths:fullRules || drinks || parade>0 || booth>0,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:fullRules || drinks || parade>0,drinks:drinks,charms:keyrings);
+            if(fullRules && key%4!=3 || sign>0 || booth>0 || parade>0) {
                 game.match.TrialStreet=key;
                 game.match.TrialSign=sign;
                 game.match.TrialBooth=booth;
@@ -113,6 +120,7 @@ namespace Sillyeok
             n.BonusLog=Array.Empty<BonusNote>();
             n.RescueLog=Array.Empty<RescueNote>();
             n.FizzLog=Array.Empty<FizzNote>();
+            n.CharmLog=Array.Empty<CharmNote>();
             n.Rehearsal=true;
             n.TriggerCount=0;
             for(int i=0;i<s.Count;i++) {

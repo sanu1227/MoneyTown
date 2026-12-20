@@ -15,7 +15,7 @@ namespace Sillyeok
             int[] heroes=count==2?new[]{1,2}:count==3?new[]{1,0,3}:new[]{0,1,2,3};
             // A blank column (2), a wholesale gift and three duets (3),
             // then an exchanged gift, stunts, comic and winning finish (4).
-            uint seed=count==2?2237u:count==3?5318u:2042u;
+            uint seed=count==2?12455u:count==3?36190u:3213u;
             var match=Match.ForNight(seed,heroes,new NightRoutes(seed+314).Next(),31).WithTurns(false,count-1);
             var s=match.State;
             while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
@@ -26,7 +26,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             int visits=Notes.Completed,people=0,columns=0,saved=feedback;
-            int zero=0,multi=0,rides=0,events=0,pairs=0,bills=0;
+            int zero=0,multi=0,rides=0,events=0,pairs=0,bills=0,keys=0;
             for(int size=2;size<=4;size++) {
                 game=HighlightRun(size);
                 network=false; local=null; nightMode=true; me=size-1;
@@ -69,6 +69,12 @@ namespace Sillyeok
                             CheckThat(PeakEvent(a).Contains(ActRate(pair)) && PeakCause(a,true).StartsWith(PairLabel(pair)) &&
                                 a.Delta==pair.Delta && pair.Lead==i,"tandem with partner and outcome");
                             if(pairs++==0) Shot("peak-duet");
+                        }
+                        if(NightCharm.Is(a.Source-1)) {
+                            var key=n.CharmAt(a.Key/4);
+                            CheckThat(key.Matches(a,i) && PeakEvent(a).Contains(CharmRate(key)) &&
+                                PeakCause(a,true)==CharmName(key),"pendant highlight "+size);
+                            if(keys++==0) Shot("peak-pendant");
                         }
                         if(NightBonus.Is(a.Source-1)) {
                             var gift=n.BonusAt(a.Key/4);
@@ -125,20 +131,25 @@ namespace Sillyeok
             CheckThat(Notes.Completed==visits+3 && zero*multi*rides*events>0 && pairs>=4,"no double payout and several scene types");
             CheckThat((bills&(1<<NightBonus.Exchange))!=0 && (bills&(1<<NightBonus.Wholesale))!=0,
                 "exchanged and wholesale gifts in highlights");
-            var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(4756).Next(),31).WithTurns(true,1);
-            while(gold.State.Phase!=Phase.Result && gold.State.Now<75000) gold.NextNightBeat();
-            game=gold.State; me=0;
-            Go(Page.Game); yield return end;
-            Select("nightPeak0"); yield return end;
-            Select("nightPeakCol1"); yield return end;
-            var peak=Trip.Highlight(0,H.EnemyHeal);
-            CheckThat(peak.Kept && peak.Turn==2 && PeakEvent(peak).StartsWith("금박 유지") &&
-                !PeakPrinted && Trip.Valid(game),"kept without a second rare draw");
-            goodAt=badAt=Clock-1; yield return end;
-            Shot("peak-gold");
+            CheckThat(keys>=3,"pendants from multiple seats "+keys);
+            foreach(bool current in new[]{false,true}) {
+                int column=current?H.Damage:H.EnemyHeal;
+                var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(current?4701u:4720u).Next(),31)
+                    .WithTurns(true,current?1:3,charms:current);
+                while(gold.State.Phase!=Phase.Result && gold.State.Now<75000) gold.NextNightBeat();
+                game=gold.State; me=0;
+                Go(Page.Game); yield return end;
+                Select("nightPeak0"); yield return end;
+                Select("nightPeakCol"+column); yield return end;
+                var peak=Trip.Highlight(0,column);
+                CheckThat(peak.Kept && peak.Turn==2 && PeakEvent(peak).StartsWith("금박 유지") &&
+                    !PeakPrinted && Trip.Valid(game),"kept without a second rare draw "+current);
+                goodAt=badAt=Clock-1; yield return end;
+                Shot(current?"peak-gold":"peak-old-gold");
+            }
             feedback=saved;
             Debug.Log("FESTIVAL_HIGHLIGHTS_OK groups=3 people="+people+" columns="+columns+
-                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills);
+                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills+" pendants="+keys+" oldGold=1");
         }
 
         void CheckPeakPrint(string id)

@@ -102,6 +102,10 @@ namespace Sillyeok
                 var drink=Trip.DrinkAt(h.Key/4);
                 if(drink.Seen && drink.At==h.At) return SodaName(drink.Id,drink.Result);
             }
+            if(NightCharm.Is(h.Source-1)) {
+                var note=Trip.CharmAt(h.Key/4);
+                if(note.Seen && note.At==h.At) return CharmName(note);
+            }
             if(NightRescue.Is(h.Source-1)) {
                 var call=Trip.RescueAt(h.Key/4);
                 if(call.Seen && call.At==h.At) return NightRescue.Result(call.Id,call.Result);
@@ -117,6 +121,10 @@ namespace Sillyeok
             if(NightFizz.Is(h.Source-1)) {
                 var drink=Trip.DrinkAt(h.Key/4);
                 if(drink.Seen && drink.At==h.At) return NightFizz.Title+"   /   "+SodaRate(drink);
+            }
+            if(NightCharm.Is(h.Source-1)) {
+                var note=Trip.CharmAt(h.Key/4);
+                if(note.Seen && note.At==h.At) return NightCharm.Title+"   /   "+NightCharm.Names[note.Zone]+"   "+CharmRate(note);
             }
             if(NightRescue.Is(h.Source-1)) {
                 var call=Trip.RescueAt(h.Key/4);

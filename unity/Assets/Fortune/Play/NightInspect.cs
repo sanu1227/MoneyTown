@@ -14,6 +14,10 @@ namespace Sillyeok
             if(move>=0) return C.StageMove[move];
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
+            if(NightCharm.Is(h.Source-1)) {
+                var note=OpenCharmNote(Trip.Leg);
+                return note.Matches(h)?CharmName(note):NightCharm.Title;
+            }
             if(NightFizz.Is(h.Source-1)) {
                 var drink=Trip.DrinkAt(Trip.Leg);
                 return drink.Seen && Present>=drink.At+HitBeat.Flight?SodaName(drink.Id,drink.Result):NightFizz.Title;
@@ -54,7 +58,8 @@ namespace Sillyeok
             if(nightTab==4 && HasWork) InspectWork();
             if(nightTab==5 && HasStunts) InspectRides();
             if(nightTab==6 && HasMix) {
-                if(drinkPanel && Trip.Drinks) DrinkPanel();
+                if(charmPanel && HavePendants) CharmPanel();
+                else if(drinkPanel && Trip.Drinks) DrinkPanel();
                 else InspectMix();
             }
             if(nightTab==7 && HasCarry) InspectCases();
@@ -231,6 +236,10 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(NightCharm.Is(h.Source-1)) {
+                var note=OpenCharmNote(Trip.Leg);
+                if(note.Matches(h)) info+=NightCharm.Title+" "+CharmRate(note)+"  할증 −"+note.Fee+"  ";
+            }
             if(NightFizz.Is(h.Source-1)) {
                 var drink=Trip.DrinkAt(Trip.Leg);
                 if(drink.Seen && Present>=drink.At+HitBeat.Flight)
@@ -272,6 +281,7 @@ namespace Sillyeok
                 int move=MoveArt(h);
                 if(move>=0) ui.MoveStamp(move,509,y+22,43);
                 else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                else if(NightCharm.Is(h.Source-1)) CharmPin(h.Source-1-NightCharm.Start,509,y+21,50);
                 else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,509,y+21,50);
                 else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,509,y+21,50);
                 else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,509,y+21,50);

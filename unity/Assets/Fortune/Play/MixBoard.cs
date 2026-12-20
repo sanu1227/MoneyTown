@@ -38,7 +38,8 @@ namespace Sillyeok
             int rescue=Trip.Rescues?NightRescue.Id(k):-1;
             int bonus=Trip.Bonuses?NightBonus.Id(k):-1;
             Paper(46,291,662,551,Milk);
-            ui.Words("지급 장비",84,306,337,68,32,Ink,Left);
+            ui.Words("지급 장비",84,306,220,68,32,Ink,Left);
+            if(HavePendants) Button("nightKeyring","Q   보스 키링",313,307,162,56,Aqua,20);
             if(Trip.Drinks) Button("nightDrinkSwitch","G   리필 컵",487,307,192,56,Sun,22);
             else ui.Words("머리   ×   작업복   ×   신발",379,311,293,62,21,Berry,Right);
             for(int i=0;i<3;i++) {

@@ -49,7 +49,7 @@ namespace Sillyeok
             bool clearBanner=Street && StreetBanner(beat);
             // A finishing bonus enters Replay immediately. Preserve the same
             // sealed bag and impact for its live frames before the rewind.
-            if(!(Street && BandBanner(beat)) && !clearBanner && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat)) NightCallout(beat,wind);
+            if(!(Street && BandBanner(beat)) && !clearBanner && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat)) NightCallout(beat,wind);
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,5,Milk);
             NightBar(13,812,338,42,false,beat);
@@ -106,7 +106,8 @@ namespace Sillyeok
             ui.Box(x,807,step-7,88,hot?Milk:live?Indigo:Ink,5);
             ui.Box(x+4,811,7,77,color,2);
             if(live) ui.Oval(x+53,851,69,69,Sun);
-            if(NightFizz.Is(code)) ui.SodaCup(code-NightFizz.Start,x+52,851,live?81:68,live?1:0,6);
+            if(NightCharm.Is(code)) CharmPin(code-NightCharm.Start,x+52,851,live?81:68,6);
+            else if(NightFizz.Is(code)) ui.SodaCup(code-NightFizz.Start,x+52,851,live?81:68,live?1:0,6);
             else if(NightRescue.Is(code)) ui.RescueRing(code-NightRescue.Start,x+52,851,live?81:68,live?1:0,6);
             else if(NightBonus.Is(code)) ui.LuckyBag(code-NightBonus.Start,x+52,851,live?81:68,live?1:0,6);
             else if(NightTransfer.Is(code)) ui.Tram(code-NightTransfer.Start+NightTransfer.Eject,x+52,851,live?87:71);
@@ -194,6 +195,7 @@ namespace Sillyeok
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
             if(HasPair(h)) { FlyClapper(beat,from,to); return; }
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
+            if(NightCharm.Is(code)) { FlyPendant(beat,to); return; }
             if(NightFizz.Is(code)) { ThrowCup(beat,to); return; }
             if(NightRescue.Is(code)) { FlyRing(beat,to); return; }
             if(NightBonus.Is(code)) { FlyBonus(beat,to); return; }

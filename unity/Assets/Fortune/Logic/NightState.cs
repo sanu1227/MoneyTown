@@ -133,6 +133,7 @@ namespace Sillyeok
             copy.Kits=new NightKit[Kits.Length];
             for(int i=0;i<Kits.Length;i++) copy.Kits[i]=Kits[i].Copy();
             if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
+            if(Charms) copy.CharmLog=(CharmNote[])CharmLog.Clone();
             if(Drinks) copy.FizzLog=(FizzNote[])FizzLog.Clone();
             if(Rescues) copy.RescueLog=(RescueNote[])RescueLog.Clone();
             if(Bonuses) copy.BonusLog=(BonusNote[])BonusLog.Clone();

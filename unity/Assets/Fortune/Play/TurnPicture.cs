@@ -105,6 +105,10 @@ namespace Sillyeok
                 note+=NightBand.Guards(level)?"완장 방어":(level==NightBand.Stroll?"합동기 ":"완장 ")+Plus(Trip.Band.Change);
             }
             if(note.Length>0) return note.TrimEnd();
+            if(NightCharm.Is(h.Source-1)) {
+                var pendant=OpenCharmNote(Trip.Leg);
+                return pendant.Matches(h)?CharmName(pendant)+"   "+CharmRate(pendant):NightCharm.Title;
+            }
             if(NightFizz.Is(h.Source-1)) return SodaRate(Trip.DrinkAt(Trip.Leg));
             if(NightRescue.Is(h.Source-1)) return RescueRate(Trip.RescueAt(Trip.Leg));
             if(NightBonus.Is(h.Source-1)) return BonusRate(Trip.BonusAt(Trip.Leg));
@@ -169,6 +173,8 @@ namespace Sillyeok
             if(h.Delta>0) ui.Prop(ParkProp.Hearts,new Vector2(to+71,302-pop*12),67,67,12);
             int move=MoveArt(h);
             if(move>=0) ui.MoveStamp(move,self?347:493,387-pop*22,108,-9);
+            else if(NightCharm.Is(h.Source-1))
+                CharmPin(h.Source-NightCharm.Start-1,self?347:493,390-pop*24,105,-9);
             else if(NightFizz.Is(h.Source-1))
                 ui.SodaCup(h.Source-NightFizz.Start-1,self?347:493,390-pop*24,105,1,-9);
             else if(NightRescue.Is(h.Source-1))

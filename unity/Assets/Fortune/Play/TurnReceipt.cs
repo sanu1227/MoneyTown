@@ -106,10 +106,11 @@ namespace Sillyeok
                 ui.Box(x+42,y+5,6,25,accent,2);
                 ui.Words(by,x+57,y,147,33,20,White,Left);
                 int move=MoveArt(h);
-                bool mark=move>=0 || HasPair(h) || HasTram(h) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
+                bool mark=move>=0 || HasPair(h) || HasTram(h) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
                 if(move>=0) RivalSeal(move,x+220,y+17,31);
                 else if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
                 else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,x+220,y+14,34);
+                else if(NightCharm.Is(h.Source-1)) CharmPin(h.Source-1-NightCharm.Start,x+221,y+16,38);
                 else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,x+221,y+16,38);
                 else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,x+221,y+16,38);
                 else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,x+221,y+16,38);

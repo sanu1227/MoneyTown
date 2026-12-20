@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -192,6 +192,14 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Charms -isnot [bool] -or $night.Charms -or $night.CharmRoll -isnot [long] -or
+           $night.CharmRoll -ne 0 -or $night.CharmLog -isnot [array] -or $night.CharmLog.Length) {
+            throw "Unexpected keyring in $kind"
+        }
+        foreach($key in 'Charms','CharmRoll','CharmLog') { [void]$night.Remove($key) }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet) {
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Drinks -isnot [bool] -or $night.Drinks -or $night.FizzRoll -isnot [long] -or
            $night.FizzRoll -ne 0 -or $night.FizzLog -isnot [array] -or $night.FizzLog.Length) {
             throw "Unexpected refill in $kind"
@@ -729,7 +737,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=821 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=853 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -740,13 +748,16 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DRINKS_OK recipes=64 previews=24 hits=24 receipts=24 sounds=5$' -Quiet)) {
             throw 'Missing drink scenes from full turn test'
         }
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHARMS_OK bosses=25 clasps=16 previews=32 hits=32 receipts=32 sounds=6$' -Quiet)) {
+            throw 'Missing pendant scenes from full turn test'
+        }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RESCUES_OK suits=16 weapons=4 previews=24 hits=24 receipts=24 sounds=5$' -Quiet)) {
             throw 'Missing rescue scenes from full turn test'
         }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=22 shuffle=2 deck=821$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=23 shuffle=2 deck=853$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -845,6 +856,13 @@ try {
         Write-Output $art.Line
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGNATURES_OK unique=120 named=1\d\d launches=\d+ contacts=\d+ scenes=9 linked=[1-9]\d*$'
         if(!$marker) {throw 'Missing signature rehearsals'}
+        Write-Output $marker.Line
+        return
+    }
+    if ($Mode -eq 'Charms') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-charms','yes')) 'night' 200
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CHARMS_OK bosses=25 clasps=16 previews=32 hits=32 receipts=32 sounds=6$'
+        if(!$marker) {throw 'Missing pendant rehearsals'}
         Write-Output $marker.Line
         return
     }
@@ -1253,7 +1271,8 @@ try {
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasRescues=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(51|52)\.0\s*$' -Quiet)
+            $hasDrinks=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
+            $hasRescues=$hasDrinks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(51|52)\.0\s*$' -Quiet)
             $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
             $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
@@ -1265,6 +1284,26 @@ try {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
                 if(!$PreviousQA) {
+                    $charms=$expeditionState.CharmLog
+                    if(!$expeditionState.Charms -or $expeditionState.CharmRoll -ne 0 -or $charms -isnot [array] -or $charms.Length -gt 5) {
+                        throw 'Missing keyring agreement'
+                    }
+                    $prior=0
+                    foreach($charm in $charms) {
+                        $leg=$charm.Leg
+                        if($leg -le $prior -or $leg -gt 5 -or $charm.Zone -ne $expeditionState.Zones[$leg-1] -or
+                            $charm.Owner -lt 0 -or $charm.Owner -ge $Players -or $charm.Result -notin (0..5) -or
+                            $charm.Ring -ne [math]::Floor($expeditionState.Kits[$charm.Owner].Items[4]/14) -or
+                            $charm.Fee -le 0 -or $charm.Fee -ge 20*$Players -or $charm.Order -notin (2,3) -or
+                            $charm.To -lt -1 -or $charm.To -ge $Players -or $charm.Raw -eq 0 -or
+                            $charm.Left -lt 0 -or $charm.Left -le $charm.Delta -or $charm.At -le 0 -or $charm.Turn -le 0) {
+                            throw "Invalid keyring in district $leg"
+                        }
+                        $prior=$leg
+                    }
+                    Write-Output "Matched $($charms.Length) keyrings on $Players clients."
+                }
+                if($hasDrinks) {
                     $cups=$expeditionState.FizzLog
                     if(!$expeditionState.Drinks -or $expeditionState.FizzRoll -ne 0 -or $cups -isnot [array] -or $cups.Length -gt 2) {
                         throw 'Missing refill agreement'

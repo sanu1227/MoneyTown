@@ -9,8 +9,9 @@ internal static partial class NightChecks
     {
         int banks=0,raw=0,finished=0;
         // Opening effects can finish the stage before a kept ticket fires.
-        // 4720 still carries a real gold highlight with refills enabled.
-        foreach(uint route in new uint[]{4707,4756,4702,4720})
+        // 4720 carries a gold highlight with refills. Route 4701 also
+        // retains one after keyrings change the later boss fights.
+        foreach(uint route in new uint[]{4707,4756,4702,4720,4701})
         foreach(uint seed in GoldStarts)
         foreach(int count in new[]{2,3,4})
         foreach(int level in Shift.Order) {

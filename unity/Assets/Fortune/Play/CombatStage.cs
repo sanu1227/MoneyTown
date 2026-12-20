@@ -304,8 +304,11 @@ namespace Sillyeok
             ui.NextGroup();
             LandingBurst(beat);
             numberRect=default;
-            if(strike && beat.Landed) StrikeContact(beat,point,push);
-            if(open) { LaunchGear(beat,tick); FoldBag(tick); LaunchRing(tick); FillCup(tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
+            if(strike && beat.Landed) {
+                PendantBurst(beat,point);
+                StrikeContact(beat,point,push);
+            }
+            if(open) { LaunchGear(beat,tick); FoldBag(tick); LaunchRing(tick); FillCup(tick); LiftPendant(tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
             if(Street) {
                 StreetEffects(beat);
                 StreetLife(beat);

@@ -39,6 +39,7 @@ namespace Sillyeok
         }
         void SwitchCups()
         {
+            charmPanel=false;
             drinkPanel=!drinkPanel;
             cupLeg=billLeg=-1;
             JumpSheet(6);
@@ -71,7 +72,8 @@ namespace Sillyeok
             int id=F.Id(kit),cup=F.Cup(id);
             var seen=DrinkFor(nightSeat);
             Paper(46,291,662,551,Milk);
-            ui.Words("오늘의 리필 컵",80,306,398,60,28,Ink,Left);
+            ui.Words("오늘의 리필 컵",80,306,229,60,28,Ink,Left);
+            if(HavePendants) Button("nightKeyring","Q   보스 키링",313,307,162,56,Aqua,20);
             Button("nightDrinkSwitch","G   옷 조합",487,307,192,56,Sun,22);
             ui.Badge(78,385,213,192,Ink,13);
             ui.Badge(84,391,201,180,Indigo,9);

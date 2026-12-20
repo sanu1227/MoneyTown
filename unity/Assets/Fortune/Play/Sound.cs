@@ -25,7 +25,8 @@ namespace Sillyeok
             FirstClapCue=FirstNeutralCue+4, FirstBagCue=FirstClapCue+NightTandem.Results,
             FirstRescueCue=FirstBagCue+NightBonus.Weights.Length,
             FirstCupCue=FirstRescueCue+NightRescue.Weights.Length;
-        readonly AudioClip[] tones=new AudioClip[FirstCupCue+NightFizz.Weights.Length];
+        static readonly int FirstCharmCue=FirstCupCue+NightFizz.Weights.Length;
+        readonly AudioClip[] tones=new AudioClip[FirstCharmCue+NightCharm.Win.Length];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -100,6 +101,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstCharmCue) return CharmCue(k-FirstCharmCue);
             if(k>=FirstCupCue) return PourCue(k-FirstCupCue);
             if(k>=FirstRescueCue) return RescueCue(k-FirstRescueCue);
             if(k>=FirstBagCue) return BagCue(k-FirstBagCue);
