@@ -157,9 +157,9 @@ namespace Sillyeok
                     DiscoveryAction("nightFindNext"); return true;
                 }
                 bool printPage=journalTab==6 && journalPage==4;
-                if(Down(KeyCode.T) || Down(KeyCode.U) || Down(KeyCode.K) || Down(KeyCode.L) ||
-                    Down(KeyCode.O) || (!printPage && Down(KeyCode.P))) {
-                    int next=Down(KeyCode.T)?0:Down(KeyCode.U)?1:Down(KeyCode.K)?2:Down(KeyCode.L)?3:Down(KeyCode.O)?4:5;
+                for(int next=0;next<FindingKeys.Length;next++) {
+                    // The map owns D, the staff pass owns P.
+                    if(next==5 && printPage || next>=6 && journalTab!=7 || !Down(FindingKeys[next])) continue;
                     if(journalTab==7 && journalPage==next) BrowseDiscovery(1);
                     else OpenDiscoveries(next);
                     return true;

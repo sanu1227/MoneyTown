@@ -18,14 +18,15 @@ namespace Sillyeok
         public static NightFindings Blank()
         {
             var d=new NightFindings { SelfTape=new int[4],PeerTape=new int[4] };
-            d.ResetMenus(); d.ResetSouvenirs();
+            d.ResetMenus(); d.ResetSouvenirs(); d.ResetCrew();
             return d;
         }
         internal void ResetMenus()
         {
             SelfMenus=new int[MenuPages]; PeerMenus=new int[MenuPages];
         }
-        public const int Original=T.Clips+VisitorTicket.Count+H.Count, Total=Original+R.Count+MaskTicket.Suits+NightRibbon.Count;
+        public const int Original=T.Clips+VisitorTicket.Count+H.Count, Total=Original+R.Count+MaskTicket.Suits+NightRibbon.Count+
+            NightTandem.Count+NightBonus.Count+NightRescue.Count/4;
         public int MenuCount => Sum(SelfMenus,PeerMenus);
         public int Matched => Sum(SelfMenus)+Sum(PeerMenus)-MenuCount;
         public int Orders(int page) => C.Bits(SelfMenus[page]|PeerMenus[page]);
@@ -35,7 +36,7 @@ namespace Sillyeok
         public int HabitCount => C.Bits(Self|Peers);
         public int Endings => (Ordinary!=0?1:0)+(Reversed!=0?1:0)+(Burst!=0?1:0);
         public int OriginalCount => TapeCount+GuestCount+HabitCount;
-        public int Count => OriginalCount+MenuCount+CostumeCount+RibbonCount;
+        public int Count => OriginalCount+MenuCount+CostumeCount+RibbonCount+CrewTotal;
         public int Tapes(int page) => SelfTape[page]|PeerTape[page];
         public int TapeCount => Sum(SelfTape,PeerTape);
         public int JackpotCount {
@@ -61,13 +62,14 @@ namespace Sillyeok
             return count;
         }
         public bool Taped(int clip,bool self) => ((self?SelfTape:PeerTape)[clip/10]&(1<<(clip%10)))!=0;
-        public bool Saw(int kind,int id) => kind==0?Taped(id,true)||Taped(id,false):
+        public bool Saw(int kind,int id) => kind>=CrewMemory.Pair?Crew(kind,id).Seen:kind==0?Taped(id,true)||Taped(id,false):
             kind==4?HasSuit(id):kind==5?HasRibbon(id):
             kind==3?Ordered(id,true)||Ordered(id,false):(((kind==1?Visitors:Self|Peers)>>id)&1)!=0;
 
         internal bool Valid(int shifts,int completed)
         {
-            if(!SouvenirsValid(shifts,completed) || SelfTape?.Length!=4 || PeerTape?.Length!=4 ||
+            if(!SouvenirsValid(shifts,completed) || !CrewValid(shifts,completed) ||
+                SelfTape?.Length!=4 || PeerTape?.Length!=4 ||
                 SelfMenus?.Length!=MenuPages || PeerMenus?.Length!=MenuPages ||
                 (uint)Visitors>=(1<<VisitorTicket.Count) || (uint)(Self|Peers)>=(1<<H.Count) ||
                 (Ordinary|Reversed|Burst)!=(Self|Peers) || shifts<5 && (Reversed|Burst)!=0 ||
@@ -87,6 +89,7 @@ namespace Sillyeok
         {
             var n=s.Night;
             CollectSouvenirs(s,seat);
+            RecordCrew(s,seat,paid);
             // A 0.29/0.30 relay has no signed copy. Its mask is exact on the
             // boss receipt, and the next receipt catches up after a reconnect.
             if(n.Visitors) Visitors|=n.Settled>n.Leg?s.Turn.VisitorMask:n.PaidVisitors;

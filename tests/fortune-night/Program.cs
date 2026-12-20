@@ -18,7 +18,7 @@ internal static partial class NightChecks
     static void Main(string[] args)
     {
         if(args.Length==2 && args[0]=="--journal-curve") { JournalCurve(int.Parse(args[1])); return; }
-        if(args.Length==1 && args[0]=="--stamps") { CheckSouvenirs(); StampChecks(); DiscoveryChecks(); return; }
+        if(args.Length==1 && args[0]=="--stamps") { CheckSouvenirs(); StampChecks(); DiscoveryChecks(); CrewChecks(); return; }
         if(args.Length==2 && args[0]=="--bonuses") { CheckBonuses(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--rescues") { CheckRescues(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--rescue-guide") { ExportRescuePreview(); return; }
@@ -90,6 +90,7 @@ internal static partial class NightChecks
         CheckSouvenirs();
         StampChecks();
         DiscoveryChecks();
+        CrewChecks();
         CheckMenuReceipts(144);
         CheckGold();
         CheckVisitors(1);

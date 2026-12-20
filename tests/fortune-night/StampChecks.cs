@@ -128,6 +128,20 @@ internal static partial class NightChecks
         Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && Enumerable.Range(0,16).All(stamps.Unlocked) && stamps.GearCount==64 && earlyGear>0 &&
             b.Completed==Runs+12 && b.Escaped==exits.Sum()+9 && b.History.Length==48,"long journal");
         foreach(Action<NightStamps> corrupt in new Action<NightStamps>[] {
+            x=>x.Discoveries.Duets=null,x=>x.Discoveries.Duets=new CrewMemory[15],
+            x=>x.Discoveries.Parcels=null,x=>x.Discoveries.Parcels=new CrewMemory[47],
+            x=>x.Discoveries.Rescues=null,x=>x.Discoveries.Rescues=new CrewMemory[17],
+            x=>x.Discoveries.Duets[0].Owner=x.Discoveries.Duets[0].Other,
+            x=>x.Discoveries.Duets[1].SeenBy=0,x=>x.Discoveries.Duets[2].SeenBy=4,
+            x=>x.Discoveries.Duets[3].Outcomes=0,x=>x.Discoveries.Duets[4].Result=6,
+            x=>x.Discoveries.Duets[5].Weapons=1,x=>x.Discoveries.Duets[6].Stage=0,
+            x=>x.Discoveries.Parcels[0].Other=0,x=>x.Discoveries.Parcels[1].To=4,
+            x=>x.Discoveries.Parcels[2].Stage=114,x=>x.Discoveries.Parcels[3].Spill=1,
+            x=>x.Discoveries.Parcels[4].Raw=int.MinValue,x=>x.Discoveries.Parcels[5].Delta=81,
+            x=>x.Discoveries.Rescues[0].Weapon=4,x=>x.Discoveries.Rescues[1].Weapons=0,
+            x=>x.Discoveries.Rescues[2].Outcomes|=32,x=>x.Discoveries.Rescues[3].Aid=4,
+            x=>x.Discoveries.Rescues[4].Raw=0,x=>x.Discoveries.Rescues[5].Stage=123,
+            x=>x.Discoveries.Rescues[6].Other=-1,x=>x.Discoveries.Rescues[7].Weapon=-1,
             x=>x.Discoveries.Costumes=null,x=>x.Discoveries.Costumes=new int[4],x=>x.Discoveries.Costumes[1]=1<<30,
             x=>x.Discoveries.Ribbons=null,x=>x.Discoveries.Ribbons=new RibbonMemory[63],
             x=>x.Discoveries.Ribbons[0].Gift=-1,x=>x.Discoveries.Ribbons[1].Receiver=x.Discoveries.Ribbons[1].Giver,
@@ -150,11 +164,11 @@ internal static partial class NightChecks
             Check(!broken.Valid(),"damaged counter");
         }
         int bytes=System.Text.Encoding.UTF8.GetByteCount(Wire.Encode(b));
-        Check(bytes<24576 && Wire.Decode<NightBook>(Wire.Encode(b)).Valid(),"journal fits within the 32 KiB reader");
+        Check(bytes<24576 && Wire.Decode<NightBook>(Wire.Encode(b)).Valid(),"journal fits within the 32 KiB reader with 8 KiB to spare "+bytes);
         File.WriteAllText(file,Wire.Encode(b));
         var completeJournal=new NightArchive(dir);
-        Check(completeJournal.Book.Valid() && completeJournal.SetTitle(48) &&
-            new NightArchive(dir).Book.Stamps.Title==48,"full journal readable");
+        Check(completeJournal.Book.Valid() && completeJournal.SetTitle(48) && completeJournal.SetTitle(60) &&
+            new NightArchive(dir).Book.Stamps.Title==60,"full journal readable");
         Console.WriteLine($"SOUVENIRS_OK entries={stamps.Discoveries.Count} fits={stamps.Discoveries.FitCount} ribbons={stamps.Discoveries.RibbonCount} held={heldMasks} bytes={bytes}");
         Check(File.ReadAllText(file+".v1.bak")==fixture,"legacy stays intact");
         // 0.21 Windows player output. Only anonymous sequential receipt IDs are kept.
@@ -188,6 +202,7 @@ internal static partial class NightChecks
         var expected=Wire.Decode<NightBook>(v4);
         expected.Version=NightBook.Schema;
         expected.Stamps.Discoveries.ResetMenus(); expected.Stamps.Discoveries.ResetSouvenirs();
+        expected.Stamps.Discoveries.ResetCrew();
         Check(last.Book.Valid() && last.Book.Stamps.Title==6 && last.Book.Stamps.Discoveries.OriginalCount>0 &&
             last.Book.Stamps.Discoveries.MenuCount==0 && Wire.Encode(expected)==Wire.Encode(last.Book) &&
             !last.SetTitle(25) && File.ReadAllText(file)==v4 && !File.Exists(file+".v4.bak"),
@@ -211,6 +226,7 @@ internal static partial class NightChecks
         var fromV5=Wire.Decode<NightBook>(v5);
         fromV5.Version=NightBook.Schema;
         fromV5.Stamps.Discoveries.ResetSouvenirs();
+        fromV5.Stamps.Discoveries.ResetCrew();
         Check(packed.Book.Valid() && packed.Book.Stamps.Discoveries.MenuCount>0 &&
             packed.Book.Stamps.Discoveries.CostumeCount==0 && packed.Book.Stamps.Discoveries.RibbonCount==0 &&
             Wire.Encode(fromV5)==Wire.Encode(packed.Book) && !packed.SetTitle(37) &&
@@ -224,10 +240,28 @@ internal static partial class NightChecks
             every.Stamps.Discoveries.Count==136,"preserve every menu and unlocked title");
         every.Version=5; every.Stamps.Title=37;
         Check(!every.Upgrade(),"no new title in v5");
-        File.WriteAllText(file,"{\"Version\":7}");
-        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":7}","future journal");
-        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak",file+".v3.bak",file+".v4.bak",file+".v5.bak"}) File.Delete(path);
+        // Forty deterministic v6 runs before the three new receipt types.
+        string v6=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","last-bus-v6.json"));
+        File.WriteAllText(file,v6);
+        var v6Archive=new NightArchive(dir);
+        var fromV6=Wire.Decode<NightBook>(v6);
+        fromV6.Version=NightBook.Schema;
+        fromV6.Stamps.Discoveries.ResetCrew();
+        Check(v6Archive.Book.Valid() && v6Archive.Book.Stamps.Title==47 && v6Archive.Book.Stamps.Discoveries.Count==190 &&
+            v6Archive.Book.Stamps.Discoveries.CrewTotal==0 && Wire.Encode(fromV6)==Wire.Encode(v6Archive.Book) &&
+            !v6Archive.SetTitle(49) && File.ReadAllText(file)==v6 && !File.Exists(file+".v6.bak"),"no credit or write on opening a v6 book");
+        Check(v6Archive.SetTitle(47) && v6Archive.SetTitle(0) && new NightArchive(dir).Book.Stamps.Discoveries.Count==190 &&
+            File.ReadAllText(file+".v6.bak")==v6,"v6 exact backup across writes");
+        var max=Wire.Decode<NightBook>(Wire.Encode(b));
+        max.Stamps.Title=48; max.Version=6;
+        Check(max.Upgrade() && max.Stamps.UnlockedCount==48 && max.Stamps.Title==48 &&
+            max.Stamps.Discoveries.Count==230 && max.Stamps.Discoveries.CrewTotal==0,"v6 retains every reward");
+        max.Stamps.Title=49; max.Version=6;
+        Check(!max.Upgrade(),"v6 does not know the new titles");
+        File.WriteAllText(file,"{\"Version\":8}");
+        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":8}","future journal");
+        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak",file+".v3.bak",file+".v4.bak",file+".v5.bak",file+".v6.bak"}) File.Delete(path);
         Directory.Delete(dir);
-        Console.WriteLine($"Stamp checks · v1..5 to v6, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · legacy titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
+        Console.WriteLine($"Stamp checks · v1..6 to v7, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · legacy titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
     }
 }

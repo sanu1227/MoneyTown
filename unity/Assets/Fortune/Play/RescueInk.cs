@@ -9,7 +9,7 @@ namespace Sillyeok
         // the bill opens and the weapon department badge bounces into view.
         public void RescueRing(int state)
         {
-            int id=state/128,dept=NightRescue.Dept(id);
+            int code=state/128,id=code%NightRescue.Count;
             float pop=state%128*.01f;
             var u=Vector2.right;
             var v=Vector2.up;
@@ -26,13 +26,9 @@ namespace Sillyeok
             }
             Disk(tub,36,Ink);
             Disk(tub,31,Blue);
-            // Small tuft, black brows and a hinged orange bill.
+            // The uniform follows the same bounce as the bill.
             var p=tub-(5+pop*10)*v;
-            Disk(p-36*v-11*u,14,Ink);
-            Disk(p-40*v+6*u,15,Ink);
             Disk(p,42,Ink);
-            Disk(p-36*v-11*u,9,Sun);
-            Disk(p-40*v+6*u,10,Sun);
             Disk(p,37,Sun);
             for(int i=-1;i<=1;i+=2) {
                 var eye=p+16*i*u-6*v;
@@ -51,10 +47,11 @@ namespace Sillyeok
             Box(p+v*14,u,18,2,Orange);
             Disk(p-6*u+10*v,2,Ink,2);
             Disk(p+6*u+10*v,2,Ink,2);
-            CrewPin(new Vector2(48+3*pop,43+pop*5),dept);
+            DuckUniform(NightRescue.Suit(id),p);
+            if(code<NightRescue.Count) CrewPin(new Vector2(48+3*pop,43+pop*5),NightRescue.Dept(id));
             if(pop>.08f) {
-                Glint(new Vector2(-49,-32-pop*13),7+9*pop);
-                Glint(new Vector2(51,-31-pop*6),5+6*pop);
+                Glint(new Vector2(-56,-31-pop*18),6+7*pop);
+                Glint(new Vector2(61,-27-pop*11),5+5*pop);
             }
         }
     }

@@ -53,7 +53,8 @@ namespace Sillyeok
             } else if(id=="nightSealDemo" && journalPage==3) {
                 fromStamps=true; PlaySample(TurnSample.BlackStart+journalItem);
             } else if(journalPage==4) {
-                if(id=="nightSealJob0" || id=="nightSealJob1" || id=="nightSealJob2" || id=="nightSealJob3") {
+                if(id.Length==13 && id.StartsWith("nightSealJob",StringComparison.Ordinal) &&
+                    (uint)(id[12]-'0')<NightStamps.Titles/12) {
                     int start=12*(id[id.Length-1]-'0');
                     int wear=Stamps.Title-1;
                     journalItem=wear>=start && wear<start+12?wear:start;

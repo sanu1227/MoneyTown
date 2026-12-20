@@ -75,14 +75,11 @@ namespace Sillyeok
                     if(fromStamps) {
                         fromStamps=false;
                         Go(Page.Journal);
-                        if(maskList || ribbonList) {
+                        int tab=Array.IndexOf(DiscoveryLists,reel);
+                        if(tab>=0) {
                             int offset=previous-CurrentReel.Start;
-                            OpenDiscoveries(maskList?4:5,maskList?offset/MaskTicket.Fits:offset);
+                            OpenDiscoveries(tab,maskList?offset/MaskTicket.Fits:offset);
                             if(maskList) chosenFit=offset%MaskTicket.Fits;
-                            return;
-                        }
-                        if(habitList || visitorList || tapeList || recipeList) {
-                            OpenDiscoveries(tapeList?0:visitorList?1:recipeList?3:2,previous-CurrentReel.Start);
                             return;
                         }
                         journalTab=6;
@@ -100,8 +97,10 @@ namespace Sillyeok
                 } else if(SampleFinished && id=="turnFilmAgain") PlaySample(sample.Index);
                 else if(SampleFinished && id=="turnFilmNext") {
                     int next=sample.Index+1;
-                    int limit=fromStamps && recipeList?CurrentReel.Start+NightRecipe.Count:
-                        fromStamps && ribbonList?CurrentReel.Start+NightRibbon.Count:CurrentReel.End;
+                    // Comparison films have no permanent slot. Never visit them
+                    // via the album, even if the player came from a random reel.
+                    int tab=fromStamps?Array.IndexOf(DiscoveryLists,reel):-1;
+                    int limit=tab<0 || maskList?CurrentReel.End:CurrentReel.Start+CollectibleCount(tab);
                     PlaySample(randomScreening && !fromStamps?scenes.Draw():next>=limit?CurrentReel.Start:next);
                 } else return;
             } else if(page==Page.Cinema) {
@@ -353,7 +352,7 @@ namespace Sillyeok
         {
             Button("turnFilmNext",randomScreening && !fromStamps?"N    한 편 더 뽑기":"N    다음 시연",304,687,308,77,Sun,25);
             Button("turnFilmAgain","Space    한 번 더",631,687,341,77,Indigo,24);
-            Button("turnFilmList",fromStamps?(tapeList || visitorList || habitList || recipeList?"Esc    사고첩":"Esc    도장판"):"Esc    목록",990,687,304,77,White,25);
+            Button("turnFilmList",fromStamps?(Array.IndexOf(DiscoveryLists,reel)>=0?"Esc    사고첩":"Esc    도장판"):"Esc    목록",990,687,304,77,White,25);
         }
 
         void SampleBar(float y,string field,int start,int delta,int end)

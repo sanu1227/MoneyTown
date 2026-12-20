@@ -17,7 +17,7 @@ namespace Sillyeok
             Exits=new int[Shift.Count],Bosses=new int[Shift.Count],SelfGear=new int[4],PeerGear=new int[4]
         };
 
-        public const int Titles=48;
+        public const int Titles=60;
         public static readonly string[] Names={
             "고양이 손","도시락 원정대","칼퇴의 정석","시계 도둑","내일의 나","염라의 단골",
             "일당백","파도랜드 지박령","합작의 달인","과잉 전력","문어발 경영","전 구역 순경",
@@ -28,7 +28,10 @@ namespace Sillyeok
             "오리 불꽃단","약국 문지기","복수 대행","벼락 예약",
             "공짜 앵콜","행운 나눔회","냉장고 자석","하늘 매점",
             "오늘의 대타","뒤통수도 얼굴","공기 반 사람 반","일인 삼탈","순회 공연","탈의실 열쇠",
-            "풀면 내 거","택배 구경꾼","우리 커플이야?","네 가지 포장","단골 수취인","분실물 없는 날"
+            "풀면 내 거","택배 구경꾼","우리 커플이야?","네 가지 포장","단골 수취인","분실물 없는 날",
+            "얼떨결에 데뷔","대본 분실","순회 듀엣","배역 다 해봄",
+            "덤이 본품","교환은 셀프","머리부터 발끝","사은품 담당",
+            "제가 갈게요","사고 한 번 더","전 부서 출동","뒷수습 반장"
         };
         public static readonly string[] Quips={
             "오늘 처음 나왔는데요?", "일단 먹고 놀자.", "정시 퇴근도 실력입니다.",
@@ -47,7 +50,10 @@ namespace Sillyeok
             "오늘은 웃기만 하면 된댔는데.","눈구멍이 왜 뒤에 있죠?","나 좀 빼 줘. 문에 걸렸어.",
             "분명 같은 탈인데요.","다음 공연은 어디예요?","사장님 빼고 다 해 봤어요.",
             "풀기도 전에 터졌어.","나도 뜯는 소리만 들을게.","같은 거 받았다고 소문내지 마.",
-            "색깔마다 사고가 달라요.","이름 안 써도 제 거예요.","빠진 건 제 주말뿐입니다."
+            "색깔마다 사고가 달라요.","이름 안 써도 제 거예요.","빠진 건 제 주말뿐입니다.",
+            "쟤 손 잡고 어디로 가요?","난 반대로 들었는데?","우리 또 같이 일하네.","오늘은 제가 대포예요?",
+            "제가 산 건 어디 갔죠?","뜯고 나니 다른 건데요.","이 중에 제 건 없나요?","제 사물함 좀 비워 주세요.",
+            "다들 비켜 봐요. 어, 거긴 말고.","이게 왜 한 번 더 돼?","이제 전화 그만 받아도 돼요?","제 사고는 누가 수습하죠?"
         };
         // Each page has one head, four coats and four shoes. The two
         // disjoint roles may both have worn the same recipe in one trip.
@@ -130,6 +136,18 @@ namespace Sillyeok
                 case 45: return "리본 네 색 목격";
                 case 46: return "궁극기별 리본 한 종씩";
                 case 47: return "리본 64종 목격";
+                case 48: return "직접 콤비 첫 출연";
+                case 49: return "콤비 반대로 첫 목격";
+                case 50: return "콤비 8종 목격";
+                case 51: return "콤비 16종 목격";
+                case 52: return "내 사은품 첫 개봉";
+                case 53: return "사은품 교환 3종 목격";
+                case 54: return "사은품 세 부위 목격";
+                case 55: return "사은품 32종 목격";
+                case 56: return "직접 수습반 첫 출동";
+                case 57: return "사고 재방송 첫 목격";
+                case 58: return "수습반 네 부서 목격";
+                case 59: return "수습반 8종 목격";
                 default: return "보스 30종 격파";
             }
         }
@@ -166,6 +184,17 @@ namespace Sillyeok
                 case 45: return Discoveries.RibbonGroups(true);
                 case 46: return Discoveries.RibbonGroups(false);
                 case 47: return Discoveries.RibbonCount;
+                case 48: return Discoveries.CrewCount(CrewMemory.Pair,CrewMemory.Mine);
+                case 49: return Discoveries.CrewEndings(CrewMemory.Pair,NightTandem.Reverse);
+                case 50: case 51: return Discoveries.CrewCount(CrewMemory.Pair);
+                case 52: return Discoveries.CrewCount(CrewMemory.Parcel,CrewMemory.Mine);
+                case 53: return Discoveries.CrewEndings(CrewMemory.Parcel,NightBonus.Exchange);
+                case 54: return Discoveries.ParcelPlaces;
+                case 55: return Discoveries.CrewCount(CrewMemory.Parcel);
+                case 56: return Discoveries.CrewCount(CrewMemory.Rescue,CrewMemory.Mine);
+                case 57: return Discoveries.CrewEndings(CrewMemory.Rescue,NightRescue.Again);
+                case 58: return Discoveries.Departments;
+                case 59: return Discoveries.CrewCount(CrewMemory.Rescue);
                 default: return i>=28 && i<36?Discoveries.Orders(i-28):Stages;
             }
         }
@@ -173,7 +202,8 @@ namespace Sillyeok
             i==17 || i==21?3:i==18?VisitorTicket.Guests:i==22?NightHabit.Count:i==23?NightFindings.Original:
             i==25?4:i==27?NightRecipe.Count:i>=28 && i<36?NightFindings.MenuPageSize:
             i==37?3:i==40?MaskTicket.Groups:i==41?MaskTicket.Suits:i==43 || i==45?4:
-            i==46?NightCatalog.Families:i==47?NightRibbon.Count:1;
+            i==46?NightCatalog.Families:i==47?NightRibbon.Count:i==50?8:i==51?NightTandem.Count:
+            i==53 || i==54?3:i==55?32:i==58?4:i==59?8:1;
         public bool Unlocked(int i) => (uint)i<Titles && Current(i)>=Need(i);
         public bool MayWear(int title) => title==0 || Unlocked(title-1);
         public int UnlockedCount {

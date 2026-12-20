@@ -16,8 +16,10 @@ namespace Sillyeok
         readonly Dictionary<int,string> souvenirFiles=new Dictionary<int,string>();
         bool CanPrintSouvenir => page==Page.Journal && journalTab==7 &&
             (journalPage==4 && Discoveries.HasFit(journalItem,chosenFit) ||
-             journalPage==5 && Discoveries.HasRibbon(journalItem));
-        int SouvenirKey => journalPage==4?journalItem*M.Fits+chosenFit:M.Count+journalItem;
+             journalPage==5 && Discoveries.HasRibbon(journalItem) ||
+             journalPage>=6 && Discoveries.Crew(journalPage,journalItem).Seen);
+        int SouvenirKey => journalPage>=6?1000+100*journalPage+journalItem:
+            journalPage==4?journalItem*M.Fits+chosenFit:M.Count+journalItem;
         string SouvenirFilename => souvenirFiles.TryGetValue(SouvenirKey,out var file)?file:null;
 
         void OpenSouvenir()
@@ -30,7 +32,8 @@ namespace Sillyeok
                     b.Begin();
                     int id=journalItem;
                     if(journalPage==4) CostumeCard(b,id,chosenFit);
-                    else ParcelCard(b,id,Discoveries.Ribbon(id));
+                    else if(journalPage==5) ParcelCard(b,id,Discoveries.Ribbon(id));
+                    else CrewCard(b,journalPage,id,Discoveries.Crew(journalPage,id));
                     b.End();
                 });
                 printError=null;
@@ -47,7 +50,7 @@ namespace Sillyeok
             b.Box(0,0,1600,900,Ink);
             b.Box(0,0,1600,11,hue);
             b.Box(48,40,361,71,hue,13);
-            b.Words("실력겜  /  사고첩    "+series+" "+(id+1).ToString("00"),56,39,344,70,29,Ink);
+            b.Words("실력겜  /  사고첩    "+series+" "+(id+1).ToString("00"),64,39,329,70,28,Ink);
             b.Words(title,451,23,650,96,64,Milk,Left,lettering:lettering);
             b.Words("파도랜드   /   "+where,1094,44,450,62,29,hue,Right);
         }

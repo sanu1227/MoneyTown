@@ -755,7 +755,11 @@ try {
         $fixture3=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v3.json'
         $fixture4=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v4.json'
         $fixture5=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v5.json'
-        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3','legacy5','legacy4') {
+        $fixture6=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v6.json'
+        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3','legacy5','legacy6','legacy4') {
+            if($part -eq 'legacy6') {
+                Copy-Item -LiteralPath $fixture6 -Destination $journal -Force
+            }
             if($part -eq 'legacy5') {
                 Copy-Item -LiteralPath $fixture5 -Destination $journal -Force
             }
@@ -773,15 +777,15 @@ try {
                 # Interrupt an isolated QA rewrite after only half a JSON object.
                 # Confirm that a real player can rebuild the book from .bak.
                 if(!(Test-Path -LiteralPath ($journal+'.bak'))) {throw 'No independent backup'}
-                [IO.File]::WriteAllText($journal,'{"Version":6,"Shifts":')
-                [IO.File]::WriteAllText($journal+'.tmp','{"Version":6,"Shifts":0')
+                [IO.File]::WriteAllText($journal,'{"Version":7,"Shifts":')
+                [IO.File]::WriteAllText($journal+'.tmp','{"Version":7,"Shifts":0')
             }
             Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-stamps',$part)) 'night' 80
             $log=Join-Path $out 'night.log'
             $marker=Select-String -LiteralPath $log -Pattern ("^FESTIVAL_PASS_OK "+$part+" ")
             if(!$marker) {throw "Missing journal upgrade check $part"}
             if($part -eq 'upgrade') {
-                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=230 stamps=[1-9][0-9]* titles=48$'
+                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=310 stamps=[1-9][0-9]* titles=60$'
                 if(!$found) {throw 'Missing discovery checks'}
                 Write-Output $found.Line
             }
@@ -798,7 +802,10 @@ try {
         if((Get-FileHash -LiteralPath $fixture5).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v5.bak')).Hash) {
             throw 'Lost original v5 journal'
         }
-        if($result.Version -ne 6 -or $result.Stamps.Discoveries.Visitors -ne 1065297 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
+        if((Get-FileHash -LiteralPath $fixture6).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v6.bak')).Hash) {
+            throw 'Lost original v6 journal'
+        }
+        if($result.Version -ne 7 -or $result.Stamps.Discoveries.Visitors -ne 1065297 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
             (Test-Path -LiteralPath ($journal+'.tmp'))) {throw 'Incomplete journal after repair'}
         if((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v1.bak')).Hash) {
             throw 'Lost original v1 journal'
@@ -807,13 +814,16 @@ try {
             throw 'Lost original v2 journal'
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
-        if($cards.Count -ne 9 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 2) {
-            throw 'Expected seven staff passes and two unique journal comics'
+        if($cards.Count -ne 15 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 5) {
+            throw 'Expected ten staff passes and five unique journal comics'
         }
         return
     }
     if ($Mode -eq 'Rescues') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-rescues','yes')) 'night' 200
+        $art=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RESCUE_ART_OK shapes=80 draws=480 vertices=\d+$'
+        if(!$art) {throw 'Missing rescue outfit checks'}
+        Write-Output $art.Line
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RESCUES_OK suits=16 weapons=4 previews=24 hits=24 receipts=24 sounds=5$'
         if(!$marker) {throw 'Missing uniform rehearsals'}
         if(!(Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RESCUE_ROUTE_OK ready=1 manual=1 follow=1 replay=1$' -Quiet)) {

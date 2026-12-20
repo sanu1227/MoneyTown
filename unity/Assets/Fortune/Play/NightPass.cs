@@ -12,8 +12,10 @@ namespace Sillyeok
             int worn=Stamps.Title-1;
             int page=journalItem/12,first=page*12;
             for(int tab=0;tab<NightStamps.Titles/12;tab++) {
-                string label=tab==0?"근무":tab==1?"사고":tab==2?"비밀 메뉴":"탈 · 리본";
-                Button("nightSealJob"+tab,label+"   12",50+225*tab,285,214,61,page==tab?Sun:Indigo,24);
+                string label=tab==0?"근무":tab==1?"사고":tab==2?"비밀 메뉴":tab==3?"탈 · 리본":"동료";
+                int unlocked=0;
+                for(int i=0;i<12;i++) if(Stamps.Unlocked(tab*12+i)) unlocked++;
+                Button("nightSealJob"+tab,label+"   "+unlocked+"/12",50+180*tab,285,169,61,page==tab?Sun:Indigo,21);
             }
             for(int i=first;i<first+12;i++) {
                 bool earned=Stamps.Unlocked(i);
@@ -86,6 +88,16 @@ namespace Sillyeok
             int title=stats.Title-1;
             var d=stats.Discoveries;
             if(title<36) return -1;
+            if(title>=48) {
+                int tab=6+(title-48)/4;
+                for(int i=0;i<CrewMemory.Slots(tab);i++) {
+                    var a=d.Crew(tab,i);
+                    if(!a.Seen || title%4==0 && !a.Self) continue;
+                    if(title%4==1 && (a.Outcomes&2)==0) continue;
+                    return i;
+                }
+                return -1;
+            }
             if(title<42) {
                 for(int i=0;i<MaskTicket.Suits;i++) {
                     if(!d.HasSuit(i) || title==37 && !d.HasFit(i,MaskTicket.Backwards) ||
@@ -129,6 +141,11 @@ namespace Sillyeok
             if(menu>=0) {
                 b.Item(NightRecipe.First(menu),807,275,82,1,-9);
                 b.Item(NightRecipe.Second(menu),1378,275,82,1,9);
+            } else if(souvenir>=0 && title>=48) {
+                int tab=6+(title-48)/4;
+                var memory=stats.Discoveries.Crew(tab,souvenir);
+                CrewToken(b,tab,CrewModel(tab,souvenir,memory),807,271,100);
+                b.Portrait(true,memory.Owner,1333,229,92,false);
             } else if(souvenir>=0 && title<42) {
                 b.Rival(MaskTicket.Boss(souvenir),808,317,98,90,false,rim:2);
                 b.Item(MaskTicket.Family[souvenir]*C.PerFamily+1,1377,275,82,1,9);
@@ -145,7 +162,13 @@ namespace Sillyeok
             string[] labels=menus?new[]{"내 메뉴","동료 메뉴","둘 다 발동","비밀 메뉴"}:finds?new[]{"개조 결과","손님 결말","직업병","사고첩"}:new[]{"부업 도장","합작기 단계","보스 격파","검은 표"};
             int[] values=menus?new[]{NightFindings.Sum(d.SelfMenus),NightFindings.Sum(d.PeerMenus),d.Matched,d.MenuCount}:finds?new[]{d.TapeCount,d.GuestCount,d.HabitCount,d.Count}:new[]{stats.JobsDone,stats.Levels,stats.Stages,C.Bits(stats.Black)};
             int[] max=menus?new[]{48,48,48,48}:finds?new[]{40,24,24,NightFindings.Total}:new[]{90,64,30,12};
-            if(title>=42) {
+            if(title>=48) {
+                int tab=6+(title-48)/4,total=CrewMemory.Slots(tab);
+                labels=new[]{"내 "+CrewSeries(tab),"동료 출연","함께 수집","사고첩"};
+                values=new[]{d.CrewCount(tab,1),d.CrewCount(tab,2),d.CrewCount(tab),d.Count};
+                max=new[]{total,total,total,NightFindings.Total};
+                if(tab==CrewMemory.Rescue) { labels[3]="무기 조합"; values[3]=d.Dispatches; max[3]=NightRescue.Count; }
+            } else if(title>=42) {
                 labels=new[]{"내 리본","동료 리본","같은 조합","리본 수집"};
                 values=new[]{d.RibbonTypes(1),d.RibbonTypes(2),d.RibbonTypes(3),d.RibbonCount};
                 max=new[]{64,64,64,64};

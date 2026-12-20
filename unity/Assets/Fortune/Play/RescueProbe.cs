@@ -7,10 +7,45 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        void CheckRescueArt()
+        {
+            var shapes=new System.Collections.Generic.HashSet<int>();
+            var v=default(UIVertex);
+            int peak=0,draws=0;
+            using(var mesh=new UnityEngine.UI.VertexHelper()) {
+                foreach(int size in new[]{38,160}) {
+                    var draw=new DuoArt(mesh,new Rect(0,0,size,size),255);
+                    int total=R.Count+R.Count/4;
+                    for(int i=0;i<total;i++) foreach(int pop in new[]{0,50,100}) {
+                        mesh.Clear();
+                        int id=i<R.Count?i:R.Count+(i-R.Count)*4;
+                        draw.RescueRing(id*128+pop);
+                        int count=mesh.currentVertCount,key=7;
+                        CheckThat(count>200 && count<1500,"rescue patch vertex budget "+count);
+                        peak=Mathf.Max(peak,count);
+                        for(int j=0;j<count;j++) {
+                            mesh.PopulateUIVertex(ref v,j);
+                            var p=v.position;
+                            if(!(Mathf.Abs(p.x)<=size*.54f && Mathf.Abs(p.y)<=size*.54f))
+                                CheckThat(false,"rescue patch outside cell "+id+" "+p);
+                            if(size==160 && pop==0) unchecked {
+                                key=(key*31+Mathf.RoundToInt(p.x*16))*31+Mathf.RoundToInt(p.y*16);
+                                key=key*31+v.color.r*65536+v.color.g*256+v.color.b;
+                            }
+                        }
+                        if(size==160 && pop==0) CheckThat(shapes.Add(key),"indistinguishable outfit "+id);
+                        draws++;
+                    }
+                }
+            }
+            Debug.Log("FESTIVAL_RESCUE_ART_OK shapes="+shapes.Count+" draws="+draws+" vertices="+peak);
+        }
+
         IEnumerator CheckRescues(bool whole=false)
         {
             var end=new WaitForEndOfFrame();
             CheckThat(PracticeRate==0,"manual stepping for rescues");
+            CheckRescueArt();
             bool muted=silent;
             int saved=feedback,volume=effectsLevel,visits=Notes.Shifts;
             var oldCounts=cueCounts;
