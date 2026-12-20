@@ -394,37 +394,20 @@ namespace Sillyeok
 
         void Connect()
         {
-            Title(internet?"인터넷  /  2~4인":"LAN  /  직접 연결",nightMode?"막차 원정":internet?"친구랑 한판":"중계소로 접속",
-                internet?"한 명이 방을 열고, 친구들은 방 코드만 입력하면 돼.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
+            Title(internet?"인터넷  /  2~4인":"LAN  /  직접 연결",internet?"친구랑 출근하기":nightMode?"막차 원정":"중계소로 접속",
+                internet?"한 명이 방을 만들면 친구들은 코드만 입력해. 경기와 난이도는 방장이 정해.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
             ui.Words("내 별명",913,106,137,65,25,Aqua);
             string composing=edit=="nick"?Input.compositionString:"";
             Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 선수 이름  ·  최대 6자",1059,102,452);
-            if(internet) InternetPanel(); else LocalPanel();
-            Button("nightSwitch",nightMode?"방 만들기   /   막차 원정":"방 만들기   /   빠른 한판",1154,198,358,59,nightMode?Sun:Milk,22);
+            if(internet) InternetPanel();
+            else {
+                LocalPanel();
+                Button("nightSwitch",nightMode?"막차 원정   ›   빠른 한판으로":"빠른 한판   ›   막차 원정으로",1154,198,358,59,nightMode?Sun:Milk,22);
+                ShiftButton(784,198,343,59);
+            }
             Button("mode",internet?"LAN · 직접 연결":"인터넷 방으로",79,768,268,67,Indigo,22);
             if(internet) ui.Words("친구와 같은 버전으로 접속해 줘.    ·    v"+Application.version,384,769,871,63,22,Milk);
-            ShiftButton(784,198,343,59);
             BackButton("back");
-        }
-
-        void InternetPanel()
-        {
-            ui.Box(67,302,690,405,Ink,15,.96f);
-            ui.Box(67,291,690,9,Sun,1);
-            ui.Words("친구 초대",118,334,414,64,38,Sun,TextAnchor.MiddleLeft);
-            ui.Words(nightMode?"여섯 구간을 함께 돌아.":"방을 열면 코드가 나와.",118,420,378,56,25,White,TextAnchor.MiddleLeft);
-            ui.Words("방장이 나가면 방도 닫혀.",118,476,391,56,23,Slate,TextAnchor.MiddleLeft);
-            ui.Crew(0,2,598,561,238,true,Mathf.Sin(Clock*3)*4);
-            Button("open",nightMode?"원정 방 만들기":"방 만들기",115,578,583,82,Sun,32);
-
-            ui.Box(804,302,710,405,Ink,15,.96f);
-            ui.Box(804,291,710,9,Aqua,1);
-            ui.Words("방 코드",856,334,412,64,38,Aqua,TextAnchor.MiddleLeft);
-            ui.Words("영문과 숫자 12자리",1123,345,337,48,22,Slate,TextAnchor.MiddleRight);
-            Field("code",DisplayInvite(code),"XXXX-XXXX-XXXX",850,431,405);
-            Button("paste","붙여넣기",1278,429,184,76,White,24);
-            ui.Words("Ctrl+V로 붙여넣고 Enter로 바로 참가",855,506,604,49,21,Slate,TextAnchor.MiddleLeft);
-            Button("join","참가하기",852,578,605,82,Aqua,32);
         }
 
         void LocalPanel()
