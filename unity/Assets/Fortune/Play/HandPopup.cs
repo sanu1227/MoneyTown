@@ -11,6 +11,14 @@ namespace Sillyeok
         bool PreviewHandOpen => OnNight && game.Picking && !menu && !turnGuide && !ReadingNight &&
             !ComicOpen && !turnJournal.Pinned && sample==null && !ShowingHistory;
 
+        bool HoldHands()
+        {
+#if FESTIVAL_PROBE
+            if(testHoldHands.HasValue) return testHoldHands.Value;
+#endif
+            return Input.GetKey(KeyCode.LeftShift);
+        }
+
         // The local presentation journal keeps every contact already received.
         // Never reveal the newly rolled card during the flight to its target.
         Impact LastCard(int seat,HitBeat beat)
@@ -26,14 +34,6 @@ namespace Sillyeok
 
         static string DrawRate(int size) => size==1?"100%":size==2?"50%":"1/3";
         static int CardFamily(int code) => NightRecipe.Is(code)?(code-NightRecipe.Start)/3:code>=C.FormBase?(code-C.FormBase)/2:code/C.PerFamily;
-        string PocketLine(NightKit k)
-        {
-            if(k.Ultimate(Trip.Boss)) return "다음   궁극기";
-            int count=C.Bits(k.Hand);
-            if(count!=1) return "손패 "+count+"장   ·   각 "+DrawRate(count);
-            return "다음   "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3,Trip.Recipes));
-        }
-
         // Stamp the item beside its owner. A follow-up may be intercepted or
         // have no damage at all, so this stamp is separate from HP accounting.
         void HandPin(Impact card,float x,HitBeat beat,bool live)

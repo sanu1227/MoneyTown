@@ -305,6 +305,7 @@ namespace Sillyeok
                     if(game.Latest!=old && game.Latest!=null && game.Latest.Cause!=Technique.Overtime) {
                         yield return end;
                         VerifyStageLight(game.Latest,false);
+                        CheckTurnStrip();
                         if(observed==0) Shot("air"+scene);
                         CheckThat(headlineShown==null,"no headline in flight");
                         CheckThat(Present==game.Now && !visibleTurn.Preparing && visibleTurn.Receiver< -1 &&
@@ -325,6 +326,7 @@ namespace Sillyeok
                     int heard=dry<0?0:cueCounts[dry];
                     yield return end;
                     VerifyStageLight(h,true);
+                    CheckTurnStrip();
                     if(dry>=0) {
                         CheckThat(cueCounts[dry]==heard+1 && cueCounts[5]+cueCounts[WrongMedicine]==healing,
                             "neutral effect without heal sound "+ContactSignal(h)+" at "+game.Now);

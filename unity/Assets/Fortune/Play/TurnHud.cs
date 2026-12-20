@@ -122,6 +122,10 @@ namespace Sillyeok
             var s=game;
             var t=s.Turn;
             var readout=visibleTurn;
+            ShortNames();
+#if FESTIVAL_PROBE
+            ClearStripSamples();
+#endif
             bool expedition=OnNight;
             if(Street) StreetProgress();
             else {
@@ -195,8 +199,9 @@ namespace Sillyeok
                 ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
             }
             hoveredHand=-1;
+            revealHands=expedition && t.Picking && PreviewHandOpen && ShiftFree && HoldHands();
             for(int i=0;i<s.Count;i++) TurnFriend(beat,readout,i);
-            if(expedition && t.Picking) HandPopup(beat,ShiftFree && Input.GetKey(KeyCode.LeftShift));
+            if(expedition && t.Picking) HandPopup(beat,revealHands);
         }
 
         void QuickCallout(HitBeat beat,float wind)
@@ -231,10 +236,16 @@ namespace Sillyeok
                 float left=x+i*step;
                 int accent=who<0?Coral:Colors[game.Players[who].Hero];
                 ui.Box(left+1,y+1,step-2,40,live?Sun:done?Ink:Indigo,9);
-                ui.Box(left+8,y+5,27,31,done?Slate:accent,5);
-                ui.Words((i+1).ToString(),left+7,y+3,29,32,18,White,border:1);
+                if(done) {
+                    ui.Line(new Vector2(left+12,y+20),new Vector2(left+20,y+28),4,Slate);
+                    ui.Line(new Vector2(left+20,y+28),new Vector2(left+32,y+12),4,Slate);
+                } else {
+                    ui.Box(left+8,y+5,28,31,live?Ink:accent,5);
+                    ui.Words((i+1).ToString(),left+7,y+3,29,32,19,live?Sun:White,border:live?0:1);
+                }
                 string name=who<0?(Street?"적 무리":"상대"):(t.StandIn==who+1?"대역  ":"")+NameOf(who);
-                ui.Words(name,left+37,y+1,step-48,38,20,live?Ink:done?Slate:who==me?Sun:White);
+                if(who>=0 && name.Length*18>step-48) name=(t.StandIn==who+1?"대역 ":"")+smallName[who];
+                ui.Words(name,left+37,y+1,step-48,38,21,live?Ink:done?Slate:who==me?Sun:White);
             }
         }
 
@@ -324,59 +335,6 @@ namespace Sillyeok
             ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Milk:Aqua,9);
             ui.Words(PaceLabel(soloSpeed),1498,hover?736:739,77,47,21,Ink);
             return hover;
-        }
-
-        void TurnFriend(HitBeat beat,TurnReadout readout,int i)
-        {
-            var t=game.Turn;
-            int hero=game.Players[i].Hero;
-            int ally=readout.Team(i),foe=readout.Foe(i),count=readout.Hits(i);
-            float step=1230f/game.Count,x=364+step*i;
-            bool hot=OnNight && Area("nightSeat"+i,x,805,step-6,91);
-            if(hot && t.Picking) hoveredHand=i;
-            bool live=readout.Owner==i;
-            bool assist=!live && readout.Position>=0 && beat.Caption && beat.Hit.At>=t.At &&
-                (beat.Hit.From==i || beat.Hit.Partner==i);
-            bool ready=t.Chosen(i);
-            int accent=Colors[hero],paper=hot?Milk:live?Indigo:Ink;
-            ui.Box(x,806,step-7,89,paper,6);
-            ui.Box(x+4,811,7,77,accent,2);
-            ui.Oval(x+52,851,66,66,live?Sun:assist?Aqua:accent);
-            ui.Portrait(!live || ally>=0,hero,x+18,816,68,false);
-            float body=step-113;
-            string who=(t.Stub==ClauseTicket.Captain && t.Star==i && t.Step!=TurnStep.Showing?"반장  ":SignalTicket.Is(t.Stub) && t.Star==i && t.Step!=TurnStep.Showing?"마이크  ":t.StandIn==i+1?"대역  ":i==me?"나  ":"")+NameOf(i);
-            string tag=assist?(beat.Hit.Partner==i?"합동기":"연쇄"):t.Picking?(ready?"확정":"고르는 중"):
-                ((t.TimedOut&(1<<i))!=0?"자동  ":"")+Gestures[t.Picks[i]-5];
-            ui.Words(who,x+94,808,body*.54f,37,21,hot?Ink:i==me?Sun:White,Left);
-            ui.Words(tag,x+96+body*.54f,809,body*.46f,35,18,hot?Indigo:ready?Aqua:Slate,Right);
-            string bodyText=count==0?(t.Picking?"":t.Expanded?"“"+Outtake.Boasts[t.Picks[i]-5]+"”":live?"공개 중":"순서 대기"):
-                (foe!=0?"적 "+Plus(foe)+"   ":"")+(ally!=0?"팀 "+Plus(ally):"");
-            if(count!=0 && bodyText=="") bodyText="변화 없음";
-            if(count>1) bodyText+="  ·  "+count+"타";
-            if(t.Picking && count!=0) bodyText=showHands?"직전  "+bodyText:"";
-            string effect=OnNight?StatLine(Trip.On(i)):"";
-            if(bodyText=="") bodyText=OnNight?t.Picking?PocketLine(Trip.Kits[i]):C.Family[Trip.Kits[i].Main]:
-                Roster.Seals[game.Players[i].LastSeal];
-            if(OnNight && !t.Picking && readout.Position>=0 && count>0) {
-                var card=LastCard(i,beat);
-                if(card!=null) {
-                    HandPin(card,x,beat,live);
-                    if(Trip.Transferred(card)) effect="환승   ·   "+NightTransfer.Names[Trip.Transfer(i).Result];
-                    else if(effect=="" || live) effect=C.Label(card.Drawn-1)+(effect==""?"  발동":"   ·   "+effect);
-                }
-            }
-            bool duet=false;
-            if(OnNight && Trip.Tandems && !t.Picking && t.Step!=TurnStep.Showing) {
-                var a=VisibleAct(Trip.Leg);
-                if(a.Seen && a.Key==Trip.Key && a.At>=t.At && (a.Lead==i || a.Mate==i)) {
-                    duet=true;
-                    effect=(i==a.Lead?PairLabel(a):"짝꿍 "+NameOf(a.Lead))+"  ·  "+NightTandem.Outcomes[a.Result];
-                }
-            }
-            if(OnNight && t.Picking && sample==null && effect=="" && i==me)
-                effect=ShiftFree?"왼쪽 Shift   손패":"초상화에 올려 손패 보기";
-            ui.Words(bodyText,x+94,842,body,30,19,hot?Ink:ally<0 || foe>0?Coral:Aqua,Left);
-            if(effect!="" && (duet || hot || live || t.Picking)) ui.Words(effect,x+94,869,body,24,duet?17:15,hot?Indigo:duet?Sun:Slate,Left);
         }
     }
 }

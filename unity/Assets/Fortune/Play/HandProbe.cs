@@ -14,6 +14,8 @@ namespace Sillyeok
         void CheckCardLabels(UnityEngine.UI.Text label)
         {
             var options=label.GetGenerationSettings(label.rectTransform.rect.size);
+            var single=label.GetGenerationSettings(new Vector2(145,28));
+            single.fontSize=single.resizeTextMaxSize=19;
             int low=99,count=0;
             using(var measure=new TextGenerator()) {
                 for(int code=0;code<=NightRecipe.End;code++) {
@@ -23,6 +25,9 @@ namespace Sillyeok
                     string line=C.Info(code);
                     CheckThat(measure.Populate(line,options) && measure.characterCountVisible>=line.Length,"clipped card "+code);
                     low=Mathf.Min(low,measure.fontSizeUsedForBestFit);
+                    string name=C.Label(code);
+                    CheckThat(measure.Populate(name,single) && measure.lineCount==1 && measure.characterCountVisible>=name.Length &&
+                        measure.fontSizeUsedForBestFit>=16,"strip name "+code+" "+name+" at "+measure.fontSizeUsedForBestFit);
                     count++;
                 }
             }
@@ -51,6 +56,39 @@ namespace Sillyeok
                     if(game.Picking && !game.Turn.Chosen(me)) {
                         yield return end;
                         CheckThat(PreviewHandOpen && game.Turn.Ready==0,"preview gate");
+                        CheckTurnStrip();
+                        if(game.Turn.Number==1) Shot("seats-first"+run);
+                        if(game.Turn.Number==2) {
+                            int waiting=game.Now,choice=game.Turn.Ready;
+                            Shot("seats-then"+run);
+                            testHoldHands=true;
+                            if(run==0) {
+                                var original=new FightKeys();
+                                original.CopyFrom(keys);
+                                try {
+                                    CheckThat(keys.Assign(FightKeys.Attack,KeyCode.LeftShift),"reserve Shift for attack");
+                                    yield return end;
+                                    CheckThat(!revealHands && game.Turn.Ready==choice,"bound Shift never opens preview");
+                                    CheckTurnStrip();
+                                } finally { keys.CopyFrom(original); }
+                            }
+                            yield return end;
+                            CheckThat(revealHands && shownHand>=0 && game.Now==waiting && game.Turn.Ready==choice,
+                                "peek all hands without picking");
+                            CheckTurnStrip();
+                            Shot("seats-glance"+run);
+                            testHoldHands=false;
+                            yield return end;
+                            CheckThat(!revealHands && game.Now==waiting && game.Turn.Ready==choice,"previous totals restored");
+                            CheckTurnStrip();
+                            testHoldHands=null;
+                            showHands=false;
+                            yield return end;
+                            CheckTurnStrip();
+                            Shot("seats-hand"+run);
+                            showHands=true;
+                            yield return end;
+                        }
                         int now=game.Now;
                         int actors=game.Turn.Number==1?game.Count:2;
                         for(int j=0;j<actors;j++) {
@@ -108,6 +146,10 @@ namespace Sillyeok
                         if(game.Turn.Number>1 && reviews<2) {
                             Select("turnRecap"); yield return end;
                             CheckThat(turnJournal.Pinned && !PreviewHandOpen,"pinned turn priority");
+                            testHoldHands=true;
+                            yield return end;
+                            CheckThat(!revealHands && shownHand<0 && turnJournal.Pinned,"pinned history above hold");
+                            testHoldHands=null;
                             Shot("palm-recap"+reviews);
                             if(reviews==0) {
                                 yield return CheckPictureNavigation("road");
@@ -144,6 +186,9 @@ namespace Sillyeok
             CheckThat(menuViews>0,"see a menu in a real hand");
             CheckThat(shapes==14 && forms && opener && earlier && landing && reviews>0 && impacts>=10,
                 "hand fixtures "+shapes+"/"+forms+"/"+opener+"/"+earlier+"/"+impacts);
+            CheckThat(stripRateMask==14 && stripChecks>0 && stripHands>0 && stripSides>0,
+                "strip scenarios "+stripRateMask+"/"+stripHands+"/"+stripSides);
+            Debug.Log("FESTIVAL_SEATS_OK rates="+stripRateMask+" seats="+stripChecks+" hands="+stripHands+" totals="+stripSides+" split="+stripBoth);
             Debug.Log("FESTIVAL_HANDS_OK shapes=3 form="+forms+" opener="+opener+" peeks="+previews+
                 " labels="+labels+" impacts="+impacts+" recaps="+reviews);
         }
