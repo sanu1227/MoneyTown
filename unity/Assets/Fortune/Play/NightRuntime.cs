@@ -276,7 +276,11 @@ namespace Sillyeok
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
-                if(!ReadingNight) NightSheet(true);
+                if(!ReadingNight) {
+                    NightSheet(true);
+                    int drop=DropSlot(Trip.Key);
+                    if(game.Phase==Phase.Draw && drop>=0 && !Trip.GiftRound && !nightMore) nightSlot=drop;
+                }
                 nightSeat=int.Parse(id.Substring(9)); if(nightTab<3) nightTab=0; return;
             }
             if(id.StartsWith("nightTab",StringComparison.Ordinal)) {

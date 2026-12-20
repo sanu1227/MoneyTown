@@ -204,6 +204,58 @@ namespace Sillyeok
             }
         }
 
+        UnityEngine.UI.Text activeDropText;
+
+        void CheckDropText(UnityEngine.UI.Text label)
+        {
+            var settings=label.GetGenerationSettings(label.rectTransform.rect.size);
+            int min=99,worst=-1;
+            using(var measure=new TextGenerator()) {
+                for(int code=0;code<C.SuitBase;code++) {
+                    string effect=C.Info(code);
+                    settings.generationExtents=new Vector2(settings.generationExtents.x,effect.Length>44?163:128);
+                    CheckThat(measure.Populate(effect,settings) && measure.characterCountVisible>=effect.Length,
+                        "full equipment description "+code+" glyphs="+measure.characterCountVisible+"/"+effect.Length);
+                    int size=measure.fontSizeUsedForBestFit;
+                    if(size<min) { min=size; worst=code; }
+                }
+            }
+            Debug.Log("FESTIVAL_DROP_TEXT_OK descriptions="+C.SuitBase+" min="+min+" longest="+worst);
+            CheckThat(min>=18,"smallest drop description "+min);
+        }
+
+        IEnumerator CheckDropCards()
+        {
+            var n=Trip;
+            int slot=DropSlot(n.Key);
+            int saved=focus;
+            bool mouse=focusMouse;
+            int turn=game.Now;
+            focusMouse=false;
+            int smallest=100;
+            var end=new WaitForEndOfFrame();
+            for(int i=0;i<game.Count;i++) {
+                var k=n.Kits[i];
+                focus=options.FindIndex(c=>c.Id=="nightSeat"+i && c.Active);
+                CheckThat(focus>=0,"available drop card "+i);
+                yield return end;
+                var text=activeDropText;
+                int code=k.FormSlot==slot && (k.Used&NightKit.FormFlag)==0?C.FormBase+k.Form:k.Items[slot];
+                CheckThat(text && text.text==C.Info(code) && text.text.Length>0 && game.Now==turn && !nightSheet,
+                    "correct card without opening sheet "+n.Key+"/"+i);
+                if(n.Key==0 && i==0) CheckDropText(text);
+                smallest=System.Math.Min(smallest,text.cachedTextGenerator.fontSizeUsedForBestFit);
+                if(i==1 || code>=C.FormBase) Shot("unfold"+n.Key+"-"+i);
+            }
+            Select("nightSeat"+(game.Count-1)); yield return end;
+            CheckThat(nightSheet && nightSeat==game.Count-1 && nightSlot==slot,"jump to new slot "+slot);
+            Select("nightClose"); yield return end;
+            focus=saved;
+            focusMouse=mouse;
+            yield return end;
+            Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count);
+        }
+
         void CheckExpeditionOdds()
         {
             var chances=ActionOdds.ForTeam(game.Rule);
@@ -407,6 +459,7 @@ namespace Sillyeok
                     }
                     Select("nightClose"); yield return end;
                 }
+                if(n.NewReward && DropSlot(step)>=0 && !n.GiftRound) yield return CheckDropCards();
                 if(step==0 || step==3 || step==15 || step==23) {
                     Select("nightWork"); yield return end;
                     CheckThat(nightSheet && nightTab==4 && n.Earned(n.Leg)==n.PunchesLeft,"work sheet at "+step);

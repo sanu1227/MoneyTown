@@ -114,12 +114,39 @@ namespace Sillyeok
             Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",493,808,208,65,Milk,21);
             Button("nightChances","조합 확률",712,808,164,65,Milk,22);
         }
+        const string SeeDrop="가리켜서 효과 보기";
+        static string PieceType(int slot) => slot==7?"머리 장비":C.SlotName[slot];
+
+        void DropDetail(NightKit k,int slot,float x,float y,float w)
+        {
+            int item=k.Items[slot];
+            bool form=k.FormSlot==slot && (k.Used&NightKit.FormFlag)==0;
+            int code=form?C.FormBase+k.Form:item;
+            string effect=C.Info(code);
+            bool full=effect.Length>44;
+            ui.Box(x+8,y+65,w-16,222,Milk,5);
+            ItemIcon(item,x+41,y+91,43,false,-5);
+            ui.Words((form && full?"변형 · ":"")+C.Label(code),x+68,y+65,w-101,49,22,Ink,Left);
+            if(full) ui.Words("›",x+w-41,y+65,30,47,29,DeepSea);
+            ui.Box(x+17,y+114,w-34,3,Tints[item/C.PerFamily]);
+            ui.Words(effect,x+16,y+118,w-32,full?163:128,22,Indigo,Left);
+#if FESTIVAL_PROBE
+            activeDropText=ui.LastDropText;
+#endif
+            if(full) return;
+            ui.Box(x+15,y+249,w-30,34,Ink,5);
+            ui.Words(form?"첫 발동 변형   /   자세히 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+        }
+
         void RevealCards()
         {
             var n=Trip;
             int slot=DropSlot(n.Key);
+#if FESTIVAL_PROBE
+            activeDropText=null;
+#endif
             string title=n.Key==0?"출근 뽑기    /    기질 · 무기 · 첫 스킬":slot>=0?
-                (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+C.SlotName[slot]):"남은 패가 이어져";
+                (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"남은 패가 이어져";
             ui.Words(title,457,377,739,59,29,White,Left,2);
             ui.Words(C.Machine[n.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
             float cell=1114f/game.Count;
@@ -135,24 +162,27 @@ namespace Sillyeok
                 ui.Box(x+10,y+11,8,47,Colors[hero],2);
                 ui.Words((i==me?"나  /  ":"")+NameOf(i),x+32,y+7,w-49,54,25,i==me?Sun:White,Left);
                 int focusItem=slot>=0?k.Items[slot]:k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3];
-                ui.Crew(hero,slot==11?2:0,x+w*.32f,y+174,107,i%2==1);
-                ItemIcon(focusItem,x+w*.69f,y+124,91,false,f*10);
-                if(slot>=0) {
-                    ui.Words(C.Part[focusItem],x+12,y+180,w-24,44,27,Ink);
-                    string line=n.Key==0?C.Part[k.Items[0]]+"  ·  "+C.Part[k.Items[2]]:
-                        slot==11?NameOf(k.Giver)+" 선물":C.Family[focusItem/14]+"  /  "+C.SlotName[slot];
-                    ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
-                    string status=k.Form>=0 && (slot==2 || slot==3 || n.Key==0)?"변형   "+C.Form[k.Form]:
-                        slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
-                        k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":"눌러서 효과 보기";
-                    if(HasWork && status=="눌러서 효과 보기") status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
-                    ui.Words(status,x+12,y+253,w-24,31,18,Berry);
-                } else {
-                    ui.Words(NextHand(k),x+10,y+177,w-20,39,23,Ink);
-                    int j=0,count=C.Bits(k.Hand);
-                    for(int a=1;a<=3;a++) if(k.CanPlay(a)) {
-                        float side=Mathf.Min(53,(w-18)/count);
-                        ItemIcon(k.Items[a],x+w*.5f+(j++-(count-1)*.5f)*side,y+248,side-5);
+                if(hot && slot>=0) DropDetail(k,slot,x,y,w);
+                else {
+                    ui.Crew(hero,slot==11?2:0,x+w*.32f,y+174,107,i%2==1);
+                    ItemIcon(focusItem,x+w*.69f,y+124,91,false,f*10);
+                    if(slot>=0) {
+                        ui.Words(C.Part[focusItem],x+12,y+180,w-24,44,27,Ink);
+                        string line=n.Key==0?C.Part[k.Items[0]]+"  ·  "+C.Part[k.Items[2]]:
+                            slot==11?NameOf(k.Giver)+" 선물":C.Family[focusItem/C.PerFamily]+"  /  "+PieceType(slot);
+                        ui.Words(line,x+13,y+222,w-26,32,19,DeepSea);
+                        string status=k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
+                            slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
+                            k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":SeeDrop;
+                        if(HasWork && status==SeeDrop) status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
+                        ui.Words(status,x+12,y+253,w-24,31,18,Berry);
+                    } else {
+                        ui.Words(NextHand(k),x+10,y+177,w-20,39,23,Ink);
+                        int j=0,count=C.Bits(k.Hand);
+                        for(int a=1;a<=3;a++) if(k.CanPlay(a)) {
+                            float side=Mathf.Min(53,(w-18)/count);
+                            ItemIcon(k.Items[a],x+w*.5f+(j++-(count-1)*.5f)*side,y+248,side-5);
+                        }
                     }
                 }
                 if(network && Readers.Ready(i)) {

@@ -170,6 +170,9 @@ namespace Sillyeok
             return shape;
         }
 
+#if FESTIVAL_PROBE
+        internal Text LastDropText => active.Labels[active.TextCount-1];
+#endif
         internal void ChanceIcon(int index,float x,float y,float size)
         {
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,1,0).Set(21,index);
