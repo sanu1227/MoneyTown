@@ -87,7 +87,7 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,
+                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,
                 Party=creating && nightMode && specialShow,Waiver=creating && nightMode && waiverTour,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
@@ -161,7 +161,10 @@ namespace Sillyeok
                             invite=host+"#"+report.Code;
                         }
                     }
-                    if(page==Page.Lobby && room!=null && room.Level!=report.Level && !report.Playing)
+                    if(page==Page.Lobby && room!=null && room.Pace!=report.Pace && !report.Playing)
+                        Say(report.PaceRules?"행동 속도   "+PaceLabel(report.Pace)+"   /   다시 준비해 줘.":
+                            "이전 버전이 들어와서 1배로 맞췄어. 다시 준비해 줘.");
+                    else if(page==Page.Lobby && room!=null && room.Level!=report.Level && !report.Playing)
                         Say("난이도 변경   ·   "+Shift.Names[report.Level]+"   /   다시 준비해 줘.");
                     else if(page==Page.Lobby && room!=null && !report.Playing &&
                         (room.Waiver!=report.Waiver || room.Party!=report.Party))
@@ -188,7 +191,7 @@ namespace Sillyeok
                         }
                         game=room.State;
                         // A packet one tick behind the fractional view must not replay contact.
-                        displayAt-=Mathf.Clamp(shown-game.Now,0,ReportWindow)/Frame.Rate;
+                        displayAt-=Mathf.Clamp(shown-game.Now,0,ReportWindow*DisplayRate)/(Frame.Rate*DisplayRate);
                     }
                 } catch(Exception) { Lost("중계 자료 형식이 달라. 같은 버전인지 확인해 줘.",false); return; }
             }
@@ -284,7 +287,7 @@ namespace Sillyeok
             if(room.CanRegroup) {
                 bool undo=lobby?mine.Lobby:mine.Ready;
                 _=link.Command("next",undo?0:lobby?2:1,room.Run);
-            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,Shift.Confirmation(room.Level,room.Party,room.Waiver));
+            } else if(!lobby) _=link.Command("ready",mine.Ready?0:1,room.Run,Shift.Confirmation(room.Level,room.Party,room.Waiver,room.Pace));
         }
 
         void OnlineAction(string id)
@@ -295,6 +298,10 @@ namespace Sillyeok
                 case "join": BeginLink("join"); break;
                 case "lan": StartLocalRelay(); break;
                 case "ready": Ready(); break;
+                case "roomSpeed":
+                    if(page==Page.Lobby && room!=null && me==0 && room.PaceRules && link!=null)
+                        _=link.Command("pace",(room.Pace+1)%3,room.Run);
+                    break;
                 case "regroup": Ready(true); break;
                 case "copy":
                     GUIUtility.systemCopyBuffer=invite;
@@ -474,6 +481,21 @@ namespace Sillyeok
             return string.IsNullOrEmpty(owner.Name) || owner.Name==hero ? hero : hero+"("+owner.Name+")";
         }
 
+        static string PaceLabel(int pace) => pace==1?"1.5배":pace==2?"2배":"1배";
+
+        bool RoomSpeedButton(float x,float width)
+        {
+            bool owner=me==0 && room.PaceRules;
+            bool hot=Area("roomSpeed",x,746,width,80,owner);
+            if(hot) ui.Box(x-6,741,width+12,93,Aqua,14);
+            int y=hot?743:746;
+            int paper=hot?Sun:owner?room.Pace==0?Milk:Aqua:Indigo;
+            ui.Badge(x,y,width,80,paper,13);
+            string text=(room.PaceRules?"행동  ":"구버전  ")+PaceLabel(room.Pace)+(owner?"   ›":"");
+            ui.Words(text,x+8,y,width-16,78,25,owner?Ink:room.Pace>0?Aqua:Milk);
+            return hot || (!owner && focusMouse && new Rect(x,746,width,80).Contains(previousMouse));
+        }
+
         void Lobby()
         {
             var mine=room.Seats[me];
@@ -532,14 +554,20 @@ namespace Sillyeok
                 requests!=null?"받은 요청     "+requests+"        "+(single>0?single+"번을 누르면 서로 바꿔.":"바꿀 선수의 번호를 눌러."):
                 mine.Want>0?Roster.Names[mine.Want-1]+" 선수에게 교환을 요청했어. "+mine.Want+"번을 다시 누르면 취소돼.":
                 "숫자 1~4 또는 클릭으로 선수 선택    ·    서로의 선수를 고르면 자리가 바뀌어.";
-            ui.Words(hint,77,667,1442,53,23,requests!=null || mine.Want>0?Sun:Milk);
             if(internet) Button("copy","방 코드 복사",399,746,300,80,Aqua,27);
             else {
-                Button("copy","초대 복사",399,746,252,80,Aqua,26);
-                Button("copyCode","코드만 복사",676,746,244,80,White,24);
+                Button("copy","초대 복사",396,746,213,80,Aqua,26);
+                Button("copyCode","코드만 복사",632,746,192,80,White,24);
             }
-            Button("exit",ExitLabel,1285,746,233,80,Clock<closeUntil?Chili:White,26);
-            ShiftButton(956,746,301,80);
+            if(RoomSpeedButton(internet?722:847,internet?211:186))
+                hint=!room.PaceRules?"모두 같은 최신 버전으로 들어오면 방장이 행동 속도를 바꿀 수 있어.":
+                    (me==0?"바꾸면 모두 다시 준비해.":"방장이 속도를 정해.")+"     선택 시간과 특별 사건, 다시 보기는 그대로야.";
+            if(Clock<noticeUntil) {
+                ui.Badge(244,664,1112,60,Sun,14);
+                ui.Words(notice,270,665,1060,56,25,Ink);
+            } else ui.Words(hint,77,667,1442,53,23,requests!=null || mine.Want>0?Sun:Milk);
+            ShiftButton(internet?956:1056,746,internet?301:238,80);
+            Button("exit",ExitLabel,internet?1285:1317,746,internet?233:201,80,Clock<closeUntil?Chili:White,26);
         }
     }
 }

@@ -435,6 +435,8 @@ static void VerifyInvites()
 
 VerifyInvites();
 RejoinChecks.Run();
+if(args.Length==2 && args[0]=="--time-rooms") { PaceRooms.Measure(int.Parse(args[1])); return; }
+if(args.Length==1 && args[0]=="--pace") { PaceRooms.Run(); return; }
 if(args.Length==1 && args[0]=="--night") { NightRooms.Run(); return; }
 if(args.Length==2 && args[0]=="--friends") {
     await VerifyInternet(args[1]);
@@ -456,6 +458,7 @@ ScreeningChecks.Run();
 ReadingChecks.Run();
 RegroupChecks.Run();
 PaybackRooms.Run();
+PaceRooms.Run();
 NightRooms.Run();
 BufferedChecks.Run();
 Check(!Wire.IsName("<bad>") && !Wire.IsName("ㅊ\nㄱ"),"reject tags");

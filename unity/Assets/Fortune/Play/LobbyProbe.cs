@@ -7,6 +7,52 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        IEnumerator SetRoomPace()
+        {
+            if(!int.TryParse(Arg("pace"),out int target) || target==0) yield break;
+            CheckThat(BattlePace.Valid(target) && room.PaceRules,"room speed negotiated");
+            bool host=kind=="host";
+            var end=new WaitForEndOfFrame();
+            float deadline=Clock+15;
+            if(host) {
+                CheckThat(room.Pace==0,"ordinary speed by default");
+                for(int i=1;i<=target;i++) {
+                    Select("roomSpeed");
+                    while(room.Pace!=i) {
+                        yield return end;
+                        CheckThat(Clock<deadline && page==Page.Lobby,"host sets pace "+i);
+                    }
+                }
+            }
+            while(room.Pace!=target) {
+                yield return end;
+                CheckThat(Clock<deadline && page==Page.Lobby,"receiving room pace");
+            }
+            yield return end;
+            CheckThat(options.Exists(x=>x.Id=="roomSpeed" && x.Active==host),"speed belongs to host");
+            int seen=0;
+            foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!label.isActiveAndEnabled || label.text!=notice) continue;
+                float y=-label.rectTransform.anchoredPosition.y;
+                CheckThat(y>=663 && y<=724 && label.cachedTextGenerator.lineCount==1 &&
+                    label.cachedTextGenerator.fontSizeUsedForBestFit>=20,"speed notice clear of buttons");
+                seen++;
+            }
+            CheckThat(seen==1 && notice.Contains(PaceLabel(target)),"one current speed notice");
+            Shot("speed");
+        }
+
+        void CheckRoomPace()
+        {
+            int.TryParse(Arg("pace"),out int speed);
+            CheckThat(room.Pace==speed && !SpeedControl &&
+                !options.Exists(c=>c.Id=="turnPace" || c.Id=="roomSpeed"),"no private speed control");
+            if(speed!=0) {
+                CheckThat(room.PaceRules && DisplayRate==BattlePace.Rate(game,speed),"use common time");
+                Debug.Log("FESTIVAL_PACE_OK pace="+speed+" owner="+(me==0)+" step="+game.Turn.Step);
+            }
+        }
+
         string InspectLobby(int offers,int ready,out int size)
         {
             string prompt=null;

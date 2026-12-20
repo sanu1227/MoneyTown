@@ -1,0 +1,210 @@
+using Sillyeok;
+using FestivalRelay;
+
+// Compare the relay to the same unaccelerated Match. A room owns the clock,
+// never the tickets, gestures or per-player RNG streams of a second machine.
+internal static class PaceRooms
+{
+    static void Check(bool ok,string message)
+    {
+        if(!ok) throw new Exception("Room pace: "+message);
+    }
+
+    static Request Hello(string code,int seat,bool night,bool modern=true) => new Request {
+        Op=code==null?"create":"join",Code=code,Protocol=Wire.Protocol,Hero=seat,
+        SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,SupportsBlack=true,
+        SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
+        SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,
+        SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=modern,
+        Expedition=code==null && night,Shelf=1
+    };
+
+    static void CheckLobby(bool night)
+    {
+        var hub=new Rooms(()=>771);
+        var leader=hub.Enter(Hello(null,0,night));
+        Check(leader.error==null,"host");
+        var code=leader.player.Code;
+        var guest=hub.Enter(Hello(code,1,night));
+        Check(guest.error==null,"guest");
+        Report View() => Wire.Decode<Report>(hub.Snapshot(leader.player,leader.id));
+        void Send(int seat,string op,int value,int screen=0,int run=0) {
+            var p=seat==0?leader:guest;
+            Check(hub.Receive(p.player,p.id,new Request {Op=op,Value=value,Run=run,Screen=screen}),"send");
+        }
+        Check(new Request{Op="pace",Value=1}.GuestCommand()==null,"owner command excluded");
+        Check(View().PaceRules && View().Pace==0,"normal start");
+        Send(1,"ready",1);
+        Send(1,"pace",2);
+        Send(0,"pace",int.MaxValue);
+        Send(0,"pace",-1);
+        Send(0,"pace",2,run:1);
+        Send(0,"pace",0);
+        Check(View().Pace==0 && View().Seats[1].Ready,"invalid and unchanged speed retain ready");
+        Send(0,"pace",2);
+        Check(View().Pace==2 && !View().Seats.Any(x=>x.Ready),"speed resets everyone");
+        Send(1,"ready",1);
+        Check(!View().Seats[1].Ready,"stale approval after speedup");
+        int fast=Shift.Confirmation(0,false,false,2);
+        Send(1,"ready",1,fast);
+        Check(View().Seats[1].Ready,"explicit confirmation");
+        var broken=View();
+        broken.PaceRules=false;
+        Check(!broken.IsValid(),"rate without capability");
+        broken.PaceRules=true;
+        broken.Pace=3;
+        Check(!broken.IsValid(),"invalid speed");
+        var old=hub.Enter(Hello(code,2,night,false));
+        Check(old.error==null && !View().PaceRules && View().Pace==0 && !View().Seats.Any(x=>x.Ready),
+            "older join resets speed and ready");
+        Send(0,"pace",1);
+        Check(View().Pace==0,"older guest locks clock");
+        hub.Exit(old.player,old.id,true);
+        Check(View().PaceRules && View().Pace==0,"leaving guest restores option only");
+        // A lobby client can resume while the original connection is still
+        // alive. A capability downgrade must not strand the host at 2x.
+        Send(0,"pace",2);
+        Send(0,"ready",1,fast);
+        var swap=Hello(code,1,night,false);
+        swap.Op="resume";
+        swap.Ticket=Wire.Decode<Report>(hub.Snapshot(guest.player,guest.id)).Ticket;
+        guest=hub.Enter(swap);
+        Check(guest.error==null && View().IsValid() && View().Pace==0 &&
+            !View().PaceRules && !View().Seats[0].Ready,"lobby resume resets speed");
+        swap.SupportsPace=true;
+        guest=hub.Enter(swap);
+        Check(guest.error==null && View().PaceRules && View().Pace==0,"re-enable on new connection");
+        Send(0,"pace",2);
+        Send(1,"ready",1,fast); Send(0,"ready",1,fast);
+        Check(View().Playing && View().Pace==2,"start");
+        Send(0,"pace",1,run:1);
+        Check(View().Pace==2,"in-game rate is fixed");
+        var from=Wire.Decode<Report>(hub.Snapshot(guest.player,guest.id));
+        hub.Exit(guest.player,guest.id);
+        var resume=Hello(code,1,night,false);
+        resume.Op="resume"; resume.Ticket=from.Ticket;
+        Check(hub.Enter(resume).error!=null,"old client cannot resume a fast run");
+        resume.SupportsPace=true;
+        var back=hub.Enter(resume);
+        Check(back.error==null && Wire.Decode<Report>(hub.Snapshot(back.player,back.id)).Pace==2,
+            "same pace on resume");
+    }
+
+    static bool Accelerate(Frame s)
+    {
+        var t=s.Turn;
+        return s.Phase==Phase.Fight && t.Step==TurnStep.Acting &&
+            (t.Kind==Surprise.Normal || t.Kind==Surprise.Ride) &&
+            s.Cause!=Technique.Overtime && s.Now-s.SlowAt>=22 && !GoldTicket.Applies(t);
+    }
+
+    static int snapshots,contacts,waited,rare,turns;
+    static (int real,int simulated) Play(uint seed,int count,bool night,int speed,bool measure=false)
+    {
+        var hub=new Rooms(()=>seed);
+        var players=new (Rooms.Client player,long id,string error)[count];
+        string code=null;
+        for(int i=0;i<count;i++) {
+            players[i]=hub.Enter(Hello(code,i,night));
+            Check(players[i].error==null,"enter");
+            code=players[i].player.Code;
+        }
+        Report View(int i=0) {
+            var report=Wire.Decode<Report>(hub.Snapshot(players[i].player,players[i].id));
+            Check(report.IsValid() && report.Pace==speed && report.PaceRules,"valid state "+snapshots);
+            if(!measure) snapshots++;
+            return report;
+        }
+        void Send(int i,string op,int value,int screen=0,int run=0) =>
+            Check(hub.Receive(players[i].player,players[i].id,new Request {
+                Op=op,Value=value,Run=run,Screen=screen}),op);
+        int level=measure?0:(int)(seed%6);
+        Send(0,"level",level); Send(0,"pace",speed);
+        for(int i=0;i<count;i++) Send(i,"ready",1,Shift.Confirmation(level,false,false,speed));
+        var heroes=Enumerable.Range(0,count).ToArray();
+        var match=(night?Match.ForNight(seed,heroes,new NightRoutes(seed).Next()):
+            Match.ForRoom(seed,heroes,true)).WithTurns(true,level);
+        var s=match.State;
+        if(night) s.Night.Id=View().State.Night.Id;
+        int owed=0,real=0,simulated=0;
+        bool timed=measure;
+        while(s.Phase!=Phase.Result) {
+            Check(++real<100000,"run ends");
+            if(s.Picking && !timed) {
+                Check(s.Turn.Waited==waited%(TurnTable.OnlineSeconds*Frame.Rate),"selection open");
+                if(s.Turn.Waited==TurnTable.OnlineSeconds*Frame.Rate-1) timed=true;
+                waited++;
+            } else if(s.Picking && s.Turn.Waited==(measure?Frame.Rate*2:4)) {
+                if(!measure) turns++;
+                for(int i=0;i<count;i++) {
+                    int action=5+(i+s.Turn.Id)%4;
+                    Send(i,"stamp",action,s.Turn.Id,1);
+                    Check(match.Stamp(i,s.Turn.Id,action),"sealed input");
+                }
+            }
+            bool active=Accelerate(s);
+            if(!active) owed=0;
+            else owed+=speed;
+            if(!measure && s.Phase==Phase.Fight && !s.Picking && s.Turn.Kind!=Surprise.Normal &&
+                s.Turn.Kind!=Surprise.Ride) rare++;
+            var prior=s.Latest;
+            match.Tick(); simulated++;
+            if(owed>=2 && Accelerate(s)) { match.Tick(); simulated++; owed-=2; }
+            if(!Accelerate(s)) owed=0;
+            hub.Tick();
+            bool strike=s.Latest!=null && prior!=s.Latest;
+            if(strike && !measure) contacts++;
+            if(s.Phase==Phase.Result || !measure && (real%83==0 || strike || real<=TurnTable.OnlineSeconds*Frame.Rate+2)) {
+                var seen=View(snapshots%count).State;
+                Check(Wire.Encode(s)==Wire.Encode(seen),
+                    $"clock mismatch night={night} seats={count} speed={speed} tick={real} expected={s.Now} got={seen.Now}");
+            }
+        }
+        Check(timed,"at least one auto choice");
+        return (real,simulated);
+    }
+
+    // Count in-process relay ticks after lobby approval with a fixed 2-second
+    // think time. No fast-forward vote and no extra reading time are used.
+    public static void Measure(int samples)
+    {
+        Check(samples>=1 && samples<=10000,"sample limit");
+        foreach(bool night in new[]{false,true}) for(int n=2;n<=4;n++) {
+            int count=n;
+            var values=new int[samples*3];
+            Parallel.For(0,samples,new ParallelOptions { MaxDegreeOfParallelism=4 },i=>{
+                uint seed=unchecked(2571649u+(uint)i*2654435761u);
+                int baseline=0;
+                for(int speed=0;speed<3;speed++) {
+                    var run=Play(seed,count,night,speed,true);
+                    if(speed==0) baseline=run.simulated;
+                    Check(run.simulated==baseline,"same ticks at every speed");
+                    values[speed*samples+i]=run.real;
+                }
+            });
+            for(int i=0;i<3;i++) {
+                Array.Sort(values,i*samples,samples);
+                double At(int pct)=>values[i*samples+(samples-1)*pct/100]/(double)Frame.Rate;
+                Console.WriteLine($"ROOM_TIME night={night} players={count} speed={i} seeds={samples} p10={At(10):F2}s p50={At(50):F2}s p90={At(90):F2}s");
+            }
+        }
+    }
+
+    public static void Run()
+    {
+        foreach(bool night in new[]{false,true}) {
+            CheckLobby(night);
+            foreach(int count in new[]{2,3,4}) {
+                uint seed=(uint)(39956+count);
+                var a=Play(seed,count,night,0);
+                var b=Play(seed,count,night,1);
+                var c=Play(seed,count,night,2);
+                Check(a.real==a.simulated && a.real==b.simulated && b.simulated==c.simulated &&
+                    c.real<b.real && b.real<a.real,"tied simulated clocks, faster real clocks");
+                Console.WriteLine($"PACE_RUN night={night} seats={count} ticks={a.real}/{b.real}/{c.real}");
+            }
+        }
+        Check(waited==18*Frame.Rate*TurnTable.OnlineSeconds && rare>0 && turns>0,"full choice windows");
+        Console.WriteLine($"ROOM_PACE_OK frames={snapshots} contacts={contacts} turns={turns} rareTicks={rare} waiting={waited}");
+    }
+}

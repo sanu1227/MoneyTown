@@ -783,6 +783,7 @@ namespace Sillyeok
             yield return end;
             CheckThat(!shiftOpen && ShiftOwner==creator,"shift authority");
             Shot("level");
+            yield return SetRoomPace();
             Select("ready");
             while(page!=Page.Game) {
                 yield return end;
@@ -815,6 +816,7 @@ namespace Sillyeok
                 CheckThat(Clock<until && page==Page.Game,"night vote");
             }
             CheckThat(voted && !Readers.Used && Readers.Count==0,"all players confirmed night draw");
+            CheckRoomPace();
             Debug.Log("FESTIVAL_READY_OK night players="+people);
             if(creator && game.Picking && !game.Turn.Chosen(me)) {
                 automatic=false;
@@ -856,6 +858,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until,"night rejoin "+problem);
                 }
+                CheckRoomPace();
                 CheckThat(automatic,"keeping auto stamps on return");
                 CheckThat(ReturnPlace(game).StartsWith("1구간 ") && Clock<recoveredUntil,"announce actual step");
                 CheckThat(me==initial && room.Run==1 && Trip.Id==run && recovery.Attempts==1 &&

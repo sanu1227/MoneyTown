@@ -12,7 +12,7 @@ namespace Sillyeok
         // Optional protocol-6 capability advertised with the first hello.
         // Current clients also send SupportsBlack. Older expedition relays require
         // SupportsStreets, so mixed versions decline in either direction.
-        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, Party, Waiver, Expedition;
+        public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, Party, Waiver, Expedition;
         public int Level;
         public int Shelf, Pin;
         public bool Veteran;
@@ -51,7 +51,8 @@ namespace Sillyeok
         public string Code, Ticket, Error;
         public int Self, Run, Protocol;
         public bool Playing, Retry, CanRegroup, Expedition;
-        public int Shelf, Level;
+        public int Shelf, Level, Pace;
+        public bool PaceRules;
         public bool NewRules, GoldRules, StuntRules, MixRules, SignalRules, CarryRules, TrafficRules, ClauseRules, BandRules, TapeRules, VisitorRules, HabitRules, Party, Waiver;
         public Seat[] Seats;
         public Frame State;
@@ -186,6 +187,7 @@ namespace Sillyeok
         public bool IsValid()
         {
             if(Protocol!=Wire.Protocol || !string.IsNullOrEmpty(Error) || !Shift.Valid(Level) ||
+                !BattlePace.Valid(Pace) || (Pace!=0 && !PaceRules) || (PaceRules && !GoldRules) ||
                 Waiver && (Party || !ClauseRules) || HabitRules && !VisitorRules || VisitorRules && !TapeRules || TapeRules && !BandRules || BandRules && !ClauseRules || ClauseRules && !TrafficRules || TrafficRules && !CarryRules || (Party || CarryRules) && !SignalRules || SignalRules && !MixRules || MixRules && !StuntRules || StuntRules && (!GoldRules || !Expedition) || ((Level!=0 || GoldRules) && !NewRules)) return false;
             if(Screenings==null || Screenings.Length>1 || (Screenings.Length==1 && Show==null)) return false;
             if((!Wire.IsCode(Code) && !Wire.IsInvite(Code)) || string.IsNullOrEmpty(Ticket) || Ticket.Length!=32 ||

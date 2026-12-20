@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.31.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.32.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -44,7 +44,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 
 **J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**. 원하는 동작을 누르거나 아래 카드를 클릭한다. 혼자면 선택할 때까지 기다린다. 온라인은 다 고르면 바로 공개하고 8초가 지나면 빈 자리만 자동으로 채운다. **F3**로 내 자동 선택을 켜고 끈다. 1~4로 응원하고, Tab으로 친구의 사고를 다시 본다.
 
-두 번째 턴부터 **상단 결과에 마우스를 올리면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다. 혼자 할 때는 **F3 옆의 1배 버튼**으로 평소 행동을 1.5배나 2배로도 볼 수 있다.
+두 번째 턴부터 **상단 결과에 마우스를 올리면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다. 평소 행동을 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**, 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
 
 ## 005번은 제발
 

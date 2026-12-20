@@ -7,12 +7,8 @@ namespace Sillyeok
         internal const float Tick=1f/Frame.Rate;
         internal static float Rate(Frame frame,int speed)
         {
-            var turn=frame?.Turn;
-            if(speed<1 || turn==null || turn.Online || frame.Phase!=Phase.Fight ||
-                turn.Step!=TurnStep.Acting || frame.Cause==Technique.Overtime ||
-                frame.Now-frame.SlowAt<22 || GoldTicket.Applies(turn) ||
-                turn.Kind!=Surprise.Normal && turn.Kind!=Surprise.Ride) return 1;
-            return speed==1?1.5f:2;
+            if(frame?.Turn==null || frame.Turn.Online) return 1;
+            return BattlePace.Rate(frame,speed);
         }
 
         // Carry is measured in simulation seconds for interpolation. Budget

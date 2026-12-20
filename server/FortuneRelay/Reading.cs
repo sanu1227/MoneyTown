@@ -37,7 +37,19 @@ public sealed partial class Rooms
                 return;
             }
         }
+        // The room timer still runs at 20Hz. Accumulate half-steps for
+        // 1.5x and only spend an extra tick while BOTH ticks are ordinary.
+        int extra=BattlePace.Extra(s,r.Pace);
         r.Session.Tick();
+        if(extra==0 || BattlePace.Extra(s,r.Pace)==0) r.ExtraHalf=0;
+        else {
+            r.ExtraHalf+=extra;
+            if(r.ExtraHalf>=2) {
+                r.ExtraHalf-=2;
+                r.Session.Tick();
+                if(BattlePace.Extra(s,r.Pace)==0) r.ExtraHalf=0;
+            }
+        }
         if(s.Phase!=Phase.Draw) r.Readers=default;
     }
 }

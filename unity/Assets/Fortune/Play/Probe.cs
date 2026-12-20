@@ -1624,6 +1624,7 @@ namespace Sillyeok
                         }
                     }
                 }
+                yield return SetRoomPace();
                 Select("ready");
                 bool requested=false,readTogether=false;
                 while(!InFight) {
@@ -1651,6 +1652,7 @@ namespace Sillyeok
                     CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
                 }
                 CheckThat(readTogether && !Readers.Used && Readers.Count==0,"unanimous start and clear votes");
+                CheckRoomPace();
                 Debug.Log("FESTIVAL_READY_OK extension, votes, start, slots="+people);
                 CheckThat(game.Count==people && selected==targetHero && forecasts[0]>=0 && !detailsOpen,"seats and forecast");
                 CheckThat(HasCard && Bingo.Valid(game),"network bingo card");

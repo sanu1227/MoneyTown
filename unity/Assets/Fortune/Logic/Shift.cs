@@ -16,8 +16,9 @@ namespace Sillyeok
         };
         public static bool Valid(int level) => (uint)level<Count;
         // Echo difficulty and programme on Ready. A delayed approval of the previous
-        // programme cannot start a different kind of expedition.
-        public static int Confirmation(int level,bool party,bool waiver=false) => level+(waiver?2*Count:party?Count:0);
+        // programme or speed cannot start a different kind of expedition.
+        public static int Confirmation(int level,bool party,bool waiver=false,int pace=0) =>
+            level+(waiver?2*Count:party?Count:0)+pace*3*Count;
         public static int Change(int level) => level==1?-3:level==2?-1:level==3?1:level==4?3:level==5?7:0;
         public static int Incoming(int level,int magnitude) => Math.Max(1,magnitude+Change(level));
         internal static int Pressure(Frame s,int actor,int target,int value)

@@ -11,6 +11,7 @@ param(
     [switch]$Chorus,
     [switch]$FullMatch,
     [switch]$Expedition,
+    [ValidateRange(0,2)][int]$Pace=0,
     [switch]$Special,
     [switch]$Waiver,
     [string]$PreviousQA,
@@ -29,12 +30,13 @@ if($Regroup -and (!$FullMatch -or $Mode -notin 'All','Network')) {
 if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chorus -or ($PreviousQA -and ($Special -or $Waiver)))) {
     throw 'Use Expedition with Network. The optional Special needs current clients.'
 }
+if($Pace -and ($Mode -ne 'Network' -or $PreviousQA)) {throw 'Use Pace with current Network players'}
 if($Special -and !$Expedition) {throw 'Use Special with Expedition'}
 if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition and without Special'}
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -108,6 +110,12 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.31\.0\s*$' -Quiet) {
+            if(!$night.Habits -or !$night.Visitors -or $night.PaidVisitors -isnot [long] -or $night.PaidVisitors -ne $turn.VisitorMask) {
+                throw "Invalid 0.31 rules or guest list in $kind"
+            }
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         $accepted=if($PreviousHost){0}else{$turn.VisitorMask}
         if($night.PaidVisitors -isnot [long] -or $night.PaidVisitors -ne $accepted) {
             throw "Invalid signed guest list in $kind"
@@ -236,7 +244,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -348,6 +356,10 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if (($Kind -eq 'solo' -or (!$Expedition -and $FullMatch -and $Kind -match '^(host|guest[0-9]*)$')) -and
         !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_RECEIPT_OK ' -Quiet)) {
         throw "Missing receipt confirmations for $Kind"
+    }
+    if ($Pace -and $Kind -match '^(host|guest[0-9]*)$' -and
+        !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_PACE_OK pace=$Pace " -Quiet)) {
+        throw "Missing room speed confirmation in $Kind"
     }
     if ($Expedition -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_NIGHT_ROOM_OK ' -Quiet)) {
         throw "Missing expedition room confirmation in $Kind"
@@ -703,6 +715,7 @@ try {
             $common=@('--festival-port',$port,'--festival-people',$Players)
         }
         if ($Expedition) { $common+=@('--festival-night','yes') }
+        if ($Pace) { $common+=@('--festival-pace',$Pace) }
         if ($Waiver) { $common+=@('--festival-waiver','yes') }
         if ($Special) { $common+=@('--festival-broadcast','yes') }
         if ($FullMatch) { $common+=@('--festival-full','yes') }

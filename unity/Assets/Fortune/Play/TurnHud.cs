@@ -303,6 +303,12 @@ namespace Sillyeok
 
         bool PlaybackButtons()
         {
+            if(network && room!=null && room.Pace>0) {
+                Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Milk,19);
+                ui.Badge(1490,740,94,48,Indigo,9);
+                ui.Words(PaceLabel(room.Pace),1496,739,82,47,21,DisplayRate>1?Aqua:Slate);
+                return false;
+            }
             if(!SpeedControl) {
                 Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Milk,20);
                 return false;
@@ -310,7 +316,7 @@ namespace Sillyeok
             Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Milk,19);
             bool hover=Area("turnPace",1490,740,94,48);
             ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Milk:Aqua,9);
-            ui.Words(soloSpeed==0?"1배":soloSpeed==1?"1.5배":"2배",1498,hover?736:739,77,47,21,Ink);
+            ui.Words(PaceLabel(soloSpeed),1498,hover?736:739,77,47,21,Ink);
             return hover;
         }
 
