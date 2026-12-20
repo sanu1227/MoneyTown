@@ -38,7 +38,8 @@ namespace Sillyeok.Editor
             "NightArt/TrailNacho","NightArt/TrailLost","NightArt/TrailQueue","NightArt/TrailBelts","NightArt/TrailLunch",
             "NightArt/TrailPrism","NightArt/TrailBoo","NightArt/TrailFilm","NightArt/TrailCogs","NightArt/TrailAtom",
             "NightArt/TrailSamba","NightArt/TrailSparks","NightArt/TrailAntenna","NightArt/TrailEncore","NightArt/TrailFloat",
-            "NightArt/TrailStation","NightArt/TrailPort","NightArt/TrailRail","NightArt/TrailAltitude","NightArt/TrailHangar"};
+            "NightArt/TrailStation","NightArt/TrailPort","NightArt/TrailRail","NightArt/TrailAltitude","NightArt/TrailHangar",
+            "NightArt/Visitors"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
@@ -80,6 +81,11 @@ namespace Sillyeok.Editor
                 int w=cast?1122:1254,h=cast?1402:1254;
                 if(asset.width!=w || asset.height!=h || asset.isReadable)
                     throw new InvalidDataException(asset.name+" · 원정 그림 크기와 읽기 설정을 확인하세요.");
+                return;
+            }
+            if(asset.name=="Visitors") {
+                if(asset.width!=1536 || asset.height!=1024 || asset.isReadable)
+                    throw new InvalidDataException("손님 여섯 명의 그림 크기와 읽기 설정을 확인하세요.");
                 return;
             }
             bool group=asset.name=="GroupWin" || asset.name=="GroupLoss";
@@ -163,7 +169,7 @@ namespace Sillyeok.Editor
                 Debug.Log("SILLYEOK_ICON "+icon.width+" -> "+string.Join(", ",sizes));
                 PlayerSettings.companyName="Bokjak";
                 PlayerSettings.productName=verify?"FestivalChecks":"실력겜";
-                PlayerSettings.bundleVersion="0.28.0";
+                PlayerSettings.bundleVersion="0.29.0";
                 PlayerSettings.defaultScreenWidth=1280;
                 PlayerSettings.defaultScreenHeight=720;
                 PlayerSettings.fullScreenMode=FullScreenMode.Windowed;

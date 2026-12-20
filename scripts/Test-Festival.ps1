@@ -34,7 +34,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -108,6 +108,16 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Visitors -isnot [bool] -or $night.Visitors){throw "Unexpected visitors in $kind"}
+        [void]$night.Remove('Visitors')
+        foreach($field in 'VisitorCount','VisitorMask','PhotoSide') {
+            if($turn[$field] -isnot [long] -or $turn[$field] -ne 0){throw "Unexpected $field in $kind"}
+            [void]$turn.Remove($field)
+        }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.28\.0\s*$' -Quiet) {
+            if(!$night.Taped -or !$night.Armbands -or !$night.Clauses){throw "Missing 0.28 rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Taped -isnot [bool] -or $night.Taped){throw "Unexpected tape agreement in $kind"}
         [void]$night.Remove('Taped')
         foreach($kit in $night.Kits) {
@@ -399,7 +409,7 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=367 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=391 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -694,6 +704,10 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Visitors) {throw 'Missing visitor agreement'}
+                $arrivals=$finalFrame.Turns[0].VisitorCount
+                if($arrivals -lt 0 -or $arrivals -gt $finalFrame.Turns[0].Id){throw 'Invalid visitor count'}
+                Write-Output "Matched $arrivals visitor turns on $Players clients."
                 if(!$expeditionState.Taped) {throw 'Missing tape agreement'}
                 $taped=@($expeditionState.Kits | Where-Object TapeLog -GT 0).Count
                 Write-Output "Matched tape records on $Players clients ($taped employees used tape)."

@@ -394,6 +394,20 @@ namespace Sillyeok
             image.uvRect=new Rect(r.x/atlas.width,1-r.yMax/atlas.height,r.width/atlas.width,r.height/atlas.height);
         }
 
+        // The poodle leans into the nominal 512px boundary. Use the actual
+        // transparent gutters. A square on screen must not stretch the face.
+        public void Visitor(int guest,float x,float y,float side,float tilt=0,float opacity=1)
+        {
+            int column=guest%3;
+            float left=column==0?0:column==1?496:1020;
+            float right=column==0?496:column==1?1020:1536;
+            float width=right-left, height=guest<3?509:515;
+            var uv=new Rect(left/1536,guest<3?515/1024f:0,width/1536,height/1024);
+            float scale=side/Mathf.Max(width,height);
+            float w=width*scale,h=height*scale;
+            Print(textures["Visitors"],uv,x+(side-w)*.5f,y+(side-h)*.5f,w,h,White,opacity,tilt,0);
+        }
+
         public void Portrait(bool happy,int hero,float x,float y,float side,bool flip)
         {
             string name=happy?"GroupWin":"GroupLoss";

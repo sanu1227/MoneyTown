@@ -17,6 +17,9 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==1 && args[0]=="--visitor-cast") { CastVisitors(); return; }
+        if(args.Length==2 && args[0]=="--visitors") { CheckVisitors(int.Parse(args[1])); return; }
+        if(args.Length==1 && args[0]=="--tape-actions") { CastTapeActions(); return; }
         if(args.Length==1 && args[0]=="--tape-cast") { CastTapes(); return; }
         if(args.Length==2 && args[0]=="--tapes") { TapeChecks(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--build-untaped") { BuildReport(int.Parse(args[1]),false); return; }
@@ -56,6 +59,7 @@ internal static partial class NightChecks
         Archive();
         StampChecks();
         CheckGold();
+        CheckVisitors(1);
         CheckSignals();
         CheckClauses();
         BandChecks(120);

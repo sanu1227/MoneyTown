@@ -165,7 +165,7 @@ internal static partial class NightChecks
         Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
             TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.ClauseStart==TurnSample.RoadStart+90 &&
             TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
-            TurnSample.Total==TurnSample.TapeStart+NightTape.Clips,"all boarding scenes");
+            TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.Total==TurnSample.VisitorStart+VisitorTicket.Count,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -210,6 +210,11 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Visitor) {
+                    Check(s.Night.Visitors && s.Turn.Star==sample.Employee && s.Turn.Kind==Surprise.Visitor &&
+                        s.Turn.Stub==VisitorTicket.First+i-TurnSample.VisitorStart && !s.Night.Scored &&
+                        s.Turn.CutCount==1 && s.Turn.Cuts[0].Joke==Gag.Visitor,"visitor scene "+i);
                 }
                 if(sample.Tape) {
                     var hit=sample.TapeHit;

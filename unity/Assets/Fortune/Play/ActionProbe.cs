@@ -15,13 +15,20 @@ namespace Sillyeok
             Select("turnGuide"); yield return end;
             CheckThat(turnGuide && guidePage==GuidePage.Main && options[0].Id=="turnGuide","main tab / close first");
             bool expedition=OnNight;
-            CheckThat(options.Count==(expedition?6:3),"only supported guide tabs");
+            CheckThat(options.Count==(expedition?7:3),"only supported guide tabs");
             Shot(expedition?"tabs":"tabs-quick");
-            string[] links={"turnBlack","turnGold","turnSignals","turnClauses","turnBands"};
+            string[] links={"turnBlack","turnGold","turnSignals","turnClauses","turnBands","turnVisitors"};
             for(int i=0;i<(expedition?links.Length:2);i++) {
                 Select(links[i]); yield return end;
                 CheckThat(turnGuide && (int)guidePage==i+1 && options.Exists(c=>c.Id=="turnBase" && c.Active),"direct jump "+i);
                 if(expedition) Shot("tabs-"+i);
+                if(guidePage==GuidePage.Visitor) {
+                    for(int guest=0;guest<VisitorTicket.Guests;guest++) {
+                        Select("turnGuest"+guest); yield return end;
+                        CheckThat(visitorPage==guest && game.Now==tick,"guest selection "+guest);
+                        Shot("visit-guide"+guest);
+                    }
+                }
             }
             Select("turnBase"); yield return end;
             CheckThat(guidePage==GuidePage.Main && game.Now==tick,"one click back to basic, same tick");
@@ -32,8 +39,8 @@ namespace Sillyeok
         IEnumerator CheckTapeActions()
         {
             var end=new WaitForEndOfFrame();
-            uint[] seeds={839695,832549,833115,836803,831500};
-            int[] zones={4,8,4,2,9}, actors={0,3,3,1,2};
+            uint[] seeds={830664,830287,833115,830228,830940};
+            int[] zones={3,6,4,7,9}, actors={3,3,3,3,2};
             int[] expected={-1,0,8,1,-16};
             int[] recipes={0,3,7,5,3};
             int[] outcomes={0,1,2,0,2};
@@ -74,7 +81,7 @@ namespace Sillyeok
                     if(game.Now-h.At!=4) continue;
                     yield return end;
                     CheckThat(headlineShown==h && TapeResult(h)==outcomes[i] && h.Delta==expected[i] &&
-                        h.Raw+TapeChange(h)==h.Delta && (StrikeValue(h)=="상쇄!")== (h.Delta==0),"tape result "+i);
+                        h.Raw+TapeChange(h)==h.Delta && (StrikeValue(h)=="상쇄!")== (h.Delta==0),"tape result "+i+" | "+h.Raw+" to "+h.Delta+" face "+TapeResult(h));
                     if(h.Raw*h.Delta<0) flips++;
                     if(Cancelled(h)) cancelled++;
                     if(TapeResult(h)==NightTape.Jackpot) jackpot++;

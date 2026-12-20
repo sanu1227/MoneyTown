@@ -53,6 +53,42 @@ internal static partial class NightChecks
         Check(picks.All(s=>s!=null),"all tape cast");
     }
 
+    // Recast the live HUD probes when the pool of ordinary tickets changes.
+    // The public cinema deliberately keeps its own historical rules and seeds.
+    static void CastTapeActions()
+    {
+        int[] codes={0,3,7,5,3},faces={0,1,2,0,2},delta={-1,0,8,1,-16};
+        int[] counts=new int[codes.Length];
+        for(uint i=0;i<72000 && counts.Min()<2;i++) {
+            uint seed=830211+i;
+            int zone=(int)(i%10);
+            var p=PracticeRound.StreetTrial(seed,2,zone,1,true);
+            var s=p.State;
+            ulong seen=0;
+            while(s.Phase!=Phase.Result) {
+                if(s.Picking) p.Stamp(s.Turn.Id,5+s.Turn.Number%4);
+                p.Tick();
+                var h=s.Latest;
+                if(h==null || h.Tape==0 || s.Now-h.At!=4) continue;
+                int code=T.Id(h.Tape);
+                ulong bit=1UL<<(code*4+h.From);
+                if((seen&bit)!=0) continue;
+                seen|=bit;
+                if(h.To!=h.Original || h.Delta!=h.Raw+T.Change(h.Tape,h.Raw,h.Original) ||
+                   h.Aid!=0 || h.Blocked!=0 || s.Turn.Kind!=Surprise.Normal) continue;
+                int roll=T.Read(h.Tape);
+                for(int j=0;j<codes.Length;j++) {
+                    if((j==0 || j==2) && zone>=5) continue; // The weapon opens on the first leg.
+                    if(counts[j]>=2 || codes[j]!=code || T.Outcome(roll)!=faces[j] || h.Delta!=delta[j] ||
+                       T.Low(roll)!=(j==3) || (h.Raw*h.Delta<0)!=(j==0 || j==2 || j==3)) continue;
+                    counts[j]++;
+                    Console.WriteLine($"probe {j}: {seed} zone {zone} actor {h.From}, turn {s.Turn.Number} {h.Raw} -> {h.Delta}");
+                }
+            }
+        }
+        Check(counts.Min()>0,"live tape probes");
+    }
+
     static void TapeChecks(int runs)
     {
         if(runs<1 || runs>100000) throw new ArgumentOutOfRangeException(nameof(runs));

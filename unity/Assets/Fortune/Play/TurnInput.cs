@@ -6,7 +6,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool automatic,turnGuide;
-        enum GuidePage { Main, Black, Gold, Signal, Clause, Band }
+        enum GuidePage { Main, Black, Gold, Signal, Clause, Band, Visitor }
         GuidePage guidePage;
         bool blackGuide => guidePage==GuidePage.Black;
         bool goldGuide => guidePage==GuidePage.Gold;
@@ -44,6 +44,9 @@ namespace Sillyeok
             }
             if(!CanGuide && !turnGuide) return false;
             if(Down(KeyCode.F2)) { ToggleTurnGuide(); return true; }
+            if(HasVisitors && Down(KeyCode.U) && (turnGuide || !InFight || keys.Owner(KeyCode.U)<0)) {
+                Activate("turnVisitors"); return true;
+            }
             if(HasBands && BandKey()) { Activate("turnBands"); return true; }
             if(HasClauses && Down(KeyCode.Y) && (turnGuide || !InFight || keys.Owner(KeyCode.Y)<0)) {
                 Activate("turnClauses"); return true;
@@ -78,6 +81,13 @@ namespace Sillyeok
         bool GuideAction(string id)
         {
             if(!turnGuide && !CanGuide) return false;
+            if(turnGuide && guidePage==GuidePage.Visitor && HasVisitors &&
+                id.StartsWith("turnGuest",StringComparison.Ordinal) && int.TryParse(id.Substring(9),out int guest) &&
+                (uint)guest<VisitorTicket.Guests) {
+                visitorPage=guest;
+                Tone(0);
+                return true;
+            }
             GuidePage target;
             switch(id) {
                 case "turnBase" when turnGuide: target=GuidePage.Main; break;
@@ -85,6 +95,10 @@ namespace Sillyeok
                 case "turnGold" when turnGuide && game.Turn.Gold: target=GuidePage.Gold; break;
                 case "turnSignals" when HasSignals: target=GuidePage.Signal; break;
                 case "turnClauses" when HasClauses: target=GuidePage.Clause; break;
+                case "turnVisitors" when HasVisitors:
+                    target=GuidePage.Visitor;
+                    if(VisitorTicket.Is(game.Turn.Stub)) visitorPage=VisitorTicket.Guest(game.Turn.Stub);
+                    break;
                 case "turnBands" when HasBands:
                 case "turnBandsHint" when HasBands: target=GuidePage.Band; break;
                 default: return false;

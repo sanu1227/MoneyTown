@@ -157,6 +157,32 @@ namespace Sillyeok
             new Stop(903732,2,4,0), new Stop(903560,28,8,0),
             new Stop(905084,16,9,3), new Stop(903923,19,5,1)
         };
+        static readonly Stop[] VisitorScenes={
+            new Stop(904526,0,1,3), // 한 입만
+            new Stop(908832,0,1,2), // 내 거 내놔
+            new Stop(911613,2,1,1), // 소금 반 통
+            new Stop(1306038,3,1,3), // 통째로 꿀꺽
+            new Stop(906650,0,1,1), // 둥둥 낮잠
+            new Stop(923155,2,1,1), // 튜브 뒤집기
+            new Stop(926687,4,1,1), // 인명 구조
+            new Stop(1265139,4,1,3), // 온천 개장
+            new Stop(906679,2,1,1), // 무료 리필
+            new Stop(906099,3,1,2), // 안 터진 옥수수
+            new Stop(920502,2,1,0), // 끝없는 통
+            new Stop(1426705,0,1,2), // 전자레인지 폭발
+            new Stop(912950,3,1,0), // 따라 해 봐
+            new Stop(922141,4,1,2), // 필름 반전
+            new Stop(958365,4,1,1), // 눈 감았어
+            new Stop(1118136,1,1,0), // 단체 사진
+            new Stop(905350,4,1,0), // 음계 연습
+            new Stop(906020,0,1,2), // 삑사리
+            new Stop(945061,3,1,3), // 주고받기
+            new Stop(1302665,2,1,3), // 고막 주의
+            new Stop(910712,0,1,1), // 문 닫힙니다
+            new Stop(909477,1,1,2), // 무임승차
+            new Stop(916126,2,1,2), // 홀짝 검표
+            new Stop(1079772,0,1,1), // 종점입니다
+        };
         static readonly Stop[] TapeScenes={
             // 발사반
             new Stop(839695,4,4,0), new Stop(841242,1,6,1),
@@ -187,7 +213,8 @@ namespace Sillyeok
         public static int ClauseStart => RoadStart+Trucks.Length;
         public static int BandStart => ClauseStart+Agreements.Length;
         public static int TapeStart => BandStart+Armbands.Length;
-        public static int Total => TapeStart+TapeScenes.Length;
+        public static int VisitorStart => TapeStart+TapeScenes.Length;
+        public static int Total => VisitorStart+VisitorScenes.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
@@ -195,7 +222,8 @@ namespace Sillyeok
         public bool Road => Index>=RoadStart && Index<ClauseStart;
         public bool Clause => Index>=ClauseStart && Index<BandStart;
         public bool Band => Index>=BandStart && Index<TapeStart;
-        public bool Tape => Index>=TapeStart;
+        public bool Tape => Index>=TapeStart && Index<VisitorStart;
+        public bool Visitor => Index>=VisitorStart;
         public Impact TapeHit {
             get {
                 if(!Tape) return null;
@@ -208,7 +236,7 @@ namespace Sillyeok
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=TapeStart?TapeScenes[index-TapeStart]:
+        static Stop Scene(int index) => index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
             index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
@@ -220,6 +248,7 @@ namespace Sillyeok
         public static bool Matches(int index,int ticket)
         {
             if((uint)index>=Total) return false;
+            if(index>=VisitorStart) return ticket==VisitorTicket.First+index-VisitorStart;
             if(index>=BandStart) return ticket>0 && ticket<200 && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=ClauseStart) return ticket==ClauseTicket.First+(index-ClauseStart)/2;
             if(index>=CarryStart) return ticket>0 && TurnTable.Kind(ticket)==Surprise.Normal;
@@ -240,7 +269,7 @@ namespace Sillyeok
             Round=sample.LastBoss?
                 PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause,tape:false):
                 PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,Band?BandLevel(index-BandStart):0,
-                    carry:Parcel || Road || Clause || Band || Tape,traffic:Road || Clause || Band || Tape,tape:Tape);
+                    carry:Parcel || Road || Clause || Band || Tape || Visitor,traffic:Road || Clause || Band || Tape || Visitor,tape:Tape || Visitor,visitors:Visitor);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

@@ -98,6 +98,23 @@ internal static class NightRooms
                 p.SupportsTraffic=p.SupportsCarry=true;
                 return p;
             }
+            var fakeVisitor=New(true); fakeVisitor.SupportsVisitors=true; fakeVisitor.SupportsBands=true;
+            Check(rooms.Enter(fakeVisitor).error!=null,"visitor without tape");
+            var pass=New(true);
+            pass.SupportsBands=pass.SupportsTape=true;
+            pass.SupportsVisitors=first;
+            var visitorSeat=rooms.Enter(pass);
+            var neighbor=New(true,visitorSeat.player.Code);
+            neighbor.SupportsBands=neighbor.SupportsTape=true;
+            neighbor.SupportsVisitors=!first;
+            var visitorFriend=rooms.Enter(neighbor);
+            rooms.Receive(visitorSeat.player,visitorSeat.id,new Request {Op="ready",Value=1});
+            rooms.Receive(visitorFriend.player,visitorFriend.id,new Request {Op="ready",Value=1});
+            var visitorView=Wire.Decode<Report>(rooms.Snapshot(visitorSeat.player,visitorSeat.id));
+            Check(visitorView.IsValid() && visitorView.Playing && visitorView.TapeRules && !visitorView.VisitorRules &&
+                !visitorView.State.Night.Visitors,"0.28 in either seat retains the original 191 to 196 tickets");
+            visitorView.VisitorRules=true;
+            Check(!visitorView.IsValid(),"mismatched visitor agreement");
             var unsupportedTape=New(true); unsupportedTape.SupportsTape=true;
             Check(rooms.Enter(unsupportedTape).error!=null,"tape without bands");
             var tapedHost=New(true); tapedHost.SupportsBands=true; tapedHost.SupportsTape=first;
@@ -226,7 +243,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -280,7 +297,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -341,6 +358,8 @@ internal static class NightRooms
                         request.SupportsBands=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop tape mid-run");
                         request.SupportsTape=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop visitors mid-run");
+                        request.SupportsVisitors=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -378,6 +397,11 @@ internal static class NightRooms
                 Check(requested && opened && resumed && n.Settled==6 && view.CanRegroup,"complete");
                 if(party) Check(n.StreetShows==SignalTicket.All && n.BossShows==SignalTicket.All,"12 shows");
                 if(waiver) Check(n.Signed==ClauseTicket.All && !n.Scored && n.PaidClauses==0,"six bosses signed");
+                var old=View(); old.VisitorRules=false;
+                Check(!old.IsValid(),"room missing visitor agreement");
+                var peerTurn=View(1).State.Turn;
+                Check(view.State.Turn.VisitorCount==peerTurn.VisitorCount && view.State.Turn.VisitorMask==peerTurn.VisitorMask,
+                    "visitor receipts after rejoin");
                 var noTape=View(); noTape.TapeRules=false;
                 Check(!noTape.IsValid(),"room missing tape agreement");
                 var taped=View(1).State.Night;

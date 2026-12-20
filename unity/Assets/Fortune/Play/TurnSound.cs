@@ -121,7 +121,7 @@ namespace Sillyeok
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);
-            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Clause?7.18f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Visitor?2.27f:cue==Surprise.Clause?7.18f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
             var samples=new float[(int)(duration*Hz)];
             if(id==PunchCue) {
                 Note(samples,0,103,.19f,.48f,1);
@@ -155,6 +155,16 @@ namespace Sillyeok
                     Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
                 }
                 Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Visitor) {
+                // Park gate chime, a squeaky hinge, then a short answer.
+                Note(samples,0,988,.26f,.24f,2);
+                Note(samples,.13f,784,.45f,.25f,2);
+                Note(samples,.30f,156,.14f,.26f,1);
+                for(int i=0;i<5;i++) Note(samples,.4f+i*.04f,620+i*i*39,.072f,.073f);
+                Note(samples,.82f,523,.24f,.19f);
+                Note(samples,1.03f,659,.26f,.19f);
+                Note(samples,1.23f,784,.49f,.15f,2);
+                Note(samples,1.32f,1046,.68f,.19f,2);
             } else if(cue==Surprise.Clause) {
                 // The front desk flips six folders and lands its seal at
                 // tick 29. The park employee hears the reply at tick 67.
