@@ -204,6 +204,16 @@ namespace Sillyeok
             }
         }
 
+        void CheckExpeditionOdds()
+        {
+            var chances=ActionOdds.ForTeam(game.Rule);
+            int[] expected={chances.Attack,chances.Misfire,chances.Heal,chances.Gift};
+            for(int i=0;i<4;i++)
+                CheckThat(OddsFaces[i]==expected[i] && OddsValues[i]==ActionOdds.Percent(expected[i])+"%",
+                    "expedition opening odds "+Trip.Key+" column "+i);
+            CheckThat(prediction.Battles>0 && WinGuess()!="…" && WinGuess(true)!="—","expedition estimates ready");
+        }
+
         IEnumerator CheckStreetTrial()
         {
             var end=new WaitForEndOfFrame();
@@ -349,6 +359,7 @@ namespace Sillyeok
                 while(prediction.Battles==0 && Clock<stop) yield return end;
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
+                CheckExpeditionOdds();
                 if(n.Round==0 || n.Boss) {
                     CheckThat(HasTraffic && n.Passes.Length==3,"traffic active "+step);
                     CheckThat(StampAt(n.Leg)==RouteStamp.Here && options.Exists(c=>c.Id=="nightRoute"),"present station "+step);

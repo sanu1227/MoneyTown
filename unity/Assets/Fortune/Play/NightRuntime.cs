@@ -64,6 +64,7 @@ namespace Sillyeok
             }
             if(nightKey!=n.Key) {
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
+                SetChances(game.Rule);
                 nightTask=null; prediction=default; nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.

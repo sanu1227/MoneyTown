@@ -26,7 +26,16 @@ namespace Sillyeok
                 // Freeze interpolation as well as simulation while stepping through the two-tick flight.
                 displayAt=Clock+90;
                 yield return end;
-                for(int step=0;step<300 && game.Phase==Phase.Draw;step++) StepPractice(local);
+                for(int step=0;step<300 && game.Phase==Phase.Draw;step++) {
+                    StepPractice(local);
+                    if(step!=30) continue;
+                    float until=Clock+12;
+                    do { yield return end; }
+                    while((scene==0?openingWins<0:prediction.Battles==0) && Clock<until);
+                    if(scene==0) CheckOdds();
+                    else CheckExpeditionOdds();
+                    Shot("forecast"+scene);
+                }
                 yield return end;
                 CheckThat(game.Picking && !visibleTurn.Preparing && visibleTurn.Position<0,"no target on hand");
                 Shot("pick"+scene);

@@ -119,13 +119,7 @@ namespace Sillyeok
             ui.Words(n.IsStreetTrial?"세 길 통과":"최종 귀가",673,11,168,42,21,Slate);
             ui.Words(WinGuess(true),667,49,180,62,31,Aqua);
             ui.Box(865,19,3,90,Indigo);
-            var odds=ActionOdds.ForTeam(game.Rule);
-            for(int i=0;i<4;i++) {
-                int percent=10*(i==0?odds.Attack:i==1?odds.Misfire:i==2?odds.Heal:odds.Gift);
-                float x=887+i*172;
-                ui.Words(OddsNames[i],x,13,170,42,20,Milk);
-                ui.Words(percent+"%",x,50,170,58,32,OddsPaint[i]);
-            }
+            ChanceColumns(883,9,704,true);
             ui.Badge(326,147,946,74,Ink);
             ui.Badge(337,154,232,60,Sun);
             ui.Words(n.Mission,352,152,200,60,27,Ink);

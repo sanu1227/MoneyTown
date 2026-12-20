@@ -279,6 +279,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==21) {
+                new DuoArt(mesh,r,((Color32)color).a,64,64).ChanceIcon((int)amount);
+                return;
+            }
             if(mode==20) {
                 new DuoArt(mesh,r,((Color32)color).a,64,48).RouteSign((RouteStamp)(int)amount);
                 return;

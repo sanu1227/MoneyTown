@@ -7,8 +7,6 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] OddsNames={"상대 공격","아군 오발","아군 회복","상대 회복"};
-        static readonly int[] OddsPaint={Aqua,0xff737d,0xb0f07d,0xffbe57};
         static int DropSlot(int key)
         {
             if(key==0) return 1;
@@ -81,17 +79,7 @@ namespace Sillyeok
             if(Signing) Button("turnClauses","Y   "+(Unread==1?NextClause():"첫 턴 약관   ·   각 1/"+Unread),1131,150,375,46,Sun,20);
             else if(Scheduled) Button("turnSignals","F9   "+(RemainingShows==1?ShowOdds(1):"첫 턴 특집   ·   각 1/"+RemainingShows),1131,150,375,46,Sun,20);
             else ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
-            var odds=ActionOdds.ForTeam(game.Rule);
-            float bar=756;
-            for(int i=0;i<4;i++) {
-                int percent=10*(i==0?odds.Attack:i==1?odds.Misfire:i==2?odds.Heal:odds.Gift);
-                float width=7.5f*percent;
-                ui.Box(bar,210,width-4,21,OddsPaint[i],3);
-                bar+=width;
-                float x=751+i*192;
-                ui.Words(OddsNames[i],x,246,179,34,21,Milk);
-                ui.Words(percent+"%",x,279,179,55,34,OddsPaint[i]);
-            }
+            ChanceColumns(738,211,784);
             if(nightMore) RevealNotes();
             else if(n.GiftRound) GiftWishes();
             else if(n.Final) FinalBuilds();
