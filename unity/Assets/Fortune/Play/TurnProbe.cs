@@ -187,6 +187,7 @@ namespace Sillyeok
             CheckThat(options.Exists(c=>c.Id=="turnSheetBody" && !c.Active && c.Bounds.yMax<=590) &&
                 options.Exists(c=>c.Id=="turnSheetTitle" && !c.Active),"paper consumes empty-space clicks");
             Shot("turnDetails");
+            yield return CheckPictureNavigation("quick");
             Select("turnRecap"); yield return end;
             CheckThat(!turnJournal.Pinned,"release turn details");
             Select("turnAuto");

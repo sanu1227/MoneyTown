@@ -1,3 +1,4 @@
+using UnityEngine;
 using static Sillyeok.Board;
 
 namespace Sillyeok
@@ -9,17 +10,24 @@ namespace Sillyeok
         bool PeekTurn(TurnState t,TurnReadout readout)
         {
             readout.Totals(out int team,out int foe,out int hits);
-            bool hover=Area("turnRecap",413,87,774,50,!menu && !ReadingNight && !ComicOpen);
-            bool open=(hover || turnJournal.Pinned) && !menu && !ReadingNight && !ComicOpen;
+            bool ready=CanReview;
+            bool hover=Area("turnRecap",413,87,624,50,ready);
+            bool image=Area("turnPhoto",1037,87,150,50,ready);
+            bool picture=turnJournal.Selected>=0;
+            if(!hover) suppressRecap=false;
+            bool open=ready && (turnJournal.Pinned || hover && !suppressRecap ||
+                (focusMouse && recapTurn==t.Id && recapRect.Contains(previousMouse)));
+            recapTurn=-1;
             ui.Box(413,88,774,48,Ink,10,.97f);
-            ui.Box(420,93,140,37,Indigo,7);
-            ui.Words((t.Number-1)+"턴 결과",421,92,138,36,20,Milk);
-            ui.Words("우리 팀  "+Plus(team),567,89,180,43,23,team<0?Coral:Aqua);
-            ui.Box(762,101,2,22,Indigo);
-            ui.Words("적  "+Plus(foe),774,89,144,43,23,foe>0?Coral:Aqua);
-            ui.Words("총 "+hits+"타",931,92,116,37,20,Milk);
-            ui.Box(1051,93,128,37,open?Sun:Indigo,8);
-            ui.Words(turnJournal.Pinned?"고정 해제":open?"내역 고정":"상세 내역",1053,92,124,36,19,open?Ink:Aqua);
+            ui.Box(420,93,172,37,hover?Sun:Indigo,7);
+            string action=turnJournal.Pinned?"닫기":open?"고정":"내역";
+            ui.Words((t.Number-1)+"턴   "+action,425,92,162,36,20,hover?Ink:Milk);
+            ui.Words("우리 팀  "+Plus(team),597,89,168,43,23,team<0?Coral:Aqua);
+            ui.Box(768,101,2,22,Indigo);
+            ui.Words("적  "+Plus(foe),778,89,135,43,23,foe>0?Coral:Aqua);
+            ui.Words("총 "+hits+"타",916,92,115,37,20,Milk);
+            ui.Box(1039,93,139,37,image||picture?Sun:Indigo,8);
+            ui.Words(picture?"전체 내역":"한 타씩  ›",1042,92,133,36,20,image||picture?Ink:ready?Aqua:Slate);
             return open;
         }
 
@@ -62,6 +70,7 @@ namespace Sillyeok
             if(t.FoeChange!=0) info+="    적 "+Plus(t.FoeChange);
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
             if(book.Known<count) info+="    기록 없는 "+(count-book.Known)+"타도 합계에 포함";
+            else info+="    /    누르면 한 타씩";
             // In the arena a click on empty ground stamps the default pose.
             // Swallow clicks on the paper itself, including the ticket title.
             Area("turnSheetTitle",413,137,774,54,false);
@@ -71,13 +80,18 @@ namespace Sillyeok
             int rows=System.Math.Max(cut,count-cut);
             float height=rows*37+16;
             Area("turnSheetBody",left-3,191,width+6,height+6,false);
+            recapTurn=t.Id;
+            recapRect=new Rect(left-3,136,width+6,height+61);
             ui.Box(left-3,191,width+6,height+6,Ink,10);
             ui.Box(left,194,width,height,Indigo,7);
             if(wide) ui.Box(799,202,2,height-16,Aqua,1);
             for(int i=0;i<count;i++) {
                 float x=left+8+(i<cut?0:756),y=202+37*(i<cut?i:i-cut);
-                ui.Box(x,y,740,35,Ink,5,i%2==0?.98f:.65f);
                 var h=book[i];
+                if(h!=null && Area(PictureIds[i],x,y,740,36)) {
+                    ui.Box(x-1,y-1,742,37,Aqua,5);
+                    ui.Box(x+2,y+2,736,31,Ink,5);
+                } else ui.Box(x,y,740,35,Ink,5,i%2==0?.98f:.65f);
                 ui.Words((i+1).ToString(),x+3,y,38,33,18,Slate);
                 if(h==null) {
                     ui.Words("접속 전 기록 없음",x+68,y,540,33,19,Slate);

@@ -109,10 +109,18 @@ namespace Sillyeok
                             Select("turnRecap"); yield return end;
                             CheckThat(turnJournal.Pinned && !PreviewHandOpen,"pinned turn priority");
                             Shot("palm-recap"+reviews);
-                            Select("turnRecap"); yield return end;
+                            if(reviews==0) {
+                                yield return CheckPictureNavigation("road");
+                                Select("turnRecap"); yield return end;
+                            } else {
+                                Select("turnPhoto"); yield return end;
+                                CheckThat(turnJournal.Selected>=0 && !PreviewHandOpen,"inspect before stamp");
+                                Select(TurnButtons[run%4]); yield return end;
+                                CheckThat(game.Turn.Picks[me]==5+run%4 && !StampTurn(7),"stamp below photo");
+                            }
                             reviews++;
                         }
-                        CheckThat(StampTurn(5+(run%4)),"stamp after preview");
+                        if(!game.Turn.Chosen(me)) CheckThat(StampTurn(5+(run%4)),"stamp after preview");
                     }
                     StepPractice(local);
                     turnJournal.Observe(game);

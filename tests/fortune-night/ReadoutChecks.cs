@@ -5,7 +5,7 @@ internal static partial class NightChecks
 {
     static void ReadoutChecks(int rounds)
     {
-        int longTurns=0,most=0,details=0;
+        int longTurns=0,most=0,details=0,reviewed=0,missing=0,resumed=0,holes=0;
         int frames=0,contacts=0,turns=0,early=0,chains=0,recaps=0,aid=0,crates=0;
         for(int size=2;size<=4;size++) {
             var route=new NightRoutes((uint)(size+1948));
@@ -18,7 +18,10 @@ internal static partial class NightChecks
                 var t=s.Turn;
                 var journal=new TurnJournal();
                 var joined=new TurnJournal();
+                var interrupted=new TurnJournal();
                 var trace=new System.Collections.Generic.List<Impact>(20);
+                var before=new (int team,int foe)[20];
+                var after=new (int team,int foe)[20];
                 int team=0,foe=0,owner=-2,prior=-2;
                 for(int tick=0;s.Phase!=Phase.Result;tick++) {
                     Check(tick<100000,"readout run did not finish");
@@ -32,14 +35,60 @@ internal static partial class NightChecks
                             Check(count==trace.Count && journal.Count==count && journal.Known==count && journal.Ticket>0,"every contact survives");
                             joined.Reset(); joined.Observe(s);
                             Check(joined.Count==count && joined.Known==Math.Min(12,count) && joined.Ticket==0,"late join keeps original count");
+                            int first=count-joined.Known;
+                            // A client saw exactly one hit, missed the whole
+                            // middle and returned during the following hand.
+                            interrupted.Observe(s);
+                            Check(interrupted.Count==count && interrupted.Known==Math.Min(13,count) &&
+                                interrupted.Ticket==journal.Ticket && interrupted.Ready(s),"middle loss retains first hit");
+                            int next=Math.Max(1,first);
+                            Check(interrupted.Move(1) && interrupted.Selected==0 &&
+                                interrupted.Move(1) && interrupted.Selected==next &&
+                                interrupted.Move(-1) && interrupted.Selected==0 &&
+                                interrupted.Move(-1) && interrupted.Selected==count-1,"skip both ways around a gap");
+                            Check(!journal.Pinned && journal.Selected==-1 && !joined.Select(-1) && !joined.Select(count) &&
+                                !joined.Move(0) && !joined.Move(int.MinValue),"invalid contact commands");
+                            Check(joined.Move(-1) && joined.Selected==count-1 && joined.Move(1) && joined.Selected==first,
+                                "skip contacts outside the room window");
                             int cut=journal.ColumnBreak();
                             Check(cut<=10 && count-cut<=10 && (count<=10?cut==count:Math.Abs(count-2*cut)<=4),"balanced receipt");
                             if(count>12) longTurns++;
                             most=Math.Max(most,count);
                             for(int i=0;i<count;i++) {
                                 Check(journal[i]==trace[i] && joined[i]==(i<count-12?null:trace[i]),"no invented early contacts");
+                                void CheckHealth(TurnJournal book)
+                                {
+                                    var m=book.Health(i);
+                                    Check((m.TeamBefore,m.FoeBefore)==before[i] && (m.TeamAfter,m.FoeAfter)==after[i],
+                                        "recovered HP "+seed+"/"+t.Number+" #"+i+" "+(m.TeamBefore,m.FoeBefore)+" -> "+(m.TeamAfter,m.FoeAfter)+" wanted "+before[i]+" -> "+after[i]);
+                                    reviewed++;
+                                }
+                                Check(journal.Move(1) && journal.Selected==i && journal.Pinned,"read whole chain");
+                                CheckHealth(journal);
+                                if(i>0 && i<first) {
+                                    Check(interrupted[i]==null && !interrupted.Select(i),"hole became selectable");
+                                    holes++;
+                                } else {
+                                    Check(interrupted.Select(i) && interrupted[i]==trace[i],"interrupted hit identity");
+                                    CheckHealth(interrupted);
+                                    resumed++;
+                                }
+                                if(i<first) {
+                                    Check(!joined.Select(i) && joined.Selected==first,"cannot see a missing entry"); missing++;
+                                } else {
+                                    Check(joined.Select(i) && joined[i].At==journal[i].At,"known after joining");
+                                    CheckHealth(joined);
+                                }
                                 details++;
                             }
+                            journal.BackToList();
+                            Check(journal.Selected==-1 && journal.Pinned && journal.Move(-1) && journal.Selected==count-1,
+                                "back to the list, wrap to the last hit");
+                            interrupted.Reset();
+                            Check(interrupted.Selected<0 && !interrupted.Ready(s) && !interrupted.Pinned &&
+                                interrupted.Known==0 && interrupted.Ticket==0,"clear on leaving room");
+                            joined.Pinned=false;
+                            Check(joined.Selected==-1 && !joined.Pinned,"unpin clears the review");
                             turns++;
                         }
                         trace.Clear();
@@ -51,12 +100,18 @@ internal static partial class NightChecks
                     if(s.Phase==Phase.Fight && t.Step==TurnStep.Acting && s.Streak==0)
                         owner=s.Cause==Technique.Overtime?-2:s.Actor;
                     var old=s.Latest;
+                    if(!s.Picking) Check(!journal.Pinned && journal.Selected==-1 && !journal.Move(1) && !journal.Select(0),
+                        "new hand cleared the old picture");
+                    var hp=(s.Team,s.Enemy);
                     match.Tick();
                     if((s.Phase!=Phase.Fight && s.Phase!=Phase.Replay) ||
                         t.Step!=TurnStep.Acting && t.Step!=TurnStep.Landing) continue;
                     var hit=s.Latest;
                     if(hit!=null && hit!=old) {
                         prior=owner;
+                        before[trace.Count]=hp;
+                        after[trace.Count]=(s.Team,s.Enemy);
+                        if(trace.Count==0) interrupted.Observe(s);
                         trace.Add(hit);
                         contacts++;
                         if(queued!=t.Position) early++;
@@ -90,6 +145,8 @@ internal static partial class NightChecks
             }
         }
         Check(early>0 && turns>0 && recaps>0 && chains>0,"missing coverage");
+        Check(resumed+holes==details && reviewed+missing-resumed==details*2,"late join count and review total");
+        Console.WriteLine($"PICTURES_OK HP={reviewed} missing={missing} recovered={resumed} holes={holes} turns={turns}");
         Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates} entries={details} over12={longTurns} max={most}");
     }
 }

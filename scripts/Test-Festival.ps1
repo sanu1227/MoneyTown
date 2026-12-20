@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Gauges','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Gauges','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -826,6 +826,13 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-recipes','yes')) 'night' 210
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECIPE_OK pages=9 orders=54 bonus=6 '
         if(!$marker) {throw 'Missing recipe coverage'}
+        Write-Output $marker.Line
+        return
+    }
+    if ($Mode -eq 'Pictures') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
+        if(!$marker) {throw 'Missing previous-turn photo checks'}
         Write-Output $marker.Line
         return
     }

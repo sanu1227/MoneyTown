@@ -16,6 +16,7 @@ namespace Sillyeok
         void ToggleHands()
         {
             showHands=!showHands;
+            if(!showHands) turnJournal.Pinned=false;
             PlayerPrefs.SetInt(HandsKey,showHands?1:0);
         }
 

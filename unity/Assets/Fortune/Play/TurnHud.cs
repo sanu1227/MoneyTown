@@ -143,7 +143,8 @@ namespace Sillyeok
                     var cut=t.Cuts[0];
                     Button("turnCut","F5    "+(cut.Turn+1==t.Id?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
                 }
-                if(details) ContactSheet(t);
+                if(details && turnJournal.Selected>=0) ContactPicture(t);
+                else if(details) ContactSheet(t);
                 else if((Signing || Scheduled) && !turnGuide) {
                     bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);

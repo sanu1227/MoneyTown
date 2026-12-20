@@ -1113,6 +1113,7 @@ namespace Sillyeok
                     Arg("masks")=="yes" || Arg("recipes")=="yes") PracticeRate=0;
                 if(Arg("gauges")=="yes") yield return CheckGauges();
                 else if(Arg("streets")=="yes") yield return CheckStreets();
+                else if(Arg("pictures")=="yes") yield return CheckPictures();
                 else if(Arg("hands")=="yes") yield return CheckHands();
                 else if(Arg("finishes")=="yes") yield return CheckFinishes();
                 else if(Arg("highlights")=="yes") yield return CheckHighlights();

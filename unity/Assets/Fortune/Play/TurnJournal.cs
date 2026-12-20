@@ -11,7 +11,48 @@ namespace Sillyeok
         readonly Impact[] contacts=new Impact[Capacity];
         readonly StreetContact[] trail=new StreetContact[Capacity];
         int id=-1,key=-1;
-        internal bool Pinned;
+        // Keep the totals immediately after a hit so a later refill, a missed
+        // network packet or a different turn cannot change that picture.
+        readonly ContactHealth[] marks=new ContactHealth[Capacity];
+        internal readonly struct ContactHealth
+        {
+            public readonly int TeamBefore,TeamAfter,FoeBefore,FoeAfter;
+            public ContactHealth(int team,int foe,int own,int other)
+            {
+                TeamAfter=team; FoeAfter=foe;
+                TeamBefore=team-own; FoeBefore=foe-other;
+            }
+        }
+        bool pinned,selectable;
+        internal bool Pinned {
+            get => pinned;
+            set {
+                pinned=value;
+                if(!value) Selected=-1;
+            }
+        }
+        internal int Selected { get; private set; }=-1;
+        internal bool Ready(Frame frame) => selectable && Known>0 && frame.Picking &&
+            id==frame.Turn.Id-1 && key==frame.RoundKey;
+        internal ContactHealth Health(int index) => marks[index];
+        internal bool Select(int index)
+        {
+            if(!selectable || (uint)index>=Count || contacts[index]==null) return false;
+            Pinned=true;
+            Selected=index;
+            return true;
+        }
+        internal bool Move(int delta)
+        {
+            if((delta!=1 && delta!=-1) || !selectable || Known==0) return false;
+            int index=Selected>=0?Selected:delta==1?-1:Count;
+            for(int i=0;i<Count;i++) {
+                index=(index+delta+Count)%Count;
+                if(Select(index)) return true;
+            }
+            return false;
+        }
+        internal void BackToList() => Selected=-1;
         internal int Count { get; private set; }
         internal int Known { get; private set; }
         internal int Ticket { get; private set; }
@@ -37,6 +78,7 @@ namespace Sillyeok
         {
             if(id<0) return;
             Pinned=false;
+            selectable=false;
             id=key=-1;
             Ticket=Count=Known=0;
             Array.Clear(contacts,0,Capacity);
@@ -58,15 +100,22 @@ namespace Sillyeok
             if(id!=current || key!=frame.RoundKey || total<Count) Reset();
             id=current;
             key=frame.RoundKey;
+            selectable=t.Picking;
+            if(!selectable) Pinned=false;
             if(t.Stub>0) Ticket=t.Stub;
             if(Count==total || (uint)total>Capacity) return;
 
             bool street=frame.Night!=null && !frame.Night.Boss;
             int start=frame.Hits.Count-total;
-            for(int i=Math.Max(Count,-start);i<total;i++) {
+            // A single room update can include several new hits. Undo
+            // only this fresh suffix, never a gap before the first known hit.
+            int team=frame.Team,foe=frame.Enemy;
+            for(int i=total-1;i>=Math.Max(Count,-start);i--) {
                 int index=i+start;
-                contacts[i]=frame.Hits[index];
+                var hit=contacts[i]=frame.Hits[index];
                 if(street) trail[i]=frame.Night.Pack.Trail[index];
+                var m=marks[i]=new ContactHealth(team,foe,HitBeat.TeamDelta(frame,hit),hit.To<0?hit.Delta:0);
+                team=m.TeamBefore; foe=m.FoeBefore;
                 Known++;
             }
             Count=total;

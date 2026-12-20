@@ -22,6 +22,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 누가 막차를 치료했어? | **N → 원정 결산 → 1~4**로 [직원별 활약과 사고](docs/fortune-expedition.md#직원별-명장면)를 비교한다. **Q / E**로 항목을 바꾸고 **P**로 [두 컷 사진](docs/art-concepts/play/night-peak-print.png)을 저장한다. |
 | 팔찌 하나로 주말 출근 | **F2 → P → 같은 팔찌**에서 [선물 리본](docs/fortune-ribbons.md)을 풀어 보자. 같은 친구가 보낸 팔찌로 유급 휴가와 주말 출근이 각각 0.01%로 갈린다. |
 | 동전이 서면 누가 맞을까 | **F2 → L → 특별 주문**에서 [동전 세우기](docs/fortune-expedition.md#비밀-메뉴)를 양쪽으로 돌려 보자. 적 피해 16과 우리 팀 피해 16은 각각 발동당 1/128이다. |
+| 분명 맞았는데 왜 체력이 늘었지? | 다음 카드를 고를 때 **[한 타씩](docs/fortune-turns.md#지난-턴을-한-타씩)**을 누른다. [먼저 받은 회복 3과 피해 2](docs/art-concepts/play/turn-photo-aid.png)를 확인하고 `[` 또는 `]`로 옆 장면을 본다. |
 | 다음에 누가 뭘 쓸까 | 원정에서 카드를 고를 때 화면 아래 **친구 초상화**에 마우스를 올리면 [손패와 확률](docs/fortune-turns.md#다음-손패)이 보인다. 내 패는 **왼쪽 Shift**를 누르고 있어도 보인다. |
 | 보스까지 단골이라니 | **F2 → D → 교환과 대박**. [2+1 사은품](docs/fortune-expedition.md#21-사은품)을 연 보리가 [보스를 쓰러뜨리거나](docs/art-concepts/play/night-bonus-sellout.png) [전액 환불해 준다](docs/art-concepts/play/night-bonus-refund.png). 각각 개봉당 0.001%다. |
 | 오늘은 뭐가 터질까 | **F2 → R**로 773편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
