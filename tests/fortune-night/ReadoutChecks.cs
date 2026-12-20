@@ -61,6 +61,8 @@ internal static partial class NightChecks
             }
             book.Pinned=false;
         }
+        BanterChecks();
+        int spoken=0,groups=0;
         int longTurns=0,most=0,details=0,reviewed=0,missing=0,resumed=0,holes=0;
         int frames=0,contacts=0,turns=0,early=0,chains=0,recaps=0,aid=0,crates=0;
         for(int size=2;size<=4;size++) {
@@ -73,6 +75,7 @@ internal static partial class NightChecks
                 var s=match.State;
                 var t=s.Turn;
                 var journal=new TurnJournal();
+                int promise=0;
                 var joined=new TurnJournal();
                 var interrupted=new TurnJournal();
                 var trace=new System.Collections.Generic.List<Impact>(20);
@@ -137,6 +140,10 @@ internal static partial class NightChecks
                                 }
                                 details++;
                             }
+                            Check(journal.Unison==promise && (journal.Reply!=null)==(promise>0),"group on complete turn");
+                            Check(joined.Reply==null && interrupted.Unison==promise && (interrupted.Reply!=null)==(promise>0 && interrupted.Known==count),
+                                "partial turns skip the group line");
+                            if(promise>0) groups++;
                             CheckFriends(journal,size);
                             CheckFriends(joined,size);
                             CheckFriends(interrupted,size);
@@ -154,7 +161,12 @@ internal static partial class NightChecks
                         trace.Clear();
                         team=s.Team; foe=s.Enemy;
                         owner=prior=-2;
-                        for(int seat=0;seat<size;seat++) Check(match.Stamp(seat,t.Id,5+seat),"stamp");
+                        promise=(t.Id+run)%3==0?0:5+(t.Id+run)%4;
+                        for(int seat=0;seat<size;seat++) {
+                            Check(match.Stamp(seat,t.Id,promise==0?5+seat:promise),"stamp");
+                            Check(TurnBanter.Line(t,seat)==null && TurnBanter.Together(t)==0,"keep pending choices private");
+                            spoken++;
+                        }
                     }
                     int queued=t.Position;
                     if(s.Phase==Phase.Fight && t.Step==TurnStep.Acting && s.Streak==0)
@@ -208,6 +220,8 @@ internal static partial class NightChecks
         Check(early>0 && turns>0 && recaps>0 && chains>0,"missing coverage");
         Check(resumed+holes==details && reviewed+missing-resumed==details*2,"late join count and review total");
         Check(followed>0 && skips>0 && shared>0 && mine>0,"reviewable roles");
+        Check(groups>0 && groups<turns,"both group and individual replies");
+        Console.WriteLine($"SPOKEN_OK lines={spoken} groups={groups} turns={turns}");
         Console.WriteLine($"FRIENDS_OK related={followed} skipped={skips} partner={shared} self={mine}");
         Console.WriteLine($"PICTURES_OK HP={reviewed} missing={missing} recovered={resumed} holes={holes} turns={turns}");
         Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates} entries={details} over12={longTurns} max={most}");

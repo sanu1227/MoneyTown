@@ -133,11 +133,74 @@ namespace Sillyeok
 
         // Find real contacts, including a full twenty-hit turn. Show only
         // hands after combat. The game never receives an injected impact.
+        IEnumerator CheckBanter()
+        {
+            var end=new WaitForEndOfFrame();
+            int lines=0,answers=0,groups=0;
+            var guide=new NightRoutes(9090);
+            for(int count=2;count<=4;count++) for(int pick=5;pick<=9;pick++) {
+                var seats=count==2?new[]{0,1}:count==3?new[]{1,2,3}:new[]{0,1,2,3};
+                bool split=pick==9;
+                bool night=pick==7 || count==3;
+                uint seed=(uint)(590+count*10+pick);
+                var match=night?Match.ForNight(seed,seats,guide.Next(),31).WithTurns(true):new Match(seed,seats).WithTurns(true);
+                game=match.State;
+                me=count-1; nightMode=night;
+                Go(Page.Game);
+                displayAt=Clock+180;
+                int guard=10000;
+                var book=turnJournal;
+                book.Reset();
+                var turn=game.Turn;
+                while(!game.Picking && --guard>0) match.Tick();
+                CheckThat(guard>0,"start test hand");
+                for(int i=0;i<count;i++) CheckThat(match.Stamp(i,turn.Id,split?5+i%2:pick),"banter picks");
+                match.Tick();
+                while(turn.Step!=TurnStep.Showing && --guard>0) match.Tick();
+                CheckThat(guard>0,"show all picks");
+                yield return end;
+                var set=new HashSet<string>();
+                for(int i=0;i<count;i++) {
+                    var label=seatBoasts[i];
+                    string expected="“"+TurnBanter.Line(turn,i)+"”";
+                    CheckStripLabel(label,expected);
+                    CheckThat(set.Add(expected),"unique line "+pick);
+                    lines++;
+                }
+                CheckThat(groupResult==null && book.Reply==null,"wait for actual contacts");
+                if(count==4) Shot("banter-pick"+pick);
+                while(!game.Picking && game.Phase==Phase.Fight && --guard>0) {
+                    match.Tick();
+                    book.Observe(game);
+                }
+                CheckThat(guard>0 && game.Picking && book.Known==book.Count,"complete first hand "+count+"/"+pick);
+                yield return end;
+                CheckThat(book.Ready(game) && (book.Reply==null)==split,"genuine chorus");
+                if(split) {
+                    CheckThat(groupResult==null,"no group on two different promises");
+                    continue;
+                }
+                groups++;
+                CheckStripLabel(groupResult,"“"+Outtake.Boasts[pick-5]+"”    →    "+book.Reply);
+                if(count==4) Shot("banter-answer"+pick);
+                Select("turnRecap"); yield return end;
+                CheckThat(book.Pinned && groupResult==null,"ledger has priority");
+                Select("turnRecap"); yield return end;
+                showHands=false; yield return end;
+                CheckThat(groupResult==null,"match hand setting");
+                showHands=true; yield return end;
+                CheckThat(groupResult!=null && turn.Ready==0,"answer returns without stamping");
+                answers++;
+            }
+            Debug.Log("FESTIVAL_BANTER_OK hands=15 lines="+lines+" groups="+groups+" answers="+answers);
+        }
+
         IEnumerator CheckPictures()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2;
+            yield return CheckBanter();
             var route=new NightRoutes(1952);
             var shown=new HashSet<string>();
             var book=turnJournal;

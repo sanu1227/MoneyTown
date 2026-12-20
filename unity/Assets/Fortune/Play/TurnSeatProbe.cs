@@ -11,10 +11,14 @@ namespace Sillyeok
         readonly Text[] seatNames=new Text[4],seatRates=new Text[4];
         readonly Text[,] seatAmounts=new Text[4,2];
         readonly int[,] seatDraws=new int[4,3];
+        readonly Text[] seatBoasts=new Text[4];
+        Text groupResult;
         int stripChecks,stripHands,stripSides,stripBoth,stripRateMask;
 
         void ClearStripSamples()
         {
+            groupResult=null;
+            System.Array.Clear(seatBoasts,0,seatBoasts.Length);
             System.Array.Clear(seatNames,0,seatNames.Length);
             System.Array.Clear(seatRates,0,seatRates.Length);
             System.Array.Clear(seatAmounts,0,seatAmounts.Length);

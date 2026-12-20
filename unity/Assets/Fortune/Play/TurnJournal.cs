@@ -11,6 +11,8 @@ namespace Sillyeok
         readonly Impact[] contacts=new Impact[Capacity];
         readonly StreetContact[] trail=new StreetContact[Capacity];
         int id=-1,key=-1;
+        internal int Unison { get; private set; }
+        internal string Reply { get; private set; }
         // Keep the totals immediately after a hit so a later refill, a missed
         // network packet or a different turn cannot change that picture.
         readonly ContactHealth[] marks=new ContactHealth[Capacity];
@@ -121,7 +123,8 @@ namespace Sillyeok
             Pinned=false;
             selectable=false;
             id=key=-1;
-            Ticket=Count=Known=0;
+            Unison=Ticket=Count=Known=0;
+            Reply=null;
             Array.Clear(contacts,0,Capacity);
             Array.Clear(trail,0,Capacity);
         }
@@ -142,10 +145,20 @@ namespace Sillyeok
             id=current;
             key=frame.RoundKey;
             selectable=t.Picking;
-            if(!selectable) Pinned=false;
+            if(!selectable) {
+                Pinned=false;
+                Unison=TurnBanter.Together(t);
+                Reply=null;
+            }
             if(t.Stub>0) Ticket=t.Stub;
-            if(Count==total || (uint)total>Capacity) return;
+            if((uint)total>Capacity) return;
+            if(Count!=total) Append(frame,total);
+            if(selectable && Unison!=0 && Reply==null)
+                Reply=TurnBanter.Result(this,Unison);
+        }
 
+        void Append(Frame frame,int total)
+        {
             bool street=frame.Night!=null && !frame.Night.Boss;
             int start=frame.Hits.Count-total;
             // A single room update can include several new hits. Undo

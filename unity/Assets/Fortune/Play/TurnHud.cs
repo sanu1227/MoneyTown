@@ -158,6 +158,16 @@ namespace Sillyeok
                     BandHint();
                 } else if(HasCarry && !turnGuide && Trip.CanDeliver && t.Number==1) {
                     CarryNotice();
+                } else if(!turnGuide && showHands && turnJournal.Reply!=null && turnJournal.Ready(s)) {
+                    var book=turnJournal;
+                    ui.Box(403,147,792,46,Ink,10,.96f);
+                    ui.Box(411,152,112,36,Aqua,7);
+                    ui.Words(s.Count+"인 합창",416,151,102,36,20,Ink);
+                    ui.Words("“"+Outtake.Boasts[book.Unison-5]+"”    →    "+book.Reply,
+                        529,146,646,45,22,Sun);
+#if FESTIVAL_PROBE
+                    groupResult=ui.LastDropText;
+#endif
                 } else if(t.CutCount>0 && t.Cuts[0].Turn+1==t.Id && t.Cuts[0].Irony && !turnGuide) {
                     var cut=t.Cuts[0];
                     ui.Box(403,147,792,46,Ink,10,.93f);

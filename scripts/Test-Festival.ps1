@@ -892,6 +892,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
         if(!$marker) {throw 'Missing previous-turn photo checks'}
+        $banter=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BANTER_OK hands=15 lines=45 groups=12 answers=12'
+        if(!$banter) { throw 'Missing group claims and replies' }
+        Write-Output $banter.Line
         foreach($scene in 'pair','three','quick','road','full','late') {
             $friends=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_FRIEND_PICTURES_OK $scene people="
             if(!$friends) {throw "Missing friend photo checks for $scene"}

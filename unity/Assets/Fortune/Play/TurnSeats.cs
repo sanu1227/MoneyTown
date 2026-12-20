@@ -68,9 +68,13 @@ namespace Sillyeok
             }
             if(receipt) SeatTotals(left,width,i,ally,foe,count,hot,status!="");
             else {
+                var boast=assist?null:TurnBanter.Line(t,i);
                 string line=assist?owner+"에 합류":t.Picking?Roster.Seals[game.Players[i].LastSeal]:
-                    t.Expanded?"“"+Outtake.Boasts[t.Picks[i]-5]+"”":live?"공개 중":"순서 대기";
+                    boast!=null?"“"+boast+"”":live?"공개 중":"순서 대기";
                 ui.Words(line,left,840,width,status!=""?27:45,21,hot?Indigo:live?Aqua:Slate,Left);
+#if FESTIVAL_PROBE
+                if(boast!=null) seatBoasts[i]=ui.LastDropText;
+#endif
             }
             if(status!="") ui.Words(status,left,867,width,27,18,hot?Indigo:duet?Sun:Slate,Left);
         }
