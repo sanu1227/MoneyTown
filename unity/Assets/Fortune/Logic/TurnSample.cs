@@ -157,6 +157,28 @@ namespace Sillyeok
             new Stop(903732,2,4,0), new Stop(903560,28,8,0),
             new Stop(905084,16,9,3), new Stop(903923,19,5,1)
         };
+        static readonly Stop[] TapeScenes={
+            // 발사반
+            new Stop(839695,4,4,0), new Stop(841242,1,6,1),
+            new Stop(831826,5,3,1), new Stop(841612,1,4,1),
+            new Stop(837511,0,4,2), new Stop(845057,6,4,2), new Stop(836702,1,6,2),
+            new Stop(836008,7,3,0), new Stop(832549,8,3,3), new Stop(831500,9,3,2),
+            // 구호반
+            new Stop(836156,5,1,0), new Stop(837483,2,5,3),
+            new Stop(836803,2,5,1), new Stop(835755,4,3,1),
+            new Stop(833695,4,3,3), new Stop(845750,9,4,1), new Stop(833464,3,4,3),
+            new Stop(844431,0,3,2), new Stop(842238,7,3,3), new Stop(833115,4,2,3),
+            // 공연반
+            new Stop(830836,5,1,0), new Stop(845555,4,2,0),
+            new Stop(832041,0,4,1), new Stop(844097,6,3,1),
+            new Stop(831265,4,3,2), new Stop(840336,5,4,2), new Stop(834300,9,9,3),
+            new Stop(840578,7,5,2), new Stop(841539,8,4,3), new Stop(836440,9,5,3),
+            // 배달반
+            new Stop(834087,6,6,0), new Stop(839664,3,1,0),
+            new Stop(835240,9,9,1), new Stop(844004,3,9,3),
+            new Stop(841235,4,3,2), new Stop(839535,4,1,2), new Stop(836369,8,4,0),
+            new Stop(835529,8,4,3), new Stop(838982,1,5,3), new Stop(835427,6,4,2),
+        };
         public static int BandLevel(int scene) => Math.Min(NightBand.Inferno,1+scene/2);
         public static int MixStart => Count+Attractions.Length;
         public static int SignalStart => MixStart+Showcases.Length;
@@ -164,18 +186,30 @@ namespace Sillyeok
         public static int RoadStart => CarryStart+Parcels.Length;
         public static int ClauseStart => RoadStart+Trucks.Length;
         public static int BandStart => ClauseStart+Agreements.Length;
-        public static int Total => BandStart+Armbands.Length;
+        public static int TapeStart => BandStart+Armbands.Length;
+        public static int Total => TapeStart+TapeScenes.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
         public bool Parcel => Index>=CarryStart && Index<RoadStart;
         public bool Road => Index>=RoadStart && Index<ClauseStart;
         public bool Clause => Index>=ClauseStart && Index<BandStart;
-        public bool Band => Index>=BandStart;
+        public bool Band => Index>=BandStart && Index<TapeStart;
+        public bool Tape => Index>=TapeStart;
+        public Impact TapeHit {
+            get {
+                if(!Tape) return null;
+                var hits=State.Hits;
+                for(int i=hits.Count-1;i>=0;i--)
+                    if(hits[i].Tape>0 && hits[i].From==Employee) return hits[i];
+                return null;
+            }
+        }
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
+        static Stop Scene(int index) => index>=TapeStart?TapeScenes[index-TapeStart]:
+            index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
         public static int Count => Scenes.Length;
@@ -206,7 +240,7 @@ namespace Sillyeok
             Round=sample.LastBoss?
                 PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause,tape:false):
                 PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,Band?BandLevel(index-BandStart):0,
-                    carry:Parcel || Road || Clause || Band,traffic:Road || Clause || Band,tape:false);
+                    carry:Parcel || Road || Clause || Band || Tape,traffic:Road || Clause || Band || Tape,tape:Tape);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {

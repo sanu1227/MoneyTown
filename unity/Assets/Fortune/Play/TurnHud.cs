@@ -38,7 +38,11 @@ namespace Sillyeok
                     // This preserves the perspective gap at smaller heights.
                     bool front=game.Players[i].Y>575;
                     float sign=StreetMap.Reversed(Trip)?-1:1;
-                    f.Ground.x+=amount*sign*(front?41:-26);
+                    // Wave spawns bracket a gap centered on 759 or 841, not
+                    // 800. Recenter the entire party so their spacing survives
+                    // a full 33 px of enemy sway on the close flank.
+                    float center=Trip.Goal==StreetGoal.Waves?(Trip.Zone%2==0?-51:31):0;
+                    f.Ground.x+=amount*(center+sign*(front?41:-26));
                     if(!front) f.Ground.y+=15*amount;
                 }
                 if(amount>.8f && feedback>0 && !menu && !turnGuide) {

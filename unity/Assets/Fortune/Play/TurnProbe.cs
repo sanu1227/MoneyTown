@@ -280,10 +280,17 @@ namespace Sillyeok
             Select("turnFilm"); yield return end;
             Shot("cinema");
             int floors=0;
-            int checkedStrips=0;
+            int checkedStrips=0,tapeHits=0,tapeClips=0;
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
             CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
             for(int index=0;index<TurnSample.Total;index++) {
+                int tape=index-TurnSample.TapeStart;
+                if(tape==0) { Select("turnFilmTape"); yield return end; }
+                if(tape>=0 && tape%10==0) {
+                    Select("turnFilmArea"+tape/10); yield return end;
+                    CheckThat(tapeList && district==tape/10 && options[4].Id=="turnFilmPick"+index,"tape pages "+tape);
+                    Shot("tapePage"+district);
+                }
                 if(index==TurnSample.BandStart) { Select("turnFilmBands"); yield return end; Shot("bands"); }
                 int signed=index-TurnSample.ClauseStart;
                 int road=index-TurnSample.RoadStart;
@@ -338,9 +345,15 @@ namespace Sillyeok
                         var other=cast[BossSlot+enemy];
                         Vector2 d=hero.Chest-other.Chest;
                         CheckThat(Mathf.Abs(d.x)>=.38f*(hero.Size+other.Size) ||
-                            Mathf.Abs(d.y)>=.36f*(hero.Size+other.Size),"crowded scene "+index+" seat "+j);
+                            Mathf.Abs(d.y)>=.36f*(hero.Size+other.Size),"crowded scene "+index+" seat "+j+" unit "+enemy+" delta "+d);
+                        if(Trip.Goal==StreetGoal.Waves) {
+                            StreetMap.Position(Trip,enemy,out int center,out _);
+                            CheckThat(Mathf.Abs(hero.Ground.x-center)-33>=.38f*(hero.Size+other.Size),
+                                "wave path "+index+" seat "+j+" unit "+enemy);
+                        }
                     }
                 }
+                if(index==TurnSample.TapeStart+17) Shot("tapeWave");
                 if(index==6 || index==12) feedback=0;
                 if(index==7 || index==13) feedback=2;
                 if(sample.Road) feedback=road==6?0:road==7?1:2;
@@ -370,6 +383,14 @@ namespace Sillyeok
                         yield return end;
                         Shot("floor"+floor);
                         floors|=1<<floor;
+                    }
+                    if(sample.Tape && sample.TapeHit!=null && game.Now-sample.TapeHit.At==5) {
+                        yield return end;
+                        var item=sample.TapeHit;
+                        CheckThat(item.From==sample.Employee && NightTape.Clip(NightTape.Id(item.Tape),TapeResult(item))==tape,
+                            "spliced contact "+tape);
+                        tapeHits++;
+                        if(tape==8 || tape==11 || tape==19 || tape==26 || tape==38) Shot("tapeShow"+tape);
                     }
                     if(sample.Mix && Trip.Mixing(game) && sample.Employee==Trip.MixBy) {
                         int age=game.Now-Trip.MixAt;
@@ -589,7 +610,18 @@ namespace Sillyeok
                 if(sample.Band) {
                     CheckThat(Trip.Band.Used && game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Foreman,"band strip "+index);
                 }
+                if(sample.Tape) {
+                    var item=sample.TapeHit;
+                    CheckThat(item!=null && item.At>began && item.Raw+TapeChange(item)==item.Delta &&
+                        TapeLines.Length==NightTape.Clips && Trip.Taped && !Trip.Scored,"clean tape result "+tape);
+                    if(tape%5==0 || tape==8 || tape==11 || tape==19 || tape==26 || tape==29 || tape==39) Shot("tapeTicket"+tape);
+                    tapeClips++;
+                }
                 if(index==TurnSample.Total-1) {
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.TapeStart && game.Picking && sample.Tape && district==0,"wrap tape");
+                }
+                if(index==TurnSample.TapeStart-1) {
                     Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.BandStart && game.Picking && sample.Band,"wrap armbands");
                 }
@@ -651,7 +683,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CLAUSES_OK scenes="+agreements+" contacts="+stamped+" sounds="+stampsPlayed);
             cueCounts=null;
             CheckThat(horns==90 && passed==90 && bends==17,"crossings "+horns+"/"+passed+"/"+bends);
-            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels+" roads="+passed);
+            CheckThat(tapeHits==NightTape.Clips && tapeClips==tapeHits,"all forty tape shows "+tapeHits+"/"+tapeClips);
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels+" roads="+passed+" tapes="+tapeClips);
         }
     }
 }

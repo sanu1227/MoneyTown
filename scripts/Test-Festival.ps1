@@ -399,7 +399,7 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=327 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=367 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {

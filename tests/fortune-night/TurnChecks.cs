@@ -164,7 +164,8 @@ internal static partial class NightChecks
         Check(TurnSample.Count==TurnTable.Rare+NightCatalog.Zone.Length*2+BlackTicket.Count+GoldTicket.Count,"all replays");
         Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
             TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.ClauseStart==TurnSample.RoadStart+90 &&
-            TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.Total==TurnSample.BandStart+12,"all boarding scenes");
+            TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
+            TurnSample.Total==TurnSample.TapeStart+NightTape.Clips,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -209,6 +210,13 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Tape) {
+                    var hit=sample.TapeHit;
+                    Check(hit!=null && hit.At>opened && hit.From==sample.Employee && s.Night.Taped && !s.Night.Scored &&
+                        hit.Raw+NightTape.Change(hit.Tape,hit.Raw,hit.Original)==hit.Delta &&
+                        NightTape.Clip(NightTape.Id(hit.Tape),NightTape.Outcome(NightTape.Read(hit.Tape)))==i-TurnSample.TapeStart,
+                        "matching tape roll "+i);
                 }
                 if(sample.Band) {
                     var b=s.Night.Band;
