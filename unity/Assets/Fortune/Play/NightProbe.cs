@@ -782,6 +782,7 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(Clock<until && page!=Page.Lost,"expedition entry "+problem);
             }
+            CheckThat(Clock>=noticeUntil && Clock>=closeUntil,"lobby prompts ended before match");
             CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
@@ -834,11 +835,14 @@ namespace Sillyeok
                 link.Dispose();
                 while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"night disconnect"); }
                 CheckThat(recovery.Queued && room!=null,"night recovery queued");
+                CheckThat(ReturnPlace(room.State).StartsWith("1구간 "),"resume expedition label");
+                Shot("return-place");
                 while(page!=Page.Game) {
                     yield return end;
                     CheckThat(Clock<until,"night rejoin "+problem);
                 }
                 CheckThat(automatic,"keeping auto stamps on return");
+                CheckThat(ReturnPlace(game).StartsWith("1구간 ") && Clock<recoveredUntil,"announce actual step");
                 CheckThat(me==initial && room.Run==1 && Trip.Id==run && recovery.Attempts==1 &&
                     string.Join(".",Trip.Zones)==track && nightMode,"kept seat and route");
                 Shot("rejoined");

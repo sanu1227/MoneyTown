@@ -17,6 +17,13 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
+        static string ReturnPlace(Frame state)
+        {
+            var n=state.Night;
+            if(n==null) return Roster.Rounds[state.Stage];
+            return (n.Leg+1)+"구간 "+(n.Boss?n.Final?"막차":"보스":(n.Round+1)+"길");
+        }
+
         void ReturnPanel()
         {
             bool wait=page==Page.Waiting;
@@ -30,7 +37,7 @@ namespace Sillyeok
             ui.Box(310,315,980,319,Ink,27,.93f);
             ui.Art("Broadcast",0,329,326,298,301);
             ui.Words("마지막으로 받은 소식",672,333,542,53,24,Aqua,TextAnchor.MiddleLeft);
-            ui.Words(p.Name+"   /   "+Roster.Rounds[s.Stage],670,389,530,70,40,White,TextAnchor.MiddleLeft);
+            ui.Words(p.Name+"   /   "+ReturnPlace(s),670,389,530,70,40,White,TextAnchor.MiddleLeft);
             ui.Words(s.Phase==Phase.Result?"경기 종료  ·  결산으로 복귀":"팀 체력  "+s.Team+" / "+s.MaxTeam,
                 674,462,522,48,27,Milk,TextAnchor.MiddleLeft);
             string info=retry?Mathf.Max(1,Mathf.CeilToInt(recovery.Due-Clock))+"초 뒤 자동 복귀":
@@ -52,10 +59,19 @@ namespace Sillyeok
         void RoomStatus()
         {
             if(!network || room==null || page!=Page.Game || menu || albumOpen || film!=null ||
-                inspecting || game.Phase!=Phase.Fight || (!SlowRoom && Clock>=recoveredUntil)) return;
-            ui.Badge(552,156,496,49,Ink);
-            ui.Words(SlowRoom?"중계가 늦어지고 있어…":"다시 연결됐어!    "+Roster.Rounds[game.Stage]+" 진행 중",
-                571,155,458,48,23,SlowRoom?Sun:Aqua);
+                inspecting || turnGuide || ReadingNight || game.Phase!=Phase.Fight ||
+                (!SlowRoom && Clock>=recoveredUntil)) return;
+            // Leave the central hit, incident and turn banners readable.
+            bool belowCut=game.Picking && game.Turn.CutCount>0;
+            float y=belowCut?200:133;
+            int ink=SlowRoom?Sun:Aqua;
+            ui.Badge(23,y,353,47,Ink,9);
+            for(int i=0;i<3;i++) {
+                float h=11+i*8;
+                ui.Box(42+i*10,y+36-h,7,h,SlowRoom && i>0?Indigo:ink,1);
+            }
+            ui.Words(SlowRoom?"중계가 늦어지고 있어…":"다시 연결됨   /   "+ReturnPlace(game),
+                79,y-1,279,47,21,ink);
         }
     }
 }

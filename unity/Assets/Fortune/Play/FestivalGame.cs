@@ -81,6 +81,9 @@ namespace Sillyeok
             DropNews();
             photoFile=printError=null;
             ClearScreening();
+            // A ready prompt or a confirmation to close a room belongs to
+            // that lobby / match only. A reconnect has its own status line.
+            if(next==Page.Game || next==Page.Lobby) noticeUntil=closeUntil=0;
             page=next;
             shiftOpen=false;
             ClearTurns();
