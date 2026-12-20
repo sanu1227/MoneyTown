@@ -8,6 +8,23 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        static int CountPassTitles()
+        {
+            var all=NightStamps.Blank();
+            var d=all.Discoveries;
+            for(int i=0;i<NightFindings.MenuPages;i++) {
+                d.SelfMenus[i]=i==0?6:1;
+                d.PeerMenus[i]=i==0?59:62;
+            }
+            int seen=0;
+            for(int i=0;i<NightStamps.Titles;i++) {
+                all.Title=i+1;
+                int dish=PassMenu(all);
+                if(i<24?dish==-1:i==24?dish==1:i==25?dish==0:i==26?dish==1:i==27?dish==0:
+                    dish>=0 && dish/NightFindings.MenuPageSize==i-28) seen++;
+            }
+            return seen;
+        }
         IEnumerator CheckStampUpgrade(string step)
         {
             PracticeRate=0;
@@ -34,7 +51,7 @@ namespace Sillyeok
                         var match=Match.ForNight(seed,new[]{0,1,2,3},route,31).WithTurns(false,i);
                         var s=match.State;
                         while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
-                        if(!s.Won) continue;
+                        if(!s.Won || i==Shift.Count-1 && !Stamps.Unlocked(24) && (s.Night.PaidMenus&(1<<2))==0) continue;
                         CheckThat(journal.Settle(s,2) && !journal.Settle(s,2),"write "+i);
                         if(i==0) CheckThat(File.ReadAllText(path+".bak")==legacy,"untouched v1 backup");
                         found=true; break;
@@ -121,7 +138,16 @@ namespace Sillyeok
                     if(i%12==0) { Select("nightSealJob"+i/12); yield return end; }
                     Select("nightIndex"+i); yield return end;
                 }
-                CheckThat(Stamps.Unlocked(20) && journalItem==23,"new title conditions");
+                CheckThat(Stamps.Unlocked(20) && Stamps.Unlocked(24) && journalItem==35,"new title conditions");
+                Select("nightIndex24"); yield return end;
+                Select("nightSealWear"); yield return end;
+                CheckThat(Stamps.Title==25 && Discoveries.MenuCount>0 && Discoveries.Ordered(PassMenu(Stamps),true),
+                    "first personal menu and printed ingredients");
+                Shot("pass-menu-title");
+                CheckThat(CountPassTitles()==NightStamps.Titles,"all earned passes have matching ingredients");
+                Select("nightSealPrint"); yield return end;
+                CheckThat(stampFile!=null && File.Exists(Path.Combine(PrintDirectory,stampFile)),"menu card printed");
+                Select("nightSealJob1"); yield return end;
                 Select("nightIndex20"); yield return end;
                 Select("nightSealWear"); yield return end;
                 CheckThat(Stamps.Title==21,"first personal habit title");
@@ -130,9 +156,13 @@ namespace Sillyeok
                 int discoveries=Discoveries.Count,checkedItems=0;
                 CheckThat(Discoveries.HabitCount>0 && Discoveries.GuestCount>0 && Discoveries.TapeCount>0,
                     "recorded all types "+discoveries);
-                for(int kind=0;kind<3;kind++) {
+                for(int kind=0;kind<DiscoveryTabs.Length;kind++) {
                     Select("nightFindTab"+kind); yield return end;
-                    for(int i=0;i<DiscoveryPage.Count;i++) {
+                    if(kind==3) {
+                        CheckThat(Discoveries.Saw(3,journalItem),"first known dish");
+                        Shot("pass-menu");
+                    }
+                    for(int i=0;i<CollectibleCount(kind);i++) {
                         if(i%DiscoveryPage.PerPage==0) {
                             Select("nightFindRow"+i/DiscoveryPage.PerPage); yield return end;
                         }
@@ -158,6 +188,20 @@ namespace Sillyeok
                 CheckThat(checkedItems==NightFindings.Total,"all finding buttons");
                 Debug.Log("FESTIVAL_FIND_OK entries="+checkedItems+" stamps="+discoveries+" titles="+NightStamps.Titles);
                 Select("nightFindTitle"); yield return end;
+                CheckThat(journalPage==4 && journalItem==28,"menu title button");
+                // Continue from the 48th recorded menu. The six comparison
+                // scenes belong only to F2, so wrap to the first dish.
+                OpenDiscoveries(3,47); yield return end;
+                Select("nightFindStart"); yield return end;
+                Select("turnHit"); limit=720;
+                while(!SampleFinished && --limit>0) local.Tick();
+                yield return end;
+                Select("turnFilmNext"); yield return end;
+                CheckThat(sample.Index==TurnSample.MenuStart,"menu book wraps without hidden entries");
+                Select("turnFilmList"); yield return end;
+                CheckThat(journalTab==7 && journalPage==3 && journalItem==0 && Discoveries.Count==discoveries,"wrapped menu book");
+                Select("nightFindTab2"); yield return end;
+                Select("nightFindTitle"); yield return end;
                 CheckThat(journalPage==4 && journalItem==20,"habit title button");
                 Select("nightIndex12"); yield return end;
                 Select("nightSealWear"); yield return end;
@@ -181,7 +225,14 @@ namespace Sillyeok
             } else {
                 CheckThat(Notes.Completed==18 && Notes.Escaped==15 && Stamps.ClearedShifts==6 &&
                     Notes.Shifts==108 && Stamps.AllTrips==6,"reload trip count");
-                if(step=="legacy3") {
+                if(step=="legacy4") {
+                    string old=File.ReadAllText(path);
+                    CheckThat(Notes.Version==NightBook.Schema && old.Contains("\"Version\":4") &&
+                        Stamps.Title==6 && Discoveries.Visitors==1065297 && Discoveries.Self==12 &&
+                        Discoveries.PeerTape[2]==957 && Discoveries.MenuCount==0 && !journal.SetTitle(25) &&
+                        File.ReadAllText(path)==old && journal.SetTitle(6) && File.ReadAllText(path+".v4.bak")==old,
+                        "v4 original titles and findings, no automatic orders");
+                } else if(step=="legacy3") {
                     string old=File.ReadAllText(path);
                     CheckThat(Notes.Version==NightBook.Schema && old.Contains("\"Version\":3") &&
                         Stamps.Title==6 && Stamps.GearCount>0 && Discoveries.Count==0 && !journal.SetTitle(17) &&
@@ -193,7 +244,7 @@ namespace Sillyeok
                         previous.Contains("\"Version\":2") && journal.SetTitle(6) &&
                         File.ReadAllText(path+".v2.bak")==previous,"keep v2 player bytes");
                 } else if(step=="reopen") {
-                    CheckThat(Stamps.Title==6 && Stamps.GearCount>0 && Discoveries.Count>0 && journal.State==NightFile.Ready && journal.SetPin(1),"persist title and encounters");
+                    CheckThat(Stamps.Title==6 && Stamps.GearCount>0 && Discoveries.MenuCount>0 && Stamps.Unlocked(24) && journal.State==NightFile.Ready && journal.SetPin(1),"persist title and encounters");
                     Shot("pass-reload");
                 } else {
                     CheckThat(step=="recover" && journal.State==NightFile.Backup && Stamps.Title==6,"restore from backup");

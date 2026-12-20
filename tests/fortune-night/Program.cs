@@ -17,6 +17,7 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--menu-book") { CheckMenuReceipts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--recipes") { RecipeRuns(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--recipe-cast") { CastMenus(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--hands") { CheckHandCards(int.Parse(args[1])); return; }
@@ -65,6 +66,7 @@ internal static partial class NightChecks
         Archive();
         StampChecks();
         DiscoveryChecks();
+        CheckMenuReceipts(144);
         CheckGold();
         CheckVisitors(1);
         CheckSignals();

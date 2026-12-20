@@ -73,7 +73,7 @@ namespace Sillyeok
             while(n.Key<key) game.match.NextNightBeat();
             if(n.Key!=key) return null;
             s.Turn?.Reset(s.Count,true);
-            n.PaidVisitors=n.PaidClauses=n.PaidSignals=n.PaidMix=n.PaidGold=n.PaidBlack=n.PaidRanks=n.WorkRanks=0;
+            n.ClearReceipts();
             n.Rehearsal=true;
             n.TriggerCount=0;
             for(int i=0;i<s.Count;i++) {

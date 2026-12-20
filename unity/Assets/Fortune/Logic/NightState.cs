@@ -126,7 +126,7 @@ namespace Sillyeok
             if(Carries) copy.Cases=Array.ConvertAll(Cases,p=>p.Copy());
             if(Bands!=null && Bands.Length!=0) copy.Bands=(BandNote[])Bands.Clone();
             copy.Pack=new NightPack();
-            copy.PaidVisitors=copy.PaidClauses=copy.PaidSignals=copy.PaidMix=copy.PaidGold=copy.PaidBlack=copy.PaidRanks=copy.WorkRanks=0;
+            copy.ClearReceipts();
             copy.Reset();
             return copy;
         }

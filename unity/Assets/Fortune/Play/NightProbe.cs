@@ -681,6 +681,15 @@ namespace Sillyeok
             CheckThat(page==Page.Journal && journalTab==7 && journalPage==latestSection && journalItem==latestEntry &&
                 Discoveries.Saw(journalPage,journalItem),"open a new discovery from the end");
             Shot("newfinds");
+            var visitedFinds=new System.Collections.Generic.HashSet<int>();
+            for(int i=0;i<discoveryGain;i++) {
+                CheckThat(visitedFinds.Add(journalPage*100+journalItem) && Discoveries.Saw(journalPage,journalItem),
+                    "distinct earned finding "+i);
+                if(discoveryGain>1) { Select("nightFindNext"); yield return end; }
+            }
+            CheckThat(journalPage==latestSection && journalItem==latestEntry &&
+                visitedFinds.Count==Discoveries.Count,"new findings cycle");
+            Debug.Log("FESTIVAL_RECENT_OK entries="+discoveryGain+" titles="+titleGain);
             Select("nightBook0"); yield return end;
             Shot("book");
             Select("nightBook3"); yield return end;
@@ -916,6 +925,20 @@ namespace Sillyeok
                 CheckThat(owned==Stamps.MyGear && Stamps.FriendsGear<=seen && Trip.PaidMix==Trip.FiredMix,
                     "own and crew receipts on each device");
                 Debug.Log("FESTIVAL_ONLINE_GEAR_OK mixed="+HasMix+" seats="+(owned+seen)+" recipes="+Stamps.GearCount);
+                int orderCount=0;
+                for(int id=0;id<NightRecipe.Count;id++) {
+                    bool mine=false,theirs=false;
+                    if(Trip.Scored && Trip.Recipes) for(int i=0;i<people;i++) {
+                        if((Trip.FiredMenus&(1<<i))==0 || NightRecipe.Id(Trip.Kits[i])!=id) continue;
+                        if(i==me) mine=true;
+                        else theirs=true;
+                    }
+                    CheckThat(Discoveries.Ordered(id,true)==mine && Discoveries.Ordered(id,false)==theirs,
+                        "only the cook owns the recipe "+id);
+                    if(mine || theirs) orderCount++;
+                }
+                CheckThat(orderCount==Discoveries.MenuCount,"unique orders per window");
+                Debug.Log("FESTIVAL_ONLINE_MENU_OK eligible="+Trip.Recipes+" logged="+orderCount);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                 if(Trip.Traffic) {
                     CheckThat(Trip.Passes.Length==3,"online street log");

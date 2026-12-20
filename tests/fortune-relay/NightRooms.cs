@@ -268,7 +268,7 @@ internal static class NightRooms
     public static void Run()
     {
         CheckVersions();
-        int peak=0, snapshots=0;
+        int peak=0, snapshots=0, orders=0;
         foreach(int programme in new[]{0,1,2})
         foreach(int size in new[]{2,3,4}) {
             bool waiver=programme==2,party=programme==1;
@@ -457,6 +457,14 @@ internal static class NightRooms
                 var missing=View(); missing.HabitRules=false;
                 Check(!missing.IsValid(),"room missing habit agreement");
                 var friendNotes=View(1).State.Night;
+                Check(friendNotes.PaidMenus==n.PaidMenus && (n.Scored?n.FiredMenus:0)==n.PaidMenus,
+                    "same signed menu after reconnect, no special credit");
+                if(n.PaidMenus!=0) orders++;
+                var forged=View(); forged.State.Night.PaidMenus|=1<<size;
+                Check(!forged.IsValid(),"only seats in the current room can receive credit");
+                string endData=Wire.Encode(view);
+                Check(!endData.Contains("SelfMenus") && !endData.Contains("PeerMenus") &&
+                    !endData.Contains("Discoveries"),"personal menu collection stays local");
                 Check(n.Kits.Select(k=>k.Habit).SequenceEqual(friendNotes.Kits.Select(k=>k.Habit)),"same first impressions and habits");
                 var badNote=View(); badNote.State.Night.Kits[0].Habit.Log|=1<<13;
                 Check(!badNote.IsValid(),"seventh habit stamp");
@@ -498,6 +506,8 @@ internal static class NightRooms
             }
             Check(zones==(1<<30)-1 && !View().Playing && View().Code==invite,"regroup");
         }
+        Check(orders>0,"at least one earned menu in real rooms");
+        Console.WriteLine($"MENU_ROOM_OK issued={orders} unscored=30");
         Check(peak<32768,"payload");
         Console.WriteLine($"NIGHT ROOMS PASS | turns, 2-4 players × 5 runs × standard/special/waiver, gift, rejoin, 30 zones, shared shelf, {snapshots} snapshots, peak {peak} B");
     }

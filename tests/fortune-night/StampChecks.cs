@@ -115,11 +115,13 @@ internal static partial class NightChecks
             }
         }
         Check(heldVisitors>0 && stamps.Discoveries.Count==NightFindings.Total &&
-            stamps.UnlockedCount==24 && stamps.Discoveries.People==6 && stamps.Discoveries.JackpotCount==8 &&
+            stamps.UnlockedCount==NightStamps.Titles && stamps.Discoveries.People==6 && stamps.Discoveries.JackpotCount==8 &&
             stamps.Discoveries.LastCases==6,"discovery board "+stamps.Discoveries.Count+" titles "+stamps.UnlockedCount+" guests "+heldVisitors);
         Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && Enumerable.Range(0,16).All(stamps.Unlocked) && stamps.GearCount==64 && earlyGear>0 &&
             b.Completed==Runs+12 && b.Escaped==exits.Sum()+9 && b.History.Length==48,"long journal");
         foreach(Action<NightStamps> corrupt in new Action<NightStamps>[] {
+            x=>x.Discoveries.SelfMenus=null,x=>x.Discoveries.PeerMenus=new int[7],
+            x=>x.Discoveries.SelfMenus[1]=64,x=>x.Discoveries.PeerMenus[5]=-1,
             x=>x.Discoveries=null,x=>x.Discoveries.Burst=-1,x=>x.Discoveries.Visitors=1<<24,
             x=>x.Discoveries.SelfTape=null,x=>x.Discoveries.PeerTape=new int[5],x=>x.Discoveries.SelfTape[2]=1024,
             x=>x.Discoveries.Peers=1<<24,x=>x.Discoveries.Ordinary=x.Discoveries.Reversed=x.Discoveries.Burst=0,
@@ -157,10 +159,33 @@ internal static partial class NightChecks
         Check(Wire.Encode(before)==Wire.Encode(prior.Book) && prior.SetTitle(6) &&
             File.ReadAllText(file+".v3.bak")==v3 && prior.SetTitle(0) &&
             File.ReadAllText(file+".v3.bak")==v3,"all v3 records and the backup");
-        File.WriteAllText(file,"{\"Version\":5}");
-        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":5}","future journal");
-        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak",file+".v3.bak"}) File.Delete(path);
+        // 0.35 Windows QA receipt. Replace only run IDs in the fixture.
+        string v4=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","last-bus-v4.json"));
+        File.WriteAllText(file,v4);
+        var last=new NightArchive(dir);
+        var expected=Wire.Decode<NightBook>(v4);
+        expected.Version=NightBook.Schema;
+        expected.Stamps.Discoveries.ResetMenus();
+        Check(last.Book.Valid() && last.Book.Stamps.Title==6 && last.Book.Stamps.Discoveries.OriginalCount>0 &&
+            last.Book.Stamps.Discoveries.MenuCount==0 && Wire.Encode(expected)==Wire.Encode(last.Book) &&
+            !last.SetTitle(25) && File.ReadAllText(file)==v4 && !File.Exists(file+".v4.bak"),
+            "v4 keeps all earned findings, no recipes inferred");
+        Check(last.SetTitle(6) && last.SetTitle(0) && File.ReadAllText(file+".v4.bak")==v4 &&
+            new NightArchive(dir).Book.Stamps.Discoveries.Count==expected.Stamps.Discoveries.Count,
+            "v4 archive untouched");
+        var vintage=Wire.Decode<NightBook>(v4);
+        vintage.Stamps.Discoveries=null;
+        Check(!vintage.Upgrade(),"v4 without its original findings");
+        var full=Wire.Decode<NightBook>(Wire.Encode(b));
+        full.Stamps.Title=24;
+        full.Version=4;
+        Check(full.Upgrade() && full.Valid() && full.Stamps.Title==24 && full.Stamps.UnlockedCount==24 &&
+            full.Stamps.Discoveries.Count==88 && full.Stamps.Discoveries.MenuCount==0,
+            "all original titles still usable without any menus");
+        File.WriteAllText(file,"{\"Version\":6}");
+        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":6}","future journal");
+        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak",file+".v3.bak",file+".v4.bak"}) File.Delete(path);
         Directory.Delete(dir);
-        Console.WriteLine($"Stamp checks · v1..3 to v4, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · legacy titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
+        Console.WriteLine($"Stamp checks · v1..4 to v5, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · legacy titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
     }
 }

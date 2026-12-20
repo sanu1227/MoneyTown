@@ -59,7 +59,7 @@ namespace Sillyeok
         {
             var n=Trip;
             if(nightId!=n.Id) {
-                if(n.Scored) discoveryGain=titleGain=0;
+                if(n.Scored) { recentFinds.Clear(); titleGain=0; }
                 nightId=n.Id; nightKey=nightPiece=nightUnlock=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
                 nightPhoto=false;
                 nightSeat=me; nightSlot=0; nightTab=0;
@@ -137,8 +137,11 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
-                if(Down(KeyCode.T) || Down(KeyCode.U) || Down(KeyCode.K)) {
-                    int next=Down(KeyCode.T)?0:Down(KeyCode.U)?1:2;
+                if(journalTab==7 && discoveryGain>0 && Down(KeyCode.N)) {
+                    DiscoveryAction("nightFindNext"); return true;
+                }
+                if(Down(KeyCode.T) || Down(KeyCode.U) || Down(KeyCode.K) || Down(KeyCode.L)) {
+                    int next=Down(KeyCode.T)?0:Down(KeyCode.U)?1:Down(KeyCode.K)?2:3;
                     if(journalTab==7 && journalPage==next) BrowseDiscovery(1);
                     else OpenDiscoveries(next);
                     return true;
@@ -201,9 +204,11 @@ namespace Sillyeok
                 game=null; local=null; Go(trialZone>=0?Page.Journal:Page.NightHome); return;
             }
             if(id=="nightNewFinds" && !network && OnNight && game.Phase==Phase.Result &&
-                Trip.Scored && nightPaid==Trip.Settled && discoveryGain>0) {
+                Trip.Scored && nightPaid==Trip.Settled && HasNewRecords) {
                 game=null; local=null; Go(Page.Journal);
-                OpenDiscoveries(latestSection,latestEntry); return;
+                if(discoveryGain>0) OpenDiscoveries(latestSection,latestEntry);
+                else { journalTab=6; OpenStamps(4); journalItem=latestTitle; }
+                return;
             }
             if(id=="nightReadBook" && !network && OnNight && game.Phase==Phase.Result) {
                 if(nightPaid<Trip.Settled) { Say("아직 수첩을 저장하는 중이야."); return; }

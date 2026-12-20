@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using static Sillyeok.Board;
 using C=Sillyeok.NightCatalog;
@@ -10,25 +11,40 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] DiscoveryTabs={"T    개조","U    손님","K    직업병"};
-        static readonly Reel[] DiscoveryLists={Reel.Tape,Reel.Visitors,Reel.Habits};
-        int discoveryGain,titleGain,latestSection,latestEntry;
+        static readonly string[] DiscoveryTabs={"T   개조","U   손님","K   직업병","L   비밀 메뉴"};
+        static readonly Reel[] DiscoveryLists={Reel.Tape,Reel.Visitors,Reel.Habits,Reel.Recipes};
+        // This strip lasts through journal browsing and previews, until a new
+        // scored run starts. Permanent stamps are the only data written.
+        readonly List<(int tab,int entry)> recentFinds=new List<(int,int)>();
+        int discoveryGain => recentFinds.Count;
+        int latestSection => recentFinds[0].tab;
+        int latestEntry => recentFinds[0].entry;
+        int titleGain,latestTitle;
+        bool HasNewRecords => discoveryGain>0 || titleGain>0;
+        // The last six highlights compare outcomes, not additional recipes.
+        static int CollectibleCount(int tab) => tab==3?NightRecipe.Count:SceneRack.Get(DiscoveryLists[tab]).Count;
+        int CollectiblePages => CollectibleCount(journalPage)/DiscoveryPage.PerPage;
         void TallyDiscoveries(NightStamps earlier)
         {
             int count=Discoveries.Count-earlier.Discoveries.Count;
-            titleGain+=Stamps.UnlockedCount-earlier.UnlockedCount;
+            int newTitles=Stamps.UnlockedCount-earlier.UnlockedCount;
+            if(newTitles>0) {
+                titleGain+=newTitles;
+                for(int i=NightStamps.Titles-1;i>=0;i--) if(Stamps.Unlocked(i) && !earlier.Unlocked(i)) {
+                    latestTitle=i; break;
+                }
+            }
             if(count<=0) return;
-            discoveryGain+=count;
-            for(int i=2;i>=0;i--) {
-                int n=SceneRack.Get(DiscoveryLists[i]).Count;
-                for(int j=0;j<n;j++) if(Discoveries.Saw(i,j) && !earlier.Discoveries.Saw(i,j)) {
-                    latestSection=i; latestEntry=j; return;
+            for(int i=0;i<DiscoveryLists.Length;i++) {
+                for(int j=CollectibleCount(i)-1;j>=0;j--) {
+                    if(Discoveries.Saw(i,j) && !earlier.Discoveries.Saw(i,j))
+                        recentFinds.Insert(0,(i,j));
                 }
             }
         }
         void ResultFindings()
         {
-            string label="사고첩  +"+discoveryGain+(titleGain>0?"    칭호  +"+titleGain:"");
+            string label=discoveryGain==0?"새 칭호  +"+titleGain:"사고첩  +"+discoveryGain+(titleGain>0?"    칭호  +"+titleGain:"");
             if(network) {
                 ui.Badge(763,23,327,58,Aqua,10);
                 ui.Words(label,770,22,310,57,22,Ink);
@@ -47,24 +63,30 @@ namespace Sillyeok
         {
             journalTab=7; journalPage=tab;
             if(entry<0) {
-                for(int i=0;i<DiscoveryPage.Count;i++) if(Discoveries.Saw(tab,i)) { entry=i; break; }
+                for(int i=0;i<CollectibleCount(tab);i++) if(Discoveries.Saw(tab,i)) { entry=i; break; }
             }
             journalItem=Math.Max(0,entry);
             ClearChoices(options); focus=0;
         }
         void BrowseDiscovery(int delta)
         {
-            int pages=DiscoveryPage.Pages;
+            int pages=CollectiblePages;
             OpenDiscoveries(journalPage,((DiscoveryGroup+delta+pages)%pages)*DiscoveryPage.PerPage);
         }
         void DiscoveryAction(string id)
         {
+            if(id=="nightFindNext" && discoveryGain>0) {
+                int current=recentFinds.IndexOf((journalPage,journalItem));
+                var next=recentFinds[(current+1)%discoveryGain];
+                OpenDiscoveries(next.tab,next.entry);
+                return;
+            }
             if(id=="nightFindStart") { fromStamps=true; PlaySample(DiscoveryPage.Start+journalItem); return; }
-            if(id=="nightFindTitle") { int title=16+2*journalPage; journalTab=6; OpenStamps(4); journalItem=title; return; }
+            if(id=="nightFindTitle") { int title=journalPage==3?28+DiscoveryGroup:16+2*journalPage; journalTab=6; OpenStamps(4); journalItem=title; return; }
             int at=id[id.Length-1]-'0';
             if(id.StartsWith("nightFindTab",StringComparison.Ordinal) && (uint)at<DiscoveryTabs.Length)
                 OpenDiscoveries(at);
-            else if(id.StartsWith("nightFindRow",StringComparison.Ordinal) && (uint)at<DiscoveryPage.Pages)
+            else if(id.StartsWith("nightFindRow",StringComparison.Ordinal) && (uint)at<CollectiblePages)
                 OpenDiscoveries(journalPage,at*DiscoveryPage.PerPage);
         }
         string WhoSaw(int kind,int id)
@@ -72,8 +94,8 @@ namespace Sillyeok
             var d=Discoveries;
             if(!d.Saw(kind,id)) return "미발견";
             if(kind==1) return "함께 목격";
-            bool mine=kind==0?d.Taped(id,true):(d.Self&(1<<id))!=0;
-            bool them=kind==0?d.Taped(id,false):(d.Peers&(1<<id))!=0;
+            bool mine=kind==3?d.Ordered(id,true):kind==0?d.Taped(id,true):(d.Self&(1<<id))!=0;
+            bool them=kind==3?d.Ordered(id,false):kind==0?d.Taped(id,false):(d.Peers&(1<<id))!=0;
             return mine?them?"나 + 동료":"나":"동료";
         }
         void FindingIcon(int tab,int id,float cx,float cy,float size)
@@ -85,14 +107,15 @@ namespace Sillyeok
         void CatalogDiscoveries()
         {
             var d=Discoveries;
-            int tab=journalPage,group=DiscoveryGroup,n=DiscoveryPage.PerPage,pages=DiscoveryPage.Pages;
-            for(int i=0;i<3;i++) {
-                int count=i==0?d.TapeCount:i==1?d.GuestCount:d.HabitCount;
-                Button("nightFindTab"+i,DiscoveryTabs[i]+"   "+count+" / "+SceneRack.Get(DiscoveryLists[i]).Count,
-                    52+307*i,206,293,59,i==tab?Sun:Indigo,24);
+            int tab=journalPage,group=DiscoveryGroup,n=DiscoveryPage.PerPage,pages=CollectiblePages;
+            for(int i=0;i<DiscoveryTabs.Length;i++) {
+                int count=i==0?d.TapeCount:i==1?d.GuestCount:i==2?d.HabitCount:d.MenuCount;
+                Button("nightFindTab"+i,DiscoveryTabs[i]+"   "+count+" / "+CollectibleCount(i),
+                    52+226*i,206,i==3?235:215,59,i==tab?Sun:Indigo,22);
             }
             ui.Words("사고첩    "+d.Count+" / "+NightFindings.Total,994,202,303,66,29,Sun,Left);
             Button("nightFindTitle","칭호 보기    ›",1300,206,245,59,Aqua,22);
+            if(tab==3) { MenuDiscoveries(); return; }
             int w=922/pages;
             for(int i=0;i<pages;i++) {
                 float x=51+w*i;
@@ -120,6 +143,7 @@ namespace Sillyeok
                 int fill=PressColor(journalItem==id,hot,have),ink=PaperText(fill);
                 if(hot) ui.Box(x-5,y-5,457,height+10,Aqua,8);
                 ui.Badge(x,y,447,height,fill,7);
+                NewFindingDot(tab,id,x,y);
                 if(tab==0) {
                     ui.TapeIcon(TapeEnd(id),x+39,y+35,47);
                     ui.Words(T.Names[TapeOf(id)],x+72,y+7,157,52,22,ink,Left);
@@ -166,9 +190,27 @@ namespace Sillyeok
             }
             ui.Words("“"+(tab==0?TapeLines[id]:tab==1?GuestReplies[id]:HabitLines[id])+"”",
                 1016,643,499,62,22,Berry);
+            DiscoveryPlay();
+        }
+        void NewFindingDot(int tab,int id,float x,float y)
+        {
+            if(!recentFinds.Contains((tab,id))) return;
+            ui.Oval(x+11,y+11,25,25,Ink);
+            ui.Oval(x+11,y+11,18,18,0xff354c);
+        }
+        void DiscoveryPlay()
+        {
             Button("nightFindStart","이 장면 시연하기    ›",1028,720,477,72,Sun,25);
             ui.Words("시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
-            ui.Words("정규 원정의 보스 정산 때만 기록해.     ·     PgUp / PgDn    묶음 이동",54,847,1482,46,20,Milk);
+            ui.Words("정규 원정의 보스 정산 때만 기록해.     ·     PgUp / PgDn    묶음 이동",54,847,
+                discoveryGain==0?1482:912,46,20,Milk);
+            if(discoveryGain==0) return;
+            int index=recentFinds.IndexOf((journalPage,journalItem));
+            string progress=index<0?discoveryGain+"개":(index+1)+" / "+discoveryGain;
+            if(discoveryGain==1 && index==0)
+                ui.Words("이번 원정의 새 발견   1 / 1",991,844,546,48,21,Sun);
+            else
+                Button("nightFindNext","N    이번 원정의 새 발견    "+progress+"    ›",991,845,546,47,Aqua,21);
         }
     }
 }

@@ -17,13 +17,16 @@ namespace Sillyeok
             Exits=new int[Shift.Count],Bosses=new int[Shift.Count],SelfGear=new int[4],PeerGear=new int[4]
         };
 
-        public const int Titles=24;
+        public const int Titles=36;
         public static readonly string[] Names={
             "고양이 손","도시락 원정대","칼퇴의 정석","시계 도둑","내일의 나","염라의 단골",
             "일당백","파도랜드 지박령","합작의 달인","과잉 전력","문어발 경영","전 구역 순경",
             "짝짝이 신입","신발 수거반","사고 목격자","분실물 센터장",
             "붙이면 장땡","한 롤 순삭","단골 얼굴 도장","마지막 손님",
-            "버릇 나왔다","일인삼역","폐장조 관찰자","사고 백과사전"
+            "버릇 나왔다","일인삼역","폐장조 관찰자","사고 백과사전",
+            "첫 주문","한 입만","저도 같은 걸로","비밀 단골",
+            "오리 불꽃단","약국 문지기","복수 대행","벼락 예약",
+            "공짜 앵콜","행운 나눔회","냉장고 자석","하늘 매점"
         };
         public static readonly string[] Quips={
             "오늘 처음 나왔는데요?", "일단 먹고 놀자.", "정시 퇴근도 실력입니다.",
@@ -34,7 +37,11 @@ namespace Sillyeok
             "세트로 입으라곤 안 했잖아요.", "신발이 또 왜 저기 있지?",
             "손님, 제가 다 봤습니다.", "두 짝 다 있는 신발은 처음 봐요.",
             "테이프로 붙이면 되죠?","이거 원래 일회용이에요?","손님, 또 오셨네요.","저희 문 닫았는데요!",
-            "저도 모르게 손이 그만.","저 셋 다 출근 찍어 줘요.","쟤 저럴 줄 알았어.","사고요? 몇 쪽인데요?"
+            "저도 모르게 손이 그만.","저 셋 다 출근 찍어 줘요.","쟤 저럴 줄 알았어.","사고요? 몇 쪽인데요?",
+            "저기요, 메뉴판엔 없던데요.","한 입씩만 먹어도 배불러요.","쟤 시키는 거 보고 골랐어요.",
+            "네, 안 적힌 것도 다 먹어 봤어요.","깃털에 불붙었어! 물!","처방전 없으면 돌아가세요.",
+            "저 대신 한 대만 쳐 줄래요?","내일 맞을 거 미리 맞았어요.","환불은 받았고 한 곡 더요!",
+            "당첨금은 반씩, 벌금은 네가.","붙여 둔 쿠폰 어디 갔지?","다 먹으면 접시 좀 잡아 줘요."
         };
         // Each page has one head, four coats and four shoes. The two
         // disjoint roles may both have worn the same recipe in one trip.
@@ -96,7 +103,15 @@ namespace Sillyeok
                 case 20: return "내 직업병 첫 발동";
                 case 21: return "직업병 세 결말 목격";
                 case 22: return "직업병 24종 목격";
-                case 23: return "사고 88칸 완성";
+                case 23: return "개조·손님·직업병 88칸";
+                case 24: return "내 비밀 메뉴 첫 발동";
+                case 25: return "동료 메뉴 4종 목격";
+                case 26: return "나와 동료 같은 메뉴";
+                case 27: return "비밀 메뉴 48종 목격";
+                case 28: case 29: case 30: case 31:
+                case 32: case 33: case 34: case 35:
+                    int first=2*(i-28);
+                    return NightCatalog.Family[first]+"·"+NightCatalog.Family[first+1]+" 메뉴 6종";
                 default: return "보스 30종 격파";
             }
         }
@@ -117,12 +132,17 @@ namespace Sillyeok
                 case 20: return NightCatalog.Bits(Discoveries.Self);
                 case 21: return Discoveries.Endings;
                 case 22: return Discoveries.HabitCount;
-                case 23: return Discoveries.Count;
-                default: return Stages;
+                case 23: return Discoveries.OriginalCount;
+                case 24: return NightFindings.Sum(Discoveries.SelfMenus);
+                case 25: return NightFindings.Sum(Discoveries.PeerMenus);
+                case 26: return Discoveries.Matched;
+                case 27: return Discoveries.MenuCount;
+                default: return i>=28 && i<Titles?Discoveries.Orders(i-28):Stages;
             }
         }
         public static int Need(int i) => i==6?12:i==7?90:i==8 || i==13?4:i==10 || i==14?16:i==11?30:i==15?64:
-            i==17 || i==21?3:i==18?VisitorTicket.Guests:i==22?NightHabit.Count:i==23?NightFindings.Total:1;
+            i==17 || i==21?3:i==18?VisitorTicket.Guests:i==22?NightHabit.Count:i==23?NightFindings.Original:
+            i==25?4:i==27?NightRecipe.Count:i>=28 && i<Titles?NightFindings.MenuPageSize:1;
         public bool Unlocked(int i) => (uint)i<Titles && Current(i)>=Need(i);
         public bool MayWear(int title) => title==0 || Unlocked(title-1);
         public int UnlockedCount {

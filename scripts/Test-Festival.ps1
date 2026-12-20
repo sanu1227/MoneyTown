@@ -36,7 +36,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -110,6 +110,18 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        $expectedMenus=0
+        if(!$PreviousHost) {
+            for($i=0;$i -lt $night.Kits.Length;$i++){
+                if($night.Kits[$i].Fired -band 65536){$expectedMenus=$expectedMenus -bor (1 -shl $i)}
+            }
+        }
+        if($night.PaidMenus -isnot [long] -or $night.PaidMenus -ne $expectedMenus){throw "Invalid menu receipt in $kind"}
+        [void]$night.Remove('PaidMenus')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.35\.0\s*$' -Quiet) {
+            if(!$night.Recipes){throw "Missing recipes in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Recipes -isnot [bool] -or $night.Recipes){throw "Unexpected recipes in $kind"}
         [void]$night.Remove('Recipes')
         if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.34\.0\s*$' -Quiet) {
@@ -266,7 +278,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -508,7 +520,11 @@ try {
         Copy-Item -LiteralPath $fixture -Destination $journal
         $fixture2=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v2.json'
         $fixture3=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v3.json'
-        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3') {
+        $fixture4=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v4.json'
+        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3','legacy4') {
+            if($part -eq 'legacy4') {
+                Copy-Item -LiteralPath $fixture4 -Destination $journal -Force
+            }
             if($part -eq 'legacy3') {
                 Copy-Item -LiteralPath $fixture3 -Destination $journal -Force
             }
@@ -520,15 +536,15 @@ try {
                 # Interrupt an isolated QA rewrite after only half a JSON object.
                 # Confirm that a real player can rebuild the book from .bak.
                 if(!(Test-Path -LiteralPath ($journal+'.bak'))) {throw 'No independent backup'}
-                [IO.File]::WriteAllText($journal,'{"Version":4,"Shifts":')
-                [IO.File]::WriteAllText($journal+'.tmp','{"Version":4,"Shifts":0')
+                [IO.File]::WriteAllText($journal,'{"Version":5,"Shifts":')
+                [IO.File]::WriteAllText($journal+'.tmp','{"Version":5,"Shifts":0')
             }
             Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-stamps',$part)) 'night' 80
             $log=Join-Path $out 'night.log'
             $marker=Select-String -LiteralPath $log -Pattern ("^FESTIVAL_PASS_OK "+$part+" ")
             if(!$marker) {throw "Missing journal upgrade check $part"}
             if($part -eq 'upgrade') {
-                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=88 stamps=[1-9][0-9]* titles=24$'
+                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=136 stamps=[1-9][0-9]* titles=36$'
                 if(!$found) {throw 'Missing discovery checks'}
                 Write-Output $found.Line
             }
@@ -539,7 +555,10 @@ try {
         if((Get-FileHash -LiteralPath $fixture3).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v3.bak')).Hash) {
             throw 'Lost original v3 journal'
         }
-        if($result.Version -ne 4 -or $result.Stamps.Discoveries.Visitors -ne 0 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
+        if((Get-FileHash -LiteralPath $fixture4).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v4.bak')).Hash) {
+            throw 'Lost original v4 journal'
+        }
+        if($result.Version -ne 5 -or $result.Stamps.Discoveries.Visitors -ne 1065297 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
             (Test-Path -LiteralPath ($journal+'.tmp'))) {throw 'Incomplete journal after repair'}
         if((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v1.bak')).Hash) {
             throw 'Lost original v1 journal'
@@ -548,7 +567,7 @@ try {
             throw 'Lost original v2 journal'
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
-        if($cards.Count -ne 4) {throw 'Expected four staff passes'}
+        if($cards.Count -ne 5) {throw 'Expected four staff passes and a menu pass'}
         return
     }
     if ($Mode -eq 'Recipes') {
@@ -591,6 +610,9 @@ try {
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_OK '
         $trial=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ROADTRIAL_OK zone=5 streets=3 writes=0'
         if (!$trial) { throw 'Missing street practice confirmation' }
+        $recent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECENT_OK entries=[1-9][0-9]* titles=[1-9][0-9]*$'
+        if(!$recent) {throw 'Missing recent discovery cycle'}
+        Write-Output $recent.Line
         Write-Output $trial.Line
         if (!$marker -or $marker.Line -notmatch 'shifts=72 postcards=12 bosses=30') {
             throw 'Missing expedition or long-term collection confirmation'
@@ -812,6 +834,22 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Recipes) {throw 'Missing menu agreement'}
+                $mask=0
+                if(!$Special -and !$Waiver) {
+                    for($i=0;$i -lt $Players;$i++) {
+                        if($expeditionState.Kits[$i].Fired -band 65536){ $mask=$mask -bor (1 -shl $i) }
+                    }
+                }
+                if($expeditionState.PaidMenus -ne $mask) {throw 'Result and menu receipts diverged'}
+                $menus=@(foreach($file in $results) {
+                    $report=Join-Path $out ($file.BaseName.Replace('-final','')+'.log')
+                    $mark=Select-String -LiteralPath $report -Pattern '^FESTIVAL_ONLINE_MENU_OK eligible=True logged=[0-4]$'
+                    if(!$mark) {throw 'Missing menu checks'}
+                    $mark.Line
+                })
+                if(@($menus | Select-Object -Unique).Count -ne 1) {throw 'Different menu collections'}
+                Write-Output "Matched restaurant receipts on $Players clients. $($menus[0])"
                 if(!$expeditionState.Habits) {throw 'Missing habit agreement'}
                 $notes=@($expeditionState.Kits | Where-Object { $_.Habit.Log -gt 0 }).Count
                 Write-Output "Matched first impressions on $Players clients ($notes employees repeated)."

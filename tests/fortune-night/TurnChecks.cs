@@ -197,7 +197,7 @@ internal static partial class NightChecks
                 Check(seen.All(v=>v),"no skipped scenes");
             }
         }
-        Console.WriteLine("Cinema menu · 4 sections, 14 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
+        Console.WriteLine("Cinema menu · 4 sections, 15 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
     }
 
     static void SampleTurns()

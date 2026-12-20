@@ -69,7 +69,7 @@ internal static partial class NightChecks
         Check(guards==Runs*3*6 && tapes>1000 && habits>1000 && empty>0,
             $"coverage: {guards} checks, {tapes} tape, {habits} habit, {empty} no change");
         foreach(Action<NightFindings> forge in new Action<NightFindings>[] {
-            x=>x.Visitors=1, x=>x.SelfTape[0]=1, x=>x.PeerTape[2]=1, x=>x.Ordinary=x.Self=1
+            x=>x.SelfMenus[0]=1, x=>x.PeerMenus[7]=1, x=>x.Visitors=1, x=>x.SelfTape[0]=1, x=>x.PeerTape[2]=1, x=>x.Ordinary=x.Self=1
         }) {
             var b=NightBook.Blank();
             forge(b.Stamps.Discoveries);

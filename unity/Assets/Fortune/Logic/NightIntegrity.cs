@@ -63,6 +63,9 @@ namespace Sillyeok
                     !ValidKit(Kits[i],s.Now)) return false;
                 heroes|=1<<f.Hero;
             }
+            // Zero is also what a pre-0.36 relay sends on a boss receipt.
+            if(PaidMenus!=0 && (!Scored || !Recipes || Settled<2 || (PaidMenus&~FiredMenus)!=0 ||
+                Settled>Leg && PaidMenus!=FiredMenus)) return false;
             if(Key>=19) {
                 int index=0;
                 for(int i=0;i<s.Count;i++) {

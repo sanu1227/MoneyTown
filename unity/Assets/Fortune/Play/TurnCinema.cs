@@ -69,8 +69,8 @@ namespace Sillyeok
                     if(fromStamps) {
                         fromStamps=false;
                         Go(Page.Journal);
-                        if(habitList || visitorList || tapeList) {
-                            OpenDiscoveries(tapeList?0:visitorList?1:2,previous-CurrentReel.Start);
+                        if(habitList || visitorList || tapeList || recipeList) {
+                            OpenDiscoveries(tapeList?0:visitorList?1:recipeList?3:2,previous-CurrentReel.Start);
                             return;
                         }
                         journalTab=6;
@@ -88,7 +88,8 @@ namespace Sillyeok
                 } else if(SampleFinished && id=="turnFilmAgain") PlaySample(sample.Index);
                 else if(SampleFinished && id=="turnFilmNext") {
                     int next=sample.Index+1;
-                    PlaySample(randomScreening && !fromStamps?scenes.Draw():next==CurrentReel.End?CurrentReel.Start:next);
+                    int limit=fromStamps && recipeList?CurrentReel.Start+NightRecipe.Count:CurrentReel.End;
+                    PlaySample(randomScreening && !fromStamps?scenes.Draw():next>=limit?CurrentReel.Start:next);
                 } else return;
             } else if(page==Page.Cinema) {
                 if(id=="turnFilmBack") Go(fromHome?Page.Home:Page.NightHome);
@@ -313,7 +314,7 @@ namespace Sillyeok
         {
             Button("turnFilmNext",randomScreening && !fromStamps?"N    한 편 더 뽑기":"N    다음 시연",304,687,308,77,Sun,25);
             Button("turnFilmAgain","Space    한 번 더",631,687,341,77,Indigo,24);
-            Button("turnFilmList",fromStamps?(tapeList || visitorList || habitList?"Esc    사고첩":"Esc    도장판"):"Esc    목록",990,687,304,77,White,25);
+            Button("turnFilmList",fromStamps?(tapeList || visitorList || habitList || recipeList?"Esc    사고첩":"Esc    도장판"):"Esc    목록",990,687,304,77,White,25);
         }
 
         void SampleBar(float y,string field,int start,int delta,int end)
