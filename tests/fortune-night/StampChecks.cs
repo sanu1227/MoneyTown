@@ -33,7 +33,9 @@ internal static partial class NightChecks
         int[] jobs=new int[30],contracts=new int[16],exits=new int[6],bosses=new int[6];
         int black=0,delayed=0,withheld=0,earlyGear=0,heldVisitors=0,heldMasks=0;
         var personal=new int[4]; var witnessed=new int[4];
-        const int Runs=1800;
+        // The extra rides can end a boss fight early. Cover another
+        // 50 complete rotations of all three parties and six shifts.
+        const int Runs=2700;
         for(int i=0;i<Runs;i++) {
             int count=2+i/6%3,seat=(i/18)%count,level=i%6;
             var game=Match.ForNight(Seed(i+1038),Heroes(count),routes.Next(),31).WithTurns(false,level);

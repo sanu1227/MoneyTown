@@ -32,7 +32,8 @@ namespace Sillyeok
             if(code<0) return;
             float alpha=dim?.47f:1;
             int tint=dim?Slate:White;
-            if(code<C.SuitBase || NightRecipe.Is(code)) ui.Item(code,cx,cy,size,alpha,angle,tint);
+            if(NightTransfer.Is(code)) ui.Tram(code-NightTransfer.Start+NightTransfer.Eject,cx,cy,size,angle,alpha);
+            else if(code<C.SuitBase || NightRecipe.Is(code)) ui.Item(code,cx,cy,size,alpha,angle,tint);
             else if(code<C.MachineBase) {
                 int head=(code-C.SuitBase)/2*14+9;
                 bool three=(code-C.SuitBase)%2==1;

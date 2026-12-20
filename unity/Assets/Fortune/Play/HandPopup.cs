@@ -99,7 +99,9 @@ namespace Sillyeok
             }
             string note=ultimate?"궁극기는 한 번만. 두 배 공격은 일반 패에서 뽑아.":
                 count==1?"마지막 장을 쓰고 나면 다시 섞어.":"한 번 쓴 패는 다른 패를 다 쓸 때까지 안 나와.";
-            ui.Words(note,left+16,520,span-321,41,19,White,Left);
+            bool transfer=!ultimate && Trip.CanTransfer(seat);
+            if(transfer) note="환승   /   "+TramOrder(k);
+            ui.Words(note,left+16,520,span-321,41,19,transfer?Sun:White,Left);
             ui.Words("초상화 클릭   /   직원증",left+span-286,519,269,42,19,Aqua,Right);
         }
     }

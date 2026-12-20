@@ -9,7 +9,7 @@ namespace Sillyeok
 
         // The old room format still plays old quick matches. New clients, the
         // solo game and their estimators explicitly opt into the same rules.
-        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false,bool bands=true,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true)
+        public Match WithTurns(bool online=false,int level=0,bool expanded=true,bool gold=true,bool stunts=true,bool mix=true,bool signals=true,bool party=false,bool carry=true,bool traffic=true,bool clauses=true,bool waiver=false,bool bands=true,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true)
         {
             var s=State;
             if(s.Phase!=Phase.Draw || s.Age!=0 || s.Turn!=null) throw new InvalidOperationException("opening only");
@@ -40,6 +40,8 @@ namespace Sillyeok
                 s.Night.Masks=s.Night.Recipes && masks;
                 s.Night.Ribbons=s.Night.Masks && ribbons;
                 s.Night.Booths=s.Night.Ribbons && s.Night.Detours && booths;
+                s.Night.Transfers=s.Night.Ribbons && transfers && (s.Night.Booths || !online);
+                if(s.Night.Transfers) night.TransferSeed(turnSeed);
                 if(s.Night.Ribbons) night.RibbonSeed(turnSeed);
                 if(s.Night.Habits) night.HabitSeed(turnSeed);
                 if(s.Night.Taped) night.TapeSeed(turnSeed);

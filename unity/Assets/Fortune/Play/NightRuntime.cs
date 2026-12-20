@@ -109,6 +109,7 @@ namespace Sillyeok
         void NightSheet(bool show)
         {
             nightSheet=show;
+            baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
             historyOpen=false;
             if(show) { nightSeat=me; nightTab=0; }
@@ -283,6 +284,9 @@ namespace Sillyeok
             if(id=="nightRide" && HasStunts) { NightSheet(true); nightTab=5; return; }
             if(id=="nightWork" && HasWork) { NightSheet(true); nightTab=4; return; }
             if(id=="nightRoute" && !Trip.IsRehearsal) { NightSheet(true); nightTab=1; return; }
+            if(id=="nightTram" && ReadingNight && nightSlot==3 && Trip.Transfers) {
+                baseSkillView=!baseSkillView; return;
+            }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
@@ -297,7 +301,7 @@ namespace Sillyeok
                 nightTab=int.Parse(id.Substring(8)); return;
             }
             if(id.StartsWith("nightSlot",StringComparison.Ordinal)) {
-                nightSlot=int.Parse(id.Substring(9)); return;
+                nightSlot=int.Parse(id.Substring(9)); baseSkillView=false; return;
             }
             if(id.StartsWith("nightWish",StringComparison.Ordinal) && Trip.GiftRound) {
                 int pick=int.Parse(id.Substring(9));

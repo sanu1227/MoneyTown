@@ -28,6 +28,7 @@ namespace Sillyeok
             int stub=turnJournal.Ticket;
             if(h.Order==0 && (ClauseTicket.Is(stub) || SignalTicket.Is(stub))) return TurnTable.Name(game,stub);
             if(HasRibbon(h)) return RibbonHitName(h);
+            if(HasTram(h)) return "환승  "+NightTransfer.Names[Trip.Transfer(h.From).Result];
             if(h.Tape>0) return DamageLabel(h);
             if(h.Double) return "두 배!";
             if(h.Source>0 || h.Combo>0) return DamageLabel(h);
@@ -91,6 +92,7 @@ namespace Sillyeok
                 ui.Words(by,x+57,y,147,33,20,White,Left);
                 bool mark=h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
                 if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
+                else if(HasTram(h)) ui.Tram(Trip.Transfer(h.From).Result,x+222,y+17,41);
                 else if(mark) ui.Item(h.Drawn-1,x+222,y+17,32);
                 ui.Words((h.Order>0?"↳  ":"")+DetailMove(h),mark?x+237:x+207,y,mark?150:180,33,19,
                     h.Tape>0?TapeColor(TapeResult(h)):h.Order>0?Sun:Slate);

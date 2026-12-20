@@ -80,7 +80,7 @@ namespace Sillyeok
                 }
                 if(index!=0) return false;
             }
-            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s) || !ValidTies(s)) return false;
+            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s) || !ValidTies(s) || !ValidTransfers(s)) return false;
             if(Recipes) {
                 if(!KnownMenu(LastCode)) return false;
                 foreach(var k in Kits) if(!KnownMenu(k.Last)) return false;
@@ -132,7 +132,7 @@ namespace Sillyeok
                 if((k.Used&NightRecipe.Flag)!=0 && NightRecipe.Id(k)==code-NightRecipe.Start) return true;
             return false;
         }
-        bool Code(int v) => v>=-1 && v<=(Recipes?NightRecipe.End:Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
+        bool Code(int v) => v>=-1 && v<=(Transfers?NightTransfer.End:Recipes?NightRecipe.End:Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
         static bool Time(int v,int now) => v>=-1 && v<=now;
         bool ValidKit(NightKit k,int now)
         {

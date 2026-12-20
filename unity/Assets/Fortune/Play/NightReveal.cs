@@ -138,7 +138,7 @@ namespace Sillyeok
 #endif
             if(full) return;
             ui.Box(x+15,y+249,w-30,34,Ink,5);
-            ui.Words(menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+            ui.Words(slot==3 && Trip.Transfers && NightTransfer.Paired(k)?"환승 확률과 효과 보기 ›":menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
         void RevealCards()
@@ -190,7 +190,8 @@ namespace Sillyeok
                         int recipe=slot==3 && n.Recipes?NightRecipe.Id(k):-1;
                         bool patched=HasTape && k.Form<0 && (slot==1 || slot==3);
                         if(patched) ui.TapeIcon(0,x+w*.7f+31,y+150,46,1,9);
-                        string status=recipe>=0?"비밀 메뉴   "+NightRecipe.Names[recipe]:patched?"개조   "+NightTape.Names[NightTape.Recipe(k,slot==1?2:3)]:
+                        bool tram=slot==3 && n.Transfers && NightTransfer.Paired(k);
+                        string status=tram?"환승   ·   무기가 마지막일 때":recipe>=0?"비밀 메뉴   "+NightRecipe.Names[recipe]:patched?"개조   "+NightTape.Names[NightTape.Recipe(k,slot==1?2:3)]:
                             k.Form>=0 && (k.FormSlot==slot || n.Key==0)?"변형   "+C.Form[k.Form]:
                             slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
                             k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":DropNote(i,k,slot);

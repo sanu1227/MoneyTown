@@ -67,6 +67,10 @@ namespace Sillyeok
                     ui.Words(part.Key,x+start,78,keyWidth,39,dense?17:19,accent);
                     start+=keyWidth+4;
                 }
+                if(group.Length>6) {
+                    ui.Words(part.Title,x+start,72,width-start-5,46,21,chosen?Ink:White);
+                    continue;
+                }
                 ui.Words(part.Title,x+start,72,width-start-(dense?35:45),46,dense?21:group.Length>4?23:25,chosen?Ink:White);
                 ui.Words(part.Count.ToString(),x+width-(dense?36:44),73,dense?30:35,45,dense?17:20,chosen?Indigo:Slate);
             }

@@ -56,6 +56,7 @@ namespace Sillyeok
             ui.Words(value,1161-digits,92,digits,51,29,Ink);
             if(h.Tape>0) TapeHeadline(beat);
             else if(HasRibbon(h)) RibbonHeadline(h);
+            else if(HasTram(h)) TransferHeadline(h);
 #if FESTIVAL_PROBE
             headlineShown=h;
 #endif

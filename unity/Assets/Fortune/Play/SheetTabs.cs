@@ -45,7 +45,7 @@ namespace Sillyeok
 
         void SeatInSheet(int seat)
         {
-            nightSeat=seat;
+            nightSeat=seat; baseSkillView=false;
             if(nightTab==1 || nightTab==2 || nightTab==7 || nightTab==8) nightTab=0;
         }
 

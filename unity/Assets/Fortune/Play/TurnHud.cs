@@ -359,7 +359,8 @@ namespace Sillyeok
                 var card=LastCard(i,beat);
                 if(card!=null) {
                     HandPin(card,x,beat,live);
-                    if(effect=="" || live) effect=C.Label(card.Drawn-1)+(effect==""?"  발동":"   ·   "+effect);
+                    if(Trip.Transferred(card)) effect="환승   ·   "+NightTransfer.Names[Trip.Transfer(i).Result];
+                    else if(effect=="" || live) effect=C.Label(card.Drawn-1)+(effect==""?"  발동":"   ·   "+effect);
                 }
             }
             if(OnNight && t.Picking && sample==null && effect=="" && i==me)

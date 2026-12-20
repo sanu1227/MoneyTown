@@ -98,6 +98,13 @@ namespace Sillyeok
                     if(code<0) state="비밀 메뉴 "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily));
                     else if(NightRecipe.Id(k)>=0)
                         state=(k.Used&NightRecipe.Flag)==0?"비밀 메뉴 대기":"비밀 메뉴 사용";
+                    else if(Trip.Transfers && NightTransfer.Paired(k)) {
+                        var a=Trip.Transfer(nightSeat);
+                        if(a.Seen && Present>=a.At+HitBeat.Flight) {
+                            state="환승   "+NightTransfer.Names[a.Result];
+                            ui.Tram(a.Result,x+68,y+82,54);
+                        } else state=k.Hand==2?"환승   무기만 남음":"환승   확률 보기";
+                    }
                 }
                 ui.Words(state,x+101,y+76,173,27,16,bright?Berry:Slate,Left);
             }
@@ -120,11 +127,14 @@ namespace Sillyeok
                     ((k.Used&NightKit.FormFlag)==0?"첫 발동 때 변형":"이번 전투 변형 사용함"):
                     HasMix && slot>=7 && slot<=9?GearLine(k):
                     k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
-                ui.Words(detail,1154,427,350,53,21,Berry,Left);
+                if(slot==3 && Trip.Transfers && NightTransfer.Paired(k)) TransferSwitch(k);
+                else ui.Words(detail,1154,427,350,53,21,Berry,Left);
                 ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
             } else {
                 ui.Words(Arrival(C.RewardAt(slot))+" 때 지급",1013,367,489,82,32,Ink,Left);
-                ui.Words(slot==11?"친구가 열어 주는 선물 셋 중 하나. 각각 1/3이야.":
+                ui.Words(slot==3 && Trip.Transfers?
+                    "다른 계열이면 환승   "+FamilyOdds(70-k.Weight(k.Items[2]/C.PerFamily))+"\n같은 계열이면 비밀 메뉴   "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily)):
+                    slot==11?"친구가 열어 주는 선물 셋 중 하나. 각각 1/3이야.":
                     "기질과 보조 계열이 나올 확률은 합쳐서 80%. 나머지 14계열은 각각 약 1.43%야.",
                     1016,461,487,105,22,Indigo,Left);
             }
@@ -134,6 +144,7 @@ namespace Sillyeok
             if(Trip.Ribbons && (slot==10 || slot==11)) RibbonDetails(k);
             else if(Trip.Recipes && slot==3 && code<0) MenuCandidates(k);
             else if(Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0) MenuDetails(k);
+            else if(Trip.Transfers && slot==3 && NightTransfer.Paired(k) && !baseSkillView) TransferDetails(k);
             else if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
             else if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
                 TapePanel(k,slot);
@@ -220,6 +231,7 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(HasTram(h)) info+="환승   "+NightTransfer.Names[Trip.Transfer(h.From).Result]+"  ";
             if(HasRibbon(h)) info+="리본 "+RibbonRoute(Trip.Tie(h.From),Trip.Kits[h.From])+"  ";
             if(h.Aid>0) info+="선회복 "+h.Aid+"  ";
             if(h.Blocked>0) info+="방어 "+h.Blocked+"  ";

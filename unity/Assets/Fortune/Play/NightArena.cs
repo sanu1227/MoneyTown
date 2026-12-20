@@ -104,7 +104,8 @@ namespace Sillyeok
             ui.Box(x,807,step-7,88,hot?Milk:live?Indigo:Ink,5);
             ui.Box(x+4,811,7,77,color,2);
             if(live) ui.Oval(x+53,851,69,69,Sun);
-            if(NightRecipe.Is(code)) ui.Item(code,x+52,851,live?64:55);
+            if(NightTransfer.Is(code)) ui.Tram(code-NightTransfer.Start+NightTransfer.Eject,x+52,851,live?87:71);
+            else if(NightRecipe.Is(code)) ui.Item(code,x+52,851,live?64:55);
             else if(NightHabit.Is(code)) ui.HabitPin(HabitArt(code),x+52,851,live?65:55);
             else if(code<C.MachineBase) ItemIcon(code,x+52,851,live?63:52);
             else ui.Portrait(true,p.Hero,x+17,815,70,false);
@@ -174,6 +175,7 @@ namespace Sillyeok
             if(h.From<0) return;
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
             int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
+            if(NightTransfer.Is(code)) { FlyTram(beat,code,from,to); return; }
             if(NightRecipe.Is(code)) { TossMenu(beat,code,from,to); return; }
             if(NightHabit.Is(code)) { FlyHabit(beat,code,from,to); return; }
             if(NightCarry.Is(code)) { FlyCase(beat,to); return; }

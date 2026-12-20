@@ -97,6 +97,7 @@ namespace Sillyeok
         }
         internal void Reset()
         {
+            Changes=Transfers && Key>=NightCatalog.RewardAt(3)?new TransferNote[Kits.Length]:Array.Empty<TransferNote>();
             Ties=Ribbons && Final?new RibbonNote[Kits.Length]:Array.Empty<RibbonNote>();
             SignScore=SignBefore=0;
             WorkAt=WorkBy=-1;

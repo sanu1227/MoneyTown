@@ -29,6 +29,7 @@ namespace Sillyeok
         bool recipeList => reel==Reel.Recipes;
         bool maskList => reel==Reel.Masks;
         bool ribbonList => reel==Reel.Ribbons;
+        bool transferList => reel==Reel.Transfers;
         bool visitorList => reel==Reel.Visitors;
         int ReelPages => CurrentReel.Pages;
         int district;
@@ -145,6 +146,7 @@ namespace Sillyeok
                 else if(Down(KeyCode.K)) Activate("turnFilmHabits");
                 else if(Down(KeyCode.L)) Activate("turnFilmRecipes");
                 else if(Down(KeyCode.P)) Activate("turnFilmRibbons");
+                else if(Down(KeyCode.V)) Activate("turnFilmTransfers");
                 else if(BandKey()) Activate("turnFilmBands");
                 else if(Down(KeyCode.F7)) Activate("turnFilmStunts");
                 else if(Down(KeyCode.F8)) Activate("turnFilmMix");
@@ -172,7 +174,8 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.55f);
             ui.Box(0,0,1600,132,Ink);
             ui.Box(0,0,1600,7,Sun);
-            if(ribbonList) CinemaRibbons();
+            if(transferList) CinemaTransfers();
+            else if(ribbonList) CinemaRibbons();
             else if(maskList) MaskTable(true);
             else if(recipeList) CinemaRecipes();
             else if(habitList) CinemaHabit();
@@ -196,7 +199,7 @@ namespace Sillyeok
                 ui.Words("재생 후    N    한 편 더 뽑기",1132,835,414,56,23,Aqua,Right);
                 return;
             }
-            ui.Words(ribbonList?"보통 · 장치 표에서 발동    /    정상 95%    반대 4.98%    유급 휴가 · 주말 출근 각각 0.01%":maskList?"원정 매 턴 3%   ·   다음 직원은 대타 바로 뒤에 행동할 친구야. 장비와 소품이 표적을 바꿀 수 있어.":recipeList?"스킬 두 장이 같은 계열이면 비밀 메뉴가 열려. 특별 주문에서 정반대의 결과를 비교해 봐.":habitList?"첫인상을 고르고 특성 한 줄을 눌러 봐. 뒤에 붙은 두 특성이 위력과 폭주 확률을 정해.":visitorList?"원정 매 턴 3%   ·   손님을 고르고 그 아래 네 결말 중 하나를 누르면 돼.":tapeList?"개조 한 번에 나올 확률이야. 연습에서는 누른 결과가 나온 실제 한 턴을 재생해.":reel==Reel.Bands?"둘째 길에서 완장을 찾아봐. 같은 자리의 지원군은 완장을 물려받지 않아.":clauseList?"원정에서 Y를 누르면 보스 여섯 명이 서로 다른 약관에 서명해. 체험 원정은 수첩에 남지 않아.":roadList?"길마다 보통 턴의 첫 적 기본기에 출동해. 경고한 상대가 바뀔 수도 있어.":caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
+            ui.Words(transferList?"환승이 떴을 때의 확률이야.   ·   전투마다 한 사람 한 번   ·   친구의 카드를 써도 친구 손에는 그대로 남아.":ribbonList?"보통 · 장치 표에서 발동    /    정상 95%    반대 4.98%    유급 휴가 · 주말 출근 각각 0.01%":maskList?"원정 매 턴 3%   ·   다음 직원은 대타 바로 뒤에 행동할 친구야. 장비와 소품이 표적을 바꿀 수 있어.":recipeList?"스킬 두 장이 같은 계열이면 비밀 메뉴가 열려. 특별 주문에서 정반대의 결과를 비교해 봐.":habitList?"첫인상을 고르고 특성 한 줄을 눌러 봐. 뒤에 붙은 두 특성이 위력과 폭주 확률을 정해.":visitorList?"원정 매 턴 3%   ·   손님을 고르고 그 아래 네 결말 중 하나를 누르면 돼.":tapeList?"개조 한 번에 나올 확률이야. 연습에서는 누른 결과가 나온 실제 한 턴을 재생해.":reel==Reel.Bands?"둘째 길에서 완장을 찾아봐. 같은 자리의 지원군은 완장을 물려받지 않아.":clauseList?"원정에서 Y를 누르면 보스 여섯 명이 서로 다른 약관에 서명해. 체험 원정은 수첩에 남지 않아.":roadList?"길마다 보통 턴의 첫 적 기본기에 출동해. 경고한 상대가 바뀔 수도 있어.":caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
                 54,835,1088,56,23,Milk,Left);
             string hint=ribbonList?"궁극기":maskList?"탈":recipeList?"계열":habitList?"첫인상":visitorList?"손님":tapeList?"무기 부서":caseList?"출발지":mixList?"머리 장비":"구역";
             ui.Words(ReelPages>1?"PgUp / PgDn    "+hint+" 이동":"F2    다음 목록",1132,835,414,56,23,Aqua,Right);
@@ -295,6 +298,7 @@ namespace Sillyeok
             ui.NextGroup();
             ui.Box(0,0,1600,900,Ink,0,.59f);
             Paper(242,97,1116,706,Milk,15);
+            if(sample.Transfer) { TransferResult(); SampleButtons(); return; }
             if(sample.Ribbon) { RibbonResult(); SampleButtons(); return; }
             if(sample.Mask) { MaskResult(t); SampleButtons(); return; }
             if(sample.Menu) { RecipeResult(); SampleButtons(); return; }

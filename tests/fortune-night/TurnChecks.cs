@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,275}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,281}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==17 && entries.Length==17,"all shelves");
+        Check(entries.Distinct().Count()==18 && entries.Length==18,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -197,7 +197,7 @@ internal static partial class NightChecks
                 Check(seen.All(v=>v),"no skipped scenes");
             }
         }
-        Console.WriteLine("Cinema menu · 4 sections, 17 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
+        Console.WriteLine("Cinema menu · 4 sections, 18 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
     }
 
     static void SampleTurns()
@@ -208,7 +208,8 @@ internal static partial class NightChecks
             TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
             TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.HabitStart==TurnSample.VisitorStart+VisitorTicket.Count &&
             TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.MaskStart==TurnSample.MenuStart+54 &&
-            TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.Total==TurnSample.RibbonStart+68,"all boarding scenes");
+            TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.TransferStart==TurnSample.RibbonStart+68 &&
+            TurnSample.Total==TurnSample.TransferStart+NightTransfer.Count,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -253,6 +254,20 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Transfer) {
+                    int item=i-TurnSample.TransferStart;
+                    var a=s.Night.Transfer(sample.Employee);
+                    var k=s.Night.Kits[sample.Employee];
+                    Check(s.Night.Final && !s.Night.Scored && !sample.Ribbon && a.Seen && a.At>opened &&
+                        NightTransfer.Paired(k) && a.Result==item && s.Hits.Any(a.Matches),"transfer scene "+i);
+                    var events=s.Hits.Where(h=>h.Root==a.Root && h.Order>0).ToArray();
+                    for(int slot=2;slot<=3;slot++) if(a.Includes(slot))
+                        Check(events.Any(h=>h.From==sample.Employee && h.Source==k.Items[slot]+1),"shown skill "+item);
+                    if(item==NightTransfer.Friend) Check(events.Any(h=>h.From==a.Guest &&
+                        h.Source==s.Night.Kits[a.Guest].Items[a.Slot]+1),"passenger");
+                    if(item>=NightTransfer.Eject) Check(events.Any(h=>NightTransfer.Is(h.Source-1) &&
+                        h.Delta< -32 && (item==NightTransfer.Eject)==(h.To<0)),"rare disembarkation");
                 }
                 if(sample.Ribbon) {
                     int item=i-TurnSample.RibbonStart;

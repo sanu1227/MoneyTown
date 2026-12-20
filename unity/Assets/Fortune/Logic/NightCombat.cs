@@ -210,6 +210,7 @@ namespace Sillyeok
             chargeCutoff=serial;
             starter=s.Actor; partner=s.Partner;
             rival=n.Boss?rivals[0]:n.Pack.Acting<0?null:rivals[n.Pack.Acting];
+            lastCard=false;
             playSlot=played=-1;
             root=default;
             for(int i=-1;i<Count;i++) P(i).HitChain=P(i).HitsTogether=0;
@@ -223,6 +224,7 @@ namespace Sillyeok
             } else {
                 if(starter>=0 && partner<0) {
                     var kit=K(starter);
+                    lastCard=n.CanTransfer(starter) && kit.Hand==(1<<1);
                     playSlot=kit.Play(draw,n.Boss,s.Double);
                     played=kit.CardCode(playSlot,n.Recipes);
                 }
@@ -363,6 +365,7 @@ namespace Sillyeok
                         QueueHabit(h);
                         QueueCase(h);
                         Card(starter,root.To,played);
+                        if(lastCard && playSlot==1) TransferWeapon(h);
                     }
                     if(partner>=0) { QueueCase(h); Duet(); }
                 }

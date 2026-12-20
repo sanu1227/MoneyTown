@@ -441,6 +441,29 @@ namespace Sillyeok
             image.uvRect=new Rect(r.x/source,1-r.yMax/source,r.width/source,r.height/source);
         }
 
+        // Use the transparent seams in the original sheet. The checkered
+        // flag extends to x=497, but the express nose reaches back to x=482.
+        // Split only those two cells and rotate about the combined center.
+        internal void Tram(int id,float cx,float cy,float side,float tilt=0,float opacity=1)
+        {
+            void Piece(float left,float top,float right,float bottom,float center,float extent)
+            {
+                float factor=side/extent,w=(right-left)*factor,h=(bottom-top)*factor;
+                var offset=new Vector2((left+right)*.5f-center,(id<3?256:768)-(top+bottom)*.5f)*factor;
+                var delta=Quaternion.Euler(0,0,tilt)*offset;
+                var uv=new Rect(left/1536,(1024-bottom)/1024,(right-left)/1536,(bottom-top)/1024);
+                Print(textures["Transfers"],uv,cx+delta.x-w*.5f,cy-delta.y-h*.5f,w,h,White,opacity,tilt,0);
+            }
+            switch(id) {
+                case 0: Piece(8,0,518,512,264,512); break;
+                case 1: Piece(518,0,1012,512,765,512); break;
+                case 2: Piece(1012,0,1536,512,1274,524); break;
+                case 3: Piece(0,512,524,726,241,520); Piece(0,726,474,1024,241,520); break;
+                case 4: Piece(524,512,1028,726,752,554); Piece(474,726,1028,1024,752,554); break;
+                case 5: Piece(1028,512,1536,1024,1279,512); break;
+            }
+        }
+
         internal void BoothImage(int id,float cx,float cy,float side,float tilt,float opacity)
         {
             // All gutters are transparent. Center the horizontal seam in

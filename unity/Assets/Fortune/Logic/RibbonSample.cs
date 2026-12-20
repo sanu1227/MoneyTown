@@ -92,7 +92,7 @@ namespace Sillyeok
             new Stop(3312223,28,2,3,true), // 간식 당번 · 주말 출근
         };
         public static int RibbonStart => MaskStart+Costumes.Length;
-        public bool Ribbon => Index>=RibbonStart;
+        public bool Ribbon => Index>=RibbonStart && Index<TransferStart;
         public const int Friendship=11;
         public static int RibbonId(int entry) => entry<NightRibbon.Count?entry:
             Friendship*NightRibbon.Colors+NightWork.Department(Friendship);
