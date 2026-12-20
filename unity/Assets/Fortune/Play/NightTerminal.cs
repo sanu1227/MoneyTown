@@ -112,7 +112,6 @@ namespace Sillyeok
 
             Paper(685,142,861,587,Indigo);
             if(n.IsRehearsal) ui.Words((n.IsStreetTrial?"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
-            else RouteLine(n,714,173,799);
             ui.Words("오늘의 폐장조",729,256,224,67,31,Sun,Left);
             if(n.Carries) Button("nightCarry","F10   인계품 "+n.OpenedCases+"/5",953,265,223,48,Sun,20);
             ui.Words("상대 피해         오발         팀 회복",1137,266,360,49,21,Milk,Right);
@@ -142,6 +141,7 @@ namespace Sillyeok
                 if(t.CutCount>0) Button("turnCut","F5   블랙박스",1300,729,220,44,Aqua,20);
             }
             NightEndButtons();
+            if(!n.IsRehearsal) RouteLine(714,164,799);
             if(!journal.Writable) SaveNotice();
         }
 

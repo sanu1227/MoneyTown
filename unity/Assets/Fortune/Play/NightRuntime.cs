@@ -271,6 +271,7 @@ namespace Sillyeok
             if(id=="nightTraffic" && HasTraffic) { NightSheet(true); nightTab=8; return; }
             if(id=="nightRide" && HasStunts) { NightSheet(true); nightTab=5; return; }
             if(id=="nightWork" && HasWork) { NightSheet(true); nightTab=4; return; }
+            if(id=="nightRoute" && !Trip.IsRehearsal) { NightSheet(true); nightTab=1; return; }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {

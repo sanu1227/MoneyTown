@@ -89,29 +89,13 @@ namespace Sillyeok
             ui.Box(194,774,1212,76,Ink,12);
             ui.Words(text,211,775,1178,72,25,Sun);
         }
-        void NightTop(string sub,string label)
+        void NightTop(string sub,string label,int width=762)
         {
             ui.Box(0,0,1600,100,Ink);
             ui.Box(0,0,1600,7,Sun);
             ui.Badge(42,24,224,58,Sun);
             ui.Words(sub,51,24,201,55,24,Ink);
-            ui.Words(label,291,16,762,70,36,White,Left);
-        }
-
-        void RouteLine(NightState n,float x,float y,float width)
-        {
-            float gap=width/6f;
-            ui.Box(x+gap*.5f,y+13,width-gap,6,Slate);
-            if(n.Leg>0) ui.Box(x+gap*.5f,y+13,gap*n.Leg,6,Aqua);
-            for(int i=0;i<6;i++) {
-                float left=x+gap*i,center=left+gap*.5f;
-                int state=n.WinnerAt(4*i+3);
-                int c=i==n.Leg?Sun:i>n.Leg?Slate:state>0?Aqua:0xff8591;
-                ui.Oval(center,y+16,35,35,Ink);
-                ui.Oval(center,y+16,28,28,c);
-                ui.Words((i+1).ToString(),center-14,y+1,28,28,17,Ink);
-                ui.Words(StationNames[i],left,y+33,gap,31,18,c);
-            }
+            ui.Words(label,291,16,width,70,36,White,Left);
         }
     }
 }

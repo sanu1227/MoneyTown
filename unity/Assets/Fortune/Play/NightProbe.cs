@@ -351,6 +351,19 @@ namespace Sillyeok
                     "live forecasts at "+step);
                 if(n.Round==0 || n.Boss) {
                     CheckThat(HasTraffic && n.Passes.Length==3,"traffic active "+step);
+                    CheckThat(StampAt(n.Leg)==RouteStamp.Here && options.Exists(c=>c.Id=="nightRoute"),"present station "+step);
+                    int ticketIcons=0;
+                    for(int station=0;station<6;station++) {
+                        if(StampAt(station)==RouteStamp.Ticket) ticketIcons++;
+                        if(station>n.Leg) CheckThat(StampAt(station)==RouteStamp.Ahead,"future station");
+                    }
+                    CheckThat(ticketIcons==n.Tickets,"ticket punches match inventory");
+                    if(step==23) {
+                        Select("nightRoute"); yield return end;
+                        CheckThat(nightSheet && nightTab==1,"open route before last fight");
+                        Shot("route-final");
+                        Select("nightClose"); yield return end;
+                    }
                     if(n.Round==0) Select("nightTraffic");
                     else Select("nightSheet");
                     yield return end;
@@ -571,6 +584,11 @@ namespace Sillyeok
                 strong && chain && flight && swap,"complete six legs, contacts and ending");
             CheckThat(groupDetails && wideDetails,"street and long turn records");
             Shot("result");
+            CheckThat(StampAt(5)==(game.Won?RouteStamp.Aboard:RouteStamp.Stranded),"last stop is decided");
+            Select("nightRoute"); yield return end;
+            CheckThat(nightSheet && nightTab==1,"open finished route");
+            Shot("route-result");
+            Select("nightClose"); yield return end;
             Select("nightCarry"); yield return end;
             CheckThat(nightSheet && nightTab==7 && Trip.Cases.Length==5 && Trip.OpenedCases>0,"complete delivery log");
             for(int i=0;i<5;i++) {

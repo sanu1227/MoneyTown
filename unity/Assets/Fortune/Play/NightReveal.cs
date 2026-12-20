@@ -42,10 +42,9 @@ namespace Sillyeok
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":"일반전 "+(n.Round+1)+" / 3";
-            NightTop(n.IsStreetTrial?"일반전 연습":n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight);
+            NightTop(n.IsStreetTrial?"일반전 연습":n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,579);
             if(n.IsStreetTrial) ui.Words(n.CanReroll?"동료 셋과 세 길 통과   /   R로 빌드 뽑기":"동료 셋과 세 길 통과   /   연습 중",900,17,635,65,24,Aqua,Right);
             else if(n.IsRehearsal) ui.Words("혼자 + 동료 셋   /   R로 새 빌드와 보스 뽑기",906,17,630,65,24,Aqua,Right);
-            else RouteLine(n,890,18,682);
             int color=n.Boss?Sun:Aqua;
             Paper(38,128,381,616,Milk,13);
             ui.Box(53,145,351,270,n.Boss?0xffab3c:0x84dfef,10);
@@ -97,6 +96,7 @@ namespace Sillyeok
             else if(n.GiftRound) GiftWishes();
             else if(n.Final) FinalBuilds();
             else RevealCards();
+            if(!n.IsRehearsal) RouteLine(890,15,682);
         }
 
         void RevealFooter()

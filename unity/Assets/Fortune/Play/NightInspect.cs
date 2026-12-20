@@ -176,7 +176,7 @@ namespace Sillyeok
             if(n.IsStreetTrial) { InspectPracticeRoute(); return; }
             for(int i=0;i<6;i++) {
                 int zone=n.Zones[i],boss=zone*4+3,won=RouteOutcome(4*i+3);
-                bool current=i==n.Leg;
+                bool current=i==n.Leg && game.Phase!=Phase.Result;
                 float x=46+i*253;
                 Paper(x,213,241,387,current?Sun:Milk,7);
                 ui.Words((i+1)+"   "+C.Zone[zone],x+14,232,213,53,24,Ink);
@@ -190,7 +190,7 @@ namespace Sillyeok
                 }
                 ui.Rival(boss,x+50,578,77,76,false,i>n.Leg?.7f:1);
                 ui.Words(C.Stage[boss],x+88,492,138,45,19,Ink);
-                string label=current && game.Phase!=Phase.Result?"현재 구간":i>n.Leg?"예정":won==1?"승리":"패배";
+                string label=current?"현재 구간":i>n.Leg?"예정":won==1?"승리":"패배";
                 ui.Badge(x+91,543,132,35,current?Indigo:won==1?DeepSea:won==0?Berry:Ink,5);
                 ui.Words(label,x+92,542,130,35,18);
             }

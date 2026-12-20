@@ -170,6 +170,10 @@ namespace Sillyeok
             return shape;
         }
 
+        internal void RouteSign(RouteStamp state,float x,float y)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-32,y-24,64,48,White,1,0).Set(20,(int)state);
+        }
         internal void FloorMark(FloorSignal signal,float x,float y,float width)
         {
             float h=width*.35f;
