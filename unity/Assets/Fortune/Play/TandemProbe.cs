@@ -96,6 +96,7 @@ namespace Sillyeok
                     CheckThat(Trip.Valid(game) && a.Lead==who && a.Mate==mate && a.Id==TurnSample.ScenePair(item) &&
                         a.Result==TurnSample.SceneEffect(item) && a.Delta!=0 && VisibleAct(leg).Matches(h) &&
                         PlayName(h)==T.Names[a.Id] && headlineShown==h,"tandem contact "+item+" caption="+(headlineShown==h));
+                    CheckFaces(h);
                     calls[a.Result]++;
                     CheckThat(cueCounts[FirstClapCue+a.Result]==calls[a.Result],"one clap "+item);
                     int after=h.To<0?Trip.Pack.Life[a.Unit-1]:game.Team;

@@ -28,32 +28,93 @@ namespace Sillyeok
             return "일격";
         }
 
+        // Use the unit that made this contact, even if the queue is now
+        // aiming another twin. A missing unit stays a group, never the boss.
+        int HitPortrait(int seat,int unit)
+        {
+            if(seat>=0) return game.Players[seat].Hero;
+            int enemy=Street?((uint)unit<Trip.Units?Trip.UnitArt(unit):-1):
+                OnNight?Trip.Enemy:game.Stage==2?3:game.Stage;
+            return enemy<0?-1:enemy+4;
+        }
+
+        void HitFace(int face,float cx,float size,bool actor,bool happy,float bounce)
+        {
+            if(face<0) return;
+            float cy=119-bounce,outer=size+2;
+            ui.Oval(cx,cy,outer,outer,Ink);
+            ui.Oval(cx,cy,size-4,size-4,face>=4?Milk:Colors[face]);
+            if(face>=4) ui.Rival(face-4,cx,cy+size*.45f,size,size*.95f,actor);
+            else ui.Portrait(happy,face,cx-size*.5f,cy-size*.5f,size,!actor);
+        }
+
+        string HitName(int seat,string name,bool pair)
+        {
+            if(seat<0) return name;
+            string label=name.Length>(pair?4:6)?smallName[seat]:name;
+            return pair && label.Length>4?(seat+1)+"P "+name[0]:label;
+        }
+
         void HitHeadline(HitBeat beat)
         {
             var h=beat.Hit;
-            string actor=h.Cause==Technique.Overtime?"끝장 추첨":h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
+            var trail=Street?Trip.Pack.Trail[beat.Index]:default;
+            bool final=h.Cause==Technique.Overtime,duo=!final && h.Partner>=0;
+            int from=final?-1:HitPortrait(h.From,trail.By);
+            int partner=duo?HitPortrait(h.Partner,-1):-1;
+            int target=HitPortrait(h.To,trail.To);
+            string actor=final?"끝장 추첨":HitName(h.From,SideName(h,true),duo);
+            if(duo) actor+=" + "+HitName(h.Partner,NameOf(h.Partner),true);
             string action=PlayName(h);
-            bool multi=Street && Trip.Pack.Trail[beat.Index].Spill!=0;
-            string to=StrikeTarget(h);
+            bool multi=Street && trail.Spill!=0;
+            string to=HitName(h.To,StrikeTarget(h),false);
             string value=Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
             if(multi) value="총 "+value;
             string warning=h.To<0 && h.Delta>0?"적 회복":h.Blunder?h.From==h.To?"자폭":"오발":null;
-            if(warning!=null && action!="적 회복!") action+="  "+warning+"!";
-            if(h.Order>0) action=(h.Order+1)+"연쇄  "+action;
+            string note=h.Order>0?(h.Order+1)+"연쇄":"";
+            if(warning!=null && action!="적 회복!") note+=(note==""?"":"   ")+warning+"!";
             int tone=ResultInk(h);
-            ui.Badge(417,89,766,61,Ink,11);
-            ui.Box(424,95,223,49,Sun,9);
-            ui.Words(actor,439,93,192,49,25,Ink);
-            ui.Words(action,655,93,235,49,24,warning!=null?Coral:h.Order>0?Sun:White);
-            for(int i=0;i<2;i++) {
-                var p=new Vector2(914+i*14,119);
-                ui.Line(p+new Vector2(-10,-11),p,6,tone);
-                ui.Line(p,p+new Vector2(-10,11),6,tone);
+            float pop=feedback==2?Hop((beat.Age-HitBeat.Flight)/6f):0;
+            ui.Badge(350,88,834,62,Ink,11);
+            ui.Box(358,94,252,50,Sun,8);
+            HitFace(from,393,duo?44:49,true,!h.Blunder,2*pop);
+            if(duo) HitFace(partner,427,44,true,!h.Blunder,2*pop);
+            int left=duo?450:from>=0?422:372;
+            ui.Words(actor,left,93,599-left,49,24,Ink);
+#if FESTIVAL_PROBE
+            WatchHit(0,actor);
+#endif
+            int text=warning!=null?Coral:h.Order>0?Sun:White;
+            bool split=note!="";
+            ui.Words(action,613,split?90:93,228,split?29:49,split?22:24,split?White:text);
+#if FESTIVAL_PROBE
+            WatchHit(1,action);
+#endif
+            if(split) {
+                ui.Words(note,613,117,228,27,20,text);
+#if FESTIVAL_PROBE
+                WatchHit(2,note);
+#endif
             }
-            ui.Box(941,95,235,49,tone,9);
-            int digits=value.Length>=4?82:67;
-            ui.Words(to,956,93,199-digits,49,24,Ink);
-            ui.Words(value,1161-digits,92,digits,51,29,Ink);
+            for(int i=0;i<2;i++) {
+                var p=new Vector2(853+13*i+4*pop,119);
+                ui.Line(p+new Vector2(-9,-11),p,6,tone);
+                ui.Line(p,p+new Vector2(-9,11),6,tone);
+            }
+            ui.Box(881,94,295,50,tone,9);
+            HitFace(target,915,49,false,h.Delta>=0,4*pop);
+            int digits=value.Length>=4?81:62;
+            int right=target<0?895:942;
+            ui.Words(to,right,93,1162-right-digits,49,23,Ink);
+#if FESTIVAL_PROBE
+            WatchHit(3,to);
+#endif
+            ui.Words(value,1165-digits,92,digits,51,29,Ink);
+#if FESTIVAL_PROBE
+            WatchHit(4,value);
+            watchedFrom=from; watchedPartner=partner; watchedTarget=target;
+            if(!split) hitText[2]=null;
+#endif
             if(h.Tape>0) TapeHeadline(beat);
             else if(HasRibbon(h)) RibbonHeadline(h);
             else if(HasTram(h)) TransferHeadline(h);

@@ -669,6 +669,11 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
 
+### 전투 중 표정과 표적 · 0.53.0
+
+- `-Mode Actions`로 [합동기 오발 장면](art-concepts/play/turn-faces-assist.png)을 확인한다. [이전 버전의 같은 장면](art-concepts/play/turn-seat-assist.png)에서처럼 해나에게만 팀 피해가 표시된다. 상단에 얼굴이 셋 뜨고 아래에 보리의 합류가 표시된다.
+- 원정 적 120종의 이름 끝에 B를 붙여 한 줄에 들어가는지 검사한다. `-Mode Transfers`, `-Mode Ribbons`, `-Mode Tandems`에서는 타격이 닿은 뒤 실제로 나온 주인공과 표적을 대조한다.
+
 ### 합창 · 0.53.0
 
 - [같은 카드로 다른 대사 듣기](fortune-turns.md#넷-다-치료를-골랐는데)는 빠른 한 판과 막차 원정에서 모두 가능하다. 모두 같은 카드를 골라도 판정과 추첨은 바뀌지 않는다.

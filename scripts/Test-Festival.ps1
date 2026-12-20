@@ -662,6 +662,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-actions','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ACTIONS_OK scenes=3 '
         if(!$proved) { throw 'Missing action visibility checks' }
+        $names=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_NAMES_OK rivals=120 minimum='
+        if(!$names) { throw 'Missing portrait caption bounds' }
+        Write-Output $names.Line
         $light=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LIGHT_OK contacts=[1-9][0-9]* neutral=[1-9][0-9]* cues=4$'
         if(!$light) { throw 'Missing stage, effect or dry contact checks' }
         Write-Output $light.Line

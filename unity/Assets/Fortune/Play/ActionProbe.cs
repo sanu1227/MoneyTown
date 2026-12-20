@@ -7,6 +7,49 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         Impact headlineShown;
+        readonly UnityEngine.UI.Text[] hitText=new UnityEngine.UI.Text[5];
+        readonly string[] hitLabels=new string[5];
+        int watchedFrom,watchedPartner,watchedTarget;
+        void WatchHit(int index,string text)
+        {
+            hitText[index]=ui.LastDropText;
+            hitLabels[index]=text;
+        }
+
+        void CheckFaces(Impact h)
+        {
+            int Expected(int seat,bool acting)
+            {
+                if(seat>=0) return game.Players[seat].Hero;
+                if(!OnNight) return new[]{4,5,7}[game.Stage];
+                if(!Street) return 4+Trip.Enemy;
+                var trace=Trip.Pack.Trail[game.Hits.IndexOf(h)];
+                int unit=acting?trace.By:trace.To;
+                return unit<0?-1:4+Trip.UnitArt(unit);
+            }
+            CheckThat(watchedFrom==Expected(h.From,true) && watchedTarget==Expected(h.To,false) &&
+                watchedPartner==(h.Partner>=0?game.Players[h.Partner].Hero:-1),"last contact faces, not queued action");
+            for(int i=0;i<5;i++) if(i!=2 || hitText[i]!=null) CheckStripLabel(hitText[i],hitLabels[i]);
+        }
+
+        void CheckFaceNames()
+        {
+            var field=hitText[3];
+            var options=field.GetGenerationSettings(new Vector2(139,49));
+            options.fontSize=options.resizeTextMaxSize=23;
+            int low=99,labels=0;
+            using(var measure=new TextGenerator()) {
+                foreach(string word in NightCatalog.Stage) {
+                    string line=word+"B";
+                    CheckThat(measure.Populate(line,options) && measure.lineCount==1 &&
+                        measure.characterCountVisible>=line.Length && measure.fontSizeUsedForBestFit>=17,
+                        "rival name "+line+" at "+measure.fontSizeUsedForBestFit);
+                    low=Mathf.Min(low,measure.fontSizeUsedForBestFit);
+                    labels++;
+                }
+            }
+            Debug.Log("FESTIVAL_NAMES_OK rivals="+labels+" minimum="+low);
+        }
 
         IEnumerator CheckGuideTabs()
         {
@@ -86,6 +129,7 @@ namespace Sillyeok
                     if(Cancelled(h)) cancelled++;
                     if(TapeResult(h)==NightTape.Jackpot) jackpot++;
                     if(NightTape.Low(NightTape.Read(h.Tape))) emergency++;
+                    CheckFaces(h);
                     Shot("tape-land"+i);
                     feedback=0;
                     yield return end;
@@ -337,6 +381,8 @@ namespace Sillyeok
                         visibleTurn.Hit(h.To),"one visible contact");
                     if(headlineShown!=null) {
                         CheckThat(headlineShown==h,"source and result of this hit");
+                        CheckFaces(h);
+                        if(lines==0) CheckFaceNames();
                         if(!trigger && OnNight && StrikeValue(h)=="발동") {
                             CheckThat(ContactSignal(h)==FloorSignal.Trigger,"status trigger distinct from block");
                             Shot("trigger");
@@ -356,6 +402,7 @@ namespace Sillyeok
                         feedback=0;
                         yield return end;
                         CheckThat(visibleTurn.Actor==h.From && visibleTurn.Hit(h.To),"stable in reduced motion");
+                        if(headlineShown==h) CheckFaces(h);
                         Shot("stillFocus"+scene);
                         feedback=2;
                     }

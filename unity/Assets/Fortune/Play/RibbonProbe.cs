@@ -65,6 +65,7 @@ namespace Sillyeok
                         " caption="+(headlineShown==h)+" result="+tie.Result+" matches="+tie.Matches(h)+
                         " order="+h.Order+" ticket="+game.Turn.Kind+" tape="+h.Tape+" repeat="+hit+
                         " clock="+Present+" contact="+h.At);
+                    CheckFaces(h);
                     if(item==66) CheckThat(tie.Route==RibbonNote.Pulled && h.Original<0 && h.To>=0 && h.Delta== -32,
                         "paid leave caught by magnet");
                     if(save) Shot("ribbon-hit"+item);

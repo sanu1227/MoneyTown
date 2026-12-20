@@ -67,6 +67,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(headlineShown==h && HasTram(h) && a.Result==item && h.From==who &&
                         !Trip.CanTransfer(who) && h.Drawn==k.Items[1]+1 && h.Tape==0,"transfer caption "+item);
+                    CheckFaces(h);
                     Shot("transfer-hit"+item);
                     Select("nightSeat"+who); yield return end;
                     Select("nightSlot3"); yield return end;
