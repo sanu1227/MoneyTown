@@ -876,6 +876,8 @@ namespace Sillyeok
 
         // Reuse the same Internet invitation, trade and lobby as the short match.
         // Each simulated PC has a separate archive. No room secret enters a snapshot.
+        bool silenceReports;
+
         IEnumerator CheckNightRoom(int people,int targetHero,bool external)
         {
             var end=new WaitForEndOfFrame();
@@ -909,7 +911,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                Trip.Masks==room.MaskRules && Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Ribbons==room.RibbonRules && Trip.Masks==room.MaskRules && Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);
@@ -990,10 +992,28 @@ namespace Sillyeok
             if(full) {
                 int key=0;
                 bool asked=false,opened=false,delivered=false;
+                bool exercise=Arg("relay-gap")=="yes" && !creator;
+                bool startedGap=false,finishedGap=false,sawDelay=false;
+                float gapStart=0;
+                int interruptions=0,priorLeg=-1;
                 until=Clock+3050;
                 while(game.Phase!=Phase.Result) {
                     CheckThat(Clock<until && OnNight && Trip.Id==run && room.Seats.Length==people && Trip.Valid(game),"running "+problem);
                     var n=Trip;
+                    if(priorLeg!=n.Key) {
+                        priorLeg=n.Key;
+                        Debug.Log("FESTIVAL_ROOM_STEP key="+n.Key+" turn="+game.Turn.Number);
+                    }
+                    if(exercise && !startedGap && key==20 && InFight) {
+                        CheckThat(delivered && n.Key==20 && automatic && !Hosting && internet,"late gift gap setup");
+                        CheckThat(Array.TrueForAll(n.Kits,k=>k.Unwrapped>=0 && k.Unwrapped==k.Items[11]),"opened before gap");
+                        gapStart=Clock;
+                        silenceReports=startedGap=true;
+                    }
+                    if(silenceReports && SlowRoom && !sawDelay) {
+                        sawDelay=true;
+                        Shot("gift-delay");
+                    }
                     if(CanRead && n.GiftRound && !asked) {
                         Select("nightWish"+(1+me%3)); asked=true;
                     }
@@ -1013,8 +1033,40 @@ namespace Sillyeok
                         Shot("delivered");
                     }
                     yield return end;
+                    if(page==Page.Lost && !creator && internet && recovery.Queued && room!=null) {
+                        bool planned=silenceReports;
+                        silenceReports=false;
+                        interruptions++;
+                        var before=room.State;
+                        var bag=Array.ConvertAll(before.Night.Kits,k=>k.Unwrapped);
+                        int step=before.Night.Key;
+                        Debug.Log("FESTIVAL_GAP waiting="+step+" time="+(int)(Clock-reportAt)+" planned="+planned);
+                        if(planned) {
+                            CheckThat(sawDelay && Clock-gapStart>=7 && Clock-reportAt>=8 && step==20,
+                                "must reach real heartbeat timeout");
+                            Shot("gift-return");
+                        }
+                        float retryUntil=Clock+80;
+                        while(page!=Page.Game) {
+                            yield return end;
+                            CheckThat(Clock<retryUntil && (page==Page.Game || page==Page.Waiting ||
+                                page==Page.Lost && recovery.Queued),"in-run recovery timed out "+problem);
+                        }
+                        CheckThat(OnNight && !Hosting && automatic && me==initial && room.Run==1 && Trip.Id==run &&
+                            string.Join(".",Trip.Zones)==track && game.Now>=before.Now && Trip.Key>=step &&
+                            Trip.Valid(game) && Clock<recoveredUntil,"rejoin kept progress");
+                        for(int seat=0;seat<bag.Length;seat++) if(bag[seat]>=0)
+                            CheckThat(Trip.Kits[seat].Unwrapped==bag[seat],"gift changed on reconnect");
+                        if(planned) {
+                            finishedGap=true;
+                            Shot("gift-back");
+                            Debug.Log("FESTIVAL_LATE_GIFT_OK seats="+people+" from=20 to="+Trip.Key+" auto=True");
+                        } else Debug.Log("FESTIVAL_GAP recovered="+Trip.Key+" auto=True");
+                    }
                     CheckThat(page==Page.Game,"night room left early "+problem);
                 }
+                CheckThat(!exercise || startedGap && finishedGap && !silenceReports,"exercise completed");
+                Debug.Log("FESTIVAL_GAP_TOTAL expected="+(exercise?1:0)+" observed="+interruptions);
                 CheckThat(asked && opened && delivered && key==23 && Trip.Valid(game) && Trip.Party==party,"shared finish");
                 if(waiver) CheckThat(Trip.Waiver && Trip.Signed==ClauseTicket.All && Trip.PaidClauses==0 &&
                     Stamps.Clauses==0 && Notes.Shifts==0 && Notes.Completed==0 && Notes.Found==0 && nightPaid==0,"waiver no rewards");

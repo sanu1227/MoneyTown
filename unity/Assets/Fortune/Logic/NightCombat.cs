@@ -253,7 +253,10 @@ namespace Sillyeok
             h.PartnerVerb=s.PartnerVerb; h.ChargeBefore=energy;
             h.Drawn=h.Tape=0;
             if(!overtime) {
-                if(primary && actor>=0 && n.Taped) ApplyTape(h,ref amount);
+                if(primary && actor>=0) {
+                    if(n.Taped) ApplyTape(h,ref amount);
+                    if(n.Ribbons) TieRibbon(h,ref amount);
+                }
                 Modify(ref to,ref amount,h);
             }
             int before=to<0?s.Enemy:s.Team, max=to<0?s.MaxEnemy:s.MaxTeam;
@@ -278,6 +281,12 @@ namespace Sillyeok
                 h.Overflow=Math.Max(0,before+amount-max);
             }
             if(overtime) return h;
+            if(primary && n.Ribbons && n.Final && actor>=0 && n.Ties[actor].Root==h.Root) {
+                n.Ties[actor].To=h.To;
+                n.Ties[actor].Delta=h.Delta;
+                n.Ties[actor].Route=(pulledFrom!=None?RibbonNote.Pulled:0) |
+                    (tookFor!=None?RibbonNote.Covered:0) | (healingPassed?RibbonNote.SharedHeal:0);
+            }
             if(primary && actor>=0 && partner<0) Charge(h.Blunder?2:1);
             // Use the intended ride result for equipment on the ride. A
             // magnet or a guard can still change the final victim.

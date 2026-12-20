@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static string StrikeValue(Impact h)
+        string StrikeValue(Impact h)
         {
             if(h.Delta!=0) return Plus(h.Delta);
             if(Cancelled(h)) return "상쇄!";

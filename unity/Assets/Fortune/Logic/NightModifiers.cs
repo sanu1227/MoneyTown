@@ -6,12 +6,14 @@ namespace Sillyeok
     internal sealed partial class NightCombat
     {
         int tookFor, guardSkill, chargeCutoff, pulledFrom, pulledBy;
+        bool healingPassed;
         bool Primary => s.Streak==0;
         bool Personal => Primary && starter>=0 && partner<0;
         bool SpecialHit => current.Code==C.Rival || current.Code==C.Launch;
         void Modify(ref int to,ref int amount,Impact h)
         {
             tookFor=pulledFrom=pulledBy=None;
+            healingPassed=false;
             guardSkill=0;
             if(amount==0) return;
             int by=h.From;
@@ -37,6 +39,7 @@ namespace Sillyeok
             if(amount>0) {
                 var person=P(to);
                 if(person.HandOff!=None && person.HandOffAt<s.Roll) {
+                    healingPassed=to!=person.HandOff;
                     to=person.HandOff;
                     person.HandOff=None;
                     person=P(to);

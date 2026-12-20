@@ -27,6 +27,7 @@ namespace Sillyeok
         {
             int stub=turnJournal.Ticket;
             if(h.Order==0 && (ClauseTicket.Is(stub) || SignalTicket.Is(stub))) return TurnTable.Name(game,stub);
+            if(HasRibbon(h)) return RibbonHitName(h);
             if(h.Tape>0) return DamageLabel(h);
             if(h.Double) return "두 배!";
             if(h.Source>0 || h.Combo>0) return DamageLabel(h);

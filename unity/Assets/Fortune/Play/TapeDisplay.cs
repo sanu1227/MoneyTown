@@ -10,7 +10,7 @@ namespace Sillyeok
         bool HasTape => OnNight && Trip.Taped;
         static int TapeResult(Impact h) => T.Outcome(T.Read(h.Tape));
         static int TapeChange(Impact h) => T.Change(h.Tape,h.Raw,h.Original);
-        static bool Cancelled(Impact h) => h.Tape>0 && h.Raw+TapeChange(h)==0;
+        bool Cancelled(Impact h) => h.Tape>0 && h.Raw+TapeChange(h)==0 || RibbonZero(h);
         static int TapeColor(int result) => result==T.Backwards?Coral:result==T.Jackpot?Sun:Aqua;
         static string TapeNumbers(Impact h)
         {

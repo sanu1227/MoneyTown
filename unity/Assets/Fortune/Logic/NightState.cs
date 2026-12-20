@@ -94,6 +94,7 @@ namespace Sillyeok
         }
         internal void Reset()
         {
+            Ties=Ribbons && Final?new RibbonNote[Kits.Length]:Array.Empty<RibbonNote>();
             SignScore=SignBefore=0;
             WorkAt=WorkBy=-1;
             WorkRoll=0;

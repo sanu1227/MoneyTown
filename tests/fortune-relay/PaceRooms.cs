@@ -15,7 +15,7 @@ internal static class PaceRooms
         SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,SupportsBlack=true,
         SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
         SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,
-        SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=modern,SupportsDetours=modern,SupportsRecipes=modern,SupportsMasks=modern,
+        SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=modern,SupportsDetours=modern,SupportsRecipes=modern,SupportsMasks=modern,SupportsRibbons=modern,
         Expedition=code==null && night,Shelf=1
     };
 
@@ -71,7 +71,7 @@ internal static class PaceRooms
         guest=hub.Enter(swap);
         Check(guest.error==null && View().IsValid() && View().Pace==0 &&
             !View().PaceRules && !View().Seats[0].Ready,"lobby resume resets speed");
-        swap.SupportsPace=swap.SupportsDetours=swap.SupportsRecipes=swap.SupportsMasks=true;
+        swap.SupportsPace=swap.SupportsDetours=swap.SupportsRecipes=swap.SupportsMasks=swap.SupportsRibbons=true;
         guest=hub.Enter(swap);
         Check(guest.error==null && View().PaceRules && View().Pace==0,"re-enable on new connection");
         Send(0,"pace",2);
@@ -84,7 +84,7 @@ internal static class PaceRooms
         var resume=Hello(code,1,night,false);
         resume.Op="resume"; resume.Ticket=from.Ticket;
         Check(hub.Enter(resume).error!=null,"old client cannot resume a fast run");
-        resume.SupportsPace=resume.SupportsDetours=resume.SupportsRecipes=resume.SupportsMasks=true;
+        resume.SupportsPace=resume.SupportsDetours=resume.SupportsRecipes=resume.SupportsMasks=resume.SupportsRibbons=true;
         var back=hub.Enter(resume);
         Check(back.error==null && Wire.Decode<Report>(hub.Snapshot(back.player,back.id)).Pace==2,
             "same pace on resume");

@@ -89,6 +89,11 @@ namespace Sillyeok
                     ui.TapeIcon(0,x+69,y+87,43);
                     state=k.CanPlay(i)?"현재 손패 · 개조":"개조 대기";
                 }
+                if(i==11 && Trip.Ribbons && code>=0) {
+                    int ribbon=NightRibbon.Id(k);
+                    Bow(ribbon,x+78,y+82,46);
+                    state=Trip.Tie(nightSeat).Seen?"리본 발동 기록":NightRibbon.Color[ribbon%4]+" 리본";
+                }
                 if(i==3 && Trip.Recipes) {
                     if(code<0) state="비밀 메뉴 "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily));
                     else if(NightRecipe.Id(k)>=0)
@@ -125,7 +130,8 @@ namespace Sillyeok
             Dashes(1011,593,496,Ink);
             int f=k.Form,gear=k.Suit;
             bool outfit=slot>=7 && slot<=9;
-            if(Trip.Recipes && slot==3 && code<0) MenuCandidates(k);
+            if(Trip.Ribbons && (slot==10 || slot==11)) RibbonDetails(k);
+            else if(Trip.Recipes && slot==3 && code<0) MenuCandidates(k);
             else if(Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0) MenuDetails(k);
             else if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
             else if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
@@ -213,6 +219,7 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(HasRibbon(h)) info+="리본 "+RibbonRoute(Trip.Tie(h.From),Trip.Kits[h.From])+"  ";
             if(h.Aid>0) info+="선회복 "+h.Aid+"  ";
             if(h.Blocked>0) info+="방어 "+h.Blocked+"  ";
             if(h.Overflow>0) info+="초과 "+h.Overflow;

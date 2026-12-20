@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,207}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,275}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==16 && entries.Length==16,"all shelves");
+        Check(entries.Distinct().Count()==17 && entries.Length==17,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -197,7 +197,7 @@ internal static partial class NightChecks
                 Check(seen.All(v=>v),"no skipped scenes");
             }
         }
-        Console.WriteLine("Cinema menu · 4 sections, 15 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
+        Console.WriteLine("Cinema menu · 4 sections, 17 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
     }
 
     static void SampleTurns()
@@ -208,7 +208,7 @@ internal static partial class NightChecks
             TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
             TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.HabitStart==TurnSample.VisitorStart+VisitorTicket.Count &&
             TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.MaskStart==TurnSample.MenuStart+54 &&
-            TurnSample.Total==TurnSample.MaskStart+MaskTicket.Count,"all boarding scenes");
+            TurnSample.RibbonStart==TurnSample.MaskStart+MaskTicket.Count && TurnSample.Total==TurnSample.RibbonStart+68,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -253,6 +253,14 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Ribbon) {
+                    int item=i-TurnSample.RibbonStart;
+                    var k=s.Night.Kits[sample.Employee];
+                    var a=s.Night.Tie(sample.Employee);
+                    Check(s.Night.Final && !s.Night.Scored && a.Seen && a.At>opened &&
+                        NightRibbon.Id(k)==TurnSample.RibbonId(item) && a.Result==TurnSample.RibbonResult(item) &&
+                        (item<NightRibbon.Count || NightRibbon.Paired(k.Items[10],k.Items[11])),"ribbon scene "+i);
                 }
                 if(sample.Mask) {
                     Check(s.Night.Masks && !s.Night.Scored && s.Turn.Star==sample.Employee &&

@@ -32,9 +32,12 @@ namespace Sillyeok
                     ui.Words("당첨!",x+328,y+24,118,44,23,Aqua);
                 }
                 float tilt=feedback==0 || rolled?0:Mathf.Sin(game.Age*.37f+i)*6;
-                ItemIcon(code,x+241,y+99,winner?165:142,rolled && !winner,tilt);
-                ui.Words(C.Label(code),x+29,y+184,425,52,29,Ink);
-                ui.Words(C.Info(code),x+27,y+240,429,62,19,Indigo);
+                ItemIcon(code,x+241,y+(n.Ribbons?86:99),n.Ribbons?135:winner?165:142,rolled && !winner,tilt);
+                ui.Words(C.Label(code),x+29,y+(n.Ribbons?169:184),425,52,29,Ink);
+                if(n.Ribbons) {
+                    ui.Words(C.Info(code),x+26,y+226,431,45,18,Indigo);
+                    GiftRibbon(mine,code,x+25,y+274,433);
+                } else ui.Words(C.Info(code),x+27,y+240,429,62,19,Indigo);
             }
             if(mine.Unwrapped<0) Button("nightOpen","Space    친구 선물 열기",530,576,537,76,Sun,29);
             else ui.Words(mine.Wish!=0 && mine.Gifts[mine.Wish-1]==mine.Unwrapped?"원하던 거 나왔다!":

@@ -238,10 +238,13 @@ namespace Sillyeok
                 float x=444+i*373;
                 bool hot=Area("nightWish"+(i+1),x,451,358,215);
                 Paper(x,451,358,215,k.Wish==i+1?Sun:hot?Aqua:Milk,9);
-                ItemIcon(code,x+61,516,82);
-                ui.Words((i+1)+"    "+(k.Wish==i+1?"내 희망":"유물"),x+117,468,203,33,20,Berry,Left);
-                ui.Words(C.Part[code],x+117,502,215,50,25,Ink,Left);
-                ui.Words(C.Effect[code],x+24,564,311,85,20,Indigo,TextAnchor.UpperLeft);
+                ItemIcon(code,x+61,n.Ribbons?493:516,n.Ribbons?66:82);
+                ui.Words((i+1)+"    "+(k.Wish==i+1?"내 희망":"유물"),x+117,n.Ribbons?456:468,203,33,20,Berry,Left);
+                ui.Words(C.Part[code],x+117,n.Ribbons?483:502,215,50,25,Ink,Left);
+                if(n.Ribbons) {
+                    ui.Words(C.Effect[code],x+24,536,310,70,19,Indigo,TextAnchor.UpperLeft);
+                    GiftRibbon(k,code,x+20,611,319);
+                } else ui.Words(C.Effect[code],x+24,564,311,85,20,Indigo,TextAnchor.UpperLeft);
             }
             string hope=other.Wish==0?"아직 고민 중":C.Part[other.Gifts[other.Wish-1]];
             ui.Badge(453,686,1083,58,Ink,9);

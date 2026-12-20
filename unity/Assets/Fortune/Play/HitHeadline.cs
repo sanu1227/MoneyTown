@@ -16,6 +16,7 @@ namespace Sillyeok
         string PlayName(Impact h)
         {
             if(ClauseHit(h)) return ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First];
+            if(HasRibbon(h)) return RibbonHitName(h);
             if(h.Tape>0 || h.Combo>0 || h.Source>0) return DamageLabel(h);
             if(h.Partner>=0) return "합동기";
             if(h.Cause==Technique.Coin) return h.To<0?"뒷면!":"앞면!";
@@ -54,6 +55,7 @@ namespace Sillyeok
             ui.Words(to,956,93,199-digits,49,24,Ink);
             ui.Words(value,1161-digits,92,digits,51,29,Ink);
             if(h.Tape>0) TapeHeadline(beat);
+            else if(HasRibbon(h)) RibbonHeadline(h);
 #if FESTIVAL_PROBE
             headlineShown=h;
 #endif

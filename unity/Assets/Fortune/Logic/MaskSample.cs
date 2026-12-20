@@ -97,6 +97,6 @@ namespace Sillyeok
             new Stop(4885476,2,1,1), new Stop(2197104,3,1,0),
         };
         public static int MaskStart => MenuStart+Orders.Length;
-        public bool Mask => Index>=MaskStart;
+        public bool Mask => Index>=MaskStart && Index<RibbonStart;
     }
 }

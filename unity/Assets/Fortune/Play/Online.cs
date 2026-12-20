@@ -87,7 +87,7 @@ namespace Sillyeok
             var request=new Request {
                 Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
                 Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,
+                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,
                 Party=creating && nightMode && specialShow,Waiver=creating && nightMode && waiverTour,Level=creating?shiftLevel:0,
                 Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
             };
@@ -124,6 +124,11 @@ namespace Sillyeok
             if(startingRelay && link==null && Clock>=retryAt) BeginLink("create");
             if(link==null) return;
             string raw=link.Take();
+#if FESTIVAL_PROBE
+            // Deliberately drop reports so the real heartbeat timeout and
+            // automatic return path are exercised, not a mock room.
+            if(silenceReports && page==Page.Game && !Hosting) raw=null;
+#endif
             if(raw!=null) {
                 try {
                     var report=Wire.Decode<Report>(raw);

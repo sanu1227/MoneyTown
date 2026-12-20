@@ -1,11 +1,12 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Recipes','Masks','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Recipes','Masks','Ribbons','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
     [switch]$Internet,
+    [switch]$RelayGap,
     [switch]$LateReturn,
     [switch]$Regroup,
     [switch]$Chorus,
@@ -21,6 +22,9 @@ param(
     [string[]]$GuestSizes
 )
 $ErrorActionPreference='Stop'
+if($RelayGap -and (!$Internet -or !$Expedition -or !$FullMatch -or $Mode -ne 'Network' -or $PreviousQA)) {
+    throw 'RelayGap requires current Network, Internet, Expedition and FullMatch'
+}
 if($LateReturn -and (!$FullMatch -or $Mode -notin 'All','Network')) {
     throw 'LateReturn requires Network or All with FullMatch'
 }
@@ -36,7 +40,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -117,10 +121,20 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     if(!(Test-FestivalPrevious $kind)) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
+        if($night.Ribbons -isnot [bool] -or $night.Ribbons -or $night.Ties -isnot [array] -or $night.Ties.Count) {
+            throw "Unexpected ribbon rules in $kind"
+        }
+        [void]$night.Remove('Ties')
+        [void]$night.Remove('Ribbons')
+        $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.39\.0\s*$' -Quiet) {
+            $pages=if($turn.MaskCount -eq 0){0}else{5}
+            if(!$night.Masks -or $turn.MaskLog -isnot [array] -or $turn.MaskLog.Length -ne $pages) {throw "Lost costume rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Masks -isnot [bool] -or $night.Masks) {throw "Unexpected masks in $kind"}
         [void]$night.Remove('Masks')
         Remove-FestivalUnusedMasks $turn $kind
-        $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
         if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(36|37|38)\.0\s*$' -Quiet) {
             return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
         }
@@ -286,14 +300,14 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # A 0.18 host or guest negotiates the older turn table. Check and
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
-            if(!(Test-FestivalPrevious $kind)) {Remove-FestivalUnusedMasks $turn $kind}
+            if($turn.Contains('MaskLog') -or !(Test-FestivalPrevious $kind)) {Remove-FestivalUnusedMasks $turn $kind}
             foreach($key in 'SignalCount','SignalMask','ClauseCount','ClauseMask','Proof','VisitorCount','VisitorMask','PhotoSide') {
                 if(!$turn.Contains($key) -and (Test-FestivalPrevious $kind)){continue}
                 if($turn[$key] -isnot [long] -or $turn[$key] -ne 0){throw "Unexpected $key in $kind"}
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -452,6 +466,20 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
        !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REGROUP_OK ' -Quiet)) {
         throw "Missing regroup confirmation for $Kind"
     }
+    if($Expedition -and $FullMatch -and !(Test-FestivalPrevious $Kind) -and $Kind -match '^(host|guest[0-9]*)$') {
+        $gaps=if($RelayGap -and $Kind -ne 'host'){1}else{0}
+        $actual=Select-String -LiteralPath $log -Pattern '^FESTIVAL_GAP_TOTAL expected=([01]) observed=([0-9]+)$'
+        if(!$actual -or $actual.Matches[0].Groups[1].Value -ne "$gaps" -or [int]$actual.Matches[0].Groups[2].Value -lt $gaps) {
+            throw "Missing in-run recovery check for $Kind"
+        }
+        Write-Output $actual.Line
+        if([int]$actual.Matches[0].Groups[2].Value -gt $gaps) {
+            Write-Warning "$Kind needed an unscheduled reconnect during the match"
+        }
+        if($gaps -and !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_LATE_GIFT_OK seats=$Players from=20 to=2[0-3] auto=True$" -Quiet)) {
+            throw "Missing gift recovery check for $Kind"
+        }
+    }
     if($Kind -eq 'guest') {
         $witness=if($LateReturn){'auto=False dial=0'}else{'auto=True dial=1'}
         if(!(Select-String -LiteralPath $log -SimpleMatch "FESTIVAL_REJOIN_OK $witness" -Quiet)){
@@ -510,12 +538,15 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=619 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=687 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=16 shuffle=2 deck=619$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
+            throw 'Missing gift ribbon trials from full turn test'
+        }
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=17 shuffle=2 deck=687$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -589,6 +620,13 @@ try {
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
         if($cards.Count -ne 5) {throw 'Expected four staff passes and a menu pass'}
+        return
+    }
+    if ($Mode -eq 'Ribbons') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-ribbons','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 '
+        if(!$marker) {throw 'Missing gift ribbon coverage'}
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Masks') {
@@ -828,6 +866,7 @@ try {
         if ($Waiver) { $common+=@('--festival-waiver','yes') }
         if ($Special) { $common+=@('--festival-broadcast','yes') }
         if ($FullMatch) { $common+=@('--festival-full','yes') }
+        if ($RelayGap) { $common+=@('--festival-relay-gap','yes') }
         if ($LateReturn) { $common+=@('--festival-late','yes') }
         if ($Regroup) { $common+=@('--festival-regroup','yes') }
         if ($Chorus) { $common+=@('--festival-chorus','yes') }
@@ -873,6 +912,9 @@ try {
                 $expeditionState=$finalFrame.Expeditions[0]
                 if(!$expeditionState.Recipes) {throw 'Missing menu agreement'}
                 if(!$expeditionState.Masks) {throw 'Missing costume agreement'}
+                if(!$expeditionState.Ribbons -or $expeditionState.Ties.Length -ne $Players) {throw 'Missing ribbon agreement'}
+                $tied=@($expeditionState.Ties | Where-Object { $_.Root -gt 0 }).Count
+                Write-Output "Matched $tied ribbon receipts across $Players clients."
                 $mask=0
                 if(!$Special -and !$Waiver) {
                     for($i=0;$i -lt $Players;$i++) {

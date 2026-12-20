@@ -60,7 +60,7 @@ namespace Sillyeok
             {
                 var n=opening.Snapshot();
                 var trial=new Match(seed,heroes,true,false,n);
-                if(turns) trial.WithTurns(false,level,expanded,gold,opening.Stunts,opening.MixedGear,opening.Signals,opening.Party,opening.Carries,opening.Traffic,opening.Clauses,opening.Waiver,opening.Armbands,opening.Taped,opening.Visitors,opening.Habits,opening.Detours,opening.Recipes,opening.Masks);
+                if(turns) trial.WithTurns(false,level,expanded,gold,opening.Stunts,opening.MixedGear,opening.Signals,opening.Party,opening.Carries,opening.Traffic,opening.Clauses,opening.Waiver,opening.Armbands,opening.Taped,opening.Visitors,opening.Habits,opening.Detours,opening.Recipes,opening.Masks,opening.Ribbons);
                 var s=trial.State;
                 trial.SetRound(n.Boss?2:n.Round==0?0:1,rule);
                 s.Team=team;

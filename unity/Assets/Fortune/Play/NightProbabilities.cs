@@ -98,7 +98,10 @@ namespace Sillyeok
                 if(picked) ui.Box(x,532,188,221,Sun,9);
                 ItemIcon(code,x+94,601,99,k.Unwrapped>=0 && !picked);
                 ui.Words(C.Label(code),x+6,660,176,46,21,Ink);
-                ui.Words(picked?"당첨":k.Unwrapped<0?"1/3":"",x+2,700,184,47,22,Berry);
+                if(Trip.Ribbons) {
+                    int id=NightRibbon.Id(k.Items[10],code);
+                    ui.Words((picked?"당첨":k.Unwrapped<0?"1/3":"")+"   "+NightRibbon.Color[id%4],x+3,700,180,46,21,Berry);
+                } else ui.Words(picked?"당첨":k.Unwrapped<0?"1/3":"",x+2,700,184,47,22,Berry);
             }
             ui.Words(k.Unwrapped>=0?C.Label(k.Unwrapped)+"   ·   "+(k.Wish==0?"희망 표시 없음":
                 k.Gifts[k.Wish-1]==k.Unwrapped?"희망한 선물이 왔어!":"희망과 다른 선물이 왔어."):
