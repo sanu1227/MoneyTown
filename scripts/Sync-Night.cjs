@@ -91,6 +91,8 @@ const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
 const ribbon = logic('NightRibbon');
 const tram = logic('NightTransfer');
+const duo = logic('NightTandem');
+assert.match(duo,/Count=16, Faces=10000, Results=6, Emergency=77/);
 assert.match(ribbon,/Colors=4, Count=C.Families\*Colors, Faces=10000, Jackpot=32/);
 assert.match(ribbon,/face<9500\?Straight:face<9998\?Reversed:face==9998\?DayOff:Overtime/);
 const masks = logic('MaskTicket');
@@ -154,6 +156,10 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  tandem: {
+    names:readArray('Names',16,duo), targets:readArray('Targets',4,duo), effects:readArray('Effects',4,duo),
+    outcomes:readArray('Outcomes',6,duo), rules:readArray('Rules',6,duo), weights:readArray('Weights',6,duo)
   },
   transfers: {
     names:readArray('Names',6,tram), rates:readArray('Rates',6,tram)
@@ -241,7 +247,7 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)

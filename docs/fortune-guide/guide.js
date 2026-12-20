@@ -263,7 +263,7 @@ function compare() {
   openInfo('두 빌드 비교', `<div class="pair">
       <select id="compare-a" aria-label="첫 번째 빌드">${options(current)}</select>
       <select id="compare-b" aria-label="두 번째 빌드">${options(previous)}</select>
-    </div><div id="diff"></div>`, 'large');
+    </div>${duetLink()}<div id="diff"></div>`, 'large');
   function update() {
     const builds = [$('compare-a'), $('compare-b')].map(select => choices()[+select.value]);
     const both = builds.map(describe);
@@ -330,7 +330,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.44.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">0.47.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -1128,6 +1128,8 @@ function init() {
     }
   };
   for (const area of [$('results'), $('dialog-content')]) area.addEventListener('click', e => {
+    const duo = e.target.closest('[data-duet-open]');
+    if (duo) { showTandems(Number(duo.dataset.duetOpen)); return; }
     if (e.target.closest('[data-tram-open]')) { showTransfer(); return; }
     if (e.target.closest('[data-tram-menu]')) { showDish(); return; }
     if (e.target.closest('[data-ribbon-open]')) { showRibbons(); return; }

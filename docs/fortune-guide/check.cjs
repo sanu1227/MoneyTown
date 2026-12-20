@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -659,6 +659,36 @@ console.log('긴급 출동 30대 × 3길 × 8칸, 효과 7종과 잘못된 입�
   assert.equal(last, 2);
   assert.equal(orders.size, 6);
   console.log('Transfer checks · six orders, six tickets, 100000 faces');
+}
+{
+  const bins = Array(6).fill(0);
+  for (let i=0; i<10000; i++) bins[tandemFace(i)]++;
+  assert.deepEqual(bins,[7000,2000,800,198,1,1]);
+  for (const face of [-1, 0.5, 10000]) assert.throws(() => tandemFace(face),/tandem face/);
+  for (const a of [[-1,0,1,6,true], [0,6,0,4,true], [0,0,4,-4,false], [3,1,2,-2,true], [4,0,1,4,0]])
+    assert.throws(() => tandemPreview(...a), /tandem setup/);
+  const { tandem } = turnTickets;
+  assert.equal(new Set(tandem.names).size, 16);
+  let cases = 0;
+  for (let id=0;id<16;id++) for(let t=0;t<4;t++) for(const power of [-6,-4,4,6]) for(const clinic of [false,true]) {
+    const ways = bins.map((_,k)=>tandemPreview(id,k,t,power,clinic));
+    assert.equal(ways.flat().reduce((n,a)=>n+Math.round(a.chance*100),0),10000);
+    for (const [k, rows] of ways.entries()) for (const a of rows) {
+      const attack = k === 3 ? id % 4 : id >> 2;
+      const effect = k === 3 ? id >> 2 : id % 4;
+      assert.equal(a.roles, attack*4+effect);
+      assert.equal(rows.length, k < 4 && attack === 3 ? 2 : 1);
+      assert.equal(a.to, k===4?1:k===5?2:attack===2?t:attack===3 && a.to===2?2:attack===1?1:0);
+      const mag = effect <= 1 ? Math.abs(power)+2 : Math.abs(power)*(effect===2?2:1);
+      const harm = effect===0 || effect===2 && power<0 || effect===3 && a.to===0;
+      assert.equal(a.raw,k>=4?(k===4?77:-77):mag*(harm !== (k===1)?-1:1)*(k===2?2:1));
+      assert.equal(a.value, a.raw*(clinic && a.raw>0?2:1));
+    }
+    cases+=ways.length;
+  }
+  assert.equal(tandemPreview(13,4,2,4,true)[0].value,154);
+  assert.equal(tandemPreview(13,5,2,-6,true)[0].value,-77);
+  console.log('Tandem checks · 10000 faces, '+cases+' scripts, 2 roles, clinic and overrides');
 }
 const ribbons = turnTickets.ribbon;
 assert.equal(ribbons.names.length, 64);

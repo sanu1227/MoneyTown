@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -177,6 +177,62 @@ const turnTickets = {
       "일단 누구든 깨워 봐!",
       "한 번 더!   …그걸 왜 나한테?",
       "돈 없다고! 흔들어 봐도 없다니까!"
+    ]
+  },
+  "tandem": {
+    "names": [
+      "쌍발 폭죽",
+      "적진 왕진",
+      "불꽃 앙코르",
+      "포탄 특송",
+      "우정 테스트",
+      "둘이서 양호실",
+      "관객 한 명",
+      "옆자리 퀵",
+      "박수 대신 폭탄",
+      "순회 진료",
+      "더블 캐스팅",
+      "찾아가는 공연",
+      "반송 대포",
+      "수상한 문병",
+      "복불복 콘서트",
+      "주소 불명"
+    ],
+    "targets": [
+      "적",
+      "짝꿍",
+      "원래 표적",
+      "본인·적 각 50%"
+    ],
+    "effects": [
+      "피해 6 또는 8",
+      "회복 6 또는 8",
+      "원래 효과 두 배",
+      "적 피해 · 아군 회복"
+    ],
+    "outcomes": [
+      "대본대로",
+      "반대로",
+      "두 배",
+      "배역 교환",
+      "회장님 카드",
+      "진짜 대포"
+    ],
+    "rules": [
+      "두 사람의 특성대로 실행해.",
+      "회복과 피해가 뒤바뀌어.",
+      "위력이 두 배가 돼.",
+      "앞뒤 특성을 바꿔서 읽어.",
+      "짝꿍에게 회복 77!",
+      "내게 피해 77!"
+    ],
+    "weights": [
+      7000,
+      2000,
+      800,
+      198,
+      1,
+      1
     ]
   },
   "transfers": {

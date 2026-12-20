@@ -1460,6 +1460,41 @@ dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6v
 }
 
 /* One three-card draw and the six possible passengers. */
+.act-lab { display:grid; gap:12px; color:var(--ink); }
+.act-steps,.act-field,.act-table { display:grid; gap:8px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.act-field { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:end; }
+.act-field label { display:grid; font-weight:800; gap:4px; }
+.act-field select { width:100%; min-width:0; height:44px; background:white; padding:0 7px; border:2px solid var(--ink); }
+.act-field button,.act-steps button,.act-table button { justify-content:center; padding:8px; min-height:44px; }
+.act-table button,.act-steps button { flex-direction:column; font-weight:800; background:#e8edfa; gap:1px; border:2px solid var(--ink); }
+.act-lab button[aria-pressed="true"] { background:var(--lemon); box-shadow:inset 0 -4px 0 var(--ink); }
+.act-lab button:hover { background:var(--aqua); color:var(--ink); }
+.act-steps small,.act-table b { color:var(--blue); display:block; }
+.act-base { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.act-base label:last-child { display:flex; align-items:center; min-height:44px; justify-content:center; }
+.act-base input { width:19px; height:19px; }
+#act-bill { padding:12px; background:var(--ink); color:white; text-align:center; }
+#act-bill strong { display:block; color:var(--lemon); font-size:23px; margin-bottom:6px; }
+#act-bill>div { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#act-bill>div>div:last-child { border-left:1px dashed var(--aqua); }
+#act-bill small { color:var(--aqua); }
+#act-bill b { display:block; font-size:19px; }
+#act-out { background:#e8edfa; border-left:5px solid var(--blue); padding:10px 16px; }
+#act-out strong,#act-out b { font-size:19px; color:var(--blue); }
+#dialog-content #act-out p { margin:3px 0; }
+.act-lab .tram-open { margin:0; width:100%; justify-content:center; }
+@media(max-width:580px) {
+  .act-lab { gap:8px; font-size:14px; }
+  .act-field { grid-template-columns:1fr 1fr; }
+  .act-field button { grid-area:2/1/3/3; }
+  .act-base label:last-child { grid-column:1/-1; justify-content:start; min-height:34px; }
+  .act-table { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .act-steps button,.act-table button { font-size:14px; padding:6px 2px; }
+  #act-bill { padding:8px; }
+  #act-bill>div { gap:3px; }
+  #act-bill strong,#act-out strong,#act-out b { font-size:17px; }
+  #act-bill b { font-size:16px; }
+}
 .tram-open {
   display:flex; width:100%; margin:12px 0; padding:11px 15px; gap:10px;
   text-align:left; color:var(--milk); background:var(--blue); border:var(--edge);

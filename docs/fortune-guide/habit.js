@@ -10,7 +10,8 @@ function habitTraits(model, axis) {
   const label = [h.replies[first], h.power[second], '폭주 ×' + h.factor[third] + '  ·  ' + (100 * h.burst[third] / 256) + '%'][axis];
   return `<h3>특성 ${axis + 1}  ·  ${work.dept[[first, second, third][axis]]}</h3>
     <p>직업병 ${['반응', '위력', '변수'][axis]}  /  ${label}</p>
-    <button class="tape-choice" data-pin="${first}" data-mine="true">내 특성 세 개로 직업병 보기  ›</button>`;
+    <button class="tape-choice" data-pin="${first}" data-mine="true">내 특성 세 개로 직업병 보기  ›</button>
+    ${duetLink(axis, "이 특성으로 친구와 즉석 콤비")}`;
 }
 
 function habitIndex(matches, family) {

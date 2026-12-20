@@ -193,21 +193,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.44.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.47.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8299, 7385, 6221, 4918, 3049, 1207],
-  [8243, 7024, 5872, 4886, 3048, 1204],
-  [7663, 6635, 5782, 4876, 3215, 1354],
-  [6159, 5899, 5563, 5447, 5065, 4744],
-  [6209, 5886, 5690, 5539, 5270, 4967],
-  [6515, 6027, 5841, 5736, 5489, 5230],
-  [5263, 5254, 5096, 5168, 5016, 5029],
-  [5290, 5232, 5187, 5097, 5084, 5108],
-  [5594, 5242, 5172, 5152, 5086, 5078]
+  [8388, 7417, 6105, 4966, 3022, 1186],
+  [8256, 7016, 5897, 4925, 3082, 1196],
+  [7614, 6557, 5790, 4801, 3226, 1360],
+  [6118, 5872, 5622, 5389, 5078, 4766],
+  [6168, 5855, 5653, 5484, 5268, 4995],
+  [6529, 6138, 5921, 5762, 5439, 5247],
+  [5260, 5188, 5231, 5228, 5068, 5042],
+  [5355, 5189, 5191, 5095, 5099, 5087],
+  [5559, 5260, 5221, 5127, 5101, 5049]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -508,6 +508,35 @@ function tapeForecast(code, raw, ally, low) {
 
 // A habit copies the first nonzero personal HP change, not its raw attack.
 // Index = 4 * original target/side and sign + department of trait one.
+function tandemFace(face) {
+  if (!Number.isInteger(face) || face < 0 || face >= 10000) throw new RangeError('tandem face');
+  for (const [index, weight] of turnTickets.tandem.weights.entries()) {
+    if (face < weight) return index;
+    face -= weight;
+  }
+  throw new Error('incomplete tandem table');
+}
+
+// The original target and power are examples. The play can retarget
+// the hit later, or cancel it with a shield or an already full bar.
+function tandemPreview(id, outcome, target, amount, clinic) {
+  const ok = (n, max) => Number.isInteger(n) && n >= 0 && n < max;
+  if (!ok(id,16) || !ok(outcome,6) || !ok(target,4) || ![-6,-4,4,6].includes(amount) ||
+      typeof clinic !== 'boolean') throw new RangeError('tandem setup');
+  const roles = outcome === 3 ? 4*(id%4)+Math.floor(id/4) : id;
+  const lead = Math.floor(roles / 4), mate = roles % 4;
+  // 0 rival, 1 partner, 2 self, 3 a different coworker.
+  const targets = outcome === 4 ? [1] : outcome === 5 ? [2] :
+    lead === 3 ? [0,2] : [lead === 2 ? target : lead];
+  const power = Math.abs(amount);
+  return targets.map(to => {
+    const effect = [-(power+2),power+2,amount*2,to === 0 ? -power : power][mate];
+    const raw = outcome === 4 ? 77 : outcome === 5 ? -77 : effect * [1,-1,2,1][outcome];
+    return { roles, to, raw, value: clinic && raw > 0 ? raw*2 : raw,
+      chance: turnTickets.tandem.weights[outcome] / (100 * targets.length) };
+  });
+}
+
 function habitParts(model) {
   const values = model.parts.slice(4, 7).map(item => turnTickets.work.group[familyNames.indexOf(item.family)]);
   if (values.length !== 3 || !values.every(Number.isInteger)) throw new RangeError('직업병 특성');
