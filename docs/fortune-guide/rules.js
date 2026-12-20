@@ -169,21 +169,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.29.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.30.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8362, 7349, 6087, 4735, 2735, 944],
-  [8285, 6979, 5902, 4727, 2801, 1012],
-  [7713, 6534, 5648, 4709, 3043, 1122],
-  [6173, 5816, 5610, 5345, 5002, 4749],
-  [6172, 5853, 5625, 5408, 5175, 5017],
-  [6466, 5994, 5871, 5678, 5428, 5309],
-  [5352, 5210, 5164, 5096, 5138, 5065],
-  [5384, 5206, 5216, 5142, 5127, 5114],
-  [5548, 5235, 5154, 5133, 5123, 5064]
+  [8405, 7331, 5937, 4802, 2738, 1049],
+  [8276, 6834, 5864, 4724, 2828, 1050],
+  [7592, 6608, 5737, 4647, 3069, 1161],
+  [6111, 5834, 5553, 5309, 5030, 4767],
+  [6117, 5834, 5659, 5541, 5181, 5036],
+  [6425, 6095, 5908, 5742, 5530, 5319],
+  [5351, 5221, 5170, 5088, 5080, 5007],
+  [5385, 5255, 5230, 5122, 5166, 5118],
+  [5556, 5284, 5177, 5144, 5190, 5078]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -480,4 +480,29 @@ function tapeForecast(code, raw, ally, low) {
     const change = dir * (i === 1 ? -1 : 1) * (power === -1 ? Math.abs(raw) : power);
     return { title: t.results[i], weight, chance: 100 * weight / 16, change, net: raw + change };
   }).filter(item => item.weight);
+}
+
+// A habit copies the first nonzero personal HP change, not its raw attack.
+// Index = 4 * original target/side and sign + department of trait one.
+function habitParts(model) {
+  const values = model.parts.slice(4, 7).map(item => turnTickets.work.group[familyNames.indexOf(item.family)]);
+  if (values.length !== 3 || !values.every(Number.isInteger)) throw new RangeError('직업병 특성');
+  return values;
+}
+function habitForecast(code, second, third, key, first, low, charge) {
+  const ok = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+  const h = turnTickets.habit;
+  if (!ok(code, 0, 23) || !ok(second, 0, 3) || !ok(third, 0, 3) || !ok(key, h.steps[0], 23) ||
+      !ok(first, 1, 80) || !ok(charge, 0, 5) || typeof low !== 'boolean') throw new RangeError('직업병 조건');
+  const imprint = Math.floor(code / 4), style = code % 4, original = imprint % 3;
+  const aim = style < 2 ? ['적', '같은 동료', '나'][original] : original ? '적' : '다음 자리 동료';
+  const strength = key < h.steps[1] ? 3 : [Math.floor(key / 4) + 2, low ? 7 : 3, Math.min(8, first + 1), charge + 2][second];
+  const sign = (imprint < 3 ? -1 : 1) * (style % 2 ? -1 : 1);
+  const flip = key < h.steps[2] ? 0 : h.flip[third], rush = key < h.steps[2] ? 0 : h.burst[third];
+  const all = [256 - flip - rush, flip, rush];
+  return all.map((faces, i) => {
+    const factor = [1, -1, h.factor[third]][i], amount = sign * strength * factor;
+    return { faces, factor, amount, target: aim, heading: h.endings[i], chance: faces * 100 / 256,
+      good: aim === '적' ? amount < 0 : amount > 0 };
+  }).filter(row => row.faces > 0);
 }

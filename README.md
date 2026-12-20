@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.29.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.30.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -16,6 +16,7 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 내 치료비가 적한테 갔다 | **F2 → K → 셀프 펀치 → 옆집 위로금**. [직업병](docs/fortune-habits.md)이 256분의 1로 폭주한다. |
 | 다 같이 한쪽을 찍었는데 | **F2 → U → 사진사 고양이 → 단체 사진**. 누가 카메라를 돌렸는지 결산과 F5에서 확인한다. |
 | 약값이랑 배송비가 같아서 취소 | **F2 → T → 구호반 무기 → 약국 배달 → 거꾸로**. 개조 16종이 만드는 40가지 장면 중 하나다. |
 | 폭탄인 줄 알았는데 | **F2 → F4 → 진짜 생일**을 고른다. [둘째 길](docs/fortune-bands.md)에서 체력 61인 팀이 케이크 하나로 살아난다. |

@@ -91,6 +91,10 @@ const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
 const visitors = logic('VisitorTicket');
 assert.match(visitors,/Envelope=191, Guests=6, Cases=4, Faces=100/);
+const habit = logic('NightHabit');
+const pins = logic('../Play/HabitCinema');
+assert.match(habit,/Count=24, End=Start\+Count-1/);
+assert.match(habit,/Faces=256, Windup=20/);
 const tape = logic('NightTape');
 assert.match(tape,/Count=16, Faces=16, Clips=40/);
 assert.match(bands,/Faces=256, Blast=192, Cake=256/);
@@ -172,6 +176,14 @@ const printable={
     group:readArray('Group',16,work), skills:readArray('Names',16,work),
     lead:readArray('Lead',4,work), assist:readArray('Assist',4,work)
   },
+  habit: {
+    names:readArray('Names',24,habit), first:readArray('First',6,habit),
+    ranks:readArray('Impressions',6,habit), replies:readArray('Replies',4,habit),
+    power:readArray('Force',4,habit), endings:readArray('Endings',3,habit),
+    flip:readArray('Reversal',4,habit), burst:readArray('Burst',4,habit),
+    factor:readArray('Factor',4,habit), steps:readArray('Steps',12,logic('NightKit')).slice(4,7),
+    say:readArray('HabitLines',24,pins), retort:readArray('HabitReplies',24,pins)
+  },
   tape: {
     names:readArray('Names',16,tape), actions:readArray('Actions',4,tape),
     parts:readArray('Parts',4,tape), results:readArray('Results',3,tape),
@@ -188,10 +200,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 24 habits, 6 levels.');

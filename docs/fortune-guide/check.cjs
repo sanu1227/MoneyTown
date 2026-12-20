@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -27,6 +27,39 @@ function near(actual, expected, tolerance = 1e-10) {
   assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected);
 }
 
+const pins = turnTickets.habit;
+distinct(pins.names, 24);
+distinct(pins.first, 6);
+assert.equal(pins.steps.join(','), '3,11,16');
+for (const deck of examples) {
+  const parts = describe(deck).parts.slice(4, 7);
+  assert.equal(habitParts(describe(deck)).join(','), parts.map(p =>
+    turnTickets.work.group[familyNames.indexOf(p.family)]).join(','));
+}
+let combinationsChecked = 0;
+for (let code = 0; code < 24; code++) for (let power = 0; power < 4; power++) for (let luck = 0; luck < 4; luck++) {
+  for (const key of [3, 7, 10, 11, 12, 15, 16, 23]) for (const [first, low, charge] of [[1, false, 0],[4, true, 3],[80, true, 5]]) {
+    const all = habitForecast(code, power, luck, key, first, low, charge);
+    const index = code >> 2;
+    const basic = code % 4 < 2 ? ['적','같은 동료','나'][index%3] : (index%3 ? '적' : '다음 자리 동료');
+    const mag = key < 11 ? 3 : [Math.floor(key / 4) + 2,low ? 7 : 3,Math.min(8, first + 1),charge + 2][power];
+    const signed = ((index < 3) !== (code % 2 === 1)) ? -mag : mag;
+    assert.equal(all.reduce((a,b)=>a+b.chance,0), 100);
+    assert.equal(all.map(v=>v.faces).join(','), key < 16 ? '256' : ['192,48,16','240,8,8','128,96,32','191,64,1'][luck]);
+    for (const [i,row] of all.entries()) {
+      assert.equal(row.amount, signed * (i === 2 ? [3,2,4,10][luck] : i ? -1 : 1));
+      assert.equal(row.target, basic);
+      assert.equal(row.good, (basic === '적') === (row.amount < 0));
+    }
+    combinationsChecked++;
+  }
+}
+assert.equal(combinationsChecked,9216);
+assert.equal(habitForecast(11, 3, 3, 20, 6, false, 1)[2].amount, 30);
+for (const args of [[24,0,0,3,1,false,0],[1,-1,0,3,1,false,1],[0,0,4,3,1,false,0],[0,0,0,2,1,false,0],
+  [0,0,0,24,1,false,1],[0,0,0,5,0,true,2],[0,0,0,5,1,1,0],[0,0,0,3,1,true,6]])
+  assert.throws(() => habitForecast(...args), /직업병/);
+console.log('Habit forecast OK · ' + combinationsChecked + ' cases');
 distinct(turnTickets.tape.names, 16);
 const tapes = familyNames.flatMap(w => familyNames.map(s => tapeFor(w, s))).filter(t => t >= 0);
 assert.equal(tapes.length, 224);
