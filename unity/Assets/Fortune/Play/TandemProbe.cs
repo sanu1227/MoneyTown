@@ -10,6 +10,7 @@ namespace Sillyeok
         IEnumerator CheckTandems(bool whole=false)
         {
             var end=new WaitForEndOfFrame();
+            CheckThat(PracticeRate==0,"single-step the tandem simulation");
             int saved=feedback,visits=Notes.Shifts,acts=0,combinations=0,results=0,preview=0;
             bool muted=silent;
             int oldLevel=effectsLevel;
@@ -86,7 +87,8 @@ namespace Sillyeok
                     if(!a.Matches(h)) continue;
                     if(game.Now==a.At) {
                         yield return end;
-                        CheckThat(!VisibleAct(leg).Seen && headlineShown!=h && BeforeLanding,"tandem still in flight "+item);
+                        CheckThat(game.Now==a.At && !VisibleAct(leg).Seen && headlineShown!=h && BeforeLanding,
+                            "tandem still in flight "+item+" tick="+game.Now+" hit="+a.At+" shown="+(headlineShown==h));
                     }
                     if(game.Now==a.At+1 && item>=22) { yield return end; Shot("duet-fly"+item); }
                     if(game.Now!=a.At+4) continue;

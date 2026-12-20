@@ -1106,6 +1106,11 @@ namespace Sillyeok
                 else if(Arg("broadcast")=="yes") yield return CheckBroadcasts();
                 else yield return CheckTurns();
             } else if(kind=="night") {
+                // These stand-alone film checks advance one tick at a time,
+                // just like CheckTurns. A slow rendered frame must not also
+                // advance the match while a probe inspects an airborne hit.
+                if(Arg("tandems")=="yes" || Arg("transfers")=="yes" || Arg("ribbons")=="yes" ||
+                    Arg("masks")=="yes" || Arg("recipes")=="yes") PracticeRate=0;
                 if(Arg("gauges")=="yes") yield return CheckGauges();
                 else if(Arg("streets")=="yes") yield return CheckStreets();
                 else if(Arg("hands")=="yes") yield return CheckHands();
