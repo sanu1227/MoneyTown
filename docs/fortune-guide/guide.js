@@ -326,11 +326,12 @@ function showRules() {
     <h3>원정 둘째 길의 반장</h3>
     <p>둘째 길에서만 완장을 찬 적 하나가 등장해. 소풍은 회복, 산책은 합동기 충전, 보통은 휴무야. 야근은 호위, 철야는 한 번 버티기, 지옥은 폭탄 상자야. 지도에서 둘째 길을 고르고 <b>완장 체험</b>을 누르면 여섯 난이도를 비교할 수 있어.</p>
     <h3>몇 명이 같이 해?</h3>
+    <p><b>승률과 평균 시간</b>을 비교해 봐. 혼자 할 땐 동료 셋과 4인이야. 게임에선 <b>F4</b>로 볼 수 있어.</p>
     <div id="party-size" role="group" aria-label="시뮬레이션 인원">
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.47.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">조건별로 1만 판씩 자동 진행했어. 원정은 공용 장치가 모두 열린 상태야. 위는 빠른 판 최종 승률 또는 원정 막차 탈출률, 아래는 기본 속도로 입력 대기를 뺀 평균 시간(분·초)이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -376,11 +377,12 @@ function showRules() {
     <p class="hint">직원증을 미리 뽑아 보는 도감이야. 게임 저장 데이터와 연결되지 않아. 예시 장면은 일어날 수 있는 사고를 글로 쓴 거야.</p>`);
   function showParty(count) {
     const shifts = turnTickets.shifts;
-    const fmt = n => (n / 100).toFixed(2) + '%';
+    const cell = (row, column) => `<td><b>${(measuredWins[row][column] / 100).toFixed(2)}%</b>
+      <span class="survey-time">${surveyTime(measuredTenths[row][column])}</span></td>`;
     for (const b of $('party-size').children) b.setAttribute('aria-pressed', Number(b.dataset.party) === count);
     $('shift-rate').innerHTML = `<table><thead><tr><th>${count}인</th><th>빠른 판</th><th>정규 원정</th><th>특집 방송</th><th>약관 체험</th></tr></thead>
       <tbody>${shifts.order.map((code, i) => `<tr><th scope="row">${shifts.names[code]}</th>
-        <td>${fmt(measuredWins[count - 2][i])}</td><td>${fmt(measuredWins[count + 1][i])}</td><td>${fmt(measuredWins[count + 4][i])}</td><td>${fmt(measuredWins[count + 7][i])}</td></tr>`).join('')}</tbody></table>`;
+        ${[0,3,6,9].map(offset => cell(count - 2 + offset, i)).join('')}</tr>`).join('')}</tbody></table>`;
   }
   for (const b of $('party-size').children) b.onclick = () => showParty(Number(b.dataset.party));
   showParty(4);

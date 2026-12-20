@@ -120,7 +120,7 @@ assert.match(tape,/Count=16, Faces=16, Clips=40/);
 assert.match(bands,/Faces=256, Blast=192, Cake=256/);
 assert.match(bands,/setup\*2654435761u\+0x9a6081b5u/);
 const signal = logic('SignalTicket'), cargo = logic('NightCarry'), notes = logic('../Play/CarryBoard');
-const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift');
+const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift'), survey = logic('ShiftSurvey');
 function readArray(id, length, text=turns) {
   const match=text.match(new RegExp('(?:string|int|byte)\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
   assert(match, 'Missing field guide data '+id);
@@ -241,13 +241,16 @@ const printable={
     jobs:readArray('Jobs',6,bands), rules:readArray('Rules',6,bands),
     orders:readArray('Orders',6,bands), pairs:readArray('Pairs',6,pack)
   },
+  survey: {
+    wins:readArray('Won',72,survey), tenths:readArray('Duration',72,survey)
+  },
   shifts: {
     order:readArray('Order',6,shifts), names:readArray('Names',6,shifts),
     rules:readArray('Rules',6,shifts), voices:readArray('Voices',6,shifts)
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightDetour, NightBooth, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)

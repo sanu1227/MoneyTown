@@ -193,22 +193,14 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.47.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
-// columns in Shift.Order. Counts from whole runs, not a win forecast.
-const measuredWins = [
-  [8049, 7239, 6073, 4813, 2651, 658],
-  [8082, 6868, 5864, 4761, 2878, 886],
-  [7873, 6481, 5636, 4761, 3146, 1151],
-  [8388, 7417, 6105, 4966, 3022, 1186],
-  [8256, 7016, 5897, 4925, 3082, 1196],
-  [7614, 6557, 5790, 4801, 3226, 1360],
-  [6118, 5872, 5622, 5389, 5078, 4766],
-  [6168, 5855, 5653, 5484, 5268, 4995],
-  [6529, 6138, 5921, 5762, 5439, 5247],
-  [5260, 5188, 5231, 5228, 5068, 5042],
-  [5355, 5189, 5191, 5095, 5099, 5087],
-  [5559, 5260, 5221, 5127, 5101, 5049]
-];
+// The same 10,000 full runs as F4. Group by mode and 2/3/4 seats in Shift.Order.
+const surveyRows = flat => Array.from({length: 12}, (_, row) => flat.slice(6*row, 6*row + 6));
+const measuredWins = surveyRows(turnTickets.survey.wins);
+const measuredTenths = surveyRows(turnTickets.survey.tenths);
+function surveyTime(tenths) {
+  const seconds = Math.round(tenths/10);
+  return Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2, '0');
+}
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
 // private until the armband is dropped. Only the starting squad is eligible.

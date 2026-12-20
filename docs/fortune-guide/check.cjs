@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -380,6 +380,16 @@ distinct(Array.from({length:30},(_,i) => work.schedule.slice(3*i,3*i+3).join('/'
 assert.ok(work.schedule.every((v,i) => !!work.jobs[v] && Math.floor(v/4)===i%3));
 distinct(work.names,12);
 distinct(work.skills,16);
+assert.equal(measuredTenths.length,12);
+for (const row of measuredTenths) {
+  assert.equal(row.length,6);
+  assert(row.every(n => Number.isInteger(n) && n>300 && n<20000));
+}
+assert.equal(surveyTime(measuredTenths[0][5]), '0:52');
+assert.equal(surveyTime(measuredTenths[0][2]), '1:28');
+assert.equal(surveyTime(measuredTenths[5][2]), '17:35');
+assert.equal(surveyTime(measuredTenths[7][2]), '8:41');
+assert.equal(surveyTime(measuredTenths[10][2]), '10:19');
 assert.equal(measuredWins.length,12);
 for (const [mode, row] of measuredWins.entries()) {
   assert.equal(row.length,6);

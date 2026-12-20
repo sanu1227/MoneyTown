@@ -777,6 +777,7 @@ tr.same { color: var(--muted); background: #e7e7df; }
 #shift-rate thead { background: var(--ink); color: white; }
 #shift-rate tr:nth-child(2n) { background: #191a4211; }
 #shift-rate td:last-child { color: #15409f; font-weight: 800; }
+#shift-rate .survey-time { display: block; white-space: nowrap; font-size: .92em; color: var(--muted); font-weight: 600; }
 dialog.ride-workshop { width: min(1170px, 95vw); }
 .strip-layout { display: grid; grid-template-columns: minmax(310px, .66fr) minmax(0, 1fr); gap: 20px; }
 .strip-layout section { min-width: 0; }
@@ -978,6 +979,8 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 #am-schedule th:first-child { width: 15%; }
 #shift-rate th:first-child { width: 16%; }
 #shift-rate tbody tr:nth-child(odd) { background: transparent; }
+#shift-rate tbody tr:nth-child(3) { background: #ffdc3940; }
+#shift-rate tbody tr:hover { background: #77e5d92b; }
 #am-schedule { border-collapse: separate; margin-top: 10px; width: 100%; border-spacing: 3px; font-variant-numeric: tabular-nums; text-align: center; font-weight: 700; }
 #am-schedule th { color: var(--lemon); padding: 3px; }
 #am-schedule td { width: 42%; background: #36355f; padding: 6px 1px; border-radius: 4px; }

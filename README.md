@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.47.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.48.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -45,7 +45,8 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 내 사원증 만들기 | **막차 원정 → 근무 수첩 → 7 도장판 → 사원증**에서 칭호와 인물을 골라 **P**로 저장한다. |
 | 아주 드문 사건 체험 | **F2 → B**에서 200-K 칼퇴 승인, 200-L 단체 해고를 고른다. 한 턴에 각각 10만 분의 1이다. |
 | 큰소리쳤다가 사고 친 장면 보기 | 카드에 적힌 한마디를 고른다. 사고가 나면 다음 선택 때나 결산에서 **F5**를 누른다. R로 결말을 바꾸고 P로 세 컷을 저장한다. |
-| 난이도 바꾸기 | 첫 화면이나 대기실에서 **F4**. 소풍부터 지옥까지 여섯 가지다. 온라인은 방장이 고른다. |
+| 친구가 5분 뒤에 나가야 한다 | **첫 화면 → F4**에서 [인원별 승률과 시간](docs/fortune-play.md#오늘-몇-분-할까)을 비교한다. 4인 보통은 입력 대기를 빼면 빠른 한 판 평균 2분 7초, 정규 원정 평균 17분 35초다. 온라인은 방장이 난이도를 고른다. |
+| 어떻게 이걸 졌지? | **결산 → 노선표 → 마침표**로 [예상 승률이 가장 높았던 패배](docs/art-concepts/play/night-forecast-upset.png)를 펼친다. 쉼표로 이기기 가장 어려웠던 승리도 본다. |
 | 체력 1에서 살아나는 순간 보기 | **F2 → 005 체력 압류**. 한 장을 골라 끝까지 본다. Space로 같은 턴을 다시 보거나 Esc로 12가지 사건과 30곳의 장치를 골라 본다. |
 | 친구가 0.48%짜리 스킬을 뽑았다 | **N → 원정 → 두 번째 보스전**. [건우의 구명튜브](docs/art-concepts/play/night-rare-pull.png)에 왜 별이 붙었는지는 [직원증의 당첨 확률](docs/fortune-expedition.md#이걸-뽑을-확률은)에서 확인한다. |
 | 다트 7에서 6 + 4가 4가 되는 이유 | **N → 일반전 연습 → B → 다트 7**. 7점을 넘기면 남은 만큼 되돌아온다. [둘째 길 놀이 부스 다섯 곳](docs/fortune-expedition.md#둘째-길의-놀이-부스) |
