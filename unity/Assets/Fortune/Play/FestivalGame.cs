@@ -206,6 +206,7 @@ namespace Sillyeok
             if(TurnKeys(pos)) return;
             if(NightKeys(pos)) return;
             if(!OnNight && EndingKeys(pos)) return;
+            if(HomeNumber(Down)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
                 page==Page.Game && game!=null && game.Phase==Phase.Draw))) {
@@ -305,6 +306,18 @@ namespace Sillyeok
             }
             if(menu || !InFight) { buffered=0; historyOpen=false; return; }
             ReadFightControls(Down,Held);
+        }
+
+        static readonly string[] HomeNumbers={"solo","multi","book"};
+        bool HomeNumber(Func<KeyCode,bool> down)
+        {
+            if(page!=Page.Home || menu || shiftOpen || albumOpen || film!=null || keyEditor) return false;
+            for(int i=0;i<HomeNumbers.Length;i++) {
+                if(!down(KeyCode.Alpha1+i) && !down(KeyCode.Keypad1+i)) continue;
+                Activate(HomeNumbers[i]);
+                return true;
+            }
+            return false;
         }
 
         bool Navigate(Vector2 pos,bool typing)

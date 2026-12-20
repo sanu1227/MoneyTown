@@ -516,7 +516,7 @@ namespace Sillyeok
                 ui.Box(x+2,288,333,366,Ink,15);
                 ui.Box(x,281,333,366,edge,15);
                 ui.Box(x+6,287,321,354,Ink,12);
-                ui.Box(x+7,289,319,226,free?Indigo:Colors[hero],12);
+                ui.StaffPhoto(hero,x+7,289,319,226,self || !free && owner.Ready,free);
                 ui.Oval(x+168,511,184,19,Ink,0,.18f);
                 ui.Crew(hero,!free && owner.Ready?2:0,x+168,519,202,hero>1,opacity:free?.52f:1);
                 ui.Box(x+8,289,117,34,Ink,7);
@@ -530,7 +530,8 @@ namespace Sillyeok
                     ui.Words(NightCatalog.Badge[owner.Pin-1],x+41,470,252,40,21,Ink);
                 }
                 string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
-                ui.Words(who,x+15,516,300,61,29,self?Sun:White);
+                ui.StaffPin(hero,x+40,548,59,-7);
+                ui.Words(who,x+76,516,232,61,28,self?Sun:White);
                 if(!free && owner.Ready) {
                     SeatTicket(x+58,hero+1,true);
                 } else if(offer && !mine.Ready) {

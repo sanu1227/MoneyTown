@@ -11,7 +11,7 @@ namespace Sillyeok
             ui.TitleLights(Clock,feedback);
             MainEntry("nightHome","막차 원정","N",58,406,405,Sun);
             MainEntry("solo","빠른 한판","01",50,483,368,White);
-            MainEntry("multi","친구랑 한판","02",40,560,350,White);
+            MainEntry("multi","친구랑 빠른 한판","02",40,560,350,White);
             MainEntry("book","수첩과 스티커","03",30,637,332,White);
             MainEntry("shelf","명장면 보관함","F",20,713,314,Milk);
             Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
@@ -30,7 +30,12 @@ namespace Sillyeok
             ui.Badge(x,y,w,h,hot?Sun:color,20);
             ui.Box(x+11,y+4,60,h-8,Ink,18);
             ui.Words(index,x+11,y,53,h-2,22,hot?Sun:White);
-            ui.Words(title,x+77,y,w-112,h-2,30,Ink,TextAnchor.MiddleLeft);
+            bool expedition=id=="nightHome";
+            ui.Words(title,x+77,y,expedition?163:w-112,h-2,30,Ink,TextAnchor.MiddleLeft);
+            if(expedition) {
+                ui.Box(x+w-146,y+15,99,36,Ink,7);
+                ui.Words("6구역",x+w-143,y+14,93,35,20,White);
+            }
             ui.Words("›",x+w-48,y-3,35,h-2,38,Ink);
         }
 
@@ -60,37 +65,16 @@ namespace Sillyeok
 
         void Draft()
         {
-            Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:bossTrial?"막차 원정  /  보스 연습":nightMode?"막차 원정  /  혼자 출발":"연습 경기  /  폐장조","오늘 마감은 누구랑 할래?",
-                trialZone>=0?"이 구역까지 온 장비를 뽑아. 동료 셋과 길 세 곳을 통과하면 성공! 수첩에 기록되지 않아.":
-                bossTrial?"동료 셋과 12칸을 모두 뽑고 마지막 보스만 상대해. 연습 결과는 근무 수첩에 남지 않아.":
-                nightMode?"매 턴 네 장 중 하나를 골라. 동료 셋은 알아서 뽑아. 여섯 구역을 지나며 기질과 장비가 쌓여.":
-                "매 턴 네 장 중 하나를 골라. 동료 셋은 알아서 뽑아. 세 판 이기면 휴게실에 호랑이 베개가 생겨.");
-            for(int i=0;i<4;i++) {
-                float x=70+i*370;
-                bool chosen=i==selected;
-                bool hot=Area("hero"+i,x,295,346,416);
-                float y=chosen?270:292;
-                int c=Colors[i];
-                ui.Box(x+5,y+9,346,415,Ink,13);
-                ui.Box(x,y,346,415,chosen?Sun:hot?Aqua:Ink,13);
-                ui.Box(x+7,y+7,332,401,chosen?Milk:0xdee5f1,13);
-                ui.Box(x+8,y+8,330,251,c,13);
-                ui.Box(x+11,y+10,325,241,White,12,.19f);
-                ui.Box(x+10,y+23,85,41,Ink,10);
-                ui.Words("0"+(i+1),x+16,y+20,65,44,21,White);
-                if(chosen) {
-                    ui.Box(x+220,y+8,119,45,Sun,10);
-                    ui.Words("내 선수",x+224,y+8,108,43,22,Ink);
-                }
-                ui.Oval(x+172,y+257,240,35,Ink,0,.21f);
-                int pose=chosen?CardPose(Clock-pickedAt,feedback):0;
-                float lean=pose==4?-8:pose==5?12:0;
-                ui.Crew(i,pose,x+169+(i>1?-lean:lean),y+269,251,i>1);
-                ui.Words(Roster.Names[i],x+20,y+271,306,72,43,Ink);
-                ui.Words(Roster.Jobs[i],x+20,y+344,306,45,24,Indigo);
-            }
-            ui.Words("“"+Roster.Intros[selected]+"”",75,729,936,60,29,White,TextAnchor.MiddleLeft);
-            ui.Words((bossTrial || trialZone>=0)?"1~4   선수 선택      /      Enter   빌드 뽑기":"1~4   선수 선택      /      Enter   출전하기",83,792,668,49,22,Aqua,TextAnchor.MiddleLeft);
+            Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:bossTrial?"보스 연습":nightMode?"막차 원정  /  혼자 출발":"빠른 경기  /  폐장조","누구로 출근할까?",
+                trialZone>=0?"이 구역에 맞춰 장비를 뽑고 세 길을 통과해. 연습은 근무 수첩에 남지 않아.":
+                bossTrial?"동료 셋과 장비 12칸을 뽑고 마지막 보스에 도전해. 연습은 근무 수첩에 남지 않아.":
+                nightMode?"남은 세 명은 알아서 움직여. 여섯 구역을 지나는 동안 매번 다른 장비와 기술을 뽑아.":
+                "남은 세 명은 알아서 움직여. 세 판 이기면 휴게실에 호랑이 베개가 생겨.");
+            for(int hero=0;hero<4;hero++) StaffPass(hero);
+            ui.Badge(70,747,664,71,Milk,13);
+            ui.Box(80,752,16,61,Colors[selected],8);
+            ui.Words(Roster.Intros[selected],111,742,600,80,40,Ink,lettering:lettering);
+            ui.Words("1~4   직원 선택      /      Enter   출발",91,824,624,45,23,Aqua,TextAnchor.MiddleLeft);
             Button("start",(bossTrial || trialZone>=0)?"빌드 뽑기":nightMode?"원정 출발":"출전하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             if(!nightMode) Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);

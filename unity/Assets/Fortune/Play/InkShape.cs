@@ -279,6 +279,14 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==17) {
+                new DuoArt(mesh,r,((Color32)color).a,328,248).StaffPhoto((int)amount);
+                return;
+            }
+            if(mode==18) {
+                new DuoArt(mesh,r,((Color32)color).a).StaffPin((int)amount);
+                return;
+            }
             if(mode==16) {
                 new MidwayInk(mesh,default).Foil(foil,foilScale,foilAge);
                 return;

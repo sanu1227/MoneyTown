@@ -170,6 +170,15 @@ namespace Sillyeok
             return shape;
         }
 
+        internal void StaffPhoto(int hero,float x,float y,float w,float h,bool chosen,bool empty=false)
+        {
+            Take(active.Plates,ref active.ShapeCount,x,y,w,h,White,1,0).Set(17,hero+(empty?4:chosen?8:0));
+        }
+        internal void StaffPin(int hero,float x,float y,float size,float angle=0)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,1,angle).Set(18,hero);
+        }
+
         internal void RidePass(int stage,float press)
         {
             const int x=62,y=10;

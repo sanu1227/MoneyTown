@@ -76,6 +76,18 @@ namespace Sillyeok
             yield return end;
             CheckThat(InspectLobby(0,4,out _).Contains("준비를 취소") &&
                 !options.Exists(c=>c.Id.StartsWith("pick") && c.Active),"ready locks swaps");
+            if(Arg("entrance")=="yes") {
+                seats[0].Ready=false;
+                room.Expedition=true;
+                room.Shelf=3;
+                room.Seats=new[]{seats[0],seats[1]};
+                yield return end;
+                CheckThat(options.Exists(c=>c.Id=="pick1" && c.Active) &&
+                    options.Exists(c=>c.Id=="pick3" && c.Active),"two free passes");
+                Shot("lobby-pair");
+                room.Expedition=false;
+                room.Seats=seats;
+            }
             ExitRoom();
             me=oldSeat;
             selected=oldPick;
