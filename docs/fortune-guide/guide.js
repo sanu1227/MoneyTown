@@ -143,7 +143,7 @@ function showPart(i) {
   if (form && (i === formIndex + 2 || i === 1))
     note = `<h3>${icon('변형기')} ${form[2]}</h3><p>${form[3]}</p>
       <p class="hint">매 전투 ${parts[formIndex + 2].name}의 첫 발동을 대체해.</p>`;
-  if (set && i >= 7 && i <= 9 && p.family === set.name) note = setNote(describe(current));
+  if (set && i >= 7 && i <= 9) note = setNote(describe(current));
   if (i >= 4 && i <= 6) note = habitTraits(describe(current), i - 4);
   if (mix && i >= 7 && i <= 9) note = mixCard(mix);
   if (!form && i >= 1 && i <= 3) note = tapeChoices(describe(current), i === 1 ? -1 : i - 2);
@@ -154,11 +154,11 @@ function showPart(i) {
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
 }
 
-function setNote({ parts, set, count, mix }) {
+function setNote({ parts, set, count, mix, bonus }) {
   const list = parts.slice(7, 10).map(p => `${p.name} (${p.family})`).join(' · ');
   return set ? `<h3>${icon('세트')} ${set.suit}</h3><p><b>2세트</b>　${set.two}</p>
     <p class="${count === 3 ? '' : 'hint'}"><b>3세트${count === 3 ? '' : ' · 미완성'}</b>　${set.three}</p>
-    <p class="hint">${list}</p>` : `<p>${list}</p>${mixCard(mix)}`;
+    <p class="hint">${list}</p>${bonus ? bonusLink(bonus) : ""}` : `<p>${list}</p>${mixCard(mix)}`;
 }
 
 function showForm() {
@@ -365,7 +365,7 @@ function showRules() {
     <h3>내 스킬이 언제 나와?</h3>
     <p>무기와 가진 스킬을 한 장씩 섞어 한 장씩 꺼내. 이번 전투에 못 쓴 패는 다음 경기로 넘어가. 더블에도 한 장을 뽑고 합동기엔 두 사람의 기술이 대신 나와. 궁극기는 보스전 첫 일반 행동에 써.</p>
     <h3>장비와 기술이 만나면</h3>
-    <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과, 셋이면 추가 효과도 열려. 같은 계열이 둘 이상일 확률은 <b>72.45%</b>야.</p>
+    <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과와 2+1 사은품, 셋이면 3세트 효과가 열려. 같은 계열이 둘 이상일 확률은 <b>72.45%</b>야.</p>
     <p>무기와 맞는 스킬은 매 전투 처음 한 번 변형돼. 둘 다 맞으면 먼저 받은 스킬만 변해. 두 스킬을 모았을 때 변형기가 생길 확률은 <b>57.21%</b>야.</p>
     <h3>마지막은 친구 손에</h3>
     <p>최종전에서는 궁극기와 유물이 선물 리본을 만들어. 직원증에서 둘 중 하나를 열면 리본이 첫 타에 미치는 영향을 계산해 볼 수 있어.</p>
@@ -432,6 +432,7 @@ function filterList() {
   if (mode === 'habit') return habitIndex(matches, family);
   if (mode === 'tape') return tapeIndex(matches, family);
   if (mode === 'mix') return gearIndex(matches, family);
+  if (mode === 'bonus') return billIndex(matches, family);
   const groups = families.map(f => {
     const items = [];
     if (mode === 'parts' && (!family || family === f.name)) {
@@ -1141,6 +1142,12 @@ function init() {
     if (pin) showHabit(Number(pin.dataset.pin), pin.dataset.mine === 'true');
     const tape = e.target.closest('[data-tape]');
     if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
+    const bill = e.target.closest('[data-bill]');
+    if (bill) {
+      const borrowed = bill.hasAttribute('data-worn') ? describe(current).parts : null;
+      showBill(bonusAt(Number(bill.dataset.bill)), borrowed);
+      return;
+    }
     const tile = e.target.closest('[data-recipe]');
     if (tile) showGear(mixAt(Number(tile.dataset.recipe)));
   });

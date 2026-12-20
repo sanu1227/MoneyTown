@@ -881,6 +881,21 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 
 /* Four head groups with one row per coat and one column per shoe. */
 #mode { flex-wrap: wrap; }
+.boot-controls.bill-controls { grid-template-columns: repeat(auto-fit,minmax(min(100%,335px),1fr)); }
+.bill-row {
+  display: grid; grid-template-columns: 1fr 1.35fr .78fr; gap: 7px;
+  align-items: center; margin: 6px 0; padding: 9px 12px; border-radius: 7px;
+  background: var(--ink); font-weight: 700; color: #fff9ee;
+}
+.bill-row b { font-size: 18px; }
+.bill-row.boon b { color: #62f1d6; }
+.bill-row.blunder b { color: #ff9f91; }
+.bill-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+@media(max-width:580px) {
+  .boot-controls.bill-controls { grid-template-columns: 1fr; }
+  .bill-row { font-size: 13px; padding: 8px; gap: 4px; }
+  .bill-row b { font-size: 14px; }
+}
 .outfits, .assembly, .outfit-slots, .boot-controls {
   display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
 }

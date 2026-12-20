@@ -13,6 +13,70 @@ function mixCard(mix) {
     <button class="outline" data-recipe="${mix.index}">32가지 추첨 결과 보기</button>`;
 }
 
+function bonusLink(item) {
+  return `<h3>2+1 사은품 · ${item.name}</h3>
+    <p>${item.target} · ${item.effect}　/　${item.exchange} 24%</p>
+    <button class="outline" data-bill="${item.index}" data-worn>이 장비의 다섯 추첨 결과</button>`;
+}
+
+function billIndex(matches, family) {
+  const {work, bonus} = turnTickets;
+  const group = family ? work.group[familyNames.indexOf(family)] : -1;
+  let count = 0;
+  const cases = bonus.places.map((name, slot) => {
+    const tiles = [];
+    for (let i = 0; i < 16; i++) {
+      const item = bonusAt(slot*16+i);
+      const pair = work.dept[item.set], special = work.dept[item.extra];
+      if (group >= 0 && group !== item.set && group !== item.extra) continue;
+      const tags = familyNames.filter((_,j) => [item.set,item.extra].includes(work.group[j]));
+      if (!matches(item.name, item.target, item.effect, item.exchange, item.rule, name,
+          pair, special, tags.join(' '), twoDigits(item.index+1), '2+1')) continue;
+      count++;
+      tiles.push(`<button class="outfit" data-bill="${item.index}">
+        <span><i>${twoDigits(item.index+1)}</i>${item.target}</span><b>${item.name}</b>
+        <small>${item.effect}</small><span>${pair} 두 벌 + ${special}</span></button>`);
+    }
+    return !tiles.length ? '' : `<section class="family">
+      <h2>${name}만 다른 계열 <small>${bonus.extras[slot]} 24% · ${bonus.changes[slot]}</small></h2>
+      <div class="outfits">${tiles.join('')}</div></section>`;
+  });
+  $('results').innerHTML = cases.join('') || '<p class="empty">맞는 사은품이 없어. 계열이나 검색어를 바꿔 봐.</p>';
+  $('found').textContent = count + '개';
+  $('index-hint').textContent = '두 벌은 같은 계열, 나머지 하나만 다른 계열. 사은품을 눌러 다섯 결과와 확률을 확인해.';
+}
+
+function showBill(item, kit) {
+  const { work, bonus } = turnTickets;
+  const base = work.group.indexOf(item.set);
+  const odd = work.group.findIndex((group,f) => group === item.extra && f !== base);
+  const clothes = kit ? kit.slice(7,10) : bonus.places.map((_,i) =>
+    findPart.get(families[i === item.slot ? odd : base].parts[9+i][0]));
+  const targets = ['보스','본인','옆 동료','맞은편 동료','앞 동료'];
+  const input = [-9,-5,-3,-1,1,2,4,5,8];
+  openInfo(`2+1 사은품 · ${item.name}`, `
+    <p class="gear-line">${item.target} · ${item.effect}　/　${item.exchange} 24%</p>
+    <div class="outfit-slots">${clothes.map((p,i)=>`<div>${tag(p.type,p.type+' · '+p.family)}
+      <b>${p.name}</b><span>${i === item.slot ? item.rule : '세트 구성품'}</span></div>`).join('')}</div>
+    <p>4~6구역 보스마다 팀에서 한 번. 일반 표로 무기를 써서 실제 체력이 바뀌고 전투가 이어지면 열어.
+    금박 유지·합작·개조·탑승·환승용 마지막 무기는 제외해.${item.extra>=2?' 복사할 때는 최대 5까지만 반영해.':''}</p>
+    <div class="boot-controls bill-controls" ${item.set !== 2 && item.extra < 2 ? "hidden" : ""}>
+      <label ${item.set !== 2 ? "hidden" : ""}>무기를 맞은 쪽<select id="bill-to">${targets.map((t,i)=>`<option value="${i-1}">${t}</option>`).join('')}</select></label>
+      <label ${item.extra < 2 ? "hidden" : ""}>무기로 바뀐 체력<select id="bill-change">${input.map(n=>`<option value="${n}" ${n === -3 ? 'selected' : ''}>${n>0?'+':''}${n}</option>`).join('')}</select></label>
+    </div>
+    <div id="bill-rolls" aria-live="polite"></div>
+    <p class="hint">4인 예시 · 개봉 한 번의 확률이야. 방어, 대신 맞기, 남은 체력 때문에 적용값은 달라질 수 있어.</p>
+    <p class="hint">시작 화면에서 F2 → D로 ${bonus.places[item.slot]}만 다른 2+1 시연을 볼 수 있어. 마지막 탭에는 0.001% 두 장면도 있어.</p>`, 'large');
+  function update() {
+    const rows = bonusPreview(item.index,+$('bill-to').value,+$('bill-change').value);
+    $('bill-rolls').innerHTML = rows.map(row => `<div class="bill-row ${(row.target === -1) === (row.amount < 0) ? 'boon' : 'blunder'}">
+      <span>${row.name}</span><b>${targets[row.target+1]}　${row.amount>0?'+':''}${row.amount}</b>
+      <span>${row.faces/1000}%</span></div>`).join('');
+  }
+  $('bill-to').onchange = $('bill-change').onchange = update;
+  update();
+}
+
 function gearIndex(matches, family) {
   const { work, mix } = turnTickets;
   const group = family ? work.group[familyNames.indexOf(family)] : -1;

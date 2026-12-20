@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -387,7 +387,7 @@ for (const row of measuredTenths) {
 }
 assert.equal(surveyTime(measuredTenths[0][5]), '0:52');
 assert.equal(surveyTime(measuredTenths[0][2]), '1:28');
-assert.equal(surveyTime(measuredTenths[5][2]), '17:35');
+assert.equal(surveyTime(measuredTenths[5][2]), '17:38');
 assert.equal(surveyTime(measuredTenths[7][2]), '8:41');
 assert.equal(surveyTime(measuredTenths[10][2]), '10:19');
 assert.equal(measuredWins.length,12);
@@ -614,6 +614,42 @@ assert.throws(()=>gearRoll(64));
 assert.throws(()=>gearRoll(0,1,0));
 assert.throws(()=>clothesOutlook(examples[0],4));
 console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+rollFaces+' faces.');
+
+// Cover all family triples, including two different families within a department.
+{
+  const ways = Array(48).fill(0);
+  const bins = turnTickets.bonus.weights;
+  assert.equal(bins.join(','),'75000,24000,998,1,1');
+  for (const a of familyNames) for (const b of familyNames) for (const c of familyNames) {
+    const choice = outfitBill(a,b,c);
+    if (new Set([a,b,c]).size !== 2) { assert.equal(choice,null); continue; }
+    const slot = a === b ? 2 : a === c ? 1 : 0;
+    const job = name => turnTickets.work.group[familyNames.indexOf(name)];
+    assert.equal(choice.index, slot*16 + job(slot === 0 ? b : a)*4 + job([a,b,c][slot]));
+    ways[choice.index]++;
+  }
+  assert.equal(ways.reduce((a,b)=>a+b),720);
+  assert(ways.every(v=>v===12 || v===16));
+  assert.throws(()=>outfitBill(familyNames[0],familyNames[0],'없는 계열'),/unknown clothing/);
+  for (const id of [-1,48,1.2]) assert.throws(()=>bonusAt(id),/bonus item/);
+  for (const [to,qty] of [[-2,1],[4,1],[0,0],[0,-81],[1,2.5]])
+    assert.throws(()=>bonusPreview(0,to,qty),/bonus input/);
+  let outcomes=0;
+  for(let id=0;id<48;id++) for(let anchor=-1;anchor<4;anchor++) for(const hp of [-68,-2,1,5,9]) {
+    const rows=bonusPreview(id,anchor,hp);
+    const desired=[-1,0,anchor,1][(id>>2)%4], copy=Math.sign(hp)*Math.min(Math.abs(hp),5);
+    const raw=[-3,3,copy,-copy][id%4];
+    assert.equal(rows.length,5);
+    rows.forEach((row,i)=>{
+      assert(row.name && row.faces===bins[i]);
+      assert.equal(row.target,i>2?-1:i===1&&id<16?desired<0?0:-1:desired);
+      assert.equal(row.amount,[raw,id<16?raw:id<32?-raw:raw*2,raw*10,-100,100][i]);
+      outcomes++;
+    });
+  }
+  console.log('2+1 guide · 720 pairs, 48 combinations, '+outcomes+' outcomes');
+}
+
 
 distinct(turnTickets.road.vehicles, 30);
 assert.equal(turnTickets.road.talk.length, 60);

@@ -23,6 +23,7 @@ function describe(build) {
     form: forms[formIndex], formIndex, set, count,
     tape: formIndex >= 0 ? [] : skills.map(skill => tapeFor(weapon.family, skill.family)),
     mix: set ? null : mixRecipe(...clothes),
+    bonus: count === 2 ? outfitBill(...clothes) : null,
     contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
   };
 }
@@ -393,6 +394,44 @@ function tagWeight(build, family) {
 
 // A matching family gets a suit. Otherwise the three independent
 // department codes fix the destination, polarity bias and shoe power.
+// A matching pair fixes a department. Exactly one odd garment adds a rule.
+function outfitBill(head, coat, shoe) {
+  const items = [head, coat, shoe].map(part => familyNames.indexOf(part));
+  if (items.includes(-1)) throw new RangeError('unknown clothing family');
+  if (new Set(items).size !== 2) return null;
+  const odd = items.findIndex(n => items.indexOf(n) === items.lastIndexOf(n));
+  const group = turnTickets.work.group;
+  return bonusAt(odd*16 + group[items[(odd+1)%3]]*4 + group[items[odd]]);
+}
+
+function bonusAt(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= 48) throw new RangeError('bonus item');
+  const data = turnTickets.bonus;
+  const slot = index >> 4, set = (index >> 2) & 3, extra = index & 3;
+  return { index, slot, set, extra, name:data.names[index%16], target:data.targets[set],
+    effect:data.effects[extra], exchange:data.extras[slot], rule:data.changes[slot] };
+}
+
+// Targets in the guide use the game's convention. The boss is -1.
+// The reader owns seat zero. A preview stops before defences.
+function bonusPreview(index, anchor, change) {
+  const item = bonusAt(index);
+  if (!Number.isInteger(anchor) || anchor < -1 || anchor > 3 ||
+      !Number.isInteger(change) || !change || Math.abs(change) > 80) throw new RangeError('bonus input');
+  const data = turnTickets.bonus;
+  const to = [-1,0,anchor,1][item.set], copy = Math.min(5,Math.max(-5,change));
+  const strength = [-3,3,copy,-copy][item.extra];
+  return data.weights.map((faces,outcome) => {
+    let target=to, amount=strength;
+    if (outcome === 1) {
+      if (!item.slot) target = to === -1 ? 0 : -1;
+      else amount *= item.slot === 1 ? -1 : 2;
+    } else if (outcome === 2) amount *= 10;
+    else if (outcome > 2) { target=-1; amount=outcome === 3 ? -100 : 100; }
+    return { name:outcome === 1 ? item.exchange : data.outcomes[outcome], faces, target, amount };
+  });
+}
+
 function mixRecipe(head, coat, shoe) {
   const parts = [head, coat, shoe];
   const ids = parts.map(name => turnTickets.work.group[familyNames.indexOf(name)]);
