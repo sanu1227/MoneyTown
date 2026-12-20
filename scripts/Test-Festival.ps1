@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Gauges','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Gauges','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -41,7 +41,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0','0.42.0','0.43.0','0.44.0','0.45.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -115,6 +115,26 @@ function Remove-FestivalUnusedMasks($Turn,[string]$Kind) {
     if($Turn.MaskLog -isnot [array] -or $Turn.MaskLog.Length) {throw "Unexpected MaskLog in $Kind"}
     [void]$Turn.Remove('MaskLog')
 }
+function Confirm-FestivalFinishes($Frame) {
+    $run=$Frame.Expeditions[0]
+    $stops=$run.Finishes
+    if($stops -isnot [array]) {throw 'No stage finishes'}
+    $index=$rounds=$last=0
+    foreach($key in 0..23) {
+        if(!($run.Visited -band (1 -shl $key))) {continue}
+        $stop=$stops[$index++]
+        if($null -eq $stop -or $stop.Hit.Key -ne $key -or $stop.Hit.Turn -lt 1 -or
+           $stop.Hit.At -le $last -or $stop.Hit.Delta -eq 0 -or
+           ($stop.Team -gt 0) -ne [bool]($run.Victories -band (1 -shl $key))) {
+            throw "Wrong last contact at stop $key"
+        }
+        $last=$stop.Hit.At
+        $rounds+=$stop.Hit.Turn
+    }
+    if($index -ne $stops.Length -or $index -lt 12 -or $rounds -ne $Frame.Turns[0].Id) {
+        throw "Wrong route length $index or turn count $rounds"
+    }
+}
 function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
@@ -123,6 +143,15 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if(!$PreviousHost) { Confirm-FestivalFinishes $frame }
+        elseif($null -ne $night.Finishes -and ($night.Finishes -isnot [array] -or $night.Finishes.Length)) {
+            throw "Unexpected route history in $kind"
+        }
+        [void]$night.Remove('Finishes')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.45\.0\s*$' -Quiet) {
+            if(!$night.Transfers -or $night.Highlights.Length -ne 4*$Players) {throw "Lost highlights in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         # The host builds a compact end-of-run summary from public hits.
         # Older hosts never send it. The four totals themselves must match.
         $expectedPeaks=if($PreviousHost){0}else{4*$Players}
@@ -350,7 +379,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -677,6 +706,13 @@ try {
         }
         return
     }
+    if ($Mode -eq 'Finishes') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-finishes','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_FINISHES_OK joined=1 legacy=1 tug=1 skipped=1 splash=1 '
+        if(!$marker) {throw 'Missing route finish coverage'}
+        Write-Output $marker.Line
+        return
+    }
     if ($Mode -eq 'Highlights') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-highlights','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=2 gold=1 '
@@ -996,6 +1032,8 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                Confirm-FestivalFinishes $finalFrame
+                Write-Output "Matched $($expeditionState.Finishes.Length) final contacts on $Players clients."
                 $peaks=$expeditionState.Highlights
                 if($peaks.Length -ne 4*$Players) {throw 'Missing highlight summaries'}
                 $scored=0

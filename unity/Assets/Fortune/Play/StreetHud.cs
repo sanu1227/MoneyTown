@@ -74,15 +74,19 @@ namespace Sillyeok
                 string next=(!clear || n.Round==2?"보스전으로":"다음 길로")+
                     (clear?"   ·   보스전 체력 +"+2*game.Count:"");
                 if(n.IsStreetTrial) next=n.SingleStreet?PracticeName(n)+"   ·   "+n.Mission:(!clear?"연습 종료":n.Round==2?"세 길 모두 통과!":"다음 길로")+"   ·   "+n.Wins+" / 3";
-                ui.Badge(515,134,562,104,Ink,19);
-                ui.Badge(540,115,264,68,clear?Sun:Chili);
-                ui.Words(what,560,116,225,63,32,clear?Ink:White);
-                ui.Words(next,568,182,444,48,24,White);
+                if(clear && n.Detour>0 && n.Progress(n.Pack.Gone,n.SignScore)!=n.StreetNeed) what="전부 소탕!";
+                ui.Badge(440,106,720,116,Ink,14);
+                ui.Box(449,115,230,98,clear?Sun:Chili,9);
+                ui.Words(what,460,114,207,96,31,clear?Ink:White);
+                var h=game.Latest;
+                string cause=game.Turn!=null?StopHeadline(NightFinish.Read(game)):SideName(h,true)+"   ›   "+StrikeTarget(h)+" "+StrikeValue(h);
+                ui.Words(cause,698,113,442,52,25,clear?Aqua:Coral,Left);
+                ui.Words(next,698,161,384,49,22,White,Left);
                 float dx=feedback==0?0:Mathf.Sin(beat.Age*.47f)*9;
                 for(int j=0;j<2;j++) {
-                    var p=new Vector2(970+dx+j*29,159);
-                    ui.Line(p+new Vector2(-17,-16),p,9,Sun);
-                    ui.Line(p+new Vector2(-17,16),p,9,Sun);
+                    var p=new Vector2(1100+dx+j*23,186);
+                    ui.Line(p+new Vector2(-12,-11),p,7,Sun);
+                    ui.Line(p+new Vector2(-12,11),p,7,Sun);
                 }
                 return true;
             }

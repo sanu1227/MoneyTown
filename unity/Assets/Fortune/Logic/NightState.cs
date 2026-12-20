@@ -41,10 +41,12 @@ namespace Sillyeok
         public int Played => NightCatalog.Bits(Visited);
         public int Mask => 1<<Key;
         public NightStatus On(int seat) => Status[seat+1];
-        public int Health(int count)
+        public int Health(int count) => HealthAt(Key,count);
+        internal int HealthAt(int key,int count)
         {
-            if(Boss) return (Final?18:14)*count;
-            switch(Goal) {
+            int round=key%4;
+            if(round==3) return (key==23?18:14)*count;
+            switch(GoalAt(key/4,round)) {
                 case StreetGoal.Claw: case StreetGoal.Flip: return 9*count;
                 case StreetGoal.Darts: case StreetGoal.Tug: return 8*count;
                 case StreetGoal.Bowling: return 4*count+6;
@@ -52,7 +54,7 @@ namespace Sillyeok
                 case StreetGoal.Keys: case StreetGoal.Meter: return 10*count;
                 case StreetGoal.Circuit: case StreetGoal.Balloons: return 11*count;
                 case StreetGoal.Tail: return 9*count;
-                default: return (Round==0?5:Round==1?7:8)*count;
+                default: return (round==0?5:round==1?7:8)*count;
             }
         }
         public int Surcharge => Boss?Kits.Length+(Final?1:0):0;

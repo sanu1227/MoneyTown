@@ -7,7 +7,7 @@ internal static partial class NightChecks
 {
     static void GildedHighlights()
     {
-        int banks=0,raw=0;
+        int banks=0,raw=0,finished=0;
         const uint route=4707;
         foreach(uint seed in GoldStarts)
         foreach(int count in new[]{2,3,4})
@@ -21,6 +21,14 @@ internal static partial class NightChecks
                     paid[h.At]=s.Turn.Kind==Surprise.Normal?-s.Turn.Gilded:s.Turn.Stub;
             }
             Check(s.Phase==Phase.Result && s.Night.Valid(s),"gold results");
+            foreach(var finish in s.Night.Finishes) {
+                var hit=finish.Hit;
+                bool seen=paid.TryGetValue(hit.At,out int real);
+                Check(seen==GoldTicket.Is(hit.Ticket),"gold finish is attached to final contact only");
+                if(!seen) continue;
+                Check(real==(hit.Kept?-hit.Ticket:hit.Ticket),"gold finish label");
+                finished++;
+            }
             foreach(var a in s.Night.Highlights) {
                 bool seen=paid.TryGetValue(a.At,out int real);
                 Check(seen==GoldTicket.Is(a.Ticket),"gold reveal bound to the hit");
@@ -29,7 +37,7 @@ internal static partial class NightChecks
                 if(a.Kept) banks++; else raw++;
             }
         }
-        Console.WriteLine($"HIGHLIGHT_GOLD_OK direct={raw} carry={banks}");
+        Console.WriteLine($"HIGHLIGHT_GOLD_OK direct={raw} carry={banks} finishes={finished}");
         Check(banks>0 && raw>0,"gold carry and activation both seen");
     }
 

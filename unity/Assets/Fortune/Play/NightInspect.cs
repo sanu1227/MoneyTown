@@ -172,7 +172,7 @@ namespace Sillyeok
 
         // A visit is recorded on entry. It has no result until the last
         // hit lands. A road skipped after a knockout remains unplayed.
-        int RouteOutcome(int key) => key==Trip.Key && (game.Phase==Phase.Draw || InFight)?-1:Trip.WinnerAt(key);
+        int RouteOutcome(int key) => key==Trip.Key && (game.Phase==Phase.Draw || InFight || BeforeLanding)?-1:Trip.WinnerAt(key);
 
         void InspectPracticeRoute()
         {
@@ -200,28 +200,11 @@ namespace Sillyeok
         {
             var n=Trip;
             if(n.IsStreetTrial) { InspectPracticeRoute(); return; }
-            for(int i=0;i<6;i++) {
-                int zone=n.Zones[i],boss=zone*4+3,won=RouteOutcome(4*i+3);
-                bool current=i==n.Leg && game.Phase!=Phase.Result;
-                float x=46+i*253;
-                Paper(x,213,241,387,current?Sun:Milk,7);
-                ui.Words((i+1)+"   "+C.Zone[zone],x+14,232,213,53,24,Ink);
-                ui.Panorama(Roads[zone],.5f,x+10,293,221,89);
-                for(int j=0;j<3;j++) {
-                    int win=RouteOutcome(i*4+j);
-                    bool here=current && n.Round==j;
-                    ui.Box(x+12,386+j*33,217,31,win==1?DeepSea:win==0?Berry:here?Ink:Indigo,4);
-                    string prefix=win==1?"통과":win==0?"실패":here?"지금":i*4+j<n.Key?"생략":(j+1)+"길";
-                    ui.Words(prefix+"   "+C.StreetNames[(int)n.GoalAt(i,j)],x+15,386+j*33,211,31,17,here?Sun:White);
-                }
-                ui.Rival(boss,x+50,578,77,76,false,i>n.Leg?.7f:1);
-                ui.Words(C.Stage[boss],x+88,492,138,45,19,Ink);
-                string label=current?"현재 구간":i>n.Leg?"예정":won==1?"승리":"패배";
-                ui.Badge(x+91,543,132,35,current?Indigo:won==1?DeepSea:won==0?Berry:Ink,5);
-                ui.Words(label,x+92,542,130,35,18);
-            }
+            for(int i=0;i<6;i++) RouteCard(i);
+            RouteFooter();
+            if(HasStop(stopKey)) { StopPanel(stopHistory[stopKey]); return; }
             Paper(47,634,1504,201,Indigo);
-            ui.Words((n.IsRehearsal?"앞의 다섯 구간은 자동 진행   /   자해 확률   ":"급출발   /   마지막 보스가 자신을 칠 확률   ")+n.CrashChance+"%",90,651,775,63,28,Sun,Left);
+            ui.Words((n.IsRehearsal?"앞의 다섯 구간은 자동 진행   /   자해 확률   ":"급출발   /   마지막 보스가 자신을 칠 확률   ")+(n.CrashChance-12*(n.Tickets-TicketDisplay))+"%",90,651,775,63,28,Sun,Left);
             ui.Words("보스전 시작 체력은 1인당 14. 일반전 승리당 2씩 더해.\n구역 보스 승리마다 승차권 한 장과 급출발 자해 확률 +12%p.",91,723,777,78,22,White,Left);
             ui.Words(C.Machine[n.Machine]+"   /   "+(n.Dispensed?"사용함":"첫 합동기 때 발동"),902,651,603,63,25,Aqua,Left);
             ui.Words(C.MachineRule[n.Machine],902,721,594,81,23,White,Left);
@@ -246,17 +229,18 @@ namespace Sillyeok
         void InspectStrikes()
         {
             var hits=game.Hits;
+            int shown=hits.Count-(BeforeLanding?1:0);
             ui.Words("최근 12타   /   위가 최신",62,193,539,58,25,Sun,Left);
-            ui.Words((Street?"무리 공통     ":"상대 상태     ")+EmptyStatus(Trip.On(-1)),612,193,909,58,21,Aqua,Right);
-            if(hits.Count==0) {
+            ui.Words(BeforeLanding?"타격 중":(Street?"무리 공통     ":"상대 상태     ")+EmptyStatus(Trip.On(-1)),612,193,909,58,21,Aqua,Right);
+            if(shown==0) {
                 ui.Words("첫 타가 들어오면 여기에 표시돼.",180,329,1240,159,34,Milk);
                 if(Street) for(int i=0;i<Trip.Front;i++)
                     ui.Rival(Trip.UnitArt(i),800+(i-(Trip.Front-1)*.5f)*238,683,211,173);
                 else ui.Rival(Trip.Enemy,800,750,424,250);
                 return;
             }
-            for(int i=0;i<hits.Count;i++) {
-                var h=hits[hits.Count-i-1];
+            for(int i=0;i<shown;i++) {
+                var h=hits[shown-i-1];
                 float y=257+i*49;
                 ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);

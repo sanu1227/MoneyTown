@@ -22,7 +22,7 @@ namespace Sillyeok
             // The first of two equal numbers wins, even when a later
             // hit came from a more spectacular piece of equipment.
             int amount=before?h.Aid:h.Delta;
-            if(Math.Abs(amount)<=Value) return;
+            if(Count>1 && Math.Abs(amount)<=Value) return;
             var n=s.Night;
             Key=n.Key;
             var t=s.Turn;
@@ -115,6 +115,25 @@ namespace Sillyeok
             return false;
         }
 
+        internal bool ValidMoment(Frame s,NightHighlight a,int seat)
+        {
+            if((uint)a.Key>Key || WinnerAt(a.Key)<0 || a.At<1 || a.At>s.Now || a.Turn<1 || a.Turn>s.Turn.Draws ||
+                !a.TicketValid(s.Turn) || (a.Ride>0 || a.Tape>0) && a.Ticket!=0 ||
+                (uint)a.Order>=4 || !Actor(a.To) || (uint)a.Partner>Kits.Length ||
+                a.Partner>0 && (seat<0 || a.Partner==seat+1) || !Code(a.Source-1) || !MenuPlayed(a.Source-1) ||
+                a.Order>0 && (a.Partner>0 || !a.Before && a.Source==0) ||
+                a.Ride!=0 && (!Stunts || (uint)(a.Ride-1)>=NightStunt.Names.Length ||
+                    (a.Ride-1)/NightStunt.Acts!=a.Key/4 || a.Key%4==3 || a.Order>0 ||
+                    a.Source!=0 || a.Tape!=0) ||
+                (uint)a.Combo>NightWork.Names.Length || (uint)a.Tape>NightTape.Count ||
+                a.Combo!=0 && (a.Order>0 || a.Key%4!=3) || a.Tape!=0 && (!Taped || a.Order>0 || a.Combo!=0 || a.Partner!=0 || a.Source!=0)) return false;
+            if(a.To<0 && a.Key%4!=3) {
+                int size=UnitCount(GoalAt(a.Key/4,a.Key%4));
+                if(a.Unit<1 || a.Unit>size || (uint)a.Spill>=size || a.Spill>0 && a.Delta> -a.Spill) return false;
+            } else if(a.Unit!=0 || a.Spill!=0) return false;
+            return true;
+        }
+
         internal bool ValidHighlights(Frame s)
         {
             if(!HasHighlights) return true;
@@ -132,19 +151,7 @@ namespace Sillyeok
                 if(!a.Seen || a.Count>total || a.Count>4*s.Roll || a.Delta==0 || a.Delta< -s.MaxTeam ||
                     a.Delta>s.MaxTeam || a.Value+a.Count-1>total || a.Value*a.Count<total ||
                     (a.Delta<0)!=(col==NightHighlight.Damage || col==NightHighlight.Friendly) ||
-                    (uint)a.Key>Key || WinnerAt(a.Key)<0 || a.At<1 || a.At>s.Now || a.Turn<1 || a.Turn>s.Turn.Draws ||
-                    !a.TicketValid(s.Turn) || (a.Ride>0 || a.Tape>0) && a.Ticket!=0 ||
-                    (uint)a.Order>=4 || !Actor(a.To) || rival!=(a.To<0) || (uint)a.Partner>Kits.Length ||
-                    a.Partner==seat+1 || !Code(a.Source-1) || !MenuPlayed(a.Source-1) ||
-                    a.Order>0 && (a.Partner>0 || !a.Before && a.Source==0) ||
-                    a.Ride!=0 && (!Stunts || (uint)(a.Ride-1)>=NightStunt.Names.Length ||
-                        (a.Ride-1)/NightStunt.Acts!=a.Key/4 || a.Key%4==3 || a.Order>0 ||
-                        a.Source!=0 || a.Tape!=0) ||
-                    (uint)a.Combo>NightWork.Names.Length || (uint)a.Tape>NightTape.Count ||
-                    a.Combo!=0 && (a.Order>0 || a.Key%4!=3) || a.Tape!=0 && (!Taped || a.Order>0 || a.Combo!=0 || a.Partner!=0 || a.Source!=0)) return false;
-                if(rival && a.Key%4!=3) {
-                    if(a.Unit<1 || a.Unit>6 || (uint)a.Spill>5 || a.Spill>0 && a.Delta> -a.Spill) return false;
-                } else if(a.Unit!=0 || a.Spill!=0) return false;
+                    rival!=(a.To<0) || !ValidMoment(s,a,seat)) return false;
                 if(a.Before && (col!=NightHighlight.Recovery || a.To!=seat || a.Value>3 || a.Source!=0 ||
                     a.Combo!=0 || a.Tape!=0 || a.Partner!=0 || a.Ride!=0)) return false;
                 for(int j=0;j<i;j++) if(Highlights[j].At==a.At) {

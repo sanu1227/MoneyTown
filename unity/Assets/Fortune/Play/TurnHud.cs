@@ -128,7 +128,7 @@ namespace Sillyeok
                 string title=expedition?(Trip.IsRehearsal?"연습":(Trip.Leg+1)+"구간")+"   /   "+C.Zone[Trip.Zone]:RoundHeading();
                 ui.Words(title,45,20,324,53,24,Milk,Left);
                 ui.Badge(26,80,283,41,Ink,9);
-                string note=expedition?"보스   ·   승차권 "+Trip.Tickets+"장":Roster.Streets[s.Stage]+"   ·   "+Shift.Names[t.Level];
+                string note=expedition?"보스   ·   승차권 "+TicketDisplay+"장":Roster.Streets[s.Stage]+"   ·   "+Shift.Names[t.Level];
                 ui.Words(note,45,81,249,38,19,Aqua,Left);
                 NightBar(426,22,742,58,true,beat);
             }

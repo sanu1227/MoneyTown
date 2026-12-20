@@ -36,7 +36,7 @@ namespace Sillyeok
                 ui.Badge(21,19,355,59,Ink);
                 ui.Words((n.IsRehearsal?"연습":(n.Leg+1)+"구간")+"  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
                 ui.Badge(28,84,282,41,Ink,9);
-                ui.Words("보스   ·   표 "+n.Tickets+"장",44,84,249,39,19,White,Left);
+                ui.Words("보스   ·   표 "+TicketDisplay+"장",44,84,249,39,19,White,Left);
                 NightBar(428,24,744,58,true,beat);
             }
             Button("pause","메뉴",1454,21,123,55,Milk,21);
@@ -127,11 +127,20 @@ namespace Sillyeok
             var n=Trip;
             string line=null;
             int accent=Sun;
-            if(TurnFight && !beat.Recap) {
+            if(game.Turn!=null && !beat.Recap) {
                 if(beat.Caption) { HitHeadline(beat); return; }
                 if(h!=null && !beat.Landed) return;
             }
             if(beat.Recap) {
+                if(!n.IsRehearsal && game.Turn!=null && n.Boss && beat.Finisher && beat.Landed) {
+                    var row=NightFinish.Read(game);
+                    int tone=row.Won?Aqua:Coral;
+                    ui.Badge(420,88,760,62,Ink,10);
+                    ui.Box(428,96,247,46,tone,6);
+                    ui.Words(StopScore(row),435,95,233,45,23,Ink);
+                    ui.Words(StopHeadline(row),692,91,465,54,24,White);
+                    return;
+                }
                 if(n.IsStreetTrial) line=game.Enemy==0?"길을 열었어!":"팀 체력 소진!";
                 else if(n.IsRehearsal) line=game.Enemy==0?"보스 연습 성공!":"연습 끝! 또 뽑아 볼까?";
                 else if(n.Final) line=game.Enemy==0?"막차 탑승!":"막차가 떠났다!";

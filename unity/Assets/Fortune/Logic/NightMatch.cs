@@ -84,6 +84,7 @@ namespace Sillyeok
                 // cannot spend another draw or change somebody else's package.
                 if(n.GiftRound) foreach(var kit in n.Kits) wrapped[kit.Giver]=kit.Gifts[luggage.Pick(3)];
             } else if(s.Enemy==0) n.Wins++;
+            CloseFightRecord();
         }
         void AdvanceNight()
         {
@@ -94,6 +95,7 @@ namespace Sillyeok
                 s.Since=s.Now;
                 s.Won=s.Enemy==0;
                 CloseHighlights();
+                PublishFinishes();
                 s.PresentAward(tickets);
                 return;
             }

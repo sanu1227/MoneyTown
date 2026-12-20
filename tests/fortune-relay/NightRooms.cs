@@ -414,7 +414,7 @@ internal static class NightRooms
             int zones=0;
             for(run=1;run<=5;run++) {
                 var view=View(); var n=view.State.Night;
-                Check(view.Playing && view.Run==run && n.Key==0 && !n.HasHighlights,"start without stale highlights");
+                Check(view.Playing && view.Run==run && n.Key==0 && !n.HasHighlights && n.Finishes.Length==0,"start without stale highlights");
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
@@ -538,10 +538,17 @@ internal static class NightRooms
                 var friendNotes=View(1).State.Night;
                 Check(n.HasHighlights && n.Highlights.Length==4*size &&
                     friendNotes.Highlights.SequenceEqual(n.Highlights),"rejoined guest has all individual peaks");
+                Check(n.Finishes.Length==n.Played && friendNotes.Finishes.SequenceEqual(n.Finishes),
+                    "rejoined guest has last contact of every played fight");
+                var corruptHistory=View();
+                corruptHistory.State.Night.Finishes=n.Finishes.Skip(1).ToArray();
+                Check(!corruptHistory.IsValid(),"truncated route");
                 var corruptPeak=View();
                 corruptPeak.State.Night.Highlights[0].Turn=-1;
                 Check(!corruptPeak.IsValid(),"negative highlight turn");
                 var olderHost=View();
+                olderHost.State.Night.Finishes=null;
+                Check(olderHost.IsValid(),"0.45 sends highlights but no finishes");
                 olderHost.State.Night.Highlights=null;
                 Check(olderHost.IsValid(),"old host sends only totals");
                 Check(friendNotes.PaidMenus==n.PaidMenus && (n.Scored?n.FiredMenus:0)==n.PaidMenus,
@@ -588,7 +595,8 @@ internal static class NightRooms
                 for(int i=0;i<size;i++) {
                     var end=View(i);
                     Check(end.State.Night.Id==n.Id && end.State.Night.Victories==n.Victories &&
-                        end.State.Night.Highlights.SequenceEqual(n.Highlights),"result and highlights");
+                        end.State.Night.Highlights.SequenceEqual(n.Highlights) &&
+                        end.State.Night.Finishes.SequenceEqual(n.Finishes),"result, finishes and highlights");
                     Post(i,"restock",17); Post(i,"next",run==5?2:1);
                 }
             }

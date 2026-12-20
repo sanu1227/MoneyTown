@@ -110,7 +110,7 @@ namespace Sillyeok
             }
             var t=s.Turn;
             if(t?.Step==TurnStep.Showing && MaskTicket.Is(t.Stub) && MaskTicket.Power(s)!=t.MaskPower) return false;
-            return ValidStunt(s) && ValidMix(s) && ValidRoad(s) && ValidHighlights(s);
+            return ValidStunt(s) && ValidMix(s) && ValidRoad(s) && ValidHighlights(s) && ValidFinishes(s);
         }
 
         static bool Action(int cause,int actor,int mate,int streak,bool doubled)

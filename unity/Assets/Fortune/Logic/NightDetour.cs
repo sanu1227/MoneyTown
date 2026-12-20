@@ -74,15 +74,16 @@ namespace Sillyeok
         // Two pairs. The symbol as well as the color changes for each circuit.
         public int CircuitA => (Setup&1)==0?3:5;
         public bool Refill => Goal==StreetGoal.Rush || Goal==StreetGoal.Tail;
-        public int StreetNeed {
-            get {
-                if(Booth>0) return BoothNeed;
-                switch(Goal) {
-                    case StreetGoal.Circuit: return 2;
-                    case StreetGoal.Meter: return (Health(Kits.Length)*3+3)/4;
-                    case StreetGoal.Bell: case StreetGoal.Tail: return 1;
-                    default: return NightCatalog.Bits(Objective);
-                }
+        public int StreetNeed => NeedAt(Key);
+        public int NeedAt(int key)
+        {
+            var goal=GoalAt(key/4,key%4);
+            if(goal>=StreetGoal.Claw) return NeedForBooth(goal);
+            switch(goal) {
+                case StreetGoal.Keys: case StreetGoal.Circuit: return 2;
+                case StreetGoal.Meter: return (HealthAt(key,Kits.Length)*3+3)/4;
+                case StreetGoal.Bell: case StreetGoal.Tail: return 1;
+                default: return UnitCount(goal);
             }
         }
 

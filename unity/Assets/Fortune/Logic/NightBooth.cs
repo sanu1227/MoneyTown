@@ -78,8 +78,9 @@ namespace Sillyeok
         internal bool Scatter(int target,bool killed,int at) => Goal==StreetGoal.Burst && killed ||
             Goal==StreetGoal.Bowling && target==HeadPin(BeforeContact(at));
 
-        internal int BoothNeed => Goal==StreetGoal.Claw?1:Goal==StreetGoal.Flip?3:
-            Goal==StreetGoal.Darts?NightBooth.Bullseye:Goal==StreetGoal.Bowling?2:2*NightBooth.Finish;
+        static int NeedForBooth(StreetGoal goal) => goal==StreetGoal.Claw?1:goal==StreetGoal.Flip?3:
+            goal==StreetGoal.Darts?NightBooth.Bullseye:goal==StreetGoal.Bowling?2:2*NightBooth.Finish;
+        internal int BoothNeed => NeedForBooth(Goal);
         internal int BoothProgress(int score)
         {
             switch(Goal) {
@@ -92,7 +93,7 @@ namespace Sillyeok
             }
         }
 
-        int BeforeContact(int at)
+        internal int BeforeContact(int at)
         {
             int mask=0;
             for(int i=0;i<Pack.Count;i++)

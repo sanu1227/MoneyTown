@@ -62,8 +62,10 @@ namespace Sillyeok
                 if(n.Scored) ClearDiscoveries();
                 nightId=n.Id; nightKey=nightPiece=nightUnlock=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
                 nightPhoto=false; peakSeat=-1; printedPeaks=0;
+                ResetStops();
                 nightSeat=me; nightSlot=0; nightTab=0;
             }
+            ObserveStops();
             if(nightKey!=n.Key) {
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 SetChances(game.Rule);
@@ -108,7 +110,7 @@ namespace Sillyeok
 
         void NightSheet(bool show)
         {
-            nightSheet=show;
+            nightSheet=show; stopKey=-1;
             baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
             historyOpen=false;
@@ -285,7 +287,12 @@ namespace Sillyeok
             if(id=="nightTraffic" && HasTraffic) { NightSheet(true); nightTab=8; return; }
             if(id=="nightRide" && HasStunts) { NightSheet(true); nightTab=5; return; }
             if(id=="nightWork" && HasWork) { NightSheet(true); nightTab=4; return; }
-            if(id=="nightRoute" && !Trip.IsRehearsal) { NightSheet(true); nightTab=1; return; }
+            if(id=="nightRoute" && !Trip.IsRehearsal) {
+                NightSheet(true); nightTab=1;
+                if(game.Phase==Phase.Result) SelectStop(Trip.Key);
+                return;
+            }
+            if(id.StartsWith("nightStop",StringComparison.Ordinal)) { StopAction(id); return; }
             if(id=="nightTram" && ReadingNight && nightSlot==3 && Trip.Transfers) {
                 baseSkillView=!baseSkillView; return;
             }

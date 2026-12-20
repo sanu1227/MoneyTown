@@ -71,6 +71,9 @@ namespace Sillyeok
                 return true;
             }
             if(!open) return false;
+            if(nightTab==1 && !Trip.IsRehearsal && (down(KeyCode.LeftBracket) || down(KeyCode.RightBracket))) {
+                ShiftStop(down(KeyCode.LeftBracket)?-1:1); return true;
+            }
             for(int i=0;i<game.Count;i++) {
                 if(!down(KeyCode.Alpha1+i) && !down(KeyCode.Keypad1+i)) continue;
                 SeatInSheet(i); return true;
@@ -125,8 +128,8 @@ namespace Sillyeok
                     ui.Words(SheetPages[id],x+pad+3,y-1,w-pad-6,43,22,ink);
                 }
             }
-            string detail=n.IsStreetTrial?n.SingleStreet?PracticeName(n):"통과 "+n.Wins+" / 3":n.IsRehearsal?"보스 연습":
-                n.Played+"번째 경기   ·   승차권 "+n.Tickets+"장";
+            string detail=n.IsStreetTrial?n.SingleStreet?PracticeName(n):"통과 "+(n.Wins-(PendingWin?1:0))+" / 3":n.IsRehearsal?"보스 연습":
+                n.Played+"번째 경기   ·   승차권 "+TicketDisplay+"장";
             ui.Words(detail,1267,95,283,40,20,White,Right);
             ui.Words(timed?"준비  "+game.Turn.Ready+" / "+game.Count+"명":RuleName(game.Rule)+"   ·   PgUp / PgDn",
                 1267,139,283,41,19,Slate,Right);
