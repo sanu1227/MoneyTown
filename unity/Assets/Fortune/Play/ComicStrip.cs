@@ -56,6 +56,7 @@ namespace Sillyeok
                 if(stamp==3 && c.Delta==0) return "그게 다 어디 갔어?";
                 return HabitReplies[c.Habit-1];
             }
+            if(c.Joke==Gag.Mask) return MaskReply(c);
             if(c.Joke==Gag.Visitor) return GuestReplies[c.Stub-VisitorTicket.First];
             if(c.Joke==Gag.Foreman) return BandSpeech(c,true);
             if(c.Joke==Gag.Traffic) return RoadLines[2*Trip.Zones[c.Round/4]+1];
@@ -138,6 +139,7 @@ namespace Sillyeok
             b.Box(0,0,1600,9,Sun);
             b.Box(37,28,305,69,Sun,12);
             b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
+            bool masked=c.Joke==Gag.Mask;
             bool foreman=c.Joke==Gag.Foreman;
             int guest=c.Joke==Gag.Visitor?VisitorTicket.Guest(c.Stub):-1;
             var duty=foreman?Trip.Bands[c.Round/4]:default;
@@ -145,9 +147,9 @@ namespace Sillyeok
             if(signed && speaker>=0 && speaker==responder) responder=(speaker+1)%game.Count;
             int vehicle=c.Vehicle>0?Trip.Zones[c.Round/4]:-1;
             int dir=vehicle>=0?NightRoad.Direction(c.Round%4,c.Vehicle):-1;
-            b.Words(c.Habit>0?NightHabit.Names[c.Habit-1]:guest>=0?TurnTable.Name(game,c.Stub):foreman?NightBand.Outcome(c.Band,duty.Face):signed?TurnTable.Name(game,c.Stub):vehicle>=0?NightRoad.Vehicles[vehicle]:c.Parcel>0?NightCarry.Names[c.Parcel-1]:aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
+            b.Words(masked?MaskTicket.Name(c.Stub):c.Habit>0?NightHabit.Names[c.Habit-1]:guest>=0?TurnTable.Name(game,c.Stub):foreman?NightBand.Outcome(c.Band,duty.Face):signed?TurnTable.Name(game,c.Stub):vehicle>=0?NightRoad.Vehicles[vehicle]:c.Parcel>0?NightCarry.Names[c.Parcel-1]:aired?SignalTicket.Names[c.Stub-SignalTicket.First]:c.Ride>0?NightStunt.Names[c.Ride-1]:GagName(c.Joke),368,18,645,83,54,Milk,Left,lettering:lettering);
             b.Words(where+"   /   "+c.Number+"턴",1008,22,546,46,26,Aqua,Right);
-            string cause=c.Habit>0?"직업병    /    "+NightHabit.Impressions[(c.Habit-1)/4]+"   "+NightHabit.Endings[Trip.Kits[c.From].Habit.Mark(c.Round/4)-1]:guest>=0?"손님 난입   "+VisitorTicket.Rate(c.Stub):foreman?BandRate(c.Band,duty.Face):signed?(Trip.Waiver && c.Round%4==3 && c.Number==1?"약관 체험":"약관   10억 분의 1"):vehicle>=0?NightRoad.Directions[dir]+"    "+RoadRate(c.Round%4,dir):c.Parcel>0?"인계품   /   "+NightCarry.Stamp(c.Parcel-1,Trip.Cases[c.Round/4-1].Face):aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
+            string cause=masked?MaskTicket.Modes[MaskTicket.Fit(c.Stub)]+"   "+TurnTable.Rate(c.Stub):c.Habit>0?"직업병    /    "+NightHabit.Impressions[(c.Habit-1)/4]+"   "+NightHabit.Endings[Trip.Kits[c.From].Habit.Mark(c.Round/4)-1]:guest>=0?"손님 난입   "+VisitorTicket.Rate(c.Stub):foreman?BandRate(c.Band,duty.Face):signed?(Trip.Waiver && c.Round%4==3 && c.Number==1?"약관 체험":"약관   10억 분의 1"):vehicle>=0?NightRoad.Directions[dir]+"    "+RoadRate(c.Round%4,dir):c.Parcel>0?"인계품   /   "+NightCarry.Stamp(c.Parcel-1,Trip.Cases[c.Round/4-1].Face):aired?Trip.Party?"특집 방송":"방송 사고   1억 분의 1":c.Ride>0?NightStunt.Props[(c.Ride-1)/4]+"   "+NightStunt.Rate(c.Ride-1):c.Combo!=0?"합작기   "+NightWork.Names[c.Combo-1]:
                 c.Mate>=0?"합동기":c.Twice?"두 배":c.Auto?"시간 초과   ·   자동 선택":"";
             b.Words(cause+(cause!=""?"    /    ":"")+"추첨표  "+TurnTable.Number(c.Stub),
                 950,64,602,35,20,Milk,Right);
@@ -177,8 +179,9 @@ namespace Sillyeok
             b.Box(1127,127,13,550,Ink);
 
             float boast=Hop(age/.4f)*motion;
-            string talk=c.Habit>0?HabitLines[c.Habit-1]:guest>=0?VisitorTicket.Lines[c.Stub-VisitorTicket.First]:foreman?BandSpeech(c,false):signed?ClauseBoast(c):vehicle>=0?RoadLines[2*vehicle]:c.Parcel>0?"나 열어 본다?":aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
-            if(guest>=0) b.Visitor(guest,73,277-boast*14,355,5*boast);
+            string talk=masked?MaskBoasts[MaskTicket.Suit(c.Stub)]:c.Habit>0?HabitLines[c.Habit-1]:guest>=0?VisitorTicket.Lines[c.Stub-VisitorTicket.First]:foreman?BandSpeech(c,false):signed?ClauseBoast(c):vehicle>=0?RoadLines[2*vehicle]:c.Parcel>0?"나 열어 본다?":aired?BroadcastBoast(c):c.Ride>0?NightStunt.Lines[c.Ride-1]:c.Verb==0?"내가 알아서 해!":Outtake.Boasts[c.Verb-5];
+            if(masked) WearCostume(b,game.Players[speaker].Hero,c.Stub,251,607-14*boast,325,false,6*boast,White,speaker==me);
+            else if(guest>=0) b.Visitor(guest,73,277-boast*14,355,5*boast);
             else if(c.Ride>0) {
                 int rider=game.Players[speaker].Hero, leg=(c.Ride-1)/4;
                 float lift=leg==0?56:leg==3?32:15;

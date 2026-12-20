@@ -162,9 +162,9 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,48,186,207}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,186,207}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==15 && entries.Length==15,"all shelves");
+        Check(entries.Distinct().Count()==16 && entries.Length==16,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -172,7 +172,7 @@ internal static partial class NightChecks
             Check(reel==target && e.Pages>0 && e.Count>0 && e.Count%e.Pages==0 &&
                 SceneRack.Lookup(e.Id,out var choice) && choice==reel,"cycling section "+reel);
             for(int i=e.Start;i<e.End;i++) {
-                int item=e.Focus(i)-(e.Pages>1?e.Pages:0);
+                int item=e.Focus(i)-e.Headers;
                 Check(!seen[i] && SceneRack.At(i)==target && item>=0 && item<e.PerPage &&
                     e.Page(i)*e.PerPage+item==i-e.Start,"return folder "+i);
                 seen[i]=true;
@@ -207,7 +207,8 @@ internal static partial class NightChecks
             TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.ClauseStart==TurnSample.RoadStart+90 &&
             TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
             TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.HabitStart==TurnSample.VisitorStart+VisitorTicket.Count &&
-            TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.Total==TurnSample.MenuStart+54,"all boarding scenes");
+            TurnSample.MenuStart==TurnSample.HabitStart+NightHabit.Count && TurnSample.MaskStart==TurnSample.MenuStart+54 &&
+            TurnSample.Total==TurnSample.MaskStart+MaskTicket.Count,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -252,6 +253,12 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Mask) {
+                    Check(s.Night.Masks && !s.Night.Scored && s.Turn.Star==sample.Employee &&
+                        s.Turn.Kind==Surprise.Mask && s.Turn.Stub==MaskTicket.First+i-TurnSample.MaskStart &&
+                        s.Turn.CutCount==1 && s.Turn.Cuts[0].Joke==Gag.Mask && s.Turn.Cuts[0].From==sample.Employee,
+                        "costume scene "+i);
                 }
                 if(sample.Menu) {
                     int item=i-TurnSample.MenuStart;

@@ -17,6 +17,8 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==2 && args[0]=="--masks") { CheckMasks(int.Parse(args[1])); return; }
+        if(args.Length==1 && args[0]=="--mask-cast") { CastMasks(); return; }
         if(args.Length==2 && args[0]=="--menu-book") { CheckMenuReceipts(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--recipes") { RecipeRuns(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--recipe-cast") { CastMenus(int.Parse(args[1])); return; }
@@ -69,6 +71,7 @@ internal static partial class NightChecks
         CheckMenuReceipts(144);
         CheckGold();
         CheckVisitors(1);
+        CheckMasks(1);
         CheckSignals();
         CheckClauses();
         BandChecks(120);

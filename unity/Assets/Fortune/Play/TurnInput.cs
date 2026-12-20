@@ -6,7 +6,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool automatic,turnGuide;
-        enum GuidePage { Main, Black, Gold, Signal, Clause, Band, Visitor }
+        enum GuidePage { Main, Black, Gold, Signal, Clause, Band, Visitor, Mask }
         GuidePage guidePage;
         bool blackGuide => guidePage==GuidePage.Black;
         bool goldGuide => guidePage==GuidePage.Gold;
@@ -44,6 +44,9 @@ namespace Sillyeok
             }
             if(!CanGuide && !turnGuide) return false;
             if(Down(KeyCode.F2)) { ToggleTurnGuide(); return true; }
+            if(HasMasks && Down(KeyCode.O) && (turnGuide || !InFight || keys.Owner(KeyCode.O)<0)) {
+                Activate("turnMasks"); return true;
+            }
             if(HasVisitors && Down(KeyCode.U) && (turnGuide || !InFight || keys.Owner(KeyCode.U)<0)) {
                 Activate("turnVisitors"); return true;
             }
@@ -54,6 +57,8 @@ namespace Sillyeok
             if(HasSignals && Down(KeyCode.F9)) { Activate("turnSignals"); return true; }
             if(turnGuide) {
                 if(Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)) ToggleTurnGuide();
+                else if(HasMasks && guidePage==GuidePage.Mask && (Down(KeyCode.PageUp) || Down(KeyCode.PageDown)))
+                    Activate("turnMaskArea"+((maskPage+(Down(KeyCode.PageUp)?MaskTicket.Suits-1:1))%MaskTicket.Suits));
                 else if(game.Turn.Expanded && Down(KeyCode.B)) Activate("turnBlack");
                 else if(game.Turn.Gold && Down(KeyCode.G)) Activate("turnGold");
                 else Navigate(pos,false);
@@ -81,6 +86,20 @@ namespace Sillyeok
         bool GuideAction(string id)
         {
             if(!turnGuide && !CanGuide) return false;
+            if(turnGuide && guidePage==GuidePage.Mask && HasMasks &&
+                id.StartsWith("turnMaskZone",StringComparison.Ordinal) && int.TryParse(id.Substring(12),out int group) &&
+                (uint)group<MaskTicket.Groups) {
+                maskPage=group*MaskTicket.PerGroup+maskPage%MaskTicket.PerGroup;
+                Tone(0);
+                return true;
+            }
+            if(turnGuide && guidePage==GuidePage.Mask && HasMasks &&
+                id.StartsWith("turnMaskArea",StringComparison.Ordinal) && int.TryParse(id.Substring(12),out int zone) &&
+                (uint)zone<MaskTicket.Suits) {
+                maskPage=zone;
+                Tone(0);
+                return true;
+            }
             if(turnGuide && guidePage==GuidePage.Visitor && HasVisitors &&
                 id.StartsWith("turnGuest",StringComparison.Ordinal) && int.TryParse(id.Substring(9),out int guest) &&
                 (uint)guest<VisitorTicket.Guests) {
@@ -95,6 +114,10 @@ namespace Sillyeok
                 case "turnGold" when turnGuide && game.Turn.Gold: target=GuidePage.Gold; break;
                 case "turnSignals" when HasSignals: target=GuidePage.Signal; break;
                 case "turnClauses" when HasClauses: target=GuidePage.Clause; break;
+                case "turnMasks" when HasMasks:
+                    target=GuidePage.Mask;
+                    if(MaskTicket.Is(game.Turn.Stub)) maskPage=MaskTicket.Suit(game.Turn.Stub);
+                    break;
                 case "turnVisitors" when HasVisitors:
                     target=GuidePage.Visitor;
                     if(VisitorTicket.Is(game.Turn.Stub)) visitorPage=VisitorTicket.Guest(game.Turn.Stub);

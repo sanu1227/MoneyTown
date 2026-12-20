@@ -61,7 +61,7 @@ namespace Sillyeok
             new Stop(1568844,29,1,2,true), // 복약 설명서 · 팀
         };
         public static int MenuStart => HabitStart+Habits.Length;
-        public bool Menu => Index>=MenuStart;
+        public bool Menu => Index>=MenuStart && Index<MaskStart;
         public static int Dish(int item) => item<NightRecipe.Count?item:item<50?32:item<52?30:11;
         public Impact MenuHit {
             get {

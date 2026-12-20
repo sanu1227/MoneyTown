@@ -19,7 +19,7 @@ namespace Sillyeok
         IEnumerator CheckMenuScenes()
         {
             var end=new WaitForEndOfFrame();
-            int total=TurnSample.Total-TurnSample.MenuStart,contacts=0,cards=0,bonuses=0,pages=0;
+            int total=TurnSample.MaskStart-TurnSample.MenuStart,contacts=0,cards=0,bonuses=0,pages=0;
             int savedLevel=feedback;
             menuFlights=0;
             Select("turnFilmGroup3"); yield return end;

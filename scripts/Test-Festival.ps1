@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Recipes','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Recipes','Masks','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -36,7 +36,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -102,6 +102,14 @@ function Remove-FestivalEmptyCutField($Turn,[string]$Field,[string]$Kind) {
         [void]$cut.Remove($Field)
     }
 }
+function Remove-FestivalUnusedMasks($Turn,[string]$Kind) {
+    foreach($key in 'MaskCount','MaskPower') {
+        if($Turn[$key] -isnot [long] -or $Turn[$key] -ne 0) {throw "Unexpected $key in $Kind"}
+        [void]$Turn.Remove($key)
+    }
+    if($Turn.MaskLog -isnot [array] -or $Turn.MaskLog.Length) {throw "Unexpected MaskLog in $Kind"}
+    [void]$Turn.Remove('MaskLog')
+}
 function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
@@ -109,8 +117,11 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     if(!(Test-FestivalPrevious $kind)) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
+        if($night.Masks -isnot [bool] -or $night.Masks) {throw "Unexpected masks in $kind"}
+        [void]$night.Remove('Masks')
+        Remove-FestivalUnusedMasks $turn $kind
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(36|37)\.0\s*$' -Quiet) {
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(36|37|38)\.0\s*$' -Quiet) {
             return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
         }
         $expectedMenus=0
@@ -275,13 +286,14 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # A 0.18 host or guest negotiates the older turn table. Check and
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
+            if(!(Test-FestivalPrevious $kind)) {Remove-FestivalUnusedMasks $turn $kind}
             foreach($key in 'SignalCount','SignalMask','ClauseCount','ClauseMask','Proof','VisitorCount','VisitorMask','PhotoSide') {
                 if(!$turn.Contains($key) -and (Test-FestivalPrevious $kind)){continue}
                 if($turn[$key] -isnot [long] -or $turn[$key] -ne 0){throw "Unexpected $key in $kind"}
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -498,9 +510,12 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=469 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=619 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=15 shuffle=2 deck=469$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
+            throw 'Missing costume trials from full turn test'
+        }
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=16 shuffle=2 deck=619$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -574,6 +589,13 @@ try {
         }
         $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
         if($cards.Count -ne 5) {throw 'Expected four staff passes and a menu pass'}
+        return
+    }
+    if ($Mode -eq 'Masks') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-masks','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 '
+        if(!$marker) {throw 'Missing costume coverage'}
+        Write-Output $marker.Line
         return
     }
     if ($Mode -eq 'Recipes') {
@@ -850,6 +872,7 @@ try {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
                 if(!$expeditionState.Recipes) {throw 'Missing menu agreement'}
+                if(!$expeditionState.Masks) {throw 'Missing costume agreement'}
                 $mask=0
                 if(!$Special -and !$Waiver) {
                     for($i=0;$i -lt $Players;$i++) {

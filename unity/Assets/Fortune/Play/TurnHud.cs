@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly int[] DrawColors={Milk,Sun,0xff777c,0xdbadff,Aqua,0x88f9ec,0xffcb49,0xff95ac,0xaaff83,VisitColor};
+        static readonly int[] DrawColors={Milk,Sun,0xff777c,0xdbadff,Aqua,0x88f9ec,0xffcb49,0xff95ac,0xaaff83,VisitColor,MaskColor};
         static readonly int[] StubPoses={2,1,4,5};
         static readonly int[] StubColors={0xffad73,0x69eadd,0xa9ceff,0xe6adff};
         const int Mint=0x81ffb4,Coral=0xff9586;
@@ -291,6 +291,8 @@ namespace Sillyeok
                 ui.Words("평소 행동만 빠르게",137,740,299,49,21,Aqua,Left);
             } else if(t.Picking) {
                 ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);
+            } else if(t.Kind==Surprise.Mask) {
+                MaskRail(t);
             } else if(t.Kind==Surprise.Visitor) {
                 VisitorRail(t);
             } else if(t.Kind==Surprise.Clause && !sealedTicket) {

@@ -496,6 +496,22 @@ namespace Sillyeok
             Band(PoseFrame.Shoulders,cell,PoseFrame.ShoulderSplit);
         }
 
+        // Clip to the lower part of the existing employee pose. The rental
+        // shell overlaps the seam so even the widest suits keep their feet.
+        public void CostumeFeet(int hero,float cx,float feet,float size,bool left,float tilt,int tint,bool mine)
+        {
+            const int pose=0;
+            string name=PoseFrame.CrewSheet(hero,pose);
+            bool flip=hero==3?!left:left;
+            var frame=PoseFrame.At(name,PoseFrame.CrewCell(hero,pose));
+            var atlas=textures[name];
+            float top=frame.Ground-.255f*PoseFrame.Cell;
+            float w=frame.Right-frame.Left,h=frame.Bottom-top,unit=size/PoseFrame.Cell;
+            var uv=new Rect((float)(flip?frame.Right:frame.Left)/atlas.width,
+                1-(float)frame.Bottom/atlas.height,(flip?-w:w)/atlas.width,h/atlas.height);
+            Print(atlas,uv,cx-w*unit*.5f,feet-(frame.Ground-top)*unit,w*unit,h*unit,tint,1,tilt,2,mine);
+        }
+
         public void Crew(int hero,int pose,float cx,float feet,float size,bool left=false,float lift=0,
             float tilt=0,int tint=White,float opacity=1,float rim=0,bool mine=false)
         {

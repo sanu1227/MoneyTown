@@ -5,7 +5,7 @@ namespace Sillyeok
     // Reconstruct the strip from a resolved contact. No new random draw, no
     // arbitrary chat text and no dependence on the client's replay clock.
     public enum Gag { None, Dodged, RivalMedic, Friend, Self, Duo, FreeCare,
-        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery, Traffic, Clause, Foreman, Visitor, Habit }
+        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery, Traffic, Clause, Foreman, Visitor, Habit, Mask }
 
     [Serializable]
     public struct Outtake
@@ -17,6 +17,7 @@ namespace Sillyeok
         public static readonly string[] Boasts={"적만 칠게!","다 피한다!","내가 살릴게!","한 방 컷!"};
         public Gag Joke {
             get {
+                if(MaskTicket.Is(Stub)) return Gag.Mask;
                 if(Habit>0) return Gag.Habit;
                 if(Band>0) return Gag.Foreman;
                 if(Vehicle>0) return Gag.Traffic;
@@ -57,6 +58,7 @@ namespace Sillyeok
                 if(Parcel>0) score+=390;
                 if(Band>0) score+=Band==NightBand.Inferno?346:248;
                 if(Ride>0) score+=175;
+                if(MaskTicket.Is(Stub)) score+=MaskTicket.Fit(Stub)>=MaskTicket.Promotion?850:MaskTicket.Reverse(Stub)?358:159;
                 if(VisitorTicket.Is(Stub)) {
                     score+=VisitorTicket.Act(Stub)==3?385:131;
                     if(To>=0 && Delta<0 || To<0 && Delta>0) score+=42;
@@ -103,6 +105,8 @@ namespace Sillyeok
             if(signed && h.Order!=0) return;
             bool aired=SignalTicket.Is(t.Stub);
             bool visitor=VisitorTicket.Is(t.Stub);
+            bool costume=MaskTicket.Is(t.Stub);
+            if(costume && (a!=t.Star || t.Position!=0 || h.Order!=0)) return;
             if((aired || visitor) && (a<0 || h.Order!=0)) return;
             int parcel=NightCarry.Is(h.Source-1)?h.Source-NightCarry.Start:0;
             int band=s.Night!=null && a>=0 && !signed && !aired && parcel==0 && ride==0 &&
@@ -110,7 +114,7 @@ namespace Sillyeok
             if(s.Night?.BandReel==true && band==0) return;
             int habit=band==0 && NightHabit.Is(h.Source-1)?h.Source-NightHabit.Start:0;
             if(s.Night?.HabitReel==true && habit==0) return;
-            bool jumped=habit==0 && !signed && !aired && !visitor && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
+            bool jumped=habit==0 && !signed && !aired && !visitor && !costume && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
             int speaker=jumped?b:a>=0?a:b;
             int unit=-1,others=0;
             if(s.Night!=null && !s.Night.Boss && (a<0 || b<0)) {
@@ -157,6 +161,9 @@ namespace Sillyeok
                 if(c.Turn<1 || c.Turn>=previous || c.Number<1 || c.Number>c.Turn ||
                     (uint)c.Round>previousRound || c.At<1 || c.At>=previousAt ||
                     c.Stub<=0 || c.Stub==TurnTable.Tickets || c.Stub>TurnState.LastTicket(s) ||
+                    s.Night?.Masks==true && MaskTicket.Reserved(c.Stub) ||
+                    MaskTicket.Is(c.Stub) && (!t.SeenMask(c.Stub) || c.From<0 || c.Speak!=c.From || c.Combo!=0 ||
+                        c.Turn==t.Id && c.Stub==t.Stub && c.From!=t.Star) ||
                     s.Night?.Visitors==true && VisitorTicket.Reserved(c.Stub) ||
                     VisitorTicket.Is(c.Stub) && (!t.SeenVisitor(c.Stub) || c.From<0 || c.Speak!=c.From || c.Combo!=0) ||
                     ClauseTicket.Is(c.Stub) && (!t.SeenClause(c.Stub) || c.Speak!=(c.From>=0?c.From:c.To) || c.Combo!=0) ||

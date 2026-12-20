@@ -98,6 +98,23 @@ internal static class NightRooms
                 p.SupportsTraffic=p.SupportsCarry=true;
                 return p;
             }
+            var fakeMask=New(true); fakeMask.SupportsMasks=true;
+            Check(rooms.Enter(fakeMask).error!=null,"mask without recipes");
+            var lead=New(true);
+            lead.SupportsDetours=lead.SupportsHabits=lead.SupportsBands=lead.SupportsTape=lead.SupportsVisitors=lead.SupportsRecipes=true;
+            lead.SupportsMasks=first;
+            var cast=rooms.Enter(lead);
+            var understudy=New(true,cast.player.Code);
+            understudy.SupportsDetours=understudy.SupportsHabits=understudy.SupportsBands=understudy.SupportsTape=understudy.SupportsVisitors=understudy.SupportsRecipes=true;
+            understudy.SupportsMasks=!first;
+            var actor=rooms.Enter(understudy);
+            rooms.Receive(cast.player,cast.id,new Request {Op="ready",Value=1});
+            rooms.Receive(actor.player,actor.id,new Request {Op="ready",Value=1});
+            var film=Wire.Decode<Report>(rooms.Snapshot(cast.player,cast.id));
+            Check(film.IsValid() && film.Playing && film.RecipeRules && !film.MaskRules &&
+                !film.State.Night.Masks,"0.38 in either seat retains recipes without costumes");
+            film.MaskRules=true;
+            Check(!film.IsValid(),"mask mismatch");
             var fakeRecipe=New(true); fakeRecipe.SupportsRecipes=true;
             Check(rooms.Enter(fakeRecipe).error!=null,"menu without detour support");
             var chef=New(true);
@@ -294,7 +311,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -348,7 +365,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -417,6 +434,8 @@ internal static class NightRooms
                         request.SupportsDetours=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop recipes mid-run");
                         request.SupportsRecipes=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop masks mid-run");
+                        request.SupportsMasks=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;

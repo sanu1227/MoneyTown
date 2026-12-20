@@ -15,9 +15,9 @@ namespace Sillyeok
             Select("turnGuide"); yield return end;
             CheckThat(turnGuide && guidePage==GuidePage.Main && options[0].Id=="turnGuide","main tab / close first");
             bool expedition=OnNight;
-            CheckThat(options.Count==(expedition?7:3),"only supported guide tabs");
+            CheckThat(options.Count==(expedition?8:3),"only supported guide tabs");
             Shot(expedition?"tabs":"tabs-quick");
-            string[] links={"turnBlack","turnGold","turnSignals","turnClauses","turnBands","turnVisitors"};
+            string[] links={"turnBlack","turnGold","turnSignals","turnClauses","turnBands","turnVisitors","turnMasks"};
             for(int i=0;i<(expedition?links.Length:2);i++) {
                 Select(links[i]); yield return end;
                 CheckThat(turnGuide && (int)guidePage==i+1 && options.Exists(c=>c.Id=="turnBase" && c.Active),"direct jump "+i);
@@ -39,8 +39,8 @@ namespace Sillyeok
         IEnumerator CheckTapeActions()
         {
             var end=new WaitForEndOfFrame();
-            uint[] seeds={830664,830287,833115,830736,832242};
-            int[] zones={3,6,4,5,1}, actors={3,3,3,1,1};
+            uint[] seeds={830664,830287,833115,831223,832242};
+            int[] zones={3,6,4,2,1}, actors={3,3,3,1,1};
             int[] expected={-1,0,8,1,-16};
             int[] recipes={0,3,7,5,3};
             int[] outcomes={0,1,2,0,2};

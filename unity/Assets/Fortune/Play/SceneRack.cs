@@ -4,7 +4,7 @@ namespace Sillyeok
 {
     // Keep the recorded order stable. The four shelves control only browsing.
     internal enum Reel {
-        Rare,Rides,Black,Gold,Stunts,Mix,Signals,Parcels,Roads,Clauses,Bands,Tape,Visitors,Habits,Recipes
+        Rare,Rides,Black,Gold,Stunts,Mix,Signals,Parcels,Roads,Clauses,Bands,Tape,Visitors,Habits,Recipes,Masks
     }
 
     internal sealed class SceneRack
@@ -19,7 +19,8 @@ namespace Sillyeok
             public int Count => End-Start;
             public int PerPage => Count/Pages;
             public int Page(int index) => (index-Start)/PerPage;
-            public int Focus(int index) => (Pages>1?Pages:0)+(index-Start)%PerPage;
+            public int Headers => Start==TurnSample.MaskStart?MaskTicket.Groups+MaskTicket.PerGroup:Pages>1?Pages:0;
+            public int Focus(int index) => Headers+(index-Start)%PerPage;
             public Entry(string id,string title,string key,int first,int pages=1) {
                 Id="turnFilm"+id; Title=title; Key=key; Start=first; Pages=pages;
             }
@@ -39,12 +40,13 @@ namespace Sillyeok
             new Entry("Tape","개조","T",TurnSample.TapeStart,4),
             new Entry("Visitors","손님 난입","U",TurnSample.VisitorStart,6),
             new Entry("Habits","직업병","K",TurnSample.HabitStart,6),
-            new Entry("Recipes","비밀 메뉴","L",TurnSample.MenuStart,9)
+            new Entry("Recipes","비밀 메뉴","L",TurnSample.MenuStart,9),
+            new Entry("Masks","탈 대타","O",TurnSample.MaskStart,MaskTicket.Suits)
         };
         public static readonly string[] Titles={"추첨표","돌발 사건","구역","빌드"};
         public static readonly Reel[][] Groups={
             new[]{Reel.Rare,Reel.Black,Reel.Gold},
-            new[]{Reel.Visitors,Reel.Signals,Reel.Clauses},
+            new[]{Reel.Visitors,Reel.Masks,Reel.Signals,Reel.Clauses},
             new[]{Reel.Rides,Reel.Stunts,Reel.Roads,Reel.Bands},
             new[]{Reel.Tape,Reel.Mix,Reel.Parcels,Reel.Habits,Reel.Recipes}
         };

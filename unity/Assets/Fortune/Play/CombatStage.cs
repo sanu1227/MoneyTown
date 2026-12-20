@@ -376,10 +376,18 @@ namespace Sillyeok
                 ui.Oval(x,y+2,size*.85f,size*.15f,Colors[hero],3);
                 if(i==me) ui.Oval(x,y+2,size*.95f,size*.21f,White,3);
             }
-            ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
+            var turn=game.Turn;
+            bool costume=turn?.Kind==Surprise.Mask && turn.Star==i && turn.Step!=TurnStep.Showing;
+            if(costume) {
+                float scale=MaskTicket.Fit(turn.Stub)==MaskTicket.Giant?1.12f:1;
+                float bob=feedback==0?0:Mathf.Sin((Present-turn.At)*.43f);
+                float side=Mathf.Min(size*scale,(Mathf.Min(x,1600-x)-12)*1.58f);
+                WearCostume(ui,hero,turn.Stub,x,y-f.Lift-Mathf.Max(0,bob)*3,side,f.Left,
+                    Mathf.Clamp(f.Tilt,-11,11)+bob*2,f.Tint,i==me);
+            } else ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
 #if FESTIVAL_PROBE
             if(kind=="night" || kind=="turns") {
-                float margin=ui.ActorClearance(Street);
+                float margin=ui.ActorClearance(Street || costume);
                 if(margin<8.9f) CheckThat(false,"cropped employee "+hero+"/"+f.Pose+" left="+margin);
                 edgeTests++;
                 closestInk=Mathf.Min(margin,closestInk);

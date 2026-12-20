@@ -121,7 +121,7 @@ namespace Sillyeok
         static AudioClip TicketSound(int id)
         {
             var cue=(Surprise)(id-RevealCue);
-            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Visitor?2.27f:cue==Surprise.Clause?7.18f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
+            float duration=id<RevealCue?.45f:cue==Surprise.Normal?.24f:cue==Surprise.Ride?.73f:cue==Surprise.Mask?2.43f:cue==Surprise.Visitor?2.27f:cue==Surprise.Clause?7.18f:cue==Surprise.Signal?6.05f:cue==Surprise.Gold?5.3f:cue==Surprise.Black?2.75f:1.53f;
             var samples=new float[(int)(duration*Hz)];
             if(id==PunchCue) {
                 Note(samples,0,103,.19f,.48f,1);
@@ -155,6 +155,19 @@ namespace Sillyeok
                     Note(samples,.44f+i*.19f,1.04f*f,.38f,.16f,3);
                 }
                 Note(samples,.86f,76,.63f,.38f,1);
+            } else if(cue==Surprise.Mask) {
+                // A zip, two rubber footfalls, then a slightly flat fanfare.
+                for(int i=0;i<13;i++) Note(samples,.019f*i,1280-51*i,.057f,.12f,3);
+                for(int step=0;step<2;step++) {
+                    Note(samples,.29f+step*.17f,144-step*32,.156f,.37f,1);
+                    Note(samples,.34f+step*.17f,566-step*75,.101f,.19f,2);
+                }
+                int[] horn={392,494,587,784,740,587,369};
+                for(int i=0;i<horn.Length;i++) {
+                    float at=.71f+i*.15f+(i>=4?.24f:0);
+                    Note(samples,at,horn[i],i==6?.51f:.21f,.17f,2);
+                    Note(samples,at+.012f,horn[i]*.503f,.24f,.19f);
+                }
             } else if(cue==Surprise.Visitor) {
                 // Park gate chime, a squeaky hinge, then a short answer.
                 Note(samples,0,988,.26f,.24f,2);

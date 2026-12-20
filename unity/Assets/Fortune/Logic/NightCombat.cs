@@ -334,6 +334,7 @@ namespace Sillyeok
             if(Alive) {
                 priority=0;
                 if(primary) {
+                    CostumeProp(h);
                     if(starter>=0 && partner<0) {
                         var kit=K(starter);
                         int flag=1<<playSlot;

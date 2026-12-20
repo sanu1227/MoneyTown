@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks;
         public string Code => Room.Code;
     }
 
@@ -24,6 +24,7 @@ public sealed partial class Rooms
         internal int Run, Level, Pace, ExtraHalf;
         internal bool PaceRules => GoldRules && Clients.All(c=>c.SupportsPace);
         internal bool Party, Waiver;
+        internal bool MaskRules => Expedition && (Session==null?Clients.All(c=>c.SupportsMasks):Session.State.Night?.Masks==true);
         internal bool RecipeRules => Expedition && (Session==null?Clients.All(c=>c.SupportsRecipes):Session.State.Night?.Recipes==true);
         internal bool DetourRules => Expedition && (Session==null?Clients.All(c=>c.SupportsDetours):Session.State.Night?.Detours==true);
         internal bool HabitRules => Expedition && (Session==null?Clients.All(c=>c.SupportsHabits):Session.State.Night?.Habits==true);
@@ -96,6 +97,7 @@ public sealed partial class Rooms
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
             if(packet.SupportsPace && !packet.SupportsGold) return (null,0,Wire.VersionError);
+            if(packet.SupportsMasks && !packet.SupportsRecipes) return (null,0,Wire.VersionError);
             if(packet.SupportsRecipes && !packet.SupportsDetours) return (null,0,Wire.VersionError);
             if(packet.SupportsDetours && !packet.SupportsHabits) return (null,0,Wire.VersionError);
             if(packet.SupportsHabits && !packet.SupportsVisitors)
@@ -134,6 +136,8 @@ public sealed partial class Rooms
                     return (null,0,"배속으로 진행 중인 방이야. 0.32 이상으로 돌아와 줘.");
                 if(!packet.SupportsDetours && room.Session?.State.Night?.Detours==true)
                     return (null,0,"샛길이 열리는 방이야. 0.33 이상으로 돌아와 줘.");
+                if(!packet.SupportsMasks && room.Session?.State.Night?.Masks==true)
+                    return (null,0,"탈 대타가 있는 원정이야. 0.39 이상으로 돌아와 줘.");
                 if(!packet.SupportsRecipes && room.Session?.State.Night?.Recipes==true)
                     return (null,0,"비밀 메뉴가 열린 방이야. 0.35 이상으로 돌아와 줘.");
                 if(!packet.SupportsHabits && room.Session?.State.Night?.Habits==true)
@@ -187,6 +191,7 @@ public sealed partial class Rooms
                     seat.SupportsPace=packet.SupportsPace;
                     seat.SupportsDetours=packet.SupportsDetours;
                     seat.SupportsRecipes=packet.SupportsRecipes;
+                    seat.SupportsMasks=packet.SupportsMasks;
                     if(!seat.SupportsPace && room.Pace!=0) SetPace(room,0);
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
@@ -219,6 +224,7 @@ public sealed partial class Rooms
             client.SupportsPace=packet.SupportsPace;
             client.SupportsDetours=packet.SupportsDetours;
             client.SupportsRecipes=packet.SupportsRecipes;
+            client.SupportsMasks=packet.SupportsMasks;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -263,7 +269,7 @@ public sealed partial class Rooms
             traffic:r.Clients.All(c=>c.SupportsTraffic),clauses:r.Clients.All(c=>c.SupportsClauses),
             waiver:r.Waiver,bands:r.Clients.All(c=>c.SupportsBands),tape:r.Clients.All(c=>c.SupportsTape),
             visitors:r.Clients.All(c=>c.SupportsVisitors),habits:r.Clients.All(c=>c.SupportsHabits),
-            detours:r.Clients.All(c=>c.SupportsDetours),recipes:r.Clients.All(c=>c.SupportsRecipes));
+            detours:r.Clients.All(c=>c.SupportsDetours),recipes:r.Clients.All(c=>c.SupportsRecipes),masks:r.Clients.All(c=>c.SupportsMasks));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -430,7 +436,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
-                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,Party=room.Party,Waiver=room.Waiver,
+                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,Party=room.Party,Waiver=room.Waiver,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
