@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.26.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.27.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,10 +10,13 @@
 
 ## 바로 해 보기
 
-Windows에서 **Sillyeok-PC-0.26.0-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
+0.27.0은 개발 중이며 배포 ZIP 검증은 아직 끝나지 않았다. 마지막 검증 버전은 **0.26.0**이다.
+
+Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
+| 폭탄인 줄 알았는데 | **F2 → F4 → 진짜 생일**을 고른다. [둘째 길](docs/fortune-bands.md)에서 체력 61인 팀이 케이크 하나로 살아난다. |
 | 전 직원 유급 병가 | **F2 → Y → 유급 병가**에서 ‘진료 완료’와 ‘오진’을 번갈아 본다. 정규 원정에서는 한 턴에 10억 분의 1로 뽑힌다. |
 | 보스 여섯 명과 근로계약서 쓰기 | **N → Y**로 [약관 체험](docs/fortune-clauses.md)을 켠다. 보스마다 첫 턴에 남은 약관 중 하나를 뽑는다. 체험은 수첩과 보상에서 제외된다. |
 | “기사님 멈춰요!” “무인인데?” | **F2 → H → 6 퇴근길 → 무인 셔틀 1길**에서 셔틀을 부른다. [긴급 출동](docs/fortune-traffic.md) 30대가 구역별로 다른 사고를 낸다. |
