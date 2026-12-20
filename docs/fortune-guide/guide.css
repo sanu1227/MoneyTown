@@ -1241,12 +1241,12 @@ dialog.tape-shop { width: min(780px, 95vw); }
 }
 
 /* Trait preview follows the three places on the player's pass. */
+#outcome #habits, #outcome #dish {
+  min-width: 0; flex-wrap: wrap; row-gap: 4px; justify-content: flex-start;
+}
 #outcome #habits {
-  grid-column: 1/-1; min-width: 0; flex-wrap: wrap; row-gap: 4px;
   background: var(--lemon); color: var(--ink);
 }
-#habits .habit-why { font-size: 14px; margin-left: auto; }
-#outcome #habits > svg { margin-left: 2px; }
 .habit-pin {
   display: block; flex: 0 0 auto; width: 56px; height: 56px;
   background: url("../../unity/Assets/Fortune/NightArt/Habits.png") no-repeat;
@@ -1286,8 +1286,6 @@ dialog.tape-shop { width: min(780px, 95vw); }
   .hp-roll { display: grid; grid-template-columns: 1fr 1fr; padding: 5px 9px; gap: 5px; align-items: center; font-size: 14px; }
   .hp-roll > div:first-child { grid-column: 1/-1; }
   .hp-roll > b { margin: 0; }
-  #habits .habit-why { order: 4; width: 100%; font-size: 13px; }
-  #outcome #habits > svg { margin-left: auto; }
 }
 
 dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6vw,24px); }
@@ -1327,4 +1325,45 @@ dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6v
   .detour-roll { gap: 7px; }
   .detour-roll button { padding: 8px 10px; font-size: 14px; }
   .detour-roll b { font-size: 13px; }
+}
+
+#outcome #dish { background: #f9ebea; }
+#outcome #dish.activated { background: #ffa9b0; }
+.dish-list, .dish-shortcuts, #dish-pair {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px;
+}
+.dish-list { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 13px; }
+.dish-choice, .dish-shortcuts button, #dish-pair button {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px;
+  border: 2px solid var(--ink); border-radius: 6px; background: white;
+}
+.dish-choice, .dish-shortcuts button { text-align: left; align-items: flex-start; justify-content: flex-start; }
+.dish-choice b, .dish-shortcuts b { font-size: 18px; color: var(--blue); }
+.dish-choice span, .dish-shortcuts span { font-size: 14px; color: var(--muted); }
+.dish-choice small { font: 600 15px/1.55 var(--note); }
+.dish-choice strong { background: var(--aqua); font-size: 13px; padding: 3px 6px; }
+.dish-choice:hover, .dish-shortcuts button:hover, #dish-pair button:hover { background: #fff4b7; }
+.dish-live, .dish-controls, #dish-preview div {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+}
+.dish-live { border-bottom: 1px dashed var(--muted); padding-bottom: 12px; }
+.dish-live span { color: #ac1834; }
+.dish-controls { align-items: flex-end; margin-top: 14px; }
+.dish-controls label { flex: 1 1 210px; font-size: 14px; }
+.dish-controls select {
+  display: block; width: 100%; padding: 6px 9px; margin-top: 3px;
+  background: white; border: 2px solid; border-radius: 4px; font-size: 16px;
+}
+.dish-controls button, .dish-controls select { min-height: 42px; }
+#dish-pair button { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
+#dish-pair button[aria-pressed=true] { background: var(--lemon); box-shadow: 2px 3px 0; }
+#dish-preview { padding: 14px; margin-top: 17px; background: #fff1e8; border: 2px solid; border-radius: 7px; }
+#dish-preview div b { color: #ae1b3d; font-size: 20px; }
+#dish-preview p:last-child { margin-bottom: 0; }
+@media(max-width: 760px) { .dish-list { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 540px) {
+  .dish-list, .dish-shortcuts { grid-template-columns: 1fr; }
+  .dish-list { padding: 9px; }
+  .dish-controls button { flex: 1 1 auto; }
+  #dish-pair button { flex-direction: column; padding: 8px 4px; }
 }

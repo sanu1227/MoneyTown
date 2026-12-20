@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast, detourAt
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, dishAt
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast, detourAt})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, dishAt})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -25,6 +25,52 @@ function distinct(list, n) {
 
 function near(actual, expected, tolerance = 1e-10) {
   assert.ok(Math.abs(actual - expected) <= tolerance, actual + ' vs ' + expected);
+}
+
+{
+  const dishes = turnTickets.menu;
+  const skills = catalog.filter(p => p.type === '스킬');
+  distinct(dishes.names, 48);
+  distinct(dishes.effects, 48);
+  distinct(skills, 48);
+  let pairs = 0;
+  for (const first of skills) for (const second of skills) {
+    const choice = secretMenu(first, second);
+    if (first.family !== second.family || first === second) {
+      assert.equal(choice, null);
+      continue;
+    }
+    const index = dishes.pairs.findIndex(indices =>
+      indices.includes(catalog.indexOf(first)) && indices.includes(catalog.indexOf(second)));
+    assert.equal(choice.id, index);
+    assert.equal(choice.name, dishes.names[index]);
+    assert.equal(choice.effect, dishes.effects[index]);
+    assert.equal(dishAt(index).family, first.family);
+    pairs++;
+  }
+  assert.equal(pairs, 96);
+  assert.equal(secretMenu(skills[0], catalog[0]), null);
+  assert.equal(secretMenu({ ...skills[0] }, skills[1]), null);
+  for (const id of [-1, 48, 1.5]) assert.throws(() => dishAt(id), /menu index/);
+  for (const deck of examples) {
+    const model = describe(deck);
+    assert.equal(model.menu?.id, secretMenu(...model.skills)?.id);
+    assert.throws(() => secretChances(deck, model.weapon), /first skill/);
+    let total = 0;
+    for (const first of skills) {
+      const options = secretChances(deck, first);
+      distinct(options.map(x => x.second), 2);
+      const weight = first.family === model.innate.family ? 50 : first.family === deck.support ? 30 : 10 / 7;
+      for (const { dish, second, rate } of options) {
+        assert.notEqual(second, first);
+        assert.equal(dish.id, secretMenu(first, second).id);
+        near(rate, weight / 2);
+        total += weight / 300 * rate / 100;
+      }
+    }
+    near(total, 12 / 35);
+  }
+  console.log('48 menus, 96 ordered pairs, 12/35 before drawing, 2 candidates after drawing');
 }
 
 const pins = turnTickets.habit;

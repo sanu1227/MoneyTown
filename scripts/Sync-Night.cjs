@@ -94,6 +94,7 @@ assert.match(visitors,/Envelope=191, Guests=6, Cases=4, Faces=100/);
 const detours = logic('NightDetour');
 assert.match(detours,/Count=5;/);
 assert.match(detours,/int face=setup\/10000000;/);
+const secret = logic('NightRecipe');
 const habit = logic('NightHabit');
 const pins = logic('../Play/HabitCinema');
 assert.match(habit,/Count=24, End=Start\+Count-1/);
@@ -182,6 +183,10 @@ const printable={
   detours: {
     percent:readArray('Percent',6,detours), shouts:readArray('Shouts',6,detours)
   },
+  menu: {
+    names:readArray('Names',48,secret), effects:readArray('Details',48,secret),
+    pairs:Array.from({length:48},(_,i)=>[14*Math.floor(i/3)+(i%3===2?4:3),14*Math.floor(i/3)+(i%3===0?4:5)])
+  },
   habit: {
     names:readArray('Names',24,habit), first:readArray('First',6,habit),
     ranks:readArray('Impressions',6,habit), replies:readArray('Replies',4,habit),
@@ -206,7 +211,7 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)

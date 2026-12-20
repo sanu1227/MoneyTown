@@ -19,7 +19,7 @@ function describe(build) {
   const set = families.find(f => f.name === match);
   const count = clothes.filter(tag => tag === match).length;
   return {
-    parts, innate, weapon, skills,
+    parts, innate, weapon, skills, menu: secretMenu(skills[0], skills[1]),
     form: forms[formIndex], formIndex, set, count,
     tape: formIndex >= 0 ? [] : skills.map(skill => tapeFor(weapon.family, skill.family)),
     mix: set ? null : mixRecipe(...clothes),
@@ -169,21 +169,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.33.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.35.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8342, 7322, 6058, 4785, 2739, 1034],
-  [8273, 6937, 5780, 4713, 2830, 1068],
-  [7674, 6570, 5676, 4729, 3115, 1227],
-  [6101, 5878, 5506, 5394, 5088, 4744],
-  [6133, 5841, 5595, 5442, 5246, 5072],
-  [6424, 6061, 5885, 5685, 5459, 5282],
-  [5344, 5251, 5181, 5151, 5104, 5027],
-  [5355, 5166, 5148, 5176, 5150, 5087],
-  [5552, 5317, 5205, 5175, 5141, 5047]
+  [8379, 7354, 6127, 4883, 2846, 1042],
+  [8276, 6922, 5870, 4848, 2931, 1119],
+  [7612, 6613, 5711, 4776, 3221, 1240],
+  [6148, 5879, 5582, 5327, 5043, 4785],
+  [6148, 5828, 5618, 5499, 5282, 5074],
+  [6542, 6146, 5923, 5671, 5443, 5307],
+  [5288, 5270, 5147, 5190, 5130, 5043],
+  [5333, 5211, 5169, 5092, 5138, 5126],
+  [5541, 5287, 5194, 5213, 5136, 5063]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -521,4 +521,25 @@ function detourAt(station, face) {
     start += count;
   }
   throw new Error('Missing third road');
+}
+
+// An unordered pair of two different skills. The second skill's first use
+// in a fight is upgraded, leaving the weapon conversion in slot one.
+function dishAt(id) {
+  const menu = turnTickets.menu;
+  if (!Number.isInteger(id) || id < 0 || id >= menu.pairs.length) throw new RangeError('menu index');
+  const pair = menu.pairs[id].map(index => catalog[index]);
+  return { id, pair, family: pair[0].family, name: menu.names[id], effect: menu.effects[id] };
+}
+function secretMenu(a, b) {
+  if (!a || !b || a === b || a.family !== b.family || a.type !== '스킬' || b.type !== '스킬') return null;
+  const i = catalog.indexOf(a), j = catalog.indexOf(b);
+  if (i < 0 || j < 0 || i === j) return null;
+  return dishAt(3 * Math.floor(i / 14) + i % 14 + j % 14 - 7);
+}
+function secretChances(build, first) {
+  if (!first || first.type !== '스킬' || !catalog.includes(first)) throw new RangeError('first skill');
+  const rate = tagWeight(build, first.family) / 2;
+  return catalog.filter(p => p.type === '스킬' && p !== first && p.family === first.family)
+    .map(second => ({ second, rate, dish: secretMenu(first, second) }));
 }
