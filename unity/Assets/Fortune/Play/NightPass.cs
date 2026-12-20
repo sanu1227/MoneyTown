@@ -10,16 +10,19 @@ namespace Sillyeok
         void StaffTitles()
         {
             int worn=Stamps.Title-1;
-            for(int i=0;i<NightStamps.Titles;i++) {
+            int page=journalItem/12,first=page*12;
+            Button("nightSealJob0","근무 칭호    12",50,285,438,61,page==0?Sun:Indigo,25);
+            Button("nightSealJob1","사고 칭호    12",500,285,438,61,page==1?Sun:Indigo,25);
+            for(int i=first;i<first+12;i++) {
                 bool earned=Stamps.Unlocked(i);
-                float x=50+225*(i%4),y=289+140*(i/4);
-                bool hot=Area("nightIndex"+i,x,y,215,130);
+                float x=50+225*(i%4),y=364+162*((i-first)/4);
+                bool hot=Area("nightIndex"+i,x,y,215,153);
                 int fill=PressColor(i==journalItem,hot,earned),ink=PaperText(fill);
-                ui.Box(x,y,215,130,fill,6);
-                ui.Words(NightStamps.Names[i],x+8,y+4,199,51,23,ink);
-                ui.Words(NightStamps.Goal(i),x+9,y+53,197,36,18,ink);
+                ui.Box(x,y,215,153,fill,6);
+                ui.Words(NightStamps.Names[i],x+8,y+10,199,51,24,ink);
+                ui.Words(NightStamps.Goal(i),x+9,y+63,197,36,19,ink);
                 ui.Words(worn==i?"착용 중":earned?"획득!":Stamps.Current(i)+" / "+NightStamps.Need(i),
-                    x+10,y+88,195,34,19,earned?Berry:ink);
+                    x+10,y+105,195,34,20,earned?Berry:ink);
             }
             Paper(967,282,584,573,Milk);
             ui.Badge(989,309,533,63,Ink);
@@ -87,9 +90,11 @@ namespace Sillyeok
             b.Words(title<0?"수습 사원":NightStamps.Names[title],755,224,675,99,54,Aqua);
             b.Words("“"+(title<0?"내가 맡은 구역이 어디더라?":NightStamps.Quips[title])+"”",
                 739,343,705,84,31,Ink);
-            string[] labels={"부업 도장","합작기 단계","보스 격파","검은 표"};
-            int[] values={stats.JobsDone,stats.Levels,stats.Stages,C.Bits(stats.Black)};
-            int[] max={90,64,30,12};
+            bool finds=title>=16;
+            var d=stats.Discoveries;
+            string[] labels=finds?new[]{"개조 결과","손님 결말","직업병","사고첩"}:new[]{"부업 도장","합작기 단계","보스 격파","검은 표"};
+            int[] values=finds?new[]{d.TapeCount,d.GuestCount,d.HabitCount,d.Count}:new[]{stats.JobsDone,stats.Levels,stats.Stages,C.Bits(stats.Black)};
+            int[] max=finds?new[]{40,24,24,NightFindings.Total}:new[]{90,64,30,12};
             for(int i=0;i<4;i++) {
                 float x=746+176*i;
                 b.Box(x,443,162,130,Indigo,4);

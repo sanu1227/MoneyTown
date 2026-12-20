@@ -62,12 +62,14 @@ namespace Sillyeok
             if(n.IsStreetTrial) DrawRoad();
             else ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
+            bool found=n.Scored && nightPaid==n.Settled && discoveryGain>0;
             if(n.IsStreetTrial) NightTop("일반전 연습",C.Zone[n.Zone]+"   /   "+(escaped?"세 길 통과!":"체력 소진"));
             else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
-            else NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end]);
+            else NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end],found?455:762);
+            if(found) ResultFindings();
             ui.Words(n.IsStreetTrial?"통과   "+n.Wins+" / 3   ·   근무 기록 제외":n.IsRehearsal?"보스전 한 경기   ·   근무 기록 제외":
                 n.Played+"전    "+C.Bits(n.Victories)+"승    /    승차권 "+n.Tickets+"장",
-                839,14,690,70,24,Milk,Right);
+                found?1100:839,14,found?429:690,70,24,Milk,Right);
             Paper(51,142,602,587,Milk);
             bool hot=!n.IsRehearsal && Area("nightPhoto",73,163,556,316);
             ui.Box(74,164,555,311,hot?Berry:Ink);

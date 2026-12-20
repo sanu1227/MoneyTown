@@ -34,7 +34,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -108,6 +108,15 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        $accepted=if($PreviousHost){0}else{$turn.VisitorMask}
+        if($night.PaidVisitors -isnot [long] -or $night.PaidVisitors -ne $accepted) {
+            throw "Invalid signed guest list in $kind"
+        }
+        [void]$night.Remove('PaidVisitors')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.30\.0\s*$' -Quiet) {
+            if(!$night.Habits -or !$night.Visitors) {throw "Missing 0.30 rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Habits -isnot [bool] -or $night.Habits -or $night.HabitRoll -ne 0 -or $night.HabitTurn -ne 0) {
             throw "Unexpected first impression in $kind"
         }
@@ -227,7 +236,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9])\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -426,6 +435,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
         $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=415 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=4 reels=14 shuffle=2 deck=415$' -Quiet)) {
+            throw 'Missing cinema navigation and shuffle checks'
+        }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
             if (!(Test-Path -LiteralPath (Join-Path $strips ("{0:D2}.jpg" -f $i)))) { throw "Missing boarding strip $i" }
@@ -448,7 +460,11 @@ try {
         if(Test-Path -LiteralPath $journal) {throw 'The isolated probe folder is not empty'}
         Copy-Item -LiteralPath $fixture -Destination $journal
         $fixture2=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v2.json'
-        foreach($part in 'upgrade','reopen','recover','legacy2') {
+        $fixture3=Join-Path $PSScriptRoot '../tests/fortune-night/fixtures/last-bus-v3.json'
+        foreach($part in 'upgrade','reopen','recover','legacy2','legacy3') {
+            if($part -eq 'legacy3') {
+                Copy-Item -LiteralPath $fixture3 -Destination $journal -Force
+            }
             if($part -eq 'legacy2') {
                 Copy-Item -LiteralPath $journal -Destination ($journal+'.repaired')
                 Copy-Item -LiteralPath $fixture2 -Destination $journal -Force
@@ -457,18 +473,26 @@ try {
                 # Interrupt an isolated QA rewrite after only half a JSON object.
                 # Confirm that a real player can rebuild the book from .bak.
                 if(!(Test-Path -LiteralPath ($journal+'.bak'))) {throw 'No independent backup'}
-                [IO.File]::WriteAllText($journal,'{"Version":3,"Shifts":')
-                [IO.File]::WriteAllText($journal+'.tmp','{"Version":3,"Shifts":0')
+                [IO.File]::WriteAllText($journal,'{"Version":4,"Shifts":')
+                [IO.File]::WriteAllText($journal+'.tmp','{"Version":4,"Shifts":0')
             }
             Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-stamps',$part)) 'night' 80
             $log=Join-Path $out 'night.log'
             $marker=Select-String -LiteralPath $log -Pattern ("^FESTIVAL_PASS_OK "+$part+" ")
             if(!$marker) {throw "Missing journal upgrade check $part"}
+            if($part -eq 'upgrade') {
+                $found=Select-String -LiteralPath $log -Pattern '^FESTIVAL_FIND_OK entries=88 stamps=[1-9][0-9]* titles=24$'
+                if(!$found) {throw 'Missing discovery checks'}
+                Write-Output $found.Line
+            }
             Write-Output $marker.Line
             Copy-Item -LiteralPath $log -Destination (Join-Path $out ("pass-"+$part+".log"))
         }
         $result=Get-Content -LiteralPath $journal -Raw | ConvertFrom-Json
-        if($result.Version -ne 3 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
+        if((Get-FileHash -LiteralPath $fixture3).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v3.bak')).Hash) {
+            throw 'Lost original v3 journal'
+        }
+        if($result.Version -ne 4 -or $result.Stamps.Discoveries.Visitors -ne 0 -or $result.Shifts -ne 108 -or $result.Stamps.Title -ne 6 -or
             (Test-Path -LiteralPath ($journal+'.tmp'))) {throw 'Incomplete journal after repair'}
         if((Get-FileHash -LiteralPath $fixture).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v1.bak')).Hash) {
             throw 'Lost original v1 journal'

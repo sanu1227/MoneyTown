@@ -20,6 +20,7 @@ namespace Sillyeok
             int[] acts={1,7,11,13,19,21};
             Select("nightHome"); yield return end;
             Select("turnFilm"); yield return end;
+            Select("turnFilmGroup2"); yield return end;
             Select("turnFilmStunts"); yield return end;
             movieFrame=0;
             void Capture()

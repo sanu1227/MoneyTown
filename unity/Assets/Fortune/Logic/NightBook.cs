@@ -23,7 +23,7 @@ namespace Sillyeok
     [Serializable]
     public sealed class NightBook
     {
-        public const int Schema=3, MaxReceipts=48, WallSize=8;
+        public const int Schema=4, MaxReceipts=48, WallSize=8;
         public static readonly int[] Deliveries={6,18,30,48};
         public static readonly string[] Endings={"첫차까지 밤샘","집 앞까지 한 번에","새벽 바다를 건너","한 바퀴 더 돌고",
             "구름 위 퇴근길","활주로의 아침","까랑의 특별 배웅"};
@@ -68,13 +68,14 @@ namespace Sillyeok
         [NonSerialized] internal int LegacyVersion;
         internal bool Upgrade()
         {
-            if(Version==1 || Version==2) {
+            if(Version>=1 && Version<Schema) {
                 LegacyVersion=Version;
                 if(Version==1) Stamps=NightStamps.Blank();
-                if(Stamps==null || (uint)Stamps.Title>12) return false;
+                if(Stamps==null || (uint)Stamps.Title>(Version==3?16:12)) return false;
+                Stamps.Discoveries=NightFindings.Blank();
                 // Old journals do not know who actually triggered a mismatch.
                 // Never infer a discovery from owning three separate parts.
-                Stamps.SelfGear=new int[4]; Stamps.PeerGear=new int[4];
+                if(Version<3) { Stamps.SelfGear=new int[4]; Stamps.PeerGear=new int[4]; }
                 Version=Schema;
             }
             return Valid();

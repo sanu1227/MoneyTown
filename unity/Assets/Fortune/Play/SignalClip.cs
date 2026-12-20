@@ -17,6 +17,7 @@ namespace Sillyeok
             int hits=0;
             Select("nightHome"); yield return end;
             Select("turnFilm"); yield return end;
+            Select("turnFilmGroup1"); yield return end;
             Select(clauses?"turnFilmClauses":"turnFilmSignals"); yield return end;
             movieFrame=0;
             void Capture()

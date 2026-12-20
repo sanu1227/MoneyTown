@@ -7,19 +7,23 @@ namespace Sillyeok
     [Serializable]
     public sealed class NightStamps
     {
+        public NightFindings Discoveries;
         public int Black, Gold, Broadcasts, Clauses, Title;
         public int[] Jobs, Contracts, Trips, Exits, Bosses, SelfGear, PeerGear;
 
         public static NightStamps Blank() => new NightStamps {
+            Discoveries=NightFindings.Blank(),
             Jobs=new int[30],Contracts=new int[16],Trips=new int[Shift.Count],
             Exits=new int[Shift.Count],Bosses=new int[Shift.Count],SelfGear=new int[4],PeerGear=new int[4]
         };
 
-        public const int Titles=16;
+        public const int Titles=24;
         public static readonly string[] Names={
             "고양이 손","도시락 원정대","칼퇴의 정석","시계 도둑","내일의 나","염라의 단골",
             "일당백","파도랜드 지박령","합작의 달인","과잉 전력","문어발 경영","전 구역 순경",
-            "짝짝이 신입","신발 수거반","사고 목격자","분실물 센터장"
+            "짝짝이 신입","신발 수거반","사고 목격자","분실물 센터장",
+            "붙이면 장땡","한 롤 순삭","단골 얼굴 도장","마지막 손님",
+            "버릇 나왔다","일인삼역","폐장조 관찰자","사고 백과사전"
         };
         public static readonly string[] Quips={
             "오늘 처음 나왔는데요?", "일단 먹고 놀자.", "정시 퇴근도 실력입니다.",
@@ -28,7 +32,9 @@ namespace Sillyeok
             "저쪽이 먼저 하자고 했어요.", "전원은 누가 뽑죠?", "팔은 두 갠데 일은 왜 열여섯 개죠?",
             "쟤랑도 아는 사이예요.",
             "세트로 입으라곤 안 했잖아요.", "신발이 또 왜 저기 있지?",
-            "손님, 제가 다 봤습니다.", "두 짝 다 있는 신발은 처음 봐요."
+            "손님, 제가 다 봤습니다.", "두 짝 다 있는 신발은 처음 봐요.",
+            "테이프로 붙이면 되죠?","이거 원래 일회용이에요?","손님, 또 오셨네요.","저희 문 닫았는데요!",
+            "저도 모르게 손이 그만.","저 셋 다 출근 찍어 줘요.","쟤 저럴 줄 알았어.","사고요? 몇 쪽인데요?"
         };
         // Each page has one head, four coats and four shoes. The two
         // disjoint roles may both have worn the same recipe in one trip.
@@ -83,6 +89,14 @@ namespace Sillyeok
                 case 13: return "신발 4종 목격";
                 case 14: return "짝짝이 16종 목격";
                 case 15: return "짝짝이 64종 목격";
+                case 16: return "내 개조 첫 발동";
+                case 17: return "한 롤 다! 3종";
+                case 18: return "손님 6명 만나기";
+                case 19: return "손님 D 결말 목격";
+                case 20: return "내 직업병 첫 발동";
+                case 21: return "직업병 세 결말 목격";
+                case 22: return "직업병 24종 목격";
+                case 23: return "사고 88칸 완성";
                 default: return "보스 30종 격파";
             }
         }
@@ -96,10 +110,19 @@ namespace Sillyeok
                 case 12: return MyGear;
                 case 13: return ShoeTypes;
                 case 14: case 15: return GearCount;
+                case 16: return Discoveries.MineCount;
+                case 17: return Discoveries.JackpotCount;
+                case 18: return Discoveries.People;
+                case 19: return Discoveries.LastCases;
+                case 20: return NightCatalog.Bits(Discoveries.Self);
+                case 21: return Discoveries.Endings;
+                case 22: return Discoveries.HabitCount;
+                case 23: return Discoveries.Count;
                 default: return Stages;
             }
         }
-        public static int Need(int i) => i==6?12:i==7?90:i==8 || i==13?4:i==10 || i==14?16:i==11?30:i==15?64:1;
+        public static int Need(int i) => i==6?12:i==7?90:i==8 || i==13?4:i==10 || i==14?16:i==11?30:i==15?64:
+            i==17 || i==21?3:i==18?VisitorTicket.Guests:i==22?NightHabit.Count:i==23?NightFindings.Total:1;
         public bool Unlocked(int i) => (uint)i<Titles && Current(i)>=Need(i);
         public bool MayWear(int title) => title==0 || Unlocked(title-1);
         public int UnlockedCount {
@@ -111,6 +134,7 @@ namespace Sillyeok
             if(Jobs?.Length!=30 || Contracts?.Length!=16 || Trips?.Length!=Shift.Count ||
                 Exits?.Length!=Shift.Count || Bosses?.Length!=Shift.Count ||
                 (uint)Clauses>ClauseTicket.All || (uint)Broadcasts>SignalTicket.All || (uint)Gold>=(1<<GoldTicket.Count) || (uint)Black>=(1<<BlackTicket.Count)) return false;
+            if(Discoveries==null || !Discoveries.Valid(b.Shifts)) return false;
             if(SelfGear?.Length!=4 || PeerGear?.Length!=4) return false;
             for(int head=0;head<4;head++) if((uint)Combined(head)>65535) return false;
             // One loadout per seat and run. No one has shoes before boss four.
@@ -133,6 +157,7 @@ namespace Sillyeok
 
         internal void Record(Frame s,int seat,int paid)
         {
+            Discoveries.Record(s,seat,paid);
             var n=s.Night;
             int level=s.Turn.Level;
             for(int leg=paid;leg<n.Settled;leg++) {

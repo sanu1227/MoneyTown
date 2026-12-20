@@ -53,7 +53,12 @@ namespace Sillyeok
             } else if(id=="nightSealDemo" && journalPage==3) {
                 fromStamps=true; PlaySample(TurnSample.BlackStart+journalItem);
             } else if(journalPage==4) {
-                if(id=="nightSealWear") {
+                if(id=="nightSealJob0" || id=="nightSealJob1") {
+                    int start=id=="nightSealJob0"?0:12;
+                    int wear=Stamps.Title-1;
+                    journalItem=wear>=start && wear<start+12?wear:start;
+                    focus=0; ClearChoices(options);
+                } else if(id=="nightSealWear") {
                     int title=journalItem+1;
                     if(journal.SetTitle(Stamps.Title==title?0:title)) { stampFile=null; Tone(5,.5f); }
                     else Say("수첩에 칭호를 저장하지 못했어.");
@@ -74,8 +79,13 @@ namespace Sillyeok
                 string count=i==0?Stamps.ClearedShifts+" / 6":i==1?Stamps.JobsDone+" / 90":
                     i==2?Stamps.Levels+" / 64":i==3?C.Bits(Stamps.Black)+" / 12":i==4?Stamps.UnlockedCount+" / "+NightStamps.Titles:
                     i==5?C.Bits(Stamps.Gold)+" / 4":i==6?Stamps.GearCount+" / 64":C.Bits(i==7?Stamps.Broadcasts:Stamps.Clauses)+" / 6";
-                Button("nightSealPage"+i,StampTabs[i]+"  "+count,197+i*135,201,130,56,
-                    journalPage==i?Aqua:Indigo,18);
+                float x=198+i*135;
+                bool selectedTab=journalPage==i;
+                bool hot=Area("nightSealPage"+i,x,196,126,68);
+                if(hot) ui.Box(x-4,192,134,76,Milk,8);
+                ui.Badge(x,196,126,68,hot?Sun:selectedTab?Aqua:Indigo,7);
+                ui.Words(StampTabs[i],x+5,198,116,33,20,hot || selectedTab?Ink:Milk);
+                ui.Words(count,x+5,229,116,30,18,hot || selectedTab?Indigo:Slate);
             }
             switch(journalPage) {
                 case 0: ShiftRecords(); break;

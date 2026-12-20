@@ -7,6 +7,47 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        IEnumerator CheckFilmMenu()
+        {
+            var end=new WaitForEndOfFrame();
+            for(int i=0;i<4;i++) {
+                CheckThat(SectionKey(k=>k==(i%2==0?KeyCode.Alpha1:KeyCode.Keypad1)+i),"shelf key "+i);
+                yield return end;
+                CheckThat(CurrentReel.Section==i && options.Exists(x=>x.Id=="turnFilmLuck"),"shelf "+i);
+                foreach(var group in SceneRack.Groups[i]) {
+                    var row=SceneRack.Get(group);
+                    Select(row.Id); yield return end;
+                    CheckThat(row==CurrentReel && options.Exists(c=>c.Id=="turnFilmPick"+(row.Start+row.PerPage*district)),
+                        "first ticket of section "+row.Title);
+                }
+                Shot("shelf"+i);
+            }
+            Select("turnFilmArea4"); yield return end;
+            Select("turnFilmGroup1"); yield return end;
+            Select("turnFilmGroup3"); yield return end;
+            CheckThat(habitList && district==4,"last page of last tab in a section");
+            Select("turnFilmLuck"); yield return end;
+            int first=sample.Index;
+            CheckThat(randomScreening && Trip.IsRehearsal && !Trip.Scored && game.Picking &&
+                scenes.Remaining==TurnSample.Total-1,"first random showing");
+            int guard=620;
+            Select("turnSlam");
+            while(!SampleFinished && --guard>0) local.Tick();
+            yield return end;
+            CheckThat(guard>0 && SampleFinished && Notes.Shifts==0,"random showing finished");
+            Shot("randomEnd");
+            Select("turnFilmNext"); yield return end;
+            int next=sample.Index;
+            CheckThat(next!=first && scenes.Remaining==TurnSample.Total-2 && game.Picking,"second random showing");
+            Select("turnFilmList"); yield return end;
+            CheckThat(!randomScreening && CurrentReel==SceneRack.Get(SceneRack.At(next)) &&
+                options[CurrentReel.Focus(next)].Id=="turnFilmPick"+next,"back to last random scene "+next);
+            Select("turnFilmGroup0"); yield return end;
+            Select("turnFilmRare"); yield return end;
+            CheckThat(reel==Reel.Rare && options[0].Id=="turnFilmPick0","first catalogue section");
+            Debug.Log("FESTIVAL_RACK_OK groups=4 reels=14 shuffle=2 deck="+TurnSample.Total);
+        }
+
         static void StepPractice(PracticeRound p)
         {
             if(p.State.Picking) p.Stamp(p.State.Turn.Id,5+p.State.Turn.Number%4);
@@ -284,6 +325,11 @@ namespace Sillyeok
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
             CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
             for(int index=0;index<TurnSample.Total;index++) {
+                int section=SceneRack.Get(SceneRack.At(index)).Section;
+                if(section!=CurrentReel.Section) {
+                    Select("turnFilmGroup"+section); yield return end;
+                    CheckThat(CurrentReel.Section==section,"choose reel group "+index);
+                }
                 int habit=index-TurnSample.HabitStart,visit=habit>=0?-1:index-TurnSample.VisitorStart;
                 if(habit==0) { Select("turnFilmHabits"); yield return end; }
                 if(habit>=0 && habit%4==0) {
@@ -737,10 +783,13 @@ namespace Sillyeok
                     Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==2 && game.Picking,"advance sample");
                 }
+                int viewed=sample.Index;
                 Select("turnFilmList"); yield return end;
                 CheckThat(page==Page.Cinema && sample==null && game==null,"exit scene "+index);
+                CheckThat(options[CurrentReel.Focus(viewed)].Id=="turnFilmPick"+viewed,"restored page "+viewed);
             }
-            Select("turnFilmRare"); yield return end;
+            CheckThat(scenes.Remaining==0,"opened the whole rack");
+            yield return CheckFilmMenu();
             Select("turnFilmBack"); yield return end;
             CheckThat(page==Page.NightHome && Notes.Shifts==0,"cinema archive");
             CheckThat(floors==63,"floor contacts "+floors);

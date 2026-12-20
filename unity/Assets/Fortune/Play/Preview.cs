@@ -343,7 +343,7 @@ namespace Sillyeok
                     }
                 } else if(at==0) {
                     Select("turnFilmList");
-                } else if(at==1) Select("turnFilmRare");
+                } else if(at==1) Activate("turnFilmRare");
                 yield return end;
                 CheckThat(!menu && (sample==null || Trip.Valid(game)),"reel interrupted "+f);
                 if(part<scenes.Length && InFight && Street && !SampleFinished) CheckStreetSigns(Trip.Key);

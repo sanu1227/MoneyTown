@@ -58,6 +58,7 @@ namespace Sillyeok
         {
             var n=Trip;
             if(nightId!=n.Id) {
+                if(n.Scored) discoveryGain=titleGain=0;
                 nightId=n.Id; nightKey=nightPiece=nightUnlock=-1; nightPaid=Notes.Paid(n.Id); nightRetry=0;
                 nightPhoto=false;
                 nightSeat=me; nightSlot=0; nightTab=0;
@@ -88,13 +89,15 @@ namespace Sillyeok
                 if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
             }
             if(n.Scored && n.Settled>nightPaid && Clock>=nightRetry) {
-                var before=Notes;
-                bool ok=journal.Settle(game,me);
+                bool ok=journal.Settle(game,me,out var before);
                 if(ok || Notes.Paid(n.Id)>=n.Settled) {
                     nightPaid=n.Settled;
-                    int added=Notes.Shelf&~before.Shelf;
-                    for(int i=1;i<5;i++) if((added&(1<<i))!=0) nightPiece=i;
-                    if((Notes.Badges&~before.Badges)!=0) nightUnlock=n.Kits[me].Main;
+                    if(ok) {
+                        int added=Notes.Shelf&~before.Shelf;
+                        for(int i=1;i<5;i++) if((added&(1<<i))!=0) nightPiece=i;
+                        if((Notes.Badges&~before.Badges)!=0) nightUnlock=n.Kits[me].Main;
+                        TallyDiscoveries(before.Stamps);
+                    }
                 } else {
                     if(nightRetry==0) Say("수첩에 기록하지 못했어. 저장 상태를 확인해 줘.");
                     nightRetry=Clock+3;
@@ -112,6 +115,7 @@ namespace Sillyeok
         }
         void FlipJournal(int direction)
         {
+            if(journalTab==7) { BrowseDiscovery(direction); return; }
             int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):journalTab==5?PostCount:journalTab==6?StampTabs.Length:1;
             if(journalTab==6) { OpenStamps((journalPage+direction+total)%total); return; }
             journalPage=(journalPage+direction+total)%total;
@@ -127,6 +131,12 @@ namespace Sillyeok
                 if(back) { Activate("nightHome"); return true; }
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
+                }
+                if(Down(KeyCode.T) || Down(KeyCode.U) || Down(KeyCode.K)) {
+                    int next=Down(KeyCode.T)?0:Down(KeyCode.U)?1:2;
+                    if(journalTab==7 && journalPage==next) BrowseDiscovery(1);
+                    else OpenDiscoveries(next);
+                    return true;
                 }
                 if(Down(KeyCode.Y)) { journalTab=6; OpenStamps(8); return true; }
                 if(Down(KeyCode.F9)) { journalTab=6; OpenStamps(7); return true; }
@@ -227,6 +237,11 @@ namespace Sillyeok
             if(id=="nightReturn" && !network && OnNight && Trip.IsRehearsal) {
                 game=null; local=null; Go(trialZone>=0?Page.Journal:Page.NightHome); return;
             }
+            if(id=="nightNewFinds" && !network && OnNight && game.Phase==Phase.Result &&
+                Trip.Scored && nightPaid==Trip.Settled && discoveryGain>0) {
+                game=null; local=null; Go(Page.Journal);
+                OpenDiscoveries(latestSection,latestEntry); return;
+            }
             if(id=="nightReadBook" && !network && OnNight && game.Phase==Phase.Result) {
                 if(nightPaid<Trip.Settled) { Say("아직 수첩을 저장하는 중이야."); return; }
                 game=null; local=null; id="nightJournal";
@@ -236,9 +251,13 @@ namespace Sillyeok
             }
             if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
                 journalTab=int.Parse(id.Substring(9)); streetInfo=journalItem=focus=0;
+                if(journalTab==7) { OpenDiscoveries(0); return; }
                 if(journalTab==6) { OpenStamps(0); return; }
                 journalPage=journalTab==5?LatestPost():0;
                 ClearChoices(options); return;
+            }
+            if(page==Page.Journal && journalTab==7 && id.StartsWith("nightFind",StringComparison.Ordinal)) {
+                DiscoveryAction(id); return;
             }
             if(page==Page.Journal && journalTab==6 && id.StartsWith("nightSeal",StringComparison.Ordinal)) {
                 StampAction(id); return;

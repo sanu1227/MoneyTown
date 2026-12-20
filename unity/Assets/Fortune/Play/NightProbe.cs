@@ -675,7 +675,13 @@ namespace Sillyeok
             int family=Trip.Kits[me].Main;
             Select("nightSheet"); yield return end;
             Select("nightClose"); yield return end;
-            Select("nightReadBook"); yield return end;
+            CheckThat(discoveryGain==Discoveries.Count && discoveryGain>0 && titleGain==Stamps.UnlockedCount &&
+                titleGain>0 && options.Exists(c=>c.Id=="nightReadBook"),"settled discoveries and titles");
+            Select("nightNewFinds"); yield return end;
+            CheckThat(page==Page.Journal && journalTab==7 && journalPage==latestSection && journalItem==latestEntry &&
+                Discoveries.Saw(journalPage,journalItem),"open a new discovery from the end");
+            Shot("newfinds");
+            Select("nightBook0"); yield return end;
             Shot("book");
             Select("nightBook3"); yield return end;
             Select("nightIndex"+family); yield return end;

@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] JournalTitles={"근무 기록","부품 도감","구역 도감","명찰","휴게실","엽서첩","도장판"};
+        static readonly string[] JournalTitles={"근무 기록","부품 도감","구역 도감","명찰","휴게실","엽서첩","도장판","사고첩"};
 
         void DrawJournal()
         {
@@ -17,7 +17,7 @@ namespace Sillyeok
             ui.Words("근무 "+Notes.Shifts+"칸    /    "+Notes.Escaped+"번 퇴근",817,15,480,67,25,Aqua,Right);
             Button("nightHome","원정으로",1342,19,213,64,Milk,24);
             for(int i=0;i<JournalTitles.Length;i++) Button("nightBook"+i,(i+1)+"    "+JournalTitles[i],
-                48+i*216,119,206,64,i==journalTab?Sun:i==6?Aqua:Indigo,23);
+                48+i*189,119,179,64,i==journalTab?Sun:i>=6?Aqua:Indigo,23);
             switch(journalTab) {
                 case 1: CatalogItems(); break;
                 case 2: CatalogZones(); break;
@@ -25,6 +25,7 @@ namespace Sillyeok
                 case 4: CatalogWall(); break;
                 case 5: CatalogPosts(); break;
                 case 6: CatalogStamps(); break;
+                case 7: CatalogDiscoveries(); break;
                 default: CatalogProgress(); break;
             }
             if(!journal.Writable) SaveNotice();

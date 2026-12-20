@@ -74,11 +74,19 @@ namespace Sillyeok
                 return true;
             });
         }
-        public bool Settle(Frame frame,int seat)
+        public bool Settle(Frame frame,int seat) => Settle(frame,seat,out _);
+        public bool Settle(Frame frame,int seat,out NightBook previous)
         {
+            previous=null;
             if(frame?.Night==null || !frame.Night.Scored || !frame.Night.Valid(frame) || (uint)seat>=frame.Count ||
                 frame.Night.Settled==0) return false;
-            return Commit(data=>data.Record(frame,seat,BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0)));
+            NightBook prior=null;
+            bool ok=Commit(data=>{
+                prior=Book; // Refreshed under the lock, before applying this receipt.
+                return data.Record(frame,seat,BitConverter.ToUInt32(Guid.NewGuid().ToByteArray(),0));
+            });
+            if(ok) previous=prior;
+            return ok;
         }
 
         // Keep a one-time copy of the exact pre-migration bytes. Unlike the

@@ -101,10 +101,11 @@ namespace Sillyeok
 
         // A nibble per seat. Keep the last boss receipt separate: a player
         // can rejoin (or retry saving) during the next, still unpaid district.
-        public int WorkRanks, PaidRanks, PaidBlack, PaidGold;
+        public int WorkRanks, PaidRanks, PaidBlack, PaidGold, PaidVisitors;
         public int SignedRanks(int seat) => (PaidRanks>>(seat*4))&15;
         internal void SignWork(Frame s)
         {
+            PaidVisitors=Scored?s.Turn?.VisitorMask??0:0;
             PaidMix=FiredMix;
             PaidRanks=WorkRanks;
             PaidClauses=Scored?s.Turn?.ClauseMask??0:0;
@@ -124,6 +125,7 @@ namespace Sillyeok
         }
         internal bool WorkValid(Frame s)
         {
+            if((PaidVisitors&~(s.Turn?.VisitorMask??0))!=0 || (Settled==0 || !Visitors || !Scored) && PaidVisitors!=0) return false;
             if(s.Turn?.Expanded!=true)
                 return WorkDone==0 && WorkSpent==0 && WorkRoll==0 && WorkRanks==0 && PaidRanks==0 && PaidBlack==0 && PaidGold==0;
             if((uint)WorkRanks>=(1<<(4*s.Count)) || (PaidRanks&~WorkRanks)!=0 ||

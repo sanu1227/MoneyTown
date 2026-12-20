@@ -155,8 +155,49 @@ internal static partial class NightChecks
         Check(seen==4095 && rides.All(x=>x==3),"all 12 events / 6 rides, both sides");
         Console.WriteLine($"Turn checks · {checks} ticks, {windows} picks, {casts} hits, manual/timeout/skip parity, 12 events, 12 ride outcomes");
         QuickTurns();
+        ShuffleScenes();
         SampleTurns();
         ComicChecks();
+    }
+
+    static void ShuffleScenes()
+    {
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,48,186,153}),"section counts");
+        var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
+        Check(entries.Distinct().Count()==14 && entries.Length==14,"all shelves");
+        var seen=new bool[TurnSample.Total];
+        var reel=Reel.Rare;
+        foreach(var target in entries) {
+            var e=SceneRack.Get(reel);
+            Check(reel==target && e.Pages>0 && e.Count>0 && e.Count%e.Pages==0 &&
+                SceneRack.Lookup(e.Id,out var choice) && choice==reel,"cycling section "+reel);
+            for(int i=e.Start;i<e.End;i++) {
+                int item=e.Focus(i)-(e.Pages>1?e.Pages:0);
+                Check(!seen[i] && SceneRack.At(i)==target && item>=0 && item<e.PerPage &&
+                    e.Page(i)*e.PerPage+item==i-e.Start,"return folder "+i);
+                seen[i]=true;
+            }
+            reel=e.Next;
+        }
+        Check(reel==Reel.Rare && seen.All(v=>v) && !SceneRack.Lookup("turnFilmBogus",out _),"one cycle");
+        for(uint seed=0;seed<80;seed++) {
+            int last=-1;
+            var deck=new SceneRack(seed);
+            for(int pass=0;pass<3;pass++) {
+                Array.Clear(seen,0,seen.Length);
+                if(pass==0) for(int n=0;n<seen.Length;n+=3) { deck.Open(n); deck.Open(n); seen[n]=true; last=n; }
+                int count=seen.Count(b=>!b);
+                for(int j=0;j<count;j++) {
+                    int index=deck.Draw();
+                    Check(index!=last && !seen[index],"no repeated shuffle "+seed);
+                    seen[index]=true; last=index;
+                    deck.Open(index);
+                    Check(deck.Remaining==count-j-1,"no duplicate charge");
+                }
+                Check(seen.All(v=>v),"no skipped scenes");
+            }
+        }
+        Console.WriteLine("Cinema menu · 4 sections, 14 reels, "+seen.Length+" scenes, 80 seeds x 3 cycles");
     }
 
     static void SampleTurns()

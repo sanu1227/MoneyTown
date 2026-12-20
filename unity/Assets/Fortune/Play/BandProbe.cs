@@ -15,6 +15,7 @@ namespace Sillyeok
             Shot("bandMenu");
             Select("shift5"); yield return end;
             Select("turnFilm"); yield return end;
+            Select("turnFilmGroup2"); yield return end;
             Select("turnFilmBands"); yield return end;
             Shot("bands");
             silent=false; effectsLevel=7; cueCounts=new int[tones.Length];

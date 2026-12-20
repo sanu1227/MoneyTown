@@ -60,6 +60,7 @@ internal static partial class NightChecks
         Rehearsals();
         Archive();
         StampChecks();
+        DiscoveryChecks();
         CheckGold();
         CheckVisitors(1);
         CheckSignals();

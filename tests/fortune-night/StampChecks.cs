@@ -23,15 +23,15 @@ internal static partial class NightChecks
         saved.Reload();
         Check(saved.Book.Valid() && saved.SetPin(1) && File.ReadAllText(file+".bak")==fixture &&
             Wire.Encode(saved.Book)==Wire.Encode(b),"atomic upgrade");
-        var prior=File.ReadAllText(file);
-        File.WriteAllText(file,prior.Substring(0,prior.Length/2));
+        var originalBytes=File.ReadAllText(file);
+        File.WriteAllText(file,originalBytes.Substring(0,originalBytes.Length/2));
         var retry=new NightArchive(dir);
         Check(retry.State==NightFile.Backup && retry.Book.Shifts==72 && retry.SetPin(1) &&
             File.ReadAllText(file+".bak")==fixture,"restore schema 1 backup");
         var routes=new NightRoutes(15831);
         var stamps=b.Stamps;
         int[] jobs=new int[30],contracts=new int[16],exits=new int[6],bosses=new int[6];
-        int black=0,delayed=0,withheld=0,earlyGear=0;
+        int black=0,delayed=0,withheld=0,earlyGear=0,heldVisitors=0;
         var personal=new int[4]; var witnessed=new int[4];
         const int Runs=1800;
         for(int i=0;i<Runs;i++) {
@@ -39,7 +39,7 @@ internal static partial class NightChecks
             var game=Match.ForNight(Seed(i+1038),Heroes(count),routes.Next(),31).WithTurns(false,level);
             var s=game.State;
             var n=s.Night;
-            int ranks=0,signed=0,paidBlack=0,triggered=0,paidGear=0;
+            int ranks=0,signed=0,paidBlack=0,triggered=0,paidGear=0,guests=0;
             while(s.Phase!=Phase.Result) {
                 game.NextNightBeat();
                 var h=s.Latest;
@@ -47,6 +47,8 @@ internal static partial class NightChecks
                 if(h!=null && h.At==s.Now && h.From==seat && h.Combo>0)
                     ranks|=1<<(NightWork.Rank(n.Kits[seat])-1);
                 if(s.Phase==Phase.Replay && n.Boss) {
+                    guests=s.Turn.VisitorMask;
+                    Check(n.PaidVisitors==guests,"visitor receipt");
                     signed=ranks; paidBlack=s.Turn.BlackMask; paidGear=triggered;
                     Check(n.PaidMix==triggered && n.FiredMix==triggered,"gear signed by boss");
                     Check(n.SignedRanks(seat)==signed && n.PaidBlack==paidBlack,"rank receipt");
@@ -66,6 +68,8 @@ internal static partial class NightChecks
                     }
                     Check(late.Stamps.MyGear+late.Stamps.FriendsGear<=valid && n.PaidMix==paidGear,
                         "delayed settlement must not include unsaved gear");
+                    Check(late.Stamps.Discoveries.Visitors==guests,"visitors after a reconnect");
+                    if(s.Turn.VisitorMask!=guests) heldVisitors++;
                     if(n.FiredMix!=paidGear) earlyGear++;
                     delayed++;
                     if(s.Turn.BlackMask!=paidBlack) withheld++;
@@ -75,14 +79,18 @@ internal static partial class NightChecks
             }
             if(i%3!=0) Check(b.Record(s,seat,123),"pay missing legs");
             if(i<5) {
-                Check(saved.Settle(s,seat) && !retry.Settle(s,seat),"two game processes");
+                var writer=i%2==0?saved:retry;
+                var second=i%2==0?retry:saved;
+                Check(writer.Settle(s,seat,out var start) && start!=null && start.Shifts==72+6*i &&
+                    writer.Book.Shifts==start.Shifts+6 && !second.Settle(s,seat,out var nothing) && nothing==null,
+                    "two game processes only claim their own discoveries");
                 var real=new NightArchive(dir);
                 Check(real.Book.Stamps.Trips[level]==1 && real.Book.Escaped==b.Escaped &&
                     real.Book.Shifts==b.Shifts && real.Book.Stamps.Black==stamps.Black,"disk receipt");
                 if(real.Book.Stamps.UnlockedCount>0) {
                     int title=Enumerable.Range(0,NightStamps.Titles).First(real.Book.Stamps.Unlocked)+1;
                     Check(real.SetTitle(title) && new NightArchive(dir).Book.Stamps.Title==title &&
-                        !real.SetTitle(-2) && !real.SetTitle(17) && real.SetTitle(0),"wear and remove");
+                        !real.SetTitle(-2) && !real.SetTitle(NightStamps.Titles+1) && real.SetTitle(0),"wear and remove");
                 }
             }
             for(int leg=0;leg<6;leg++) {
@@ -106,10 +114,16 @@ internal static partial class NightChecks
                 n.PaidRanks=n.WorkRanks; n.PaidBlack=1<<12; Check(!n.Valid(s),"bogus black");
             }
         }
-        Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && stamps.UnlockedCount==16 && stamps.GearCount==64 && earlyGear>0 &&
+        Check(heldVisitors>0 && stamps.Discoveries.Count==NightFindings.Total &&
+            stamps.UnlockedCount==24 && stamps.Discoveries.People==6 && stamps.Discoveries.JackpotCount==8 &&
+            stamps.Discoveries.LastCases==6,"discovery board "+stamps.Discoveries.Count+" titles "+stamps.UnlockedCount+" guests "+heldVisitors);
+        Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && Enumerable.Range(0,16).All(stamps.Unlocked) && stamps.GearCount==64 && earlyGear>0 &&
             b.Completed==Runs+12 && b.Escaped==exits.Sum()+9 && b.History.Length==48,"long journal");
         foreach(Action<NightStamps> corrupt in new Action<NightStamps>[] {
-            x=>x.Jobs[1]=8,x=>x.Contracts[2]=16,x=>x.Black=4096,x=>x.Title=-5,x=>x.Title=17,
+            x=>x.Discoveries=null,x=>x.Discoveries.Burst=-1,x=>x.Discoveries.Visitors=1<<24,
+            x=>x.Discoveries.SelfTape=null,x=>x.Discoveries.PeerTape=new int[5],x=>x.Discoveries.SelfTape[2]=1024,
+            x=>x.Discoveries.Peers=1<<24,x=>x.Discoveries.Ordinary=x.Discoveries.Reversed=x.Discoveries.Burst=0,
+            x=>x.Jobs[1]=8,x=>x.Contracts[2]=16,x=>x.Black=4096,x=>x.Title=-5,x=>x.Title=NightStamps.Titles+1,
             x=>x.SelfGear=null,x=>x.PeerGear=new int[3],x=>x.SelfGear[1]=65536,x=>x.PeerGear[2]=-1,
             x=>x.Trips[0]=-1,x=>x.Exits[1]=b.Completed+1,x=>x.Bosses[0]=1<<30,x=>x.Jobs=null,
             x=>x.Contracts=new int[15],x=>x.Exits=new int[5],x=>x.Bosses=null
@@ -130,10 +144,23 @@ internal static partial class NightChecks
         Check(File.ReadAllText(file+".v2.bak")==v2 && File.ReadAllText(file+".bak")==v2 &&
             File.ReadAllText(file+".v1.bak")==fixture && previous.SetPin(1) &&
             File.ReadAllText(file+".v2.bak")==v2,"keep both originals");
-        File.WriteAllText(file,"{\"Version\":4}");
-        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":4}","future journal");
-        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak"}) File.Delete(path);
+        // An actual 0.30 QA settlement with artificial receipt identifiers.
+        string v3=File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"fixtures","last-bus-v3.json"));
+        File.WriteAllText(file,v3);
+        var prior=new NightArchive(dir);
+        var before=Wire.Decode<NightBook>(v3);
+        Check(prior.Book.Valid() && prior.Book.Version==NightBook.Schema && prior.Book.Stamps.Title==6 &&
+            prior.Book.Stamps.GearCount>0 && prior.Book.Stamps.Discoveries.Count==0 && !prior.SetTitle(17) &&
+            File.ReadAllText(file)==v3 && !File.Exists(file+".v3.bak"),"v3 migration in memory");
+        before.Version=NightBook.Schema;
+        before.Stamps.Discoveries=NightFindings.Blank();
+        Check(Wire.Encode(before)==Wire.Encode(prior.Book) && prior.SetTitle(6) &&
+            File.ReadAllText(file+".v3.bak")==v3 && prior.SetTitle(0) &&
+            File.ReadAllText(file+".v3.bak")==v3,"all v3 records and the backup");
+        File.WriteAllText(file,"{\"Version\":5}");
+        Check(!new NightArchive(dir).SetTitle(0) && File.ReadAllText(file)=="{\"Version\":5}","future journal");
+        foreach(string path in new[]{file,file+".bak",file+".lock",file+".v1.bak",file+".v2.bak",file+".v3.bak"}) File.Delete(path);
         Directory.Delete(dir);
-        Console.WriteLine($"Stamp checks · v1 and v2 to v3, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · 16 titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
+        Console.WriteLine($"Stamp checks · v1..3 to v4, {Runs} trips · {delayed} deferred ({withheld} held back) · {stamps.Levels}/64 ranks · 90 streets · legacy titles · {stamps.GearCount}/64 recipes, {earlyGear} deferred");
     }
 }

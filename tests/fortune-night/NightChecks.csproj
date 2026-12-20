@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Fortune/Play/TurnReadout.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnJournal.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnPace.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/SceneRack.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/NightArchive.cs" />
     <None Update="fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -117,11 +117,53 @@ namespace Sillyeok
                 Select("turnFilmList"); yield return end;
                 CheckThat(journalPage==8 && Notes.Shifts==108,"back to fine print");
                 Select("nightSealPage4"); yield return end;
-                for(int i=0;i<NightStamps.Titles;i++) { Select("nightIndex"+i); yield return end; }
+                for(int i=0;i<NightStamps.Titles;i++) {
+                    if(i%12==0) { Select("nightSealJob"+i/12); yield return end; }
+                    Select("nightIndex"+i); yield return end;
+                }
+                CheckThat(Stamps.Unlocked(20) && journalItem==23,"new title conditions");
+                Select("nightIndex20"); yield return end;
+                Select("nightSealWear"); yield return end;
+                CheckThat(Stamps.Title==21,"first personal habit title");
+                Shot("pass-habit");
+                Select("nightBook7"); yield return end;
+                int discoveries=Discoveries.Count,checkedItems=0;
+                CheckThat(Discoveries.HabitCount>0 && Discoveries.GuestCount>0 && Discoveries.TapeCount>0,
+                    "recorded all types "+discoveries);
+                for(int kind=0;kind<3;kind++) {
+                    Select("nightFindTab"+kind); yield return end;
+                    for(int i=0;i<DiscoveryPage.Count;i++) {
+                        if(i%DiscoveryPage.PerPage==0) {
+                            Select("nightFindRow"+i/DiscoveryPage.PerPage); yield return end;
+                        }
+                        Select("nightIndex"+i); yield return end;
+                        CheckThat(journalTab==7 && journalPage==kind && journalItem==i,"pick finding "+i);
+                        if(kind==0) CheckThat(NightTape.Weight(TapeOf(i),TapeEnd(i))>0 &&
+                            NightTape.Clip(TapeOf(i),TapeEnd(i))==i,"legal tape page");
+                        checkedItems++;
+                    }
+                    Shot("pass-find"+kind);
+                    int chosen=journalItem,scene=DiscoveryPage.Start+chosen;
+                    Select("nightFindStart"); yield return end;
+                    CheckThat(sample.Index==scene && Trip.IsRehearsal,"rehearse finding");
+                    Select("turnHop"); limit=720;
+                    while(!SampleFinished && --limit>0) local.Tick();
+                    yield return end;
+                    CheckThat(SampleFinished && Discoveries.Count==discoveries && !journal.Settle(game,me),"no practice credit");
+                    Select("turnFilmList"); yield return end;
+                    CheckThat(journalTab==7 && journalPage==kind && journalItem==chosen && Notes.Shifts==108,"return to exact discovery");
+                    BrowseDiscovery(1); yield return end;
+                    CheckThat(DiscoveryGroup==0,"next discovery wraps");
+                }
+                CheckThat(checkedItems==NightFindings.Total,"all finding buttons");
+                Debug.Log("FESTIVAL_FIND_OK entries="+checkedItems+" stamps="+discoveries+" titles="+NightStamps.Titles);
+                Select("nightFindTitle"); yield return end;
+                CheckThat(journalPage==4 && journalItem==20,"habit title button");
                 Select("nightIndex12"); yield return end;
                 Select("nightSealWear"); yield return end;
                 CheckThat(Stamps.Title==13,"equip mixed title");
                 Shot("pass-shoes");
+                Select("nightSealJob0"); yield return end;
                 Select("nightIndex5"); yield return end;
                 Select("nightSealWear"); yield return end;
                 CheckThat(Stamps.Title==6 && Stamps.ClearedShifts==6 && Notes.Escaped==15,"wear");
@@ -139,13 +181,19 @@ namespace Sillyeok
             } else {
                 CheckThat(Notes.Completed==18 && Notes.Escaped==15 && Stamps.ClearedShifts==6 &&
                     Notes.Shifts==108 && Stamps.AllTrips==6,"reload trip count");
-                if(step=="legacy2") {
+                if(step=="legacy3") {
+                    string old=File.ReadAllText(path);
+                    CheckThat(Notes.Version==NightBook.Schema && old.Contains("\"Version\":3") &&
+                        Stamps.Title==6 && Stamps.GearCount>0 && Discoveries.Count==0 && !journal.SetTitle(17) &&
+                        File.ReadAllText(path)==old && journal.SetTitle(6) && File.ReadAllText(path+".v3.bak")==old,
+                        "v3 bytes retained and no guessed discoveries");
+                } else if(step=="legacy2") {
                     string previous=File.ReadAllText(path);
-                    CheckThat(Notes.Version==3 && Stamps.Title==6 && Stamps.GearCount==0 &&
+                    CheckThat(Notes.Version==NightBook.Schema && Stamps.Title==6 && Stamps.GearCount==0 &&
                         previous.Contains("\"Version\":2") && journal.SetTitle(6) &&
                         File.ReadAllText(path+".v2.bak")==previous,"keep v2 player bytes");
                 } else if(step=="reopen") {
-                    CheckThat(Stamps.Title==6 && Stamps.GearCount>0 && journal.State==NightFile.Ready && journal.SetPin(1),"persist title and encounters");
+                    CheckThat(Stamps.Title==6 && Stamps.GearCount>0 && Discoveries.Count>0 && journal.State==NightFile.Ready && journal.SetPin(1),"persist title and encounters");
                     Shot("pass-reload");
                 } else {
                     CheckThat(step=="recover" && journal.State==NightFile.Backup && Stamps.Title==6,"restore from backup");
