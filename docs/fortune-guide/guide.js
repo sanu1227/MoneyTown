@@ -149,6 +149,11 @@ function showPart(i) {
   if (!form && i >= 1 && i <= 3) note = tapeChoices(describe(current), i === 1 ? -1 : i - 2);
   if (i === 2 || i === 3) note = skillNote(describe(current)) + note;
   if (i === 1 || i === 2 || i === 3) note = transferButton(describe(current)) + note;
+  if (i === 0 || i === 2) {
+    const cup = describe(current).cup;
+    note += `<h3>리필 사고 · ${cup.name}</h3>
+      <button class="outline" data-drink="${cup.index}">${cup.container} · 리필 미리 보기</button>`;
+  }
   if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
   if (i === 10 || i === 11) note += ribbonLauncher(parts);
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
@@ -433,6 +438,7 @@ function filterList() {
   if (mode === 'tape') return tapeIndex(matches, family);
   if (mode === 'mix') return gearIndex(matches, family);
   if (mode === 'bonus') return billIndex(matches, family);
+  if (mode === 'drink') return drinkIndex(matches, family);
   if (mode === 'rescue') return rescueIndex(matches, family);
   const groups = families.map(f => {
     const items = [];
@@ -1176,6 +1182,8 @@ function init() {
     if (pin) showHabit(Number(pin.dataset.pin), pin.dataset.mine === 'true');
     const tape = e.target.closest('[data-tape]');
     if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
+    const cup = e.target.closest('[data-drink]');
+    if (cup) { showDrink(drinkAt(Number(cup.dataset.drink))); return; }
     const rescue = e.target.closest('[data-rescue]');
     if (rescue) {
       const worn = rescue.hasAttribute('data-worn') ? describe(current).parts : null;

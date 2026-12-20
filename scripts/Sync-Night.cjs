@@ -92,6 +92,8 @@ const clause = logic('ClauseTicket');
 const ribbon = logic('NightRibbon');
 const tram = logic('NightTransfer');
 const duo = logic('NightTandem');
+const cup = logic('NightFizz');
+assert.match(cup,/Faces=1000000,Windup=25,Limit=8/);
 const rescue = logic('NightRescue');
 assert.match(rescue,/Faces=100000,Windup=28,Cost=99/);
 const bonus = logic('NightBonus');
@@ -163,6 +165,11 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  drinks: {
+    flavors:readArray('Flavors',16,cup), effects:readArray('Effects',16,cup), meter:readArray('Meter',16,cup),
+    cups:readArray('Cups',4,cup), lids:readArray('Lids',4,cup), rules:readArray('LidRules',4,cup),
+    names:readArray('Names',5,cup), weights:readArray('Weights',5,cup), limit:8
   },
   rescue: {
     names:readArray('Names',16,rescue), remedies:readArray('Remedies',16,rescue),
@@ -270,10 +277,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightRescue, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightRescue, NightFizz, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 48 gifts, 64 rescues, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 6 transfer results, 24 habits, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 48 gifts, 64 refills, 64 rescues, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 6 transfer results, 24 habits, 6 levels.');

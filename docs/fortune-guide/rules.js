@@ -24,6 +24,7 @@ function describe(build) {
     tape: formIndex >= 0 ? [] : skills.map(skill => tapeFor(weapon.family, skill.family)),
     mix: set ? null : mixRecipe(...clothes),
     bonus: count === 2 ? outfitBill(...clothes) : null,
+    cup: drinkAt(4*familyNames.indexOf(innate.family) + turnTickets.work.group[familyNames.indexOf(skills[0].family)]),
     rescue: count === 3 ? rescueAt(4*familyNames.indexOf(match) + turnTickets.work.group[familyNames.indexOf(weapon.family)]) : null,
     contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
   };
@@ -436,6 +437,44 @@ function bonusPreview(index, anchor, change) {
 // The helper is 1P, the player who made the mistake is 2P.
 // The displayed accident amount is the change that actually landed.
 // These are the next hit's signed amounts before redirection and shields.
+// Before contact: 1P made the wasted heal and 2P is next in line.
+// Keep the effective charge separate from the requested increase.
+function drinkAt(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('drink item');
+  const d = turnTickets.drinks, flavor = Math.floor(index/4), cup = index%4;
+  return {index, flavor, cup, family:familyNames[flavor], name:d.flavors[flavor],
+    effect:d.effects[flavor], meter:d.meter[flavor], container:d.cups[cup], lid:d.lids[cup], rule:d.rules[cup]};
+}
+
+function drinkPreview(index, seats, anchor, waste, energy) {
+  const item = drinkAt(index), d = turnTickets.drinks;
+  if (!Number.isInteger(seats) || seats < 2 || seats > 4 ||
+      !Number.isInteger(anchor) || anchor < -1 || anchor >= seats ||
+      !Number.isInteger(waste) || waste < 1 || waste > 80 ||
+      !Number.isInteger(energy) || energy < 0 || energy > seats+1)
+    throw new RangeError('drink input');
+  const x = Math.min(d.limit,waste), me = 0, next = 1, foe = -1;
+  const opposite = seat => seat < 0 ? next : foe;
+  const [target, amount] = [
+    [foe,-x-2], [next,x+1], [me,x], [next,x*2],
+    [anchor,-x], [opposite(anchor),x+1], [foe,-x*2], [next,3],
+    [me,x+3], [foe,-4], [x%2 ? me : foe,-7], [next,seats*2],
+    [foe,-3], [me,-x], [next,-1], [me,seats+2]
+  ][item.flavor];
+  const [sent,power] = [
+    [target,amount*2], [me,Math.abs(amount)], [target,-amount], [opposite(target),amount]
+  ][item.cup];
+  const cap = seats+1;
+  return [
+    [item.name,target,amount,energy+item.meter],
+    [item.lid,sent,power,energy+item.meter],
+    [d.names[2],me,-1,energy+2],
+    [d.names[3],me,99,cap],
+    [d.names[4],me,-99,0]
+  ].map(([name,target,amount,after],i) =>
+    ({name, target, amount, meter:Math.max(0, Math.min(cap,after)), faces:d.weights[i]}));
+}
+
 function rescueAt(index) {
   if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('rescue item');
   const data = turnTickets.rescue;

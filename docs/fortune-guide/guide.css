@@ -926,6 +926,31 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   width: 100%; min-width: 0; font-size: 17px; background: white; color: var(--ink);
   border: 2px solid var(--ink); border-radius: 6px; min-height: 42px; padding: 4px 6px;
 }
+/* Refill counter. Keep the meter change legible without color. */
+.drink-sheet .gear-line { margin-top: 0; padding: 7px 12px; font-size: 21px; }
+.drink-sheet .drink-controls { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.drink-sheet .drink-controls label { grid-template-columns: minmax(0,1fr); min-width: 0; }
+.drink-sheet .drink-controls label:last-child { grid-template-columns: 1fr auto; align-items: center; }
+.drink-controls output { color: var(--blue); font-weight: bold; font-variant-numeric: tabular-nums; }
+.drink-controls input { grid-column: 1/-1; width: 100%; min-width: 0; height: 42px; accent-color: var(--blue); cursor: pointer; }
+#drink-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 15px; }
+.drink-row { grid-template-columns: 1fr 1fr 1.16fr .8fr; font-variant-numeric: tabular-nums; }
+.cup-meter { color: white; display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.cup-meter span { display: flex; gap: 2px; }
+.cup-meter i { display: block; width: 10px; height: 15px; background: #48466d; transform: skew(-9deg); }
+.cup-meter i.on { background: #ffda42; }
+.cup-meter i.add { background: #62f1d6; }
+.cup-meter i.loss { box-shadow: inset 0 0 0 2px #ff9f91; background: transparent; }
+@media (max-width: 720px) {
+  .drink-sheet .drink-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .drink-sheet .drink-controls select { padding: 2px; font-size: 15px; }
+  .drink-sheet .drink-row { grid-template-columns: 1fr 1fr auto; padding: 7px 9px; gap: 5px; font-size: 14px; }
+  .drink-row .cup-meter { grid-column: 1/-1; grid-row: 2; font-size: 13px; }
+  .cup-meter i { height: 11px; }
+  .drink-sheet #dialog-content .gear-line { margin: 0 0 6px; font-size: 19px; padding: 4px 9px; }
+  .drink-sheet #dialog-content #drink-rule { margin: 6px 0; font-size: 14px; padding: 4px 7px; }
+  .drink-sheet .drink-row { padding-block: 5px; gap: 3px 5px; margin-block: 5px; }
+}
 .rescue-controls { grid-template-columns: 1fr .8fr 1.2fr 1.3fr; }
 .rescue-controls label:last-child { grid-template-columns: 1fr auto; align-items: center; }
 .rescue-controls output { color: var(--blue); font-weight: 800; font-variant-numeric: tabular-nums; }

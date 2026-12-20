@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -636,6 +636,49 @@ assert.throws(()=>gearRoll(64));
 assert.throws(()=>gearRoll(0,1,0));
 assert.throws(()=>clothesOutlook(examples[0],4));
 console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+rollFaces+' faces.');
+
+// node docs/fortune-guide/check.cjs --unity-drinks
+{
+  const oracle = process.argv.includes('--unity-drinks') ?
+    require('node:child_process').execFileSync('dotnet', ['run','--project',
+      join(__dirname,'../../tests/fortune-night/NightChecks.csproj'),'-c','Release','--','--drink-guide'],
+      { encoding:'utf8', windowsHide:true, maxBuffer:8*1024*1024 }).split(/\r?\n/).filter(line=>/^\d+,/.test(line)) : null;
+  const weights = turnTickets.drinks.weights;
+  assert.equal(weights.join(','),'650000,250000,99998,1,1');
+  let tested = 0;
+  for (let id=0;id<64;id++) {
+    const item=drinkAt(id);
+    assert.equal(item.family,familyNames[id>>2]);
+    assert.equal(item.cup,id%4);
+    for (let size=2;size<=4;size++) for (let anchor=-1;anchor<size;anchor++)
+    for (const waste of [1,2,3,4,5,6,7,8,9,80]) for (let energy=0;energy<=size+1;energy++) {
+      const rows=drinkPreview(id,size,anchor,waste,energy);
+      assert.equal(rows.length,5);
+      assert.equal(rows[0].name,item.name);
+      assert.equal(rows[1].name,item.lid);
+      for (const [i,row] of rows.entries()) {
+        assert.equal(row.faces,weights[i]);
+        assert.ok(row.name && row.target>=-1 && row.target<size && Math.abs(row.amount)<=99 && row.amount);
+        assert.ok(row.meter>=0 && row.meter<=size+1);
+      }
+      assert.equal(rows[1].meter,rows[0].meter);
+      assert.equal(rows[3].meter,size+1);
+      assert.equal(rows[4].meter,0);
+      if (oracle) assert.equal([id,size,anchor,waste,energy,...rows.flatMap(r=>[r.target,r.amount,r.meter])].join(','),oracle[tested]);
+      tested++;
+    }
+  }
+  if (oracle) assert.equal(tested,oracle.length);
+  for (const build of examples) {
+    const model=describe(build);
+    assert.equal(model.cup.family,model.innate.family);
+    assert.equal(model.cup.cup,turnTickets.work.group[familyNames.indexOf(model.skills[0].family)]);
+  }
+  for (const id of [-1,64,1.2]) assert.throws(()=>drinkAt(id),/drink item/);
+  for (const args of [[1,0,4,2],[5,0,4,2],[2,2,4,2],[2,-2,4,2],[2,1,0,2],[3,0,81,3],[2,1,4,4],[2,-1,3,-1]])
+    assert.throws(()=>drinkPreview(0,...args),/drink input/);
+  console.log('Drinks · 64 recipes, '+(tested*5)+' outcomes'+(oracle?' matched NightFizz.Serve and Power':''));
+}
 
 // node docs/fortune-guide/check.cjs --unity-rescues
 // Compare every legal 1P helper / 2P starter preview with NightRescue.Apply.

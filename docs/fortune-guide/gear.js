@@ -77,6 +77,86 @@ function showBill(item, kit) {
   update();
 }
 
+function drinkIndex(matches, family) {
+  const {work, drinks} = turnTickets;
+  let count = 0;
+  const shelf = familyNames.map((tag, flavor) => {
+    if (family && family !== tag) return '';
+    const tiles = work.dept.map((department, cup) => {
+      const item = drinkAt(4*flavor+cup);
+      const skills = familyNames.filter((_,i) => work.group[i] === cup);
+      if (!matches(tag, item.name, item.effect, item.container, item.lid, item.rule, department,
+          twoDigits(item.index+1), skills.join(' '), drinks.names.join(' '))) return '';
+      count++;
+      return `<button class="outfit" data-drink="${item.index}">
+        <span><i>${twoDigits(item.index+1)}</i>${department} 스킬</span>
+        <b>${item.container}</b><small>${item.lid} · ${item.rule}</small>
+        <span>${skills.join(' · ')}</span></button>`;
+    }).join('');
+    const item = drinkAt(flavor*4);
+    const charge = item.meter ? ' · 합동기 ' + (item.meter>0?'+':'') + item.meter : '';
+    return tiles ? `<section class="family">
+      <h2>${tag} · ${item.name} <small>${item.effect}${charge}</small></h2>
+      <div class="outfits">${tiles}</div></section>` : '';
+  });
+  $('results').innerHTML = shelf.join('') || '<p class="empty">조건에 맞는 컵이 없어. 계열이나 검색어를 바꿔 봐.</p>';
+  $('found').textContent = count + '개';
+  $('index-hint').textContent = '기질로 맛이 정해져. 컵을 눌러 넘친 회복과 첫 스킬에 따른 다섯 결과를 비교해 봐.';
+}
+
+function showDrink(item) {
+  const {drinks:d,work} = turnTickets;
+  const options = (values,selected,offset=0) => values.map((v,i)=>
+    `<option value="${i+offset}"${i+offset===selected?' selected':''}>${v}</option>`).join('');
+  openInfo('리필 한 잔', `
+    <p class="gear-line" id="drink-recipe"></p>
+    <div class="boot-controls drink-controls">
+      <label>기질<select id="drink-main">${options(familyNames,item.flavor)}</select></label>
+      <label>스킬 1 부서<select id="drink-cup">${options(work.dept,item.cup)}</select></label>
+      <label>팀 인원<select id="drink-size">${options(['2인','3인','4인'],4,2)}</select></label>
+      <label>체력이 꽉 찬 쪽<select id="drink-anchor"></select></label>
+      <label>합동기<select id="drink-energy"></select></label>
+      <label>넘친 회복 <output id="drink-value" for="drink-waste">4</output>
+        <input id="drink-waste" type="range" min="1" max="80" step="1" value="4"></label>
+    </div>
+    <p class="boot-rule" id="drink-rule"></p>
+    <div id="drink-odds" aria-live="polite"></div>
+    <p class="hint">1P가 회복을 줬는데 한 점도 안 찼어. 추가타도 없어서 이걸 한 잔 받았대.</p>
+    <p class="hint">잔을 받은 뒤의 확률이야. 원래 대상과 위력을 먼저 보여 줘. 가로채기, 방어, 남은 체력에 따라 실제로 들어가는 양은 달라져.</p>
+    <p class="hint">원정 1·2구간 일반전에서 한 번씩, 보통 표의 첫 기본 행동만 해당해. 게임에서는 F2 → I로 24편을 볼 수 있어.</p>`, 'large drink-sheet');
+  const main = $('drink-main'), cup = $('drink-cup'), size = $('drink-size');
+  const anchor = $('drink-anchor'), energy = $('drink-energy'), waste = $('drink-waste');
+  function refresh() {
+    const order = drinkAt(4*Number(main.value)+Number(cup.value)), seats = Number(size.value);
+    const n = Number(waste.value), before = Number(energy.value);
+    const rows = drinkPreview(order.index,seats,Number(anchor.value),n,before);
+    $('drink-recipe').textContent = order.name+' × '+order.container;
+    $('drink-value').value = n;
+    $('drink-rule').innerHTML = `<b>X = ${Math.min(n,d.limit)} (최대 8)</b><span>${order.effect}</span>
+      <span>${order.lid} · ${order.rule}</span>`;
+    $('drink-odds').innerHTML = rows.map(row => {
+      const who = row.target<0?'적':(row.target+1)+'P';
+      const good = (row.target<0)===(row.amount<0);
+      const meter = Array.from({length:seats+1},(_,p)=>
+        `<i class="${p<row.meter?(p<before?'on':'add'):p<before?'loss':''}"></i>`).join('');
+      return `<div class="bill-row drink-row ${good?'boon':'blunder'}">
+        <span>${row.name}</span><b>${who} ${row.amount>0?'회복':'피해'} ${Math.abs(row.amount)}</b>
+        <span class="cup-meter"><span aria-hidden="true">${meter}</span>합동기 ${before} → ${row.meter}</span>
+        <span>${row.faces/10000}%</span></div>`;
+    }).join('');
+  }
+  function resize() {
+    const n = Number(size.value), was = anchor.value===''?-1:Number(anchor.value);
+    const filled = energy.value===''?2:Number(energy.value);
+    anchor.innerHTML = options(['적','1P (나)','2P','3P','4P'].slice(0,n+1),was<n?was:-1,-1);
+    energy.innerHTML = options(Array.from({length:n+2},(_,i)=>i+' / '+(n+1)+'칸'),Math.min(n+1,filled));
+    refresh();
+  }
+  size.onchange = resize;
+  main.onchange = cup.onchange = anchor.onchange = energy.onchange = waste.oninput = refresh;
+  resize();
+}
+
 function rescueLink(item) {
   return `<h3>수습반 · ${item.name}</h3><p>${item.rule}　/　${item.special} 14.998%</p>
     <button class="outline" data-rescue="${item.index}" data-worn>동료가 사고를 치면?</button>`;
