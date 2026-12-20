@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-0.27.0은 개발 중이며 배포 ZIP 검증은 아직 끝나지 않았다. 마지막 검증 버전은 **0.26.0**이다.
+**0.27.0 Windows 개발판**은 압축 해제 후 실행과 원정 여섯 구간을 검증했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.27.0-preview)에서 빌드할 수 있다.
 
 Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
 
