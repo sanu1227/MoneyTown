@@ -33,7 +33,8 @@ namespace Sillyeok
 
         public bool Damaging => Hit!=null && Hit.Delta<0;
         public bool Landed => Age>=0 && Hit!=null;
-        public bool Caption => Landed && Age<13;
+        public const int CaptionTicks=13;
+        public bool Caption => Landed && Age<CaptionTicks;
         public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;
         public float Motion => Age<0 ? Age : Math.Max(0,Age-Freeze);
         public float FlightProgress => Ease(1+Age/Flight);

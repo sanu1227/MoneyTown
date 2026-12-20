@@ -217,10 +217,9 @@ namespace Sillyeok
         void QuickCallout(HitBeat beat,float wind)
         {
             if(beat.Caption) { HitHeadline(beat); return; }
-            if(beat.Hit!=null && !beat.Landed || !game.Spotlight || wind<2) return;
+            if(beat.Hit!=null && !beat.Landed || !game.Spotlight || wind<2 || game.Cause==Technique.Overtime) return;
             ui.Badge(445,90,710,56,Ink,10);
-            string line=game.Cause==Technique.Overtime?"끝장 추첨!":
-                game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
+            string line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
                 NameOf(game.Actor)+"   "+(game.Double?"두 배!":Technique.Name(game.Cause));
             ui.Words(line,465,91,670,50,23,Sun);
         }
@@ -306,11 +305,21 @@ namespace Sillyeok
             int accent=t.Picking?Sun:DrawColors[(int)t.Kind];
             ui.Box(0,732,1600,65,Ink,0,.95f);
             ui.Box(0,732,1600,3,accent);
-            ui.Box(-9,738,129,55,Sun,10);
-            ui.Words(t.Number+"턴",11,738,99,52,26,Ink);
+            var limit=new TurnLimit(game,beat);
+            TurnNumber(t,limit);
+            bool speedHover=PlaybackButtons();
+            if(limit.Drawing) {
+                RulingRail(limit);
+                return;
+            }
             bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
             string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
-            if(PlaybackButtons() && t.Picking) {
+            if(limit.Pending && beat.Landed) {
+                ui.Words("승리 50%   패배 50%",137,740,299,49,22,Sun,Left);
+            } else if(limit.Warning && t.Picking && t.Gilded==0) {
+                ui.Words("고를 땐 전투 시간 정지",137,734,300,29,19,Milk,Left);
+                ui.Words("시간 종료 시 승패 반반",137,760,300,30,19,Sun,Left);
+            } else if(speedHover && t.Picking) {
                 ui.Words("평소 행동만 빠르게",137,740,299,49,21,Aqua,Left);
             } else if(t.Picking) {
                 ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);

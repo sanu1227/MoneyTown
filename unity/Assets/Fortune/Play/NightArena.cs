@@ -165,8 +165,9 @@ namespace Sillyeok
                 line=issuer+"   /   "+ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First]+" 결재 중";
                 accent=ClauseHues[game.Turn.Stub-ClauseTicket.First];
             } else if(!Replay && game.Spotlight && wind>0) {
+                if(TurnFight && game.Cause==Technique.Overtime) return;
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
-                    game.Cause==Technique.Overtime?(BlackTicket.Ends(game.Turn?.Stub??0)?"검은 표    판정 확정":"연장전!    마지막 한 방"):
+                    game.Cause==Technique.Overtime?"끝장 추첨    승리 50% · 패배 50%":
                     game.Cause==Technique.NightSpecial && Street?StreetTarget(n.Pack.Acting)+"    고유기!":
                     game.Cause==Technique.NightSpecial?NameOf(-1)+"    "+(n.Final && !n.Launched?"급출발":"고유기"):
                     Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting)+"    두 배!":NameOf(game.Actor)+"    두 배!";

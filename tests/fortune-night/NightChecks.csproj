@@ -13,6 +13,7 @@
     <Compile Include="../../unity/Assets/Fortune/Play/TurnReadout.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnJournal.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnBalance.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/TurnLimit.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnBanter.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnPace.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/SceneRack.cs" />

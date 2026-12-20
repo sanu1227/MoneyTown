@@ -138,9 +138,13 @@ namespace Sillyeok
                 Tone(FirstRideCue+Trip.Leg,.81f,1,StagePan(Trip.StuntBy));
             }
             if(!Replay && game.Spotlight && lastCall!=game.Roll && wind>=12 &&
+                (game.Cause!=Technique.Overtime || new TurnLimit(game,beat).Drawing) &&
                 wind<=Technique.Windup(game.Cause,true)-8) {
                 lastCall=game.Roll;
                 switch(game.Cause) {
+                    case Technique.Overtime:
+                        if(game.Turn!=null && !BlackTicket.Ends(game.Turn.Stub)) Tone(CoinCall,.71f,.86f);
+                        break;
                     case Technique.Coin: Tone(CoinCall); break;
                     case Technique.Drum: Tone(DrumCall); break;
                     case Technique.Bite: Tone(TigerCall); break;

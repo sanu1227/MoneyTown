@@ -54,6 +54,7 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--build-untaped") { BuildReport(int.Parse(args[1]),false); return; }
         if(args.Length==2 && args[0]=="--build-report") { BuildReport(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--pace") { PaceChecks(int.Parse(args[1])); return; }
+        if(args.Length==2 && args[0]=="--last-call") { CheckTimeLimit(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--balance") { CheckZeroTurns(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--readout") { ReadoutChecks(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--band-cast") { CastBands(); return; }
@@ -82,6 +83,7 @@ internal static partial class NightChecks
         Invariants();
         PrepaidBoots();
         TurnChecks();
+        CheckTimeLimit(6);
         CheckZeroTurns(6);
         ReadoutChecks(12);
         PaceChecks(3);

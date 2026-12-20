@@ -927,6 +927,9 @@ try {
         $balance=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BALANCE_OK labels=6 pairs=2 late=1 flight=1'
         if(!$balance) { throw 'Missing visible zero-total causes' }
         Write-Output $balance.Line
+        $ruling=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LAST_CALL_OK stop=1 pending=1 follow=1 tickets=2 wins=[1-9]\d* losses=[1-9]\d*'
+        if(!$ruling) { throw 'Missing timed and guaranteed verdicts' }
+        Write-Output $ruling.Line
         foreach($scene in 'pair','three','quick','road','full','late') {
             $friends=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_FRIEND_PICTURES_OK $scene people="
             if(!$friends) {throw "Missing friend photo checks for $scene"}

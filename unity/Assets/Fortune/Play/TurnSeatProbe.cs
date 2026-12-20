@@ -18,6 +18,7 @@ namespace Sillyeok
 
         void ClearStripSamples()
         {
+            sampledWarning=sampledVerdict=sampledCertain=sampledHalf[0]=sampledHalf[1]=null;
             groupResult=null;
             System.Array.Clear(seatReason,0,seatReason.Length);
             System.Array.Clear(seatOpposites,0,seatOpposites.Length);

@@ -10,6 +10,10 @@
 
 원정에서 장비를 받으면 **P**로 [지금 장비와 체력으로 돌린 모의전](art-concepts/play/night-forecast-both.png)을 확인한다. 이번 경기의 승률과 남은 원정의 귀가율을 따로 계산한다.
 
+## 보스 체력이 4인데 왜 질 확률이 50%야?
+
+[전투 시간이 다 되면](fortune-turns.md#승리-50-패배-50) 마지막 연쇄가 끝나고 살아남은 두 편이 동전을 던진다. 왼쪽 아래에 10초 전부터 경고가 뜬다. 검은 표로 확정된 경기에는 동전이 없다.
+
 ## 체력이 꽉 찼는데 왜 또 맞아?
 
 **F2 → I → 컵과 대형 사고**에서 배관 파열을 골라 보자. 1·2구간에서는 회복이 전부 넘쳤을 때 [리필 사고](fortune-expedition.md#리필-사고)가 터진다. **F8**로 친구의 맛과 컵, 실제로 받은 수치를 본다. **G**로 리필과 옷 조합을 오간다.
@@ -680,6 +684,11 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
+
+### 끝장 추첨 · 0.54.0
+
+- `dotnet run -c Release --project tests/fortune-night -- --last-call 2000`에서 전투 시간과 카드 제한 시간을 따로 확인한다. 이 표본에서는 1,731경기가 경고에 들어가 1,072경기가 동전으로 이어졌다. 538승 534패였다.
+- `-Mode Pictures`에서는 연쇄가 끝나도 이전 타격이 남아 있는 순간을 따로 검사한다. 화면 효과 세 단계와 두 즉시 판정 표를 비교한다.
 
 ### 체력 합계가 0인 차례 · 0.54.0
 

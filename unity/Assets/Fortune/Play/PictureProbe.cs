@@ -288,6 +288,7 @@ namespace Sillyeok
             network=false; local=null; me=2;
             yield return CheckBanter();
             yield return CheckNeutralStrip();
+            yield return CheckLastCall();
             var route=new NightRoutes(1952);
             var shown=new HashSet<string>();
             var book=turnJournal;

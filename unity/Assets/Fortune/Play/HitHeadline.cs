@@ -63,7 +63,8 @@ namespace Sillyeok
             int from=final?-1:HitPortrait(h.From,trail.By);
             int partner=duo?HitPortrait(h.Partner,-1):-1;
             int target=HitPortrait(h.To,trail.To);
-            string actor=final?"끝장 추첨":HitName(h.From,SideName(h,true),duo);
+            string actor=final?(BlackTicket.Ends(game.Turn?.Stub??0)?
+                TurnTable.Name(game,game.Turn.Stub):"끝장 추첨"):HitName(h.From,SideName(h,true),duo);
             if(duo) actor+=" + "+HitName(h.Partner,NameOf(h.Partner),true);
             string action=PlayName(h);
             bool multi=Street && trail.Spill!=0;
