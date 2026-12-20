@@ -851,6 +851,55 @@ function bandTrial(zone) {
   openBox(true);
 }
 
+function skillLabel(zone, kind) {
+  const [name,, move] = mapZones[zone].fights[kind];
+  return rivalSigns.svg(4 * zone + kind) +
+    `<span><small>${name}</small><b>${move}</b></span>`;
+}
+
+function findMove() {
+  openInfo('고유기 찾기', `<div class="move-tools">
+    <input type="search" id="move-search" aria-label="적, 기술, 효과, 구역 검색" placeholder="예) 보복 쿠션, 방어막, 핀볼">
+    <select id="move-kind" aria-label="상대"><option value="">전체</option><option value="regular">일반</option><option value="boss">보스</option></select>
+    <output id="move-count" aria-live="polite"></output>
+  </div><div id="moves"></div>`, 'large move-book');
+  const compact = s => s.normalize('NFC').replace(/\s/g, '');
+  const items = mapZones.flatMap((z, area) => z.fights.map(([name,rule,move], kind) => ({
+    id: 4 * area + kind, area, kind, boss: kind===3, place:z.name, name, rule, move,
+    words: [name, rule, move, z.name].map(compact)
+  })));
+  function list() {
+    const words = $('move-search').value.trim().split(/\s+/).map(compact);
+    const role = $('move-kind').value;
+    const found = items.filter(item => (!role || item.boss === (role==='boss')) &&
+      words.every(s => item.words.some(part=>part.includes(s))));
+    $('move-count').textContent = found.length + ' / 120';
+    $('moves').innerHTML = found.map(({id, name, move, rule, place, boss}) =>
+      `<button data-move="${id}">${rivalSigns.svg(id,52)}
+        <span><small>${place} · ${boss?'보스 ':''}${name}</small><b>${move}</b>
+          <span>${rule}</span></span></button>`).join('') ||
+      '<p>맞는 기술이 없어. 이름의 일부나 효과로 찾아봐.</p>';
+    $('dialog-content').scrollTop = 0;
+  }
+  $('moves').onclick = e => {
+    const b = e.target.closest('[data-move]');
+    if (!b) return;
+    const {area, kind, name, move, place} = items[Number(b.dataset.move)];
+    stop = Math.floor(area / 5);
+    night = nights.findIndex(route => route[stop] === mapZones[area]);
+    mapRound = kind;
+    $('detail').close();
+    renderMap();
+    const hit = $('station').querySelector('[data-fight="'+kind+'"]');
+    hit.focus({preventScroll:true});
+    hit.scrollIntoView({block:'center'});
+    $('announce').textContent = place + ' · ' + name + ' · ' + move;
+  };
+  $('move-search').oninput = $('move-kind').onchange = list;
+  list();
+  $('move-search').focus();
+}
+
 function showFight(announce = false) {
   const station = nights[night][stop];
   const [name, rule] = station.fights[mapRound];
@@ -879,7 +928,7 @@ function showFight(announce = false) {
       <img width="800" height="450" alt="${title} 게임 화면"><span>확대</span></button>
     <div class="mission"><strong>${boss ? label : mob[station.goals[mapRound]]}</strong>
       <small>${floor}</small><p>${goal}</p>
-      <div class="skill-bar"><b id="skill-name">${name} 고유기</b>
+      <div class="skill-bar"><div id="skill-name">${skillLabel(index >> 2, mapRound)}</div>
         ${boss ? '' : `<button id="skill-next" aria-label="다음 몬스터 고유기 보기">
           <span>1 / 3</span>${icon('next')}</button>`}</div>
       <p id="skill-rule">${rule}</p>
@@ -888,11 +937,12 @@ function showFight(announce = false) {
     let kind = 0;
     $('skill-next').onclick = () => {
       kind = (kind + 1) % 3;
-      const [who, what] = station.fights[(mapRound + kind) % 3];
+      const next = (mapRound + kind) % 3;
+      const [who, what, move] = station.fights[next];
       $('skill-next').querySelector('span').textContent = (kind + 1) + ' / 3';
-      $('skill-name').textContent = who + ' 고유기';
+      $('skill-name').innerHTML = skillLabel(index >> 2, next);
       $('skill-rule').textContent = what;
-      $('announce').textContent = who + ' 고유기. ' + what;
+      $('announce').textContent = who + ' · ' + move + '. ' + what;
     };
   }
   const shot = $('preview').querySelector('img');
@@ -1092,7 +1142,8 @@ function renderMap(focus = false) {
   $('stops').innerHTML = line.map((zone, i) =>
     `<button data-stop="${i}" aria-pressed="${stop === i}"><i>${twoDigits(i + 1)}</i><span>
       <small>${sections[i].section}</small><b>${zone.name}</b></span>${icon('next')}</button>`).join('');
-  $('station').innerHTML = `<div class="station-title"><span>${twoDigits(stop + 1)}</span><h2>${station.name}</h2></div>
+  $('station').innerHTML = `<div class="station-title"><span>${twoDigits(stop + 1)}</span><h2>${station.name}</h2>
+      <button id="find-move" class="outline" aria-haspopup="dialog">고유기 찾기</button></div>
     <p class="intro">${station.intro}</p>
     <ol class="fights" aria-label="전투 화면 고르기">${station.fights.map(([name], i) =>
       `<li><button data-fight="${i}" aria-controls="preview"><span>${i < 3 ? (i + 1) + '전 · ' : ''}${missionLabel(station, i)}</span><b>${name}</b></button></li>`).join('')}</ol>
@@ -1110,6 +1161,7 @@ function renderMap(focus = false) {
     <section id="case-stop" class="ride-card"></section>
     <p class="landmark"><b>무대</b>${station.landmark}</p>`;
   parcelCard(line, stop);
+  $('find-move').onclick = findMove;
   $('see-tickets').onclick = () => ticketChart(zone);
   showFight();
   if (focus) $('stops').children[stop].focus({ preventScroll: true });
