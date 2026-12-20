@@ -31,8 +31,13 @@ if ($Expedition -and ($Mode -ne 'Network' -or $Regroup -or $LateReturn -or $Chor
 }
 if($Special -and !$Expedition) {throw 'Use Special with Expedition'}
 if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition and without Special'}
-$currentBuild='0.26.0'
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0')
+# Verify the binary against the same version Unity writes into the player.
+$editorBuild=Join-Path (Split-Path -Parent $PSScriptRoot) 'unity\Assets\Editor\FestivalBuild.cs'
+$versionLine=@(Select-String -LiteralPath $editorBuild -Pattern '^\s*PlayerSettings\.bundleVersion\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)";')
+if ($versionLine.Count -ne 1) { throw 'Missing or ambiguous player version in FestivalBuild.cs' }
+$currentBuild=$versionLine[0].Matches[0].Groups[1].Value
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0')
+$priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
     if ($Mode -ne 'Network') { throw 'GuestSizes requires Network mode' }
@@ -282,12 +287,12 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         throw "Screen size mismatch for $Kind. Requested $expected, measured $actual. See $log"
     }
     if ($screens.Count) { Write-Output "Screen $Kind $actual" }
+    $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)\s*$' | Select-Object -First 1)
+    $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { $priorNightBuilds } else { $priorBuilds }
+    if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
+        throw "Unexpected player version in $Kind. Expected $($allowed -join ', '). See $log"
+    }
     if ($PreviousQA -and $Mode -eq 'Network') {
-        $version=(Select-String -LiteralPath $log -Pattern '^SILLYEOK_READY .*version=([0-9.]+)$' | Select-Object -First 1)
-        $allowed=if (!(Test-FestivalPrevious $Kind)) { $currentBuild } elseif ($Expedition) { @('0.22.0','0.23.0','0.24.0','0.25.0') } else { $priorBuilds }
-        if (!$version -or $version.Matches[0].Groups[1].Value -notin $allowed) {
-            throw "Unexpected player version in $Kind"
-        }
         Write-Output "Mixed $Kind $($version.Matches[0].Groups[1].Value)"
     }
     if (($Kind -eq 'solo' -or (!$Expedition -and $FullMatch -and $Kind -match '^(host|guest[0-9]*)$')) -and
