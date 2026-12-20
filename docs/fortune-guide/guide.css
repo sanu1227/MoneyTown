@@ -1194,3 +1194,48 @@ dialog.tape-shop { width: min(780px, 95vw); }
   .tape-banner strong { font-size: 17px; }
   .tape-form { gap: 6px; }
 }
+
+/* The six guest portraits share the same uneven gutters as the player atlas. */
+#ticket-matrix button.tone10, .ticket-key .tone10 { background: #ffad70; color: var(--ink); }
+#ticket-matrix button.tone10[aria-pressed=true] { background: var(--ink); color: #ffad70; }
+#guest-faces:not([hidden]) {
+  margin-block: 12px; padding: 11px; background: var(--ink); color: white;
+  border-radius: 9px; text-align: center; scroll-margin-block-start: 128px;
+}
+#guest-tabs, #guest-four { display: grid; gap: 6px; grid-template-columns: repeat(6,minmax(0,1fr)); }
+#guest-four { grid-template-columns: repeat(4,minmax(0,1fr)); }
+#guest-faces button {
+  border: 1px solid #8888a5; display: grid; place-items: center; gap: 3px;
+  color: inherit; background: #323463; border-radius: 5px;
+  padding: 7px 3px; font-weight: 700; font-size: 14px; word-break: keep-all;
+}
+#guest-faces button:hover { background: var(--aqua); color: var(--ink); }
+#guest-faces button[aria-pressed=true] { background: #ffad70; color: var(--ink); border-color: #ffad70; }
+#guest-four button[aria-pressed=true] { background: var(--lemon); border-color: var(--lemon); }
+#guest-four span { font-size: 13px; font-weight: 500; }
+#guest-four span:last-child { color: var(--aqua); font-weight: 800; }
+#guest-four button:is(:hover,[aria-pressed=true]) span { color: var(--ink); }
+.guest-odds, #guest-quote { margin: 9px 0; line-height: 1.45; font-size: 14px; word-break: keep-all; }
+#guest-quote { color: var(--lemon); margin-bottom: 0; }
+.guest-art {
+  --scale: .132; --x: 0px; --y: 0px; --w: 496px; --h: 509px;
+  background: url("../../unity/Assets/Fortune/NightArt/Visitors.png") no-repeat;
+  background-size: calc(1536px * var(--scale)) calc(1024px * var(--scale));
+  background-position: calc(var(--x) * var(--scale)) calc(var(--y) * var(--scale));
+  width: calc(var(--w) * var(--scale)); height: calc(var(--h) * var(--scale));
+}
+.guest-art:is(.g1,.g4) { --x: -496px; --w: 524px; }
+.guest-art:is(.g2,.g5) { --x: -1020px; --w: 516px; }
+.guest-art:is(.g3,.g4,.g5) { --y: -509px; --h: 515px; }
+@media (max-width: 720px) {
+  #guest-faces:not([hidden]) { padding: 6px; scroll-margin-block-start: 177px; }
+  #guest-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+  #guest-four { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  #guest-faces button { font-size: 13px; padding: 5px 2px; }
+  .guest-odds, #guest-quote { font-size: 13px; }
+  .guest-art { --scale: .088; }
+}
+@media (max-width: 370px) {
+  #guest-faces button, #guest-four span { font-size: 12px; }
+  .guest-art { --scale: .073; }
+}

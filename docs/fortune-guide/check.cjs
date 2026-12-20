@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, visitorStub})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -184,10 +184,10 @@ distinct(turnTickets.names.slice(1), 12);
 assert.equal(turnTickets.rules.length, 13);
 for (let z = 0; z < zones.length; z++) {
   const range = Array.from({ length: 200 }, (_, k) => ticketAt(z, k + 1));
-  assert.deepEqual([0,1,2,3,4,5,6,7,8,9].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,144,1,1,1,1]);
+  assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10].map(c => range.filter(t => t.color === c).length), [4,4,4,20,20,138,1,1,1,1,6]);
   for (const t of range) {
     assert.ok(t.title && t.rule && t.kind);
-    assert.equal(t.rate, t.color === 9 ? 0.0000006 : t.color === 8 ? 0.000006 : t.color === 7 ? 0.00004 : t.color === 5 ? 73.4999534 : range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
+    assert.equal(t.rate, t.color === 9 ? 0.0000006 : t.color === 8 ? 0.000006 : t.color === 7 ? 0.00004 : t.color === 5 ? 70.4999534 : range.filter(b => b.title === t.title && b.kind === t.kind).length / 2);
   }
   assert.equal(range[12].rule, turnTickets.faces[2 * Math.floor(z / 5)]);
   assert.equal(range[51].rule, turnTickets.faces[2 * Math.floor(z / 5) + 1]);
@@ -198,12 +198,24 @@ for (const i of [-1, 4, 1.1]) assert.throws(() => goldStub(i));
 for (const i of [-1, 6, 1.1]) assert.throws(() => signalStub(i));
 for (const i of [-1, 6, 1.1]) assert.throws(() => clauseStub(i));
 for (const i of [-1, 1000000000, 1.1]) assert.throws(() => drawTicket(0,i));
+const visits = Array(24).fill(0);
+distinct(turnTickets.visitors.names,24);
+distinct(turnTickets.visitors.people,6);
+for (const i of [-1,24,0.1]) assert.throws(()=>visitorStub(i),/visitor/);
 const shows = Array(6).fill(0), clauses = Array(6).fill(0);
 const gilt = [0,0,0,0], faces = Array(12).fill(0), stubs = Array(201).fill(0);
 for (let i = 0; i < 10000000; i++) {
   const t = drawTicket(0, i);
   stubs[t.number]++;
-  if (t.suffix) (t.number === 197 ? clauses : t.number === 198 ? shows : t.number === 199 ? gilt : faces)[t.suffix.charCodeAt(0) - 65]++;
+  if (t.color === 10) visits[(t.number - 191) * 4 + t.suffix.charCodeAt(0) - 65]++;
+  else if (t.suffix) (t.number === 197 ? clauses : t.number === 198 ? shows : t.number === 199 ? gilt : faces)[t.suffix.charCodeAt(0) - 65]++;
+}
+for (const [i,n] of visits.entries()) {
+  const v=visitorStub(i);
+  assert.equal(n,[30000,15000,4500,500][i%4]);
+  assert.equal(v.rate,n/100000);
+  assert.equal(v.given,[60,30,9,1][i%4]);
+  assert(v.quip && v.reply && v.rule && v.title);
 }
 assert.deepEqual(faces,[6000,6000,6000,6000,6000,6000,6000,6000,900,900,100,100]);
 assert.deepEqual(gilt,[1,1,1,1]);
@@ -212,13 +224,13 @@ for (let i=0;i<4;i++) {
   assert.deepEqual(goldStub(i),drawTicket(0,198+i*100000));
   assert.equal(goldStub(i).rate,0.00001);
 }
-assert.equal(drawTicket(29,400198).rate,73.4999534);
+assert.equal(drawTicket(29,400198).rate,70.4999534);
 distinct(turnTickets.signal.names,6);
 assert.deepEqual(shows,[1,1,1,1,1,1]);
 for (let i=0;i<500000;i++) {
   const t=drawTicket(29,197+i*200);
   if(i<6) assert.deepEqual(t,signalStub(i));
-  else assert(!t.suffix && t.number===198 && t.rate===73.4999534);
+  else assert(!t.suffix && t.number===198 && t.rate===70.4999534);
 }
 for (let layer=1;layer<10;layer++) for (const i of [198,100198,200198,300198,400198,199,99999])
   assert.deepEqual(drawTicket(0,i),drawTicket(0,layer*10000000+i));
@@ -230,7 +242,7 @@ for (let i=0;i<5000000;i++) {
     assert.deepEqual(t,clauseStub(i));
     assert.equal(t.rate,0.0000001);
     assert(t.quip && !t.quip.includes('\n'));
-  } else assert(!t.suffix && t.number===197 && t.rate===73.4999534);
+  } else assert(!t.suffix && t.number===197 && t.rate===70.4999534);
 }
 for (let layer=1;layer<10;layer++) for (const i of [197, 397, 597, 797, 997, 1197, 1397, 99999999])
   assert.deepEqual(drawTicket(0,i), drawTicket(0,layer*100000000+i));

@@ -64,12 +64,25 @@ function ticketAt(zone, number) {
     number, kind: categories[8], title: '6가지 중 하나', rate: 0.0000006, color: 9,
     rule: '197번 500만 장 중 딱 6장. 약관 체험을 켜면 각 보스전의 첫 턴에 한 장씩 서명해.'
   };
+  if (number >= 191 && number <= 196) return {
+    number, kind: categories[9], title: turnTickets.visitors.people[number - 191], rate: 0.5, color: 10,
+    rule: '이 손님의 주문 네 가지 중 하나가 나와. 아래에서 결과별 확률과 한 턴 효과를 비교해 봐.'
+  };
   return ordinary(number);
 }
 
 function ordinary(number) {
-  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 73.4999534,
+  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 70.4999534,
     rule: '추가 사건 없이 각자 행동해. 보스전에는 부업 도장도 여기서 써.', color: 5 };
+}
+
+function visitorStub(index) {
+  const { people, names, rules, weights, lines, replies } = turnTickets.visitors;
+  if (!Number.isInteger(index) || index < 0 || index >= names.length) throw new RangeError('visitor');
+  const guest = Math.floor(index / 4), outcome = index % 4;
+  return { number: 191 + guest, suffix: String.fromCharCode(65 + outcome), kind: people[guest],
+    title: names[index], rule: rules[index], color: 10, rate: weights[outcome] / 200,
+    given: weights[outcome], quip: lines[index], reply: replies[index] };
 }
 
 function blackStub(index) {
@@ -128,6 +141,14 @@ function waiverSchedule(rng = Math.random) {
 function drawTicket(zone, slot) {
   if (!Number.isInteger(slot) || slot < 0 || slot >= 1000000000) throw new RangeError('wheel');
   const ticket = ticketAt(zone, 1 + slot % 200);
+  if (ticket.color === 10) {
+    let face = Math.floor(slot / 200) % 100;
+    for (const [i, weight] of turnTickets.visitors.weights.entries()) {
+      if (face < weight) return visitorStub((ticket.number - 191) * 4 + i);
+      face -= weight;
+    }
+    throw new RangeError('visitor ticket weight');
+  }
   if (ticket.number === 197) {
     const face = Math.floor(slot / 200);
     return face < 6 ? clauseStub(face) : ordinary(197);
@@ -148,21 +169,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.28.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.29.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8431, 7338, 6015, 4820, 2746, 979],
-  [8351, 6949, 5838, 4725, 2797, 984],
-  [7669, 6544, 5594, 4766, 3005, 1189],
-  [6185, 5810, 5589, 5307, 5018, 4765],
-  [6145, 5833, 5669, 5434, 5172, 5046],
-  [6473, 6050, 5880, 5663, 5469, 5318],
-  [5312, 5201, 5163, 5099, 5114, 5050],
-  [5328, 5179, 5173, 5116, 5150, 5079],
-  [5545, 5192, 5189, 5151, 5119, 5061]
+  [8362, 7349, 6087, 4735, 2735, 944],
+  [8285, 6979, 5902, 4727, 2801, 1012],
+  [7713, 6534, 5648, 4709, 3043, 1122],
+  [6173, 5816, 5610, 5345, 5002, 4749],
+  [6172, 5853, 5625, 5408, 5175, 5017],
+  [6466, 5994, 5871, 5678, 5428, 5309],
+  [5352, 5210, 5164, 5096, 5138, 5065],
+  [5384, 5206, 5216, 5142, 5127, 5114],
+  [5548, 5235, 5154, 5133, 5123, 5064]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll

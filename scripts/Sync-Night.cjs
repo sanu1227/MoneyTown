@@ -89,6 +89,8 @@ const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
 const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
 const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
+const visitors = logic('VisitorTicket');
+assert.match(visitors,/Envelope=191, Guests=6, Cases=4, Faces=100/);
 const tape = logic('NightTape');
 assert.match(tape,/Count=16, Faces=16, Clips=40/);
 assert.match(bands,/Faces=256, Blast=192, Cake=256/);
@@ -117,7 +119,7 @@ assert.match(traffic,/street==0\?0:street==1\?face>6\?1:0:face<=4\?0:face<=6\?1:
 assert.deepEqual([...floors],['Walk','Spring','Drift','Ice','Belt','Wind']);
 const printable={
   names:readArray('Names',13), rules:readArray('Rules',13),
-  categories:readArray('Categories',9), devices:readArray('Rides',zones.length),
+  categories:readArray('Categories',10), devices:readArray('Rides',zones.length),
   faces:readArray('RideRules',sections.length*2),
   black: {
     names:readArray('Names',12,black), rules:readArray('Rules',12,black),
@@ -130,6 +132,11 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  visitors: {
+    people:readArray('Visitors',6,visitors), weights:readArray('Weights',4,visitors),
+    names:readArray('Names',24,visitors), rules:readArray('Rules',24,visitors),
+    lines:readArray('Lines',24,visitors), replies:readArray('GuestReplies',24,logic('../Play/ComicStrip'))
   },
   clause: {
     names:readArray('Names',6,clause), rules:readArray('Rules',6,clause),
@@ -181,10 +188,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 6 levels.');
