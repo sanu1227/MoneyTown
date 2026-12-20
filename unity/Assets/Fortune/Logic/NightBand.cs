@@ -110,7 +110,7 @@ namespace Sillyeok
                     if(b.Assigned || !b.Pending) return false;
                     continue;
                 }
-                var goal=C.Goals[4*Zones[i]+NightBand.Middle];
+                var goal=GoalAt(i,NightBand.Middle);
                 bool live=i==Leg && OnDuty;
                 if((uint)b.Unit>=FrontSize(goal) || live && b.Unit!=NightBand.Select(goal,Marks,Setup)) return false;
                 if(!b.Used) {

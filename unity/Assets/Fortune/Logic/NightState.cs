@@ -26,8 +26,8 @@ namespace Sillyeok
         [NonSerialized] internal bool Rehearsal;
         public bool IsRehearsal => Rehearsal;
         public bool IsStreetTrial => Rehearsal && !Boss;
-        public bool CanReroll => Rehearsal && (Boss || Round==0 || Detour>0);
-        public bool LastFight => Final || (IsStreetTrial && Round==2);
+        public bool CanReroll => Rehearsal && (Boss || Round==0 || SingleStreet);
+        public bool LastFight => Final || (IsStreetTrial && (Round==2 || Booth>0));
         public int Key => 4*Leg+Round;
         public int Zone => Zones[Leg];
         public int Enemy => Zone*4+Round;
@@ -45,6 +45,9 @@ namespace Sillyeok
         {
             if(Boss) return (Final?18:14)*count;
             switch(Goal) {
+                case StreetGoal.Claw: case StreetGoal.Flip: return 9*count;
+                case StreetGoal.Darts: case StreetGoal.Tug: return 8*count;
+                case StreetGoal.Bowling: return 4*count+6;
                 case StreetGoal.Bell: return 3;
                 case StreetGoal.Keys: case StreetGoal.Meter: return 10*count;
                 case StreetGoal.Circuit: case StreetGoal.Balloons: return 11*count;

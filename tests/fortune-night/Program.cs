@@ -27,6 +27,7 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--recipes") { RecipeRuns(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--recipe-cast") { CastMenus(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--hands") { CheckHandCards(int.Parse(args[1])); return; }
+        if(args.Length==2 && args[0]=="--booths") { CheckBooths(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--detours") { CheckDetours(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--habit-cast") { CastHabits(); return; }
         if(args.Length==2 && args[0]=="--habits") { CheckHabits(int.Parse(args[1])); return; }
@@ -67,6 +68,7 @@ internal static partial class NightChecks
         ReadoutChecks(12);
         PaceChecks(3);
         CheckPacks();
+        CheckBooths(30);
         CheckOutlook();
         Rehearsals();
         Archive();

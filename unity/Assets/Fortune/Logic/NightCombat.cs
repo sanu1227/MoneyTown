@@ -272,13 +272,20 @@ namespace Sillyeok
                     // Escorts retreat when an objective is complete. Never
                     // credit the team with damage to unhit survivors.
                     h.Delta=change;
-                    s.Enemy=n.StreetCleared?0:before+change;
+                    s.Enemy=before+change;
                 }
             }
             if(to>=0 || n.Boss) {
                 if(to<0) s.Enemy=after; else s.Team=after;
                 h.Delta=after-before;
                 h.Overflow=Math.Max(0,before+amount-max);
+            }
+            if(!n.Boss) {
+                // A tug can finish on a real team heal. Use final HP after
+                // clamping and rescue, never the attempted strength.
+                var trail=n.Pack.Trail;
+                n.MarkImpact(trail[trail.Count-1],h.Delta,h.At);
+                if(n.StreetCleared) s.Enemy=0;
             }
             if(overtime) return h;
             if(primary && n.Ribbons && n.Final && actor>=0 && n.Ties[actor].Root==h.Root) {

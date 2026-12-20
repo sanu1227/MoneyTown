@@ -1301,6 +1301,15 @@ dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6v
 .detour-grid strong { text-align: right; color: #992143; font-size: 13px; }
 .sign-print { width: 52px; grid-row: span 2; aspect-ratio: 1;
   background: url("../../unity/Assets/Fortune/NightArt/Detours.png") no-repeat; background-size: 300% 200%; background-position: var(--dx) var(--dy); }
+.booth .sign-print { background-image: url("../../unity/Assets/Fortune/NightArt/Booths.png"); }
+#sign-example:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 14px; padding: 10px 15px; border-radius: 8px;
+  background: #fff0c2; margin-top: 7px; color: var(--ink); }
+#sign-example div { flex: 1 1 210px; }
+#sign-example small { display: inline-block; min-width: 74px; color: #672167; font-size: 14px; }
+#sign-example strong { font-size: 19px; }
+#sign-example p { margin: 3px 0; font-size: 15px; color: var(--ink); }
+#sign-step { padding: 9px 13px; font-size: 15px; background: var(--ink); color: white; }
+#sign-step:hover { background: var(--blue); }
 .detour-stub { padding: 15px 23px; background: var(--ink); color: white; border-radius: 8px; }
 .detour-stub div, .detour-roll, .detour-range { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 15px; }
 .detour-stub div b { color: var(--lemon); font-size: 22px; }

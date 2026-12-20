@@ -61,7 +61,7 @@ namespace Sillyeok
             }
             Dashes(80,706,607,Ink);
             ui.Words("보스전 합작기   "+n.Spent(n.Leg)+"회 사용  /  "+n.PunchesLeft+"회 남음",83,716,601,52,26,Ink,Left);
-            ui.Words(n.IsStreetTrial?n.Detour!=0?"샛길 하나가 끝나면 연습 종료.":"일반전 연습은 세 길까지만 진행해.":"이번 구역 보스전에서 보통 표가 나오면\n우리 편 행동 순서대로 한 장씩 자동 사용해.",83,770,614,61,19,Indigo,Left);
+            ui.Words(n.IsStreetTrial?n.Booth!=0?"부스 한 경기가 끝나면 연습 종료.":n.Detour!=0?"샛길 하나가 끝나면 연습 종료.":"일반전 연습은 세 길까지만 진행해.":"이번 구역 보스전에서 보통 표가 나오면\n우리 편 행동 순서대로 한 장씩 자동 사용해.",83,770,614,61,19,Indigo,Left);
 
             int combo=NightWork.Combo(k),lead=combo/4,support=combo%4;
             int colorA=DeptColor[lead],colorB=DeptColor[support];

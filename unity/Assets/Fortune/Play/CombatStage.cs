@@ -228,7 +228,7 @@ namespace Sillyeok
                     }
                 }
                 if(beat.Thrown) ThrowBody(beat,push);
-                else if(beat.Landed && beat.Motion<8.2f) {
+                else if(beat.Landed && !beat.Lifted && beat.Motion<8.2f) {
                     if(beat.Damaging) {
                         b.Pose=3;
                         b.Step=0;
@@ -271,6 +271,7 @@ namespace Sillyeok
             KeepInside();
             TheatreShade(tick);
             if(Street && Trip.Detour!=0) DetourFloor();
+            if(Street && Trip.Booth!=0) BoothFloor(beat);
             DrawFloor(beat,wind);
             LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);

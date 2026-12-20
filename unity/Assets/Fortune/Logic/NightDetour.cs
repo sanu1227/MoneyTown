@@ -49,6 +49,8 @@ namespace Sillyeok
         public int Detour => Round==2?SignAt(Leg):0;
         public StreetGoal GoalAt(int leg,int road)
         {
+            int booth=road==NightBooth.Street?StallAt(leg):0;
+            if(booth>0 && booth<=NightBooth.Count) return NightBooth.Type(booth);
             int sign=road==2?SignAt(leg):0;
             return sign>0 && sign<=NightDetour.Count?NightDetour.Type(sign):NightCatalog.Goals[Zones[leg]*4+road];
         }
@@ -74,6 +76,7 @@ namespace Sillyeok
         public bool Refill => Goal==StreetGoal.Rush || Goal==StreetGoal.Tail;
         public int StreetNeed {
             get {
+                if(Booth>0) return BoothNeed;
                 switch(Goal) {
                     case StreetGoal.Circuit: return 2;
                     case StreetGoal.Meter: return (Health(Kits.Length)*3+3)/4;
@@ -106,15 +109,16 @@ namespace Sillyeok
             return before;
         }
 
-        internal void MarkImpact(StreetContact target,int delta)
+        internal void MarkImpact(StreetContact target,int delta,int at)
         {
-            if(Detour==0) return;
+            if(Detour==0 && Booth==0) return;
             SignBefore=SignScore;
-            SignScore=NextScore(SignBefore,target,delta);
+            SignScore=Booth>0?NextBoothScore(SignBefore,target,delta,at):NextScore(SignBefore,target,delta);
         }
 
         internal bool ValidScore(Frame s)
         {
+            if(Booth>0) return ValidBoothScore(s);
             if(Goal!=StreetGoal.Balloons && Goal!=StreetGoal.Meter || s.Hits.Count==0)
                 return SignScore==0 && SignBefore==0;
             if(Goal==StreetGoal.Balloons) {
@@ -130,6 +134,7 @@ namespace Sillyeok
         // The view supplies pre-impact counters until the prop lands.
         public int Progress(int fallen,int score)
         {
+            if(Booth>0) return BoothProgress(score);
             switch(Goal) {
                 case StreetGoal.Balloons: return NightCatalog.Bits(score);
                 case StreetGoal.Circuit:

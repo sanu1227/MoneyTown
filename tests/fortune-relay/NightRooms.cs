@@ -107,6 +107,22 @@ internal static class NightRooms
                 p.SupportsRibbons=canTie;
                 return p;
             }
+            var fakeBooth=Parcel(false);
+            fakeBooth.SupportsBooths=true;
+            Check(rooms.Enter(fakeBooth).error!=null,"booth without ribbon rules");
+            var boothHost=Parcel(true);
+            boothHost.SupportsBooths=first;
+            var spinner=rooms.Enter(boothHost);
+            var boothGuest=Parcel(true,spinner.player.Code);
+            boothGuest.SupportsBooths=!first;
+            var token=rooms.Enter(boothGuest);
+            rooms.Receive(spinner.player,spinner.id,new Request {Op="ready",Value=1});
+            rooms.Receive(token.player,token.id,new Request {Op="ready",Value=1});
+            var oldPark=Wire.Decode<Report>(rooms.Snapshot(spinner.player,spinner.id));
+            Check(oldPark.IsValid() && oldPark.Playing && oldPark.RibbonRules && !oldPark.BoothRules &&
+                !oldPark.State.Night.Booths,"0.41 plays normal second streets and retains ribbons in either seat");
+            oldPark.BoothRules=true;
+            Check(!oldPark.IsValid(),"booth mismatch");
             var guestList=rooms.Enter(Parcel(first));
             var lastSeat=rooms.Enter(Parcel(!first,guestList.player.Code));
             rooms.Receive(guestList.player,guestList.id,new Request {Op="ready",Value=1});
@@ -329,7 +345,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -383,7 +399,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -456,10 +472,13 @@ internal static class NightRooms
                         request.SupportsMasks=true;
                         Check(rooms.Enter(request).error!=null,"cannot drop ribbons mid-run");
                         request.SupportsRibbons=true;
+                        Check(rooms.Enter(request).error!=null,"cannot drop booths mid-run");
+                        request.SupportsBooths=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
-                        Check(View(1).State.Night.Id==n.Id && View(1).State.Night.Zones.SequenceEqual(n.Zones),"resume route");
+                        Check(View(1).State.Night.Id==n.Id && View(1).State.Night.Zones.SequenceEqual(n.Zones) &&
+                            View(1).State.Night.Stalls==n.Stalls && View(1).State.Night.SignScore==n.SignScore,"resume route and booths");
                         resumed=true;
                     }
                     if(n.GiftRound && s.Phase==Phase.Replay && !opened) {

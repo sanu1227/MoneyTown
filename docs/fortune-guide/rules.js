@@ -193,21 +193,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.40.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.42.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8332, 7361, 6114, 4940, 2992, 1147],
-  [8396, 7021, 5920, 4834, 3063, 1171],
-  [7568, 6549, 5736, 4792, 3196, 1267],
-  [6167, 5873, 5605, 5289, 5031, 4730],
-  [6177, 5835, 5639, 5454, 5232, 5062],
-  [6534, 6148, 5878, 5706, 5442, 5308],
-  [5304, 5222, 5186, 5202, 5128, 5085],
-  [5285, 5204, 5183, 5090, 5167, 5098],
-  [5444, 5278, 5180, 5185, 5157, 5098]
+  [8324, 7307, 6143, 4871, 2977, 1157],
+  [8279, 6959, 5862, 4779, 2972, 1188],
+  [7688, 6631, 5688, 4891, 3263, 1351],
+  [6128, 5810, 5594, 5404, 5049, 4752],
+  [6164, 5788, 5615, 5488, 5249, 4951],
+  [6462, 6076, 5917, 5744, 5530, 5222],
+  [5232, 5261, 5107, 5152, 5080, 5056],
+  [5245, 5199, 5183, 5147, 5089, 5100],
+  [5502, 5244, 5180, 5169, 5071, 5042]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll
@@ -531,20 +531,72 @@ function habitForecast(code, second, third, key, first, low, charge) {
   }).filter(row => row.faces > 0);
 }
 
-// The station's original third road occupies the first fifty faces.
-// The game draws at arrival. Fixed faces here are for inspecting the table.
-function detourAt(station, face) {
+// The first fifty faces keep the original road. Game and guide use the
+// same hundredths of the setup roll, independently on each street.
+function detourAt(station, face, booth = false) {
   if (!Number.isInteger(face) || face<1 || face>100) throw new RangeError('1–100');
-  const { percent, shouts } = turnTickets.detours;
+  const { percent, shouts } = booth ? turnTickets.booths : turnTickets.detours;
   let start = 1;
   for (const [sign, count] of percent.entries()) {
     if (face < start+count) {
-      const goal = sign ? streetGoals[5+sign] : streetGoals.find(row => row[0]===station.goals[2]);
+      const goal = sign ? streetGoals[(booth ? 10 : 5)+sign] : streetGoals.find(row => row[0]===station.goals[booth ? 1 : 2]);
       return { sign, goal, range: [start, start+count-1], banner: shouts[sign] };
     }
     start += count;
   }
-  throw new Error('Missing third road');
+  throw new Error('Missing sign');
+}
+
+// Short worked examples, not selectable moves in the game. Compute the
+// reflected and signed tracks so both end stops are explicit.
+function dartScore(start, damage) {
+  if(!Number.isInteger(start) || start<0 || start>6 || !Number.isSafeInteger(damage) || damage<0)
+    throw new RangeError('dart score');
+  const d=(start+damage%14)%14;
+  return Math.min(d,14-d);
+}
+
+function boothScene(sign) {
+  switch(sign) {
+    case 1: return [
+      ['집게 A', '인형 넷 중 A 위에 집게가 멈췄어.'],
+      ['집게 B', 'C만 맞아서 집게가 다음 칸으로 옮겨 갔어.'],
+      ['집게 B', '적을 회복했어. 집게는 제자리야.'],
+      ['B 당첨', '다른 적을 쳤는데 B까지 피해가 튀었어!']
+    ];
+    case 2: return [
+      ['해 · 달 · 달', '해 하나와 달 둘로 시작해.'],
+      ['해 · 해 · 달', '두 번째 적이 맞아 해로 바뀌었어.'],
+      ['달 · 달 · 달', '첫째와 둘째가 같이 맞았어. 두 판이 함께 뒤집혀!']
+    ];
+    case 3: {
+      let score=0;
+      const out=[['0 / 7점', '적이 실제로 잃은 체력을 더해.']];
+      for(const hit of [6,4,3]) {
+        const next=dartScore(score,hit);
+        out.push([`${next} / 7점`, `${score} + ${hit} → ${next}점. `+
+          (score+hit>7?'7에서 남은 3칸을 되돌아왔어.':next===7?'딱 맞췄어!':'이제 한 칸 남았어.')]);
+        score=next;
+      }
+      return out;
+    }
+    case 4: return [
+      ['2 · 2 · 2', '앞핀 뒤에 체력 2인 뒷핀 세 개가 서 있어.'],
+      ['1 · 1 · 1', '앞핀에 직격! 다른 세 핀도 피해를 1씩 받았어.'],
+      ['0 · 0 · 0', '다시 앞핀이 맞아 세 개가 동시에 쓰러졌어.']
+    ];
+    case 5: {
+      let score=0;
+      const out=[['0 / +2', '매듭이 가운데 있어. 우리 쪽으로 두 칸 당겨야 해.']];
+      for(const [move,detail] of [[-1,'친구가 우리 편을 때렸어.'],[1,'적이 우리를 회복했어.'],
+          [1,'적 둘이 맞아도 한 번에 한 칸이야.'],[0,'체력이 가득 차서 회복량이 0이야.'],[1,'적이 자기를 때렸어!']]) {
+        score=Math.max(-2,score+move);
+        out.push([(score>0?'+':'')+score+' / +2',detail]);
+      }
+      return out;
+    }
+    default: return [];
+  }
 }
 
 // An unordered pair of two different skills. The second skill's first use

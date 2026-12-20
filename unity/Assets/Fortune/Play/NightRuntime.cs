@@ -40,8 +40,8 @@ namespace Sillyeok
         {
             nightSheet=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
-            if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialSign=0; }
-            if(next==Page.NightHome || next==Page.Home) signChoice=0;
+            if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialBooth=trialSign=0; }
+            if(next==Page.NightHome || next==Page.Home) boothChoice=signChoice=0;
             if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
             if(next==Page.NightHome || next==Page.Journal) journal?.Reload();
         }
@@ -121,7 +121,7 @@ namespace Sillyeok
             int total=journalTab==1?16:journalTab==2?6:journalTab==4?Math.Max(1,Notes.Wall.Length):journalTab==5?PostCount:journalTab==6?StampTabs.Length:1;
             if(journalTab==6) { OpenStamps((journalPage+direction+total)%total); return; }
             journalPage=(journalPage+direction+total)%total;
-            streetInfo=0; journalItem=journalTab==2 && signChoice>0?2:0;
+            streetInfo=0; journalItem=journalTab==2?AttractionColumn:0;
             ClearChoices(options); focus=0;
         }
         bool NightKeys(Vector2 pos)
@@ -130,6 +130,9 @@ namespace Sillyeok
             bool back=Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1);
             if(page==Page.Home && !albumOpen && film==null && Down(KeyCode.N)) { Activate("nightHome"); return true; }
             if(page==Page.Journal) {
+                if(journalTab==2 && (Down(KeyCode.B) || back && boothChoice!=0)) {
+                    Activate("nightBooths"); return true;
+                }
                 if(journalTab==2 && (Down(KeyCode.D) || back && signChoice!=0)) {
                     Activate("nightDetours"); return true;
                 }
@@ -191,12 +194,12 @@ namespace Sillyeok
                 return;
             }
             if(id=="nightPickRoad" && page==Page.NightHome) {
-                journalTab=2; journalItem=journalPage=signChoice=0;
+                journalTab=2; journalItem=journalPage=boothChoice=signChoice=0;
                 Go(Page.Journal); return;
             }
             if(id=="nightPractice" && page==Page.Journal && journalTab==2) {
                 network=false; nightMode=true; bossTrial=false;
-                trialZone=5*journalPage+journalItem/4; trialSign=signChoice;
+                trialZone=5*journalPage+journalItem/4; trialSign=signChoice; trialBooth=boothChoice;
                 Go(Page.Draft); focus=selected; return;
             }
             if(id=="nightSolo" || id=="nightTrial") {
@@ -223,7 +226,7 @@ namespace Sillyeok
                 journalTab=journalPage=journalItem=0; Go(Page.Journal); return;
             }
             if(id.StartsWith("nightBook",StringComparison.Ordinal)) {
-                journalTab=int.Parse(id.Substring(9)); signChoice=streetInfo=journalItem=focus=0;
+                journalTab=int.Parse(id.Substring(9)); boothChoice=signChoice=streetInfo=journalItem=focus=0;
                 if(journalTab==7) { OpenDiscoveries(0); return; }
                 if(journalTab==6) { OpenStamps(0); return; }
                 journalPage=journalTab==5?LatestPost():0;
@@ -241,11 +244,11 @@ namespace Sillyeok
             }
             if(id=="nightPrev" || id=="nightNext") { FlipJournal(id=="nightPrev"?-1:1); return; }
             if(page==Page.Journal && journalTab==2 && id.StartsWith("nightZone",StringComparison.Ordinal)) {
-                streetInfo=0; journalItem=int.Parse(id.Substring(9))*4+(signChoice>0?2:0); return;
+                streetInfo=0; journalItem=int.Parse(id.Substring(9))*4+AttractionColumn; return;
             }
             if(id.StartsWith("nightIndex",StringComparison.Ordinal)) {
                 streetInfo=0; journalItem=int.Parse(id.Substring(10));
-                if(journalTab==2 && journalItem%4!=2) signChoice=0;
+                if(journalTab==2 && journalItem%4!=AttractionColumn) boothChoice=signChoice=0;
                 if(journalTab==7 && journalPage==4) ChooseFit();
                 return;
             }

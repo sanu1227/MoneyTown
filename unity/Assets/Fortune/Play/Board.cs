@@ -441,6 +441,16 @@ namespace Sillyeok
             image.uvRect=new Rect(r.x/source,1-r.yMax/source,r.width/source,r.height/source);
         }
 
+        internal void BoothImage(int id,float cx,float cy,float side,float tilt,float opacity)
+        {
+            // All gutters are transparent. Center the horizontal seam in
+            // the empty space between the kiosk and the dartboard.
+            int height=id<3?522:502;
+            float factor=side/Mathf.Max(512,height),w=512*factor,h=height*factor;
+            var uv=new Rect(id%3/3f,id<3?502/1024f:0,1f/3,height/1024f);
+            Print(textures["Booths"],uv,cx-w*.5f,cy-h*.5f,w,h,White,opacity,tilt,0);
+        }
+
         public void DetourIcon(int sign,float cx,float cy,float side,float tilt=0,float opacity=1)
         {
             // Real transparent gap at 505 px, just above the gauge's red sparks.

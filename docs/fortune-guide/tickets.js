@@ -1,4 +1,4 @@
-// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe and Shift by scripts/Sync-Night.cjs
+// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightDetour, NightBooth and Shift by scripts/Sync-Night.cjs
 const turnTickets = {
   "names": [
     "",
@@ -1331,6 +1331,24 @@ const turnTickets = {
       "체력 절반 이하면 위력 +",
       "원래 표적이 아군이면 위력 +",
       "반반으로 위력 1 또는 +"
+    ]
+  },
+  "booths": {
+    "percent": [
+      50,
+      10,
+      10,
+      10,
+      10,
+      10
+    ],
+    "shouts": [
+      "",
+      "뽑았다!",
+      "셋이 똑같아!",
+      "딱 7점!",
+      "스트라이크!",
+      "당겼다!"
     ]
   },
   "detours": {

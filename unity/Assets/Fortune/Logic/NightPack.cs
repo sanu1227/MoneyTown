@@ -3,7 +3,8 @@ using System.Collections.Generic;
 
 namespace Sillyeok
 {
-    public enum StreetGoal { Sweep, Waves, Keys, Rush, Burst, Boss, Balloons, Circuit, Tail, Meter, Bell }
+    public enum StreetGoal { Sweep, Waves, Keys, Rush, Burst, Boss, Balloons, Circuit, Tail, Meter, Bell,
+        Claw, Flip, Darts, Bowling, Tug }
 
     // One contact per Frame.Hits entry, only for a street battle. Spill is the
     // mask of other bodies that each lost one HP on the same contact.
@@ -106,7 +107,7 @@ namespace Sillyeok
                 if(h.Cause==Technique.NightSpecial?!Present(c.Cast,h.At):c.Cast!=-1) return false;
                 int spill=0;
                 if(c.To>=0 && h.Delta<0 && h.Cause!=Technique.Overtime &&
-                    ((h.From>=0 && (h.Double || h.Partner>=0)) || (n.Goal==StreetGoal.Burst && Down[c.To]==h.At))) {
+                    ((h.From>=0 && (h.Double || h.Partner>=0)) || n.Scatter(c.To,Down[c.To]==h.At,h.At))) {
                     for(int i=0;i<Count;i++) if(i!=c.To && Present(i,h.At)) spill|=1<<i;
                 }
                 if(c.Spill!=spill) return false;
@@ -191,7 +192,7 @@ namespace Sillyeok
                     Life[i]=after;
                     if(after==0) Down[i]=s.Now;
                     if(change<0 && ((h.From>=0 && (h.Double || h.Partner>=0)) ||
-                        (n.Goal==StreetGoal.Burst && after==0))) {
+                        n.Scatter(i,after==0,s.Now))) {
                         contact.Spill=live&~(1<<i);
                         for(int j=0;j<Count;j++) if((contact.Spill&(1<<j))!=0) {
                             if(--Life[j]==0) Down[j]=s.Now;
@@ -201,7 +202,6 @@ namespace Sillyeok
                     if(after==0 || contact.Spill!=0) Enter(n,s.Now);
                 }
             }
-            n.MarkImpact(contact,change);
             if(Trail.Count==12) Trail.RemoveAt(0);
             Trail.Add(contact);
             return change;
@@ -218,15 +218,18 @@ namespace Sillyeok
         public int Front => FrontSize(Goal);
         public static int FrontSize(StreetGoal goal) => goal==StreetGoal.Boss?0:goal==StreetGoal.Waves?2:
             goal==StreetGoal.Sweep || goal==StreetGoal.Rush || goal==StreetGoal.Tail ||
-            goal==StreetGoal.Meter || goal==StreetGoal.Bell?3:4;
+            goal==StreetGoal.Meter || goal==StreetGoal.Bell || goal==StreetGoal.Flip || goal==StreetGoal.Darts?3:4;
         // All six possible pairs of numbered key bearers occur in public setups.
         static readonly int[] Pairs={3,5,9,6,10,12};
         public int Marks => Goal==StreetGoal.Keys?Pairs[Setup%6]:0;
         public int Objective => Marks!=0?Marks:(1<<Units)-1;
         public bool StreetCleared => !Boss && ((Pack.Gone&Objective)==Objective ||
-            Detour>0 && Progress(Pack.Gone,SignScore)==StreetNeed);
+            (Detour>0 || Booth>0) && Progress(Pack.Gone,SignScore)==StreetNeed);
         public int UnitHP(int i)
         {
+            // One sturdy pin and three lighter ones. The arrow moves if
+            // the lead falls. Individual bars retain their original HP.
+            if(Goal==StreetGoal.Bowling) return i==(Setup&3)?Kits.Length*4:2;
             int total=Health(Kits.Length);
             return total/Units+(i<total%Units?1:0);
         }

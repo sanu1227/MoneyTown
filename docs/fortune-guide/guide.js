@@ -329,7 +329,7 @@ function showRules() {
       <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
     </div>
     <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">0.40.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
+    <p class="hint">0.42.0 규칙으로 조건별 1만 판씩 자동 진행한 결과야. 빠른 판은 최종 승리, 원정은 막차 탈출 기준이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
     <h3>보스가 내민 근로계약서</h3>
     <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
     <div class="am-card waiver-card">
@@ -487,10 +487,19 @@ const missionLabel = (station, i) => i === 3
 
 function detourCard(zone) {
   const el = $('detour-card');
-  el.hidden = mapRound !== 2;
+  el.hidden = mapRound !== 1 && mapRound !== 2;
   el.replaceChildren();
   if (el.hidden) return;
-  const base = detourAt(mapZones[zone], 1).goal[1];
+  const booth = mapRound===1;
+  const base = detourAt(mapZones[zone], 1, booth).goal[1];
+  if(booth) {
+    el.innerHTML = `<div><b>둘째 길 놀이 부스</b><small>도착할 때 추첨</small></div>
+      <p><b>기본 50%</b>위 사진은 ${base}일 때야. 나머지 50%는 놀이 부스!</p>
+      <p><b>부스 5종 · 각 10%</b>딱 7점이면 통과. 6점에서 4를 더하면 몇 점일까?</p>
+      <button id="try-booth">${icon('die')}부스 뽑기</button>`;
+    $('try-booth').onclick = () => detourTrial(zone, true);
+    return;
+  }
   el.innerHTML = `<div><b>셋째 길 샛길</b><small>도착할 때 추첨</small></div>
     <p><b>기본 50%</b>위 사진은 ${base}일 때야. 나머지 50%는 다섯 가지 샛길이야.</p>
     <p><b>황금 종 1%</b>세 마리 중 한 마리만 쓰러뜨리면 통과!</p>
@@ -498,11 +507,19 @@ function detourCard(zone) {
   $('try-detour').onclick = () => detourTrial(zone);
 }
 
-function detourTrial(zone) {
+function detourTrial(zone, booth = false) {
   const station = mapZones[zone];
-  const { percent } = turnTickets.detours;
+  const { percent } = booth ? turnTickets.booths : turnTickets.detours;
+  const draw = face => detourAt(station,face,booth);
   const totals = percent.map(() => 0);
-  const tips = [
+  const tips = booth ? [
+    '원래 길이야. 위에서 놀이 부스를 누르면 타격 예시를 한 장씩 볼 수 있어.',
+    '집게 밑에 있는 적이 맞으면 체력이 남아 있어도 끝! 쓰러진 자리는 건너뛰어.',
+    '쓰러진 적의 판은 마지막 모습으로 남아. 한 번에 여러 판이 뒤집힐 수도 있어.',
+    '7점을 넘긴 만큼 되돌아와. 0보다 더 내려가면 다시 올라가.',
+    '앞핀이 쓰러지면 다른 적이 앞핀이 돼. 따로 한 마리씩 잡으면 동시 점수는 1이야.',
+    '누가 쳤든 적 피해와 아군 회복은 +1, 아군 피해와 적 회복은 −1. 밀려도 −2에서 멈춰.'
+  ] : [
     '원래 길이야. 다른 구역에서 열면 그곳의 셋째 길이 나와.',
     '주변 피해도 한 번에 여러 풍선을 터뜨려. 적을 끝까지 회복시키면 그 풍선이 돌아와.',
     '한쪽 회로가 끊기면 같은 모양을 또 쓰러뜨려도 점수가 안 올라.',
@@ -512,25 +529,27 @@ function detourTrial(zone) {
   ];
   const first = i => percent.slice(0,i).reduce((a,b) => a+b,1);
   const cards = percent.map((count,i) => {
-    const c = detourAt(station,first(i));
+    const c = draw(first(i));
     return `<button data-path="${i}" aria-pressed="false">
       <i class="sign-print" aria-hidden="true" style="--dx:${(i%3)*50}%;--dy:${i<3?0:100}%"></i>
       <b>${i ? c.goal[1] : '기본 길'}</b><span>${count}%</span>
       <small>${count === 1 ? 100 : c.range.join('–')}번</small>
       <strong>0회</strong></button>`;
   });
-  openInfo(station.name + ' · 셋째 길 추첨', `
-    <p class="hint">표지판이나 번호를 눌러 조건을 찾아봐. 실제 원정은 셋째 길에 도착해야 추첨해.</p>
+  const road=booth?'둘째':'셋째';
+  openInfo(station.name + ' · '+road+' 길 추첨', `
+    <p class="hint">표지판이나 번호를 눌러 조건을 찾아봐. 실제 원정은 ${road} 길에 도착해야 추첨해.</p>
     <div class="detour-grid" role="group" aria-label="표지판별 확률">${cards.join('')}</div>
     <div class="detour-stub" aria-live="polite"></div>
+    <div id="sign-example" hidden></div>
     <div class="detour-roll"><button id="sign-roll">${icon('die')}한 번 뽑기</button>
       <button id="sign-batch">100번 뽑기</button><b id="sign-draws">총 0회</b></div>
     <label class="detour-range"><span>번호 확인</span><input id="sign-face" type="range" min="1" max="100" value="1">
       <output id="sign-number" for="sign-face">1번</output></label>
-    <p class="hint">뽑을 때마다 확률은 같아. 100번 안에 황금 종이 한 번도 안 나올 수도 있어. 게임 내 연습은 막차 원정 → 일반전 연습 → D.</p>`, 'large detour');
+    <p class="hint">${booth?'타격 순서는 설명용 예시야. 실제 대상은 운이 정해. 다 쓰러뜨려도 통과해.':'뽑을 때마다 확률은 같아. 100번 안에 황금 종이 한 번도 안 나올 수도 있어.'} 게임 내 연습은 막차 원정 → 일반전 연습 → ${booth?'B':'D'}.</p>`, booth ? 'large detour booth' : 'large detour');
   const buttons = [...$('dialog-content').querySelectorAll('[data-path]')];
   function show(face,drawn) {
-    const c = detourAt(station,face);
+    const c = draw(face);
     $('sign-face').value = face;
     $('sign-number').textContent = face + '번';
     $('sign-draws').textContent = '총 ' + totals.reduce((a,b) => a+b,0).toLocaleString('ko-KR') + '회';
@@ -541,12 +560,29 @@ function detourTrial(zone) {
     $('dialog-content').querySelector('.detour-stub').innerHTML =
       `<div><small>${drawn?'추첨 결과':'미리 보기'} · ${face}번</small><b>${c.goal[1]}</b>
        <strong>${c.goal[2]}</strong></div><p>${tips[c.sign]}</p>`;
+    const sample = $('sign-example');
+    sample.hidden = !booth || !c.sign;
+    sample.replaceChildren();
+    if(sample.hidden) return;
+    const plays = boothScene(c.sign);
+    let step = 0;
+    sample.innerHTML = `<div aria-live="polite"><small></small><strong></strong><p></p></div>
+      <button id="sign-step" type="button"></button>`;
+    function showStep() {
+      const last = step===plays.length-1;
+      sample.querySelector('small').textContent = last ? c.banner : '예시 '+ (step+1)+' / '+plays.length;
+      sample.querySelector('strong').textContent = plays[step][0];
+      sample.querySelector('p').textContent = plays[step][1];
+      $('sign-step').textContent = last ? '처음부터' : '다음 장면';
+    }
+    $('sign-step').onclick = () => { step=(step+1)%plays.length; showStep(); };
+    showStep();
   }
   function roll(n) {
     let face;
     for(let i=0; i<n; i++) {
       face=1+Math.floor(Math.random()*100);
-      totals[detourAt(station,face).sign]++;
+      totals[draw(face).sign]++;
     }
     show(face,true);
   }
@@ -697,7 +733,7 @@ function bandCard(zone) {
   const rules = { Sweep: '처음 세 마리', Rush: '선발 세 마리', Keys: '열쇠를 든 두 마리',
     Waves: '첫 무리 두 마리', Burst: '처음 네 마리' };
   const pool = rules[mapZones[zone].goals[1]];
-  el.innerHTML = `<div><b>둘째 길 완장</b><small>F4</small></div>
+  el.innerHTML = `<div><b>기본 길 완장</b><small>F4</small></div>
     <p><b>추첨</b>${pool} 중 하나. 지원군에게는 넘어가지 않아.</p>
     <p><b>지옥</b>선물 상자 256개 중 딱 하나만 생일 케이크야.</p>
     <button id="try-band">${icon('die')}완장 체험</button>`;
@@ -706,7 +742,7 @@ function bandCard(zone) {
 
 function bandTrial(zone) {
   const { bands, shifts } = turnTickets;
-  openInfo(mapZones[zone].name + ' · 둘째 길 완장', `
+  openInfo(mapZones[zone].name + ' · 둘째 길 기본 무리 완장', `
     <p class="hint">온라인 원정에선 방장이 출발 전에 난이도를 정해. 여기서는 같은 무리에 난이도를 바꿔 가며 비교해 봐.</p>
     <div id="band-options" role="group" aria-label="완장 난이도">${shifts.order.map(i =>
       `<button data-band="${i}">${shifts.names[i]}</button>`).join('')}</div>

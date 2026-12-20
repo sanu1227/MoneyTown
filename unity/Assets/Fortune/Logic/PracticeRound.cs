@@ -15,7 +15,7 @@ namespace Sillyeok
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
 
-        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false,bool carry=true,bool traffic=true,bool waiver=false,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true)
+        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false,bool carry=true,bool traffic=true,bool waiver=false,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true)
         {
             if((party || waiver) && !turns) throw new ArgumentException("turns required for special broadcast");
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
@@ -25,7 +25,7 @@ namespace Sillyeok
             banter=new DrawBag(seed^0xa54ff53au);
             stamps=new DrawBag(seed^0xab1f978cu);
             match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
-            if(turns) match.WithTurns(false,level,party:party,carry:carry,traffic:traffic,waiver:waiver,tape:tape,visitors:visitors,habits:habits,detours:detours,recipes:recipes,masks:masks,ribbons:ribbons);
+            if(turns) match.WithTurns(false,level,party:party,carry:carry,traffic:traffic,waiver:waiver,tape:tape,visitors:visitors,habits:habits,detours:detours,recipes:recipes,masks:masks,ribbons:ribbons,booths:booths);
         }
 
         // Run the very same deal, fights and automatic parcels up to the final
@@ -49,23 +49,39 @@ namespace Sillyeok
         {
             if((uint)zone>=NightCatalog.Zone.Length || (uint)(sign-1)>=NightDetour.Count)
                 throw new ArgumentOutOfRangeException();
-            int key=4*(zone/5)+2;
+            return AttractionTrial(seed,seat,zone,sign,0,shelf,level);
+        }
+
+        public static PracticeRound BoothTrial(uint seed,int seat,int zone,int booth,int shelf=1,int level=0)
+        {
+            if((uint)zone>=NightCatalog.Zone.Length || (uint)(booth-1)>=NightBooth.Count)
+                throw new ArgumentOutOfRangeException();
+            return AttractionTrial(seed,seat,zone,0,booth,shelf,level);
+        }
+
+        static PracticeRound AttractionTrial(uint seed,int seat,int zone,int sign,int booth,int shelf,int level)
+        {
+            int key=4*(zone/5)+(booth>0?1:2);
             for(uint i=0;i<64;i++) {
                 uint roll=unchecked(seed+i*2654435761u);
                 var route=new NightRoutes(roll^0x1a67e6d3u).Next();
                 route[zone/5]=zone;
-                var game=Rehearse(roll,seat,route,key,shelf,true,level,true,true,true,true,true,sign);
+                var game=Rehearse(roll,seat,route,key,shelf,true,level,true,true,true,true,true,sign,booth:booth);
                 if(game!=null) return game;
             }
             // A particularly unlucky run must leave the current practice intact.
             return null;
         }
 
-        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf,bool turns,int level,bool carry,bool traffic,bool tape,bool visitors,bool habits,int sign=0,bool recipes=true,bool masks=true,bool ribbons=true)
+        static PracticeRound Rehearse(uint seed,int seat,int[] route,int key,int shelf,bool turns,int level,bool carry,bool traffic,bool tape,bool visitors,bool habits,int sign=0,bool recipes=true,bool masks=true,bool ribbons=true,int booth=0)
         {
             if(route==null) throw new ArgumentNullException(nameof(route));
-            var game=new PracticeRound(seed,seat,route,shelf,turns,level,carry:carry,traffic:traffic,tape:tape,visitors:visitors,habits:habits,detours:sign>0,recipes:recipes,masks:masks,ribbons:ribbons);
-            if(sign>0) { game.match.TrialStreet=key; game.match.TrialSign=sign; }
+            var game=new PracticeRound(seed,seat,route,shelf,turns,level,carry:carry,traffic:traffic,tape:tape,visitors:visitors,habits:habits,detours:sign>0 || booth>0,recipes:recipes,masks:masks,ribbons:ribbons,booths:booth>0);
+            if(sign>0 || booth>0) {
+                game.match.TrialStreet=key;
+                game.match.TrialSign=sign;
+                game.match.TrialBooth=booth;
+            }
             var s=game.State;
             var n=s.Night;
             // Fast-forward real fights before enabling the local stop rule.

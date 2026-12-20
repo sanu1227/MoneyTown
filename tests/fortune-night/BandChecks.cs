@@ -78,7 +78,7 @@ internal static partial class NightChecks
         }
         int[] active=new int[6],used=new int[6],landed=new int[6],faces=new int[3],maps=new int[30];
         int frames=0,checks=0,bystander=0,spill=0,skip=0,marked=0,forecast=0,matchups=0;
-        var profiles=new int[6,6];
+        var profiles=new int[6,C.StreetNames.Length];
         for(int size=2;size<=4;size++) {
             var route=new NightRoutes((uint)(size+8867));
             for(int i=0;i<rounds;i++) {

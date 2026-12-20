@@ -96,7 +96,7 @@ internal static partial class NightChecks
             int step=runs++;
             uint seed=Seed(1290021+step);
             var route=path.Next();
-            Match New(bool enabled=true) => Match.ForNight(seed,Heroes(count),route,31).WithTurns(true,level,ribbons:enabled);
+            Match New(bool enabled=true) => Match.ForNight(seed,Heroes(count),route,31).WithTurns(true,level,ribbons:enabled,booths:false);
             var a=New();
             var b=New();
             var prior=i==0?New(false):null;

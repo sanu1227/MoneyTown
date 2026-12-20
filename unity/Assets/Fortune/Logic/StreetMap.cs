@@ -22,7 +22,11 @@ namespace Sillyeok
             {1130,22, 1365,85, 388,82, 164,16},
             {392,12, 185,85, 1208,80, 1420,16},
             {410,79, 165,12, 1190,18, 1435,88},
-            {520,20, 703,83, 901,15, 1088,78}
+            {520,20, 703,83, 901,15, 1088,78},
+            {1060,12, 1206,86, 1348,13, 1474,86},
+            {490,76, 686,16, 914,17, 1110,77},
+            {685,88, 490,11, 872,10, 1088,13},
+            {991,75, 1211,12, 1412,82, 0,0}
         };
 
         internal static Surface Floor(int zone) => NightCatalog.Terrain[zone];
@@ -46,7 +50,8 @@ namespace Sillyeok
         internal static bool Contains(int zone,int x,int y) => x>=99 && x<=1501 &&
             y>=Back(zone,x) && y<=Front(zone,x);
 
-        static bool Row(NightState n) => n.Goal==StreetGoal.Sweep || n.Goal==StreetGoal.Meter || n.Goal==StreetGoal.Bell;
+        static bool Row(NightState n) => n.Goal==StreetGoal.Flip || n.Goal==StreetGoal.Darts ||
+            n.Goal==StreetGoal.Sweep || n.Goal==StreetGoal.Meter || n.Goal==StreetGoal.Bell;
         internal static bool Reversed(NightState n) => Row(n) && n.Zone%5>=3;
 
         internal static void Start(NightState n,int spot,out int x,out int y)
@@ -57,7 +62,8 @@ namespace Sillyeok
                 x=(right?477:188)+(front?56:0);
                 if(Reversed(n)) x=1600-x;
             }
-            else if(n.Goal==StreetGoal.Burst) x=(right?1352:248)+(front?49:-49);
+            else if(n.Goal==StreetGoal.Tug) x=130+(spot%2)*126+(right?278:0);
+            else if(n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling) x=(right?1352:248)+(front?49:-49);
             else x=(right?942:632)+(front?35:0);
             y=Ground(n.Zone,x,front?85:13);
         }
@@ -67,15 +73,19 @@ namespace Sillyeok
             int lane=n.Pack.Lane[id];
             int row;
             switch(n.Goal) {
-                case StreetGoal.Sweep: case StreetGoal.Meter: case StreetGoal.Bell: row=n.Zone%2; break;
+                case StreetGoal.Darts: row=9; break;
+                case StreetGoal.Flip: case StreetGoal.Sweep: case StreetGoal.Meter: case StreetGoal.Bell: row=n.Zone%2; break;
                 case StreetGoal.Waves: row=2; lane=id; break;
+                case StreetGoal.Tug: row=6; break;
+                case StreetGoal.Claw: row=7; break;
+                case StreetGoal.Bowling: row=8; lane=(id-(n.Setup&3)+4)%4; break;
                 case StreetGoal.Burst: row=5; break;
                 default: row=3+(n.Zone+n.Round)%2; break;
             }
             x=Formation[row,2*lane];
             int depth=Formation[row,2*lane+1];
             if(Reversed(n) || (n.Goal==StreetGoal.Waves && n.Zone%2==1)) x=1600-x;
-            if(n.Zone%4>=2) depth=100-depth;
+            if(n.Zone%4>=2 && row<6) depth=100-depth;
             y=Ground(n.Zone,x,depth);
         }
 

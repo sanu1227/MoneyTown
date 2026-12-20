@@ -17,7 +17,7 @@ namespace Sillyeok
 
         // Practice may specify an already public route sign. No online
         // command accepts a setup, an objective or a destination.
-        internal int TrialStreet=-1,TrialSign;
+        internal int TrialStreet=-1,TrialSign,TrialBooth;
         void BeginNight()
         {
             var s=State;
@@ -26,7 +26,9 @@ namespace Sillyeok
             SetRound(n.Boss?2:n.Round==0?0:1,draw==0?MarketRule.First:draw==1?MarketRule.Knot:MarketRule.Clinic);
             n.Arrive(luggage);
             n.Setup=luggage.Pick(1000000000);
-            if(n.Key==TrialStreet) n.Setup=NightDetour.Rehearse(n.Setup,TrialSign);
+            if(n.Key==TrialStreet) n.Setup=TrialBooth>0?
+                NightBooth.Rehearse(n.Setup,TrialBooth):NightDetour.Rehearse(n.Setup,TrialSign);
+            n.PostBooth();
             n.PostSign();
             s.Enemy=s.MaxEnemy=n.Health(s.Count);
             if(n.Round==0) { s.Team=s.MaxTeam; s.Charge=n.Wins=0; }

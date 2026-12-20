@@ -12,8 +12,9 @@ namespace Sillyeok
         // Position the cursor four ticks after a chosen contact, with all later changes hidden.
         public static float Inspect(int index,int count) => (index+(ReplayLead+4)/ReplaySpan)/count;
         public readonly Impact Hit;
-        public readonly int Start,Index,Team,Enemy,Charge;
+        public readonly int Start,Index,Team,Enemy,Charge,Prize;
         public readonly bool Recap,Finisher,Heavy;
+        readonly int direct;
         public readonly float Age;
         public int VisibleCount => Index<0?0:Index+(Landed?1:0);
 
@@ -40,7 +41,8 @@ namespace Sillyeok
         // Both live and rewound finishers reach the floor before their cut.
         // The short second flight uses the same gravity with less rebound speed.
         public const float ToFloor=5.6f,Restitution=.36f;
-        public bool Thrown => Finisher && Damaging && Landed;
+        public bool Lifted => Prize>=0 && Landed && Hit.To<0 && Prize==direct;
+        public bool Thrown => Finisher && Damaging && Landed && !Lifted;
         public float FloorAge => Motion-ToFloor;
         public float Air {
             get {
@@ -113,6 +115,12 @@ namespace Sillyeok
             } else Age=last<0?999:now-frame.Latest.At-Flight;
             Hit=Index<0?null:frame.Hits[Index];
             Finisher=final && last>=0 && Index==last && (frame.Enemy==0 || frame.Team==0);
+            // The crane holds a specific enemy. A splash can win the toy
+            // while the direct victim still gets the normal finishing throw.
+            var n=frame.Night;
+            Prize=Finisher && Age>=0 && n!=null && n.Goal==StreetGoal.Claw && n.SignScore==4?
+                n.PrizeAt(Hit.At):-1;
+            direct=Prize<0?-1:n.Pack.Trail[Index].To;
             Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Double || Hit.Order>=2 ||
                 Hit.Cause==Technique.Duet || Hit.Cause==Technique.Echo || Hit.Cause==Technique.Bite ||
                 -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));

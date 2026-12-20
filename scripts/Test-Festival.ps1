@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Hands','Recipes','Masks','Ribbons','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Hands','Recipes','Masks','Ribbons','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -40,7 +40,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0','0.30.0','0.31.0','0.32.0','0.33.0','0.34.0','0.35.0','0.36.0','0.37.0','0.38.0','0.39.0','0.40.0','0.41.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -121,9 +121,18 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     if(!(Test-FestivalPrevious $kind)) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
-        # The live costume log must still match. Only the side running 0.41
-        # can export the extra receipt. An older host cannot send one.
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Booths -isnot [bool] -or $night.Booths -or $night.Stalls -isnot [long] -or $night.Stalls -ne 0) {
+            throw "Unexpected booth rules in $kind"
+        }
+        [void]$night.Remove('Booths')
+        [void]$night.Remove('Stalls')
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.41\.0\s*$' -Quiet) {
+            if(!$night.Ribbons -or $night.Ties.Length -ne $Players) {throw "Lost ribbon rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
+        # The live costume log still matches. Only 0.41 and newer can
+        # export a settled receipt. An older host cannot send one.
         if($PreviousHost) {
             if($night.PaidMasks.Count) {throw "Unexpected settled masks from old host in $kind"}
         } elseif(($night.PaidMasks -isnot [array]) -or ($night.PaidMasks -join ',') -ne ($turn.MaskLog -join ',')) {
@@ -319,7 +328,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9]|30|31|32|33|34|35|36|37|38|39|40|41)\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -671,6 +680,13 @@ try {
         Write-Output $marker.Line
         return
     }
+    if ($Mode -eq 'Booths') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-booths','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BOOTHS_OK zones=30 variants=5 battles=150 writes=0 '
+        if(!$marker) {throw 'Missing booth coverage'}
+        Write-Output $marker.Line
+        return
+    }
     if ($Mode -eq 'Detours') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-detours','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DETOURS_OK zones=30 variants=5 battles=150 writes=0 '
@@ -931,6 +947,13 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Booths){throw 'Missing booth rules'}
+                $stalls=foreach($index in 0..5){
+                    $stall=($expeditionState.Stalls -shr (3*$index)) -band 7
+                    if($stall -gt 5 -or ($stall -and !($expeditionState.Visited -band (2 -shl (4*$index))))){throw "Impossible stall $index"}
+                    $stall
+                }
+                Write-Output "Matched all six second streets on $Players clients ($($stalls -join ','))."
                 if(!$expeditionState.Recipes) {throw 'Missing menu agreement'}
                 if(!$expeditionState.Masks) {throw 'Missing costume agreement'}
                 if(!$expeditionState.Ribbons -or $expeditionState.Ties.Length -ne $Players) {throw 'Missing ribbon agreement'}

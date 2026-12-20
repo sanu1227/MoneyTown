@@ -86,7 +86,8 @@ namespace Sillyeok
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
                 float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
                 float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
-                float x=px+side*(approach*246+leave*574)+(wave*33+side*impact*43)*drift;
+                float sway=n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?13:33;
+                float x=px+side*(approach*246+leave*574)+(wave*sway+side*impact*43)*drift;
                 float y=py+Mathf.Cos(phase*.56f)*10*drift;
                 float leap=Hop(approach)*48+Hop(leave)*62;
                 float tilt=side*(approach*19-leave*30)+(wave*3+impact*17*side)*drift;
@@ -98,9 +99,19 @@ namespace Sillyeok
                     size*=1-.65f*Smooth((age-3)/6);
                 }
                 float fade=beat.Finisher?Smooth((age-7)/6):Smooth((age-3)/5);
+                if(beat.Prize==i) {
+                    float pull=feedback==0?0:Smooth(beat.Motion/9f);
+                    // Lift even a defeated splash victim. Keep it under the
+                    // rail, separate from the other toys sliding off stage.
+                    leave=0;
+                    x=px+drift*wave*(8+13*pull);
+                    leap=Mathf.Max(0,y-size-322)*pull;
+                    tilt=drift*wave*9*pull;
+                    fade=Smooth((beat.Age-11)/3);
+                }
                 unitOpacity[i]=(1-fade)*(1-leave)*(1-approach*(swap?1:.62f));
                 cast[BossSlot+i]=new Figure {
-                    Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Burst?side<0:side>0,
+                    Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling?side<0:side>0,
                     Lift=leap+drift*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt,
                     Tint=impact>0 && beat.Age<1.5f && feedback>0?0xffa898:White
                 };
@@ -219,8 +230,9 @@ namespace Sillyeok
             if(hp>0 && n.Goal==StreetGoal.Burst)
                 ui.Oval(x,y,w*.92f,w*.19f,0xff6b28,4,fade);
             ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f);
-            if(hp<=0) return;
+            if(hp<=0 || beat.Prize==i) return;
             BandPatch(i,x,y-f.Lift,w,fade);
+            if(n.Booth!=0) BoothMarker(i,x,y-f.Lift,w,fade,beat);
             if(n.Detour!=0) DetourMarker(i,x,y-f.Lift,w,fade);
             if((n.Marks&(1<<i))!=0) {
                 StreetKey(x,y-f.Lift-w-25,1,fade);
@@ -242,7 +254,7 @@ namespace Sillyeok
         {
             var n=Trip;
             for(int i=0;i<n.Units;i++) {
-                if((visibleUnits&(1<<i))==0 || streetHP[i]<=0 || unitOpacity[i]<=0) continue;
+                if(beat.Prize==i || (visibleUnits&(1<<i))==0 || streetHP[i]<=0 || unitOpacity[i]<=0) continue;
                 float fade=unitOpacity[i];
                 int hp=streetHP[i],max=n.UnitHP(i);
                 string letter=UnitLetter(i);
@@ -285,6 +297,7 @@ namespace Sillyeok
         {
             BandBurst();
             if(beat.Hit!=null) PopBalloons(beat);
+            if(Trip.Booth!=0) BoothHit(beat);
             var p=Trip.Pack;
             if(beat.Hit!=null && beat.Landed && beat.Age<10) {
                 var c=p.Trail[beat.Index];

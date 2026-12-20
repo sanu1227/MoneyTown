@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'tickets', 'rules'].map(f =>
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, tieRibbon, dishAt
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, secretMenu, secretChances, tieRibbon, dishAt})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -449,10 +449,16 @@ for (const main of familyNames) for (const support of familyNames) if (main!==su
 assert.equal(combos.size,64);
 console.log('Turn checks · 10,000,000 base outcomes + 500,000 broadcast + 5,000,000 clause faces, 30 venues × 200 tickets, 12 rare, 12 black, 4 gold, 90 errands, 16 combos × 4 levels.');
 distinct(zones.map(z => z.goals.join('/')), 30);
-distinct(streetGoals.map(g => g[0]), 11);
+distinct(streetGoals.map(g => g[0]), 16);
 for (const zone of zones) {
-  const bins = [0,0,0,0,0,0];
+  const bins = [0,0,0,0,0,0], booths=[0,0,0,0,0,0];
   for (let face = 1; face <= 100; face++) {
+    const booth=detourAt(zone, face, true);
+    assert.equal(booth.goal[0],booth.sign ? streetGoals[10+booth.sign][0] : zone.goals[1]);
+    assert.equal(booth.sign,Math.max(0,Math.floor((face-1)/10)-4));
+    assert.ok(booth.range[0] <= face && face <= booth.range[1]);
+    if(booth.sign) assert.ok(booth.banner && booth.goal[1] && booth.goal[2]);
+    booths[booth.sign]++;
     const card = detourAt(zone, face);
     assert.equal(card.goal[0], card.sign ? streetGoals[5+card.sign][0] : zone.goals[2]);
     assert.ok(card.range[0] <= face && face <= card.range[1]);
@@ -460,7 +466,25 @@ for (const zone of zones) {
     bins[card.sign]++;
   }
   assert.deepEqual(bins, [50,15,15,10,9,1]);
+  assert.deepEqual(booths, [50,10,10,10,10,10]);
 }
+for(const face of [-1,0,100.5,101,NaN]) assert.throws(() => detourAt(zones[0], face, true));
+for(let sign=1;sign<=5;sign++) {
+  assert.ok(boothScene(sign).length>=3);
+  assert.ok(boothScene(sign).every(([score,caption])=>score && caption));
+}
+for(let start=0;start<=6;start++) {
+  let score=start, direction=1;
+  for(let hit=0;hit<=256;hit++) {
+    assert.equal(dartScore(start,hit),score);
+    if(score===0) direction=1;
+    if(score===7) direction=-1;
+    score+=direction;
+  }
+}
+assert.equal(dartScore(6,4),4);
+for(const [start,damage] of [[-1,1],[7,1],[1,1.5],[1,-1]]) assert.throws(()=>dartScore(start,damage));
+console.log('놀이 부스와 샛길 · 30구역 × 2길 × 100칸, 다트 점수 1,799건 확인');
 for(const face of [-1,0,100.5,101,NaN]) assert.throws(() => detourAt(zones[0], face));
 distinct(streetFloors.map(f => f[0]), 6);
 for (const [id] of streetFloors) assert.ok(zones.some(z => z.floor === id));

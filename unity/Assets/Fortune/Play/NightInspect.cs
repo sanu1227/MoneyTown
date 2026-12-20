@@ -173,14 +173,14 @@ namespace Sillyeok
                 Paper(x,213,480,495,current?Sun:Milk,9);
                 ui.Words((i+1)+"    "+C.StreetNames[goal],x+22,225,287,58,27,Ink,Left);
                 ui.Badge(x+316,234,137,42,win==1?DeepSea:win==0?Berry:Indigo,8);
-                ui.Words(n.Detour!=0 && i<2?"준비 완료":win==1?"통과":win==0?"실패":current?"지금":game.Phase==Phase.Result?"미도전":"다음",x+318,232,133,45,21);
+                ui.Words(n.SingleStreet && i<n.Round?"준비 완료":n.SingleStreet && i>n.Round?"연습 제외":win==1?"통과":win==0?"실패":current?"지금":game.Phase==Phase.Result?"미도전":"다음",x+318,232,133,45,21);
                 RoadPreview(stage,x+16,294,448,189,(StreetGoal)goal);
                 ui.Words(C.Orders[goal],x+21,488,438,66,23,Ink);
                 Dashes(x+32,557,414,Indigo);
                 ui.Words("고유기 예시   ·   "+C.Stage[stage],x+23,566,434,42,21,Berry);
                 ui.Words(C.StageRule[stage],x+28,608,424,81,21,Indigo);
             }
-            ui.Words(RoadNote+(n.Detour!=0?"     /     첫 두 길을 통과한 상태로 시작해. 기록은 남지 않아.":"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아."),
+            ui.Words(RoadNote+(n.Booth!=0?"     /     첫길을 통과한 상태로 부스 한 경기만 연습해. 기록은 남지 않아.":n.Detour!=0?"     /     첫 두 길을 통과한 상태로 시작해. 기록은 남지 않아.":"     /     팀 체력은 세 길에서 이어져. 연습 결과는 수첩에 남지 않아."),
                 66,731,1467,81,25,Aqua);
         }
 
