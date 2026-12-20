@@ -79,7 +79,10 @@ namespace Sillyeok
                 if(n.NewReward) nightSlot=DropSlot(n.Key);
             }
             if(nightTask!=null && nightTask.IsCompleted) {
-                if(nightTask.Status==TaskStatus.RanToCompletion) prediction=nightTask.Result;
+                if(nightTask.Status==TaskStatus.RanToCompletion) {
+                    prediction=nightTask.Result;
+                    if(game.Phase==Phase.Draw && game.Turn!=null && !n.IsRehearsal) stopEstimates[n.Key]=prediction;
+                }
                 else Debug.LogWarning("원정 승률을 계산할 수 없어요.");
                 nightTask=null;
             }

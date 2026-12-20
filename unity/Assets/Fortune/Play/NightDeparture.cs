@@ -60,10 +60,16 @@ namespace Sillyeok
             ui.Box(79,78,640,71,Ink,15);
             ui.Words(waiverTour?"약관 체험   /   근무 기록 제외":specialShow?"특집 방송   /   근무 기록 제외":"파도랜드   /   막차 승차권",112,79,450,68,27,Sun,Left);
             ui.Words("근무 "+Notes.Shifts+"칸",493,79,193,68,21,Aqua,Right);
-            ui.Words("막차 원정",106,157,575,122,91,Ink,Left);
+            ui.Words("막차 원정",106,157,343,122,81,Ink,Left);
+            var timing=new ShiftSurvey(ChosenTour,4,shiftLevel);
+            ui.Box(459,166,225,114,Indigo,9);
+            ui.Words("4인 평균   ·   기본 속도",465,169,211,35,19,Milk);
+            SurveyClock(500,222,1.15f,Aqua);
+            ui.Words(SurveyTime(timing.Seconds),523,201,144,43,28,Aqua,Left);
+            ui.Words("입력 대기 제외",465,240,211,35,19,Milk);
             ui.Words(waiverTour?"보스 6명   ·   깨알 약관 6장":specialShow?"방송 사고 6종씩   ·   일반전 6회, 보스전 6회":"혼자 또는 친구와   ·   여섯 구역",112,285,573,52,26,Berry,Left);
             Dashes(101,352,592,Ink);
-            ui.Words(waiverTour?"보스마다 약관 한 장에 서명해.":specialShow?"첫 길과 보스전 첫 턴에 방송이 켜져.":"한 장씩 고르면 다 같이 출발!",108,371,577,58,29,Ink,Left);
+            ui.Words(waiverTour?"보스마다 약관 한 장에 서명해.":specialShow?"첫 길과 보스전 첫 턴에 방송이 켜져.":"카드를 한 장씩 고르면 다 같이 출발!",108,371,577,58,29,Ink,Left);
             ui.Words(waiverTour?"적이 대신 퇴근할 수도, 우릴 해고할 수도 있어.\n한 번 뽑은 약관은 빼고 나머지 중에서 뽑아.":specialShow?"6종을 첫 길에서 한 번씩, 보스전에서 한 번씩!\n특집에서는 수첩에 기록이나 보상이 남지 않아.":"누구를 때릴지는 운에 맡겨. 체력은 다 같이 써.\n보스를 이겨 표를 모으면 막차를 잡기 쉬워져.",109,436,565,89,24,Indigo,Left);
             Button("nightInvite","친구랑 출발하기",104,552,331,77,Sun,29);
             Button("nightSolo","혼자 원정",443,552,229,77,Aqua,28);

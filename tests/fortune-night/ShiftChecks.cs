@@ -5,8 +5,40 @@ using Sillyeok;
 
 internal static partial class NightChecks
 {
+    static void CheckSurvey()
+    {
+        foreach(SurveyRoute route in Enum.GetValues<SurveyRoute>()) for(int seats=2;seats<=4;seats++) {
+            int last=ShiftSurvey.Trials;
+            foreach(int level in Shift.Order) {
+                var cell=new ShiftSurvey(route,seats,level);
+                Check(cell.Wins>0 && cell.Wins<ShiftSurvey.Trials &&
+                    cell.Seconds>30 && cell.Seconds<2000,"invalid survey cell");
+                if(route!=SurveyRoute.Contract) Check(cell.Wins<last,"shift trend "+route);
+                last=cell.Wins;
+            }
+        }
+        Check(new ShiftSurvey(SurveyRoute.Quick,2,0).Seconds==88 &&
+            new ShiftSurvey(SurveyRoute.Regular,4,0).Seconds==1055 &&
+            new ShiftSurvey(SurveyRoute.Broadcast,4,0).Wins==5921 &&
+            new ShiftSurvey(SurveyRoute.Contract,3,0).Wins==5191,"survey row and column order");
+        foreach(var bad in new[] {(-1,2,0),(4,2,0),(0,1,0),(0,5,0),(0,2,-1),(0,2,6)}) {
+            try { _=new ShiftSurvey((SurveyRoute)bad.Item1,bad.Item2,bad.Item3); }
+            catch(ArgumentOutOfRangeException) { continue; }
+            throw new Exception("survey accepted "+bad);
+        }
+    }
+
+    static void VerifySurvey()
+    {
+        CheckSurvey();
+        Shifts(ShiftSurvey.Trials,verify:true);
+        Shifts(ShiftSurvey.Trials,party:true,verify:true);
+        Shifts(ShiftSurvey.Trials,waiver:true,verify:true);
+        Console.WriteLine("Shift survey OK. 72 cells, "+ShiftSurvey.Trials+" runs each.");
+    }
+
     // Common seeds within a party size reduce the variance of the difference.
-    static void Shifts(int runs,bool party=false,bool waiver=false)
+    static void Shifts(int runs,bool party=false,bool waiver=false,bool verify=false)
     {
         if(runs<1 || runs>1000000) throw new ArgumentOutOfRangeException(nameof(runs));
         int width=Shift.Count;
@@ -55,6 +87,13 @@ internal static partial class NightChecks
                 if(s.Turn.SpecialCount!=0) rare++;
                 turns+=s.Turn.Draws;
                 elapsed+=s.Now;
+            }
+            if(verify) {
+                var route=waiver?SurveyRoute.Contract:party?SurveyRoute.Broadcast:night?SurveyRoute.Regular:SurveyRoute.Quick;
+                var cell=new ShiftSurvey(route,count,level);
+                int tenths=(int)Math.Round((double)elapsed*10/Frame.Rate/runs);
+                Check(won==cell.Wins && tenths==cell.Tenths,
+                    $"survey mismatch {route} {count}p {level} wins {won}/{cell.Wins}, tenths {tenths}/{cell.Tenths}");
             }
             wins[i]=100.0*won/runs;
             string progress=night?$" streets {100.0*sweeps/streets:F2}% passes {(double)bosses/runs:F2}":"";

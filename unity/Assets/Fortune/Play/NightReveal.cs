@@ -16,11 +16,17 @@ namespace Sillyeok
         string WinGuess(bool home=false)
         {
             if(prediction.Battles==0) return nightTask==null?"—":"…";
-            int wins=home?prediction.Escapes:prediction.Wins;
-            int trials=home?prediction.Trials:prediction.Battles;
+            return ForecastText(prediction,home);
+        }
+
+        static string ForecastText(Match.NightOdds.Result sample,bool home=false)
+        {
+            int wins=home?sample.Escapes:sample.Wins;
+            int trials=home?sample.Trials:sample.Battles;
+            if(trials==0) return "—";
             if(wins==trials) return "약 100%";
             if(wins==0) return "약 0%";
-            int percent=home?prediction.HomePercent:prediction.WinPercent;
+            int percent=home?sample.HomePercent:sample.WinPercent;
             return percent>=100?"99%+":percent<=0?"1% 미만":percent+"%";
         }
         static string FamilyOdds(int weight) => (weight*100f/70).ToString("0.##")+"%";
@@ -223,19 +229,38 @@ namespace Sillyeok
             var k=n.Kits[me];
             int per=game.Count+1;
             Paper(444,394,1111,346,Milk);
-            ui.Words("표적은 매번 다시 뽑아",485,414,530,55,30,Ink,Left);
+            ui.Words("표적은 매번 다시 뽑아",485,401,401,55,30,Ink,Left);
             ui.Words((n.Boss?"기술의 ‘한 명’은 우리 "+game.Count+"명과 상대 중 한 명. 각각 1/"+per+"이야.\n‘한쪽’은 아군 50%, 상대 50%. 아군이면 다시 "+game.Count+"명 중에 뽑아.":
                 "‘한 명’은 팀원 각자와 적 무리가 1/"+per+"씩이야. ‘한쪽’은 아군과 적이 반반이야.\n적을 맞히면 나온 적 중 한 마리를 뽑아. 첫 타는 마리당 "+(ActionOdds.ForTeam(game.Rule).Attack*10f/n.Front).ToString("0.#")+"%야."),
-                485,473,1018,80,23,Indigo,Left);
+                485,453,1018,77,23,Indigo,Left);
             string note=n.Final?"급출발  ·  아군 피해 "+Shift.Incoming(game.Turn?.Level??0,game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):
                 game.Rule==MarketRule.Clinic?"사탕 두 배   ·   양쪽 첫 타의 회복량이 두 배야.":
                 "기질 "+C.Family[k.Main]+" 50%    ·    보조 "+C.Family[k.Support]+" 30%    ·    다른 계열은 각각 약 1.43%";
-            ui.Words(note,485,562,1015,49,24,Berry,Left);
-            Dashes(485,620,1003,Ink);
-            ui.Words("공개된 직원증과 체력으로 이번 경기 "+Match.NightOdds.Samples+
-                (n.LastFight?"":"회, "+(n.IsStreetTrial?"세 길 통과까지 ":"귀가까지 ")+Match.NightOdds.Runs)+
-                "회 모의 진행해.\n표본에 따른 추정치라서 지금 보이는 숫자와 실제 결과는 다를 수 있어.",
-                485,636,1008,79,22,DeepSea,Left);
+            ui.Words(note,485,534,1015,49,24,Berry,Left);
+            ui.Words("현재 장비와 체력으로 미리 돌려 본 결과야.",881,404,628,51,21,DeepSea,Right);
+            ForecastPanel(false,470);
+            ForecastPanel(true,998);
+        }
+
+        void ForecastPanel(bool home,float x)
+        {
+            int color=home?Aqua:Sun;
+            ui.Box(x,594,513,123,Indigo,8);
+            if(home && Trip.LastFight) {
+                ui.Words(Trip.IsRehearsal?"연습 마지막 경기":"막차 탑승구",x+25,600,458,53,29,Aqua,Left);
+                ui.Words(Trip.IsRehearsal?"이 경기를 마치면 연습이 끝나.":"이번 경기를 이기면 다 같이 퇴근해!",x+26,654,464,44,22,White,Left);
+                return;
+            }
+            int total=home?prediction.Trials:prediction.Battles;
+            int wins=home?prediction.Escapes:prediction.Wins;
+            string title=home?Trip.IsStreetTrial?"세 길 통과":"최종 귀가":"이번 경기";
+            string tally=total>0?total+"판 중 "+wins+(home?Trip.IsStreetTrial?"회 통과":"회 귀가":"승"):
+                nightTask==null?"계산을 마치지 못했어.":"모의전 진행 중…";
+            ui.Words(title,x+23,599,264,42,24,Milk,Left);
+            ui.Words(tally,x+23,640,302,45,26,White,Left);
+            ui.Words(WinGuess(home),x+312,605,177,75,42,color,Right);
+            ui.Box(x+24,691,461,8,Milk,2,.25f);
+            if(wins>0 && total>0) ui.Box(x+24,691,Mathf.Max(2,461f*wins/total),8,color,1);
         }
 
         void GiftWishes()

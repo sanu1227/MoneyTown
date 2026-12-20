@@ -6,6 +6,38 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        void CheckSurveyText()
+        {
+            CheckThat(CanSurvey && shiftOpen,"survey visible");
+            var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
+            foreach(int level in Shift.Order) {
+                var cell=new ShiftSurvey(SurveyMode,SurveySeats,level);
+                string rate=(cell.Wins*.01).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"%";
+                string time=cell.Seconds<60?cell.Seconds+"초":cell.Seconds/60+"분 "+(cell.Seconds%60).ToString("00")+"초";
+                foreach(string expected in new[]{rate,time}) {
+                    var label=System.Array.Find(labels,c=>c.isActiveAndEnabled && c.text==expected);
+                    CheckThat(label!=null && label.cachedTextGenerator.lineCount==1 &&
+                        label.cachedTextGenerator.fontSizeUsedForBestFit>=20,"visible survey value "+expected);
+                }
+            }
+        }
+
+        IEnumerator CheckSurveyCards()
+        {
+            var end=new WaitForEndOfFrame();
+            int before=CurrentShift;
+            for(int mode=0;mode<2;mode++) {
+                for(int seats=2;seats<=4;seats++) {
+                    Select("shiftParty"+seats); yield return end;
+                    CheckThat(SurveySeats==seats && (int)SurveyMode==mode &&
+                        CurrentShift==before && !nightMode && !network,"preview only "+mode+" / "+seats);
+                    CheckSurveyText();
+                    Shot("survey-"+mode+"-"+seats);
+                }
+                Select("shiftRoute"); yield return end;
+            }
+        }
+
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
@@ -19,6 +51,7 @@ namespace Sillyeok
             Select("shiftMenu"); yield return end;
             CheckThat(shiftOpen && !HomeNumber(k=>true),"no shortcuts under difficulty");
             Shot("levels");
+            yield return CheckSurveyCards();
             Select("shift0"); yield return end;
             for(int bank=0;bank<2;bank++) {
                 for(int key=0;key<3;key++) {
@@ -37,12 +70,33 @@ namespace Sillyeok
                             Shot("draft"+i);
                         }
                         feedback=2;
+                        int crew=selected;
+                        Select("shiftMenu"); yield return end;
+                        CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Quick,"solo sample");
+                        for(int i=0;i<options.Count;i++) MoveChoice(1);
+                        CheckThat(selected==crew && focus==2,"no switching employees behind the survey");
+                        Select("shiftMenu"); yield return end;
+                        MoveChoice(-1); yield return end;
+                        CheckThat(crew==3 && selected==2,"employee arrows after closing");
+                        Select("hero3"); yield return end;
                     }
                     if(key==1 && bank==0) {
                         Shot("connect");
+                        Select("shiftMenu"); yield return end;
+                        CheckThat(SurveySeats==2 && SurveyMode==SurveyRoute.Quick,"pre-room sample");
+                        Select("shiftMenu"); yield return end;
                         Select("nightSwitch"); yield return end;
                         CheckThat(nightMode,"connect can select expedition");
                         Shot("invite");
+                        Select("shiftMenu"); yield return end;
+                        Select("shiftBroadcast"); yield return end;
+                        Select("shiftMenu"); yield return end;
+                        CheckThat(ShowEnabled && ChosenTour==SurveyRoute.Broadcast && TravelRange(true)=="약 8~11분",
+                            "broadcast invitation duration");
+                        Shot("invite-show");
+                        Select("shiftMenu"); yield return end;
+                        Select("shiftBroadcast"); yield return end;
+                        Select("shiftMenu"); yield return end;
                         Select("code"); yield return end;
                         code="ABCD23";
                         yield return end;
@@ -72,9 +126,28 @@ namespace Sillyeok
             }
             Select("nightHome"); yield return end;
             Shot("departure");
+            CheckThat(TravelRange(true)=="약 12~18분" && TravelRange(false)=="약 1~2분","default tour times");
+            Select("shiftMenu"); yield return end;
+            CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Regular,"night default");
+            Select("shiftBroadcast"); yield return end;
+            CheckThat(SurveyMode==SurveyRoute.Broadcast && ShowEnabled && !WaiverOn,"broadcast stats");
+            CheckSurveyText();
+            Shot("survey-show");
+            Select("shiftWaiver"); yield return end;
+            CheckThat(SurveyMode==SurveyRoute.Contract && WaiverOn && !ShowEnabled,"contract stats");
+            CheckSurveyText();
+            Shot("survey-waiver");
+            Select("shiftWaiver"); yield return end;
+            Select("shiftMenu"); yield return end;
             Select("nightSolo"); yield return end;
             CheckThat(page==Page.Draft && nightMode,"expedition draft");
             Shot("nightDraft");
+            bossTrial=true;
+            Select("shiftMenu"); yield return end;
+            CheckThat(!CanSurvey && !options.Exists(c=>c.Id=="shiftParty4"),"no guide rates for practice");
+            Shot("survey-practice");
+            Select("shiftMenu"); yield return end;
+            bossTrial=false;
             Select("back"); yield return end;
             Select("nightLeave"); yield return end;
             CheckThat(page==Page.Home && !nightMode && !network && game==null,"back to poster");

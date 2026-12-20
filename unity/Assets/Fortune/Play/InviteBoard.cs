@@ -15,7 +15,7 @@ namespace Sillyeok
             HostTicket(111,false);
             HostTicket(426,true);
             ShiftButton(431,296,297,58);
-            ui.Words("방을 만들면 코드가 나와. 방장이 나가면 방이 닫혀.",113,505,613,52,22,Milk,Left);
+            ui.Words("기본 속도  ·  입력 대기 제외    /    방장이 나가면 방이 닫혀.",113,505,613,52,22,Milk,Left);
 
             ui.Words("코드로 참가",856,292,362,62,35,Aqua,Left);
             InviteField();
@@ -41,8 +41,10 @@ namespace Sillyeok
             int fill=chosen?Sun:hot?Aqua:Indigo,ink=chosen || hot?Ink:White;
             ui.Box(x,y,302,123,fill,8);
             if(chosen) ui.Box(x+8,y+9,6,105,Ink,1);
-            ui.Words(tour?"막차 원정":"빠른 한판",x+24,y+18,159,44,27,ink,Left);
-            ui.Words(tour?"여섯 구역":"세 경기",x+25,y+62,148,39,21,chosen || hot?Indigo:Slate,Left);
+            string title=!tour?"빠른 한판":waiverTour?"약관 체험":specialShow?"특집 방송":"막차 원정";
+            ui.Words(title,x+24,y+5,159,44,27,ink,Left);
+            ui.Words(tour?"여섯 구역":"세 경기",x+25,y+44,148,34,21,chosen || hot?Indigo:Slate,Left);
+            ui.Words(TravelRange(tour),x+25,y+77,146,36,23,chosen || hot?Ink:Aqua,Left);
             float jump=chosen && feedback==2?3*Mathf.Sin(Clock*3):0;
             if(tour) ui.Art("Coach",-1,x+166,y+15-jump,125,94,false,chosen || hot?1:.75f,-3);
             else ui.Crew(0,2,x+233,y+115,114,true,jump,0,White,chosen || hot?1:.75f);

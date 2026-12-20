@@ -325,6 +325,17 @@ namespace Sillyeok
             return false;
         }
 
+        void MoveChoice(int step)
+        {
+            focusMouse=false;
+            for(int i=0;i<options.Count;i++) {
+                focus=(focus+step+options.Count)%options.Count;
+                if(options[focus].Active) break;
+            }
+            if(page==Page.Draft && !shiftOpen && !menu && focus<4 && options[focus].Id=="hero"+focus) PickCrew(focus);
+            Tone(0);
+        }
+
         bool Navigate(Vector2 pos,bool typing)
         {
             if(!typing && options.Count>0) {
@@ -332,15 +343,7 @@ namespace Sillyeok
                 bool choosing=menu || !InFight || OnNight && ReadingNight || SampleFinished || ComicOpen;
                 if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
                 if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
-                if(step!=0) {
-                    focusMouse=false;
-                    for(int i=0;i<options.Count;i++) {
-                        focus=(focus+step+options.Count)%options.Count;
-                        if(options[focus].Active) break;
-                    }
-                    if(page==Page.Draft && focus<4) PickCrew(focus);
-                    Tone(0);
-                }
+                if(step!=0) MoveChoice(step);
                 if((Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0)) && focus<options.Count) {
                     var o=options[focus];
                     if(o.Active) { Confirm(o.Id); return true; }

@@ -71,6 +71,10 @@ namespace Sillyeok
             CheckThat(pool==31 && prediction.Battles==Match.NightOdds.Samples &&
                 prediction.Wins==prediction.Escapes,"all trial bosses and one forecast");
             Shot("trial");
+            Select("nightMore"); yield return end;
+            CheckForecastPanels();
+            Shot("estimate-practice");
+            Select("nightMore"); yield return end;
             Select("nightSeat"+((me+1)%4)); yield return end;
             CheckThat(nightSheet && nightSeat!=me && !Array.Exists(Trip.Kits[nightSeat].Items,v=>v<0),"all trial slots");
             Shot("trial-build");
@@ -404,6 +408,24 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count+" receipt="+receipt);
         }
 
+        void CheckForecastPanels()
+        {
+            CheckThat(nightMore && prediction.Battles==2048 && prediction.Trials==(Trip.LastFight?2048:192),
+                "two sample sizes "+Trip.Key);
+            string row="2048판 중 "+prediction.Wins+"승";
+            string next=Trip.LastFight?Trip.IsRehearsal?"연습 마지막 경기":"막차 탑승구":
+                "192판 중 "+prediction.Escapes+(Trip.IsStreetTrial?"회 통과":"회 귀가");
+            var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
+            foreach(string value in new[]{row,next}) {
+                var label=Array.Find(labels,c=>c.isActiveAndEnabled && c.text==value);
+                CheckThat(label!=null && label.cachedTextGenerator.lineCount==1 &&
+                    label.cachedTextGenerator.fontSizeUsedForBestFit>=22,"readable estimate "+value);
+            }
+            if(Trip.LastFight) CheckThat(prediction.Wins==prediction.Escapes &&
+                !Array.Exists(labels,c=>c.isActiveAndEnabled && c.text.StartsWith("192판 중 ")),
+                "only one remaining fight");
+        }
+
         void CheckExpeditionOdds()
         {
             var chances=ActionOdds.ForTeam(game.Rule);
@@ -456,6 +478,10 @@ namespace Sillyeok
                 if(i==0) {
                     string trialBeforePreview=Trip.Id;
                     Shot("road-roll");
+                    Select("nightMore"); yield return end;
+                    CheckForecastPanels();
+                    Shot("estimate-street");
+                    Select("nightMore"); yield return end;
                     Select("nightSpeciesNext"); yield return end;
                     CheckThat(streetInfo==1 && Trip.Id==trialBeforePreview && Trip.Round==0,"skill preview");
                     Select("nightSpecies2"); yield return end;
@@ -621,6 +647,7 @@ namespace Sillyeok
                     Select("readMore"); yield return end;
                     CheckThat(studyOdds,"pause draw");
                     Select("nightMore"); yield return end;
+                    CheckForecastPanels();
                     Shot("odds");
                     Select("nightMore"); yield return end;
                     Select("nightSeat"+((me+1)%4)); yield return end;
@@ -657,12 +684,19 @@ namespace Sillyeok
                     Select("nightClose"); yield return end;
                 }
                 if(n.NewReward && step!=0) Shot("drop"+step);
+                if(n.Boss) {
+                    Select("nightMore"); yield return end;
+                    CheckForecastPanels();
+                    if(step==3 || step==23) Shot("estimate-"+step);
+                    Select("nightMore"); yield return end;
+                }
                 if(!n.Boss && n.Round>0) {
                     for(int t=0;t<26;t++) StepPractice(local);
                     yield return end;
                     Shot("approach"+step);
                     if(step==1) {
                         Select("nightMore"); yield return end;
+                        CheckForecastPanels();
                         Shot("mob-odds");
                         Select("nightMore"); yield return end;
                     }
@@ -801,6 +835,7 @@ namespace Sillyeok
             Select("nightRoute"); yield return end;
             CheckThat(nightSheet && nightTab==1,"open finished route");
             Shot("route-result");
+            yield return CheckRatedStops();
             Select("nightClose"); yield return end;
             Select("nightCarry"); yield return end;
             CheckThat(nightSheet && nightTab==7 && Trip.Cases.Length==5 && Trip.OpenedCases>0,"complete delivery log");
@@ -1160,6 +1195,11 @@ namespace Sillyeok
                     Select("nightClose"); yield return end;
                 }
                 Shot("end");
+                if(Trip.Finishes!=null && Trip.Finishes.Length==Trip.Played) {
+                    Select("nightRoute"); yield return end;
+                    yield return CheckRatedStops();
+                    Select("nightClose"); yield return end;
+                }
                 CheckThat(game.Turn.CutCount==4 && game.Turn.Level==onlineLevel,"shared ending");
                 Select("turnCut"); yield return end;
                 CheckThat(ComicOpen,"end comic");
@@ -1178,6 +1218,8 @@ namespace Sillyeok
                     "night room rematch and delivery");
                 for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
                 while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }
+                for(int past=1;past<24;past++) CheckThat(stopEstimates[past].Battles==0 && !HasStop(past),
+                    "rematch clears estimates and hits "+past);
                 odds.Append(" next="+string.Join(".",Trip.Zones)+" "+prediction.Wins+"/"+prediction.Escapes);
                 Shot("rematch");
             }

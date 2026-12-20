@@ -131,6 +131,25 @@ namespace Sillyeok
                 CheckThat(options.Exists(c=>c.Id=="pick1" && c.Active) &&
                     options.Exists(c=>c.Id=="pick3" && c.Active),"two free passes");
                 Shot("lobby-pair");
+                Select("shiftMenu"); yield return end;
+                CheckThat(!CanSurvey && !ShiftOwner && options[focus].Id=="shiftMenu",
+                    "no modern rates in old room");
+                Shot("survey-old");
+                Select("shiftMenu"); yield return end;
+                room.NewRules=room.GoldRules=room.TandemRules=room.BandRules=room.ClauseRules=room.SignalRules=true;
+                room.Pace=2;
+                me=1;
+                Select("shiftMenu"); yield return end;
+                CheckThat(CanSurvey && !ShiftOwner && SurveySeats==2 && options[focus].Id=="shiftMenu" &&
+                    !options.Exists(c=>c.Active && c.Id!="shiftMenu"),"guest only sees this room");
+                CheckSurveyText();
+                Shot("survey-pair");
+                room.Seats=seats;
+                yield return end;
+                CheckThat(SurveySeats==4 && CurrentShift==0 && !SurveyAction("shiftParty3"),"follow roster");
+                CheckSurveyText();
+                Select("shiftMenu"); yield return end;
+                me=0;
                 room.Expedition=false;
                 room.Seats=seats;
             }
