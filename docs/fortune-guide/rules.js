@@ -64,6 +64,10 @@ function ticketAt(zone, number) {
     number, kind: categories[8], title: '6가지 중 하나', rate: 0.0000006, color: 9,
     rule: '197번 500만 장 중 딱 6장. 약관 체험을 켜면 각 보스전의 첫 턴에 한 장씩 서명해.'
   };
+  if (number >= 185 && number <= 190) return {
+    number, kind: categories[10], title: turnTickets.masks.groups[number - 185], rate: 0.5, color: 11,
+    rule: '탈 다섯 개 중 한 개를 첫 직원에게 씌워. 한 종류가 나올 확률은 매 턴 0.1%야.'
+  };
   if (number >= 191 && number <= 196) return {
     number, kind: categories[9], title: turnTickets.visitors.people[number - 191], rate: 0.5, color: 10,
     rule: '이 손님의 주문 네 가지 중 하나가 나와. 아래에서 결과별 확률과 한 턴 효과를 비교해 봐.'
@@ -72,8 +76,18 @@ function ticketAt(zone, number) {
 }
 
 function ordinary(number) {
-  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 70.4999534,
+  return { number, kind: turnTickets.categories[0], title: '평소대로', rate: 67.4999534,
     rule: '추가 사건 없이 각자 행동해. 보스전에는 부업 도장도 여기서 써.', color: 5 };
+}
+
+function maskStub(index) {
+  const m = turnTickets.masks;
+  if (!Number.isInteger(index) || index < 0 || index >= m.names.length * 5) throw new RangeError('costume');
+  const suit = Math.floor(index / 5), fit = index % 5, tag = m.tags[m.props[suit]];
+  return { number: 185 + Math.floor(suit / 5), suffix: String.fromCharCode(65 + suit % 5) + (fit + 1),
+    kind: m.names[suit], title: m.modes[fit], color: 11, rate: m.weights[fit] / 100000,
+    rule: (fit < 3 ? m.skills[suit] + ' · ' + m.rules[suit] + ' / ' : '') + m.effects[fit] + ' · 전투가 이어지면 ' + tag,
+    given: m.weights[fit] / 100, suit, fit, quip: m.lines[suit] };
 }
 
 function visitorStub(index) {
@@ -141,6 +155,16 @@ function waiverSchedule(rng = Math.random) {
 function drawTicket(zone, slot) {
   if (!Number.isInteger(slot) || slot < 0 || slot >= 1000000000) throw new RangeError('wheel');
   const ticket = ticketAt(zone, 1 + slot % 200);
+  if (ticket.color === 11) {
+    const inner = Math.floor(slot / 200) % 50000;
+    const suit = 5 * (ticket.number - 185) + inner % 5;
+    let face = Math.floor(inner / 5);
+    for (const [i, weight] of turnTickets.masks.weights.entries()) {
+      if (face < weight) return maskStub(5 * suit + i);
+      face -= weight;
+    }
+    throw new RangeError('costume weight');
+  }
   if (ticket.color === 10) {
     let face = Math.floor(slot / 200) % 100;
     for (const [i, weight] of turnTickets.visitors.weights.entries()) {
@@ -169,21 +193,21 @@ function drawTicket(zone, slot) {
   throw new RangeError('black ticket weight');
 }
 
-// 0.35.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
+// 0.39.0 · NightChecks --shifts, --special, --waiver 10000. Quick, regular, special, waiver × 2/3/4 seats,
 // columns in Shift.Order. Counts from whole runs, not a win forecast.
 const measuredWins = [
   [8049, 7239, 6073, 4813, 2651, 658],
   [8082, 6868, 5864, 4761, 2878, 886],
   [7873, 6481, 5636, 4761, 3146, 1151],
-  [8379, 7354, 6127, 4883, 2846, 1042],
-  [8276, 6922, 5870, 4848, 2931, 1119],
-  [7612, 6613, 5711, 4776, 3221, 1240],
-  [6148, 5879, 5582, 5327, 5043, 4785],
-  [6148, 5828, 5618, 5499, 5282, 5074],
-  [6542, 6146, 5923, 5671, 5443, 5307],
-  [5288, 5270, 5147, 5190, 5130, 5043],
-  [5333, 5211, 5169, 5092, 5138, 5126],
-  [5541, 5287, 5194, 5213, 5136, 5063]
+  [8364, 7431, 6225, 4871, 2952, 1149],
+  [8441, 7029, 5958, 4890, 3068, 1135],
+  [7637, 6690, 5781, 4829, 3196, 1299],
+  [6169, 5880, 5619, 5298, 5049, 4732],
+  [6165, 5846, 5634, 5472, 5254, 5074],
+  [6553, 6176, 5882, 5725, 5449, 5294],
+  [5310, 5226, 5186, 5202, 5125, 5085],
+  [5289, 5207, 5185, 5097, 5166, 5099],
+  [5467, 5295, 5184, 5190, 5161, 5101]
 ];
 
 // A fresh setup belongs only to this illustration. A match keeps its box roll

@@ -89,6 +89,12 @@ const mix=logic('NightMix'), gearTalk=logic('../Play/MixInk');
 const traffic = logic('NightRoad'), roadStory=logic('../Play/RoadShow');
 const bands = logic('NightBand'), pack = logic('NightPack');
 const clause = logic('ClauseTicket');
+const masks = logic('MaskTicket');
+assert.match(masks,/Envelope=185, Groups=6, PerGroup=5, Suits=Groups\*PerGroup, Fits=5/);
+assert.match(masks,/Faces=10000, First=VisitorTicket.Last\+1/);
+const propId = masks.match(/enum Prop \{([^}]+)\}/)[1].split(',').map(v=>v.trim());
+const props = [...masks.match(/Prop\[\] Props=\{([^}]+)\}/)[1].matchAll(/Prop\.(\w+)/g)].map(m=>propId.indexOf(m[1]));
+assert(props.length===30 && props.every(n=>n>=0));
 const visitors = logic('VisitorTicket');
 assert.match(visitors,/Envelope=191, Guests=6, Cases=4, Faces=100/);
 const detours = logic('NightDetour');
@@ -127,7 +133,7 @@ assert.match(traffic,/street==0\?0:street==1\?face>6\?1:0:face<=4\?0:face<=6\?1:
 assert.deepEqual([...floors],['Walk','Spring','Drift','Ice','Belt','Wind']);
 const printable={
   names:readArray('Names',13), rules:readArray('Rules',13),
-  categories:readArray('Categories',10), devices:readArray('Rides',zones.length),
+  categories:readArray('Categories',11), devices:readArray('Rides',zones.length),
   faces:readArray('RideRules',sections.length*2),
   black: {
     names:readArray('Names',12,black), rules:readArray('Rules',12,black),
@@ -140,6 +146,12 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  masks: {
+    weights:readArray('Weight',5,masks), modes:readArray('Modes',5,masks), effects:readArray('Effects',5,masks),
+    groups:sections.map(s=>s.section), names:zones.map(z=>z.fights[3][0]),
+    family:readArray('Family',30,masks), skills:readArray('Acts',30,masks), rules:readArray('Rules',30,masks),
+    tags:readArray('Tags',8,masks), props, lines:readArray('MaskBoasts',30,logic('../Play/MaskShow'))
   },
   visitors: {
     people:readArray('Visitors',6,visitors), weights:readArray('Weights',4,visitors),
@@ -211,10 +223,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe and Shift by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 24 habits, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 24 habits, 6 levels.');

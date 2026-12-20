@@ -854,7 +854,7 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 #turn-count { accent-color: var(--blue); min-width: 115px; flex: 1; }
 #turn-rate { color: #2c3779; font-variant-numeric: tabular-nums; }
 @media (min-width: 771px) {
-  .ticket-key { grid-template-columns: repeat(9,minmax(0,1fr)); }
+  .ticket-key { grid-template-columns: repeat(6,minmax(0,1fr)); }
 }
 @media (max-width: 770px) {
   #chance-lab { display: grid; gap: 5px; text-align: center; }
@@ -1366,4 +1366,32 @@ dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6v
   .dish-list { padding: 9px; }
   .dish-controls button { flex: 1 1 auto; }
   #dish-pair button { flex-direction: column; padding: 8px 4px; }
+}
+
+#ticket-matrix button.tone11, .ticket-key .tone11 { background: #adee87; color: var(--ink); }
+#ticket-matrix button.tone11[aria-pressed=true] { background: var(--ink); color: #adee87; }
+#mask-faces:not([hidden]) {
+  margin: 12px auto; background: var(--ink); border-radius: 10px;
+  color: #fff; padding: 12px; scroll-margin-top: 128px;
+}
+.mask-groups, #mask-suits, #mask-five {
+  display: grid; gap: 5px; grid-template-columns: repeat(5,minmax(0,1fr)); margin-bottom: 9px;
+}
+.mask-groups { grid-template-columns: repeat(6,minmax(0,1fr)); }
+#mask-faces button {
+  display: grid; place-content: center; gap: 3px; padding: 8px 3px; min-width: 0;
+  color: white; background: #313164; border: 1px solid #9498ba; border-radius: 6px;
+  word-break: keep-all; overflow-wrap: anywhere; font-size: 14px; font-weight: 750;
+}
+#mask-faces button:hover, #mask-faces button[aria-pressed=true] { color: var(--ink); background: #adee87; }
+#mask-five button[aria-pressed=true] { background: var(--lemon); }
+#mask-five span { font-size: 13px; font-weight: 500; }
+#mask-five strong { color: var(--aqua); }
+#mask-five button:is(:hover,[aria-pressed=true]) strong { color: var(--ink); }
+#mask-rule, #mask-line { margin: 8px 0; line-height: 1.5; font-size: 15px; word-break: keep-all; color: white; }
+#mask-line { color: var(--lemon); margin-bottom: 0; }
+@media(max-width:800px) {
+  .mask-groups { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  #mask-five, #mask-suits { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #mask-five button:last-child, #mask-suits button:last-child { grid-column: 1/-1; }
 }
