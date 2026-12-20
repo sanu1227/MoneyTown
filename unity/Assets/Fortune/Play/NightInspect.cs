@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업·합작","돌발 탑승","F8  짝짝이","F10 인계품","H  출동"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업·합작","돌발 탑승","F8  짝짝이","F10 인계품","H  출동","K  직업병"};
         static string DamageLabel(Impact h)
         {
             if(h==null) return "";
@@ -43,7 +43,8 @@ namespace Sillyeok
             for(int i=0;i<SheetCount;i++) Button("nightTab"+i,SheetPages[i],45+i*gap,117,gap-9,58,i==nightTab?Sun:Indigo,HasTraffic?19:HasMix?21:24);
             string detail=Trip.IsStreetTrial?"일반전 연습   /   통과 "+Trip.Wins+" / 3":
                 "승차권 "+Trip.Tickets+"장     /     "+(Trip.IsRehearsal?"보스 연습":Trip.Played+"번째 경기");
-            ui.Words(detail+"     /     "+RuleName(game.Rule),
+            if(HasHabits) ui.Words(detail,1260,112,289,64,19,White,Right);
+            else ui.Words(detail+"     /     "+RuleName(game.Rule),
                 HasStunts?1131:954,112,HasStunts?418:592,64,HasStunts?19:22,White,Right);
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
@@ -54,6 +55,7 @@ namespace Sillyeok
             if(nightTab==6 && HasMix) InspectMix();
             if(nightTab==7 && HasCarry) InspectCases();
             if(nightTab==8 && HasTraffic) InspectRoads();
+            if(nightTab==9 && HasHabits) InspectHabit();
         }
 
         void InspectSeats()
@@ -127,7 +129,8 @@ namespace Sillyeok
             Dashes(1011,593,496,Ink);
             int f=k.Form,gear=k.Suit;
             bool outfit=slot>=7 && slot<=9;
-            if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
+            if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
+            else if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
                 TapePanel(k,slot);
             } else if(outfit && gear>=0) {
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,492,46,24,Berry,Left);
@@ -240,7 +243,8 @@ namespace Sillyeok
                 ui.Box(48,y,1501,46,i%2==0?Milk:0xdde6fb,7);
                 ui.Words(h.Root+"-"+(h.Order+1),72,y,113,45,19,Indigo,Left);
                 ui.Words(h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true),189,y,281,45,21,Ink,Left);
-                if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);
+                if(NightHabit.Is(h.Source-1)) ui.HabitPin(HabitArt(h.Source-1),509,y+22,39);
+                else if(h.Source>0 && h.Source<=C.MachineBase) ItemIcon(h.Source-1,509,y+22,39);
                 ui.Words(DamageLabel(h),551,y,231,45,21,Indigo,Left);
                 ui.Words("›   "+SideName(h),793,y,214,45,21,Ink,Left);
                 ui.Words(Plus(h.Delta),1015,y,83,45,24,h.Delta<0?Berry:DeepSea,Right);

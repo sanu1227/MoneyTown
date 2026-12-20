@@ -89,7 +89,7 @@ namespace Sillyeok
             CaseRoll=CaseBy=CaseAt=0;
             StuntRoll=StuntAt=StuntBy=StuntId=StuntPower=0;
             StuntSeat=StuntDelta=StuntTeam=StuntEnemy=StuntCharge=0;
-            MixAt=MixBy=MixRoll=0;
+            MixAt=MixBy=MixRoll=HabitRoll=HabitTurn=0;
             Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;

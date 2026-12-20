@@ -394,6 +394,12 @@ namespace Sillyeok
             image.uvRect=new Rect(r.x/atlas.width,1-r.yMax/atlas.height,r.width/atlas.width,r.height/atlas.height);
         }
 
+        public void HabitPin(int kind,float cx,float cy,float side,float tilt=0,float opacity=1)
+        {
+            var uv=new Rect(kind%3/3f,kind<3?.5f:0,1f/3,.5f);
+            Print(textures["Habits"],uv,cx-side*.5f,cy-side*.5f,side,side,White,opacity,tilt,0);
+        }
+
         // The poodle leans into the nominal 512px boundary. Use the actual
         // transparent gutters. A square on screen must not stretch the face.
         public void Visitor(int guest,float x,float y,float side,float tilt=0,float opacity=1)

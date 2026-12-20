@@ -76,7 +76,7 @@ namespace Sillyeok
                 }
                 if(index!=0) return false;
             }
-            if(!ValidCarry(s) || !ValidTape(s)) return false;
+            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s)) return false;
             int lastTime=-1;
             foreach(var h in s.Hits) {
                 if(!Actor(h.From) || !Actor(h.To) || !Actor(h.Partner) || !Actor(h.Original) ||
@@ -84,7 +84,7 @@ namespace Sillyeok
                     // The telegraph belongs to the rival, the impact to the actual source.
                     !Action(h.Cause,h.Cause==Technique.NightSpecial?-1:h.From,h.Partner,h.Order,h.Double) || h.At<=lastTime || h.At>s.Now ||
                     h.Root<1 || h.Root>s.Roll || (uint)h.Order>=4 || (uint)h.Verb>8 || (uint)h.PartnerVerb>8 ||
-                    (uint)h.Source>(Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
+                    (uint)h.Source>(Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare)+1 || h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam ||
                     (uint)h.Blocked>6 || (uint)h.Aid>3 || (uint)h.Overflow>512 || h.Raw< -512 || h.Raw>512 ||
                     (uint)h.ChargeBefore>s.Capacity) return false;
                 if(NightCarry.Is(h.Source-1) && (Leg==0 || Boss || Incoming.Key!=Key ||
@@ -110,7 +110,7 @@ namespace Sillyeok
         }
         bool Actor(int a) => a>=-1 && a<Kits.Length;
         bool Seat(int a) => a>=-2 && a<Kits.Length;
-        bool Code(int v) => v>=-1 && v<=(Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
+        bool Code(int v) => v>=-1 && v<=(Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
         static bool Time(int v,int now) => v>=-1 && v<=now;
         bool ValidKit(NightKit k,int now)
         {

@@ -36,12 +36,14 @@ namespace Sillyeok
             if(code<SuitBase) return Form[code-FormBase];
             if(code<MachineBase) return Suit[(code-SuitBase)/2]+(code%2==0?" 2세트":" 3세트");
             if(code<Rival) return Machine[code-MachineBase];
+            if(NightHabit.Is(code)) return NightHabit.Label(code);
             if(NightCarry.Is(code)) return NightCarry.Names[code-NightCarry.Start];
             if(NightMix.Is(code)) return NightMix.Label(code);
             return code<=Fare?Events[code-Rival]:"";
         }
         public static string Info(int code)
         {
+            if(NightHabit.Is(code)) return NightHabit.Detail(code);
             if(NightCarry.Is(code)) return NightCarry.Bonus[(code-NightCarry.Start)/5];
             if(NightMix.Is(code)) return NightMix.Detail(code);
             if(code<0 || code>=Rival) return "";
@@ -72,6 +74,7 @@ namespace Sillyeok
         public int[] Gifts=new int[3];
         public int Support, Giver=-1, Wish, Bag, Unwrapped=-1;
         public int TapeLog;
+        public HabitNote Habit;
         public int Used, Fired, Last=-1, At=-1, Target=-2, Delta, BadgeAt=-1, BadgeStage=-1;
         public int GiftStage=-1, GiftTarget=-2, GiftDelta, GiftAt=-1;
         public int MixFace, MixAt, MixTarget, MixDelta, MixRaw, MixOriginal, MixCount, MixAnchor, MixChange, MixHP;

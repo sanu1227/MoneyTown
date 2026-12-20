@@ -165,7 +165,8 @@ internal static partial class NightChecks
         Check(TurnSample.MixStart==TurnSample.Count+NightStunt.Names.Length && TurnSample.SignalStart==TurnSample.MixStart+NightMix.Count &&
             TurnSample.CarryStart==TurnSample.SignalStart+SignalTicket.Count*2 && TurnSample.RoadStart==TurnSample.CarryStart+25 && TurnSample.ClauseStart==TurnSample.RoadStart+90 &&
             TurnSample.BandStart==TurnSample.ClauseStart+ClauseTicket.Count*2 && TurnSample.TapeStart==TurnSample.BandStart+12 &&
-            TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.Total==TurnSample.VisitorStart+VisitorTicket.Count,"all boarding scenes");
+            TurnSample.VisitorStart==TurnSample.TapeStart+NightTape.Clips && TurnSample.HabitStart==TurnSample.VisitorStart+VisitorTicket.Count &&
+            TurnSample.Total==TurnSample.HabitStart+NightHabit.Count,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -210,6 +211,14 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Habit) {
+                    var h=sample.HabitHit;
+                    var k=s.Night.Kits[sample.Employee];
+                    Check(s.Night.Habits && h!=null && h.At>opened && h.Source==i-TurnSample.HabitStart+NightHabit.Start+1 &&
+                        k.Habit.Matches(h) && k.Habit.FirstAt<opened && s.Turn.Kind==Surprise.Normal && !s.Night.Scored &&
+                        s.Turn.CutCount==1 && s.Turn.Cuts[0].Joke==Gag.Habit &&
+                        s.Turn.Cuts[0].Habit==i-TurnSample.HabitStart+1,"habit scene "+i);
                 }
                 if(sample.Visitor) {
                     Check(s.Night.Visitors && s.Turn.Star==sample.Employee && s.Turn.Kind==Surprise.Visitor &&

@@ -157,6 +157,32 @@ namespace Sillyeok
             new Stop(903732,2,4,0), new Stop(903560,28,8,0),
             new Stop(905084,16,9,3), new Stop(903923,19,5,1)
         };
+        static readonly Stop[] Habits={
+            new Stop(1017347,28,6,0), // 추가 근무 그대로 0 -7 -> -7
+            new Stop(1017393,24,6,1), // 진심 어린 사과 반전 0 -3 -> -3
+            new Stop(1014324,25,2,2), // 실전 교육 폭주 0 -21 -> -21
+            new Stop(1021092,23,9,3), // 치료비 송금 그대로 1 7 -> 7
+            new Stop(1022411,22,8,1), // 뒤끝 작렬 반전 1 6 -> 6
+            new Stop(1017429,20,8,1), // 우정 봉합 폭주 1 8 -> 8
+            new Stop(1017554,25,4,1), // 범인 정정 그대로 2 -5 -> -5
+            new Stop(1021135,26,4,3), // 책임 전가 반전 2 -4 -> -4
+            new Stop(1022034,25,8,0), // 두 번 꽈당 폭주 2 -28 -> -28
+            new Stop(1016195,26,9,1), // 셀프 산재 그대로 3 7 -> 7
+            new Stop(1015766,27,3,3), // 너도 한 번 반전 3 7 -> 7
+            new Stop(1014627,28,3,2), // 옆집 위로금 폭주 3 30 -> 5
+            new Stop(1014224,25,5,0), // 단골 환자 그대로 0 4 -> 4
+            new Stop(1020130,21,5,2), // 진료비 청구 반전 0 3 -> 3
+            new Stop(1016275,26,4,1), // 이직 성공 폭주 0 15 -> 15
+            new Stop(1015347,28,5,3), // 약병 투척 그대로 1 -7 -> -7
+            new Stop(1016324,25,10,2), // 평생 보증 반전 0 -3 -> -3
+            new Stop(1018217,28,6,0), // 붕대 압박 폭주 1 -6 -> -6
+            new Stop(1014976,27,5,2), // 병문안 길치 그대로 2 5 -> 5
+            new Stop(1022691,22,2,2), // 진통제 직구 반전 3 6 -> 6
+            new Stop(1021593,24,12,0), // 간식 독점 폭주 1 12 -> 15
+            new Stop(1019859,20,8,1), // 체할 때까지 그대로 3 -5 -> -5
+            new Stop(1021828,29,1,2), // 떡 하나 더 반전 0 -7 -> -7
+            new Stop(1021108,29,1,1), // 빈 도시락 폭주 2 -12 -> -6
+        };
         static readonly Stop[] VisitorScenes={
             new Stop(904526,0,1,3), // 한 입만
             new Stop(908832,0,1,2), // 내 거 내놔
@@ -214,7 +240,8 @@ namespace Sillyeok
         public static int BandStart => ClauseStart+Agreements.Length;
         public static int TapeStart => BandStart+Armbands.Length;
         public static int VisitorStart => TapeStart+TapeScenes.Length;
-        public static int Total => VisitorStart+VisitorScenes.Length;
+        public static int HabitStart => VisitorStart+VisitorScenes.Length;
+        public static int Total => HabitStart+Habits.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
@@ -223,7 +250,17 @@ namespace Sillyeok
         public bool Clause => Index>=ClauseStart && Index<BandStart;
         public bool Band => Index>=BandStart && Index<TapeStart;
         public bool Tape => Index>=TapeStart && Index<VisitorStart;
-        public bool Visitor => Index>=VisitorStart;
+        public bool Visitor => Index>=VisitorStart && Index<HabitStart;
+        public bool Habit => Index>=HabitStart;
+        public Impact HabitHit {
+            get {
+                if(!Habit) return null;
+                var hits=State.Hits;
+                for(int i=hits.Count-1;i>=0;i--)
+                    if(hits[i].Source==NightHabit.Start+Index-HabitStart+1 && hits[i].From==Employee) return hits[i];
+                return null;
+            }
+        }
         public Impact TapeHit {
             get {
                 if(!Tape) return null;
@@ -236,7 +273,7 @@ namespace Sillyeok
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
+        static Stop Scene(int index) => index>=HabitStart?Habits[index-HabitStart]:index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
             index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;
         public static int BlackStart => GoldStart-BlackTicket.Count;
@@ -248,6 +285,7 @@ namespace Sillyeok
         public static bool Matches(int index,int ticket)
         {
             if((uint)index>=Total) return false;
+            if(index>=HabitStart) return ticket>0 && ticket<TurnTable.Tickets && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=VisitorStart) return ticket==VisitorTicket.First+index-VisitorStart;
             if(index>=BandStart) return ticket>0 && ticket<200 && TurnTable.Kind(ticket)==Surprise.Normal;
             if(index>=ClauseStart) return ticket==ClauseTicket.First+(index-ClauseStart)/2;
@@ -269,7 +307,8 @@ namespace Sillyeok
             Round=sample.LastBoss?
                 PracticeRound.BossTrial(sample.Seed,seat,new NightRoutes(sample.Seed^0x1a67e6d3u).Next(),1,true,carry:Parcel || Road || Clause,traffic:Road || Clause,tape:false):
                 PracticeRound.StreetTrial(sample.Seed,seat,sample.Zone,1,true,Band?BandLevel(index-BandStart):0,
-                    carry:Parcel || Road || Clause || Band || Tape || Visitor,traffic:Road || Clause || Band || Tape || Visitor,tape:Tape || Visitor,visitors:Visitor);
+                    carry:Parcel || Road || Clause || Band || Tape || Visitor || Habit,traffic:Road || Clause || Band || Tape || Visitor || Habit,
+                    tape:Tape || Visitor || Habit,visitors:Visitor || Habit,habits:Habit);
             var s=State;
             int guard=12000;
             while(!s.Picking || s.Turn.Id!=sample.Turn) {
@@ -282,6 +321,7 @@ namespace Sillyeok
             // but don't offer the viewer a strip from an invisible turn.
             s.Night.RoadReel=Road;
             s.Night.BandReel=Band;
+            s.Night.HabitReel=Habit;
             s.Turn.FunnyCount=0;
             s.Turn.Cuts=Array.Empty<Outtake>();
             Team=s.Team; Enemy=s.Enemy; Charge=s.Charge;

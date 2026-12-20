@@ -34,7 +34,7 @@ if($Waiver -and (!$Expedition -or $Special)){throw 'Use Waiver with Expedition a
 # Verify the binary against the same version Unity writes into the player.
 . (Join-Path $PSScriptRoot 'FestivalVersion.ps1')
 $currentBuild=Get-FestivalVersion
-$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0')
+$priorBuilds=@('0.12.0','0.14.0','0.15.0','0.16.0','0.17.0','0.18.0','0.19.0','0.20.0','0.21.0','0.22.0','0.23.0','0.24.0','0.25.0','0.26.0','0.27.0','0.28.0','0.29.0')
 $priorNightBuilds=@($priorBuilds | Where-Object { [version]$_ -ge [version]'0.22.0' })
 $screens=@{}
 if ($PSBoundParameters.ContainsKey('GuestSizes')) {
@@ -108,6 +108,20 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Habits -isnot [bool] -or $night.Habits -or $night.HabitRoll -ne 0 -or $night.HabitTurn -ne 0) {
+            throw "Unexpected first impression in $kind"
+        }
+        foreach($field in 'Habits','HabitRoll','HabitTurn') { [void]$night.Remove($field) }
+        foreach($kit in $night.Kits) {
+            if($kit.Habit -isnot [Collections.IDictionary] -or $kit.Habit.Keys.Count -ne 13 -or
+                @($kit.Habit.Values | Where-Object {$_ -isnot [long] -or $_ -ne 0}).Count) {throw "Unexpected habit memory in $kind"}
+            [void]$kit.Remove('Habit')
+        }
+        Remove-FestivalEmptyCutField $turn 'Habit' $kind
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.29\.0\s*$' -Quiet) {
+            if(!$night.Visitors -or !$night.Taped) {throw "Missing 0.29 rules in $kind"}
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Visitors -isnot [bool] -or $night.Visitors){throw "Unexpected visitors in $kind"}
         [void]$night.Remove('Visitors')
         foreach($field in 'VisitorCount','VisitorMask','PhotoSide') {
@@ -207,13 +221,13 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
             # A 0.18 host or guest negotiates the older turn table. Check and
             # strip only the new defaults before comparing the actual results.
             $turn=$frame.Turns[0]
-            foreach($key in 'SignalCount','SignalMask','ClauseCount','ClauseMask','Proof') {
+            foreach($key in 'SignalCount','SignalMask','ClauseCount','ClauseMask','Proof','VisitorCount','VisitorMask','PhotoSide') {
                 if(!$turn.Contains($key) -and (Test-FestivalPrevious $kind)){continue}
                 if($turn[$key] -isnot [long] -or $turn[$key] -ne 0){throw "Unexpected $key in $kind"}
                 [void]$turn.Remove($key)
             }
             $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(20|21|22|23|24|25|26)\.0\s*$' -Quiet
+            $hasGold=Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(2[0-9])\.0\s*$' -Quiet
             $hasBlack=$hasGold -or (Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.19\.0\s*$' -Quiet)
             if ($hasGold) {
                 if ($turn.Gold -ne $true) { throw "Missing shared gold tickets on $kind" }
@@ -225,6 +239,7 @@ function Get-FestivalQuickResult([IO.FileInfo]$File) {
                 }
                 [void]$turn.Remove('Gold')
             }
+            if ($hasBlack -and $turn.Cuts.Count -gt 0 -and $turn.Cuts[0].Contains('Habit')) { Remove-FestivalEmptyCutField $turn 'Habit' $kind }
             if ($hasBlack -and $turn.Cuts.Count -gt 0 -and $turn.Cuts[0].Contains('Band')) { Remove-FestivalEmptyCutField $turn 'Band' $kind }
             if ($hasBlack -and $turn.Cuts.Count -gt 0 -and $turn.Cuts[0].Contains('Vehicle')) { Remove-FestivalEmptyCutField $turn 'Vehicle' $kind }
             if ($hasBlack) {
@@ -409,7 +424,7 @@ try {
     }
     if ($Mode -in 'Turns','All') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=391 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=415 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         $strips=Join-Path $out 'strips'
         for ($i=0;$i -lt 24;$i++) {
@@ -704,6 +719,9 @@ try {
             if(!$PreviousQA) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if(!$expeditionState.Habits) {throw 'Missing habit agreement'}
+                $notes=@($expeditionState.Kits | Where-Object { $_.Habit.Log -gt 0 }).Count
+                Write-Output "Matched first impressions on $Players clients ($notes employees repeated)."
                 if(!$expeditionState.Visitors) {throw 'Missing visitor agreement'}
                 $arrivals=$finalFrame.Turns[0].VisitorCount
                 if($arrivals -lt 0 -or $arrivals -gt $finalFrame.Turns[0].Id){throw 'Invalid visitor count'}

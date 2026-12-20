@@ -280,11 +280,17 @@ namespace Sillyeok
             Select("turnFilm"); yield return end;
             Shot("cinema");
             int floors=0;
-            int checkedStrips=0,tapeHits=0,tapeClips=0,visits=0;
+            int checkedStrips=0,tapeHits=0,tapeClips=0,visits=0,habitHits=0,habitClips=0;
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
             CheckThat(RoadLines.Length==2*NightRoad.Vehicles.Length,"road stories");
             for(int index=0;index<TurnSample.Total;index++) {
-                int visit=index-TurnSample.VisitorStart;
+                int habit=index-TurnSample.HabitStart,visit=habit>=0?-1:index-TurnSample.VisitorStart;
+                if(habit==0) { Select("turnFilmHabits"); yield return end; }
+                if(habit>=0 && habit%4==0) {
+                    Select("turnFilmArea"+habit/4); yield return end;
+                    CheckThat(habitList && district==habit/4 && options[6].Id=="turnFilmPick"+index,"habit pages "+habit);
+                    Shot("habitPage"+district);
+                }
                 if(visit==0) {
                     Select("turnFilmVisitors"); yield return end;
                     silent=false; effectsLevel=7;
@@ -294,7 +300,7 @@ namespace Sillyeok
                     CheckThat(visitorList && district==visit/4 && options[6].Id=="turnFilmPick"+index,"visitor pages "+visit);
                     Shot("guestPage"+district);
                 }
-                int tape=visit>=0?-1:index-TurnSample.TapeStart;
+                int tape=habit>=0 || visit>=0?-1:index-TurnSample.TapeStart;
                 if(tape==0) { Select("turnFilmTape"); yield return end; }
                 if(tape>=0 && tape%10==0) {
                     Select("turnFilmArea"+tape/10); yield return end;
@@ -403,6 +409,19 @@ namespace Sillyeok
                             if(visit%4==0 || visit==15 || visit==23) Shot("guest"+visit);
                             visits++;
                         }
+                    }
+                    if(sample.Habit && Trip.Repeating(game) && game.Now-game.Latest.At==14) {
+                        yield return end;
+                        CheckThat(Trip.Valid(game) && Trip.Kits[sample.Employee].Habit.Mark(Trip.Leg)==0 && !game.Healing,
+                            "pending habit "+habit);
+                        if(habit==11) Shot("habitWind");
+                    }
+                    if(sample.Habit && sample.HabitHit!=null && game.Now-sample.HabitHit.At==5) {
+                        yield return end;
+                        CheckThat(Trip.Valid(game) && Trip.Kits[sample.Employee].Habit.Matches(sample.HabitHit) &&
+                            sample.HabitHit.Source==NightHabit.Start+1+habit,"habit contact "+habit);
+                        habitHits++;
+                        if(habit==0 || habit==2 || habit==11 || habit==17 || habit==23) Shot("habitHit"+habit);
                     }
                     if(sample.Tape && sample.TapeHit!=null && game.Now-sample.TapeHit.At==5) {
                         yield return end;
@@ -637,6 +656,26 @@ namespace Sillyeok
                     if(tape%5==0 || tape==8 || tape==11 || tape==19 || tape==26 || tape==29 || tape==39) Shot("tapeTicket"+tape);
                     tapeClips++;
                 }
+                if(sample.Habit) {
+                    CheckThat(game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Habit &&
+                        HabitLines.Length==NightHabit.Count && HabitReplies.Length==NightHabit.Count,"habit black box "+habit);
+                    habitClips++;
+                    if(habit==0 || habit==2 || habit==11 || habit==17 || habit==23) {
+                        Shot("habitResult"+habit);
+                        Select("nightHabit"); yield return end;
+                        CheckThat(nightSheet && nightTab==9 && nightSeat==sample.Employee,"featured habit "+habit);
+                        Shot("habitSheet"+habit);
+                        int next=(sample.Employee+1)%game.Count;
+                        Select("nightSeat"+next); yield return end;
+                        CheckThat(nightTab==9 && nightSeat==next,"other employee habit "+habit);
+                        Select("nightClose"); yield return end;
+                        Select("turnCut"); yield return end;
+                        CheckThat(ComicOpen,"habit clip "+habit);
+                        comicAt=Clock-3; yield return end;
+                        Shot("habitComic"+habit);
+                        Select("turnCutBack"); yield return end;
+                    }
+                }
                 if(sample.Visitor) {
                     CheckThat(game.Turn.CutCount==1 && game.Turn.Cuts[0].Joke==Gag.Visitor &&
                         GuestReplies.Length==VisitorTicket.Count,"visitor black box "+visit);
@@ -650,6 +689,10 @@ namespace Sillyeok
                     }
                 }
                 if(index==TurnSample.Total-1) {
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.HabitStart && game.Picking && sample.Habit && district==0,"wrap habits");
+                }
+                if(index==TurnSample.HabitStart-1) {
                     Select("turnFilmNext"); yield return end;
                     CheckThat(sample.Index==TurnSample.VisitorStart && game.Picking && sample.Visitor && district==0,"wrap visitors");
                 }
@@ -719,9 +762,10 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CLAUSES_OK scenes="+agreements+" contacts="+stamped+" sounds="+stampsPlayed);
             cueCounts=null;
             CheckThat(horns==90 && passed==90 && bends==17,"crossings "+horns+"/"+passed+"/"+bends);
+            CheckThat(habitHits==NightHabit.Count && habitClips==NightHabit.Count,"all habits "+habitHits+" "+habitClips);
             CheckThat(visits==VisitorTicket.Count && tones[RevealCue+(int)Surprise.Visitor].length>2,"all visitor hands "+visits);
             CheckThat(tapeHits==NightTape.Clips && tapeClips==tapeHits,"all forty tape shows "+tapeHits+"/"+tapeClips);
-            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels+" roads="+passed+" tapes="+tapeClips+" guests="+visits);
+            Debug.Log("FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels="+TurnSample.Total+" boardings="+rides+" gear="+gear+" broadcasts="+broadcasts+" parcels="+parcels+" roads="+passed+" tapes="+tapeClips+" guests="+visits+" habits="+habitClips);
         }
     }
 }

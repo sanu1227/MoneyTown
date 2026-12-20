@@ -142,6 +142,11 @@ namespace Sillyeok
             }
             if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
             if(!OnNight) return false;
+            if(HasHabits && Down(KeyCode.K) && (nightSheet || !InFight || keys.Owner(KeyCode.K)<0)) {
+                if(nightSheet && nightTab==9) NightSheet(false);
+                else Activate("nightHabit");
+                return true;
+            }
             if(HasTraffic && Down(KeyCode.H) && (nightSheet || !InFight || keys.Owner(KeyCode.H)<0)) {
                 if(nightSheet && nightTab==8) NightSheet(false);
                 else Activate("nightTraffic");
@@ -268,6 +273,11 @@ namespace Sillyeok
                 if(!nightSheet) NightSheet(true);
                 if(sample!=null && sample.Mix) nightSeat=sample.Employee;
                 nightTab=6; return;
+            }
+            if(id=="nightHabit" && HasHabits) {
+                if(!nightSheet) NightSheet(true);
+                if(sample!=null && sample.Habit) nightSeat=sample.Employee;
+                nightTab=9; return;
             }
             if(id=="nightTraffic" && HasTraffic) { NightSheet(true); nightTab=8; return; }
             if(id=="nightRide" && HasStunts) { NightSheet(true); nightTab=5; return; }

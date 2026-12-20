@@ -169,7 +169,7 @@ namespace Sillyeok
                                 Select("nightTab5"); yield return end;
                                 Select("nightSeat"+n.StuntBy); yield return end;
                                 CheckThat(nightSheet && nightTab==5 && nightSeat==n.StuntBy &&
-                                    game.Now==before && HasMix && SheetCount==9 && HasCarry && HasTraffic && options.Exists(c=>c.Id=="nightTab6"),"ride preview "+stage);
+                                    game.Now==before && HasMix && SheetCount==10 && HasCarry && HasTraffic && options.Exists(c=>c.Id=="nightTab6"),"ride preview "+stage);
                                 Shot("ride-board"+leg);
                                 Select("nightClose"); yield return end;
                             }
@@ -448,7 +448,7 @@ namespace Sillyeok
                 if(step==0 || step==15) {
                     Select("nightChances"); yield return end;
                     Select("nightMix"); yield return end;
-                    CheckThat(HasMix && nightTab==6 && nightSeat==me && SheetCount==9 && HasCarry && HasTraffic,"three-outcome forecast");
+                    CheckThat(HasMix && nightTab==6 && nightSeat==me && SheetCount==10 && HasCarry && HasTraffic,"three-outcome forecast");
                     Shot(step==0?"gear-forecast":"gear-set");
                     if(step==15) {
                         int friend=Array.FindIndex(n.Kits,a=>NightMix.Code(a)>=0);
@@ -787,7 +787,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);

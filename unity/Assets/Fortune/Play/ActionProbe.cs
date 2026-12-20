@@ -39,8 +39,8 @@ namespace Sillyeok
         IEnumerator CheckTapeActions()
         {
             var end=new WaitForEndOfFrame();
-            uint[] seeds={830664,830287,833115,830228,830940};
-            int[] zones={3,6,4,7,9}, actors={3,3,3,3,2};
+            uint[] seeds={830664,830287,833115,830736,832242};
+            int[] zones={3,6,4,5,1}, actors={3,3,3,1,1};
             int[] expected={-1,0,8,1,-16};
             int[] recipes={0,3,7,5,3};
             int[] outcomes={0,1,2,0,2};

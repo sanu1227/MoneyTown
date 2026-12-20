@@ -5,18 +5,19 @@ namespace Sillyeok
     // Reconstruct the strip from a resolved contact. No new random draw, no
     // arbitrary chat text and no dependence on the client's replay clock.
     public enum Gag { None, Dodged, RivalMedic, Friend, Self, Duo, FreeCare,
-        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery, Traffic, Clause, Foreman, Visitor }
+        Oops, Fired, OwnGoal, TooLate, Close, Refund, Tiny, Payback, Boarding, Broadcast, Delivery, Traffic, Clause, Foreman, Visitor, Habit }
 
     [Serializable]
     public struct Outtake
     {
         public int Turn, Number, Round, At, Stub, From, To, Mate, Speak, Verb;
-        public int Delta, Left, Combo, Unit, Splash, Ride, Parcel, Vehicle, Band;
+        public int Delta, Left, Combo, Unit, Splash, Ride, Parcel, Vehicle, Band, Habit;
         public bool Auto, Twice, Waste;
 
         public static readonly string[] Boasts={"적만 칠게!","다 피한다!","내가 살릴게!","한 방 컷!"};
         public Gag Joke {
             get {
+                if(Habit>0) return Gag.Habit;
                 if(Band>0) return Gag.Foreman;
                 if(Vehicle>0) return Gag.Traffic;
                 if(Parcel>0) return Gag.Delivery;
@@ -51,6 +52,7 @@ namespace Sillyeok
                 int score=Irony?50:0;
                 if(Left==0 && Delta<0) score+=100;
                 if(Combo!=0 || Mate>=0 || Twice) score+=19;
+                if(Habit>0) score+=Math.Abs(Delta)>=8?288:122;
                 if(Vehicle>0) score+=NightRoad.Direction(Round%4,Vehicle)==2?164:97;
                 if(Parcel>0) score+=390;
                 if(Band>0) score+=Band==NightBand.Inferno?346:248;
@@ -106,7 +108,9 @@ namespace Sillyeok
             int band=s.Night!=null && a>=0 && !signed && !aired && parcel==0 && ride==0 &&
                 s.Night.Band.Matches(h)?t.Level:0;
             if(s.Night?.BandReel==true && band==0) return;
-            bool jumped=!signed && !aired && !visitor && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
+            int habit=band==0 && NightHabit.Is(h.Source-1)?h.Source-NightHabit.Start:0;
+            if(s.Night?.HabitReel==true && habit==0) return;
+            bool jumped=habit==0 && !signed && !aired && !visitor && parcel==0 && ride==0 && b>=0 && t.Picks[b]==6 && h.Delta<0;
             int speaker=jumped?b:a>=0?a:b;
             int unit=-1,others=0;
             if(s.Night!=null && !s.Night.Boss && (a<0 || b<0)) {
@@ -117,7 +121,7 @@ namespace Sillyeok
             }
             var cut=new Outtake {
                 Turn=t.Id, Number=t.Number, Round=s.RoundKey, At=h.At, Stub=t.Stub,
-                From=a, To=b, Mate=h.Partner, Speak=speaker, Ride=ride, Parcel=parcel, Vehicle=pass, Band=band,
+                From=a, To=b, Mate=h.Partner, Speak=speaker, Ride=ride, Parcel=parcel, Vehicle=pass, Band=band, Habit=habit,
                 Verb=speaker>=0?t.Picks[speaker]:0, Auto=speaker>=0 && (t.TimedOut&(1<<speaker))!=0,
                 Delta=h.Delta, Left=b>=0?s.Team:s.Enemy, Unit=unit, Splash=others,
                 Combo=h.Combo, Twice=h.Double, Waste=h.Overflow>0 || s.Night==null && h.Delta==0 && s.Healing
@@ -166,6 +170,19 @@ namespace Sillyeok
                     (uint)c.Splash>5 || c.Unit< -1 || c.Unit>=6 ||
                     c.Joke==Gag.None) return false;
                 bool street=s.Night!=null && c.Round%4!=3;
+                if(c.Habit!=0) {
+                    var n=s.Night;
+                    if(n==null || !n.Habits || c.Round<3 || c.From<0 || c.Speak!=c.From || c.Mate!=-1 ||
+                        c.Ride!=0 || c.Parcel!=0 || c.Vehicle!=0 || c.Combo!=0 || c.Band!=0 || c.Twice ||
+                        (uint)(c.Habit-1)>=NightHabit.Count || TurnTable.Kind(c.Stub)!=Surprise.Normal ||
+                        n.Kits==null || n.Kits.Length!=s.Count) return false;
+                    var kit=n.Kits[c.From];
+                    if(kit?.Items==null || kit.Items.Length!=NightCatalog.Slots ||
+                        !NightCatalog.Fits(4,kit.Items[4]) || c.Habit+NightHabit.Start-1!=NightHabit.Code(c.From,kit) ||
+                        kit.Habit.Mark(c.Round/4)==0 || kit.Habit.FirstAt>=c.At) return false;
+                    if(c.Round/4==kit.Habit.Key/4 && (c.Round!=kit.Habit.Key || c.At!=kit.Habit.At ||
+                        c.Delta!=kit.Habit.Change || c.To!=kit.Habit.To)) return false;
+                }
                 if(c.Band!=0) {
                     if(!street || !s.Night.Armbands || c.Band!=t.Level || c.Round%4!=NightBand.Middle ||
                         s.Night.Bands==null || c.Round/4>=s.Night.Bands.Length || c.Vehicle!=0 || c.Ride!=0 ||

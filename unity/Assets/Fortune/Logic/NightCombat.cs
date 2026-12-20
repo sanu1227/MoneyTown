@@ -196,6 +196,7 @@ namespace Sillyeok
             s.Partner=-1; s.Verb=s.PartnerVerb=0;
             s.Cause=Technique.NightEffect;
             s.Double=s.Spotlight=false;
+            if(NightHabit.Is(current.Code)) { n.HabitRoll=s.Roll; n.HabitTurn=s.Turn.Number; }
             s.Healing=current.Amount>0 && !NightMix.Is(current.Code) && !NightCarry.Is(current.Code);
             if(NightCarry.Is(current.Code)) {
                 n.CaseRoll=s.Roll; n.CaseBy=current.By; n.CaseAt=s.Now;
@@ -243,6 +244,7 @@ namespace Sillyeok
             priority=2;
             if(current.Caster!=null) rival=current.Caster;
             int to=current.To, actor=current.By, hpBeforeImpact=s.Team;
+            if(NightHabit.Is(current.Code)) DrawHabit();
             int amount=Shift.Pressure(s,actor,to,current.Amount);
             h.Raw=amount; h.Original=current.Orig; h.Blocked=h.Overflow=h.Aid=0;
             h.From=actor; h.Cause=s.Cause; h.Source=current.Code+1;
@@ -296,6 +298,7 @@ namespace Sillyeok
                     else player.Saved+=h.Delta;
                 }
             }
+            if(NightHabit.Is(current.Code)) LandHabit(h,hpBeforeImpact);
             LandMix(h,hpBeforeImpact);
             LandCase(h);
             DropBand(h);
@@ -339,6 +342,7 @@ namespace Sillyeok
                         Fire(starter,played,flag,h.To);
                         if(playSlot==1) lastWeapon=starter;
                         QueueMix(starter,h);
+                        QueueHabit(h);
                         QueueCase(h);
                         Card(starter,root.To,played);
                     }
@@ -358,6 +362,7 @@ namespace Sillyeok
                 Reactions(h);
                 RivalResponse(h);
             }
+            if(primary) ObserveFirst(h);
             RecordHit(h,primary);
             return h;
         }

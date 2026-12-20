@@ -17,6 +17,8 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==1 && args[0]=="--habit-cast") { CastHabits(); return; }
+        if(args.Length==2 && args[0]=="--habits") { CheckHabits(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--visitor-cast") { CastVisitors(); return; }
         if(args.Length==2 && args[0]=="--visitors") { CheckVisitors(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--tape-actions") { CastTapeActions(); return; }
@@ -64,6 +66,7 @@ internal static partial class NightChecks
         CheckClauses();
         BandChecks(120);
         TapeChecks(36);
+        CheckHabits(160);
         ParcelTests(100);
         RoadTests(100);
         CheckStunts(75);
@@ -130,7 +133,9 @@ internal static partial class NightChecks
                             h.Order<=3 && h.Order>=0 && h.Source>=0 && (h.Source<=C.Fare+1 ||
                             n.MixedGear && NightMix.Is(h.Source-1) && h.From>=0 && h.Order==1 &&
                             h.Source==1+NightMix.Code(n.Kits[h.From]) ||
-                            n.Carries && NightCarry.Is(h.Source-1) && n.Incoming.Matches(h)),"impact");
+                            n.Carries && NightCarry.Is(h.Source-1) && n.Incoming.Matches(h) ||
+                            n.Habits && NightHabit.Is(h.Source-1) && h.From>=0 && n.Kits[h.From].Habit.Matches(h) &&
+                            h.Source==1+NightHabit.Code(h.From,n.Kits[h.From])),"impact");
                         Check(s.Team>=0 && s.Team<=s.MaxTeam && s.Enemy>=0 && s.Enemy<=s.MaxEnemy,"health");
                         foreach(var status in n.Status) Check(status.Shield>=0 && status.Shield<=4 && status.Balloons>=0 &&
                             status.Balloons<3 && status.Pending>=0 && status.Summons>=0,"status");
