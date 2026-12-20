@@ -53,6 +53,15 @@ namespace Sillyeok
                 CheckThat(chimesPlayed==before+(cue==1?2:1),"chime exactly once per group");
                 for(int i=0;i<2;i++) match.Tick();
                 yield return end;
+                int words=0,faces=0,counts=0;
+                foreach(var text in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                    if(!text.isActiveAndEnabled) continue;
+                    if(text.text==Roster.Cheers[cue-1]) words++;
+                    if(text.text==total+"명") counts++;
+                }
+                for(int i=0;i<4;i++) if((group.Members&(1<<i))!=0 && balloons[i].width<=64) faces++;
+                CheckThat(counts==(cue==1?2:1),"one number per group "+cue+" "+counts);
+                CheckThat(words==1 && faces==total-1,"shared caption and individual replies "+cue+" "+words+" "+faces);
                 Shot("chorus-"+cue);
                 if(cue==2) CheckThat(match.React(3,cue),"late voice enters");
                 yield return end;

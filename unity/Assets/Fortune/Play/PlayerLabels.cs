@@ -118,10 +118,11 @@ namespace Sillyeok
                 }
             }
 
-            public Rect Speech(Rect tag,int side)
+            public Rect Speech(Rect tag,int side,bool echo)
             {
                 for(int pass=0;pass<2;pass++) {
-                    Start(pass==0?168:116,pass==0?84:57,137);
+                    if(echo) Start(pass==0?64:52,pass==0?64:52,137);
+                    else Start(pass==0?168:116,pass==0?84:57,137);
                     float right=tag.xMax+6,left=tag.xMin-width-6;
                     float top=Mathf.Clamp(tag.center.y-height*.5f,143,805-height);
                     float mid=tag.center.x-width*.5f;
@@ -145,7 +146,7 @@ namespace Sillyeok
                 if(Cost==float.MaxValue) {
                     Nearby(tag,144);
                     if(Cost==float.MaxValue) {
-                        Start(96,48,137);
+                        Start(echo?48:96,48,137);
                         Nearby(tag,174);
                         if(Cost==float.MaxValue) Nearby(tag,174,true);
                     }
@@ -300,10 +301,51 @@ namespace Sillyeok
         static int ChorusPaper(int cue) => cue==1?0xffdf3f:cue==2?0xffb7b9:cue==3?0x80ffe3:0xd5bbff;
         void ChorusMark(Rect space,bool right,int count)
         {
-            float w=space.width*.305f,h=space.height*.315f;
+            bool small=space.width<=116;
+            float w=small?34:space.width*.305f,h=small?22:space.height*.315f;
             float x=right?space.xMax-w-1:space.x+1,y=space.y+2;
             ui.Box(x,y,w,h,Ink,6);
-            ui.Words(count==2?"2명":count==3?"3명":"4명",x+2,y-1,w-4,h,19,White);
+            ui.Words(count==2?"2명":count==3?"3명":"4명",x+2,y-1,w-4,h,small?17:19,White);
+        }
+
+        // A shared shout gets one caption. Every other speaker gets a
+        // little face, readable without matching its colour to the leader.
+        void EchoFace(Vector2 p,float size,int cue)
+        {
+            float u=size/52;
+            Vector2 At(float x,float y) => p+new Vector2(x*u,y*u);
+            void Pen(float x,float y,float endX,float endY,float width=4) =>
+                ui.Line(At(x,y),At(endX,endY),width*u,Ink);
+            if(cue==1 || cue==3) {
+                ui.Oval(p.x,p.y+6*u,19*u,14*u,Ink);
+                ui.Oval(p.x,p.y+9*u,12*u,5*u,0xff717b);
+            }
+            for(int side=-1;side<=1;side+=2) {
+                float x=side*9;
+                if(cue==1) {
+                    Pen(13*side,-12,6*side,-6);
+                    Pen(6*side,-6,14*side,-4);
+                } else if(cue==2) {
+                    Pen(14*side,-5,5*side,-11);
+                    ui.Oval(p.x+x*u,p.y,5*u,7*u,Ink);
+                    ui.Oval(p.x+13*side*u,p.y+6*u,5*u,10*u,0x297dd2);
+                } else if(cue==3) {
+                    Pen(x,-14,x,-2,5);
+                    Pen(x-6,-8,x+6,-8,5);
+                    ui.Oval(p.x+x*u,p.y-8*u,4*u,4*u,White);
+                } else {
+                    Pen(14*side,-11,4*side,-6);
+                    ui.Oval(p.x+x*u,p.y-2*u,5*u,6*u,Ink);
+                    ui.Oval(p.x+13*side*u,p.y+4*u,6*u,4*u,0xfd78ac);
+                }
+            }
+            if(cue==2) {
+                Pen(-6,10,0,6);
+                Pen(0,6,6,10);
+            } else if(cue==4) {
+                ui.Oval(p.x,p.y+8*u,17*u,10*u,Ink);
+                ui.Oval(p.x,p.y+7*u,12*u,3*u,White);
+            }
         }
 
         void Reaction(int i,float tick)
@@ -314,16 +356,16 @@ namespace Sillyeok
             var tag=nameplates[i];
             float x=tag.center.x;
             int side=lastCueAt[i]==f.CheerAt && lastCueSide[i]!=0?lastCueSide[i]:x<800?1:-1;
-            var space=labelSpace.Speech(tag,side);
+            var group=Chorus.Read(game,f.Cheer,tick);
+            bool echo=group.Count>=2 && group.Leader!=i;
+            var space=labelSpace.Speech(tag,side,echo);
             var pos=space.center;
             lastCueSide[i]=labelSpace.Kind;
             lastCueAt[i]=f.CheerAt;
-            var group=Chorus.Read(game,f.Cheer,tick);
             bool together=group.Count>=2;
             if(together && group.Leader==i) Chime(f.Cheer,group,tick);
             float pop=together?tick-group.Started:age;
-            // In the smallest gaps keep the group color, give the word the
-            // whole page and leave the count to full-size shouts.
+            // Keep the count even in the tight row by the lower rail.
             bool small=space.width<=116;
             bool shout=together && !small;
             float grow=feedback==0?1:1+(small?.04f:.12f)*Hop(pop/4);
@@ -335,8 +377,12 @@ namespace Sillyeok
             float radius=2*Mathf.Sqrt(d.x*d.x/(w*w)+d.y*d.y/(h*h));
             var tail=pos+d*Mathf.Min(1,1.8f/radius);
             ui.Balloon(box.x,box.y,w,h,tail.x,tail.y,shout,together?ChorusPaper(f.Cheer):0xfffef8);
-            if(shout) ChorusMark(space,pos.x>=x,group.Count);
-            float inner=shout?.36f:.43f;
+            if(echo) { EchoFace(pos,Mathf.Min(w,h),f.Cheer); return; }
+            if(together) {
+                ChorusMark(space,pos.x>=x,group.Count);
+                if(small) pos+=new Vector2(pos.x>=x?-6:6,5);
+            }
+            float inner=together?.36f:.43f;
             ui.Words(Roster.Cheers[f.Cheer-1],pos.x-w*inner,pos.y-h*inner,w*2*inner,h*2*inner,36,Ink,
                 lettering:lettering,rotation:pos.x>x?4:-4);
         }
