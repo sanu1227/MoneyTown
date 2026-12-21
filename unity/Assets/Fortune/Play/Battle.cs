@@ -525,12 +525,13 @@ namespace Sillyeok
             }
         }
 
-        void Cross(float x,float y,float a)
+        void Cross(float x,float y,float a,bool rival)
         {
+            int color=rival?DuoArt.RivalCandy:0xacff29;
             ui.Box(x-14,y-6,28,12,Ink,0,a);
             ui.Box(x-6,y-14,12,28,Ink,0,a);
-            ui.Box(x-12,y-4,24,8,0xacff29,0,a);
-            ui.Box(x-4,y-12,8,24,0xacff29,0,a);
+            ui.Box(x-12,y-4,24,8,color,0,a);
+            ui.Box(x-4,y-12,8,24,color,0,a);
         }
     }
 }

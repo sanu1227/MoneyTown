@@ -262,7 +262,7 @@ namespace Sillyeok
                 return;
             }
             if(h.Delta>0) {
-                int cue=h.From>=0 && h.To<0?WrongMedicine:SealHit(h)?FirstSealCue+h.Cause:5;
+                int cue=h.To<0?WrongMedicine:SealHit(h)?FirstSealCue+h.Cause:CareCue;
                 Tone(cue,1,1,pan);
                 return;
             }
@@ -335,7 +335,7 @@ namespace Sillyeok
             return Clip("착지 "+label,samples);
         }
 
-        static AudioClip BlunderSound(int k)
+        static AudioClip ReactionSound(int k)
         {
             var samples=new float[Hz*2/3];
             if(k==Mistake) {
@@ -344,11 +344,22 @@ namespace Sillyeok
                 Note(samples,.179f,432,.28f,.47f,1);
                 return Clip("아차",samples);
             }
-            // Healing our side goes up. Giving away candy falls a fifth.
+            // A folded wrapper snaps twice, then the chime names the outcome.
+            // Keep menu saves on cue 5, without this transient.
+            Pop(samples,0,430,.28f);
+            Note(samples,.018f,2360,.043f,.14f,3);
+            Pop(samples,.033f,782,.16f);
+            if(k==CareCue) {
+                Note(samples,.008f,587,.27f,.37f);
+                Note(samples,.077f,880,.31f,.32f);
+                Note(samples,.145f,1175,.48f,.33f);
+                return Clip("별사탕 회복",samples);
+            }
+            // The rival getting healthier always sounds like a letdown.
             Note(samples,0,880,.25f,.38f);
             Note(samples,.093f,587,.34f,.42f);
             Note(samples,.193f,294,.44f,.48f,2);
-            return Clip("사탕을 잘못 줬다",samples);
+            return Clip("상대가 받은 별사탕",samples);
         }
 
         // A record decelerating. The pitch ramps live in the clip, independent of the room clock.

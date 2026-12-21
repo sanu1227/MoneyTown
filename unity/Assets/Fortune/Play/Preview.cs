@@ -140,6 +140,27 @@ namespace Sillyeok
                 for(int i=first;i<last;i++) sum+=samples[i]*samples[i];
                 return sum/(last-first);
             }
+            // Measure the fundamental after the last note in both phrases.
+            static double FinalTone(float[] samples,int hz)
+            {
+                int first=Hz*221/1000,last=Hz*300/1000;
+                double x=0,y=0;
+                for(int i=first;i<last;i++) {
+                    double phase=2*Math.PI*i*hz/Hz;
+                    x+=samples[i]*Math.Cos(phase);
+                    y+=samples[i]*Math.Sin(phase);
+                }
+                return (x*x+y*y)/((last-first)*(last-first));
+            }
+            foreach(int cue in new[]{CareCue,WrongMedicine}) {
+                var candy=sounds[cue];
+                bool friendly=cue==CareCue;
+                double note=FinalTone(candy,friendly?1175:294);
+                double other=FinalTone(candy,friendly?294:1175);
+                CheckThat(note>.0001 && note>other*16 && Power(candy,0,40)>.003 &&
+                    Power(candy,600,644)<.0001,"wrapper and last note "+cue+" "+note+"/"+other);
+            }
+            Debug.Log("FESTIVAL_CANDY_AUDIO_OK up=1175 down=294");
             int soundsChecked=0;
             for(int k=Smack;k<FinishSound;k++) {
                 var hit=sounds[k];

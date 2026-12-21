@@ -763,6 +763,9 @@ try {
         $bumper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BUMPER_OK guards=4 splits=4 settings=3$'
         if(!$bumper) { throw 'Missing blocked and partial hit checks' }
         Write-Output $bumper.Line
+        $candy=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=1 settings=3 flights=[1-9]\d*$'
+        if(!$candy) { throw 'Missing healing and full-health checks' }
+        Write-Output $candy.Line
         $opening=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_TICKETS_OK layouts=2 keys=8 previews=8$'
         if(!$opening) { throw 'Missing first gesture card preview checks' }
         Write-Output $opening.Line
@@ -1337,6 +1340,9 @@ try {
         $partPower=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_PART_AUDIO_OK families=16 minPower='
         if(!$partPower) {throw 'Missing attack, decay or distinct equipment sound checks'}
         Write-Output $partPower.Line
+        $candy=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CANDY_AUDIO_OK up=1175 down=294$'
+        if(!$candy) {throw 'Missing friendly and rival healing chimes'}
+        Write-Output $candy.Line
         Write-Output $hits.Line
         $report=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SOUND_OK samples=(\d+) hz=24000 '
         if (!$report -or $report.Count -ne 1 -or

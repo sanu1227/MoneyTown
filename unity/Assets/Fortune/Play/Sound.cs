@@ -13,7 +13,7 @@ namespace Sillyeok
         float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=DuetCall+Duo.Count;
-        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,FloorSound=BingoCall+3;
+        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,CareCue=BingoCall+3,FloorSound=CareCue+1;
         const int CapsuleCue=FloorSound+1+3+(int)MaterialHit.Count,BrakeCue=CapsuleCue+1,FirstChime=BrakeCue+1,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
@@ -133,7 +133,7 @@ namespace Sillyeok
             if(k==CapsuleCue) return CapsuleCall();
             if(k==BrakeCue) return RecordCall();
             if(k>=FloorSound && k<CapsuleCue) return LandingSound(k-FloorSound-1);
-            if(k==Mistake || k==WrongMedicine) return BlunderSound(k);
+            if(k==Mistake || k==WrongMedicine || k==CareCue) return ReactionSound(k);
             if(k==BingoCall) {
                 var bells=new float[Hz*3/4];
                 Note(bells,.06f,784,.19f,.24f);
@@ -188,7 +188,7 @@ namespace Sillyeok
             var speaker=cues[channel];
             cueGain[channel]=gain;
             speaker.panStereo=pan;
-            bool vary=index<=2 || (index>=Rush && index<FirstChime) || index>=FirstMaterialCue;
+            bool vary=index<=2 || (index>=Rush && index<FirstChime && index!=CareCue && index!=WrongMedicine) || index>=FirstMaterialCue;
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
             speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];
@@ -203,7 +203,7 @@ namespace Sillyeok
             else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Clause?2.8f:index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);
             else if(index==6 || index==7) duck=1.15f;
             else if(index==FinishSound) duck=.7f;
-            else if(index==2 || index==WrongMedicine || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);
+            else if(index==2 || index==WrongMedicine || index==CareCue || (index>=3 && index<=5)) duck=Mathf.Max(duck,.42f);
             else if(index>=Smack && index<FirstChime) duck=Mathf.Max(duck,.19f);
         }
         void SetVolume()

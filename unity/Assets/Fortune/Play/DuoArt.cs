@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     internal enum ParkProp
     {
-        Token=Duo.Count, Capsule, Rebound, Refill, Kernel, Lid, Cup, Vinyl, GoldenTicket,
+        Token=Duo.Count, Capsule, Rebound, Refill, Kernel, Lid, Cup, Vinyl, GoldenTicket, StarCandy,
         // In the same order as Roster.Seals.
         Mirror, FirstAid, Lightning, Hearts, Gift, Apple, Count
     }
@@ -67,6 +67,7 @@ namespace Sillyeok
                 case (int)ParkProp.Cup: CapsuleBase(); break;
                 case (int)ParkProp.Vinyl: Vinyl(Sun); break;
                 case (int)ParkProp.GoldenTicket: GoldenTicket(); break;
+                case (int)ParkProp.StarCandy: StarCandy(); break;
             }
         }
 

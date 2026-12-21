@@ -393,6 +393,85 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SUMMARY_OK night="+expedition+" columns=3 destinations="+destinations);
         }
 
+        int candyInAir=-1,candyRecipient=-1;
+
+        void CheckRivalMarks()
+        {
+            CheckThat(leftSignal.width>0 && rightSignal.width>0,"both signs at rival's feet");
+            for(int i=0;i<game.Count;i++)
+                CheckThat(!nameplates[i].Overlaps(leftSignal) && !nameplates[i].Overlaps(rightSignal),
+                    "rival signs clear of employee "+i);
+        }
+
+        // Play actual quick matches. Never manufacture a healing roll or
+        // advance the recipient separately from the rest of the cast.
+        IEnumerator CheckCandy()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,flights=0;
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            feedback=2;
+            for(uint seed=41;seed<125 && seen!=255;seed++) {
+                selected=(int)(seed%4);
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=20000;
+                while(game.Phase!=Phase.Result && --guard>0 && seen!=255) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || game.Picking || h==null || h.At!=game.Now || h.Cause!=Technique.Basic ||
+                        h.Partner>=0 || h.Delta<0 || (h.From<0 && (h.To>=0 || h.Delta==0))) continue;
+                    int kind=h.Delta==0?6:h.To<0?(h.From<0?7:4):h.From==h.To?5:game.Players[h.To].Hero;
+                    if((seen&(1<<kind))!=0 || (kind<4 && h.To!=me) ||
+                        kind==6 && (h.To<0 || game.Team!=game.MaxTeam || ContactSignal(h)!=FloorSignal.Full)) continue;
+                    int good=cueCounts[CareCue],bad=cueCounts[WrongMedicine];
+                    StepPractice(local);
+                    yield return end;
+                    CheckThat(candyRecipient<0 && cueCounts[CareCue]==good && cueCounts[WrongMedicine]==bad &&
+                        headlineShown==null,"no result before candy arrives "+kind);
+                    if(candyInAir==h.At) {
+                        CheckThat(kind<=4,"no flight for self or full health");
+                        if(flights++==0) Shot("candy-flight");
+                    }
+                    StepPractice(local);
+                    yield return end;
+                    CheckThat(candyInAir<0 && cueCounts[CareCue]==good+(kind<4 || kind==5?1:0) &&
+                        cueCounts[WrongMedicine]==bad+(kind==4 || kind==7?1:0),"one timed recovery cue "+kind);
+                    bool rival=kind==4 || kind==7;
+                    CheckThat(ContactSignal(h)==(kind==6?FloorSignal.Full:rival?FloorSignal.RivalRecover:FloorSignal.Recover),
+                        "the floor matches the recovery target "+kind);
+                    if(rival || kind==6) CheckThat(candyRecipient<0,"no ally celebrates "+kind);
+                    if(rival) CheckRivalMarks();
+                    if(kind==6) Shot("candy-full");
+                    StepPractice(local); StepPractice(local);
+                    yield return end;
+                    if(kind<4 && candyRecipient!=h.To) continue; // Some rolls immediately send the party home.
+                    if(kind<4) CheckThat(cast[h.To].Pose==PoseFrame.Cheer,"the employee reacts "+kind);
+                    if(rival) CheckRivalMarks();
+                    Shot("candy-"+kind);
+                    int after=cueCounts[CareCue]+cueCounts[WrongMedicine];
+                    for(int level=1;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(cueCounts[CareCue]+cueCounts[WrongMedicine]==after &&
+                            (level!=0 || candyRecipient<0) && (kind>=4 || level==0 || candyRecipient==h.To),
+                            "no duplicate or disabled motion "+kind+"/"+level);
+                        if(rival) CheckRivalMarks();
+                        if(kind==1) Shot("candy-level"+level);
+                    }
+                    feedback=2;
+                    for(int i=0;i<4;i++) StepPractice(local);
+                    yield return end;
+                    CheckThat(candyRecipient<0,"return before next turn "+kind);
+                    seen|=1<<kind;
+                }
+                CheckThat(guard>0,"quick healing check terminates");
+            }
+            CheckThat(seen==255 && flights>0,"all eight healing cases "+seen+" flights="+flights);
+            Debug.Log("FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=1 settings=3 flights="+flights);
+        }
+
         IEnumerator CheckBumpers()
         {
             var end=new WaitForEndOfFrame();
@@ -959,7 +1038,7 @@ namespace Sillyeok
                         }
                     }
                     if(h==null || t.Picking || game.Now-h.At!=4 || h.Cause==Technique.Overtime) continue;
-                    int healing=cueCounts[5]+cueCounts[WrongMedicine];
+                    int healing=cueCounts[CareCue]+cueCounts[WrongMedicine];
                     int dry=h.Delta==0?FirstNeutralCue+NeutralIndex(ContactSignal(h)):-1;
                     int heard=dry<0?0:cueCounts[dry];
                     yield return end;
@@ -967,7 +1046,7 @@ namespace Sillyeok
                     CheckTurnStrip();
                     CheckChainLine(false);
                     if(dry>=0) {
-                        CheckThat(cueCounts[dry]==heard+1 && cueCounts[5]+cueCounts[WrongMedicine]==healing,
+                        CheckThat(cueCounts[dry]==heard+1 && cueCounts[CareCue]+cueCounts[WrongMedicine]==healing,
                             "neutral effect without heal sound "+ContactSignal(h)+" at "+game.Now);
                         if(status<5) Shot("nochange"+status);
                         status++;
@@ -1021,6 +1100,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
             CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");
+            yield return CheckCandy();
             yield return CheckBumpers();
             yield return CheckTapeActions();
             CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");

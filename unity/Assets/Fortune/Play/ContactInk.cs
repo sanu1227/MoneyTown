@@ -9,7 +9,8 @@ namespace Sillyeok
     {
         const int Mint=0x4cffcf, Electric=0x41dfff, Jam=0xfb3069, Plum=0x6720c5;
         static readonly int[] GroundInk={0xe91d39,0x006ddd,0xf55216,0x9326ee,0xe75228,0x782fc9,0xca103e,0x009475,0xc92d6b};
-        static readonly int[] PaperInk={0xffdf21,Electric,0xffcd37,0xf8a3ff,0xffdb44,0xb07eff,0xff690e,Mint,0xff92ba};
+        internal const int RivalCandy=0xff99bd;
+        static readonly int[] PaperInk={0xffdf21,Electric,0xffcd37,0xf8a3ff,0xffdb44,0xb07eff,0xff690e,Mint,RivalCandy};
 
         static Vector2 UnitTurn(Vector2 u,float rad)
         {
@@ -192,6 +193,35 @@ namespace Sillyeok
             }
         }
 
+        // The twisted ends belong to the flying sweet. On contact they
+        // peel away behind the receiver, tinted only after the HP changes.
+        void CandyFoil(Vector2 p,Vector2 u,float size,int tint,int shade)
+        {
+            var v=new Vector2(-u.y,u.x);
+            Vector2 At(float x,float y) => p+(x*u+y*v)*size;
+            Quad(At(-5,-9),At(40,-26),At(40,26),At(-5,9),Ink);
+            Quad(At(1,-6),At(36,-20),At(36,20),At(1,6),tint);
+            Triangle(At(3,4),At(36,8),At(36,20),shade);
+            Quad(At(8,-5),At(36,-16),At(36,-8),At(8,-1),Milk);
+            Triangle(At(12,0),At(36,0),At(36,5),Ink);
+            Box(p,u,7*size,12*size,Ink);
+            Box(p,u,4*size,9*size,Gold);
+        }
+
+        void StarCandy()
+        {
+            CandyFoil(Vector2.left*35,Vector2.left,1,Sun,Orange);
+            CandyFoil(Vector2.right*35,Vector2.right,1,Sun,Orange);
+            var p=Vector2.zero;
+            Disk(p,36,Ink);
+            Disk(p,32,Milk);
+            Disk(p,28,Raspberry);
+            Disk(p-Vector2.up*3,24,Jam);
+            Emblem(p,23,Milk);
+            Emblem(p,15,Sun);
+            Glint(p-new Vector2(16,17),9);
+        }
+
         void SodaSpray(int style,float t)
         {
             bool bad=style==8;
@@ -202,7 +232,13 @@ namespace Sillyeok
                 InkArc(new Vector2(0,13-54*t),Vector2.right,r,r*.5f,-.13f,3.5f,7*fall,Ink);
                 InkArc(new Vector2(0,13-54*t),Vector2.right,r,r*.5f,-.13f,3.5f,4*fall,i==1?White:hue);
             }
-            for(int i=0;i<6;i++) {
+            for(int side=-1;side<=1;side+=2) {
+                float lift=93*4*t*(1-t);
+                var tail=new Vector2(side*(28+99*t),18-lift+26*t*t);
+                var direction=UnitTurn(Vector2.right*side,side*(3.8f*t-.52f));
+                CandyFoil(tail,direction,1.06f-.37f*t,hue,bad?Raspberry:0x009475);
+            }
+            for(int i=2;i<6;i++) {
                 float x=(i%2==0?1:-1)*(60+(i/2)*25)*spread;
                 float y=24+(i%3)*29+102*t;
                 var p=new Vector2(x,-y+43);

@@ -315,6 +315,9 @@ namespace Sillyeok
         void PoseExchange(HitBeat beat,float tick,float wind,
             out Vector2 push,out Vector2 point,out Vector2 origin)
         {
+#if FESTIVAL_PROBE
+            candyRecipient=-1;
+#endif
             var h=beat.Hit;
             visibleTurn=TurnFight?new TurnReadout(game,beat):default;
             StageCast(beat,tick,wind);
@@ -351,6 +354,8 @@ namespace Sillyeok
                         if(!same && Mathf.Abs(push.x)>.22f) b.Left=push.x>0;
                         Flinch(ref b,beat,push);
                         RecoverStance(ref b,ready,beat);
+                    } else if(h.To>=0 && h.Delta>0) {
+                        ReceiveCandy(ref b,beat);
                     } else if(h.To<0 && h.Delta>0) {
                         b.Pose=4;
                         b.Lift=22*Hop(beat.Age/8.2f);
@@ -398,6 +403,7 @@ namespace Sillyeok
             if(Street && Trip.Parade!=0) ParadeFloor(beat);
             if(Street && Trip.Booth!=0) BoothFloor(beat);
             DrawTurnSteps(beat);
+            leftSignal=rightSignal=default;
             DrawFloor(beat,wind);
 #if FESTIVAL_PROBE
             drawnTicket=0;
@@ -428,6 +434,7 @@ namespace Sillyeok
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
 #if FESTIVAL_PROBE
             bumperAt=-1;
+            candyInAir=-1;
 #endif
             if(strike) {
                 if(beat.Landed) PrintContact(beat,point,push,false);

@@ -3,7 +3,7 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger, Cancel, Full }
+    internal enum FloorSignal { Turn, Hurt, Recover, Stop, Trigger, Cancel, Full, RivalRecover }
 
     internal readonly partial struct DuoArt
     {
@@ -12,7 +12,9 @@ namespace Sillyeok
         internal void FloorMark(FloorSignal signal)
         {
             bool lead=signal==FloorSignal.Turn;
-            int accent=lead || signal==FloorSignal.Trigger?Sun:signal==FloorSignal.Hurt?0xff694b:signal==FloorSignal.Recover?0x8cffac:signal==FloorSignal.Full?Milk:Sky;
+            bool rivalHeal=signal==FloorSignal.RivalRecover;
+            int accent=lead || signal==FloorSignal.Trigger?Sun:signal==FloorSignal.Hurt?0xff694b:
+                signal==FloorSignal.Recover?0x8cffac:rivalHeal?RivalCandy:signal==FloorSignal.Full?Milk:Sky;
             Vector2 At(int i,float r) {
                 var p=circle[i%24];
                 return new Vector2(61*p.x*r,11*p.y*r);
@@ -36,8 +38,15 @@ namespace Sillyeok
                             end+new Vector2(w*side,h),j==0?Ink:Sun);
                     }
                 } else {
-                    Disk(p,14,Ink);
-                    Disk(p,11,accent);
+                    if(rivalHeal) {
+                        // The rival gets diamonds, even on a self-heal.
+                        var diagonal=new Vector2(.707f,.707f);
+                        Box(p,diagonal,11.8f,11.8f,Ink);
+                        Box(p,diagonal,9.5f,9.5f,accent);
+                    } else {
+                        Disk(p,14,Ink);
+                        Disk(p,11,accent);
+                    }
                     var u=signal==FloorSignal.Hurt?new Vector2(.8f,.6f):Vector2.right;
                     if(signal==FloorSignal.Trigger) {
                         Box(p,Vector2.up,8,1.6f,Ink);
@@ -53,7 +62,7 @@ namespace Sillyeok
                         Box(p+Vector2.right*3,Vector2.up,6,1.65f,Ink);
                     } else {
                         Box(p,u,8,2.5f,Ink);
-                        if(signal==FloorSignal.Recover) Box(p,Vector2.up,8,2.5f,Ink);
+                        if(signal==FloorSignal.Recover || rivalHeal) Box(p,Vector2.up,8,2.5f,Ink);
                     }
                 }
             }
@@ -90,7 +99,8 @@ namespace Sillyeok
 
         FloorSignal ContactSignal(Impact h)
         {
-            if(h.Delta!=0) return h.Delta<0?FloorSignal.Hurt:FloorSignal.Recover;
+            if(h.Delta<0) return FloorSignal.Hurt;
+            if(h.Delta>0) return h.To<0?FloorSignal.RivalRecover:FloorSignal.Recover;
             if(Cancelled(h)) return FloorSignal.Cancel;
             if(!OnNight || h.Overflow>0) return FloorSignal.Full;
             return h.Blocked==0 && h.Raw>=0?FloorSignal.Trigger:FloorSignal.Stop;
@@ -98,11 +108,19 @@ namespace Sillyeok
 
         static float MarkWidth(float size,bool opponent) => Mathf.Clamp(size*1.42f,139,opponent?345:245);
 
+        Rect leftSignal,rightSignal;
         void Accent(int slot,FloorSignal sign)
         {
             var f=cast[slot];
             float w=MarkWidth(f.Size,slot>=BossSlot);
             ui.FloorMark(sign,f.Ground.x,f.Ground.y+3,w);
+            if(slot<BossSlot || sign==FloorSignal.Turn) return;
+            // Only reserve the two small symbols, leaving the centre of
+            // the shadow free for a nearby name tag in a crowded arena.
+            float unit=w/160,half=(sign==FloorSignal.RivalRecover?17:14)*unit+2;
+            var p=f.Ground+ui.ArenaOffset+new Vector2(0,3-7*unit);
+            leftSignal=new Rect(p.x-63*unit-half,p.y-half,2*half,2*half);
+            rightSignal=new Rect(p.x+63*unit-half,p.y-half,2*half,2*half);
         }
     }
 }

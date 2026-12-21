@@ -73,7 +73,7 @@ namespace Sillyeok
             }
             if(h.Partner>=0 && h.Partner!=h.To) {
                 Vector2 assist=StrikeOrigin(h.Partner,point,beat);
-                if(h.Delta>0) CandyTrail(beat,assist,point,false);
+                if(h.Delta>0) CandyTrail(beat,assist,point,false,true);
                 else if(h.Delta==0) NeutralPath(beat,assist,point);
                 else if(beat.Motion<4 && beat.FlightProgress>0)
                     SendStrike(beat,Weapon(h.Partner),assist,point,(point-assist).normalized,true);
@@ -322,34 +322,53 @@ namespace Sillyeok
             ui.Contact(style,point,push,size,life,fade,front,edge);
         }
 
-        void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,bool self)
+        // Pull the ribbon into the receiver. Keep the same curve as it
+        // shortens, so neither end flicks back across the next actor.
+        void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,bool self,bool assist=false)
         {
-            float fade=1-Smooth((beat.Age-8)/6);
+            float age=beat.Age;
+            float fade=1-Smooth((age-3)/4);
+            if(fade<=0) return;
             if(self) {
-                if(beat.Landed && beat.Hit.Delta>0) Cross(to.x+61,to.y-47-beat.Age*5,fade);
+                if(beat.Landed) Cross(to.x+61,to.y-47-(feedback>0?age*5:0),fade,beat.Hit.To<0);
                 return;
             }
             float distance=Vector2.Distance(from,to);
-            float arc=Mathf.Min(87f,distance*.29f);
+            float arc=Mathf.Min(87,distance*.29f);
             float travel=beat.FlightProgress;
-            Vector2 OnPath(float t) => Vector2.Lerp(from,to,t)+Vector2.down*(Hop(t)*arc);
-            var end=OnPath(travel);
-            Vector2 bend=Vector2.Lerp(from,(from+to)*.5f+Vector2.down*(2*arc),travel);
-            ui.Stroke(from,bend,end,18,0xfa2673,fade);
-            ui.Stroke(from,bend,end,6,Milk,fade);
-            // Short hops and two streams converging should still leave the face clear.
-            int count=feedback==0?1:Mathf.Clamp((int)(distance/108),1,beat.Hit.Partner>=0?3:4);
-            if(distance<61) return;
-            float space=distance/count;
+            float taken=feedback>0?Smooth((age-1)/6):0;
+            var ribbon=new FlightTrail(from,to,2*arc,travel,1-taken);
+            float width=(assist?14:18)*(1-.52f*taken);
+            int tint=beat.Landed && beat.Hit.To>=0?0x18e1b4:0xfa2673;
+            if(feedback==2) ui.Stroke(ribbon.Tail,ribbon.Control,ribbon.Tip,width+5,Ink,.86f*fade);
+            ui.Stroke(ribbon.Tail,ribbon.Control,ribbon.Tip,width,tint,fade);
+            ui.Stroke(ribbon.Tail,ribbon.Control,ribbon.Tip,width*.32f,Milk,fade);
+            if(distance<61 || travel<=0) return;
+
+            // Equipment has its own airborne art in the expedition. The
+            // supporting hand leaves a smaller trail, not a second dose.
+            bool flying=!OnNight && !assist && !beat.Landed && feedback>0;
+            if(flying) {
+                float diameter=Mathf.Min(feedback==2?112:82,distance*.62f);
+                float spin=(from.x<to.x?1:-1)*(travel-.5f)*(feedback==2?89:26);
+                ui.Prop(ParkProp.StarCandy,ribbon.Tip,diameter,diameter,spin);
+#if FESTIVAL_PROBE
+                candyInAir=beat.Hit.At;
+#endif
+            }
+            float span=distance*travel*(1-taken);
+            int count=feedback<2?1:Mathf.Clamp((int)(distance/137),1,beat.Hit.Partner>=0?2:4);
+            float space=span/count;
+            if(space<36) return;
             for(int i=0;i<count;i++) {
-                float t=(i+.42f+(feedback>0?.24f*Mathf.Clamp01(beat.Age/9):0))/count;
-                if(t>travel) break;
-                Vector2 p=OnPath(t);
-                float r=Mathf.Min(24-i*1.5f,space*.184f);
-                ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,feedback>0?10*i+beat.Age*2:0);
-                if(space>115 && i+1<count && feedback>0) {
-                    Vector2 cross=OnPath(t+.35f/count);
-                    Cross(cross.x,cross.y+28,fade);
+                float t=(i+.47f)/count;
+                if(flying && (1-t)*span<75) break;
+                Vector2 p=ribbon.At(t);
+                float r=Mathf.Min(assist?14:20,space*.165f);
+                ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,feedback>0?10*i+age*5:0);
+                if(beat.Landed && space>134 && i+1<count && feedback==2 && !assist) {
+                    Vector2 cross=ribbon.At(t+.35f/count);
+                    Cross(cross.x,cross.y+28,fade,beat.Hit.To<0);
                 }
             }
         }
@@ -463,7 +482,7 @@ namespace Sillyeok
                     float opacity=fade*(part?.87f:Smooth((beat.FloorAge+1.5f)/1.5f)*.92f);
                     ui.Box(x-width*.5f,y-.545f*size,width,1.09f*size,Ink,9,opacity,angle);
                 }
-                ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?0xff99bd:0xafff55,
+                ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?DuoArt.RivalCandy:0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
             }
             float halfWidth=detail?89:h.Delta==0?72:68;

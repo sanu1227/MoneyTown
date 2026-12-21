@@ -150,6 +150,47 @@ namespace Sillyeok
             PlantFoot(ref f,game.Players[h.From].Hero);
         }
 
+        // A short response fits before even the next fast wind-up. Don't
+        // replace a step, hand-off, costume, victory or a read-only inspection.
+        void ReceiveCandy(ref Figure f,HitBeat beat)
+        {
+            int seat=beat.Hit.To;
+            var t=game.Turn;
+            float age=beat.Age;
+            if(feedback==0 || ShowingHistory || game.Picking || beat.Finisher ||
+                f.Pose!=0 || age>=5.4f || t?.Kind==Surprise.Mask && t.Star==seat) return;
+            var person=game.Players[seat];
+            if(t?.Step==TurnStep.Landing &&
+                (person.X!=person.StartX || person.Y!=person.StartY)) return;
+            int hero=person.Hero;
+            float lift=0,lean;
+            f.Pose=PoseFrame.Cheer;
+            f.Step=0;
+            strokes[seat]=-1;
+            if(hero==0) {
+                // Mallet up, both soles on the floor.
+                lean=-9*Hop(age/3.8f)+4*Hop((age-3.8f)/1.6f);
+            } else if(hero==1) {
+                // Tuck the knees only between take-off and landing.
+                float jump=(age-.65f)/3.8f;
+                if(jump<=0 || jump>=1) f.Pose=PoseFrame.Brace;
+                lift=.22f*Hop(jump);
+                lean=7*Hop(jump)-4*Hop((age-4.45f)/.95f);
+            } else if(hero==2) {
+                lift=.10f*Hop(age/3.4f);
+                lean=-8*Hop(age/3.4f)+4*Hop((age-3.4f)/2);
+            } else {
+                // A small double nod with folded arms.
+                lean=5*Hop(age/3.2f)+2*Hop((age-3.2f)/2.2f);
+            }
+            f.Lift+=f.Size*lift*StyleAmount;
+            f.Tilt=(f.Left?-1:1)*lean*StyleAmount;
+            PlantFoot(ref f,hero);
+#if FESTIVAL_PROBE
+            candyRecipient=seat;
+#endif
+        }
+
         int slipAt=-1,slipSide;
         void DrawSlip(HitBeat beat,float wind)
         {
