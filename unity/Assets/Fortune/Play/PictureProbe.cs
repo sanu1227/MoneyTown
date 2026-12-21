@@ -393,7 +393,10 @@ namespace Sillyeok
                             if(test=="repair") {
                                 var job=OpenTune(Trip.Leg);
                                 CheckThat(job.Matches(h) && PhotoMove(h)==TuneName(job) &&
-                                    book.Involves(i,job.Owner),"settled machine photo");
+                                    book.Involves(i,job.Owner) && book.PartnerAt(i)==job.Mate &&
+                                    book.Involves(i,job.Mate) && h.Partner==-1,"settled machine photo");
+                                if(h.Blocked+h.Aid+h.Overflow==0 && h.Original==h.To && !Cancelled(h))
+                                    CheckThat(desc==NightTune.Jobs[job.Result]+"   "+TuneRate(job),"machine rate");
                             }
                             if(test=="court") {
                                 var ball=OpenDodgeNote(Trip.Leg);

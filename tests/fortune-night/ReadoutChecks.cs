@@ -5,7 +5,7 @@ internal static partial class NightChecks
 {
     static void ReadoutChecks(int rounds)
     {
-        int followed=0,skips=0,shared=0,mine=0;
+        int followed=0,skips=0,shared=0,mine=0,tech=0;
         int rails=0,handoffs=0,flying=0,four=0;
         int chainsOpened=0,assistsShown=0,blockedClaims=0;
         void InspectOwner(Frame frame,TurnJournal book,TurnJournal late,TurnJournal gap)
@@ -45,8 +45,11 @@ internal static partial class NightChecks
             }
             Check(index==book.Count && !book.ChainOnly && !book.Pinned,"restore list");
         }
-        void CheckFriends(TurnJournal book,int seats)
+        void CheckFriends(TurnJournal book,int seats,Frame frame)
         {
+            var repair=frame.Night==null?default:frame.Night.TuneAt(frame.Night.Leg);
+            int Mate(Impact h) => h==null?-1:repair.Matches(h)?repair.Mate:h.Partner;
+            Check(book.PartnerAt(-1)==-1 && book.PartnerAt(book.Count)==-1,"unavailable partners");
             book.Pinned=false;
             Check(book.FocusSeat<0 && !book.Focus(-1) && !book.Focus(seats) && !book.Focus(int.MaxValue) &&
                 !book.NextSeat(1,1) && !book.NextSeat(5,-1) && !book.NextSeat(seats,0) && !book.Pinned,
@@ -58,7 +61,9 @@ internal static partial class NightChecks
                 int count=0;
                 for(int i=0;i<book.Count;i++) {
                     var h=book[i];
-                    if(h!=null && (h.From==seat || h.Partner==seat || h.To==seat)) {
+                    Check(book.PartnerAt(i)==Mate(h),"partner or technician in known frame");
+                    if(h!=null && (h.From==seat || Mate(h)==seat || h.To==seat)) {
+                        if(repair.Matches(h) && repair.Mate==seat && h.To!=seat) tech++;
                         if(h.From==seat && h.To==seat) mine++;
                         if(h.Partner==seat) shared++;
                         order[count++]=i;
@@ -78,7 +83,7 @@ internal static partial class NightChecks
                     Check(book.Move(-1) && book.Selected==order[i],"reverse player review");
                 for(int i=0;i<book.Count;i++) {
                     var h=book[i];
-                    if(h==null || h.From!=seat && h.To!=seat && h.Partner!=seat) {
+                    if(h==null || h.From!=seat && h.To!=seat && Mate(h)!=seat) {
                         Check(!book.Select(i) && book.Selected==order[0],"foreign picture");
                     }
                 }
@@ -184,9 +189,9 @@ internal static partial class NightChecks
                                 "partial turns skip the group line");
                             if(promise>0) groups++;
                             InspectOwner(s,journal,joined,interrupted);
-                            CheckFriends(journal,size);
-                            CheckFriends(joined,size);
-                            CheckFriends(interrupted,size);
+                            CheckFriends(journal,size,s);
+                            CheckFriends(joined,size,s);
+                            CheckFriends(interrupted,size,s);
                             journal.Pinned=true;
                             journal.BackToList();
                             Check(journal.Selected==-1 && journal.Pinned && journal.Move(-1) && journal.Selected==count-1,
@@ -302,7 +307,7 @@ internal static partial class NightChecks
         Check(rails>handoffs && handoffs>0 && flying>0 && four>0,"chain portrait coverage");
         Console.WriteLine($"CHAINS_OK frames={rails} changed={handoffs} flying={flying} four={four}");
         Console.WriteLine($"SPOKEN_OK lines={spoken} groups={groups} turns={turns}");
-        Console.WriteLine($"FRIENDS_OK related={followed} skipped={skips} partner={shared} self={mine}");
+        Console.WriteLine($"FRIENDS_OK related={followed} skipped={skips} partner={shared} self={mine} technician={tech}");
         Console.WriteLine($"PICTURES_OK HP={reviewed} missing={missing} recovered={resumed} holes={holes} turns={turns}");
         Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates} entries={details} over12={longTurns} max={most}");
     }

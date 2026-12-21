@@ -11,6 +11,12 @@ namespace Sillyeok
         readonly Impact[] contacts=new Impact[Capacity];
         readonly StreetContact[] trail=new StreetContact[Capacity];
         int id=-1,key=-1;
+        // A machine impact has no combat Partner (it must never start a second
+        // duet). The matched receipt identifies the technician for photos.
+        // There can be only one repair in the whole boss fight.
+        int repaired=-1,technician=-1;
+        internal int PartnerAt(int index) => (uint)index>=Count || contacts[index]==null?-1:
+            repaired==index?technician:contacts[index].Partner;
         internal int Unison { get; private set; }
         internal string Reply { get; private set; }
         // Keep the totals immediately after a hit so a later refill, a missed
@@ -76,7 +82,7 @@ namespace Sillyeok
         {
             if((uint)seat>=4 || (uint)index>=Count) return false;
             var h=contacts[index];
-            return h!=null && (h.From==seat || h.Partner==seat || h.To==seat);
+            return h!=null && (h.From==seat || PartnerAt(index)==seat || h.To==seat);
         }
         internal int SeatCount(int seat,int through=Capacity)
         {
@@ -200,7 +206,7 @@ namespace Sillyeok
             if(id<0) return;
             Pinned=false;
             selectable=false;
-            id=key=-1;
+            id=key=repaired=technician=-1;
             orderSize=Unison=Ticket=Count=Known=0;
             Reply=null;
             Array.Clear(contacts,0,Capacity);
@@ -250,6 +256,10 @@ namespace Sillyeok
                 int index=i+start;
                 var hit=contacts[i]=frame.Hits[index];
                 if(street) trail[i]=frame.Night.Pack.Trail[index];
+                else if(frame.Night!=null && NightTune.Is(hit.Source-1)) {
+                    var job=frame.Night.TuneAt(frame.Night.Leg);
+                    if(job.Matches(hit)) { repaired=i; technician=job.Mate; }
+                }
                 var m=marks[i]=new ContactHealth(team,foe,HitBeat.TeamDelta(frame,hit),hit.To<0?hit.Delta:0);
                 team=m.TeamBefore; foe=m.FoeBefore;
                 Known++;

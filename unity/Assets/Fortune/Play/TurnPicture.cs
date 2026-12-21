@@ -142,19 +142,19 @@ namespace Sillyeok
             if(note.Length>0) return note.TrimEnd();
             if(NightTune.Is(h.Source-1)) {
                 var job=OpenTune(Trip.Leg);
-                return job.Matches(h)?TuneName(job)+"   "+TuneRate(job):NightTune.Title;
+                return job.Matches(h)?NightTune.Jobs[job.Result]+"   "+TuneRate(job):NightTune.Title;
             }
             if(NightKick.Is(h.Source-1)) {
                 var a=OpenKickNote(Trip.Leg);
-                return a.Matches(h)?KickName(a)+"   "+KickOdds(a):NightKick.Title;
+                return a.Matches(h)?NightKick.Title+"   "+NightKick.Distance[a.Result]+"   "+KickOdds(a):NightKick.Title;
             }
             if(NightDodge.Is(h.Source-1)) {
                 var noteBall=OpenDodgeNote(Trip.Leg);
-                return noteBall.Matches(h)?DodgeName(noteBall)+"   "+DodgeRate(noteBall):NightDodge.Title;
+                return noteBall.Matches(h)?Shorten(NameOf(noteBall.Pitcher),5)+"에게 받음   "+DodgeRate(noteBall):NightDodge.Title;
             }
             if(NightCharm.Is(h.Source-1)) {
                 var pendant=OpenCharmNote(Trip.Leg);
-                return pendant.Matches(h)?CharmName(pendant)+"   "+CharmRate(pendant):NightCharm.Title;
+                return pendant.Matches(h)?"할증 −"+pendant.Fee+"   키링   "+CharmRate(pendant):NightCharm.Title;
             }
             if(NightFizz.Is(h.Source-1)) return SodaRate(Trip.DrinkAt(Trip.Leg));
             if(NightRescue.Is(h.Source-1)) return RescueRate(Trip.RescueAt(Trip.Leg));
@@ -195,14 +195,14 @@ namespace Sillyeok
             }
         }
 
-        void PictureStill(Impact h,StreetContact mark,float pop)
+        void PictureStill(Impact h,int partner,StreetContact mark,float pop)
         {
             const float left=223,top=201,width=554,height=307,feet=473;
             if(Street) ui.Panorama(Roads[Trip.Zone],Trip.Round*.5f,left,top,width,height);
             else ui.Art(Venue,-1,left,top,width,height);
             ui.Box(left,top,width,height,Ink,0,.21f);
             bool self=h.From==h.To && (!Street || h.From>=0 || mark.By==mark.To);
-            bool hurt=h.Delta<0,couple=h.Partner>=0;
+            bool hurt=h.Delta<0,couple=partner>=0;
             float to=self?514:642+pop*8,from=couple?403:350;
             if(hurt) {
                 ui.Art("Broadcast",2,to-118,255-pop*6,236,236,false,.95f,11-9*pop);
@@ -213,8 +213,8 @@ namespace Sillyeok
                 ui.Oval(to,366,221,211,Aqua,opacity:.35f);
                 ui.Oval(to,366,221,211,Aqua,7,.9f);
             }
-            if(couple && h.Partner!=h.To)
-                PhotoFighter(h.Partner,-1,316,403,148,true,false,pop);
+            if(couple && partner!=h.To)
+                PhotoFighter(partner,-1,316,403,148,true,false,pop);
             if(!self) PhotoFighter(h.From,mark.By,from+pop*14,feet,couple?176:209,true,false,pop);
             PhotoFighter(h.To,mark.To,to,feet,211,false,hurt,pop);
             if(h.Delta>0) ui.Prop(ParkProp.Hearts,new Vector2(to+71,302-pop*12),67,67,12);
@@ -267,7 +267,9 @@ namespace Sillyeok
             var mark=book.StreetAt(index);
             var hp=book.Health(index);
             float pop=feedback>1?Hop(Mathf.Clamp01((Clock-reviewAt)/.25f)):0;
-            string actor=h.Partner>=0?Pair(h.From,h.Partner):PhotoActor(h.From,mark.By);
+            int partner=book.PartnerAt(index);
+            string actor=partner<0?PhotoActor(h.From,mark.By):NightTune.Is(h.Source-1)?
+                RepairPair(h.From,partner):Pair(h.From,partner);
             string target=PhotoActor(h.To,mark.To);
             string headline=book.Ticket>0?TurnTable.Name(game,book.Ticket):"기록 "+book.Known+"타";
             int tone=ResultInk(h);
@@ -279,7 +281,7 @@ namespace Sillyeok
             Area("turnSheetBody",209,190,1182,388,false);
             ui.Box(209,190,1182,388,Ink,9);
             ui.Box(216,194,1168,319,Milk,4);
-            PictureStill(h,mark,pop);
+            PictureStill(h,partner,mark,pop);
             ui.Box(788,201,587,307,Indigo,5);
             ui.Box(796,208,571,48,tone,6);
             ui.Words(actor,813,208,238,46,24,Ink,Left);
