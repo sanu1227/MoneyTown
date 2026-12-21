@@ -113,6 +113,7 @@ namespace Sillyeok
                 " steps="+started+" stayed="+stayed+" blocked="+blocked+" shifted="+adjusted+" furthest="+furthest);
         }
 
+        UnityEngine.UI.Text sightObjective,sightVenue;
         IEnumerator CheckSight()
         {
             var end=new WaitForEndOfFrame();
@@ -122,7 +123,9 @@ namespace Sillyeok
             var buckets=new int[(int)StreetGoal.Misfire+1];
             int spins=0,waiting=0,entered=0;
             bool wheel=false,cars=false,swap=false;
-            int take=-1;
+            int take=-1,briefs=0,rules=0,notices=0,grades=0;
+            int smallest=999;
+            CheckThat(RoadGoal.Length==NightCatalog.Orders.Length,"one reminder per goal");
             for(int size=2;size<=4;size++) {
                 var seats=size==2?new[]{0,1}:size==3?new[]{1,2,3}:new[]{0,1,2,3};
                 me=size-1;
@@ -138,6 +141,33 @@ namespace Sillyeok
                     displayAt=Clock+600;
                     while(game.Phase!=Phase.Result && ++ticks<90000) {
                         var t=game.Turn;
+                        if(game.Picking) {
+                            int bit=Street?1<<(int)Trip.Goal:0;
+                            int rule=OnNight?0:1<<game.Rule;
+                            int grade=Street?(HasBands && Trip.OnDuty?Trip.Standing?2:4:1):0;
+                            int notice=!OnNight?0:Street?HasStunts && BoardingNext?2:1:Trip.PunchesLeft>0?4:8;
+                            if(((bit&~briefs)|(rule&~rules)|(grade&~grades)|(notice&~notices))!=0) {
+                                displayAt=Clock+600; yield return end;
+                                if(Street) {
+                                    CheckStripLabel(sightObjective,RoadGoal[(int)Trip.Goal]);
+                                    int badges=options.FindAll(o=>o.Id=="turnBands").Count;
+                                    CheckThat(badges==(grade==2?1:0),"one link while the armband is active");
+                                } else if(!OnNight) {
+                                    CheckStripLabel(sightVenue,Roster.Rounds[game.Stage]+"   /   "+Roster.Streets[game.Stage]);
+                                    CheckStripLabel(sightObjective,Shift.Names[t.Level]+"   ·   "+Roster.Rules[game.Rule]+(game.Frenzy?" 발동":""));
+                                }
+                                int sizeUsed=sightObjective.cachedTextGenerator.fontSizeUsedForBestFit;
+                                smallest=Mathf.Min(sizeUsed,smallest);
+                                bool work=options.Exists(o=>o.Id=="nightWork"),ride=options.Exists(o=>o.Id=="nightRide");
+                                CheckThat(ride==(notice==2) && !(work && ride) && (notice!=8 || !work) &&
+                                    (notice!=4 || work),"only relevant notices "+notice);
+                                if((grade&~grades)!=0) Shot("badge-"+grade);
+                                if((notice&~notices)!=0) Shot("notice-"+notice);
+                                if((bit&~briefs)!=0) Shot("goal-"+Trip.Goal);
+                                if((rule&~rules)!=0) Shot("quick-rule-"+game.Rule);
+                                briefs|=bit; rules|=rule; grades|=grade; notices|=notice;
+                            }
+                        }
                         if(game.Picking) for(int i=0;i<size;i++)
                             CheckThat(match.Stamp(i,t.Id,5+(i+t.Id)%4),"stamp sight");
                         match.Tick();
@@ -222,6 +252,10 @@ namespace Sillyeok
                     if((run&3)==3) yield return end;
                 }
             }
+            int goalCount=NightCatalog.Bits(briefs),ruleCount=NightCatalog.Bits(rules);
+            Debug.Log("FESTIVAL_OBJECTIVES goals="+goalCount+" quick="+ruleCount+" notices="+notices+" grades="+grades+" min="+smallest);
+            CheckThat(goalCount==RoadGoal.Length-1 && ruleCount==Roster.Rules.Length && grades==7 && notices==15 && smallest>=19,
+                "mission and notice coverage");
             CheckThat(frames>10000 && NightCatalog.Bits(stage)==30,"sight coverage "+frames);
             Debug.Log("FESTIVAL_SIGHT_STATS early="+initial+" touch="+plain+" deep="+sameLane+" swap="+handoff+
                 " low="+quiet+" goals="+string.Join(",",buckets));

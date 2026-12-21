@@ -37,16 +37,33 @@ namespace Sillyeok
             return SideName(hit);
         }
 
+        // A short reminder fits in the existing floor label while picking.
+        // Keep the complete rules on the entrance card.
+        static readonly string[] RoadGoal={
+            "세 마리 모두 잡기", "두 마리씩 두 무리 잡기", "열쇠 든 두 마리 잡기",
+            "여섯 마리 모두 잡기", "넷 다 잡기  ·  잡으면 폭발", "보스 쓰러뜨리기",
+            "물풍선 네 개 터뜨리기", "동그라미와 세모 하나씩 잡기", "꼬리표 단 마지막 적 잡기",
+            "타격 75% 채우거나 전부 잡기", "아무나 한 마리 잡기",
+            "집게 바로 아래 적 맞히기", "세 판을 같은 면으로 맞추기", "적에게 준 피해로 딱 7점",
+            "한 번에 둘 쓰러뜨리기", "적 타격·우리 회복으로 +2",
+            "번갈아 적에게 피해 3회", "여섯 칸 가기  ·  회복은 세 칸", "네 대 모두 멈추기",
+            "3타째 이후 체력 변화", "같은 숫자 두 번 연속  ·  0 제외", "아군 오발 또는 적 회복 후 생존"
+        };
+
         void StreetProgress()
         {
             var n=Trip;
             int taken=C.Bits(clearedUnits&n.Objective),need=C.Bits(n.Objective);
             ui.Badge(20,17,378,61,Ink);
             ui.Words(RoadName,48,20,326,51,26,White,Left);
-            ui.Badge(28,82,287,39,Ink,9);
-            ui.Words(RoadNote,45,82,250,38,19,Aqua,Left);
-            if(HasBands && game.Turn.Level!=0)
-                Button("turnBands","F4  완장",417,20,128,55,n.OnDuty?BandColors[game.Turn.Level]:Milk,20);
+            bool picking=game.Picking;
+            ui.Badge(25,82,picking?369:287,44,Ink,9);
+            ui.Words(picking?RoadGoal[(int)n.Goal]:RoadNote,43,82,picking?333:251,43,picking?22:19,Aqua,Left);
+#if FESTIVAL_PROBE
+            sightObjective=ui.LastDropText;
+#endif
+            if(HasBands && n.Standing && (!picking || Signing || Scheduled))
+                Button("turnBands","F4  완장",417,20,128,55,BandColors[game.Turn.Level],20);
             if(n.Parade!=0) { ParadeProgress(); return; }
             if(n.Booth!=0) { BoothProgress(); return; }
             if(n.Detour!=0) { DetourProgress(); return; }

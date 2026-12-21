@@ -142,8 +142,7 @@ namespace Sillyeok
                     target=GuidePage.Visitor;
                     if(VisitorTicket.Is(game.Turn.Stub)) visitorPage=VisitorTicket.Guest(game.Turn.Stub);
                     break;
-                case "turnBands" when HasBands:
-                case "turnBandsHint" when HasBands: target=GuidePage.Band; break;
+                case "turnBands" when HasBands: target=GuidePage.Band; break;
                 default: return false;
             }
             if(!turnGuide) ToggleTurnGuide();

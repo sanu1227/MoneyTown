@@ -28,16 +28,9 @@ namespace Sillyeok
             // During the reveal the centre banner owns the action. Only a newly
             // completed job or a live combo needs a second line of feedback.
             if(!game.Picking && !justEarned && !usingBonus && !hit) return;
-            if(game.Picking && HasStunts && Street) {
-                bool hover=Area("nightWork",1196,90,188,52);
-                ui.Box(1196,90,188,52,hover?Milk:justEarned?Sun:Ink,8,.96f);
-                ui.Words("F6   부업 "+n.Earned(n.Leg)+"/3",1200,90,180,51,20,hover||justEarned?Ink:Milk);
-                if(hover) {
-                    ui.Box(1196,148,381,47,Ink,8,.96f);
-                    ui.Words(JobStatus(),1204,148,365,46,20,Aqua);
-                }
-                return;
-            }
+            // One slot for a pending ride, a new stamp or an available
+            // boss bonus. Idle records are in the staff card at all times.
+            if(game.Picking && (n.Boss?n.PunchesLeft==0:!justEarned || HasStunts && BoardingNext)) return;
             int ink=justEarned?Sun:usingBonus||hit?Aqua:Ink;
             float y=game.Picking?90:134;
             if(justEarned && feedback>0) y+=10*Hop((Present-n.WorkAt)/15);

@@ -142,11 +142,19 @@ namespace Sillyeok
             if(Street) StreetProgress();
             else {
                 ui.Badge(21,18,374,59,Ink);
-                string title=expedition?(Trip.IsRehearsal?"연습":(Trip.Leg+1)+"구간")+"   /   "+C.Zone[Trip.Zone]:RoundHeading();
+                string title=expedition?(Trip.IsRehearsal?"연습":(Trip.Leg+1)+"구간")+"   /   "+C.Zone[Trip.Zone]:
+                    Roster.Rounds[s.Stage]+"   /   "+Roster.Streets[s.Stage];
                 ui.Words(title,45,20,324,53,24,Milk,Left);
-                ui.Badge(26,80,283,41,Ink,9);
-                string note=expedition?"보스   ·   승차권 "+TicketDisplay+"장":Roster.Streets[s.Stage]+"   ·   "+Shift.Names[t.Level];
-                ui.Words(note,45,81,249,38,19,Aqua,Left);
+#if FESTIVAL_PROBE
+                sightVenue=ui.LastDropText;
+#endif
+                ui.Badge(25,82,expedition?283:369,44,Ink,9);
+                string note=expedition?"보스   ·   승차권 "+TicketDisplay+"장":
+                    Shift.Names[t.Level]+"   ·   "+Roster.Rules[s.Rule]+(s.Frenzy?" 발동":"");
+                ui.Words(note,43,82,expedition?249:333,43,21,Aqua,Left);
+#if FESTIVAL_PROBE
+                sightObjective=ui.LastDropText;
+#endif
                 NightBar(426,22,742,58,true,beat);
             }
             Button("turnGuide","F2  확률표",1182,19,156,56,Indigo,21);
@@ -168,7 +176,7 @@ namespace Sillyeok
                     bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);
                     ui.Words(Signing?"첫 턴 약관   /   "+NextClause()+"     Y   약관":"특집 방송   /   "+ShowOdds(RemainingShows)+"     F9   편성표",420,146,760,45,21,hot?Ink:Sun);
-                } else if(HasBands && Trip.OnDuty && !turnGuide) {
+                } else if(HasBands && Trip.Standing && !turnGuide) {
                     BandHint();
                 } else if(HasCarry && !turnGuide && Trip.CanDeliver && t.Number==1) {
                     CarryNotice();

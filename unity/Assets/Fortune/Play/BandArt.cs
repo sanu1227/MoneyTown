@@ -86,15 +86,10 @@ namespace Sillyeok
 
         void BandHint()
         {
-            if(!HasBands || !Trip.OnDuty || turnGuide) return;
-            var n=Trip; var b=n.Band;
             int level=game.Turn.Level,color=BandColors[level];
-            bool done=b.Used && Present>=b.At+HitBeat.Flight;
-            if(!done && !n.Standing) return;
-            bool hot=Area("turnBandsHint",408,149,787,45);
+            bool hot=Area("turnBands",408,149,787,45);
             ui.Box(408,149,787,45,hot?Sun:Ink,8,.97f);
-            string title=done?B.Outcome(level,b.Face):StreetTarget(b.Unit);
-            ui.Words("F4   "+title+"   /   "+(done?BandEffectText(level,b):B.Rules[level]),417,148,770,45,21,hot?Ink:color);
+            ui.Words("F4   "+StreetTarget(Trip.Band.Unit)+" 완장   /   "+B.Rules[level],417,148,770,45,21,hot?Ink:color);
         }
 
         void BandBurst()

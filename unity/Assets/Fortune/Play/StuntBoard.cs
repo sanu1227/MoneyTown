@@ -6,19 +6,14 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool HasStunts => HasWork && Trip.Stunts;
+        bool BoardingNext => game.Picking && Street && NightStunt.Ready(game) && game.Turn.Gilded==0;
+
         void BoardingNotice()
         {
-            var n=Trip;
-            if(!Street || !n.Stunts || sample!=null || !game.Picking) return;
-            bool used=n.StuntRoll!=0,ready=NightStunt.Ready(game) && game.Turn.Gilded==0;
-            bool hot=Area("nightRide",1390,90,187,52);
-            ui.Box(1390,90,187,52,hot?Milk:ready?Sun:Ink,8,.96f);
-            ui.Words(used?"F7   탑승 끝":ready?"F7   탑승 예정":"F7   놀이기구",1393,90,181,51,20,hot||ready?Ink:Milk);
-            if(hot) {
-                string note=used?n.StuntTitle+" 종료":game.Turn.Gilded!=0?"금박 우선":ready?"다음 보통 표에 탑승":"한 마리 잡으면 대기";
-                ui.Box(1196,148,381,47,Ink,8,.96f);
-                ui.Words(note,1204,148,365,46,20,Aqua);
-            }
+            if(sample!=null || !BoardingNext) return;
+            bool hot=Area("nightRide",1196,90,381,52);
+            ui.Box(1196,90,381,52,hot?Milk:Sun,8,.96f);
+            ui.Words(hot?"F7   "+NightStunt.Local[Trip.Zone]+"   ›":"F7   다음 보통 표에 자동 탑승",1207,90,359,51,21,Ink);
         }
 
         bool BoardingCall(HitBeat beat)
