@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.61.0
+# 실력겜 · Windows 개발판 0.62.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
 
@@ -10,6 +10,8 @@
 2. [카드 네 장](art-concepts/play/turn-choice.png) 중 하나를 누른다. 동작은 다르고 확률은 같다. [순서표](art-concepts/play/turn-order.png)에서 **나**를 찾는다. 노란 칸이 지금 차례고, 체크한 칸은 차례가 끝났다. 친구를 때려도 체력은 팀이 함께 쓴다.
 3. 공격이 닿는 순간 위에 **누가 → 누구에게 얼마나**가 뜬다. [건우가 시후를 때린 장면](art-concepts/play/turn-misfire.png)에서 시후의 −2는 우리 팀 체력 2가 줄었다는 뜻이다. [적 회복](art-concepts/play/turn-foe-heal.png)에서는 상대에게 +4가 뜬다.
 4. 헷갈리면 **F2**로 [확률](art-concepts/play/chance-quick.png)을 본다. 원정에서는 다음 선택 때 친구의 지난 결과에서 [연쇄를 일으킨 장비](art-concepts/play/turn-part-skill.png)를 찾아볼 수 있다.
+
+[합동기 준비!](art-concepts/play/team-duet-ready.png)가 뜨면 다음 직원의 일반 행동에 동료 한 명이 자동으로 합류한다. 원정에선 [한 번에 회복과 피해가 겹치기도 한다](art-concepts/play/team-net-health.png). 시후가 건우를 4만큼 때렸지만 건우는 먼저 3을 회복했다. 그 순간 팀 체력 옆에 **−1**이 뜬다.
 
 혼자 원정 중에 [나가기](art-concepts/play/setting-exit.png)를 잘못 눌렀으면 **Esc**로 경기를 계속한다. 원정을 끝내면 같은 자리에서 다시 시작할 수 없다.
 
@@ -200,7 +202,7 @@
 - **친구와** 할 때는 [도장 밑에 각자 준비 상태](art-concepts/play/room-first-ready.png)가 뜬다. 모두 읽으면 바로 출발한다. 한 명이 남으면 [아직 읽는 친구 이름과 자동 시작 시간](art-concepts/play/room-first-wait.png)이 보인다. R로 **한 경기당 팀 전체 한 번** 8초를 늘릴 수 있다. Space를 누르면 ‘다 봤어!’가 뜬다. 친구가 읽는 동안 Space를 다시 누르면 내 준비를 취소한다.
 - 타이머가 떠 있으면 기본 5.4초 뒤 출발한다. 온라인에서 시간을 늘리면 최대 13.4초다. 더 읽거나 일찍 시작해도 이미 뽑은 도장과 승률, 첫 추첨은 그대로다.
 
-예선과 준결승에는 [최종 우승 확률](art-concepts/play/crew-title-odds.png)이 한 줄 더 뜬다. 이 판에서는 DJ 쿵을 4,096번 중 4,095번 이겼지만, 솜대장까지 꺾은 비율은 92.9%다. 다음 경기까지 얼마나 많은 체력을 남기느냐도 중요하다. [Tab 기록](art-concepts/play/crew-title-history.png)에서 시작 때의 수치를 다시 본다. [결산표의 우승 전망](art-concepts/play/crew-win.png)은 경기마다 새 조건으로 계산한 값이다.
+예선과 준결승에는 [최종 우승 확률](art-concepts/play/crew-title-odds.png)이 한 줄 더 뜬다. 이 판에서는 DJ 쿵을 4,096번 중 4,095번 이겼지만, 솜대장까지 꺾은 비율은 92.9%다. 다음 경기까지 얼마나 많은 체력을 남기느냐도 중요하다. [Tab 기록](art-concepts/play/crew-title-history.png)에서 시작 때의 수치를 다시 본다. [결산 위쪽의 최종 우승 확률](art-concepts/play/result-quick.png)은 경기마다 새 조건으로 계산한 값이다. 아래 명장면 카드를 가리키거나 방향키로 고르면 [그 경기 직전의 우승 확률](art-concepts/play/result-focused.png)이 남는다. 화면의 준결승 승률은 97.9%지만 결승까지 연달아 이길 확률은 90%다.
 
 ![솜대장과의 결승 직전. 행동 확률과 모의전 4,096판 중 4,032승으로 계산한 예상 승률 98.4%](art-concepts/play/crew-opening-odds.png)
 
@@ -453,7 +455,7 @@
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-모두 같은 **0.61.0** 압축본을 쓴다. 중계소와 전원이 0.60.0 이상이면 처음에 겹친 기질과 무기 계열을 한 번 더 뽑고 [첫 보스의 반쪽 복권](fortune-expedition.md#반쪽-복권)을 긁는다. 전원과 중계소가 0.58.0 이상이면 [야매 수리](fortune-expedition.md#야매-수리)가 열린다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
+모두 같은 **0.62.0** 압축본을 쓴다. 빠른 한판에서 첫 도장을 다시 뽑는 규칙은 0.62.0 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 인터넷 방에서는 방장이 실행한 버전이 중계소 버전이다. 중계소와 전원이 0.60.0 이상이면 처음에 겹친 기질과 무기 계열을 한 번 더 뽑고 [첫 보스의 반쪽 복권](fortune-expedition.md#반쪽-복권)을 긁는다. 전원과 중계소가 0.58.0 이상이면 [야매 수리](fortune-expedition.md#야매-수리)가 열린다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
 
 중계소와 전원이 0.51.0 이상이면 [수습반](fortune-expedition.md#수습반)이 출동한다. 0.50.0 이상이면 첫길에 [퍼레이드](fortune-expedition.md#첫길-퍼레이드)를 뽑는다. 중계소와 전원이 0.49.0 이상이면 [2+1 사은품](fortune-expedition.md#21-사은품), 0.47.0 이상이면 [즉석 콤비](fortune-expedition.md#즉석-콤비)가 열린다. [막차 환승](fortune-expedition.md#막차-환승)은 중계소와 전원이 0.44.0 이상일 때 열린다. 중계소와 전원이 0.42.0 이상이면 둘째 길에 놀이 부스가 열린다. 중계소와 전원이 0.40.0 이상이면 [선물 리본](fortune-ribbons.md)이 최종전 궁극기 첫 타에 붙을 수 있다. 탈 대타는 중계소와 전원이 0.39.0 이상일 때 나온다. 시작 후에는 탈 지원을 끌 수 없다. 0.36.0부터 정규 원정의 비밀 메뉴 발동 기록이 개인 수첩에 남는다. 0.35.0 중계소에 재접속할 때는 다음 보스 정산에서 기록을 받는다. 중계소와 참가자 전원이 0.35.0 이상이면 [비밀 메뉴](fortune-expedition.md#비밀-메뉴)도 나온다. 0.34.0부터 참가자가 [다음 손패](fortune-turns.md#다음-손패)를 볼 수 있다. 중계소도 0.34.0 이상이면 실제로 발동한 카드가 타격에 찍힌다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
 
@@ -687,13 +689,18 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.61.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.62.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
 
 ```powershell
 .\Build-Unity.ps1 -Target FestivalQA
+# 첫 도장 발동·효과음과 반격, 팀 체력·합동기·경기별 승률, 4인 말풍선과 이름표 위치
+.\scripts\Test-Festival.ps1 -Mode Actions -Width 960 -Height 540
+.\scripts\Test-Festival.ps1 -Mode Highlights -Width 800 -Height 450
+.\scripts\Test-Festival.ps1 -Mode Crowd -CrowdSets 2 -Width 800 -Height 450
+.\scripts\Test-Festival.ps1 -Mode TurnProfile -Width 1280 -Height 720
 # F4 비교표, 실제 방 인원, 손님 권한과 연습 구분
 .\scripts\Test-Festival.ps1 -Mode Entrance -Width 800 -Height 450
 # 난이도 표 72칸과 모의전 72만 판 대조
@@ -729,6 +736,8 @@ dotnet run -c Release --project tests/fortune-relay -- --stream
 .\scripts\Test-Festival.ps1 -Mode Network -Expedition -Internet -FullMatch -Players 4 -Width 1280 -Height 720 -GuestSizes '800x450','1024x768','960x540'
 # 같은 전투로 방 배속별 타격, 시간제한, 과거 승인, 재접속을 검증한다. Pace 1은 1.5배, Pace 2는 2배.
 dotnet run -c Release --project tests/fortune-relay -- --pace
+# 각 창의 FESTIVAL_ROOM_IMPACTS에서 이동 생략(noLead)을 보고 늦음(late)과 화면 앞섬(ahead)으로 나눠 본다.
+.\scripts\Test-Festival.ps1 -Mode Network -Pace 2 -Chorus -FullMatch -Players 4 -Width 800 -Height 450 -GuestSizes '1024x768','1280x540','960x540'
 .\scripts\Test-Festival.ps1 -Mode Network -Expedition -Pace 2 -Players 2 -Width 960 -Height 540
 # 공개 중계망에 실제로 접속하는 검사. 뒤에 다른 버전의 FortuneRelay.exe 경로를 하나 더 붙이면 손님 둘이 그 버전으로 입장한다.
 dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/FestivalQA/Relay/FortuneRelay.exe
@@ -932,7 +941,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | Court | 12초 | 결승에서 연속 이동 |
 | Combat | 25초 | 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기를 포함한 여섯 장면 |
 
-0.62.0 영상 `Sillyeok-PC-0.62.0-Gameplay.mp4`의 첫 43초는 보리가 출전한 매표소 한 경기다. 네 번째 턴에 **눈치 게임**이 나오며 양쪽 체력이 1이 된다. 이어지는 28초는 다른 경기의 장비 효과 6종, 무리 처치 2종, 보스 마무리 3종이다. [한국어 자막 30개](preview/Sillyeok-PC-0.62.0-Gameplay.ko.srt)를 켜면 누가 누구를 때리거나 회복했는지 따라갈 수 있다. 영상은 게임 ZIP과 별개다.
+0.62.0 영상 `Sillyeok-PC-0.62.0-Final.mp4`의 첫 43초는 보리가 출전한 매표소 한 경기다. 네 번째 턴에 **눈치 게임**이 나오며 양쪽 체력이 1이 된다. 이어지는 28초는 다른 경기의 장비 효과 6종, 무리 처치 2종, 보스 마무리 3종이다. [한국어 자막 30개](preview/Sillyeok-PC-0.62.0-Gameplay.ko.srt)를 켜면 누가 누구를 때리거나 회복했는지 따라갈 수 있다. 영상은 게임 ZIP과 별개다.
 
 0.61.0 영상 `Sillyeok-PC-0.61.0-Gameplay.mp4`는 TurnClip과 ImpactClip을 순서대로 이은 71초 영상이다. **0초부터 매표소 한 경기**, 43초부터 장비 효과, 55초부터 무리 처치, 59초부터 보스 마무리가 나온다. [한국어 자막 30개](preview/Sillyeok-PC-0.61.0-Gameplay.ko.srt)는 기본으로 꺼져 있다. 자막을 선택하면 네 명이 고른 동작과 실제 결과를 따라갈 수 있다. 장비와 처치 장면은 서로 다른 원정의 발동 순간을 모았다.
 

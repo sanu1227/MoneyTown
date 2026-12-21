@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.61.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.62.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.61.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.62.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
@@ -24,14 +24,16 @@ Windows 64비트용 **Sillyeok-PC-0.61.0-preview.zip**을 한 폴더에 모두 �
 ## 첫 한판
 
 1. [첫 화면](docs/art-concepts/play/first-visit.png)에서 **1**을 누르고 만화를 넘긴 뒤 직원 한 명을 선택해 **Enter**로 출발한다. 나머지 세 명은 자동으로 합류한다.
-2. [행동 확률과 예상 승률](docs/art-concepts/play/quick-ready.png)을 보고 **Space**로 시작한다. 친구와 같은 방에 있을 때는 다 같이 준비하면 된다.
-3. [아래 카드 네 장](docs/art-concepts/play/turn-choice.png) 중 하나를 클릭한다. 어느 동작이나 확률은 같다. 순서표에서 **나**가 붙은 칸이 노랗게 켜지면 [내 차례](docs/art-concepts/play/turn-order.png)다. 다음 턴에 친구 옆에 뜨는 **적 −5**는 적에게 준 피해, **팀 −5**는 우리 팀이 입은 피해다.
+2. [내 도장과 행동 확률, 예상 승률](docs/art-concepts/play/first-stamp.png)을 본다. 혼자 처음 시작하면 읽는 동안 기다려 준다. **R**로 동료 도장을 둘러본 뒤 **Space**로 출발한다. 친구 방에서는 **R**로 팀 전체의 시간을 한 번 늘릴 수 있다.
+3. [아래 카드 네 장](docs/art-concepts/play/turn-first-ready.png) 중 하나를 클릭한다. 어느 동작이나 확률은 같다. 순서표에서 **나**가 붙은 칸이 노랗게 켜지면 [내 차례](docs/art-concepts/play/turn-order.png)다. 다음 턴에 친구 옆에 뜨는 **적 −5**는 적에게 준 피해, **팀 −5**는 우리 팀이 입은 피해다.
 
 **J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**. 원하는 동작을 누르거나 아래 카드를 클릭한다. 혼자면 선택할 때까지 기다린다. 온라인은 다 고르면 바로 공개하고 8초가 지나면 빈 자리만 자동으로 채운다. **F3**로 내 자동 선택을 켜고 끈다. 1~4로 응원하고, Tab으로 친구의 사고를 다시 본다.
 
 두 번째 턴부터 화면 아래에 [내 차례 합계](docs/art-concepts/play/turn-my-total.png)가 나온다. **상단 결과에 마우스를 잠깐 멈추면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다.
 
 일반 행동은 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**를 클릭하거나 `+`와 `-`를 쓴다. 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
+
+**첫 원정에서는** [무기와 스킬](docs/art-concepts/play/opening-hand.png)을 한 장씩 받는다. 둘 중 어느 쪽이 먼저 뽑힐지는 반반이다. 오른쪽 동료 이름을 가리키면 그 친구의 두 장도 보인다. **V**를 누르면 팀 전체를 볼 수 있다.
 
 ## 누가 누구를 때렸지?
 
