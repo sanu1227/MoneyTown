@@ -131,6 +131,31 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SCORE_OK cues="+tones.Length+" rms/peak/seam"+levels);
         }
 
+        void CheckContactAudio()
+        {
+            static double Power(float[] samples,int start,int limit)
+            {
+                double sum=0;
+                int first=start*Hz/1000,last=limit*Hz/1000;
+                for(int i=first;i<last;i++) sum+=samples[i]*samples[i];
+                return sum/(last-first);
+            }
+            int soundsChecked=0;
+            for(int k=Smack;k<FinishSound;k++) {
+                var hit=sounds[k];
+                var rush=sounds[k-Smack+Rush];
+                CheckThat(Power(hit,0,10)>.04 && Power(hit,0,25)>Power(hit,260,340)*5 &&
+                    Power(rush,101,158)>Power(rush,17,66)*1.5,"contact shape "+k);
+                soundsChecked++;
+            }
+            foreach(int k in new[]{2,FinishSound}) {
+                var low=sounds[k];
+                CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&
+                    Power(low,10,48)>Power(low,310,410)*4,"delayed impact weight "+k);
+            }
+            Debug.Log("FESTIVAL_CONTACT_AUDIO_OK weapons="+soundsChecked+" body=2 delay=8ms");
+        }
+
         void CheckPairSounds()
         {
             var ids=new System.Collections.Generic.HashSet<int>();
@@ -176,6 +201,7 @@ namespace Sillyeok
             int stages=0,contacts=0,instruments=0;
             CheckParkScore(melody,rhythm);
             CheckPairSounds();
+            CheckContactAudio();
             int[] played=new int[tones.Length];
             cueCounts=played;
             movieFrame=0;

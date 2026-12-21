@@ -50,7 +50,12 @@ namespace Sillyeok
         public bool Caption => Landed && Age<CaptionTicks;
         public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;
         public float Motion => Age<0 ? Age : Math.Max(0,Age-Freeze);
-        public float FlightProgress => Ease(1+Age/Flight);
+        public float FlightProgress {
+            get {
+                float t=Math.Max(0,Math.Min(1,1+Age/Flight));
+                return Damaging?t*t*(1.38f-.38f*t):Ease(t);
+            }
+        }
         public float Thrust => FlightProgress*(1-Ease(Motion/6.1f));
         // Both live and rewound finishers reach the floor before their cut.
         // The short second flight uses the same gravity with less rebound speed.
@@ -79,15 +84,53 @@ namespace Sillyeok
             }
         }
         public float Slam => !Thrown || FloorAge<0?0:1-Ease(FloorAge/2.2f);
+        // Attackers and recipients take the same short pause. Other actors,
+        // timers and the network continue to advance at the regular rate.
+        public float PoseTick(float tick)
+        {
+            if(!Damaging || !Landed) return tick;
+            if(Thrown) return Hit.At+Flight;
+            float pin=Freeze+(Heavy?1.25f:.75f);
+            float held=Math.Min(Age,pin);
+            return tick-held*(1-Ease((Age-pin)/4.8f));
+        }
+
+        // Horizontal impulse, ballistic lift and heel contact run on
+        // different curves. There is no sliding up the recoil on the way down.
         public float Knock {
             get {
-                if(!Damaging || Age<0) return 0;
-                float t=Motion;
-                return t<2.5f ? 1-(1-t/2.5f)*(1-t/2.5f) : 1-Ease((t-2.5f)/5.7f);
+                if(!Damaging || !Landed) return 0;
+                float t=Motion,peak=Heavy?2.25f:1.65f;
+                if(t<peak) {
+                    float v=1-t/peak;
+                    return 1-v*v*v;
+                }
+                return 1-Ease((t-peak)/((Heavy?8.2f:6.9f)-peak));
             }
         }
+        public float Footfall => Heavy?4.85f:3.6f;
+        public float RecoilLift {
+            get {
+                if(!Damaging || !Landed || Thrown || Lifted) return 0;
+                float t=Math.Min(1,Motion/Footfall);
+                return 4*t*(1-t);
+            }
+        }
+        public float Settle {
+            get {
+                if(!Damaging || !Landed || Thrown || Lifted) return 0;
+                float t=Math.Max(0,Math.Min(1,(Motion-Footfall)/2.1f));
+                return 4*t*(1-t);
+            }
+        }
+
+        public float ContactPush => Damaging && Landed?1-Ease(Motion/1.35f):0;
         public float Shock => !Damaging || Age<0 ? 0 : 1-Ease(Age/(Finisher?6:Heavy?5:3.5f));
-        public float Power => Finisher?1.35f:Heavy?1:.68f;
+        public float Power => Finisher?1.35f:!Damaging?.68f:
+            Heavy?1+Math.Min(.15f,Math.Max(0,-Hit.Delta-4)*.018f):.56f+Math.Min(4,-Hit.Delta)*.057f;
+        // A single push and a small reverse impulse instead of a continuous
+        // vibration. The offset is evaluated from presentation time, never dt.
+        public float Kick => Shock*(1-1.38f*Ease(Age/1.32f)+.52f*Ease((Age-1.32f)/1.58f));
         public float BarTrail => !Damaging || Age<0?0:1-Ease((Motion-1.5f)/6);
         public float HealingTrail => !Landed || Hit.Delta<=0?0:1-Ease((Age-2)/6);
         public bool Receipt => Landed && Age<14 && Hit.Delta!=0;

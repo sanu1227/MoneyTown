@@ -79,7 +79,8 @@ namespace Sillyeok
                 visibleUnits|=flag;
                 StreetMap.Position(n,i,out int px,out int py);
                 float drift=feedback==0?0:1;
-                float phase=StreetFloor.Phase(tick,i);
+                bool involved=beat.Hit!=null && (i==contact.By || i==contact.To || splash);
+                float phase=StreetFloor.Phase(involved?beat.PoseTick(tick):tick,i);
                 float wave=Mathf.Sin(phase*.79f);
                 float side=px<800?-1:1;
                 // Direct detour practice starts on a paused hand, with no approach ticks.

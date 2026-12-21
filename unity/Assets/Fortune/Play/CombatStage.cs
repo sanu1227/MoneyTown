@@ -30,22 +30,20 @@ namespace Sillyeok
         {
             var s=game;
             var hit=beat.Hit;
-            float poseAt=beat.Thrown?hit.At+HitBeat.Flight:tick;
+            float poseAt=beat.PoseTick(tick);
+            bool foeInvolved=hit!=null && (hit.To<0 || hit.From<0);
             contactUnit=0;
             if(Street) PlacePack(beat,tick);
             else cast[BossSlot]=new Figure {
                 Ground=new Vector2(OpponentX,OpponentY),Size=s.Stage==2?318:s.Stage==1?222:214,
-                Lift=3*Mathf.Sin(poseAt*.21f),Left=true,Tint=White
+                Lift=3*Mathf.Sin((foeInvolved?poseAt:tick)*.21f),Left=true,Tint=White
             };
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
                 ref var actor=ref cast[i];
-                bool thrown=beat.Thrown && (hit.To==i || hit.From==i || hit.Partner==i);
-                float elapsed=beat.Recap?20:Mathf.Max(0,(thrown?poseAt:tick)-f.MoveAt);
-                if(!beat.Thrown && hit!=null && (hit.From==i || hit.To==i || hit.Partner==i) && beat.Landed) {
-                    float caught=Mathf.Min(beat.Freeze,beat.Age)*(1-Smooth(beat.Motion/6));
-                    elapsed=Mathf.Max(0,elapsed-caught);
-                }
+                bool involved=hit!=null && (hit.To==i || hit.From==i || hit.Partner==i);
+                bool thrown=beat.Thrown && involved;
+                float elapsed=beat.Recap?20:Mathf.Max(0,(involved?poseAt:tick)-f.MoveAt);
                 float action=elapsed;
                 int verb=f.Verb;
                 // Give the local hand a swing immediately, even before the relay echoes the new position.
@@ -206,6 +204,28 @@ namespace Sillyeok
             return point;
         }
 
+        void Flinch(ref Figure b,HitBeat beat,Vector2 push)
+        {
+            int to=beat.Hit.To;
+            bool rival=to<0,large=rival && !Street;
+            float amount=feedback==2?1:feedback==1?.57f:.15f;
+            float energy=beat.Power*amount;
+            float side=Mathf.Abs(push.x)<.13f?(b.Left?1:-1):Mathf.Sign(push.x);
+            float kick=beat.Knock,hold=beat.ContactPush,land=beat.Settle;
+            float slide=energy*(kick+.085f*hold);
+            b.Ground.x+=push.x*slide*(large?47:rival?56:76);
+            b.Ground.y+=push.y*slide*(large?17:24);
+            // The feet touch down before the body recovers. The hit pose
+            // holds for the contact and a small counter-tilt brakes the skid.
+            float lift=large?game.Stage==2?15:24:rival?32:48;
+            b.Lift=(rival?b.Lift:0)+energy*lift*beat.RecoilLift;
+            float lean=hold*6+(large?8:rival?13:18)*kick-(large?5:10)*land;
+            b.Tilt=(Street && rival?b.Tilt:0)-side*energy*lean;
+            if(land>.2f && !rival && feedback>0) b.Pose=4;
+            if(beat.Age<beat.Freeze && feedback>0)
+                b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
+        }
+
         void DrawExchange(HitBeat beat,float tick,float wind)
         {
             var h=beat.Hit;
@@ -243,15 +263,7 @@ namespace Sillyeok
                         b.Step=0;
                         if(h.To>=0) strokes[h.To]=-1;
                         if(!same && Mathf.Abs(push.x)>.22f) b.Left=push.x>0;
-                        float k=beat.Knock*beat.Power;
-                        float side=push.x>=0?1:-1;
-                        b.Ground.x+=push.x*k*(h.To<0?52:72);
-                        b.Ground.y+=push.y*k*22;
-                        b.Lift=(Street && h.To<0?b.Lift:0)+k*(h.To<0?game.Stage==2?17:27:47);
-                        if(h.To<0 && game.Stage==2) b.Size*=1-.068f*k;
-                        if(Street && h.To<0) b.Tilt-=side*k*9;
-                        else b.Tilt=-side*k*(h.To<0?9:18);
-                        if(beat.Age<beat.Freeze && feedback>0) b.Tint=feedback==2?0xff9380:0xffd9c5;
+                        Flinch(ref b,beat,push);
                     } else if(h.To<0 && h.Delta>0) {
                         b.Pose=4;
                         b.Lift=22*Hop(beat.Age/8.2f);
@@ -262,10 +274,10 @@ namespace Sillyeok
             if(Street) TumbleToys(beat,tick);
             var stunt=Street?RideEmployee(wind):default;
             ExchangeSound(beat,wind);
-            float shake=beat.Shock*beat.Power*feedback*.5f;
-            if(shake>0) {
-                float t=beat.Age;
-                ui.ArenaOffset=shake*(push*(8*Mathf.Cos(t*5.1f))+Behind(push)*(5*Mathf.Sin(t*4.3f)));
+            if(feedback>0 && !ShowingHistory && beat.Shock>0) {
+                float strength=(feedback==2?1:.36f)*beat.Power;
+                ui.ArenaOffset=strength*(push*(beat.Heavy?11:7)*beat.Kick+
+                    Behind(push)*(beat.Heavy?4:2)*beat.Shock*Hop(beat.Age/2));
             }
             if(beat.Slam>0 && feedback>0 && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);

@@ -235,12 +235,16 @@ namespace Sillyeok
                 Tone(h.From>=0 && h.To<0?WrongMedicine:5,1,1,pan);
                 return;
             }
-            float pitch=beat.Recap?.885f:1;
+            // A heavier object sounds lower. The next chain link is a little
+            // higher, so successive contacts read as one phrase.
+            float pitch=(beat.Recap?.90f:1)*(beat.Finisher?.89f:beat.Heavy?.945f:1.01f)*
+                (1+.042f*Mathf.Min(h.Order,3));
             if(h.Cause==Technique.Drum) pitch*=1.24f;
             if(h.Cause==Technique.Echo) pitch*=.79f;
-            Tone(Smack+Weapon(h.From),h.Partner>=0?.69f:beat.Heavy?.88f:.81f,pitch,pan);
+            float attack=h.Partner>=0?.65f:beat.Heavy?.82f:.70f+.037f*Mathf.Min(3,-h.Delta);
+            Tone(Smack+Weapon(h.From),attack,pitch,pan);
             if(h.Partner>=0 && !HasPair(h)) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
-            if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,.72f,pitch);
+            if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
         }
 
@@ -423,25 +427,38 @@ namespace Sillyeok
                 double sample;
                 if(air) {
                     double x=t/length;
-                    double sweep=Math.Sin(Math.PI*x);
+                    // Peak late in the windup and leave a small gap for the crack.
+                    double sweep=Math.Sin(Math.PI*Math.Min(1,x*x*1.12));
                     double wave=(style==2 || style==6)?1+.52*Math.Sin(137*t):1;
                     double band=style==0 || style==5?bass*2.4:lp-bass;
                     phase+=Math.PI*2*(tone*(2.25-1.36*x))/Hz;
                     sample=(band*.64+lp*.15+.12*Math.Sin(phase))*sweep*sweep*wave;
                 } else if(body) {
-                    double low=k==FinishSound?47:64;
-                    phase+=Math.PI*2*(low+161*Math.Exp(-t*57))/Hz;
-                    double boom=(Math.Sin(phase)+.29*Math.Sin(phase*1.99))*Math.Exp(-t*(k==2?14:8));
-                    sample=.79*boom+bass*Math.Exp(-t*12);
-                    if(k==FinishSound && t>.037) sample+=.46*lp*Math.Exp(-17*(t-.037));
+                    // Leave the first 8 ms to the weapon. The second and
+                    // third partials still read through small laptop speakers.
+                    double age=t-.008;
+                    double low=k==FinishSound?51:69;
+                    if(age<=0) sample=0;
+                    else {
+                        phase+=Math.PI*2*(low+157*Math.Exp(-age*54))/Hz;
+                        double boom=Math.Sin(phase)+.38*Math.Sin(phase*2.01)+.17*Math.Sin(phase*3.03);
+                        double envelope=Math.Min(1,age/.003)*Math.Exp(-age*(k==2?15:9));
+                        sample=(.73*boom+.82*bass)*envelope;
+                        if(k==FinishSound && age>.058) {
+                            double tail=age-.058;
+                            sample+=(lp*.4+.18*Math.Sin(phase*1.51))*Math.Exp(-tail*16)*Math.Min(1,tail*220);
+                        }
+                    }
                 } else {
-                    phase+=Math.PI*2*(tone+245*Math.Exp(-t*91))/Hz;
-                    double skin=Math.Sin(phase)*Math.Exp(-t*25);
-                    double snap=(.83*raw+.35*lp)*Math.Exp(-t*119);
-                    double wood=(.34*Math.Sin(phase*2.68)+.29*Math.Sin(phase*5.12))*Math.Exp(-t*66);
-                    double grit=lp*Math.Exp(-t*(style==6?24:46));
-                    sample=skin*.69+wood+snap+.78*grit;
-                    if(style==2 || style==3 || style==6) sample+=.36*(raw-lp)*Math.Exp(-t*29);
+                    // A dry high transient, followed by the material's short
+                    // resonance. Keep the hit distinct from a full-health cue.
+                    phase+=Math.PI*2*(tone+280*Math.Exp(-t*104))/Hz;
+                    double skin=Math.Sin(phase)*Math.Exp(-t*(style==0?22:28));
+                    double snap=(raw-.52*bass+.28*lp)*Math.Exp(-t*168);
+                    double wood=(.41*Math.Sin(phase*2.68)+.32*Math.Sin(phase*5.12))*Math.Exp(-t*73);
+                    double grit=lp*Math.Exp(-t*(style==6?31:63));
+                    sample=skin*.78+wood+snap+.57*grit;
+                    if(style==2 || style==3 || style==6) sample+=.29*(raw-lp)*Math.Exp(-t*36);
                 }
                 s[i]=(float)(sample*Math.Min(1,t*2600)*Math.Min(1,(s.Length-i)/125.0));
             }

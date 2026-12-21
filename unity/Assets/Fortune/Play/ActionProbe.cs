@@ -426,7 +426,7 @@ namespace Sillyeok
             PracticeRate=0;
             selected=2;
             trialRoutes=new NightRoutes(17021);
-            int stamps=0,arrivals=0,visible=0,status=0;
+            int stamps=0,arrivals=0,visible=0,status=0,captured=0,planted=0;
             silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
             railMerged=railFrames=railSwitch=railMax=railHidden=railPairs=0;
             CheckQuickFaces();
@@ -459,7 +459,7 @@ namespace Sillyeok
                 Shot("pick"+scene);
                 if(scene==1) yield return CheckSheetSelection();
                 yield return CheckTicketPose(scene);
-                int observed=0;
+                int observed=0,selectedAt=-1,firstCue=0;
                 for(int tick=0;InFight && tick<5000 && observed<32;tick++) {
                     var old=game.Latest;
                     StepPractice(local);
@@ -489,6 +489,33 @@ namespace Sillyeok
                         yield return end;
                         VerifyStageLight(h,false);
                         Shot("throw"+scene+"-"+observed);
+                    }
+                    if(h!=null && h.Delta<0 && h.Cause!=Technique.Overtime && !t.Picking) {
+                        int since=game.Now-h.At;
+                        var now=new HitBeat(game,game.Now);
+                        int band=(now.Heavy?1:0)+(h.To<0?2:0),mask=1<<band;
+                        if(since==2 && (captured&mask)==0) {
+                            selectedAt=h.At;
+                            captured|=mask;
+                            firstCue=cueCounts[Smack+Weapon(h.From)];
+                            yield return end;
+                            CheckThat(now.Landed && visibleTurn.Hit(h.To) &&
+                                cueCounts[Smack+Weapon(h.From)]>firstCue,"weapon on contact "+band);
+                            firstCue=cueCounts[Smack+Weapon(h.From)];
+                            Shot("blow"+band+"-hit");
+                        }
+                        if(h.At==selectedAt && since==5) {
+                            yield return end;
+                            CheckThat(now.Knock>0 && now.RecoilLift>0 && visibleTurn.Hit(h.To) &&
+                                firstCue==cueCounts[Smack+Weapon(h.From)],"one impact per contact "+band);
+                            Shot("blow"+band+"-lift");
+                        }
+                        if(h.At==selectedAt && since==(now.Heavy?10:8)) {
+                            yield return end;
+                            CheckThat(now.RecoilLift<=.001f && now.Settle>0,"land before recovery "+band);
+                            planted|=mask;
+                            Shot("blow"+band+"-plant");
+                        }
                     }
                     if(h==null || t.Picking || game.Now-h.At!=4 || h.Cause==Technique.Overtime) continue;
                     int healing=cueCounts[5]+cueCounts[WrongMedicine];
@@ -537,6 +564,8 @@ namespace Sillyeok
                 }
             }
             CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet && gift && trigger && lines>=32,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
+            Debug.Log("FESTIVAL_RECOIL_OK hits="+captured+" landings="+planted);
+            CheckThat(captured==15 && planted==15,"ally and opponent, heavy and light landing");
             watchQuick=false;
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);

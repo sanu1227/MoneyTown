@@ -76,13 +76,35 @@ static class FortuneChecks
         Must(contact.Knock==0 && new HitBeat(s,27).Knock==0 && new HitBeat(s,28).Knock>0,"held contact");
         var rest=new HitBeat(s,40);
         Must(rest.Shock==0 && rest.Knock==0 && rest.Thrust==0 && rest.BarTrail==0 && !rest.Receipt,"settle");
+        // A moving platform must not slide the contact out from under an
+        // attack. At 20 Hz both light and heavy contact keep the same point.
+        foreach(int amount in new[]{1,2,4,8,16,99}) {
+            h.Delta=-amount;
+            float before=0;
+            for(int frame=0;frame<=260;frame++) {
+                float elapsed=frame*.05f-2;
+                var beat=new HitBeat(s,26+elapsed);
+                float pose=beat.PoseTick(26+elapsed);
+                Must(pose+.0001f>=before && pose<=26+elapsed+.0001f,"monotone attack clock");
+                before=pose;
+                if(elapsed>=0 && elapsed<=beat.Freeze) Must(Math.Abs(26-pose)<.001f &&
+                    beat.Knock==0 && beat.RecoilLift==0 && beat.ContactPush==1,"contact pin");
+                Must(beat.Knock>=0 && beat.Knock<=1 && beat.RecoilLift>=0 && beat.RecoilLift<=1 &&
+                    beat.Settle>=0 && beat.Settle<=1 && Math.Abs(beat.Kick)<=1.001f,"bounded recoil");
+                if(elapsed<0) Must(beat.ContactPush==0 && beat.Kick==0,"quiet approach");
+                if(beat.Motion>beat.Footfall) Must(beat.RecoilLift==0,"no floating feet");
+                if(elapsed>=11) Must(pose==26+elapsed && beat.Settle==0 && beat.Knock==0 && beat.Kick==0,"rest");
+            }
+            var load=new HitBeat(s,25);
+            Must(load.FlightProgress>.25f && load.FlightProgress<.4f && new HitBeat(s,26).FlightProgress==1,"accelerate into contact");
+        }
         h.Delta=-4;
         s.Team=76;
         Must(new HitBeat(s,26).Freeze==1.8f,"heavy hold");
         h.Delta=2;
         s.Team=78;
         var heal=new HitBeat(s,26);
-        Must(heal.Freeze==0 && heal.Shock==0 && heal.BarTrail==0 && heal.Team==78,"heal without hit");
+        Must(heal.Freeze==0 && heal.Shock==0 && heal.BarTrail==0 && heal.Team==78 && heal.PoseTick(28)==28 && heal.Kick==0 && heal.Settle==0,"heal without hit");
         Must(heal.HealingTrail==1 && !heal.Burst && heal.Receipt && new HitBeat(s,25).HealingTrail==0 &&
             new HitBeat(s,34).HealingTrail==0,"healing appears only on contact");
         h.Delta=0;

@@ -262,7 +262,7 @@ namespace Sillyeok
             bool shout=beat.Heavy && h.Order==0;
             y=Mathf.Clamp(y,shout?(boss?242:255):boss?195:214,679);
             int stamp=h.At*2+(beat.Recap?1:0);
-            float radius=b.Size*.49f+(h.Delta==0?79:35);
+            float radius=b.Size*.49f+(h.Delta==0?79:beat.Heavy?48:40);
             bool fresh=stamp!=numberAt;
             if(fresh) {
                 numberAt=stamp;
@@ -286,14 +286,16 @@ namespace Sillyeok
             if(h.Delta==0) y=Mathf.Clamp(y+numberRise,196,655);
             float side=numberSide;
             float x=Mathf.Clamp(b.Ground.x+side*radius,90,1510);
-            bool detail=h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0);
+            // During a turn the upper strip already names the skill, including
+            // whose action caused it. Keep this point for the actual change.
+            bool detail=!TurnFight && (h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0));
             if(Street) PlaceStreetNumber(b,fresh,shout,detail,h.Delta==0,side,ref x,ref y);
             bool compact=Street && smallAmount;
             if(compact) detail=shout=false;
-            float pop=Hop(Mathf.Clamp01((age+.6f)/4));
+            float pop=feedback==0?0:Hop(Mathf.Clamp01((age+.72f)/3.65f))*(feedback==2?1:.46f);
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             if(compact) size=Mathf.RoundToInt(44+pop*7);
-            float angle=!compact && beat.Heavy?side*(6+5*pop):0;
+            float angle=!compact && beat.Heavy && feedback>0?side*(2+7*pop):0;
             if(shout && beat.Motion<6)
                 ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
