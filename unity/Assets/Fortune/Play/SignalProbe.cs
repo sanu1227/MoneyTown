@@ -6,6 +6,19 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        IEnumerator CheckFirstSheet(bool signing)
+        {
+            var end=new WaitForEndOfFrame();
+            int before=game.Now;
+            Select("turnGuide"); yield return end;
+            CheckThat(guidePage==GuidePage.Summary && turnGuide,"first guaranteed event");
+            CheckStripLabel(summaryNote,signing?"첫 턴에는 약관이 반드시 나와":"첫 턴에는 방송이 반드시 나와");
+            CheckStripLabel(summaryWin,WinGuess());
+            if(Trip.Leg==0) Shot(signing?"summary-contract":Trip.Boss?"summary-broadcast-boss":"summary-broadcast");
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && before==game.Now,"close before first turn");
+        }
+
         IEnumerator CheckWaiver()
         {
             var end=new WaitForEndOfFrame();
@@ -37,6 +50,7 @@ namespace Sillyeok
                     CheckThat(!Scheduled && Signing==Trip.Boss && Unread==6-Trip.Leg,"pending signatures");
                     if(Trip.Boss) {
                         Shot("bossOdds"+Trip.Leg);
+                        yield return CheckFirstSheet(true);
                         Select("turnClauses"); yield return end;
                         CheckThat(turnGuide && clauseGuide,"check fine print");
                         Shot("bossTerms"+Trip.Leg);
@@ -116,6 +130,7 @@ namespace Sillyeok
                     if(Trip.ShowSlot && (Trip.Leg==0 || Trip.Leg==5)) {
                         CheckThat(Scheduled && RemainingShows==6-Trip.Leg,"remaining "+at);
                         Shot("intro"+at);
+                        yield return CheckFirstSheet(false);
                         Select("turnSignals"); yield return end;
                         CheckThat(signalGuide && turnGuide,"schedule");
                         Shot("list"+at);

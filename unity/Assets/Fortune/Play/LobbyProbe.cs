@@ -42,6 +42,23 @@ namespace Sillyeok
             Shot("speed");
         }
 
+        IEnumerator CheckLiveSummary()
+        {
+            if(game.Turn==null || !game.Picking || game.Turn.Chosen(me) || !room.PaceRules || room.Pace==0) yield break;
+            bool prior=automatic;
+            automatic=false;
+            var end=new WaitForEndOfFrame();
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide && guidePage==GuidePage.Summary && game.Picking,"live odds overview");
+            CheckStripLabel(summaryClock,ChoiceClock(game.Turn,me,out bool due));
+            CheckThat(due,"online countdown for my turn");
+            Shot("summary-live");
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && game.Picking && !game.Turn.Chosen(me),"reading does not choose");
+            automatic=prior;
+            Debug.Log("FESTIVAL_LIVE_SHEET_OK night="+OnNight);
+        }
+
         void CheckRoomPace()
         {
             int.TryParse(Arg("pace"),out int speed);

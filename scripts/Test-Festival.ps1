@@ -760,6 +760,11 @@ try {
         $paper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_INK_OK sealed=24 views=72 quiet=48 vertices=\d+$'
         if(!$paper) { throw 'Missing ticket art checks' }
         Write-Output $paper.Line
+        foreach($checkGuide in 'False columns=3 destinations=3','True columns=3 destinations=8') {
+            $summary=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^FESTIVAL_SUMMARY_OK night=$checkGuide$"
+            if(!$summary) { throw "Missing odds summary $checkGuide" }
+            Write-Output $summary.Line
+        }
         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
             'FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4') {
             $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^$expectedInk$"

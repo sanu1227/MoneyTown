@@ -1124,6 +1124,7 @@ namespace Sillyeok
             }
             CheckThat(voted && !Readers.Used && Readers.Count==0,"all players confirmed night draw");
             CheckRoomPace();
+            yield return CheckLiveSummary();
             Debug.Log("FESTIVAL_READY_OK night players="+people);
             if(creator && game.Picking && !game.Turn.Chosen(me)) {
                 automatic=false;

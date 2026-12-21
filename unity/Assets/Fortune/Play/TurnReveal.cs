@@ -171,11 +171,16 @@ namespace Sillyeok
             return text==""?fallback:text.TrimEnd();
         }
 
+        static double SpecialShare(bool expanded,bool gold,bool signals,bool clauses,bool visitors,bool masks) =>
+            masks?MaskTicket.SpecialRate:visitors?VisitorTicket.SpecialRate:clauses?ClauseTicket.SpecialRate:
+            signals?SignalTicket.SpecialRate:gold?GoldTicket.SpecialRate:expanded?BlackTicket.SpecialRate:
+            TurnTable.Rare/(double)TurnTable.Tickets;
+
         // This describes an independent, fixed number of draws. A real
         // game's length depends on its events; never call it a win forecast.
         static string RareChance(int draws,bool expanded=true,bool gold=false,bool signals=false,bool clauses=false,bool visitors=false,bool masks=false)
         {
-            double per=masks?MaskTicket.SpecialRate:visitors?VisitorTicket.SpecialRate:clauses?ClauseTicket.SpecialRate:signals?SignalTicket.SpecialRate:gold?GoldTicket.SpecialRate:expanded?BlackTicket.SpecialRate:TurnTable.Rare/(double)TurnTable.Tickets;
+            double per=SpecialShare(expanded,gold,signals,clauses,visitors,masks);
             double percent=100*(1-System.Math.Pow(1-per,draws));
             return percent>99.9?">99.9%":percent.ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+"%";
         }
@@ -187,26 +192,31 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.93f);
             ui.Box(0,0,1600,8,Sun);
             ui.Box(43,13,1516,865,Ink,15,.92f);
-            ui.Words("턴 확률표",72,17,202,61,34,Sun,Left);
-            Button("turnGuide","F2   닫기",1350,20,184,55,Milk,23);
+            bool brief=guidePage==GuidePage.Summary;
+            Button("turnGuide","F2   닫기",1350,brief?32:20,184,brief?68:55,Milk,brief?26:23);
+            if(!brief) {
+                if(game.Phase==Phase.Result) ui.Words("턴 확률표",72,17,202,61,34,Sun,Left);
+                else Button("turnSummary","‹  확률 요약",71,20,187,55,Sun,24);
+            }
             int count=1+(t.Expanded?1:0)+(t.Gold?1:0)+(HasSignals?1:0)+(HasClauses?1:0)+(HasBands?1:0)+(HasVisitors?1:0)+(HasMasks?1:0);
-            float pitch=1053f/count,left=281;
+            float pitch=brief?Mathf.Min(486,1456f/count):1053f/count;
+            float left=brief?83:281,y=brief?740:20,h=brief?82:55;
             void Tab(GuidePage pageId,string id,string text,int accent)
             {
                 bool current=pageId==guidePage;
                 float w=pitch-9;
-                bool hot=(!current || pageId!=GuidePage.Main) && Area(id,left,20,w,55);
+                bool hot=(!current || pageId!=GuidePage.Main) && Area(id,left,y,w,h);
                 int paper=current?accent:hot?Milk:Indigo;
-                ui.Box(left,20,w,55,paper,8);
-                ui.Words(text,left+9,19,w-18,52,23,current || hot?Ink:White);
-                ui.Box(left+1,69,w-8,6,accent,2);
+                ui.Box(left,y,w,h,paper,8);
+                ui.Words(text,left+9,y-1,w-18,h-3,brief?26:23,current || hot?Ink:White);
+                ui.Box(left+1,y+h-6,w-8,6,accent,2);
                 if(current) {
                     float cx=left+w*.5f;
                     ui.Box(cx-6,68,12,12,accent,0,1,45);
                 }
                 left+=pitch;
             }
-            Tab(GuidePage.Main,"turnBase","기본표",Sun);
+            Tab(GuidePage.Main,"turnBase",brief?"기본·장치":"기본표",Sun);
             if(t.Expanded) Tab(GuidePage.Black,"turnBlack","B   검은 표",0xd5b1ff);
             if(t.Gold) Tab(GuidePage.Gold,"turnGold","G   금박",0xffbe51);
             if(HasSignals) Tab(GuidePage.Signal,"turnSignals","F9   방송",Coral);
@@ -215,15 +225,13 @@ namespace Sillyeok
             if(HasVisitors) Tab(GuidePage.Visitor,"turnVisitors","U   손님",VisitColor);
             if(HasMasks) Tab(GuidePage.Mask,"turnMasks","O   탈",MaskColor);
 
-            bool timed=network && game.Picking,due=false;
-            string clock=game.Phase==Phase.Result?"결산":!network?"잠시 멈춤":
-                timed?ChoiceClock(t,me,out due):"온라인 진행 중";
-            ui.Words(clock,1264,88,257,42,21,due && t.Seconds<=3?Coral:due?Sun:Aqua,Right);
+            if(!brief) GuideClock(false);
         }
 
         void TurnGuide()
         {
             GuideHeader();
+            if(guidePage==GuidePage.Summary) { SummarySheet(); return; }
             if(guidePage==GuidePage.Mask && HasMasks) { MaskTable(false); return; }
             if(guidePage==GuidePage.Visitor && HasVisitors) { VisitorGuide(); return; }
             if(bandGuide && HasBands) { BandGuide(); return; }

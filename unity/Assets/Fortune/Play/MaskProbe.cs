@@ -54,7 +54,9 @@ namespace Sillyeok
                 feedback=item==5?0:item==6?1:2;
                 if(item==0 || item==149) {
                     Select("turnGuide"); yield return end;
-                    CheckThat(turnGuide && guidePage==GuidePage.Main,"base table");
+                    CheckThat(turnGuide && guidePage==GuidePage.Summary,"summary table");
+                    Select("turnBase"); yield return end;
+                    CheckThat(guidePage==GuidePage.Main && game.Now==began,"base table");
                     Shot("mask-table"+item);
                     Select("turnMasks"); yield return end;
                     Select("turnMaskZone"+item/25); yield return end;

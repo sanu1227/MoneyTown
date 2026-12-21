@@ -125,15 +125,35 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_NAMES_OK rivals="+labels+" minimum="+low);
         }
 
+        readonly UnityEngine.UI.Text[] sharesRead=new UnityEngine.UI.Text[3];
+        UnityEngine.UI.Text summaryWin,summaryNote,summaryClock;
+        int summaryIndex;
+
         IEnumerator CheckGuideTabs()
         {
             var end=new WaitForEndOfFrame();
             int tick=game.Now;
             Select("turnGuide"); yield return end;
-            CheckThat(turnGuide && guidePage==GuidePage.Main && options[0].Id=="turnGuide","main tab / close first");
             bool expedition=OnNight;
-            CheckThat(options.Count==(expedition?8:3),"only supported guide tabs");
+            int destinations=expedition?8:3;
+            CheckThat(turnGuide && guidePage==GuidePage.Summary && options[0].Id=="turnGuide" &&
+                options.Count==destinations+1,"compact guide with all supported destinations");
+            CheckStripLabel(summaryWin,expedition?WinGuess():estimate);
+            CheckStripLabel(summaryClock,"잠시 멈춤");
+            CheckStripLabel(sharesRead[0],expedition?"약 67.5%":"약 73.5%");
+            CheckStripLabel(sharesRead[1],"20%");
+            CheckStripLabel(sharesRead[2],expedition?"약 12.5%":"약 6.5%");
+            CheckStripLabel(summaryNote,"대박과 쪽박 모두 희귀 사건에 들어가");
+            CheckThat(RoundedShare(SpecialShare(false,false,false,false,false,false))=="6%" &&
+                RoundedShare(SpecialShare(true,false,false,false,false,false))=="6.5%","exact probabilities in legacy rooms");
+            Shot(expedition?"summary-night":"summary-quick");
+            Select("turnBase"); yield return end;
+            CheckThat(turnGuide && guidePage==GuidePage.Main && options[0].Id=="turnGuide" &&
+                options.Exists(c=>c.Id=="turnSummary" && c.Active),"main tab / close first");
+            CheckThat(options.Count==destinations+1,"only supported guide tabs");
             Shot(expedition?"tabs":"tabs-quick");
+            Select("turnSummary"); yield return end;
+            CheckThat(guidePage==GuidePage.Summary && game.Now==tick,"resume summary at same tick");
             string[] links={"turnBlack","turnGold","turnSignals","turnClauses","turnBands","turnVisitors","turnMasks"};
             for(int i=0;i<(expedition?links.Length:2);i++) {
                 Select(links[i]); yield return end;
@@ -151,6 +171,7 @@ namespace Sillyeok
             CheckThat(guidePage==GuidePage.Main && game.Now==tick,"one click back to basic, same tick");
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && game.Now==tick,"close guide");
+            Debug.Log("FESTIVAL_SUMMARY_OK night="+expedition+" columns=3 destinations="+destinations);
         }
 
         IEnumerator CheckTapeActions()

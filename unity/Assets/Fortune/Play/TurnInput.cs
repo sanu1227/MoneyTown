@@ -6,7 +6,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool automatic,turnGuide;
-        enum GuidePage { Main, Black, Gold, Signal, Clause, Band, Visitor, Mask }
+        enum GuidePage { Main, Black, Gold, Signal, Clause, Band, Visitor, Mask, Summary }
         GuidePage guidePage;
         bool blackGuide => guidePage==GuidePage.Black;
         bool goldGuide => guidePage==GuidePage.Gold;
@@ -77,7 +77,7 @@ namespace Sillyeok
         {
             if(!turnGuide && !CanGuide) return;
             turnGuide=!turnGuide;
-            guidePage=GuidePage.Main;
+            guidePage=turnGuide && game.Phase!=Phase.Result?GuidePage.Summary:GuidePage.Main;
             focus=0;
             buffered=0;
             ClearChoices(options);
@@ -109,6 +109,7 @@ namespace Sillyeok
             }
             GuidePage target;
             switch(id) {
+                case "turnSummary" when turnGuide && game.Phase!=Phase.Result: target=GuidePage.Summary; break;
                 case "turnBase" when turnGuide: target=GuidePage.Main; break;
                 case "turnBlack" when turnGuide && game.Turn.Expanded: target=GuidePage.Black; break;
                 case "turnGold" when turnGuide && game.Turn.Gold: target=GuidePage.Gold; break;
@@ -169,6 +170,12 @@ namespace Sillyeok
         {
             if(!CanGuide || turnGuide || ShowingHistory || ComicOpen) browseTurn=-1;
             if(!CanGuide) turnGuide=false;
+            // A live room may reach the results with a sheet still open.
+            if(turnGuide && guidePage==GuidePage.Summary && game.Phase==Phase.Result) {
+                guidePage=GuidePage.Main;
+                focus=0;
+                ClearChoices(options);
+            }
             if(ComicOpen && (!CanComic || network && comicTurn!=game.Turn.Id)) CloseComic();
             if(!TurnFight) { if(game?.Turn!=null) inspecting=false; return; }
             var t=game.Turn;
