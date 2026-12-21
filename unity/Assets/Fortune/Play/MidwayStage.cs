@@ -20,26 +20,7 @@ namespace Sillyeok
                 return;
             }
             if(scene.Arena) Rink();
-            float focus=scene.Active?SmoothStep(0,1,Fire*1.44f):0;
-            float u=Time+scene.Step*.81f;
-            float x=800+Left*(373+177*Sin(u*.72f));
-            float y=221+13*Cos(u*1.4f);
-            bool transit=Zone==9 || Zone>=25 || Zone==20 || Zone==10 || Zone==13;
-            if(transit) {
-                float span=Zone==27?2580:2048;
-                x=800+Left*(Repeat(u*(Zone==27?289:169),span)-span/2);
-                y=Zone==29 || Zone==28?211:239;
-            }
-            // Rides pull alongside the playfield when the matching ticket is
-            // revealed. Never cover the central result placard with the prop.
-            float side=scene.Good?-1:1;
-            if(Zone==27 && !scene.Arena) side=Left;
-            x=Lerp(x,800+side*517,focus);
-            y=Lerp(y,238,focus);
-            if(Zone==4) y-=Abs(Sin(Time*2.54f))*44;
-            if(Zone==16) y+=10*Sin(Time*2);
-            if(Zone==1 || Zone==3) y+=8*Sin(Time*3);
-            FollowTrack(ref x,ref y);
+            TrackPosition(out float x,out float y);
             if(scene.Active) {
                 Glow(x,y,191,136,Lamp,.59f*Fire);
                 Glow(x,340,205,35,Lamp,.41f*Fire);
@@ -63,8 +44,57 @@ namespace Sillyeok
             if(scene.Stunt.Scale>0) StuntProp(false);
         }
 
+        float RideFocus => scene.Active?SmoothStep(0,1,Fire*1.44f):0;
+
+        internal void TrackPosition(out float x,out float y)
+        {
+            float focus=RideFocus;
+            float u=Time+scene.Step*.81f;
+            float drift=Sin(u*.72f);
+            x=800+Left*(scene.Arena?354+94*drift:373+177*drift);
+            y=221+13*Cos(u*1.4f);
+            bool transit=Zone==9 || Zone>=25 || Zone==20 || Zone==10 || Zone==13;
+            if(transit) {
+                float span=Zone==27?2580:2048;
+                x=800+Left*(Repeat(u*(Zone==27?289:169),span)-span/2);
+                y=Zone==29 || Zone==28?211:239;
+            }
+            // Leave a strip of floor above both rear portraits. Passing
+            // vehicles follow the curved far edge, which rises at centre.
+            if(scene.Arena) {
+                if(transit) {
+                    float edge=SmoothStep(0,1,InverseLerp(180,610,Abs(x-800)));
+                    y=Lerp(94,164,edge)+(y-239)*.45f;
+                } else {
+                    y=158+(y-221)*.68f;
+                    // The shoal has a long trailing tail. Fireworks launch
+                    // over the rim, with the side bursts clear of the boss.
+                    if(Zone==6) x=800+Left*(394+54*drift);
+                    if(Zone==21) { x=800+Left*(346+60*drift); y-=39; }
+                }
+            }
+            // Rides pull alongside the playfield when the matching ticket is
+            // revealed. Never cover the central result placard with the prop.
+            float side=scene.Good?-1:1;
+            if(Zone==27 && !scene.Arena) side=Left;
+            x=Lerp(x,800+side*(scene.Arena?387:517),focus);
+            y=Lerp(y,238,focus);
+            if(Zone==4) y-=Abs(Sin(Time*2.54f))*44;
+            if(Zone==16) y+=10*Sin(Time*2);
+            if(Zone==1 || Zone==3) y+=8*Sin(Time*3);
+            if(Zone==28 && scene.Arena) y=CabinRail(x)+87*CabinSize(x);
+            FollowTrack(ref x,ref y);
+        }
+
         internal void Attraction(float x,float y)
         {
+            if(scene.Arena && Zone!=28) {
+                float distance=SmoothStep(0,1,InverseLerp(170,396,Abs(x-800)));
+                trackScale=Lerp(Zone==21?.54f:Lerp(.55f,.76f,distance),1,RideFocus);
+                trackX=x;
+                trackY=y;
+                At(0,0);
+            }
             switch(scene.Area) {
                 case 0: Arcade(x,y); break;
                 case 1: Coast(x,y); break;
@@ -73,6 +103,7 @@ namespace Sillyeok
                 case 4: Parade(x,y); break;
                 default: Departure(x,y); break;
             }
+            trackScale=0;
         }
 
         void Horizon()

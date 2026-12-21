@@ -1124,6 +1124,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-decks','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DECKS_OK scenes=30 distinct=30 hits=30 restored=30 quiet=30 vertices=[1-9]\d*'
         if(!$marker) {throw 'Missing live boss platform coverage'}
+        $backdrop=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BACKDROP_OPEN scenes=30 frames=7230 crew=0 boss=0$'
+        if(!$backdrop) {throw 'Missing opening attraction clearance in the three effects settings'}
+        Write-Output $backdrop.Line
         $floors=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_FLOORS_OK places=30 goals=5 .*keys=True special=[1-9]\d* vertices=[1-9]\d*$'
         if(!$floors) {throw 'Missing ordinary street mechanism coverage'}
         Write-Output $floors.Line

@@ -7,9 +7,10 @@ namespace Sillyeok
         void Cable(float x,float y,int color)
         {
             At(0,0);
-            L(x,-20,x,y,13,K);
-            L(x-1,-20,x-1,y,7,color);
-            L(x-2,-20,x-2,y,2,White,.83f);
+            float top=trackScale>0?-200:-20;
+            L(x,top,x,y,13,K);
+            L(x-1,top,x-1,y,7,color);
+            L(x-2,top,x-2,y,2,White,.83f);
             for(int r=0;r<13;r++) {
                 float a=y-15-r*23;
                 if(a<0) break;

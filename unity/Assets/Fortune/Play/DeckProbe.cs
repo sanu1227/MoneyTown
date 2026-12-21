@@ -33,6 +33,44 @@ namespace Sillyeok
         RideMotion CheckDeckView(float tick,int level,float tray=0,float clock=3.41f) =>
             new RideMotion(game,new HitBeat(game,tick),Vector2.zero,clock,tick,level,tray,rideTargets,0);
 
+        // At the opening draw, scan the moving attraction independently of
+        // sparks, names and the static poster. These are visual margins.
+        int InspectBackdrop(VertexHelper mesh,out int boss,out float worst)
+        {
+            var v=new UIVertex();
+            int covered=0,peak=0;
+            boss=0;
+            worst=0;
+            for(int frame=0;frame<=240;frame++) {
+                mesh.Clear();
+                int level=2-frame/120;
+                float clock=frame%120*.15f;
+                var ink=new MidwayInk(mesh,CheckDeckView(game.Now,level,1,clock));
+                ink.TrackPosition(out float x,out float y);
+                ink.Attraction(x,y);
+                int near=0,centre=0;
+                for(int j=0;j<mesh.currentVertCount;j++) {
+                    mesh.PopulateUIVertex(ref v,j);
+                    if(v.color.a<180) continue;
+                    float px=v.position.x+800,py=450-v.position.y;
+                    for(int i=0;i<=game.Count;i++) {
+                        bool rival=i==game.Count;
+                        var f=cast[rival?BossSlot:i];
+                        if(Mathf.Abs(px-f.Ground.x)>f.Size*(rival?.36f:.31f)+12) continue;
+                        float neck=f.Ground.y-f.Size*(rival?.675f:.747f);
+                        // Include all phases of the idle animation, independent
+                        // of how long this machine took to render the draw.
+                        if(Mathf.Abs(py-neck)>f.Size*(rival?.27f:.28f)+19) continue;
+                        if(rival) centre++; else near++;
+                    }
+                }
+                if(near>0) covered++;
+                if(centre>0) boss++;
+                if(near+centre>peak) { peak=near+centre; worst=clock; }
+            }
+            return covered;
+        }
+
         void DeckContact(bool healing)
         {
             float at=game.Latest.At+HitBeat.Flight;
@@ -82,7 +120,7 @@ namespace Sillyeok
             var unique=new HashSet<uint>();
             var paths=new NightRoutes(1912);
             bool flight=false,repair=false,late=false,still=false,spared=false;
-            int high=0,oldCuts=0,fresh=0;
+            int high=0,oldCuts=0,fresh=0,nearCrew=0,nearBoss=0;
             var sheet=new Texture2D(5*MatWidth,6*MatHeight,TextureFormat.RGB24,false);
             try {
                 for(uint run=1;run<=165;run++) {
@@ -115,6 +153,21 @@ namespace Sillyeok
                                 using(var mesh=new VertexHelper()) {
                                     new MidwayInk(mesh,view).Draw(false);
                                     high=Mathf.Max(high,mesh.currentVertCount);
+                                    int crew=InspectBackdrop(mesh,out int boss,out float sample);
+                                    nearCrew+=crew;
+                                    nearBoss+=boss;
+                                    if(crew+boss!=0)
+                                        Debug.Log("FESTIVAL_BACKDROP zone="+z+" crew="+crew+" boss="+boss+" sample="+sample);
+                                    // Replay the same moments beside each rear portrait.
+                                    float at=z switch { 0=>13.5f,6=>13.1f,21=>1.8f,23=>17.25f,25=>17.85f,28=>7.8f,_=>-1f };
+                                    if(at>=0) {
+                                        float previous=rideTime;
+                                        rideTime=at;
+                                        ridePrevious=Clock+1;
+                                        yield return end;
+                                        Shot("park-edge"+z);
+                                        rideTime=previous;
+                                    }
                                 }
                                 CopyDeck(sheet);
                                 if(z==4 || z==7 || z==23 || z==29) Shot("deck-"+z);
@@ -168,6 +221,9 @@ namespace Sillyeok
                     " waves="+floors.Second+" keys="+floors.KeyShot+" special="+floors.Special+" vertices="+floors.High;
                 CheckThat(floors.Ready && floors.KeyShot,"street mechanisms "+status);
                 Debug.Log("FESTIVAL_FLOORS_OK "+status);
+                Debug.Log("FESTIVAL_BACKDROP_OPEN scenes="+drawn.Count+" frames="+(241*drawn.Count)+
+                    " crew="+nearCrew+" boss="+nearBoss);
+                CheckThat(nearCrew==0 && nearBoss==0,"opening attraction enters a portrait margin");
                 CheckThat(oldCuts>0 && fresh>0,"black box across bouts");
                 CheckThat(drawn.Count==30 && unique.Count==30 && hurts.Count==30 && heals.Count==30 && high<64000 &&
                     late && repair && flight && still && spared,"platform coverage "+drawn.Count+"/"+unique.Count+

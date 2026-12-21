@@ -74,7 +74,7 @@ namespace Sillyeok
                         float d=Sin(Time*2.43f+j*2f);
                         // The job stamp drops to y=198 on the right.
                         // Duck underneath it before lifting both hands.
-                        float side=SmoothStep(0,1,InverseLerp(896,1090,x));
+                        float side=scene.Arena?0:SmoothStep(0,1,InverseLerp(896,1090,x));
                         float centre=Lerp(y+d*21-Jump*(18+8*j),264+d*9-Jump*(13+5*j),side);
                         At(x+(92+24*Jump)*j,centre,j==0?1.03f:.61f,d*13+Kick*24*j);
                         Glow(0,0,81,93,Sky,.58f);

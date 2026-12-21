@@ -16,6 +16,7 @@ namespace Sillyeok
         readonly VertexHelper mesh;
         readonly RideMotion scene;
         float X,Y,cos,sin,scale,dir;
+        float trackScale,trackX,trackY;
         float Time => scene.Time;
         float Fire => scene.Pulse;
         float Kick => scene.Spring;
@@ -34,6 +35,13 @@ namespace Sillyeok
 
         void At(float x,float y,float size=1,float angle=0,float facing=1)
         {
+            // Project the entire attraction as a unit, including its local
+            // springs and detached parts. A zero scale means normal board space.
+            if(trackScale>0) {
+                x=trackX+(x-trackX)*trackScale;
+                y=trackY+(y-trackY)*trackScale;
+                size*=trackScale;
+            }
             X=x-800; Y=450-y;
             scale=size; dir=facing;
             cos=Cos(angle*Deg2Rad)*size; sin=Sin(angle*Deg2Rad)*size;

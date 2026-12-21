@@ -8,7 +8,7 @@ namespace Sillyeok
         {
             if(pct<.28f) {
                 float j=pct/.28f;
-                float height=(1-j)*(1-j)*192;
+                float height=(1-j)*(1-j)*(scene.Arena?Lerp(98,192,RideFocus):192);
                 E(x,y+height+24,3,29,Cream,.81f);
                 Dot(x,y+height,5,White);
                 Glow(x,y+height,31,42,Gold,.58f);

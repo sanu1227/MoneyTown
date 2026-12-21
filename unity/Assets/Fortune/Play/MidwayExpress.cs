@@ -28,6 +28,10 @@ namespace Sillyeok
                 }
             }
         }
+        float CabinRail(float x) => (scene.Arena?74:144)-(x-800)*(scene.Arena?.04f:.099f)*Left;
+        float CabinSize(float x) => scene.Arena?
+            Lerp(SmoothStep(.33f,.69f,InverseLerp(188,540,Abs(x-800))),1,RideFocus):1;
+
         void Departure(float x,float y)
         {
             switch(Zone) {
@@ -94,12 +98,10 @@ namespace Sillyeok
                     for(int i=0;i<6;i++) E(-273-8*i,-15+8*i,75+35*Sin(Time*4+i),2,Cream,.6f);
                     break;
                 case 28:
-                    float slope=-.099f*Left;
-                    float rail=144+(x-800)*slope;
                     At(0,0);
-                    L(-80,144-880*slope,1680,144+880*slope,8,K);
-                    L(-80,141-880*slope,1680,141+880*slope,2,Cream);
-                    At(x,rail,1,6*Sin(Time)+19*Kick);
+                    L(-80,CabinRail(-80),1680,CabinRail(1680),8,K);
+                    L(-80,CabinRail(-80)-3,1680,CabinRail(1680)-3,2,Cream);
+                    At(x,CabinRail(x),CabinSize(x),6*Sin(Time)+19*Kick);
                     L(0,0,0,44,10,K); L(0,0,0,42,4,Gold);
                     DrawWheel(-12,-3,10); DrawWheel(12,-4,10);
                     Tile(0,87,127,94,30,Cherry,5);
