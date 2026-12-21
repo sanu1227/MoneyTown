@@ -40,8 +40,8 @@ internal static partial class NightChecks
         int[] jobs=new int[30],contracts=new int[16],exits=new int[6],bosses=new int[6];
         int black=0,delayed=0,withheld=0,earlyGear=0,heldVisitors=0,heldMasks=0;
         var personal=new int[4]; var witnessed=new int[4];
-        // Refill 14 first appears at index 9151 with the first-boss
-        // ticket. Keep complete rotations of party size, seat and level.
+        // Keep complete rotations of party size, seat and level.
+        bool shieldShare=false;
         const int Runs=9180;
         for(int i=0;i<Runs;i++) {
             int count=2+i/6%3,seat=(i/18)%count,level=i%6;
@@ -93,6 +93,18 @@ internal static partial class NightChecks
                     Check(b.Record(s,seat,123) && b.Valid(),"pay per leg at "+i+"/"+n.Leg);
             }
             if(i%3!=0) Check(b.Record(s,seat,123),"pay missing legs");
+            // A later cast with a larger net hit can replace this receipt
+            // in the full journal. Verify its compact form at settlement.
+            if(!shieldShare && count==4 && n.DodgeLog.Any(d=>d.Id==37 &&
+                d.ShieldGain>NightDodge.Guard(NightDodge.Bench)*4)) {
+                var share=NightBook.Blank();
+                Check(share.Record(s,seat,123) && share.Valid(),"four-person shield share");
+                var restored=Wire.Decode<NightBook>(Wire.Encode(share.StorageCopy()));
+                Check(restored.Upgrade() && restored.Valid() &&
+                    restored.Stamps.Discoveries.Dodges[37].Extra==n.DodgeLog.First(d=>d.Id==37).ShieldGain,
+                    "shield share survives journal storage");
+                shieldShare=true;
+            }
             if(i<5) {
                 var writer=i%2==0?saved:retry;
                 var second=i%2==0?retry:saved;
@@ -214,8 +226,7 @@ internal static partial class NightChecks
             new NightArchive(dir).Book.Stamps.Title==84 && stamps.Discoveries.RepairTeams==320 &&
             stamps.Discoveries.AllDepartments==80 && stamps.Discoveries.Machines==5,
             "full journal readable");
-        Check(stamps.Discoveries.Dodges[37].Extra>NightDodge.Guard(NightDodge.Bench)*4,
-            "the real four-person shield share survives the journal cap");
+        Check(shieldShare,"real four-person shield share above the old cap");
         Console.WriteLine($"SOUVENIRS_OK entries={stamps.Discoveries.Count} fits={stamps.Discoveries.FitCount} ribbons={stamps.Discoveries.RibbonCount} held={heldMasks} bytes={bytes} teams={stamps.Discoveries.RepairTeams}");
         Check(File.ReadAllText(file+".v1.bak")==fixture,"legacy stays intact");
         // 0.21 Windows player output. Only anonymous sequential receipt IDs are kept.

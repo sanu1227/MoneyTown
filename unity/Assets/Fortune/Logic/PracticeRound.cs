@@ -15,7 +15,7 @@ namespace Sillyeok
         int nextChat,replyAt,replyFrom=-1;
         public Frame State => match.State;
 
-        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false,bool carry=true,bool traffic=true,bool waiver=false,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool parades=true,bool rescues=true,bool drinks=true,bool charms=true,bool dodges=true,bool kicks=true,bool tunes=true,bool scratches=true)
+        public PracticeRound(uint seed,int seat,int[] route=null,int shelf=1,bool turns=false,int level=0,bool party=false,bool carry=true,bool traffic=true,bool waiver=false,bool tape=true,bool visitors=true,bool habits=true,bool detours=true,bool recipes=true,bool masks=true,bool ribbons=true,bool booths=true,bool transfers=true,bool tandems=true,bool bonuses=true,bool parades=true,bool rescues=true,bool drinks=true,bool charms=true,bool dodges=true,bool kicks=true,bool tunes=true,bool scratches=true,bool spread=true)
         {
             if((party || waiver) && !turns) throw new ArgumentException("turns required for special broadcast");
             if(seat<0 || seat>=4) throw new ArgumentOutOfRangeException(nameof(seat));
@@ -24,7 +24,7 @@ namespace Sillyeok
             echo=new DrawBag(seed^0x3c6ef372u);
             banter=new DrawBag(seed^0xa54ff53au);
             stamps=new DrawBag(seed^0xab1f978cu);
-            match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf);
+            match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf,spread:spread && turns);
             if(turns) match.WithTurns(false,level,party:party,carry:carry,traffic:traffic,waiver:waiver,tape:tape,visitors:visitors,habits:habits,detours:detours,recipes:recipes,masks:masks,ribbons:ribbons,booths:booths,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:parades,rescues:rescues,drinks:drinks,charms:charms,dodges:dodges,kicks:kicks,tunes:tunes,scratches:scratches);
         }
 
@@ -120,7 +120,8 @@ namespace Sillyeok
             bool court=pitch || key%4!=3 && key/4>=NightDodge.FirstLeg && key/4<NightDodge.FirstLeg+NightDodge.Legs &&
                 (fullRules || sign>0 || booth>0 || parade>0);
             bool drinks=court || keyrings || key<4*NightFizz.Legs && (fullRules || sign>0 || booth>0 || parade>0);
-            var game=new PracticeRound(seed,seat,route,shelf,turns,level,carry:carry,traffic:traffic,tape:tape,visitors:visitors,habits:habits,detours:fullRules || parade>0 || sign>0 || booth>0,recipes:recipes,masks:masks,ribbons:ribbons,booths:fullRules || drinks || parade>0 || booth>0,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:fullRules || drinks || parade>0,drinks:drinks,charms:keyrings || court,dodges:court,kicks:pitch,tunes:tunes,scratches:scratches);
+            // Keep the published rehearsal seeds on their recorded opening deals.
+            var game=new PracticeRound(seed,seat,route,shelf,turns,level,spread:false,carry:carry,traffic:traffic,tape:tape,visitors:visitors,habits:habits,detours:fullRules || parade>0 || sign>0 || booth>0,recipes:recipes,masks:masks,ribbons:ribbons,booths:fullRules || drinks || parade>0 || booth>0,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:fullRules || drinks || parade>0,drinks:drinks,charms:keyrings || court,dodges:court,kicks:pitch,tunes:tunes,scratches:scratches);
             if(fullRules && key%4!=3 || sign>0 || booth>0 || parade>0) {
                 game.match.TrialStreet=key;
                 game.match.TrialSign=sign;

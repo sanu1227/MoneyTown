@@ -21,7 +21,7 @@ internal static partial class NightChecks
             // RegularStreet also accepts parade seeds for free practice.
             var route=new NightRoutes(seed^0x1a67e6d3u).Next();
             route[4]=zone;
-            var run=Match.ForNight(seed,Heroes(4),route,1).WithTurns();
+            var run=Match.ForNight(seed,Heroes(4),route,1,spread:false).WithTurns();
             while(run.State.Night.Key<16) run.NextNightBeat();
             if(run.State.Night.Parade>0 || run.State.Night.Responders()==0) return;
             var p=PracticeRound.RegularStreet(seed,0,zone);

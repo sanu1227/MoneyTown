@@ -173,11 +173,40 @@ namespace Sillyeok
         internal void Deal(DrawBag draw)
         {
             for(int i=0;i<Items.Length;i++) Items[i]=-1;
-            Items[0]=draw.Pick(16)*14;
-            Items[1]=draw.Pick(16)*14+1+draw.Pick(2);
+            Items[0]=draw.Pick(NightCatalog.Families)*14;
+            Items[1]=draw.Pick(NightCatalog.Families)*14+1+draw.Pick(2);
+            StartSkill(draw);
+        }
+        void StartSkill(DrawBag draw)
+        {
             Support=Weapon==Main?Other(draw,Main):Weapon;
             Bag=2;
+            Items[2]=-1;
             Add(2,draw);
+        }
+        // A shared opening is still legal. Reroll each repeated family once,
+        // in random seat order. The variant stays on the weapon. Only the
+        // opening bag is consumed, never a combat or later reward draw.
+        internal static void Spread(NightKit[] crew,DrawBag draw)
+        {
+            var order=new int[crew.Length];
+            for(int i=0;i<order.Length;i++) {
+                int j=draw.Pick(i+1);
+                order[i]=order[j];
+                order[j]=i;
+            }
+            int mains=0,weapons=0;
+            foreach(int seat in order) {
+                var kit=crew[seat];
+                bool main=(mains&(1<<kit.Main))!=0,weapon=(weapons&(1<<kit.Weapon))!=0;
+                if(main || weapon) {
+                    if(main) kit.Items[0]=draw.Pick(NightCatalog.Families)*14;
+                    if(weapon) kit.Items[1]=draw.Pick(NightCatalog.Families)*14+kit.Items[1]%14;
+                    kit.StartSkill(draw);
+                }
+                mains|=1<<kit.Main;
+                weapons|=1<<kit.Weapon;
+            }
         }
         internal void Add(int slot,DrawBag draw)
         {

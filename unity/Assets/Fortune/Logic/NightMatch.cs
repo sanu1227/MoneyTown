@@ -8,10 +8,12 @@ namespace Sillyeok
         readonly DrawBag luggage;
         readonly int[] wrapped=new int[4];
 
-        public static Match ForNight(uint seed,int[] heroes,int[] route,int shelf=1)
+        public static Match ForNight(uint seed,int[] heroes,int[] route,int shelf=1,bool spread=true)
         {
             if(heroes==null || heroes.Length<2 || heroes.Length>4) throw new ArgumentException("2~4 players");
-            var start=NightState.New(heroes.Length,route,shelf,new DrawBag(seed^0x930b75e1u));
+            var draw=new DrawBag(seed^0x930b75e1u);
+            var start=NightState.New(heroes.Length,route,shelf,draw);
+            if(spread) NightKit.Spread(start.Kits,draw);
             return new Match(seed,heroes,false,false,start);
         }
 

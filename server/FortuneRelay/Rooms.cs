@@ -351,7 +351,10 @@ public sealed partial class Rooms
             return;
         }
         int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
-        r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf):
+        // Keep older mixed rooms on their original deal. Both changes
+        // to an expedition in 0.60 share its existing capability check.
+        bool currentDeal=r.Clients.All(c=>c.SupportsScratches);
+        r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf,spread:currentDeal):
             Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
         if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,
             expanded:r.Clients.All(c=>c.SupportsBlack),gold:r.Clients.All(c=>c.SupportsGold),
@@ -367,7 +370,7 @@ public sealed partial class Rooms
             rescues:r.Clients.All(c=>c.SupportsRescues),drinks:r.Clients.All(c=>c.SupportsDrinks),
             charms:r.Clients.All(c=>c.SupportsCharms),dodges:r.Clients.All(c=>c.SupportsDodges),
                     kicks:r.Clients.All(c=>c.SupportsKicks),tunes:r.Clients.All(c=>c.SupportsTunes),
-                    scratches:r.Clients.All(c=>c.SupportsScratches));
+                    scratches:currentDeal);
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }

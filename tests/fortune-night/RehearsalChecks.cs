@@ -24,7 +24,7 @@ internal static partial class NightChecks
             Check(n.Kits.All(k=>k.Items.Length==12 && k.Items.All(id=>id>=0) && k.Fired==k.Used),"complete kits");
             Check(s.Players.All(p=>p.Saved==0 && p.Dealt==0 && p.Friendly==0 && p.EnemyHeal==0),"practice scoreboard");
             Check(!archive.Settle(s,seat) && !book.Record(s,seat,3),"no practice income");
-            var original=Match.ForNight(seed,Heroes(4),zones,shelf);
+            var original=Match.ForNight(seed,Heroes(4),zones,shelf,spread:false);
             var other=original.State;
             while(!other.Night.Final) original.NextNightBeat();
             Check(!other.Night.IsRehearsal && other.Team==s.Team && other.Charge==s.Charge &&
@@ -63,7 +63,7 @@ internal static partial class NightChecks
             var drill=PracticeRound.StreetTrial(seed,seat,zone,shelf);
             var s=drill.State;
             var n=s.Night;
-            var original=Match.ForNight(seed,Heroes(4),n.Zones,shelf);
+            var original=Match.ForNight(seed,Heroes(4),n.Zones,shelf,spread:false);
             var other=original.State;
             while(other.Night.Key<4*(zone/5)) original.NextNightBeat();
             Check(n.IsStreetTrial && n.Zone==zone && n.Round==0 && n.Valid(s) && n.CanReroll,

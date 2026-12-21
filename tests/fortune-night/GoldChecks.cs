@@ -30,7 +30,7 @@ internal static partial class NightChecks
             int i=sample%GoldTicket.Count;
             uint seed=GoldStarts[sample];
             int code=GoldTicket.First+i;
-            var m=(night?Match.ForNight(seed,Heroes(count),new NightRoutes(4701).Next(),31):
+            var m=(night?Match.ForNight(seed,Heroes(count),new NightRoutes(4701).Next(),31,spread:version>=60):
                 new Match(seed,Heroes(count))).WithTurns(true,level,charms:charms,dodges:dodges,kicks:kicks,tunes:tunes,scratches:scratches);
             var s=m.State; var t=s.Turn;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,

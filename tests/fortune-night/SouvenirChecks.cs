@@ -17,7 +17,7 @@ internal static partial class NightChecks
         int[] expected={R.Straight,R.Reversed,R.DayOff,R.DayOff,R.DayOff};
         for(int i=0;i<seeds.Length;i++) {
             uint seed=seeds[i];
-            var m=Match.ForNight(seed,Heroes(4),new NightRoutes(seed^0x1a67e6d3u).Next()).WithTurns(false,detours:false,transfers:false);
+            var m=Match.ForNight(seed,Heroes(4),new NightRoutes(seed^0x1a67e6d3u).Next(),spread:false).WithTurns(false,detours:false,transfers:false);
             var s=m.State;
             while(s.Phase!=Phase.Result) m.NextNightBeat();
             var n=s.Night;

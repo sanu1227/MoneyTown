@@ -393,7 +393,7 @@ for (const row of measuredTenths) {
 }
 assert.equal(surveyTime(measuredTenths[0][5]), '0:52');
 assert.equal(surveyTime(measuredTenths[0][2]), '1:28');
-assert.equal(surveyTime(measuredTenths[5][2]), '17:09');
+assert.equal(surveyTime(measuredTenths[5][2]), '17:11');
 assert.equal(surveyTime(measuredTenths[7][2]), '8:35');
 assert.equal(surveyTime(measuredTenths[10][2]), '10:01');
 assert.equal(measuredWins.length,12);
