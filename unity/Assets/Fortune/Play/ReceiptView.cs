@@ -14,7 +14,7 @@ namespace Sillyeok
         void ReceiptButtons()
         {
             if(!RoundReceipt.Available(game)) return;
-            Button("readSlip","L   운빨 영수증",591,181,292,52,Aqua,22);
+            ResultLink("readSlip","L","운빨 영수증",591,181,292,52);
             float row=278f/game.Count;
             for(int i=0;i<game.Count;i++) {
                 float y=250+i*row+(row-58)*.5f;

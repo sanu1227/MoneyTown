@@ -10,11 +10,38 @@ namespace Sillyeok
         Text voteHint,resultTitle,resultTitleOdds;
         readonly Text[] resultForecast=new Text[3];
         readonly Text[,] scores=new Text[4,5];
+        readonly Text[] resultTools=new Text[5];
+        int resultToolCount;
+
+        void CheckResultLinks()
+        {
+            int expected=0;
+            void HasTool(string id,bool visible)
+            {
+                CheckThat(options.Exists(o=>o.Id==id && o.Active)==visible,"result shortcut "+id);
+                if(visible) expected++;
+            }
+            HasTool("ending",true);
+            HasTool("bingo",HasCard);
+            HasTool("turnGuide",game.Turn!=null && !Invited);
+            HasTool("turnCut",game.Turn!=null && !Invited && game.Turn.CutCount>0);
+            HasTool("readSlip",RoundReceipt.Available(game));
+            CheckThat(resultToolCount==expected,"result tools "+resultToolCount+"/"+expected);
+            for(int i=0;i<resultToolCount;i++) CheckStripLabel(resultTools[i],resultTools[i].text);
+            for(int i=0;i<options.Count;i++) {
+                var a=options[i];
+                CheckThat(a.Bounds.xMin>=0 && a.Bounds.xMax<=1600 && a.Bounds.yMin>=0 &&
+                    a.Bounds.yMax<=900 && a.Bounds.height>=48,"button size "+a.Id);
+                for(int j=i+1;j<options.Count;j++)
+                    CheckThat(!a.Bounds.Overlaps(options[j].Bounds),"button overlap "+a.Id+"/"+options[j].Id);
+            }
+        }
 
         void CheckScoreboard()
         {
             CheckThat(options.Count>0 && options[0].Id=="again" && options[0].Active &&
                 options.Exists(x=>x.Id=="exit"),"stable first Enter on results");
+            if(!OnNight) CheckResultLinks();
             for(int i=0;i<game.Count;i++)
                 for(int j=0;j<(OnNight?4:5);j++) {
                     int stat=j==0?0:j==1?3:j==2?2:j==3?1:4;
@@ -68,7 +95,7 @@ namespace Sillyeok
                     CheckStripLabel(resultTitleOdds,path);
                     for(int stage=0;stage<=game.Stage;stage++) {
                         CheckThat(!string.IsNullOrEmpty(roundForecasts[stage]),"forecast for stage "+stage);
-                        CheckStripLabel(resultForecast[stage],Roster.Rounds[stage]+" 승률 "+roundForecasts[stage]+"    /    "+
+                        CheckStripLabel(resultForecast[stage],"승률 "+roundForecasts[stage]+"    /    "+
                             (stage<game.Stage || game.Won?"승리":"패배"));
                     }
                     if(count>=3) Shot("result-"+mode);
@@ -81,6 +108,21 @@ namespace Sillyeok
                         CheckStripLabel(resultTitleOdds,Roster.Rounds[stage]+" 직전 우승 확률   "+titleForecasts[stage]);
                         if(count==4 && stage==1) Shot("result-focused");
                         compared++;
+                    }
+                    if(count==4) {
+                        foreach(string tool in new[]{"ending","bingo","readSlip","turnGuide","turnCut"}) {
+                            focus=options.FindIndex(x=>x.Id==tool);
+                            CheckThat(focus>=0,"quick tool "+tool);
+                            yield return end;
+                            CheckScoreboard();
+                            int dark=0;
+                            for(int j=0;j<resultToolCount;j++) {
+                                Color32 tint=resultTools[j].color;
+                                if(((tint.r<<16)|(tint.g<<8)|tint.b)==Board.Ink) dark++;
+                            }
+                            CheckThat(dark==1,"only selected result link changes "+tool);
+                            if(tool=="ending") Shot("result-story");
+                        }
                     }
                     focus=0; yield return end;
                     CheckStripLabel(resultTitleOdds,path);
@@ -113,6 +155,7 @@ namespace Sillyeok
             }
             network=false; room=null;
             CheckThat(compared==7,"compare title and round chances "+compared);
+            Debug.Log("FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0");
             Debug.Log("FESTIVAL_SCORE_ODDS_OK films="+compared);
             Debug.Log("FESTIVAL_SCORE_OK modes=2 sizes=3 states="+polls+" stats=5");
         }

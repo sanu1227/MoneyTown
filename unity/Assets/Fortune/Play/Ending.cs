@@ -40,22 +40,6 @@ namespace Sillyeok
             return true;
         }
 
-        void EndingTicket()
-        {
-            const float left=733,width=269;
-            bool hot=Area("ending",left,30,width,68);
-            float y=hot?27:30;
-            int paper=hot?Sun:Milk;
-            ui.Box(left-4,y-4,width+8,76,hot?Aqua:Ink);
-            ui.Box(left,y,width,68,paper);
-            ui.Box(left+5,y+5,width-10,58,Ink);
-            ui.Box(left+8,y+8,width-16,52,paper);
-            for(int j=0;j<6;j++) ui.Box(left+66,y+6+j*10,3,6,Ink);
-            for(int j=0;j<2;j++) ui.Oval(left+j*width,y+34,23,23,Ink);
-            ui.Words("E",left+13,y,52,65,29,Ink);
-            ui.Words("뒷이야기   ›",left+74,y,182,65,27,Ink);
-        }
-
         void Ending()
         {
             if(ShowingPrint) { DrawNews(); return; }

@@ -242,8 +242,29 @@ namespace Sillyeok
 #endif
         }
 
+        // Utility links share one quiet style. Reserve yellow for the
+        // outcome, the featured score and the next game until focus moves.
+        void ResultLink(string id,string key,string label,float x,float y,float w,float h)
+        {
+            bool hot=Area(id,x,y,w,h);
+            if(hot) ui.Box(x-4,y-4,w+8,h+8,Aqua,10);
+            ui.Box(x,y,w,h,hot?Sun:Indigo,9);
+            ui.Box(x+12,y+7,52,h-14,hot?Ink:0x373773,6);
+            // Die-cut sides stay visible on keyboard focus as well as mouseover.
+            ui.Oval(x+2,y+h*.5f,14,14,Ink);
+            ui.Oval(x+w-2,y+h*.5f,14,14,Ink);
+            ui.Words(key,x+12,y,52,h-2,21,hot?Sun:Aqua);
+            ui.Words(label,x+65,y,w-77,h-2,22,hot?Ink:White);
+#if FESTIVAL_PROBE
+            resultTools[resultToolCount++]=ui.LastDropText;
+#endif
+        }
+
         void Results()
         {
+#if FESTIVAL_PROBE
+            resultToolCount=0;
+#endif
             var s=game;
             string trophy=s.Award(out int winner);
             int hero=s.Players[winner].Hero;
@@ -263,7 +284,7 @@ namespace Sillyeok
                 if(s.Turn==null) ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
                     851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
             }
-            ui.Art("Broadcast",0,1365,-12,203,183);
+            ui.Art("Broadcast",0,1361,5,183,155);
 
             // The patch on the left and the matching number on the right refer to the same record.
             ui.Box(58,176,481,380,Ink,18);
@@ -312,33 +333,30 @@ namespace Sillyeok
 
             if(network) ResultVote(false);
             else Button("again","한 판 더",923,775,335,80,Sun,31);
-            Button("exit",Hosting?ExitLabel:"처음으로",1276,775,243,80,White,27);
-            Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Milk,25);
+            Button("exit",Hosting?ExitLabel:"처음으로",1276,775,243,80,Indigo,27);
+            Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Indigo,25);
             if(!network) {
-                Button("redraft","직원 바꾸기",70,775,269,80,Milk,25);
+                Button("redraft","직원 바꾸기",70,775,269,80,Indigo,25);
                 ui.Words(FilmKeys[s.Moments.Count],684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
             }
             if(HasCard) {
                 int lines=new BingoView(s.Bingo).Total;
-                Button("bingo","B    "+BingoTitle(lines),1031,31,302,68,lines>0?Sun:Milk,24);
+                ResultLink("bingo","B",BingoTitle(lines),1102,28,229,62);
             }
             int focusRound=-1;
             for(int i=0;i<s.Moments.Count;i++) if(FilmCard(s.Moments[i],i)) focusRound=s.Moments[i].Stage;
             TitlePath(focusRound);
             for(int i=s.Stage+1;i<3;i++) UnvisitedStop(i);
             ReceiptButtons();
-            EndingTicket();
+            ResultLink("ending","E","뒷이야기",850,28,239,62);
             // Keep rematch first in keyboard order, just as in classic rooms.
             if(s.Turn!=null && !Invited) {
                 var t=s.Turn;
-                float width=t.CutCount>0?278:478;
-                bool hot=Area("turnGuide",850,106,width,48);
-                ui.Box(850,106,width,48,hot?Sun:Indigo,8);
-                ui.Box(856,110,57,40,Sun,6);
-                ui.Words("F2",856,109,57,40,22,Ink);
-                ui.Words(t.Draws+"턴   ·   희귀 "+t.SpecialCount+"장"+(t.CutCount>0?"":"   ·   "+s.Best+"연쇄   ·   체력 "+s.Team),
-                    919,106,width-81,46,21,hot?Ink:White);
-                if(t.CutCount>0) Button("turnCut","F5   블랙박스",1139,106,189,47,Aqua,20);
+                bool recorded=t.CutCount>0;
+                string summary=t.Draws+(t.SpecialCount>0?"턴 · 희귀 "+t.SpecialCount+"장":"턴 기록");
+                if(!recorded) summary+="   ·   "+s.Best+"연쇄   ·   체력 "+s.Team;
+                ResultLink("turnGuide","F2",summary,850,99,recorded?239:481,57);
+                if(recorded) ResultLink("turnCut","F5","블랙박스",1102,99,229,57);
             }
             if(Invited) Invitation(false);
             else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
@@ -353,9 +371,9 @@ namespace Sillyeok
             var hit=clip.Headline;
             int shade=hit.From<0?Sun:Colors[game.Players[hit.From].Hero];
             ui.Box(x+3,y+7,478,152,Ink,15);
-            ui.Box(x,y,478,152,hot?Aqua:Milk,15);
-            ui.Box(x+5,y+5,468,142,Ink,13);
-            ui.Box(x+6,y+5,130,142,shade,13);
+            ui.Box(x,y,478,152,hot?Aqua:0x484887,15);
+            ui.Box(x+4,y+4,470,144,hot?Indigo:Ink,13);
+            ui.Box(x+5,y+4,128,144,shade,13);
             if(hit.From<0) {
                 string name=clip.Stage==2?"Plush":"Rivals";
                 ui.Actor(name,clip.Stage==2?1:clip.Stage*2+1,x+69,y+133,124);
@@ -363,21 +381,21 @@ namespace Sillyeok
             ui.Box(x+11,y+8,38,37,Ink,4);
             ui.Words((index+1).ToString(),x+12,y+6,36,38,22,Sun);
             string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"더블":hit.Partner>=0?"합동기":"한 방";
-            ui.Words(Roster.Rounds[clip.Stage]+" 명장면    /    "+tag,x+147,y+5,302,38,21,hot?Aqua:Sun,TextAnchor.MiddleLeft);
+            ui.Words(Roster.Rounds[clip.Stage]+"   ·   "+tag,x+147,y+5,297,38,22,hot?Sun:Slate,TextAnchor.MiddleLeft);
             string subject=hit.From<0?Roster.Beasts[clip.Stage]:NameOf(hit.From);
             string target=hit.To<0?Roster.Beasts[clip.Stage]:NameOf(hit.To);
             string caption=Roster.Describe(hit,subject,target,hit.Partner<0?null:NameOf(hit.Partner)).Replace("! ","!\n").Replace("  ›  ","\n");
             ui.Words(caption,x+147,y+38,282,64,22,White,TextAnchor.MiddleLeft);
             bool won=clip.Stage<game.Stage || game.Won;
             string prediction=roundForecasts[clip.Stage];
-            ui.Box(x+143,y+104,294,36,won?Aqua:Chili,7);
-            string prefix=prediction!=null?Roster.Rounds[clip.Stage]+" 승률 "+prediction+"    /    ":pendingOdds[clip.Stage]!=null?"계산 중    /    ":"";
-            ui.Words(prefix+(won?"승리":"패배"),
-                x+150,y+103,276,36,21,won?Ink:White);
+            string chance=prediction!=null?"승률 "+prediction:pendingOdds[clip.Stage]!=null?"계산 중":null;
+            string result=won?"승리":"패배";
+            if(chance!=null) result=chance+"    /    "+result;
+            ui.Words(result,x+147,y+103,283,38,22,won?Aqua:Coral,TextAnchor.MiddleLeft);
 #if FESTIVAL_PROBE
             resultForecast[clip.Stage]=ui.LastDropText;
 #endif
-            ui.Words("›",x+423,y+36,44,62,44,Aqua);
+            ui.Words("›",x+423,y+36,44,62,44,hot?Aqua:Slate);
             return hot;
         }
     }

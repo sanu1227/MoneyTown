@@ -1094,6 +1094,9 @@ try {
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
         $score=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_OK modes=2 sizes=3 states=36 stats=5'
         if(!$score) {throw 'Missing votes and result stats'}
+        $links=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0$'
+        if(!$links) {throw 'Missing result shortcut and overlap checks'}
+        Write-Output $links.Line
         $chances=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_ODDS_OK films=7$'
         if(!$chances) {throw 'Missing round and title forecast checks'}
         Write-Output $chances.Line
