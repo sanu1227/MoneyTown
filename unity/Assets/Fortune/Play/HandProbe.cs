@@ -37,6 +37,10 @@ namespace Sillyeok
 
         readonly UnityEngine.UI.Text[] gearOdds=new UnityEngine.UI.Text[C.Slots],gearNames=new UnityEngine.UI.Text[C.Slots];
 
+        readonly UnityEngine.UI.Text[] gearBases=new UnityEngine.UI.Text[C.Slots];
+        int shownForms,shownMenus;
+        UnityEngine.UI.Text gearDescription;
+
         void CheckGearGrid(NightKit kit)
         {
             int mask=kit.Cards(Trip.Boss),seen=0;
@@ -45,14 +49,55 @@ namespace Sillyeok
                 CheckThat((seen&(1<<i))==0 && options.Exists(o=>o.Id=="nightSlot"+i && o.Active),"reachable gear "+i);
                 seen|=1<<i;
                 int code=kit.Items[i];
+                int card=(mask&(1<<i))!=0?kit.CardCode(i,Trip.Recipes):code;
                 var name=gearNames[i];
-                CheckThat(code<0?name==null:name && name.text==C.Label(code) &&
-                    name.cachedTextGenerator.fontSizeUsedForBestFit>=17,"gear name "+i+" / "+code);
+                CheckThat(code<0?name==null:name && name.text==C.Label(card) &&
+                    name.cachedTextGenerator.fontSizeUsedForBestFit>=17,"gear name "+i+" / "+card);
+                if(card!=code) {
+                    CheckThat(gearBases[i] && gearBases[i].text=="기본  "+C.Label(code) &&
+                        gearBases[i].cachedTextGenerator.fontSizeUsedForBestFit>=16,"original gear "+code);
+                    if(NightRecipe.Is(card)) shownMenus++; else shownForms++;
+                } else CheckThat(gearBases[i]==null,"stale gear after draw");
                 var label=gearOdds[i];
                 CheckThat((mask&(1<<i))==0?label==null:label && label.text==DrawRate(C.Bits(mask)) &&
                     label.cachedTextGenerator.fontSizeUsedForBestFit>=18,"gear rate "+i+" cards="+mask);
             }
             CheckThat(seen==(1<<C.Slots)-1,"twelve slots exactly once");
+        }
+
+        IEnumerator CheckLinkedSkill()
+        {
+            var end=new WaitForEndOfFrame();
+            trialZone=16;
+            bossTrial=false;
+            for(uint seed=3816;seed<3944;seed++) {
+                var candidate=PracticeRound.RegularStreet(seed,selected,trialZone,Notes.Shelf).State.Night;
+                int who=System.Array.FindIndex(candidate.Kits,k=>k.FormSlot==3 && k.CanPlay(3) && NightTransfer.Paired(k));
+                if(who<0) continue;
+                Practice(seed); displayAt=Clock+135;
+                yield return end;
+                Select("skip"); yield return end;
+                int at=game.Now;
+                var kit=Trip.Kits[who];
+                CheckThat(game.Picking && Trip.CanTransfer(who) && kit.CanPlay(3),"paired skill in hand");
+                Select("nightSeat"+who); yield return end;
+                gearDescription=null;
+                Select("nightSlot3"); yield return end;
+                CheckGearGrid(kit);
+                CheckThat(gearDescription && gearDescription.text==C.FormEffect[kit.Form] && SkillFirst(kit),"shown skill comes first");
+                Shot("gear-both");
+                Select("nightTram"); yield return end;
+                CheckThat(!SkillFirst(kit) && Trip.CanTransfer(who),"still shows transfer odds");
+                Shot("gear-transfer");
+                gearDescription=null;
+                Select("nightTram"); yield return end;
+                CheckThat(SkillFirst(kit) && gearDescription && gearDescription.text==C.FormEffect[kit.Form],"back to skill");
+                Select("nightClose"); yield return end;
+                CheckThat(game.Now==at && game.Turn.Ready==0 && !ReadingNight,"transfer odds never pick");
+                Debug.Log("FESTIVAL_LINKED_SKILL_OK seed="+seed+" seat="+who+" tier="+kit.Form);
+                yield break;
+            }
+            CheckThat(false,"no linked skill sample");
         }
 
         IEnumerator CheckHands()
@@ -62,6 +107,7 @@ namespace Sillyeok
             Select("nightHome"); yield return end;
             Select("nightSolo"); yield return end;
             selected=2; shiftLevel=0; trialRoutes=new NightRoutes(17021);
+            shownForms=shownMenus=0;
             int menuViews=0,grid=0;
             int shapes=0,previews=0,labels=0,impacts=0,reviews=0;
             bool forms=false,opener=false,earlier=false,landing=false,two=false;
@@ -146,7 +192,17 @@ namespace Sillyeok
                                 Shot("palm-"+count);
                                 shapes|=1<<count;
                             }
-                            if(!forms && form) { Shot("palm-variant"); forms=true; }
+                            if(!forms && form) {
+                                Shot("palm-variant"); forms=true;
+                                Select("nightSeat"+seat); yield return end;
+                                gearDescription=null;
+                                Select("nightSlot"+k.FormSlot); yield return end;
+                                CheckThat(gearDescription && gearDescription.text==C.FormEffect[k.Form],"form detail");
+                                CheckGearGrid(k);
+                                Shot("gear-form");
+                                Select("nightClose"); yield return end;
+                                CheckThat(game.Now==now && !ReadingNight,"form never picks");
+                            }
                             if(!opener && k.Ultimate(Trip.Boss)) { Shot("palm-opener"); opener=true; }
                             if(game.Turn.Number>1 && !earlier && LastCard(seat,new HitBeat(game,Present))!=null) {
                                 Shot("palm-last"); earlier=true;
@@ -157,6 +213,7 @@ namespace Sillyeok
                                 Select("nightSeat"+seat); yield return end;
                                 Select("nightSlot3"); yield return end;
                                 CheckThat(nightSeat==seat && nightSlot==3 && ReadingNight,"menu selected");
+                                CheckGearGrid(k);
                                 Shot("palm-menu");
                                 Select("nightClose"); yield return end;
                                 menuViews++;
@@ -216,9 +273,11 @@ namespace Sillyeok
                 }
                 CheckThat(Trip.Valid(game) && !PreviewHandOpen,"close on end");
             }
+            yield return CheckLinkedSkill();
             CheckThat(grid==30,"gear hands "+grid);
             Debug.Log("FESTIVAL_GEAR_GRID_OK slots=12 hands=3 opener=1");
-            CheckThat(menuViews>0,"see a menu in a real hand");
+            CheckThat(menuViews>0 && shownMenus>0 && shownForms>0,"draw and inventory agree");
+            Debug.Log("FESTIVAL_GEAR_CHOICES_OK forms="+shownForms+" recipes="+shownMenus);
             CheckThat(shapes==14 && forms && opener && earlier && landing && reviews>0 && impacts>=10,
                 "hand fixtures "+shapes+"/"+forms+"/"+opener+"/"+earlier+"/"+impacts);
             CheckThat(stripRateMask==14 && stripChecks>0 && stripHands>0 && stripSides>0,

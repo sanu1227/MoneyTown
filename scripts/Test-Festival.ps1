@@ -1148,6 +1148,12 @@ try {
         if(!$marker) {throw 'Missing hand coverage'}
         $gear=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GEAR_GRID_OK slots=12 hands=3 opener=1$'
         if(!$gear) {throw 'Missing gear slots, draw percentages or opener'}
+        $choices=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GEAR_CHOICES_OK forms=[1-9]\d* recipes=[1-9]'
+        if(!$choices) {throw 'Missing transformations and menu previews in gear'}
+        $dual=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LINKED_SKILL_OK seed='
+        if(!$dual) {throw 'Missing combined transfer and transformation view'}
+        Write-Output $dual.Line
+        Write-Output $choices.Line
         Write-Output $gear.Line
         $seats=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SEATS_OK rates=14 seats=\d+ hands=[1-9]\d* totals=[1-9]\d* split=[1-9]\d*'
         if(!$seats){throw 'Missing turn HUD coverage'}

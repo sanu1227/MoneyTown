@@ -130,24 +130,23 @@ namespace Sillyeok
 
         void DropDetail(int seat,NightKit k,int slot,float x,float y,float w)
         {
-            int item=k.Items[slot];
             int code=k.CardCode(slot,Trip.Recipes);
             bool menuCard=NightRecipe.Is(code);
             bool form=code>=C.FormBase;
             string effect=C.Info(code);
             bool full=effect.Length>44;
             ui.Box(x+8,y+65,w-16,222,Milk,5);
-            ItemIcon(menuCard?code:item,x+41,y+91,43,false,-5);
+            ItemIcon(code,x+41,y+91,43,false,-5);
             ui.Words((menuCard && full?"비밀 · ":form && full?"변형 · ":"")+C.Label(code),x+68,y+65,w-101,49,22,Ink,Left);
             if(full) ui.Words("›",x+w-41,y+65,30,47,29,DeepSea);
-            ui.Box(x+17,y+114,w-34,3,Tints[item/C.PerFamily]);
+            ui.Box(x+17,y+114,w-34,3,Tints[PartImpact.Family(code)]);
             ui.Words(effect,x+16,y+118,w-32,full?163:128,22,Indigo,Left);
 #if FESTIVAL_PROBE
             activeDropText=ui.LastDropText;
 #endif
             if(full) return;
             ui.Box(x+15,y+249,w-30,34,Ink,5);
-            ui.Words(slot==7 || slot==8?DropNote(seat,k,slot):slot==3 && Trip.Transfers && NightTransfer.Paired(k)?"환승 확률과 효과 보기 ›":menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+            ui.Words(slot==7 || slot==8?DropNote(seat,k,slot):slot==3 && Trip.Transfers && NightTransfer.Paired(k)?(form?"변형과 환승 보기 ›":"환승 확률과 효과 보기 ›"):menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
         void RevealCards()

@@ -28,11 +28,19 @@ namespace Sillyeok
             return d==0?"이 손패는 무기를 이미 썼어":"무기가 마지막일 확률   "+DrawRate(d);
         }
 
+        // A current transformation is what the odds badge on the left
+        // will draw. Show that card first and keep transfer one tap away.
+        bool SkillFirst(NightKit k)
+        {
+            bool active=(OpenCards(k)&8)!=0 && k.FormSlot==3 && (k.Used&NightKit.FormFlag)==0;
+            return baseSkillView!=active;
+        }
+
         // Leave the original tape and transformation panel accessible even
         // when slot 3 now links to a transfer.
         void TransferSwitch(NightKit k)
         {
-            string title=baseSkillView?"환승 확률 보기":k.Form<0 && HasTape?"개조 확률 보기":"변형 조합 보기";
+            string title=SkillFirst(k)?"환승 확률 보기":k.Form<0 && HasTape?"개조 확률 보기":"변형 조합 보기";
             Button("nightTram",title+"     ›",1150,433,354,47,Indigo,21);
         }
 

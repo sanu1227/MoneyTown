@@ -47,6 +47,28 @@ namespace Sillyeok
             ui.Line(new Vector2(x-3,y+6),new Vector2(x+8,y-6),4,White);
         }
 
+        string FirstDrawRule(NightKit k,int slot,int flag)
+        {
+            if((k.Used&flag)!=0) return "사용 완료   ·   다음은 기본 스킬";
+            int mask=OpenCards(k);
+            return (mask&(1<<slot))!=0?"다음 일반 행동   "+DrawRate(C.Bits(mask)):"전투마다 첫 발동";
+        }
+
+        void FormDetails(NightKit k)
+        {
+            int f=k.Form;
+            string rule=FirstDrawRule(k,k.FormSlot,NightKit.FormFlag);
+            int code=C.FormBase+f;
+            ItemIcon(code,1060,652,85);
+            ui.Words("변형   /   "+rule,1122,607,387,37,19,DeepSea,Left);
+            ui.Words(C.Form[f],1122,643,387,53,27,Berry,Left);
+            ui.Words(C.Label(k.Items[1])+"  +  "+C.Label(k.Items[k.FormSlot]),1015,696,490,40,20,Ink,Left);
+            ui.Words(C.FormEffect[f],1015,738,490,89,21,Indigo,Left);
+#if FESTIVAL_PROBE
+            gearDescription=ui.LastDropText;
+#endif
+        }
+
         void GearCell(NightKit k,int pos,int mask)
         {
             int i=GearOrder[pos],code=k.Items[i];
@@ -63,19 +85,24 @@ namespace Sillyeok
                 ui.Words(Arrival(C.RewardAt(i)),x+111,y+27,162,58,19,active?Indigo:Slate,Right);
                 return;
             }
-            int family=code/C.PerFamily;
+            // The odds badge describes the card that can actually be drawn.
+            // Leave the owned part and its acquisition odds on the right.
+            int card=next?k.CardCode(i,Trip.Recipes):code;
+            bool changed=card!=code,menuCard=NightRecipe.Is(card);
+            int family=PartImpact.Family(card);
             ui.Box(x+8,y+4,75,6,Tints[family]);
-            ItemIcon(code,x+52,y+56,77);
-            if(HasTape && (i==2 || i==3) && NightTape.Available(k,Trip.Leg))
+            ItemIcon(card,x+52,y+56,77);
+            if(!changed && HasTape && (i==2 || i==3) && NightTape.Available(k,Trip.Leg))
                 ui.TapeIcon(0,x+69,y+87,43);
             if(i==11 && Trip.Ribbons) Bow(NightRibbon.Id(k),x+75,y+83,41);
-            if(i==3 && Trip.Transfers && NightTransfer.Paired(k)) {
+            if(!changed && i==3 && Trip.Transfers && NightTransfer.Paired(k)) {
                 var a=Trip.Transfer(nightSeat);
                 if(a.Seen && Present>=a.At+HitBeat.Flight) ui.Tram(a.Result,x+68,y+82,54);
             }
-            string note=GearNote(k,i,code);
-            bool fired=k.FiredSlot(i);
-            ui.Words(C.SlotName[i],x+100,y+7,next?80:115,30,19,DeepSea,Left);
+            string note=changed?"기본  "+C.Label(code):GearNote(k,i,code);
+            bool fired=changed?(k.Fired&(menuCard?NightRecipe.Flag:NightKit.FormFlag))!=0:k.FiredSlot(i);
+            string title=changed?(menuCard?"비밀 메뉴":"변형 스킬"):C.SlotName[i];
+            ui.Words(title,x+100,y+7,next?82:115,30,19,DeepSea,Left);
             if(next) {
                 ui.Box(x+184,y+6,96,32,Ink,4);
                 ui.Words(DrawRate(C.Bits(mask)),x+185,y+4,94,35,21,Aqua);
@@ -87,11 +114,14 @@ namespace Sillyeok
                 if(next) GearTick(x+22,y+91);
                 else GearTick(x+263,y+21);
             }
-            ui.Words(C.Label(code),x+99,y+35,177,note!=""?42:55,24,Ink,Left);
+            ui.Words(C.Label(card),x+99,y+35,177,note!=""?42:55,24,Ink,Left);
 #if FESTIVAL_PROBE
             gearNames[i]=ui.LastDropText;
 #endif
-            if(note!="") ui.Words(note,x+100,y+75,176,30,18,Indigo,Left);
+            if(note!="") ui.Words(note,x+100,y+75,182,30,18,Indigo,Left);
+#if FESTIVAL_PROBE
+            gearBases[i]=changed?ui.LastDropText:null;
+#endif
         }
 
         void InspectGear()
@@ -102,6 +132,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             System.Array.Clear(gearOdds,0,gearOdds.Length);
             System.Array.Clear(gearNames,0,gearNames.Length);
+            System.Array.Clear(gearBases,0,gearBases.Length);
 #endif
             for(int pos=0;pos<GearOrder.Length;pos++) GearCell(k,pos,mask);
             bool done=game.Phase==Phase.Result;

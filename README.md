@@ -35,7 +35,7 @@ Windows 64비트용 **Sillyeok-PC-0.60.0-preview.zip**을 한 폴더에 모두 �
 
 건우가 시후를 때리면 시후는 밀려나고 [건우는 식은땀을 흘린다](docs/art-concepts/play/turn-misfire.png). 보리의 팝콘과 해나의 음표를 따라가면 누가 맞았는지 보인다. [보스의 마지막 한 방](docs/art-concepts/play/turn-finisher-dj.png)과 [해나의 결정타](docs/art-concepts/play/turn-finisher-haena.png)는 소리와 반동이 다르다.
 
-**전투 중 F2**로 [우리 팀 행동과 사건이 뽑힐 확률](docs/art-concepts/play/chance-quick.png)을 확인한다. 원정에서는 [다음에 나올 수 있는 패](docs/art-concepts/play/gear-next.png)와 [추가타를 일으킨 부품](docs/art-concepts/play/turn-part-skill.png)을 구분해 볼 수 있다. [첫 보스의 반쪽 복권](docs/fortune-expedition.md#반쪽-복권)은 동료의 첫 특성과 내 무기를 함께 쓴다.
+**전투 중 F2**로 [우리 팀 행동과 사건이 뽑힐 확률](docs/art-concepts/play/chance-quick.png)을 확인한다. 원정에서는 [직원증의 다음 패와 원래 스킬](docs/art-concepts/play/gear-transform.png)와 [추가타를 일으킨 부품](docs/art-concepts/play/turn-part-skill.png)을 구분해 볼 수 있다. [첫 보스의 반쪽 복권](docs/fortune-expedition.md#반쪽-복권)은 동료의 첫 특성과 내 무기를 함께 쓴다.
 
 [화면 흔들림과 섬광](docs/art-concepts/play/setting-turns.png)은 **F1**에서 바꾼다. **T**로 첫 세 턴의 조작 안내를 다시 볼 수 있다.
 

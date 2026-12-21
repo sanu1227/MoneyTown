@@ -103,6 +103,18 @@ namespace Sillyeok
             }
         }
 
+        string EquippedDetail(NightKit k,int slot)
+        {
+            if(slot==11) return "준 사람   "+NameOf(k.Giver);
+            if(slot==3 && Trip.Recipes && NightRecipe.Id(k)>=0)
+                return (k.Used&NightRecipe.Flag)==0?"비밀 메뉴 뒤엔 기본 스킬":"비밀 메뉴 사용   ·   기본 스킬";
+            if(k.FormSlot==slot)
+                return (k.Used&NightKit.FormFlag)==0?"변형 뒤엔 기본 스킬":"변형 사용   ·   기본 스킬";
+            if(BonusPiece(k,slot)) return "다른 계열 한 부위  ·  사은품 후보";
+            if(HasMix && slot>=7 && slot<=9) return GearLine(k);
+            return k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
+        }
+
         void InspectPart(NightKit k)
         {
             int slot=nightSlot,code=k.Items[slot];
@@ -112,14 +124,8 @@ namespace Sillyeok
                 DrawBadge(k,slot);
                 ItemIcon(code,1074,425,113,false,-4);
                 ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
-                string detail=slot==11?"준 사람   "+NameOf(k.Giver):slot==3 && Trip.Recipes && NightRecipe.Id(k)>=0?
-                    "두 번째 발동부터 기본 스킬":k.FormSlot==slot?
-                    ((k.Used&NightKit.FormFlag)==0?"첫 발동 때 변형":"이번 전투 변형 사용함"):
-                    BonusPiece(k,slot)?"다른 계열 한 부위  ·  사은품 후보":
-                    HasMix && slot>=7 && slot<=9?GearLine(k):
-                    k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
                 if(slot==3 && Trip.Transfers && NightTransfer.Paired(k)) TransferSwitch(k);
-                else ui.Words(detail,1154,427,350,53,21,Berry,Left);
+                else ui.Words(EquippedDetail(k,slot),1154,427,350,53,21,Berry,Left);
                 ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
             } else {
                 ui.Words(Arrival(C.RewardAt(slot))+" 때 지급",1013,367,489,82,32,Ink,Left);
@@ -135,9 +141,9 @@ namespace Sillyeok
             if(Trip.Ribbons && (slot==10 || slot==11)) RibbonDetails(k);
             else if(Trip.Recipes && slot==3 && code<0) MenuCandidates(k);
             else if(Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0) MenuDetails(k);
-            else if(Trip.Transfers && slot==3 && NightTransfer.Paired(k) && !baseSkillView) TransferDetails(k);
+            else if(Trip.Transfers && slot==3 && NightTransfer.Paired(k) && !SkillFirst(k)) TransferDetails(k);
             else if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
-            else if(f<0 && HasTape && slot>=1 && slot<=3 && code>=0) {
+            else if(f<0 && HasTape && slot<=3 && code>=0) {
                 TapePanel(k,slot);
             } else if(outfit && gear>=0) {
                 string next=Trip.Rescues && k.Pieces==3?"수습반":Trip.Bonuses && NightBonus.Id(k)>=0?"사은품":null;
@@ -157,10 +163,12 @@ namespace Sillyeok
                 ui.Words(code<0?"같은 계열의 방어구가 두 개면 세트 효과가 붙어. 세 개면 효과가 하나 더 생겨.":
                     "2개    "+C.Two[code/14]+"\n3개    "+C.Three[code/14],1014,661,485,131,20,Indigo,Left);
             } else {
-                string combo=f<0?"아직 맞는 스킬이 없어":C.Form[f];
-                ui.Words("변형   /   "+combo,1017,610,493,53,24,Berry,Left);
-                ui.Words(f<0?"궁합이 맞으면 전투마다 첫 발동이 변형돼.\n"+Pairing(k.Weapon,0)+"\n"+Pairing(k.Weapon,1):
-                    Pairing(k.Weapon,f%2)+"\n전투당 첫 발동   "+C.FormEffect[f],1017,668,488,131,21,Indigo,Left);
+                if(f>=0) FormDetails(k);
+                else {
+                    ui.Words("변형   /   아직 맞는 스킬이 없어",1017,610,493,53,24,Berry,Left);
+                    ui.Words("궁합이 맞으면 전투마다 첫 발동이 변형돼.\n"+Pairing(k.Weapon,0)+"\n"+Pairing(k.Weapon,1),
+                        1017,668,488,131,21,Indigo,Left);
+                }
             }
         }
 

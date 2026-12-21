@@ -33,7 +33,6 @@ namespace Sillyeok
         }
 
         static string DrawRate(int size) => size==1?"100%":size==2?"50%":"1/3";
-        static int CardFamily(int code) => NightRecipe.Is(code)?(code-NightRecipe.Start)/3:code>=C.FormBase?(code-C.FormBase)/2:code/C.PerFamily;
         // Stamp the item beside its owner. A follow-up may be intercepted or
         // have no damage at all, so this stamp is separate from HP accounting.
         void HandPin(Impact card,float x,HitBeat beat,bool live)
@@ -44,7 +43,7 @@ namespace Sillyeok
             float size=(live?38:31)+pop*5;
             float cx=x+72,cy=873-pop*4;
             ui.Oval(cx,cy,size+7,size+7,Ink);
-            ui.Oval(cx,cy,size+2,size+2,Tints[CardFamily(code)]);
+            ui.Oval(cx,cy,size+2,size+2,Tints[PartImpact.Family(code)]);
             ui.Item(code,cx,cy,size,1,-9+pop*17);
         }
 
@@ -78,7 +77,7 @@ namespace Sillyeok
             int col=0;
             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
                 float x=left+stride*col++,w=stride-10;
-                int code=k.CardCode(slot,Trip.Recipes),family=CardFamily(code);
+                int code=k.CardCode(slot,Trip.Recipes),family=PartImpact.Family(code);
                 bool form=code>=C.FormBase;
                 ui.Box(x+5,276,w,237,Milk,8);
                 ui.Box(x+5,276,w,7,Tints[family],2);

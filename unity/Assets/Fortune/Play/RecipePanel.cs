@@ -37,7 +37,7 @@ namespace Sillyeok
         void MenuDetails(NightKit k)
         {
             int id=NightRecipe.Id(k);
-            string state=(k.Used&NightRecipe.Flag)==0?"이번 경기 첫 발동":"사용 완료   ·   다음은 기본 스킬";
+            string state=FirstDrawRule(k,3,NightRecipe.Flag);
             ui.Item(NightRecipe.Start+id,1062,656,79);
             ui.Words("비밀 메뉴   /   "+state,1122,608,388,36,18,DeepSea,Left);
             ui.Words(NightRecipe.Names[id],1122,644,390,54,26,Berry,Left);
