@@ -67,6 +67,9 @@ namespace Sillyeok
             else ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
             if(ShowPeaks && (uint)peakSeat<s.Count) { PeakPair(); return; }
+            // Match the quick game's first keyboard action. Findings and
+            // optional breakdowns must not intercept Enter on arrival.
+            NightEndButtons();
             bool found=n.Scored && nightPaid==n.Settled && HasNewRecords;
             if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Parade!=0?"행진 성공!":n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
             else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
@@ -152,14 +155,18 @@ namespace Sillyeok
                 ui.Words(detail,start,y+38,1080-start,31,18,peek?Indigo:Slate,Left);
                 for(int j=0;j<H.Columns;j++) {
                     int col=PeakOrder[j];
-                    ui.Words(p.Stat(col).ToString(),1086+j*105,y+6,103,55,28,peek?Ink:H.Helps(col)?Aqua:Coral);
+                    int value=p.Stat(col);
+                    ui.Words(value.ToString(),1086+j*105,y+6,103,55,28,peek?Ink:value==0?Slate:H.Helps(col)?Aqua:Coral);
+#if FESTIVAL_PROBE
+                    scores[i,j]=ui.LastDropText;
+#endif
                 }
             }
-            ShiftFooter();
+            ShiftFooter(false);
             if(!n.IsRehearsal) RouteLine(714,164,799);
         }
 
-        void ShiftFooter()
+        void ShiftFooter(bool buttons=true)
         {
             var s=game;
             if(s.Turn!=null) {
@@ -171,32 +178,20 @@ namespace Sillyeok
                 ui.Words("F2   사건 상세",1072,732,t.CutCount>0?203:411,41,21,hit?Ink:Sun,Right);
                 if(t.CutCount>0) Button("turnCut","F5   블랙박스",1300,729,220,44,Aqua,20);
             }
-            NightEndButtons();
+            if(buttons) NightEndButtons();
             if(!journal.Writable) SaveNotice();
         }
 
         void NightEndButtons()
         {
+            if(network) ResultVote(true);
+            else Button("again",Trip.IsRehearsal?"새 빌드 뽑기":"다시 원정",908,783,340,71,Sun,27);
             string badge=ShowPeaks && peakSeat>=0?Shorten(NameOf(peakSeat),4)+" 직원증":"직원증";
             Button("nightSheet","Tab   "+badge,51,783,242,71,Milk,24);
-            if(network) {
-                var mine=room.Seats[me];
-                int back=0,ready=0,online=0;
-                foreach(var person in room.Seats) if(person.Online) {
-                    online++;
-                    if(person.Lobby) back++;
-                    if(person.Ready) ready++;
-                }
-                if(room.CanRegroup) Button("regroup",(mine.Lobby?"대기실 취소":"대기실")+"   "+back+"/"+online,596,783,302,71,Aqua,23);
-                Button("again",(mine.Ready?"재경기 취소":"한 번 더")+"   "+ready+"/"+online,920,783,320,71,Sun,25,online>1 || mine.Ready);
-                string hint=room.ReturnSeconds>0?"친구 복귀 대기  "+room.ReturnSeconds+"초":
-                    online<2?"대기실에서 친구 초대":ready>0 && back>0?"한쪽으로 모여 줘!":"모두 고르면 이동";
-                ui.Words(hint,306,791,270,56,20,room.ReturnSeconds>0?Sun:White,border:2);
-            } else {
+            if(!network) {
                 if(Trip.IsRehearsal) Button("nightReturn",Trip.IsStreetTrial?"다른 구역":"원정으로",311,783,240,71,Aqua,24);
                 else Button("nightReadBook","수첩 보기",311,783,240,71,Aqua,24);
-                Button("redraft","선수 바꾸기",605,783,289,71,Milk,24);
-                Button("again",Trip.IsRehearsal?"새 빌드 뽑기":"다른 노선 한 번 더",908,783,340,71,Sun,25);
+                Button("redraft","직원 바꾸기",605,783,289,71,Milk,24);
             }
             Button("exit",Hosting?ExitLabel:"처음으로",1262,783,285,71,White,24);
         }

@@ -192,6 +192,10 @@ namespace Sillyeok
 
         void TitlePath()
         {
+            for(int i=0;i<=game.Stage;i++) if(pendingOdds[i]!=null) {
+                ui.Words("우승 전망   계산 중",443,104,398,50,22,Sun);
+                return;
+            }
             if(titleForecasts[0]==null) return;
             string path=titleForecasts[0];
             for(int i=1;i<=game.Stage;i++) path+="  ›  "+(titleForecasts[i]??"–");

@@ -1026,6 +1026,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-highlights','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=4 gold=1 .* shoe=1 repair=1 goldSets=3$'
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
+        $score=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_OK modes=2 sizes=3 states=36 stats=5'
+        if(!$score) {throw 'Missing votes and result stats'}
+        Write-Output $score.Line
         Write-Output $marker.Line
         return
     }

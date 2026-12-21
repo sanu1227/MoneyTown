@@ -93,6 +93,7 @@ namespace Sillyeok
                 if(lobby==original-1 && again==1) break;
             }
             CheckThat(room.Seats[me].Ready==guest && room.Seats[me].Lobby!=guest,"each player's vote");
+            CheckThat(voteHint && voteHint.text=="선택이 갈렸어\n내 선택은 "+(guest?"재경기":"대기실"),"split vote visible");
             Shot("split");
             File.WriteAllText(Path.Combine(folder,kind+"-vote.ok"),"seen");
             if(guest) {

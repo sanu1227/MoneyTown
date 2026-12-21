@@ -195,7 +195,7 @@ namespace Sillyeok
             PrintTargets(slip);
             if(Invited) Invitation(true);
             else {
-                ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  선수 선택",
+                ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  직원 선택",
                     70,773,840,68,26,White,TextAnchor.MiddleLeft);
                 Button("oddsMore","P   모의전",947,779,212,57,Sun,22);
             }

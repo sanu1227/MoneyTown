@@ -436,7 +436,7 @@ namespace Sillyeok
                 internet?"한 명이 방을 만들면 친구들은 코드만 입력해. 경기와 난이도는 방장이 정해.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
             ui.Words("내 별명",913,106,137,65,25,Aqua);
             string composing=edit=="nick"?Input.compositionString:"";
-            Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 선수 이름  ·  최대 6자",1059,102,452);
+            Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 직원 이름  ·  최대 6자",1059,102,452);
             if(internet) InternetPanel();
             else {
                 LocalPanel();
@@ -483,7 +483,7 @@ namespace Sillyeok
         void ChooseHero(int hero)
         {
             if(page!=Page.Lobby || room==null || link==null || room.Seats[me].Ready) return;
-            if(Array.Exists(room.Seats,p=>p.Hero==hero && p.Ready)) { Say("이미 준비를 마친 선수야."); return; }
+            if(Array.Exists(room.Seats,p=>p.Hero==hero && p.Ready)) { Say("이미 준비를 마친 직원이야."); return; }
             _=link.Command("choose",hero);
         }
 
@@ -577,14 +577,14 @@ namespace Sillyeok
                     requests+=(hero+1)+"  "+TradeName(owner);
                 } else {
                     string status=free?(mine.Ready?"참가 가능":"선택하기"):
-                        asked?"요청 취소":self?"내 선수":mine.Ready?"준비 중":"교환 요청";
+                        asked?"요청 취소":self?"내 직원":mine.Ready?"준비 중":"교환 요청";
                     ui.Words(status,x+12,576,304,48,23,asked?Sun:Slate);
                 }
             }
-            string hint=mine.Ready?"준비를 취소하면 선수를 바꿀 수 있어.":
-                requests!=null?"받은 요청     "+requests+"        "+(single>0?single+"번을 누르면 서로 바꿔.":"바꿀 선수의 번호를 눌러."):
-                mine.Want>0?Roster.Names[mine.Want-1]+" 선수에게 교환을 요청했어. "+mine.Want+"번을 다시 누르면 취소돼.":
-                "숫자 1~4 또는 클릭으로 선수 선택    ·    서로의 선수를 고르면 자리가 바뀌어.";
+            string hint=mine.Ready?"준비를 취소하면 직원을 바꿀 수 있어.":
+                requests!=null?"받은 요청     "+requests+"        "+(single>0?single+"번을 누르면 서로 바꿔.":"바꿀 직원의 번호를 눌러."):
+                mine.Want>0?Roster.Names[mine.Want-1]+"에게 교환을 요청했어. "+mine.Want+"번을 다시 누르면 취소돼.":
+                "숫자 1~4 또는 클릭으로 직원 선택    ·    서로의 직원을 고르면 자리가 바뀌어.";
             if(internet) Button("copy","방 코드 복사",399,746,300,80,Aqua,27);
             else {
                 Button("copy","초대 복사",396,746,213,80,Aqua,26);

@@ -200,9 +200,46 @@ namespace Sillyeok
 
         void EndBadge(Seat vote,string choice,float x,float y,bool hot)
         {
-            int paper=vote.Lobby?Aqua:vote.Ready?Sun:Slate;
+            int paper=!vote.Online?Slate:vote.Lobby?Aqua:Sun;
             ui.Box(x,y,67,38,hot?Ink:paper,6);
             ui.Words(choice,x+1,y,64,38,19,hot?paper:Ink);
+        }
+
+        // The same votes apply to both scoreboards. Offline seats never
+        // count towards unanimity or the last person left to choose.
+        void ResultVote(bool night)
+        {
+            int again=0,lobby=0,online=0,last=-1;
+            for(int i=0;i<room.Seats.Length;i++) {
+                var p=room.Seats[i];
+                if(!p.Online) continue;
+                online++;
+                if(p.Ready) again++;
+                else if(room.CanRegroup && p.Lobby) lobby++;
+                else last=i;
+            }
+            var mine=room.Seats[me];
+            bool split=lobby>0 && again>0;
+            int left=online-again-lobby;
+            float y=night?783:775,h=night?71:80;
+            Button("again",(mine.Ready?"재경기 취소":"재경기")+"   "+again+"/"+online,
+                night?920:931,y,night?320:327,h,Sun,night?25:27,online>=2 || mine.Ready || !room.CanRegroup);
+            if(room.CanRegroup)
+                Button("regroup",(mine.Lobby?"대기실 취소":"대기실")+"   "+lobby+"/"+online,
+                    night?596:608,y,night?302:301,h,Aqua,night?24:26);
+            string hint=room.ReturnSeconds>0?"친구 복귀 대기\n"+room.ReturnSeconds+"초 남음":
+                online<2?room.CanRegroup?"대기실에서\n친구 초대":"친구를 기다리는 중":
+                split?"선택이 갈렸어\n"+(mine.Lobby?"내 선택은 대기실":mine.Ready?"내 선택은 재경기":"한쪽으로 모여 줘"):
+                left==0?lobby>0?"대기실로 이동 중":"재경기 준비 완료":
+                left==1?last==me?"나만 고르면 돼":NameOf(last)+"\n선택 대기 중":
+                again+lobby>0?"아직 "+left+"명이\n고르는 중":
+                room.CanRegroup?"모두 같은 쪽을\n고르면 이동해":"모두 준비하면 출발!";
+            int x=night?304:373;
+            ui.Words(hint,x,y,(room.CanRegroup?night?580:597:902)-x,h,22,
+                split || room.ReturnSeconds>0?Sun:White,border:night?2:0);
+#if FESTIVAL_PROBE
+            voteHint=ui.LastDropText;
+#endif
         }
 
         void Results()
@@ -210,17 +247,19 @@ namespace Sillyeok
             var s=game;
             string trophy=s.Award(out int winner);
             int hero=s.Players[winner].Hero;
-            bool waiting=network && room.Seats[me].Ready;
             bool regroup=network && room.CanRegroup;
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.83f);
             ui.Box(0,0,1600,8,s.Won?Sun:Chili);
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
-            ui.Words(s.Won?"우승!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
-            ui.Words(s.Won?"1,000장 모았다!":"여전히 999장",333,23,387,86,49,White,TextAnchor.MiddleLeft,2);
+            ui.Words(s.Won?"3전 전승!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
+            ui.Words(s.Won?"호랑이 베개 획득!":Roster.Beasts[s.Stage]+"에게 졌어",333,23,387,86,49,White,TextAnchor.MiddleLeft,2);
+#if FESTIVAL_PROBE
+            resultTitle=ui.LastDropText;
+#endif
             if(!Invited) {
-                ui.Words(s.Won?"까랑   “옆으로 눕혀 봐요!”":"까랑   “내일 아침 열 시에 봐요.”",
-                    72,110,361,47,28,Milk,TextAnchor.MiddleLeft,lettering:lettering);
+                ui.Words(s.Won?"경품표 1,000장   ·   팀 체력 "+s.Team:s.Stage+"승 1패   ·   경품표 999장",
+                    72,110,361,47,24,Milk,TextAnchor.MiddleLeft);
                 TitlePath();
                 if(s.Turn==null) ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
                     851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
@@ -235,7 +274,7 @@ namespace Sillyeok
             ui.Crew(hero,s.Won?2:3,288,388,231);
             if(s.Won) prizeTicket=ui.Prize(PrizeTime);
             ui.Badge(75,182,157,46,Ink);
-            ui.Words("오늘의 선수",80,181,144,44,19,Sun);
+            ui.Words("오늘의 직원",80,181,144,44,19,Sun);
             ui.Words(NameOf(winner),98,385,394,54,31,Ink);
             ui.Words(trophy,93,438,403,43,24,Indigo);
             string quote=s.Prize<0?"가만히 있었는데요?":AwardLines[s.Prize];
@@ -243,8 +282,12 @@ namespace Sillyeok
 
             ui.Box(562,168,979,380,Ink,16,.97f);
             const int first=914,stride=119,column=111;
-            if(!RoundReceipt.Available(s)) ui.Words("선수",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
-            for(int j=0;j<5;j++) ui.Words(Roster.Stats[j],first+j*stride,186,column,47,21,s.Prize==j?Sun:Slate);
+            if(!RoundReceipt.Available(s)) ui.Words("직원",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
+            for(int j=0;j<5;j++) {
+                int col=j<4?PeakOrder[j]:4;
+                ui.Words(col==4?Roster.Stats[col]:PeakLabels[col],first+j*stride,186,column,47,22,
+                    s.Prize==col?Sun:col==4?Slate:j<2?Aqua:Coral);
+            }
             ui.Box(595,242,905,2,Indigo);
             float row=278f/s.Count;
             for(int i=0;i<s.Count;i++) {
@@ -257,35 +300,23 @@ namespace Sillyeok
                 ui.Words((me==i?"나  ":"")+NameOf(i),665,y,choice==null?214:158,56,23,me==i?Sun:White,TextAnchor.MiddleLeft);
                 if(choice!=null) EndBadge(vote,choice,828,y+10,false);
                 for(int j=0;j<5;j++) {
-                    int value=p.Stat(j),color=value==0?Slate:j==2?0xff95a3:j==3?Aqua:White;
+                    int col=j<4?PeakOrder[j]:4;
+                    int value=p.Stat(col),color=value==0?Slate:col==4?White:j<2?Aqua:Coral;
                     float x=first+j*stride;
-                    if(s.Prize==j && i==winner) { ui.Box(x+7,y+6,column-14,46,Sun,10); color=Ink; }
+                    if(s.Prize==col && i==winner) { ui.Box(x+7,y+6,column-14,46,Sun,10); color=Ink; }
                     ui.Words(value.ToString(),x,y,column,55,25,color);
+#if FESTIVAL_PROBE
+                    scores[i,j]=ui.LastDropText;
+#endif
                 }
             }
 
-            if(regroup) {
-                int playing=0,back=0,online=0;
-                foreach(var seat in room.Seats) if(seat.Online) {
-                    online++;
-                    if(seat.Ready) playing++;
-                    if(seat.Lobby) back++;
-                }
-                bool returning=room.Seats[me].Lobby;
-                Button("again",(waiting?"재경기 취소":"재경기")+"   "+playing+"/"+online,931,775,327,80,Sun,29,online>=2 || waiting);
-                Button("regroup",(returning?"대기실 취소":"대기실")+"   "+back+"/"+online,608,775,301,80,Aqua,28);
-                string guide=room.ReturnSeconds>0?"친구 복귀 대기\n"+room.ReturnSeconds+"초 남음":online<2?"대기실에서 친구를\n다시 초대해 줘.":back>0 && playing>0?
-                    "선택이 갈렸어!\n한쪽으로 모여 줘.":back>0?"대기실로 가면\n친구 초대 · 선수 교체":"모두 같은 쪽을\n고르면 이동해.";
-                ui.Words(guide,371,775,224,80,22,back>0 && playing>0?Sun:Milk);
-            } else Button("again",network?(waiting?"준비 취소":"재경기 준비"):"다시 한판",923,775,335,80,Sun,31);
+            if(network) ResultVote(false);
+            else Button("again","한 판 더",923,775,335,80,Sun,31);
             Button("exit",Hosting?ExitLabel:"처음으로",1276,775,243,80,White,27);
             Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Milk,25);
-            if(network && !regroup) {
-                int ready=0,online=0;
-                foreach(var seat in room.Seats) if(seat.Online) { online++; if(seat.Ready) ready++; }
-                ui.Words(room.ReturnSeconds>0?"친구 복귀 대기   "+room.ReturnSeconds+"초":"재경기 준비  "+ready+" / "+online+"    ·    모두 준비하면 출발!",393,775,510,80,23,Milk,TextAnchor.MiddleLeft);
-            } else if(!network) {
-                Button("redraft","선수 바꾸기",70,775,269,80,Milk,25);
+            if(!network) {
+                Button("redraft","직원 바꾸기",70,775,269,80,Milk,25);
                 ui.Words(FilmKeys[s.Moments.Count],684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
             }
             if(HasCard) {
@@ -339,8 +370,12 @@ namespace Sillyeok
             bool won=clip.Stage<game.Stage || game.Won;
             string prediction=roundForecasts[clip.Stage];
             ui.Box(x+143,y+104,294,36,won?Aqua:Chili,7);
-            ui.Words((prediction==null?"":("예상 "+prediction+"    /    "))+(won?"승리":"패배"),
+            string prefix=prediction!=null?"예상 "+prediction+"    /    ":pendingOdds[clip.Stage]!=null?"계산 중    /    ":"";
+            ui.Words(prefix+(won?"승리":"패배"),
                 x+150,y+103,276,36,21,won?Ink:White);
+#if FESTIVAL_PROBE
+            resultForecast[clip.Stage]=ui.LastDropText;
+#endif
             ui.Words("›",x+423,y+36,44,62,44,Aqua);
         }
     }

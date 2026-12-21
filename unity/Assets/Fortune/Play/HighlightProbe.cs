@@ -183,6 +183,7 @@ namespace Sillyeok
             Shot("peak-repair");
             Select("nightPeakSave"); yield return end;
             CheckPeakPrint("repair");
+            yield return ResultChoices();
             feedback=saved;
             Debug.Log("FESTIVAL_HIGHLIGHTS_OK groups=3 people="+people+" columns="+columns+
                 " legacy=1 prints=4 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills+" pendants="+keys+" oldGold=1 shoe=1 repair=1 goldSets=3");

@@ -111,7 +111,7 @@ namespace Sillyeok
                     string key=(p.Hero+1)+"  "+Roster.Names[p.Hero]+"("+p.Name+")";
                     CheckThat(hint.Contains(key)==(p.Want!=0),"request follows the hero, not the seat");
                 }
-                CheckThat(hint.Contains(count==1?last+"번을 누르면":count>1?"바꿀 선수의 번호":"2번을 다시"),
+                CheckThat(hint.Contains(count==1?last+"번을 누르면":count>1?"바꿀 직원의 번호":"2번을 다시"),
                     "accept one, choose between several, or cancel");
                 if(m==0) Shot("lobby-sent");
                 if(m==1) Shot("lobby-reply");
