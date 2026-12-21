@@ -1171,6 +1171,11 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-hands','yes')) 'night' 210
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HANDS_OK shapes=3 form=True opener=True'
         if(!$marker) {throw 'Missing hand coverage'}
+        $tape=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPE recipes=16 dual=[1-9]\d* shared=[1-9]\d*$'
+        $spent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPED previous=[1-9]\d*$'
+        if(!$tape -or !$spent) {throw 'Missing conditional skill previews or previous tape result'}
+        Write-Output $tape.Line
+        Write-Output $spent.Line
         $gear=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GEAR_GRID_OK slots=12 hands=3 opener=1$'
         if(!$gear) {throw 'Missing gear slots, draw percentages or opener'}
         $choices=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GEAR_CHOICES_OK forms=[1-9]\d* recipes=[1-9]'

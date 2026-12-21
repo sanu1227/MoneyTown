@@ -2,6 +2,8 @@
 using System.Collections;
 using UnityEngine;
 using C=Sillyeok.NightCatalog;
+using T=Sillyeok.NightTape;
+using Text=UnityEngine.UI.Text;
 
 namespace Sillyeok
 {
@@ -10,6 +12,43 @@ namespace Sillyeok
         int shownHand=-1,shownMask;
         readonly int[] shownCards=new int[3];
         readonly UnityEngine.UI.Text[] shownDetails=new UnityEngine.UI.Text[3];
+
+        int shownTapeMask,handTapeRows;
+        readonly Text[] handTapeTitle=new Text[4],handDrawRate=new Text[3];
+        readonly Text[,] handTapeRates=new Text[4,3];
+        Text handHint,lastHandCaption;
+
+        void CheckHandRow(Text label,string text)
+        {
+            CheckThat(label && label.isActiveAndEnabled && label.text==text &&
+                label.cachedTextGenerator.lineCount==1 && label.cachedTextGenerator.fontSizeUsedForBestFit>=17,
+                "readable hand line "+text+" / "+(label?label.cachedTextGenerator.fontSizeUsedForBestFit:0));
+        }
+
+        int CheckHandChances(NightKit kit,int mask)
+        {
+            int cards=0,seen=0,columns=0;
+            for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
+                CheckHandRow(handDrawRate[columns++],DrawRate(C.Bits(mask)));
+                if(!Trip.Taped || kit.FormSlot>=0 || T.Entry(kit,Trip.Leg)!=0 || slot<2 || slot>3) continue;
+                cards|=1<<slot;
+                int recipe=T.Recipe(kit,slot);
+                seen|=1<<recipe;
+                if(slot==2 && (mask&8)!=0 && recipe==T.Recipe(kit,3)) continue;
+                CheckHandRow(handTapeTitle[slot],T.Names[recipe]+"   ·   찰싹이면 "+TapeDirection(recipe));
+                for(int result=0;result<=T.Jackpot;result++) {
+                    int count=0;
+                    for(int face=0;face<T.Faces;face++) if(T.Pick(recipe,face)==result) count++;
+                    if(count==0) CheckThat(attachmentOdds[recipe,result]==null,"no impossible tape payout");
+                    else CheckHandRow(handTapeRates[slot,result],T.Results[result]+" "+
+                        (count*100m/T.Faces).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%");
+                }
+            }
+            CheckThat(shownTapeMask==cards && handTapeRows==C.Bits(seen) &&
+                handHint.text.Contains("테이프")==(cards!=0),"one strip per eligible attachment");
+            CheckHandRow(handHint,handHint.text);
+            return seen;
+        }
 
         void CheckCardLabels(UnityEngine.UI.Text label)
         {
@@ -185,6 +224,45 @@ namespace Sillyeok
             CheckThat(false,"gear coverage "+pair+"/"+three+"/"+mixed+"/"+tape+"/"+traits);
         }
 
+        // Find coverage in real seeded hands. No kit or next draw is edited.
+        IEnumerator CheckTapeHands()
+        {
+            var end=new WaitForEndOfFrame();
+            trialZone=16; bossTrial=false;
+            int seen=0,dual=0,joined=0;
+            const int all=(1<<T.Count)-1;
+            for(uint seed=520;seed<904 && seen!=all;seed++) {
+                var night=PracticeRound.RegularStreet(seed,selected,trialZone,Notes.Shelf).State.Night;
+                int seats=0;
+                for(int i=0;i<night.Kits.Length;i++) {
+                    var k=night.Kits[i];
+                    if(!T.Available(k,night.Leg)) continue;
+                    for(int slot=2;slot<=3;slot++) if(k.CanPlay(slot) &&
+                        (seen&(1<<T.Recipe(k,slot)))==0) seats|=1<<i;
+                }
+                if(seats==0) continue;
+                Practice(seed); displayAt=Clock+135;
+                yield return end;
+                Select("skip"); yield return end;
+                int at=game.Now;
+                for(int i=0;i<game.Count;i++) if((seats&(1<<i))!=0) {
+                    focusMouse=false;
+                    focus=options.FindIndex(c=>c.Id=="nightSeat"+i);
+                    yield return end;
+                    CheckThat(game.Picking && game.Now==at && game.Turn.Ready==0 && shownHand==i,
+                        "attachment peek without a draw");
+                    var k=Trip.Kits[i];
+                    seen|=CheckHandChances(k,k.Cards(false));
+                    if(shownTapeMask==12) {
+                        if(handTapeRows==1) { if(joined++==0) Shot("palm-tapes"); }
+                        else if(dual++==0) Shot("palm-split");
+                    }
+                }
+            }
+            Debug.Log("FESTIVAL_HAND_TAPE recipes="+C.Bits(seen)+" dual="+dual+" shared="+joined);
+            CheckThat(seen==all && dual>0 && joined>0,"every attachment on a live hand "+seen+" / "+dual+" / "+joined);
+        }
+
         IEnumerator CheckHands()
         {
             var end=new WaitForEndOfFrame();
@@ -193,7 +271,7 @@ namespace Sillyeok
             Select("nightSolo"); yield return end;
             selected=2; shiftLevel=0; trialRoutes=new NightRoutes(17021);
             shownForms=shownMenus=0;
-            int menuViews=0,grid=0;
+            int menuViews=0,grid=0,afterTape=0;
             int shapes=0,previews=0,labels=0,impacts=0,reviews=0;
             bool forms=false,opener=false,earlier=false,landing=false,two=false;
             for(int run=0;run<6;run++) {
@@ -253,13 +331,35 @@ namespace Sillyeok
                             CheckThat(shownHand==seat && shownMask==mask && game.Now==now && game.Turn.Ready==0,
                                 "peek keeps hand "+run+"/"+seat+"/"+shownHand+"/"+shownMask);
                             int col=0;
-                            bool form=false;
+                            CheckHandChances(k,mask);
+                            var last=LastCard(seat,new HitBeat(game,Present));
+                            if(last!=null && last.Tape>0) {
+                                CheckHandRow(lastHandCaption,"직전 개조   "+T.Names[T.Id(last.Tape)]);
+                                CheckThat(shownTapeMask==0,"one tape per leg");
+                                if(afterTape++==0) Shot("palm-taped");
+                            }
+                            bool form=false,dish=false;
                             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
                                 int code=k.CardCode(slot,Trip.Recipes);
-                                CheckThat(shownCards[col]==code && shownDetails[col].text==C.Info(code),"visible card "+code);
+                                CheckThat(shownCards[col]==code && shownDetails[col].isActiveAndEnabled &&
+                                    shownDetails[col].text==C.Info(code),"visible card "+code);
+                                dish|=NightRecipe.Is(code);
                                 form|=code>=C.FormBase && code<C.SuitBase;
                                 col++;
                                 labels++;
+                            }
+                            // The employee pass takes focus from the hand. Photograph
+                            // each popup while its own labels are still on the canvas.
+                            if((shapes&(1<<count))==0) {
+                                if(count==3) CheckCardLabels(shownDetails[0]);
+                                Shot("palm-"+count);
+                                shapes|=1<<count;
+                            }
+                            if(!forms && form) Shot("palm-variant");
+                            if(menuViews==0 && dish) Shot("palm-dish");
+                            if(!opener && k.Ultimate(Trip.Boss)) { Shot("palm-opener"); opener=true; }
+                            if(game.Turn.Number>1 && !earlier && last!=null && count>1 && last.Tape==0) {
+                                Shot("palm-last"); earlier=true;
                             }
                             int type=k.Ultimate(Trip.Boss)?4:count;
                             if((grid&(1<<type))==0) {
@@ -272,13 +372,8 @@ namespace Sillyeok
                                 CheckThat(game.Now==now && game.Turn.Ready==0 && !ReadingNight,"gear never picks");
                                 grid|=1<<type;
                             }
-                            if((shapes&(1<<count))==0) {
-                                if(count==3) CheckCardLabels(shownDetails[0]);
-                                Shot("palm-"+count);
-                                shapes|=1<<count;
-                            }
                             if(!forms && form) {
-                                Shot("palm-variant"); forms=true;
+                                forms=true;
                                 Select("nightSeat"+seat); yield return end;
                                 gearDescription=null;
                                 Select("nightSlot"+k.FormSlot); yield return end;
@@ -289,13 +384,7 @@ namespace Sillyeok
                                 Select("nightClose"); yield return end;
                                 CheckThat(game.Now==now && !ReadingNight,"form never picks");
                             }
-                            if(!opener && k.Ultimate(Trip.Boss)) { Shot("palm-opener"); opener=true; }
-                            if(game.Turn.Number>1 && !earlier && LastCard(seat,new HitBeat(game,Present))!=null) {
-                                Shot("palm-last"); earlier=true;
-                            }
-                            if(menuViews==0 && Trip.Recipes && NightRecipe.Id(k)>=0 && k.CanPlay(3) &&
-                                (k.Used&NightRecipe.Flag)==0) {
-                                Shot("palm-dish");
+                            if(menuViews==0 && dish) {
                                 Select("nightSeat"+seat); yield return end;
                                 Select("nightSlot3"); yield return end;
                                 CheckThat(nightSeat==seat && nightSlot==3 && ReadingNight,"menu selected");
@@ -361,6 +450,9 @@ namespace Sillyeok
                 }
                 CheckThat(Trip.Valid(game) && !PreviewHandOpen,"close on end");
             }
+            CheckThat(afterTape>0,"last landed improvisation on a later hand");
+            Debug.Log("FESTIVAL_HAND_TAPED previous="+afterTape);
+            yield return CheckTapeHands();
             yield return CheckLinkedSkill();
             yield return CheckGearOutfits();
             CheckThat(grid==30,"gear hands "+grid);

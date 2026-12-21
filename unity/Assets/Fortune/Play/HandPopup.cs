@@ -1,5 +1,6 @@
 using UnityEngine;
 using C=Sillyeok.NightCatalog;
+using T=Sillyeok.NightTape;
 using static Sillyeok.Board;
 
 namespace Sillyeok
@@ -49,10 +50,49 @@ namespace Sillyeok
 
         int PreviewSeat(bool held) => hoveredHand>=0?hoveredHand:held?me:-1;
 
+        // Draw odds apply to cards. Tape odds apply only after the skill
+        // qualifies. The two rolls never share a label or a denominator.
+        static readonly string[,] attachmentOdds=AttachmentOdds();
+        static string[,] AttachmentOdds()
+        {
+            var labels=new string[T.Count,3];
+            for(int recipe=0;recipe<T.Count;recipe++)
+                for(int result=0;result<=T.Jackpot;result++)
+                    if(T.Weight(recipe,result)>0)
+                        labels[recipe,result]=T.Results[result]+" "+T.Rate(recipe,result);
+            return labels;
+        }
+
+        static string TapeDirection(int recipe) => recipe/4==2?"첫 타 강화":T.Actions[recipe/4];
+
+        void AttachmentStrip(int recipe,int slot,float x,float w,bool shared)
+        {
+            int count=attachmentOdds[recipe,T.Jackpot]==null?2:3;
+            ui.Box(x+14,447,w-18,76,Indigo,6);
+            ui.TapeIcon(T.Holds,x+40,467,39);
+            if(shared) ui.Words("두 스킬 중 먼저 나온 한 장만",x+w-360,448,337,37,20,Sun,Right);
+            ui.Words(T.Names[recipe]+"   ·   찰싹이면 "+TapeDirection(recipe),
+                x+63,448,w-(shared?440:75),37,20,Milk,Left);
+#if FESTIVAL_PROBE
+            handTapeRows++;
+            handTapeTitle[slot]=ui.LastDropText;
+#endif
+            float stride=(w-26)/count;
+            for(int i=0;i<count;i++) {
+                float dx=x+18+stride*i;
+                ui.Box(dx,485,stride-4,33,Ink,4);
+                ui.Words(attachmentOdds[recipe,i],dx+1,484,stride-6,34,19,TapeColor(i));
+#if FESTIVAL_PROBE
+                handTapeRates[slot,i]=ui.LastDropText;
+#endif
+            }
+        }
+
         void HandPopup(HitBeat beat,bool held)
         {
 #if FESTIVAL_PROBE
             shownHand=-1;
+            shownTapeMask=handTapeRows=0;
 #endif
             if(!PreviewHandOpen) return;
             int seat=PreviewSeat(held);
@@ -60,6 +100,9 @@ namespace Sillyeok
             var k=Trip.Kits[seat];
             int mask=k.Cards(Trip.Boss),count=C.Bits(mask);
             bool ultimate=(mask&1024)!=0;
+            const int skills=(1<<2)|(1<<3);
+            bool tape=(mask&skills)!=0 && HasTape && T.Available(k,Trip.Leg);
+            bool shared=tape && (mask&skills)==skills && T.Recipe(k,2)==T.Recipe(k,3);
 #if FESTIVAL_PROBE
             shownHand=seat; shownMask=mask;
 #endif
@@ -67,41 +110,68 @@ namespace Sillyeok
             float span=stride*count;
             float left=(1600-span)*.5f;
             var last=LastCard(seat,beat);
-            string history=last==null || !showHands?"":"직전 발동   "+C.Label(last.Drawn-1);
+            string history=last==null || !showHands?"":last.Tape>0?
+                "직전 개조   "+T.Names[T.Id(last.Tape)]:"직전 발동   "+C.Label(last.Drawn-1);
             ui.NextGroup();
-            ui.Box(left-14,212,span+28,358,Ink,11,.98f);
-            ui.Box(left-3,222,9,45,Colors[game.Players[seat].Hero],3);
-            ui.Words((seat==me?"나  ·  ":"")+NameOf(seat),left+21,220,223,47,26,Sun,Left);
-            ui.Words(ultimate?"보스 첫 일반 행동":count==1?"다음 일반 행동   /   마지막 한 장":"다음 일반 행동   /   "+count+"장 중 한 장",left+270,220,span-536,47,24,White);
-            ui.Words(history,left+span-263,220,244,47,20,Aqua,Right);
+            float top=tape?196:212, foot=tape?536:520;
+            ui.Box(left-14,top,span+28,foot-top+50,Ink,11,.98f);
+            ui.Box(left-3,top+10,9,45,Colors[game.Players[seat].Hero],3);
+            ui.Words((seat==me?"나  ·  ":"")+NameOf(seat),left+21,top+8,223,47,26,Sun,Left);
+            ui.Words(ultimate?"보스 첫 일반 행동":count==1?"다음 일반 행동   /   마지막 한 장":"다음 일반 행동   /   "+count+"장 중 한 장",left+270,top+8,span-536,47,24,White);
+            ui.Words(history,left+span-263,top+8,244,47,20,Aqua,Right);
+#if FESTIVAL_PROBE
+            lastHandCaption=ui.LastDropText;
+#endif
             int col=0;
             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
                 float x=left+stride*col++,w=stride-10;
                 int code=k.CardCode(slot,Trip.Recipes),family=PartImpact.Family(code);
                 bool form=code>=C.FormBase;
-                ui.Box(x+5,276,w,237,Milk,8);
-                ui.Box(x+5,276,w,7,Tints[family],2);
-                ui.Oval(x+76,343,97,97,Ink);
-                ui.Oval(x+76,343,87,87,Tints[family]);
-                ui.Item(code,x+76,343,96,1,-6);
+                int recipe=tape?T.Recipe(k,slot):-1;
+                float y=top+64;
+                ui.Box(x+5,y,w,foot-y-7,Milk,8);
+                ui.Box(x+5,y,w,7,Tints[family],2);
+                float cy=y+(tape?44:67);
+                float diameter=tape?75:97;
+                ui.Oval(x+76,cy,diameter,diameter,Ink);
+                ui.Oval(x+76,cy,diameter-10,diameter-10,Tints[family]);
+                ui.Item(code,x+76,cy,diameter-1,1,-6);
+                float title=y+(tape?5:17);
+                float rule=y+(tape?85:122);
                 ui.Words(NightRecipe.Is(code)?"비밀 메뉴   /   "+C.Family[family]:form?"변형   /   "+C.SlotName[slot]:C.SlotName[slot]+"   /   "+C.Family[family],
-                    x+146,293,w-248,40,19,Indigo,Left);
-                ui.Box(x+w-91,295,78,38,form?Sun:Indigo,7);
-                ui.Words(DrawRate(count),x+w-88,293,72,40,21,form?Ink:Milk);
-                ui.Words(C.Label(code),x+144,336,w-157,55,30,Ink,Left);
-                ui.Box(x+150,398,w-166,2,Indigo);
-                ui.Words(C.Info(code),x+27,405,w-45,101,21,Indigo,Left);
+                    x+146,title,w-248,40,19,Indigo,Left);
+                ui.Box(x+w-91,title+2,78,38,form?Sun:Indigo,7);
+                ui.Words(DrawRate(count),x+w-88,title,72,40,21,form?Ink:Milk);
+#if FESTIVAL_PROBE
+                handDrawRate[col-1]=ui.LastDropText;
+#endif
+                ui.Words(C.Label(code),x+144,title+(tape?32:43),w-157,tape?45:55,tape?27:30,Ink,Left);
+                ui.Box(x+150,rule,w-166,2,Indigo);
+                ui.Words(C.Info(code),x+27,rule+6,w-45,recipe>=0?92:tape?165:101,21,Indigo,Left);
 #if FESTIVAL_PROBE
                 shownCards[col-1]=code;
                 shownDetails[col-1]=ui.LastDropText;
 #endif
+                if(recipe>=0) {
+                    // The same part can be attached to either skill. Join the
+                    // two cards once the second background has been drawn.
+                    if(!shared || slot==3)
+                        AttachmentStrip(recipe,slot,shared?x-stride:x,shared?w+stride:w,shared);
+#if FESTIVAL_PROBE
+                    shownTapeMask|=1<<slot;
+#endif
+                }
             }
             string note=ultimate?"궁극기는 한 번만. 두 배 공격은 일반 패에서 뽑아.":
                 count==1?"마지막 장을 쓰고 나면 다시 섞어.":"한 번 쓴 패는 다른 패를 다 쓸 때까지 안 나와.";
             bool transfer=!ultimate && Trip.CanTransfer(seat);
-            if(transfer) note="환승   /   "+TramOrder(k);
-            ui.Words(note,left+16,520,span-321,41,19,transfer?Sun:White,Left);
-            ui.Words("초상화 클릭   /   직원증",left+span-286,519,269,42,19,Aqua,Right);
+            if(tape) note="테이프 개조   ·   보통 표의 첫 개인 스킬에 구간당 한 번";
+            if(transfer) note=(tape?(count==1?"테이프 1회":"첫 보통 스킬에 테이프 1회")+"   ·   ":"")+"환승   /   "+TramOrder(k);
+            ui.Words(note,left+16,foot,span-321,41,19,transfer?Sun:White,Left);
+#if FESTIVAL_PROBE
+            handHint=ui.LastDropText;
+#endif
+            ui.Words("초상화 클릭   /   직원증",left+span-286,foot-1,269,42,19,Aqua,Right);
         }
     }
 }
