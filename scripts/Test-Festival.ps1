@@ -1323,20 +1323,23 @@ try {
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasCharms=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet)
+            # 0.55 and 0.56 carry the same complete battle report, including
+            # dodgeball. Compare all its bytes instead of stripping the receipt.
+            $hasDodges=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(55|56)\.0\s*$' -Quiet)
+            $hasCharms=$hasDodges -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet)
             $hasDrinks=$hasCharms -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
             $hasRescues=$hasDrinks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(51|52)\.0\s*$' -Quiet)
             $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
             $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
-            $hashes=if ($PreviousQA) {
+            $hashes=if (!$hasDodges) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
-                if(!$PreviousQA) {
+                if($hasDodges) {
                     $dodgeLog=$expeditionState.DodgeLog
                     if(!$expeditionState.Dodges -or $expeditionState.DodgeRoll -ne 0 -or $dodgeLog -isnot [array] -or $dodgeLog.Length -gt 2) {
                         throw 'Missing dodgeball agreement'
