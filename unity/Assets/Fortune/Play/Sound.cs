@@ -13,7 +13,8 @@ namespace Sillyeok
         float EffectVolume => silent?0:EffectsGain*Slider(effectsLevel);
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=DuetCall+Duo.Count;
-        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,CareCue=BingoCall+3,FloorSound=CareCue+1;
+        const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,CareCue=BingoCall+3;
+        const int SkidCue=CareCue+1,FloorSound=SkidCue+1;
         const int CapsuleCue=FloorSound+1+3+(int)MaterialHit.Count,BrakeCue=CapsuleCue+1,FirstChime=BrakeCue+1,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
@@ -133,6 +134,7 @@ namespace Sillyeok
             if(k==CapsuleCue) return CapsuleCall();
             if(k==BrakeCue) return RecordCall();
             if(k>=FloorSound && k<CapsuleCue) return LandingSound(k-FloorSound-1);
+            if(k==SkidCue) return ShoeBrake();
             if(k==Mistake || k==WrongMedicine || k==CareCue) return ReactionSound(k);
             if(k==BingoCall) {
                 var bells=new float[Hz*3/4];
@@ -197,7 +199,7 @@ namespace Sillyeok
             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
-            if(index>=FirstGestureCue && index<FirstSealCue) return; // Air alone does not duck the music.
+            if(index==SkidCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
             if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
             else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
             else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Clause?2.8f:index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);

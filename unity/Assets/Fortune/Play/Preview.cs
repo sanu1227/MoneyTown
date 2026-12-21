@@ -236,6 +236,9 @@ namespace Sillyeok
             }
             Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(tones.Length-FirstPartCue)+
                 " minPower="+lowPower.ToString("F4")+" maxPower="+highPower.ToString("F4"));
+            var shoe=sounds[SkidCue];
+            CheckThat(shoe.Length==Hz*14/100 && Power(shoe,0,14)>.02 && Power(shoe,35,67)>.006 &&
+                Power(shoe,116,139)<.0004,"short heel and rubber grip");
             for(int k=FloorSound;k<CapsuleCue;k++) {
                 var floor=sounds[k];
                 CheckThat(Power(floor,0,45)>.02 && Power(floor,98,150)>.002 &&
@@ -340,7 +343,7 @@ namespace Sillyeok
             for(int k=FloorSound;k<CapsuleCue;k++) falls+=played[k];
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
                 " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
-                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+falls+
+                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+falls+" skids="+played[SkidCue]+
                 " laughter="+played[FirstChime]+" praise="+played[FirstChime+2]+" duos="+paired+" bank="+Duo.Count);
             CheckThat(played[FirstChime]>=6 && played[FirstChime+2]>=6,"chime coverage");
             CheckThat(falls>=8 && falls<=12 && played[FloorSound]>0 && played[FloorSound+1]>0 &&

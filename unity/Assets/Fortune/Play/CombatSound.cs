@@ -6,6 +6,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int lastHorn=-1,lastCase=-1,lastBoarding=-1,lastBoot=-1,lastSwing=-1,lastCall=-1,lastFall=-1;
+        int armedSkid=-1;
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
@@ -204,9 +205,22 @@ namespace Sillyeok
                 }
             }
             BreakSound(beat,stamp);
-            if(lastShot==stamp) return;
+            if(lastShot==stamp) {
+                if(armedSkid==stamp && beat.Braking) {
+                    armedSkid=-1;
+                    if(!upcoming && !ShowingHistory && (film==null || pausedAt<0) &&
+                        beat.Motion-beat.Footfall<1.45f && feedback>0)
+                        Tone(SkidCue,.32f,beat.Recap?.92f:1,StagePan(h.To));
+                }
+                return;
+            }
             lastShot=stamp;
+            armedSkid=-1;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
+            // Only a heavy blow the listener actually heard can arm a squeak.
+            if(beat.Heavy && h.To>=0 && !beat.Finisher && !beat.QuickReturn &&
+                feedback>0 && !silent && effectsLevel>0 && !ShowingHistory && (film==null || pausedAt<0))
+                armedSkid=stamp;
             float pan=StagePan(h.To);
             if(OnNight && NightTune.Is(h.Source-1)) {
                 int result=Trip.TuneAt(Trip.Leg).Result;
@@ -333,6 +347,30 @@ namespace Sillyeok
                     break;
             }
             return Clip("착지 "+label,samples);
+        }
+
+        // A rubber sole grips twice. Keep this short and dry enough
+        // to leave room for the next weapon, even at double speed.
+        static AudioClip ShoeBrake()
+        {
+            var pcm=new float[Hz*14/100];
+            double phase=0,previous=0;
+            uint seed=31007;
+            for(int i=0;i<pcm.Length;i++) {
+                double t=(double)i/Hz;
+                seed=unchecked(seed*1664525u+1013904223u);
+                double noise=seed/(double)uint.MaxValue-.5;
+                double drag=Math.Exp(-24*t)*Math.Min(1,t*1300);
+                double rubber=920+440*Math.Sin(Math.Min(1,t/.045)*Math.PI)-270*t/.14;
+                phase+=2*Math.PI*(rubber+noise*62)/Hz;
+                double u=(t-.009)/.09;
+                double squeak=u<=0 || u>=1?0:Math.Sin(Math.PI*u)*(.66+.34*Math.Cos(3*Math.PI*u));
+                double heel=.45*Math.Sin(2*Math.PI*(154*t-286*t*t))+.24*(noise-previous);
+                double taper=Math.Min(1,(pcm.Length-1-i)/245.0);
+                pcm[i]=(float)(taper*(heel*drag+squeak*(.28*Math.Sin(phase)+.11*Math.Sin(phase*2.03))));
+                previous=noise;
+            }
+            return Clip("고무 밑창",pcm);
         }
 
         static AudioClip ReactionSound(int k)

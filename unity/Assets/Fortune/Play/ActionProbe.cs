@@ -393,6 +393,9 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SUMMARY_OK night="+expedition+" columns=3 destinations="+destinations);
         }
 
+        int skidAt=-1;
+        bool skidSparks;
+        Vector2 skidOrigin;
         int candyInAir=-1,candyRecipient=-1;
 
         void CheckRivalMarks()
@@ -401,6 +404,65 @@ namespace Sillyeok
             for(int i=0;i<game.Count;i++)
                 CheckThat(!nameplates[i].Overlaps(leftSignal) && !nameplates[i].Overlaps(rightSignal),
                     "rival signs clear of employee "+i);
+        }
+
+        // Tick real attacks through lift, touchdown and recovery. Re-render
+        // the same step at all three feedback levels to catch double audio.
+        IEnumerator CheckSkids()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0;
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            feedback=2;
+            for(uint seed=41;seed<125 && seen!=15;seed++) {
+                selected=(int)(seed%4);
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=20000;
+                while(game.Phase!=Phase.Result && --guard>0 && seen!=15) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || game.Picking || h==null || h.At+2!=game.Now || h.To<0 ||
+                        h.Cause==Technique.Overtime || game.TargetAt-game.PhaseTicks<11) continue;
+                    var hit=new HitBeat(game,game.Now);
+                    if(!hit.Heavy || hit.QuickReturn || hit.Finisher) continue;
+                    int kind=game.Players[h.To].Hero;
+                    if((seen&(1<<kind))!=0) continue;
+                    int heard=cueCounts[SkidCue];
+                    yield return end;
+                    CheckThat(skidAt<0 && cueCounts[SkidCue]==heard,"no skid at impact "+kind);
+                    for(int i=0;i<6;i++) StepPractice(local);
+                    yield return end;
+                    CheckThat(skidAt<0 && cueCounts[SkidCue]==heard,"no airborne squeak "+kind);
+                    StepPractice(local);
+                    yield return end;
+                    CheckThat(skidAt==h.At && skidSparks && cueCounts[SkidCue]==heard+1,
+                        "one heavy shoe contact "+kind);
+                    var plant=skidOrigin;
+                    Shot("skid-"+kind);
+                    for(int level=1;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat((level==1?skidAt==h.At && !skidSparks:skidAt<0) &&
+                            cueCounts[SkidCue]==heard+1,"skid feedback "+level);
+                        if(kind==1) Shot("skid-level"+level);
+                    }
+                    feedback=2;
+                    StepPractice(local);
+                    yield return end;
+                    CheckThat(skidAt==h.At && Vector2.Distance(plant,skidOrigin)<10 &&
+                        cueCounts[SkidCue]==heard+1,"stable footprint "+kind);
+                    Shot("skid-grip"+kind);
+                    for(int i=0;i<3;i++) StepPractice(local);
+                    yield return end;
+                    CheckThat(skidAt<0 && cueCounts[SkidCue]==heard+1,"clear skid before next hit "+kind);
+                    seen|=1<<kind;
+                }
+                CheckThat(guard>0,"quick skid check terminates");
+            }
+            CheckThat(seen==15,"all four shoe landings "+seen);
+            Debug.Log("FESTIVAL_SKID_OK crew=4 levels=3 early=0 repeats=0");
         }
 
         // Play actual quick matches. Never manufacture a healing roll or
@@ -1015,20 +1077,23 @@ namespace Sillyeok
                             captured|=mask;
                             firstCue=cueCounts[ImpactCue(now)];
                             yield return end;
-                            CheckThat(now.Landed && visibleTurn.Hit(h.To) &&
+                            CheckThat(skidAt<0 && now.Landed && visibleTurn.Hit(h.To) &&
                                 cueCounts[ImpactCue(now)]>firstCue,"weapon on contact "+band);
                             firstCue=cueCounts[ImpactCue(now)];
                             Shot("blow"+band+"-hit");
                         }
                         if(h.At==selectedAt && since==5) {
                             yield return end;
-                            CheckThat(now.Knock>0 && now.RecoilLift>0 && visibleTurn.Hit(h.To) &&
+                            CheckThat(skidAt<0 && now.Knock>0 && now.RecoilLift>0 && visibleTurn.Hit(h.To) &&
                                 firstCue==cueCounts[ImpactCue(now)],"one impact per contact "+band);
                             Shot("blow"+band+"-lift");
                         }
                         if(h.At==selectedAt && since==(now.Heavy?10:8)) {
                             yield return end;
                             CheckThat(now.RecoilLift<=.001f && now.Settle>0,"land before recovery "+band);
+                            if(h.To>=0 || !Street || CueUnit(contactUnit))
+                                CheckThat(now.Braking && skidAt==h.At && skidSparks==now.Heavy &&
+                                    Vector2.Distance(skidOrigin,Body(h.To).Ground)<95,"skid at feet "+band);
                             if(h.To>=0) {
                                 CheckThat(cast[h.To].Pose==PoseFrame.Brace,"landed in a crouch "+band);
                                 CheckRecoveryCurve(h);
@@ -1100,6 +1165,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
             CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");
+            yield return CheckSkids();
             yield return CheckCandy();
             yield return CheckBumpers();
             yield return CheckTapeActions();

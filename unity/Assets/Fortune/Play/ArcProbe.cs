@@ -38,6 +38,22 @@ namespace Sillyeok
                 }
             CheckThat(peak<4800,"bounded stamp geometry");
             Debug.Log("FESTIVAL_LANDING_MESH styles="+styles+" frames="+frames+" peak="+peak);
+            int marks=0,maxPoints=0;
+            for(int k=0;k<2;k++) for(int dir=-4;dir<=4;dir++) for(int t=0;t<32;t++) {
+                mesh.Clear();
+                art.SkidArt(dir*.25f,Board.Aqua,k>0,t/32f);
+                CheckThat(mesh.currentVertCount>0 && mesh.currentIndexCount%3==0,"filled skid");
+                for(int i=0;i<mesh.currentVertCount;i++) {
+                    mesh.PopulateUIVertex(ref vertex,i);
+                    var p=vertex.position;
+                    if(!(Mathf.Abs(p.x)<240 && Mathf.Abs(p.y)<96))
+                        CheckThat(false,"skid exceeds bounds "+k+"/"+dir+"/"+t+" "+p);
+                }
+                maxPoints=Mathf.Max(maxPoints,mesh.currentVertCount);
+                marks++;
+            }
+            CheckThat(maxPoints<600,"bounded tread drawing");
+            Debug.Log("FESTIVAL_SKID_MESH frames="+marks+" peak="+maxPoints);
         }
 
         IEnumerator CheckLandingSpace()

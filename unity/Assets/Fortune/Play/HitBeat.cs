@@ -162,17 +162,19 @@ namespace Sillyeok
 
         // Horizontal impulse, ballistic lift and heel contact run on
         // different curves. There is no sliding up the recoil on the way down.
-        public float Knock {
-            get {
-                if(!Damaging || !Landed) return 0;
-                float t=Motion,peak=Heavy?2.25f:1.65f;
-                if(t<peak) {
-                    float v=1-t/peak;
-                    return 1-v*v*v;
-                }
-                return 1-Ease((t-peak)/(RecoilEnd-peak));
+        float KnockAt(float t)
+        {
+            float peak=Heavy?2.25f:1.65f;
+            if(t<peak) {
+                float v=1-t/peak;
+                return 1-v*v*v;
             }
+            return 1-Ease((t-peak)/(RecoilEnd-peak));
         }
+        public float Knock => Damaging && Landed?KnockAt(Motion):0;
+        public bool Braking => Damaging && Landed && !Finisher && Motion>=Footfall && Motion<RecoilEnd;
+        public float BrakeLife => (Motion-Footfall)/(RecoilEnd-Footfall);
+        public float Drag => Braking?KnockAt(Footfall)-Knock:0;
         public float Footfall => Heavy?4.85f:3.6f;
         public float RecoilLift {
             get {

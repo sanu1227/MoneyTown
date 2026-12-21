@@ -154,18 +154,6 @@ namespace Sillyeok
             int style=ImpactInk(beat);
             if(h.Partner>=0 && h.To<0) DuoBurst(beat,point);
             PrintContact(beat,point,push,true);
-            if(beat.Damaging && feedback>0 && !beat.Thrown && !beat.Lifted) {
-                float t=beat.Motion-beat.Footfall;
-                if(t>0 && t<4) {
-                    float slide=t/4;
-                    for(int i=0;i<4;i++) {
-                        float dir=(i%2==0?1:-1);
-                        Vector2 p=b.Ground+new Vector2(dir*(.21f*b.Size+slide*54),-i*4);
-                        var end=p+new Vector2(dir*(40+i*7),-34*slide);
-                        ui.Stroke(p,(p+end)*.5f+Vector2.down*19,end,14,Milk,1-slide);
-                    }
-                }
-            }
             if(!ShowingHistory) Number(beat,b,push,style,point);
         }
 

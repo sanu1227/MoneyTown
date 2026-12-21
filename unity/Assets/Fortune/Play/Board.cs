@@ -371,6 +371,14 @@ namespace Sillyeok
                 .ToyBreak(kind,side,t,splash);
         }
 
+        internal void Skid(Vector2 point,float scale,float side,int tint,bool sparks,float life,float alpha)
+        {
+            if(alpha<=0 || scale<=0 || life>=1) return;
+            float w=480*scale,h=192*scale;
+            Take(active.Plates,ref active.ShapeCount,point.x-w*.5f,point.y-h*.5f,w,h,White,alpha,0)
+                .Skid(side,tint,sparks,life);
+        }
+
         internal void LandingPrint(int style,Vector2 p,float scale,float t,float alpha)
         {
             if(alpha<=0 || scale<=0 || t>=1) return;

@@ -763,6 +763,9 @@ try {
         $bumper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BUMPER_OK guards=4 splits=4 settings=3$'
         if(!$bumper) { throw 'Missing blocked and partial hit checks' }
         Write-Output $bumper.Line
+        $skid=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SKID_OK crew=4 levels=3 early=0 repeats=0$'
+        if(!$skid) { throw 'Missing shoe contact and skid timing checks' }
+        Write-Output $skid.Line
         $candy=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=1 settings=3 flights=[1-9]\d*$'
         if(!$candy) { throw 'Missing healing and full-health checks' }
         Write-Output $candy.Line
@@ -1087,6 +1090,9 @@ try {
         $ink=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LANDING_INK quick=7 materials=[1-8] replay=[1-9]\d* reduced=[1-9]'
         if(!$mesh -or !$ink) {throw 'Missing landing mesh, replay or reduced effects'}
         Write-Output $mesh.Line
+        $skidMesh=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SKID_MESH frames=576 peak=[1-9]\d*$'
+        if(!$skidMesh) {throw 'Missing skid geometry and bounds checks'}
+        Write-Output $skidMesh.Line
         Write-Output $ink.Line
         Write-Output $marker.Line
         return

@@ -79,6 +79,32 @@ namespace Sillyeok
             ui.Dust(footpad.x,footpad.y,-side,size*reach*(.78f+.10f*motion),size*.26f,alpha);
         }
 
+        void DrawSkid(HitBeat beat,Vector2 push)
+        {
+#if FESTIVAL_PROBE
+            skidAt=-1;
+#endif
+            if(feedback==0 || ShowingHistory || !beat.Braking) return;
+            int seat=beat.Hit.To;
+            if(seat<0 && Street && !CueUnit(contactUnit)) return;
+            var f=Body(seat);
+            // Undo only the slide since touchdown. The contact stays on
+            // the moving floor while the recipient regains their stance.
+            float power=beat.Power*(feedback==2?1:.57f);
+            var contact=f.Ground+ShoveVector(beat,push)*(beat.Drag*power);
+            float scale=Mathf.Clamp(f.Size/158,.7f,1.42f);
+            int color=seat>=0?Colors[game.Players[seat].Hero]:OnNight?Sun:Spark[4+game.Stage];
+            float t=beat.BrakeLife;
+            bool sparks=beat.Heavy && feedback==2;
+            float alpha=(feedback==2?.96f:.46f)*(1-Smooth((t-.4f)/.6f));
+            ui.Skid(contact,scale,push.x,color,sparks,t,alpha);
+#if FESTIVAL_PROBE
+            skidAt=beat.Hit.At;
+            skidSparks=sparks;
+            skidOrigin=contact;
+#endif
+        }
+
         // These trails follow the player's visible pose. Only a landed HitBeat can draw a damage mark.
         void DrawFootwork(int seat)
         {

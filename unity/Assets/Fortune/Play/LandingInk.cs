@@ -217,6 +217,54 @@ namespace Sillyeok
             }
         }
 
+        // A short rubber skid leaves a broken tread behind the planted foot.
+        // The far side carries the dust. A vertical blow splits it in two.
+        public void SkidArt(float axis,int tint,bool sparks,float t)
+        {
+            float travel=Outward(t),lift=LiftOff(t);
+            for(int sign=-1;sign<=1;sign+=2) {
+                float side=sign;
+                float load=.74f+.26f*axis*side;
+                float span=(sparks?98:65)*load;
+                var root=new Vector2(side*(22+24*load),5);
+                var u=new Vector2(side,-.09f);
+                float width=(sparks?9:6)*load*(1-.5f*t);
+                float reach=span*(.65f+.35f*travel);
+                PaperRay(root,u,reach,width+3,Ink);
+                PaperRay(root+u*4,u,reach-8,width,sparks?tint:Milk);
+                if(sparks && load>.6f) {
+                    for(int j=1;j<4;j++) {
+                        var at=root+u*(.12f*j*reach);
+                        Box(at,new Vector2(.52f*side,-.85f),width*(1-.08f*j),1.8f,Ink);
+                    }
+                }
+
+                var dust=root+u*(span*(.29f+.76f*travel));
+                float radius=(sparks?17:12)*load*(.72f+.5f*lift);
+                dust.y-=radius*(.42f+1.15f*lift);
+                for(int layer=0;layer<2;layer++) {
+                    float edge=layer==0?2.8f:0;
+                    int pen=layer==0?Ink:Milk;
+                    Disk(dust,radius+edge,pen,2);
+                    Disk(dust+new Vector2(-side*.88f,.46f)*radius,.7f*radius+edge,pen,2);
+                    Disk(dust+new Vector2(side*.9f,.22f)*radius,.57f*radius+edge,pen,2);
+                }
+                if(!sparks || load<.6f) continue;
+                InkArc(dust,Vector2.right,radius*.66f,radius*.7f,3.1f,1.9f,2.1f,Orange,6);
+                for(int j=0;j<2;j++) {
+                    float phase=Mathf.Min(1,t*(1+.32f*j));
+                    float jump=LiftOff(phase);
+                    if(jump<.025f) continue;
+                    var chip=root+new Vector2(side*(36+(112-47*j)*phase)*load,
+                        -8-(43+26*j)*load*jump);
+                    var ray=new Vector2(side,(-.89f-.6f*j)*(1-2*phase)).normalized;
+                    float length=(j==0?30:22)*jump;
+                    PaperRay(chip-ray*length,ray,length+7,6,Ink);
+                    PaperRay(chip-ray*(length-3),ray,length+1,3.4f,j==0?Sun:White);
+                }
+            }
+        }
+
         public void LandingArt(int style,float t)
         {
             switch(style) {

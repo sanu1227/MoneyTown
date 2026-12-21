@@ -268,6 +268,12 @@ namespace Sillyeok
             return point;
         }
 
+        Vector2 ShoveVector(HitBeat beat,Vector2 push)
+        {
+            bool rival=beat.Hit.To<0,large=rival && !Street;
+            return new Vector2(push.x*(large?47:rival?56:76),push.y*(large?17:24));
+        }
+
         void Flinch(ref Figure b,HitBeat beat,Vector2 push)
         {
             int to=beat.Hit.To;
@@ -277,8 +283,7 @@ namespace Sillyeok
             float side=Mathf.Abs(push.x)<.13f?(b.Left?1:-1):Mathf.Sign(push.x);
             float kick=beat.Knock,hold=beat.ContactPush,land=beat.Settle;
             float slide=energy*(kick+.085f*hold);
-            b.Ground.x+=push.x*slide*(large?47:rival?56:76);
-            b.Ground.y+=push.y*slide*(large?17:24);
+            b.Ground+=ShoveVector(beat,push)*slide;
             // The feet touch down before the body recovers. The hit pose
             // holds for the contact and a small counter-tilt brakes the skid.
             float lift=large?game.Stage==2?15:24:rival?32:48;
@@ -404,6 +409,7 @@ namespace Sillyeok
             if(Street && Trip.Booth!=0) BoothFloor(beat);
             DrawTurnSteps(beat);
             leftSignal=rightSignal=default;
+            DrawSkid(beat,push);
             DrawFloor(beat,wind);
 #if FESTIVAL_PROBE
             drawnTicket=0;
