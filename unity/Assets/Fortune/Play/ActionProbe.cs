@@ -393,6 +393,62 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SUMMARY_OK night="+expedition+" columns=3 destinations="+destinations);
         }
 
+        IEnumerator CheckBumpers()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0;
+            selected=2; shiftLevel=0; nightMode=true; bossTrial=false;
+            // The machine drawn from the current shelf can change which
+            // strikes survive to reach a shield. Sample actual practice runs.
+            for(uint seed=100;seed<160 && seen!=255;seed++) {
+                trialZone=(int)(seed%30);
+                Practice(seed);
+                if(!OnNight || Trip.Zone!=trialZone || game.Phase!=Phase.Draw) continue;
+                displayAt=Clock+90;
+                int guard=10000;
+                while(game.Phase!=Phase.Result && guard-->0 && seen!=255) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.At!=game.Now || h.Blocked<1 ||
+                        h.Delta>0 || h.From==h.To || h.Cause==Technique.Overtime || Cancelled(h)) continue;
+                    int k=(h.Delta<0?1:0)+(h.To<0?2:0)+(h.Blocked>=2?4:0);
+                    if((seen&(1<<k))!=0) continue;
+                    int prior=cueCounts[FirstNeutralCue];
+                    var strike=new HitBeat(game,h.At+HitBeat.Flight);
+                    int cue=h.Delta<0?ImpactCue(strike):-1;
+                    int cracks=cue<0?0:cueCounts[cue];
+                    yield return end;
+                    CheckThat(bumperAt<0 && cueCounts[FirstNeutralCue]==prior,"no guard before impact");
+                    StepPractice(local); StepPractice(local);
+                    yield return end;
+                    CheckThat(bumperAt==h.At && bumperBounce<0 && (bumperGap>0)==(h.Delta<0) &&
+                        cueCounts[FirstNeutralCue]==prior+1 && (cue<0 || cueCounts[cue]==cracks+1),
+                        "guard contact with correct damage sound "+k);
+                    Shot("bumper"+k+"-touch");
+                    // The damage hold delays the split. A full block has no hit stop.
+                    int advance=h.Delta==0?2:4;
+                    for(int i=0;i<advance;i++) StepPractice(local);
+                    yield return end;
+                    CheckThat(bumperAt==h.At && bumperBounce>0 && (h.Delta<0?bumperGap>5:bumperGap==0),
+                        "guard rebound or split "+k);
+                    Shot("bumper"+k);
+                    for(int level=1;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(bumperAt==h.At && (level!=0 || bumperBounce==0) &&
+                            (bumperGap>0)==(h.Delta<0) && cueCounts[FirstNeutralCue]==prior+1 &&
+                            (cue<0 || cueCounts[cue]==cracks+1),"stable guard and a single sound "+k);
+                    }
+                    if(k==0 || k==5) Shot("bumper"+k+"-still");
+                    feedback=2;
+                    seen|=1<<k;
+                }
+                CheckThat(guard>0,"guard rehearsal timed out");
+            }
+            CheckThat(seen==255,"guard cases "+seen);
+            Debug.Log("FESTIVAL_BUMPER_OK guards=4 splits=4 settings=3");
+        }
+
         IEnumerator CheckTapeActions()
         {
             var end=new WaitForEndOfFrame();
@@ -965,6 +1021,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
             CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");
+            yield return CheckBumpers();
             yield return CheckTapeActions();
             CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");

@@ -757,6 +757,12 @@ try {
         $breath=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_AIR_OK heroes=4 tickets=4 speeds=3 launches=48$'
         if(!$breath) { throw 'Missing per-ticket sound across action speeds' }
         Write-Output $breath.Line
+        $recorded=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RECAP_AIR_OK gestures=16 finishes=16 highlights=16$'
+        if(!$recorded) { throw 'Missing finish and solo replay gesture audio checks' }
+        Write-Output $recorded.Line
+        $bumper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BUMPER_OK guards=4 splits=4 settings=3$'
+        if(!$bumper) { throw 'Missing blocked and partial hit checks' }
+        Write-Output $bumper.Line
         $opening=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_TICKETS_OK layouts=2 keys=8 previews=8$'
         if(!$opening) { throw 'Missing first gesture card preview checks' }
         Write-Output $opening.Line

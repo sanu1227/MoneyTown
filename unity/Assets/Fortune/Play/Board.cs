@@ -379,6 +379,13 @@ namespace Sillyeok
                 .LandingPrint(style,t);
         }
 
+        internal void Bumper(Vector2 center,float size,float side,float bounce,float gap,float alpha)
+        {
+            float r=size*.5f;
+            Take(active.Plates,ref active.ShapeCount,center.x-r,center.y-r,size,size,White,alpha,0)
+                .Bumper(side,bounce,gap);
+        }
+
         internal void MistakeMark(Slip slip,Vector2 center,bool left,float size,float age,float alpha)
         {
             float r=size*.5f;

@@ -446,7 +446,11 @@ namespace Sillyeok
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
             if(Street && Trip.Pack.Trail[beat.Index].Spill!=0)
                 text=Plus(Trip.Pack.Trail[beat.Index].MainChange(h.Delta));
-            if(h.Delta==0) NeutralBadge(ContactSignal(h),text,x,y,fade);
+            if(h.Delta==0) {
+                var sign=ContactSignal(h);
+                if(sign==FloorSignal.Stop && h.Blocked>0) text="방어 "+h.Blocked;
+                NeutralBadge(sign,text,x,y,fade);
+            }
             else {
                 if(h.Delta>0 && h.Partner>=0)
                     ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);

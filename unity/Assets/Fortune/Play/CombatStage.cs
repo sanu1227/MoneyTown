@@ -426,11 +426,15 @@ namespace Sillyeok
             bool replaced=Street && h!=null && h.To<0 && Trip.Refill &&
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
+#if FESTIVAL_PROBE
+            bumperAt=-1;
+#endif
             if(strike) {
                 if(beat.Landed) PrintContact(beat,point,push,false);
                 ui.StartTrail();
                 StrikeFlight(beat,point,push);
                 ui.EndTrail();
+                if(OnNight && h.Blocked>0) DrawBumper(beat,push);
             }
             // Popcorn and rings frame a struck or healed teammate. The
             // small impact print and the signed result remain in front.

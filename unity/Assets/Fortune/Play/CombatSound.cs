@@ -275,7 +275,10 @@ namespace Sillyeok
             float attack=h.Partner>=0?.65f:beat.Heavy?.82f:.70f+.037f*Mathf.Min(3,-h.Delta);
             Tone(ImpactCue(beat),attack,pitch,pan);
             if(h.Partner>=0 && !HasPair(h)) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
-            if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,beat.Finisher?.78f:.63f,pitch,pan*.47f);
+            // A broken guard retains the weapon's crack. Substitute the
+            // rubber ping for the secondary thump, leaving finishers alone.
+            if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
+            else if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
         }
 

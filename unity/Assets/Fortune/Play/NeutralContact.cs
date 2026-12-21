@@ -3,8 +3,72 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
+    internal readonly partial struct DuoArt
+    {
+        // A striped rubber guard. Compress the middle on a stop. Open the
+        // seam when the strike punches through the remaining protection.
+        internal void Bumper(float side,float bounce,float gap)
+        {
+            for(int half=-1;half<=1;half+=2) {
+                Vector2 Rim(float t,float edge)
+                {
+                    float curve=t*t;
+                    float x=27-36*curve+bounce*(1-curve)+edge*(1-.43f*curve);
+                    float y=gap+(49+.72f*edge-5*gap/16)*t;
+                    return new Vector2(side*x,half*y);
+                }
+                for(int i=0;i<10;i++) {
+                    float a=i*.1f,b=(i+1)*.1f;
+                    Quad(Rim(a,13),Rim(b,13),Rim(b,-13),Rim(a,-13),Ink);
+                    if(i==9 || i==0 && gap>0) continue;
+                    bool stripe=i<2 || i==6 || i==7;
+                    Quad(Rim(a,9),Rim(b,9),Rim(b,-9),Rim(a,-9),stripe?Milk:0x12d6ec);
+                    Quad(Rim(a,-3),Rim(b,-3),Rim(b,-9),Rim(a,-9),stripe?Sky:Blue);
+                    if(!stripe) Quad(Rim(a,7),Rim(b,7),Rim(b,4),Rim(a,4),Milk);
+                }
+                if(bounce>1 || gap>2) {
+                    var p=new Vector2(side*(48+bounce+gap*.5f),half*(9+gap));
+                    var u=new Vector2(side*.8f,half*.6f);
+                    Box(p,u,12,5,Ink);
+                    Box(p,u,9,2,Sun);
+                }
+            }
+        }
+    }
+
     public sealed partial class FestivalGame
     {
+#if FESTIVAL_PROBE
+        int bumperAt;
+        float bumperGap,bumperBounce;
+#endif
+        void DrawBumper(HitBeat beat,Vector2 push)
+        {
+            var h=beat.Hit;
+            if(!beat.Landed || h.Blocked<=0 || h.Delta>0 || beat.Motion>=6 ||
+                ShowingHistory || Cancelled(h)) return;
+            var body=Body(h.To);
+            float side=Mathf.Abs(push.x)>.22f?-Mathf.Sign(push.x):body.Left?-1:1;
+            float t=beat.Motion/6;
+            float strength=feedback==2?1:feedback==1?.45f:0;
+            float bounce=-14*strength*Mathf.Cos(9*t)*Mathf.Exp(-5*t);
+            float gap=beat.Damaging?5+strength*13*Smooth(t*1.6f):0;
+            // Let the two halves clear both the silhouette and the contact
+            // ink. Street sprites are often almost as wide as they are tall.
+            float size=Mathf.Clamp(1.1f*body.Size,132,230);
+            float offset=body.Size*(Street && h.To<0?.46f:.375f);
+            if(beat.Damaging) offset+=size*(.09f+strength*.1f*Smooth(t*2));
+            Vector2 center=body.Chest+new Vector2(side*offset,0);
+            float edge=.43f*size;
+            center.x=Mathf.Clamp(center.x,side<0?edge:0,side<0?1600:1600-edge);
+            ui.Bumper(center,size,side,bounce,gap,1-Smooth((t-.57f)/.43f));
+#if FESTIVAL_PROBE
+            bumperAt=h.At;
+            bumperGap=gap;
+            bumperBounce=bounce;
+#endif
+        }
+
         // A tether, not a stream of sweets. An absorbed attack, a full
         // recovery and a status change don't add a single HP.
         void NeutralPath(HitBeat beat,Vector2 from,Vector2 to)
@@ -42,7 +106,7 @@ namespace Sillyeok
                     for(int i=0;i<3;i++) ui.Box(p.x-14,p.y-3,28,6,ink,0,opacity,60*i);
                     break;
             }
-            ui.Words(text,x-24,y-24,85,45,33,Ink,opacity:opacity);
+            ui.Words(text,x-24,y-24,85,45,text.Length>3?29:33,Ink,opacity:opacity);
         }
 
         static int NeutralIndex(FloorSignal sign) => sign==FloorSignal.Stop?0:sign==FloorSignal.Cancel?1:
