@@ -678,6 +678,8 @@ namespace Sillyeok
                     if(age==0 || age==3 || age==7 || age==10) {
                         yield return end;
                         CheckThat(finalBorder==(age==3 || age==7),"final border "+age);
+                        if(age<=3) for(int i=0;i<game.Count;i++)
+                            CheckThat(cast[i].Pose<PoseFrame.Cheer,"no result before impact");
                         Shot("print-"+tag+age);
                     }
                     if(age==3) {
@@ -688,11 +690,24 @@ namespace Sillyeok
                         Shot("print-still-"+tag);
                         feedback=2;
                     }
+                    if(age==11) {
+                        for(int level=0;level<=2;level++) {
+                            feedback=level;
+                            yield return end;
+                            CheckEndCast(flag==1,false);
+                            Shot("end-"+tag+level);
+                        }
+                    }
                     local.Tick();
                 }
+                while(game.Now<begin+Frame.ReplayTicks-1) local.Tick();
+                yield return end;
+                CheckEndCast(flag==1,true);
+                Shot("recap-"+tag);
                 seen|=flag;
             }
             CheckThat(seen==3,"both final poses");
+            Debug.Log("FESTIVAL_CREW_END_OK live=6 recap=2");
             Debug.Log("FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4");
         }
 

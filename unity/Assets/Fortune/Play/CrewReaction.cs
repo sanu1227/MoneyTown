@@ -55,6 +55,62 @@ namespace Sillyeok
 
     public sealed partial class FestivalGame
     {
+        // A finisher can be an enemy's own mistake. Read the visible team
+        // health, not the side that swung. No reaction during the hit pause.
+        void ReactToFinish(HitBeat beat)
+        {
+            if(!beat.Finisher || !beat.Landed || beat.Motion<=0 || ShowingHistory) return;
+            bool won=beat.Team>0 && beat.Enemy==0;
+            // After the street shot the crew run towards the next stop.
+            if(Street && won && game.Age>13 && feedback>0) return;
+            var hit=beat.Hit;
+            var turn=game.Turn;
+            for(int i=0;i<game.Count;i++) {
+                if(i==hit.To && beat.Damaging || turn?.Kind==Surprise.Mask && turn.Star==i) continue;
+                bool lead=i==hit.From || i==hit.Partner;
+                int hero=game.Players[i].Hero;
+                // Keep a complete follow-through. The onlookers have already
+                // reacted by the time the partners lower their props.
+                float start=lead?6.1f:1.1f+((i+game.Count-1-hit.To)%game.Count)*.65f;
+                float age=beat.Motion-start;
+                ref var f=ref cast[i];
+                if(age<0) {
+                    if(!lead && f.Pose==0 && feedback>0) {
+                        f.Tilt+=(f.Left?-1:1)*Hop(beat.Motion/start)*7*StyleAmount;
+                        PlantFoot(ref f,hero);
+                    }
+                    continue;
+                }
+                strokes[i]=-1;
+                f.Step=0;
+                f.Pose=won?PoseFrame.Cheer:PoseFrame.Dismay;
+                float dx=Body(hit.To).Ground.x-f.Ground.x;
+                if(Mathf.Abs(dx)>52) f.Left=dx<0;
+                float side=f.Left?-1:1,style=StyleAmount;
+                f.Lift=f.Tilt=0;
+                if(won) {
+                    if(hero==1) {
+                        // The drummer tucks her knees at the apex and lands
+                        // with her arms open. Never leave that pose floating.
+                        float t=age/(lead?4.2f:6.2f);
+                        if(t>=1 || feedback==0) f.Pose=5;
+                        else f.Lift=Hop(t)*f.Size*.26f*style;
+                        f.Tilt=side*style*(Hop(t)*7-Hop((t-1)*3)*4);
+                    } else if(hero==2) {
+                        f.Lift=f.Size*.12f*Hop(age/3.9f)*style;
+                        f.Tilt=side*style*(-6*Hop(age/4)+3*Hop((age-4)/2.3f));
+                    } else {
+                        float t=age/(hero==0?3.4f:5.5f);
+                        f.Tilt=side*style*(hero==0?6:3)*Hop(t);
+                    }
+                } else {
+                    float slump=hero==0?5:hero==1?-6:hero==2?4:-8;
+                    f.Tilt=side*style*slump*Hop(age/5);
+                }
+                PlantFoot(ref f,hero);
+            }
+        }
+
         static Slip SlipType(Impact h) => h.To<0?Slip.WrongHeal:h.From==h.To?Slip.Self:Slip.Friendly;
 
         // A bad roll is private until the same frame the HP change appears.

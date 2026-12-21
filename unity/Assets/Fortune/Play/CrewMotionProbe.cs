@@ -71,11 +71,33 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still="+alone+" turns="+returns+" held="+held);
         }
 
+        // At eleven ticks the active hand is down and the back row has
+        // reacted. The struck player must still be the only one falling.
+        void CheckEndCast(bool won,bool slowMotion)
+        {
+            var h=game.Latest;
+            CheckThat(new HitBeat(game,game.Now).Recap==slowMotion,"correct replay phase");
+            int castCount=0;
+            for(int seat=0;seat<game.Count;seat++) {
+                var f=cast[seat];
+                if(h.To==seat) { CheckThat(f.Pose==3,"protect the original knockback"); continue; }
+                int hero=game.Players[seat].Hero;
+                bool landing=won && hero==1 && f.Pose==5 && (slowMotion || feedback==0);
+                CheckThat(f.Pose==(won?PoseFrame.Cheer:PoseFrame.Dismay) || landing,
+                    "watching the finisher "+hero+"/"+f.Pose+" age "+(game.Now-h.At)+" level "+feedback);
+                CheckThat(strokes[seat]<0 && f.Step==0,"no extra impact");
+                if(feedback==0)
+                    CheckThat(f.Lift==0 && f.Tilt==0,"still pose");
+                castCount++;
+            }
+            CheckThat(castCount==game.Count-(h.To>=0?1:0),"all onlookers");
+        }
+
         void CheckPoseMap()
         {
             int count=0;
             foreach(int hero in new[]{0,1,2,3})
-            foreach(int pose in new[]{0,4,2,5})
+            foreach(int pose in new[]{0,4,2,5,PoseFrame.Cheer,PoseFrame.Dismay})
             foreach(int degrees in new[]{-12,8})
             foreach(bool left in new[]{true,false})
             foreach(float size in new[]{95f,124f,172f}) {

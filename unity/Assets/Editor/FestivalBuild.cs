@@ -117,7 +117,8 @@ namespace Sillyeok.Editor
             "NightArt/TrailPrism","NightArt/TrailBoo","NightArt/TrailFilm","NightArt/TrailCogs","NightArt/TrailAtom",
             "NightArt/TrailSamba","NightArt/TrailSparks","NightArt/TrailAntenna","NightArt/TrailEncore","NightArt/TrailFloat",
             "NightArt/TrailStation","NightArt/TrailPort","NightArt/TrailRail","NightArt/TrailAltitude","NightArt/TrailHangar",
-            "NightArt/Visitors","NightArt/Habits","NightArt/Detours","NightArt/Booths","NightArt/Transfers"};
+            "NightArt/Visitors","NightArt/Habits","NightArt/Detours","NightArt/Booths","NightArt/Transfers",
+            Crew+"Cheer",Crew+"Dismay"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 
@@ -171,6 +172,9 @@ namespace Sillyeok.Editor
         {
             int padded=0;
             long bytes=0;
+            // Missing scene references also drop the source from the isolated
+            // Windows build. Catch them before paying for texture readback.
+            if(Application.isBatchMode) LoadArena();
             var audit=new FestivalInkAudit();
             for(int i=0;i<Art.Length;i++) {
                 var item=AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPath(i));
@@ -266,19 +270,30 @@ namespace Sillyeok.Editor
             } finally { UnityEngine.Object.DestroyImmediate(source); }
         }
 
-        static void Run(bool verify)
+        static FestivalGame LoadArena()
         {
-            if(!File.Exists(PathToScene)) Open();
             var stage=EditorSceneManager.OpenScene(PathToScene);
             var controller=UnityEngine.Object.FindFirstObjectByType<FestivalGame>();
-            if(!stage.IsValid() || !controller || !Camera.main || controller.atlas.Length!=Art.Length)
-                throw new InvalidOperationException("경기장, 카메라 또는 원화 목록을 확인하세요.");
+            if(!stage.IsValid() || !controller || !Camera.main)
+                throw new InvalidOperationException("경기장 또는 기본 카메라를 확인하세요.");
+            int count=controller.atlas?.Length ?? 0;
+            if(count!=Art.Length)
+                throw new InvalidDataException($"{PathToScene}에 연결한 원화 {count}장, 빌드 목록 {Art.Length}장. atlas를 확인하세요.");
             if(!controller.lettering) throw new FileNotFoundException(Lettering);
             for(int i=0;i<Art.Length;i++) {
                 var texture=controller.atlas[i];
                 string file=ArtPath(i);
                 if(!texture || texture.name!=Path.GetFileName(Art[i]) || AssetDatabase.GetAssetPath(texture)!=file)
-                    throw new FileNotFoundException(file);
+                    throw new FileNotFoundException($"{PathToScene} atlas[{i}]에 {file}을 연결하세요.",file);
+            }
+            return controller;
+        }
+
+        static void Run(bool verify)
+        {
+            if(!File.Exists(PathToScene)) Open();
+            var controller=LoadArena();
+            foreach(var texture in controller.atlas) {
                 CheckPacking(texture);
                 if(verify) CheckFrames(texture);
             }

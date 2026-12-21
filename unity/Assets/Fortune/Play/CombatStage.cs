@@ -332,6 +332,7 @@ namespace Sillyeok
                 }
             }
 
+            ReactToFinish(beat);
             if(Street) TumbleToys(beat,tick);
             var stunt=Street?RideEmployee(wind):default;
             ExchangeSound(beat,wind);

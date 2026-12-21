@@ -7,6 +7,7 @@ namespace Sillyeok
     public readonly struct PoseFrame
     {
         public const int Cell=627,Padding=6;
+        public const int Cheer=6,Dismay=7;
         // Top row of both group photographs, measured from the upper left.
         public const int Shoulders=426,HairSplit=614,ShoulderSplit=666;
         public readonly int Left,Top,Right,Bottom,Ground;
@@ -68,6 +69,18 @@ namespace Sillyeok
                     new PoseFrame(14,710,583,1202),
                     new PoseFrame(646,731,1218,1205)
                 }},
+                {"Cheer",new[]{
+                    new PoseFrame(102,23,546,609,608),
+                    new PoseFrame(675,16,1171,533),
+                    new PoseFrame(119,628,491,1237,1236),
+                    new PoseFrame(733,614,1078,1237,1236)
+                }},
+                {"Dismay",new[]{
+                    new PoseFrame(116,16,556,615),
+                    new PoseFrame(712,7,1061,617),
+                    new PoseFrame(170,633,521,1243),
+                    new PoseFrame(706,632,1129,1244)
+                }},
                 {"RivalHit",new[]{
                     new PoseFrame(43,12,563,611),
                     new PoseFrame(634,31,1178,578),
@@ -76,7 +89,8 @@ namespace Sillyeok
                 }}
             };
 
-        public static string CrewSheet(int hero,int pose) => pose==4?"Windup":pose==5?"Finish":Roster.Art[hero];
+        public static string CrewSheet(int hero,int pose) => pose==4?"Windup":pose==5?"Finish":
+            pose==Cheer?"Cheer":pose==Dismay?"Dismay":Roster.Art[hero];
         public static int CrewCell(int hero,int pose) => pose>=4?hero:pose;
         // Sihu's resting stance is the one drawing that faces left.
         public static bool CrewFlip(int hero,int pose,bool left) => hero==3 && pose==0?!left:left;
