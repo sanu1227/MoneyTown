@@ -167,7 +167,7 @@ namespace Sillyeok
                     light=Mathf.Max(light,level);
                 }
                 CheckThat(light-dark>.25f,"empty frame "+title+" range="+(light-dark));
-                if(kind=="clip") File.WriteAllBytes(Path.Combine(folder,"frames",title+".jpg"),tex.EncodeToJPG(97));
+                if(kind=="clip") File.WriteAllBytes(Path.Combine(folder,"frames",title+".jpg"),tex.EncodeToJPG(recordingTurns?91:97));
                 else {
                     string path=Path.Combine(folder,kind+"-"+title+".png");
                     CheckThat(!File.Exists(path),"duplicate capture "+title);
@@ -1181,7 +1181,8 @@ namespace Sillyeok
                 PlayerPrefs.Save();
                 Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
             } else if(kind=="clip") {
-                if(Arg("clauseclip")=="yes") yield return RecordSignals(true);
+                if(Arg("turnclip")=="yes") yield return RecordTurns();
+                else if(Arg("clauseclip")=="yes") yield return RecordSignals(true);
                 else if(Arg("signalclip")=="yes") yield return RecordSignals();
                 else if(Arg("stuntclip")=="yes") yield return RecordStunts();
                 else if(Arg("goldclip")=="yes") yield return RecordGold();

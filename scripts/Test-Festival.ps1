@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -1238,8 +1238,8 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
-        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -eq 'NightClip') {2580} else {1680}
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
@@ -1273,6 +1273,11 @@ try {
             Write-Output $evidence.Line
         }
         if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
+        if ($Mode -eq 'TurnClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_TURNCLIP_OK frames=$expected hands=4 crew=4 black=1 shots="
+            if (!$evidence) { throw 'Missing uninterrupted turn battle' }
+            Write-Output $evidence.Line
+        }
         if ($Mode -eq 'NightClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_NIGHTCLIP_OK frames=$expected scenes=6 results=2 shifts=0 contacts="
             if (!$evidence) { throw 'Incomplete turn showcase' }
