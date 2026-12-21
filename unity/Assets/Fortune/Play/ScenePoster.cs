@@ -57,6 +57,7 @@ namespace Sillyeok
             ui.Star(new Vector2(x+125,y+74),51,beat*13,.94f);
             int icon=card.Icon;
             switch(group) {
+                case Reel.Kicks: ui.KickBoot(icon,x,y,236,beat*8-12); break;
                 case Reel.Dodges: ui.CourtBall(icon,x,y,225,beat*6); break;
                 case Reel.Charms: CharmPin(icon,x,y,220); break;
                 case Reel.Black: ui.Foil(BlackTicket.First+n,x,y,1.35f,0); break;
@@ -112,6 +113,8 @@ namespace Sillyeok
         static string PosterNote(Reel reel,int n,SceneCaption card)
         {
             switch(reel) {
+                case Reel.Kicks:
+                    return NightKick.Rule(card.Icon,S.KickFace(n))+"    ·    기본 "+Plus(S.KickForce(n));
                 case Reel.Dodges:
                     int shot=S.CourtFace(n);
                     return (shot==NightDodge.Return?NightDodge.Detail(card.Icon):NightDodge.Rules[shot])+

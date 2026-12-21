@@ -114,6 +114,10 @@ namespace Sillyeok
                 note+=NightBand.Guards(level)?"완장 방어":(level==NightBand.Stroll?"합동기 ":"완장 ")+Plus(Trip.Band.Change);
             }
             if(note.Length>0) return note.TrimEnd();
+            if(NightKick.Is(h.Source-1)) {
+                var a=OpenKickNote(Trip.Leg);
+                return a.Matches(h)?KickName(a)+"   "+KickOdds(a):NightKick.Title;
+            }
             if(NightDodge.Is(h.Source-1)) {
                 var noteBall=OpenDodgeNote(Trip.Leg);
                 return noteBall.Matches(h)?DodgeName(noteBall)+"   "+DodgeRate(noteBall):NightDodge.Title;
@@ -186,6 +190,8 @@ namespace Sillyeok
             if(h.Delta>0) ui.Prop(ParkProp.Hearts,new Vector2(to+71,302-pop*12),67,67,12);
             int move=MoveArt(h);
             if(move>=0) ui.MoveStamp(move,self?347:493,387-pop*22,108,-9);
+            else if(NightKick.Is(h.Source-1))
+                ui.KickBoot(h.Source-NightKick.Start-1,self?347:493,390-pop*24,105,-9);
             else if(NightDodge.Is(h.Source-1))
                 ui.CourtBall(h.Source-NightDodge.Start-1,self?347:493,390-pop*24,105,-9);
             else if(NightCharm.Is(h.Source-1))

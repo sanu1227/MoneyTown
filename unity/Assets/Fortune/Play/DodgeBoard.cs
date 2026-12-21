@@ -34,7 +34,7 @@ namespace Sillyeok
         void SwitchCourt()
         {
             dodgePanel=!dodgePanel;
-            drinkPanel=charmPanel=false;
+            kickPanel=drinkPanel=charmPanel=false;
             CourtFocus();
             JumpSheet(6);
         }
@@ -63,14 +63,16 @@ namespace Sillyeok
             do seat=(seat+dir+game.Count)%game.Count; while(seat==nightSeat);
             pitcherSeat=seat; courtLeg=-1;
         }
-        // Once coats arrive these three switches stay in the same positions
-        // on all four pages. Press the current key again to see the clothes.
+        // Keep all available outfit pages one key away. Press the current
+        // page key again to return to the three equipment pieces.
         void GearLinks(string title)
         {
-            ui.Words(title,77,304,181,61,26,Ink,Left);
-            Button("nightDrinkSwitch",drinkPanel?"G   옷 조합":"G   리필",267,307,129,56,drinkPanel?Sun:Aqua,20);
-            Button("nightCourt",dodgePanel?"Z   옷 조합":"Z   피구",407,307,129,56,dodgePanel?Sun:Aqua,20);
-            Button("nightKeyring",charmPanel?"Q   옷 조합":"Q   키링",547,307,129,56,charmPanel?Sun:Aqua,20);
+            float left=HaveShoes?207:267,step=HaveShoes?119:140;
+            ui.Words(title,77,304,left-86,61,26,Ink,Left);
+            Button("nightDrinkSwitch",drinkPanel?"G   옷 조합":"G   리필",left,307,step-9,56,drinkPanel?Sun:Aqua,20);
+            Button("nightCourt",dodgePanel?"Z   옷 조합":"Z   피구",left+step,307,step-9,56,dodgePanel?Sun:Aqua,20);
+            Button("nightKeyring",charmPanel?"Q   옷 조합":"Q   키링",left+step*2,307,step-9,56,charmPanel?Sun:Aqua,20);
+            if(HaveShoes) Button("nightShoe",kickPanel?"E   옷 조합":"E   퇴근 슛",left+step*3,307,step-9,56,kickPanel?Sun:Aqua,20);
         }
 
         string CourtState(int leg)

@@ -299,6 +299,7 @@ namespace Sillyeok
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
             if(strike) StrikeFlight(beat,point,push);
+            if(open) TossShoe(tick);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);
             ui.NextGroup();
@@ -308,7 +309,8 @@ namespace Sillyeok
                 PendantBurst(beat,point);
                 StrikeContact(beat,point,push);
             }
-            if(strike && beat.Landed && beat.Age<11 && NightDodge.Is(h.Source-1)) CourtBurst(beat,point);
+            if(strike && beat.Landed && beat.Age<11 && NightKick.Is(h.Source-1)) ShoeBurst(beat,point);
+            else if(strike && beat.Landed && beat.Age<11 && NightDodge.Is(h.Source-1)) CourtBurst(beat,point);
             else { skyBounds=default; skyBeat=-1; }
             if(open) { LaunchGear(beat,tick); FoldBag(tick); LaunchRing(tick); FillCup(tick); LiftPendant(tick); PassBall(tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
             if(Street) {

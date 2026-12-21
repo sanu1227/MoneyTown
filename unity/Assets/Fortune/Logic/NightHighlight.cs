@@ -128,6 +128,7 @@ namespace Sillyeok
                 (uint)a.Combo>NightWork.Names.Length || (uint)a.Tape>NightTape.Count ||
                 a.Combo!=0 && (a.Order>0 || a.Key%4!=3) || a.Tape!=0 && (!Taped || a.Order>0 || a.Combo!=0 || a.Partner!=0 || a.Source!=0)) return false;
             if(NightDodge.Is(a.Source-1) && !DodgeAt(a.Key/4).Matches(a,seat)) return false;
+            if(NightKick.Is(a.Source-1) && !KickAt(a.Key/4).Matches(a,seat)) return false;
             if(NightCharm.Is(a.Source-1) && !CharmAt(a.Key/4).Matches(a,seat)) return false;
             if(NightFizz.Is(a.Source-1) && !DrinkAt(a.Key/4).Matches(a,seat)) return false;
             if(NightRescue.Is(a.Source-1) && !RescueAt(a.Key/4).Matches(a,seat)) return false;

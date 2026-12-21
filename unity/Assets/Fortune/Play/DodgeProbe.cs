@@ -7,57 +7,64 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        void CheckCourtArt()
+        void CheckArcArt(bool shoe)
         {
             var shapes=new System.Collections.Generic.HashSet<int>();
             var vertex=default(UIVertex);
             int peak=0,count=0;
+            string kind=shoe?"KICK":"COURT";
             using(var mesh=new UnityEngine.UI.VertexHelper()) {
                 foreach(int size in new[]{38,90,160,225}) {
                     var pen=new DuoArt(mesh,new Rect(0,0,size,size),255);
-                    for(int id=0;id<D.Count;id++) {
+                    for(int id=0;id<(shoe?NightKick.Count:D.Count);id++) {
                         mesh.Clear();
-                        pen.CourtBall(id);
+                        if(shoe) pen.KickBoot(id);
+                        else pen.CourtBall(id);
                         int verts=mesh.currentVertCount,key=47;
                         peak=Mathf.Max(peak,verts);
-                        CheckThat(verts>=90 && verts<1200 && mesh.currentIndexCount%3==0,"court mesh "+id);
+                        CheckThat(verts>=90 && verts<1200 && mesh.currentIndexCount%3==0,kind+" mesh "+id+" vertices="+verts);
                         for(int j=0;j<verts;j++) {
                             mesh.PopulateUIVertex(ref vertex,j);
                             var v=vertex.position;
                             if(!(Mathf.Abs(v.x)<size*.54f && Mathf.Abs(v.y)<size*.54f))
-                                CheckThat(false,"court art outside "+id+" "+v);
+                                CheckThat(false,kind+" art outside "+id+" "+v);
                             if(size==160) unchecked {
                                 key=(key*31+Mathf.RoundToInt(v.x*16))*31+Mathf.RoundToInt(v.y*16);
                                 key=key*31+vertex.color.r*65536+vertex.color.g*256+vertex.color.b;
                             }
                         }
-                        if(size==160) CheckThat(shapes.Add(key),"distinct ball and jersey "+id);
+                        if(size==160) CheckThat(shapes.Add(key),kind+" distinct variants "+id);
                         count++;
                     }
                 }
             }
-            Debug.Log("FESTIVAL_COURT_ART_OK shapes="+shapes.Count+" draws="+count+" vertices="+peak);
+            Debug.Log("FESTIVAL_"+kind+"_ART_OK shapes="+shapes.Count+" draws="+count+" vertices="+peak);
+        }
+
+        void CheckArcSounds(string name,int first,int count)
+        {
+            for(int i=0;i<count;i++) {
+                var pcm=ReadMono(tones[first+i]);
+                float peak=0;
+                double mean=0,power=0;
+                foreach(float f in pcm) { mean+=f; power+=f*f; peak=Mathf.Max(peak,Mathf.Abs(f)); }
+                double rms=System.Math.Sqrt(power/pcm.Length);
+                CheckThat(peak>.09f && peak<.95f && rms>.012 && rms<.24 && System.Math.Abs(mean/pcm.Length)<.004 &&
+                    pcm[0]==0 && pcm[pcm.Length-1]==0,name+" sound "+i+" peak="+peak+" rms="+rms);
+            }
         }
 
         IEnumerator CheckDodges(bool whole=false)
         {
             var end=new WaitForEndOfFrame();
             CheckThat(PracticeRate==0,"manual stepping for dodges");
-            CheckCourtArt();
+            CheckArcArt(false);
             bool muted=silent;
             int saved=feedback,volume=effectsLevel,visits=Notes.Shifts;
             var oldCounts=cueCounts;
             silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
             int[] calls=new int[D.Loose.Length];
-            for(int i=0;i<calls.Length;i++) {
-                var pcm=ReadMono(tones[FirstCourtCue+i]);
-                float peak=0;
-                double mean=0,power=0;
-                foreach(float f in pcm) { mean+=f; power+=f*f; peak=Mathf.Max(peak,Mathf.Abs(f)); }
-                double rms=System.Math.Sqrt(power/pcm.Length);
-                CheckThat(peak>.09f && peak<.95f && rms>.012 && rms<.24 && System.Math.Abs(mean/pcm.Length)<.004 &&
-                    pcm[0]==0 && pcm[pcm.Length-1]==0,"dodge sound "+i+" rms="+rms);
-            }
+            CheckArcSounds("dodge",FirstCourtCue,calls.Length);
             if(!whole) { Select("turnFilm"); yield return end; }
             Select("turnFilmGroup4"); yield return end;
             Select("turnFilmDodges"); yield return end;

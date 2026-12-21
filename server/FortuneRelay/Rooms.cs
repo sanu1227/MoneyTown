@@ -14,7 +14,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems, SupportsBonuses, SupportsParades, SupportsRescues, SupportsDrinks, SupportsCharms, SupportsDodges;
+        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems, SupportsBonuses, SupportsParades, SupportsRescues, SupportsDrinks, SupportsCharms, SupportsDodges, SupportsKicks;
         public string Code => Room.Code;
     }
 
@@ -25,6 +25,7 @@ public sealed partial class Rooms
         internal bool PaceRules => GoldRules && Clients.All(c=>c.SupportsPace);
         internal bool Party, Waiver;
         internal bool DodgeRules => Expedition && (Session==null?Clients.All(c=>c.SupportsDodges):Session.State.Night?.Dodges==true);
+        internal bool KickRules => Expedition && (Session==null?Clients.All(c=>c.SupportsKicks):Session.State.Night?.Kicks==true);
         internal bool CharmRules => Expedition && (Session==null?Clients.All(c=>c.SupportsCharms):Session.State.Night?.Charms==true);
         internal bool DrinkRules => Expedition && (Session==null?Clients.All(c=>c.SupportsDrinks):Session.State.Night?.Drinks==true);
         internal bool RescueRules => Expedition && (Session==null?Clients.All(c=>c.SupportsRescues):Session.State.Night?.Rescues==true);
@@ -110,6 +111,7 @@ public sealed partial class Rooms
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
             if(packet.SupportsPace && !packet.SupportsGold) return (null,0,Wire.VersionError);
             if(packet.SupportsDodges && !packet.SupportsCharms) return (null,0,Wire.VersionError);
+            if(packet.SupportsKicks && !packet.SupportsDodges) return (null,0,Wire.VersionError);
             if(packet.SupportsCharms && !packet.SupportsDrinks) return (null,0,Wire.VersionError);
             if(packet.SupportsDrinks && !packet.SupportsRescues) return (null,0,Wire.VersionError);
             if(packet.SupportsRescues && !packet.SupportsParades) return (null,0,Wire.VersionError);
@@ -160,6 +162,8 @@ public sealed partial class Rooms
                     return (null,0,"샛길이 열리는 방이야. 0.33 이상으로 돌아와 줘.");
                 if(!packet.SupportsDodges && packet.SupportsCharms && room.Session?.State.Night?.Dodges==true)
                     return (null,0,"야간 피구가 있는 원정이야. 0.55 이상으로 돌아와 줘.");
+                if(!packet.SupportsKicks && packet.SupportsDodges && room.Session?.State.Night?.Kicks==true)
+                    return (null,0,"퇴근 슛이 있는 원정이야. 0.57 이상으로 돌아와 줘.");
                 if(!packet.SupportsCharms && packet.SupportsDrinks && room.Session?.State.Night?.Charms==true)
                     return (null,0,"키링이 있는 원정이야. 0.54 이상으로 돌아와 줘.");
                 if(!packet.SupportsDrinks && room.Session?.State.Night?.Drinks==true)
@@ -244,6 +248,7 @@ public sealed partial class Rooms
                     seat.SupportsDrinks=packet.SupportsDrinks;
                     seat.SupportsCharms=packet.SupportsCharms;
                     seat.SupportsDodges=packet.SupportsDodges;
+                seat.SupportsKicks=packet.SupportsKicks;
                     if(!seat.SupportsPace && room.Pace!=0) SetPace(room,0);
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
@@ -288,6 +293,7 @@ public sealed partial class Rooms
             client.SupportsDrinks=packet.SupportsDrinks;
             client.SupportsCharms=packet.SupportsCharms;
             client.SupportsDodges=packet.SupportsDodges;
+            client.SupportsKicks=packet.SupportsKicks;
             client.SupportsPayback=packet.SupportsPayback;
             if(room.Expedition) {
                 client.Shelf|=packet.Shelf;
@@ -347,7 +353,8 @@ public sealed partial class Rooms
             tandems:r.Clients.All(c=>c.SupportsTandems),bonuses:r.Clients.All(c=>c.SupportsBonuses),
             parades:r.Clients.All(c=>c.SupportsParades),
             rescues:r.Clients.All(c=>c.SupportsRescues),drinks:r.Clients.All(c=>c.SupportsDrinks),
-            charms:r.Clients.All(c=>c.SupportsCharms),dodges:r.Clients.All(c=>c.SupportsDodges));
+            charms:r.Clients.All(c=>c.SupportsCharms),dodges:r.Clients.All(c=>c.SupportsDodges),
+                    kicks:r.Clients.All(c=>c.SupportsKicks));
         r.Run++;
         foreach(var p in r.Clients) p.Public.Ready=p.Public.Lobby=false;
     }
@@ -515,7 +522,7 @@ public sealed partial class Rooms
             var room=c.Room;
             return Wire.Encode(new Report {
                 Protocol=Wire.Protocol,Ticket=c.Ticket,Code=room.Code,Self=room.Clients.IndexOf(c),Run=room.Run,
-                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,RibbonRules=room.RibbonRules,BoothRules=room.BoothRules,TransferRules=room.TransferRules,TandemRules=room.TandemRules,BonusRules=room.BonusRules,ParadeRules=room.ParadeRules,RescueRules=room.RescueRules,DrinkRules=room.DrinkRules,CharmRules=room.CharmRules,DodgeRules=room.DodgeRules,Party=room.Party,Waiver=room.Waiver,
+                Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,RibbonRules=room.RibbonRules,BoothRules=room.BoothRules,TransferRules=room.TransferRules,TandemRules=room.TandemRules,BonusRules=room.BonusRules,ParadeRules=room.ParadeRules,RescueRules=room.RescueRules,DrinkRules=room.DrinkRules,CharmRules=room.CharmRules,DodgeRules=room.DodgeRules,KickRules=room.KickRules,Party=room.Party,Waiver=room.Waiver,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
                 ReturnSeconds=ReturnSeconds(room),

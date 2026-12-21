@@ -39,7 +39,7 @@ namespace Sillyeok
         }
         void SwitchCups()
         {
-            dodgePanel=charmPanel=false;
+            kickPanel=dodgePanel=charmPanel=false;
             drinkPanel=!drinkPanel;
             cupLeg=billLeg=-1;
             JumpSheet(6);

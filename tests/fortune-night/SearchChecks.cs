@@ -48,6 +48,13 @@ internal static partial class NightChecks
         Includes("#925",TurnSample.DodgeStart+71);
         Includes("컵 발동 쌍화 레몬 뒤집개 컵",TurnSample.CupStart+14);
         Includes("#989",TurnSample.CupStart+63);
+        Includes("#1000",TurnSample.KickStart+10);
+        Includes("#1069",TurnSample.KickStart+79);
+        Includes("퇴근 슛 0.000001%",TurnSample.KickStart+78);
+        Check(search.Count==2,"rare landings");
+        Includes("퇴근 ㅈㅇㅂㅅ",TurnSample.KickStart+79);
+        Includes("퇴근 슛",TurnSample.KickStart);
+        Check(search.Count==80,"all shoes");
         Includes("적 회복 재방송",TurnSample.RescueStart+21);
         Includes("동전 세우기",TurnSample.MenuStart+48);
         Includes("피구 ㅇㅅㅈㄱ",TurnSample.DodgeStart+71);

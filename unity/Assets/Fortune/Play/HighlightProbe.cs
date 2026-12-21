@@ -132,10 +132,13 @@ namespace Sillyeok
             CheckThat((bills&(1<<NightBonus.Exchange))!=0 && (bills&(1<<NightBonus.Wholesale))!=0,
                 "exchanged and wholesale gifts in highlights");
             CheckThat(keys>=3,"pendants from multiple seats "+keys);
-            foreach(bool current in new[]{false,true}) {
-                int column=current?H.Damage:H.EnemyHeal;
-                var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(current?4701u:4720u).Next(),31)
-                    .WithTurns(true,current?1:3,charms:current);
+            // Preserve both old runs under their original rules. The extra
+            // hit can otherwise displace an earlier gold highlight.
+            for(int rules=0;rules<3;rules++) {
+                int column=rules==1?H.Damage:H.EnemyHeal;
+                uint route=rules==0?4720u:rules==1?4701u:4705u;
+                var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(route).Next(),31)
+                    .WithTurns(true,rules==0?3:rules==1?1:5,charms:rules>0,kicks:rules==2);
                 while(gold.State.Phase!=Phase.Result && gold.State.Now<75000) gold.NextNightBeat();
                 game=gold.State; me=0;
                 Go(Page.Game); yield return end;
@@ -143,13 +146,28 @@ namespace Sillyeok
                 Select("nightPeakCol"+column); yield return end;
                 var peak=Trip.Highlight(0,column);
                 CheckThat(peak.Kept && peak.Turn==2 && PeakEvent(peak).StartsWith("금박 유지") &&
-                    !PeakPrinted && Trip.Valid(game),"kept without a second rare draw "+current);
+                    !PeakPrinted && Trip.Valid(game),"kept without a second rare draw "+rules);
                 goodAt=badAt=Clock-1; yield return end;
-                Shot(current?"peak-gold":"peak-old-gold");
+                Shot(rules==0?"peak-old-gold":rules==1?"peak-court-gold":"peak-gold");
             }
+            var late=Match.ForNight(20986346,new[]{0,1,2},new NightRoutes(4720).Next(),31)
+                .WithTurns(true,4);
+            while(late.State.Phase!=Phase.Result && late.State.Now<75000) late.NextNightBeat();
+            game=late.State; me=1;
+            Go(Page.Game); yield return end;
+            Select("nightPeak1"); yield return end;
+            Select("nightPeakCol"+H.Recovery); yield return end;
+            var goal=Trip.Highlight(1,H.Recovery);
+            var shoe=Trip.KickAt(5);
+            CheckThat(shoe.Matches(goal,1) && goal.Delta==12 && PeakEvent(goal).Contains(KickOdds(shoe)) &&
+                PeakCause(goal,true)==KickName(shoe) && Trip.Valid(game),"recovery by shoe");
+            goodAt=badAt=Clock-1; yield return end;
+            Shot("peak-shoe");
+            Select("nightPeakSave"); yield return end;
+            CheckPeakPrint("shoe");
             feedback=saved;
             Debug.Log("FESTIVAL_HIGHLIGHTS_OK groups=3 people="+people+" columns="+columns+
-                " legacy=1 prints=2 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills+" pendants="+keys+" oldGold=1");
+                " legacy=1 prints=3 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills+" pendants="+keys+" oldGold=1 shoe=1 goldSets=3");
         }
 
         void CheckPeakPrint(string id)

@@ -112,22 +112,26 @@ namespace Sillyeok
             }
             return default;
         }
-        void CourtBurst(HitBeat beat,Vector2 point)
+        bool PlaceSkyArt(int at,Vector2 point)
         {
             var previous=skyBounds;
             skyBounds=default;
-            if(!Street || feedback==0) return;
-            var a=Trip.DodgeAt(Trip.Leg);
-            if(!a.Matches(beat.Hit) || a.Result<D.Moon) return;
             KeepStreetClear(true);
-            if(skyBeat==a.At && previous.width>0) {
+            if(skyBeat==at && previous.width>0) {
                 labelSpace.Start(previous.width,previous.height,196);
                 labelSpace.Offer(previous.x,previous.y,0,0);
                 if(labelSpace.Cost==0) skyBounds=previous;
             }
             if(skyBounds.width==0) skyBounds=SkySlot(point);
-            skyBeat=a.At;
-            if(skyBounds.width==0) return;
+            skyBeat=at;
+            return skyBounds.width>0;
+        }
+        void CourtBurst(HitBeat beat,Vector2 point)
+        {
+            if(!Street || feedback==0) { skyBounds=default; return; }
+            var a=Trip.DodgeAt(Trip.Leg);
+            if(!a.Matches(beat.Hit) || a.Result<D.Moon) { skyBounds=default; return; }
+            if(!PlaceSkyArt(a.At,point)) return;
             bool moon=a.Result==D.Moon;
             float t=Smooth((beat.Age-4)/8);
             var c=skyBounds.center;

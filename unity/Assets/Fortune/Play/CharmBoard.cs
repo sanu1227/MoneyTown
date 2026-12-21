@@ -27,7 +27,7 @@ namespace Sillyeok
         void SwitchPendants()
         {
             charmPanel=!charmPanel;
-            dodgePanel=drinkPanel=false;
+            kickPanel=dodgePanel=drinkPanel=false;
             charmLeg=Trip.Leg;
             nightSeat=PendantSeat(nightSeat);
             JumpSheet(6);

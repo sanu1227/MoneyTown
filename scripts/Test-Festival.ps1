@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -192,6 +192,14 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Kicks -isnot [bool] -or $night.Kicks -or $night.KickRoll -isnot [long] -or
+           $night.KickRoll -ne 0 -or $night.KickLog -isnot [array] -or $night.KickLog.Length) {
+            throw "Unexpected shoe in $kind"
+        }
+        foreach($key in 'Kicks','KickRoll','KickLog') { [void]$night.Remove($key) }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.(55|56)\.0\s*$' -Quiet) {
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Dodges -isnot [bool] -or $night.Dodges -or $night.DodgeRoll -isnot [long] -or
            $night.DodgeRoll -ne 0 -or $night.DodgeLog -isnot [array] -or $night.DodgeLog.Length) {
             throw "Unexpected dodgeball in $kind"
@@ -752,11 +760,11 @@ try {
         if($Mode -eq 'Broadcast') { return }
     }
     if ($Mode -in 'Turns','All') {
-        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 310
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 470
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=989 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=1069 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -776,7 +784,7 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=25 shuffle=2 deck=989$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=26 shuffle=2 deck=1069$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -885,6 +893,16 @@ try {
         Write-Output $marker.Line
         return
     }
+    if ($Mode -eq 'Kicks') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-kicks','yes')) 'night' 235
+        $art=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_KICK_ART_OK shapes=64 draws=256 vertices=\d+$'
+        if(!$art) {throw 'Missing footwear artwork'}
+        Write-Output $art.Line
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_KICK_OK shoes=16 departments=4 previews=80 hits=80 receipts=80 sounds=7$'
+        if(!$marker) {throw 'Missing kick rehearsals'}
+        Write-Output $marker.Line
+        return
+    }
     if ($Mode -eq 'Dodges') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-dodges','yes')) 'night' 230
         $art=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_COURT_ART_OK shapes=64 draws=256 vertices=\d+$'
@@ -951,7 +969,7 @@ try {
     }
     if ($Mode -eq 'Highlights') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-highlights','yes')) 'night' 240
-        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=2 gold=1 '
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=3 gold=1 .* shoe=1 goldSets=3$'
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
         Write-Output $marker.Line
         return
@@ -1323,22 +1341,50 @@ try {
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            # 0.55 and 0.56 carry the same complete battle report, including
-            # dodgeball. Compare all its bytes instead of stripping the receipt.
-            $hasDodges=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(55|56)\.0\s*$' -Quiet)
+            # Only rooms where every client knows about shoes can record a kick.
+            $hasKicks=!$PreviousQA
+            $hasDodges=$hasKicks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(55|56)\.0\s*$' -Quiet)
             $hasCharms=$hasDodges -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet)
             $hasDrinks=$hasCharms -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
             $hasRescues=$hasDrinks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(51|52)\.0\s*$' -Quiet)
             $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
             $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
-            $hashes=if (!$hasDodges) {
+            $hashes=if (!$hasKicks) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if($hasKicks) {
+                    $kicks=$expeditionState.KickLog
+                    if(!$expeditionState.Kicks -or $expeditionState.KickRoll -ne 0 -or $kicks -isnot [array] -or $kicks.Length -gt 2) {
+                        throw 'Missing kick agreement'
+                    }
+                    $lastKick=3
+                    $departments=@(0,2,1,1,3,2,0,3,3,2,2,1,0,3,0,1)
+                    foreach($kick in $kicks) {
+                        $leg=[math]::Floor($kick.Key/4)
+                        if($leg -le $lastKick -or $leg -gt 5 -or ($kick.Key%4) -eq 3 -or
+                            $kick.Owner -lt 0 -or $kick.Owner -ge $Players -or $kick.Result -notin (0..6) -or
+                            $kick.Fallen -notin (1..6) -or $kick.Hit -le 0 -or $kick.Hit -gt 80 -or
+                            $kick.Original -lt -1 -or $kick.Original -ge $Players -or
+                            $kick.To -lt -1 -or $kick.To -ge $Players -or $kick.Raw -eq 0 -or
+                            $kick.Left -lt 0 -or $kick.Left-$kick.Delta-$kick.Spill -le $kick.Aid -or
+                            $kick.At -le 0 -or $kick.Root -le 0 -or $kick.Turn -le 0 -or
+                            ($kick.To -lt 0 -and ($kick.Unit -notin (1..6) -or $kick.Unit -eq $kick.Fallen)) -or
+                            ($kick.To -ge 0 -and ($kick.Unit -ne 0 -or $kick.Spill -ne 0))) {
+                            throw "Invalid kick in district $leg"
+                        }
+                        $items=$expeditionState.Kits[$kick.Owner].Items
+                        $shoe=[math]::Floor($items[9]/14)
+                        $trait=[math]::Floor($items[6]/14)
+                        if($kick.Id -ne 4*$shoe+$departments[$trait]){throw 'Wrong shoe or department'}
+                        $lastKick=$leg
+                    }
+                    Write-Output "Matched $($kicks.Length) kicks on $Players clients."
+                }
                 if($hasDodges) {
                     $dodgeLog=$expeditionState.DodgeLog
                     if(!$expeditionState.Dodges -or $expeditionState.DodgeRoll -ne 0 -or $dodgeLog -isnot [array] -or $dodgeLog.Length -gt 2) {

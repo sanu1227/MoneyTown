@@ -135,6 +135,7 @@ namespace Sillyeok
             if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
             if(Charms) copy.CharmLog=(CharmNote[])CharmLog.Clone();
             if(Dodges) copy.DodgeLog=(DodgeNote[])DodgeLog.Clone();
+            if(Kicks) copy.KickLog=(KickNote[])KickLog.Clone();
             if(Drinks) copy.FizzLog=(FizzNote[])FizzLog.Clone();
             if(Rescues) copy.RescueLog=(RescueNote[])RescueLog.Clone();
             if(Bonuses) copy.BonusLog=(BonusNote[])BonusLog.Clone();

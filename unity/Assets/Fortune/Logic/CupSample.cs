@@ -71,6 +71,6 @@ namespace Sillyeok
             new Stop(5600566,1,1,2), // 마감 식혜 · 배달 컵 · 4 → 6
         };
         public static int CupStart => DodgeStart+CourtScenes.Length;
-        public bool Cup => Index>=CupStart;
+        public bool Cup => Index>=CupStart && Index<KickStart;
     }
 }

@@ -100,7 +100,7 @@ namespace Sillyeok
         int surveySeats=4;
         bool surveyNight;
         bool SurveyPractice => page==Page.Draft && (trialZone>=0 || bossTrial);
-        bool CanSurvey => !SurveyPractice && (page!=Page.Lobby || (room.Expedition?room.DodgeRules:room.GoldRules));
+        bool CanSurvey => !SurveyPractice && (page!=Page.Lobby || (room.Expedition?room.KickRules:room.GoldRules));
         int SurveySeats => page==Page.Lobby?Mathf.Clamp(room.Seats.Length,2,4):surveySeats;
         SurveyRoute SurveyMode => page==Page.Home?(surveyNight?SurveyRoute.Regular:SurveyRoute.Quick):
             WaiverOn?SurveyRoute.Contract:ShowEnabled?SurveyRoute.Broadcast:ShowSetting?SurveyRoute.Regular:SurveyRoute.Quick;
@@ -123,6 +123,7 @@ namespace Sillyeok
             if(!CanSurvey) {
                 ui.Words("현재   "+Shift.Names[CurrentShift],866,89,342,56,31,Aqua,Right);
                 string note=SurveyPractice?"연습에서는 한 판 전체의 승률과 시간을 표시하지 않아.":
+                    room.Expedition && room.DodgeRules && !room.KickRules?"퇴근 슛이 없는 방이야. 이번 경기 확률은 입장 후 확인해.":
                     room.Expedition && room.CharmRules && !room.DodgeRules?"피구가 없는 방이야. 이번 경기 확률은 입장 후 확인해.":
                     room.Expedition && room.DrinkRules && !room.CharmRules?"키링이 없는 방이야. 이번 경기 확률은 입장 후 확인해.":
                     room.Expedition && room.RescueRules && !room.DrinkRules?"리필이 없는 방이야. 이번 경기 확률은 입장 후 확인해.":

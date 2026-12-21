@@ -163,9 +163,9 @@ internal static partial class NightChecks
     static void ShuffleScenes()
     {
         CheckSearch();
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,218,326,219}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,278,218,326,219}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==25 && entries.Length==25,"all shelves");
+        Check(entries.Distinct().Count()==26 && entries.Length==26,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -213,7 +213,8 @@ internal static partial class NightChecks
             TurnSample.TandemStart==TurnSample.TransferStart+NightTransfer.Count &&
             TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
             TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.CharmStart==TurnSample.DrinkStart+24 &&
-            TurnSample.DodgeStart==TurnSample.CharmStart+32 && TurnSample.CupStart==TurnSample.DodgeStart+72 && TurnSample.Total==TurnSample.CupStart+64,"all boarding scenes");
+            TurnSample.DodgeStart==TurnSample.CharmStart+32 && TurnSample.CupStart==TurnSample.DodgeStart+72 && TurnSample.KickStart==TurnSample.CupStart+64 &&
+            TurnSample.Total==TurnSample.KickStart+80,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -258,6 +259,18 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Kick) {
+                    int item=i-TurnSample.KickStart;
+                    var n=s.Night;
+                    var a=n.KickAt(n.Leg);
+                    Check(a.Seen && a.At>opened && a.Owner==sample.Employee && !sample.Drink && !sample.Cup &&
+                        !sample.Dodge && n.Leg>=4 && !n.Boss && a.Id==TurnSample.KickId(item) &&
+                        a.Result==TurnSample.KickFace(item) && a.Hit==TurnSample.KickHit(item) &&
+                        a.Fallen==TurnSample.KickFallen(item) && a.Raw==TurnSample.KickForce(item) &&
+                        n.KickLog.Length==1 && a.To==a.Original && (a.Delta==0)==(item==77) &&
+                        (item>=64 || a.Id==item) && (item!=78 || a.Delta==75 && a.Charge==4) &&
+                        (item!=79 || a.Delta==-74 && a.Left==0 && a.Charge==-5),"kick cast "+item);
                 }
                 if(sample.Dodge) {
                     int item=i-TurnSample.DodgeStart;
