@@ -128,6 +128,14 @@ namespace Sillyeok
                 (uint)a.Combo>NightWork.Names.Length || (uint)a.Tape>NightTape.Count ||
                 a.Combo!=0 && (a.Order>0 || a.Key%4!=3) || a.Tape!=0 && (!Taped || a.Order>0 || a.Combo!=0 || a.Partner!=0 || a.Source!=0)) return false;
             if(NightDodge.Is(a.Source-1) && !DodgeAt(a.Key/4).Matches(a,seat)) return false;
+            // Only a park finisher can refer to a scratch. Never award a
+            // personal highlight or let the ticket finish another district.
+            if(NightScratch.Is(a.Source-1)) {
+                var stub=Scratch;
+                if(seat!=-1 || a.Key!=ScratchNote.Key || !stub.Seen || a.At!=stub.At || a.To!=stub.To ||
+                    a.Order!=stub.Order || a.Source!=stub.Code+1 || a.Turn!=stub.Turn || a.Delta!=stub.Delta ||
+                    a.Ticket!=0 || a.Kept || a.Before || a.Partner!=0) return false;
+            }
             if(NightTune.Is(a.Source-1) && !TuneAt(a.Key/4).Matches(a,seat)) return false;
             if(NightKick.Is(a.Source-1) && !KickAt(a.Key/4).Matches(a,seat)) return false;
             if(NightCharm.Is(a.Source-1) && !CharmAt(a.Key/4).Matches(a,seat)) return false;

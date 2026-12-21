@@ -66,6 +66,7 @@ namespace Sillyeok
             else {
                 Dashes(70,635,313,Ink);
                 ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
+                n.HasScratch?"첫 할증에 두 명이 복권을 긁어":
                 n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):    "두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
             }
             RevealFooter();
@@ -231,6 +232,7 @@ namespace Sillyeok
                 "‘한 명’은 팀원 각자와 적 무리가 1/"+per+"씩이야. ‘한쪽’은 아군과 적이 반반이야.\n적을 맞히면 나온 적 중 한 마리를 뽑아. 첫 타는 마리당 "+(ActionOdds.ForTeam(game.Rule).Attack*10f/n.Front).ToString("0.#")+"%야."),
                 485,453,1018,77,23,Indigo,Left);
             string note=n.Final?"급출발  ·  아군 피해 "+Shift.Incoming(game.Turn?.Level??0,game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):
+                n.HasScratch?"첫 일반 할증은 복권으로 바뀌어. 별 두 개면 무기 효과가 발동해. 1%는 인쇄 사고!":
                 game.Rule==MarketRule.Clinic?"사탕 두 배   ·   양쪽 첫 타의 회복량이 두 배야.":
                 "기질 "+C.Family[k.Main]+" 50%    ·    보조 "+C.Family[k.Support]+" 30%    ·    다른 계열은 각각 약 1.43%";
             ui.Words(note,485,534,1015,49,24,Berry,Left);

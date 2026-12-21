@@ -192,6 +192,14 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Scratches -isnot [bool] -or $night.Scratches -or
+           $night.ScratchLog -isnot [array] -or $night.ScratchLog.Length) { throw "Unexpected ticket in $kind" }
+        foreach($key in 'ScratchRoll','ScratchOwner','ScratchMate') {
+            if($night[$key] -isnot [long] -or $night[$key] -ne 0) { throw "Unsettled ticket in $kind" }
+            [void]$night.Remove($key)
+        }
+        foreach($key in 'Scratches','ScratchLog') { [void]$night.Remove($key) }
+        if($hasTunes) { return ConvertTo-Json -InputObject $frame -Depth 40 -Compress }
         if($night.Tunes -isnot [bool] -or $night.Tunes -or $night.TuneRoll -isnot [long] -or
            $night.TuneRoll -ne 0 -or $night.TuneLog -isnot [array] -or $night.TuneLog.Length) {
             throw "Unexpected machine repair in $kind"
@@ -736,6 +744,9 @@ try {
         $tapes=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TAPE_OK contacts=5 flip=3 cancelled=1 jackpot=2 emergency=1$'
         if(!$tapes) {throw 'Missing tape display checks'}
         Write-Output $tapes.Line
+        $stubs=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SCRATCH_OK sealed=6 revealed=6 reduced=6$'
+        if(!$stubs) {throw 'Missing first boss ticket checks'}
+        Write-Output $stubs.Line
         Write-Output $proved.Line
         return
     }
@@ -1390,6 +1401,7 @@ try {
                 if(!$oldReady -or $oldReady.Matches[0].Groups[1].Value -notin $priorNightBuilds){throw 'Missing previous expedition version'}
                 $commonMinor=([version]$oldReady.Matches[0].Groups[1].Value).Minor
             }
+            $hasScratches=$commonMinor -ge 60
             $hasTunes=$commonMinor -ge 58
             $hasKicks=$commonMinor -ge 57
             $hasDodges=$commonMinor -ge 55
@@ -1399,13 +1411,23 @@ try {
             $hasParades=$commonMinor -ge 50
             $hasBills=$commonMinor -ge 49
             $fullHistory=$commonMinor -ge 47
-            $hashes=if (!$hasTunes) {
+            $hashes=if (!$hasScratches) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if($hasScratches) {
+                    $slip=$expeditionState.ScratchLog
+                    if(!$expeditionState.Scratches -or $expeditionState.ScratchRoll -ne 0 -or
+                        $expeditionState.ScratchOwner -ne 0 -or $expeditionState.ScratchMate -ne 0 -or
+                        $slip -isnot [array] -or $slip.Length -gt 1) { throw 'Missing first boss agreement' }
+                    if($slip.Length -gt 0 -and ($slip[0].Owner -eq $slip[0].Mate -or
+                        $slip[0].Owner -notin 0..($Players-1) -or $slip[0].Mate -notin 0..($Players-1) -or
+                        $slip[0].Id -notin 0..63 -or $slip[0].Result -notin 0..7)) { throw 'Invalid first boss ticket' }
+                    Write-Output "Matched $($slip.Length) first boss ticket(s) across $Players clients."
+                }
                 if($hasTunes) {
                     $tunes=$expeditionState.TuneLog
                     if(!$expeditionState.Tunes -or $expeditionState.TuneRoll -ne 0 -or $tunes -isnot [array] -or $tunes.Length -gt 3) {

@@ -87,6 +87,8 @@ namespace Sillyeok
                     h.Delta< -s.MaxTeam || h.Delta>s.MaxTeam || (uint)row.Team>s.MaxTeam ||
                     (uint)row.Left>HealthAt(key,s.Count) || (!row.Won && row.Left==0) ||
                     (uint)row.Aid>3 || row.Aid>0 && (h.To<0 || h.Delta>0)) return false;
+                if(NightScratch.Is(h.Source-1) && (row.Cause!=Technique.NightEffect || row.Aid!=Scratch.Aid ||
+                    (h.To<0?row.Left:row.Team)!=Scratch.Left)) return false;
                 if(row.Goal(this)>=StreetGoal.Relay) {
                     int cap=h.To<0?HealthAt(key,s.Count):s.MaxTeam;
                     if(row.PoolBefore<=0 || row.PoolBefore>cap ||

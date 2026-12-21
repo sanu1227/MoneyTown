@@ -49,7 +49,7 @@ namespace Sillyeok
             bool clearBanner=Street && StreetBanner(beat);
             // A finishing bonus enters Replay immediately. Preserve the same
             // sealed bag and impact for its live frames before the rewind.
-            if(!(Street && BandBanner(beat)) && !clearBanner && !TuneBanner(beat) && !KickBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat)) NightCallout(beat,wind);
+            if(!(Street && BandBanner(beat)) && !clearBanner && !ScratchBanner(beat) && !TuneBanner(beat) && !KickBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat)) NightCallout(beat,wind);
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,5,Milk);
             NightBar(13,812,338,42,false,beat);

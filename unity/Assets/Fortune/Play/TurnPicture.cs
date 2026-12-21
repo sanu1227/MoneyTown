@@ -140,6 +140,10 @@ namespace Sillyeok
                 note+=NightBand.Guards(level)?"완장 방어":(level==NightBand.Stroll?"합동기 ":"완장 ")+Plus(Trip.Band.Change);
             }
             if(note.Length>0) return note.TrimEnd();
+            if(NightScratch.Is(h.Source-1)) {
+                var a=Trip.Scratch;
+                return a.Matches(h)?NightScratch.Marks[a.Result]+"   "+ScratchRate(a):NightScratch.Title;
+            }
             if(NightTune.Is(h.Source-1)) {
                 var job=OpenTune(Trip.Leg);
                 return job.Matches(h)?NightTune.Jobs[job.Result]+"   "+TuneRate(job):NightTune.Title;

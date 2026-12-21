@@ -369,6 +369,57 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SIGN_OK frames="+frames+" peak="+peak);
         }
 
+        IEnumerator CheckScratchView()
+        {
+            var end=new WaitForEndOfFrame();
+            int saved=feedback,visits=Notes.Shifts;
+            uint[] seeds={3,1,4,8,79,1650};
+            for(int i=0;i<seeds.Length;i++) {
+                var seed=seeds[i];
+                me=selected=0; nightMode=bossTrial=true;
+                feedback=2; trialZone=(int)(seed%5); shiftLevel=0;
+                ClearOdds();
+                local=PracticeRound.ScratchTrial(seed,me,trialZone);
+                game=local.State;
+                lastPhase=lastShot=ticketShown=ticketClosed=-1;
+                displayAt=Clock+90;
+                Go(Page.Game);
+                yield return end;
+                int guard=3600;
+                while(--guard>0) {
+                    if(game.Picking) local.Stamp(game.Turn.Id,5+game.Turn.Id%4);
+                    local.Tick(); displayAt=Clock+90;
+                    turnJournal.Observe(game);
+                    if(Trip.Scratching(game) && game.TargetAt-game.PhaseTicks==5) {
+                        yield return end;
+                        if(ticketClosed!=game.Latest.At) Shot("slip-missed"+i);
+                        CheckThat(ticketClosed==game.Latest.At && ticketShown<0 && !Trip.Scratch.Seen &&
+                            Trip.Valid(game),"no scratch preview result "+i);
+                        if(i==0) Shot("slip-fold");
+                    }
+                    var a=Trip.Scratch;
+                    if(!a.Seen) continue;
+                    if(a.At==game.Now) {
+                        yield return end;
+                        CheckThat(ticketClosed>0 && ticketShown<0 && a.Result==i && Trip.Valid(game),"scratch in flight "+i);
+                    }
+                    if(game.Now-a.At!=5) continue;
+                    yield return end;
+                    if(ticketShown!=a.At) Shot("slip-hidden"+i);
+                    CheckThat(ticketShown==a.At && DamageLabel(game.Latest)==NightScratch.Outcome(a.Id,i) &&
+                        ImpactInfo(game.Latest).Contains(ScratchRate(a)),"scratch outcome "+i);
+                    Shot("slip-land"+i);
+                    ticketShown=-1; feedback=0; yield return end;
+                    CheckThat(ticketShown==a.At,"still scratch "+i);
+                    break;
+                }
+                CheckThat(guard>0,"scratch not seen "+i);
+            }
+            CheckThat(Notes.Shifts==visits,"scratch practice wrote a save");
+            feedback=saved;
+            Debug.Log("FESTIVAL_SCRATCH_OK sealed=6 revealed=6 reduced=6");
+        }
+
         IEnumerator CheckActions()
         {
             var end=new WaitForEndOfFrame();
@@ -494,6 +545,7 @@ namespace Sillyeok
             CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");
             yield return CheckManySigns();
+            yield return CheckScratchView();
             cueCounts=null;
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }

@@ -40,9 +40,9 @@ internal static partial class NightChecks
         int[] jobs=new int[30],contracts=new int[16],exits=new int[6],bosses=new int[6];
         int black=0,delayed=0,withheld=0,earlyGear=0,heldVisitors=0,heldMasks=0;
         var personal=new int[4]; var witnessed=new int[4];
-        // Include the run at index 5809 with a shield-sharing catch
-        // and the last rare cup combination. 110 full party rotations.
-        const int Runs=5940;
+        // Refill 14 first appears at index 9151 with the first-boss
+        // ticket. Keep complete rotations of party size, seat and level.
+        const int Runs=9180;
         for(int i=0;i<Runs;i++) {
             int count=2+i/6%3,seat=(i/18)%count,level=i%6;
             var game=Match.ForNight(Seed(i+1038),Heroes(count),routes.Next(),31).WithTurns(false,level);
@@ -131,7 +131,7 @@ internal static partial class NightChecks
         }
         Check(heldMasks>0 && heldVisitors>0 && stamps.Discoveries.Count==NightFindings.Total &&
             stamps.UnlockedCount==NightStamps.Titles && stamps.Discoveries.People==6 && stamps.Discoveries.JackpotCount==8 &&
-            stamps.Discoveries.LastCases==6,"discovery board "+stamps.Discoveries.Count+" titles "+stamps.UnlockedCount+" guests "+heldVisitors);
+            stamps.Discoveries.LastCases==6,"discovery board "+stamps.Discoveries.Count+" titles "+stamps.UnlockedCount+" guests "+heldVisitors+" late groups "+stamps.Discoveries.ExtraTotal+"/"+stamps.Discoveries.LateTotal);
         Check(withheld>0 && stamps.JobsDone==90 && stamps.Types==16 && stamps.Levels==64 && Enumerable.Range(0,16).All(stamps.Unlocked) && stamps.GearCount==64 && earlyGear>0 &&
             b.Completed==Runs+12 && b.Escaped==exits.Sum()+9 && b.History.Length==48,"long journal");
         foreach(Action<NightStamps> corrupt in new Action<NightStamps>[] {

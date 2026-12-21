@@ -176,6 +176,10 @@ namespace Sillyeok
                 Shot("survey-before-tunes");
                 room.TuneRules=true;
                 yield return end;
+                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
+                    c=>c.isActiveAndEnabled && c.text.Contains("복권이 없는 방")),"pre-scratch guest rates");
+                room.ScratchRules=true;
+                yield return end;
                 CheckThat(CanSurvey && !ShiftOwner && SurveySeats==2 && options[focus].Id=="shiftMenu" &&
                     !options.Exists(c=>c.Active && c.Id!="shiftMenu"),"guest only sees this room");
                 CheckSurveyText();

@@ -14,6 +14,7 @@ namespace Sillyeok
             if(move>=0) return C.StageMove[move];
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
+            if(NightScratch.Is(h.Source-1)) return NightScratch.Label(h.Source-1);
             if(NightTune.Is(h.Source-1)) {
                 var repair=OpenTune(Trip.Leg);
                 return repair.Matches(h)?TuneName(repair):NightTune.Title;
@@ -251,6 +252,10 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(NightScratch.Is(h.Source-1)) {
+                var stub=Trip.Scratch;
+                if(stub.Matches(h)) info+=ScratchRate(stub)+"  "+RepairPair(stub.Owner,stub.Mate)+"  ";
+            }
             if(NightTune.Is(h.Source-1)) {
                 var fix=OpenTune(Trip.Leg);
                 if(fix.Matches(h)) info+=TuneRate(fix)+"  "+TuneNumbers(fix)+"  ";
