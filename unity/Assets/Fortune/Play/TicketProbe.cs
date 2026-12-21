@@ -8,6 +8,62 @@ namespace Sillyeok
     {
         int lessonFrame,introSeats,readySeats;
         UnityEngine.UI.Text pickPrompt,pastLabel,trayClock;
+        int entryFlags;
+        UnityEngine.UI.Text entryQuote;
+        readonly UnityEngine.UI.Text[] entryKeys=new UnityEngine.UI.Text[4], entryActions=new UnityEngine.UI.Text[4];
+
+        void CheckOpeningLabels(int locked=-1)
+        {
+            CheckThat(entryFlags==15,"four plain gesture cards");
+            for(int i=0;i<4;i++) {
+                CheckThat(entryActions[i].text==Gestures[i] &&
+                    entryActions[i].cachedTextGenerator.fontSizeUsedForBestFit>=29,"large action "+i);
+                CheckThat(entryKeys[i].text==(i==locked?"확정":TurnKey(i)) &&
+                    entryKeys[i].cachedTextGenerator.fontSizeUsedForBestFit>=19,"current key "+i);
+            }
+        }
+
+        IEnumerator CheckOpeningPreview(TurnState t)
+        {
+            var end=new WaitForEndOfFrame();
+            int now=game.Now,inputs=game.Players[me].Inputs,ready=t.Ready;
+            var original=new FightKeys();
+            original.CopyFrom(keys);
+            for(int preset=0;preset<2;preset++) {
+                keys.Reset(preset==1);
+                browseTurn=-1;
+                focusMouse=false;
+                for(int card=0;card<4;card++) {
+                    CheckThat(BrowseTickets(k=>k==KeyCode.RightArrow),"first preview keys");
+                    yield return end;
+                    CheckOpeningLabels();
+                    CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && entryQuote &&
+                        entryQuote.text=="“"+Outtake.Boasts[card]+"”" &&
+                        entryQuote.cachedTextGenerator.fontSizeUsedForBestFit>=21,"one local quote "+card);
+                    if(preset==0 && card==3) Shot("lesson-preview");
+                }
+            }
+            keys.CopyFrom(original);
+            browseTurn=-1;
+            yield return end;
+            CheckThat(!entryQuote && !t.Chosen(me) && game.Now==now && t.Ready==ready &&
+                game.Players[me].Inputs==inputs,"leave preview without revealing or changing the draw");
+            Debug.Log("FESTIVAL_FIRST_TICKETS_OK layouts=2 keys=8 previews=8");
+        }
+
+        void CheckPrivateTicket(int locked)
+        {
+            CheckOpeningLabels(locked);
+            int seen=0;
+            foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!label.isActiveAndEnabled) continue;
+                for(int i=0;i<4;i++) if(label.text=="“"+Outtake.Boasts[i]+"”") {
+                    CheckThat(locked==i && label==entryQuote,"only my own locked line is visible");
+                    seen++;
+                }
+            }
+            CheckThat(seen==(locked<0?0:1),"keep the first gesture private until reveal");
+        }
 
         void CheckEntrySeats(TurnState t)
         {
@@ -132,9 +188,11 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(t.Ready==game.Count-1 && !t.Chosen(me),"other seats first");
                     CheckEntrySeats(t);
+                    yield return CheckOpeningPreview(t);
                     int now=game.Now;
                     showHands=false; yield return end;
-                    CheckThat(!pastLabel && introSeats==0 && game.Now==now && !t.Chosen(me),"explicit trait setting");
+                    CheckThat(!pastLabel && introSeats==0 && !entryQuote && entryFlags==0 &&
+                        game.Now==now && !t.Chosen(me),"explicit trait setting");
                     showHands=true; yield return end;
                 }
                 if(pass==2) {

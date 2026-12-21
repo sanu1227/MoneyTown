@@ -754,6 +754,9 @@ try {
         $breath=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_AIR_OK heroes=4 tickets=4 speeds=3 launches=48$'
         if(!$breath) { throw 'Missing per-ticket sound across action speeds' }
         Write-Output $breath.Line
+        $opening=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_TICKETS_OK layouts=2 keys=8 previews=8$'
+        if(!$opening) { throw 'Missing first gesture card preview checks' }
+        Write-Output $opening.Line
         $trail=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TRAIL_OK points=26136 worst='
         if(!$trail) { throw 'Missing curved flight and recoil checks' }
         Write-Output $trail.Line

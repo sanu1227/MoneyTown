@@ -292,20 +292,28 @@ namespace Sillyeok
             ui.Words(line,465,91,670,50,23,Sun);
         }
 
+        // A new player needs the action and the binding first. Keep the seat
+        // order and move the single preview line next to their own portrait.
+        bool IntroQuickPick(TurnState t) =>
+            t.Picking && t.Number==1 && TeachingTurn && showHands && !OnNight;
+
         void OrderLine(float x,float y,float width,TurnReadout readout,bool trace)
         {
             var t=game.Turn;
             float step=width/t.Order.Length;
+            bool quiet=IntroQuickPick(t) && t.Expanded && readout.Position<0;
             ui.Box(x-7,y-3,width+14,49,Ink,10,.96f);
             for(int i=0;i<t.Order.Length;i++) {
                 int who=t.Order[i];
                 bool live=i==readout.Position,done=i<readout.Position;
                 float left=x+i*step;
                 int accent=who<0?Coral:Colors[game.Players[who].Hero];
-                ui.Box(left+1,y+1,step-2,40,live?Sun:done?Ink:Indigo,9);
+                if(!quiet || who==me) ui.Box(left+1,y+1,step-2,40,live?Sun:done?Ink:Indigo,9);
                 if(done) {
                     ui.Line(new Vector2(left+12,y+20),new Vector2(left+20,y+28),4,Slate);
                     ui.Line(new Vector2(left+20,y+28),new Vector2(left+32,y+12),4,Slate);
+                } else if(quiet && who!=me) {
+                    ui.Words((i+1).ToString(),left+7,y+3,29,32,19,Slate);
                 } else {
                     ui.Box(left+8,y+5,28,31,live?Ink:accent,5);
                     ui.Words((i+1).ToString(),left+7,y+3,29,32,19,live?Sun:White,border:live?0:1);
@@ -341,6 +349,23 @@ namespace Sillyeok
             if(index==0) return keys[FightKeys.Attack]==KeyCode.Mouse0?keys.Key(FightKeys.ExtraAttack):keys.Key(FightKeys.Attack);
             return keys.Key(FightKeys.Attack+index);
         }
+        void FirstTicket(int index,float x,float y,bool selected,bool pale)
+        {
+            string key=selected?"확정":TurnKey(index);
+            float width=Mathf.Clamp(30+key.Length*15,54,150);
+            int ink=selected?Ink:pale?Slate:Indigo;
+            ui.Box(x+201-width*.5f,y+12,width,38,pale?Ink:ink,6);
+            ui.Words(key,x+206-width*.5f,y+11,width-10,38,24,selected?Sun:pale?Slate:White);
+#if FESTIVAL_PROBE
+            entryKeys[index]=ui.LastDropText;
+#endif
+            ui.Words(Gestures[index],x+121,y+51,161,58,32,ink);
+#if FESTIVAL_PROBE
+            entryActions[index]=ui.LastDropText;
+            entryFlags|=1<<index;
+#endif
+        }
+
         void TicketTray(TurnState t)
         {
             int mine=t.Picks[me];
@@ -372,6 +397,11 @@ namespace Sillyeok
             } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음",30,678,265,42,19,first?Ink:Slate,Left);
 
             int hero=game.Players[me].Hero;
+            bool simple=IntroQuickPick(t) && t.Expanded;
+#if FESTIVAL_PROBE
+            entryFlags=0;
+            entryQuote=null;
+#endif
             for(int i=0;i<4;i++) {
                 bool chosen=mine==5+i;
                 if(reviewing) { ReviewTicket(i,chosen,wait); continue; }
@@ -390,6 +420,7 @@ namespace Sillyeok
                 for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,ink,0,.46f);
                 ui.Crew(hero,StubPoses[i],x+59,y+109,101,false,0,i==1?-14:0,White,pale?.47f:1);
                 if(chosen) PunchSeal(x+91,y+94,40,sentTurn==t.Id?(Clock-sentAt)*Frame.Rate:4);
+                if(simple) { FirstTicket(i,x,y,chosen,pale); continue; }
                 // The control and gesture lead. The boast is a punchline,
                 // never an alternate power or probability.
                 ui.Box(x+124,y+12,161,44,chosen || pale?Ink:Indigo,7);

@@ -110,7 +110,9 @@
 
 ### 내 표가 찍혔을까?
 
-[첫 선택 화면](art-concepts/play/turn-first-ready.png)에서 노란 안내 옆의 동작 중 한 장을 고른다. **확정**이 붙은 친구는 벌써 골랐다. 무슨 동작인지는 다 같이 공개할 때까지 비밀이다.
+[첫 선택 화면](art-concepts/play/turn-first-ready.png)에서 **동작 이름 위의 키**를 누르거나 카드를 한 장 클릭한다. 빠른 한판에서 첫 경기 안내를 켜면 카드를 둘러볼 때 [내 이름 아래에 대사 한 줄](art-concepts/play/turn-first-quote.png)이 뜬다. 보리가 “한 방 컷!”을 외쳐도 한 방에 끝난다는 보장은 없다.
+
+친구가 먼저 골랐다면 [친구 이름 옆에 **확정**](art-concepts/play/turn-first-friend.png)만 뜬다. 어떤 동작을 골랐는지는 모두 고른 뒤에 알 수 있다.
 
 ![보리가 점프 표에 맞춰 달려가는 자세를 잡았다](art-concepts/play/ticket-hover.png)
 

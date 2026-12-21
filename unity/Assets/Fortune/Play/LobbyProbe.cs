@@ -130,6 +130,8 @@ namespace Sillyeok
             if(!OnNight && !internet && room.Pace==2 && Arg("full")!="yes") {
                 bool wasCoaching=coaching,wasShowing=showHands;
                 coaching=showHands=true;
+                focusMouse=false;
+                browseTurn=-1;
                 if(me==0) CheckThat(StampTurn(8),"host locks one ticket");
                 float limit=Clock+4;
                 do {
@@ -142,6 +144,7 @@ namespace Sillyeok
                     options.FindAll(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0).Count==(mine?0:4),
                     "host locks only the host controls");
                 CheckStripLabel(trayClock,mine?"동료 대기   "+turn.Seconds+"초":ChoiceClock(turn,me,out _));
+                CheckPrivateTicket(mine?3:-1);
                 Shot("first-lock");
                 Debug.Log("FESTIVAL_FIRST_LOCK_OK mine="+mine+" people="+game.Count);
                 coaching=wasCoaching;
