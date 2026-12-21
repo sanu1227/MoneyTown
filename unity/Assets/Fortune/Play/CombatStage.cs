@@ -460,7 +460,7 @@ namespace Sillyeok
             }
         }
 
-        void PaintCast(Impact h,HitBeat beat)
+        int OrderCast(Impact h,HitBeat beat)
         {
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;
@@ -483,6 +483,36 @@ namespace Sillyeok
                 orderDepth[at]=depth;
                 orderSeat[at]=seat;
             }
+            return count;
+        }
+
+        // A lunge can pass upstage of another employee. When the two bodies
+        // meet at different heights, draw the lower face over the higher shoe.
+        // Compare the painted feet, including the lift of a jump or knockback.
+        void LayerCrew(int count)
+        {
+            if(!TurnFight || game.Picking) return;
+            for(int i=count-1;i>0;i--) {
+                int near=orderSeat[i];
+                if(near<0) continue;
+                for(int j=i-1;j>=0;j--) {
+                    int far=orderSeat[j];
+                    if(far<0) continue;
+                    var a=cast[near]; var b=cast[far];
+                    // At the same depth the hit reaction identifies which friend was struck.
+                    float gap=b.Pose==3 && a.Pose!=3?-.14f:.28f;
+                    if(Mathf.Abs(a.Ground.x-b.Ground.x)>.33f*(a.Size+b.Size) ||
+                        b.Ground.y-b.Lift-(a.Ground.y-a.Lift)<gap*b.Size) continue;
+                    for(int k=j;k<i;k++) orderSeat[k]=orderSeat[k+1];
+                    orderSeat[i]=near=far;
+                }
+            }
+        }
+
+        void PaintCast(Impact h,HitBeat beat)
+        {
+            int count=OrderCast(h,beat);
+            LayerCrew(count);
             for(int i=0;i<count;i++) {
                 int seat=orderSeat[i];
                 if(seat>=0) DrawFighter(seat);

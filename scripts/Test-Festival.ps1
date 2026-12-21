@@ -1213,7 +1213,10 @@ try {
         Write-Output $amounts.Line
         $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
         if(!$lines) {throw 'Missing contact placement checks'}
-        $walk=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WALK_STATS matches=24 '
+        $crew=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_SIGHT frames=[1-9]\d* faces=[1-9]\d* '
+        if(!$crew) {throw 'Missing face coverage from the actual employee sprites'}
+        Write-Output $crew.Line
+        $walk=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WALK_STATS matches=48 '
         if(!$walk -or $walk.Line -notmatch ' crowded=0 direct=0 deep=0 .* blocked=[1-9]\d* shifted=[1-9]\d* ') {
             throw "Check impacts with moving solo players. $($walk.Line)"
         }

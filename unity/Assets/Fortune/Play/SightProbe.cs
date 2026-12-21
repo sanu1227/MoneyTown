@@ -48,7 +48,10 @@ namespace Sillyeok
             int flashes=0,hides=0,original=0,receipts=0,heroes=0,examples=0;
             me=2; local=null;
             var routes=new NightRoutes(8524);
-            for(int run=0;run<24;run++) {
+            var views=new CrewViewCheck();
+            int coveredScenes=0;
+            const int matches=48;
+            for(int run=0;run<matches;run++) {
                 feedback=run%3;
                 nightMode=run%4!=0;
                 uint seed=(uint)(169+run*31);
@@ -92,9 +95,15 @@ namespace Sillyeok
                         yield return end;
                         Shot("sight-clear"+proof++);
                     }
+                    PoseExchange(beat,game.Now,game.Between?200:game.TargetAt-game.PhaseTicks,
+                        out var aimAxis,out var hitPoint,out _);
+                    if(views.Measure(this,beat) && coveredScenes<8 && beat.Age<1) {
+                        yield return end;
+                        Shot("cast-cover"+coveredScenes++);
+                        Debug.Log("FESTIVAL_CREW_COVER run="+run+" tick="+game.Now+" from="+h.From+
+                            " to="+h.To+" zone="+(Street?Trip.Goal.ToString():"boss"));
+                    }
                     if(h.To>=0) {
-                        PoseExchange(beat,game.Now,game.Between?200:game.TargetAt-game.PhaseTicks,
-                            out var aimAxis,out var hitPoint,out _);
                         var reaction=Body(h.To);
                         if(reaction.Pose==3) {
                             measuringSpark=true;
@@ -140,11 +149,18 @@ namespace Sillyeok
                 CheckThat(guard>0,"solo campaign terminates");
                 if(run%3==0) yield return end;
             }
+            Debug.Log("FESTIVAL_CREW_SIGHT frames="+views.frames+" faces="+views.tests+" onInk="+views.seen+
+                " hidden="+views.hidden+" lead="+views.attackers+" target="+views.targets+" watching="+views.atRest+
+                " byLead="+views.coverByStrike+" travel="+views.coveredWithTravel+
+                " before="+views.previous+" priorTargets="+views.previousTargets+" regressions="+views.regressions);
+            CheckThat(views.tests>200000 && views.seen>=views.tests*.99f,"face registration and alpha readback");
+            CheckThat(views.hidden<views.previous && views.targets<=views.previousTargets,
+                "show more faces during attacks without obscuring more targets");
             Debug.Log("FESTIVAL_SIGHT_FLASHES count="+flashes+" heroes="+heroes+" before="+original+
                 " hidden="+hides+" fare="+receipts);
             CheckThat(flashes>5000 && receipts>100 && heroes==15 && hides==0,"moving hit expressions");
             CheckThat(samples>5000 && started>500 && stayed>250,"moving and standing solo coverage");
-            Debug.Log("FESTIVAL_WALK_STATS matches=24 samples="+samples+" first="+first+" crowded="+crowded+
+            Debug.Log("FESTIVAL_WALK_STATS matches="+matches+" samples="+samples+" first="+first+" crowded="+crowded+
                 " direct="+direct+" deep="+deep+" crew="+crew+" against="+against+
                 " steps="+started+" stayed="+stayed+" blocked="+blocked+" shifted="+adjusted+" furthest="+furthest);
         }

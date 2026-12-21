@@ -66,6 +66,13 @@ namespace Sillyeok
                 return scale*new Vector2(x*cosine+y*sine,heel+y*cosine-x*sine);
             }
 
+#if FESTIVAL_PROBE
+            public Vector2 Pixel(Vector2 offset)
+            {
+                float dx=offset.x/scale,dy=offset.y/scale-heel;
+                return new Vector2(midX+xAxis*(dx*cosine-dy*sine),midY+dy*cosine+dx*sine);
+            }
+#endif
             public float FlatX(Vector2 pixel) => (pixel.x-midX)*xAxis*scale;
         }
 
