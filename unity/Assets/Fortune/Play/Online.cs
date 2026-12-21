@@ -199,6 +199,7 @@ namespace Sillyeok
                     }
 #if FESTIVAL_PROBE
                     TracePulse(report,Wire.Utf8.GetByteCount(raw));
+                    TrackStrikeReport(report,resuming);
 #endif
                     reportAt=Clock;
                     recovery.Received(Clock);

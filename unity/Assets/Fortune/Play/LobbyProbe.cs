@@ -13,6 +13,23 @@ namespace Sillyeok
         int strikeAt=-1,strikeNumber=-1,roomDamage,fastDamage,noWindup,noStop,fastNoStop,staleDamage,rawSkip,restored;
         int alreadyLanded,keptFlight,splitLaunch;
         int finishingContacts,lateFinishes,splitFinish;
+        int arrivalTick=-1,arrivalIndex,arrivalRun,arrivalAge,arrivalStep;
+        int staleAtResume,noLeadAtResume,lateArrival,latePresentation;
+        bool arrivalResumed;
+        void TrackStrikeReport(Report report,bool resume)
+        {
+            var next=report.State;
+            var h=next?.Latest;
+            if(h==null || h.Delta>=0 || !report.Playing) return;
+            if(!resume && arrivalRun==report.Run && arrivalTick==h.At && arrivalIndex==next.Hits.Count-1) return;
+            arrivalRun=report.Run;
+            arrivalTick=h.At;
+            arrivalIndex=next.Hits.Count-1;
+            arrivalResumed=resume;
+            arrivalAge=next.Now-h.At;
+            arrivalStep=game==null?0:next.Now-game.Now;
+        }
+
         // Compare the old extrapolation and the new one at receipt of
         // the same packet. A discarded or late report is not a recovery.
         void CheckRoomFlight(Frame next,float shown)
@@ -38,7 +55,12 @@ namespace Sillyeok
             if(!beat.Landed) { sawWindup=true; return; }
             if(sawContact) return;
             sawContact=true;
-            if(beat.Age>5) { staleDamage++; return; }
+            bool resumed=arrivalResumed && arrivalTick==strikeAt && arrivalIndex==beat.Index;
+            if(beat.Age>5) {
+                staleDamage++;
+                if(resumed) staleAtResume++;
+                return;
+            }
             roomDamage++;
             if(beat.Finisher) {
                 finishingContacts++;
@@ -48,6 +70,12 @@ namespace Sillyeok
             if(fast) fastDamage++;
             if(!sawWindup) {
                 noWindup++;
+                if(resumed) noLeadAtResume++;
+                else if(arrivalAge>=HitBeat.Flight) lateArrival++;
+                else latePresentation++;
+                if(noWindup<=6) Debug.Log("FESTIVAL_LEAD_MISS resumed="+resumed+
+                    " first="+arrivalAge+" step="+arrivalStep+" draw="+(game.Now-strikeAt)+
+                    " age="+beat.Age+" last="+beat.Finisher);
                 if(game.Now>=beat.Hit.At+HitBeat.Flight) alreadyLanded++;
             }
             if(beat.Age>beat.Freeze) {
@@ -68,7 +96,9 @@ namespace Sillyeok
                 " noLead="+noWindup+" noStop="+noStop+" fastNoStop="+fastNoStop+
                 " stale="+staleDamage+" maxFirstAge="+latestContact+" raw="+rawSkip+" fixed="+restored+
                 " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch+
-                " finishes="+finishingContacts+" noFinalLead="+lateFinishes+" splitFinish="+splitFinish);
+                " finishes="+finishingContacts+" noFinalLead="+lateFinishes+" splitFinish="+splitFinish+
+                " oldOnReturn="+staleAtResume+" noLeadOnReturn="+noLeadAtResume+
+                " arrivedLate="+lateArrival+" presentedLate="+latePresentation);
         }
 
         IEnumerator SetRoomPace()
