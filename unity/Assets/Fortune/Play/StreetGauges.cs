@@ -58,7 +58,7 @@ namespace Sillyeok
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
         bool smallAmount;
-        void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,
+        void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,
             ref float x,ref float y)
         {
             if(fresh) smallAmount=false;
@@ -133,6 +133,7 @@ namespace Sillyeok
                     top=smallTop;
                 }
             }
+            if(spark.width>0) labelSpace.AvoidBurst(target.Chest,spark,limit,reach);
             var rect=labelSpace.Take(origin,row);
             x=rect.center.x;
             y=rect.y+top;

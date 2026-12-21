@@ -10,9 +10,34 @@ namespace Sillyeok
         float amount;
         Vector2 tip;
         Vector2 start,bend;
+        // The hit value is positioned after the actors. Fade only the
+        // tapered part passing through that value, in the brush's own space.
+        Rect lettering;
+        public void LeaveSpace(Rect label,Vector2 offset)
+        {
+            if(mode!=5 && (mode!=1 || amount<=0)) return;
+            var center=rectTransform.anchoredPosition;
+            label.x+=offset.x-center.x;
+            label.y=-label.yMax-offset.y-center.y;
+            if(!label.Overlaps(rectTransform.rect)) return;
+            if(mode==5) {
+                // Project the curve onto the normal of its chord. At its
+                // widest the bow is half the distance to the control point.
+                // Skip distant diagonal strokes before rebuilding any mesh.
+                var n=new Vector2(tip.y-start.y,start.x-tip.x).normalized;
+                float bow=.5f*Vector2.Dot(n,bend-start);
+                float distance=Vector2.Dot(label.center-start,n);
+                float margin=Mathf.Abs(n.x)*label.width*.5f+Mathf.Abs(n.y)*label.height*.5f+amount;
+                if(distance>Mathf.Max(0,bow)+margin || distance<Mathf.Min(0,bow)-margin) return;
+            }
+            lettering=label;
+            SetVerticesDirty();
+        }
+
         public void Brush(Vector2 a,Vector2 b,Vector2 c,float width)
         {
-            if(mode==5 && start==a && bend==b && tip==c && amount==width) return;
+            if(mode==5 && start==a && bend==b && tip==c && amount==width && lettering.width==0) return;
+            lettering=default;
             mode=5;
             start=a;
             bend=b;
@@ -25,20 +50,75 @@ namespace Sillyeok
         void DrawBrush(VertexHelper mesh)
         {
             int segments=(bend-(start+tip)*.5f).sqrMagnitude<1?4:22;
+            bool protect=lettering.width>0,open=true;
+            // The tangent of a quadratic is at most twice the longer arm.
+            // Keep adjacent samples within 8 units. A nonzero edge and its
+            // neighbour then stay on the same side of the reserved box.
+            const float gap=16;
+            if(protect) {
+                float arm=Mathf.Max((start-bend).magnitude,(bend-tip).magnitude);
+                segments=Mathf.Max(segments,Mathf.CeilToInt(4*arm/gap));
+            }
             for(int i=0;i<=segments;i++) {
                 float t=(float)i/segments;
                 Vector2 a=Vector2.Lerp(start,bend,t),b=Vector2.Lerp(bend,tip,t);
                 var p=Vector2.Lerp(a,b,t);
                 var normal=new Vector2(a.y-b.y,b.x-a.x).normalized;
-                var side=normal*(amount*.5f*(4*t*(1-t))*(.45f+t));
+                float radius=amount*.5f*(4*t*(1-t))*(.45f+t);
+                float clear=1;
+                if(protect) {
+                    float horizontal=Mathf.Abs(p.x-lettering.center.x)-lettering.width*.5f;
+                    float vertical=Mathf.Abs(p.y-lettering.center.y)-lettering.height*.5f;
+                    clear=Mathf.Clamp01((Mathf.Max(horizontal,vertical)-gap)/Mathf.Max(24,amount));
+                }
+                var side=normal*(radius*clear);
                 mesh.AddVert(p+side,color,Vector2.zero);
                 mesh.AddVert(p-side,color,Vector2.zero);
-                if(i==0) continue;
+                bool draw=open || clear>0;
+                open=clear>0;
+                if(i==0 || !draw) continue;
                 int v=i*2;
                 mesh.AddTriangle(v-2,v-1,v);
                 mesh.AddTriangle(v,v-1,v+1);
             }
         }
+#if FESTIVAL_PROBE
+        // Rebuild both versions of this exact stroke. Separating axes are
+        // the bounds of the label and the three normals of each triangle.
+        internal int CheckLettering(VertexHelper mesh,System.Collections.Generic.List<UIVertex> vertices)
+        {
+            if(mode!=5 && mode!=1 || lettering.width==0 || color.a<.08f) return 0;
+            Rect box=lettering;
+            Vector2 center=box.center,half=box.size*.5f;
+            bool Across(Vector2 x,Vector2 y,Vector2 z)
+            {
+                Vector2 n=new Vector2(y.y-x.y,x.x-y.x);
+                float depth=Mathf.Abs(n.x)*half.x+Mathf.Abs(n.y)*half.y;
+                float a=Vector2.Dot(n,x),b=Vector2.Dot(n,z);
+                return Mathf.Min(a,b)>=depth || Mathf.Max(a,b)<=-depth;
+            }
+            bool Touches()
+            {
+                OnPopulateMesh(mesh);
+                vertices.Clear();
+                mesh.GetUIVertexStream(vertices);
+                for(int i=0;i<vertices.Count;i+=3) {
+                    Vector2 a=(Vector2)vertices[i].position-center,b=(Vector2)vertices[i+1].position-center;
+                    Vector2 c=(Vector2)vertices[i+2].position-center;
+                    var low=Vector2.Min(a,Vector2.Min(b,c));
+                    var high=Vector2.Max(a,Vector2.Max(b,c));
+                    if(low.x>=half.x || low.y>=half.y || high.x<=-half.x || high.y<=-half.y) continue;
+                    if(Mathf.Abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))<.001f) continue;
+                    if(!Across(a,b,c) && !Across(b,c,a) && !Across(c,a,b)) return true;
+                }
+                return false;
+            }
+            int after=Touches()?2:0;
+            lettering=default;
+            try { return after|(Touches()?1:0); }
+            finally { lettering=box; }
+        }
+#endif
         public void Rays(Vector2 point,float progress)
         {
             if(mode==6 && tip==point && amount==progress) return;
@@ -464,7 +544,8 @@ namespace Sillyeok
 
         public void Set(int kind,float value)
         {
-            if(kind==mode && value==amount) return;
+            if(kind==mode && value==amount && lettering.width==0) return;
+            lettering=default;
             mode=kind;
             amount=value;
             SetVerticesDirty();
@@ -618,6 +699,9 @@ namespace Sillyeok
                 return;
             }
             if(mode==1) {
+                // Keep each small echo ring whole. Only echoes drawn in the
+                // flight pass yield to a number, never gauges or actors.
+                if(lettering.width>0) return;
                 const int segments=48;
                 float rx=r.width/2,ry=r.height/2;
                 float ix=amount>0 ? Mathf.Max(0,rx-amount) : 0;

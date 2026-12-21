@@ -404,7 +404,9 @@ namespace Sillyeok
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
             if(strike) {
                 if(beat.Landed) PrintContact(beat,point,push,false);
+                ui.StartTrail();
                 StrikeFlight(beat,point,push);
+                ui.EndTrail();
             }
             if(open) { TossShoe(tick); PassMachine(tick); }
             PaintCast(h,beat);

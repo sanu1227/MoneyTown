@@ -146,7 +146,7 @@ namespace Sillyeok
                     }
                 }
             }
-            if(!ShowingHistory) Number(beat,b,push,style);
+            if(!ShowingHistory) Number(beat,b,push,style,point);
         }
 
         float PathBend(HitBeat beat,Vector2 from,Vector2 point,bool assist=false)
@@ -318,7 +318,7 @@ namespace Sillyeok
             return cost;
         }
 
-        void Number(HitBeat beat,Figure b,Vector2 push,int style)
+        void Number(HitBeat beat,Figure b,Vector2 push,int style,Vector2 point)
         {
             var h=beat.Hit;
             bool boss=h.To<0;
@@ -366,7 +366,14 @@ namespace Sillyeok
             // During a turn the upper strip already names the skill, including
             // whose action caused it. Keep this point for the actual change.
             bool detail=!TurnFight && (h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0));
-            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,ref x,ref y);
+            Rect spark=default;
+            // A finishing launch travels across the rail. Keep its stable
+            // trailing label instead of reserving the spark at take-off.
+            if(fresh && feedback==2 && beat.Damaging && !beat.Finisher) {
+                float r=Mathf.Min(130,78+38*beat.Power);
+                spark=new Rect(point.x-r,point.y-r,2*r,2*r);
+            }
+            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,ref x,ref y);
             bool compact=smallAmount;
             if(compact) detail=shout=false;
             float pop=feedback==0?0:Hop(Mathf.Clamp01((age+.72f)/3.65f))*(feedback==2?1:.46f);
@@ -402,6 +409,17 @@ namespace Sillyeok
             float halfWidth=detail?89:h.Delta==0?72:68;
             numberRect=compact && h.Delta!=0?new Rect(x-57,y-39,114,78):
                 Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?69:40));
+            if(beat.Damaging) {
+                // Reserve the printed digits, not the whole layout slot,
+                // so a short strike still reaches the character's shoulder.
+                var letters=numberRect;
+                if(!shout && !detail) {
+                    float w=Mathf.Min(numberRect.width*.5f,size*.34f*text.Length+6);
+                    float top=Mathf.Min(size*.51f+4,numberRect.height*.5f);
+                    letters=new Rect(x-w,y-top,2*w,2*top);
+                }
+                ui.ProtectNumber(letters);
+            }
             if(detail) {
                 bool seal=Technique.IsSeal(h.Cause);
                 if(seal) ui.Seal(h.Cause,new Vector2(x-68,y+50),32,0,fade);

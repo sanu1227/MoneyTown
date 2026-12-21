@@ -108,6 +108,9 @@ namespace Sillyeok
             PracticeRate=0;
             silent=true;
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
+            using var strokes=new UnityEngine.UI.VertexHelper();
+            var points=new System.Collections.Generic.List<UIVertex>();
+            int before=0,after=0;
             int sets=int.TryParse(Arg("gauge-sets"),out int wanted)?Mathf.Clamp(wanted,1,10):1;
             // Rotate the six parades, five stalls and five detours across
             // the same thirty zones. All 480 variants run in six sets.
@@ -144,6 +147,11 @@ namespace Sillyeok
                             yield return end;
                             CheckThat(n.Valid(game),"sample "+stages+"/"+game.Now);
                             AssertGauges(beat);
+                            if(numberRect.width>0 && beat.Damaging) {
+                                int overlap=ui.CheckTrails(strokes,points);
+                                if((overlap&1)!=0 && ++before<=3) Shot("ink-street-"+before);
+                                if((overlap&2)!=0) after++;
+                            }
                             if(hand) fromHand++;
                             if(joining) incoming++;
                             if(hit) landed++;
@@ -159,6 +167,8 @@ namespace Sillyeok
                 NightCatalog.Bits(goals)==21 && renderModes==7 && incoming>0 && fromHand>110 && landed>500 && trays>50 && streetNumbers>500 && smallMarks>0 && farNumber<235,
                 "coverage "+frames+"/"+barsTested+"/"+barsRescued+"/"+goals+"/"+incoming+"/"+fromHand+"/"+trays+
                 " numbers="+streetNumbers+" maxOffset="+farNumber+" small="+smallMarks+" tight="+compactNumbers+" raised="+barsRaised);
+            Debug.Log("FESTIVAL_STREET_BRUSH numbers="+streetNumbers+" previous="+before+" remaining="+after);
+            CheckThat(after==0,"street stroke across a signed number");
             Debug.Log("FESTIVAL_GAUGE_MOTION_OK stages="+stages+" frames="+frames+" bars="+barsTested+
                 " shifted="+barsShifted+" raised="+barsRaised+" player="+barsRescued+" maxLine="+farPin+
                 " numbers="+streetNumbers+" small="+smallMarks+" far="+farCount+" maxOffset="+farNumber+

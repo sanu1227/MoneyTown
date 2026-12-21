@@ -183,6 +183,23 @@ namespace Sillyeok
                 Cost=distance;
             }
 
+            // At the first contact there is often a clear shoulder opposite
+            // the spark. Use it only when it leaves the value near its owner.
+            public void AvoidBurst(Vector2 chest,Rect spark,float maxY,float reach)
+            {
+                if(Cost==float.MaxValue || !Best.Overlaps(spark)) return;
+                Rect previous=Best;
+                float score=Cost;
+                Block(spark);
+                Cost=float.MaxValue;
+                Nearest(chest,maxY);
+                count--;
+                if(Cost>reach*reach) {
+                    Best=previous;
+                    Cost=score;
+                }
+            }
+
             public Rect Take(float center,float top)
             {
                 if(Cost==float.MaxValue) {

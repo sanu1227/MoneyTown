@@ -15,6 +15,9 @@ namespace Sillyeok
             int windows=0,contacts=0,replayed=0,live=0,boss=0,neutral=0;
             int friends=0,opponents=0,faces=0,top=0,far=0,leaps=0;
             float longest=0,widest=0;
+            int before=0,after=0,crossed=0,markedAt=-1,kicks=0;
+            using var brush=new UnityEngine.UI.VertexHelper();
+            var vertices=new System.Collections.Generic.List<UIVertex>();
             int screens=0,healed=0,masked=0,oldMasked=0;
             PracticeRate=0; local=null; network=false; showHands=true;
             for(int run=0;run<10;run++) {
@@ -44,6 +47,17 @@ namespace Sillyeok
                     var recipient=Body(h.To);
                     var delta=numberRect.center-recipient.Chest;
                     var key=h.At*2+(beat.Recap?1:0);
+                    if(run==0 && beat.Age==0 && beat.Damaging && h.From==3 && kicks<2)
+                        Shot("ink-kick-"+(++kicks));
+                    int overlap=ui.CheckTrails(brush,vertices);
+                    if((overlap&1)!=0) {
+                        before++;
+                        if(markedAt!=key) {
+                            markedAt=key;
+                            if(++crossed<=5) Shot("ink-gap-"+crossed);
+                        }
+                    }
+                    if((overlap&2)!=0) after++;
                     if(key!=prior) contacts++;
                     else if(last+1==game.Now) {
                         float jump=Vector2.Distance(delta,offset);
@@ -89,6 +103,8 @@ namespace Sillyeok
             }
             Debug.Log("FESTIVAL_HEAL_SIGNS samples="+healed+" formerCenters="+oldMasked+" overlaps="+masked);
             CheckThat(healed>50 && masked==0,"keep healing cross off faces");
+            Debug.Log("FESTIVAL_BRUSH_GAPS windows="+windows+" crossing="+crossed+" previous="+before+" remaining="+after);
+            CheckThat(before>0 && after==0,"leave a gap for the signed hit");
             Debug.Log("FESTIVAL_ARENA_AMOUNTS games=10 frames="+windows+" contacts="+contacts+" recaps="+replayed+
                 " live="+live+" bosses="+boss+" neutral="+neutral+" crew="+friends+" foe="+opponents+
                 " faces="+faces+" above="+top+" far="+far+" longest="+longest+" leaps="+leaps+" widest="+widest);

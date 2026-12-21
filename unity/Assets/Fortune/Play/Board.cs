@@ -94,6 +94,7 @@ namespace Sillyeok
         {
             Resize();
             ArenaOffset=Vector2.zero;
+            flight=null;
             used=0;
             NextGroup();
         }
@@ -412,6 +413,31 @@ namespace Sillyeok
             Take(active.Plates,ref active.ShapeCount,-24,-13.5f,1648,927,Ink,opacity,0)
                 .Rays(new Vector2(focus.x-800,450-focus.y),progress);
         }
+        // Only the flight pass participates. Keep foot dust, scenery and
+        // the separate impact burst intact when a line crosses a number.
+        Group flight;
+        int firstTrail,endTrail;
+        public void StartTrail()
+        {
+            flight=active;
+            firstTrail=endTrail=active.ShapeCount;
+        }
+        public void EndTrail() => endTrail=active.ShapeCount;
+#if FESTIVAL_PROBE
+        internal int CheckTrails(VertexHelper mesh,List<UIVertex> vertices)
+        {
+            int result=0;
+            if(flight!=null) for(int i=firstTrail;i<endTrail;i++)
+                result|=flight.Plates[i].CheckLettering(mesh,vertices);
+            return result;
+        }
+#endif
+        public void ProtectNumber(Rect label)
+        {
+            if(flight==null) return;
+            for(int i=firstTrail;i<endTrail;i++) flight.Plates[i].LeaveSpace(label,ArenaOffset);
+        }
+
         public void Stroke(Vector2 a,Vector2 bend,Vector2 b,float width,int c,float opacity=1)
         {
             if(width<=.05f || opacity<=0 || (b-a).sqrMagnitude<1) return;
