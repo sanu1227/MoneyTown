@@ -757,6 +757,9 @@ try {
         $stubs=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SCRATCH_OK sealed=6 revealed=6 reduced=6$'
         if(!$stubs) {throw 'Missing first boss ticket checks'}
         Write-Output $stubs.Line
+        $paper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_INK_OK sealed=24 views=72 quiet=48 vertices=\d+$'
+        if(!$paper) { throw 'Missing ticket art checks' }
+        Write-Output $paper.Line
         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
             'FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4') {
             $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^$expectedInk$"

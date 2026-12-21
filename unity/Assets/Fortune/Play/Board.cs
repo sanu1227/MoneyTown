@@ -363,6 +363,13 @@ namespace Sillyeok
                 .Contact(style,direction,t,front);
         }
 
+        internal void TicketBorder(int stub,float age,int tint,float alpha)
+        {
+            if(alpha<=0) return;
+            Take(active.Plates,ref active.ShapeCount,0,100,1600,620,White,alpha,0)
+                .TicketBorder(stub,age,tint);
+        }
+
         internal void LastStrike(Vector2 focus,float progress,int style)
         {
             if(progress>=1) return;

@@ -265,8 +265,17 @@ namespace Sillyeok
             if(n.Booth!=0) BoothMarker(i,x,y-f.Lift,w,fade,beat);
             if(n.Detour!=0) DetourMarker(i,x,y-f.Lift,w,fade);
             if((n.Marks&(1<<i))!=0) {
-                StreetKey(x,y-f.Lift-w-25,1,fade);
-                ReserveSign(x,y-f.Lift-w-25,60,38,true);
+                var key=new Vector2(x,y-f.Lift-w-25);
+                if(TicketPanel) {
+                    var head=new Vector2(x,key.y+25);
+                    key=PlaceSmallSign(key,head,60,38,true);
+                    if(Mathf.Abs(key.x-x)>30) {
+                        var edge=new Vector2(x+Mathf.Sign(key.x-x)*w*.35f,Mathf.Max(head.y+11,TicketBottom));
+                        ui.Line(key,edge,6,Ink,fade);
+                        ui.Line(key,edge,3,Sun,fade);
+                    }
+                } else ReserveSign(key.x,key.y,60,38,true);
+                StreetKey(key.x,key.y,1,fade);
             }
         }
 

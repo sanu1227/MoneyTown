@@ -217,6 +217,7 @@ namespace Sillyeok
                     body.Size*.92f,Street?body.Ground.y+26-top:body.Size*.87f));
             }
             if(TurnFight) labelSpace.Block(new Rect(0,game.Picking?586:728,1600,300));
+            if(TicketPanel) labelSpace.Block(new Rect(0,0,1600,TicketBottom));
             labelSpace.Block(new Rect(0,0,338,142));
             labelSpace.Block(new Rect(1102,0,498,165));
             labelSpace.Block(new Rect(1380,0,220,189));
@@ -250,15 +251,27 @@ namespace Sillyeok
             float above=crown-46-pad;
             float below=Mathf.Min(p.y+6,805-(pad+48));
             labelSpace.Start(w+(warning?44:10),pad+48);
-            labelSpace.Name(left,above,below);
+            // A leaping back row shares the front row's feet on screen.
+            // Pin its labels beside the shoulders instead of below the shadow.
+            if(TicketPanel && p.y<570) {
+                float dir=p.x<800?-1:1;
+                float dx=(sizes[i]*.56f+.5f*w+6)*dir;
+                float edge=Mathf.Max(TicketBottom,p.y-sizes[i]*.61f-lifts[i]*.55f-19);
+                labelSpace.Offer(left+dx,edge,3,0,reach:16);
+                if(labelSpace.Cost>0) labelSpace.Offer(left-dx,edge,3,0,reach:16);
+            }
+            if(labelSpace.Cost>16)
+                labelSpace.Name(left,TicketPanel?Mathf.Max(TicketBottom,above):above,below);
             var plate=nameplates[i]=labelSpace.Take(p.x,above);
             bool under=labelSpace.Kind==2;
-            bool beside=under?plate.y<below-1:plate.y>above+1;
+            bool shoulder=labelSpace.Kind==3;
+            bool beside=shoulder || (under?plate.y<below-1:plate.y>above+1);
             float x=plate.x+5+w*.5f,y=plate.y+(under?16:pad);
             float pin=Mathf.Clamp(p.x,x-w*.5f+11,x+w*.5f-11);
             if(beside || Mathf.Abs(pin-p.x)>4 || (!under && crown-y>55) || (under && y>p.y+31)) {
                 var start=new Vector2(pin,beside?y+14:under?y+2:y+27);
-                var end=new Vector2(p.x,under?p.y+5:crown);
+                var end=shoulder?new Vector2(p.x+Mathf.Sign(x-p.x)*sizes[i]*.39f,y+14):
+                    new Vector2(p.x,under?p.y+5:crown);
                 ui.Line(start,end,7,Ink);
                 ui.Line(start,end,3,shade);
             }

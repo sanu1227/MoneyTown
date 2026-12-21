@@ -629,6 +629,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");
             yield return CheckManySigns();
             yield return CheckScratchView();
+            yield return CheckTicketInk();
             // The three opening battles do not always include the record
             // player. Reach it by winning a normal quick match.
             nightMode=bossTrial=false; trialZone=-1; feedback=2;

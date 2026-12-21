@@ -294,6 +294,10 @@ namespace Sillyeok
             if(Street && Trip.Parade!=0) ParadeFloor(beat);
             if(Street && Trip.Booth!=0) BoothFloor(beat);
             DrawFloor(beat,wind);
+#if FESTIVAL_PROBE
+            drawnTicket=0;
+#endif
+            if(open && TicketPanel) TicketCurtain(game.Turn,tick);
             LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);

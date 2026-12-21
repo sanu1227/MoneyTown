@@ -44,6 +44,35 @@ namespace Sillyeok
         }
 
         // Keep the actual stub hidden while spinning. Only the room ever picks it.
+        // Keep the large pass and its shadow above this line even at the
+        // peak of the opening bounce, including reduced or paused frames.
+        const int TicketBottom=337;
+        bool TicketPanel => TurnFight && game.Turn.Step==TurnStep.Showing &&
+            (game.Turn.Kind==Surprise.Lucky || game.Turn.Kind==Surprise.Unlucky ||
+             game.Turn.Kind==Surprise.Odd || game.Turn.Kind==Surprise.Black);
+
+        static int TicketTint(TurnState t) => BlackTicket.Is(t.Stub)?
+            BlackColor((t.Stub-BlackTicket.First)/4):DrawColors[(int)t.Kind];
+
+        // Behind the reacting actors. Never shade names, health, order or hands.
+        void TicketCurtain(TurnState t,float tick)
+        {
+            bool black=BlackTicket.Is(t.Stub);
+            float age=Mathf.Max(0,tick-t.At);
+            float fade=feedback==0?1:1-Smooth((age-TurnTable.Duration(t.Stub)+9)/8f);
+            ui.Box(0,0,1600,731,Ink,0,fade*(black?.46f:.32f));
+            if(feedback==0) return;
+            bool live=feedback==2;
+            if(live && age<9) ui.Rays(new Vector2(800,190),age/9,.54f*(1-age/9));
+            float show=live?age:17;
+            if(show>=(black?55:40) || fade<=0) return;
+            ui.TicketBorder(t.Stub,show,TicketTint(t),fade*(live?1:.54f));
+#if FESTIVAL_PROBE
+            drawnTicket=t.Stub;
+            printedAt=show;
+#endif
+        }
+
         void RevealStub(TurnState t)
         {
             bool rolling=t.Step==TurnStep.Spinning;
@@ -85,22 +114,11 @@ namespace Sillyeok
             bool black=BlackTicket.Is(t.Stub);
             float close=feedback==0?0:Smooth((age-TurnTable.Duration(t.Stub)+9)/8f);
             float pop=feedback==0?0:Mathf.Exp(-age*.37f)*Mathf.Cos(age*.82f);
-            float top=106+29*pop-14*close;
-            int color=black?BlackColor((t.Stub-BlackTicket.First)/4):DrawColors[(int)t.Kind];
-            float alpha=(1-close)*.32f;
-            ui.Box(0,0,1600,731,Ink,0,alpha);
-            if(feedback==2 && age<10) ui.Rays(new Vector2(800,top+79),age/10,.64f*(1-age/10));
-            if(feedback>0) {
-                for(int i=0;i<16;i++) {
-                    float side=i%2==0?1:-1;
-                    float travel=age*(5+i%3);
-                    var point=new Vector2(800+side*(410+21*(i%7)+travel),
-                        top+12+19*(i%8)-travel*.7f+age*age*.12f);
-                    if(point.y>685) continue;
-                    if(i%3==0) ui.Star(point,43+18*Mathf.Sin(age*.42f+i),i*17+age*4,.92f);
-                    else ui.Box(point.x,point.y,13,27,i%3==1?color:Milk,0,.85f,i*37+age*11);
-                }
-            }
+            float top=106+10*pop-14*close;
+#if FESTIVAL_PROBE
+            CheckThat(top+216<TicketBottom,"ticket bottom");
+#endif
+            int color=TicketTint(t);
             bool health=t.FoeChange!=0 || t.TeamChange!=0;
             bool both=t.TeamChange!=0 && t.FoeChange!=0;
             float x=health?166:356, width=health?1334:934;

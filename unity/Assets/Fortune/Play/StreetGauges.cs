@@ -22,16 +22,17 @@ namespace Sillyeok
                     labelSpace.Block(GaugeBody(BossSlot+i));
             for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
             labelSpace.Block(new Rect(0,GaugeLimit,1600,315));
+            if(TicketPanel) labelSpace.Block(new Rect(0,0,1600,TicketBottom));
             if(includeNumber && numberRect.width>0) labelSpace.Block(numberRect);
             if(skyBounds.width>0) labelSpace.Block(skyBounds);
         }
 
         // The three little splash numbers and the next attack warning use
         // the same free space as the main impact and the yellow keys.
-        Vector2 PlaceSmallSign(Vector2 desired,Vector2 crown,float width,float height)
+        Vector2 PlaceSmallSign(Vector2 desired,Vector2 crown,float width,float height,bool key=false)
         {
             KeepStreetClear(true);
-            float top=Replay?242:194;
+            float top=TicketPanel?TicketBottom:Replay?242:194;
             float x=desired.x-width*.5f;
             float y=Mathf.Clamp(desired.y-height*.5f,top,GaugeLimit-height);
             labelSpace.Start(width,height,top);
@@ -44,7 +45,7 @@ namespace Sillyeok
                 labelSpace.Offer(centered,y+height+3,0,48);
             }
             var point=labelSpace.Take(desired.x,y).center;
-            ReserveSign(point.x,point.y,width,height);
+            ReserveSign(point.x,point.y,width,height,key);
             return point;
         }
 

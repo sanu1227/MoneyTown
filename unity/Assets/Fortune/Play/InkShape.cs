@@ -401,6 +401,16 @@ namespace Sillyeok
         }
 
         int contactStyle;
+        internal void TicketBorder(int stub,float age,int tint)
+        {
+            if(mode==39 && contactStyle==stub && amount==age && paper==tint) return;
+            mode=39;
+            contactStyle=stub;
+            amount=age;
+            paper=tint;
+            SetVerticesDirty();
+        }
+
         public void Contact(int style,Vector2 direction,float life,bool front)
         {
             int next=front?37:36;
@@ -423,6 +433,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==39) {
+                new DuoArt(mesh,r,((Color32)color).a,1600,620).TicketArt(contactStyle,amount,paper);
+                return;
+            }
             if(mode==38) { PrintBorder(mesh,r); return; }
             if(mode==36 || mode==37) {
                 new DuoArt(mesh,r,((Color32)color).a,440,440).ContactArt(contactStyle,tip,amount,mode==37);
