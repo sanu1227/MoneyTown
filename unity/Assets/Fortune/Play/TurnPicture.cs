@@ -27,10 +27,11 @@ namespace Sillyeok
         {
             if(!CanReview) return false;
             if(turnJournal.Pinned && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1)))
-                return ReviewAction("turnRecap");
+                return ReviewAction("turnPhotoClose");
             if(down(KeyCode.PageUp) || down(KeyCode.JoystickButton2)) return ReviewAction("turnPhotoPrevSeat");
             if(down(KeyCode.PageDown) || down(KeyCode.JoystickButton3)) return ReviewAction("turnPhotoNextSeat");
-            if(turnJournal.FocusSeat>=0 && down(KeyCode.Home)) return ReviewAction("turnPhotoAll");
+            if(down(KeyCode.Home) && keys.Owner(KeyCode.Home)<0)
+                return ReviewAction(turnJournal.FocusSeat>=0?"turnPhotoAll":"turnShares");
             if(down(KeyCode.LeftBracket) || down(KeyCode.JoystickButton4)) return ReviewAction("turnPhotoPrev");
             if(down(KeyCode.RightBracket) || down(KeyCode.JoystickButton5)) return ReviewAction("turnPhotoNext");
             return false;
@@ -41,13 +42,22 @@ namespace Sillyeok
             if(!CanReview) return false;
             var book=turnJournal;
             int seat=Array.IndexOf(FriendPictureIds,id);
-            if(seat>=0) {
+            int slot=Array.IndexOf(ShareIds,id);
+            if(slot>=0) {
+                if(slot>game.Count || !(book.Shares || sharesPreview && recapTurn==game.Turn.Id)) return false;
+                int first=book.StartOf(game,slot-1,game.Turn.Hits[slot]);
+                if(first<0 || !book.Select(first)) return false;
+            } else if(id=="turnShares") {
+                if(book.Shares) book.Pinned=false;
+                else book.ShowShares();
+            } else if(seat>=0) {
                 if(!book.Pinned || !book.Focus(seat)) return false;
             } else if(id=="turnPhotoPrevSeat" || id=="turnPhotoNextSeat") {
                 if(!book.NextSeat(game.Count,id=="turnPhotoPrevSeat"?-1:1)) return false;
             } else if(id=="turnPhotoAll") {
                 if(book.FocusSeat<0 || !book.Focus(book.FocusSeat)) return false;
-            } else if(id=="turnRecap") book.Pinned=!book.Pinned;
+            } else if(id=="turnRecap" && book.Shares) book.BackToList();
+            else if(id=="turnRecap") book.Pinned=!book.Pinned;
             else if(id=="turnPhoto" && book.Selected>=0) book.BackToList();
             else if(id=="turnPhoto" || id=="turnPhotoNext") {
                 if(!book.Move(1)) return false;
@@ -233,7 +243,10 @@ namespace Sillyeok
             ui.Words(actor,813,208,238,46,24,Ink,Left);
             ui.Words("›",1051,207,45,44,32,Ink);
             ui.Words(target,1097,208,251,46,24,Ink,Right);
-            ui.Words((h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타")+"    "+PhotoMove(h),812,260,533,48,28,Sun,Left);
+            string count=h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
+            int starter=book.OwnerOf(game,index);
+            if(starter>=-1 && (h.Order>0 || starter!=h.From)) count=ShareName(starter)+" 차례   "+(h.Order+1)+"타";
+            ui.Words(count+"    "+PhotoMove(h),812,260,533,48,28,Sun,Left);
             ui.Words(PhotoNote(h,mark,hp),812,310,530,46,22,Milk,Left);
             string result=h.To<0?"적":"팀";
             if(h.Aid>0) result="선회복 +"+h.Aid+"    피해 "+(-h.Delta)+"    →    팀 "+Plus(h.Aid+h.Delta);

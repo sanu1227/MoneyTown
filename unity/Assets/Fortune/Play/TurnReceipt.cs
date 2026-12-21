@@ -7,25 +7,34 @@ namespace Sillyeok
     {
         readonly TurnJournal turnJournal=new TurnJournal();
 
+        bool sharesPreview;
         bool PeekTurn(TurnState t,TurnReadout readout)
         {
             readout.Totals(out int team,out int foe,out int hits);
             bool ready=CanReview;
-            bool hover=Area("turnRecap",413,87,624,50,ready);
+            bool list=Area("turnRecap",413,87,186,50,ready);
+            bool shares=Area("turnShares",599,87,438,50,ready);
             bool image=Area("turnPhoto",1037,87,150,50,ready);
-            bool picture=turnJournal.Selected>=0;
-            if(!hover) suppressRecap=false;
-            bool open=ready && (turnJournal.Pinned || hover && !suppressRecap ||
-                (focusMouse && recapTurn==t.Id && recapRect.Contains(previousMouse)));
+            bool picture=turnJournal.Selected>=0,pinned=turnJournal.Pinned;
+            if(!list && !shares) suppressRecap=false;
+            bool staying=recapTurn==t.Id && recapRect.Contains(previousMouse);
+            // A key focus left by the previous screen must not cover the arena.
+            // Holding Shift explicitly asks for the hand above a passive hover.
+            bool peek=focusMouse && ((list || shares) && !suppressRecap || staying);
+            bool open=ready && (pinned || peek && !(PreviewHandOpen && ShiftFree && HoldHands()));
+            sharesPreview=open && (pinned?turnJournal.Shares:shares || !list && staying && sharesPreview);
             recapTurn=-1;
             ui.Box(413,88,774,48,Ink,10,.97f);
-            ui.Box(420,93,172,37,hover?Sun:Indigo,7);
-            string action=turnJournal.Pinned?"닫기":open?"고정":"내역";
-            ui.Words((t.Number-1)+"턴   "+action,425,92,162,36,20,hover?Ink:Milk);
-            ui.Words("우리 팀  "+Plus(team),597,89,168,43,23,team<0?Coral:Aqua);
-            ui.Box(768,101,2,22,Indigo);
-            ui.Words("적  "+Plus(foe),778,89,135,43,23,foe>0?Coral:Aqua);
-            ui.Words("전체 "+hits+"타",916,92,115,37,20,Milk);
+            bool close=pinned && !sharesPreview;
+            ui.Box(420,93,175,37,list?Sun:Indigo,7);
+            string action=close?"닫기":list && open?"고정":hits+"타";
+            ui.Words((t.Number-1)+"턴   "+action,424,92,166,36,21,list?Ink:Milk);
+            ui.Words("우리 팀  "+Plus(team),599,89,157,43,23,team==0?Milk:team<0?Coral:Aqua);
+            ui.Box(763,101,2,22,Indigo);
+            ui.Words("적  "+Plus(foe),766,89,133,43,23,foe==0?Milk:foe>0?Coral:Aqua);
+            ui.Box(908,93,125,37,shares || sharesPreview?Sun:Indigo,7);
+            ui.Words(sharesPreview?pinned?"닫기":"고정":"차례별",911,92,119,36,20,
+                shares || sharesPreview?Ink:ready?Aqua:Slate);
             ui.Box(1039,93,139,37,image||picture?Sun:Indigo,8);
             ui.Words(picture?"목록으로":"한 타씩  ›",1042,92,133,36,20,image||picture?Ink:ready?Aqua:Slate);
             return open;

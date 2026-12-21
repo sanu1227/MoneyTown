@@ -35,6 +35,12 @@ namespace Sillyeok
         }
         internal int Selected { get; private set; }=-1;
         internal int FocusSeat { get; private set; }=-1;
+        internal bool Shares { get; private set; }
+        internal void ShowShares()
+        {
+            BackToList();
+            Pinned=Shares=true;
+        }
 
         // Names on these frames are actual actors, partners and recipients.
         // Don't infer a participant from a chain total or an intended target.
@@ -59,6 +65,7 @@ namespace Sillyeok
                 // instant when switching from one character to the other.
                 if(!Involves(Selected,seat)) Selected=i;
                 Pinned=true;
+                Shares=false;
                 FocusSeat=seat;
                 return true;
             }
@@ -82,6 +89,7 @@ namespace Sillyeok
             if(!selectable || (uint)index>=Count || contacts[index]==null ||
                 FocusSeat>=0 && !Involves(index,FocusSeat)) return false;
             Pinned=true;
+            Shares=false;
             Selected=index;
             return true;
         }
@@ -95,7 +103,7 @@ namespace Sillyeok
             }
             return false;
         }
-        internal void BackToList() { Selected=FocusSeat=-1; }
+        internal void BackToList() { Selected=FocusSeat=-1; Shares=false; }
         internal int Count { get; private set; }
         internal int Known { get; private set; }
         internal int Ticket { get; private set; }
@@ -122,10 +130,26 @@ namespace Sillyeok
         // When the next hand opens, the network has already shuffled again.
         int orderSize;
         readonly int[] order=new int[5];
+        internal bool HasLineup(Frame frame) => Ready(frame) && orderSize==frame.Count+1;
+        internal int SeatAt(int position) => order[position];
+
+        // On rejoin we can still display the server totals for each actor.
+        // Without the previous order we cannot match them to individual hits.
+        internal int OwnerOf(Frame frame,int index)
+        {
+            if(!HasLineup(frame) || (uint)index>=Count || contacts[index]==null) return -2;
+            int start=0;
+            for(int i=0;i<orderSize;i++) {
+                int owner=order[i],hits=frame.Turn.Hits[owner+1];
+                if(index<start+hits) return StartOf(frame,owner,hits)==start?owner:-2;
+                start+=hits;
+            }
+            return -2;
+        }
         internal int StartOf(Frame frame,int seat,int visible)
         {
             var t=frame.Turn;
-            if(t==null || (uint)seat>=frame.Count || orderSize!=frame.Count+1 ||
+            if(t==null || seat< -1 || seat>=frame.Count || orderSize!=frame.Count+1 ||
                 key!=frame.RoundKey || id!=(t.Picking?t.Id-1:t.Id) ||
                 visible<1 || visible>4 || visible>t.Hits[seat+1]) return -1;
             int start=0;

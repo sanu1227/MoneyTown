@@ -15,6 +15,7 @@ namespace Sillyeok
                 var c=options[i];
                 if(!c.Active || !(c.Id.StartsWith("turnPhoto",System.StringComparison.Ordinal) ||
                     c.Id.StartsWith("turnHitPhoto",System.StringComparison.Ordinal) ||
+                    c.Id.StartsWith("turnShare",System.StringComparison.Ordinal) ||
                     System.Array.IndexOf(TurnButtons,c.Id)>=0)) continue;
                 for(int j=i+1;j<options.Count;j++)
                     CheckThat(!options[j].Bounds.Contains(c.Bounds.center),c.Id+" covered by "+options[j].Id);
@@ -293,6 +294,8 @@ namespace Sillyeok
             var shown=new HashSet<string>();
             var book=turnJournal;
             int longest=0,late=0,opened=0,cleared=0;
+            int shares=0,changes=0,owners=0;
+            shareChecks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
                 "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","same-rival"};
             for(int run=-3;run<70;run++) {
@@ -310,7 +313,7 @@ namespace Sillyeok
                 game=match.State;
                 nightMode=night;
                 Go(Page.Game);
-                int guard=80000;
+                int guard=80000,team=0,enemy=0;
                 while(game.Phase!=Phase.Result && --guard>0) {
                     var t=game.Turn;
                     book.Observe(game);
@@ -319,7 +322,17 @@ namespace Sillyeok
                         match.Tick(); continue;
                     }
                     if(t.Number>1) {
+                        bool extra=t.TeamChange!=0 || t.FoeChange!=0 || t.PowerChange!=0;
+                        owners+=CheckShareTotals(team,enemy);
+                        shares++;
+                        if(extra) changes++;
                         int count=book.Count;
+                        if(extra && !shown.Contains("extra")) {
+                            shown.Add("extra");
+                            displayAt=Clock+115;
+                            yield return end;
+                            yield return CheckShareNavigation("extra");
+                        }
                         bool full=count==20 && longest<20;
                         longest=Mathf.Max(longest,count);
                         if(full || !shown.Contains(example)) {
@@ -327,6 +340,7 @@ namespace Sillyeok
                             yield return end;
                             string name=full?"full":example;
                             shown.Add(name);
+                            yield return CheckShareNavigation(name);
                             Select("turnRecap"); yield return end;
                             Shot("ledger-"+name);
                             yield return CheckPictureNavigation(name);
@@ -374,6 +388,7 @@ namespace Sillyeok
                         if(full) {
                             book.Reset(); book.Observe(game);
                             yield return end;
+                            yield return CheckShareNavigation("late");
                             Select("turnRecap"); yield return end;
                             late=book.Known;
                             CheckThat(book.Count==20 && late==12 && !ReviewAction(PictureIds[7]) &&
@@ -392,6 +407,7 @@ namespace Sillyeok
                         }
                         if(!night) break;
                     }
+                    team=game.Team; enemy=game.Enemy;
                     bool reviewing=book.Selected>=0;
                     for(int seat=0;seat<seats.Length;seat++) CheckThat(match.Stamp(seat,t.Id,5+seat),"pose accepted beside photo");
                     match.Tick();
@@ -406,6 +422,8 @@ namespace Sillyeok
             }
             CheckThat(longest==20 && late==12 && shown.IsSupersetOf(required) && cleared>0,
                 "picture coverage "+longest+"/"+late+" labels "+string.Join(",",shown));
+            CheckThat(shares>0 && changes>0 && owners>=3*shares && shareChecks>=20,"owner coverage");
+            Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");
             Debug.Log("FESTIVAL_PICTURES_OK quick=1 night=1 longest="+longest+" joined="+late+
                 " examples="+opened+" advance="+cleared+" cases="+string.Join(",",shown));
         }
