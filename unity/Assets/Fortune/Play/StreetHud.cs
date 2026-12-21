@@ -118,8 +118,9 @@ namespace Sillyeok
             var n=Trip;
             var beat=new HitBeat(game,Present);
             DrawRoad(true);
-            if(game.Turn!=null) ui.Midway(new RideMotion(game,beat,Vector2.zero,RideTime(),Present,feedback,0,rideTargets,0));
             StageCast(beat,Present,200);
+            if(game.Turn!=null) ui.Midway(new RideMotion(game,beat,Vector2.zero,RideTime(),Present,feedback,0,rideTargets,0,
+                course:ReadFloor(beat,Present)));
             KeepInside();
             if(n.Booth!=0) BoothFloor(beat);
             if(n.Detour!=0) DetourFloor();

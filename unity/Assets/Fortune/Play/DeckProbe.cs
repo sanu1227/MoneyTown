@@ -74,6 +74,8 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2; feedback=2; nightMode=true;
+            var floors=new FloorAudit();
+            bool openBelt=false,openWave=false;
             var drawn=new HashSet<int>();
             var hurts=new HashSet<int>();
             var heals=new HashSet<int>();
@@ -96,7 +98,11 @@ namespace Sillyeok
                                 if(t.Number==1) oldCuts++; else fresh++;
                                 CheckThat(RecentCut(game)==(t.Number>1),"no prior-bout taunt "+z);
                             }
-                            if(!Trip.Boss) CheckThat(!CheckDeckView(game.Now,2).Arena,"no boss on street");
+                            if(!Trip.Boss) {
+                                CheckThat(!CheckDeckView(game.Now,2).Arena,"no boss on street");
+                                string photo=t.Number==1?InspectFloorStart(floors):null;
+                                if(photo!=null) { displayAt=Clock+115; yield return end; Shot(photo); }
+                            }
                             else if(drawn.Add(z)) {
                                 feedback=2;
                                 displayAt=Clock+115;
@@ -118,6 +124,18 @@ namespace Sillyeok
                                 }
                             }
                             for(int i=0;i<game.Count;i++) CheckThat(match.Stamp(i,game.Turn.Id,i+5),"deck stamp");
+                        } else if(!Trip.Boss && (game.Phase==Phase.Fight || game.Phase==Phase.Replay) &&
+                            game.Hits.Count>0 && game.Now-game.Latest.At==4) {
+                            string photo=InspectFloorHit(floors);
+                            if(photo!=null) { displayAt=Clock+115; yield return end; Shot(photo); }
+                        } else if(!Trip.Boss && game.Phase==Phase.Fight && Trip.Pack.LastEntry>0 &&
+                            game.Now-Trip.Pack.LastEntry==10 && ((!openBelt && Trip.Goal==StreetGoal.Rush) ||
+                            (!openWave && Trip.Goal==StreetGoal.Waves))) {
+                            bool wave=Trip.Goal==StreetGoal.Waves;
+                            if(wave) openWave=true; else openBelt=true;
+                            displayAt=Clock+115;
+                            yield return end;
+                            Shot(wave?"floor-wave-open":"floor-belt-open");
                         } else if(game.Phase==Phase.Fight && Trip.Boss && game.Hits.Count>0 && game.Now-game.Latest.At==4) {
                             var h=game.Latest;
                             if(h.To>=0 || h.Delta==0) {
@@ -143,8 +161,13 @@ namespace Sillyeok
                         match.Tick();
                     }
                     CheckThat(guard>0,"deck progression");
-                    if(hurts.Count==30 && heals.Count==30 && late) break;
+                    if(hurts.Count==30 && heals.Count==30 && late && floors.Ready && floors.KeyShot) break;
                 }
+                string status="places="+floors.Places.Count+" goals="+floors.Goals.Count+" hits="+floors.Hits+
+                    " repairs="+floors.Restores+" drops="+floors.Drops+" spills="+floors.Spills+" belts="+floors.Refills+
+                    " waves="+floors.Second+" keys="+floors.KeyShot+" special="+floors.Special+" vertices="+floors.High;
+                CheckThat(floors.Ready && floors.KeyShot,"street mechanisms "+status);
+                Debug.Log("FESTIVAL_FLOORS_OK "+status);
                 CheckThat(oldCuts>0 && fresh>0,"black box across bouts");
                 CheckThat(drawn.Count==30 && unique.Count==30 && hurts.Count==30 && heals.Count==30 && high<64000 &&
                     late && repair && flight && still && spared,"platform coverage "+drawn.Count+"/"+unique.Count+

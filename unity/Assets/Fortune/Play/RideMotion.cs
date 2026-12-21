@@ -30,17 +30,19 @@ namespace Sillyeok
             Display=true;
         }
         internal readonly RoadMotion Road;
+        internal readonly StreetFloor Course;
         public readonly Vector2[] Receivers;
         public readonly int ReceiverCount;
         public readonly Vector2 Contact;
         internal readonly StuntMotion Stunt;
         public int Area => Zone/5;
         public float Floor => 737-133*Roll;
-        public RideMotion(Frame s,HitBeat beat,Vector2 point,float clock,float tick,int strength,float tray,Vector2[] targets,int count,StuntMotion stunt=default,RoadMotion road=default)
+        public RideMotion(Frame s,HitBeat beat,Vector2 point,float clock,float tick,int strength,float tray,Vector2[] targets,int count,StuntMotion stunt=default,RoadMotion road=default,StreetFloor course=null)
         {
             this=default;
             Stunt=stunt;
             Road=road;
+            Course=course;
             var t=s.Turn;
             Zone=TurnTable.Zone(s);
             Arena=s.Night==null || s.Night.Boss;

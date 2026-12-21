@@ -57,6 +57,7 @@ namespace Sillyeok
                 if(scene.Strength>0) SendParcel(x,y);
                 ReceiverMarks();
             }
+            if(!scene.Arena) StreetSet(scene.Course);
             FloorMarks();
             if(scene.Road.Visible) RoadPaint(scene.Road);
             if(scene.Stunt.Scale>0) StuntProp(false);

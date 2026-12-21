@@ -79,7 +79,7 @@ namespace Sillyeok
                 visibleUnits|=flag;
                 StreetMap.Position(n,i,out int px,out int py);
                 float drift=feedback==0?0:1;
-                float phase=tick*.145f+i*1.9f;
+                float phase=StreetFloor.Phase(tick,i);
                 float wave=Mathf.Sin(phase*.79f);
                 float side=px<800?-1:1;
                 // Direct detour practice starts on a paused hand, with no approach ticks.
@@ -94,10 +94,12 @@ namespace Sillyeok
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
                 float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
                 float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
-                float sway=n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?13:33;
+                bool mounted=StreetFloor.Supports(n.Goal);
+                float sway=mounted || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Claw ||
+                    n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?StreetFloor.TravelWidth:33;
                 float exit=finalHit?Mathf.Clamp((side<0?px:1600-px)-126,0,123):574;
                 float x=px+side*(approach*246+leave*exit)+(wave*sway+side*impact*43)*drift;
-                float y=py+Mathf.Cos(phase*.56f)*10*drift;
+                float y=py+Mathf.Cos(phase*.56f)*(mounted?4:10)*drift;
                 float leap=Hop(approach)*48+Hop(leave)*62;
                 float tilt=side*(approach*19-leave*30)+(wave*3+impact*17*side)*drift;
                 float fade=beat.Finisher?Smooth((age-7)/6):Smooth((age-3)/5);
