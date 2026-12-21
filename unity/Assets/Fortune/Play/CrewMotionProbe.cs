@@ -186,6 +186,60 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_FOOTING_OK poses="+count);
         }
 
+        // Use each employee's own natural counter. Compare the last instant
+        // of the old hit to the prepared pose before allowing the new shot.
+        IEnumerator CheckShortReturns()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,samples=0;
+            nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
+            for(uint seed=1;seed<=22 && seen!=15;seed++) {
+                Practice(seed);
+                displayAt=Clock+120;
+                int limit=18000;
+                while(game.Phase!=Phase.Result && --limit>0 && seen!=15) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.At!=game.Now || h.To<0 || h.To!=game.Actor ||
+                        h.Delta>=0 || game.TargetAt-game.PhaseTicks!=10 || !new HitBeat(game,game.Now).QuickReturn) continue;
+                    int hero=game.Players[h.To].Hero;
+                    if((seen&(1<<hero))!=0) continue;
+                    for(int j=1;j<=9;j++) {
+                        StepPractice(local);
+                        if(j!=2 && j!=6 && j!=9) continue;
+                        yield return end;
+                        CheckThat(game.Latest==h && cast[h.To].Pose==(j==9?PoseFrame.Brace:3),
+                            "one recoil, then feet planted "+hero+"/"+j);
+                        if(seen==0) Shot("counter-"+j);
+                    }
+                    int roll=game.Roll,now=game.Now;
+                    for(int level=0;level<3;level++) {
+                        feedback=level;
+                        float at=now+1;
+                        var beat=new HitBeat(game,at);
+                        StageCast(beat,at,0);
+                        var loaded=cast[h.To];
+                        PoseExchange(beat,at,0,out _,out _,out _);
+                        var f=cast[h.To];
+                        CheckThat(loaded.Pose==4 && f.Pose==loaded.Pose && f.Left==loaded.Left &&
+                            Vector2.Distance(f.Ground,loaded.Ground)<.01f && Mathf.Abs(f.Tilt-loaded.Tilt)<.01f &&
+                            Mathf.Abs(f.Lift-loaded.Lift)<.01f && game.Roll==roll && game.Now==now,
+                            "counter ready before next launch "+hero+"/"+level);
+                        samples++;
+                    }
+                    feedback=2;
+                    StepPractice(local);
+                    yield return end;
+                    CheckThat(game.Latest!=h && game.Latest.From==h.To && game.Latest.At==now+1 &&
+                        !visibleTurn.Hit(h.To) && cast[h.To].Pose==4,"counter launches in place "+hero);
+                    if(seen==0) Shot("counter-reply");
+                    seen|=1<<hero;
+                }
+            }
+            CheckThat(seen==15 && samples==12,"quick returns for all crew "+seen);
+            Debug.Log("FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3");
+        }
+
         IEnumerator CheckCrewMotion()
         {
             CheckPoseMap();

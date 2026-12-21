@@ -124,6 +124,25 @@ namespace Sillyeok
             return tick-held*(1-Ease((ContactAge-pin)/4.8f));
         }
 
+        // A following attack replaces this pose at launch, two ticks before
+        // its impact. Preserve the freeze, the whole leap and the peak shove.
+        // Brake the slide earlier only for the two shortest live intervals.
+        public readonly float RecoilEnd;
+        public bool QuickReturn => Heavy && RecoilEnd<8.2f;
+        static float RecoveryTime(Frame frame,Impact hit)
+        {
+            if(frame.Phase!=Phase.Fight || frame.Between || frame.Turn==null || frame.Now<hit.At)
+                return 8.2f;
+            int steps=frame.TargetAt-frame.PhaseTicks;
+            if(steps<=0) return 8.2f;
+            int gap=frame.Now-hit.At+steps;
+            // Match.Tick skips the odd offsets of a 22-tick slowdown.
+            // Counting those ticks keeps the deadline fixed between snapshots.
+            int slow=frame.Now-frame.SlowAt;
+            if((uint)slow<22) gap+=Math.Min((22-slow)/2,steps-(slow&1));
+            return gap==10?6.2f:gap==11?7.2f:8.2f;
+        }
+
         // Horizontal impulse, ballistic lift and heel contact run on
         // different curves. There is no sliding up the recoil on the way down.
         public float Knock {
@@ -134,7 +153,7 @@ namespace Sillyeok
                     float v=1-t/peak;
                     return 1-v*v*v;
                 }
-                return 1-Ease((t-peak)/((Heavy?8.2f:6.9f)-peak));
+                return 1-Ease((t-peak)/(RecoilEnd-peak));
             }
         }
         public float Footfall => Heavy?4.85f:3.6f;
@@ -148,7 +167,8 @@ namespace Sillyeok
         public float Settle {
             get {
                 if(!Damaging || !Landed || Thrown || Lifted) return 0;
-                float t=Math.Max(0,Math.Min(1,(Motion-Footfall)/2.1f));
+                if(Motion>=RecoilEnd) return 0;
+                float t=Math.Max(0,Math.Min(1,(Motion-Footfall)/Math.Min(2.1f,RecoilEnd-Footfall)));
                 return 4*t*(1-t);
             }
         }
@@ -222,6 +242,7 @@ namespace Sillyeok
             Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Double || Hit.Order>=2 ||
                 Hit.Cause==Technique.Duet || Hit.Cause==Technique.Echo || Hit.Cause==Technique.Bite ||
                 -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));
+            RecoilEnd=Heavy?RecoveryTime(frame,Hit):6.9f;
             // Keep both gauges and their numbers on the visible hit, including between chain links.
             for(int i=last;i>=0 && (i>Index || (i==Index && Age<0));i--) {
                 var later=frame.Hits[i];

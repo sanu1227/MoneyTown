@@ -290,6 +290,21 @@ namespace Sillyeok
                 b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
         }
 
+        // The next actor can be the person who was just hit. StageCast
+        // already posed the upcoming wind-up. Let the planted foot carry
+        // into it instead of replacing a crouch with a raised weapon.
+        void RecoverStance(ref Figure body,Figure ready,HitBeat beat)
+        {
+            if(!beat.QuickReturn || beat.Motion<=beat.Footfall) return;
+            float t=Smooth((beat.Motion-beat.Footfall)/(beat.RecoilEnd-beat.Footfall));
+            if(beat.Hit.To>=0) body.Lift+=ready.Lift*t;
+            if(beat.Hit.To>=0 || !Street) body.Tilt+=ready.Tilt*t;
+            if(t<.65f) return;
+            body.Pose=ready.Pose;
+            body.Step=ready.Step;
+            body.Left=ready.Left;
+        }
+
         // Use the same posed cast for the contact point, the depth sort
         // and the checks along each arc, including the slow replay.
         void PoseExchange(HitBeat beat,float tick,float wind,
@@ -324,11 +339,13 @@ namespace Sillyeok
                 if(beat.Thrown) ThrowBody(beat,push);
                 else if(beat.Landed && !beat.Lifted && beat.Motion<8.2f) {
                     if(beat.Damaging) {
+                        var ready=b;
                         b.Pose=3;
                         b.Step=0;
                         if(h.To>=0) strokes[h.To]=-1;
                         if(!same && Mathf.Abs(push.x)>.22f) b.Left=push.x>0;
                         Flinch(ref b,beat,push);
+                        RecoverStance(ref b,ready,beat);
                     } else if(h.To<0 && h.Delta>0) {
                         b.Pose=4;
                         b.Lift=22*Hop(beat.Age/8.2f);

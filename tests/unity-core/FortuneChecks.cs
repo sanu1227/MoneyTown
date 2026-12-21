@@ -129,9 +129,72 @@ static class FortuneChecks
         Must(room.Delay(s,landing+2,2)==0,"solo unchanged");
     }
 
+    static void RecoilTiming()
+    {
+        var s=new Match(11,0,1,2,3).WithTurns(true).State;
+        s.Phase=Phase.Fight;
+        s.Turn.Step=TurnStep.Acting;
+        var h=new Impact {From=0,To=1,Delta=-6,At=450,Root=3};
+        s.Hits.Add(h);
+        // Compare every visible snapshot against an independent clock that
+        // actually skips the odd slowdown steps, including its last one.
+        int cases=0;
+        foreach(int interval in new[]{10,11,12,13,15,18,32})
+        for(int offset=0;offset<=23;offset++) {
+            s.SlowAt=h.At-offset;
+            bool Paused(int tick) => tick-s.SlowAt<22 && ((tick-s.SlowAt)&1)!=0;
+            int next=h.At;
+            for(int steps=0;steps<interval;) if(!Paused(++next)) steps++;
+            s.PhaseTicks=37;
+            s.TargetAt=s.PhaseTicks+interval;
+            for(s.Now=h.At;s.Now<next;s.Now++) {
+                var hit=new HitBeat(s,next);
+                Must(hit.QuickReturn==(next-h.At<12) && hit.RecoilLift==0 && hit.Knock==0 &&
+                    hit.Settle==0 && hit.Thrust==0,"settle before a new launch");
+                if(!Paused(s.Now+1)) s.PhaseTicks++;
+                cases++;
+            }
+        }
+        s.SlowAt=-999;
+        s.Now=h.At;
+        foreach(int interval in new[]{10,11,12,15}) {
+            s.PhaseTicks=44;
+            s.TargetAt=44+interval;
+            foreach(float delay in new[]{0f,1f,2.25f,4f}) {
+                var clock=new RoomContact();
+                float end=interval-HitBeat.Flight;
+                float previous=1;
+                for(float t=delay;t<=end;t+=.0625f) {
+                    float now=s.Now+HitBeat.Flight+t;
+                    var b=new HitBeat(s,now,clock.Delay(s,now,2));
+                    if(b.Motion>=2.25f) {
+                        Must(b.Knock<=previous && b.Knock>=0,"braking never moves backward");
+                        previous=b.Knock;
+                    }
+                    Must(b.Settle>=0 && b.Settle<=1 && (b.Settle==0 || b.RecoilLift==0),"feet down before brake");
+                    if(t==end) Must(b.Knock==0 && b.Settle==0,"catch up at 2x");
+                    cases++;
+                }
+            }
+            var peak=new HitBeat(s,h.At+HitBeat.Flight+1.8f+2.25f);
+            Must(peak.Knock>.9999f && peak.RecoilLift>.99f && peak.Freeze==1.8f,"same impulse");
+        }
+        s.TargetAt=54;
+        s.Turn.Step=TurnStep.Picking;
+        Must(!new HitBeat(s,s.Now+6).QuickReturn,"no pending action at a pick");
+        s.Turn.Step=TurnStep.Acting;
+        s.Phase=Phase.Replay;
+        Must(!new HitBeat(s,s.Now+6).QuickReturn,"regular finisher and replay");
+        s.Phase=Phase.Fight;
+        h.Delta=-2;
+        Must(!new HitBeat(s,s.Now+6).QuickReturn,"regular light recoil");
+        Console.WriteLine("Short recoil checks | "+cases+" samples");
+    }
+
     static void HitTiming()
     {
         RoomImpactTiming();
+        RecoilTiming();
         var s=new Match(9,0,1,2,3).State;
         s.Phase=Phase.Fight;
         s.Team=78;
