@@ -57,7 +57,7 @@ namespace Sillyeok
                 bool moving=verb>=1 && verb<=4 && elapsed<7;
                 float travel=moving?Mathf.Lerp(elapsed/7,Smooth(elapsed/7),.35f):Smooth(elapsed/6);
                 bool returning=TurnFight && s.Turn.Step==TurnStep.Landing && f.Verb==0;
-                if(returning) travel=feedback>0?Smooth(elapsed/(TurnTable.Landing-1)):1;
+                if(returning) travel=HomeTravel(f,elapsed);
                 var ground=Vector2.Lerp(new Vector2(f.StartX,f.StartY),new Vector2(f.X,f.Y),travel);
                 // Perspective follows the rendered feet, never the next destination.
                 float depth=Mathf.InverseLerp(Ring.Back,Ring.Front,ground.y);
@@ -68,13 +68,7 @@ namespace Sillyeok
                 strokes[i]=-1;
                 if(thrown) continue;
                 if(returning) {
-                    float step=Hop(travel);
-                    if(step>0) {
-                        actor.Pose=1;
-                        actor.Left=f.X<f.StartX;
-                        actor.Lift=step*(18+i*6);
-                        actor.Tilt=(actor.Left?-6:6)*step;
-                    }
+                    HeadHome(ref actor,f,travel);
                     continue;
                 }
                 if(IsSwing(verb) && action<6.5f) {
@@ -152,7 +146,7 @@ namespace Sillyeok
         }
 
         // Both hands share a contact time. The supporter's step is shorter.
-        void Swing(int seat,HitBeat beat,Vector2 point,bool support)
+        void Swing(int seat,HitBeat beat,Vector2 point,bool support,float regret=0)
         {
             if(seat==beat.Hit.To && beat.Landed) return;
             ref var f=ref Body(seat);
@@ -173,7 +167,7 @@ namespace Sillyeok
             float spacing=f.Size*.39f+(beat.Hit.Partner>=0?Body(beat.Hit.To).Size*.31f:0);
             float distance=Mathf.Min(reach,Mathf.Max(0,path.magnitude-spacing));
             if(verb==6) f.Ground.x-=direction.x*33*beat.Thrust;
-            StrikePose(ref f,hero,verb,beat,support);
+            StrikePose(ref f,hero,verb,beat,support,regret);
             if(seat!=beat.Hit.To) {
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
                 f.Ground+=ClearLunge(seat,move)*beat.Thrust;
@@ -181,7 +175,72 @@ namespace Sillyeok
             }
         }
 
+        // A passer-by dips out of the arc and plants one foot to the side.
+        // Only sprites move. The shared clock, hit and roll remain unchanged.
         Vector2 StrikePoint(HitBeat beat,Vector2 push)
+        {
+            var h=beat.Hit;
+            var point=AimAt(beat,push);
+            if(!TurnFight || !beat.Damaging || h.Cause==Technique.Overtime) return point;
+            int spill=Street?Trip.Pack.Trail[beat.Index].Spill:0;
+            var target=Body(h.To);
+            var chest=target.Chest;
+            float reach=target.Size;
+            float core=(h.To<0?48:35)*beat.Power+2;
+            float step=feedback==0?0:Smooth((beat.Age+2)/2)*(1-Smooth((beat.Motion-4)/4));
+            for(int k=0;k<game.Count+(Street?Trip.Units:1);k++) {
+                bool friend=k<game.Count;
+                int unit=k-game.Count;
+                if(friend) {
+                    if(k==h.From || k==h.Partner || k==h.To) continue;
+                } else {
+                    if((h.To<0 || h.From<0) && unit==contactUnit) continue;
+                    if(Street && ((visibleUnits&(1<<unit))==0 || streetHP[unit]<=0 ||
+                        unitOpacity[unit]<.5f || (spill&(1<<unit))!=0)) continue;
+                }
+                ref var other=ref cast[friend?k:BossSlot+unit];
+                float room=core+other.Size*(friend?.22f:.26f);
+                if(Mathf.Abs(other.Ground.x-point.x)>=room) continue;
+                Vector2 edge=NearestTorso(other,point,friend);
+                float depth=room-Vector2.Distance(edge,point);
+                if(depth<=0) continue;
+                if(friend && step>0) {
+                    // Use the two torsos for the direction. Crossing a weapon
+                    // tip must never flip the dodge to the other side.
+                    var away=(other.Chest-chest).normalized;
+                    float amount=step*Mathf.Min(depth*1.12f,other.Size*.4f);
+                    other.Ground+=away*amount;
+                    other.Ground.y=Mathf.Clamp(other.Ground.y,Ring.Back-12,764);
+                    other.Size-=Mathf.Max(0,away.y)*amount*.24f;
+                    other.Tilt+=away.x*amount*.18f;
+                    edge=NearestTorso(other,point,true);
+                    room=core+other.Size*.22f;
+                }
+                // Keep the flash on the struck body even with motion off.
+                var delta=point-edge;
+                if(delta.sqrMagnitude>=room*room) continue;
+                Vector2 shift=edge+delta.normalized*room-chest;
+                if(Mathf.Abs(shift.x)>.36f*reach || Mathf.Abs(shift.y)>.26f*reach ||
+                    Vector2.Dot(delta,chest-edge)<=0) {
+                    // When the near shoulder is covered, aim across the
+                    // chest rather than sliding along the outside edge.
+                    edge=NearestTorso(other,chest,friend);
+                    var across=chest-edge;
+                    shift=across.normalized*Mathf.Max(0,room-across.magnitude);
+                }
+                point.x=chest.x+Mathf.Clamp(shift.x,-reach*.36f,reach*.36f);
+                point.y=chest.y+Mathf.Clamp(shift.y,-reach*.32f,reach*.26f);
+            }
+            return point;
+        }
+
+        static Vector2 NearestTorso(Figure f,Vector2 point,bool crew)
+        {
+            float foot=f.Ground.y-f.Lift;
+            return new Vector2(f.Ground.x,Mathf.Clamp(point.y,foot-f.Size*(crew?.69f:.61f),foot-f.Size*.39f));
+        }
+
+        Vector2 AimAt(HitBeat beat,Vector2 push)
         {
             var h=beat.Hit;
             var b=Body(h.To);
@@ -246,9 +305,10 @@ namespace Sillyeok
                 if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
                 if(OnNight && IsFareOrScratch(h)) push=Vector2.up;
                 point=StrikePoint(beat,push);
+                float regret=RegretLean(beat,wind);
                 if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=Technique.Overtime) {
                     if(h.From>=0) {
-                        Swing(h.From,beat,point,false);
+                        Swing(h.From,beat,point,false,regret);
                         if(h.Partner>=0) Swing(h.Partner,beat,point,true);
                     } else if(!(same && beat.Landed) && !(OnNight && IsFareOrScratch(h))) {
                         a.Pose=1;
@@ -256,7 +316,7 @@ namespace Sillyeok
                         a.Ground+=new Vector2(push.x*98,push.y*58)*beat.Thrust;
                         a.Lift=Hop(beat.FlightProgress)*(game.Stage==1?45:22);
                     }
-                }
+                } else if(regret!=0) RecoverFromMiss(h,regret);
                 if(beat.Thrown) ThrowBody(beat,push);
                 else if(beat.Landed && !beat.Lifted && beat.Motion<8.2f) {
                     if(beat.Damaging) {
@@ -352,15 +412,17 @@ namespace Sillyeok
         {
             // Order by the actual feet as players cross lanes. Draw a striking player last.
             bool striking=h!=null && beat.Thrust>.06f;
+            bool contact=TurnFight && beat.Damaging && beat.Landed && beat.Motion<4;
             int count=0;
             for(int seat=Street?-Trip.Units:-1;seat<game.Count;seat++) {
                 if(Street && seat<0 && (visibleUnits&(1<<(-1-seat)))==0) continue;
                 int at=count++;
                 bool lead=striking && seat>=0 && (seat==h.From || seat==h.Partner);
-                float depth=lead?float.MaxValue:cast[seat<0?BossSlot-1-seat:seat].Ground.y;
+                bool recipient=contact && seat==(h.To<0?-1-contactUnit:h.To);
+                float depth=lead?2000:recipient?1500:cast[seat<0?BossSlot-1-seat:seat].Ground.y;
                 // A defeated unit spinning out of a crowded lane should
                 // never pass over the face of a teammate still in play.
-                if(Street && seat<0 && streetHP[-1-seat]<=0 && beat.Prize!=-1-seat) depth-=1000;
+                if(Street && seat<0 && !recipient && streetHP[-1-seat]<=0 && beat.Prize!=-1-seat) depth-=1000;
                 while(at>0 && depth<orderDepth[at-1]) {
                     orderDepth[at]=orderDepth[at-1];
                     orderSeat[at]=orderSeat[at-1];

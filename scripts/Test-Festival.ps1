@@ -731,6 +731,9 @@ try {
         $tips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1$'
         if(!$tips) { throw 'Missing first manual turns and guide replay' }
         Write-Output $tips.Line
+        $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
+        if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
+        Write-Output $reaction.Line
         foreach($line in @('FESTIVAL_FOOTING_OK poses=192','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12')){
             if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
             Write-Output $line
@@ -1132,6 +1135,11 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-sight','yes')) 'night' 120
         $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
         if(!$lines) {throw 'Missing contact placement checks'}
+        $walk=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WALK_STATS matches=24 '
+        if(!$walk -or $walk.Line -notmatch ' crowded=0 direct=0 deep=0 .* blocked=[1-9]\d* shifted=[1-9]\d* ') {
+            throw "Check impacts with moving solo players. $($walk.Line)"
+        }
+        Write-Output $walk.Line
         Write-Output $lines.Line
         return
     }

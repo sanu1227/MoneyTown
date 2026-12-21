@@ -35,6 +35,84 @@ namespace Sillyeok
             return closest;
         }
 
+        // The four-client simulation never taps movement keys. Exercise
+        // actual solo bots, including their free steps and the return path.
+        IEnumerator CheckMovingSight()
+        {
+            var end=new WaitForEndOfFrame();
+            int samples=0,crowded=0,direct=0,deep=0,started=0,stayed=0,shots=0;
+            int first=0,crew=0,against=0,blocked=0,adjusted=0,proof=0;
+            float furthest=0;
+            me=2; local=null;
+            var routes=new NightRoutes(8524);
+            for(int run=0;run<24;run++) {
+                feedback=run%3;
+                nightMode=run%4!=0;
+                uint seed=(uint)(169+run*31);
+                var round=new PracticeRound(seed,me,nightMode?routes.Next():null,31,true,run%6);
+                game=round.State;
+                Go(Page.Game);
+                displayAt=Clock+600;
+                int guard=90000;
+                while(game.Phase!=Phase.Result && --guard>0) {
+                    StepPractice(round);
+                    if(!InFight || game.Latest==null || game.Picking) continue;
+                    var t=game.Turn;
+                    if(t.Step==TurnStep.Landing && t.At==game.Now) {
+                        foreach(var p in game.Players) {
+                            if(p.X==p.StartX && p.Y==p.StartY) stayed++;
+                            else started++;
+                            if(feedback>0) CheckThat(HomeTravel(p,HitBeat.Flight)==0 &&
+                                HomeTravel(p,TurnTable.Landing-1)==1,"regroup after contact");
+                        }
+                    }
+                    var beat=new HitBeat(game,game.Now);
+                    if(!beat.Damaging || !beat.Landed || beat.Motion>=4 || beat.Hit.Cause==Technique.Overtime) continue;
+                    var h=beat.Hit;
+                    visibleTurn=new TurnReadout(game,beat);
+                    StageCast(beat,game.Now,game.Between?200:game.TargetAt-game.PhaseTicks);
+                    var a=Body(h.From); var b=Body(h.To);
+                    var push=h.From==h.To?h.Partner>=0?(b.Chest-Body(h.Partner).Chest).normalized:
+                        new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
+                    if(OnNight && IsFareOrScratch(h)) push=Vector2.up;
+                    var aim=AimAt(beat,push);
+                    float old=BystanderMargin(beat,aim,out _);
+                    var point=StrikePoint(beat,push);
+                    if(Street) TumbleToys(beat,game.Now);
+                    if(beat.Age<1 && old<0) blocked++;
+                    float shift=Vector2.Distance(point,aim);
+                    if(shift>0) { adjusted++; furthest=Mathf.Max(shift,furthest); }
+                    float gap=BystanderMargin(beat,point,out bool friend);
+                    samples++;
+                    if(beat.Age<1) first++;
+                    if(beat.Age<1 && old< -15 && gap>=0 && proof<5) {
+                        yield return end;
+                        Shot("sight-clear"+proof++);
+                    }
+                    if(gap>=0) continue;
+                    crowded++;
+                    if(beat.Age<1) direct++;
+                    if(gap< -16) deep++;
+                    if(friend) crew++;
+                    if(h.To>=0) against++;
+                    if(shots<6 && (beat.Age<1 || gap< -5)) {
+                        yield return end;
+                        Shot("sight-moving"+shots++);
+                        Debug.Log("FESTIVAL_WALK_TRACE run="+run+" tick="+game.Now+" gap="+gap+
+                            " from="+h.From+" to="+h.To+" hero="+friend+" pose="+t.Step+
+                            " at="+beat.Age+" zone="+(Street?Trip.Goal.ToString():"boss")+" aim="+aim+" hit="+point+
+                            " target="+b.Chest+" size="+b.Size);
+                    }
+                }
+                CheckThat(guard>0,"solo campaign terminates");
+                if(run%3==0) yield return end;
+            }
+            CheckThat(samples>5000 && started>500 && stayed>250,"moving and standing solo coverage");
+            Debug.Log("FESTIVAL_WALK_STATS matches=24 samples="+samples+" first="+first+" crowded="+crowded+
+                " direct="+direct+" deep="+deep+" crew="+crew+" against="+against+
+                " steps="+started+" stayed="+stayed+" blocked="+blocked+" shifted="+adjusted+" furthest="+furthest);
+        }
+
         IEnumerator CheckSight()
         {
             var end=new WaitForEndOfFrame();
@@ -150,6 +228,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_LANES_OK spins="+spins+" waiting="+waiting+" entered="+entered+" shots="+wheel+"/"+swap+"/"+cars);
             CheckThat(spins>1000 && waiting>0 && entered>0 && plain==0 && handoff==0 && worst==0,
                 "quiet handoff and impact space");
+            yield return CheckMovingSight();
             Debug.Log("FESTIVAL_SIGHT_OK games=108 contacts="+frames+" covered="+old+" crew="+player+" streets="+onRoad+
                 " deep="+worst+" maps="+NightCatalog.Bits(stage)+" goals="+NightCatalog.Bits(goals)+" images="+images);
         }

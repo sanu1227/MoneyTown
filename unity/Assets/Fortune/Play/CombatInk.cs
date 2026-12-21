@@ -306,6 +306,7 @@ namespace Sillyeok
             y=Mathf.Clamp(y,shout?(boss?242:255):boss?195:214,679);
             int stamp=h.At*2+(beat.Recap?1:0);
             float radius=b.Size*.49f+(h.Delta==0?79:beat.Heavy?48:40);
+            if(OnNight && IsFareOrScratch(h)) radius+=28;
             bool fresh=stamp!=numberAt;
             if(fresh) {
                 numberAt=stamp;

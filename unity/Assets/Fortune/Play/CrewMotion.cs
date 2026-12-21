@@ -104,6 +104,46 @@ namespace Sillyeok
         static float BraceStep(int hero,int verb) =>
             (hero==0?17:hero==1?10:hero==2?14:9)+(verb==7?18:0);
 
+        // Feet stay planted through the last contact, even on a long dash.
+        // Farther actors leave first. A tiny correction is just a weight shift.
+        float HomeTravel(Fighter f,float elapsed)
+        {
+            if(feedback==0) return 1;
+            float dx=f.X-f.StartX,dy=f.Y-f.StartY;
+            float stride=Mathf.Sqrt(dx*dx+dy*dy);
+            float leave=HitBeat.Flight+.25f+.26f*f.Hero+1.35f*(1-Mathf.Clamp01(stride/191));
+            return Smooth((elapsed-leave)/(TurnTable.Landing-1-leave));
+        }
+
+        void HeadHome(ref Figure actor,Fighter person,float travel)
+        {
+            if(travel<=0 || travel>=1) return;
+            float dx=person.X-person.StartX,dy=person.Y-person.StartY;
+            float distance=Mathf.Sqrt(dx*dx+dy*dy);
+            if(distance<1) return;
+            int hero=person.Hero;
+            float weight=StyleAmount*Hop(travel);
+            if(distance<43) {
+                actor.Tilt=-Mathf.Sign(dx)*4*weight;
+                PlantFoot(ref actor,hero);
+                return;
+            }
+            bool dash=distance>192;
+            float hop=dash?Hop(travel<.5f?travel*2:travel*2-1):Hop(travel);
+            float side=dx<0?-1:1;
+            if(travel>.87f) {
+                // Return to the fighting stance before the card tray rises.
+                actor.Tilt=side*4*weight;
+                PlantFoot(ref actor,hero);
+                return;
+            }
+            actor.Pose=1;
+            if(Mathf.Abs(dx)>20) actor.Left=side<0;
+            float height=hero==0?8:hero==1?19:hero==2?13:10;
+            actor.Lift=hop*Mathf.Min(1,distance/120)*height*StyleAmount;
+            actor.Tilt=side*((hero==3?-11:-6)*weight+2*hop*StyleAmount);
+        }
+
         void RestingCrew(int myCard)
         {
             // Waiting for friends should feel alive without four portraits
@@ -134,7 +174,7 @@ namespace Sillyeok
 
         // Motion is measured from contact, excluding the hit pause. Each
         // performer has a different route back to rest. No clip owns the clock.
-        void StrikePose(ref Figure f,int hero,int verb,HitBeat beat,bool support)
+        void StrikePose(ref Figure f,int hero,int verb,HitBeat beat,bool support,float regret)
         {
             float side=f.Left?-1:1;
             float p=beat.FlightProgress,m=beat.Motion;
@@ -173,7 +213,7 @@ namespace Sillyeok
                 angle+=5*hit;
             } else f.Lift=0;
             f.Lift+=air*strength;
-            f.Tilt=side*angle*strength;
+            f.Tilt=side*(angle*strength+regret);
             PlantFoot(ref f,hero);
         }
     }

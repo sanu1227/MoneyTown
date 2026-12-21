@@ -6,6 +6,71 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        Rect comicSpace;
+
+        IEnumerator CheckCrewReactions()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,held=0,quiet=0,returns=0,alone=0;
+            nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
+            for(uint seed=1;seed<=12 && (seen!=7 || returns<8);seed++) {
+                Practice(seed);
+                displayAt=Clock+110;
+                int guard=16000;
+                while(game.Phase!=Phase.Result && --guard>0 && (seen!=7 || returns<8)) {
+                    StepPractice(local);
+                    if(!InFight || game.Picking || game.Latest==null) continue;
+                    var turn=game.Turn;
+                    var h=game.Latest;
+                    int age=game.Now-h.At;
+                    if(returns<8 && turn.Step==TurnStep.Landing && game.Now==turn.At+3) {
+                        yield return end;
+                        int still=0;
+                        for(int i=0;i<game.Count;i++) {
+                            var row=game.Players[i];
+                            if(row.StartX!=row.X || row.StartY!=row.Y || h.From==i || h.Partner==i || h.To==i) continue;
+                            var f=cast[i];
+                            CheckThat(f.Pose==0 && Mathf.Abs(f.Lift)<.1f && Mathf.Abs(f.Tilt)<.1f,
+                                "stationary bystander "+i+" pose="+f.Pose+" lift="+f.Lift);
+                            still++;
+                        }
+                        if(still>0 && returns++==0) Shot("regroup-still");
+                        alone+=still;
+                    }
+                    if(!h.Blunder || h.Partner>=0 || h.Order>0) continue;
+                    int type=(int)SlipType(h),flag=1<<type;
+                    if((seen&flag)!=0) continue;
+                    if(age==1 || age==2) {
+                        yield return end;
+                        CheckThat(comicSpace.width==0,"no premature reaction "+type);
+                        held++;
+                    }
+                    if(age!=8) continue;
+                    yield return end;
+                    if(comicSpace.width<=0) continue;
+                    var block=comicSpace;
+                    CheckThat(!block.Overlaps(numberRect) && block.xMin>=8 && block.yMin>=185 &&
+                        block.xMax<=1592 && block.yMax<=728,"reaction reads above turn rack");
+                    for(int i=0;i<game.Count;i++)
+                        CheckThat(!block.Overlaps(nameplates[i]) && !block.Overlaps(PlayerBounds(i)),
+                            "reaction misses names and faces "+i);
+                    Shot("oops"+type);
+                    for(int setting=0;setting<=1;setting++) {
+                        feedback=setting;
+                        yield return end;
+                        CheckThat(comicSpace.width==0 && game.Latest==h && visibleTurn.Hit(h.To),
+                            "reduced reaction keeps the original hit");
+                        quiet++;
+                    }
+                    feedback=2;
+                    seen|=flag;
+                }
+            }
+            CheckThat(seen==7 && quiet==6 && held>=6 && returns>=8 && alone>=8,
+                "three blunders "+seen+" still="+returns+" frames="+held);
+            Debug.Log("FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still="+alone+" turns="+returns+" held="+held);
+        }
+
         void CheckPoseMap()
         {
             int count=0;

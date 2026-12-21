@@ -191,6 +191,7 @@ namespace Sillyeok
             recordRect=default;
             if(!ShowingHistory) {
                 PlayerLabels(chainEnd>=0 || beat.Recap,tick);
+                DrawSlip(beat,wind);
                 HoldReturn(beat,wind);
             }
             if(TurnFight && !ShowingHistory) {
