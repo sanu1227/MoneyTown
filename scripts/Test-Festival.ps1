@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -1331,7 +1331,7 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
         $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'RivalClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
@@ -1366,6 +1366,11 @@ try {
             Write-Output $evidence.Line
         }
         if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
+        if ($Mode -eq 'ImpactClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_IMPACTCLIP_OK frames=$expected gear=6 defeats=2 finishes=3 synced=11 peak="
+            if (!$evidence) { throw 'Missing equipment, group clears or boss landings' }
+            Write-Output $evidence.Line
+        }
         if ($Mode -eq 'RivalClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_RIVALCLIP_OK frames=$expected materials=8 fare=1 synced=9 peak="
             if (!$evidence) { throw 'Missing rival hit audio or motion' }
