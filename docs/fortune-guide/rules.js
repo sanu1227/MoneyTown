@@ -435,11 +435,36 @@ function bonusPreview(index, anchor, change) {
   });
 }
 
-// The helper is 1P, the player who made the mistake is 2P.
-// The displayed accident amount is the change that actually landed.
-// These are the next hit's signed amounts before redirection and shields.
-// Before contact: 1P made the wasted heal and 2P is next in line.
-// Keep the effective charge separate from the requested increase.
+function dodgeAt(index) {
+  if (!Number.isInteger(index) || index<0 || index>=64) throw new RangeError('court item');
+  const {dodges:d,work}=turnTickets;
+  const ball=Math.floor(index/4), coat=index%4, thrower=work.group[ball], same=thrower===coat;
+  return {index,ball,coat,thrower,same,name:d.balls[ball],power:d.power[ball],shot:d.shots[coat],
+    aim:d.aim[coat], family:familyNames[ball], department:work.dept[coat]};
+}
+
+// The displayed value is the first contact's HP change. A completely wasted
+// heal and a blocked throw both count as zero. Neither repeats the raw amount.
+function dodgePreview(index,seats,pitcher,catcher,turn,change) {
+  const item=dodgeAt(index), d=turnTickets.dodges;
+  if (![seats,pitcher,catcher,turn,change].every(Number.isInteger) || seats<2 || seats>4 ||
+      pitcher<0 || catcher<0 || pitcher>=seats || catcher>=seats || pitcher===catcher ||
+      turn<1 || turn>12000 || Math.abs(change)>20*seats) throw new RangeError('court input');
+  const x=Math.min(d.limit,Math.abs(change));
+  const strength=[x+3,seats+2,Math.max(1,6-x),change>0?7:3,change<0?2*x:2,Math.max(2,2*x),
+    x%2?8:2,Math.min(8,turn+1),x===0?9:x,turn%2?3:7,x===1||x===6?10:1,
+    2*seats,Math.min(8,turn+x),x+seats,9-x,x>=3?7:4][item.ball];
+  const base=[-1,catcher,-1,pitcher][item.coat];
+  const copy=change<0?-strength:strength;
+  const hit=[-strength,strength,copy,copy][item.coat];
+  const outcomes=[[base,hit],[base<0?pitcher:-1,hit],[pitcher,-strength-1],[catcher,strength],[catcher,99],[pitcher,-99]];
+  const rows=(item.same?d.paired:d.loose).map((faces,i)=>{
+    const [target,amount]=outcomes[i];
+    return {target,amount,faces,name:d.faces[i],shield:i===3?2:i>=4?4:0,foeGuard:i===5};
+  });
+  return {item,x,strength,rows};
+}
+
 function charmAt(index) {
   const d = turnTickets.charms;
   if (!Number.isInteger(index) || index < 0 || index >= d.names.length*d.rings.length)
@@ -486,6 +511,8 @@ function charmPreview(index, won, seats, owner, turn, fee) {
   });
 }
 
+// Before contact: 1P made the wasted heal and 2P is next in line.
+// Keep the effective charge separate from the requested increase.
 function drinkAt(index) {
   if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('drink item');
   const d = turnTickets.drinks, flavor = Math.floor(index/4), cup = index%4;
@@ -522,6 +549,9 @@ function drinkPreview(index, seats, anchor, waste, energy) {
     ({name, target, amount, meter:Math.max(0, Math.min(cap,after)), faces:d.weights[i]}));
 }
 
+// The helper is 1P, the player who made the mistake is 2P.
+// The displayed accident amount is the change that actually landed.
+// These are the next hit's signed amounts before redirection and shields.
 function rescueAt(index) {
   if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('rescue item');
   const data = turnTickets.rescue;

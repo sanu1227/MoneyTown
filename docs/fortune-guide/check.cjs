@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'signs', 'tickets', 'rules'].map(f
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, rivalSigns, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, charmAt, charmPreview
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, dodgeAt, dodgePreview, charmAt, charmPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, rivalSigns, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, charmAt, charmPreview})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, dodgeAt, dodgePreview, charmAt, charmPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -644,6 +644,47 @@ assert.throws(()=>gearRoll(64));
 assert.throws(()=>gearRoll(0,1,0));
 assert.throws(()=>clothesOutlook(examples[0],4));
 console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+rollFaces+' faces.');
+
+// node docs/fortune-guide/check.cjs --unity-dodges
+{
+  const oracle=process.argv.includes('--unity-dodges') ?
+    require('node:child_process').execFileSync('dotnet',['run','--project',
+      join(__dirname,'../../tests/fortune-night/NightChecks.csproj'),'-c','Release','--','--dodge-guide'],
+      {encoding:'utf8',windowsHide:true,maxBuffer:8*1024*1024}).split(/\r?\n/).filter(line=>/^\d+,/.test(line)) : null;
+  const d=turnTickets.dodges;
+  assert.equal(d.loose.join(','),'6000000,3000000,900000,99998,1,1');
+  assert.equal(d.paired.join(','),'8000000,1000000,900000,99998,1,1');
+  distinct(d.balls,16); distinct(d.shots,4);
+  let tests=0, same=0;
+  for(let id=0;id<64;id++) {
+    const item=dodgeAt(id);
+    assert.equal(item.ball,id>>2);
+    assert.equal(item.coat,id%4);
+    if(item.same) same++;
+    for(let seats=2;seats<=4;seats++) for(const turn of [1,2,3,6,7,8,19,20])
+    for(const change of [1-20*seats,-8,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,8,20*seats-1]) {
+      const first=(change+20*seats+turn)%seats,second=(first+1+id%(seats-1))%seats;
+      const {x,strength,rows}=dodgePreview(id,seats,first,second,turn,change);
+      assert.equal(x,Math.min(6,Math.abs(change)));
+      assert.equal(rows.length,6);
+      assert.equal(rows.reduce((sum,row)=>sum+row.faces,0),10000000);
+      assert.equal(rows[0].faces,item.same?8000000:6000000);
+      assert.notEqual(rows[0].target<0,rows[1].target<0);
+      assert.equal(rows[0].amount,rows[1].amount);
+      assert.equal(rows[4].target,second);
+      assert(rows[5].foeGuard && rows[5].target===first);
+      const values=[id,seats,turn,change,strength,+item.same,...rows.flatMap(r=>[r.target,r.amount,r.shield])];
+      if(oracle) assert.equal(values.join(','),oracle[tests]);
+      tests++;
+    }
+  }
+  assert.equal(same,16);
+  if(oracle) assert.equal(tests,oracle.length);
+  for(const i of [-1,64,.5]) assert.throws(()=>dodgeAt(i),/court item/);
+  for(const args of [[1,0,1,1,2],[2,0,0,1,1],[3,3,0,1,1],[2,0,1,1,41],[2,1,0,0,0],[2,1,0,2,NaN]])
+    assert.throws(()=>dodgePreview(0,...args),/court input/);
+  console.log('Dodgeball · 16 skills × 4 jerseys, '+(tests*6)+' outcomes'+(oracle?' matched NightDodge.Throw':''));
+}
 
 // node docs/fortune-guide/check.cjs --unity-charms
 {

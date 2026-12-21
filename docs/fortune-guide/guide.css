@@ -948,6 +948,38 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   background: var(--ink); color: var(--lemon); margin: 0 6px 0 0; border-radius: 4px; }
 .outfit b { font-size: 22px; margin: 1px 0; }
 .outfit small { color: var(--blue); font-size: 15px; }
+.court-tile strong, #court-pair { display: flex; align-items: center; gap: 9px; }
+.dodge-seal { width: 56px; height: 46px; flex: none; }
+.court-tile strong span { color: #683951; font-size: 14px; }
+.court-tile strong b { color: var(--ink); display: block; font-size: 20px; }
+.court-tile small { min-height: 2.6em; }
+#court-pair small { color: var(--milk); display: block; font-size: 15px; }
+#court-pair strong { color: #78f8e6; margin-left: auto; font-size: 18px; }
+.court-sheet .court-compare { display: flex; gap: 7px; flex-wrap: wrap; }
+.court-compare button { padding: 4px 10px; flex: auto; min-height: 38px; font-size: 15px; }
+.court-sheet #court-rule { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0; padding: 7px 10px; }
+.court-sheet #court-rule b { font-size: 18px; }
+#station-court { width: 100%; margin-top: 8px; padding: 5px 10px; min-height: 38px; font-size: 15px; }
+@media (max-width: 850px) {
+  .court-tile strong { display: grid; gap: 0; }
+  .court-tile strong b { font-size: 17px; }
+  #court-pair { flex-wrap: wrap; gap: 2px 8px; }
+  #court-pair strong { font-size: 15px; }
+}
+@media (max-width: 540px) {
+  .court-tile { padding: 7px; gap: 5px; font-size: 14px; }
+  #court-pair .dodge-seal { width: 42px; height: 40px; }
+  #court-pair small { font-size: 13px; }
+  .court-compare button { font-size: 14px; padding-inline: 4px; }
+}
+@media (max-width: 440px) {
+  .court-sheet .key-controls label:nth-child(-n+2) {
+    grid-column: 1/-1;
+    grid-template-columns: 35% minmax(0,1fr);
+    align-items: center;
+    font-size: 14px;
+  }
+}
 .charm-rack { grid-template-columns: repeat(5,minmax(0,1fr)); }
 .charm-tile strong, #key-ticket { display: flex; align-items: center; gap: 8px; }
 .charm-tile strong svg, #key-ticket svg { flex-shrink: 0; width: 45px; height: 45px; }

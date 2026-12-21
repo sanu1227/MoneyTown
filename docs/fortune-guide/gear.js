@@ -81,6 +81,151 @@ function routeKeyring() {
   return mapZones.indexOf(nights[night][Math.max(0,stop-1)]);
 }
 
+function courtBall(id) {
+  const {ball,coat}=dodgeAt(id);
+  const colors=['#ff374f','#fe88c4','#b3d3f1','#7edd78','#ff4e6f','#adebff','#ffe656','#ff9713',
+    '#ffc51d','#b582fe','#fff1e4','#98e7a3','#e9ffff','#8cbfff','#fff1c2','#ffddb6'];
+  const disk=(x,y,r,c,edge=0)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke-width="${edge}"/>`;
+  const path=(d,c,w=0)=>`<path d="${d}" fill="${c}" stroke-width="${w}"/>`;
+  const ink='#17162f',milk='#fff9e7';
+  const face=(x,y,r,c)=>disk(x,y,r,c,2.2)+disk(x-r*.36,y-1,2,ink)+disk(x+r*.36,y-1,2,ink);
+  const star='M46 14 51 24 62 26 54 34 56 46 46 41 36 46 38 34 30 26 41 24Z';
+  const tail=[
+    path('M3 32 28 21 11 14 34 14 34 50 11 50 24 40Z','#ff3853',2),
+    disk(16,32,12,'#6eface',2)+path('M8 32h16m-8-8v16','none',3),
+    path('M1 32 11 29 15 15 18 28 30 32 18 36 15 49 11 35Z','#ffd637',2),
+    path('M1 32 22 13 22 21 35 21 35 44 22 44 22 51Z','#fea82e',2)
+  ][coat];
+  const art=[
+    ()=>path(star,'#ffe746',2)+path('M53 10 59 4 63 9 70 6','none',3),
+    ()=>face(46,31,18,colors[1])+disk(46,40,7,'#ffbe1b',2)+disk(46,40,3,ink),
+    ()=>disk(46,32,17,'#1275d9',3)+path(star,milk),
+    ()=>disk(46,32,18,'#fa3963',3)+[0,1,2,3,4,5].map(i=>disk(46+11*Math.cos(i*1.047),32+11*Math.sin(i*1.047),2,ink)).join(''),
+    ()=>path('M37 48h20V31H37Z',milk,3)+[37,46,55].map(x=>disk(x,27,8,'#ff7a8d',2)).join('')+disk(34,34,6,'#ff5a68',2),
+    ()=>face(36,24,15,'#8be8ff')+face(55,37,15,'#ff86b8'),
+    ()=>path('M42 14 56 14 48 29 59 29 38 51 44 35 31 35Z',ink),
+    ()=>disk(46,32,18,milk,3)+path('M46 19V32L55 39','none',3)+disk(46,32,3,'red'),
+    ()=>disk(46,32,18,'#ff9227',2)+path(star,'#ffe650',2),
+    ()=>path('M29 25H63 M29 39H63 M46 12V51 M37 16V47 M55 16V47 M26 32H66','none',2)+disk(41,29,4,'white'),
+    ()=>path('M31 17H61V47H31Z',milk,2.8)+disk(46,32,5,'#ea2657')+disk(36,22,2.5,ink)+disk(56,42,2.5,ink),
+    ()=>face(46,22,10,'#ffe34b')+face(37,37,10,'#ff8bb9')+face(55,37,10,'#90e7ff'),
+    ()=>face(46,30,18,colors[12])+path('M44 33 57 36 44 40Z','#ff703e')+path('M36 42Q45 49 56 42','none',2),
+    ()=>path('M37 15 54 15 64 32 54 49 37 49 27 32Z','#a3ceff',3)+disk(46,32,10,ink),
+    ()=>path('M42 24 48 10Q63 15 66 24Z','#f04a4f')+path('M42 24 56 51Q42 58 36 51Z','#2670d1')+disk(42,24,6,milk,2),
+    ()=>face(46,37,16,colors[15])+path('M31 17 40 24 M40 13 44 22 M56 15 49 23 M62 22 55 26','none',2)
+  ][ball]();
+  return `<svg class="dodge-seal" viewBox="0 0 78 64" aria-hidden="true" stroke="${ink}" stroke-linejoin="round" stroke-linecap="round">
+    ${tail}${disk(46,32,25,colors[ball],3)}${art}${disk(31,15,3.3,'#fff')}</svg>`;
+}
+
+function courtIndex(matches,family) {
+  const {work,dodges}=turnTickets;
+  let count=0;
+  const groups=familyNames.map((f,i)=>{
+    if(family && family!==f) return '';
+    const skills=catalog.filter(p=>p.type==='스킬' && p.family===f).map(p=>p.name);
+    const buttons=work.dept.map((name,coat)=>{
+      const k=dodgeAt(i*4+coat);
+      const shirts=catalog.filter(p=>p.type==='작업복' && work.group[familyNames.indexOf(p.family)]===coat);
+      if(!matches(f,k.name,k.power,k.shot,k.aim,name,work.dept[k.thrower],skills.join(' '),
+          shirts.map(p=>p.name).join(' '),dodges.faces.join(' '),k.same?'같은 부서 80%':'다른 부서 60%')) return '';
+      count++;
+      return `<button class="outfit court-tile" data-court="${k.index}">
+        <strong>${courtBall(k.index)}<span>${name} 작업복<b>${k.shot}</b></span></strong>
+        <small>${k.aim}</small><span>${k.same?'같은 부서 · 80%':'다른 부서 · 60%'}</span></button>`;
+    }).join('');
+    return buttons?`<section class="family"><h2>${dodges.balls[i]} <small>스킬 2 · ${f}　 /　위력 ${dodges.power[i]}</small></h2>
+      <div class="outfits">${buttons}</div></section>`:'';
+  }).join('');
+  $('found').textContent=count+'개';
+  $('index-hint').textContent='두 사람을 한 조로 묶어 봐. 공은 던진 사람의 스킬 2, 구질은 받은 사람의 작업복이 정해. 숫자는 피구에서 받아칠 확률이야.';
+  $('results').innerHTML=groups||'<p class="empty">맞는 공이 없어. 스킬이나 작업복 이름으로 찾아봐.</p>';
+}
+
+function myCourt() {
+  const {parts}=describe(current), ball=familyNames.indexOf(parts[3].family);
+  return dodgeAt(ball*4+turnTickets.work.group[familyNames.indexOf(parts[8].family)]);
+}
+
+function showCourt(item) {
+  const {work,dodges:d}=turnTickets;
+  const options=(values,choice,min=0)=>values.map((v,i)=>
+    `<option value="${i+min}"${i+min===choice?' selected':''}>${v}</option>`).join('');
+  openInfo('야간 피구',`
+    <div class="gear-line" id="court-pair"></div>
+    <div class="boot-controls drink-controls key-controls">
+      <label>던진 쪽 스킬 2<select id="court-ball">${options(d.balls.map((name,i)=>familyNames[i]+' · '+name),item.ball)}</select></label>
+      <label>받은 쪽 작업복<select id="court-coat">${options(work.dept.map((name,i)=>name+' · '+d.shots[i]),item.coat)}</select></label>
+      <label>현재 턴<select id="court-turn">${options(Array.from({length:20},(_,i)=>(i+1)+'턴'),1,1)}</select></label>
+      <label>팀 인원<select id="court-size">${options(['2인','3인','4인'],4,2)}</select></label>
+      <label>던진 사람<select id="court-pitch"></select></label>
+      <label>받은 사람<select id="court-catch"></select></label>
+    </div>
+    <div class="key-limit">
+      <label for="court-delta">첫 타 체력 변화　<output id="court-value" for="court-delta">−4</output></label>
+      <input id="court-delta" type="range" min="-79" max="79" value="-4" step="1">
+      <button id="court-zero" class="outline">첫 타가 막히면</button>
+    </div>
+    <div class="court-compare">
+      <button id="court-gear" class="outline">내 장비로 예시 만들기</button>
+      <button id="court-opposite" class="outline"></button>
+    </div>
+    <p class="boot-rule" id="court-rule"></p>
+    <div id="court-odds" aria-live="polite"></div>
+    <p class="hint">공을 받은 뒤의 확률이야. 공격이 막히거나 회복이 넘쳐 체력이 그대로면 X는 0, 복사할 효과는 회복이 돼. 다른 부서를 만나면 받아치기가 20%p 줄고 벽에 튕길 확률이 그만큼 늘어.</p>
+    <p class="hint">실제 전투에선 서로 다른 두 직원이 필요해. 내 장비 예시에서는 친구가 내 작업복과 같은 부서라고 가정해. 표적과 수치는 가로채기·방어·체력 상한을 적용하기 전이야.</p>
+    <p class="hint">3·4구간 일반전에서 한 번씩. 금박이 없는 보통 턴에 특별 효과가 붙지 않은 첫 타를 친구가 받고 전투가 계속돼야 해. 이어질 공격이 있으면 다음 기회를 기다려. 게임에서는 F2 → Z로 72편을 볼 수 있어.</p>`,'large drink-sheet key-sheet court-sheet');
+  const ball=$('court-ball'), coat=$('court-coat'), size=$('court-size'), turn=$('court-turn');
+  const first=$('court-pitch'), next=$('court-catch'), value=$('court-delta');
+  function paint() {
+    const change=Number(value.value);
+    const r=dodgePreview(Number(ball.value)*4+Number(coat.value),Number(size.value),
+      Number(first.value),Number(next.value),Number(turn.value),change);
+    const same=r.item.same;
+    $('court-pair').innerHTML=courtBall(r.item.index)+
+      `<span>${r.item.name} × ${r.item.shot}<small>${work.dept[r.item.thrower]} → ${r.item.department}　·　${same?'같은 부서':'다른 부서'}</small></span>
+        <strong>받아치기 ${r.rows[0].faces/100000}%</strong>`;
+    $('court-value').value=(change>0?'+':'')+change;
+    $('court-opposite').textContent=same?'다른 부서와 비교':'같은 부서와 비교';
+    $('court-rule').innerHTML=`<b>위력 ${r.strength}</b><span>X = ${r.x} (최대 6)</span>
+      <span>${r.item.power}</span><span>${r.item.aim}</span>`;
+    $('court-odds').innerHTML=r.rows.map((row,i)=>{
+      const good=(row.target<0)===(row.amount<0);
+      const who=row.target<0?'적':(row.target+1)+'P';
+      const info=row.shield?((row.foeGuard?'적':'아군 전원')+' 방어막 +'+row.shield):i===0?r.item.shot:d.rules[i];
+      return `<div class="bill-row drink-row key-row ${good?'boon':'blunder'}">
+        <span>${row.name}</span><b>${who} ${row.amount>0?'회복':'피해'} ${Math.abs(row.amount)}</b>
+        <small class="cup-meter">${info}</small><span>${row.faces/100000}%</span></div>`;
+    }).join('');
+  }
+  const who=i=>(i+1)+'P · '+workers[i][0];
+  function receivers() {
+    const n=Number(size.value), giver=Number(first.value), last=Number(next.value);
+    const selected=last<n && last!==giver?last:(giver+1)%n;
+    next.innerHTML=Array.from({length:n},(_,i)=>i===giver?'':options([who(i)],selected,i)).join('');
+    paint();
+  }
+  function resize() {
+    const n=Number(size.value);
+    first.innerHTML=options(Array.from({length:n},(_,i)=>who(i)),Math.min(n-1,Number(first.value)));
+    value.min=1-20*n; value.max=20*n-1;
+    receivers();
+  }
+  size.onchange=resize;
+  first.onchange=receivers;
+  ball.onchange=coat.onchange=next.onchange=turn.onchange=value.oninput=paint;
+  $('court-gear').onclick=()=>{ const k=myCourt(); ball.value=k.ball; coat.value=k.coat; paint(); };
+  let other=item.same?(item.coat+1)%4:item.coat;
+  $('court-opposite').onclick=()=>{
+    const k=dodgeAt(4*Number(ball.value)+Number(coat.value));
+    if(!k.same) other=k.coat;
+    coat.value=k.same?(k.coat===other?(other+1)%4:other):k.thrower;
+    paint();
+  };
+  $('court-zero').onclick=()=>{ value.value=0; paint(); };
+  resize();
+}
+
 function charmIndex(matches, family) {
   const d=turnTickets.charms;
   let found=0;

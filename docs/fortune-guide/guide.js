@@ -154,6 +154,11 @@ function showPart(i) {
     note += `<h3>리필 사고 · ${cup.name}</h3>
       <button class="outline" data-drink="${cup.index}">${cup.container} · 리필 미리 보기</button>`;
   }
+  if (i===3 || i===8) {
+    const k=myCourt();
+    note+=`<h3>야간 피구 · ${i===3?'던질 때':'받을 때'}</h3>
+      <button class="outline" data-court="${k.index}">${k.name} × ${k.shot} · 두 사람의 조합 보기</button>`;
+  }
   if (i === 4) {
     const k=charmAt(16*routeKeyring()+describe(current).clasp);
     note+=`<h3>보스 키링 · 첫 특성</h3>
@@ -443,6 +448,7 @@ function filterList() {
   if (mode === 'tape') return tapeIndex(matches, family);
   if (mode === 'mix') return gearIndex(matches, family);
   if (mode === 'bonus') return billIndex(matches, family);
+  if (mode === 'dodge') return courtIndex(matches, family);
   if (mode === 'keyring') return charmIndex(matches, family);
   if (mode === 'drink') return drinkIndex(matches, family);
   if (mode === 'rescue') return rescueIndex(matches, family);
@@ -939,7 +945,9 @@ function showFight(announce = false) {
           <span>1 / 3</span>${icon('next')}</button>`}</div>
       <p id="skill-rule">${rule}</p>
       <div class="errand"><b>${errand}</b><p>${errandNote}</p></div>
-      ${boss ? '<button class="outline" id="station-charm"></button>':''}</div>`;
+      ${boss ? '<button class="outline" id="station-charm"></button>':
+        stop===2 || stop===3?'<button class="outline" id="station-court">야간 피구 · 받아칠 확률 보기　›</button>':''}</div>`;
+  if ($('station-court')) $('station-court').onclick=()=>showCourt(myCourt());
   if (boss) {
     const k=charmAt(16*routeKeyring()+describe(current).clasp);
     $('station-charm').textContent=(stop?'착용 키링':'다음 구간 키링')+' · '+k.name+' × '+k.family+'  ›';
@@ -1246,6 +1254,8 @@ function init() {
     if (pin) showHabit(Number(pin.dataset.pin), pin.dataset.mine === 'true');
     const tape = e.target.closest('[data-tape]');
     if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
+    const court=e.target.closest('[data-court]');
+    if (court) { showCourt(dodgeAt(Number(court.dataset.court))); return; }
     const keyring=e.target.closest('[data-keyring]');
     if (keyring) { showKeyring(charmAt(Number(keyring.dataset.keyring))); return; }
     const cup = e.target.closest('[data-drink]');

@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.54.0
+# 실력겜 · Windows 개발판 0.55.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
 
@@ -13,6 +13,10 @@
 ## 보스 체력이 4인데 왜 질 확률이 50%야?
 
 [전투 시간이 다 되면](fortune-turns.md#승리-50-패배-50) 마지막 연쇄가 끝나고 살아남은 두 편이 동전을 던진다. 왼쪽 아래에 10초 전부터 경고가 뜬다. 검은 표로 확정된 경기에는 동전이 없다.
+
+## 날 회복해 준 친구한테 운석을 보냈어
+
+**F2 → Z**에서 [야간 피구 72편](fortune-expedition.md#야간-피구)을 본다. **F2 → /**에서 **#925**를 찾으면 시후가 건우를 회복시킨 직후 운석이 떨어진다. **#924**는 그 반대다. 공을 받은 뒤 각각 천만 분의 1이다. 3·4구간 일반전에서 **F8**을 누르면 실제 두 사람의 조합과 결과를 본다.
 
 ## 체력이 꽉 찼는데 왜 또 맞아?
 
@@ -66,7 +70,7 @@
 
 ## 다 같이 한 장씩
 
-**첫 화면 F2**로 [사건과 장치 853편](fortune-turns.md)을 골라 한 턴만 해 볼 수 있다. 예를 들어 **005 체력 압류**는 체력 1로 살아남아야 하고, **009 몸값 교환**은 우리 팀과 나와 있는 적의 남은 체력 비율이 바뀐다. 시연은 실제로 그 표가 나왔던 한 턴을 다시 플레이한다.
+**첫 화면 F2**로 [사건과 장치 925편](fortune-turns.md)을 골라 한 턴만 해 볼 수 있다. 예를 들어 **005 체력 압류**는 체력 1로 살아남아야 하고, **009 몸값 교환**은 우리 팀과 나와 있는 적의 남은 체력 비율이 바뀐다. 시연은 실제로 그 표가 나왔던 한 턴을 다시 플레이한다.
 
 첫 화면에서 **F2 → R**로 한 편을 뽑으면 게임을 끌 때까지 이미 연 장면을 기억한다. 끝나면 **N**으로 남은 장면을 뽑고 **Esc**로 그 장면이 들어 있는 목록에 돌아간다. 전체를 다 열면 다시 섞는다.
 
@@ -627,7 +631,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.54.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.55.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
@@ -642,7 +646,7 @@ dotnet run -c Release --project tests/fortune-night -- --verify-survey
 .\scripts\Test-Festival.ps1 -Mode Drinks
 node docs/fortune-guide/check.cjs --unity-drinks
 
-# 동시 선택, 장치 양면, 시연 853편, 블랙박스, 결산 추첨표와 키 변경
+# 동시 선택, 장치 양면, 시연 925편, 블랙박스, 결산 추첨표와 키 변경
 .\scripts\Test-Festival.ps1 -Mode Turns -Width 1280 -Height 720
 # 손패와 공개된 결과를 비교한다.
 .\scripts\Test-Festival.ps1 -Mode Hands -Width 1120 -Height 630
@@ -694,6 +698,12 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
+
+### 야간 피구와 시연 검색 · 0.55.0
+
+- `dotnet run -c Release --project tests/fortune-night -- --dodges 12000`으로 부서별 천만 칸과 2·3·4인 원정에서의 실제 발동과 복귀를 검사한다. `--dodge-cast`로 72편을 다시 찾는다.
+- `node docs/fortune-guide/check.cjs --unity-dodges`로 도감 계산 156,672건을 Unity 전투 코드와 대조한다.
+- Windows 검사판에서 `-Mode Dodges`는 64조합의 공 그림과 네 크기, 시연 72편의 전후와 기록·효과음 6종을 확인한다. `-Mode Pictures`는 당시 체력과 피구 기록, `-Mode Search`는 925편의 포스터, 초성과 번호 검색, 시청 후 복귀를 검사한다.
 
 ### 끝장 추첨 · 0.54.0
 
