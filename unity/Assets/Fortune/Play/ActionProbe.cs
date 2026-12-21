@@ -998,6 +998,7 @@ namespace Sillyeok
             yield return CheckCrewReactions();
             yield return CheckFinalPrint();
             cueCounts=null;
+            yield return CheckMeters();
             yield return CheckTurnLesson();
             CheckArenaClicks();
             yield return CheckSoloMenu();

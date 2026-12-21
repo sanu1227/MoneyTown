@@ -128,6 +128,7 @@ namespace Sillyeok
             string note=h.Order>0?(h.Order+1)+"연쇄":"";
             if(item>=0 && h.Order>0 && warning==null) note+="  ·  "+ItemKind(item);
             if(warning!=null && action!="적 회복!") note+=(note==""?"":"   ")+warning+"!";
+            if(h.Aid>0) note=(warning!=null?warning+"  ":h.Order>0?(h.Order+1)+"연쇄  ":"")+"선회복 +"+h.Aid;
             int tone=ResultInk(h);
             float pop=feedback==2?Hop((beat.Age-HitBeat.Flight)/6f):0;
             ui.Badge(350,88,834,62,Ink,11);

@@ -180,8 +180,19 @@ namespace Sillyeok
         // A single push and a small reverse impulse instead of a continuous
         // vibration. The offset is evaluated from presentation time, never dt.
         public float Kick => Shock*(1-1.38f*Ease(ContactAge/1.32f)+.52f*Ease((ContactAge-1.32f)/1.58f));
-        public float BarTrail => !Damaging || Age<0?0:1-Ease((Motion-1.5f)/6);
-        public float HealingTrail => !Landed || Hit.Delta<=0?0:1-Ease((Age-2)/6);
+        public float BarTrail => Damaging?MeterTrail(-1):0;
+        public float HealingTrail => Hit!=null && Hit.Delta>0?MeterTrail(1):0;
+
+        // A hit can spend prepaid aid or change the armband bonus at the
+        // same time. Advance the bar by the net change on the public frame.
+        public int MeterChange(Frame frame,bool enemy)
+        {
+            if(!Caption) return 0;
+            return enemy?(Hit.To<0?Hit.Delta:0):TeamDelta(frame,Hit);
+        }
+
+        public float MeterTrail(int delta) => !Landed || delta==0?0:
+            delta<0?1-Ease((Motion-1.5f)/6):1-Ease((Age-2)/6);
         public bool Receipt => Landed && Age<14 && Hit.Delta!=0;
         public bool Burst => Landed && Damaging && Heavy && (Finisher || Hit.Double || Hit.Order>=2 || Hit.Partner>=0);
         static float Ease(float t)

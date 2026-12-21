@@ -260,7 +260,7 @@ namespace Sillyeok
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,4,Milk);
             NightBar(13,812,338,42,false,beat);
-            ui.Words("합동기",26,855,82,38,19,Aqua,Left);
+            TeamMeter(beat);
             bool totals=t.Picking && t.Number>1 && !reviewing && showHands && !revealHands;
             // An interrupted turn can mix receipts and equipment. Label only
             // a complete row so a hand is never presented as a past result.
@@ -277,10 +277,6 @@ namespace Sillyeok
 #endif
             }
             else ui.Words(beat.Charge+" / "+s.Capacity,248,853,94,40,21,beat.Charge==s.Capacity?Sun:Slate);
-            for(int i=0;i<s.Capacity;i++) {
-                float step=132f/s.Capacity;
-                ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
-            }
             hoveredHand=-1;
             for(int i=0;i<s.Count;i++) TurnFriend(beat,readout,i);
             if(expedition && t.Picking) HandPopup(beat,revealHands);

@@ -191,10 +191,43 @@ static class FortuneChecks
         Console.WriteLine("Short recoil checks | "+cases+" samples");
     }
 
+    static void CheckMeterTiming()
+    {
+        int samples=0,kinds=0;
+        foreach(uint seed in new uint[]{1,3,5}) {
+            var p=new PracticeRound(seed,0,new NightRoutes(seed+2217).Next(),31,true,(int)(seed%6));
+            var s=p.State;
+            int limit=50000;
+            while(s.Phase!=Phase.Result && --limit>0) {
+                if(s.Picking) p.Stamp(s.Turn.Id,5+s.Turn.Number%4);
+                int team=s.Team,foe=s.Enemy;
+                p.Tick();
+                var h=s.Latest;
+                if(h==null || h.At!=s.Now || s.Phase!=Phase.Fight || s.Between) continue;
+                var flight=new HitBeat(s,s.Now+1);
+                var hit=new HitBeat(s,s.Now+2);
+                int net=s.Team-team;
+                Must(flight.Team==team && flight.MeterChange(s,false)==0 && flight.MeterChange(s,true)==0 &&
+                    flight.MeterTrail(net)==0,"meter only moves on contact");
+                Must(hit.Team==s.Team && hit.MeterChange(s,false)==net && hit.MeterTrail(net)==(net==0?0:1),
+                    "team bar includes advance recovery and band");
+                if(s.Night.Boss)
+                    Must(flight.Enemy==foe && hit.Enemy==s.Enemy && hit.MeterChange(s,true)==s.Enemy-foe,"boss bar");
+                samples++;
+                if(net!=(h.To<0?0:h.Delta))
+                    kinds|=1<<(h.Aid>0?net==0?0:net<0?1:2:net<0?3:4);
+            }
+            Must(limit>0,"meter run complete");
+        }
+        Must(kinds==31,"advance recovery, cancellation and both armband results");
+        Console.WriteLine("Health trail | "+samples+" impacts, all 5 combined effects");
+    }
+
     static void HitTiming()
     {
         RoomImpactTiming();
         RecoilTiming();
+        CheckMeterTiming();
         var s=new Match(9,0,1,2,3).State;
         s.Phase=Phase.Fight;
         s.Team=78;

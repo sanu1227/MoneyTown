@@ -83,21 +83,42 @@ namespace Sillyeok
             float fill=value;
             if(change!=0 && feedback>0) fill-=change*(1-Smooth((Present-game.Turn.At-2)/14));
             float step=(w-29)/max;
-            bool changes=beat.Hit!=null && (beat.Hit.To<0)==enemy && beat.Landed;
-            ui.Badge(x,y,w,h,Milk,14);
+            int delta=beat.MeterChange(game,enemy);
+            float trail=beat.MeterTrail(delta);
+            bool danger=!enemy && value>0 && value*4<=max;
+            ui.Badge(x,y,w,h,danger?Sun:Milk,14);
             ui.Box(x+12,y+8,w-24,h-16,Ink,9);
-            if(changes && beat.BarTrail>0)
-                ui.Box(x+14,y+9,step*Mathf.Min(max,value-beat.Hit.Delta*beat.BarTrail),h-18,0xff914b,6);
+            if(delta<0 && trail>0)
+                ui.Box(x+14,y+9,step*Mathf.Min(max,value-delta*trail),h-18,0xff914b,6);
             if(change!=0 && feedback>0 && fill!=value)
                 ui.Box(x+14,y+9,step*Mathf.Max(value,value-change),h-18,change>0?Mint:Coral,6);
             if(fill>0) {
                 ui.Box(x+14,y+9,step*fill,h-18,enemy?Chili:0x08baab,6);
                 ui.Box(x+15,y+10,step*fill,5,White,4,.44f);
             }
-            if(changes && feedback>0 && beat.HealingTrail>0)
-                ui.Box(x+14+step*(value-beat.Hit.Delta),y+9,step*beat.Hit.Delta,h-18,0xbaff60,6,beat.HealingTrail);
-            string label=enemy?NameOf(-1):value>0 && value*4<=max?"팀 위기!":"팀 체력";
-            ui.Words(label+"    "+value+" / "+max,x+21,y,w-42,h-2,enemy?26:21,White,TextAnchor.MiddleCenter,2);
+            if(delta>0 && feedback>0 && trail>0) {
+                float gain=step*Mathf.Min(value,delta);
+                ui.Box(x+14+step*value-gain,y+9,gain,h-18,0xbaff60,Mathf.Min(6,gain*.4f),trail);
+            }
+            bool combined=!enemy && beat.Caption && delta!=(beat.Hit.To<0?0:beat.Hit.Delta);
+            if(combined) {
+                // The strike still says e.g. -4 and the source says +3.
+                // Put the actual -1 next to team health, even with motion off.
+                ui.Box(x+w-75,y+7,56,h-14,Ink,6);
+                ui.Words(Plus(delta),x+w-72,y+3,50,h-7,22,delta==0?Milk:delta>0?Mint:Coral);
+            } else if(feedback>0 && trail>0) MeterMark(x+w-43,y,h,beat,delta,trail);
+#if FESTIVAL_PROBE
+            if(enemy) shownFoeDelta=delta;
+            else {
+                shownTeamDelta=delta; dangerVisible=danger;
+                netCaption=combined?ui.LastDropText:null;
+            }
+#endif
+            string label=enemy?NameOf(-1):danger?"팀 위기!":"팀 체력";
+            ui.Words(label+"    "+value+" / "+max,x+78,y,w-156,h-2,enemy?26:21,danger?Sun:White,TextAnchor.MiddleCenter,2);
+#if FESTIVAL_PROBE
+            if(!enemy) healthCaption=ui.LastDropText;
+#endif
         }
 
         void NightFriend(HitBeat beat,int i)
