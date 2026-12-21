@@ -37,7 +37,7 @@ namespace Sillyeok
         {
             var n=Trip;
             float step=n.Round*.5f;
-            if(feedback!=0) {
+            if(CameraMoves) {
                 if(entering && n.Round!=0) step-=.28f*(1-Smooth(game.Age/16f));
                 if(Replay && game.Enemy==0 && n.Round!=2) step+=.22f*Smooth((game.Age-12)/16f);
             }

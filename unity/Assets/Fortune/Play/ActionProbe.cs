@@ -6,6 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        Vector2 backdropShift,actorShift;
         bool watchQuick;
         int quickFaces;
         void CheckQuickFaces()
@@ -259,6 +260,7 @@ namespace Sillyeok
             CheckThat(InFight && game.Picking && !Trip.IsRehearsal,"regular night first turn");
             int tick=game.Now,turn=game.Turn.Id;
             int shifts=Notes.Shifts,original=feedback;
+            bool priorCamera=fixedCamera;
             var sessionBefore=game;
             Select("pause"); yield return end;
             CheckThat(CanRetire && !leavingRun && options[focus].Id=="pause","come back first");
@@ -272,7 +274,22 @@ namespace Sillyeok
                 Shot("settings-"+level);
             }
             Activate("feedback"); yield return end;
-            CheckThat(feedback==0,"keyboard effects");
+            CheckThat(feedback==0 && !CameraMoves,"keyboard effects");
+            // F1: keep movement disabled while restoring full contact visuals.
+            var lockButton=options.Find(c=>c.Id=="camFixed");
+            CheckThat(ClickOption(lockButton.Bounds.center),"fixed camera target");
+            fixedCamera=false;
+            ReadCamera();
+            Activate("feedback"); yield return end;
+            CheckThat(fixedCamera && !CameraMoves && feedback==2 && game.Now==tick &&
+                FeedbackText.Contains("카메라 고정"),"locked through effect changes");
+            CheckMenuTargets();
+            Shot("settings-fixed");
+            Select("camAuto"); yield return end;
+            fixedCamera=true;
+            ReadCamera();
+            CheckThat(!fixedCamera && CameraMoves && game.Now==tick,"restore camera");
+            SetCamera(priorCamera);
             SetFeedback(original);
             Activate("retireRun");
             CheckThat(game==sessionBefore && menu,"no stale quit");
@@ -292,7 +309,7 @@ namespace Sillyeok
             Confirm(options[focus].Id); yield return end;
             CheckThat(page==Page.Home && !menu && game==null && !leavingRun && Notes.Shifts==shifts,
                 "ended only this round");
-            Debug.Log("FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0");
+            Debug.Log("FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0 camera=2");
         }
 
         IEnumerator CheckReadingPause(int scene)
@@ -658,7 +675,9 @@ namespace Sillyeok
         IEnumerator CheckFinalPrint()
         {
             var end=new WaitForEndOfFrame();
-            int seen=0;
+            int seen=0,held=0;
+            bool priorCamera=fixedCamera;
+            fixedCamera=false;
             selected=0; shiftLevel=0;
             Practice(1);
             displayAt=Clock+90;
@@ -681,6 +700,19 @@ namespace Sillyeok
                         if(age<=3) for(int i=0;i<game.Count;i++)
                             CheckThat(cast[i].Pose<PoseFrame.Cheer,"no result before impact");
                         Shot("print-"+tag+age);
+                    }
+                    if(age==3 || age==10) {
+                        CheckThat(actorShift.sqrMagnitude>0,"moving impact or landing "+tag+age);
+                        int time=game.Now,pose=cast[0].Pose;
+                        fixedCamera=true;
+                        yield return end;
+                        CheckThat(actorShift==Vector2.zero && backdropShift==Vector2.zero &&
+                            game.Now==time && cast[0].Pose==pose && finalBorder==(age==3),
+                            "fixed camera keeps pose and burst "+tag+age);
+                        if(age==10 && flag==1) CheckThat(shownLanding==game.Stage,"locked floor effect");
+                        Shot("fixed-"+tag+age);
+                        held++;
+                        fixedCamera=false;
                     }
                     if(age==3) {
                         feedback=1; yield return end;
@@ -706,7 +738,9 @@ namespace Sillyeok
                 Shot("recap-"+tag);
                 seen|=flag;
             }
-            CheckThat(seen==3,"both final poses");
+            fixedCamera=priorCamera;
+            CheckThat(seen==3 && held==4,"both final poses");
+            Debug.Log("FESTIVAL_CAMERA_OK locked="+held+" bursts=2 slams=2");
             Debug.Log("FESTIVAL_CREW_END_OK live=6 recap=2");
             Debug.Log("FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4");
         }

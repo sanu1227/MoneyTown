@@ -349,17 +349,21 @@ namespace Sillyeok
             PoseExchange(beat,tick,wind,out var push,out var point,out var origin);
             var stunt=Street?RideEmployee(wind):default;
             ExchangeSound(beat,wind);
-            if(feedback>0 && !ShowingHistory && beat.Shock>0) {
+            if(CameraMoves && !ShowingHistory && beat.Shock>0) {
                 float strength=(feedback==2?1:.36f)*beat.Power;
                 ui.ArenaOffset=strength*(push*(beat.Heavy?11:7)*beat.Kick+
                     Behind(push)*(beat.Heavy?4:2)*beat.Shock*Hop(beat.Age/2));
             }
-            if(beat.Slam>0 && feedback>0 && !ShowingHistory)
+            if(beat.Slam>0 && CameraMoves && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             var baseOffset=ui.ArenaOffset;
             bool open=game.Turn!=null && screenView==null && !ShowingHistory;
             var park=open?new RideMotion(game,beat,origin,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers(),stunt,RoadFrame(tick,wind),ReadFloor(beat,tick)):default;
-            if(open) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
+            if(open && CameraMoves) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
+#if FESTIVAL_PROBE
+            backdropShift=ui.ArenaOffset;
+            actorShift=baseOffset;
+#endif
             if(Street) DrawRoad();
             else ui.Art(Venue,-1,-24,-13.5f,1648,927);
             if(!ShowingHistory && !OnNight) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));

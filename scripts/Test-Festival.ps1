@@ -734,9 +734,12 @@ try {
         $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
         if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
         Write-Output $reaction.Line
-        $settings=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0$'
+        $settings=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0 camera=2$'
         if(!$settings) {throw 'Missing presentation or leave checks'}
         Write-Output $settings.Line
+        $locked=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CAMERA_OK locked=4 bursts=2 slams=2$'
+        if(!$locked) {throw 'Missing locked steps during final hit and landing'}
+        Write-Output $locked.Line
         $clicks=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ARENA_CLICKS_OK margins=112 cards=4 floor=4$'
         if(!$clicks) {throw 'Missing card, ground or UI gap clicks'}
         Write-Output $clicks.Line

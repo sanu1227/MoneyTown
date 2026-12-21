@@ -39,7 +39,7 @@ Windows 64비트용 **Sillyeok-PC-0.61.0-preview.zip**을 한 폴더에 모두 �
 
 **전투 중 F2**로 [우리 팀 행동과 사건이 뽑힐 확률](docs/art-concepts/play/chance-quick.png)을 확인한다. 원정에서는 [직원증의 다음 패와 원래 스킬](docs/art-concepts/play/gear-transform.png)와 [추가타를 일으킨 부품](docs/art-concepts/play/turn-part-skill.png)을 구분해 볼 수 있다. [첫 보스의 반쪽 복권](docs/fortune-expedition.md#반쪽-복권)은 동료의 첫 특성과 내 무기를 함께 쓴다.
 
-[화면 흔들림과 섬광](docs/art-concepts/play/setting-turns.png)은 **F1**에서 바꾼다. **T**를 누르면 첫 세 번의 선택 안내가 다시 나온다.
+흔들림만 끄고 싶으면 **F1 → 전투 카메라 → 고정**을 누른다. [타격 이펙트가 켜진 상태](docs/art-concepts/play/setting-turns.png)에서도 [카메라는 움직이지 않는다](docs/art-concepts/play/turn-camera-hit.png). **T**를 누르면 첫 세 번의 선택 안내가 다시 나온다.
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 

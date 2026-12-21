@@ -72,6 +72,7 @@ namespace Sillyeok
             ReadAlbum();
             ReadNight();
             ReadCoach();
+            ReadCamera();
             if(page==Page.Home && FirstShift) focus=1;
             showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
             ReadControls();
@@ -596,6 +597,8 @@ namespace Sillyeok
                 case "fxFull": SetFeedback(2); break;
                 case "fxLow": SetFeedback(1); break;
                 case "fxOff": SetFeedback(0); break;
+                case "camAuto": SetCamera(false); break;
+                case "camFixed": SetCamera(true); break;
                 case "again": if(network) Ready(); else Practice(); break;
                 case "repeat": StartFilm(film,filmCell,markedHit); break;
                 case "hold": ToggleFilm(); break;

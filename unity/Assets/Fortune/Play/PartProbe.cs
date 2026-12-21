@@ -57,7 +57,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             var routes=new NightRoutes(2351);
             int families=0,all=(1<<C.Families)-1,kinds=0,count=0,heals=0,shots=0,reduced=0,draws=0;
-            int mixed=0,tests=0,specials=0,plain=0,heard=0;
+            int mixed=0,tests=0,specials=0,plain=0,heard=0,locked=0;
             int cue=-1,prior=0;
             for(int run=0;run<20;run++) {
                 var m=Match.ForNight((uint)(29834+run*37),new[]{0,1,2,3},routes.Next(),31).WithTurns(true,run%3);
@@ -122,6 +122,15 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(shownPart==code,"part scene "+name+" code="+code+" shown="+shownPart);
                     Shot("gear-"+name);
+                    bool priorCamera=fixedCamera;
+                    fixedCamera=true;
+                    shownPart=-1;
+                    yield return end;
+                    CheckThat(shownPart==code && actorShift==Vector2.zero &&
+                        backdropShift==Vector2.zero,"fixed equipment effect "+name);
+                    locked++;
+                    if(name=="family6") Shot("gear-locked");
+                    fixedCamera=priorCamera;
                     tests++;
                     for(int level=1;level>=0;level--) {
                         feedback=level;
@@ -140,7 +149,7 @@ namespace Sillyeok
                 CheckThat(guard>0,"part campaign terminated");
             }
             Debug.Log("FESTIVAL_PART_CUES_OK families="+C.Bits(heard)+" scenes="+tests);
-            CheckThat(C.Bits(heard)>=12,"varied equipment attacks");
+            CheckThat(C.Bits(heard)>=12 && locked==tests,"varied equipment attacks with fixed camera");
             Debug.Log("FESTIVAL_PARTS_OK families="+C.Bits(families)+" kinds="+C.Bits(kinds)+" scenes="+tests+
                 " paths="+shots+" reduced="+reduced+" contacts="+count+" simple="+plain+" special="+specials+
                 " mixed="+mixed+" healed="+heals+" draws="+draws);

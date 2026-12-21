@@ -171,8 +171,18 @@ namespace Sillyeok
             Button("back","돌아가기",1250,766,256,67,Sun,26);
         }
 
-        string FeedbackText => feedback==0?"화면 흔들림 끔  ·  섬광 끔":feedback==1?
-            "화면 흔들림 약하게  ·  섬광 약하게":"화면 흔들림 기본  ·  섬광 기본";
+        bool fixedCamera;
+        bool CameraMoves => feedback>0 && !fixedCamera;
+        string CameraKey => ProfileKey("fixed-camera");
+        void ReadCamera() => fixedCamera=PlayerPrefs.GetInt(CameraKey,0)==1;
+        void SetCamera(bool locked)
+        {
+            fixedCamera=locked;
+            PlayerPrefs.SetInt(CameraKey,locked?1:0);
+        }
+        string FeedbackText => feedback==0?"화면 흔들림 끔  ·  섬광 끔":
+            fixedCamera?(feedback==1?"카메라 고정  ·  화면 효과 약하게":"카메라 고정  ·  화면 효과 기본"):
+            feedback==1?"화면 흔들림 약하게  ·  섬광 약하게":"화면 흔들림 기본  ·  섬광 기본";
 
         bool leavingRun;
         bool CanRetire => menu && !network && OnNight && !Trip.IsRehearsal &&
@@ -220,20 +230,26 @@ namespace Sillyeok
             GuideRow(723,historyHint,OnNight?"직원증과 전투 기록":"특성과 전투 기록");
         }
 
+        void EffectOption(string id,string title,float x,float y,float width,bool selected)
+        {
+            bool hot=Area(id,x,y,width,56);
+            if(hot) ui.Box(x-4,y-4,width+8,64,Aqua,9);
+            ui.Box(x,y,width,56,selected?Sun:hot?Milk:Indigo,7);
+            ui.Words(title,x+4,y-2,width-8,55,23,hot||selected?Ink:White);
+            if(selected) ui.Box(x+21,y+48,width-42,5,Ink,2);
+        }
+
         void EffectButtons()
         {
-            ui.Words("V   흔들림·섬광",804,472,198,58,23,Milk,Left);
-            for(int i=0;i<3;i++) {
-                int value=2-i;
-                float x=1014+i*138;
-                bool on=feedback==value;
-                bool hot=Area(value==0?"fxOff":value==1?"fxLow":"fxFull",x,469,127,64);
-                if(hot) ui.Box(x-5,465,137,72,Aqua,9);
-                ui.Box(x,469,127,64,on?Sun:hot?Milk:Indigo,7);
-                ui.Words(value==0?"끔":value==1?"약하게":"기본",x+4,468,119,62,24,hot||on?Ink:White);
-                if(on) ui.Box(x+21,524,82,5,Ink,2);
-            }
+            ui.Words("V   화면 효과",804,439,198,56,23,Milk,Left);
+            EffectOption("fxFull","기본",1014,439,127,feedback==2);
+            EffectOption("fxLow","약하게",1152,439,127,feedback==1);
+            EffectOption("fxOff","끔",1290,439,127,feedback==0);
+            ui.Words("전투 카메라",804,508,198,56,23,Milk,Left);
+            EffectOption("camAuto","효과에 맞춤",1014,508,196,!fixedCamera);
+            EffectOption("camFixed","고정",1221,508,196,fixedCamera);
         }
+
 
         void Overlay()
         {
@@ -274,11 +290,11 @@ namespace Sillyeok
             Button("pause",home?"Esc    돌아가기":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
             if(!home) Button("exit",Hosting?ExitLabel:CanRetire?"원정 나가기":"경기 나가기",1117,674,300,76,Chili,26);
             Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
-            VolumeRow("music","배경 음악",musicLevel,315);
-            VolumeRow("effects","효과음",effectsLevel,390);
+            VolumeRow("music","배경 음악",musicLevel,305);
+            VolumeRow("effects","효과음",effectsLevel,372);
             EffectButtons();
-            Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",798,562,291,61,Milk,22);
-            Button("recent",cards?(showHands?"선택 중   직전 결과":home?"선택 중   손패·특성":OnNight?"선택 중   손패":"선택 중   특성"):showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,562,319,61,showHands?Aqua:Milk,22);
+            Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",798,583,291,61,Milk,22);
+            Button("recent",cards?(showHands?"선택 중   직전 결과":home?"선택 중   손패·특성":OnNight?"선택 중   손패":"선택 중   특성"):showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,583,319,61,showHands?Aqua:Milk,22);
             Button("keyEdit","키 바꾸기",274,234,179,57,Sun,23);
             Button("coach",GuideLabel,472,234,227,57,coaching?Aqua:Milk,22);
         }
