@@ -8,11 +8,12 @@ internal static partial class NightChecks
     {
         readonly List<int> ticks=new List<int>();
         public void Add(int length) { ticks.Add(length); }
-        public string Timing() {
+        public string Timing(int unitsPerTick=1) {
             if(ticks.Count==0) return "n=0";
             ticks.Sort();
-            double P(double fraction) => ticks[(int)((ticks.Count-1)*fraction)]/(double)Frame.Rate;
-            return $"n={ticks.Count} p50={P(.5):0.00}s p90={P(.9):0.00}s max={P(1):0.00}s";
+            double P(double fraction) => ticks[(int)((ticks.Count-1)*fraction)]/((double)Frame.Rate*unitsPerTick);
+            double median=(ticks[(ticks.Count-1)/2]+(double)ticks[ticks.Count/2])/(2*Frame.Rate*unitsPerTick);
+            return $"n={ticks.Count} p50={median:0.00#}s p90={P(.9):0.00}s max={P(1):0.00}s";
         }
     }
 
@@ -51,6 +52,62 @@ internal static partial class NightChecks
         if(route!=null) s.Night.Id=baseline.Night.Id;
         Check(Wire.Encode(s)==Wire.Encode(baseline),"full game outcomes independent of playback rate");
         return (int)Math.Round(total*Frame.Rate);
+    }
+
+    // Record when a hit becomes visible, including the travel time of
+    // a finishing blow. No human wait or prediction load is modelled.
+    // One shared draw, three clocks. Six units per tick divide exactly
+    // across 1x, 1.5x and 2x without rounding every action.
+    static void OpeningPace(int rounds)
+    {
+        if(rounds<1 || rounds>100000) throw new ArgumentOutOfRangeException(nameof(rounds));
+        foreach(bool night in new[]{false,true}) {
+            var first=new PaceSamples[3];
+            var mine=new PaceSamples[3];
+            var pick=new PaceSamples[3];
+            for(int i=0;i<3;i++) {
+                first[i]=new PaceSamples();
+                mine[i]=new PaceSamples();
+                pick[i]=new PaceSamples();
+            }
+            for(uint seed=1;seed<=rounds;seed++) {
+                int seat=(int)(seed%4);
+                int[] route=night?new NightRoutes(seed+2026).Next():null;
+                var play=new PracticeRound(seed,seat,route,1,true);
+                var s=play.State;
+                for(int i=0;s.Phase==Phase.Draw && i<Frame.Limit;i++) play.Tick();
+                Check(s.Picking && play.Stamp(s.Turn.Id,5+(int)(seed+1)%4),"first solo stamp");
+                bool contact=false, acted=false;
+                int[] elapsed=new int[3];
+                void Mark(PaceSamples[] samples)
+                {
+                    Check(elapsed[0]>=elapsed[1] && elapsed[1]>=elapsed[2],"opening clock order");
+                    for(int i=0;i<elapsed.Length;i++) samples[i].Add(elapsed[i]);
+                }
+                while(s.Phase==Phase.Fight || s.Phase==Phase.Replay && s.Age<=HitBeat.Flight) {
+                    if(s.Picking && !s.Turn.Chosen(seat)) {
+                        Mark(pick);
+                        break;
+                    }
+                    Check(elapsed[0]<6*Frame.Limit,"opening stalled");
+                    for(int i=0;i<elapsed.Length;i++) {
+                        float rate=TurnPace.Rate(s,i);
+                        int cost=(int)(6/rate);
+                        Check(cost>0 && cost*rate==6,"opening rate fits the clock");
+                        elapsed[i]+=cost;
+                    }
+                    play.Tick();
+                    var beat=new HitBeat(s,s.Now);
+                    if(!beat.Landed || beat.Recap) continue;
+                    if(!contact) { Mark(first); contact=true; }
+                    if(!acted && (beat.Hit.From==seat || HitBeat.PartnerOf(s,beat.Hit)==seat)) {
+                        Mark(mine); acted=true;
+                    }
+                }
+            }
+            for(int i=0;i<3;i++)
+                Console.WriteLine($"{(night?"night":"quick")} {1+i*.5:0.#}x runs={rounds} first={first[i].Timing(6)} own={mine[i].Timing(6)} next={pick[i].Timing(6)}");
+        }
     }
 
     static void PaceChecks(int rounds)

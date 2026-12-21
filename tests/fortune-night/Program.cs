@@ -68,6 +68,7 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--tapes") { TapeChecks(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--build-untaped") { BuildReport(int.Parse(args[1]),false); return; }
         if(args.Length==2 && args[0]=="--build-report") { BuildReport(int.Parse(args[1])); return; }
+        if(args.Length==2 && args[0]=="--opening-pace") { OpeningPace(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--pace") { PaceChecks(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--last-call") { CheckTimeLimit(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--balance") { CheckZeroTurns(int.Parse(args[1])); return; }
