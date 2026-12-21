@@ -747,6 +747,9 @@ try {
             if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
             Write-Output $line
         }
+        $footwork=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_STEPS_OK heroes=4 tickets=4 levels=3 duos=[1-9]\d*$'
+        if(!$footwork) { throw 'Missing turn steps at crew and partner contact' }
+        Write-Output $footwork.Line
         $chain=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAINS_OK total=[1-9]\d* different=[1-9]\d* max=4 pairs=[1-9]\d* flight=[1-9]\d* merged=[1-9]\d*$'
         if(!$chain) { throw 'Missing live chain and handoff checks' }
         $portraits=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_QUICK_FACES_OK rivals=3 directions=2$'
@@ -1247,6 +1250,11 @@ try {
         $receipt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECEIPTS_OK labels=48 stars=[1-9]\d*$'
         if (!$receipt) {throw 'Missing item probabilities and player cards'}
         Write-Output $receipt.Line
+        foreach($expected in '^FESTIVAL_FIRST_GEAR_LABELS_OK items=112 min=\d+$','^FESTIVAL_FIRST_GEAR_OK seats=4 slots=8$','^FESTIVAL_DROP_LINKS_OK cases=176$') {
+            $match=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern $expected
+            if(!$match) { throw "Missing opening equipment or combinations $expected" }
+            Write-Output $match.Line
+        }
         $recent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECENT_OK entries=[1-9][0-9]* titles=[1-9][0-9]*$'
         if(!$recent) {throw 'Missing recent discovery cycle'}
         Write-Output $recent.Line

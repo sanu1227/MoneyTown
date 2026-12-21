@@ -250,6 +250,61 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3");
         }
 
+        int markedSteps;
+        readonly Vector2[] stepAnchors=new Vector2[4];
+
+        IEnumerator CheckTurnSteps()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,settings=0,duos=0;
+            nightMode=bossTrial=false;
+            feedback=2; selected=0;
+            for(uint seed=1;seed<=24 && (seen!=65535 || duos==0);seed++) {
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=20000;
+                while(game.Phase!=Phase.Result && --guard>0 && (seen!=65535 || duos==0)) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.From<0 || h.From==h.To || h.Order!=0 ||
+                        h.At!=game.Now || h.Verb<5 || h.Verb>8 || h.Delta>=0 || h.Cause==Technique.Overtime) continue;
+                    int seat=h.From,hero=game.Players[seat].Hero;
+                    int verb=h.Verb-5,bit=1<<(4*hero+verb);
+                    bool duet=h.Partner>=0 && h.Partner!=h.To && h.PartnerVerb>=5 && h.PartnerVerb<=8;
+                    if((seen&bit)!=0 && (!duet || duos>0)) continue;
+                    yield return end;
+                    CheckThat(markedSteps==0 && !visibleTurn.Preparing,"no print at launch "+h.Verb);
+                    StepPractice(local); StepPractice(local);
+                    if(!InFight || game.Latest!=h) continue;
+                    int time=game.Now,roll=game.Roll;
+                    yield return end;
+                    int expected=(1<<seat)|(duet?1<<h.Partner:0);
+                    CheckThat(markedSteps==expected,"turn step seats "+markedSteps+" expected "+expected+" "+h.Verb);
+                    var anchor=stepAnchors[seat];
+                    if(h.Verb==8) CheckThat(Mathf.Abs(anchor.y-cast[seat].Ground.y)<.1f,"slam on floor "+hero);
+                    if(h.Verb==6) CheckThat(anchor.y<cast[seat].Ground.y-6,"jump shoe in air "+hero);
+                    if((seen&bit)==0) Shot("stride-"+h.Verb+"-"+hero);
+                    if(duet && duos++==0) Shot("stride-duet");
+                    seen|=bit;
+                    if((settings&(1<<verb))==0) {
+                        feedback=1; yield return end;
+                        CheckThat(markedSteps==expected,"reduced step "+verb);
+                        feedback=0; yield return end;
+                        CheckThat(markedSteps==0 && game.Now==time && game.Roll==roll,"no motion and no new draws "+verb);
+                        feedback=2;
+                        settings|=1<<verb;
+                    }
+                    for(int i=0;i<4 && InFight && game.Latest==h;i++) StepPractice(local);
+                    if(InFight && game.Latest==h && h.Verb==8) {
+                        yield return end;
+                        Shot("stride-rest-"+hero);
+                    }
+                }
+            }
+            CheckThat(seen==65535 && settings==15 && duos>0,"coverage crew "+seen+" levels "+settings+" duos "+duos);
+            Debug.Log("FESTIVAL_TURN_STEPS_OK heroes=4 tickets=4 levels=3 duos="+duos);
+        }
+
         IEnumerator CheckCrewMotion()
         {
             CheckPoseMap();

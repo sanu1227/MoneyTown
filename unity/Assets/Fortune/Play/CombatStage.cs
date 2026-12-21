@@ -11,7 +11,7 @@ namespace Sillyeok
 #endif
         struct Figure
         {
-            public Vector2 Ground;
+            public Vector2 Ground,Stride;
             public float Size,Lift,Tilt,StepAge;
             public int Pose,Tint,Step;
             public bool Left;
@@ -173,7 +173,8 @@ namespace Sillyeok
             else StrikePose(ref f,hero,verb,beat,support,regret);
             if(seat!=beat.Hit.To) {
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
-                f.Ground+=ClearLunge(seat,move)*beat.Thrust;
+                f.Stride=ClearLunge(seat,move);
+                f.Ground+=f.Stride*beat.Thrust;
                 f.Ground.x-=(f.Left?-1:1)*BraceStep(hero,verb)*(1-beat.FlightProgress);
             }
         }
@@ -396,6 +397,7 @@ namespace Sillyeok
             if(Street && Trip.Detour!=0) DetourFloor();
             if(Street && Trip.Parade!=0) ParadeFloor(beat);
             if(Street && Trip.Booth!=0) BoothFloor(beat);
+            DrawTurnSteps(beat);
             DrawFloor(beat,wind);
 #if FESTIVAL_PROBE
             drawnTicket=0;

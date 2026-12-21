@@ -5,6 +5,80 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Resolving a ticket clears the movement step. Follow the public hit
+        // instead, including the exact pose hold and the slow finishing replay.
+        void DrawTurnSteps(HitBeat beat)
+        {
+#if FESTIVAL_PROBE
+            markedSteps=0;
+#endif
+            var h=beat.Hit;
+            if(feedback==0 || ShowingHistory || game.Turn==null || game.Picking || h==null ||
+                h.From<0 || h.Order!=0 || h.Cause==Technique.Overtime || beat.Age<=-HitBeat.Flight ||
+                beat.Motion>=4.1f) return;
+            TicketStep(beat,h.From,h.Verb,1);
+            if(h.Partner>=0) TicketStep(beat,h.Partner,h.PartnerVerb,.72f);
+        }
+
+        void TicketStep(HitBeat beat,int seat,int verb,float strength)
+        {
+            var f=cast[seat];
+            if(seat==beat.Hit.To || verb<5 || verb>8 || (f.Pose!=2 && f.Pose!=4 && f.Pose!=5)) return;
+            int hero=game.Players[seat].Hero;
+            float side=f.Left?-1:1, size=f.Size;
+            float t=beat.FlightProgress, motion=beat.Motion;
+            float ink=strength*(feedback==1?.46f:1);
+            var mark=Marks(hero,f.Pose);
+            var map=new PoseMap(f,hero);
+            var rear=map.Offset(mark.Back);
+            var toe=map.Offset(mark.Front);
+            var sole=rear.y>=toe.y?rear:toe;
+            var shoe=f.Ground+sole-new Vector2(0,f.Lift);
+#if FESTIVAL_PROBE
+            markedSteps|=1<<seat;
+            stepAnchors[seat]=shoe;
+#endif
+            if(verb==8) {
+                // At touchdown the shoe meets the floor. Keep the print where
+                // it landed while the heel starts to withdraw.
+                Vector2 foot=f.Ground+new Vector2(sole.x,0)+f.Stride*(t-beat.Thrust);
+                float stamp=beat.Landed?.695f+.305f*(motion/4):.28f+.285f*t;
+                SlamDust(f,hero,stamp,ink*.87f,foot);
+                return;
+            }
+            float alpha=ink*t*(1-Smooth(motion/3.95f));
+            if(verb==6) {
+                // The jump leans away from the target. Leave a short spring
+                // at the take-off shoe, not on the person about to be hit.
+                var floor=f.Ground+new Vector2(side*size*.29f,0);
+                var bow=floor+new Vector2(-side*size*.29f,-Mathf.Max(9,(floor.y-shoe.y)*.35f));
+                ui.Stroke(floor,bow,shoe,14,Ink,alpha);
+                ui.Stroke(floor,bow,shoe,9,Colors[hero],alpha);
+                ui.Stroke(floor,bow,shoe,4,White,alpha);
+                if(feedback==2) ui.Dust(floor.x,floor.y,side,size*.47f,size*.24f,alpha);
+                return;
+            }
+            var footpad=f.Ground+new Vector2(rear.x,1);
+            if(verb==7) {
+                // Stop at the actual lunge distance; a dash arrested by
+                // a nearby face should only scuff the ground.
+                var travel=f.Stride*beat.Thrust;
+                if(travel.sqrMagnitude>144) {
+                    var drift=Vector2.ClampMagnitude(travel,1.65f*size);
+                    var off=Behind(drift.normalized)*size*.055f;
+                    var start=footpad-drift;
+                    var bend=(start+footpad)*.5f+Vector2.down*size*.038f;
+                    Slash(start,bend,footpad,22,hero,alpha);
+                    if(feedback==2) {
+                        ui.Stroke(start+drift*.22f+2*off,bend+off,footpad,5,Milk,alpha);
+                        ui.Stroke(start+drift*.34f-2*off,bend-off,footpad,4,Spark[hero],alpha);
+                    }
+                }
+            }
+            float reach=verb==7?.79f:.57f;
+            ui.Dust(footpad.x,footpad.y,-side,size*reach*(.78f+.10f*motion),size*.26f,alpha);
+        }
+
         // These trails follow the player's visible pose. Only a landed HitBeat can draw a damage mark.
         void DrawFootwork(int seat)
         {
@@ -72,16 +146,17 @@ namespace Sillyeok
         }
 
         // E's downward brush meets the ground where the shoes land. Keep dust close to the feet.
-        void SlamDust(Figure f,int hero,float t,float ink)
+        void SlamDust(Figure f,int hero,float t,float ink,Vector2? landing=null)
         {
             float drop=Smooth((t-.28f)/.29f);
             if(drop<=0) return;
             float rise=Mathf.Clamp01((t-.565f)/.435f);
             float side=f.Left?-1:1;
-            var foot=f.Ground+new Vector2(side*f.Size*.23f,0);
-            float streak=ink*(1-Smooth(rise*1.75f));
+            var foot=landing??(f.Ground+new Vector2(side*f.Size*.23f,0));
+            float streak=landing.HasValue && rise>0?0:ink*(1-Smooth(rise*1.75f));
             if(streak>0) {
-                var top=foot-new Vector2(side*.2f,1.29f-rise*.6f)*f.Size;
+                float heightAbove=landing.HasValue?.95f:1.29f-rise*.6f;
+                var top=foot-new Vector2(side*.2f,heightAbove)*f.Size;
                 var tip=foot+new Vector2(side*.2f,-.94f*(1-drop))*f.Size;
                 var bend=(top+tip)*.5f+new Vector2(side*.28f*f.Size,0);
                 ui.Stroke(top,bend,tip,23,Ink,streak*drop);
