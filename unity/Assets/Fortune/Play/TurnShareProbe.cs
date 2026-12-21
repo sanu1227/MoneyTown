@@ -7,7 +7,9 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        int shareChecks;
+        int shareChecks,chainChecks,chainButtonsSeen,singleLinks;
+        readonly Text[] chainButtons=new Text[4];
+        readonly string[] chainCopies=new string[4];
         readonly Text[,] shareLabels=new Text[6,3];
 
         int CheckShareTotals(int team,int enemy)
@@ -110,6 +112,37 @@ namespace Sillyeok
                     "open correct first hit "+id);
                 if(slot==0 && part=="full") Shot("share-rival");
                 CheckThat(!ReviewAction(id),"cannot jump from a closed sheet");
+                int length=t.Hits[slot];
+                CheckThat(book.ChainOnly && book.ChainOwner==owner && book.ChainCount==length &&
+                    book.ChainFirst==i && book.FocusSeat<0 && options.Exists(c=>c.Id=="turnPhotoAll"),
+                    "chain header "+part+"/"+owner);
+                CheckPictureButtons();
+                for(int j=0;j<book.Count;j++) {
+                    bool present=j>=i && j<i+length;
+                    CheckThat(present==options.Exists(c=>c.Id==PictureIds[j] && c.Active),"exact chain button "+j);
+                    if(!present) CheckThat(!ReviewAction(PictureIds[j]) && book.Selected==i,"no hidden cross-chain link");
+                    else { CheckStripLabel(chainButtons[j-i],chainCopies[j-i]); chainButtonsSeen++; }
+                }
+                chainChecks++;
+                if(length>1) {
+                    Select("turnPhotoPrev"); yield return end;
+                    CheckThat(book.Selected==i+length-1 && book.ChainOnly,"chain-only previous wraps");
+                    if(part=="full" && slot==0) Shot("links-enemy");
+                    if(part=="full" && slot==1) Shot("links-four");
+                    Select("turnPhotoNext"); yield return end;
+                    CheckThat(book.Selected==i && book.ChainOnly,"chain-only next wraps");
+                    Select(PictureIds[i+1]); yield return end;
+                    CheckThat(book.Selected==i+1,"chain-only thumbnail");
+                } else {
+                    CheckThat(!options.Exists(c=>c.Id=="turnPhotoNext" || c.Id=="turnPhotoPrev"),
+                        "no empty arrows on one hit");
+                    if(singleLinks++==0) Shot("links-one");
+                }
+                int held=book.Selected;
+                Select("turnPhotoAll"); yield return end;
+                CheckThat(book.Selected==held && book.FocusSeat<0 && !book.ChainOnly && book.Pinned &&
+                    options.Exists(c=>c.Id==PictureIds[0] && c.Active) &&
+                    options.Exists(c=>c.Id==PictureIds[book.Count-1] && c.Active),"return to the same hit on the whole roll");
                 Select("turnShares"); yield return end;
                 CheckThat(book.Selected<0 && book.Shares,"return to shares");
                 shareChecks++;

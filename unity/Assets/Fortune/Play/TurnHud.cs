@@ -235,7 +235,7 @@ namespace Sillyeok
             return false;
         }
 
-        void OrderLine(float x,float y,float width,TurnReadout readout)
+        void OrderLine(float x,float y,float width,TurnReadout readout,bool trace)
         {
             var t=game.Turn;
             float step=width/t.Order.Length;
@@ -255,7 +255,11 @@ namespace Sillyeok
                 }
                 string name=who<0?(Street?"적 무리":"상대"):(t.StandIn==who+1?"대역  ":"")+NameOf(who);
                 if(who>=0 && name.Length*18>step-48) name=(t.StandIn==who+1?"대역 ":"")+smallName[who];
+                if(live && trace) name=(who>=0?smallName[who]:name)+" 차례";
                 ui.Words(name,left+37,y+1,step-48,38,21,live?Ink:done?Slate:who==me?Sun:White);
+#if FESTIVAL_PROBE
+                if(live && trace) chainOwner=ui.LastDropText;
+#endif
             }
         }
 
@@ -309,10 +313,16 @@ namespace Sillyeok
             var limit=new TurnLimit(game,beat);
             TurnNumber(t,limit);
             bool speedHover=PlaybackButtons();
+#if FESTIVAL_PROBE
+            chainLabel=chainOwner=null;
+            chainLength=0;
+#endif
             if(limit.Drawing) {
                 RulingRail(limit);
                 return;
             }
+            var trail=new TurnChain(game,beat,readout);
+            bool showTrail=trail.Shown && !limit.Pending;
             bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
             string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
             if(limit.Pending && beat.Landed) {
@@ -334,8 +344,9 @@ namespace Sillyeok
             } else if(t.Kind==Surprise.Signal && !sealedTicket) {
                 ui.Words(SignalTicket.Names[t.Stub-SignalTicket.First],143,734,300,29,19,accent,Left);
                 ui.Words(BroadcastLine(t,readout,beat),143,760,300,30,17,Milk,Left);
-            } else ui.Words(result,143,739,301,51,23,accent,Left);
-            OrderLine(451,744,887,readout);
+            } else if(showTrail) ChainRail(trail,beat);
+            else ui.Words(result,143,739,301,51,23,accent,Left);
+            OrderLine(451,744,887,readout,showTrail);
         }
 
         bool PlaybackButtons()

@@ -49,7 +49,13 @@ namespace Sillyeok
         void PictureHeading(TurnJournal book,Impact h,int turn,int index,string headline)
         {
             int seat=book.FocusSeat;
-            if(seat<0) {
+            if(book.ChainOnly) {
+                ui.Words(turn+"턴   "+ShareName(book.ChainOwner)+" 차례",430,142,259,42,21,Sun,Left);
+                ui.Words((index-book.ChainFirst+1)+" / "+book.ChainCount+"타",690,142,126,42,21,Aqua);
+                bool all=Area("turnPhotoAll",826,140,174,49);
+                ui.Box(831,145,165,37,all?Aqua:Sun,7);
+                ui.Words("전체 "+book.Count+"타   ›",833,144,159,38,20,Ink);
+            } else if(seat<0) {
                 ui.Words(turn+"턴   "+headline,429,142,267,42,21,White,Left);
                 ui.Words("장면  "+(index+1)+" / "+book.Count,694,142,171,42,21,Aqua);
                 ui.Words("PgUp·Dn  인물",860,142,144,42,18,Slate);

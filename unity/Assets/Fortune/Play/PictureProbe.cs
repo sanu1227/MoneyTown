@@ -295,7 +295,7 @@ namespace Sillyeok
             var book=turnJournal;
             int longest=0,late=0,opened=0,cleared=0;
             int shares=0,changes=0,owners=0;
-            shareChecks=0;
+            shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
                 "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival"};
             for(int run=-3;run<70;run++) {
@@ -428,6 +428,8 @@ namespace Sillyeok
             CheckThat(longest==20 && late==12 && shown.IsSupersetOf(required) && cleared>0,
                 "picture coverage "+longest+"/"+late+" labels "+string.Join(",",shown));
             CheckThat(shares>0 && changes>0 && owners>=3*shares && shareChecks>=20,"owner coverage");
+            CheckThat(chainChecks==shareChecks && chainButtonsSeen>chainChecks && singleLinks>0,"selected chains");
+            Debug.Log("FESTIVAL_CHAIN_PICTURES_OK chains="+chainChecks+" frames="+chainButtonsSeen+" full=4 late=1");
             Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");
             Debug.Log("FESTIVAL_PICTURES_OK quick=1 night=1 longest="+longest+" joined="+late+
                 " examples="+opened+" advance="+cleared+" cases="+string.Join(",",shown));

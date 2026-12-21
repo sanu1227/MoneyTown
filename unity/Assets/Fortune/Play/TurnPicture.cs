@@ -45,8 +45,7 @@ namespace Sillyeok
             int slot=Array.IndexOf(ShareIds,id);
             if(slot>=0) {
                 if(slot>game.Count || !(book.Shares || sharesPreview && recapTurn==game.Turn.Id)) return false;
-                int first=book.StartOf(game,slot-1,game.Turn.Hits[slot]);
-                if(first<0 || !book.Select(first)) return false;
+                if(!book.OpenChain(game,slot-1)) return false;
             } else if(id=="turnShares") {
                 if(book.Shares) book.Pinned=false;
                 else book.ShowShares();
@@ -55,7 +54,7 @@ namespace Sillyeok
             } else if(id=="turnPhotoPrevSeat" || id=="turnPhotoNextSeat") {
                 if(!book.NextSeat(game.Count,id=="turnPhotoPrevSeat"?-1:1)) return false;
             } else if(id=="turnPhotoAll") {
-                if(book.FocusSeat<0 || !book.Focus(book.FocusSeat)) return false;
+                if(!book.ClearFilter()) return false;
             } else if(id=="turnRecap" && book.Shares) book.BackToList();
             else if(id=="turnRecap") book.Pinned=!book.Pinned;
             else if(id=="turnPhoto" && book.Selected>=0) book.BackToList();
@@ -251,7 +250,7 @@ namespace Sillyeok
             ui.Words(target,1097,208,251,46,24,Ink,Right);
             string count=h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
             int starter=book.OwnerOf(game,index);
-            if(starter>=-1 && (h.Order>0 || starter!=h.From)) count=ShareName(starter)+" 차례   "+(h.Order+1)+"타";
+            if(!book.ChainOnly && starter>=-1 && (h.Order>0 || starter!=h.From)) count=ShareName(starter)+" 차례   "+(h.Order+1)+"타";
             ui.Words(count+"    "+PhotoMove(h),812,260,533,48,28,Sun,Left);
             ui.Words(PhotoNote(h,mark,hp),812,310,530,46,22,Milk,Left);
             string result=h.To<0?"적":"팀";
@@ -265,14 +264,50 @@ namespace Sillyeok
             PictureStrip(book);
         }
 
+        // In this view one button is one actual hit. The numbers are HP
+        // differences at that instant, including prepaid aid and armbands.
+        void ChainPictures(TurnJournal book)
+        {
+            float cell=211,start=800-cell*book.ChainCount*.5f;
+            for(int step=0;step<book.ChainCount;step++) {
+                int index=book.ChainFirst+step;
+                float x=start+step*cell;
+                var hit=book[index];
+                var mark=book.StreetAt(index);
+                var hp=book.Health(index);
+                int own=hp.TeamAfter-hp.TeamBefore,enemy=hp.FoeAfter-hp.FoeBefore;
+                bool selected=index==book.Selected,hot=Area(PictureIds[index],x,516,cell,56);
+                int paper=selected?Sun:hot?Aqua:Indigo;
+                ui.Box(x+3,520,cell-6,49,paper,6);
+                ui.Words((step+1)+"타",x+5,522,45,44,20,hot || selected?Ink:Milk);
+                int face=HitPortrait(hit.From,mark.By);
+                if(hit.Partner>=0) {
+                    ChainHead(face,x+66,539,29,Milk);
+                    ChainHead(HitPortrait(hit.Partner,-1),x+84,550,29,Milk);
+                } else ChainHead(face,x+74,544,39,Milk);
+                string value=own!=0 && enemy!=0?"팀"+Plus(own)+" 적"+Plus(enemy):
+                    own!=0?"팀 "+Plus(own):enemy!=0?"적 "+Plus(enemy):
+                    hit.Blocked>0?"방어":hit.Overflow>0?"가득":"변화 0";
+                ui.Box(x+103,526,98,37,Ink,6);
+                int color=own!=0 && enemy!=0?Milk:own==enemy?Slate:own>0 || enemy<0?Aqua:Coral;
+                ui.Words(value,x+105,525,94,37,21,color);
+#if FESTIVAL_PROBE
+                chainButtons[step]=ui.LastDropText;
+                chainCopies[step]=value;
+#endif
+            }
+        }
+
         void PictureStrip(TurnJournal book)
         {
+            if(book.ChainOnly && book.ChainCount==1) { ChainPictures(book); return; }
             bool prev=Area("turnPhotoPrev",221,515,136,59);
             bool next=Area("turnPhotoNext",1243,515,136,59);
             ui.Box(223,522,133,46,prev?Sun:Indigo,6);
             ui.Box(1244,522,133,46,next?Sun:Indigo,6);
             ui.Words("[   이전",227,522,122,44,22,prev?Ink:Milk);
             ui.Words("다음   ]",1247,522,122,44,22,next?Ink:Milk);
+            if(book.ChainOnly) { ChainPictures(book); return; }
             int seat=book.FocusSeat;
             int total=seat<0?book.Count:book.SeatCount(seat),shown=0;
             float width=Mathf.Min(104,872f/total);

@@ -11,6 +11,7 @@
     <Compile Include="../../unity/Assets/Fortune/Net/Screening.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/HitBeat.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnReadout.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/TurnChain.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnJournal.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnBalance.cs" />
     <Compile Include="../../unity/Assets/Fortune/Play/TurnLimit.cs" />

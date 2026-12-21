@@ -30,11 +30,36 @@ namespace Sillyeok
 
         // Use the unit that made this contact, even if the queue is now
         // aiming another twin. A missing unit stays a group, never the boss.
+        // Quick matches and expeditions use different sprite sheets. Keep
+        // their IDs disjoint on the live rail, the headline and the photo.
+        static int QuickFace(int stage) => 4+NightCatalog.Stage.Length+stage;
+        void EnemyFace(int face,float x,float y,float size,bool flip)
+        {
+            int stage=face-QuickFace(0);
+            if(stage<0) {
+                ui.Rival(face-4,x,y+size*.45f,size,size*.95f,flip);
+                return;
+            }
+            int cell=stage==2?1:stage*2;
+            string sheet=stage==2?"Plush":"Rivals";
+            var pose=PoseFrame.At(sheet,cell);
+            float unit=size/Mathf.Max(pose.Right-pose.Left,pose.Bottom-pose.Top);
+            float foot=y+unit*(pose.Ground-(pose.Bottom+pose.Top)*.5f);
+            ui.Actor(sheet,cell,x,foot,unit*PoseFrame.Cell,flip);
+#if FESTIVAL_PROBE
+            if(watchQuick) {
+                CheckThat(ui.LastActorMatches(stage==2?"Plush":"Rivals",new[]{0,2,1}[stage],flip),
+                    "quick portrait sheet and region "+stage);
+                quickFaces|=1<<stage;
+            }
+#endif
+        }
+
         int HitPortrait(int seat,int unit)
         {
             if(seat>=0) return game.Players[seat].Hero;
-            int enemy=Street?((uint)unit<Trip.Units?Trip.UnitArt(unit):-1):
-                OnNight?Trip.Enemy:game.Stage==2?3:game.Stage;
+            if(!OnNight) return QuickFace(game.Stage);
+            int enemy=Street?((uint)unit<Trip.Units?Trip.UnitArt(unit):-1):Trip.Enemy;
             return enemy<0?-1:enemy+4;
         }
 
@@ -44,7 +69,7 @@ namespace Sillyeok
             float cy=119-bounce,outer=size+2;
             ui.Oval(cx,cy,outer,outer,Ink);
             ui.Oval(cx,cy,size-4,size-4,face>=4?Milk:Colors[face]);
-            if(face>=4) ui.Rival(face-4,cx,cy+size*.45f,size,size*.95f,actor);
+            if(face>=4) EnemyFace(face,cx,cy,size,actor);
             else ui.Portrait(happy,face,cx-size*.5f,cy-size*.5f,size,!actor);
         }
 

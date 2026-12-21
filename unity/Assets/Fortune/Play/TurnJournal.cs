@@ -35,6 +35,34 @@ namespace Sillyeok
         }
         internal int Selected { get; private set; }=-1;
         internal int FocusSeat { get; private set; }=-1;
+        // Filtering by the owner of a scheduled action is distinct from
+        // filtering by everyone a person helped, hit or was hit by.
+        internal int ChainOwner { get; private set; }=-2;
+        internal int ChainFirst { get; private set; }=-1;
+        internal int ChainCount { get; private set; }
+        internal bool ChainOnly => ChainCount>0;
+        internal bool OpenChain(Frame frame,int owner)
+        {
+            if(!HasLineup(frame) || owner< -1 || owner>=frame.Count) return false;
+            int hits=frame.Turn.Hits[owner+1],first=StartOf(frame,owner,hits);
+            if(first<0) return false;
+            FocusSeat=-1;
+            ChainOwner=owner;
+            ChainFirst=first;
+            ChainCount=hits;
+            return Select(first);
+        }
+        internal bool ClearFilter()
+        {
+            if(!ChainOnly && FocusSeat<0) return false;
+            ChainOwner=-2;
+            ChainFirst=FocusSeat=-1;
+            ChainCount=0;
+            return true;
+        }
+        internal bool InFilter(int index) => ChainOnly?
+            index>=ChainFirst && index<ChainFirst+ChainCount:FocusSeat<0 || Involves(index,FocusSeat);
+
         internal bool Shares { get; private set; }
         internal void ShowShares()
         {
@@ -59,13 +87,14 @@ namespace Sillyeok
         internal bool Focus(int seat)
         {
             if(!selectable || (uint)seat>=4) return false;
-            if(FocusSeat==seat) { FocusSeat=-1; return true; }
+            if(FocusSeat==seat) return ClearFilter();
             for(int i=0;i<Count;i++) if(Involves(i,seat)) {
                 // If a partner is already in the picture, keep this same
                 // instant when switching from one character to the other.
                 if(!Involves(Selected,seat)) Selected=i;
                 Pinned=true;
                 Shares=false;
+                ClearFilter();
                 FocusSeat=seat;
                 return true;
             }
@@ -87,7 +116,7 @@ namespace Sillyeok
         internal bool Select(int index)
         {
             if(!selectable || (uint)index>=Count || contacts[index]==null ||
-                FocusSeat>=0 && !Involves(index,FocusSeat)) return false;
+                !InFilter(index)) return false;
             Pinned=true;
             Shares=false;
             Selected=index;
@@ -103,7 +132,7 @@ namespace Sillyeok
             }
             return false;
         }
-        internal void BackToList() { Selected=FocusSeat=-1; Shares=false; }
+        internal void BackToList() { ClearFilter(); Selected=-1; Shares=false; }
         internal int Count { get; private set; }
         internal int Known { get; private set; }
         internal int Ticket { get; private set; }

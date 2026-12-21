@@ -6,6 +6,69 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        bool watchQuick;
+        int quickFaces;
+        void CheckQuickFaces()
+        {
+            ui.Begin();
+            watchQuick=true;
+            quickFaces=0;
+            for(int stage=0;stage<3;stage++) {
+                int face=4+NightCatalog.Stage.Length+stage;
+                ChainHead(face,345+360*stage,440,44,Board.Sun);
+                HitFace(face,345+360*stage,49,false,false,0);
+            }
+            ui.End();
+            CheckThat(quickFaces==7,"all quick opponent portraits");
+            Debug.Log("FESTIVAL_QUICK_FACES_OK rivals=3 directions=2");
+        }
+
+        UnityEngine.UI.Text chainLabel,chainOwner;
+        readonly int[] chainActors=new int[4],chainPartners=new int[4];
+        float chainRight;
+        int chainIcons,railMerged;
+        int chainStart,chainLength,railFrames,railSwitch,railMax,railPairs,railHidden;
+
+        void CheckChainLine(bool flight)
+        {
+            var beat=new HitBeat(game,Present);
+            var t=game.Turn;
+            var line=visibleTurn;
+            var trail=new TurnChain(game,beat,line);
+            var limit=new TurnLimit(game,beat);
+            bool open=trail.Shown && !limit.Drawing && !limit.Pending;
+            CheckThat(open==(chainLength>0) && open==(chainOwner!=null) && open==(chainLabel!=null),
+                "no chain over the ticket rule");
+            if(!open) return;
+            railFrames++;
+            if(flight) railHidden++;
+            CheckThat(trail.Count==chainLength && trail.First==chainStart &&
+                chainLength==line.Hits(line.Owner) && chainStart+chainLength==game.Hits.Count-(flight?1:0),
+                "chain length before contact");
+            int owner=line.Owner;
+            string name=owner>=0?smallName[owner]:Street?"적 무리":"상대";
+            CheckStripLabel(chainOwner,name+" 차례");
+            CheckThat(chainRight<=436 && chainIcons>=1 && chainIcons<=chainLength,"chain stays before first seat");
+            CheckStripLabel(chainLabel,chainIcons>1?chainLength+"연쇄":
+                game.Hits[chainStart].Partner>=0?"합동":chainLength>1?"연속":"대신");
+            bool pair=false;
+            for(int i=0;i<chainLength;i++) {
+                int index=chainStart+i;
+                var h=game.Hits[index];
+                int unit=Street?Trip.Pack.Trail[index].By:-1;
+                int face=h.From>=0?game.Players[h.From].Hero:
+                    Street?unit<0?-1:4+Trip.UnitArt(unit):OnNight?4+Trip.Enemy:4+NightCatalog.Stage.Length+game.Stage;
+                int mate=h.Partner>=0?game.Players[h.Partner].Hero:-1;
+                CheckThat(face==chainActors[i] && chainPartners[i]==mate && h.Order==i &&
+                    h.At+HitBeat.Flight<=Present,"public chain actor "+i);
+                pair|=mate>=0;
+            }
+            if(!flight && chainIcons<chainLength && railMerged++==0) Shot("links-merged");
+            if(!flight && railMax<chainLength) { railMax=chainLength; Shot("links-"+railMax); }
+            if(!flight && pair && railPairs++==0) Shot("links-pair");
+            if(!flight && trail.HandedOff && !pair && railSwitch++==0) Shot("links-assist");
+        }
+
         Impact headlineShown;
         readonly UnityEngine.UI.Text[] hitText=new UnityEngine.UI.Text[5];
         readonly string[] hitLabels=new string[5];
@@ -21,7 +84,7 @@ namespace Sillyeok
             int Expected(int seat,bool acting)
             {
                 if(seat>=0) return game.Players[seat].Hero;
-                if(!OnNight) return new[]{4,5,7}[game.Stage];
+                if(!OnNight) return 4+NightCatalog.Stage.Length+game.Stage;
                 if(!Street) return 4+Trip.Enemy;
                 var trace=Trip.Pack.Trail[game.Hits.IndexOf(h)];
                 int unit=acting?trace.By:trace.To;
@@ -306,6 +369,8 @@ namespace Sillyeok
             trialRoutes=new NightRoutes(17021);
             int stamps=0,arrivals=0,visible=0,status=0;
             silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
+            railMerged=railFrames=railSwitch=railMax=railHidden=railPairs=0;
+            CheckQuickFaces();
             CheckNeutralCues();
             bool heal=false,misfire=false,duet=false,echo=false,gift=false,trigger=false;
             int lines=0;
@@ -350,6 +415,7 @@ namespace Sillyeok
                         yield return end;
                         VerifyStageLight(game.Latest,false);
                         CheckTurnStrip();
+                        CheckChainLine(true);
                         if(observed==0) Shot("air"+scene);
                         CheckThat(headlineShown==null,"no headline in flight");
                         CheckThat(Present==game.Now && !visibleTurn.Preparing && visibleTurn.Receiver< -1 &&
@@ -371,6 +437,7 @@ namespace Sillyeok
                     yield return end;
                     VerifyStageLight(h,true);
                     CheckTurnStrip();
+                    CheckChainLine(false);
                     if(dry>=0) {
                         CheckThat(cueCounts[dry]==heard+1 && cueCounts[5]+cueCounts[WrongMedicine]==healing,
                             "neutral effect without heal sound "+ContactSignal(h)+" at "+game.Now);
@@ -410,6 +477,10 @@ namespace Sillyeok
                 }
             }
             CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet && gift && trigger && lines>=32,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
+            watchQuick=false;
+            Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
+                " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
+            CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");
             yield return CheckTapeActions();
             CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");

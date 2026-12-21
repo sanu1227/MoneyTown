@@ -182,6 +182,18 @@ namespace Sillyeok
 
 #if FESTIVAL_PROBE
         internal Text LastDropText => active.Labels[active.TextCount-1];
+        internal bool LastActorMatches(string sheet,int cell,bool flip)
+        {
+            var actual=active.Drawings[active.ImageCount-1];
+            var tex=textures[sheet];
+            var bounds=PoseFrame.At(sheet,cell);
+            var uv=actual.uvRect;
+            return actual.texture==tex &&
+                Mathf.Abs(uv.x*tex.width-(flip?bounds.Right:bounds.Left))<.01f &&
+                Mathf.Abs(uv.y*tex.height-(tex.height-bounds.Bottom))<.01f &&
+                Mathf.Abs(uv.width*tex.width-(flip?-1:1)*(bounds.Right-bounds.Left))<.01f &&
+                Mathf.Abs(uv.height*tex.height-(bounds.Bottom-bounds.Top))<.01f;
+        }
         internal float ActorClearance(bool outlined)
         {
             var image=outlined && StreetInkReady?active.Stickers[active.StickerCount-1]:active.Drawings[active.ImageCount-1];

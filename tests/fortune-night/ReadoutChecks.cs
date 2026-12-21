@@ -6,6 +6,45 @@ internal static partial class NightChecks
     static void ReadoutChecks(int rounds)
     {
         int followed=0,skips=0,shared=0,mine=0;
+        int rails=0,handoffs=0,flying=0,four=0;
+        int chainsOpened=0,assistsShown=0,blockedClaims=0;
+        void InspectOwner(Frame frame,TurnJournal book,TurnJournal late,TurnJournal gap)
+        {
+            Check(!book.OpenChain(frame,-2) && !book.OpenChain(frame,frame.Count) &&
+                !book.OpenChain(frame,int.MaxValue),"reject unknown owner");
+            int index=0;
+            for(int j=0;j<=frame.Count;j++) {
+                int seat=book.SeatAt(j),hits=frame.Turn.Hits[seat+1];
+                Check(!late.OpenChain(frame,seat),"late join cannot invent an order");
+                Check(book.OpenChain(frame,seat)==(hits>0),"known owner");
+                if(hits==0) continue;
+                bool complete=true;
+                for(int k=0;k<hits;k++) if(gap[index+k]==null) complete=false;
+                Check(gap.OpenChain(frame,seat)==complete,"missing link inside chain");
+                if(!complete) blockedClaims++;
+                Check(book.Pinned && !book.Shares && book.ChainFirst==index && book.ChainOwner==seat &&
+                    book.ChainCount==hits && book.FocusSeat==-1 && book.ChainOnly,"bound chain");
+                for(int k=0;k<hits;k++) {
+                    Check(book.Selected==index+k && book.OwnerOf(frame,book.Selected)==seat &&
+                        book.Move(1),"cycle inside starter's own strikes");
+                    if(book[index+k].From!=seat) assistsShown++;
+                }
+                Check(book.Selected==index && !book.Select(index-1) && !book.Select(index+hits) &&
+                    book.Selected==index && book.Move(-1) && book.Selected==index+hits-1,"links are bounded");
+                Check(book.ClearFilter() && !book.ClearFilter() && !book.ChainOnly && book.ChainOwner==-2 &&
+                    book.Selected==index+hits-1 && book.Move(1) && book.Selected==(index+hits)%book.Count,
+                    "remove filter at the same moment");
+                int witness=book[index].To>=0?book[index].To:book[index].From;
+                if(witness>=0) Check(book.OpenChain(frame,seat) && book.Focus(witness) && book.FocusSeat==witness &&
+                    !book.ChainOnly && book.Selected==index,"change from action to friend");
+                book.ShowShares();
+                Check(book.Shares && !book.ChainOnly && book.FocusSeat<0 && book.Selected==-1,"reset both filters");
+                book.Pinned=gap.Pinned=false;
+                chainsOpened++;
+                index+=hits;
+            }
+            Check(index==book.Count && !book.ChainOnly && !book.Pinned,"restore list");
+        }
         void CheckFriends(TurnJournal book,int seats)
         {
             book.Pinned=false;
@@ -144,6 +183,7 @@ internal static partial class NightChecks
                             Check(joined.Reply==null && interrupted.Unison==promise && (interrupted.Reply!=null)==(promise>0 && interrupted.Known==count),
                                 "partial turns skip the group line");
                             if(promise>0) groups++;
+                            InspectOwner(s,journal,joined,interrupted);
                             CheckFriends(journal,size);
                             CheckFriends(joined,size);
                             CheckFriends(interrupted,size);
@@ -193,6 +233,42 @@ internal static partial class NightChecks
                     }
                     var beat=new HitBeat(s,s.Now);
                     var line=new TurnReadout(s,beat);
+                    var trail=new TurnChain(s,beat,line);
+                    if(s.Phase==Phase.Fight && line.Position>=0 && hit?.Cause!=Technique.Overtime &&
+                        t.Kind==Surprise.Normal && !GoldTicket.Applies(t)) {
+                        int count=line.Hits(line.Owner);
+                        bool switcher=false;
+                        Check(trail.Count==count,"every settled strike on the rail");
+                        for(int j=0;j<count;j++) {
+                            var link=s.Hits[trail.First+j];
+                            Check(link.At+HitBeat.Flight<=s.Now && link.Order==j &&
+                                link==trace[trace.Count-(beat.Landed?0:1)-count+j],"only visible actors on the rail");
+                            if(link.From!=line.Owner || link.Partner>=0) switcher=true;
+                        }
+                        Check(trail.RunLength(s,-1)==0 && trail.RunLength(s,count)==0,"chain stays inside visible range");
+                        int segment=0;
+                        while(segment<count) {
+                            int length=trail.RunLength(s,segment);
+                            Check(length>=1 && segment+length<=count,"bounded repeated actors");
+                            int origin=trail.First+segment;
+                            var source=s.Hits[origin];
+                            for(int k=1;k<=length && k+segment<count;k++) {
+                                var next=s.Hits[origin+k];
+                                bool same=source.From==next.From && source.Partner==next.Partner;
+                                if(source.From<0 && s.Night!=null && !s.Night.Boss)
+                                    same&=s.Night.Pack.Trail[origin].By==s.Night.Pack.Trail[origin+k].By;
+                                Check(same==(k<length),"consecutive actor grouping, preserve street twins");
+                            }
+                            segment+=length;
+                        }
+                        Check(trail.Shown==(count>1 || switcher) && trail.HandedOff==switcher,"owner and chain roles");
+                        if(trail.Shown) {
+                            rails++;
+                            if(!beat.Landed) flying++;
+                            if(switcher) handoffs++;
+                            if(count==4) four++;
+                        }
+                    } else Check(!trail.Shown,"no chain over a special rule, overtime or replay");
                     if(hit!=null && hit.At>=t.At && (!beat.Landed || beat.Caption || beat.Recap)) {
                         if(line.Owner!=prior) throw new Exception($"owner {seed}/{tick} {line.Owner} expected {prior} pos {t.Position} age {beat.Age}");
                         if(beat.Hit.Cause!=Technique.Overtime) {
@@ -221,6 +297,10 @@ internal static partial class NightChecks
         Check(resumed+holes==details && reviewed+missing-resumed==details*2,"late join count and review total");
         Check(followed>0 && skips>0 && shared>0 && mine>0,"reviewable roles");
         Check(groups>0 && groups<turns,"both group and individual replies");
+        Check(chainsOpened>0 && assistsShown>0 && blockedClaims>0,"owner filter coverage");
+        Console.WriteLine($"CHAIN_HISTORY_OK actions={chainsOpened} assists={assistsShown} incomplete={blockedClaims}");
+        Check(rails>handoffs && handoffs>0 && flying>0 && four>0,"chain portrait coverage");
+        Console.WriteLine($"CHAINS_OK frames={rails} changed={handoffs} flying={flying} four={four}");
         Console.WriteLine($"SPOKEN_OK lines={spoken} groups={groups} turns={turns}");
         Console.WriteLine($"FRIENDS_OK related={followed} skipped={skips} partner={shared} self={mine}");
         Console.WriteLine($"PICTURES_OK HP={reviewed} missing={missing} recovered={resumed} holes={holes} turns={turns}");

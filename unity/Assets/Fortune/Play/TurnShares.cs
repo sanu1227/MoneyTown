@@ -23,7 +23,7 @@ namespace Sillyeok
             string title=book.Ticket>0?TurnTable.Name(game,book.Ticket):"지난 턴";
             ui.Words(title,433,141,192,43,21,Sun,Left);
             string hint=!order?"이전 순서 없음   ·   자리별 합계":book.Known<book.Count?
-                "기록 없는 "+(book.Count-book.Known)+"타도 합산":"연쇄는 시작한 차례에 합산   ·   누르면 첫 타";
+                "기록 없는 "+(book.Count-book.Known)+"타도 합산":"누른 차례에 이어진 타격만 보기";
             ui.Words(hint,634,141,526,43,21,Milk,Right);
 
             Area("turnSheetBody",left-4,191,width+8,217,false);
@@ -75,8 +75,7 @@ namespace Sillyeok
                 int art=Street?Trip.UnitArt(turnJournal.StreetAt(first).By):Trip.Enemy;
                 ui.Rival(art,cx,257,49,43);
             } else {
-                int stage=game.Stage;
-                ui.Actor(stage==2?"Plush":"Rivals",stage==2?1:stage*2,cx,260,48);
+                EnemyFace(QuickFace(game.Stage),cx,237,46,false);
             }
             string name=draw?"추첨":ShareName(owner);
             ui.Words(name,x+65,212,w-72,48,24,Ink);

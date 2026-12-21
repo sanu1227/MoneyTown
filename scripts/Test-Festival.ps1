@@ -698,6 +698,10 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-actions','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ACTIONS_OK scenes=3 '
         if(!$proved) { throw 'Missing action visibility checks' }
+        $chain=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAINS_OK total=[1-9]\d* different=[1-9]\d* max=4 pairs=[1-9]\d* flight=[1-9]\d* merged=[1-9]\d*$'
+        if(!$chain) { throw 'Missing live chain and handoff checks' }
+        $portraits=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_QUICK_FACES_OK rivals=3 directions=2$'
+        if(!$portraits) { throw 'Missing quick rival sprite checks' }
         $names=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_NAMES_OK rivals=120 minimum='
         if(!$names) { throw 'Missing portrait caption bounds' }
         Write-Output $names.Line
@@ -980,6 +984,9 @@ try {
         $shares=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SHARE_OK turns=[1-9]\d* extra=[1-9]\d* owners=[1-9]\d* links=[1-9]\d* late=1'
         if(!$shares) { throw 'Missing before and after health by turn owner' }
         Write-Output $shares.Line
+        $links=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CHAIN_PICTURES_OK chains=[1-9]\d* frames=[1-9]\d* full=4 late=1'
+        if(!$links) { throw 'Missing bounded chain navigation' }
+        Write-Output $links.Line
         $balance=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BALANCE_OK labels=6 pairs=2 late=1 flight=1'
         if(!$balance) { throw 'Missing visible zero-total causes' }
         Write-Output $balance.Line

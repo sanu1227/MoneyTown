@@ -32,7 +32,7 @@
 
 [친구 밑에 적힌 두 숫자](fortune-turns.md#피해를-받았는데-체력은-그대로야)는 피해와 회복의 합계가 같을 때 뜬다. **팀 -2 +2**라면 먼저 맞고 다시 회복했다. **적 초과 4**라면 적이 회복 4를 받지 못했다.
 
-**차례별**을 누르면 [친구와 적, 추첨이 체력에 미친 영향](fortune-turns.md#어쩌다-34나-줄었지)을 나란히 보여 준다. 친구 이름을 누르면 그 차례 첫 타로 간다. 다른 사람이 끼어들어도 합계는 차례를 시작한 사람에게 남는다.
+**차례별**을 누르면 [친구와 적, 추첨이 체력에 미친 영향](fortune-turns.md#어쩌다-34나-줄었지)을 나란히 보여 준다. 친구 이름을 누르면 [그 차례에서 이어진 타격만](art-concepts/play/turn-chain-four.png) 나온다. **[ ]**로 넘기고 **전체**로 돌아간다. 다른 사람이 끼어들어도 합계는 차례를 시작한 사람에게 남는다.
 
 빠른 한판과 막차 원정 모두 두 번째 턴부터 **한 타씩**을 누른다. [팀과 적의 체력 전후 비교](fortune-turns.md#지난-턴을-한-타씩)를 보며 `[`와 `]`로 넘긴다. 아래 초상화를 누르면 [친구 한 명의 장면](fortune-turns.md#친구만-따라가기)만 남는다. 내 카드는 바로 아래에서 고른다.
 
@@ -698,6 +698,11 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -Chorus -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode Marathon -Minutes 30 -Width 1280 -Height 720
 ```
+
+### 연쇄 초상화와 차례별 다시 보기
+
+- `dotnet run -c Release --project tests/fortune-night -- --readout 180`에서 2~4인별 180판을 돌린다. 보이는 타격과 주인, 실제 행동자, 직전 차례의 인물·차례 구분, 중간 기록이 빠진 복귀를 검증한다.
+- `-Mode Actions`는 빠른 한판 적 3종의 그림과 방향, 합동기, 연속 행동, 날아가는 동안의 비공개를 검사한다. `-Mode Pictures`에서 20타를 4타까지만 묶어 보고 같은 장면으로 돌아온다.
 
 ### 야간 피구와 시연 검색 · 0.55.0
 
