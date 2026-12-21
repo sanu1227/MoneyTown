@@ -110,7 +110,7 @@ namespace Sillyeok
             if(!live && !hot && !t.Picking) return "";
             if(card!=null) {
                 if(Trip.Transferred(card)) return "환승 · "+NightTransfer.Names[Trip.Transfer(i).Result];
-                return C.Label(card.Drawn-1)+" 발동";
+                return "뽑음  "+C.Label(card.Drawn-1);
             }
             var line=StatLine(Trip.On(i));
             if(line.Length<=(narrow?6:game.Count==4?11:game.Count==3?17:28)) return line;

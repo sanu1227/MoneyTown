@@ -73,7 +73,7 @@ namespace Sillyeok
         Impact headlineShown;
         readonly UnityEngine.UI.Text[] hitText=new UnityEngine.UI.Text[5];
         readonly string[] hitLabels=new string[5];
-        int watchedFrom,watchedPartner,watchedTarget;
+        int watchedFrom,watchedPartner,watchedTarget,watchedItem;
         void WatchHit(int index,string text)
         {
             hitText[index]=ui.LastDropText;
@@ -94,6 +94,9 @@ namespace Sillyeok
             CheckThat(watchedFrom==Expected(h.From,true) && watchedTarget==Expected(h.To,false) &&
                 watchedPartner==ExpectedMate(h),"last contact faces, not queued action");
             for(int i=0;i<5;i++) if(i!=2 || hitText[i]!=null) CheckStripLabel(hitText[i],hitLabels[i]);
+            if(h.Drawn>0) CheckThat(watchedItem<0,"the draw is not the cause");
+            if(watchedItem>=0) CheckThat(watchedItem==h.Source-1 && h.Drawn==0 &&
+                hitLabels[1]==NightCatalog.Label(watchedItem),"source name and icon");
         }
 
         int ExpectedMate(Impact h)
@@ -473,7 +476,7 @@ namespace Sillyeok
             CheckQuickFaces();
             CheckNeutralCues();
             bool heal=false,misfire=false,duet=false,echo=false,gift=false,trigger=false;
-            int lines=0,styles=0;
+            int lines=0,styles=0,parts=0;
             for(int scene=0;scene<3;scene++) {
                 nightMode=scene!=0;
                 trialZone=scene==1?6:-1;
@@ -578,6 +581,7 @@ namespace Sillyeok
                         CheckThat(headlineShown==h,"source and result of this hit");
                         CheckFaces(h);
                         if(lines==0) CheckFaceNames();
+                        if(watchedItem>=0 && h.Order>0 && parts++==0) Shot("part-hit");
                         if(!trigger && OnNight && StrikeValue(h)=="발동") {
                             CheckThat(ContactSignal(h)==FloorSignal.Trigger,"status trigger distinct from block");
                             Shot("trigger");
@@ -612,6 +616,8 @@ namespace Sillyeok
                 }
             }
             CheckThat(stamps==3 && arrivals==visible && visible>=12 && echo && heal && misfire && duet && gift && trigger && lines>=32,"mix of actions "+stamps+" "+arrivals+"/"+visible+" "+echo+" "+heal+" "+misfire+" "+duet);
+            CheckThat(parts>0,"ordinary build activation");
+            Debug.Log("FESTIVAL_PART_HITS_OK follow="+parts);
             Debug.Log("FESTIVAL_RECOIL_OK hits="+captured+" landings="+planted);
             CheckThat(captured==15 && planted==15,"ally and opponent, heavy and light landing");
             watchQuick=false;

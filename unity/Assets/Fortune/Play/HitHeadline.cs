@@ -1,5 +1,6 @@
 using UnityEngine;
 using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
 
 namespace Sillyeok
 {
@@ -80,6 +81,31 @@ namespace Sillyeok
             return pair && label.Length>4?(seat+1)+"P "+name[0]:label;
         }
 
+        // Drawn is a card picked *after* the first impact. Only Source can
+        // identify the piece responsible for a later hit on the HP bars.
+        int HitItem(Impact h)
+        {
+            if(!OnNight || h==null || h.Source<=0 || h.Tape>0 || h.Combo>0 || HasRibbon(h)) return -1;
+            int code=h.Source-1;
+            return code<C.MachineBase || NightRecipe.Is(code)?code:-1;
+        }
+
+        static string ItemKind(int code)
+        {
+            if(NightRecipe.Is(code)) return "메뉴";
+            if(code>=C.SuitBase) return "세트";
+            if(code>=C.FormBase) return "변형";
+            int id=code%C.PerFamily;
+            return id==0?"기질":id<=2?"무기":id<=5?"스킬":id<=8?"특성":id<=11?"장비":id==12?"궁극기":"유물";
+        }
+
+        void ImpactIcon(int code,float cx,float cy,float size,float pop=0)
+        {
+            float d=size*(1+.1f*pop);
+            ui.Oval(cx,cy,d+3,d+3,Milk);
+            ItemIcon(code,cx,cy,d,false,-7*pop);
+        }
+
         void HitHeadline(HitBeat beat)
         {
             var h=beat.Hit;
@@ -98,7 +124,9 @@ namespace Sillyeok
             string value=Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
             if(multi) value="총 "+value;
             string warning=h.To<0 && h.Delta>0?"적 회복":h.Blunder?h.From==h.To?"자폭":"오발":null;
+            int item=HitItem(h);
             string note=h.Order>0?(h.Order+1)+"연쇄":"";
+            if(item>=0 && h.Order>0 && warning==null) note+="  ·  "+ItemKind(item);
             if(warning!=null && action!="적 회복!") note+=(note==""?"":"   ")+warning+"!";
             int tone=ResultInk(h);
             float pop=feedback==2?Hop((beat.Age-HitBeat.Flight)/6f):0;
@@ -114,8 +142,9 @@ namespace Sillyeok
             int text=warning!=null?Coral:h.Order>0?Sun:White;
             bool split=note!="";
             int move=MoveArt(h);
-            int pad=move>=0?52:0;
+            int pad=move>=0 || item>=0?52:0;
             if(move>=0) RivalSeal(move,642,119,44+6*pop,-9*pop);
+            else if(item>=0) ImpactIcon(item,642,119,40,pop);
             ui.Words(action,613+pad,split?90:93,228-pad,split?29:49,split?22:24,split?White:text);
 #if FESTIVAL_PROBE
             WatchHit(1,action);
@@ -142,7 +171,7 @@ namespace Sillyeok
             ui.Words(value,1165-digits,92,digits,51,29,Ink);
 #if FESTIVAL_PROBE
             WatchHit(4,value);
-            watchedFrom=from; watchedPartner=partner; watchedTarget=target;
+            watchedFrom=from; watchedPartner=partner; watchedTarget=target; watchedItem=item;
             if(!split) hitText[2]=null;
 #endif
             if(h.Tape>0) TapeHeadline(beat);

@@ -102,8 +102,6 @@ namespace Sillyeok
         string PhotoMove(Impact h)
         {
             if(!OnNight && h.Cause!=Technique.Basic && h.Partner>=0) return Duo.Name(DuoId(h.From,h.Partner));
-            if(h.Drawn>0 && h.Tape==0 && h.Combo==0 && !HasRibbon(h) && !HasPair(h) && !HasTram(h))
-                return C.Label(h.Drawn-1);
             return DetailMove(h);
         }
 
@@ -176,6 +174,7 @@ namespace Sillyeok
             if(h.Blunder) return h.To<0?"상대 체력을 채워 줬어.":h.From==h.To?"던진 사람도 맞은 사람도 나.":"같은 팀이 맞았어.";
             if(h.Order>0) return "앞선 타격에 이어진 효과";
             if(h.From<0) return "상대가 뽑은 행동";
+            if(h.Drawn>0) return "기본 행동 다음에 카드를 한 장 뽑았어.";
             return h.Verb>=5 && h.Verb<9?"고른 몸짓    "+Gestures[h.Verb-5]:"자동 행동";
         }
 
@@ -241,8 +240,22 @@ namespace Sillyeok
             else if(h.Tape>0) ui.TapeIcon(TapeResult(h),self?350:497,405-pop*15,72);
             else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,503,403-pop*17,85);
             else if(HasTram(h)) ui.Tram(Trip.Transfer(h.From).Result,473,395-pop*9,108);
-            else if(h.Drawn>0 && (h.Drawn<=C.SuitBase || NightRecipe.Is(h.Drawn-1)))
-                ui.Item(h.Drawn-1,self?365:493,401-pop*12,70);
+            else {
+                int item=HitItem(h);
+                if(item>=0) ImpactIcon(item,self?352:493,399-pop*13,76,pop);
+            }
+#if FESTIVAL_PROBE
+            pictureCard=null;
+#endif
+            if(h.Drawn>0 && (h.Drawn<=C.SuitBase || NightRecipe.Is(h.Drawn-1))) {
+                ui.Badge(285,453,430,49,Ink,7);
+                ui.Words("뽑은 카드",301,453,113,47,21,Aqua);
+                ImpactIcon(h.Drawn-1,444,477,36);
+                ui.Words(C.Label(h.Drawn-1),478,453,221,47,23,White,Left);
+#if FESTIVAL_PROBE
+                pictureCard=ui.LastDropText;
+#endif
+            }
             string value=h.Delta==0?(OnNight?StrikeValue(h):"가득!"):Plus(h.Delta);
             if(mark.Spill!=0) value="총 "+value;
             ui.Words(value,self?549:408,220-pop*9,213,92,value.Length>4?46:67,
@@ -275,7 +288,9 @@ namespace Sillyeok
             string actor=partner<0?PhotoActor(h.From,mark.By):NightTune.Is(h.Source-1)?
                 RepairPair(h.From,partner):Pair(h.From,partner);
             string target=PhotoActor(h.To,mark.To);
-            string headline=book.Ticket>0?TurnTable.Name(game,book.Ticket):"기록 "+book.Known+"타";
+            int missing=book.Count-book.Known;
+            string headline=missing>0?"사진 "+missing+"장 없음":
+                book.Ticket>0?TurnTable.Name(game,book.Ticket):"기록 "+book.Count+"타";
             int tone=ResultInk(h);
             Area("turnSheetTitle",413,137,774,54,false);
             ui.Box(413,141,774,45,Ink,9);
@@ -294,7 +309,13 @@ namespace Sillyeok
             string count=h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
             int starter=book.OwnerOf(game,index);
             if(!book.ChainOnly && starter>=-1 && (h.Order>0 || starter!=h.From)) count=ShareName(starter)+" 차례   "+(h.Order+1)+"타";
+            int source=HitItem(h);
+            if(source>=0 && (source<C.SuitBase || source>=C.MachineBase))
+                count+="   ·   "+ItemKind(source);
             ui.Words(count+"    "+PhotoMove(h),812,260,533,48,28,Sun,Left);
+#if FESTIVAL_PROBE
+            pictureTitle=ui.LastDropText;
+#endif
             ui.Words(PhotoNote(h,mark,hp),812,310,530,46,22,Milk,Left);
             string result=h.To<0?"적":"팀";
             if(h.Aid>0) result="선회복 +"+h.Aid+"    피해 "+(-h.Delta)+"    →    팀 "+Plus(h.Aid+h.Delta);

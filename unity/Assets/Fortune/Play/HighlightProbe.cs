@@ -13,9 +13,9 @@ namespace Sillyeok
         static Frame HighlightRun(int count)
         {
             int[] heroes=count==2?new[]{1,2}:count==3?new[]{1,0,3}:new[]{0,1,2,3};
-            // A blank column (2), a wholesale gift and three duets (3),
+            // A blank column (2), a wholesale gift and two duets (3),
             // then an exchanged gift, stunts, comic and winning finish (4).
-            uint seed=count==2?12455u:count==3?36190u:3213u;
+            uint seed=count==2?12455u:count==3?37253u:4080u;
             var match=Match.ForNight(seed,heroes,new NightRoutes(seed+314).Next(),31).WithTurns(false,count-1);
             var s=match.State;
             while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
@@ -137,7 +137,7 @@ namespace Sillyeok
             for(int rules=0;rules<3;rules++) {
                 int column=rules==1?H.Damage:H.EnemyHeal;
                 uint route=rules==0?4720u:rules==1?4701u:4705u;
-                var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(route).Next(),31)
+                var gold=Match.ForNight(28179624,new[]{0,1,2},new NightRoutes(route).Next(),31,spread:rules==2)
                     .WithTurns(true,rules==0?3:rules==1?1:5,charms:rules>0,kicks:rules==2);
                 while(gold.State.Phase!=Phase.Result && gold.State.Now<75000) gold.NextNightBeat();
                 game=gold.State; me=0;
@@ -150,7 +150,7 @@ namespace Sillyeok
                 goodAt=badAt=Clock-1; yield return end;
                 Shot(rules==0?"peak-old-gold":rules==1?"peak-court-gold":"peak-gold");
             }
-            var late=Match.ForNight(20986346,new[]{0,1,2},new NightRoutes(4720).Next(),31)
+            var late=Match.ForNight(20986346,new[]{0,1,2},new NightRoutes(4720).Next(),31,spread:false)
                 .WithTurns(true,4,tunes:false);
             while(late.State.Phase!=Phase.Result && late.State.Now<75000) late.NextNightBeat();
             game=late.State; me=1;
@@ -167,7 +167,7 @@ namespace Sillyeok
             CheckPeakPrint("shoe");
             // A different, unmodified playthrough under current rules:
             // the partner's repair heals the boss and takes the column.
-            var repair=Match.ForNight(20986355,new[]{0,1,2},new NightRoutes(4720).Next(),31)
+            var repair=Match.ForNight(20991869,new[]{0,1,2},new NightRoutes(4720).Next(),31)
                 .WithTurns(true,4);
             while(repair.State.Phase!=Phase.Result && repair.State.Now<75000) repair.NextNightBeat();
             game=repair.State; me=0;

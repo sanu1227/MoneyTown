@@ -157,7 +157,7 @@ namespace Sillyeok
             if(t.TeamChange!=0) info+="    팀 "+Plus(t.TeamChange);
             if(t.FoeChange!=0) info+="    적 "+Plus(t.FoeChange);
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
-            if(book.Known<book.Count) info+="    /    사진 "+book.Known+"장 남음";
+            if(book.Known<book.Count) info+="    /    사진 "+(book.Count-book.Known)+"장 없음";
             else info+=book.Pinned?"    /    아래 초상화로 모아 보기":"    /    누르면 한 타씩";
             ui.Words(info,424,142,752,41,21,Sun);
         }
@@ -259,7 +259,8 @@ namespace Sillyeok
         bool ContactMark(Impact h,float cx,float cy)
         {
             int move=MoveArt(h);
-            bool mark=move>=0 || HasPair(h) || HasTram(h) || IsMachineCode(h.Source-1) || NightKick.Is(h.Source-1) || NightDodge.Is(h.Source-1) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
+            int item=HitItem(h);
+            bool mark=move>=0 || item>=0 || HasPair(h) || HasTram(h) || IsMachineCode(h.Source-1) || NightKick.Is(h.Source-1) || NightDodge.Is(h.Source-1) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0;
             if(move>=0) RivalSeal(move,cx,cy,31);
             else if(h.Tape>0) ui.TapeIcon(TapeResult(h),cx,cy,32);
             else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,cx,cy,34);
@@ -271,7 +272,7 @@ namespace Sillyeok
             else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,cx,cy,38);
             else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,cx,cy,38);
             else if(HasTram(h)) ui.Tram(Trip.Transfer(h.From).Result,cx,cy,41);
-            else if(mark) ui.Item(h.Drawn-1,cx,cy,32);
+            else if(item>=0) ImpactIcon(item,cx,cy,28);
             return mark;
         }
     }

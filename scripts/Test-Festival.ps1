@@ -720,6 +720,9 @@ try {
     }
     if ($Mode -eq 'Actions') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-actions','yes')) 'turns' 90
+        $parts=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PART_HITS_OK follow=[1-9]\d*'
+        if(!$parts) { throw 'Missing actual equipment credit' }
+        Write-Output $parts.Line
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ACTIONS_OK scenes=3 '
         if(!$proved) { throw 'Missing action visibility checks' }
         $tickets=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKETS_OK scene=[012] hover=4 arrows=4 stamped=1 players=[234]$'

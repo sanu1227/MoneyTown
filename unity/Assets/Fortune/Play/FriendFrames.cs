@@ -57,6 +57,9 @@ namespace Sillyeok
                 ui.Words("전체 "+book.Count+"타   ›",833,144,159,38,20,Ink);
             } else if(seat<0) {
                 ui.Words(turn+"턴   "+headline,429,142,267,42,21,White,Left);
+#if FESTIVAL_PROBE
+                pictureCaption=ui.LastDropText;
+#endif
                 ui.Words("장면  "+(index+1)+" / "+book.Count,694,142,171,42,21,Aqua);
                 ui.Words("PgUp·Dn  인물",860,142,144,42,18,Slate);
             } else {

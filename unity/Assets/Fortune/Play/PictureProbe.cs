@@ -7,6 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        UnityEngine.UI.Text pictureCard,pictureTitle,pictureCaption;
         // Navigate checks controls in reverse draw order, including disabled
         // covers. Check that a visible button really has the top mouse hit.
         void CheckPictureButtons()
@@ -370,7 +371,7 @@ namespace Sillyeok
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
-                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair"};
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation"};
             for(int run=-3;run<70;run++) {
                 bool night=run>=0;
                 var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
@@ -381,7 +382,7 @@ namespace Sillyeok
                 // twelve contacts. A repeated rival move keeps its own hint.
                 var generated=night?route.Next():null;
                 // Pin this 20-hit recording to the rules under which it occurred.
-                var match=run==0?Match.ForNight(2998632246u,seats,new[]{1,9,10,19,20,29},31).WithTurns(true,5,tunes:false):
+                var match=run==0?Match.ForNight(2998632246u,seats,new[]{1,9,10,19,20,29},31,spread:false).WithTurns(true,5,tunes:false):
                     night?Match.ForNight(seed,seats,generated,31).WithTurns(true,run%6,
                     party:run%9==3,waiver:run%9==4):new Match(188,seats).WithTurns(true,0);
                 game=match.State;
@@ -442,7 +443,9 @@ namespace Sillyeok
                                 h.Original!=h.To?"redirect":
                                 book.StreetAt(i).Spill>0?"splash":
                                 h.From==h.To && h.From>=0?"self":
-                                h.From<0?"opponent":h.Order==3?"fourth":null;
+                                h.From<0?"opponent":h.Order==3?"fourth":
+                                h.Drawn>0 && h.Verb>=5 && h.Verb<9 && !h.Double?"draw":
+                                HitItem(h)>=0 && h.Order>0?"activation":null;
                             if(test==null || !shown.Add(test)) continue;
                             if(!changed) { displayAt=Clock+115; yield return end; }
                             feedback=opened%3;
@@ -469,6 +472,17 @@ namespace Sillyeok
                             if(test=="pendant") CheckThat(OpenCharmNote(Trip.Leg).Matches(h) &&
                                 PhotoMove(h)==CharmName(Trip.CharmAt(Trip.Leg)),"settled keyring photo");
                             if(test=="same-rival") CheckThat(desc==NightCatalog.StageHint[MoveArt(h)],"rival keeps hint");
+                            if(h.Drawn>0) {
+                                CheckStripLabel(pictureCard,NightCatalog.Label(h.Drawn-1));
+                                CheckThat(HitItem(h)<0 && PhotoMove(h)==DetailMove(h),"draw is separate from gesture");
+                                if(test=="draw") CheckThat(PhotoMove(h)==Gestures[h.Verb-5],"first gesture");
+                            } else CheckThat(pictureCard==null,"no draw on a follow-up");
+                            if(test=="activation") {
+                                int code=h.Source-1;
+                                CheckThat(PhotoMove(h)==NightCatalog.Label(code) &&
+                                    pictureTitle.text.Contains(ItemKind(code)),"actual item credit");
+                                CheckStripLabel(pictureTitle,pictureTitle.text);
+                            }
                             Shot("frame-"+test);
                             opened++;
                             changed=true;
@@ -492,6 +506,7 @@ namespace Sillyeok
                             yield return CheckPictureNavigation("late");
                             Select(PictureIds[19]); yield return end;
                             CheckThat(!options.Exists(c=>c.Id==PictureIds[4] && c.Active),"missing timeline button");
+                            CheckStripLabel(pictureCaption,(t.Number-1)+"턴   사진 8장 없음");
                             Shot("frame-late");
                             changed=true;
                         }
