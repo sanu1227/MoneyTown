@@ -172,7 +172,7 @@ namespace Sillyeok
         }
 
         string FeedbackText => feedback==0?"화면 흔들림 끔  ·  섬광 끔":feedback==1?
-            "화면 흔들림 50%  ·  섬광 약하게":"화면 흔들림 100%  ·  섬광 기본";
+            "화면 흔들림 약하게  ·  섬광 약하게":"화면 흔들림 기본  ·  섬광 기본";
 
         void Overlay()
         {
@@ -192,7 +192,7 @@ namespace Sillyeok
             ui.Badge(157,121,238,58,Sun);
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
             bool cards=TurnControls;
-            ui.Words(home?"다 같이 한 장씩 뽑고, 체력은 함께 써.":network?"온라인 경기는 계속 진행 중이야.":"연습 경기를 잠시 멈췄어.",
+            ui.Words(home?"동작을 하나씩 고르고 결과는 함께 봐.":network?"온라인 경기는 계속 진행 중이야.":"경기를 잠시 멈췄어.",
                 432,112,973,70,34,White,TextAnchor.MiddleLeft);
             ui.Box(152,211,1292,4,Indigo);
             ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
@@ -201,7 +201,7 @@ namespace Sillyeok
                 GuideRow(382,dashKey+" / "+slamKey,"돌진   /   내려찍기");
                 GuideRow(453,"F2   /   F3","턴 추첨표   /   자동 선택");
                 GuideRow(524,moveKey,"결과 공개 중 무작위 이동");
-                ui.Words("한 턴에 한 장만 골라. 카드마다 동작은 달라도 확률은 같아.",166,740,555,44,18,Aqua,Left);
+                ui.Words(FreeArrows?"← → 로 미리 보고 Enter로 확정해. 확률은 모두 같아.":"표시된 키를 누르거나 동작을 클릭해. 확률은 모두 같아.",166,740,555,44,18,Aqua,Left);
             } else {
                 GuideRow(311,moveKey,"뽑힌 방향으로 이동");
                 GuideRow(382,attackKey,"공격 시도");

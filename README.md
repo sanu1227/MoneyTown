@@ -8,6 +8,12 @@
 
 ![실제 판정으로 만든 세 컷 블랙박스](docs/art-concepts/play/turns-medic.png)
 
+## 첫 한판
+
+1. [첫 화면](docs/art-concepts/play/first-visit.png)에서 **1**을 누르고 만화를 넘긴 뒤 직원 한 명을 선택해 **Enter**로 출발한다. 나머지 세 명은 자동으로 합류한다.
+2. [행동 확률과 예상 승률](docs/art-concepts/play/quick-ready.png)을 보고 **Space**로 시작한다. 친구와 같은 방에 있을 때는 다 같이 준비하면 된다.
+3. [아래 네 장](docs/art-concepts/play/first-turn.png) 중 하나를 클릭한다. 동작은 달라도 확률은 같다. 다음 턴에 친구 옆에 뜨는 **적 −5**는 적에게 준 피해, **팀 −5**는 우리 팀이 입은 피해다.
+
 ## 바로 해 보기
 
 **0.59.0 Windows 개발판**에서는 [고른 자세를 미리 보고](docs/art-concepts/play/ticket-hover.png) 다음 카드를 고를 때 [친구의 지난 턴](docs/art-concepts/play/turn-ledger.png)을 한 타씩 다시 읽을 수 있다. 슛과 수리를 합친 144칸을 사고첩에 추가했다. 인터넷 중계 4인 원정과 세 명 동시 복귀, 0.58과 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.59.0-preview)에서 빌드할 수 있다.

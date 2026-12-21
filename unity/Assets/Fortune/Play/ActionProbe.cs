@@ -645,6 +645,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_IMPRINTS_OK weapons=7 recovery=2");
             yield return CheckFinalPrint();
             cueCounts=null;
+            yield return CheckTurnLesson();
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }
     }

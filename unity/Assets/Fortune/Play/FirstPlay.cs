@@ -28,6 +28,32 @@ namespace Sillyeok
         string LessonKey => ProfileKey("hands");
         string GuideLabel => coaching?"T   조작 안내 끄기":"T   조작 안내 켜기";
 
+        const int TurnTipCount=3;
+        int turnTip,shownTipTurn=-1,manualTipTurn=-1;
+        bool TeachingTurn => coaching && sample==null && !automatic && !PinnedReview;
+
+        string TurnTip(TurnState t)
+        {
+            if(!TeachingTurn || t.Chosen(me) || Mailing(t) || menu || ReadingNight || turnGuide ||
+                ComicOpen || ShowingHistory) return "이번 턴 순서    →";
+            shownTipTurn=t.Id;
+            switch(turnTip) {
+                case 0: return "어떤 동작이든 확률은 같아";
+                case 1: return showHands && t.Number>1?"지난 결과는 맨 아래에":"왼쪽부터 차례로 행동해";
+                default: return "F2로 사건 확률 확인";
+            }
+        }
+
+        void CreditTurnTip(TurnState t)
+        {
+            // A mailed pick can time out. Count it only after the same choice
+            // has been accepted. Bots, auto-play and demos never earn credit.
+            if(manualTipTurn!=t.Id || !t.Chosen(me)) return;
+            manualTipTurn=-1;
+            if(!coaching || (t.TimedOut&(1<<me))!=0 || t.Picks[me]!=postedCard+5) return;
+            if(++turnTip==TurnTipCount) ToggleCoach();
+        }
+
         void ReadCoach()
         {
             // Returning visitors can watch the new story without resetting their coach.
@@ -39,6 +65,8 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             if(kind=="clip") coaching=false;
 #endif
+            turnTip=0;
+            shownTipTurn=manualTipTurn=-1;
             lastLesson=-1;
             lessonUntil=tabSince=-1;
         }
@@ -55,6 +83,8 @@ namespace Sillyeok
         {
             coaching=!coaching;
             if(coaching && learned==Finished) learned=0;
+            turnTip=0;
+            shownTipTurn=manualTipTurn=-1;
             lastLesson=-1;
             lessonUntil=tabSince=-1;
             RememberCoach();

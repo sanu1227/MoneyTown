@@ -149,16 +149,16 @@ namespace Sillyeok
                 ui.Words(note,45,81,249,38,19,Aqua,Left);
                 NightBar(426,22,742,58,true,beat);
             }
-            Button("turnGuide","F2  확률표",1182,19,156,56,Milk,20);
-            if(expedition) Button("nightSheet","직원증",1344,19,126,56,Milk,20);
-            else Button("turnRecord","기록",1344,19,126,56,Milk,20);
+            Button("turnGuide","F2  확률표",1182,19,156,56,Indigo,21);
+            if(expedition) Button("nightSheet","직원증",1344,19,126,56,Indigo,21);
+            else Button("turnRecord","기록",1344,19,126,56,Indigo,21);
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
-            else Button("pause","메뉴",1476,19,106,56,Milk,20);
+            else Button("pause","메뉴",1476,19,106,56,Indigo,21);
             if(t.Picking) {
-                bool details=PreviousTurn(t,readout);
+                bool details=t.Number>1 && showHands && !turnGuide && PeekTurn(t,readout);
                 bool recent=RecentCut(s);
                 if(t.CutCount>0)
-                    Button("turnCut","F5    "+(recent?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,reviewing?Indigo:Aqua,20);
+                    Button("turnCut",recent?"F5    방금 장면 다시 보기":"F5    다시 보기   "+t.CutCount,24,144,307,47,reviewing || !recent?Indigo:Aqua,20);
                 if(reviewing)
                     Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
                 if(details && sharesPreview) ShareSheet(t);
@@ -187,13 +187,6 @@ namespace Sillyeok
                     ui.Box(403,147,792,46,Ink,10,.93f);
                     ui.Words(NameOf(cut.Speak)+"   “"+Outtake.Boasts[cut.Verb-5]+"”     →     "+
                         CutImpact(cut,false),421,146,758,45,21,Sun);
-                } else if(coaching && sample==null && t.Id<=4 && !turnGuide) {
-                    string tip=t.Id==1?"카드를 클릭하거나 카드에 적힌 키를 눌러.":
-                        t.Id==2?"아래 초상화에 친구별로 지난 턴의 결과가 남아.":
-                        t.Id==3?"궁금한 사건은 F2 확률표에서 찾아봐.":
-                        "순서는 매 턴 바뀌어. 맨 왼쪽부터 한 명씩 행동해.";
-                    ui.Box(423,147,752,47,Ink,9,.92f);
-                    ui.Words(tip,440,147,718,45,21,Milk);
                 }
             }
             else if(expedition) {
@@ -238,16 +231,6 @@ namespace Sillyeok
             ui.Words(line,465,91,670,50,23,Sun);
         }
 
-        bool PreviousTurn(TurnState t,TurnReadout readout)
-        {
-            if(t.Number>1 && showHands && !turnGuide) return PeekTurn(t,readout);
-            if(!turnGuide && coaching && t.Id==1 && !Signing && !Scheduled) {
-                ui.Box(411,88,778,46,Ink,10,.95f);
-                ui.Words("모두 고르면 왼쪽부터 차례로 행동해",420,88,760,45,22,Aqua);
-            }
-            return false;
-        }
-
         void OrderLine(float x,float y,float width,TurnReadout readout,bool trace)
         {
             var t=game.Turn;
@@ -289,14 +272,17 @@ namespace Sillyeok
             ui.Box(0,590,1600,142,Ink,0,.96f);
             ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
             ui.Box(0,594,318,138,Indigo,18);
-            ui.Words("준비  "+t.Ready+" / "+game.Count+"명",30,598,253,33,21,Aqua,Left);
-            ui.Words(wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":arrows?"Enter로 확정":"한 장 골라!",30,628,264,45,30,White,Left);
+            bool teaching=TeachingTurn && !wait;
+            string task=wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":arrows?"Enter로 확정":"동작 하나 선택";
+            ui.Words(network || wait?"준비  "+t.Ready+" / "+game.Count+"명":teaching?"클릭 또는 표시된 키":automatic?"자동 선택 중":"내 차례 준비",
+                30,598,263,35,21,Aqua,Left);
+            ui.Words(task,29,628,266,49,32,White,Left);
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
                 ui.Box(32,678,241,7,Ink,2);
                 ui.Box(32,678,241*left,7,t.Seconds<=3?Coral:Aqua,2);
                 ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,686,267,41,20,Milk);
-            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← → 미리보기  ·  무제한":"시간 제한 없음",30,678,265,42,19,Slate,Left);
+            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음",30,678,265,42,19,Slate,Left);
 
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
@@ -317,9 +303,11 @@ namespace Sillyeok
                 for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,ink,0,.46f);
                 ui.Crew(hero,StubPoses[i],x+59,y+109,101,false,0,i==1?-14:0,White,pale?.47f:1);
                 if(chosen) PunchSeal(x+91,y+94,40,sentTurn==t.Id?(Clock-sentAt)*Frame.Rate:4);
-                ui.Box(x+125,y+10,158,32,chosen || pale?Ink:Indigo,6);
-                ui.Words((chosen?"확정":TurnKey(i))+"   "+Gestures[i],x+129,y+8,150,34,19,chosen?Sun:White);
-                ui.Words(t.Expanded?"“"+Outtake.Boasts[i]+"”":Gestures[i],x+118,y+46,172,59,25,ink);
+                // The control and gesture lead. The boast is a punchline,
+                // never an alternate power or probability.
+                ui.Box(x+124,y+12,161,44,chosen || pale?Ink:Indigo,7);
+                ui.Words((chosen?"확정":TurnKey(i))+"   "+Gestures[i],x+128,y+11,153,44,23,chosen?Sun:White);
+                ui.Words(t.Expanded?"“"+Outtake.Boasts[i]+"”":chosen?"선택 완료":"확률 동일",x+119,y+59,172,48,22,ink);
             }
         }
 
@@ -342,7 +330,7 @@ namespace Sillyeok
             var trail=new TurnChain(game,beat,readout);
             bool showTrail=trail.Shown && !limit.Pending;
             bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
-            string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
+
             if(limit.Pending && beat.Landed) {
                 ui.Words("승리 50%   패배 50%",137,740,299,49,22,Sun,Left);
             } else if(limit.Warning && t.Picking && t.Gilded==0) {
@@ -351,7 +339,9 @@ namespace Sillyeok
             } else if(speedHover && t.Picking) {
                 ui.Words("평소 행동만 빠르게",137,740,299,49,21,Aqua,Left);
             } else if(t.Picking) {
-                ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):PinnedReview?"이번 턴 순서    →":sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);
+                string cue=t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):
+                    sample!=null?"한 턴 시연   ·   저장 안 함":TurnTip(t);
+                ui.Words(cue,137,740,299,49,22,Milk,Left);
             } else if(t.Kind==Surprise.Mask) {
                 MaskRail(t);
             } else if(t.Kind==Surprise.Visitor) {
@@ -363,26 +353,33 @@ namespace Sillyeok
                 ui.Words(SignalTicket.Names[t.Stub-SignalTicket.First],143,734,300,29,19,accent,Left);
                 ui.Words(BroadcastLine(t,readout,beat),143,760,300,30,17,Milk,Left);
             } else if(showTrail) ChainRail(trail,beat);
-            else ui.Words(result,143,739,301,51,23,accent,Left);
+            else if(!sealedTicket && t.Kind==Surprise.Normal && !GoldTicket.Applies(t)) {
+                string label=readout.Position<0?"일반 턴":readout.Owner<0?(Street?"적 무리":"상대")+" 차례":
+                    smallName[readout.Owner]+" 차례";
+                ui.Words(label,143,739,295,51,24,Milk,Left);
+            } else {
+                string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);
+                ui.Words(result,143,739,301,51,23,accent,Left);
+            }
             OrderLine(451,744,887,readout,showTrail);
         }
 
         bool PlaybackButtons()
         {
             if(network && room!=null && room.Pace>0) {
-                Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Milk,19);
+                Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Indigo,19);
                 ui.Badge(1490,740,94,48,Indigo,9);
                 ui.Words(PaceLabel(room.Pace),1496,739,82,47,21,DisplayRate>1?Aqua:Slate);
                 return false;
             }
             if(!SpeedControl) {
-                Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Milk,20);
+                Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Indigo,20);
                 return false;
             }
-            Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Milk,19);
+            Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Indigo,19);
             bool hover=Area("turnPace",1490,740,94,48);
-            ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Milk:Aqua,9);
-            ui.Words(PaceLabel(soloSpeed),1498,hover?736:739,77,47,21,Ink);
+            ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Indigo:Aqua,9);
+            ui.Words(PaceLabel(soloSpeed),1498,hover?736:739,77,47,21,!hover && soloSpeed==0?Milk:Ink);
             return hover;
         }
     }

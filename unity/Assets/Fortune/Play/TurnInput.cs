@@ -32,6 +32,7 @@ namespace Sillyeok
             sharesPreview=suppressRecap=false;
             turnGuide=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=browseTurn=raisedTurn=-1;
+            shownTipTurn=manualTipTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
         }
 
@@ -149,13 +150,14 @@ namespace Sillyeok
             if(button>=0) StampTurn(button+5);
         }
 
-        bool StampTurn(int verb)
+        bool StampTurn(int verb,bool autoPick=false)
         {
             if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || ShowingHistory || turnGuide || ComicOpen) return false;
             var t=game.Turn;
             if(t.Chosen(me) || Mailing(t)) return false;
             if(network) _=link.Command("stamp",verb,room.Run,t.Id);
             else if(!local.Stamp(t.Id,verb)) return false;
+            manualTipTurn=!autoPick && TeachingTurn && shownTipTurn==t.Id?t.Id:-1;
             postedCard=verb-5;
             sentTurn=t.Id;
             sentAt=Clock;
@@ -170,6 +172,7 @@ namespace Sillyeok
             if(ComicOpen && (!CanComic || network && comicTurn!=game.Turn.Id)) CloseComic();
             if(!TurnFight) { if(game?.Turn!=null) inspecting=false; return; }
             var t=game.Turn;
+            CreditTurnTip(t);
             if(t.Picking) {
                 if(pickingTurn!=t.Id) {
                     pickingTurn=t.Id; pickingAt=Clock;
@@ -184,7 +187,7 @@ namespace Sillyeok
                 // A solo player can pin the previous turn before the next
                 // automatic gesture. Online the shared clock keeps running.
                 if(automatic && !network && PinnedReview) pickingAt=Clock;
-                else if(automatic && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4));
+                else if(automatic && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4),true);
             }
             if(t.Step==TurnStep.Spinning && noticedTurn!=t.Id) {
                 noticedTurn=t.Id;

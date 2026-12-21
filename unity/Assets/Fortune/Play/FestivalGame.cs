@@ -339,15 +339,21 @@ namespace Sillyeok
             Tone(0);
         }
 
+        // During a turn Enter belongs to the tickets. It should never open
+        // a background guide or autoplay button as the last pick is revealed.
+        bool ChoosingOption => menu || !InFight || turnGuide || ShowingHistory ||
+            OnNight && ReadingNight || SampleFinished || ComicOpen;
+
         bool Navigate(Vector2 pos,bool typing)
         {
             if(!typing && options.Count>0) {
                 int step=0;
-                bool choosing=menu || !InFight || OnNight && ReadingNight || SampleFinished || ComicOpen;
+                bool choosing=ChoosingOption;
                 if(choosing && (Input.GetKeyDown(KeyCode.Tab)||Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.DownArrow))) step=1;
                 if(choosing && (Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.UpArrow))) step=-1;
                 if(step!=0) MoveChoice(step);
-                if((Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0)) && focus<options.Count) {
+                if((choosing || !TurnFight) && focus<options.Count &&
+                    (Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.JoystickButton0))) {
                     var o=options[focus];
                     if(o.Active) { Confirm(o.Id); return true; }
                 }
@@ -602,7 +608,7 @@ namespace Sillyeok
 
         void Button(string id,string text,float x,float y,float w,float h,int color=White,int size=29,bool active=true)
         {
-            bool hot=Area(id,x,y,w,h,active);
+            bool hot=Area(id,x,y,w,h,active) && (focusMouse || !TurnFight || ChoosingOption);
             if(hot) {
                 ui.Box(x-6,y-5,w+12,h+13,Aqua,14);
                 y-=3;

@@ -6,6 +6,47 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        IEnumerator CheckTurnLesson()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            nightMode=false; feedback=2; selected=2;
+            bool original=coaching;
+            if(coaching) ToggleCoach();
+            ToggleCoach();
+            Practice(188);
+            displayAt=Clock+90;
+            yield return end;
+            Select("skip");
+            for(int pass=0;pass<=TurnTipCount;pass++) {
+                int limit=5000;
+                while(game.Phase!=Phase.Result && !game.Picking && --limit>0) local.Tick();
+                yield return end;
+                var t=game.Turn;
+                CheckThat(t.Picking && shownTipTurn==t.Id && coaching && turnTip==Mathf.Max(0,pass-1),
+                    "one inline lesson "+pass+" / "+turnTip+" at "+t.Id);
+                Shot("lesson"+pass);
+                if(pass==0) {
+                    automatic=true;
+                    pickingAt=Clock-1;
+                    AdvanceTurns();
+                    automatic=false;
+                } else {
+                    Select(TurnButtons[pass-1]);
+                    CheckThat(!StampTurn(8),"no second pick for an extra lesson");
+                }
+                yield return end;
+                CheckThat(t.Chosen(me) && (pass<TurnTipCount?coaching && turnTip==pass:!coaching),
+                    "credit only manual stamp "+pass);
+                while(t.Picking && --limit>0) local.Tick();
+                CheckThat(limit>0,"lesson spin");
+            }
+            ToggleCoach();
+            CheckThat(coaching && turnTip==0 && manualTipTurn==-1,"can replay turn tips");
+            if(!original) ToggleCoach();
+            Debug.Log("FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1");
+        }
+
         IEnumerator CheckTicketPose(int scene)
         {
             var end=new WaitForEndOfFrame();
@@ -73,6 +114,11 @@ namespace Sillyeok
             for(int j=0;j<3;j++) local.Tick();
             yield return end;
             CheckThat(t.Step==TurnStep.Spinning && game.Hits.Count==0 && t.Stub==0 && raisedCard<0,"still a sealed ticket");
+            CheckThat(!ChoosingOption && !Press(KeyCode.Return),"repeated Enter cannot open controls during spin");
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide && ChoosingOption,"keyboard navigation inside odds guide");
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && !ChoosingOption,"resume with no background button focused");
             for(int i=0;i<game.Count;i++) CheckThat(cast[i].Pose==StubPoses[t.Picks[i]-5],"show pose at draw "+i);
             Shot("draw-"+scene);
             Debug.Log("FESTIVAL_TICKETS_OK scene="+scene+" hover=4 arrows=4 stamped=1 players="+game.Count);

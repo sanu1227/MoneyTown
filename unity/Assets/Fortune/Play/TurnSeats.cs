@@ -40,7 +40,7 @@ namespace Sillyeok
                 ui.Words("나",x+17,866,26,26,16,Ink);
             }
             float left=x+94,width=step-113;
-            string tag=SeatRole(i,assist,beat);
+            string tag=SeatRole(i,assist,beat,receipt);
             string who=NameOf(i);
             float tagWidth=tag.Length==0?0:Mathf.Min(width*.51f,Mathf.Max(54,tag.Length*17+8));
             float nameWidth=width-tagWidth-5;
@@ -79,7 +79,7 @@ namespace Sillyeok
             if(status!="") ui.Words(status,left,867,width,27,18,hot?Indigo:duet?Sun:Slate,Left);
         }
 
-        string SeatRole(int i,bool assist,HitBeat beat)
+        string SeatRole(int i,bool assist,HitBeat beat,bool receipt)
         {
             var t=game.Turn;
             if(t.Picking) {
@@ -94,7 +94,7 @@ namespace Sillyeok
                 if(SignalTicket.Is(t.Stub)) return "마이크";
             }
             if(t.StandIn==i+1) return "대역";
-            return (t.TimedOut&(1<<i))!=0?"자동":Gestures[t.Picks[i]-5];
+            return (t.TimedOut&(1<<i))!=0?"자동":receipt?"":Gestures[t.Picks[i]-5];
         }
 
         string SeatStatus(int i,bool hot,bool live,Impact card,bool narrow,ref bool duet)
@@ -212,7 +212,7 @@ namespace Sillyeok
         {
             bool bad=team?value<0:value>0;
             int color=hot?(bad?0xa9163c:0x005972):bad?Coral:Aqua;
-            ui.Words((team?"팀 ":"적 ")+Plus(value),x,y-16,width-2,32,22,color,Left);
+            ui.Words((team?"팀 ":"적 ")+Plus(value),x,y-16,width-2,32,25,color,Left);
 #if FESTIVAL_PROBE
             seatAmounts[i,team?1:0]=ui.LastDropText;
 #endif
