@@ -355,6 +355,20 @@ namespace Sillyeok
             if(width<4 || height<4 || opacity<=0) return;
             Take(active.Plates,ref active.ShapeCount,side<0?tail-width:tail,ground-height,width,height,Ink,opacity,0).Set(7,side);
         }
+        internal void Contact(int style,Vector2 origin,Vector2 direction,float scale,float t,float alpha,bool front)
+        {
+            if(t>=1 || scale<=0 || alpha<=0) return;
+            float r=scale*220;
+            Take(active.Plates,ref active.ShapeCount,origin.x-r,origin.y-r,2*r,2*r,White,alpha,0)
+                .Contact(style,direction,t,front);
+        }
+
+        internal void LastStrike(Vector2 focus,float progress,int style)
+        {
+            if(progress>=1) return;
+            Take(active.Plates,ref active.ShapeCount,-24,-13.5f,1648,927,Ink,1-progress,0)
+                .FinalPrint(new Vector2(focus.x-800,450-focus.y),progress,style);
+        }
         public void Rays(Vector2 focus,float progress,float opacity)
         {
             if(opacity<=0 || progress>=1) return;

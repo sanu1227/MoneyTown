@@ -330,6 +330,88 @@ namespace Sillyeok
             }
         }
 
+        // At the end of the exchange the scenery briefly becomes the
+        // outside of a printed ticket. All the teeth live under the actors.
+        internal void FinalPrint(Vector2 point,float progress,int index)
+        {
+            if(mode==38 && tip==point && amount==progress && contactStyle==index) return;
+            mode=38;
+            tip=point;
+            amount=progress;
+            contactStyle=index;
+            SetVerticesDirty();
+        }
+
+        void PrintBorder(VertexHelper mesh,Rect bounds)
+        {
+            Color32 ink=color;
+            int rgb=Board.Colors[contactStyle&3];
+            var hue=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,ink.a);
+            var shade=new Color32(13,10,42,(byte)(ink.a*.83f));
+            var space=new Color32(23,12,58,0);
+            var shine=new Color32(255,242,189,(byte)(ink.a*.87f));
+            var tint=hue;
+            tint.a=(byte)(ink.a*.41f);
+            float close=1-amount;
+            for(int edge=0;edge<4;edge++) {
+                bool xAxis=edge<2;
+                Vector2 axis=xAxis?Vector2.right:Vector2.up;
+                Vector2 root=new Vector2(edge==3?bounds.xMax:bounds.xMin,edge==1?bounds.yMax:bounds.yMin);
+                float length=xAxis?bounds.width:bounds.height;
+                Vector2 tail=root+axis*length;
+                int k=mesh.currentVertCount;
+                mesh.AddVert(root,shade,Vector2.zero);
+                mesh.AddVert(tail,shade,Vector2.zero);
+                mesh.AddVert(tip,space,Vector2.zero);
+                mesh.AddTriangle(k,k+1,k+2);
+            }
+            for(int edge=0;edge<4;edge++) {
+                bool xAxis=edge<2;
+                Vector2 axis=xAxis?Vector2.right:Vector2.up;
+                Vector2 start=new Vector2(edge==3?bounds.xMax:bounds.xMin,edge==1?bounds.yMax:bounds.yMin);
+                int count=xAxis?19:11;
+                float length=xAxis?bounds.width:bounds.height;
+                for(int i=0;i<count;i++) {
+                    int id=(i+13*edge)*31;
+                    var root=start+axis*((i+.3f+(id%7)*.064f)/count*length);
+                    float distance=(tip-root).magnitude;
+                    if(distance<=218) continue;
+                    float depth=Mathf.Min(1-201/distance,(.28f+.023f*(id%16))*(.59f+.41f*close));
+                    var ray=(tip-root)*depth;
+                    if(i%3==1) {
+                        Wedge(mesh,root,axis*(66+id%43),root+ray,tint);
+                        Wedge(mesh,root+axis*24,axis*4,root+ray*.93f,hue);
+                    } else {
+                        Wedge(mesh,root,axis*(12+id%21),root+ray*.91f,ink);
+                        Wedge(mesh,root,axis*7,root+ray*(i%2==1?.68f:.93f),hue);
+                    }
+                    if(i%3!=1) Wedge(mesh,root+axis*17,axis*(2+id%4),root+ray*.8f,shine);
+                    // Screen-tone dots thin towards the middle of the panel.
+                    if(i%2!=0) continue;
+                    for(int j=0;j<5;j++) {
+                        float d=(j+1)*29f;
+                        if(d>distance-205) break;
+                        Vector2 p=root+axis*35+ray.normalized*d;
+                        float r=(9-j*1.4f)*close;
+                        Wedge(mesh,p,Vector2.right*r,p+Vector2.up*r,tint);
+                        Wedge(mesh,p,Vector2.right*r,p-Vector2.up*r,tint);
+                    }
+                }
+            }
+        }
+
+        int contactStyle;
+        public void Contact(int style,Vector2 direction,float life,bool front)
+        {
+            int next=front?37:36;
+            if(mode==next && contactStyle==style && tip==direction && amount==life) return;
+            mode=next;
+            contactStyle=style;
+            tip=direction;
+            amount=life;
+            SetVerticesDirty();
+        }
+
         public void Set(int kind,float value)
         {
             if(kind==mode && value==amount) return;
@@ -341,6 +423,11 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==38) { PrintBorder(mesh,r); return; }
+            if(mode==36 || mode==37) {
+                new DuoArt(mesh,r,((Color32)color).a,440,440).ContactArt(contactStyle,tip,amount,mode==37);
+                return;
+            }
             if(mode==35) {
                 new DuoArt(mesh,r,((Color32)color).a).RepairUnit((int)amount);
                 return;

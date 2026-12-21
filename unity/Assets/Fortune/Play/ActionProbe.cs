@@ -369,6 +369,47 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SIGN_OK frames="+frames+" peak="+peak);
         }
 
+        IEnumerator CheckFinalPrint()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0;
+            selected=0; shiftLevel=0;
+            Practice(1);
+            displayAt=Clock+90;
+            int guard=17000;
+            // The same team wins at the ticket booth and loses at the
+            // bumper cars. Keep playing past the first victory.
+            while(game.Phase!=Phase.Result && seen!=3 && --guard>0) {
+                StepPractice(local);
+                if(!Replay || game.Latest==null || game.Latest.At!=game.Now || game.Latest.Delta>=0) continue;
+                int flag=game.Latest.To<0?1:2;
+                if((seen&flag)!=0) continue;
+                string tag=flag==1?"win":"loss";
+                feedback=2;
+                int begin=game.Latest.At;
+                while(game.Now<begin+12) {
+                    int age=game.Now-begin;
+                    if(age==0 || age==3 || age==7 || age==10) {
+                        yield return end;
+                        CheckThat(finalBorder==(age==3 || age==7),"final border "+age);
+                        Shot("print-"+tag+age);
+                    }
+                    if(age==3) {
+                        feedback=1; yield return end;
+                        CheckThat(!finalBorder,"no bold border in light mode");
+                        feedback=0; yield return end;
+                        CheckThat(!finalBorder,"no bold border in still mode");
+                        Shot("print-still-"+tag);
+                        feedback=2;
+                    }
+                    local.Tick();
+                }
+                seen|=flag;
+            }
+            CheckThat(seen==3,"both final poses");
+            Debug.Log("FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4");
+        }
+
         IEnumerator CheckScratchView()
         {
             var end=new WaitForEndOfFrame();
@@ -432,7 +473,7 @@ namespace Sillyeok
             CheckQuickFaces();
             CheckNeutralCues();
             bool heal=false,misfire=false,duet=false,echo=false,gift=false,trigger=false;
-            int lines=0;
+            int lines=0,styles=0;
             for(int scene=0;scene<3;scene++) {
                 nightMode=scene!=0;
                 trialZone=scene==1?6:-1;
@@ -547,6 +588,13 @@ namespace Sillyeok
                         lines++;
                         if(!gift && h.To<0 && h.Delta>0) { Shot("gift"); gift=true; }
                     } else CheckThat(scene>0,"all quick hits have headlines");
+                    if(h.Delta!=0 && h.Partner<0) {
+                        int style=h.Delta>0?h.To<0?8:7:Weapon(h.From);
+                        if((styles&(1<<style))==0) {
+                            styles|=1<<style;
+                            Shot("ink"+style);
+                        }
+                    }
                     if(observed<3) Shot("impact"+scene+"-"+observed);
                     if(!heal && h.Delta>0) { Shot("heal"); heal=true; }
                     if(!misfire && h.From!=h.To && h.To>=0 && h.Blunder) { Shot("misfire"); misfire=true; }
@@ -575,6 +623,27 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");
             yield return CheckManySigns();
             yield return CheckScratchView();
+            // The three opening battles do not always include the record
+            // player. Reach it by winning a normal quick match.
+            nightMode=bossTrial=false; trialZone=-1; feedback=2;
+            for(uint seed=1;seed<=20 && styles!=511;seed++) {
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=20000;
+                while(game.Phase!=Phase.Result && styles!=511 && guard-->0) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.Partner>=0 || h.Delta==0 || game.Now-h.At!=4) continue;
+                    int style=h.Delta>0?h.To<0?8:7:Weapon(h.From);
+                    if((styles&(1<<style))!=0) continue;
+                    styles|=1<<style;
+                    yield return end;
+                    Shot("ink"+style);
+                }
+            }
+            CheckThat(styles==511,"seven contact styles and two heals "+styles);
+            Debug.Log("FESTIVAL_IMPRINTS_OK weapons=7 recovery=2");
+            yield return CheckFinalPrint();
             cueCounts=null;
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }

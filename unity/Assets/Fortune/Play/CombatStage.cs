@@ -6,6 +6,9 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         const int BossSlot=4;
+#if FESTIVAL_PROBE
+        bool finalBorder;
+#endif
         struct Figure
         {
             public Vector2 Ground;
@@ -299,7 +302,15 @@ namespace Sillyeok
             LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
-            if(feedback==2 && !ShowingHistory && beat.Burst) {
+#if FESTIVAL_PROBE
+            finalBorder=false;
+#endif
+            if(feedback==2 && !ShowingHistory && beat.Thrown && !beat.Recap && beat.Motion<5.4f) {
+                ui.LastStrike(point,Smooth(beat.Motion/5.4f),h.To>=0?0:h.From<0?2:Weapon(h.From));
+#if FESTIVAL_PROBE
+                finalBorder=true;
+#endif
+            } else if(feedback==2 && !ShowingHistory && beat.Burst) {
                 float progress=Smooth(beat.Motion/(beat.Finisher?8:5));
                 ui.Rays(point,progress,(beat.Finisher?.98f:.77f)*(1-progress));
             }
@@ -310,7 +321,10 @@ namespace Sillyeok
             bool replaced=Street && h!=null && h.To<0 && Trip.Refill &&
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
-            if(strike) StrikeFlight(beat,point,push);
+            if(strike) {
+                if(beat.Landed) PrintContact(beat,point,push,false);
+                StrikeFlight(beat,point,push);
+            }
             if(open) { TossShoe(tick); PassMachine(tick); }
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);

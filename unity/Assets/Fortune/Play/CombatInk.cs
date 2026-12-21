@@ -90,11 +90,11 @@ namespace Sillyeok
             var b=Body(h.To);
             int style=Weapon(h.From);
             if(h.Partner>=0) DuoBurst(beat,point);
-            if(beat.Damaging) {
-                float t=beat.Motion;
-                if(t<6) Splinters(beat,style,point,push);
-                if(!beat.Thrown && t>5 && t<10) {
-                    float slide=(t-5)/5;
+            PrintContact(beat,point,push,true);
+            if(beat.Damaging && feedback>0 && !beat.Thrown && !beat.Lifted) {
+                float t=beat.Motion-beat.Footfall;
+                if(t>0 && t<4) {
+                    float slide=t/4;
                     for(int i=0;i<4;i++) {
                         float dir=(i%2==0?1:-1);
                         Vector2 p=b.Ground+new Vector2(dir*(.21f*b.Size+slide*54),-i*4);
@@ -176,29 +176,33 @@ namespace Sillyeok
         }
 
 
-        void Splinters(HitBeat beat,int style,Vector2 p,Vector2 push)
+        void PrintContact(HitBeat beat,Vector2 point,Vector2 push,bool front)
         {
-            float life=beat.Motion/6;
-            float size=beat.Power*(beat.Hit.To<0?.69f:.50f);
-            int n=beat.Heavy?13:7;
-            float alpha=1-life*life;
-            for(int i=0;i<n;i++) {
-                float angle=i*2.4f+beat.Hit.At*.21f;
-                var dir=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
-                float dist=(42+(i*79)%61+life*83)*size;
-                var a=p+dir*(dist*life);
-                var b=p+dir*dist+push*(36*size);
-                float width=(i%3==0?16:9)*size;
-                ui.Stroke(a,(a+b)/2,b,width+4,Ink,alpha);
-                ui.Stroke(a,(a+b)/2,b,width,i%3==1?White:Spark[style],alpha);
+            var h=beat.Hit;
+            if(h.Delta==0 || ShowingHistory) return;
+            bool heal=h.Delta>0;
+            bool simple=feedback<2;
+            if(!front && (simple || h.Partner>=0)) return;
+            float duration=front?(heal?6.2f:beat.Heavy?4.7f:3.85f):(heal?9:beat.Heavy?8.25f:6.2f);
+            float life=beat.Motion/duration;
+            if(life>=1) return;
+            float fade=1-Smooth((life-.38f)/.62f);
+            int style=heal?h.To<0?8:7:Weapon(h.From);
+            float size=heal?.97f:.47f+.63f*beat.Power;
+            if(front) {
+                if(heal) {
+                    var recipient=Body(h.To);
+                    size=h.To<0 && !Street?.77f:.62f;
+                    point=recipient.Chest+Vector2.down*(recipient.Size*.15f);
+                } else if(Street || h.To>=0) size=Mathf.Min(size*.83f,.74f);
+                if(h.Partner>=0) size*=.65f;
+            } else if(!heal && beat.Heavy) size*=1.04f;
+            if(simple) {
+                size*=feedback==0?.55f:.79f;
+                if(feedback==0) life=0;
             }
-            float burst=(178+64*Hop(life))*size;
-            if(beat.Motion<4.5f)
-                ui.Art("Broadcast",2,p.x-burst/2,p.y-burst/2,burst,burst,false,1-Smooth(beat.Motion/4.5f),13*(beat.Hit.At%7));
-            if(beat.Heavy && beat.Motion<4 && feedback>0) {
-                float r=109+91*Smooth(beat.Motion/4);
-                ui.Oval(p.x,p.y,r,r,Milk,7-1.3f*beat.Motion,.65f*alpha*feedback*.5f);
-            }
+            if(push.sqrMagnitude<.01f) push=Vector2.right;
+            ui.Contact(style,point,push,size,life,fade,front);
         }
 
         void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,bool self)
@@ -307,7 +311,7 @@ namespace Sillyeok
                 if(h.Delta>0 && h.Partner>=0)
                     ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);
                 float half=compact?57:77;
-                ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):0xafff55,
+                ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?0xff99bd:0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
             }
             float halfWidth=detail?89:h.Delta==0?72:68;
