@@ -58,6 +58,10 @@ namespace Sillyeok
                 float step=232f/s.Capacity;
                 ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
             }
+            ShortNames();
+#if FESTIVAL_PROBE
+            repairHelper=repairMoment=-1;
+#endif
             for(int i=0;i<s.Count;i++) NightFriend(beat,i);
             if(!Replay && (coaching || (s.Roll<3 && n.Key==0))) {
                 ui.Box(20,724,581,66,Ink,9,.88f);
@@ -120,10 +124,16 @@ namespace Sillyeok
             else ui.Portrait(true,p.Hero,x+17,815,70,false);
             float body=step-119;
             string who=(i==me?"나 · ":"")+NameOf(i);
-            string desc=novel?C.Label(code):hit==null?C.Family[kit.Main]+"  /  "+C.Label(kit.Items[1]):
+            // Finishing repairs use the replay strip, even during the live
+            // impact. Credit the mechanic without charging the damage twice.
+            bool helped=!novel && hit!=null && NightTune.Is(code) && HitBeat.PartnerOf(game,hit)==i;
+            string desc=helped?"수리 도움  ›  "+smallName[hit.From]:novel?C.Label(code):hit==null?C.Family[kit.Main]+"  /  "+C.Label(kit.Items[1]):
                 DamageLabel(hit)+"   ›   "+StrikeTarget(hit)+" "+StrikeValue(hit);
             string effects=StatLine(Trip.On(i));
-            bool error=hit!=null && hit.Blunder && !novel;
+#if FESTIVAL_PROBE
+            if(helped && live) { repairHelper=i; repairMoment=hit.At; }
+#endif
+            bool error=!helped && hit!=null && hit.Blunder && !novel;
             ui.Words(who,x+94,809,body,33,20,hot?Ink:i==me?Sun:White,Left);
             ui.Words(desc,x+94,840,body,31,19,hot?Indigo:error?0xff968b:Aqua,Left);
             if(effects!="") ui.Words(effects,x+94,869,body,24,15,hot?DeepSea:Slate,Left);

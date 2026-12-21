@@ -50,7 +50,7 @@ namespace Sillyeok
             CheckStripLabel(chainOwner,name+" 차례");
             CheckThat(chainRight<=436 && chainIcons>=1 && chainIcons<=chainLength,"chain stays before first seat");
             CheckStripLabel(chainLabel,chainIcons>1?chainLength+"연쇄":
-                game.Hits[chainStart].Partner>=0?"합동":chainLength>1?"연속":"대신");
+                HitBeat.PartnerOf(game,game.Hits[chainStart])>=0?"합동":chainLength>1?"연속":"대신");
             bool pair=false;
             for(int i=0;i<chainLength;i++) {
                 int index=chainStart+i;
@@ -58,7 +58,8 @@ namespace Sillyeok
                 int unit=Street?Trip.Pack.Trail[index].By:-1;
                 int face=h.From>=0?game.Players[h.From].Hero:
                     Street?unit<0?-1:4+Trip.UnitArt(unit):OnNight?4+Trip.Enemy:4+NightCatalog.Stage.Length+game.Stage;
-                int mate=h.Partner>=0?game.Players[h.Partner].Hero:-1;
+                int who=HitBeat.PartnerOf(game,h);
+                int mate=who>=0?game.Players[who].Hero:-1;
                 CheckThat(face==chainActors[i] && chainPartners[i]==mate && h.Order==i &&
                     h.At+HitBeat.Flight<=Present,"public chain actor "+i);
                 pair|=mate>=0;
@@ -91,8 +92,15 @@ namespace Sillyeok
                 return unit<0?-1:4+Trip.UnitArt(unit);
             }
             CheckThat(watchedFrom==Expected(h.From,true) && watchedTarget==Expected(h.To,false) &&
-                watchedPartner==(h.Partner>=0?game.Players[h.Partner].Hero:-1),"last contact faces, not queued action");
+                watchedPartner==ExpectedMate(h),"last contact faces, not queued action");
             for(int i=0;i<5;i++) if(i!=2 || hitText[i]!=null) CheckStripLabel(hitText[i],hitLabels[i]);
+        }
+
+        int ExpectedMate(Impact h)
+        {
+            var job=OnNight?Trip.TuneAt(Trip.Leg):default;
+            int who=job.Matches(h)?job.Mate:h.Partner;
+            return who>=0?game.Players[who].Hero:-1;
         }
 
         void CheckFaceNames()
@@ -444,7 +452,7 @@ namespace Sillyeok
                         if(status<5) Shot("nochange"+status);
                         status++;
                     }
-                    CheckThat(visibleTurn.Actor==h.From && visibleTurn.Partner==h.Partner &&
+                    CheckThat(visibleTurn.Actor==h.From && (visibleTurn.Partner<0?-1:game.Players[visibleTurn.Partner].Hero)==ExpectedMate(h) &&
                         visibleTurn.Hit(h.To),"one visible contact");
                     if(headlineShown!=null) {
                         CheckThat(headlineShown==h,"source and result of this hit");

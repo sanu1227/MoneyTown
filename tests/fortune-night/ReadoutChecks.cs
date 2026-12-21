@@ -7,7 +7,12 @@ internal static partial class NightChecks
     {
         int followed=0,skips=0,shared=0,mine=0,tech=0;
         int paths=0,loose=0,repeats=0,changes=0,ranges=0,internalGaps=0,ticketGaps=0;
-        int rails=0,handoffs=0,flying=0,four=0;
+        int rails=0,handoffs=0,flying=0,four=0,pairFrames=0;
+        static int ActualPair(Frame frame,Impact h)
+        {
+            var job=frame.Night==null?default:frame.Night.TuneAt(frame.Night.Leg);
+            return job.Matches(h)?job.Mate:h.Partner;
+        }
         int chainsOpened=0,assistsShown=0,blockedClaims=0;
         void InspectOwner(Frame frame,TurnJournal book,TurnJournal late,TurnJournal gap)
         {
@@ -301,7 +306,7 @@ internal static partial class NightChecks
                             var link=s.Hits[trail.First+j];
                             Check(link.At+HitBeat.Flight<=s.Now && link.Order==j &&
                                 link==trace[trace.Count-(beat.Landed?0:1)-count+j],"only visible actors on the rail");
-                            if(link.From!=line.Owner || link.Partner>=0) switcher=true;
+                            if(link.From!=line.Owner || ActualPair(s,link)>=0) switcher=true;
                         }
                         Check(trail.RunLength(s,-1)==0 && trail.RunLength(s,count)==0,"chain stays inside visible range");
                         int segment=0;
@@ -312,7 +317,7 @@ internal static partial class NightChecks
                             var source=s.Hits[origin];
                             for(int k=1;k<=length && k+segment<count;k++) {
                                 var next=s.Hits[origin+k];
-                                bool same=source.From==next.From && source.Partner==next.Partner;
+                                bool same=source.From==next.From && ActualPair(s,source)==ActualPair(s,next);
                                 if(source.From<0 && s.Night!=null && !s.Night.Boss)
                                     same&=s.Night.Pack.Trail[origin].By==s.Night.Pack.Trail[origin+k].By;
                                 Check(same==(k<length),"consecutive actor grouping, preserve street twins");
@@ -330,7 +335,13 @@ internal static partial class NightChecks
                     if(hit!=null && hit.At>=t.At && (!beat.Landed || beat.Caption || beat.Recap)) {
                         if(line.Owner!=prior) throw new Exception($"owner {seed}/{tick} {line.Owner} expected {prior} pos {t.Position} age {beat.Age}");
                         if(beat.Hit.Cause!=Technique.Overtime) {
-                            Check(!line.Preparing && line.Actor==beat.Hit.From && line.Partner==beat.Hit.Partner,"visible actor");
+                            Check(!line.Preparing && line.Actor==beat.Hit.From && line.Partner==ActualPair(s,beat.Hit),"visible actor");
+                            if(NightTune.Is(beat.Hit.Source-1)) {
+                                var job=s.Night.TuneAt(s.Night.Leg);
+                                Check(job.Matches(beat.Hit) && line.Active(job.Mate) && line.Active(job.Owner) &&
+                                    beat.Hit.Partner<0,"both people lit, no extra action");
+                                pairFrames++;
+                            }
                             Check(line.Receiver==(beat.Landed?beat.Hit.To:-2),"receiver only after contact");
                         }
                         if(beat.Recap) recaps++;
@@ -358,7 +369,7 @@ internal static partial class NightChecks
         Check(chainsOpened>0 && assistsShown>0 && blockedClaims>0,"owner filter coverage");
         Console.WriteLine($"CHAIN_HISTORY_OK actions={chainsOpened} assists={assistsShown} incomplete={blockedClaims}");
         Check(rails>handoffs && handoffs>0 && flying>0 && four>0,"chain portrait coverage");
-        Console.WriteLine($"CHAINS_OK frames={rails} changed={handoffs} flying={flying} four={four}");
+        Console.WriteLine($"CHAINS_OK frames={rails} changed={handoffs} flying={flying} four={four} repair={pairFrames}");
         Console.WriteLine($"SPOKEN_OK lines={spoken} groups={groups} turns={turns}");
         Check(paths>loose && loose>0 && repeats>0 && changes>0,"distinct and partial runs");
         Check(ranges>internalGaps && internalGaps>0,"full and partial joins checked");

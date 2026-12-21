@@ -316,9 +316,9 @@ namespace Sillyeok
                 int index=i+start;
                 var hit=contacts[i]=frame.Hits[index];
                 if(street) trail[i]=frame.Night.Pack.Trail[index];
-                else if(frame.Night!=null && NightTune.Is(hit.Source-1)) {
-                    var job=frame.Night.TuneAt(frame.Night.Leg);
-                    if(job.Matches(hit)) { repaired=i; technician=job.Mate; }
+                else if(NightTune.Is(hit.Source-1)) {
+                    int mate=HitBeat.PartnerOf(frame,hit);
+                    if(mate>=0) { repaired=i; technician=mate; }
                 }
                 var m=marks[i]=new ContactHealth(team,foe,HitBeat.TeamDelta(frame,hit),hit.To<0?hit.Delta:0);
                 team=m.TeamBefore; foe=m.FoeBefore;

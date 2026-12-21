@@ -24,7 +24,7 @@ namespace Sillyeok
             if(hot && t.Picking) hoveredHand=i;
             bool live=readout.Owner==i;
             bool assist=!live && readout.Position>=0 && beat.Caption && beat.Hit.At>=t.At &&
-                (beat.Hit.From==i || beat.Hit.Partner==i);
+                readout.Active(i);
             bool receipt=count>0 && (!t.Picking || showHands && !revealHands);
             bool hand=t.Picking && OnNight && !receipt;
             int accent=Colors[hero],paper=hot?Milk:live?Indigo:Ink;
@@ -87,7 +87,8 @@ namespace Sillyeok
                 if(i==me && OnNight && PreviewHandOpen && ShiftFree) return revealHands?"손패":"Shift 손패";
                 return "";
             }
-            if(assist) return beat.Hit.Partner==i?"합동기":"연쇄";
+            if(assist) return visibleTurn.Partner==i?
+                NightTune.Is(beat.Hit.Source-1)?"수리":"합동기":"연쇄";
             if(t.Step!=TurnStep.Showing && t.Star==i) {
                 if(t.Stub==ClauseTicket.Captain) return "반장";
                 if(SignalTicket.Is(t.Stub)) return "마이크";

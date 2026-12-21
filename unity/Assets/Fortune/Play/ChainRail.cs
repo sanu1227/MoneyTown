@@ -11,7 +11,7 @@ namespace Sillyeok
         {
             var last=game.Hits[trail.First+trail.Count-1];
             bool solo=trail.RunLength(game,0)==trail.Count;
-            bool combo=last.Partner>=0;
+            bool combo=HitBeat.PartnerOf(game,last)>=0;
             string label=solo?(combo?"합동":trail.Count>1?"연속":"대신"):trail.Count+"연쇄";
             ui.Words(label,133,739,69,51,22,trail.HandedOff?Aqua:Sun,Left);
 #if FESTIVAL_PROBE
@@ -35,10 +35,11 @@ namespace Sillyeok
                 }
                 float pop=feedback==2 && live && beat.Landed && beat.Hit==last && beat.Age<6?
                     Hop(beat.Age/6f)*3:0;
-                bool together=h.Partner>=0;
+                int mate=HitBeat.PartnerOf(game,h);
+                bool together=mate>=0;
                 int unit=Street?Trip.Pack.Trail[index].By:-1;
                 int face=HitPortrait(h.From,unit);
-                int partner=together?HitPortrait(h.Partner,-1):-1;
+                int partner=together?HitPortrait(mate,-1):-1;
                 if(together && solo) {
                     ChainHead(face,x,764-pop,43,ring);
                     ui.Words("+",x+21,742,29,44,24,Aqua);

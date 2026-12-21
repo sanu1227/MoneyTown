@@ -15,10 +15,11 @@ namespace Sillyeok
             if((uint)offset>=Count) return 0;
             int i=First+offset,run=1;
             var a=frame.Hits[i];
+            int mate=HitBeat.PartnerOf(frame,a);
             bool rival=a.From<0 && frame.Night!=null && !frame.Night.Boss;
             while(offset+run<Count) {
                 var b=frame.Hits[i+run];
-                if(a.From!=b.From || a.Partner!=b.Partner ||
+                if(a.From!=b.From || mate!=HitBeat.PartnerOf(frame,b) ||
                     rival && frame.Night.Pack.Trail[i].By!=frame.Night.Pack.Trail[i+run].By) break;
                 run++;
             }
@@ -44,7 +45,7 @@ namespace Sillyeok
             for(int j=0;j<seen;j++) {
                 var h=frame.Hits[start+j];
                 if(h.Root!=root.Root || h.Order!=j || h.Cause==Technique.Overtime) return;
-                if(h.From!=owner || h.Partner>=0) changed=true;
+                if(h.From!=owner || HitBeat.PartnerOf(frame,h)>=0) changed=true;
             }
             First=start;
             Count=seen;

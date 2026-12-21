@@ -903,7 +903,7 @@ try {
     }
     if ($Mode -eq 'Tunes') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-tunes','yes')) 'night' 240
-        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TUNE_OK devices=5 previews=88 hits=88 receipts=88 sounds=8$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TUNE_OK devices=5 previews=88 hits=88 receipts=88 sounds=8 finishers=[1-9]\d*$'
         if(!$marker) {throw 'Missing machine rehearsals'}
         Write-Output $marker.Line
         return

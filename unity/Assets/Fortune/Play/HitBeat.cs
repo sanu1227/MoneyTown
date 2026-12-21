@@ -18,6 +18,19 @@ namespace Sillyeok
         public readonly float Age;
         public int VisibleCount => Index<0?0:Index+(Landed?1:0);
 
+        // The machine contact is not another duet. Its original two people
+        // stay visible while the repair travels without exposing its result.
+        internal static int PartnerOf(Frame frame,Impact hit)
+        {
+            if(hit==null) return -1;
+            var n=frame.Night;
+            if(n!=null && NightTune.Is(hit.Source-1)) {
+                var job=n.TuneAt(n.Leg);
+                if(job.Matches(hit)) return job.Mate;
+            }
+            return hit.Partner;
+        }
+
         public Impact LatestBy(Frame frame,int seat)
         {
             // The room keeps twelve impacts, the newest of which may still be in
@@ -26,7 +39,7 @@ namespace Sillyeok
             int first=Math.Max(0,VisibleCount-11);
             for(int i=VisibleCount-1;i>=first;i--) {
                 var h=frame.Hits[i];
-                if(h.From==seat || h.Partner==seat) return h;
+                if(h.From==seat || PartnerOf(frame,h)==seat) return h;
             }
             return null;
         }

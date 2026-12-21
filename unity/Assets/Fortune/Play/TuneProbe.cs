@@ -8,6 +8,8 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        int repairHelper,repairMoment;
+
         IEnumerator CheckTunes(bool whole=false)
         {
             var end=new WaitForEndOfFrame();
@@ -22,7 +24,7 @@ namespace Sillyeok
             Select("turnFilmGroup4"); yield return end;
             Select("turnFilmTunes"); yield return end;
             CheckThat(tuneList && ReelPages==11 && CurrentReel.Count==88,"eleven repair pages");
-            int previews=0,hits=0,receipts=0,devices=0;
+            int previews=0,hits=0,receipts=0,devices=0,finishers=0;
             for(int item=0;item<88;item++) {
                 int index=S.TuneStart+item;
                 if(item%8==0) {
@@ -83,6 +85,7 @@ namespace Sillyeok
                     if(game.Now==a.At) {
                         yield return end;
                         CheckThat(!OpenTune(leg).Seen && BeforeLanding && DamageLabel(game.Latest)==T.Title &&
+                            new HitBeat(game,game.Now).LatestBy(game,tech)!=game.Latest &&
                             tuneDone!=a.At && cueCounts[FirstTuneCue+a.Result]==calls[a.Result],"sealed repair "+item);
                     }
                     if(game.Now==a.At+2 && !whole && item>=80) { yield return end; Shot("tune-fly"+item); }
@@ -90,8 +93,14 @@ namespace Sillyeok
                     if(game.Now!=a.At+4) continue;
                     yield return end;
                     if(tuneDone!=a.At) Shot("tune-hidden"+item);
+                    if(Replay) {
+                        CheckThat(repairHelper==tech && repairMoment==a.At,"finishing repair credit "+item);
+                        finishers++;
+                    } else CheckThat(visibleTurn.Active(seat) && visibleTurn.Active(tech) && visibleTurn.Partner==tech &&
+                        chainLength==2 && chainIcons==1 && chainPartners[1]==game.Players[tech].Hero,"live repair pair "+item);
                     CheckThat(saw && !hit && tuneDone==a.At && a.Owner==seat && a.Mate==tech &&
                         a.Id==S.TuneId(item) && a.Result==S.TuneFace(item) && a.Raw==S.TuneForce(item) &&
+                        game.Latest.Partner<0 && new HitBeat(game,game.Now).LatestBy(game,tech)==game.Latest &&
                         OpenTune(leg).Matches(game.Latest) && DamageLabel(game.Latest)==TuneName(a) &&
                         Trip.Valid(game),"repair hit "+item+" screen="+tuneDone+" at="+a.At+" phase="+game.Phase);
                     if(a.Result>=T.Warranty) {
@@ -135,8 +144,8 @@ namespace Sillyeok
                 cueCounts[FirstTuneCue+i]==calls[i],"all repair sounds "+i);
             yield return LeaveScreening(whole);
             feedback=saved; silent=muted; effectsLevel=volume; cueCounts=oldCounts;
-            CheckThat(Notes.Shifts==visits && previews==88 && hits==88 && receipts==88 && devices==31,"repair gallery");
-            Debug.Log("FESTIVAL_TUNE_OK devices=5 previews="+previews+" hits="+hits+" receipts="+receipts+" sounds="+calls.Length);
+            CheckThat(Notes.Shifts==visits && previews==88 && hits==88 && receipts==88 && devices==31 && finishers>0 && finishers<88,"repair gallery");
+            Debug.Log("FESTIVAL_TUNE_OK devices=5 previews="+previews+" hits="+hits+" receipts="+receipts+" sounds="+calls.Length+" finishers="+finishers);
         }
     }
 }

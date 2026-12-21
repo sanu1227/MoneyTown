@@ -54,7 +54,7 @@ namespace Sillyeok
             // During a replay only the final chain can be rewound. During
             // normal play at most one impact is still in flight.
             Actor=h.From;
-            Partner=h.Partner;
+            Partner=HitBeat.PartnerOf(frame,h);
             if(beat.Landed) Receiver=h.To;
             hiddenSeat=turn.Order[Position];
             for(int i=beat.VisibleCount;i<frame.Hits.Count;i++) {
