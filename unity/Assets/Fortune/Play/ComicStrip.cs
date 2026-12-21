@@ -103,9 +103,10 @@ namespace Sillyeok
             return OnNight?C.Stage[CutRival(c)]:Roster.Beasts[c.Round];
         }
 
-        string CutImpact(Outtake c,bool print)
+        string CutImpact(Outtake c,bool print,bool compact=false)
         {
-            string label=CutName(c,c.To,print)+(c.Splash>0?" 외 "+c.Splash+"명  합계":"");
+            string to=compact && !print && c.To>=0?smallName[c.To]:CutName(c,c.To,print);
+            string label=to+(c.Splash>0?" 외 "+c.Splash+"명  합계":"");
             return label+(c.Delta==0?c.Waste?"   회복 0":"   변화 없음":c.Delta>0?"   회복 +"+c.Delta:"   피해 "+(-c.Delta));
         }
 

@@ -49,7 +49,18 @@ namespace Sillyeok
                 ui.Begin();
                 PaintPage();
             }
+            ResetPeek();
+            Point(718,110);
+            recapSince=Clock-1;
+            Point(718,110);
+            CheckThat(!sharesPreview && waitForPointer,"stationary cursor should not open a new turn");
             Point(379,554);
+            Point(718,110);
+            CheckThat(!sharesPreview && !turnJournal.Pinned && recapSince>=0,"skim the total");
+            Point(379,554);
+            Point(718,110);
+            CheckThat(!sharesPreview,"leaving cancels the preview");
+            recapSince=Clock-RecapDwell-.01f;
             Point(718,110);
             CheckThat(sharesPreview && !turnJournal.Pinned,"hover total");
             Point(710,164);
@@ -60,6 +71,9 @@ namespace Sillyeok
             CheckPictureButtons();
             Point(379,554);
             CheckThat(!sharesPreview && !options.Exists(c=>c.Id=="turnSheetBody"),"leave the summary");
+            Point(468,105);
+            CheckThat(!options.Exists(c=>c.Id==PictureIds[0]),"skim detailed ledger");
+            recapSince=Clock-RecapDwell-.01f;
             Point(468,105);
             CheckThat(!sharesPreview && options.Exists(c=>c.Id==PictureIds[0]),"hover detailed ledger");
             Point(977,111);

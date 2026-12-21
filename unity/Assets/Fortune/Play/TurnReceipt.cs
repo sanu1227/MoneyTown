@@ -7,6 +7,44 @@ namespace Sillyeok
     {
         readonly TurnJournal turnJournal=new TurnJournal();
 
+        // Opening a large sheet on the way to F2 hid the arena. Wait only
+        // for a fresh mouse preview. Clicks, key presses, and travel between
+        // the header and an already-open sheet always respond straight away.
+        const float RecapDwell=.22f;
+        int hoverTurn=-1;
+        float recapSince=-1;
+        bool waitForPointer;
+        Vector2 parkedAt;
+
+        void ResetPeek()
+        {
+            recapTurn=hoverTurn=-1;
+            recapSince=-1;
+            sharesPreview=false;
+        }
+
+        bool WantsPeek(int turn,bool list,bool shares)
+        {
+            if(hoverTurn!=turn) {
+                hoverTurn=turn;
+                recapSince=-1;
+                waitForPointer=list || shares;
+                parkedAt=previousMouse;
+            }
+            // Retain the dwell while moving between the two totals, down
+            // into a column or briefly holding Shift to see a hand.
+            bool inside=list || shares || recapTurn==turn && recapRect.Contains(previousMouse);
+            if(!focusMouse || suppressRecap || !inside) {
+                waitForPointer=false;
+                recapSince=-1;
+                return false;
+            }
+            if(waitForPointer && (parkedAt-previousMouse).sqrMagnitude<=4) return false;
+            waitForPointer=false;
+            if(recapSince<0) recapSince=Clock;
+            return recapTurn==turn || Clock-recapSince>=RecapDwell;
+        }
+
         bool sharesPreview;
         bool PeekTurn(TurnState t,TurnReadout readout)
         {
@@ -17,12 +55,11 @@ namespace Sillyeok
             bool image=Area("turnPhoto",1037,87,150,50,ready);
             bool picture=turnJournal.Selected>=0,pinned=turnJournal.Pinned;
             if(!list && !shares) suppressRecap=false;
-            bool staying=recapTurn==t.Id && recapRect.Contains(previousMouse);
-            // A key focus left by the previous screen must not cover the arena.
+            if(!ready || pinned) ResetPeek();
+            bool peek=ready && !pinned && WantsPeek(t.Id,list,shares);
             // Holding Shift explicitly asks for the hand above a passive hover.
-            bool peek=focusMouse && ((list || shares) && !suppressRecap || staying);
             bool open=ready && (pinned || peek && !(PreviewHandOpen && ShiftFree && HoldHands()));
-            sharesPreview=open && (pinned?turnJournal.Shares:shares || !list && staying && sharesPreview);
+            sharesPreview=open && (pinned?turnJournal.Shares:shares || !list && sharesPreview);
             recapTurn=-1;
             ui.Box(413,88,774,48,Ink,10,.97f);
             bool close=pinned && !sharesPreview;

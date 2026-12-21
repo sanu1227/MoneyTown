@@ -7,7 +7,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int lessonFrame;
-        UnityEngine.UI.Text lessonText;
+        UnityEngine.UI.Text lessonText,replayCaption;
 
         IEnumerator CheckTurnLesson()
         {
@@ -35,6 +35,17 @@ namespace Sillyeok
                         t.Hits[me+1]==3 && t.Team[me+1]==2 && t.Foe[me+1]==0 &&
                         lessonText.text=="내 차례 합계   팀 +2" &&
                         lessonText.cachedTextGenerator.fontSizeUsedForBestFit>=19,"own result explanation");
+                    var cut=options.Find(c=>c.Id=="turnCut");
+                    CheckThat(cut.Active && cut.Bounds.Contains(new Vector2(770,167)) &&
+                        options.FindAll(c=>c.Id=="turnCut").Count==1 && replayCaption &&
+                        replayCaption.cachedTextGenerator.fontSizeUsedForBestFit>=19 &&
+                        replayCaption.text.Contains("적만 칠게!") && replayCaption.text.EndsWith("피해 4"),
+                        "one readable replay link");
+                    int now=game.Now;
+                    Select("turnCut"); yield return end;
+                    CheckThat(ComicOpen && comicIndex==0 && comicTurn==t.Id && !t.Chosen(me),"replay previous joke");
+                    Select("turnCutBack"); yield return end;
+                    CheckThat(!ComicOpen && game.Now==now && turnTip==1 && !t.Chosen(me),"return without picking");
                     showHands=false;
                     yield return end;
                     CheckThat(!receiptTip && lessonFrame==-1,"respect hidden totals");

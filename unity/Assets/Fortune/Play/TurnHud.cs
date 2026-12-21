@@ -128,6 +128,34 @@ namespace Sillyeok
             return t.CutCount>0 && t.Cuts[0].Round==s.RoundKey && t.Cuts[0].Turn+1==t.Id;
         }
 
+        enum PickNotice { None, Odds, Band, Delivery, Chorus, Replay }
+
+        // The caption and F5 share a single target only when both refer to
+        // this very cut. Older highlights and group comments stay separate.
+        PickNotice NoticeForPick(bool details,bool recent)
+        {
+            if(details || turnGuide) return PickNotice.None;
+            if(Signing || Scheduled) return PickNotice.Odds;
+            if(HasBands && Trip.Standing) return PickNotice.Band;
+            if(HasCarry && Trip.CanDeliver && game.Turn.Number==1) return PickNotice.Delivery;
+            if(showHands && turnJournal.Reply!=null && turnJournal.Ready(game)) return PickNotice.Chorus;
+            return recent && game.Turn.Cuts[0].Irony?PickNotice.Replay:PickNotice.None;
+        }
+
+        void ReplayPunchline(Outtake cut)
+        {
+            bool hot=Area("turnCut",413,144,774,50) && (focusMouse || ChoosingOption);
+            ui.Box(413,144,774,50,hot?Sun:Ink,9,.98f);
+            ui.Box(420,149,166,40,hot?Ink:Aqua,6);
+            ui.Words("F5  다시 보기",424,147,157,43,21,hot?Milk:Ink);
+            string speaker=cut.Speak<0?NameOf(cut.Speak):smallName[cut.Speak];
+            string text=speaker+"  “"+Outtake.Boasts[cut.Verb-5]+"”   →   "+CutImpact(cut,false,true);
+            ui.Words(text,594,146,580,45,21,hot?Ink:Milk);
+#if FESTIVAL_PROBE
+            replayCaption=ui.LastDropText;
+#endif
+        }
+
         void TurnBattle(HitBeat beat,float wind)
         {
             var s=game;
@@ -163,24 +191,31 @@ namespace Sillyeok
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
             else Button("pause","메뉴",1476,19,106,56,Indigo,21);
             if(t.Picking) {
-                bool details=t.Number>1 && showHands && !turnGuide && PeekTurn(t,readout);
+                bool hasReceipt=t.Number>1 && showHands && !turnGuide;
+                if(!hasReceipt) ResetPeek();
+                bool details=hasReceipt && PeekTurn(t,readout);
                 bool recent=RecentCut(s);
-                if(t.CutCount>0)
+                var note=NoticeForPick(details,recent);
+#if FESTIVAL_PROBE
+                replayCaption=null;
+#endif
+                if(note==PickNotice.Replay) ReplayPunchline(t.Cuts[0]);
+                else if(t.CutCount>0)
                     Button("turnCut",recent?"F5    방금 장면 다시 보기":"F5    다시 보기   "+t.CutCount,24,144,307,47,reviewing || !recent?Indigo:Aqua,20);
                 if(reviewing)
                     Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
                 if(details && sharesPreview) ShareSheet(t);
                 else if(details && turnJournal.Selected>=0) ContactPicture(t);
                 else if(details) ContactSheet(t);
-                else if((Signing || Scheduled) && !turnGuide) {
+                else if(note==PickNotice.Odds) {
                     bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);
                     ui.Words(Signing?"첫 턴 약관   /   "+NextClause()+"     Y   약관":"특집 방송   /   "+ShowOdds(RemainingShows)+"     F9   편성표",420,146,760,45,21,hot?Ink:Sun);
-                } else if(HasBands && Trip.Standing && !turnGuide) {
+                } else if(note==PickNotice.Band) {
                     BandHint();
-                } else if(HasCarry && !turnGuide && Trip.CanDeliver && t.Number==1) {
+                } else if(note==PickNotice.Delivery) {
                     CarryNotice();
-                } else if(!turnGuide && showHands && turnJournal.Reply!=null && turnJournal.Ready(s)) {
+                } else if(note==PickNotice.Chorus) {
                     var book=turnJournal;
                     ui.Box(403,147,792,46,Ink,10,.96f);
                     ui.Box(411,152,112,36,Aqua,7);
@@ -190,11 +225,6 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                     groupResult=ui.LastDropText;
 #endif
-                } else if(recent && t.Cuts[0].Irony && !turnGuide) {
-                    var cut=t.Cuts[0];
-                    ui.Box(403,147,792,46,Ink,10,.93f);
-                    ui.Words(NameOf(cut.Speak)+"   “"+Outtake.Boasts[cut.Verb-5]+"”     →     "+
-                        CutImpact(cut,false),421,146,758,45,21,Sun);
                 }
             }
             else if(expedition) {

@@ -29,8 +29,8 @@ namespace Sillyeok
             sample=null;
             comic=null;
             turnJournal.Reset();
-            recapTurn=-1;
-            sharesPreview=suppressRecap=false;
+            ResetPeek();
+            suppressRecap=false;
             turnGuide=autoHeld=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=browseTurn=raisedTurn=-1;
             shownTipTurn=manualTipTurn=-1;
