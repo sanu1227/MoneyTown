@@ -141,7 +141,8 @@ namespace Sillyeok
             ui.Words(trial?"실전 등장":n.IsStreetTrial?"세 길 통과":"최종 귀가",673,11,168,42,21,Slate);
             ui.Words(trial?PracticeChance(n)+"%":WinGuess(true),667,49,180,62,31,Aqua);
             ui.Box(865,19,3,90,Indigo);
-            ChanceColumns(883,9,704,true);
+            ChanceColumns(883,9,704,true,false);
+            RevealFooter();
             if(n.Booth!=0) BoothIntro();
             else if(n.Detour!=0) DetourIntro();
             else {
@@ -158,7 +159,6 @@ namespace Sillyeok
                 if(Area("nightSeat"+i,p.x-68,p.y-137,136,174)) ui.Oval(p.x,p.y,109,32,Sun,4);
             }
             if(n.OnDuty) BandForecast();
-            RevealFooter();
         }
 
         void StreetLineup()

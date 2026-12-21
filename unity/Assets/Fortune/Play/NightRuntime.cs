@@ -351,7 +351,19 @@ namespace Sillyeok
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightCompare") { ToggleCompare(); return; }
             if(id.StartsWith("nightPair",StringComparison.Ordinal)) { InspectComparison(id.Substring(9)); return; }
-            if(id=="nightMore") { comparing=false; nightMore=!nightMore; focus=0; ClearChoices(options); return; }
+            if(id=="nightMore") {
+                comparing=false;
+                nightMore=!nightMore;
+                if(nightMore && !network) {
+                    // Inspect the actual deal without ticking the reel, including
+                    // a pause on the very first frame of a street.
+                    studyOdds=true;
+                    carry=0;
+                }
+                focus=0;
+                ClearChoices(options);
+                return;
+            }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
                 if(!ReadingNight) {
                     NightSheet(true);

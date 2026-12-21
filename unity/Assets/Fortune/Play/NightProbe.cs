@@ -325,10 +325,15 @@ namespace Sillyeok
                 var line=shownRates[i];
                 var note=shownBonuses[i];
                 var k=Trip.Kits[i];
-                CheckThat(line && note && line.text==DropLine(k,slot) && note.text.Length>0,"draw receipt seat "+i+" slot "+slot);
+                CheckThat(line && line.text==DropLine(k,slot),"draw receipt seat "+i+" slot "+slot);
+                if(note==null) {
+                    bool forecast=(slot==7 || slot==8) && k.Suit<0;
+                    CheckThat(forecast || DropNote(i,k,slot)==SeeDrop,"no missing perk on "+i+"/"+slot);
+                } else CheckThat(note.text.Length>0 && note.text!=SeeDrop,"active perk "+i+"/"+slot);
                 int hits=NightOutlook.DrawWeight(k,slot,k.Items[slot],out int total);
                 CheckThat(hits>0 && total>=hits && (slot==1?total==32:line.text.EndsWith(DropRate(k,slot))),"shown chance "+i+"/"+slot);
                 foreach(var label in new[]{line,note}) {
+                    if(label==null) continue;
                     int size=label.cachedTextGenerator.fontSizeUsedForBestFit;
                     CheckThat(size>=15 && label.cachedTextGenerator.characterCountVisible>=label.text.Length,
                         "drop label "+label.text+" size "+size);
@@ -482,7 +487,7 @@ namespace Sillyeok
                         }
                 }
                 Select("nightMore"); yield return end;
-                CheckThat(!comparing && nightMore,"estimate replaces comparison");
+                CheckThat(!comparing && nightMore && studyOdds,"hold solo estimate instead of comparison");
                 Select("nightCompare"); yield return end;
                 CheckThat(comparing && !nightMore,"comparison replaces estimate");
                 Select("nightCompare"); yield return end;
@@ -687,6 +692,8 @@ namespace Sillyeok
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
                 CheckExpeditionOdds();
+                CheckThat(options.Count>0 && options[0].Id=="skip","primary action starts stage "+step);
+                if(step==0 || step==4 || step==9 || step==11) Shot("brief"+step);
                 yield return CheckIncidentPreview();
                 if(n.Round==0 || n.Boss) {
                     CheckThat(HasTraffic && n.Passes.Length==3,"traffic active "+step);
@@ -746,6 +753,8 @@ namespace Sillyeok
                 }
                 if(step==0) {
                     Shot("reveal");
+                    if(studyOdds) { Select("readMore"); yield return end; }
+                    CheckThat(!studyOdds,"resume after browsing");
                     Select("readMore"); yield return end;
                     CheckThat(studyOdds,"pause draw");
                     Select("nightMore"); yield return end;

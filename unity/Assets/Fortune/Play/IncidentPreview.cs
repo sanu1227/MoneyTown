@@ -26,20 +26,23 @@ namespace Sillyeok
         static string IncidentTitle(Incident kind) => kind==Incident.Cup?"리필 컵":
             kind==Incident.Court?D.Title:kind==Incident.Boot?B.Title:Ch.Title;
 
+        void ReadingLink(string id,string title,float x,float y,float w,float h)
+        {
+            bool hot=Area(id,x,y,w,h);
+            if(hot) ui.Box(x,y,w,h,Sun,7);
+            ui.Words(title,x+6,y-1,w-12,h,h<40?19:22,hot?Ink:h<40?Aqua:Milk);
+        }
+
         void ReadingButtons()
         {
             var kind=CurrentIncident;
-            if(kind==Incident.None) {
-                Button("nightSheet","Tab   직원증",303,808,179,65,Milk,22);
-                Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",493,808,208,65,Milk,21);
-                Button("nightChances","조합 확률",712,808,164,65,Milk,22);
-                return;
-            }
-            Button("nightSheet","Tab   직원증",282,808,154,65,Milk,22);
-            Button("nightMore",nightMore?"P   닫기":"P   확률",445,808,122,65,Milk,22);
-            Button("nightChances","조합 확률",576,808,125,65,Milk,21);
-            Button("nightCompare","N   "+(comparing?"돌아가기":IncidentLeft?IncidentTitle(kind):"사고 기록"),
-                710,808,166,65,comparing?Sun:Aqua,22);
+            ui.Box(269,805,3,73,Indigo);
+            bool hasIncident=kind!=Incident.None;
+            ReadingLink("nightSheet","Tab   직원증",278,808,hasIncident?167:195,65);
+            ReadingLink("nightMore",nightMore?"P   닫기":"P   상세",hasIncident?445:482,808,hasIncident?122:185,65);
+            ReadingLink("nightChances","조합 확률",hasIncident?573:679,808,hasIncident?129:189,65);
+            if(hasIncident) ReadingLink("nightCompare","N   "+(comparing?"돌아가기":IncidentLeft?IncidentTitle(kind):"사고 기록"),
+                709,808,167,65);
         }
 
         void ToggleCompare()

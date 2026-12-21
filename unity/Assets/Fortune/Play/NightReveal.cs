@@ -53,6 +53,9 @@ namespace Sillyeok
             Paper(38,128,381,616,Milk,13);
             ui.Box(53,145,351,270,n.Boss?0xffab3c:0x84dfef,10);
             ui.Box(54,146,349,55,Ink,10);
+            // Start is the primary keyboard action. Listing optional cards
+            // must not take the focus on entering a new street.
+            RevealFooter();
             if(!n.Boss) StreetLineup();
             else {
                 ui.Words(C.Stage[n.Enemy],63,144,329,55,30,White);
@@ -69,7 +72,6 @@ namespace Sillyeok
                 n.HasScratch?"첫 할증에 두 명이 복권을 긁어":
                 n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):    "두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
             }
-            RevealFooter();
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);
             ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
@@ -81,7 +83,7 @@ namespace Sillyeok
             if(Signing) Button("turnClauses","Y   "+(Unread==1?NextClause():"첫 턴 약관   ·   각 1/"+Unread),1131,150,375,46,Sun,20);
             else if(Scheduled) Button("turnSignals","F9   "+(RemainingShows==1?ShowOdds(1):"첫 턴 특집   ·   각 1/"+RemainingShows),1131,150,375,46,Sun,20);
             else ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
-            ChanceColumns(738,211,784);
+            ChanceColumns(738,211,784,showChanges:nightMore);
             if(comparing) CompareFriends();
             else if(nightMore) RevealNotes();
             else if(n.GiftRound) GiftWishes();
@@ -96,29 +98,37 @@ namespace Sillyeok
             int extra=votes.Used?Reading.Extra:0;
             int left=game.DrawTicks-game.Age+votes.Remaining;
             int sec=(left+Frame.Rate-1)/Frame.Rate;
-            TurnNotice(744);
+
             ui.Box(0,782,1600,120,Ink);
             ui.Box(0,782,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
             if(network) {
                 bool ready=votes.Ready(me);
                 Button("readReady","Space  "+(ready?"취소":"다 봤어")+"  "+votes.Count+"/"+game.Count,
                     1247,808,304,66,ready?Milk:Sun,24);
-                Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Aqua,23,!votes.Used);
+                Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Indigo,23,!votes.Used);
             } else {
                 Button("skip","Space   바로 시작",1247,808,304,66,Sun,25);
-                if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Aqua,23);
-                else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Aqua,23);
+                if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Indigo,23);
+                else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Indigo,23);
             }
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,44,801,232,40,25,Aqua,Left);
             ui.Words(Trip.IsStreetTrial?Trip.SingleStreet?PracticeName(Trip):"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",44,839,232,38,23,Sun,Left);
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
             ReadingButtons();
+            if(nightMore || comparing) TurnNotice(744);
+            else if(game.Turn!=null) {
+                // Exact event odds remain one click away. Let the cards
+                // breathe instead of repeating a long line of tiny percentages.
+                ui.Box(0,744,1600,38,Ink,0,.94f);
+                ReadingLink("turnGuide","F2   사건 확률  ›",38,745,225,36);
+                if(HasWork) ReadingLink("nightWork","F6   "+JobStatus()+"  ›",988,745,560,36);
+            }
         }
         const string SeeDrop="직원증 열기   ›";
         static string PieceType(int slot) => slot==7?"머리 장비":C.SlotName[slot];
 
-        void DropDetail(NightKit k,int slot,float x,float y,float w)
+        void DropDetail(int seat,NightKit k,int slot,float x,float y,float w)
         {
             int item=k.Items[slot];
             int code=k.CardCode(slot,Trip.Recipes);
@@ -137,7 +147,7 @@ namespace Sillyeok
 #endif
             if(full) return;
             ui.Box(x+15,y+249,w-30,34,Ink,5);
-            ui.Words(slot==3 && Trip.Transfers && NightTransfer.Paired(k)?"환승 확률과 효과 보기 ›":menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+            ui.Words(slot==7 || slot==8?DropNote(seat,k,slot):slot==3 && Trip.Transfers && NightTransfer.Paired(k)?"환승 확률과 효과 보기 ›":menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
         void RevealCards()
@@ -157,7 +167,7 @@ namespace Sillyeok
                 Button("nightMix","F8   수습반 "+ready+"명 대기",915,384,262,46,Aqua,20);
             } else if(slot>=0) {
                 ui.Box(915,386,262,42,Ink,7,.94f);
-                ui.Words(slot==1?"무기 "+DropRate(n.Kits[0],slot)+"   ·   올리면 효과":"카드에 올려 효과 보기",923,385,246,42,20,Sun);
+                ui.Words(slot==1?"무기당 "+DropRate(n.Kits[0],slot)+"   ·   올려서 확인":"카드에 마우스를 올려 봐",923,385,246,42,20,Sun);
             }
             ui.Words(C.Machine[n.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
             float cell=1114f/game.Count;
@@ -166,7 +176,7 @@ namespace Sillyeok
                 var k=n.Kits[i];
                 float w=cell-12,x=444+cell*i;
                 float f=feedback<=0?0:Mathf.Clamp01((10+2*i-game.Age)/10f);
-                float y=443+12*f*f;
+                float y=441+6*f*f;
                 bool hot=Area("nightSeat"+i,x,y,w,294);
                 Paper(x,y,w,294,hot?Sun:i==me?0xfff5ce:Milk,7);
                 ui.Box(x+7,y+7,w-14,57,Ink,6);
@@ -174,7 +184,7 @@ namespace Sillyeok
                 bool confirmed=network && Readers.Ready(i);
                 ui.Words((i==me?"나  /  ":"")+NameOf(i),x+32,y+7,w-(confirmed?112:49),54,25,i==me?Sun:White,Left);
                 int focusItem=slot>=0?k.Items[slot]:k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3];
-                if(hot && slot>=0) DropDetail(k,slot,x,y,w);
+                if(hot && slot>=0) DropDetail(i,k,slot,x,y,w);
                 else {
                     if(slot>=0) RewardArt(i,focusItem,slot,x,y,w,f);
                     else {
@@ -182,13 +192,7 @@ namespace Sillyeok
                         ItemIcon(focusItem,x+w*.69f,y+124,91,false,f*10);
                     }
                     if(slot>=0) {
-                        ui.Words(C.Part[focusItem],x+12,y+180,w-24,44,27,Ink);
                         bool rare=UnlikelyDraw(k,slot);
-                        if(rare) ui.Box(x+17,y+219,w-34,32,Ink,8);
-                        ui.Words(DropLine(k,slot),x+21,y+219,w-42,32,19,rare?Sun:DeepSea);
-#if FESTIVAL_PROBE
-                        shownRates[i]=ui.LastDropText;
-#endif
                         int recipe=slot==3 && n.Recipes?NightRecipe.Id(k):-1;
                         bool patched=HasTape && k.Form<0 && (slot==1 || slot==3);
                         if(patched) ui.TapeIcon(0,x+w*.7f+31,y+150,46,1,9);
@@ -198,13 +202,26 @@ namespace Sillyeok
                             slot==9 && n.Rescues && k.Pieces==3?"3세트   ·   5구역부터 수습반":
                             slot==9 && n.Bonuses && NightBonus.Id(k)>=0?"2세트   ·   보스 사은품":
                             slot==9 && HasMix && k.Suit<0?"F8   "+GearLine(k):
-                            k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":DropNote(i,k,slot);
+                            k.Suit>=0 && slot>=7 && slot<=9?C.Suit[k.Suit]+"  "+k.Pieces+"세트":
+                            slot==7 || slot==8?null:DropNote(i,k,slot);
                         if(HasWork && n.Boss && n.PunchesLeft>0 && status==SeeDrop) status=NightWork.Names[NightWork.Combo(k)]+"   "+NightWork.Rank(k)+"단계";
-                        ui.Box(x+11,y+253,w-22,31,Tints[focusItem/C.PerFamily],6,.18f);
-                        ui.Words(status,x+12,y+252,w-24,31,18,Berry);
+                        // Future combinations live on the inspected card and
+                        // the odds sheet. Keep a current perk on its receipt.
+                        bool perk=status!=null && status!=SeeDrop;
+                        float lineY=y+(perk?219:238);
+                        ui.Words(C.Part[focusItem],x+12,y+(perk?180:185),w-24,perk?44:50,perk?27:30,Ink);
+                        if(rare) ui.Box(x+17,lineY,w-34,36,Ink,8);
+                        ui.Words(DropLine(k,slot),x+21,lineY,w-42,perk?32:36,perk?19:22,rare?Sun:DeepSea);
 #if FESTIVAL_PROBE
-                        shownBonuses[i]=ui.LastDropText;
+                        shownRates[i]=ui.LastDropText;
 #endif
+                        if(perk) {
+                            ui.Box(x+11,y+253,w-22,31,Tints[focusItem/C.PerFamily],6,.18f);
+                            ui.Words(status,x+12,y+252,w-24,31,18,Berry);
+#if FESTIVAL_PROBE
+                            shownBonuses[i]=ui.LastDropText;
+#endif
+                        }
                     } else {
                         ui.Words(NextHand(k),x+10,y+177,w-20,39,23,Ink);
                         int j=0,count=C.Bits(k.Hand);
