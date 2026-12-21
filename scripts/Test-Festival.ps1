@@ -686,6 +686,9 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         throw "Missing regroup confirmation for $Kind"
     }
     if($Expedition -and $FullMatch -and !(Test-FestivalPrevious $Kind) -and $Kind -match '^(host|guest[0-9]*)$') {
+        $impact=Select-String -LiteralPath $log -Pattern '^FESTIVAL_ROOM_IMPACTS count=[1-9][0-9]* ' | Select-Object -Last 1
+        if(!$impact){ throw "No visible hits recorded during the expedition for $Kind" }
+        Write-Output $impact.Line
         $gaps=if($RelayGap -and $Kind -ne 'host'){1}else{0}
         $actual=Select-String -LiteralPath $log -Pattern '^FESTIVAL_GAP_TOTAL expected=([01]) observed=([0-9]+)$'
         if(!$actual -or $actual.Matches[0].Groups[1].Value -ne "$gaps" -or [int]$actual.Matches[0].Groups[2].Value -lt $gaps) {

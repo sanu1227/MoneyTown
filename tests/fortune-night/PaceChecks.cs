@@ -110,8 +110,42 @@ internal static partial class NightChecks
         }
     }
 
+    // Exercise the live expedition's group and boss paths with the same
+    // delayed first frame. Only impact motion may change, never the report.
+    static void ExpeditionContactTiming()
+    {
+        var routes=new NightRoutes(1461);
+        int street=0,boss=0,fast=0;
+        for(int seats=2;seats<=4;seats++) {
+            var match=Match.ForNight(Seed(491+seats),Heroes(seats),routes.Next(),31).WithTurns(true);
+            var s=match.State;
+            var clock=new RoomContact();
+            while(s.Phase!=Phase.Result) {
+                match.NextNightBeat();
+                var h=s.Latest;
+                if(s.Phase!=Phase.Fight || h==null || h.At!=s.Now || h.Delta>=0 ||
+                    h.Cause==Technique.Overtime || s.Picking) continue;
+                float rate=BattlePace.Rate(s,2);
+                float now=h.At+HitBeat.Flight+2*rate;
+                var original=new HitBeat(s,now);
+                var shown=new HitBeat(s,now,clock.Delay(s,now,rate));
+                Check(shown.Hit==h && shown.VisibleCount==original.VisibleCount &&
+                    shown.Team==original.Team && shown.Enemy==original.Enemy &&
+                    shown.Charge==original.Charge && shown.Age==original.Age,"same expedition receipt");
+                Check(shown.Landed && shown.ContactAge==0 && shown.Shock==1 &&
+                    shown.ContactPush==1 && shown.Motion==0,"expedition contact pose");
+                Check(clock.Delay(s,h.At+HitBeat.Flight+RoomContact.CatchUp,rate)==0,"expedition pose caught up");
+                if(s.Night.Boss) boss++; else street++;
+                if(rate>1) fast++;
+            }
+        }
+        Check(street>0 && boss>0 && fast>0,"expedition contact coverage");
+        Console.WriteLine($"ROOM_HIT_OK streets={street} bosses={boss} fast={fast}");
+    }
+
     static void PaceChecks(int rounds)
     {
+        ExpeditionContactTiming();
         var frame=new Match(272,1,2,3).WithTurns(true).State;
         frame.Phase=Phase.Fight; frame.SlowAt=-1000;
         var turn=frame.Turn;

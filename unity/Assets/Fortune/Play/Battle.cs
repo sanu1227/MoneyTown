@@ -218,15 +218,15 @@ namespace Sillyeok
         }
 
         RoomContact roomContact;
-        void Arena(float tick)
+        // Both arenas must use the same contact clock. Only drawing adjusts
+        // to a late report, never the match or its health and turn order.
+        HitBeat DrawArenaAction(float tick,out float wind)
         {
             var s=game;
             float delay=network && feedback>0 && !ShowingHistory && screenView==null?roomContact.Delay(s,tick,DisplayRate):0;
             var beat=new HitBeat(s,tick,delay);
             if(screenView!=null) film.Place(s,beat.Index);
-            var hit=beat.Hit;
-            float age=beat.Age;
-            float wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
+            wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
             DrawExchange(beat,tick,wind);
 #if FESTIVAL_PROBE
             arenaMotion=ui.ArenaOffset;
@@ -235,6 +235,15 @@ namespace Sillyeok
             // Keep name tags, gauges, broadcast and buttons steady even when a hit moves the ring.
             ui.ArenaOffset=Vector2.zero;
             ui.NextGroup();
+            return beat;
+        }
+
+        void Arena(float tick)
+        {
+            var s=game;
+            var beat=DrawArenaAction(tick,out float wind);
+            var hit=beat.Hit;
+            float age=beat.Age;
             int chainEnd=VisibleChainEnd(beat,tick);
             recordRect=default;
             if(!ShowingHistory) {

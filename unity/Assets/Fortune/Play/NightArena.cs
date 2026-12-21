@@ -21,14 +21,7 @@ namespace Sillyeok
             var s=game;
             var n=s.Night;
             float tick=Present;
-            var beat=new HitBeat(s,tick);
-            float wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
-            DrawExchange(beat,tick,wind);
-#if FESTIVAL_PROBE
-            arenaMotion=ui.ArenaOffset;
-#endif
-            ui.ArenaOffset=Vector2.zero;
-            ui.NextGroup();
+            var beat=DrawArenaAction(tick,out float wind);
             recordRect=default;
             PlayerLabels(true,tick);
             DrawSlip(beat,wind);
