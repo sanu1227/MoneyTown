@@ -1638,7 +1638,7 @@ namespace Sillyeok
                     Select("nick");
                     yield return end;
                     CheckThat(naming,"nickname field focus");
-                    EnterNickname(kind=="host"?"떡볶이대장":"밤샘배달",true);
+                    EnterNickname(kind=="host"?"떡볶이대장":ProbeGuestName,true);
                     CheckThat(Wire.IsName(nickname),"nickname entered");
                     edit="";
                     yield return end;
@@ -1874,7 +1874,7 @@ namespace Sillyeok
                         CheckThat(Clock<until,"wait for resume");
                     }
                     yield return new WaitForSecondsRealtime(.3f);
-                    CheckThat(Array.Exists(room.Seats,p=>p.Hero==0 && p.Online && p.Name=="밤샘배달"),"partner did not return");
+                    CheckThat(Array.Exists(room.Seats,p=>p.Hero==0 && p.Online && p.Name==ProbeGuestName),"partner did not return");
                 }
                 string rematch="";
                 if(Arg("full")=="yes") {

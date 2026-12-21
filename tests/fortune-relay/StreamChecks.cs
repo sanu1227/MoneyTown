@@ -18,8 +18,43 @@ internal static class StreamChecks
         return (int)buffer.Length;
     }
 
+    static void CheckOpeningSize()
+    {
+        var full=new JsonSerializerOptions { IncludeFields=true,IgnoreReadOnlyProperties=true };
+        int peak=0,prior=0,count=0;
+        foreach(string op in new[]{"create","join","resume"})
+        foreach(bool internet in new[]{false,true})
+        foreach(int hero in new[]{0,3}) {
+            string code=op=="create"?null:internet?"ABCD2345WXYZ":"ABCD23";
+            string ticket=op=="resume"?new string('a',32):null;
+            var input=Request.Opening(op,code,ticket,"가나다라마바사아자차",hero);
+            input.SupportsPatches=internet && op!="create";
+            input.Shelf=31;
+            input.Pin=16;
+            input.Veteran=true;
+            if(op=="create") {
+                input.Expedition=true;
+                input.Level=2;
+                input.Waiver=true;
+            }
+            string legacy=JsonSerializer.Serialize(input,full);
+            string data=Wire.Encode(input);
+            int size=Wire.Utf8.GetByteCount(data);
+            Check(size<=1024,"opening budget "+op+" "+size);
+            Check(JsonSerializer.Serialize(Wire.Decode<Request>(data),full)==legacy,"opening fields "+op);
+            Check(Wire.Encode(Wire.Decode<Request>(legacy))==data,"old opening accepted "+op);
+            prior=Math.Max(prior,Wire.Utf8.GetByteCount(legacy));
+            peak=Math.Max(peak,size);
+            count++;
+        }
+        var cancel=Wire.Encode(new Request {Op="ready",Value=0,Run=1});
+        Check(cancel.Contains("\"Value\":0"),"zero-valued vote still explicit");
+        Console.WriteLine($"ROOM OPENING PASS | {count} requests, 10 Hangul, peak {prior} -> {peak} B, limit 1024");
+    }
+
     public static void Bounds()
     {
+        CheckOpeningSize();
         foreach(string action in new[]{"choose","ready","stamp","press","wish","unwrap","restock","react",
             "inviteFilm","joinFilm","exitFilm","cheerFilm",Reading.Done,Reading.Extend,Reading.Undo,"leave","next"})
         foreach(int option in new[]{0,1,7}) {
@@ -62,13 +97,10 @@ internal static class StreamChecks
         var clients=new Rooms.Client[4];
         var ids=new long[4];
         for(int i=0;i<4;i++) {
-            var hello=new Request { Op=i==0?"create":"join",Code=i==0?null:invite,Protocol=Wire.Protocol,
-                Name="폐장조알바"+i,Hero=i,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
-                SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,
-                SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,
-                SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true,SupportsRescues=true,SupportsDrinks=true,SupportsCharms=true,SupportsDodges=true,SupportsKicks=true,SupportsTunes=true,SupportsScratches=true,
-                Expedition=i==0,Shelf=31,Pin=i };
+            var hello=Request.Opening(i==0?"create":"join",i==0?null:invite,null,"폐장조알바"+i,i);
+            hello.Expedition=i==0;
+            hello.Shelf=31;
+            hello.Pin=i;
             hello.SupportsPatches=true;
             var entry=rooms.Enter(hello);
             Check(entry.error==null,"join");

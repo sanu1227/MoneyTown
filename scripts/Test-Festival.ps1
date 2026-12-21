@@ -681,6 +681,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
        !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_RESULT_GAP_OK seats=$Players host=$($Kind -eq 'host')$" -Quiet)) {
         throw "Missing reconnect at result for $Kind"
     }
+    if($ResultGap -and $Kind -eq 'guest') {
+        $longName=Select-String -LiteralPath $log -Pattern '^FESTIVAL_LONG_RETURN chars=6 bytes=([1-9]\d*)$'
+        if(!$longName -or @($longName | Where-Object {[int]$_.Matches[0].Groups[1].Value -gt 1024}).Count) {
+            throw 'Missing or oversized long-name resume'
+        }
+        Write-Output ($longName | Select-Object -Last 1 -ExpandProperty Line)
+    }
     if($Regroup -and $Kind -match '^(host|guest[0-9]*|latejoin)$' -and
        !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REGROUP_OK ' -Quiet)) {
         throw "Missing regroup confirmation for $Kind"

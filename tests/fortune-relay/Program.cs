@@ -371,14 +371,24 @@ static async Task VerifyInternet(string path,string guestPath=null)
         Check(Wire.IsInvite(lobby.Code) && lobby.Seats.Length==1,"private host");
         Console.WriteLine($"HOST PASS | {time.ElapsedMilliseconds} ms");
         reports.Add(lobby);
-        Request Join(string code,string ticket=null) => new Request {
-            Protocol=Wire.Protocol,Op=ticket==null?"join":"resume",Code=code,Ticket=ticket,Name="밤샘배달"
-        };
+        // The owner keeps the legacy input path. Send the real player flags
+        // for guests: a v0.64 relay encodes each false one byte longer than true.
+        Request Join(string code,string ticket=null) =>
+            Request.Opening(ticket==null?"join":"resume",code,ticket,"밤샘배달",0);
+        // Six is the game limit. Current relays can also carry protocol names of ten.
+        string firstName=guestPath==null?"막차를놓친야간알바생":"막차달리기왕";
+        Request FirstGuest(string ticket=null) {
+            var input=Request.Opening(ticket==null?"join":"resume",lobby.Code,ticket,firstName,3);
+            input.Pin=16;
+            input.Shelf=31;
+            input.Veteran=true;
+            return input;
+        }
         for(int i=1;i<=3;i++) {
             time.Restart();
-            var peer=Add(Join(lobby.Code));
+            var peer=Add(i==1?FirstGuest():Join(lobby.Code));
             var view=await Until(peer,r=>r.IsValid() && r.Self==i && r.Seats.Length==i+1);
-            Check(view.Code==lobby.Code && view.Seats[0].Name=="떡볶이대장" && view.Seats[i].Name=="밤샘배달","shared seats");
+            Check(view.Code==lobby.Code && view.Seats[0].Name=="떡볶이대장" && view.Seats[i].Name==(i==1?firstName:"밤샘배달"),"shared seats");
             Check(reports.All(x=>x.Ticket!=view.Ticket),"private resume tokens");
             reports.Add(view);
             Console.WriteLine($"JOIN PASS | {i+1} seats | {time.ElapsedMilliseconds} ms");
@@ -400,9 +410,12 @@ static async Task VerifyInternet(string path,string guestPath=null)
         Console.WriteLine($"GAME PASS | input + cheer to another guest in {time.ElapsedMilliseconds} ms");
         clients[1].Dispose();
         await Until(owner,r=>!r.Seats[1].Online);
-        clients[1]=new FriendsLink(otherExe,Join(lobby.Code,reports[1].Ticket));
+        clients[1]=new FriendsLink(otherExe,FirstGuest(reports[1].Ticket));
         var back=await Until(clients[1],r=>r.IsValid() && r.Playing && r.Self==1 && r.Run==1);
         Check(back.State.Now>game.State.Now && back.State.Players[1].Inputs>0,"private resume");
+        Check(back.Seats[1].Name==reports[1].Seats[1].Name && back.Seats[1].Hero==reports[1].Seats[1].Hero,
+            "name and character on return");
+        Console.WriteLine($"FULL NAME PASS | {firstName.Length} Hangul, current flags, same hero on resume");
         await clients[3].Leave();
         await Until(owner,r=>!r.Seats[3].Online);
         using(var other=new FriendsLink(exe,Join(lobby.Code,reports[3].Ticket))) {

@@ -22,6 +22,20 @@ namespace Sillyeok
         public bool SupportsPatches;
 #endif
 
+        // The game and transport budget checks must send the same capabilities.
+        // SupportsPatches belongs to the relay, not the Unity player.
+        public static Request Opening(string operation,string code,string ticket,string name,int hero) => new Request {
+            Protocol=Wire.Protocol,Op=operation,Code=code,Ticket=ticket,Name=name,Hero=hero,
+            SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,SupportsBlack=true,
+            SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
+            SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,
+            SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,
+            SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,
+            SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,
+            SupportsParades=true,SupportsRescues=true,SupportsDrinks=true,SupportsCharms=true,
+            SupportsDodges=true,SupportsKicks=true,SupportsTunes=true,SupportsScratches=true
+        };
+
         public static bool NightCommand(string op) => op=="wish" || op=="unwrap" || op=="restock";
 
         public static bool FilmCommand(string op) =>
@@ -350,6 +364,11 @@ namespace Sillyeok
 #if UNITY_5_3_OR_NEWER
             return UnityEngine.JsonUtility.ToJson(packet);
 #else
+            // Only connection messages have a growing list of capability
+            // flags. Receivers construct Request with zero/false/null defaults.
+            // Keep commands and reports unchanged, including explicit zeros.
+            if(packet is Request hello && (hello.Op=="create" || hello.Op=="join" || hello.Op=="resume"))
+                return System.Text.Json.JsonSerializer.Serialize(hello,OpeningOptions);
             return System.Text.Json.JsonSerializer.Serialize(packet,Options);
 #endif
         }
@@ -364,6 +383,9 @@ namespace Sillyeok
 #if !UNITY_5_3_OR_NEWER
         static readonly System.Text.Json.JsonSerializerOptions Options=new System.Text.Json.JsonSerializerOptions {
             IncludeFields=true,IgnoreReadOnlyProperties=true
+        };
+        static readonly System.Text.Json.JsonSerializerOptions OpeningOptions=new System.Text.Json.JsonSerializerOptions(Options) {
+            DefaultIgnoreCondition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault
         };
 #endif
     }

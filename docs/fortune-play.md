@@ -523,7 +523,7 @@
 
 ### 선수와 별명
 
-- 입장 전에 별명을 입력하거나 붙여 넣을 수 있다. 여섯 자 이내로 글자·숫자·밑줄·붙임표를 쓴다. 비우면 맡은 선수의 이름이 표시된다.
+- 입장 전에 별명을 입력하거나 붙여 넣을 수 있다. 여섯 자 이내로 글자·숫자·밑줄·붙임표를 쓴다. 비우면 맡은 선수의 이름이 표시된다. [결산에 다시 들어온 화면](art-concepts/play/result-return.png)에서 **나** 옆의 별명과 직원 그림으로 자리를 확인한다.
 - 입장하면 빈 선수 한 명을 배정받는다. 대기실에서 숫자 1~4 또는 클릭으로 바꾼다. 친구의 선수를 고르면 교환을 요청한다. 같은 번호를 다시 누르면 취소된다.
 - [보리에게 교환을 요청한 건우](art-concepts/play/crew-trade.png)에게 노란 **1 교환 수락**이 붙었다. 이때 보리가 1을 누르면 서로 바뀐다. [여러 명이 요청하면](art-concepts/play/crew-requests.png) 아래에서 별명을 확인하고 바꾸고 싶은 한 명의 번호만 누른다.
 - 민트색 **준비 완료** 표가 붙으면 교환할 수 없다. 바꾸려면 먼저 준비를 취소한다. 예시 그림에는 실제로 참가할 수 없는 안내용 코드를 썼다.
@@ -748,7 +748,7 @@ node docs/fortune-guide/check.cjs --unity-kicks
 .\scripts\Test-Festival.ps1 -Mode Night -Width 1280 -Height 720
 # 손님마다 달라진 부분만 전송해도 4인 원정의 모든 중계 화면을 원본과 같은 바이트로 읽는지 검사한다.
 dotnet run -c Release --project tests/fortune-relay -- --stream
-# 방장이 먼저 재경기를 누른 뒤 손님 전원을 끊고, 남은 대기 시간과 투표 취소, 결산 복귀를 확인한다.
+# 방장 투표 후 손님 전원을 끊고 대기 시간, 투표 취소, 여섯 글자 별명과 결산 복귀를 확인한다.
 .\scripts\Test-Festival.ps1 -Mode Network -Internet -FullMatch -ResultGap -Players 4 -Width 960 -Height 540
 # 인터넷 방에서 각 창의 경기 예측, 복귀, 선물, 최종 상태, 다음 노선을 대조한다.
 .\scripts\Test-Festival.ps1 -Mode Network -Expedition -Internet -FullMatch -Players 4 -Width 1280 -Height 720 -GuestSizes '800x450','1024x768','960x540'

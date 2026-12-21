@@ -7,6 +7,9 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        const string LongGuest="막차달리기왕";
+        string ProbeGuestName => Arg("result-gap")=="yes"?LongGuest:"밤샘배달";
+
         // The host votes while the guests still have their result open.
         // Disconnect all guest pipes together. Every guest must see the
         // same final frame again, then start a new match with fresh votes.
@@ -64,6 +67,7 @@ namespace Sillyeok
             }
             CheckThat(room.Seats.Length==people && Rejoin.SameSeat(before,room) && Wire.Encode(game)==result &&
                 room.CanRegroup && room.ReturnSeconds==0,"unchanged final after outage");
+            CheckThat(System.Array.Exists(room.Seats,p=>p.Online && p.Name==LongGuest),"full game nickname on return");
             Shot("all-back");
             File.WriteAllText(Path.Combine(folder,kind+"-restored.ok"),"back");
             while(Directory.GetFiles(folder,"*-restored.ok").Length<people) {

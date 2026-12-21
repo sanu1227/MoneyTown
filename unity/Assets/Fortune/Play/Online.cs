@@ -85,13 +85,21 @@ namespace Sillyeok
             waitingSince=Clock;
             noticeUntil=0;
             link?.Dispose();
-            var request=new Request {
-                Protocol=Wire.Protocol,Op=operation,Code=creating?null:code,Hero=selected,Name=nickname,
-                Ticket=resuming?room.Ticket:null,SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,
-                SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true,SupportsRescues=true,SupportsDrinks=true,SupportsCharms=true,SupportsDodges=true,SupportsKicks=true,SupportsTunes=true,SupportsScratches=true,
-                Party=creating && nightMode && specialShow,Waiver=creating && nightMode && waiverTour,Level=creating?shiftLevel:0,
-                Expedition=creating && nightMode,Shelf=journal.Book.Shelf,Pin=journal.Book.Pin,Veteran=journal.Book.Shifts>=72
-            };
+            var request=Request.Opening(operation,creating?null:code,resuming?room.Ticket:null,nickname,selected);
+            request.Party=creating && nightMode && specialShow;
+            request.Waiver=creating && nightMode && waiverTour;
+            request.Level=creating?shiftLevel:0;
+            request.Expedition=creating && nightMode;
+            request.Shelf=journal.Book.Shelf;
+            request.Pin=journal.Book.Pin;
+            request.Veteran=journal.Book.Shifts>=72;
+#if FESTIVAL_PROBE
+            if(kind=="guest" && Arg("result-gap")=="yes") {
+                int bytes=Wire.Utf8.GetByteCount(Wire.Encode(request));
+                CheckThat(nickname==LongGuest && nickname.Length==MaxNickname && bytes<=1024,"long name in room request");
+                if(resuming) Debug.Log("FESTIVAL_LONG_RETURN chars="+nickname.Length+" bytes="+bytes);
+            }
+#endif
             if(internet) link=new FriendsLink(RelayPath,request);
             else link=new RoomLink(uri,request);
             Go(Page.Waiting);
