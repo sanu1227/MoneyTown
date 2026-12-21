@@ -284,25 +284,28 @@ namespace Sillyeok
         void TicketTray(TurnState t)
         {
             int mine=t.Picks[me];
-            bool wait=mine!=0 || (sentTurn==t.Id && Clock-sentAt<.75f), reviewing=PinnedReview;
+            bool wait=mine!=0 || Mailing(t), reviewing=PinnedReview;
+            bool arrows=!reviewing && !wait && Browsing(t);
             ui.Box(0,590,1600,142,Ink,0,.96f);
             ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
             ui.Box(0,594,318,138,Indigo,18);
             ui.Words("준비  "+t.Ready+" / "+game.Count+"명",30,598,253,33,21,Aqua,Left);
-            ui.Words(wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":"한 장 골라!",30,628,264,45,30,White,Left);
+            ui.Words(wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":arrows?"Enter로 확정":"한 장 골라!",30,628,264,45,30,White,Left);
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
                 ui.Box(32,678,241,7,Ink,2);
                 ui.Box(32,678,241*left,7,t.Seconds<=3?Coral:Aqua,2);
                 ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,686,267,41,20,Milk);
-            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":"시간 제한 없음",30,678,265,42,19,Slate,Left);
+            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← → 미리보기  ·  무제한":"시간 제한 없음",30,678,265,42,19,Slate,Left);
 
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
-                float x=335+311*i,y=605;
                 bool chosen=mine==5+i;
                 if(reviewing) { ReviewTicket(i,chosen,wait); continue; }
-                bool hot=Area(TurnButtons[i],x,y-4,300,131,!wait);
+                var rect=TicketBounds(i);
+                float x=rect.x,y=605;
+                Area(TurnButtons[i],x,rect.y,rect.width,rect.height,!wait);
+                bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
                 int fill=chosen?Sun:hot?White:wait?Indigo:Milk,ink=wait && !chosen?Slate:Ink;
                 bool pale=wait && !chosen;
@@ -313,6 +316,7 @@ namespace Sillyeok
                 ui.Oval(x+112,y+120,21,21,Ink);
                 for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,ink,0,.46f);
                 ui.Crew(hero,StubPoses[i],x+59,y+109,101,false,0,i==1?-14:0,White,pale?.47f:1);
+                if(chosen) PunchSeal(x+91,y+94,40,sentTurn==t.Id?(Clock-sentAt)*Frame.Rate:4);
                 ui.Box(x+125,y+10,158,32,chosen || pale?Ink:Indigo,6);
                 ui.Words((chosen?"확정":TurnKey(i))+"   "+Gestures[i],x+129,y+8,150,34,19,chosen?Sun:White);
                 ui.Words(t.Expanded?"“"+Outtake.Boasts[i]+"”":Gestures[i],x+118,y+46,172,59,25,ink);

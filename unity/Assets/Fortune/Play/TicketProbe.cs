@@ -1,0 +1,82 @@
+#if FESTIVAL_PROBE
+using System.Collections;
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        IEnumerator CheckTicketPose(int scene)
+        {
+            var end=new WaitForEndOfFrame();
+            var t=game.Turn;
+            int inputs=game.Players[me].Inputs,now=game.Now,ready=t.Ready;
+            var before=new FightKeys();
+            before.CopyFrom(keys);
+            keys.Reset(true);
+            bool Press(KeyCode k) => BrowseTickets(x=>x==k);
+            CheckThat(!Press(KeyCode.RightArrow) && !Press(KeyCode.LeftArrow),"respect both bound arrows");
+            keys.Reset(false);
+            CheckThat(keys.Assign(FightKeys.Dash,KeyCode.LeftArrow) && !Press(KeyCode.LeftArrow) &&
+                !Press(KeyCode.RightArrow),"respect a single bound arrow");
+            keys.Reset(false);
+            int[] originals=new int[game.Count];
+            for(int i=0;i<originals.Length;i++) originals[i]=cast[i].Pose;
+            for(int card=0;card<4;card++) {
+                focusMouse=true;
+                previousMouse=options.Find(c=>c.Id==TurnButtons[card]).Bounds.center;
+                ui.Begin(); PaintPage();
+                CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && !visibleTurn.Active(me),"my own ticket "+card);
+                for(int i=0;i<game.Count;i++)
+                    if(i!=me) CheckThat(cast[i].Pose==originals[i],"no advance peek "+i);
+                CheckThat(t.Ready==ready && game.Now==now && inputs==game.Players[me].Inputs &&
+                    !t.Chosen(me) && game.Hits.Count==0,"hover is free");
+            }
+            previousMouse=new Vector2(642,649); // gap between the first two stubs
+            ui.Begin(); PaintPage();
+            CheckThat(raisedCard<0 && cast[me].Pose==0,"release over gap");
+            previousMouse=ui.Pointer();
+            focusMouse=true;
+            CheckThat(Press(KeyCode.LeftArrow) && browseCard==3 && !focusMouse,"left starts at far end");
+            for(int j=0;j<4;j++) {
+                CheckThat(Press(KeyCode.RightArrow) && browseCard==j,"browse including wrap");
+                yield return end;
+                CheckThat(raisedCard==j && t.Ready==ready && !t.Chosen(me) && cast[me].Pose==StubPoses[j],"key pose "+j);
+                if(scene==2 || j==scene) Shot("preview-"+scene+"-"+j);
+            }
+            feedback=0;
+            yield return end;
+            CheckThat(cast[me].Pose==StubPoses[3] && cast[me].Tilt==0 && cast[me].Lift==0,"static preview");
+            feedback=2;
+            if(scene==1) {
+                testHoldHands=true;
+                yield return end;
+                CheckThat(raisedCard<0 && !t.Chosen(me),"hand held above preview");
+                testHoldHands=null;
+            }
+            menu=true;
+            ui.Begin(); PaintPage();
+            CheckThat(raisedCard<0 && !t.Chosen(me),"menu clears preview");
+            menu=false;
+            focusMouse=true;
+            previousMouse=ui.Pointer();
+            CheckThat(Press(KeyCode.RightArrow) && Press(KeyCode.RightArrow) && browseCard==1,"browse after dismiss");
+            CheckThat(Press(scene==0?KeyCode.Return:scene==1?KeyCode.KeypadEnter:KeyCode.JoystickButton0) &&
+                t.Picks[me]==6 && !Press(KeyCode.RightArrow) && !StampTurn(7),"keep first punch");
+            yield return end;
+            CheckThat(raisedCard==1 && game.Players[me].Inputs==inputs+1 && game.Now==now,"punched once");
+            Shot("punch-"+scene);
+            keys.CopyFrom(before);
+            int remaining=40;
+            while(t.Picking && --remaining>0) local.Tick();
+            CheckThat(t.Step==TurnStep.Spinning && t.Ready==game.Count,"all stamped");
+            for(int j=0;j<3;j++) local.Tick();
+            yield return end;
+            CheckThat(t.Step==TurnStep.Spinning && game.Hits.Count==0 && t.Stub==0 && raisedCard<0,"still a sealed ticket");
+            for(int i=0;i<game.Count;i++) CheckThat(cast[i].Pose==StubPoses[t.Picks[i]-5],"show pose at draw "+i);
+            Shot("draw-"+scene);
+            Debug.Log("FESTIVAL_TICKETS_OK scene="+scene+" hover=4 arrows=4 stamped=1 players="+game.Count);
+        }
+    }
+}
+#endif

@@ -62,10 +62,11 @@ namespace Sillyeok
             }
             if(rolling || t.Kind==Surprise.Normal) {
                 float y=92+(feedback>0 && rolling?Mathf.Pow(1-Smooth(age/5),2)*9:0);
-                ui.Badge(637,y,326,58,rolling?Milk:Sun,14);
                 int blanks=feedback>0?(int)(age*2)%3:0;
                 string label=rolling?"추첨 중"+(blanks==0?"  ·":blanks==1?"  · ·":"  · · ·"):
                     t.Stub.ToString("000")+"   /   보통";
+                if(rolling) { PunchedStub(t,age,y,label); return; }
+                ui.Badge(637,y,326,58,Sun,14);
                 ui.Words(label,660,y+1,280,52,28,Ink);
                 return;
             }

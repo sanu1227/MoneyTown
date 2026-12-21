@@ -407,6 +407,7 @@ namespace Sillyeok
                 CheckThat(litSeats==0 && litReceiver<0,"no light before action");
                 Shot("pick"+scene);
                 if(scene==1) yield return CheckSheetSelection();
+                yield return CheckTicketPose(scene);
                 int observed=0;
                 for(int tick=0;InFight && tick<5000 && observed<32;tick++) {
                     var old=game.Latest;

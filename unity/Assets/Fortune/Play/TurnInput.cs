@@ -31,7 +31,7 @@ namespace Sillyeok
             recapTurn=-1;
             sharesPreview=suppressRecap=false;
             turnGuide=false;
-            sentTurn=noticedTurn=openedTurn=pickingTurn=-1;
+            sentTurn=noticedTurn=openedTurn=pickingTurn=browseTurn=raisedTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
         }
 
@@ -69,11 +69,7 @@ namespace Sillyeok
             if(!TurnFight) return false;
             if(ReviewKeys(Down)) return true;
             if(Down(KeyCode.F3)) { Activate("turnAuto"); return true; }
-            if(game.Picking && (Down(KeyCode.Return) || Down(KeyCode.KeypadEnter) || Down(KeyCode.JoystickButton0))) {
-                StampTurn(5);
-                return true;
-            }
-            return false;
+            return BrowseTickets(Down);
         }
 
         void ToggleTurnGuide()
@@ -157,9 +153,10 @@ namespace Sillyeok
         {
             if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || ShowingHistory || turnGuide || ComicOpen) return false;
             var t=game.Turn;
-            if(t.Chosen(me) || (sentTurn==t.Id && Clock-sentAt<.75f)) return false;
+            if(t.Chosen(me) || Mailing(t)) return false;
             if(network) _=link.Command("stamp",verb,room.Run,t.Id);
             else if(!local.Stamp(t.Id,verb)) return false;
+            postedCard=verb-5;
             sentTurn=t.Id;
             sentAt=Clock;
             Tone(PunchCue,.78f,.96f+(verb-5)*.047f);
@@ -168,6 +165,7 @@ namespace Sillyeok
 
         void AdvanceTurns()
         {
+            if(!CanGuide || turnGuide || ShowingHistory || ComicOpen) browseTurn=-1;
             if(!CanGuide) turnGuide=false;
             if(ComicOpen && (!CanComic || network && comicTurn!=game.Turn.Id)) CloseComic();
             if(!TurnFight) { if(game?.Turn!=null) inspecting=false; return; }
