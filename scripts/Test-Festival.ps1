@@ -743,7 +743,7 @@ try {
         $clicks=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ARENA_CLICKS_OK margins=112 cards=4 floor=4$'
         if(!$clicks) {throw 'Missing card, ground or UI gap clicks'}
         Write-Output $clicks.Line
-        foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=384','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4')){
+        foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=384','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3','FESTIVAL_SEAL_HITS_OK seals=6 sounds=6 settings=12','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4')){
             if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
             Write-Output $line
         }
@@ -1271,6 +1271,9 @@ try {
     if ($Mode -eq 'Crowd') {
         $run=Start-FestivalProbe 'crowd' @('--festival-crowds',$CrowdSets)
         Confirm-FestivalProbe $run 'crowd' ($CrowdSets*240+180)
+        $turns=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_TURN_CROWD_OK .* pick=[1-9]\d* road=[1-9]\d* quick=[1-9]\d* tickets=[1-9]\d* hud=0 '
+        if (!$turns -or $turns.Count -ne 1) { throw 'Missing turn, ticket and street label measurements' }
+        Write-Output $turns.Line
         $summary=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_CROWD_OK '
         if (!$summary -or $summary.Count -ne 1) { throw 'Missing label overlap measurements' }
         Write-Output $summary.Line

@@ -204,13 +204,23 @@ namespace Sillyeok
                         h.Delta>=0 || game.TargetAt-game.PhaseTicks!=10 || !new HitBeat(game,game.Now).QuickReturn) continue;
                     int hero=game.Players[h.To].Hero;
                     if((seen&(1<<hero))!=0) continue;
+                    Rect answer=default;
+                    int answeredAt=0;
                     for(int j=1;j<=9;j++) {
                         StepPractice(local);
                         if(j!=2 && j!=6 && j!=9) continue;
                         yield return end;
                         CheckThat(game.Latest==h && cast[h.To].Pose==(j==9?PoseFrame.Brace:3),
                             "one recoil, then feet planted "+hero+"/"+j);
-                        if(seen==0) Shot("counter-"+j);
+                        if(seen==0) {
+                            var f=game.Players[h.From];
+                            var line=balloons[h.From];
+                            if(j==6) { answer=line; answeredAt=f.CheerAt; }
+                            if(j==9) CheckThat(answeredAt==f.CheerAt && answer.width>0 && line.width>0 &&
+                                Vector2.Distance(answer.center,line.center)<55,
+                                "apology stays with the attacker through recovery "+answer+" "+line);
+                            Shot("counter-"+j);
+                        }
                     }
                     int roll=game.Roll,now=game.Now;
                     for(int level=0;level<3;level++) {

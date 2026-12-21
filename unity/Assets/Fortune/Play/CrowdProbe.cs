@@ -41,13 +41,37 @@ namespace Sillyeok
         // maximum frequency of four simultaneous six-letter speakers.
         IEnumerator CheckCrowd()
         {
+            yield return CrowdSeries(true);
+            yield return CrowdSeries(false);
+        }
+
+        bool HitsTurnHud(Rect tag,Rect bubble)
+        {
+            bool Touch(Rect r) => tag.Overlaps(r) || bubble.Overlaps(r);
+            if(Touch(new Rect(0,game.Picking?586:728,1600,300)) ||
+                TicketPanel && Touch(new Rect(0,0,1600,TicketBottom))) return true;
+            if(headlineShown!=null && Touch(new Rect(350,88,834,62))) return true;
+            if(!Street) return false;
+            for(int j=0;j<roadSignCount;j++) if(Touch(roadSigns[j])) return true;
+            for(int j=0;j<Trip.Units;j++)
+                if(unitBars[j].width>0 && Touch(UnitGauge(j))) return true;
+            return skyBounds.width>0 && Touch(skyBounds);
+        }
+
+        IEnumerator CrowdSeries(bool turns)
+        {
             var end=new WaitForEndOfFrame();
             Application.targetFrameRate=120;
             var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
             int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
             int shown=0,distant=0,compact=0,drums=0,covered=0;
+            int picking=0,road=0,quick=0,cards=0,hidden=0;
+            string prefix=turns?"turn-":"";
             int nearBody=0,talkBody=0,displaced=0,switched=0,priorStage=-1;
             var below=new bool[4];
+            var speakers=new int[4];
+            var positions=new Vector2[4];
+            int flips=0,jumps=0,continued=0;
             float farDrum=0;
             float maxTail=0,maxOffset=0;
             float longest=0;
@@ -58,7 +82,11 @@ namespace Sillyeok
                 int count=groups[k%groups.Length];
                 var heroes=new int[count];
                 for(int i=0;i<count;i++) heroes[i]=i;
-                var match=new Match(9u+37u*(uint)k,heroes);
+                uint seed=9u+37u*(uint)k;
+                nightMode=turns && k%groups.Length>=3;
+                var match=nightMode?Match.ForNight(seed,heroes,new NightRoutes(seed).Next(),31):new Match(seed,heroes);
+                if(turns) match.WithTurns(true,k%6);
+                int steps=0;
                 network=true;
                 local=null;
                 game=match.State;
@@ -69,24 +97,35 @@ namespace Sillyeok
                 lastPhase=-1;
                 coaching=false;
                 feedback=k%3;
-                while(game.Phase!=Phase.Result) {
+                while(game.Phase!=Phase.Result && (!turns || steps<840)) {
+                    if(game.Picking && game.Turn.Waited>=5) for(int i=0;i<count;i++)
+                        match.Stamp(i,game.Turn.Id,5+(i+game.Turn.Id)%4);
                     match.Tick();
-                    if(k<3 && game.Stage==0 && game.Phase==Phase.Draw && game.Age==32) {
+                    steps++;
+                    if(!turns && k<3 && game.Stage==0 && game.Phase==Phase.Draw && game.Age==32) {
                         yield return end;
                         CheckRollCall(false);
                     }
                     if(game.Phase!=Phase.Fight) continue;
                     for(int i=0;i<count;i++) {
-                        if((game.Now+i*3)%8==0) match.Press(i,1+(i*3+game.Now/8)%8);
+                        if((game.Now+i*3)%8==0) match.Press(i,1+(i*3+game.Now/8)%(turns?4:8));
                         int voiceGroup=k<groups.Length?i:k%3==0?0:k%3==1?i%2:i;
                         match.React(i,1+(voiceGroup+game.Now/Frame.CheerTicks)%4);
                     }
-                    if(game.Now%4!=0) continue;
+                    // The match clock stands still while choosing. Inspect one
+                    // waiting frame, then return to the moving four-tick sample.
+                    if(game.Picking?game.Turn.Waited!=2:game.Now%4!=0) continue;
+                    if(turns) {
+                        if(game.Picking) picking++;
+                        if(TicketPanel) cards++;
+                        if(Street) road++;
+                        if(!OnNight) quick++;
+                    }
                     displayAt=Clock+60;
                     yield return end;
                     frames++;
                     int flags=0;
-                    bool waiting=game.Cause==Technique.Payback && game.Latest!=null &&
+                    bool waiting=!turns && game.Cause==Technique.Payback && game.Latest!=null &&
                         game.Now-game.Latest.At>=4+HitBeat.Flight;
                     if(waiting) {
                         drums++;
@@ -100,6 +139,7 @@ namespace Sillyeok
                         var box=balloons[i];
                         CheckThat(box.width>0 && box.height>0,"all speakers visible");
                         var tag=nameplates[i];
+                        if(turns && HitsTurnHud(tag,box)) { hidden++; flags|=512; }
                         float gap=Vector2.Distance(box.center,tag.center);
                         float dx=Mathf.Max(0,Mathf.Abs(box.center.x-tag.center.x)-(box.width+tag.width)*.5f);
                         float dy=Mathf.Max(0,Mathf.Abs(box.center.y-tag.center.y)-(box.height+tag.height)*.5f);
@@ -108,19 +148,27 @@ namespace Sillyeok
                         if(offset>90) displaced++;
                         bool low=tag.center.y>spots[i].y-sizes[i]*.46f-lifts[i]*.5f;
                         if(priorStage==game.Stage && below[i]!=low) switched++;
+                        if(priorStage==game.Stage && speakers[i]==game.Players[i].CheerAt) {
+                            continued++;
+                            if(below[i]!=low) flips++;
+                            // Measure travel relative to the moving actor.
+                            if((positions[i]-(box.center-spots[i])).sqrMagnitude>160*160) jumps++;
+                        }
                         below[i]=low;
+                        speakers[i]=game.Players[i].CheerAt;
+                        positions[i]=box.center-spots[i];
                         if(box.width<128) compact++;
                         if(tail>maxTail) {
-                            if(maxTail<=45 && tail>45) Shot("tail-"+frames);
+                            if(maxTail<=45 && tail>45) Shot(prefix+"tail-"+frames);
                             maxTail=tail;
                         }
                         if(offset>maxOffset) {
-                            if(maxOffset<=140 && offset>140) Shot("offset-"+frames);
+                            if(maxOffset<=140 && offset>140) Shot(prefix+"offset-"+frames);
                             maxOffset=offset;
                         }
                         if(gap>longest) longest=gap;
                         if(gap>242) {
-                            if(distant==0) Shot("long-tail");
+                            if(distant==0) Shot(prefix+"long-tail");
                             distant++;
                         }
                         visible++;
@@ -141,15 +189,16 @@ namespace Sillyeok
                         }
                     }
                     priorStage=game.Stage;
-                    if((flags&~shown)!=0 || frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
+                    if((flags&~shown)!=0 || turns && TicketPanel && cards==1 || frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
                         frames==258 || frames==286 || frames==553 || frames==711 || frames==765 || frames==12031 ||
                         frames==62233 || frames==63940) {
                         shown|=flags;
-                        Debug.Log("FESTIVAL_CROWD_FRAME n="+frames+" flags="+flags+" players="+count);
-                        Shot("case-"+frames);
+                        Debug.Log("FESTIVAL_CROWD_FRAME n="+frames+" flags="+flags+" players="+count+
+                            " turns="+turns+" match="+k+" tick="+game.Now+" street="+Street+" step="+game.Turn?.Step);
+                        Shot(prefix+"case-"+frames);
                     }
                 }
-                if(k<3) {
+                if(!turns && k<3) {
                     room.CanRegroup=true;
                     for(int i=0;i<count;i++) {
                         var seat=room.Seats[i];
@@ -166,19 +215,21 @@ namespace Sillyeok
                     yield return end;
                 }
                 if((k+1)%groups.Length==0)
-                    Debug.Log("FESTIVAL_CROWD_SET done="+((k+1)/groups.Length)+" frames="+frames+
+                    Debug.Log("FESTIVAL_CROWD_SET turns="+turns+" done="+((k+1)/groups.Length)+" frames="+frames+
                         " bubbles="+visible+" collisions="+(overTags+overTalk+overHit+outside+tagTag+tagHit)+
                         " distant="+distant+" centerGap="+longest.ToString("F1"));
             }
-            string stats="frames="+frames+" bubbles="+visible+" vsNames="+overTags+" vsSpeech="+overTalk+
+            string stats="frames="+frames+" bubbles="+visible+" pick="+picking+" road="+road+" quick="+quick+" tickets="+cards+" hud="+hidden+" vsNames="+overTags+" vsSpeech="+overTalk+
                 " vsNumbers="+overHit+" bounds="+outside+" nameName="+tagTag+" nameNumber="+tagHit+
                 " drums="+drums+" covered="+covered+" farDrum="+farDrum.ToString("F1")+
                 " far="+distant+" centerGap="+longest.ToString("F1")+" compact="+compact+
                 " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1")+
+                " continuous="+continued+" flips="+flips+" jumps="+jumps+
                 " displaced="+displaced+" switched="+switched+" tagBody="+nearBody+" speechBody="+talkBody;
             CheckThat(frames>0 && visible>2*frames,"varied exercise");
-            CheckThat(overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered+nearBody+talkBody==0,stats);
-            Debug.Log("FESTIVAL_CROWD_OK "+stats);
+            if(turns) CheckThat(picking>0 && road>0 && quick>0,"turn coverage "+stats);
+            CheckThat(hidden+overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered+nearBody+talkBody==0,stats);
+            Debug.Log((turns?"FESTIVAL_TURN_CROWD_OK ":"FESTIVAL_CROWD_OK ")+stats);
         }
     }
 }

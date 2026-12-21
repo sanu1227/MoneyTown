@@ -118,11 +118,28 @@ namespace Sillyeok
                 }
             }
 
-            public Rect Speech(Rect tag,int side,bool echo)
+            public Rect Speech(Rect tag,int side,bool echo,Rect prior)
             {
                 for(int pass=0;pass<2;pass++) {
                     if(echo) Start(pass==0?64:52,pass==0?64:52,137);
                     else Start(pass==0?168:116,pass==0?84:57,137);
+                    // Follow the speaker, even if their name has to move.
+                    // Find the closest safe spot before swapping sides. Reject
+                    // a long tail or a bubble pointing across the arena.
+                    if(prior.width==width && prior.height==height) {
+                        Offer(prior.x,prior.y,side,0,reach:1);
+                        if(Cost>1) Nearest(prior.center,805);
+                        if(Cost<=80*80) {
+                            Vector2 delta=Best.center-tag.center;
+                            float gapX=Mathf.Max(0,Mathf.Abs(delta.x)-(tag.width+width)*.5f);
+                            float gapY=Mathf.Max(0,Mathf.Abs(delta.y)-(tag.height+height)*.5f);
+                            if(delta.sqrMagnitude<=219*219 && gapX*gapX+gapY*gapY<=48*48) {
+                                Kind=delta.x>20?1:delta.x< -20?-1:0;
+                                return Take(tag.center.x,tag.y);
+                            }
+                        }
+                        Cost=float.MaxValue;
+                    }
                     float right=tag.xMax+6,left=tag.xMin-width-6;
                     float top=Mathf.Clamp(tag.center.y-height*.5f,143,805-height);
                     float mid=tag.center.x-width*.5f;
@@ -213,7 +230,13 @@ namespace Sillyeok
         }
 
         readonly LabelSpace labelSpace=new LabelSpace();
-        readonly int[] lastCueAt=new int[4],lastCueSide=new int[4];
+        struct CueAnchor
+        {
+            public int At,Side;
+            public bool Above;
+            public Rect Relative;
+        }
+        readonly CueAnchor[] cueAnchors=new CueAnchor[4];
 
         Rect PlayerBounds(int i)
         {
@@ -233,7 +256,12 @@ namespace Sillyeok
                 labelSpace.Body(new Rect(body.Ground.x-body.Size*.46f,top,
                     body.Size*.92f,Street?body.Ground.y+26-top:body.Size*.87f));
             }
-            if(TurnFight) labelSpace.Block(new Rect(0,game.Picking?586:728,1600,300));
+            if(TurnFight) {
+                labelSpace.Block(new Rect(0,game.Picking?586:728,1600,300));
+                // A first hit has a headline too, even without a chain.
+                // Reserve its full strip during wind-up so text stays put.
+                labelSpace.Block(new Rect(0,0,1600,game.Picking?196:158));
+            }
             if(TicketPanel) labelSpace.Block(new Rect(0,0,1600,TicketBottom));
             labelSpace.Block(new Rect(0,0,338,142));
             labelSpace.Block(new Rect(1102,0,498,165));
@@ -247,15 +275,19 @@ namespace Sillyeok
                     if(game.Phase!=Phase.Draw && unitBars[i].width>0) labelSpace.Block(UnitGauge(i));
             }
             for(int i=0;i<game.Count;i++) {
-                Tag(i);
+                Tag(i,tick);
                 balloons[i]=default;
             }
             if(!Replay) for(int i=0;i<game.Count;i++) Reaction(i,tick);
         }
 
-        void Tag(int i)
+        void Tag(int i,float tick)
         {
             var p=spots[i];
+            var speaker=game.Players[i];
+            ref var cue=ref cueAnchors[i];
+            if(Replay || speaker.Cheer==0 || cue.At!=speaker.CheerAt ||
+                tick<cue.At || tick-cue.At>=Frame.CheerTicks) cue=default;
             int shade=Colors[game.Players[i].Hero];
             bool away=network && !room.Seats[i].Online;
             bool star=!Replay && game.Favorite==i;
@@ -277,9 +309,16 @@ namespace Sillyeok
                 labelSpace.Offer(left+dx,edge,3,0,reach:16);
                 if(labelSpace.Cost>0) labelSpace.Offer(left-dx,edge,3,0,reach:16);
             }
-            if(labelSpace.Cost>16)
+            // If a hit forced the name above the head, opening a gap
+            // near the feet shouldn't carry a half-read line across the actor.
+            if(!TicketPanel && cue.Relative.width>0) {
+                labelSpace.Offer(left,cue.Above?above:below,cue.Above?1:2,0,reach:62);
+                if(cue.Above && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
+            }
+            if(labelSpace.Cost>62)
                 labelSpace.Name(left,TicketPanel?Mathf.Max(TicketBottom,above):above,below);
             var plate=nameplates[i]=labelSpace.Take(p.x,above);
+            cue.Above=labelSpace.Kind==1;
             bool under=labelSpace.Kind==2;
             bool shoulder=labelSpace.Kind==3;
             bool beside=shoulder || (under?plate.y<below-1:plate.y>above+1);
@@ -312,7 +351,7 @@ namespace Sillyeok
 
         void ClearReactions()
         {
-            System.Array.Clear(lastCueSide,0,lastCueSide.Length);
+            System.Array.Clear(cueAnchors,0,cueAnchors.Length);
             for(int i=0;i<lastChorus.Length;i++) lastChorus[i]=-Frame.CheerTicks;
         }
 
@@ -386,13 +425,17 @@ namespace Sillyeok
             if(f.Cheer==0 || age<0 || age>=Frame.CheerTicks) return;
             var tag=nameplates[i];
             float x=tag.center.x;
-            int side=lastCueAt[i]==f.CheerAt && lastCueSide[i]!=0?lastCueSide[i]:x<800?1:-1;
+            ref var cue=ref cueAnchors[i];
+            int side=cue.Side!=0?cue.Side:x<800?1:-1;
             var group=Chorus.Read(game,f.Cheer,tick);
             bool echo=group.Count>=2 && group.Leader!=i;
-            var space=labelSpace.Speech(tag,side,echo);
+            var prior=cue.Relative;
+            prior.position+=spots[i];
+            var space=labelSpace.Speech(tag,side,echo,prior);
             var pos=space.center;
-            lastCueSide[i]=labelSpace.Kind;
-            lastCueAt[i]=f.CheerAt;
+            cue.Side=labelSpace.Kind;
+            cue.At=f.CheerAt;
+            cue.Relative=new Rect(space.position-spots[i],space.size);
             bool together=group.Count>=2;
             if(together && group.Leader==i) Chime(f.Cheer,group,tick);
             float pop=together?tick-group.Started:age;
