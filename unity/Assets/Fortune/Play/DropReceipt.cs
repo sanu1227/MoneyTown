@@ -49,6 +49,7 @@ namespace Sillyeok
             }
             if(slot==10) return "보스전 첫 일반 행동";
             if(slot==7 || slot==8) {
+                if(slot==8 && k.Suit>=0) return "2세트 효과 보기   ›";
                 var outlook=new NightOutlook(k);
                 return "최종 2세트 이상   "+Pct(outlook.Pair,outlook.Denominator);
             }
@@ -65,6 +66,98 @@ namespace Sillyeok
         static readonly string[] HabitPowerRule={
             "구간 번호 + 1", "체력 따라 3 또는 7", "첫 수치 + 1 · 최대 8", "합동기 잔량 + 2"
         };
+
+        // The draw receipt explains only the combination this card unlocked.
+        // Use original, public item IDs, including the skill before it changes.
+        string DropCombination(NightKit k,int slot,out int parts)
+        {
+            parts=0;
+            if(slot==1 || slot==3) {
+                int skill=slot==1?2:3;
+                int menu=slot==3 && Trip.Recipes?NightRecipe.Id(k):-1;
+                if(menu>=0) {
+                    parts=(1<<2)|(1<<3);
+                    return C.Family[k.Items[slot]/C.PerFamily]+" 스킬 두 장   ›   비밀 메뉴 "+NightRecipe.Names[menu];
+                }
+                if(slot==3 && Trip.Transfers && NightTransfer.Paired(k)) {
+                    parts=(1<<1)|(1<<2)|(1<<3);
+                    return (k.FormSlot==3?"변형 "+C.Form[k.Form]:"다른 계열 스킬 둘")+"   ·   무기가 마지막이면 환승";
+                }
+                if(k.FormSlot==skill) {
+                    parts=(1<<1)|(1<<skill);
+                    return "첫 발동에 변형   ›   "+C.Form[k.Form];
+                }
+                int tape=HasTape && k.Form<0?NightTape.Recipe(k,skill):-1;
+                if(tape>=0) {
+                    parts=(1<<1)|(1<<skill);
+                    return "테이프 개조   ›   "+NightTape.Names[tape];
+                }
+            }
+            if(slot==8 || slot==9) {
+                int bonus=slot==9 && Trip.Bonuses?NightBonus.Id(k):-1;
+                if(bonus>=0) {
+                    parts=(1<<7)|(1<<8)|(1<<9);
+                    int extra=k.Items[7+NightBonus.Place(bonus)];
+                    return C.Family[k.Suit]+" 2세트 + "+C.Part[extra]+"   ›   보스 사은품";
+                }
+                if(k.Suit>=0 && k.Items[slot]/C.PerFamily==k.Suit) {
+                    for(int i=7;i<=slot;i++) if(k.Items[i]>=0 && k.Items[i]/C.PerFamily==k.Suit) parts|=1<<i;
+                    return C.Family[k.Suit]+" "+k.Pieces+"세트   ›   "+C.Suit[k.Suit];
+                }
+                if(slot==9 && HasMix && NightMix.Code(k)>=0) {
+                    parts=(1<<7)|(1<<8)|(1<<9);
+                    return "세 계열   ›   짝짝이 추가타";
+                }
+            }
+            int ribbon=slot==11 && Trip.Ribbons?NightRibbon.Id(k):-1;
+            if(ribbon>=0) {
+                parts=(1<<10)|(1<<11);
+                return "궁극기 + 유물   ›   리본 "+NightRibbon.Names[ribbon];
+            }
+            return null;
+        }
+
+        void DropHeading(int seat,int slot,int ready,string title)
+        {
+            var k=seat>=0?Trip.Kits[seat]:null;
+            int parts=0;
+            string pair=k!=null?DropCombination(k,slot,out parts):null;
+            float x=OpeningHand?662:443;
+            if(pair!=null) {
+                float end=ready>0?904:1178;
+                ui.Box(x,376,end-x,59,Ink,7,.96f);
+                ui.Box(x+7,383,8,45,Colors[game.Players[seat].Hero]);
+                x+=48;
+                for(int i=1;i<C.Slots;i++) if((parts&(1<<i))!=0) {
+                    ui.Oval(x,405,46,46,i==slot?Sun:Milk);
+                    ItemIcon(k.Items[i],x,405,41);
+                    if((parts>>(i+1))!=0) ui.Words("+",x+22,382,24,45,23,Milk);
+                    x+=68;
+                }
+                ui.Words(pair,x-27,377,end-x+13,56,24,Sun,Left);
+#if FESTIVAL_PROBE
+                dropChain=ui.LastDropText;
+#endif
+            } else {
+                ui.Words(title,x+12,377,OpeningHand?234:slot>=0 || ready>0?452:721,59,OpeningHand?27:29,White,Left,2);
+                if(slot>=0 && ready==0 && k==null) {
+                    ui.Box(915,386,262,42,Ink,7,.94f);
+                    ui.Words(slot==1?"무기당 "+DropRate(Trip.Kits[0],slot)+"   ·   올려서 확인":"카드에 마우스를 올려 봐",923,385,246,42,20,Sun);
+                }
+            }
+            if(k==null) ui.Words(C.Machine[Trip.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
+            else {
+                bool rare=UnlikelyDraw(k,slot);
+                ui.Box(1189,376,356,59,rare?Sun:Ink,7,.96f);
+                ui.Words(C.Part[k.Items[slot]]+"  ·  당첨 "+DropRate(k,slot),1201,376,333,57,23,rare?Ink:Milk);
+#if FESTIVAL_PROBE
+                dropOriginal=ui.LastDropText;
+#endif
+            }
+#if FESTIVAL_PROBE
+            dropParts=parts;
+#endif
+        }
 
         void RewardArt(int seat,int code,int slot,float x,float y,float w,float approach)
         {

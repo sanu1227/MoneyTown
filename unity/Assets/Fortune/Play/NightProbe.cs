@@ -315,7 +315,8 @@ namespace Sillyeok
             }
         }
 
-        UnityEngine.UI.Text activeDropText,shownChance;
+        UnityEngine.UI.Text activeDropText,shownChance,dropChain,dropOriginal;
+        int dropParts;
         readonly UnityEngine.UI.Text[] shownRates=new UnityEngine.UI.Text[4], shownBonuses=new UnityEngine.UI.Text[4];
 
         int CheckReceipt(int slot,int skip)
@@ -469,6 +470,52 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_FIRST_GEAR_OK seats="+game.Count+" slots="+(game.Count*2));
         }
 
+        void CheckDropLinks()
+        {
+            var k=new NightKit();
+            Array.Fill(k.Items,-1);
+            int checks=0;
+            void Check(int slot,int mask,string word) {
+                string label=DropCombination(k,slot,out int linked);
+                CheckThat(linked==mask && (word==null?label==null:label.Contains(word)),
+                    "new combination "+slot+"/"+mask+" got "+linked+" "+label);
+                checks++;
+            }
+            const int weapon=1<<1,first=1<<2,second=1<<3,head=1<<7,body=1<<8,foot=1<<9;
+            for(int i=0;i<C.Families;i++) {
+                int family=i*C.PerFamily,other=(i+1)%C.Families*C.PerFamily;
+                k.Items[1]=family+C.Kind(1);
+                k.Items[2]=family+C.Kind(2);
+                k.Items[3]=-1;
+                Check(1,weapon|first,"변형");
+                k.Items[3]=k.Items[2]+1;
+                Check(3,first|second,"비밀 메뉴");
+                k.Items[3]=other+C.Kind(3);
+                Check(3,weapon|first|second,"환승");
+                k.Items[7]=family+C.Kind(7);
+                k.Items[8]=family+C.Kind(8);
+                k.Items[9]=-1;
+                Check(7,0,null);
+                Check(8,head|body,"2세트");
+                k.Items[9]=family+C.Kind(9);
+                Check(9,head|body|foot,"3세트");
+                k.Items[7]=other+C.Kind(7);
+                Check(9,head|body|foot,C.Part[k.Items[7]]);
+                k.Items[7]=family+C.Kind(7);
+                k.Items[8]=other+C.Kind(8);
+                Check(9,head|body|foot,C.Part[k.Items[8]]);
+                k.Items[8]=family+C.Kind(8);
+                k.Items[9]=other+C.Kind(9);
+                Check(9,head|body|foot,C.Part[k.Items[9]]);
+                k.Items[8]=(i+2)%C.Families*C.PerFamily+C.Kind(8);
+                Check(9,head|body|foot,"짝짝이");
+                k.Items[10]=family+C.Kind(10);
+                k.Items[11]=other+C.Kind(11);
+                Check(11,(1<<10)|(1<<11),NightRibbon.Names[NightRibbon.Id(k)]);
+            }
+            Debug.Log("FESTIVAL_DROP_LINKS_OK cases="+checks);
+        }
+
         IEnumerator CheckDropCards()
         {
             var n=Trip;
@@ -477,7 +524,8 @@ namespace Sillyeok
             bool mouse=focusMouse;
             int turn=game.Now;
             focusMouse=false;
-            int smallest=100,receipt=100;
+            int smallest=100,receipt=100,links=0;
+            if(n.Key==0) CheckDropLinks();
             var end=new WaitForEndOfFrame();
             for(int i=0;i<game.Count;i++) {
                 var k=n.Kits[i];
@@ -487,6 +535,17 @@ namespace Sillyeok
                 receipt=System.Math.Min(receipt,CheckReceipt(slot,i));
                 var text=activeDropText;
                 int code=k.CardCode(slot,n.Recipes);
+                CheckThat(dropOriginal && dropOriginal.text.StartsWith(C.Part[k.Items[slot]]) &&
+                    dropOriginal.text.EndsWith("당첨 "+DropRate(k,slot)) && dropOriginal.cachedTextGenerator.lineCount==1 &&
+                    dropOriginal.cachedTextGenerator.fontSizeUsedForBestFit>=18,"preserve focused draw "+slot+"/"+i);
+                if(dropParts!=0) {
+                    CheckThat(dropChain && C.Bits(dropParts)>=2 && (dropParts&(1<<slot))!=0 &&
+                        dropChain.cachedTextGenerator.lineCount==1 && dropChain.cachedTextGenerator.fontSizeUsedForBestFit>=18,
+                        "combo header "+slot+"/"+i+" "+dropChain?.text);
+                    for(int j=0;j<C.Slots;j++) if((dropParts&(1<<j))!=0) CheckThat(C.Fits(j,k.Items[j]),"real ingredient "+j);
+                    links++;
+                    if(links==1 || slot==3 || slot==9) Shot("combo"+n.Key+"-"+i);
+                } else CheckThat(!dropChain,"no stale combo "+slot+"/"+i);
                 CheckThat(text && text.text==C.Info(code) && text.text.Length>0 && game.Now==turn && !nightSheet,
                     "correct card without opening sheet "+n.Key+"/"+i);
                 if(n.Key==0 && i==0) CheckDropText(text);
@@ -521,7 +580,7 @@ namespace Sillyeok
             focus=saved;
             focusMouse=mouse;
             yield return end;
-            Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count+" receipt="+receipt);
+            Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count+" receipt="+receipt+" links="+links);
         }
 
         void CheckForecastPanels()

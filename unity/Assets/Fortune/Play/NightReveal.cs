@@ -181,18 +181,12 @@ namespace Sillyeok
 #endif
             string title=n.Key==0?"오늘의 첫 장비":slot>=0?
                 (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"다음에 나올 수 있는 기술";
-            int ready=C.Bits(n.Responders());
-            if(OpeningHand) {
-                Button("nightTeamGear","V   내 장비",449,381,201,49,Indigo,22);
-                ui.Words(title,668,377,243,59,27,White,Left,2);
-            } else ui.Words(title,457,377,slot>=0 || ready>0?452:721,59,29,White,Left,2);
-            if(ready>0) {
-                Button("nightMix","F8   수습반 "+ready+"명 대기",915,384,262,46,Aqua,20);
-            } else if(slot>=0) {
-                ui.Box(915,386,262,42,Ink,7,.94f);
-                ui.Words(slot==1?"무기당 "+DropRate(n.Kits[0],slot)+"   ·   올려서 확인":"카드에 마우스를 올려 봐",923,385,246,42,20,Sun);
-            }
-            ui.Words(C.Machine[n.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
+            int ready=C.Bits(n.Responders()),inspect=-1;
+            if(OpeningHand) Button("nightTeamGear","V   내 장비",449,381,201,49,Indigo,22);
+            if(ready>0) Button("nightMix","F8   수습반 "+ready+"명 대기",915,384,262,46,Aqua,20);
+#if FESTIVAL_PROBE
+            dropChain=dropOriginal=null;
+#endif
             float cell=1114f/game.Count;
             for(int i=0;i<game.Count;i++) {
                 int hero=game.Players[i].Hero;
@@ -207,7 +201,10 @@ namespace Sillyeok
                 bool confirmed=network && Readers.Ready(i);
                 ui.Words((i==me?"나  /  ":"")+NameOf(i),x+32,y+7,w-(confirmed?112:49),54,25,i==me?Sun:White,Left);
                 int focusItem=slot>=0?k.Items[slot]:k.Items[k.CanPlay(1)?1:k.CanPlay(2)?2:3];
-                if(hot && slot>=0) DropDetail(i,k,slot,x,y,w);
+                if(hot && slot>=0) {
+                    inspect=i;
+                    DropDetail(i,k,slot,x,y,w);
+                }
                 else {
                     if(slot>=0) RewardArt(i,focusItem,slot,x,y,w,f);
                     else {
@@ -259,6 +256,7 @@ namespace Sillyeok
                     ui.Words("확인",x+w-70,y+13,53,41,18,Ink);
                 }
             }
+            DropHeading(inspect,slot,ready,title);
         }
 
         void RevealNotes()
