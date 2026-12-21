@@ -130,9 +130,15 @@ namespace Sillyeok
                     int.TryParse(id.Substring(14),out int place) && (uint)place<MaskTicket.Groups) {
                     district=place*MaskTicket.PerGroup+district%MaskTicket.PerGroup;
                     RememberReel(); focus=place; ClearChoices(options);
+                } else if(tuneList && id.StartsWith("turnFilmBench",StringComparison.Ordinal) &&
+                    int.TryParse(id.Substring(13),out int bench) && (uint)bench<ServiceShelf.Length) {
+                    ServiceSection(bench);
                 } else if(id.StartsWith("turnFilmArea",StringComparison.Ordinal) &&
                     int.TryParse(id.Substring(12),out int area) && (uint)area<ReelPages) {
-                    district=area; RememberReel(); focus=maskList?MaskTicket.Groups+area%MaskTicket.PerGroup:area; ClearChoices(options);
+                    district=area; RememberReel();
+                    focus=tuneList?ServiceShelf.Length+area-ShelfStart(ShelfOf(area)):
+                        maskList?MaskTicket.Groups+area%MaskTicket.PerGroup:area;
+                    ClearChoices(options);
                 } else if(id.StartsWith("turnFilmPick",StringComparison.Ordinal) &&
                     int.TryParse(id.Substring(12),out int at) && (uint)at<TurnSample.Total)
                     PlaySample(at);
@@ -176,6 +182,8 @@ namespace Sillyeok
                 else if(Down(KeyCode.I)) Activate("turnFilmDrinks");
                 else if(Down(KeyCode.C)) Activate("turnFilmCups");
                 else if(Down(KeyCode.Q)) Activate("turnFilmCharms");
+                else if(tuneList && (Down(KeyCode.LeftBracket) || Down(KeyCode.RightBracket)))
+                    Activate("turnFilmBench"+((ShelfOf(district)+(Down(KeyCode.LeftBracket)?4:1))%5));
                 else if(Down(KeyCode.F)) Activate("turnFilmTunes");
                 else if(Down(KeyCode.E)) Activate("turnFilmKicks");
                 else if(Down(KeyCode.Z)) Activate("turnFilmDodges");
@@ -254,7 +262,7 @@ namespace Sillyeok
             ui.Words(tuneList?"모자 주인 × 수리 담당    ·    같은 부서면 개조 위력 +2    /    확률은 수리 한 번 기준이야.":kickList?"5·6구간 일반전에서 단독 기본기로 적을 쓰러뜨리면 신발이 날아가.    ·    숫자는 착지 전 기본 효과야.":dodgeList?"스킬 2가 공을, 받은 친구의 작업복이 구질을 정해.     ·     같은 부서면 받아치기 80%, 다른 부서면 60%":charmList?"보스전에서 할증을 맞으면 지난 보스 키링이 울려. 표시한 확률은 키링 한 번 기준이야.":cupList?"같은 맛도 컵에 따라 효과가 달라져. 한 줄에 맛 하나, 왼쪽부터 로켓 컵 · 보온병 · 뒤집개 컵 · 배달 컵.":drinkList?"회복이 전부 넘치고 다음 타격이 비면 리필!   ·   기질로 맛, 첫 스킬로 컵이 정해져. X는 넘친 만큼, 최대 8.":rescueList?"친구의 사고를 수습하러 온 3세트 직원. 확률은 출동한 뒤 기준이야. X는 실제 변화량으로 최대 6.":bonusList?"2+1 한 번을 열었을 때의 확률이야.   /   한 부위만 다른 옷을 입고 4~6구역 보스에게 도전해.":tandemList?"즉석 콤비 한 번의 확률이야.    /    2구간부터 일반전에서 구간당 최대 한 번    ·    F6으로 내역 보기":transferList?"환승이 떴을 때의 확률이야.   ·   전투마다 한 사람 한 번   ·   친구의 카드를 써도 친구 손에는 그대로 남아.":ribbonList?"보통 · 장치 표에서 발동    /    정상 95%    반대 4.98%    유급 휴가 · 주말 출근 각각 0.01%":maskList?"원정 매 턴 3%   ·   다음 직원은 대타 바로 뒤에 행동할 친구야. 장비와 소품이 표적을 바꿀 수 있어.":recipeList?"스킬 두 장이 같은 계열이면 비밀 메뉴가 열려. 특별 주문에서 정반대의 결과를 비교해 봐.":habitList?"첫인상을 고르고 특성 한 줄을 눌러 봐. 뒤에 붙은 두 특성이 위력과 폭주 확률을 정해.":visitorList?"원정 매 턴 3%   ·   손님을 고르고 그 아래 네 결말 중 하나를 누르면 돼.":tapeList?"개조 한 번에 나올 확률이야. 연습에서는 누른 결과가 나온 실제 한 턴을 재생해.":reel==Reel.Bands?"둘째 길에서 완장을 찾아봐. 같은 자리의 지원군은 완장을 물려받지 않아.":clauseList?"원정에서 Y를 누르면 보스 여섯 명이 서로 다른 약관에 서명해. 체험 원정은 수첩에 남지 않아.":roadList?"길마다 보통 턴의 첫 적 기본기에 출동해. 경고한 상대가 바뀔 수도 있어.":caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
                 54,835,1088,56,23,Milk,Left);
             string hint=tuneList?"수리 조합":kickList?"신발":dodgeList?"공 종류":charmList?"키링":drinkList?"리필 종류":rescueList?"수습 장면":bonusList?"진열대":tandemList?"배역":ribbonList?"궁극기":maskList?"탈":recipeList?"계열":habitList?"첫인상":visitorList?"손님":tapeList?"무기 부서":caseList?"출발지":mixList?"머리 장비":"구역";
-            ui.Words(ReelPages>1?"PgUp / PgDn    "+hint+" 이동":"F2    다음 목록",1132,835,414,56,23,Aqua,Right);
+            ui.Words(tuneList?"[ ] 결과    ·    PgUp / PgDn 모자":ReelPages>1?"PgUp / PgDn    "+hint+" 이동":"F2    다음 목록",1132,835,414,56,23,Aqua,Right);
 #if FESTIVAL_PROBE
             if(maskSheet!=0) CostumeProof();
 #endif

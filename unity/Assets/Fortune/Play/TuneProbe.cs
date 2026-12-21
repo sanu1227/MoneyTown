@@ -23,13 +23,30 @@ namespace Sillyeok
             if(!whole) { Select("turnFilm"); yield return end; }
             Select("turnFilmGroup4"); yield return end;
             Select("turnFilmTunes"); yield return end;
-            CheckThat(tuneList && ReelPages==11 && CurrentReel.Count==88,"eleven repair pages");
+            CheckThat(tuneList && ReelPages==43 && CurrentReel.Count==344,"all repair shelves");
+            if(!whole) {
+                Select("turnFilmArea7"); yield return end;
+                foreach(int group in new[]{1,2,3,4,0}) {
+                    Select("turnFilmBench"+group); yield return end;
+                    CheckThat(district==ShelfStart(group)+7 &&
+                        options[CurrentReel.Focus(S.TuneStart+8*district)].Id=="turnFilmPick"+(S.TuneStart+8*district),
+                        "same hats on service shelf "+group);
+                }
+            }
             int previews=0,hits=0,receipts=0,devices=0,finishers=0;
-            for(int item=0;item<88;item++) {
+            int length=whole?S.Showcase:S.TuneTotal;
+            bool[] models=new bool[T.Count];
+            for(int item=0;item<length;item++) {
                 int index=S.TuneStart+item;
                 if(item%8==0) {
+                    int section=ShelfOf(item/8);
+                    if(ShelfOf(district)!=section) {
+                        Select("turnFilmBench"+section); yield return end;
+                        CheckThat(ShelfOf(district)==section,"switched service section");
+                    }
                     Select("turnFilmArea"+item/8); yield return end;
-                    if(!whole && (item==0 || item>=64)) Shot("tune-shelf"+district);
+                    if(!whole && (item==0 || item>=64 && item<88 || item>=88 && (item-88)%64==0))
+                        Shot("tune-shelf"+district);
                 }
                 CheckThat(options[CurrentReel.Focus(index)].Id=="turnFilmPick"+index,"repair focus "+item);
                 Select("turnFilmPick"+index); yield return end;
@@ -88,8 +105,8 @@ namespace Sillyeok
                             new HitBeat(game,game.Now).LatestBy(game,tech)!=game.Latest &&
                             tuneDone!=a.At && cueCounts[FirstTuneCue+a.Result]==calls[a.Result],"sealed repair "+item);
                     }
-                    if(game.Now==a.At+2 && !whole && item>=80) { yield return end; Shot("tune-fly"+item); }
-                    if(!whole && game.Now==a.At+8 && item>=85) { yield return end; Shot("tune-parcel"+item); }
+                    if(game.Now==a.At+2 && !whole && item>=80 && item<88) { yield return end; Shot("tune-fly"+item); }
+                    if(!whole && game.Now==a.At+8 && item>=85 && item<88) { yield return end; Shot("tune-parcel"+item); }
                     if(game.Now!=a.At+4) continue;
                     yield return end;
                     if(tuneDone!=a.At) Shot("tune-hidden"+item);
@@ -110,12 +127,12 @@ namespace Sillyeok
                     calls[a.Result]++;
                     yield return end;
                     CheckThat(cueCounts[FirstTuneCue+a.Result]==calls[a.Result],"single repair sound "+item);
-                    hit=true; hits++; devices|=1<<Trip.Machine;
-                    if(!whole && (item>=80 || item==0 || item==70)) Shot("tune-hit"+item);
+                    hit=true; hits++; devices|=1<<Trip.Machine; models[a.Id]=true;
+                    if(!whole && (item>=80 && item<88 || item==0 || item==70 || item==343)) Shot("tune-hit"+item);
                 }
                 yield return end;
                 CheckThat(guard>0 && hit && Trip.Valid(game) && Trip.TuneLog.Length==1 && !Trip.Scored,"one repair "+item);
-                if(!whole && (item==0 || item>=80)) Shot("tune-result"+item);
+                if(!whole && (item==0 || item>=80 && item<88)) Shot("tune-result"+item);
                 Select("nightMix"); yield return end;
                 CheckThat(tunePanel && nightSeat==seat && Technician==tech && nightTab==6 &&
                     OpenTune(leg).Seen && tuneLeg==leg,"repair from score "+item);
@@ -125,13 +142,13 @@ namespace Sillyeok
                 CheckThat(tuneLeg==leg && nightSeat==seat && Technician==tech &&
                     OpenTune(leg).Result==S.TuneFace(item),"restore repair "+item);
                 receipts++;
-                if(!whole && (item==0 || item==33 || item==70 || item>=84)) Shot("tune-read"+item);
+                if(!whole && (item==0 || item==33 || item==70 || item>=84 && item<88)) Shot("tune-read"+item);
                 Select("nightClose"); yield return end;
                 if(item==86) {
                     Select("turnFilmAgain"); yield return end;
                     CheckThat(sample.Index==index && game.Picking && Trip.TuneLog.Length==0,"redo service");
                 }
-                if(item==87) {
+                if(item==S.TuneTotal-1) {
                     Select("turnFilmNext"); yield return end;
                     index=S.TuneStart;
                     CheckThat(sample.Index==index && game.Picking && district==0 && sample.Tune,"repair wrap");
@@ -140,11 +157,13 @@ namespace Sillyeok
                 CheckThat(page==Page.Cinema && tuneList && options[CurrentReel.Focus(index)].Id=="turnFilmPick"+index,
                     "back to repairs "+item);
             }
-            for(int i=0;i<calls.Length;i++) CheckThat(calls[i]==(i==T.Hat?64:i==T.Crew?8:i==T.Cross?3:i>=T.Warranty?1:5) &&
+            if(!whole) CheckThat(System.Array.TrueForAll(models,seen=>seen),"all 320 service combinations");
+            for(int i=0;i<calls.Length;i++) CheckThat(calls[i]==(i==T.Hat?64:i==T.Crew?8:i==T.Cross?3:i>=T.Warranty?1:5)+
+                (!whole && i<T.Warranty && i!=T.Hat?64:0) &&
                 cueCounts[FirstTuneCue+i]==calls[i],"all repair sounds "+i);
             yield return LeaveScreening(whole);
             feedback=saved; silent=muted; effectsLevel=volume; cueCounts=oldCounts;
-            CheckThat(Notes.Shifts==visits && previews==88 && hits==88 && receipts==88 && devices==31 && finishers>0 && finishers<88,"repair gallery");
+            CheckThat(Notes.Shifts==visits && previews==length && hits==length && receipts==length && devices==31 && finishers>0 && finishers<length,"repair gallery");
             Debug.Log("FESTIVAL_TUNE_OK devices=5 previews="+previews+" hits="+hits+" receipts="+receipts+" sounds="+calls.Length+" finishers="+finishers);
         }
     }

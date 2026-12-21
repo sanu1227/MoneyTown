@@ -775,7 +775,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=1157 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=1413 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -795,7 +795,7 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=27 shuffle=2 deck=1157$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=27 shuffle=2 deck=1413$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -905,8 +905,8 @@ try {
         return
     }
     if ($Mode -eq 'Tunes') {
-        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-tunes','yes')) 'night' 240
-        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TUNE_OK devices=5 previews=88 hits=88 receipts=88 sounds=8 finishers=[1-9]\d*$'
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-tunes','yes')) 'night' 420
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TUNE_OK devices=5 previews=344 hits=344 receipts=344 sounds=8 finishers=[1-9]\d*$'
         if(!$marker) {throw 'Missing machine rehearsals'}
         Write-Output $marker.Line
         return

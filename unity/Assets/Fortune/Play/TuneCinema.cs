@@ -12,6 +12,18 @@ namespace Sillyeok
             "방화 · 날개","턱끈 · 위생","거울 · 필름","피뢰 · 시계",
             "교환 · 공연","동전 · 커플","방한 · 나사","비행 · 조리","출장 수리","순정 · 반전","폭주 · 반품"
         };
+        static readonly string[] ServiceShelf={"추천 88편","순정","출장 수리","기계 폭주","역접속"};
+        static int ShelfOf(int page) => page<11?0:1+(page-11)/8;
+        static int ShelfStart(int group) => group==0?0:11+8*(group-1);
+        void ServiceSection(int group)
+        {
+            int prior=district-ShelfStart(ShelfOf(district));
+            district=ShelfStart(group)+(prior<8?prior:0);
+            RememberReel();
+            focus=group;
+            ClearChoices(options);
+        }
+
         static int Enamel(int machine)
         {
             switch(machine) {
@@ -24,8 +36,16 @@ namespace Sillyeok
         }
         void CinemaTunes()
         {
-            for(int k=0;k<ServicePages.Length;k++)
-                Button("turnFilmArea"+k,ServicePages[k],55+136*k,150,128,62,k==district?Sun:Milk,20);
+            // Keep the same hats in place when comparing a normal service,
+            // another department, a runaway device and reversed wiring.
+            int section=ShelfOf(district),start=ShelfStart(section);
+            for(int i=0;i<ServiceShelf.Length;i++)
+                Button("turnFilmBench"+i,ServiceShelf[i],55+300*i,139,290,38,i==section?Aqua:Indigo,21);
+            int count=section==0?ServicePages.Length:8;
+            float step=1498f/count;
+            for(int k=0;k<count;k++)
+                Button("turnFilmArea"+(k+start),ServicePages[k],55+step*k,183,step-8,40,
+                    k+start==district?Sun:Milk,20);
             for(int i=0;i<8;i++) {
                 int item=8*district+i,index=S.TuneStart+item,id=S.TuneId(item);
                 int face=S.TuneFace(item),machine=T.Device(id),lead=S.Performer(index),mate=S.TuneMate(item);
@@ -42,12 +62,15 @@ namespace Sillyeok
                 ui.Oval(x+178,y+115,114,14,Ink);
                 ui.RepairUnit(machine,x+178,y+68-7*Mathf.Abs(t),129,-7+12*t);
                 ui.Words(T.Outcome(id,face),x+11,y+134,335,50,28,Ink);
-                string line=face==T.Hat?T.Cap(id)+"   ×   "+NightWork.Dept[T.Dept(id)]:
+                string pair=T.Cap(id)+"  ×  "+NightWork.Dept[T.Dept(id)];
+                string line=face==T.Stock || face==T.Hat?pair:section!=0?pair+"  ·  "+C.Machine[machine]:
                     C.Machine[machine]+"    ·    "+T.Jobs[face];
                 ui.Words(hot?"순정 "+Plus(S.TuneInput(item))+"    ›    수리 "+Plus(S.TuneForce(item))+"    ›    재생":line,
                     x+12,y+180,333,38,21,Indigo);
                 ui.Box(x+15,y+222,327,43,Ink,7);
-                ui.Words(face==T.Stock?"원래 효과":"X = "+T.Power(id)+(T.Aligned(id)?"    같은 부서":""),
+                int receiver=S.TuneTarget(item);
+                string stock=(receiver<0?"보스":Roster.Names[receiver])+"  "+Plus(S.TuneInput(item));
+                ui.Words(face==T.Stock?stock:"X = "+T.Power(id)+(T.Aligned(id)?"    같은 부서":""),
                     x+27,y+222,137,42,20,T.Aligned(id)?Sun:Aqua,Left);
                 ui.Words(T.Rate(id,face),x+158,y+222,169,42,22,White,Right);
             }

@@ -163,7 +163,7 @@ internal static partial class NightChecks
     static void ShuffleScenes()
     {
         CheckSearch();
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,278,218,326,307}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,278,218,326,563}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
         Check(entries.Distinct().Count()==27 && entries.Length==27,"all shelves");
         var seen=new bool[TurnSample.Total];
@@ -173,7 +173,7 @@ internal static partial class NightChecks
             Check(reel==target && e.Pages>0 && e.Count>0 && e.Count%e.Pages==0 &&
                 SceneRack.Lookup(e.Id,out var choice) && choice==reel,"cycling section "+reel);
             for(int i=e.Start;i<e.End;i++) {
-                int item=e.Focus(i)-e.Headers;
+                int item=e.Focus(i)-e.Headers(i);
                 Check(!seen[i] && SceneRack.At(i)==target && item>=0 && item<e.PerPage &&
                     e.Page(i)*e.PerPage+item==i-e.Start,"return folder "+i);
                 seen[i]=true;
@@ -214,7 +214,7 @@ internal static partial class NightChecks
             TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
             TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.CharmStart==TurnSample.DrinkStart+24 &&
             TurnSample.DodgeStart==TurnSample.CharmStart+32 && TurnSample.CupStart==TurnSample.DodgeStart+72 && TurnSample.KickStart==TurnSample.CupStart+64 &&
-            TurnSample.TuneStart==TurnSample.KickStart+80 && TurnSample.Total==TurnSample.TuneStart+88,"all boarding scenes");
+            TurnSample.TuneStart==TurnSample.KickStart+80 && TurnSample.Total==TurnSample.TuneStart+344,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;

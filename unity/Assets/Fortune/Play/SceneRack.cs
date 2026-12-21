@@ -19,8 +19,9 @@ namespace Sillyeok
             public int Count => End-Start;
             public int PerPage => Count/Pages;
             public int Page(int index) => (index-Start)/PerPage;
-            public int Headers => Start==TurnSample.MaskStart?MaskTicket.Groups+MaskTicket.PerGroup:Pages>1?Pages:0;
-            public int Focus(int index) => Headers+(index-Start)%PerPage;
+            public int Headers(int index) => Start==TurnSample.TuneStart?5+(index-Start<TurnSample.Showcase?11:8):
+                Start==TurnSample.MaskStart?MaskTicket.Groups+MaskTicket.PerGroup:Pages>1?Pages:0;
+            public int Focus(int index) => Headers(index)+(index-Start)%PerPage;
             public Entry(string id,string title,string key,int first,int pages=1) {
                 Id="turnFilm"+id; Title=title; Key=key; Start=first; Pages=pages;
             }
@@ -52,7 +53,7 @@ namespace Sillyeok
             new Entry("Dodges","야간 피구","Z",TurnSample.DodgeStart,9),
             new Entry("Cups","컵 발동","C",TurnSample.CupStart,8),
             new Entry("Kicks","퇴근 슛","E",TurnSample.KickStart,10),
-            new Entry("Tunes","야매 수리","F",TurnSample.TuneStart,11)
+            new Entry("Tunes","야매 수리","F",TurnSample.TuneStart,TurnSample.TuneTotal/8)
         };
         public static readonly string[] Titles={"추첨표","돌발 사건","구역","빌드","동료"};
         public static readonly Reel[][] Groups={

@@ -101,15 +101,16 @@ namespace Sillyeok
         static readonly sbyte[] RepairInputs={2,-2,2,4,2,2,-2,-2,2,2,-2,4,-2,-4,-2,-2,2,2,2,-4,2,2,-2,-2,2,-2,-2,4,2,2,2,2,2,-2,-2,-4,4,2,2,-2,2,-2,-2,-4,-2,2,-2,2,2,-2,-2,4,2,2,-2,-2,2,2,-2,-4,2,2,-2,-2,2,-2,2,-4,-2,2,-2,-2,2,-2,2,-2,4,4,-4,4,2,-2,2,-2,4,2,2,4};
         public static int TuneStart => KickStart+ShoeScenes.Length;
         public bool Tune => Index>=TuneStart;
-        public static int TuneId(int item) => RepairIds[item];
-        public static int TuneMate(int item) => RepairMates[item];
-        public static int TuneInput(int item) => RepairInputs[item];
-        public static int TuneTarget(int item) => RepairTargets[item];
+        public static int TuneId(int item) => item<Showcase?RepairIds[item]:WorkshopScenes[item-Showcase].Id;
+        public static int TuneMate(int item) => item<Showcase?RepairMates[item]:WorkshopScenes[item-Showcase].Mate;
+        public static int TuneInput(int item) => item<Showcase?RepairInputs[item]:WorkshopScenes[item-Showcase].Input;
+        public static int TuneTarget(int item) => item<Showcase?RepairTargets[item]:WorkshopScenes[item-Showcase].Target;
         public static int TuneFace(int item) => item<64?NightTune.Hat:item<72?NightTune.Crew:
-            item<77?NightTune.Stock:item<80?NightTune.Cross:item<85?NightTune.Machine:item-80;
+            item<77?NightTune.Stock:item<80?NightTune.Cross:item<85?NightTune.Machine:item<Showcase?item-80:
+            item<Showcase+64?NightTune.Stock:item<Showcase+128?NightTune.Crew:item<Showcase+192?NightTune.Machine:NightTune.Cross;
         public static int TuneForce(int item)
         {
-            var s=RepairScenes[item];
+            var s=TuneStop(item);
             NightTune.Apply(TuneId(item),TuneFace(item),s.Employee,TuneMate(item),s.Turn,
                 TuneTarget(item),TuneInput(item),out _,out int raw,out _);
             return raw;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Sillyeok;
@@ -61,7 +62,16 @@ internal static partial class NightChecks
         Check(search.Count==2,"billion slots");
         Includes("야매 ㅈㅇㅂㅍ",TurnSample.TuneStart+87);
         Includes("야매 수리",TurnSample.TuneStart);
-        Check(search.Count==88,"all machine scenes");
+        Check(search.Count==344,"all machine scenes");
+        Includes("#1158",TurnSample.TuneStart+88);
+        Includes("#1413",TurnSample.Total-1);
+        var workshop=new HashSet<int>();
+        for(int id=0;id<NightTune.Count;id++) {
+            int item=TurnSample.TuneItem(id);
+            Check(item>=0 && item<TurnSample.TuneTotal && (item<64 || item>=88) && TurnSample.TuneId(item)==id &&
+                workshop.Add(item),"exact hat, department and device "+id);
+        }
+        Check(workshop.Count==320,"every service combination has its own rehearsal");
         Includes("적 회복 재방송",TurnSample.RescueStart+21);
         Includes("동전 세우기",TurnSample.MenuStart+48);
         Includes("피구 ㅇㅅㅈㄱ",TurnSample.DodgeStart+71);
