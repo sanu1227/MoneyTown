@@ -1,12 +1,25 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.59.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.60.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
 파도랜드 폐장조의 **2~4인 동시 선택 턴제 협동 게임**. 한 사람당 한 장씩 고르면 다 같이 200장 중 한 장을 뽑는다. 누구를 때리고 살릴지, 어떤 장비를 얻을지 전부 운이다. 체력도, 퇴근도 같이 한다.
 
-![실제 판정으로 만든 세 컷 블랙박스](docs/art-concepts/play/turns-medic.png)
+![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
+
+## 바로 해 보기
+
+Windows 64비트용 **Sillyeok-PC-0.60.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+
+| 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
+|---|---|---:|
+| **1** 혼자 · **2** 친구랑 | 예선부터 결승까지 빠른 한판 | 2분 7초 |
+| **N** 막차 원정 | 여섯 구역에서 무기, 특성, 장비가 하나씩 쌓인다 | 17분 11초 |
+
+시간은 [1만 판 모의전](docs/fortune-expedition.md#난이도) 기준이다. 카드를 고르는 시간은 포함하지 않았다.
+
+**친구랑 할 때**는 한 명이 방을 열고 12자리 코드를 복사해 보낸다. 친구는 같은 모드의 인터넷 방 화면에서 **Ctrl+V → Enter**로 들어간다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
 
 ## 첫 한판
 
@@ -14,13 +27,22 @@
 2. [행동 확률과 예상 승률](docs/art-concepts/play/quick-ready.png)을 보고 **Space**로 시작한다. 친구와 같은 방에 있을 때는 다 같이 준비하면 된다.
 3. [아래 네 장](docs/art-concepts/play/first-turn.png) 중 하나를 클릭한다. 동작은 달라도 확률은 같다. 다음 턴에 친구 옆에 뜨는 **적 −5**는 적에게 준 피해, **팀 −5**는 우리 팀이 입은 피해다.
 
-## 바로 해 보기
+**J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**. 원하는 동작을 누르거나 아래 카드를 클릭한다. 혼자면 선택할 때까지 기다린다. 온라인은 다 고르면 바로 공개하고 8초가 지나면 빈 자리만 자동으로 채운다. **F3**로 내 자동 선택을 켜고 끈다. 1~4로 응원하고, Tab으로 친구의 사고를 다시 본다.
 
-**0.59.0 Windows 개발판**에서는 [고른 자세를 미리 보고](docs/art-concepts/play/ticket-hover.png) 다음 카드를 고를 때 [친구의 지난 턴](docs/art-concepts/play/turn-ledger.png)을 한 타씩 다시 읽을 수 있다. 슛과 수리를 합친 144칸을 사고첩에 추가했다. 인터넷 중계 4인 원정과 세 명 동시 복귀, 0.58과 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.59.0-preview)에서 빌드할 수 있다.
+두 번째 턴부터 **상단 결과에 마우스를 올리면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다. 평소 행동을 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**, 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
+
+## 누가 누구를 때렸지?
+
+건우가 시후를 때리면 시후는 밀려나고 [건우는 식은땀을 흘린다](docs/art-concepts/play/turn-misfire.png). 보리의 팝콘과 해나의 음표를 따라가면 누가 맞았는지 보인다. [보스의 마지막 한 방](docs/art-concepts/play/turn-finisher-dj.png)과 [해나의 결정타](docs/art-concepts/play/turn-finisher-haena.png)는 소리와 반동이 다르다.
+
+**전투 중 F2**로 [우리 팀 행동과 사건이 뽑힐 확률](docs/art-concepts/play/chance-quick.png)을 확인한다. 원정에서는 [다음에 나올 수 있는 패](docs/art-concepts/play/gear-next.png)와 [추가타를 일으킨 부품](docs/art-concepts/play/turn-part-skill.png)을 구분해 볼 수 있다. [첫 보스의 반쪽 복권](docs/fortune-expedition.md#반쪽-복권)은 동료의 첫 특성과 내 무기를 함께 쓴다.
+
+[화면 흔들림과 섬광](docs/art-concepts/play/setting-turns.png)은 **F1**에서 바꾼다. **T**로 첫 세 턴의 조작 안내를 다시 볼 수 있다.
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 풀고 `Sillyeok.exe`를 실행한다. `Relay` 폴더도 같이 둔다.
+<details>
+<summary>먼저 보고 싶은 장면과 연습할 구역 찾기</summary>
 
 | 하고 싶은 일 | 첫 화면에서 시작 |
 |---|---|
@@ -69,15 +91,13 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 각자 집에서 같이 하기 | **막차 원정 → 친구랑 출발하기**. 한 명이 원정 방을 만들고 12자리 코드를 보낸다. 친구들은 같은 버전에서 Ctrl+V → Enter로 접속한다. 전원 준비가 끝나면 출발한다. |
 | 짧게 경품 한 장 따기 | **1**로 혼자, **2**로 친구와 빠른 한판을 시작한다. 기존 세 경기와 [영수증, 빙고, 명장면 보관함](docs/fortune-play.md)을 이용한다. |
 
-**J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**. 원하는 동작을 누르거나 아래 카드를 클릭한다. 혼자면 선택할 때까지 기다린다. 온라인은 다 고르면 바로 공개하고 8초가 지나면 빈 자리만 자동으로 채운다. **F3**로 내 자동 선택을 켜고 끈다. 1~4로 응원하고, Tab으로 친구의 사고를 다시 본다.
-
-두 번째 턴부터 **상단 결과에 마우스를 올리면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다. 평소 행동을 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**, 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
+</details>
 
 ## 005번은 제발
 
 정규 원정 매 턴 **대박 2% · 쪽박 2% · 기묘 2% · 장치 20% · 검은 표 0.5% · 금박 표 0.00004% · 방송 사고 0.000006% · 약관 0.0000006% · 손님 3% · 탈 대타 3% · 보통 67.4999534%**. 빠른 한판에는 손님, 탈, 방송과 약관이 없고 보통은 73.49996%다. 005번이 뜨면 남은 팀 체력은 1, 합동기는 0이다. 그래도 첫 동작이 회복이면 살 수 있다. 009번이면 우리 팀과 적의 남은 체력 비율이 바뀐다. [사건 12종은 하나당 0.5%](docs/fortune-turns.md)다. 경기 전 **P**로 승률을, 경기 중 **F2**로 추첨표와 실제로 뽑힌 사건을 본다.
 
-![핀볼 지하실에서 세 동료가 선택을 마친 상태](docs/art-concepts/play/turns-pick.png)
+[실제 판정으로 만든 세 컷 블랙박스](docs/art-concepts/play/turns-medic.png) · [핀볼 지하실에서 친구를 기다리는 화면](docs/art-concepts/play/turns-pick.png)
 
 ## 셋을 잡았는데 왜 또 나와?
 
