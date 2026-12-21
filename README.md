@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.62.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.63.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.62.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.63.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
@@ -34,6 +34,8 @@ Windows 64비트용 **Sillyeok-PC-0.62.0-preview.zip**을 한 폴더에 모두 �
 일반 행동은 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**를 클릭하거나 `+`와 `-`를 쓴다. 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
 
 **첫 원정에서는** [무기와 스킬](docs/art-concepts/play/opening-hand.png)을 한 장씩 받는다. 둘 중 어느 쪽이 먼저 뽑힐지는 반반이다. 오른쪽 동료 이름을 가리키면 그 친구의 두 장도 보인다. **V**를 누르면 팀 전체를 볼 수 있다.
+
+다음 장비를 받은 뒤 [조합이 완성된 화면](docs/art-concepts/play/drop-menu-pair.png)에서 어떤 두 장이 만났는지 확인할 수 있다. 카드의 **25%**는 그 장비가 나올 확률이다.
 
 ## 누가 누구를 때렸지?
 
