@@ -5,6 +5,26 @@ using Sillyeok;
 
 internal static partial class NightChecks
 {
+    // A real four-player bench rush with an extra shield from a teammate.
+    // Keep this separate from the long journal sweep. A rare catch can fall
+    // outside the sweep when an unrelated opening or later reward changes.
+    static void CheckShieldShare()
+    {
+        int[] zones={2,8,11,18,23,27};
+        var game=Match.ForNight(589799472u,Heroes(4),zones,31).WithTurns(false,0);
+        var s=game.State;
+        while(s.Phase!=Phase.Result) game.NextNightBeat();
+        var hit=s.Night.DodgeLog.FirstOrDefault(d=>d.Id==37);
+        Check(hit.Id==37 && hit.Result==NightDodge.Bench &&
+            hit.ShieldGain>NightDodge.Guard(NightDodge.Bench)*4,"real four-person shield share above the old cap");
+        var share=NightBook.Blank();
+        Check(share.Record(s,0,123) && share.Valid(),"four-person shield share");
+        var restored=Wire.Decode<NightBook>(Wire.Encode(share.StorageCopy()));
+        Check(restored.Upgrade() && restored.Valid() &&
+            restored.Stamps.Discoveries.Dodges[37].Extra==hit.ShieldGain,
+            "shield share survives journal storage");
+    }
+
     static void StampChecks()
     {
         // 0.19.0 QA journal. The twelve run IDs were replaced with simple
@@ -41,7 +61,6 @@ internal static partial class NightChecks
         int black=0,delayed=0,withheld=0,earlyGear=0,heldVisitors=0,heldMasks=0;
         var personal=new int[4]; var witnessed=new int[4];
         // Keep complete rotations of party size, seat and level.
-        bool shieldShare=false;
         const int Runs=9180;
         for(int i=0;i<Runs;i++) {
             int count=2+i/6%3,seat=(i/18)%count,level=i%6;
@@ -93,18 +112,6 @@ internal static partial class NightChecks
                     Check(b.Record(s,seat,123) && b.Valid(),"pay per leg at "+i+"/"+n.Leg);
             }
             if(i%3!=0) Check(b.Record(s,seat,123),"pay missing legs");
-            // A later cast with a larger net hit can replace this receipt
-            // in the full journal. Verify its compact form at settlement.
-            if(!shieldShare && count==4 && n.DodgeLog.Any(d=>d.Id==37 &&
-                d.ShieldGain>NightDodge.Guard(NightDodge.Bench)*4)) {
-                var share=NightBook.Blank();
-                Check(share.Record(s,seat,123) && share.Valid(),"four-person shield share");
-                var restored=Wire.Decode<NightBook>(Wire.Encode(share.StorageCopy()));
-                Check(restored.Upgrade() && restored.Valid() &&
-                    restored.Stamps.Discoveries.Dodges[37].Extra==n.DodgeLog.First(d=>d.Id==37).ShieldGain,
-                    "shield share survives journal storage");
-                shieldShare=true;
-            }
             if(i<5) {
                 var writer=i%2==0?saved:retry;
                 var second=i%2==0?retry:saved;
@@ -226,7 +233,7 @@ internal static partial class NightChecks
             new NightArchive(dir).Book.Stamps.Title==84 && stamps.Discoveries.RepairTeams==320 &&
             stamps.Discoveries.AllDepartments==80 && stamps.Discoveries.Machines==5,
             "full journal readable");
-        Check(shieldShare,"real four-person shield share above the old cap");
+        CheckShieldShare();
         Console.WriteLine($"SOUVENIRS_OK entries={stamps.Discoveries.Count} fits={stamps.Discoveries.FitCount} ribbons={stamps.Discoveries.RibbonCount} held={heldMasks} bytes={bytes} teams={stamps.Discoveries.RepairTeams}");
         Check(File.ReadAllText(file+".v1.bak")==fixture,"legacy stays intact");
         // 0.21 Windows player output. Only anonymous sequential receipt IDs are kept.

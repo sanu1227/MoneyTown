@@ -190,6 +190,12 @@ namespace Sillyeok
         internal static void Spread(NightKit[] crew,DrawBag draw)
         {
             var order=draw.SeatOrder(crew.Length);
+            SpreadRoles(crew,draw,order);
+            SpreadSkills(crew,draw,order);
+        }
+
+        internal static void SpreadRoles(NightKit[] crew,DrawBag draw,int[] order)
+        {
             int mains=0,weapons=0;
             foreach(int seat in order) {
                 var kit=crew[seat];
@@ -203,6 +209,24 @@ namespace Sillyeok
                 weapons|=1<<kit.Weapon;
             }
         }
+        // Finish the role draws before comparing skills. A repeated base skill
+        // gets one more try among the same family's three, including itself.
+        // Keep the family so transformations and their odds do not change.
+        internal static void SpreadSkills(NightKit[] crew,DrawBag draw,int[] order)
+        {
+            const int skill=2;
+            for(int i=1;i<order.Length;i++) {
+                var kit=crew[order[i]];
+                int item=kit.Items[skill];
+                for(int j=0;j<i;j++) {
+                    if(crew[order[j]].Items[skill]!=item) continue;
+                    int first=item-item%NightCatalog.PerFamily+NightCatalog.Kind(skill);
+                    kit.Items[skill]=first+draw.Pick(NightCatalog.Variants(skill));
+                    break;
+                }
+            }
+        }
+
         internal void Add(int slot,DrawBag draw)
         {
             if(Items[slot]>=0) throw new InvalidOperationException("duplicate reward");
