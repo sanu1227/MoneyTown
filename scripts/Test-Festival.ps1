@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -679,6 +679,13 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     Write-Output (Select-String -LiteralPath $log -Pattern 'FESTIVAL_(PROBE_OK|MATCHES|BUFFER_OK|STRIKE_OK|MIX_OK|ATTEMPT_OK|LANDINGS_OK|KEYS_OK|BIND_LOAD_OK|READING_OK|RECEIPT_OK|READY_OK|REGROUP_OK|COURT_OK|CHEER_OK|CHORUS_OK|FILM_OK|ALBUM_OK|GUIDE_OK|FRIENDS_OK|INTERNET_OK|TECHNIQUE_OK|MARKET_OK|COMBAT_OK|ODDS_OK|BINGO_OK|STAMPS_OK|SCREEN_OK|REJOIN_OK|COACH_OK)').Line
 }
 try {
+    if ($Mode -eq 'Search') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-search','yes')) 'turns' 150
+        $find=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SEARCH_OK cards=[1-9]\d* pages=[1-9]\d* initial=1 sample=2 resume=1 posters=[1-9]\d*'
+        if(!$find) { throw 'Missing search preview and practice checks' }
+        Write-Output $find.Line
+        return
+    }
     if ($Mode -eq 'Actions') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-actions','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ACTIONS_OK scenes=3 '

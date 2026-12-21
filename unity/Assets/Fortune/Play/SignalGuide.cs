@@ -19,10 +19,7 @@ namespace Sillyeok
         };
         // Labels live only in the gallery. In a live broadcast no possible
         // outcome, target or hidden coin is read from the footage.
-        static readonly string[] BroadcastPairs={
-            "마지막 출근","인수인계","비밀 채팅","스피커폰","오발 주의","배송 완료",
-            "구조 성공","VIP 손님","전석 매진","피날레","만기 해지","잔액 부족"
-        };
+        static readonly string[] BroadcastPairs=SceneCaption.BroadcastPairs;
         static readonly string[] BroadcastEnd={
             "한마디에 남은 체력 60이 다 날아갔다.",
             "한 명은 퇴사했는데 아직 출근 대기자가 있다.",

@@ -30,8 +30,7 @@ namespace Sillyeok
                 ui.Words(Roster.Names[hero],x+214,y+16,119,51,23,Milk,Left);
                 ui.Box(x+146,y+80,182,40,Ink,6);
                 ui.Words(C.Stage[Ch.Art(zone)],x+151,y+80,172,40,20,hue);
-                ui.Words(face==Ch.Forward?Ch.Names[zone]:item==25?"적 체력 충전":item==26?"나한테 왜 그래":
-                    item==28?"보스 대 보스":item==29?"뒤끝 있는 보스":Ch.FacesText[face],x+13,y+138,331,47,29,Ink);
+                ui.Words(SceneCaption.CharmTitle(item),x+13,y+138,331,47,29,Ink);
                 string line=hot?C.Zone[TurnSample.Venue(index)]+"  ·  한 턴 보기   ›":
                     face==Ch.Forward?C.Family[ring]+"   ·   "+Ch.Engravings[ring]:
                     face==Ch.Giant?(won?"지난 보스가 도와줘!":"지난 보스의 복수!"):Ch.Rules[face];

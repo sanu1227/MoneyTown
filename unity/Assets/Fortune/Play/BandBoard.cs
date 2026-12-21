@@ -10,10 +10,7 @@ namespace Sillyeok
         bool BandKey() => Down(KeyCode.F4) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);
         bool HasBands => OnNight && Trip.Armbands && game.Turn!=null;
         static readonly int[] BandColors={Sun,0xaff979,Aqua,0xffb14b,0xe0abff,0xff8b8a};
-        static readonly string[] BandPairs={
-            "배달 완료","옆집 배달","빈 배터리","급속 충전","대신 막기","3만 막음",
-            "셀프 연장","동반 야근","택배 도착","체력 1","축하합니다","진짜 생일"
-        };
+        static readonly string[] BandPairs=SceneCaption.BandPairs;
         static readonly string[] BandLines={
             "오늘 간식 쏜다!","간식이 날아와!",
             "도시락 왔다!","벽을 뚫고?",

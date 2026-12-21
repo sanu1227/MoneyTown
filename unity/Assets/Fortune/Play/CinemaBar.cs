@@ -38,7 +38,7 @@ namespace Sillyeok
         {
             int which=CurrentReel.Section,accent=SectionHue[which];
             ui.Words("사건 시연",45,15,210,65,44,Sun,Left);
-            ui.Words("전체 "+TurnSample.Total+"편  ·  기록 제외",46,77,217,40,19,Milk,Left);
+            Button("turnFilmFind","/    "+TurnSample.Total+"편 검색",44,73,199,49,Aqua,22);
             for(int i=0;i<SceneRack.Titles.Length;i++) {
                 float x=262+i*210;
                 int tint=SectionHue[i];

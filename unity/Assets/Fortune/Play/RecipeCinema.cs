@@ -7,11 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SpecialOrders={
-            "적이 맞았다", "내가 맞았다",
-            "세 번 같은 면", "뒷면 둘",
-            "적에게 약값 청구", "팀에게 약값 청구"
-        };
+        static readonly string[] SpecialOrders=SceneCaption.SpecialOrders;
         static readonly string[] TastingNotes={
             "안 넘어져! 야, 돈 더 넣지 마!",
             "누가 내 쪽으로 탁자 기울였냐?",

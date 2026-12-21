@@ -17,6 +17,7 @@ internal static partial class NightChecks
         StageWins=new int[120], Signatures=new int[120];
     static void Main(string[] args)
     {
+        if(args.Length==1 && args[0]=="--search") { CheckSearch(); return; }
         if(args.Length==2 && args[0]=="--journal-curve") { JournalCurve(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--stamps") { CheckSouvenirs(); StampChecks(); DiscoveryChecks(); CrewChecks(); return; }
         if(args.Length==2 && args[0]=="--bonuses") { CheckBonuses(int.Parse(args[1])); return; }

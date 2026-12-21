@@ -86,6 +86,7 @@ namespace Sillyeok
             // A ready prompt or a confirmation to close a room belongs to
             // that lobby / match only. A reconnect has its own status line.
             if(next==Page.Game || next==Page.Lobby) noticeUntil=closeUntil=0;
+            if(searching && next!=Page.Game && next!=Page.Cinema) CloseSearch();
             page=next;
             shiftOpen=false;
             ClearTurns();
@@ -143,9 +144,10 @@ namespace Sillyeok
             Actions();
             bool activeName=page==Page.Connect && edit=="nick";
             naming=activeName;
-            var inputMode=naming?IMECompositionMode.On:page==Page.Connect?IMECompositionMode.Off:IMECompositionMode.Auto;
+            var inputMode=naming || Finding?IMECompositionMode.On:page==Page.Connect?IMECompositionMode.Off:IMECompositionMode.Auto;
             if(Input.imeCompositionMode!=inputMode) Input.imeCompositionMode=inputMode;
-            if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
+            if(Finding) Input.compositionCursorPos=new Vector2(Screen.width*.5f+(-465+25*finder.Query.Length)*ui.Scale,Screen.height*.5f-340*ui.Scale);
+            else if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
             if(page==Page.Game) {
                 Advance(); AdvanceTurns();
                 if(game!=null) turnJournal.Observe(game);

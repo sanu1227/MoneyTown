@@ -51,7 +51,7 @@ namespace Sillyeok
             scenes.Open(index);
             reel=SceneRack.At(index);
             district=CurrentReel.Page(index);
-            if(!fromStamps) RememberReel();
+            if(!fromStamps && !searching) RememberReel();
             Go(Page.Game);
             sample=next;
         }
@@ -66,6 +66,10 @@ namespace Sillyeok
                 Array.Clear(sections,0,sections.Length);
                 Array.Clear(reelArea,0,reelArea.Length);
                 Go(Page.Cinema);
+            } else if(Finding) {
+                if(!FindAction(id)) return;
+            } else if(id=="turnFilmFind" && page==Page.Cinema) {
+                OpenSearch();
             } else if(id=="turnFilmLuck" && page==Page.Cinema) {
                 randomScreening=true;
                 PlaySample(scenes.Draw());
@@ -95,9 +99,16 @@ namespace Sillyeok
                         journalItem=previous-(goldList?TurnSample.GoldStart:TurnSample.BlackStart); return;
                     }
                     Go(Page.Cinema);
-                    focus=CurrentReel.Focus(previous);
+                    focus=searching?0:CurrentReel.Focus(previous);
                 } else if(SampleFinished && id=="turnFilmAgain") PlaySample(sample.Index);
                 else if(SampleFinished && id=="turnFilmNext") {
+                    if(searching) {
+                        if(finder.Count<=1) return;
+                        finder.Move(1);
+                        ChooseFilm();
+                        Tone(0);
+                        return;
+                    }
                     int next=sample.Index+1;
                     // Comparison films have no permanent slot. Never visit them
                     // via the album, even if the player came from a random reel.
@@ -133,11 +144,17 @@ namespace Sillyeok
                 Activate("turnFilm"); return true;
             }
             if(page!=Page.Cinema && sample==null) return false;
+            if(Finding) { FindKeys(pos); return true; }
             if(Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)) {
                 Activate(sample==null?"turnFilmBack":"turnFilmList");
                 return true;
             }
             if(page==Page.Cinema) {
+                if(Down(KeyCode.Slash) || Down(KeyCode.KeypadDivide) ||
+                    Down(KeyCode.F) && (Held(KeyCode.LeftControl) || Held(KeyCode.RightControl))) {
+                    Activate("turnFilmFind");
+                    return true;
+                }
                 if(SectionKey(Down)) return true;
                 if(Down(KeyCode.R)) Activate("turnFilmLuck");
                 else if(Down(KeyCode.B)) Activate("turnFilmBlack");
@@ -173,7 +190,7 @@ namespace Sillyeok
             else if(sample.Parcel && Down(KeyCode.F10)) Activate("nightCarry");
             else if((sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm) && Down(KeyCode.F8)) Activate("nightMix");
             else if(Down(KeyCode.Space)) Activate("turnFilmAgain");
-            else if(Down(KeyCode.N)) Activate("turnFilmNext");
+            else if(Down(KeyCode.N) && (!searching || finder.Count>1)) Activate("turnFilmNext");
             else Navigate(pos,false);
             return true;
         }
@@ -184,6 +201,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.55f);
             ui.Box(0,0,1600,132,Ink);
             ui.Box(0,0,1600,7,Sun);
+            if(Finding) { DrawFinder(); return; }
             if(charmList) CinemaCharms();
             else if(drinkList) CinemaDrinks();
             else if(rescueList) CinemaRescues();
@@ -207,6 +225,11 @@ namespace Sillyeok
             else CinemaRarities();
             ReelBar();
             ui.Box(0,829,1600,71,Ink);
+            if((uint)focus<pending.Count && pending[focus].Id=="turnFilmFind") {
+                ui.Words("이름, 구역, 효과, 초성으로 찾아봐.     예)  적 회복     ·     ㅂㅅㅋㄹ     ·     200-K",54,835,1088,56,24,Milk,Left);
+                ui.Words("/  또는  Ctrl + F    검색",1132,835,414,56,23,Aqua,Right);
+                return;
+            }
             if((uint)focus<pending.Count && pending[focus].Id=="turnFilmLuck") {
                 ui.Words(scenes.Remaining==0?"전부 열어 봤어. 다음 한 편부터 다시 섞을게.":
                     "이번에 남은 시연   "+scenes.Remaining+" / "+TurnSample.Total+"편     ·     이미 연 장면은 빼고 뽑아.",
@@ -366,9 +389,12 @@ namespace Sillyeok
         }
         void SampleButtons()
         {
-            Button("turnFilmNext",randomScreening && !fromStamps?"N    한 편 더 뽑기":"N    다음 시연",304,687,308,77,Sun,25);
+            if(searching && finder.Count==1) {
+                ui.Badge(304,687,308,77,Ink,12);
+                ui.Words("검색 결과 한 편",315,687,288,75,23,Milk);
+            } else Button("turnFilmNext",searching?"N    다음 검색 결과":randomScreening && !fromStamps?"N    한 편 더 뽑기":"N    다음 시연",304,687,308,77,Sun,25);
             Button("turnFilmAgain","Space    한 번 더",631,687,341,77,Indigo,24);
-            Button("turnFilmList",fromStamps?(Array.IndexOf(DiscoveryLists,reel)>=0?"Esc    사고첩":"Esc    도장판"):"Esc    목록",990,687,304,77,White,25);
+            Button("turnFilmList",fromStamps?(Array.IndexOf(DiscoveryLists,reel)>=0?"Esc    사고첩":"Esc    도장판"):searching?"Esc    검색 결과":"Esc    목록",990,687,304,77,White,25);
         }
 
         void SampleBar(float y,string field,int start,int delta,int end)

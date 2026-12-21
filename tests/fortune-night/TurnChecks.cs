@@ -162,6 +162,7 @@ internal static partial class NightChecks
 
     static void ShuffleScenes()
     {
+        CheckSearch();
         Check(SceneRack.Totals.SequenceEqual(new[]{28,198,218,262,147}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
         Check(entries.Distinct().Count()==23 && entries.Length==23,"all shelves");

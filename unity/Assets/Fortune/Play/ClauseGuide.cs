@@ -26,10 +26,7 @@ namespace Sillyeok
             "적이 반반으로 한쪽에 피해 8.\n직원은 실제 맞은 대상에게 40씩.",
             "직원은 ¼로 자신, 나머지는 적에게 4.\n팀이 맞았으면 적, 아니면 팀에 80."
         };
-        static readonly string[] ClausePairs={
-            "선 퇴근","단체 도장","첫 반장","대타 투입","정산 성공","환불 폭탄",
-            "진료 완료","오진","복사 성공","급지 오류","산 증인","전원 무죄"
-        };
+        static readonly string[] ClausePairs=SceneCaption.ClausePairs;
         static readonly string[] ClauseEnd={
             "팀은 완치. 퇴근 도장은 적 이마에 찍혔다.",
             "도장 하나로 부족해서 전 직원이 줄을 섰다.",

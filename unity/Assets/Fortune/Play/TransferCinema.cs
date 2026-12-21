@@ -8,10 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         static readonly int[] TramColors={0xff9789,0x82d8ff,Sun,0xd4adff,0x88f6ad,0xffac67};
-        static readonly string[] TramCases={
-            "첫 스킬 한 번 더","둘째 스킬 한 번 더","첫째, 둘째 순서로 발동",
-            "다른 직원이 스킬 사용","적에게 기본 피해 40","나에게 기본 피해 40"
-        };
+        static readonly string[] TramCases=SceneCaption.TramCases;
         static readonly string[] TramJokes={
             "“아까 그 손님 또 탔는데요?”","“분명 종점이라고 했잖아.”","“한 분씩 타세요! 한 분씩!”",
             "“거기 제 자린데요.”","“손님, 여기서 내리시면 됩니다.”","“기사님! 저 아직 근무 중인데요!”"
