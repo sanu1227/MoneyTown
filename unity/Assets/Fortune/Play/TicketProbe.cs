@@ -9,7 +9,7 @@ namespace Sillyeok
         int lessonFrame,introSeats,readySeats;
         UnityEngine.UI.Text pickPrompt,pastLabel,trayClock;
         int entryFlags;
-        UnityEngine.UI.Text entryQuote;
+        UnityEngine.UI.Text entryQuote,stubQuote;
         readonly UnityEngine.UI.Text[] entryKeys=new UnityEngine.UI.Text[4], entryActions=new UnityEngine.UI.Text[4];
 
         void CheckOpeningLabels(int locked=-1)
@@ -191,7 +191,7 @@ namespace Sillyeok
                     yield return CheckOpeningPreview(t);
                     int now=game.Now;
                     showHands=false; yield return end;
-                    CheckThat(!pastLabel && introSeats==0 && !entryQuote && entryFlags==0 &&
+                    CheckThat(!pastLabel && introSeats==0 && !entryQuote && entryFlags==15 &&
                         game.Now==now && !t.Chosen(me),"explicit trait setting");
                     showHands=true; yield return end;
                 }
@@ -267,6 +267,18 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_PACE_KEYS_OK scene="+scene);
         }
 
+        void CheckStubLine(int card,bool locked=false)
+        {
+            CheckOpeningLabels(locked?card:-1);
+            if(IntroQuickPick(game.Turn)) {
+                CheckThat(!stubQuote && entryQuote,"one line below my own portrait");
+                return;
+            }
+            CheckThat(!entryQuote && stubQuote && stubQuote.text==Outtake.Boasts[card] &&
+                stubQuote.cachedTextGenerator.lineCount==1 && stubQuote.cachedTextGenerator.fontSizeUsedForBestFit>=18,
+                "only my own ticket has a line "+card);
+        }
+
         IEnumerator CheckTicketPose(int scene)
         {
             var end=new WaitForEndOfFrame();
@@ -308,6 +320,7 @@ namespace Sillyeok
                 CheckThat(Press(KeyCode.RightArrow) && browseCard==j,"browse including wrap");
                 yield return end;
                 CheckThat(raisedCard==j && t.Ready==ready && !t.Chosen(me) && cast[me].Pose==StubPoses[j],"key pose "+j);
+                CheckStubLine(j);
                 if(scene==2 || j==scene) Shot("preview-"+scene+"-"+j);
             }
             feedback=0;
@@ -317,7 +330,7 @@ namespace Sillyeok
             if(scene==1) {
                 testHoldHands=true;
                 yield return end;
-                CheckThat(raisedCard<0 && !t.Chosen(me),"hand held above preview");
+                CheckThat(raisedCard<0 && !stubQuote && !t.Chosen(me),"hand held above preview");
                 testHoldHands=null;
             }
             menu=true;
@@ -331,6 +344,7 @@ namespace Sillyeok
                 t.Picks[me]==6 && !Press(KeyCode.RightArrow) && !StampTurn(7),"keep first punch");
             yield return end;
             CheckThat(raisedCard==1 && game.Players[me].Inputs==inputs+1 && game.Now==now,"punched once");
+            CheckStubLine(1,true);
             Shot("punch-"+scene);
             keys.CopyFrom(before);
             int remaining=40;

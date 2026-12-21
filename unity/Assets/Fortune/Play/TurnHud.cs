@@ -301,7 +301,7 @@ namespace Sillyeok
         {
             var t=game.Turn;
             float step=width/t.Order.Length;
-            bool quiet=IntroQuickPick(t) && t.Expanded && readout.Position<0;
+            bool quiet=t.Picking && readout.Position<0;
             ui.Box(x-7,y-3,width+14,49,Ink,10,.96f);
             for(int i=0;i<t.Order.Length;i++) {
                 int who=t.Order[i];
@@ -349,7 +349,7 @@ namespace Sillyeok
             if(index==0) return keys[FightKeys.Attack]==KeyCode.Mouse0?keys.Key(FightKeys.ExtraAttack):keys.Key(FightKeys.Attack);
             return keys.Key(FightKeys.Attack+index);
         }
-        void FirstTicket(int index,float x,float y,bool selected,bool pale)
+        void TicketLabel(int index,float x,float y,bool selected,bool pale)
         {
             string key=selected?"확정":TurnKey(index);
             float width=Mathf.Clamp(30+key.Length*15,54,150);
@@ -397,10 +397,10 @@ namespace Sillyeok
             } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음",30,678,265,42,19,first?Ink:Slate,Left);
 
             int hero=game.Players[me].Hero;
-            bool simple=IntroQuickPick(t) && t.Expanded;
+            bool portraitLine=IntroQuickPick(t);
 #if FESTIVAL_PROBE
             entryFlags=0;
-            entryQuote=null;
+            entryQuote=stubQuote=null;
 #endif
             for(int i=0;i<4;i++) {
                 bool chosen=mine==5+i;
@@ -410,22 +410,27 @@ namespace Sillyeok
                 Area(TurnButtons[i],x,rect.y,rect.width,rect.height,!wait);
                 bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
-                int fill=chosen?Sun:hot?White:wait?Indigo:Milk,ink=wait && !chosen?Slate:Ink;
+                int fill=chosen?Sun:hot?White:wait?Indigo:Milk;
+                bool quip=t.Expanded && !portraitLine && (chosen || hot);
                 bool pale=wait && !chosen;
                 if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen?Mint:Aqua,15);
                 ui.Box(x,y,298,121,fill,14);
                 ui.Box(x+10,y+6,94,109,pale?Indigo:StubColors[i],10);
                 ui.Oval(x+112,y+1,21,21,Ink);
                 ui.Oval(x+112,y+120,21,21,Ink);
-                for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,ink,0,.46f);
-                ui.Crew(hero,StubPoses[i],x+59,y+109,101,false,0,i==1?-14:0,White,pale?.47f:1);
-                if(chosen) PunchSeal(x+91,y+94,40,sentTurn==t.Id?(Clock-sentAt)*Frame.Rate:4);
-                if(simple) { FirstTicket(i,x,y,chosen,pale); continue; }
-                // The control and gesture lead. The boast is a punchline,
-                // never an alternate power or probability.
-                ui.Box(x+124,y+12,161,44,chosen || pale?Ink:Indigo,7);
-                ui.Words((chosen?"확정":TurnKey(i))+"   "+Gestures[i],x+128,y+11,153,44,23,chosen?Sun:White);
-                ui.Words(t.Expanded?"“"+Outtake.Boasts[i]+"”":chosen?"선택 완료":"확률 동일",x+119,y+59,172,48,22,ink);
+                for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,pale?Slate:Ink,0,.46f);
+                ui.Crew(hero,StubPoses[i],x+59,y+(quip?93:109),quip?87:101,false,0,i==1?-14:0,White,pale?.47f:1);
+                TicketLabel(i,x,y,chosen,pale);
+                // Keep the hand and last-turn totals visible. Only the ticket
+                // under the local pointer gets a line, inside its own stub.
+                if(quip) {
+                    ui.Box(x+3,y+83,116,33,Ink,6);
+                    ui.Words(Outtake.Boasts[i],x+5,y+82,112,34,20,chosen?Sun:Milk);
+#if FESTIVAL_PROBE
+                    stubQuote=ui.LastDropText;
+#endif
+                }
+                if(chosen) PunchSeal(x+263,y+30,39,sentTurn==t.Id?(Clock-sentAt)*Frame.Rate:4);
             }
         }
 
