@@ -775,6 +775,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode TurnClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode ImpactClip -Width 960 -Height 540
+.\scripts\Test-Festival.ps1 -Mode ComebackClip -Width 1440 -Height 810 -MovieName Sillyeok-Comeback
 .\scripts\Test-Festival.ps1 -Mode RivalClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode NightClip -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Clip -Width 1280 -Height 720
@@ -945,6 +946,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 - `Test-Festival.ps1`은 모드별로 최근 두 번의 검증 자료를 최대 2 GiB까지 남긴다. 가장 최근 실행은 예산을 초과해도 보관한다. 검사에서 생성한 PNG와 JPG 프레임, 새 검사에 성공한 경우의 `sound.wav`만 대상이다.
 - `Sound`와 영상 검사에서 만든 24kHz 스테레오 임시 믹스는 파일 내용까지 대조한다. 이후 편집한 파일, 과거 검사 음원, 게임 원본 음원, 저장 데이터, 만화, 로그, 완성 MP4와 배포 ZIP은 자동으로 지우지 않는다.
 - 오래 볼 결과는 실행할 때 `-KeepCaptures`를 붙이거나 검사 폴더에 `.keep` 파일을 둔다. 이 결과는 자동 정리와 예산에서 제외한다. 이전 검증 폴더에는 자동 관리 표시를 소급해서 붙이지 않는다.
+- 영상 검사에서 `-MovieName`에 확장자를 뺀 새 파일명을 주면 로컬 `ffmpeg`와 `ffprobe`로 `dist/<파일명>.mp4`를 만든다. 가로와 세로 모두 짝수로 지정한다. 기존 파일은 덮어쓰지 않는다. 프레임 수와 재생 시간, 스테레오 음원을 확인한 뒤 해당 녹화의 임시 프레임과 믹스를 바로 정리한다. `-KeepCaptures`를 붙이면 원본도 남긴다.
 - 보관 동작만 확인할 때는 `.\scripts\Test-FestivalStorage.ps1`을 실행한다. 작은 임시 폴더를 사용하므로 게임을 시작하지 않는다.
 
 검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 아래 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
@@ -952,6 +954,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | 모드 | 길이 | 녹화 범위 |
 | --- | --- | --- |
 | TurnClip | 43초 | 연습 매표소 한 경기 전체. 시드 34616으로 시작해 보통 속도에서 네 턴을 진행하며 아군 공격, 적 회복, 검은 표를 확인한다. |
+| ComebackClip | 28초 | 결승 5~6턴과 반격 다시 보기. 시드 1912에서 적 회복, 아군 회복, 착지와 남은 체력 1에서의 역전을 확인한다. |
 | ImpactClip | 28초 | 장비로 때리는 여섯 장면과 두 가지 연쇄 처치, 보스 셋의 착지. 소리 시작 시점 11개를 확인한다. |
 | RivalClip | 18초 | 적 몸체 재질 여덟 가지와 야간 할증의 타격음·움직임을 확인한다. |
 | NightClip | 43초 | 턴제 시연 6편의 추첨과 체력 압류·평생 이용권·몸값 교환, 해저 터널·시계탑·순환열차와 시연 목록을 2,580장에 담는다. |
@@ -959,6 +962,8 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | Story | 42초 | 첫 화면과 출전 만화, 선수 선택, 확률표, 세 무대와 결산, 뒷이야기와 기념사진 미리 보기. 우승 결말 포함 |
 | Court | 12초 | 결승에서 연속 이동 |
 | Combat | 25초 | 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기를 포함한 여섯 장면 |
+
+0.65.0 영상 `Sillyeok-PC-0.65.0-Comeback.mp4`는 결승 마지막 두 턴을 담았다. 24초쯤 해나가 맞고 팀 체력이 1 남는다. 바로 이어지는 반격이 승부를 가른다. 1440×810, 초당 60장, 28초다.
 
 0.63.0 영상 `Sillyeok-PC-0.63.0-Opening.mp4`는 보리의 매표소 경기를 43초 동안 끊지 않고 보여 준다. 20초에 건우가 돌진하고 29초에 시후가 뛴다. 양쪽 체력이 1이 되는 4턴에는 시후와 건우의 합동기가 나온다. 1280×720, 초당 60장, 스테레오에 [한국어 자막 19개](preview/Sillyeok-PC-0.63.0-Opening.ko.srt)를 선택할 수 있다. 영상은 게임 ZIP과 별개다.
 

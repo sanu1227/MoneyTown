@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -21,7 +21,8 @@ param(
     [switch]$KeepCaptures,
     [ValidatePattern('^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$')][string]$SavePrefixes,
     [ValidateRange(1,10)][int]$GaugeSets=1,
-    [string[]]$GuestSizes
+    [string[]]$GuestSizes,
+    [string]$MovieName
 )
 $ErrorActionPreference='Stop'
 if($ResultGap -and (!$Internet -or !$FullMatch -or $Mode -ne 'Network' -or $PreviousQA -or $Regroup)) {
@@ -98,10 +99,17 @@ if ($PreviousHost) {
     }
 }
 $peerJunction=$null
+if ($MovieName) {
+    if ($Mode -notmatch '^([a-z]*Clip|Story|Court|Combat)$') {throw 'MovieName needs a video capture mode'}
+    . (Join-Path $PSScriptRoot 'FestivalStorage.ps1')
+    . (Join-Path $PSScriptRoot 'FestivalMovie.ps1')
+    $movie=Get-FestivalMovieTarget $MovieName $Width $Height
+}
 $tag=[Guid]::NewGuid().ToString('N').Substring(0,10)
 $out=Join-Path $base "Checks\$tag"
 New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
 $verifiedMix=$false
+$movieKey=''
 Write-Output "QA $out"
 $join=$null
 $owned=[System.Collections.Generic.List[System.Diagnostics.Process]]::new()
@@ -1407,7 +1415,7 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
         $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'RivalClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
@@ -1442,6 +1450,11 @@ try {
             Write-Output $evidence.Line
         }
         if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
+        if ($Mode -eq 'ComebackClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_COMEBACK_OK frames=$expected hits=21 candy=1 wrong=1 hp=1 counter=1 skids=[1-9]\d* peak="
+            if (!$evidence) { throw 'Missing two-turn counter, recovery or shoe cue' }
+            Write-Output $evidence.Line
+        }
         if ($Mode -eq 'ImpactClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_IMPACTCLIP_OK frames=$expected gear=6 defeats=2 finishes=3 synced=11 peak="
             if (!$evidence) { throw 'Missing equipment, group clears or boss landings' }
@@ -1472,6 +1485,10 @@ try {
         }
         $verifiedMix=$true
         Write-Output "Recorded $frames live camera frames"
+        if ($MovieName) {
+            $movieKey=Save-FestivalMovie $movie $tag $Width $Height $frames
+            Write-Output "Verified $frames frames and stereo audio in $movie"
+        }
         return
     }
     if ($Mode -ne 'Network') {
@@ -1951,7 +1968,7 @@ try {
     # Only a successful recording in this new directory owns sound.wav.
     try {
         . (Join-Path $PSScriptRoot 'FestivalStorage.ps1')
-        Complete-FestivalCaptures $tag $Mode -KeepCaptures:$KeepCaptures -VerifiedMix:$verifiedMix
+        Complete-FestivalCaptures $tag $Mode -KeepCaptures:$KeepCaptures -VerifiedMix:$verifiedMix -MovieKey $movieKey
     } catch {
         Write-Warning "QA capture retention skipped: $($_.Exception.Message)"
     }

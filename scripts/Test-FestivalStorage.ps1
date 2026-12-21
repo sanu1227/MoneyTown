@@ -7,8 +7,9 @@ $probes=Join-Path $work 'dist\FestivalQA\Checks'
 $storage=Join-Path $work 'scripts'
 $blocks=Join-Path $work 'build'
 foreach ($folder in $storage,$probes,$blocks) {[void][IO.Directory]::CreateDirectory($folder)}
-foreach ($file in 'FestivalStorage.ps1','FestivalStage.ps1') {Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $storage}
+foreach ($file in 'FestivalStorage.ps1','FestivalStage.ps1','FestivalMovie.ps1') {Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $storage}
 . (Join-Path $storage 'FestivalStorage.ps1')
+. (Join-Path $storage 'FestivalMovie.ps1')
 
 function Set-StorageFixture([string]$Folder,[string]$Name,[string]$Text='test') {
     $path=Join-Path $Folder $Name
@@ -140,6 +141,35 @@ try {
     Assert-StorageFixture $doneClip 'sound.wav' $false
     Assert-StorageFixture $doneClip 'clip.wav' $true
     Write-Output 'Mix retention PASS | sound-only, captured video source, changed PCM, protected runs, unmarked audio'
+    # A movie can consume only the exact inputs just read by the encoder.
+    # Retained, pinned or subsequently changed runs must remain untouched.
+    foreach ($test in 51..54) {
+        $id=$test.ToString('x10')
+        $dir=New-TestMixFixture $test 'TurnClip' -Incomplete
+        $run=[IO.DirectoryInfo]::new($dir)
+        $frames=@(Get-FestivalCameraFiles $run)
+        $mix=Get-FestivalTestMix $run
+        $proof=(Get-FestivalOutputKey ($frames+@($mix)))+'-'+(Get-FileHash -LiteralPath $mix.FullName).Hash
+        Set-StorageFixture $dir 'movie.mp4'
+        if ($test -eq 52) {Set-StorageFixture $dir 'frames\shot0000.jpg' 'changed after encode'}
+        if ($test -eq 53) {
+            $priorTime=$mix.LastWriteTimeUtc
+            $bytes=[IO.File]::ReadAllBytes($mix.FullName)
+            $bytes[47]=1
+            [IO.File]::WriteAllBytes($mix.FullName,$bytes)
+            [IO.File]::SetLastWriteTimeUtc($mix.FullName,$priorTime)
+        }
+        Complete-FestivalCaptures $id 'TurnClip' -VerifiedMix -MovieKey $proof -KeepCaptures:($test -eq 54) | Out-Null
+        foreach ($src in 'frames\shot0000.jpg','sound.wav') {Assert-StorageFixture $dir $src ($test -ne 51)}
+        foreach ($keep in 'clip.wav','movie.mp4') {Assert-StorageFixture $dir $keep $true}
+    }
+    Set-StorageFixture (Join-Path $work 'dist') 'existing.mp4'
+    foreach ($name in 'existing','..','..\outside','other.mp4','CON','sub\file','two.dots..','X:bad') {
+        $rejected=$false
+        try {[void](Get-FestivalMovieTarget $name 960 540)} catch {$rejected=$true}
+        if (!$rejected) {throw 'Invalid or occupied movie target accepted'}
+    }
+    Write-Output 'Export PASS | verified sources, modified frames, changed mix, pins, movie and target path'
     $a=New-CacheFixture 1
     $b=New-CacheFixture 2
     $c=New-CacheFixture 3

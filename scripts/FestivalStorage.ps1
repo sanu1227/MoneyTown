@@ -28,7 +28,7 @@ function Get-FestivalManagedRuns([string]$Root,[string]$Pattern,[string]$Marker)
         $mix=''
         if ($meta.PSObject.Properties['mix']) {
             if ($meta.mix -isnot [string] -or $meta.mix -cnotmatch '^[A-F0-9]{64}$' -or
-                $Marker -ne '.festival-captures.json' -or $meta.mode -notmatch '^([a-z]*Clip|Sound|Story|Court)$') {continue}
+                $Marker -ne '.festival-captures.json' -or $meta.mode -notmatch '^([a-z]*Clip|Sound|Story|Court|Combat)$') {continue}
             $mix=$meta.mix
         }
         [pscustomobject]@{Dir=$dir; Marker=$file; Ended=$file.LastWriteTimeUtc; Mode=$meta.mode; Key=$meta.key; Bytes=[long]$meta.bytes; Mix=$mix}
@@ -94,7 +94,7 @@ function Get-FestivalTestMix([IO.DirectoryInfo]$Dir) {
     $f
 }
 
-function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptures,[switch]$VerifiedMix) {
+function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptures,[switch]$VerifiedMix,[string]$MovieKey='') {
     if ($Id -cnotmatch '^[a-f0-9]{10}$' -or $Mode -notmatch '^[a-z0-9]+$') {throw 'Unexpected QA id or mode'}
     $root=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA\Checks'
     $dir=[IO.DirectoryInfo]::new((Join-Path $root $Id))
@@ -106,7 +106,7 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
     } else {
         $frames=@(Get-FestivalCameraFiles $dir)
         $mix=''
-        if ($VerifiedMix -and $Mode -match '^([a-z]*Clip|Sound|Story|Court)$') {
+        if ($VerifiedMix -and $Mode -match '^([a-z]*Clip|Sound|Story|Court|Combat)$') {
             $wave=Get-FestivalTestMix $dir
             if ($wave) {
                 $mix=(Get-FileHash -Algorithm SHA256 -LiteralPath $wave.FullName).Hash
@@ -122,10 +122,16 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
     $used=0L
     $freed=0L
     foreach ($run in $runs) {
-        $seen[$run.Mode]++
-        if ($run.Dir.Name -eq $Id -or ($seen[$run.Mode] -le 2 -and $used+$run.Bytes -le 2GB)) {
-            $used+=$run.Bytes
-            continue
+        # Retire only the just-verified source frames and WAV. The movie
+        # itself is outside Checks. Mismatches keep the normal protection.
+        $exported=$run.Dir.Name -ceq $Id -and $VerifiedMix -and $run.Mix -and
+            $Mode -match '^([a-z]*Clip|Story|Court|Combat)$' -and $MovieKey -ceq ($run.Key+'-'+$run.Mix)
+        if (!$exported) {
+            $seen[$run.Mode]++
+            if ($run.Dir.Name -eq $Id -or ($seen[$run.Mode] -le 2 -and $used+$run.Bytes -le 2GB)) {
+                $used+=$run.Bytes
+                continue
+            }
         }
         $path=$run.Dir.FullName
         if (!(Test-FestivalStoragePath $path) -or $run.Dir.Parent.FullName -ne $root) {continue}
@@ -146,7 +152,7 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
         Remove-Item -LiteralPath $run.Marker.FullName -ErrorAction Stop
         $freed+=$run.Bytes
     }
-    if ($freed) {Write-Output "Retired $([math]::Round($freed/1MB,1)) MiB of older QA captures"}
+    if ($freed) {Write-Output "Retired $([math]::Round($freed/1MB,1)) MiB of temporary QA captures"}
 }
 
 function Get-FestivalStageStamp([IO.DirectoryInfo]$Dir) {

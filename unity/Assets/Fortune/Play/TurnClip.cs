@@ -8,6 +8,70 @@ namespace Sillyeok
     {
         bool recordingTurns;
 
+        // Follow the last two turns of a real final. The roll, recovery,
+        // return strike and the slow replay all belong to this run.
+        IEnumerator RecordComeback()
+        {
+            var end=new WaitForEndOfFrame();
+            const int frames=28*MovieFps,step=MovieFps/Frame.Rate;
+            BeginRecording(frames,out var melody,out var rhythm);
+            selected=shiftLevel=soloSpeed=0;
+            recordingTurns=true;
+            Practice(1912);
+            for(int i=0;i<2856;i++) StepPractice(local);
+            int start=Notes.Shifts;
+            int hits=0,allies=0,wrong=0,slips=0;
+            bool lastLife=false,counter=false;
+            cueCounts=new int[tones.Length];
+            for(movieFrame=0;movieFrame<frames;movieFrame++) {
+                if(movieFrame>0 && movieFrame%step==0) StepPractice(local);
+                turnJournal.Observe(game);
+                displayAt=Clock-(movieFrame%step)/(float)MovieFps;
+                var beat=new HitBeat(game,game.Now+(movieFrame%step)/(float)step);
+                var h=beat.Hit;
+                bool contact=h!=null && !beat.Recap && beat.Age==0;
+                int before=cueCounts[SkidCue];
+                int cue=contact?(h.Delta<0?ImpactCue(beat):h.To<0?WrongMedicine:CareCue):-1;
+                int heard=cue>=0?cueCounts[cue]:0;
+                yield return end;
+                CheckThat(page==Page.Game && (InFight || Replay) && game.Stage==2 && !menu && !network && !turnGuide,
+                    "live comeback");
+                if(contact) {
+                    hits++;
+                    bool basic=h.Partner<0 && h.From>=0 && h.Cause==Technique.Basic;
+                    if(basic && h.Delta>0) {
+                        CheckThat(cueCounts[cue]==heard+1,"candy sound at touchdown");
+                        if(h.To<0) wrong++; else allies++;
+                    }
+                    if(h.At==3203) lastLife=h.To==1 && h.Delta==-8 && game.Team==1 && game.Enemy==2;
+                    if(beat.Finisher) {
+                        CheckThat(cueCounts[cue]==heard+1,"counter impact synchronized");
+                        counter=lastLife && h.From==1 && h.To<0 && h.Cause==0 && h.Order==1 && h.Delta==-2;
+                    }
+                    Debug.Log("FESTIVAL_COMEBACK_HIT frame="+movieFrame+" turn="+game.Turn.Number+
+                        " by="+h.From+" to="+h.To+" change="+h.Delta+" hp="+game.Team+"/"+game.Enemy);
+                }
+                if(cueCounts[SkidCue]!=before) {
+                    CheckThat(beat.Braking && skidAt==h.At && beat.Motion-beat.Footfall<.36f &&
+                        cueCounts[SkidCue]==before+1,"heel sound and tread in the same frame");
+                    slips++;
+                    Debug.Log("FESTIVAL_COMEBACK_SHOE frame="+movieFrame+" to="+h.To);
+                }
+                Shot("shot"+movieFrame.ToString("D4"));
+                WriteBed(melody,rhythm);
+            }
+            movieFrame=-1;
+            cueCounts=null;
+            float peak=0;
+            foreach(float sample in mix) peak=Mathf.Max(peak,Mathf.Abs(sample));
+            CheckThat(peak>.02f && peak<1 && slips>0 && counter && hits==21 && allies==1 && wrong==1 &&
+                Replay && game.Team==1 && game.Enemy==0 && Notes.Shifts==start,
+                "comeback coverage hits="+hits+" heals="+allies+"/"+wrong+" slips="+slips+" counter="+counter);
+            SaveMix();
+            Debug.Log("FESTIVAL_COMEBACK_OK frames="+frames+" hits="+hits+" candy="+allies+" wrong="+wrong+
+                " hp=1 counter=1 skids="+slips+" peak="+peak.ToString("F4"));
+        }
+
         // One uncut ticket-booth fight at normal speed. This is a real seed
         // with a gift, friendly fire and a fourth-turn black ticket at the brink.
         IEnumerator RecordTurns()
