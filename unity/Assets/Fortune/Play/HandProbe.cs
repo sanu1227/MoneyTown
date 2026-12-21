@@ -35,6 +35,26 @@ namespace Sillyeok
             CheckThat(count==128+NightRecipe.Count && low>=17,"all possible hand cards "+count+"/"+low);
         }
 
+        readonly UnityEngine.UI.Text[] gearOdds=new UnityEngine.UI.Text[C.Slots],gearNames=new UnityEngine.UI.Text[C.Slots];
+
+        void CheckGearGrid(NightKit kit)
+        {
+            int mask=kit.Cards(Trip.Boss),seen=0;
+            CheckThat(ReadingNight && nightTab==0 && mask!=0 && (game.Picking || game.Phase==Phase.Draw),"gear draw window");
+            foreach(int i in GearOrder) {
+                CheckThat((seen&(1<<i))==0 && options.Exists(o=>o.Id=="nightSlot"+i && o.Active),"reachable gear "+i);
+                seen|=1<<i;
+                int code=kit.Items[i];
+                var name=gearNames[i];
+                CheckThat(code<0?name==null:name && name.text==C.Label(code) &&
+                    name.cachedTextGenerator.fontSizeUsedForBestFit>=17,"gear name "+i+" / "+code);
+                var label=gearOdds[i];
+                CheckThat((mask&(1<<i))==0?label==null:label && label.text==DrawRate(C.Bits(mask)) &&
+                    label.cachedTextGenerator.fontSizeUsedForBestFit>=18,"gear rate "+i+" cards="+mask);
+            }
+            CheckThat(seen==(1<<C.Slots)-1,"twelve slots exactly once");
+        }
+
         IEnumerator CheckHands()
         {
             var end=new WaitForEndOfFrame();
@@ -42,7 +62,7 @@ namespace Sillyeok
             Select("nightHome"); yield return end;
             Select("nightSolo"); yield return end;
             selected=2; shiftLevel=0; trialRoutes=new NightRoutes(17021);
-            int menuViews=0;
+            int menuViews=0,grid=0;
             int shapes=0,previews=0,labels=0,impacts=0,reviews=0;
             bool forms=false,opener=false,earlier=false,landing=false,two=false;
             for(int run=0;run<6;run++) {
@@ -109,6 +129,17 @@ namespace Sillyeok
                                 form|=code>=C.FormBase && code<C.SuitBase;
                                 col++;
                                 labels++;
+                            }
+                            int type=k.Ultimate(Trip.Boss)?4:count;
+                            if((grid&(1<<type))==0) {
+                                Select("nightSeat"+seat); yield return end;
+                                CheckGearGrid(k);
+                                Select(type==4?"nightSlot10":"nightSlot1"); yield return end;
+                                CheckGearGrid(k);
+                                Shot("gear-hand"+type);
+                                Select("nightClose"); yield return end;
+                                CheckThat(game.Now==now && game.Turn.Ready==0 && !ReadingNight,"gear never picks");
+                                grid|=1<<type;
                             }
                             if((shapes&(1<<count))==0) {
                                 if(count==3) CheckCardLabels(shownDetails[0]);
@@ -185,6 +216,8 @@ namespace Sillyeok
                 }
                 CheckThat(Trip.Valid(game) && !PreviewHandOpen,"close on end");
             }
+            CheckThat(grid==30,"gear hands "+grid);
+            Debug.Log("FESTIVAL_GEAR_GRID_OK slots=12 hands=3 opener=1");
             CheckThat(menuViews>0,"see a menu in a real hand");
             CheckThat(shapes==14 && forms && opener && earlier && landing && reviews>0 && impacts>=10,
                 "hand fixtures "+shapes+"/"+forms+"/"+opener+"/"+earlier+"/"+impacts);

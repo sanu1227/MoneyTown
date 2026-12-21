@@ -1119,6 +1119,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-hands','yes')) 'night' 210
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HANDS_OK shapes=3 form=True opener=True'
         if(!$marker) {throw 'Missing hand coverage'}
+        $gear=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GEAR_GRID_OK slots=12 hands=3 opener=1$'
+        if(!$gear) {throw 'Missing gear slots, draw percentages or opener'}
+        Write-Output $gear.Line
         $seats=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SEATS_OK rates=14 seats=\d+ hands=[1-9]\d* totals=[1-9]\d* split=[1-9]\d*'
         if(!$seats){throw 'Missing turn HUD coverage'}
         Write-Output $seats.Line

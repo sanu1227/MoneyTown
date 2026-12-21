@@ -142,13 +142,14 @@ namespace Sillyeok
                     if(id>=SheetCount) continue;
                     float x=168+pitch*col++, w=pitch-10;
                     bool chosen=id==nightTab,hot=Area("nightTab"+id,x,y,w,42);
-                    int ink=hot || chosen?Ink:White;
-                    ui.Box(x,y,w,42,hot?Milk:chosen?hue:Indigo,7);
+                    bool secondary=id>=4 && !hot && !chosen;
+                    int ink=hot || chosen?Ink:secondary?Slate:White;
+                    if(!secondary) ui.Box(x,y,w,42,hot?Milk:chosen?hue:Indigo,7);
                     string key=SheetKeys[id];
                     float pad=0;
                     if(key!="") {
                         pad=50;
-                        ui.Box(x+10,y+6,49,30,Ink,3);
+                        ui.Box(x+10,y+6,49,30,secondary?Indigo:Ink,3);
                         ui.Words(key,x+11,y+5,46,31,18,hue);
                     }
                     ui.Words(id==4 && Trip.Tandems && duetSheet?NightTandem.Title:id==6 && tunePanel && HaveTools?NightTune.Title:id==6 && kickPanel && HaveShoes?NightKick.Title:id==6 && dodgePanel && HaveCourt?NightDodge.Title:id==6 && charmPanel && HavePendants?NightCharm.Title:id==6 && drinkPanel && Trip.Drinks?"리필 컵":id==6 && Trip.Bonuses?"옷 조합":SheetPages[id],x+pad+3,y-1,w-pad-6,43,22,ink);

@@ -100,54 +100,6 @@ namespace Sillyeok
             }
         }
 
-        void InspectGear()
-        {
-            InspectSeats();
-            var k=Trip.Kits[nightSeat];
-            for(int i=0;i<12;i++) {
-                int code=k.Items[i];
-                float x=47+i%3*304,y=292+i/3*122;
-                bool selectedCell=nightSlot==i,hot=Area("nightSlot"+i,x,y,293,112);
-                bool bright=selectedCell||hot||code>=0;
-                int color=selectedCell?Sun:hot?Aqua:code>=0?Milk:Indigo;
-                ui.Box(x,y,293,112,color,7);
-                if(code>=0) {
-                    ItemIcon(code,x+53,y+56,75);
-                    ui.Box(x+8,y+4,72,6,Tints[code/14]);
-                } else ui.Words("?",x+11,y+8,75,89,43,hot||selectedCell?Ink:Slate);
-                ui.Words(C.SlotName[i],x+101,y+6,174,29,18,bright?DeepSea:Slate,Left);
-                ui.Words(code<0?Arrival(C.RewardAt(i)):C.Label(code),x+101,y+33,176,44,22,bright?Ink:White,Left);
-                string state=code<0?"자동 지급":k.FormSlot==i && (k.Used&NightKit.FormFlag)==0?
-                    (k.CanPlay(i)?"현재 손패 · 변형":"변형 대기"):k.CanPlay(i)?"현재 손패":
-                    i==10 && k.Ultimate(Trip.Boss)?"발동 대기":k.FiredSlot(i)?"발동 기록 있음":"장착";
-                if(HasTape && code>=0 && (i==2 || i==3) && NightTape.Available(k,Trip.Leg)) {
-                    ui.TapeIcon(0,x+69,y+87,43);
-                    state=k.CanPlay(i)?"현재 손패 · 개조":"개조 대기";
-                }
-                if(i==11 && Trip.Ribbons && code>=0) {
-                    int ribbon=NightRibbon.Id(k);
-                    Bow(ribbon,x+78,y+82,46);
-                    state=Trip.Tie(nightSeat).Seen?"리본 발동 기록":NightRibbon.Color[ribbon%4]+" 리본";
-                }
-                if(i==3 && Trip.Recipes) {
-                    if(code<0) state="비밀 메뉴 "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily));
-                    else if(NightRecipe.Id(k)>=0)
-                        state=(k.Used&NightRecipe.Flag)==0?"비밀 메뉴 대기":"비밀 메뉴 사용";
-                    else if(Trip.Transfers && NightTransfer.Paired(k)) {
-                        var a=Trip.Transfer(nightSeat);
-                        if(a.Seen && Present>=a.At+HitBeat.Flight) {
-                            state="환승   "+NightTransfer.Names[a.Result];
-                            ui.Tram(a.Result,x+68,y+82,54);
-                        } else state=k.Hand==2?"환승   무기만 남음":"환승   확률 보기";
-                    }
-                }
-                ui.Words(state,x+101,y+76,173,27,16,bright?Berry:Slate,Left);
-            }
-            ui.Words(NextHand(k),56,786,408,64,23,Sun,Left);
-            ui.Words("기질 "+C.Family[k.Main]+" 50%  ·  보조 "+C.Family[k.Support]+" 30%  ·  그 외 20%",406,781,532,71,20,White,Right);
-            InspectPart(k);
-        }
-
         void InspectPart(NightKit k)
         {
             int slot=nightSlot,code=k.Items[slot];
@@ -160,6 +112,7 @@ namespace Sillyeok
                 string detail=slot==11?"준 사람   "+NameOf(k.Giver):slot==3 && Trip.Recipes && NightRecipe.Id(k)>=0?
                     "두 번째 발동부터 기본 스킬":k.FormSlot==slot?
                     ((k.Used&NightKit.FormFlag)==0?"첫 발동 때 변형":"이번 전투 변형 사용함"):
+                    BonusPiece(k,slot)?"다른 계열 한 부위  ·  사은품 후보":
                     HasMix && slot>=7 && slot<=9?GearLine(k):
                     k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
                 if(slot==3 && Trip.Transfers && NightTransfer.Paired(k)) TransferSwitch(k);
@@ -188,7 +141,8 @@ namespace Sillyeok
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,next!=null?306:492,46,24,Berry,Left);
                 if(next!=null) Button("nightClothes","F8   "+next,1327,604,172,53,Sun,21);
                 ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
-                ui.Words("3개    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:Indigo,Left);
+                string mark=k.Pieces==3?"3개":k.Items[9]<0?"3개 모으면":"3개 미완성";
+                ui.Words(mark+"    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:0x535473,Left);
             } else if(outfit && HasMix) {
                 int mix=NightMix.Code(k);
                 ui.Words(mix<0?"겹치면 세트, 다르면 짝짝이":NightMix.Label(mix)+"   /   "+NightMix.Soles[NightMix.Shoe(mix)],1016,604,488,48,24,Berry,Left);

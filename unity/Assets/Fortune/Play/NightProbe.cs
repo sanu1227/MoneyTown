@@ -388,6 +388,8 @@ namespace Sillyeok
             shownChance=null;
             Select("nightSeat"+(game.Count-1)); yield return end;
             CheckThat(nightSheet && nightSeat==game.Count-1 && nightSlot==slot,"jump to new slot "+slot);
+            CheckGearGrid(n.Kits[nightSeat]);
+            if(n.Key==0 || n.Key==15 || n.Key==20) Shot("gear-grid"+n.Key);
             CheckThat(shownChance && shownChance.text.EndsWith(DropRate(n.Kits[nightSeat],slot)),"same chance in sheet");
             if(n.Key==20) {
                 int rares=0,checkedSlots=0;
@@ -397,6 +399,7 @@ namespace Sillyeok
                         shownChance=null;
                         Select("nightSlot"+j); yield return end;
                         var kit=n.Kits[s];
+                        CheckGearGrid(kit);
                         CheckThat(shownChance && shownChance.text.EndsWith(DropRate(kit,j)) &&
                             shownChance.cachedTextGenerator.fontSizeUsedForBestFit>=18,"chance after final gift "+s+"/"+j);
                         if(UnlikelyDraw(kit,j) && ++rares==1) Shot("drop-star");
