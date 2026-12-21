@@ -30,6 +30,24 @@ function New-CaptureFixture([int]$Number,[string]$Mode='Turns',[switch]$Pin) {
     if (!$Pin) {[IO.File]::SetLastWriteTimeUtc($mark,[datetime]::UtcNow.Date.AddDays(-1).AddSeconds($Number))}
     return $path
 }
+function New-TestMixFixture([int]$Number,[string]$Mode='Sound',[switch]$Pin,[switch]$Incomplete) {
+    $id=$Number.ToString('x10')
+    $dir=Join-Path $probes $id
+    Set-StorageFixture $dir 'clip.wav' 'personal recording'
+    # PCM, 24 kHz stereo, one stereo sample. Same header as SaveMix.
+    $bytes=[byte[]](
+        82,73,70,70,40,0,0,0,87,65,86,69,102,109,116,32,
+        16,0,0,0,1,0,2,0,192,93,0,0,0,119,1,0,4,0,16,0,
+        100,97,116,97,4,0,0,0,0,0,0,0)
+    [IO.File]::WriteAllBytes((Join-Path $dir 'sound.wav'),$bytes)
+    if ($Mode -eq 'TurnClip') {Set-StorageFixture $dir 'frames\shot0000.jpg'}
+    Complete-FestivalCaptures $id $Mode -KeepCaptures:$Pin -VerifiedMix:(!$Incomplete) | Out-Null
+    $mark=Join-Path $dir '.festival-captures.json'
+    if (Test-Path -LiteralPath $mark) {
+        [IO.File]::SetLastWriteTimeUtc($mark,[datetime]::UtcNow.Date.AddDays(-1).AddSeconds($Number))
+    }
+    return $dir
+}
 function New-CacheFixture([int]$Index) {
     $files=@('Assets\Editor\FestivalBuild.cs','Assets\Scenes\Festival.unity','Assets\Fortune\Example.cs',
         'Packages\manifest.json','ProjectSettings\ProjectVersion.txt')
@@ -92,6 +110,36 @@ try {
         }
     }
     Assert-StorageFixture $untouched 'turns-result0.png' $true
+    $wave1=New-TestMixFixture 31
+    $wave2=New-TestMixFixture 32
+    $wave3=New-TestMixFixture 33
+    Assert-StorageFixture $wave1 'sound.wav' $false
+    Assert-StorageFixture $wave1 'clip.wav' $true
+    Assert-StorageFixture $wave2 'sound.wav' $true
+    Assert-StorageFixture $wave3 'sound.wav' $true
+    $changed=Join-Path $wave2 'sound.wav'
+    $stamp=[IO.File]::GetLastWriteTimeUtc($changed)
+    $samples=[IO.File]::ReadAllBytes($changed)
+    $samples[46]=4
+    [IO.File]::WriteAllBytes($changed,$samples)
+    [IO.File]::SetLastWriteTimeUtc($changed,$stamp)
+    $saved=New-TestMixFixture 34 -Pin
+    $aborted=New-TestMixFixture 35 -Incomplete
+    $unknown=New-TestMixFixture 36 'Solo'
+    [void](New-TestMixFixture 37)
+    [void](New-TestMixFixture 38)
+    foreach ($folder in $wave2,$saved,$aborted,$unknown) {Assert-StorageFixture $folder 'sound.wav' $true}
+    Assert-StorageFixture $wave3 'sound.wav' $false
+    $oldClip=New-TestMixFixture 39 'TurnClip' -Incomplete
+    $doneClip=New-TestMixFixture 40 'TurnClip'
+    [void](New-TestMixFixture 41 'TurnClip')
+    [void](New-TestMixFixture 42 'TurnClip')
+    Assert-StorageFixture $oldClip 'frames\shot0000.jpg' $false
+    Assert-StorageFixture $oldClip 'sound.wav' $true
+    Assert-StorageFixture $doneClip 'frames\shot0000.jpg' $false
+    Assert-StorageFixture $doneClip 'sound.wav' $false
+    Assert-StorageFixture $doneClip 'clip.wav' $true
+    Write-Output 'Mix retention PASS | sound-only, captured video source, changed PCM, protected runs, unmarked audio'
     $a=New-CacheFixture 1
     $b=New-CacheFixture 2
     $c=New-CacheFixture 3

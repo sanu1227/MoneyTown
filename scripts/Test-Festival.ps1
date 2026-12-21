@@ -100,7 +100,8 @@ if ($PreviousHost) {
 $peerJunction=$null
 $tag=[Guid]::NewGuid().ToString('N').Substring(0,10)
 $out=Join-Path $base "Checks\$tag"
-New-Item -ItemType Directory -Path $out -Force | Out-Null
+New-Item -ItemType Directory -Path $out -ErrorAction Stop | Out-Null
+$verifiedMix=$false
 Write-Output "QA $out"
 $join=$null
 $owned=[System.Collections.Generic.List[System.Diagnostics.Process]]::new()
@@ -1316,6 +1317,7 @@ try {
             (Get-Item -LiteralPath (Join-Path $out 'sound.wav')).Length -ne (44+2*[int]$report.Matches[0].Groups[1].Value)) {
             throw 'Missing sound samples'
         }
+        $verifiedMix=$true
         Write-Output $report.Line
         return
     }
@@ -1420,6 +1422,7 @@ try {
             if (!$evidence) { throw 'Missing preview coverage' }
             Write-Output $evidence.Line
         }
+        $verifiedMix=$true
         Write-Output "Recorded $frames live camera frames"
         return
     }
@@ -1897,11 +1900,11 @@ try {
         }
         Remove-Item -LiteralPath $link.FullName -Force
     }
-    # All image comparisons have finished and no player is writing this run.
+    # Only a successful recording in this new directory owns sound.wav.
     try {
         . (Join-Path $PSScriptRoot 'FestivalStorage.ps1')
-        Complete-FestivalCaptures $tag $Mode -KeepCaptures:$KeepCaptures
+        Complete-FestivalCaptures $tag $Mode -KeepCaptures:$KeepCaptures -VerifiedMix:$verifiedMix
     } catch {
-        Write-Warning "QA image retention skipped: $($_.Exception.Message)"
+        Write-Warning "QA capture retention skipped: $($_.Exception.Message)"
     }
 }

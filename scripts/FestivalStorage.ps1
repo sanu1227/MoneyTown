@@ -1,5 +1,5 @@
 # Only completed jobs marked by this checkout are eligible. Never accept a removal
-# path from a marker. Keep regular players, archives, recordings and user saves.
+# path from a marker. Keep regular players, archives, finished videos and saves.
 . (Join-Path $PSScriptRoot 'FestivalStage.ps1')
 
 function Test-FestivalStoragePath([string]$Path) {
@@ -25,19 +25,26 @@ function Get-FestivalManagedRuns([string]$Root,[string]$Pattern,[string]$Marker)
         catch {continue}
         if ($meta.v -ne 1 -or $meta.name -cne $dir.Name -or $meta.key -cnotmatch '^[A-F0-9]{12}$' -or
             $meta.mode -notmatch '^[a-z0-9]+$' -or $meta.bytes -notmatch '^\d{1,16}$') {continue}
-        [pscustomobject]@{Dir=$dir; Marker=$file; Ended=$file.LastWriteTimeUtc; Mode=$meta.mode; Key=$meta.key; Bytes=[long]$meta.bytes}
+        $mix=''
+        if ($meta.PSObject.Properties['mix']) {
+            if ($meta.mix -isnot [string] -or $meta.mix -cnotmatch '^[A-F0-9]{64}$' -or
+                $Marker -ne '.festival-captures.json' -or $meta.mode -notmatch '^([a-z]*Clip|Sound|Story|Court)$') {continue}
+            $mix=$meta.mix
+        }
+        [pscustomobject]@{Dir=$dir; Marker=$file; Ended=$file.LastWriteTimeUtc; Mode=$meta.mode; Key=$meta.key; Bytes=[long]$meta.bytes; Mix=$mix}
     }
 }
 
-function Set-FestivalManagedRun([IO.DirectoryInfo]$Dir,[string]$Marker,[string]$Mode,[string]$Key,[long]$Bytes) {
+function Set-FestivalManagedRun([IO.DirectoryInfo]$Dir,[string]$Marker,[string]$Mode,[string]$Key,[long]$Bytes,[string]$Mix='') {
     $file=Join-Path $Dir.FullName $Marker
     if (!(Test-FestivalStoragePath $Dir.FullName) -or (Test-Path -LiteralPath (Join-Path $Dir.FullName '.keep'))) {return}
     if (Test-Path -LiteralPath $file) {
         $old=Get-Item -LiteralPath $file -Force
         if ($old.PSIsContainer -or ($old.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $old.LinkType) {return}
     }
-    $meta=@{v=1; name=$Dir.Name; mode=$Mode; key=$Key; bytes=$Bytes} | ConvertTo-Json -Compress
-    [IO.File]::WriteAllText($file,$meta,[Text.UTF8Encoding]::new($false))
+    $meta=@{v=1; name=$Dir.Name; mode=$Mode; key=$Key; bytes=$Bytes}
+    if ($Mix) {$meta.mix=$Mix}
+    [IO.File]::WriteAllText($file,($meta|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
 }
 
 function Get-FestivalCameraFiles([IO.DirectoryInfo]$Dir) {
@@ -64,7 +71,30 @@ function Get-FestivalOutputKey([IO.FileInfo[]]$Files) {
     Get-FestivalFileKey $rows
 }
 
-function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptures) {
+# Audio is opt-in per completed QA run. Old markers cover images only.
+# Use only the fixed name and format written by FestivalGame.SaveMix.
+function Get-FestivalTestMix([IO.DirectoryInfo]$Dir) {
+    $f=[IO.FileInfo]::new((Join-Path $Dir.FullName 'sound.wav'))
+    if (!$f.Exists -or $f.Length -le 44 -or $f.Length -gt 40MB -or $f.Length%4 -ne 0 -or
+        $f.Attributes -band [IO.FileAttributes]::ReparsePoint -or $f.LinkType) {return}
+    $file=$f.OpenRead()
+    try {
+        $header=[byte[]]::new(44)
+        if ($file.Read($header,0,44) -ne 44 -or
+            [Text.Encoding]::ASCII.GetString($header,0,4) -ne 'RIFF' -or
+            [BitConverter]::ToInt32($header,4) -ne $f.Length-8 -or
+            [Text.Encoding]::ASCII.GetString($header,8,8) -ne 'WAVEfmt ' -or
+            [BitConverter]::ToInt32($header,16) -ne 16 -or
+            [BitConverter]::ToInt16($header,20) -ne 1 -or [BitConverter]::ToInt16($header,22) -ne 2 -or
+            [BitConverter]::ToInt32($header,24) -ne 24000 -or [BitConverter]::ToInt32($header,28) -ne 96000 -or
+            [BitConverter]::ToInt16($header,32) -ne 4 -or [BitConverter]::ToInt16($header,34) -ne 16 -or
+            [Text.Encoding]::ASCII.GetString($header,36,4) -ne 'data' -or
+            [BitConverter]::ToInt32($header,40) -ne $f.Length-44) {return}
+    } finally {$file.Dispose()}
+    $f
+}
+
+function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptures,[switch]$VerifiedMix) {
     if ($Id -cnotmatch '^[a-f0-9]{10}$' -or $Mode -notmatch '^[a-z0-9]+$') {throw 'Unexpected QA id or mode'}
     $root=Join-Path (Split-Path -Parent $PSScriptRoot) 'dist\FestivalQA\Checks'
     $dir=[IO.DirectoryInfo]::new((Join-Path $root $Id))
@@ -75,8 +105,16 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
         if (!(Test-Path -LiteralPath $keep)) {[IO.File]::Open($keep,[IO.FileMode]::CreateNew).Dispose()}
     } else {
         $frames=@(Get-FestivalCameraFiles $dir)
+        $mix=''
+        if ($VerifiedMix -and $Mode -match '^([a-z]*Clip|Sound|Story|Court)$') {
+            $wave=Get-FestivalTestMix $dir
+            if ($wave) {
+                $mix=(Get-FileHash -Algorithm SHA256 -LiteralPath $wave.FullName).Hash
+                $frames+=$wave
+            }
+        }
         if ($frames.Count) {
-            Set-FestivalManagedRun $dir $marker $Mode (Get-FestivalOutputKey $frames) ($frames | Measure-Object Length -Sum).Sum
+            Set-FestivalManagedRun $dir $marker $Mode (Get-FestivalOutputKey $frames) ($frames | Measure-Object Length -Sum).Sum $mix
         }
     }
     $runs=@(Get-FestivalManagedRuns $root '^[a-f0-9]{10}$' $marker | Sort-Object Ended -Descending)
@@ -92,6 +130,11 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
         $path=$run.Dir.FullName
         if (!(Test-FestivalStoragePath $path) -or $run.Dir.Parent.FullName -ne $root) {continue}
         $frames=@(Get-FestivalCameraFiles $run.Dir)
+        if ($run.Mix) {
+            $wave=Get-FestivalTestMix $run.Dir
+            if (!$wave -or (Get-FileHash -Algorithm SHA256 -LiteralPath $wave.FullName).Hash -cne $run.Mix) {continue}
+            $frames+=$wave
+        }
         if (!$frames.Count -or (Get-FestivalOutputKey $frames) -cne $run.Key) {continue}
         # Recheck each parent before touching any file. No recursive QA deletion.
         foreach ($folder in @($frames.DirectoryName | Select-Object -Unique)) {
@@ -103,7 +146,7 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
         Remove-Item -LiteralPath $run.Marker.FullName -ErrorAction Stop
         $freed+=$run.Bytes
     }
-    if ($freed) {Write-Output "Retired $([math]::Round($freed/1MB,1)) MiB of older QA images"}
+    if ($freed) {Write-Output "Retired $([math]::Round($freed/1MB,1)) MiB of older QA captures"}
 }
 
 function Get-FestivalStageStamp([IO.DirectoryInfo]$Dir) {
