@@ -249,11 +249,27 @@ namespace Sillyeok
                     ui.Box(left+8,y+5,28,31,live?Ink:accent,5);
                     ui.Words((i+1).ToString(),left+7,y+3,29,32,19,live?Sun:White,border:live?0:1);
                 }
-                string name=who<0?(Street?"적 무리":"상대"):(t.StandIn==who+1?"대역  ":"")+NameOf(who);
-                if(who>=0 && name.Length*18>step-48) name=(t.StandIn==who+1?"대역 ":"")+smallName[who];
-                if(live && trace) name=(who>=0?smallName[who]:name)+" 차례";
-                ui.Words(name,left+37,y+1,step-48,38,21,live?Ink:done?Slate:who==me?Sun:White);
+                // Identify the local ticket by seat. A ride may shuffle the
+                // order after the spin, and a chain can have several actors.
+                bool mine=who>=0 && who==me, proxy=who>=0 && t.StandIn==who+1;
+                bool tag=mine && !proxy && !(live && trace);
+                float room=step-48-(tag?32:0);
+                if(tag) {
+                    int paper=done?Slate:live?Ink:Sun;
+                    ui.Box(left+step-38,y+6,29,29,paper,4);
+                    ui.Words("나",left+step-38,y+4,29,31,19,live?Sun:Ink);
 #if FESTIVAL_PROBE
+                    myNumberTag=ui.LastDropText;
+#endif
+                }
+                string name=who<0?(Street?"적 무리":"상대"):NameOf(who);
+                if(who>=0 && (name.Length*21+(proxy?50:0)>room || name=="나" || name=="상대" || name=="자기"))
+                    name=smallName[who];
+                if(proxy) name=mine?"내가 대역":"대역 "+name;
+                if(live && trace) name=mine?"내 차례":(who>=0?smallName[who]:name)+" 차례";
+                ui.Words(name,left+37,y+1,room,38,21,live?Ink:done?Slate:mine?Sun:White);
+#if FESTIVAL_PROBE
+                if(mine) { myNumber=i; myOrderName=ui.LastDropText; }
                 if(live && trace) chainOwner=ui.LastDropText;
 #endif
             }
@@ -320,7 +336,8 @@ namespace Sillyeok
             TurnNumber(t,limit);
             bool speedHover=PlaybackButtons();
 #if FESTIVAL_PROBE
-            chainLabel=chainOwner=null;
+            chainLabel=chainOwner=myNumberTag=myOrderName=null;
+            myNumber=-1;
             chainLength=0;
 #endif
             if(limit.Drawing) {
@@ -355,7 +372,7 @@ namespace Sillyeok
             } else if(showTrail) ChainRail(trail,beat);
             else if(!sealedTicket && t.Kind==Surprise.Normal && !GoldTicket.Applies(t)) {
                 string label=readout.Position<0?"일반 턴":readout.Owner<0?(Street?"적 무리":"상대")+" 차례":
-                    smallName[readout.Owner]+" 차례";
+                    readout.Owner==me?"내 차례":smallName[readout.Owner]+" 차례";
                 ui.Words(label,143,739,295,51,24,Milk,Left);
             } else {
                 string result=sealedTicket?"추첨 중":GoldTicket.Applies(t)?TurnTable.Number(t.Gilded)+"   "+TurnTable.Name(game,t.Gilded):TurnTable.Number(t.Stub)+"    "+TurnTable.Name(game,t.Stub);

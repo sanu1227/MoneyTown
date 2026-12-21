@@ -23,7 +23,69 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_QUICK_FACES_OK rivals=3 directions=2");
         }
 
-        UnityEngine.UI.Text chainLabel,chainOwner;
+        UnityEngine.UI.Text chainLabel,chainOwner,myNumberTag,myOrderName;
+        int myNumber,seenOrder;
+        // Inspect actual Unity text layout for a local ticket in every seat.
+        // Each room here is an isolated view of a real opening draw.
+        void CheckTicketNames()
+        {
+            int samples=0;
+            var groups=new[]{
+                new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"},
+                new[]{"야간근무대장","야간순찰대장","야간순찰반장","야간매점점장"},
+                new[]{"나","상대","자기","밤근무"}
+            };
+            network=true;
+            for(int count=2;count<=4;count++) {
+                var heroes=new int[count];
+                for(int i=0;i<count;i++) heroes[i]=i;
+                var match=new Match((uint)(1413+count),heroes).WithTurns(true);
+                game=match.State;
+                while(game.Phase==Phase.Draw) match.Tick();
+                CheckThat(game.Picking,"number test opening");
+                room=new Report {Playing=true,State=game,Seats=new Seat[count]};
+                visibleTurn=new TurnReadout(game,new HitBeat(game,game.Now));
+                foreach(var names in groups) {
+                    for(int i=0;i<count;i++) room.Seats[i]=new Seat {Name=names[i],Hero=i,Online=true};
+                    ShortNames();
+                    for(me=0;me<count;me++) {
+                        room.Self=me;
+                        myNumber=-1;
+                        myOrderName=myNumberTag=null;
+                        ui.Begin();
+                        OrderLine(451,744,887,visibleTurn,false);
+                        ui.End();
+                        Canvas.ForceUpdateCanvases();
+                        CheckMyNumber();
+                        CheckThat(myOrderName.text!="나" && myOrderName.text!="상대" && myOrderName.text!="자기","reserved order aliases");
+                        samples++;
+                    }
+                }
+            }
+            network=false;
+            me=selected;
+            game=null;
+            room=null;
+            CheckThat(samples==27,"all order widths");
+            Debug.Log("FESTIVAL_TURN_NAMES_OK views="+samples);
+        }
+
+        void CheckMyNumber()
+        {
+            var turn=game.Turn;
+            CheckThat(myNumber>=0 && turn.Order[myNumber]==me,"local number follows the revealed order");
+            if(visibleTurn.Owner==me && chainOwner!=null) {
+                CheckStripLabel(myOrderName,"내 차례");
+            } else if(turn.StandIn==me+1) {
+                CheckStripLabel(myOrderName,"내가 대역");
+            } else {
+                CheckStripLabel(myNumberTag,"나");
+                string label=myOrderName.text;
+                CheckThat(label==NameOf(me) || label==smallName[me],"correct local name");
+                CheckStripLabel(myOrderName,label);
+            }
+            seenOrder|=visibleTurn.Position==myNumber?2:visibleTurn.Position>myNumber?4:1;
+        }
         readonly int[] chainActors=new int[4],chainPartners=new int[4];
         float chainRight;
         int chainIcons,railMerged;
@@ -37,6 +99,7 @@ namespace Sillyeok
             var trail=new TurnChain(game,beat,line);
             var limit=new TurnLimit(game,beat);
             bool open=trail.Shown && !limit.Drawing && !limit.Pending;
+            if(!limit.Drawing) CheckMyNumber();
             CheckThat(open==(chainLength>0) && open==(chainOwner!=null) && open==(chainLabel!=null),
                 "no chain over the ticket rule");
             if(!open) return;
@@ -47,7 +110,7 @@ namespace Sillyeok
                 "chain length before contact");
             int owner=line.Owner;
             string name=owner>=0?smallName[owner]:Street?"적 무리":"상대";
-            CheckStripLabel(chainOwner,name+" 차례");
+            CheckStripLabel(chainOwner,owner==me?"내 차례":name+" 차례");
             CheckThat(chainRight<=436 && chainIcons>=1 && chainIcons<=chainLength,"chain stays before first seat");
             CheckStripLabel(chainLabel,chainIcons>1?chainLength+"연쇄":
                 HitBeat.PartnerOf(game,game.Hits[chainStart])>=0?"합동":chainLength>1?"연속":"대신");
@@ -632,6 +695,8 @@ namespace Sillyeok
             int stamps=0,arrivals=0,visible=0,status=0,captured=0,planted=0;
             silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
             railMerged=railFrames=railSwitch=railMax=railHidden=railPairs=0;
+            CheckTicketNames();
+            seenOrder=0;
             CheckQuickFaces();
             CheckNeutralCues();
             bool heal=false,misfire=false,duet=false,echo=false,gift=false,trigger=false;
@@ -659,6 +724,7 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(game.Picking && !visibleTurn.Preparing && visibleTurn.Position<0,"no target on hand");
                 CheckThat(litSeats==0 && litReceiver<0,"no light before action");
+                CheckMyNumber();
                 Shot("pick"+scene);
                 yield return CheckReadingPause(scene);
                 if(scene==1) yield return CheckSheetSelection();
@@ -810,6 +876,8 @@ namespace Sillyeok
             }
             CheckThat(styles==511,"seven contact styles and two heals "+styles);
             Debug.Log("FESTIVAL_IMPRINTS_OK weapons=7 recovery=2");
+            CheckThat(seenOrder==7,"local ticket before, during and after an action");
+            Debug.Log("FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1");
             yield return CheckCrewMotion();
             yield return CheckCrewReactions();
             yield return CheckFinalPrint();
