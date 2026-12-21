@@ -47,10 +47,24 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1");
         }
 
+        void CheckPaceKeys(int scene)
+        {
+            var t=game.Turn;
+            int before=game.Players[me].Inputs, ready=t.Ready;
+            bool Step(KeyCode code,int want) => PaceKeys(k=>k==code) && soloSpeed==want &&
+                t.Ready==ready && !t.Chosen(me) && game.Players[me].Inputs==before && game.Picking;
+            CheckThat(soloSpeed==0 && Step(KeyCode.Minus,0) && Step(KeyCode.Equals,1) &&
+                Step(KeyCode.KeypadPlus,2) && Step(KeyCode.Plus,2) && Step(KeyCode.KeypadMinus,1) &&
+                Step(KeyCode.Minus,0) && !PaceKeys(k=>k==KeyCode.Plus || k==KeyCode.Minus) &&
+                !PaceKeys(k=>k==KeyCode.J) && soloSpeed==0,"solo speed keys never stamp a move");
+            Debug.Log("FESTIVAL_PACE_KEYS_OK scene="+scene);
+        }
+
         IEnumerator CheckTicketPose(int scene)
         {
             var end=new WaitForEndOfFrame();
             var t=game.Turn;
+            CheckPaceKeys(scene);
             int inputs=game.Players[me].Inputs,now=game.Now,ready=t.Ready;
             var before=new FightKeys();
             before.CopyFrom(keys);

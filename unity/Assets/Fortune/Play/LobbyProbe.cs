@@ -62,7 +62,7 @@ namespace Sillyeok
         void CheckRoomPace()
         {
             int.TryParse(Arg("pace"),out int speed);
-            CheckThat(room.Pace==speed && !SpeedControl &&
+            CheckThat(room.Pace==speed && !SpeedControl && !PaceKeys(k=>k==KeyCode.Equals) &&
                 !options.Exists(c=>c.Id=="turnPace" || c.Id=="roomSpeed"),"no private speed control");
             if(speed!=0) {
                 CheckThat(room.PaceRules && DisplayRate==BattlePace.Rate(game,speed),"use common time");

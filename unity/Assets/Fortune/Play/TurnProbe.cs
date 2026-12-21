@@ -164,10 +164,10 @@ namespace Sillyeok
                 if(i==1) Shot("pace");
             }
             Select("turnRecord"); yield return end;
-            CheckThat(ShowingHistory,"quick history");
+            CheckThat(ShowingHistory && !PaceKeys(k=>k==KeyCode.Plus),"quick history");
             Select("turnRecord"); yield return end;
             Select("turnGuide"); yield return end;
-            CheckThat(turnGuide,"quick rules");
+            CheckThat(turnGuide && !PaceKeys(k=>k==KeyCode.Equals),"quick rules");
             Select("turnGuide"); yield return end;
             Select("turnHop"); yield return end;
             CheckThat(game.Turn.Picks[me]==6 && !StampTurn(7),"one turn stamp");
@@ -477,7 +477,7 @@ namespace Sillyeok
                     }
                 }
                 int began=game.Now,lastSeal=-1;
-                CheckThat(!options.Exists(c=>c.Id=="turnPace"),"demonstrations keep their timing");
+                CheckThat(!options.Exists(c=>c.Id=="turnPace") && !PaceKeys(k=>k==KeyCode.KeypadPlus),"demonstrations keep their timing");
                 Select(TurnButtons[index%4]);
                 int cap=600;
                 while(!SampleFinished && --cap>0) {

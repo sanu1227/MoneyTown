@@ -354,7 +354,7 @@ namespace Sillyeok
                 ui.Words("고를 땐 전투 시간 정지",137,734,300,29,19,Milk,Left);
                 ui.Words("시간 종료 시 승패 반반",137,760,300,30,19,Sun,Left);
             } else if(speedHover && t.Picking) {
-                ui.Words("평소 행동만 빠르게",137,740,299,49,21,Aqua,Left);
+                ui.Words("-  /  +     일반 행동 속도",137,740,299,49,21,Aqua,Left);
             } else if(t.Picking) {
                 string cue=t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):
                     sample!=null?"한 턴 시연   ·   저장 안 함":TurnTip(t);
@@ -396,7 +396,7 @@ namespace Sillyeok
             Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Indigo,19);
             bool hover=Area("turnPace",1490,740,94,48);
             ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Indigo:Aqua,9);
-            ui.Words(PaceLabel(soloSpeed),1498,hover?736:739,77,47,21,!hover && soloSpeed==0?Milk:Ink);
+            ui.Words(PaceLabel(soloSpeed)+"  ›",1495,hover?736:739,83,47,21,!hover && soloSpeed==0?Milk:Ink);
             return hover;
         }
     }

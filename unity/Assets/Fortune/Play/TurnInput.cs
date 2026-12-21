@@ -71,7 +71,25 @@ namespace Sillyeok
             if(!TurnFight) return false;
             if(ReviewKeys(Down)) return true;
             if(Down(KeyCode.F3)) { Activate("turnAuto"); return true; }
-            return BrowseTickets(Down);
+            return PaceKeys(Down) || BrowseTickets(Down);
+        }
+
+        bool PaceKeys(Func<KeyCode,bool> down)
+        {
+            if(!SpeedControl || !CanGuide || turnGuide || ShowingHistory || ComicOpen) return false;
+            // The number row sends Equals on keyboards where + needs Shift.
+            bool up=down(KeyCode.Equals) || down(KeyCode.Plus) || down(KeyCode.KeypadPlus);
+            bool lower=down(KeyCode.Minus) || down(KeyCode.KeypadMinus);
+            if(up==lower) return false;
+            SetSoloPace(Mathf.Clamp(soloSpeed+(up?1:-1),0,2));
+            return true;
+        }
+
+        void SetSoloPace(int speed)
+        {
+            if(speed==soloSpeed) return;
+            soloSpeed=speed;
+            Tone(0);
         }
 
         void ToggleTurnGuide()
@@ -145,7 +163,7 @@ namespace Sillyeok
             if(GuideAction(id)) return;
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(ReviewAction(id)) return;
-            if(id=="turnPace" && SpeedControl) { soloSpeed=(soloSpeed+1)%3; Tone(0); return; }
+            if(id=="turnPace" && SpeedControl) { SetSoloPace((soloSpeed+1)%3); return; }
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }
             if(id=="turnRecord") { inspecting=!inspecting; return; }
             int button=Array.IndexOf(TurnButtons,id);
