@@ -17,6 +17,7 @@ namespace Sillyeok
         bool SpeedControl => TurnFight && !network && local!=null && sample==null && !game.Turn.Online;
         int sentTurn=-1,noticedTurn=-1,openedTurn=-1,pickingTurn=-1;
         float pickingAt,sentAt;
+        bool autoHeld;
         static readonly string[] TurnButtons={"turnHit","turnHop","turnDash","turnSlam"};
         static readonly string[] Gestures={"휘두르기","점프","돌진","내려찍기"};
         bool TurnFight => InFight && game.Turn!=null;
@@ -30,7 +31,7 @@ namespace Sillyeok
             turnJournal.Reset();
             recapTurn=-1;
             sharesPreview=suppressRecap=false;
-            turnGuide=false;
+            turnGuide=autoHeld=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=browseTurn=raisedTurn=-1;
             shownTipTurn=manualTipTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
@@ -193,8 +194,10 @@ namespace Sillyeok
                 // only. Give manual input the first opportunity on each turn.
                 // A solo player can pin the previous turn before the next
                 // automatic gesture. Online the shared clock keeps running.
-                if(automatic && !network && PinnedReview) pickingAt=Clock;
-                else if(automatic && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4),true);
+                bool reading=!network && (PinnedReview || ReadingNight || menu || turnGuide || ShowingHistory || ComicOpen);
+                if(autoHeld && !reading && !network) pickingAt=Clock;
+                autoHeld=reading && automatic;
+                if(automatic && !autoHeld && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4),true);
             }
             if(t.Step==TurnStep.Spinning && noticedTurn!=t.Id) {
                 noticedTurn=t.Id;

@@ -160,6 +160,11 @@ namespace Sillyeok
 #endif
         }
 
+        // A solo odds sheet covers the whole canvas and holds the match.
+        // Live rooms keep drawing underneath so their sound and clock continue.
+        bool SoloGuide => turnGuide && !network && page==Page.Game &&
+            (game.Phase==Phase.Draw || game.Phase==Phase.Fight);
+
         void PaintPage()
         {
             // A repaint can return the prize graphic to the shared pool.
@@ -178,7 +183,7 @@ namespace Sillyeok
                 case Page.Connect: Connect(); break;
                 case Page.Waiting: case Page.Lost: Signal(); break;
                 case Page.Lobby: Lobby(); break;
-                case Page.Game: DrawMatch(); break;
+                case Page.Game: if(!SoloGuide) DrawMatch(); break;
             }
             if(shiftOpen) { ClearChoices(pending); ShiftSheet(); }
             if(turnGuide) {

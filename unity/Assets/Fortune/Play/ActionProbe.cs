@@ -129,6 +129,40 @@ namespace Sillyeok
         UnityEngine.UI.Text summaryWin,summaryNote,summaryClock;
         int summaryIndex;
 
+        IEnumerator CheckReadingPause(int scene)
+        {
+            var end=new WaitForEndOfFrame();
+            int turn=game.Turn.Id,now=game.Now;
+            bool prior=automatic;
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide && SoloGuide && options[0].Id=="turnGuide","dedicated guide");
+            automatic=true;
+            pickingAt=Clock-3;
+            yield return end;
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && pickingAt>Clock-.15f && !game.Turn.Chosen(me) && game.Picking &&
+                game.Now==now && options.Exists(c=>c.Id=="turnHit" && c.Active),"resume hand with auto grace");
+            automatic=false;
+            if(scene>0) {
+                Select("nightSeat"+me); yield return end;
+                CheckThat(ReadingNight && nightSheet,"opened gear");
+                automatic=true;
+                pickingAt=Clock-3;
+                yield return end;
+                Select("nightClose"); yield return end;
+                CheckThat(!ReadingNight && pickingAt>Clock-.15f && !game.Turn.Chosen(me),"resume hand after gear");
+                automatic=false;
+            }
+            Toggle(); yield return end;
+            automatic=true;
+            pickingAt=Clock-3;
+            yield return end;
+            Select("pause"); yield return end;
+            CheckThat(!menu && pickingAt>Clock-.15f && !game.Turn.Chosen(me) && game.Now==now &&
+                game.Turn.Id==turn,"resume hand after settings");
+            automatic=prior;
+        }
+
         IEnumerator CheckGuideTabs()
         {
             var end=new WaitForEndOfFrame();
@@ -522,6 +556,7 @@ namespace Sillyeok
                 CheckThat(game.Picking && !visibleTurn.Preparing && visibleTurn.Position<0,"no target on hand");
                 CheckThat(litSeats==0 && litReceiver<0,"no light before action");
                 Shot("pick"+scene);
+                yield return CheckReadingPause(scene);
                 if(scene==1) yield return CheckSheetSelection();
                 yield return CheckTicketPose(scene);
                 int observed=0,selectedAt=-1,firstCue=0;

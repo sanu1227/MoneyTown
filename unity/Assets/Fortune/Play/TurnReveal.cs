@@ -189,7 +189,7 @@ namespace Sillyeok
         {
             var t=game.Turn;
             ui.NextGroup();
-            ui.Box(0,0,1600,900,Ink,0,.93f);
+            ui.Box(0,0,1600,900,Ink,0,SoloGuide?1:.93f);
             ui.Box(0,0,1600,8,Sun);
             ui.Box(43,13,1516,865,Ink,15,.92f);
             bool brief=guidePage==GuidePage.Summary;

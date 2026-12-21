@@ -1158,7 +1158,7 @@ namespace Sillyeok
             } else if(kind=="marathon") {
                 yield return CheckMarathon();
             } else if(kind=="profile") {
-                yield return CheckPerformance();
+                yield return Arg("turnprofile")=="yes"?ProfileLiveTurns():CheckPerformance();
             } else if(kind=="album") {
                 if(!string.IsNullOrEmpty(Arg("previous"))) yield return CheckPreviousOpening(Arg("previous"));
                 yield return CheckBindingRestore();

@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -1258,13 +1258,30 @@ try {
         Write-Output (Select-String -LiteralPath $log -Pattern '^FESTIVAL_MARATHON').Line
         return
     }
-    if ($Mode -eq 'Profile') {
-        $run=Start-FestivalProbe 'profile' @()
+    if ($Mode -in 'Profile','TurnProfile') {
+        $profileArgs=@()
+        if ($Mode -eq 'TurnProfile') { $profileArgs=@('--festival-turnprofile','yes') }
+        $run=Start-FestivalProbe 'profile' $profileArgs
         Confirm-FestivalProbe $run 'profile' 420
         $profileLog=Join-Path $out 'profile.log'
         $frames=@(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_FRAME ')
         if ($frames.Count -ne 18 -or !(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_PROFILE_OK ' -Quiet)) {
             throw "Missing profile passes. See $profileLog"
+        }
+        if ($Mode -eq 'TurnProfile') {
+            if (!(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_PROFILE_OK turns passes=3 scenes=6 contacts=80 deepest=4 frames=17820$' -Quiet)) {
+                throw "Missing turn workload. See $profileLog"
+            }
+            foreach ($pass in 1..3) {
+                foreach ($scene in 'choose','guide','gear','quick','street','boss') {
+                    $count=if ($scene -in 'choose','guide','gear') {360} else {1620}
+                    $sample=@($frames.Line -match "^FESTIVAL_FRAME pass=$pass scene=$scene frames=$count ")
+                    if ($sample.Count -ne 1) { throw "Missing turn sample $pass $scene" }
+                    if ($sample[0] -match ' p95=([0-9.]+) ' -and [double]$Matches[1] -gt 16.67) {
+                        Write-Warning "$pass $scene above 60 fps budget at p95"
+                    }
+                }
+            }
         }
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
