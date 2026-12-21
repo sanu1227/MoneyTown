@@ -140,6 +140,51 @@ namespace Sillyeok
             }
         }
 
+        // Follow the actual primary-click path. Only an unclaimed floor
+        // press falls through to the player's fight binding.
+        void CheckArenaClicks()
+        {
+            var old=new FightKeys();
+            old.CopyFrom(keys);
+            automatic=nightMode=network=false;
+            selected=me=2;
+            var misses=new[]{
+                new Vector2(-10,345), new Vector2(1600,367), new Vector2(500,-60), new Vector2(800,916),
+                new Vector2(20,85),new Vector2(1177,44),new Vector2(1580,198),new Vector2(120,616),
+                new Vector2(642,647),new Vector2(953,680),new Vector2(1264,620),new Vector2(1592,655),
+                new Vector2(122,779),new Vector2(37,840)
+            };
+            void Click(Vector2 spot)
+            {
+                previousMouse=spot;
+                if(!ClickOption(spot)) ReadFightControls(k=>k==KeyCode.Mouse0,k=>false);
+            }
+            for(int n=0;n<8;n++) {
+                keys.Reset(false);
+                int bound=n&3;
+                CheckThat(keys.Assign(FightKeys.Attack+bound,KeyCode.Mouse0,true),"bind floor");
+                ControlHints();
+                local=new PracticeRound((uint)(6200+n),me,turns:true);
+                game=local.State;
+                Go(Page.Game);
+                while(game.Phase==Phase.Draw) local.Tick();
+                int inputs=game.Players[me].Inputs;
+                ui.Begin(); PaintPage();
+                foreach(var point in misses) Click(point);
+                var t=game.Turn;
+                CheckThat(game.Picking && !t.Chosen(me) && game.Players[me].Inputs==inputs,"empty UI never chooses");
+                int want=n<4?(bound+1)%4:bound;
+                if(n<4) Click(TicketBounds(want).center);
+                else Click(n==4?new Vector2(14,506):new Vector2(805,421));
+                Click(TicketBounds((want+1)%4).center);
+                CheckThat(t.Picks[me]==5+want && game.Players[me].Inputs==inputs+1,"one chosen gesture "+n);
+            }
+            previousMouse=ui.Pointer();
+            keys.CopyFrom(old);
+            ControlHints();
+            Debug.Log("FESTIVAL_ARENA_CLICKS_OK margins="+(8*misses.Length)+" cards=4 floor=4");
+        }
+
         IEnumerator CheckSoloMenu()
         {
             var end=new WaitForEndOfFrame();
@@ -770,6 +815,7 @@ namespace Sillyeok
             yield return CheckFinalPrint();
             cueCounts=null;
             yield return CheckTurnLesson();
+            CheckArenaClicks();
             yield return CheckSoloMenu();
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }

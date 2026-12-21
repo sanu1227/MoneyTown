@@ -378,7 +378,11 @@ namespace Sillyeok
                 if(options[i].Active) Activate(options[i].Id);
                 return true;
             }
-            return false;
+            // UI gaps and letterboxing are not empty ground. Only return
+            // an unclaimed press to the mouse binding inside the arena.
+            if(!TurnFight || menu) return false;
+            bool picking=game.Picking;
+            return pos.x<0 || pos.x>=1600 || pos.y<(picking?200:143) || pos.y>=(picking?590:732);
         }
 
         void CombatInput(int press,int held)

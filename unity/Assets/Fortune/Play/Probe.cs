@@ -166,7 +166,21 @@ namespace Sillyeok
                     dark=Mathf.Min(dark,level);
                     light=Mathf.Max(light,level);
                 }
-                CheckThat(light-dark>.25f,"empty frame "+title+" range="+(light-dark));
+                if(light-dark<=.25f) {
+                    // With letterboxing the coarse grid can fall between every
+                    // line of the odds sheet. Check the play area at 4x density
+                    // on each axis. A single bright pixel cannot rescue a frame.
+                    float scale=Mathf.Min(tex.width/1600f,tex.height/900f);
+                    float range=light-dark;
+                    int distinct=0;
+                    for(int y=1;y<96;y+=2) for(int x=1;x<160;x+=2) {
+                        float level=tex.GetPixel((int)(tex.width*.5f+(x-80)*10f*scale),
+                            (int)(tex.height*.5f+(y-48)*(450f/48)*scale)).grayscale;
+                        if(level-dark>.25f) distinct++;
+                    }
+                    CheckThat(distinct>=8,"empty frame "+title+" range="+range+" contrasting="+distinct);
+                    Debug.Log("FESTIVAL_FRAME_DETAIL "+title+" range="+range+" contrasting="+distinct);
+                }
                 if(kind=="clip") File.WriteAllBytes(Path.Combine(folder,"frames",title+".jpg"),tex.EncodeToJPG(recordingTurns?91:97));
                 else {
                     string path=Path.Combine(folder,kind+"-"+title+".png");

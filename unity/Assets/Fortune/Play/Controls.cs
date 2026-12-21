@@ -219,7 +219,7 @@ namespace Sillyeok
             Button("keyHistory",pendingKeys.ToggleHistory?"기록   누를 때마다 열기·닫기":"기록   누르는 동안 열기",623,672,390,62,Aqua,23);
             Button("keyDiscard","취소",1037,672,167,62,Indigo,26);
             Button("keySave","저장",1224,672,205,62,Sun,27);
-            ui.Words(TurnControls?"카드를 누르면 그 동작, 빈 곳을 누르면 왼쪽 클릭에 정한 동작이야.     /     Esc  취소   ·   Enter  결정":
+            ui.Words(TurnControls?"카드는 표시된 동작, 경기장 바닥은 왼쪽 클릭에 정한 동작이야.     /     Esc  취소   ·   Enter  결정":
                 "공격은 두 키 중 하나만 누르면 돼.     /     Esc  취소     ·     방향키로 선택     ·     Enter  결정",153,750,1294,62,22,Slate);
             if(listening<0) return;
 
