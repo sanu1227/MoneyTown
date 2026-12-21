@@ -39,7 +39,7 @@ namespace Sillyeok
             int[] runs={43,6,24,43,6,1,21,37};
             int[] items={224,200,248,88,233,448};
             uint[] bosses={42262,39667,37591};
-            int[] ticks={16821,8032,15295,12215,1931,17997,5140,4208,792,943,2452};
+            int[] ticks={16821,8032,15295,12215,1931,17997,5140,4208,792,1041,2452};
             int start=Notes.Shifts,seen=0,frame=0;
             const int frames=28*MovieFps,step=MovieFps/Frame.Rate;
             BeginRecording(frames,out var melody,out var rhythm);

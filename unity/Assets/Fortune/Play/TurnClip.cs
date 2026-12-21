@@ -9,7 +9,7 @@ namespace Sillyeok
         bool recordingTurns;
 
         // One uncut ticket-booth fight at normal speed. This is a real seed
-        // with a gift, friendly fire and a black ticket on the fourth turn.
+        // with a gift, friendly fire and a fourth-turn black ticket at the brink.
         IEnumerator RecordTurns()
         {
             var end=new WaitForEndOfFrame();
@@ -18,14 +18,14 @@ namespace Sillyeok
             selected=2; shiftLevel=0; soloSpeed=0;
             recordingTurns=true;
             if(!coaching) ToggleCoach();
-            Practice(32);
+            Practice(34616);
             yield return end;
             float until=Clock+15;
             while(openingWins<0 && Clock<until) yield return end;
             CheckThat(openingWins>=0 && game.Turn!=null && game.Now==0,"turn film forecast");
             int[] cards={0,3,1,2};
             int hand=0,shots=0,inputs=0,crew=0,gifts=0,duets=0,misfires=0;
-            bool black=false;
+            bool black=false,started=false;
             int step=MovieFps/Frame.Rate;
             for(movieFrame=0;movieFrame<frames;movieFrame++) {
                 if(movieFrame%step==0) {
@@ -42,7 +42,12 @@ namespace Sillyeok
                         }
                     } else hand=0;
                     var prior=game.Latest;
-                    local.Tick();
+                    if(FirstPreview && game.Age>=Reading.Settled) {
+                        if(movieFrame/step+1==game.DrawTicks) {
+                            Confirm("skip");
+                            started=InFight;
+                        }
+                    } else local.Tick();
                     var h=game.Latest;
                     if(h!=null && h!=prior) {
                         shots++;
@@ -60,8 +65,8 @@ namespace Sillyeok
                 WriteBed(melody,rhythm);
             }
             movieFrame=-1;
-            CheckThat(inputs==4 && crew==15 && black && gifts>0 && duets>0 && misfires>0 &&
-                game.Team==12 && game.Enemy==0 && Replay && !coaching,"full match to last hit");
+            CheckThat(started && inputs==4 && crew==15 && black && gifts==2 && duets==3 && misfires==5 &&
+                game.Team==1 && game.Enemy==0 && Replay && !coaching,"full match to last hit");
             SaveMix();
             Debug.Log("FESTIVAL_TURNCLIP_OK frames="+frames+" hands="+inputs+" crew=4 black=1 shots="+shots+
                 " gifts="+gifts+" misfires="+misfires+" duets="+duets);

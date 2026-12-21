@@ -28,7 +28,9 @@ namespace Sillyeok
                 for(int i=0;i<3;i++) {
                     ClearOdds();
                     nightMode=i!=0;
-                    local=i==0?new PracticeRound(32,me,turns:true):
+                    // The quick opening changed. Keep the benchmark workload
+                    // at 17 contacts and a two-hit chain with a live deal.
+                    local=i==0?new PracticeRound(3,me,turns:true):
                         i==1?PracticeRound.RegularStreet(57,me,24,31):
                         PracticeRound.BossTrial(52,me,new NightRoutes(153).Next(),31,true,0,fullRules:true);
                     game=local.State;
