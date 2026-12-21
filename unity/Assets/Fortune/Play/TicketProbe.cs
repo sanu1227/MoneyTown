@@ -6,7 +6,17 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        int lessonFrame;
+        int lessonFrame,introSeats,readySeats;
+        UnityEngine.UI.Text pickPrompt,pastLabel,trayClock;
+
+        void CheckEntrySeats(TurnState t)
+        {
+            int locks=0;
+            for(int seat=0;seat<game.Count;seat++) if(t.Chosen(seat)) locks|=1<<seat;
+            CheckThat(pickPrompt && pickPrompt.text=="동작 하나 선택" &&
+                pickPrompt.cachedTextGenerator.fontSizeUsedForBestFit>=29 &&
+                !pastLabel && introSeats==(1<<game.Count)-1 && readySeats==locks,"first pick and ready seats");
+        }
         UnityEngine.UI.Text lessonText,replayCaption;
 
         IEnumerator CheckTurnLesson()
@@ -30,8 +40,21 @@ namespace Sillyeok
                 var t=game.Turn;
                 CheckThat(t.Picking && shownTipTurn==t.Id && coaching && turnTip==Mathf.Max(0,pass-1),
                     "one inline lesson "+pass+" / "+turnTip+" at "+t.Id);
+                if(pass==0) {
+                    CheckEntrySeats(t);
+                    for(int j=0;j<4*Frame.Rate && t.Ready<game.Count-1;j++) local.Tick();
+                    yield return end;
+                    CheckThat(t.Ready==game.Count-1 && !t.Chosen(me),"other seats first");
+                    CheckEntrySeats(t);
+                    int now=game.Now;
+                    showHands=false; yield return end;
+                    CheckThat(!pastLabel && introSeats==0 && game.Now==now && !t.Chosen(me),"explicit trait setting");
+                    showHands=true; yield return end;
+                }
                 if(pass==2) {
-                    CheckThat(receiptTip && !oddsTip && lessonFrame==me && lessonText &&
+                    CheckThat(!pickPrompt && introSeats==0 && pastLabel && pastLabel.text.Contains("지난 턴") &&
+                        pastLabel.cachedTextGenerator.fontSizeUsedForBestFit>=19 &&
+                        receiptTip && !oddsTip && lessonFrame==me && lessonText &&
                         t.Hits[me+1]==3 && t.Team[me+1]==2 && t.Foe[me+1]==0 &&
                         lessonText.text=="내 차례 합계   팀 +2" &&
                         lessonText.cachedTextGenerator.fontSizeUsedForBestFit>=19,"own result explanation");
@@ -48,7 +71,7 @@ namespace Sillyeok
                     CheckThat(!ComicOpen && game.Now==now && turnTip==1 && !t.Chosen(me),"return without picking");
                     showHands=false;
                     yield return end;
-                    CheckThat(!receiptTip && lessonFrame==-1,"respect hidden totals");
+                    CheckThat(!receiptTip && !pastLabel && lessonFrame==-1,"respect hidden totals");
                     showHands=true;
                     yield return end;
                     signals++;

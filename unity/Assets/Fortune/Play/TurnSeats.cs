@@ -48,17 +48,29 @@ namespace Sillyeok
                 ui.Words("나",x+17,866,26,26,16,Ink);
             }
             float left=x+94,width=step-113;
-            string tag=teach && !OnNight?"지난 턴":SeatRole(i,assist,beat,receipt);
+            // Before the first draw the only information shared by the crew
+            // is who has locked in. Their gestures are still secret.
+            bool first=TeachingTurn && showHands && !OnNight && t.Picking && t.Number==1 && !receipt;
+            string tag=SeatRole(i,assist,beat,receipt);
             string who=NameOf(i);
             float tagWidth=tag.Length==0?0:Mathf.Min(width*.51f,Mathf.Max(54,tag.Length*17+8));
             float nameWidth=width-tagWidth-5;
             if(who.Length*18>nameWidth) who=smallName[i];
-            ui.Words(who,left,807,nameWidth,34,22,hot?Ink:i==me?Sun:White,Left);
+            float row=first?834:807;
+            ui.Words(who,left,row,nameWidth,34,first?25:22,hot?Ink:i==me?Sun:White,Left);
             if(tagWidth>0) {
                 bool ready=t.Picking && t.Chosen(i);
                 int ink=hot?Indigo:ready?Ink:assist?Aqua:Slate;
-                if(ready) ui.Box(left+width-tagWidth,811,tagWidth,26,hot?Sun:Aqua,5);
-                ui.Words(tag,left+width-tagWidth,808,tagWidth,32,18,ink,ready?TextAnchor.MiddleCenter:Right);
+                if(ready) ui.Box(left+width-tagWidth,row+4,tagWidth,26,hot?Sun:Aqua,5);
+                ui.Words(tag,left+width-tagWidth,row+1,tagWidth,32,18,ink,ready?TextAnchor.MiddleCenter:Right);
+            }
+
+            if(first) {
+#if FESTIVAL_PROBE
+                introSeats|=1<<i;
+                if(tag=="확정") readySeats|=1<<i;
+#endif
+                return;
             }
 
             var card=OnNight && !t.Picking && readout.Position>=0 && receipt?LastCard(i,beat):null;

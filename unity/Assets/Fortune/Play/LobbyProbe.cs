@@ -48,6 +48,18 @@ namespace Sillyeok
             bool prior=automatic;
             automatic=false;
             var end=new WaitForEndOfFrame();
+            if(!OnNight && game.Turn.Number==1) {
+                bool wasCoaching=coaching,wasShowing=showHands;
+                coaching=showHands=true;
+                yield return end;
+                CheckEntrySeats(game.Turn);
+                CheckStripLabel(trayClock,ChoiceClock(game.Turn,me,out bool live));
+                CheckThat(live,"local turn clock");
+                Shot("first-pick");
+                Debug.Log("FESTIVAL_FIRST_PICK_OK people="+game.Count+" ready="+game.Turn.Ready);
+                coaching=wasCoaching;
+                showHands=wasShowing;
+            }
             Select("turnGuide"); yield return end;
             CheckThat(turnGuide && guidePage==GuidePage.Summary && game.Picking,"live odds overview");
             CheckStripLabel(summaryClock,ChoiceClock(game.Turn,me,out bool due));
@@ -55,6 +67,28 @@ namespace Sillyeok
             Shot("summary-live");
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && game.Picking && !game.Turn.Chosen(me),"reading does not choose");
+            // Leave the other tickets open until each client has drawn the
+            // host's check mark. The host alone should see their chosen card.
+            if(!OnNight && !internet && room.Pace==2 && Arg("full")!="yes") {
+                bool wasCoaching=coaching,wasShowing=showHands;
+                coaching=showHands=true;
+                if(me==0) CheckThat(StampTurn(8),"host locks one ticket");
+                float limit=Clock+4;
+                do {
+                    yield return end;
+                    CheckThat(game.Picking && Clock<limit,"host stamp reached crew");
+                } while(!game.Turn.Chosen(0));
+                var turn=game.Turn;
+                bool mine=me==0;
+                CheckThat((readySeats&1)!=0 && turn.Chosen(me)==mine &&
+                    options.FindAll(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0).Count==(mine?0:4),
+                    "host locks only the host controls");
+                CheckStripLabel(trayClock,mine?"동료 대기   "+turn.Seconds+"초":ChoiceClock(turn,me,out _));
+                Shot("first-lock");
+                Debug.Log("FESTIVAL_FIRST_LOCK_OK mine="+mine+" people="+game.Count);
+                coaching=wasCoaching;
+                showHands=wasShowing;
+            }
             automatic=prior;
             Debug.Log("FESTIVAL_LIVE_SHEET_OK night="+OnNight);
         }

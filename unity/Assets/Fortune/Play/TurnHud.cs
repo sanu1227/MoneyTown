@@ -261,8 +261,24 @@ namespace Sillyeok
             ui.Box(0,797,1600,4,Milk);
             NightBar(13,812,338,42,false,beat);
             ui.Words("합동기",26,855,82,38,19,Aqua,Left);
+            bool totals=t.Picking && t.Number>1 && !reviewing && showHands && !revealHands;
+            // An interrupted turn can mix receipts and equipment. Label only
+            // a complete row so a hand is never presented as a past result.
+            for(int i=0;totals && i<s.Count;i++) totals=readout.Hits(i)>0;
+#if FESTIVAL_PROBE
+            pastLabel=null;
+            introSeats=readySeats=0;
+#endif
+            if(totals) {
+                ui.Box(243,853,107,40,Indigo,6);
+                ui.Words("지난 턴 ›",246,853,99,40,21,Milk);
+#if FESTIVAL_PROBE
+                pastLabel=ui.LastDropText;
+#endif
+            }
+            else ui.Words(beat.Charge+" / "+s.Capacity,248,853,94,40,21,beat.Charge==s.Capacity?Sun:Slate);
             for(int i=0;i<s.Capacity;i++) {
-                float step=232f/s.Capacity;
+                float step=132f/s.Capacity;
                 ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
             }
             hoveredHand=-1;
@@ -336,18 +352,28 @@ namespace Sillyeok
             bool arrows=!reviewing && !wait && Browsing(t);
             ui.Box(0,590,1600,142,Ink,0,.96f);
             ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
-            ui.Box(0,594,318,138,Indigo,18);
+            bool first=turnTip==0 && CanPoint(t) && t.Gilded==0;
+            ui.Box(0,594,318,138,first?Sun:Indigo,18);
             bool teaching=TeachingTurn && !wait;
             string task=wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":arrows?"Enter로 확정":"동작 하나 선택";
             ui.Words(network || wait?"준비  "+t.Ready+" / "+game.Count+"명":teaching?"클릭 또는 표시된 키":automatic?"자동 선택 중":"내 차례 준비",
-                30,598,263,35,21,Aqua,Left);
-            ui.Words(task,29,628,266,49,32,White,Left);
+                30,598,263,35,21,first?Ink:Aqua,Left);
+            ui.Words(task,29,628,266,49,32,first?Ink:White,Left);
+#if FESTIVAL_PROBE
+            pickPrompt=first?ui.LastDropText:null;
+#endif
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
-                ui.Box(32,678,241,7,Ink,2);
-                ui.Box(32,678,241*left,7,t.Seconds<=3?Coral:Aqua,2);
-                ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,686,267,41,20,Milk);
-            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음",30,678,265,42,19,Slate,Left);
+                ui.Box(32,678,241,7,first?Milk:Ink,2);
+                string remaining=mine==0?ChoiceClock(t,me,out _):"동료 대기   "+t.Seconds+"초";
+                bool urgent=t.Seconds<=3 && mine==0;
+                int timer=first?(urgent?0x911835:Ink):urgent?Coral:Aqua;
+                ui.Box(32,678,241*left,7,timer,2);
+                ui.Words(remaining,27,686,267,41,22,timer);
+#if FESTIVAL_PROBE
+                trayClock=ui.LastDropText;
+#endif
+            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음",30,678,265,42,19,first?Ink:Slate,Left);
 
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
