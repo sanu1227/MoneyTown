@@ -9,7 +9,7 @@ namespace Sillyeok
     {
         const TextAnchor Left=TextAnchor.MiddleLeft, Right=TextAnchor.MiddleRight;
         const int Berry=0xc12550, DeepSea=0x095664, StampBlue=0x2943b1;
-        static readonly int[] Tints={0xff6756,0x7de6fc,0xffbb56,0xfc6095,0xf65c4b,0xc197ff,0xffe457,0x9cebc2,
+        internal static readonly int[] Tints={0xff6756,0x7de6fc,0xffbb56,0xfc6095,0xf65c4b,0xc197ff,0xffe457,0x9cebc2,
             0x74e9ab,0xfc94d4,0xffd739,0x65dcf0,0x90edff,0xff716d,0xeaa3ff,0xffad4a};
         static readonly string[] StationNames={"정문","물가","직원 구역","소등 점검","공연","퇴근길"};
         static string No(int number) => number.ToString("00");

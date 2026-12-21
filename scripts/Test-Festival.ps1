@@ -959,6 +959,11 @@ try {
         if(!$fragments -or !$toys) {throw 'Missing single and multi-target defeat effects'}
         Write-Output $fragments.Line
         Write-Output $toys.Line
+        $parts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PARTS_OK families=16 kinds=6 .* mixed=[1-9]\d* healed=[1-9]\d* draws=[1-9]'
+        $partArt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PART_MESH variants=336 frames=3024 peak='
+        if(!$parts -or !$partArt) {throw 'Missing equipment trails or combination effects'}
+        Write-Output $partArt.Line
+        Write-Output $parts.Line
         Write-Output $material.Line
         Write-Output $art.Line
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGNATURES_OK unique=120 named=1\d\d launches=\d+ contacts=\d+ scenes=9 linked=[1-9]\d*$'
@@ -1152,6 +1157,9 @@ try {
     }
     if ($Mode -eq 'Sight') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-sight','yes')) 'night' 210
+        $heals=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HEAL_SIGNS samples=[1-9]\d* .* overlaps=0$'
+        if(!$heals) {throw 'Missing healing cross visibility'}
+        Write-Output $heals.Line
         $amounts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ARENA_AMOUNTS games=10 .* crew=0 foe=0 faces=0 above=0 far=0 .* leaps=0 '
         if(!$amounts) {throw 'Check damage labels and reaction clearance during boss and quick fights'}
         Write-Output $amounts.Line

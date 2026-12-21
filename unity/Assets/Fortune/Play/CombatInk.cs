@@ -84,7 +84,11 @@ namespace Sillyeok
             } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
                 h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) {
                 if(OnNight && h.From<0) RivalFlight(beat,NightMaterial(beat),from,point);
-                else SendStrike(beat,style,from,point,push);
+                else {
+                    int code=PartSource(h);
+                    if(code>=0) PartFlight(beat,code,from,point);
+                    else SendStrike(beat,style,from,point,push);
+                }
             }
             if(OnNight) NightProjectile(beat,from,point);
         }
@@ -231,16 +235,34 @@ namespace Sillyeok
             if(front) {
                 if(heal) {
                     var recipient=Body(h.To);
-                    size=h.To<0 && !Street?.77f:.62f;
-                    point=recipient.Chest+Vector2.down*(recipient.Size*.15f);
+                    // Screen y grows downwards. Keep the cross beside the
+                    // waist even for a tiny unit, below the reaction pose.
+                    size=Mathf.Min(h.To<0 && !Street?.77f:.62f,recipient.Size*.15f/42);
+                    float side=recipient.Ground.x<800?1:-1;
+                    point=recipient.Chest+new Vector2(side*.24f,.13f)*recipient.Size;
                 } else if(Street || h.To>=0) size=Mathf.Min(size*.83f,.74f);
                 if(h.Partner>=0) size*=.65f;
-            } else if(!heal && beat.Heavy) size*=1.04f;
+            } else {
+                int code=PartSource(h);
+                if(code>=0) {
+                    style=PartImpact.First+code;
+                    size=Mathf.Clamp(size,.82f,PartImpact.Special(code)?1.12f:.96f);
+#if FESTIVAL_PROBE
+                    shownPart=code;
+#endif
+                } else if(!heal && beat.Heavy) size*=1.04f;
+            }
             if(simple) {
                 size*=feedback==0?.55f:.79f;
                 if(feedback==0) life=0;
             }
             if(push.sqrMagnitude<.01f) push=Vector2.right;
+#if FESTIVAL_PROBE
+            if(front && heal) {
+                float radius=42*size*(1-life*life);
+                healSymbol=new Rect(point.x-radius,point.y-radius,radius*2,radius*2);
+            }
+#endif
             ui.Contact(style,point,push,size,life,fade,front);
         }
 
@@ -366,11 +388,12 @@ namespace Sillyeok
                 if(h.Delta>0 && h.Partner>=0)
                     ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);
                 float half=compact?57:77;
-                if(boss && beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
-                    // A dark strip keeps yellow damage distinct from flying
-                    // tokens. Fit it inside the space reserved for the number.
+                bool part=PartSource(h)>=0;
+                if(part || boss && beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
+                    // Keep signed values readable against the moving parts and
+                    // flying tokens. Reuse the space reserved for the number.
                     float width=Mathf.Min(compact?110:132,size*(.57f*text.Length+.64f));
-                    float opacity=fade*Smooth((beat.FloorAge+1.5f)/1.5f)*.92f;
+                    float opacity=fade*(part?.87f:Smooth((beat.FloorAge+1.5f)/1.5f)*.92f);
                     ui.Box(x-width*.5f,y-.545f*size,width,1.09f*size,Ink,9,opacity,angle);
                 }
                 ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?0xff99bd:0xafff55,

@@ -237,7 +237,7 @@ namespace Sillyeok
                 p.x=f.Ground.x+side*(f.Size*.44f+size*.46f);
                 p.y=f.Chest.y-39*Hop(t);
             }
-            int family=code<C.FormBase?code/14:code<C.SuitBase?(code-C.FormBase)/2:(code-C.SuitBase)/2;
+            int family=PartImpact.Family(code);
             int art=code<C.SuitBase?code:family*14+10;
             if(beat.Heavy || h.Source>0) {
                 ui.Oval(p.x,p.y,size*1.1f,size*1.1f,Ink,0,fade*.91f);

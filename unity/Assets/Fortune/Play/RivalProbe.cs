@@ -228,6 +228,7 @@ namespace Sillyeok
                 if(run%3==1) yield return end;
             }
             yield return CheckToyBreaks();
+            yield return CheckPartEffects();
             feedback=prefs;
             cueCounts=null;
             CheckThat(checkedMaterials==all,"material coverage "+checkedMaterials);

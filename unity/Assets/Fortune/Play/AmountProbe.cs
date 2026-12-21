@@ -8,13 +8,14 @@ namespace Sillyeok
     {
         // Run genuine solo rounds with the draw frozen at each sampled
         // instant. Measure the same number box used by names and subtitles.
+        Rect healSymbol;
         IEnumerator CheckArenaNumbers()
         {
             var end=new WaitForEndOfFrame();
             int windows=0,contacts=0,replayed=0,live=0,boss=0,neutral=0;
             int friends=0,opponents=0,faces=0,top=0,far=0,leaps=0;
             float longest=0,widest=0;
-            int screens=0;
+            int screens=0,healed=0,masked=0,oldMasked=0;
             PracticeRate=0; local=null; network=false; showHands=true;
             for(int run=0;run<10;run++) {
                 uint seed=(uint)(run==0?32:run==1?1:run*471+201);
@@ -36,6 +37,7 @@ namespace Sillyeok
                     if(!beat.Landed || beat.Age>12) continue;
                     if(!Replay && (shown>=70 || beat.Age!=0 && beat.Age!=1 && beat.Age!=4 && beat.Age!=7)) continue;
                     if(!Replay) shown++;
+                    healSymbol=default;
                     yield return end;
                     if(numberRect.width<=0) continue;
                     var h=beat.Hit;
@@ -60,6 +62,10 @@ namespace Sillyeok
                     if(delta.magnitude>235) far++;
                     longest=Mathf.Max(longest,delta.magnitude);
                     bool obscured=false;
+                    if(healSymbol.width>0) {
+                        CheckThat(h.Delta>0,"cross without healing");
+                        healed++;
+                    }
                     for(int i=0;i<game.Count;i++) {
                         if(numberRect.Overlaps(GaugeBody(i))) { friends++; obscured=true; }
                         var f=cast[i];
@@ -67,6 +73,10 @@ namespace Sillyeok
                         float r=f.Size*.205f;
                         var head=new Rect(face.x-r,face.y-r,2*r,2*r);
                         if(head.Overlaps(numberRect)) faces++;
+                        if(healSymbol.width>0) {
+                            if(head.Overlaps(healSymbol)) masked++;
+                            if(head.Contains(recipient.Chest+Vector2.down*(recipient.Size*.15f))) oldMasked++;
+                        }
                         if(head.yMin+arenaMotion.y<156 && head.xMax>355 && head.xMin<1170) top++;
                     }
                     if(numberRect.Overlaps(GaugeBody(BossSlot))) { opponents++; obscured=true; }
@@ -77,6 +87,8 @@ namespace Sillyeok
                 }
                 CheckThat(guard>0,"end practice "+run);
             }
+            Debug.Log("FESTIVAL_HEAL_SIGNS samples="+healed+" formerCenters="+oldMasked+" overlaps="+masked);
+            CheckThat(healed>50 && masked==0,"keep healing cross off faces");
             Debug.Log("FESTIVAL_ARENA_AMOUNTS games=10 frames="+windows+" contacts="+contacts+" recaps="+replayed+
                 " live="+live+" bosses="+boss+" neutral="+neutral+" crew="+friends+" foe="+opponents+
                 " faces="+faces+" above="+top+" far="+far+" longest="+longest+" leaps="+leaps+" widest="+widest);
