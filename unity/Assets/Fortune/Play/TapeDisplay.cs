@@ -36,7 +36,7 @@ namespace Sillyeok
 
         // Rows always use the real 16-face table. Reversed is relative to the
         // attachment, not to the target or the final health change.
-        void TapePanel(NightKit k,int slot)
+        int TapePanel(NightKit k,int slot)
         {
             int mark=T.Entry(k,Trip.Leg);
             bool used=mark!=0;
@@ -61,6 +61,7 @@ namespace Sillyeok
             }
             ui.Words(T.Powers[part],1015,763,489,34,19,Ink,Left);
             ui.Words(used?"다음 구간에서 다시 감아. 변형이 생기면 졸업!":"구역마다 보통 표에서 처음 쓴 스킬에 한 번",1015,797,489,34,19,Berry,Left);
+            return slot;
         }
     }
 }

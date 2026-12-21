@@ -115,7 +115,9 @@ namespace Sillyeok
             return k.FiredSlot(slot)?"이번 원정에서 발동":"아직 발동 전";
         }
 
-        void InspectPart(NightKit k)
+        // Return exactly the ingredients of the visible combination. A second
+        // skill can switch between different panels without changing slots.
+        int InspectPart(NightKit k)
         {
             int slot=nightSlot,code=k.Items[slot];
             Paper(973,288,579,561,Milk);
@@ -138,38 +140,63 @@ namespace Sillyeok
             Dashes(1011,593,496,Ink);
             int f=k.Form,gear=k.Suit;
             bool outfit=slot>=7 && slot<=9;
-            if(Trip.Ribbons && (slot==10 || slot==11)) RibbonDetails(k);
-            else if(Trip.Recipes && slot==3 && code<0) MenuCandidates(k);
-            else if(Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0) MenuDetails(k);
-            else if(Trip.Transfers && slot==3 && NightTransfer.Paired(k) && !SkillFirst(k)) TransferDetails(k);
-            else if(HasHabits && slot>=4 && slot<=6) TraitLink(k,slot-4);
-            else if(f<0 && HasTape && slot<=3 && code>=0) {
-                TapePanel(k,slot);
-            } else if(outfit && gear>=0) {
+            if(Trip.Ribbons && (slot==10 || slot==11)) {
+                RibbonDetails(k);
+                return (1<<10)|(1<<11);
+            }
+            if(Trip.Recipes && slot==3 && code<0) {
+                MenuCandidates(k);
+                return 0;
+            }
+            if(Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0) {
+                MenuDetails(k);
+                return (1<<2)|(1<<3);
+            }
+            if(Trip.Transfers && slot==3 && NightTransfer.Paired(k) && !SkillFirst(k)) {
+                TransferDetails(k);
+                return (1<<1)|(1<<2)|(1<<3);
+            }
+            if(HasHabits && slot>=4 && slot<=6) {
+                TraitLink(k,slot-4);
+                return code>=0 && k.Habit.Known && Present>=k.Habit.FirstAt+HitBeat.Flight?
+                    (1<<4)|(1<<5)|(1<<6):0;
+            }
+            if(f<0 && HasTape && slot<=3 && code>=0) {
+                int skill=TapePanel(k,slot);
+                return (1<<1)|(1<<skill);
+            }
+            if(outfit && gear>=0) {
                 string next=Trip.Rescues && k.Pieces==3?"수습반":Trip.Bonuses && NightBonus.Id(k)>=0?"사은품":null;
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,next!=null?306:492,46,24,Berry,Left);
                 if(next!=null) Button("nightClothes","F8   "+next,1327,604,172,53,Sun,21);
                 ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
                 string mark=k.Pieces==3?"3개":k.Items[9]<0?"3개 모으면":"3개 미완성";
                 ui.Words(mark+"    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:0x535473,Left);
+                int parts=0;
+                for(int i=7;i<=9;i++) if(k.Items[i]>=0 && k.Items[i]/C.PerFamily==gear) parts|=1<<i;
+                return parts;
             } else if(outfit && HasMix) {
                 int mix=NightMix.Code(k);
                 ui.Words(mix<0?"겹치면 세트, 다르면 짝짝이":NightMix.Label(mix)+"   /   "+NightMix.Soles[NightMix.Shoe(mix)],1016,604,488,48,24,Berry,Left);
                 ui.Words(mix<0?"머리·작업복·신발의 계열이 전부 다르면\n장비 세 개가 모여 추가타를 만들어.":NightMix.Detail(mix),
                     1016,656,488,74,21,Ink,Left);
                 Button("nightClothes",drinkPanel?"장비 조합 보기":"F8   장비 조합 보기",1016,750,482,61,Sun,23);
+                return mix<0?0:(1<<7)|(1<<8)|(1<<9);
             } else if(outfit) {
                 ui.Words("세트 효과",1016,611,488,47,25,Berry,Left);
                 ui.Words(code<0?"같은 계열의 방어구가 두 개면 세트 효과가 붙어. 세 개면 효과가 하나 더 생겨.":
                     "2개    "+C.Two[code/14]+"\n3개    "+C.Three[code/14],1014,661,485,131,20,Indigo,Left);
             } else {
-                if(f>=0) FormDetails(k);
-                else {
+                if(f>=0) {
+                    FormDetails(k);
+                    return (1<<1)|(1<<k.FormSlot);
+                } else {
                     ui.Words("변형   /   아직 맞는 스킬이 없어",1017,610,493,53,24,Berry,Left);
                     ui.Words("궁합이 맞으면 전투마다 첫 발동이 변형돼.\n"+Pairing(k.Weapon,0)+"\n"+Pairing(k.Weapon,1),
                         1017,668,488,131,21,Indigo,Left);
                 }
             }
+            return 0;
         }
 
         // A visit is recorded on entry. It has no result until the last

@@ -41,6 +41,24 @@ namespace Sillyeok
         int shownForms,shownMenus;
         UnityEngine.UI.Text gearDescription;
 
+        int gearLinks;
+        UnityEngine.UI.Text gearLinkedNames;
+
+        void CheckGearLinks(params int[] slots)
+        {
+            int expected=0;
+            string names=null;
+            foreach(int slot in slots) {
+                CheckThat(Trip.Kits[nightSeat].Items[slot]>=0,"empty ingredient "+slot);
+                expected|=1<<slot;
+                names=names==null?C.SlotName[slot]:names+" + "+C.SlotName[slot];
+            }
+            CheckThat(gearLinks==expected,"gear links "+gearLinks+" expected "+expected+" at "+nightSlot);
+            CheckThat(expected==0?gearLinkedNames==null:gearLinkedNames && gearLinkedNames.text==names &&
+                gearLinkedNames.cachedTextGenerator.fontSizeUsedForBestFit>=18 &&
+                gearLinkedNames.cachedTextGenerator.lineCount==1,"gear link names "+names);
+        }
+
         void CheckGearGrid(NightKit kit)
         {
             int mask=kit.Cards(Trip.Boss),seen=0;
@@ -85,19 +103,86 @@ namespace Sillyeok
                 Select("nightSlot3"); yield return end;
                 CheckGearGrid(kit);
                 CheckThat(gearDescription && gearDescription.text==C.FormEffect[kit.Form] && SkillFirst(kit),"shown skill comes first");
+                CheckGearLinks(1,3);
                 Shot("gear-both");
                 Select("nightTram"); yield return end;
                 CheckThat(!SkillFirst(kit) && Trip.CanTransfer(who),"still shows transfer odds");
+                CheckGearLinks(1,2,3);
                 Shot("gear-transfer");
                 gearDescription=null;
                 Select("nightTram"); yield return end;
                 CheckThat(SkillFirst(kit) && gearDescription && gearDescription.text==C.FormEffect[kit.Form],"back to skill");
+                CheckGearLinks(1,3);
+                Select("nightSlot0"); yield return end;
+                CheckGearLinks(1,3);
+                Select("nightSlot11"); yield return end;
+                CheckGearLinks();
                 Select("nightClose"); yield return end;
                 CheckThat(game.Now==at && game.Turn.Ready==0 && !ReadingNight,"transfer odds never pick");
                 Debug.Log("FESTIVAL_LINKED_SKILL_OK seed="+seed+" seat="+who+" tier="+kit.Form);
                 yield break;
             }
             CheckThat(false,"no linked skill sample");
+        }
+
+        IEnumerator CheckGearOutfits()
+        {
+            var end=new WaitForEndOfFrame();
+            trialZone=24;
+            bossTrial=false;
+            bool pair=false,three=false,mixed=false,tape=false,traits=false;
+            for(uint seed=1926;seed<2006;seed++) {
+                Practice(seed); displayAt=Clock+135;
+                yield return end;
+                Select("skip"); yield return end;
+                int now=game.Now;
+                for(int seat=0;seat<game.Count;seat++) {
+                    var k=Trip.Kits[seat];
+                    bool ends=k.Pieces==2 && k.Items[8]/C.PerFamily!=k.Suit;
+                    bool suit=k.Pieces==3;
+                    bool mix=NightMix.Code(k)>=0;
+                    bool outfit=(!pair && ends) || (!three && suit) || (!mixed && mix);
+                    bool fix=!tape && k.Form<0;
+                    bool habit=!traits && k.Habit.Known && k.Items[6]>=0;
+                    if(!outfit && !fix && !habit) continue;
+                    Select("nightSeat"+seat); yield return end;
+                    if(outfit) {
+                        Select("nightSlot7"); yield return end;
+                        CheckGearGrid(k);
+                        if(ends) {
+                            CheckGearLinks(7,9);
+                            Shot("gear-ends");
+                            Select("nightSlot8"); yield return end;
+                            CheckGearLinks(7,9);
+                            Shot("gear-other");
+                            pair=true;
+                        } else {
+                            CheckGearLinks(7,8,9);
+                            Shot(suit?"gear-three":"gear-mixed");
+                            three|=suit; mixed|=mix;
+                        }
+                    }
+                    if(fix) {
+                        Select("nightSlot2"); yield return end;
+                        CheckGearLinks(1,2);
+                        Shot("gear-tape");
+                        tape=true;
+                    }
+                    if(habit) {
+                        Select("nightSlot5"); yield return end;
+                        CheckGearLinks(4,5,6);
+                        Shot("gear-traits");
+                        traits=true;
+                    }
+                    Select("nightClose"); yield return end;
+                    CheckThat(game.Now==now && game.Turn.Ready==0 && !ReadingNight,"gear inspection changed play");
+                    if(pair && three && mixed && tape && traits) {
+                        Debug.Log("FESTIVAL_GEAR_LINKS_OK pair=1 three=1 mixed=1 tape=1 traits=1");
+                        yield break;
+                    }
+                }
+            }
+            CheckThat(false,"gear coverage "+pair+"/"+three+"/"+mixed+"/"+tape+"/"+traits);
         }
 
         IEnumerator CheckHands()
@@ -199,6 +284,7 @@ namespace Sillyeok
                                 Select("nightSlot"+k.FormSlot); yield return end;
                                 CheckThat(gearDescription && gearDescription.text==C.FormEffect[k.Form],"form detail");
                                 CheckGearGrid(k);
+                                CheckGearLinks(1,k.FormSlot);
                                 Shot("gear-form");
                                 Select("nightClose"); yield return end;
                                 CheckThat(game.Now==now && !ReadingNight,"form never picks");
@@ -214,6 +300,7 @@ namespace Sillyeok
                                 Select("nightSlot3"); yield return end;
                                 CheckThat(nightSeat==seat && nightSlot==3 && ReadingNight,"menu selected");
                                 CheckGearGrid(k);
+                                CheckGearLinks(2,3);
                                 Shot("palm-menu");
                                 Select("nightClose"); yield return end;
                                 menuViews++;
@@ -227,6 +314,7 @@ namespace Sillyeok
                             CheckThat(!PreviewHandOpen && nightSeat==1 && ReadingNight,"seat click opens same employee");
                             Select("nightSlot3"); yield return end;
                             CheckThat(nightSlot==3 && Trip.Kits[1].Items[3]<0,"potential pair");
+                            CheckGearLinks();
                             Shot("palm-candidates");
                             Select("nightClose"); yield return end;
                             two=true;
@@ -274,6 +362,7 @@ namespace Sillyeok
                 CheckThat(Trip.Valid(game) && !PreviewHandOpen,"close on end");
             }
             yield return CheckLinkedSkill();
+            yield return CheckGearOutfits();
             CheckThat(grid==30,"gear hands "+grid);
             Debug.Log("FESTIVAL_GEAR_GRID_OK slots=12 hands=3 opener=1");
             CheckThat(menuViews>0 && shownMenus>0 && shownForms>0,"draw and inventory agree");

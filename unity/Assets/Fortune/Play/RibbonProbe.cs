@@ -35,8 +35,10 @@ namespace Sillyeok
                     Select("nightSeat"+who); yield return end;
                     Select("nightSlot11"); yield return end;
                     CheckThat(nightSeat==who && nightSlot==11 && !Trip.Tie(who).Seen,"unopened detail");
+                    CheckGearLinks(10,11);
                     Shot("ribbon-card"+item);
                     Select("nightSlot10"); yield return end;
+                    CheckGearLinks(10,11);
                     Shot("ribbon-ult"+item);
                     Select("nightClose"); yield return end;
                 }
@@ -73,6 +75,7 @@ namespace Sillyeok
                         Select("nightSeat"+who); yield return end;
                         Select("nightSlot11"); yield return end;
                         CheckThat(nightSheet && nightSeat==who && nightSlot==11 && Trip.Tie(who).Seen,"ribbon receipt "+item);
+                        CheckGearLinks(10,11);
                         Shot("ribbon-used"+item);
                         Select("nightClose"); yield return end;
                     }

@@ -69,10 +69,13 @@ namespace Sillyeok
 #endif
         }
 
+        static Vector2 GearCorner(int pos) => new Vector2(47+pos%3*304,292+pos/3*122);
+
         void GearCell(NightKit k,int pos,int mask)
         {
             int i=GearOrder[pos],code=k.Items[i];
-            float x=47+pos%3*304,y=292+pos/3*122;
+            var corner=GearCorner(pos);
+            float x=corner.x,y=corner.y;
             bool chosen=nightSlot==i,hot=Area("nightSlot"+i,x,y,293,112);
             bool empty=code<0,active=chosen || hot;
             bool next=(mask&(1<<i))!=0;
@@ -124,6 +127,44 @@ namespace Sillyeok
 #endif
         }
 
+        // Match the ingredient cards to the divider in the open detail.
+        // Keep the draw odds, check mark and item name visible.
+        void GearLink(float x,float y)
+        {
+            ui.Oval(x-9,y+2,17,17,Sun,4);
+            ui.Oval(x+9,y-2,17,17,Sun,4);
+            ui.Line(new Vector2(x-8,y+2),new Vector2(x+8,y-2),4,Sun);
+        }
+
+        void GearIngredients(NightKit k,int parts)
+        {
+#if FESTIVAL_PROBE
+            gearLinks=0; gearLinkedNames=null;
+#endif
+            if(parts==0) return;
+            for(int i=0;i<C.Slots;i++) if(k.Items[i]<0) parts&=~(1<<i);
+            int count=C.Bits(parts);
+            if(count<2) return;
+
+            string names=null;
+            for(int pos=0;pos<GearOrder.Length;pos++) {
+                int slot=GearOrder[pos];
+                if((parts&(1<<slot))==0) continue;
+                names=names==null?C.SlotName[slot]:names+" + "+C.SlotName[slot];
+                var pin=GearCorner(pos)+new Vector2(69,7);
+                ui.Box(pin.x-25,pin.y-14,50,28,Ink,4);
+                GearLink(pin.x,pin.y);
+            }
+
+            float w=count==2?232:316, left=1259-w/2;
+            ui.Box(left,574,w,29,Ink,5);
+            GearLink(left+30,589);
+            ui.Words(names,left+51,571,w-62,36,20,Milk);
+#if FESTIVAL_PROBE
+            gearLinks=parts; gearLinkedNames=ui.LastDropText;
+#endif
+        }
+
         void InspectGear()
         {
             InspectSeats();
@@ -152,7 +193,7 @@ namespace Sillyeok
             }
             GearTick(761,817);
             ui.Words("발동한 장비",790,789,143,57,20,Milk,Left);
-            InspectPart(k);
+            GearIngredients(k,InspectPart(k));
         }
     }
 }
