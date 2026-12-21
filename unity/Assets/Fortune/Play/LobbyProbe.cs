@@ -11,7 +11,7 @@ namespace Sillyeok
         // snapshots are drained before the next draw. Ignore old reports
         // after a rejoin and the deliberate slow replay of the final chain.
         int strikeAt=-1,strikeNumber=-1,roomDamage,fastDamage,noWindup,noStop,fastNoStop,staleDamage,rawSkip,restored;
-        int alreadyLanded,keptFlight;
+        int alreadyLanded,keptFlight,splitLaunch;
         // Compare the old extrapolation and the new one at receipt of
         // the same packet. A discarded or late report is not a recovery.
         void CheckRoomFlight(Frame next,float shown)
@@ -62,7 +62,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_ROOM_IMPACTS count="+roomDamage+" accelerated="+fastDamage+
                 " noLead="+noWindup+" noStop="+noStop+" fastNoStop="+fastNoStop+
                 " stale="+staleDamage+" maxFirstAge="+latestContact+" raw="+rawSkip+" fixed="+restored+
-                " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight);
+                " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch);
         }
 
         IEnumerator SetRoomPace()

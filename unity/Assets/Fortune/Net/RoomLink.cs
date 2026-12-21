@@ -9,24 +9,84 @@ namespace Sillyeok
     {
         bool Closed { get; }
         string Failure { get; }
-        string Take();
+        string Take(Func<string,string,bool> showEarlier=null);
         Task Command(string op,int value=0,int run=0,int screen=0);
         Task Leave();
     }
 
-    // Socket I/O runs off the game thread. The main thread only reads the latest complete snapshot.
+    // A launch and the first damage can both arrive between two draws.
+    // Keep only the two newest messages. The game thread may show a matching
+    // launch first, for one draw, without making the socket wait for decoding.
+    internal sealed class ReportInbox
+    {
+        readonly object gate=new object();
+        string latest,previous,held;
+        int latestAt,previousAt;
+
+        // Both reports must describe the same new hit. Never leave an older
+        // health bar on screen across a turn boundary, a return or a rematch.
+        internal static bool FlightPair(Report live,Report first,Report last,float shown,float flight)
+        {
+            if(live==null || first==null || last==null || !live.Playing || !first.Playing || !last.Playing ||
+                first.Code!=live.Code || last.Code!=live.Code || first.Self!=live.Self || last.Self!=live.Self ||
+                first.Ticket!=live.Ticket || last.Ticket!=live.Ticket || first.Run!=live.Run || last.Run!=live.Run ||
+                first.Protocol!=Wire.Protocol || last.Protocol!=Wire.Protocol) return false;
+            var before=live.State;
+            var a=first.State;
+            var b=last.State;
+            if(before?.Phase!=Phase.Fight || a?.Phase!=Phase.Fight || b?.Phase!=Phase.Fight ||
+                before.Turn==null || a.Turn==null || b.Turn==null || a.Turn.Id!=before.Turn.Id || b.Turn.Id!=a.Turn.Id ||
+                before.RoundKey!=a.RoundKey || a.RoundKey!=b.RoundKey || before.Picking || a.Picking || b.Picking ||
+                a.Now<before.Now || b.Now<=a.Now) return false;
+            var launch=a.Latest;
+            var hit=b.Latest;
+            return launch!=null && hit!=null && hit.Delta<0 && hit.Cause!=Technique.Overtime &&
+                before.Latest?.At!=hit.At && launch.At==hit.At && launch.Root==hit.Root && launch.Order==hit.Order &&
+                launch.From==hit.From && launch.To==hit.To && launch.Delta==hit.Delta && launch.Cause==hit.Cause &&
+                a.Now>=hit.At && a.Now<hit.At+flight && shown<hit.At+flight &&
+                b.Now>=hit.At+flight && b.Now<=hit.At+flight+3;
+        }
+
+        internal void Put(string raw,int at)
+        {
+            lock(gate) {
+                previous=latest; previousAt=latestAt;
+                latest=raw; latestAt=at;
+            }
+        }
+
+        // Single consumer. A newer report always supersedes the held result.
+        internal string Take(Func<string,string,bool> showEarlier,int now)
+        {
+            string first,last;
+            lock(gate) {
+                first=unchecked((uint)(now-previousAt))<=65?previous:null;
+                last=latest;
+                previous=latest=null;
+            }
+            last=last??held;
+            held=null;
+            if(first!=null && showEarlier!=null && showEarlier(first,last)) {
+                held=last;
+                return first;
+            }
+            return last;
+        }
+    }
+
+    // Socket I/O stays off the game thread.
     public sealed class RoomLink : IRoomLink
     {
         readonly ClientWebSocket channel=new ClientWebSocket();
         readonly CancellationTokenSource stop=new CancellationTokenSource();
         readonly SemaphoreSlim serial=new SemaphoreSlim(1,1);
-        string inbox;
+        readonly ReportInbox inbox=new ReportInbox();
         volatile bool closed;
         volatile bool leaving;
         volatile string failure;
         public bool Closed { get { return closed; } }
         public string Failure { get { return failure; } }
-        public string Take() { return Interlocked.Exchange(ref inbox,null); }
+        public string Take(Func<string,string,bool> showEarlier=null) => inbox.Take(showEarlier,Environment.TickCount);
 
         public RoomLink(Uri uri,Request hello)
         {
@@ -52,7 +112,7 @@ namespace Sillyeok
                         if(part.MessageType!=WebSocketMessageType.Text) return;
                         offset+=part.Count;
                     } while(!part.EndOfMessage);
-                    Interlocked.Exchange(ref inbox,Wire.Utf8.GetString(bytes,0,offset));
+                    inbox.Put(Wire.Utf8.GetString(bytes,0,offset),Environment.TickCount);
                 }
             } catch(Exception e) {
                 if(!leaving) failure=e.GetType().Name;

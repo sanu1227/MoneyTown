@@ -134,6 +134,27 @@ namespace Sillyeok
                 " phase="+s.Phase+" age="+(int)(age*1000)+" bytes="+length+" online="+online+" hold="+view.ReturnSeconds);
         }
 #endif
+        Func<string,string,bool> chooseLaunch;
+
+        bool EarlierFlight(string first,string last)
+        {
+            // Rare burst only. Decode on the Unity thread, outside the inbox
+            // lock. If either message is unusable the normal latest path wins.
+            try {
+                var next=Wire.Decode<Report>(last);
+                var hit=next?.State?.Latest;
+                if(hit==null || hit.Delta>=0 || hit.At==game.Latest?.At || next.State.Now<hit.At+HitBeat.Flight)
+                    return false;
+                var start=Wire.Decode<Report>(first);
+                if(!ReportInbox.FlightPair(room,start,next,Present,HitBeat.Flight) || !start.IsValid() || !next.IsValid())
+                    return false;
+#if FESTIVAL_PROBE
+                splitLaunch++;
+#endif
+                return true;
+            } catch(Exception) { return false; }
+        }
+
         void UpdateLink()
         {
             if(page==Page.Lost && room!=null && recovery.BeginIfDue(Clock)) {
@@ -142,7 +163,10 @@ namespace Sillyeok
             }
             if(startingRelay && link==null && Clock>=retryAt) BeginLink("create");
             if(link==null) return;
-            string raw=link.Take();
+            if(chooseLaunch==null) chooseLaunch=EarlierFlight;
+            bool live=InFight && room?.State==game && game.Turn!=null && !game.Picking && !ShowingHistory &&
+                !resuming && !link.Closed && !menu && screenView==null;
+            string raw=link.Take(live?chooseLaunch:null);
 #if FESTIVAL_PROBE
             // Deliberately drop reports so the real heartbeat timeout and
             // automatic return path are exercised, not a mock room.

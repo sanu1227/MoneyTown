@@ -143,7 +143,7 @@ internal static class PaceRooms
     }
 
     static int snapshots,contacts,waited,rare,turns;
-    static int frames,pushes,previousPushes,advanced;
+    static int frames,pushes,previousPushes,advanced,burstChecks;
     static (int real,int simulated) Play(uint seed,int count,bool night,int speed,bool measure=false)
     {
         var hub=new Rooms(()=>seed);
@@ -176,7 +176,8 @@ internal static class PaceRooms
         int owed=0,real=0,simulated=0;
         bool timed=measure;
         var updates=new InternetGame.GuestUpdates();
-        int sentAt=0;
+        int sentAt=0,pairs=0;
+        Report priorReport=null,airborne=null;
         while(s.Phase!=Phase.Result) {
             Check(++real<100000,"run ends");
             bool input=false;
@@ -210,6 +211,22 @@ internal static class PaceRooms
                 bool old=input || real%2==0;
                 Check(sent==(strike || input || real-sentAt==2),"one quiet tick between guest reports");
                 if(sent) { pushes++; sentAt=real; }
+                if(sent && pairs<3) {
+                    // Compress three real reports for one remote seat into two
+                    // draws, without editing the hit or the serialized state.
+                    var report=View(count-1);
+                    if(priorReport?.State?.Phase==Phase.Fight && airborne?.State?.Phase==Phase.Fight &&
+                        s.Phase==Phase.Fight && !priorReport.State.Picking && !s.Picking &&
+                        priorReport.State.Turn.Id==s.Turn.Id && s.Latest!=null && s.Latest.Delta<0 &&
+                        s.Latest.Cause!=Technique.Overtime && airborne.State.Latest?.At==s.Latest.At &&
+                        priorReport.State.Latest?.At!=s.Latest.At && airborne.State.Now<s.Latest.At+2 &&
+                        s.Now>=s.Latest.At+2 && s.Now<=s.Latest.At+5) {
+                        Check(ReportInbox.FlightPair(priorReport,airborne,report,priorReport.State.Now,2),
+                            "two genuine reports from one attack");
+                        pairs++; burstChecks++;
+                    }
+                    priorReport=airborne; airborne=report;
+                }
                 if(old) previousPushes++;
                 frames++;
                 if(strike) {
@@ -224,6 +241,7 @@ internal static class PaceRooms
                     $"clock mismatch night={night} seats={count} speed={speed} tick={real} expected={s.Now} got={seen.Now}");
             }
         }
+        if(!measure) Check(pairs==3,"live room burst coverage "+night+"x"+count+" speed="+speed+" count="+pairs);
         if(!measure) Check(slow.Wait(0) && !slow.Wait(0),"slow receiver coalesces all launches");
         Check(timed,"at least one auto choice");
         return (real,simulated);
@@ -255,8 +273,59 @@ internal static class PaceRooms
         }
     }
 
+    static void CheckReportBursts()
+    {
+        var box=new ReportInbox();
+        bool Keep(string a,string b)=>a=="launch" && b=="landed";
+        box.Put("older",1); box.Put("launch",2); box.Put("landed",3);
+        Check(box.Take(Keep,4)=="launch" && box.Take(Keep,5)=="landed" && box.Take(Keep,6)==null,
+            "one airborne frame before the same hit, no replay");
+        box.Put("launch",7); box.Put("landed",8);
+        Check(box.Take(Keep,9)=="launch","one deferred frame");
+        box.Put("vote",10);
+        Check(box.Take(Keep,11)=="vote" && box.Take(Keep,12)==null,"never queue behind a vote");
+        box.Put("launch",13); box.Put("landed",14);
+        Check(box.Take(null,15)=="landed","latest outside combat");
+        box.Put("launch",16); box.Put("landed",94);
+        Check(box.Take(Keep,95)=="landed","no catch-up after suspension");
+        box.Put("launch",int.MaxValue); box.Put("landed",int.MinValue);
+        Check(box.Take(Keep,int.MinValue+2)=="launch" && box.Take(null,int.MinValue+4)=="landed","clock wrap");
+        box.Put("launch",1); box.Put("landed",2);
+        Check(box.Take((a,b)=>{ box.Put("fresh",4); return Keep(a,b); },3)=="launch" &&
+            box.Take(Keep,5)=="fresh" && box.Take(null,6)==null,"packet during decoding wins next draw");
+
+        Report Snapshot(int tick,bool hit) {
+            var state=new Match(21,0,1,2,3).WithTurns(true).State;
+            state.Phase=Phase.Fight;
+            state.Turn.Step=TurnStep.Acting;
+            state.Now=tick;
+            if(hit) state.Hits.Add(new Impact { From=1,To=2,Delta=-3,Root=1,At=40 });
+            return new Report {Protocol=Wire.Protocol,Playing=true,State=state,Run=4,Self=1};
+        }
+        var before=Snapshot(39,false);
+        var first=Snapshot(40,true);
+        var second=Snapshot(42,true);
+        bool Pair(float shown=40)=>ReportInbox.FlightPair(before,first,second,shown,2);
+        for(int early=0;early<3;early++) for(int late=1;late<=6;late++) {
+            first.State.Now=40+early; second.State.Now=40+late;
+            Check(Pair()==(early<2 && late>=2 && late<=5),"flight overlap "+early+"/"+late);
+        }
+        first.State.Now=41; second.State.Now=43;
+        Check(Pair(41.99f) && !Pair(42),"never repeat a contact");
+        first.Run++; Check(!Pair(),"rematch"); first.Run--;
+        first.Self++; Check(!Pair(),"seat"); first.Self--;
+        first.State.Stage++; Check(!Pair(),"round"); first.State.Stage--;
+        first.State.Latest.At--; Check(!Pair(),"older strike"); first.State.Latest.At++;
+        first.State.Latest.Delta=0; Check(!Pair(),"wrong result"); first.State.Latest.Delta=-3;
+        first.State.Phase=Phase.Replay; Check(!Pair(),"replay"); first.State.Phase=Phase.Fight;
+        before.State.Hits.Add(first.State.Latest);
+        Check(!Pair(),"already in flight");
+        Console.WriteLine("REPORT_BURSTS_OK offsets=18 turns=1 timeout=1 wrap=1");
+    }
+
     public static void Run()
     {
+        CheckReportBursts();
         for(int count=2;count<=4;count++) CheckOpening(count);
         Console.WriteLine("ROOM_SEALS_OK modern=3 mixed=9 resume=12");
         foreach(bool night in new[]{false,true}) {
@@ -273,6 +342,7 @@ internal static class PaceRooms
         }
         Check(waited==18*Frame.Rate*TurnTable.OnlineSeconds && rare>0 && turns>0,"full choice windows");
         Check(advanced>0 && pushes<=previousPushes+advanced,"bounded extra reports");
+        Console.WriteLine($"REAL_BURSTS_OK pairs={burstChecks} rooms=18");
         Console.WriteLine($"DIRECT_LAUNCH_OK ticks={frames} contacts={contacts} rejoin=2 slow=18");
         Console.WriteLine($"GUEST_LAUNCH_OK ticks={frames} pushes={pushes} before={previousPushes} advanced={advanced}");
         Console.WriteLine($"ROOM_PACE_OK frames={snapshots} contacts={contacts} turns={turns} rareTicks={rare} waiting={waited}");

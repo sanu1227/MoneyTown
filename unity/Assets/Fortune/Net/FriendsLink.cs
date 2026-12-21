@@ -13,13 +13,13 @@ namespace Sillyeok
     {
         readonly BlockingCollection<string> outbox=new BlockingCollection<string>(32);
         readonly TaskCompletionSource<bool> done=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        string inbox;
+        readonly ReportInbox inbox=new ReportInbox();
         volatile bool closed;
         volatile string failure;
 
         public bool Closed => closed;
         public string Failure => failure;
-        public string Take() => Interlocked.Exchange(ref inbox,null);
+        public string Take(Func<string,string,bool> showEarlier=null) => inbox.Take(showEarlier,Environment.TickCount);
 
         public FriendsLink(string exe,Request hello)
         {
@@ -44,7 +44,7 @@ namespace Sillyeok
                         string line;
                         while((line=child.StandardOutput.ReadLine())!=null) {
                             if(line.Length>32768) throw new InvalidDataException();
-                            Interlocked.Exchange(ref inbox,line);
+                            inbox.Put(line,Environment.TickCount);
                         }
                     } finally {
                         closed=true;
