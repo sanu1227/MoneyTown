@@ -1713,7 +1713,7 @@ namespace Sillyeok
                         CheckThat(ReadingGuide(Readers)==NameOf(0)+" 확인 중" && ReadingAction(Readers).Contains("준비 취소"),
                             "last reader and undo shown to the other seats");
                         waitingShown=true;
-                        if(kind=="guest") Shot("waiting");
+                        if(kind=="guest") Shot("reading-ready");
                     }
                     if(CanRead && kind=="host" && !requested) {
                         Select("readMore");
