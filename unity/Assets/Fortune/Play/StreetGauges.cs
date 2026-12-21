@@ -13,10 +13,15 @@ namespace Sillyeok
         int barKey=-1,lastBarTick;
         string barRun;
 
-        void KeepStreetClear(bool includeNumber)
+        void KeepCrewClear()
         {
             labelSpace.Reset();
             for(int i=0;i<game.Count;i++) labelSpace.Block(GaugeBody(i));
+        }
+
+        void KeepStreetClear(bool includeNumber)
+        {
+            KeepCrewClear();
             for(int i=0;i<Trip.Units;i++)
                 if((visibleUnits&(1<<i))!=0 && unitOpacity[i]>.08f)
                     labelSpace.Block(GaugeBody(BossSlot+i));
@@ -53,48 +58,77 @@ namespace Sillyeok
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
         bool smallAmount;
-        void PlaceStreetNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,
+        void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,
             ref float x,ref float y)
         {
             if(fresh) smallAmount=false;
             float smallW=neutral?144:114,smallH=neutral?87:78,smallTop=neutral?45:39;
             float w=smallAmount?smallW:detail?178:144,top=smallAmount?smallTop:shout?86:45;
             float h=smallAmount?smallH:top+(detail?69:42);
-            float lower=GaugeLimit-h;
-            float upper=Replay?243:195;
+            float limit=Street?GaugeLimit:TurnFight?726:790;
+            float lower=limit-h;
+            float upper=Street?(Replay?243:195):OnNight?195:166;
             float origin=target.Ground.x;
             float prefer=x-.5f*w;
             float row=Mathf.Clamp(y-top,upper,lower);
-            KeepStreetClear(false);
+            if(Street) KeepStreetClear(false);
+            else {
+                KeepCrewClear();
+                labelSpace.Block(GaugeBody(BossSlot));
+                labelSpace.Block(new Rect(0,limit,1600,310));
+            }
             labelSpace.Start(w,h,upper);
-            // Keep the incoming number on its chosen side while it fits.
-            if(!fresh && Mathf.Abs(lastNumberX)<target.Size+95 && Mathf.Abs(lastNumberRise)<145)
-                labelSpace.Offer(origin+lastNumberX-w*.5f,Mathf.Clamp(row+lastNumberRise,upper,lower),0,0,reach:16);
-            float bonus=fresh?0:18;
-            labelSpace.Offer(prefer,row,0,bonus);
-            if(labelSpace.Cost>bonus) {
-                float other=origin-side*(target.Size*.49f+w*.46f)-w*.5f;
-                labelSpace.Offer(other,row,0,bonus+38);
-                for(int i=1;i<=7;i++) {
-                    float distance=i*34;
-                    if(labelSpace.Cost<=distance) break;
-                    float mid=origin-w*.5f;
-                    float above=Mathf.Max(upper,row-distance);
-                    float below=Mathf.Min(lower,row+distance);
-                    labelSpace.Offer(prefer,above,0,distance);
-                    labelSpace.Offer(prefer,below,0,distance+12);
-                    labelSpace.Offer(mid,above,0,distance+24);
-                    labelSpace.Offer(mid,below,0,distance+32);
+            // A finishing blow can carry the victim across the whole gap
+            // between two people. Slide around the new obstacle from the
+            // previous spot instead of choosing the opposite side mid-air.
+            if(!fresh && !Street) {
+                float left=origin+lastNumberX-w*.5f;
+                float next=Mathf.Clamp(row+lastNumberRise,upper,lower);
+                labelSpace.Offer(left,next,0,0,reach:8);
+                if(labelSpace.Cost==float.MaxValue) {
+                    Vector2 previous=new Vector2(left+w*.5f,next+h*.5f);
+                    labelSpace.Nearest(previous,limit);
+                    // Keep the signed value in a shrinking gap at the rail.
+                    // A late duplicate caption can yield before the sign jumps.
+                    if(!neutral && !smallAmount && labelSpace.Cost>90*90) {
+                        labelSpace.Start(smallW,smallH,upper);
+                        labelSpace.Nearest(previous,limit);
+                        smallAmount=true;
+                        top=smallTop;
+                        row=Mathf.Clamp(y-top,upper,limit-smallH);
+                    }
+                }
+            } else {
+                // Keep the incoming number on its chosen side while it fits.
+                if(!fresh && Mathf.Abs(lastNumberX)<target.Size+95 && Mathf.Abs(lastNumberRise)<145)
+                    labelSpace.Offer(origin+lastNumberX-w*.5f,Mathf.Clamp(row+lastNumberRise,upper,lower),0,0,reach:16);
+                float bonus=fresh?0:18;
+                labelSpace.Offer(prefer,row,0,bonus);
+                if(labelSpace.Cost>bonus) {
+                    float other=origin-side*(target.Size*.49f+w*.46f)-w*.5f;
+                    labelSpace.Offer(other,row,0,bonus+38);
+                    for(int i=1;i<=7;i++) {
+                        float distance=i*34;
+                        if(labelSpace.Cost<=distance) break;
+                        float mid=origin-w*.5f;
+                        float above=Mathf.Max(upper,row-distance);
+                        float below=Mathf.Min(lower,row+distance);
+                        labelSpace.Offer(prefer,above,0,distance);
+                        labelSpace.Offer(prefer,below,0,distance+12);
+                        labelSpace.Offer(mid,above,0,distance+24);
+                        labelSpace.Offer(mid,below,0,distance+32);
+                    }
                 }
             }
             // If the only slot on this side is on another actor, put the
             // number beside the recipient. Drop the duplicate skill line
             // only as a last resort. A miss still needs its full emblem.
-            if(labelSpace.Cost==float.MaxValue || (labelSpace.Best.center-target.Chest).sqrMagnitude>198*198) {
-                labelSpace.Nearest(target.Chest,GaugeLimit);
-                if(!smallAmount && labelSpace.Cost>198*198 && (!neutral || detail || shout)) {
+            float reach=Street?198:fresh?211:234;
+            if(labelSpace.Cost==float.MaxValue || (labelSpace.Best.center-target.Chest).sqrMagnitude>reach*reach) {
+                labelSpace.Nearest(target.Chest,limit);
+                if(!smallAmount && labelSpace.Cost>reach*reach && (!neutral || detail || shout)) {
                     labelSpace.Start(smallW,smallH,upper);
-                    labelSpace.Nearest(target.Chest,GaugeLimit);
+                    labelSpace.Nearest(target.Chest,limit);
                     smallAmount=true;
                     top=smallTop;
                 }

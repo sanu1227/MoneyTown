@@ -303,12 +303,20 @@ namespace Sillyeok
             float age=beat.Age,fade=1-Smooth((age-8)/6);
             float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
             bool shout=beat.Heavy && h.Order==0;
+            // A finishing launch already provides the vertical motion. Use
+            // the trailing shoulder rather than the path towards the rail.
+            bool launch=beat.Thrown && !Street;
+            if(launch) y=b.Chest.y-(boss?18:0)+(shout?18:0);
             y=Mathf.Clamp(y,shout?(boss?242:255):boss?195:214,679);
             int stamp=h.At*2+(beat.Recap?1:0);
             float radius=b.Size*.49f+(h.Delta==0?79:beat.Heavy?48:40);
             if(OnNight && IsFareOrScratch(h)) radius+=28;
             bool fresh=stamp!=numberAt;
-            if(fresh) {
+            if(fresh && launch) {
+                numberAt=stamp;
+                numberSide=b.Left?-1:1;
+                numberRise=0;
+            } else if(fresh) {
                 numberAt=stamp;
                 float preferred=boss?(beat.Damaging?Mathf.Sign(push.x):1):(b.Ground.x<800?-1:1);
                 float best=float.MaxValue;
@@ -333,8 +341,8 @@ namespace Sillyeok
             // During a turn the upper strip already names the skill, including
             // whose action caused it. Keep this point for the actual change.
             bool detail=!TurnFight && (h.Order>0 || h.Cause==Technique.Coin || (OnNight && h.Source>0));
-            if(Street) PlaceStreetNumber(b,fresh,shout,detail,h.Delta==0,side,ref x,ref y);
-            bool compact=Street && smallAmount;
+            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,ref x,ref y);
+            bool compact=smallAmount;
             if(compact) detail=shout=false;
             float pop=feedback==0?0:Hop(Mathf.Clamp01((age+.72f)/3.65f))*(feedback==2?1:.46f);
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);

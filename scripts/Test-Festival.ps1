@@ -1138,7 +1138,10 @@ try {
         return
     }
     if ($Mode -eq 'Sight') {
-        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-sight','yes')) 'night' 120
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-sight','yes')) 'night' 210
+        $amounts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ARENA_AMOUNTS games=10 .* crew=0 foe=0 faces=0 above=0 far=0 .* leaps=0 '
+        if(!$amounts) {throw 'Check damage labels and reaction clearance during boss and quick fights'}
+        Write-Output $amounts.Line
         $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
         if(!$lines) {throw 'Missing contact placement checks'}
         $walk=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WALK_STATS matches=24 '

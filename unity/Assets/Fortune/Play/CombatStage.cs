@@ -463,7 +463,13 @@ namespace Sillyeok
                 float top=(2*frame.Ground-frame.Top-frame.Bottom)*halfUnit+h*c+w*s;
                 f.Ground.x=Mathf.Clamp(f.Ground.x,edge+9-ui.ArenaOffset.x,1591-edge-ui.ArenaOffset.x);
                 f.Ground.y=Mathf.Clamp(f.Ground.y,Ring.Back-12,764);
-                f.Lift=Mathf.Min(f.Lift,Mathf.Max(0,f.Ground.y+ui.ArenaOffset.y-134-top));
+                // The action strip sits below the health bar during a hit.
+                // Preserve the jump at the sides, including camera movement.
+                float centre=f.Ground.x+ui.ArenaOffset.x;
+                bool underTitle=(TurnFight && !game.Picking || Replay) && centre+edge>350 && centre-edge<1190;
+                float ceiling=(underTitle?163:134)-ui.ArenaOffset.y+top;
+                f.Ground.y=Mathf.Max(f.Ground.y,ceiling);
+                f.Lift=Mathf.Min(f.Lift,f.Ground.y-ceiling);
                 spots[i]=f.Ground;
                 sizes[i]=f.Size;
                 lifts[i]=f.Lift;

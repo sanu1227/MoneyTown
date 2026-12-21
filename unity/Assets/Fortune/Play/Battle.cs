@@ -225,9 +225,9 @@ namespace Sillyeok
                 if(beat.Finisher && beat.Landed) {
                     bool won=beat.Enemy==0;
                     string estimate=roundForecasts[s.Stage];
-                    string verdict=(estimate==null?"":"예상 "+estimate+"    /    ")+Roster.Rounds[s.Stage]+(won?" 승리!":" 패배");
-                    ui.Badge(596,97,408,47,won?Sun:Chili,13);
-                    ui.Words(verdict,609,96,382,47,23,won?Ink:White);
+                    string verdict=(estimate==null?"":"예상 승률 "+estimate+"    /    ")+Roster.Rounds[s.Stage]+(won?" 승리!":" 패배");
+                    ui.Badge(574,97,452,47,won?Sun:Chili,13);
+                    ui.Words(verdict,587,96,426,47,23,won?Ink:White);
                 }
                 ui.Words(CauseAt(beat.Index),34,822,432,61,25,Aqua,TextAnchor.MiddleLeft);
                 for(int step=0;step<count;step++) {

@@ -24,6 +24,9 @@ namespace Sillyeok
             var beat=new HitBeat(s,tick);
             float wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
             DrawExchange(beat,tick,wind);
+#if FESTIVAL_PROBE
+            arenaMotion=ui.ArenaOffset;
+#endif
             ui.ArenaOffset=Vector2.zero;
             ui.NextGroup();
             recordRect=default;

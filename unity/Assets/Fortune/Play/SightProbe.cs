@@ -263,6 +263,7 @@ namespace Sillyeok
             CheckThat(spins>1000 && waiting>0 && entered>0 && plain==0 && handoff==0 && worst==0,
                 "quiet handoff and impact space");
             yield return CheckMovingSight();
+            yield return CheckArenaNumbers();
             Debug.Log("FESTIVAL_SIGHT_OK games=108 contacts="+frames+" covered="+old+" crew="+player+" streets="+onRoad+
                 " deep="+worst+" maps="+NightCatalog.Bits(stage)+" goals="+NightCatalog.Bits(goals)+" images="+images);
         }
