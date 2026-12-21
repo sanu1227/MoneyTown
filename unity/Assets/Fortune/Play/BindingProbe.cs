@@ -8,9 +8,29 @@ namespace Sillyeok
     {
         void CheckKeyCodec()
         {
-            CheckThat(MoveInControls(0,1,0)==7 && MoveInControls(10,-1,0)==3 &&
-                MoveInControls(6,0,1)==14 && MoveInControls(18,0,-1)==13 &&
-                MoveInControls(14,-1,0)==18 && MoveInControls(18,1,0)==14,"navigate two columns and actions");
+            CheckThat(MoveInControls(0,1,0)==5 && MoveInControls(9,-1,0)==4 &&
+                MoveInControls(4,0,1)==10 && MoveInControls(9,0,1)==12 &&
+                MoveInControls(10,-1,0)==13 && MoveInControls(13,1,0)==10 &&
+                MoveInControls(13,0,1)==18 && MoveInControls(18,0,-1)==13 &&
+                MoveInControls(14,-1,0)==18 && MoveInControls(18,1,0)==14,"navigate keys, movement row and actions");
+            int bound=0;
+            foreach(int slot in KeyOrder) bound|=1<<slot;
+            CheckThat(KeyOrder.Length==FightKeys.Count && bound==(1<<FightKeys.Count)-1 &&
+                KeyOrder[0]==FightKeys.Attack && KeyOrder[9]==FightKeys.History,"gesture first, all slots retained");
+            const int buttons=FightKeys.Count+5;
+            for(int start=0;start<buttons;start++) {
+                int seen=1<<start,previous;
+                do {
+                    previous=seen;
+                    for(int i=0;i<buttons;i++) if((previous&(1<<i))!=0)
+                        for(int sign=-1;sign<=1;sign+=2) {
+                            int x=MoveInControls(i,sign,0),y=MoveInControls(i,0,sign);
+                            CheckThat((uint)x<buttons && (uint)y<buttons,"focus within the key sheet");
+                            seen|=(1<<x)|(1<<y);
+                        }
+                } while(previous!=seen);
+                CheckThat(seen==(1<<buttons)-1,"all buttons reachable from "+start);
+            }
             var test=new FightKeys();
             string original=test.Serialize();
             foreach(var key in new[]{KeyCode.None,KeyCode.F1,KeyCode.F11,KeyCode.Escape,KeyCode.Return,
@@ -44,6 +64,10 @@ namespace Sillyeok
             Select("keyEdit");
             yield return end;
             CheckThat(keyEditor && options.Count==19 && !options.Exists(c=>c.Id=="pause"),"keyboard sheet");
+            CheckThat(options[0].Id=="keyHit" && options[13].Id=="keyRight" &&
+                ControlName(0)=="무작위 이동 1" && ControlName(3)=="무작위 이동 4","movement row last");
+            for(int i=0;i<options.Count;i++) for(int j=i+1;j<options.Count;j++)
+                CheckThat(!options[i].Bounds.Overlaps(options[j].Bounds),"separate key targets "+i+" and "+j);
             Shot("bindings");
             Select("keyDodge");
             yield return end;
@@ -74,6 +98,12 @@ namespace Sillyeok
             CheckThat(!keyEditor && menu && keys.Serialize()==original,"cancel leaves bindings untouched");
             Select("keyEdit");
             yield return end;
+            Select("keyUp");
+            yield return end;
+            CheckThat(listening==0,"movement remap on last row");
+            ListenForKey(KeyCode.Keypad0);
+            yield return end;
+            CheckThat(listening==-1 && pendingKeys[0]==KeyCode.Keypad0 && focus==10,"return to movement key");
             Select("keyArrows");
             yield return end;
             Select("keyHistory");

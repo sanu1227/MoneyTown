@@ -140,15 +140,24 @@ namespace Sillyeok
 
         static int MoveInControls(int current,int horizontal,int vertical)
         {
-            // Two columns of seven actions, then the row of presets and save/cancel.
-            if(current>=KeyOrder.Length) {
-                if(horizontal!=0) return 14+(current-14+horizontal+5)%5;
-                int column=current<17?0:7;
-                return column+(vertical>0?0:6);
+            const int stepRow=10, actions=FightKeys.Count;
+            // Two columns of five, four movement keys, then the five bottom buttons.
+            if(horizontal==0 && vertical==0) return current;
+            if(current>=actions) {
+                if(horizontal!=0) return actions+(current-actions+horizontal+5)%5;
+                if(vertical>0) return current<actions+3?0:5;
+                return stepRow+Mathf.Max(0,current-actions-1);
             }
-            if(horizontal!=0) return current<7?current+7:current-7;
-            int row=current%7+vertical;
-            return row<0 || row>6?(current<7?14:18):current+vertical;
+            if(current>=stepRow) {
+                if(horizontal!=0) return stepRow+(current-stepRow+horizontal+4)%4;
+                if(vertical<0) return current<stepRow+2?4:9;
+                return actions+1+current-stepRow;
+            }
+            if(horizontal!=0) return current<5?current+5:current-5;
+            int row=current%5+vertical;
+            if(row<0) return current<5?actions:actions+4;
+            if(row>4) return current<5?stepRow:stepRow+2;
+            return current+vertical;
         }
 
         bool NavigateSheet()
@@ -182,11 +191,12 @@ namespace Sillyeok
             "keyUp","keyLeft","keyDown","keyRight","keyHit","keyDodge","keyDash","keySlam",
             "keyLaugh","keySorry","keyBravo","keyNo","keyHistoryKey","keyExtra"
         };
-        static readonly int[] KeyOrder={0,1,2,3,4,13,5,6,7,8,9,10,11,12};
+        static readonly int[] KeyOrder={4,13,5,6,7,8,9,10,11,12,0,1,2,3};
 
         bool TurnControls => page==Page.Home || game?.Turn!=null;
         string ControlName(int slot)
         {
+            if(slot<FightKeys.Attack) return "무작위 이동 "+(slot+1);
             if(!TurnControls) return FightKeys.Names[slot];
             if(slot==FightKeys.ExtraAttack) return "휘두르기 보조 키";
             return slot>=FightKeys.Attack && slot<=FightKeys.Slam?Gestures[slot-FightKeys.Attack]:FightKeys.Names[slot];
@@ -201,17 +211,24 @@ namespace Sillyeok
             ui.Badge(158,83,245,60,Sun);
             ui.Words("전투 키 바꾸기",159,81,245,61,29,Ink);
             ui.Words(network && page==Page.Game?"온라인 경기 진행 중   ·   저장하면 바로 적용돼.":
-                "동작을 고르고 새 키를 눌러 줘.  메뉴 키는 그대로야.",438,74,1011,74,28,White,TextAnchor.MiddleLeft);
+                "바꿀 동작을 고르고 새 키를 눌러 줘.",438,74,1011,74,28,White,TextAnchor.MiddleLeft);
             ui.Box(153,165,1294,3,Indigo);
-            ui.Box(798,202,3,411,Indigo);
-            for(int i=0;i<KeyOrder.Length;i++) {
+            ui.Box(798,186,3,331,Indigo);
+            ui.Words(TurnControls?"카드 동작":"전투 동작",167,173,554,43,26,Sun,TextAnchor.MiddleLeft);
+            ui.Words("한마디와 기록",864,173,549,43,26,Aqua,TextAnchor.MiddleLeft);
+            for(int i=0;i<10;i++) {
                 int slot=KeyOrder[i];
-                int x=i<7?169:865;
-                int y=190+i%7*62;
-                int hue=i<4?Aqua:i<9?Sun:slot==FightKeys.History?Aqua:Milk;
-                ui.Box(x,y+10,7,31,hue,2);
-                ui.Words(ControlName(slot),x+25,y,230,53,25,White,TextAnchor.MiddleLeft);
-                Button(KeyIds[slot],FightKeys.Display(pendingKeys[slot]),x+263,y,286,51,Milk,24);
+                int x=i<5?169:865;
+                int y=220+i%5*60;
+                ui.Words(ControlName(slot),x,y,243,52,26,White,TextAnchor.MiddleLeft);
+                Button(KeyIds[slot],FightKeys.Display(pendingKeys[slot]),x+263,y,286,51,Milk,25);
+            }
+            ui.Box(153,531,1294,3,Indigo);
+            ui.Words("무작위 이동",165,546,315,39,26,Aqua,TextAnchor.MiddleLeft);
+            ui.Words(TurnControls?"결과가 나올 때만 이동해.":"방향은 운에 맡겨.",165,582,316,35,21,White,TextAnchor.MiddleLeft);
+            for(int i=0;i<4;i++) {
+                int slot=KeyOrder[10+i];
+                Button(KeyIds[slot],FightKeys.Display(pendingKeys[slot]),501+i*237,551,214,59,Milk,24);
             }
             ui.Box(153,640,1294,3,Indigo);
             Button("keyDefault","기본 배치",161,672,202,62,Milk,25);
@@ -219,7 +236,7 @@ namespace Sillyeok
             Button("keyHistory",pendingKeys.ToggleHistory?"기록   누를 때마다 열기·닫기":"기록   누르는 동안 열기",623,672,390,62,Aqua,23);
             Button("keyDiscard","취소",1037,672,167,62,Indigo,26);
             Button("keySave","저장",1224,672,205,62,Sun,27);
-            ui.Words(TurnControls?"카드는 표시된 동작, 경기장 바닥은 왼쪽 클릭에 정한 동작이야.     /     Esc  취소   ·   Enter  결정":
+            ui.Words(TurnControls?"카드를 누르면 그 동작을 골라. 바닥에선 왼쪽 클릭 설정을 써.     Esc  취소   ·   Enter  결정":
                 "공격은 두 키 중 하나만 누르면 돼.     /     Esc  취소     ·     방향키로 선택     ·     Enter  결정",153,750,1294,62,22,Slate);
             if(listening<0) return;
 

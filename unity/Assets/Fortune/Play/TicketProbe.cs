@@ -70,10 +70,14 @@ namespace Sillyeok
             before.CopyFrom(keys);
             keys.Reset(true);
             bool Press(KeyCode k) => BrowseTickets(x=>x==k);
-            CheckThat(!Press(KeyCode.RightArrow) && !Press(KeyCode.LeftArrow),"respect both bound arrows");
-            keys.Reset(false);
-            CheckThat(keys.Assign(FightKeys.Dash,KeyCode.LeftArrow) && !Press(KeyCode.LeftArrow) &&
-                !Press(KeyCode.RightArrow),"respect a single bound arrow");
+            focusMouse=true;
+            CheckThat(Press(KeyCode.RightArrow) && browseCard==0 && Press(KeyCode.LeftArrow) && browseCard==3 &&
+                !t.Chosen(me) && inputs==game.Players[me].Inputs && t.Ready==ready,"movement preset previews while paused");
+            for(int slot=FightKeys.Attack;slot<FightKeys.Count;slot++) {
+                keys.Reset(true);
+                CheckThat(keys.Assign(slot,KeyCode.LeftArrow,true) && !Press(KeyCode.LeftArrow) &&
+                    !Press(KeyCode.RightArrow) && !Browsing(t),"other arrow action takes priority "+slot);
+            }
             keys.Reset(false);
             int[] originals=new int[game.Count];
             for(int i=0;i<originals.Length;i++) originals[i]=cast[i].Pose;

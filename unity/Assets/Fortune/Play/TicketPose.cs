@@ -13,7 +13,10 @@ namespace Sillyeok
         static Rect TicketBounds(int i) => new Rect(335+311*i,601,300,131);
         bool Mailing(TurnState t) => sentTurn==t.Id && Clock-sentAt<.75f;
         bool Browsing(TurnState t) => !focusMouse && browseTurn==t.Id;
-        bool FreeArrows => keys.Owner(KeyCode.LeftArrow)<0 && keys.Owner(KeyCode.RightArrow)<0;
+        // While choosing, movement is paused. An arrow bound to a gesture,
+        // a cheer or history still belongs to that action.
+        bool FreeArrows => keys.Owner(KeyCode.LeftArrow)<FightKeys.Attack &&
+            keys.Owner(KeyCode.RightArrow)<FightKeys.Attack;
 
         // Keyboard navigation is opt-in for each hand. Neither an inherited
         // menu focus nor a cursor parked on a card changes Enter's quick pick.
