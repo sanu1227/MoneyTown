@@ -212,7 +212,19 @@ namespace Sillyeok
             if(!reviewing && HasWork) ShowWork(beat);
             if(!reviewing && HasStunts) BoardingNotice();
             if(t.Picking) TicketTray(t);
+            receiptTip=oddsTip=false;
+            revealHands=expedition && t.Picking && PreviewHandOpen && ShiftFree && HoldHands();
+#if FESTIVAL_PROBE
+            lessonFrame=-1;
+            lessonText=null;
+#endif
             TurnRail(t,beat,readout);
+            if(oddsTip) {
+                // The underline has no hit region and never takes control
+                // away from the four action cards or the chance button.
+                ui.Box(1189,78,141,6,Sun,3);
+                ui.Box(1195,84,125,3,Ink,1);
+            }
             if(t.Step==TurnStep.Spinning || t.Step==TurnStep.Showing) RevealStub(t);
             ui.NextGroup();
             ui.Box(0,797,1600,103,Ink);
@@ -224,7 +236,6 @@ namespace Sillyeok
                 ui.Box(104+i*step,866,step-5,16,i<beat.Charge?Sun:Indigo,4);
             }
             hoveredHand=-1;
-            revealHands=expedition && t.Picking && PreviewHandOpen && ShiftFree && HoldHands();
             for(int i=0;i<s.Count;i++) TurnFriend(beat,readout,i);
             if(expedition && t.Picking) HandPopup(beat,revealHands);
         }
@@ -366,7 +377,11 @@ namespace Sillyeok
             } else if(t.Picking) {
                 string cue=t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):
                     sample!=null?"한 턴 시연   ·   저장 안 함":TurnTip(t);
-                ui.Words(cue,137,740,299,49,22,Milk,Left);
+                bool teaching=receiptTip || oddsTip;
+                ui.Words(cue,137,740,299,49,22,teaching?Sun:Milk,Left);
+#if FESTIVAL_PROBE
+                if(teaching) lessonText=ui.LastDropText;
+#endif
             } else if(t.Kind==Surprise.Mask) {
                 MaskRail(t);
             } else if(t.Kind==Surprise.Visitor) {

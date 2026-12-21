@@ -6,12 +6,17 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        int lessonFrame;
+        UnityEngine.UI.Text lessonText;
+
         IEnumerator CheckTurnLesson()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             nightMode=false; feedback=2; selected=2;
-            bool original=coaching;
+            bool original=coaching,oldHands=showHands;
+            showHands=true;
+            int signals=0;
             if(coaching) ToggleCoach();
             ToggleCoach();
             Practice(188);
@@ -25,6 +30,28 @@ namespace Sillyeok
                 var t=game.Turn;
                 CheckThat(t.Picking && shownTipTurn==t.Id && coaching && turnTip==Mathf.Max(0,pass-1),
                     "one inline lesson "+pass+" / "+turnTip+" at "+t.Id);
+                if(pass==2) {
+                    CheckThat(receiptTip && !oddsTip && lessonFrame==me && lessonText &&
+                        t.Hits[me+1]==3 && t.Team[me+1]==2 && t.Foe[me+1]==0 &&
+                        lessonText.text=="내 차례 합계   팀 +2" &&
+                        lessonText.cachedTextGenerator.fontSizeUsedForBestFit>=19,"own result explanation");
+                    showHands=false;
+                    yield return end;
+                    CheckThat(!receiptTip && lessonFrame==-1,"respect hidden totals");
+                    showHands=true;
+                    yield return end;
+                    signals++;
+                }
+                if(pass==3) {
+                    CheckThat(oddsTip && !receiptTip && lessonText && lessonText.text.StartsWith("F2") &&
+                        lessonFrame<0,"odds hint");
+                    int now=game.Now;
+                    Select("turnGuide"); yield return end;
+                    CheckThat(turnGuide && turnTip==2 && !t.Chosen(me) && game.Now==now,"read before stamping");
+                    ToggleTurnGuide(); yield return end;
+                    CheckThat(!turnGuide && oddsTip && shownTipTurn==t.Id,"odds hint restored");
+                    signals++;
+                }
                 Shot("lesson"+pass);
                 if(pass==0) {
                     automatic=true;
@@ -44,7 +71,9 @@ namespace Sillyeok
             ToggleCoach();
             CheckThat(coaching && turnTip==0 && manualTipTurn==-1,"can replay turn tips");
             if(!original) ToggleCoach();
-            Debug.Log("FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1");
+            showHands=oldHands;
+            CheckThat(signals==2,"both guidance cues");
+            Debug.Log("FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1 cues=2");
         }
 
         void CheckPaceKeys(int scene)

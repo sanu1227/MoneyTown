@@ -32,16 +32,37 @@ namespace Sillyeok
         int turnTip,shownTipTurn=-1,manualTipTurn=-1;
         bool TeachingTurn => coaching && sample==null && !automatic && !PinnedReview;
 
+        bool receiptTip,oddsTip;
+
+        bool CanPoint(TurnState t) => t.Picking && TeachingTurn && !t.Chosen(me) && !Mailing(t) &&
+            !menu && !ReadingNight && !turnGuide && !ComicOpen && !ShowingHistory;
+
+        // Labels describe the net result of the whole seat, including
+        // interceptions, duets and refunded hits. They do not assign blame.
+        int tipAlly,tipEnemy;
+        string previousTotal;
+        string ResultTip(int team,int foe)
+        {
+            if(previousTotal!=null && team==tipAlly && foe==tipEnemy) return previousTotal;
+            tipAlly=team;
+            tipEnemy=foe;
+            string result=team!=0 && foe!=0?"양쪽 체력 변동":team!=0?"팀 "+Plus(team):foe!=0?"적 "+Plus(foe):"변동 없음";
+            return previousTotal="내 차례 합계   "+result;
+        }
+
         string TurnTip(TurnState t)
         {
-            if(!TeachingTurn || t.Chosen(me) || Mailing(t) || menu || ReadingNight || turnGuide ||
-                ComicOpen || ShowingHistory) return "이번 턴 순서    →";
+            if(!CanPoint(t)) return "이번 턴 순서    →";
             shownTipTurn=t.Id;
-            switch(turnTip) {
-                case 0: return "어떤 동작이든 확률은 같아";
-                case 1: return showHands && t.Number>1?"지난 결과는 맨 아래에":"왼쪽부터 차례로 행동해";
-                default: return "F2로 사건 확률 확인";
+            if(turnTip==0) return "어떤 동작이든 확률은 같아";
+            if(turnTip==1) {
+                if(!showHands || revealHands || t.Number<=1 || visibleTurn.Hits(me)<=0)
+                    return "왼쪽부터 차례로 행동해";
+                receiptTip=true;
+                return ResultTip(visibleTurn.Team(me),visibleTurn.Foe(me));
             }
+            oddsTip=true;
+            return "F2로 사건 확률 확인";
         }
 
         void CreditTurnTip(TurnState t)

@@ -28,6 +28,14 @@ namespace Sillyeok
             bool receipt=count>0 && (!t.Picking || showHands && !revealHands);
             bool hand=t.Picking && OnNight && !receipt;
             int accent=Colors[hero],paper=hot?Milk:live?Indigo:Ink;
+            bool teach=i==me && receiptTip && receipt && t.Picking;
+            if(teach) {
+                ui.Box(x-2,803,step-3,96,Sun,6);
+                if(!hot) paper=Indigo;
+#if FESTIVAL_PROBE
+                lessonFrame=i;
+#endif
+            }
             ui.Box(x,806,step-7,89,paper,6);
             ui.Box(x+4,810,7,79,accent,2);
             // Keep the surprise on their face while the rest of the team goes.
@@ -40,7 +48,7 @@ namespace Sillyeok
                 ui.Words("나",x+17,866,26,26,16,Ink);
             }
             float left=x+94,width=step-113;
-            string tag=SeatRole(i,assist,beat,receipt);
+            string tag=teach && !OnNight?"지난 턴":SeatRole(i,assist,beat,receipt);
             string who=NameOf(i);
             float tagWidth=tag.Length==0?0:Mathf.Min(width*.51f,Mathf.Max(54,tag.Length*17+8));
             float nameWidth=width-tagWidth-5;
