@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.56.0
+# 실력겜 · Windows 개발판 0.57.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
 
@@ -15,6 +15,8 @@
 [전투 시간이 다 되면](fortune-turns.md#승리-50-패배-50) 마지막 연쇄가 끝나고 살아남은 두 편이 동전을 던진다. 왼쪽 아래에 10초 전부터 경고가 뜬다. 검은 표로 확정된 경기에는 동전이 없다.
 
 ## 날 회복해 준 친구한테 운석을 보냈어
+
+**F2 → E**에서 [퇴근 슛 80편](fortune-expedition.md#퇴근-슛)을 본다. **F2 → /**에서 **#1068**은 신발이 지구를 돌고 **#1069**는 주인이 날아간다. 전투 중 5·6구간의 일반전에서 **F8**로 신발을 열고 **E**로 옷 조합과 오간다.
 
 **F2 → Z**에서 [야간 피구 72편](fortune-expedition.md#야간-피구)을 본다. **F2 → /**에서 **#925**를 찾으면 시후가 건우를 회복시킨 직후 운석이 떨어진다. **#924**는 그 반대다. 공을 받은 뒤 각각 천만 분의 1이다. 3·4구간 일반전에서 **F8**을 누르면 실제 두 사람의 조합과 결과를 본다.
 
@@ -70,7 +72,7 @@
 
 ## 다 같이 한 장씩
 
-**첫 화면 F2**로 [사건과 장치 989편](fortune-turns.md)을 골라 한 턴만 해 볼 수 있다. 예를 들어 **005 체력 압류**는 체력 1로 살아남아야 하고, **009 몸값 교환**은 우리 팀과 나와 있는 적의 남은 체력 비율이 바뀐다. 시연은 실제로 그 표가 나왔던 한 턴을 다시 플레이한다.
+**첫 화면 F2**로 [사건과 장치 1,069편](fortune-turns.md)을 골라 한 턴만 해 볼 수 있다. 예를 들어 **005 체력 압류**는 체력 1로 살아남아야 하고, **009 몸값 교환**은 우리 팀과 나와 있는 적의 남은 체력 비율이 바뀐다. 시연은 실제로 그 표가 나왔던 한 턴을 다시 플레이한다.
 
 첫 화면에서 **F2 → R**로 한 편을 뽑으면 게임을 끌 때까지 이미 연 장면을 기억한다. 끝나면 **N**으로 남은 장면을 뽑고 **Esc**로 그 장면이 들어 있는 목록에 돌아간다. 전체를 다 열면 다시 섞는다.
 
@@ -417,7 +419,7 @@
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-모두 같은 **0.56.0** 압축본을 쓴다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
+모두 같은 **0.57.0** 압축본을 쓴다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
 
 중계소와 전원이 0.51.0 이상이면 [수습반](fortune-expedition.md#수습반)이 출동한다. 0.50.0 이상이면 첫길에 [퍼레이드](fortune-expedition.md#첫길-퍼레이드)를 뽑는다. 중계소와 전원이 0.49.0 이상이면 [2+1 사은품](fortune-expedition.md#21-사은품), 0.47.0 이상이면 [즉석 콤비](fortune-expedition.md#즉석-콤비)가 열린다. [막차 환승](fortune-expedition.md#막차-환승)은 중계소와 전원이 0.44.0 이상일 때 열린다. 중계소와 전원이 0.42.0 이상이면 둘째 길에 놀이 부스가 열린다. 중계소와 전원이 0.40.0 이상이면 [선물 리본](fortune-ribbons.md)이 최종전 궁극기 첫 타에 붙을 수 있다. 탈 대타는 중계소와 전원이 0.39.0 이상일 때 나온다. 시작 후에는 탈 지원을 끌 수 없다. 0.36.0부터 정규 원정의 비밀 메뉴 발동 기록이 개인 수첩에 남는다. 0.35.0 중계소에 재접속할 때는 다음 보스 정산에서 기록을 받는다. 중계소와 참가자 전원이 0.35.0 이상이면 [비밀 메뉴](fortune-expedition.md#비밀-메뉴)도 나온다. 0.34.0부터 참가자가 [다음 손패](fortune-turns.md#다음-손패)를 볼 수 있다. 중계소도 0.34.0 이상이면 실제로 발동한 카드가 타격에 찍힌다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
 
@@ -631,7 +633,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.56.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.57.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
@@ -645,8 +647,12 @@ dotnet run -c Release --project tests/fortune-night -- --verify-survey
 # 리필 24편과 64개 그림, 도감 수치 대조
 .\scripts\Test-Festival.ps1 -Mode Drinks
 node docs/fortune-guide/check.cjs --unity-drinks
+# 신발 16종, 부서 네 곳, 착지 일곱 가지와 80편의 실제 재생
+.\scripts\Test-Festival.ps1 -Mode Kicks -Width 800 -Height 450
+dotnet run -c Release --project tests/fortune-night -- --kicks 12000
+node docs/fortune-guide/check.cjs --unity-kicks
 
-# 동시 선택, 장치 양면, 시연 989편, 블랙박스, 결산 추첨표와 키 변경
+# 동시 선택, 장치 양면, 시연 1,069편, 블랙박스, 결산 추첨표와 키 변경
 .\scripts\Test-Festival.ps1 -Mode Turns -Width 1280 -Height 720
 # 손패와 공개된 결과를 비교한다.
 .\scripts\Test-Festival.ps1 -Mode Hands -Width 1120 -Height 630

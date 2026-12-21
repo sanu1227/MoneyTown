@@ -24,6 +24,7 @@ internal static partial class NightChecks
         if(args.Length==1 && args[0]=="--charm-guide") { ExportCharmPreview(); return; }
         if(args.Length==1 && args[0]=="--drink-guide") { ExportDrinkPreview(); return; }
         if(args.Length==1 && args[0]=="--dodge-guide") { ExportDodgePreview(); return; }
+        if(args.Length==1 && args[0]=="--kick-guide") { ExportKickPreview(); return; }
         if(args.Length==1 && args[0]=="--kick-cast") { CastKicks(); return; }
         if(args.Length==1 && args[0]=="--dodge-cast") { CastDodges(); return; }
         if(args.Length==1 && args[0]=="--charm-cast") { CastCharms(); return; }

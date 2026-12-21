@@ -435,6 +435,33 @@ function bonusPreview(index, anchor, change) {
   });
 }
 
+function kickAt(index) {
+  if(!Number.isInteger(index) || index<0 || index>=64) throw new RangeError('kick item');
+  const {work,kicks:k}=turnTickets;
+  const shoe=index>>2,dept=index%4,family=familyNames[shoe];
+  return {index,shoe,dept,family,name:catalog.find(p=>p.family===family && p.type==='신발').name,
+    same:dept===work.group[shoe],path:k.paths[dept],office:k.offices[dept],department:work.dept[dept],
+    power:k.power[shoe],weights:k.weights[dept]};
+}
+
+// Basic effects before a redirect, armour, overflow or splash.
+function kickPreview(index,seats,owner,turn,fallen,hit) {
+  if(![seats,owner,turn,fallen,hit].every(Number.isInteger) || seats<2 || seats>4 || owner<0 ||
+      owner>=seats || turn<1 || turn>12000 || fallen<1 || fallen>6 || hit<1 || hit>20*seats)
+    throw new RangeError('kick input');
+  const item=kickAt(index),k=turnTickets.kicks;
+  const odd=turn%2, next=(owner+1)%seats;
+  const amount=[hit+1,turn+1,fallen+2,Math.ceil(hit/2)+3,odd?3:6,turn===1?7:4,hit>=4?7:3,8-turn,
+    hit,item.same?8:3,fallen%2?7:2,item.same?4:6,turn*2,hit===1?8:4,8-fallen,5][item.shoe];
+  const x=Math.min(8,Math.max(1,amount));
+  const office=[[-1,-3*x],[owner,3*x],odd?[-1,-2*x]:[owner,2*x],[next,x,1]][item.dept];
+  const rows=[[-1,-x],[owner,-x],[next,x],office,[-1,4*x],[owner,99,1],[owner,-99,-1]]
+    .map(([target,amount,meter=0],i)=>({
+      name:i===3?item.office:k.names[i],distance:k.distance[i],faces:item.weights[i],target,amount,meter
+    }));
+  return {item,x,rows};
+}
+
 function dodgeAt(index) {
   if (!Number.isInteger(index) || index<0 || index>=64) throw new RangeError('court item');
   const {dodges:d,work}=turnTickets;

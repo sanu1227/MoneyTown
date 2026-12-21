@@ -910,14 +910,15 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 
 /* Four head groups with one row per coat and one column per shoe. */
 #mode { flex-wrap: wrap; width: 100%; }
-@media (min-width: 1080px) {
-  #mode { display: grid; grid-template-columns: repeat(11,auto); }
-  #mode button { padding-inline: 3px; font-size: clamp(13px,1.22vw,15px); }
+@media (min-width: 751px) {
+  #mode { display: grid; grid-template-columns: repeat(14,minmax(0,1fr)); }
+  #mode button { grid-column: span 2; padding-inline: 2px; font-size: clamp(13px,1.3vw,16px); }
+  #mode button:nth-child(5), #mode button:nth-child(6) { grid-column: span 3; }
 }
-@media (min-width: 751px) and (max-width: 1079px) {
-  #mode { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
-  #mode button { padding-inline: 2px; font-size: 14px; }
-  #mode button:nth-last-child(2) { grid-column: span 2; }
+@media (min-width: 751px) and (max-width: 899px) {
+  #mode { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  #mode button, #mode button:nth-child(5), #mode button:nth-child(6) { grid-column: auto; }
+  #mode button:nth-last-child(3), #mode button:nth-last-child(2) { grid-column: span 2; }
 }
 .boot-controls.bill-controls { grid-template-columns: repeat(auto-fit,minmax(min(100%,335px),1fr)); }
 .bill-row {
@@ -1708,4 +1709,30 @@ dialog.detour .dialog-head h2 { word-break: keep-all; font-size: clamp(17px,4.6v
   .tram-list button { flex-direction:column; text-align:center; }
   .tram-list, .tram-bag { gap:5px; }
   .tram-bag small { line-height:1.5; }
+}
+
+/* Last two regular districts, 16 shoes × 4 departments. */
+.boot-seal { width: 58px; height: 48px; flex: none; }
+#boot-pair { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 4px 12px; }
+#boot-pair span { text-wrap: balance; }
+.boot-sheet #boot-odds .key-row { margin-block: 5px; padding-block: 7px; }
+@media (min-width: 370px) and (max-width: 750px) {
+  #mode { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #mode button { grid-column: span 2; }
+  #mode button:nth-last-child(-n+4), #mode button:last-child:nth-child(odd) { grid-column: span 3; }
+}
+#boot-pair small { display: block; font-size: 14px; color: var(--milk); }
+#boot-pair strong { color: #78f8e6; margin-left: auto; }
+#boot-rule { margin: 7px 0; padding: 7px 10px; }
+#boot-odds span:last-child { white-space: nowrap; }
+#station-boot { font-size: 15px; padding: 6px 11px; min-height: 40px; }
+@media (max-width: 600px) {
+  .boot-seal { width: 47px; height: 40px; }
+  #boot-pair { gap: 3px 6px; }
+  #boot-pair small { font-size: 13px; }
+  #boot-pair strong { font-size: 16px; white-space: nowrap; }
+  .boot-sheet #boot-rule { font-size: 14px; margin: 6px 0; padding: 6px 9px; }
+  .boot-sheet #boot-odds .key-row { padding-block: 5px; }
+  #boot-odds .key-row { grid-template-columns: minmax(0,1fr) minmax(0,1.2fr) auto; font-size: 13px; }
+  #boot-odds b { font-size: 13px; }
 }

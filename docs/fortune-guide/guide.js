@@ -154,6 +154,11 @@ function showPart(i) {
     note += `<h3>리필 사고 · ${cup.name}</h3>
       <button class="outline" data-drink="${cup.index}">${cup.container} · 리필 미리 보기</button>`;
   }
+  if (i===6 || i===9) {
+    const b=myBoot();
+    note+=`<h3>퇴근 슛 · ${i===9?'신발':'특성 3'}</h3>
+      <button class="outline" data-boot="${b.index}">${b.name} × ${b.path} · 착지 확률 보기</button>`;
+  }
   if (i===3 || i===8) {
     const k=myCourt();
     note+=`<h3>야간 피구 · ${i===3?'던질 때':'받을 때'}</h3>
@@ -449,6 +454,7 @@ function filterList() {
   if (mode === 'mix') return gearIndex(matches, family);
   if (mode === 'bonus') return billIndex(matches, family);
   if (mode === 'dodge') return courtIndex(matches, family);
+  if (mode === 'boot') return bootIndex(matches, family);
   if (mode === 'keyring') return charmIndex(matches, family);
   if (mode === 'drink') return drinkIndex(matches, family);
   if (mode === 'rescue') return rescueIndex(matches, family);
@@ -946,7 +952,9 @@ function showFight(announce = false) {
       <p id="skill-rule">${rule}</p>
       <div class="errand"><b>${errand}</b><p>${errandNote}</p></div>
       ${boss ? '<button class="outline" id="station-charm"></button>':
-        stop===2 || stop===3?'<button class="outline" id="station-court">야간 피구 · 받아칠 확률 보기　›</button>':''}</div>`;
+        stop===2 || stop===3?'<button class="outline" id="station-court">야간 피구 · 받아칠 확률 보기　›</button>':
+        stop>=4?'<button class="outline" id="station-boot">퇴근 슛 · 내 신발 착지 확률 보기　›</button>':''}</div>`;
+  if ($('station-boot')) $('station-boot').onclick=()=>showBoot(myBoot());
   if ($('station-court')) $('station-court').onclick=()=>showCourt(myCourt());
   if (boss) {
     const k=charmAt(16*routeKeyring()+describe(current).clasp);
@@ -1254,6 +1262,8 @@ function init() {
     if (pin) showHabit(Number(pin.dataset.pin), pin.dataset.mine === 'true');
     const tape = e.target.closest('[data-tape]');
     if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
+    const boot=e.target.closest('[data-boot]');
+    if (boot) { showBoot(kickAt(Number(boot.dataset.boot))); return; }
     const court=e.target.closest('[data-court]');
     if (court) { showCourt(dodgeAt(Number(court.dataset.court))); return; }
     const keyring=e.target.closest('[data-keyring]');

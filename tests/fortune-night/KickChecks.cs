@@ -5,6 +5,23 @@ using B=Sillyeok.NightKick;
 
 internal static partial class NightChecks
 {
+    static void ExportKickPreview()
+    {
+        var row=new int[28];
+        for(int id=0;id<B.Count;id++) for(int seats=2;seats<=4;seats++)
+        foreach(int turn in new[]{1,2,3,6,7,8,19,12000}) for(int fallen=1;fallen<=6;fallen++)
+        foreach(int hit in new[]{1,2,3,4,7,8,9,20*seats}) {
+            int owner=(id+fallen+turn+hit)%seats;
+            row[0]=id; row[1]=seats; row[2]=owner; row[3]=turn; row[4]=fallen; row[5]=hit;
+            row[6]=B.Power(id,turn,fallen,hit);
+            for(int result=0;result<B.Outcomes;result++) {
+                B.Shoot(id,result,owner,seats,turn,fallen,hit,out row[7+result*3],out row[8+result*3]);
+                row[9+result*3]=B.Meter(id,result);
+            }
+            Console.WriteLine(string.Join(",",row));
+        }
+    }
+
     static void KickTable()
     {
         int[,] chances={{75,10,5},{40,10,40},{50,30,10},{55,15,20}};
