@@ -48,6 +48,10 @@ namespace Sillyeok
             At(0,0);
             if(!scene.Arena && Zone==26) PierPosts();
             if(scene.Strength!=0) Horizon();
+            if(scene.Arena) {
+                ShowDeck();
+                At(0,0);
+            }
             if(scene.Active) {
                 Glow(x,y,114*Fire,96*Fire,Lamp,.26f*Fire);
                 if(scene.Strength>0) SendParcel(x,y);

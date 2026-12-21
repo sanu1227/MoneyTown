@@ -12,6 +12,8 @@ namespace Sillyeok
         // Local secondary motion. A loose item takes a single arc, fixtures
         // overshoot their rest position on the way back. Never preview a roll.
         public readonly float Spring,Loose,Mistake;
+        public readonly float DeckY,Pressure,Flash;
+        public readonly bool Repair,LastQuarter;
         internal RideMotion(int leg,StuntMotion stunt)
         {
             this=default;
@@ -42,6 +44,17 @@ namespace Sillyeok
             var t=s.Turn;
             Zone=TurnTable.Zone(s);
             Arena=s.Night==null || s.Night.Boss;
+            if(Arena) {
+                DeckY=FestivalGame.DeckAnchor(s,tray);
+                LastQuarter=beat.Enemy>0 && beat.Enemy*4<=s.MaxEnemy;
+                // Ignore the in-flight payload, friendly fire and hits at the health cap.
+                if(strength>0 && beat.Landed && beat.Hit.To<0 && beat.Hit.Delta!=0 && beat.Age<13) {
+                    float age=beat.Age/13;
+                    Repair=beat.Hit.Delta>0;
+                    Flash=strength*.5f*(1-age)*(beat.Heavy?1:.75f);
+                    Pressure=Mathf.Sin(age*Mathf.PI*2)*Flash*(Repair?-.7f:1);
+                }
+            }
             Receivers=targets;
             ReceiverCount=count;
             Step=s.Night==null?s.Stage:s.Night.Round;

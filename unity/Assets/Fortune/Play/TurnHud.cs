@@ -26,6 +26,9 @@ namespace Sillyeok
         }
         static float LaneDepth(float height,float amount) => height-Mathf.Max(0,height-299)*(1-(.88f-.29f*amount));
 
+        internal static float DeckAnchor(Frame s,float tray) =>
+            s.Phase==Phase.Fight?LaneDepth(OpponentY,tray):OpponentY;
+
         void MakeRoom()
         {
             float amount=Tray();
@@ -117,6 +120,14 @@ namespace Sillyeok
             }
         }
 
+        // The black box keeps earlier bouts, but the label and live punchline
+        // refer only to the previous turn against the current opposition.
+        static bool RecentCut(Frame s)
+        {
+            var t=s.Turn;
+            return t.CutCount>0 && t.Cuts[0].Round==s.RoundKey && t.Cuts[0].Turn+1==t.Id;
+        }
+
         void TurnBattle(HitBeat beat,float wind)
         {
             var s=game;
@@ -144,10 +155,9 @@ namespace Sillyeok
             else Button("pause","메뉴",1476,19,106,56,Milk,20);
             if(t.Picking) {
                 bool details=PreviousTurn(t,readout);
-                if(t.CutCount>0) {
-                    var cut=t.Cuts[0];
-                    Button("turnCut","F5    "+(cut.Turn+1==t.Id?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
-                }
+                bool recent=RecentCut(s);
+                if(t.CutCount>0)
+                    Button("turnCut","F5    "+(recent?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
                 if(details && sharesPreview) ShareSheet(t);
                 else if(details && turnJournal.Selected>=0) ContactPicture(t);
                 else if(details) ContactSheet(t);
@@ -169,7 +179,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                     groupResult=ui.LastDropText;
 #endif
-                } else if(t.CutCount>0 && t.Cuts[0].Turn+1==t.Id && t.Cuts[0].Irony && !turnGuide) {
+                } else if(recent && t.Cuts[0].Irony && !turnGuide) {
                     var cut=t.Cuts[0];
                     ui.Box(403,147,792,46,Ink,10,.93f);
                     ui.Words(NameOf(cut.Speak)+"   “"+Outtake.Boasts[cut.Verb-5]+"”     →     "+
