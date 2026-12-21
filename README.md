@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.56.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.57.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-**0.56.0 Windows 개발판**에 [사고첩 463칸](docs/fortune-expedition.md#사고첩)과 [보스별 무대 30종](docs/art-concepts/play/boss-platforms.png)을 넣었다. [친구가 시작한 연쇄](docs/art-concepts/play/turn-chain-handoff.png)는 한 건씩 골라서 다시 볼 수 있다. 인터넷 4인 24전과 세 명 동시 복귀, 0.55와의 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.56.0-preview)에서 빌드할 수 있다.
+**0.57.0 Windows 개발판**에 [퇴근 슛 64조합](docs/art-concepts/play/kick-cabinet.png)을 넣었다. 5·6구간에서 가끔 [신발 주인까지 날아간다](docs/art-concepts/play/kick-rider.png). 인터넷 4인 24전과 세 명 동시 복귀, 0.56과의 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.57.0-preview)에서 빌드할 수 있다.
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
@@ -28,7 +28,8 @@ Windows에서 받은 **Sillyeok-PC-버전-preview.zip**을 한 폴더에 모두 
 | 친구가 도와주러 왔다가 팀을 전멸시켰다 | **F2 → X → 무기 난입과 대형 사고 → 자비 부담**을 연다. [수습반 64조합](docs/fortune-expedition.md#수습반)의 다섯 결과는 [부품 도감](docs/fortune-guide.html)에서도 비교할 수 있다. |
 | 왜 아까 만난 보스가 또 나와? | **F2 → Q**의 [보스 키링 32편](docs/fortune-expedition.md#보스-키링)에서 확인한다. 원정에서는 할증을 낸 직원의 첫 특성과 지난 보스전 결과가 영향을 준다. |
 | 회복해 줬더니 운석을 던졌다 | **F2 → /**에서 **#925**를 검색한다. **#924**에서 달을 잡는 장면과 비교한다. [야간 피구](docs/fortune-expedition.md#야간-피구)에서 두 결말은 각각 천만 분의 1이다. |
-| 오늘은 뭐가 터질까 | **F2 → R**로 989편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
+| 퇴근 슛이 궁금해 | **F2 → E**로 80편을 연다. #1068은 신발, #1069는 주인이 날아간다. |
+| 오늘은 뭐가 터질까 | **F2 → R**로 1,069편 중 한 편을 뽑는다. 끝나면 **N**으로 한 편 더, **Space**로 같은 장면을 다시 본다. |
 | 누가 사고를 쳤더라 | **N → 근무 수첩 → 8 사고첩**에서 내 기록과 동료 기록을 펼친다. [463칸과 사고첩 칭호 56종](docs/fortune-expedition.md#사고첩)을 모은다. **N**으로 이번 원정의 새 발견을 넘긴다. 탈·리본·콤비·사은품·수습반·리필·키링·피구에서 **C → S**로 [한 컷](docs/art-concepts/play/night-keepsake-ribbon.png)을 저장한다. |
 | 내 치료비가 적한테 갔다 | **F2 → K → 셀프 펀치 → 옆집 위로금**. [직업병](docs/fortune-habits.md)이 256분의 1로 폭주한다. |
 | 다 같이 한쪽을 찍었는데 | **F2 → U → 사진사 고양이 → 단체 사진**. 누가 카메라를 돌렸는지 결산과 F5에서 확인한다. |
