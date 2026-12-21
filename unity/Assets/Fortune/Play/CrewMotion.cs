@@ -1,0 +1,180 @@
+using UnityEngine;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        // Positions in the shipped art, before atlas trimming. The two points
+        // along the soles let the weight pass from one shoe to the other.
+        // A side kick balances on one foot. Its raised shoe is the emitter.
+        readonly struct Registration
+        {
+            public readonly Vector2 Back,Front,Tip;
+            public Registration(int back,int floor,int front,int toe,int x,int y)
+            { Back=new Vector2(back,floor); Front=new Vector2(front,toe); Tip=new Vector2(x,y); }
+        }
+
+        // Rows follow the crew. Within a row: rest, preparation, impact, finish.
+        static readonly Registration[,] PoseLandmarks={
+            { new Registration(116,604,486,600,518,179), new Registration(100,609,556,605,293,105),
+              new Registration(108,1227,504,1222,525,753), new Registration(53,582,416,588,571,537) },
+            { new Registration(180,621,481,612,486,341), new Registration(702,609,1130,606,1156,400),
+              new Registration(161,1244,374,1137,495,804), new Registration(774,591,1137,601,1164,346) },
+            { new Registration(145,591,475,591,482,199), new Registration(80,1229,547,1224,119,815),
+              new Registration(190,1220,479,1013,481,770), new Registration(54,1191,391,1202,521,1047) },
+            { new Registration(123,615,500,608,174,582), new Registration(792,1235,1027,1106,1068,1030),
+              new Registration(136,1241,553,912,576,810), new Registration(698,1191,1168,1196,1194,1082) }
+        };
+
+        static Registration Marks(int hero,int pose) =>
+            PoseLandmarks[hero,pose==4?1:pose==2?2:pose==5?3:0];
+
+        // Board.Actor trims each drawing independently, then rotates around
+        // its centre. Convert a point on that drawing back to the stage.
+        readonly struct PoseMap
+        {
+            readonly float midX,midY,scale,xAxis,sine,cosine,heel;
+
+            public PoseMap(Figure f,int hero)
+            {
+                var crop=PoseFrame.At(PoseFrame.CrewSheet(hero,f.Pose),PoseFrame.CrewCell(hero,f.Pose));
+                midX=(crop.Left+crop.Right)*.5f;
+                midY=(crop.Top+crop.Bottom)*.5f;
+                heel=midY-crop.Ground;
+                scale=f.Size/PoseFrame.Cell;
+                xAxis=PoseFrame.CrewFlip(hero,f.Pose,f.Left)?-1:1;
+                sine=Mathf.Sin(f.Tilt*Mathf.Deg2Rad);
+                cosine=Mathf.Cos(f.Tilt*Mathf.Deg2Rad);
+            }
+
+            public Vector2 Offset(Vector2 pixel)
+            {
+                float x=(pixel.x-midX)*xAxis,y=pixel.y-midY;
+                return scale*new Vector2(x*cosine+y*sine,heel+y*cosine-x*sine);
+            }
+
+            public float FlatX(Vector2 pixel) => (pixel.x-midX)*xAxis*scale;
+        }
+
+        static void PlantFoot(ref Figure f,int hero)
+        {
+            if(Mathf.Abs(f.Tilt)<.001f) return;
+            var marker=Marks(hero,f.Pose);
+            var map=new PoseMap(f,hero);
+            var back=map.Offset(marker.Back);
+            var front=map.Offset(marker.Front);
+            // Holding the lowest sole fixed keeps a weight shift from
+            // sliding the character over the floor. Lift is additional flight.
+            bool rear=back.y>=front.y;
+            var contact=rear?back:front;
+            f.Ground.x+=map.FlatX(rear?marker.Back:marker.Front)-contact.x;
+            f.Lift+=contact.y;
+        }
+
+        static Vector2 WeaponPoint(Figure f,int hero)
+        {
+            var map=new PoseMap(f,hero);
+            return f.Ground-Vector2.up*f.Lift+map.Offset(Marks(hero,f.Pose).Tip);
+        }
+
+        Vector2 StrikeOrigin(int seat,Vector2 aim,HitBeat beat)
+        {
+            var a=Body(seat);
+            Vector2 origin=a.Chest;
+            if(beat.Damaging && seat>=0 && (a.Pose==2 || a.Pose==5) &&
+                !(game.Turn?.Kind==Surprise.Mask && game.Turn.Star==seat)) {
+                Vector2 tip=WeaponPoint(a,game.Players[seat].Hero);
+                // For point-blank hits a long weapon can extend beyond the
+                // other player. Never send a trail back through their face.
+                if(Vector2.Dot(aim-origin,aim-tip)>0) return tip;
+            }
+            return origin+Vector2.ClampMagnitude(aim-origin,a.Size*.29f);
+        }
+
+        // Anticipation is visible before any target has been revealed. The
+        // elbow of the drummer and the raised knee lead the next pose.
+        static float BraceAngle(int hero,int verb)
+        {
+            float angle=hero==0?8:hero==1?4:hero==2?7:-4;
+            return verb==7?angle-8:verb==8?angle+6:angle;
+        }
+
+        float StyleAmount => feedback==2?1:feedback==1?.43f:0;
+
+        static float BraceStep(int hero,int verb) =>
+            (hero==0?17:hero==1?10:hero==2?14:9)+(verb==7?18:0);
+
+        void RestingCrew(int myCard)
+        {
+            // Waiting for friends should feel alive without four portraits
+            // rocking together. One gentle weight shift at a time.
+            float elapsed=Clock-pickingAt;
+            if(elapsed<.40f) return;
+            for(int i=0;i<game.Count;i++) {
+                ref var f=ref cast[i];
+                if(f.Pose!=0 || i==me && myCard>=0) continue;
+                int hero=game.Players[i].Hero;
+                float u=Mathf.Repeat(elapsed-.4f+hero*.96f,3.84f)/.86f;
+                if(u>=1) continue;
+                float pulse=Hop(u);
+                f.Tilt=(f.Left?-1:1)*pulse*pulse*(hero==0?2.1f:hero==1?-1.9f:hero==2?3:-2.6f);
+                PlantFoot(ref f,hero);
+            }
+        }
+
+        void Brace(ref Figure f,int hero,int verb,float t)
+        {
+            float side=f.Left?-1:1;
+            f.Pose=4;
+            f.Lift=verb==8?58*t:0;
+            f.Ground.x-=side*t*BraceStep(hero,verb);
+            f.Tilt=side*BraceAngle(hero,verb)*t*StyleAmount;
+            PlantFoot(ref f,hero);
+        }
+
+        // Motion is measured from contact, excluding the hit pause. Each
+        // performer has a different route back to rest. No clip owns the clock.
+        void StrikePose(ref Figure f,int hero,int verb,HitBeat beat,bool support)
+        {
+            float side=f.Left?-1:1;
+            float p=beat.FlightProgress,m=beat.Motion;
+            float release=Smooth((m-1.3f)/4.8f);
+            float hit=p*(1-release);
+            float follow=Hop((m-1.4f)/4.7f);
+            float flight=HitBeat.Flight+m;
+            float strength=StyleAmount*(beat.Damaging?1:.59f)*(support?.77f:1);
+            float angle=BraceAngle(hero,verb)*(1-p);
+            float air=0;
+            switch(hero) {
+                case 0: // Both feet plant as the mallet comes down.
+                    angle-=4*hit+5*follow;
+                    air=Hop(p)*10;
+                    break;
+                case 1: // One high beat, then a short skipping step.
+                    angle+=6*hit-10*follow;
+                    air=31*Hop(flight/5.65f)+6*Hop((m-3.65f)/2.45f);
+                    break;
+                case 2: // Throw from the rear foot, recoil and lean into the catch.
+                    angle+=8*hit-13*follow;
+                    air=7*Hop(p)+5*Hop(m/2.7f);
+                    break;
+                default: // Snap the kick, then sink into the floor slide.
+                    angle+=9*hit-10*follow;
+                    air=22*Hop(flight/4.35f);
+                    break;
+            }
+            if(verb==7) angle-=6*hit;
+            if(verb==8) {
+                air*=1-p;
+                f.Lift=58*(1-p);
+                angle-=4*hit;
+            } else if(verb==6) {
+                f.Lift=36*Hop(flight/6.4f);
+                angle+=5*hit;
+            } else f.Lift=0;
+            f.Lift+=air*strength;
+            f.Tilt=side*angle*strength;
+            PlantFoot(ref f,hero);
+        }
+    }
+}

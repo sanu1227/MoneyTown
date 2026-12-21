@@ -643,6 +643,7 @@ namespace Sillyeok
             }
             CheckThat(styles==511,"seven contact styles and two heals "+styles);
             Debug.Log("FESTIVAL_IMPRINTS_OK weapons=7 recovery=2");
+            yield return CheckCrewMotion();
             yield return CheckFinalPrint();
             cueCounts=null;
             yield return CheckTurnLesson();

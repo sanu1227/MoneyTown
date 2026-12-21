@@ -61,7 +61,11 @@ namespace Sillyeok
                 raisedCard=card;
                 raisedAt=Clock;
             }
-            if(t.Picking && card<0) return;
+            if(t.Picking) {
+                if(feedback==2 && !menu && !turnGuide && !ReadingNight && !ShowingHistory && !PinnedReview)
+                    RestingCrew(card);
+                if(card<0) return;
+            }
             float age=t.Picking?(Clock-raisedAt)*Frame.Rate:Mathf.Max(0,Present-t.At);
             float level=feedback==2?1:feedback==1?.35f:0;
             float amount=t.Picking?Smooth(age/2.4f):Hop(age/TurnTable.Spin);
@@ -78,6 +82,7 @@ namespace Sillyeok
                 float tilt=choice==1?-11:choice==2?10:choice==3?-7:4;
                 f.Lift+=level*(lift*hop+(choice==1?7:1)*amount);
                 f.Tilt+=side*level*tilt*amount;
+                if(f.Pose!=1) PlantFoot(ref f,game.Players[i].Hero);
             }
         }
 

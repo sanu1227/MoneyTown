@@ -728,6 +728,10 @@ try {
         $tips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1$'
         if(!$tips) { throw 'Missing first manual turns and guide replay' }
         Write-Output $tips.Line
+        foreach($line in @('FESTIVAL_FOOTING_OK poses=192','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12')){
+            if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
+            Write-Output $line
+        }
         $chain=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAINS_OK total=[1-9]\d* different=[1-9]\d* max=4 pairs=[1-9]\d* flight=[1-9]\d* merged=[1-9]\d*$'
         if(!$chain) { throw 'Missing live chain and handoff checks' }
         $portraits=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_QUICK_FACES_OK rivals=3 directions=2$'

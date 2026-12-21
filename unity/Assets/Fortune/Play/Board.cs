@@ -634,8 +634,7 @@ namespace Sillyeok
             float tilt=0,int tint=White,float opacity=1,float rim=0,bool mine=false)
         {
             string sheet=PoseFrame.CrewSheet(hero,pose);
-            // Sihu's resting stance is the one drawing that faces left in the atlas.
-            bool flip=hero==3 && pose==0?!left:left;
+            bool flip=PoseFrame.CrewFlip(hero,pose,left);
             Actor(sheet,PoseFrame.CrewCell(hero,pose),cx,feet,size,flip,lift,tilt,tint,opacity,rim,mine);
         }
 

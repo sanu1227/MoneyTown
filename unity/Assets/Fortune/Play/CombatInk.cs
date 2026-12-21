@@ -25,23 +25,27 @@ namespace Sillyeok
             // Carry the curve from the weapon tip into the follow-through.
             float sign=f.Left?-1:1;
             Vector2 At(float u,float v) => f.Chest+new Vector2(sign*u,v)*f.Size;
-            float alpha=1-Smooth((t-.48f)*2);
+            float alpha=(1-Smooth((t-.48f)*2))*(feedback==1?.56f:1);
+            Vector2 tip=WeaponPoint(f,hero);
             if(hero==1) {
-                var bell=At(.32f,-.095f);
+                var bell=tip;
                 float r=(.13f+.42f*t)*f.Size;
                 ui.Oval(bell.x,bell.y,r,r,Ink,7,alpha);
                 ui.Oval(bell.x,bell.y,r,r,Aqua,4,alpha);
                 ui.Oval(bell.x,bell.y,r*.72f,r*.72f,White,3,alpha);
             } else if(hero==0) {
-                Slash(At(-.20f+.74f*t,-.51f),At(.68f,-.63f+.53f*t),At(.49f,-.21f+.77f*t),22,hero,alpha);
+                if(f.Pose==4) return;
+                var from=f.Pose==2?At(-.14f+.55f*t,-.44f):At(.18f,-.41f);
+                Slash(from,At(.62f,-.68f+.43f*t),tip,20,hero,alpha);
             } else if(hero==2) {
                 for(int i=0;i<3;i++) {
                     float k=i*.1f;
-                    Slash(At(.13f,-.41f+k),At(.89f,-.31f+k),At(.44f,.04f+.37f*t+k),10-i,hero,alpha);
+                    var start=tip+new Vector2(-sign*.04f,k*.58f)*f.Size;
+                    Slash(start,At(.79f,-.42f+k),At(.59f,.02f+.3f*t+k),10-i,hero,alpha);
                 }
             } else {
-                Slash(At(-.08f,.26f),At(.36f,.16f),At(.59f,-.24f-.1f*t),18,hero,alpha);
-                ui.Stroke(At(.05f,.31f),At(.4f,.21f),At(.53f,-.05f),6,White,alpha);
+                Slash(At(-.08f,.26f),At(.37f,.22f),tip,18,hero,alpha);
+                ui.Stroke(At(.05f,.31f),At(.4f,.27f),tip+Vector2.up*(f.Size*.07f),5,White,alpha);
             }
         }
 
@@ -55,8 +59,7 @@ namespace Sillyeok
             int origin=h.Cause==Technique.Bloom && beat.Index>0?game.Hits[beat.Index-1].To:h.From;
             var a=Body(origin);
             int style=Weapon(h.From);
-            Vector2 from=a.Chest;
-            if(origin!=h.To) from+=Vector2.ClampMagnitude(point-from,a.Size*.29f);
+            Vector2 from=origin==h.To?a.Chest:StrikeOrigin(origin,point,beat);
             if(h.Cause==Technique.Payback && !beat.Landed) {
                 SendReturn(beat,a,point);
                 return;
@@ -69,8 +72,7 @@ namespace Sillyeok
                 return;
             }
             if(h.Partner>=0 && h.Partner!=h.To) {
-                var friend=Body(h.Partner);
-                Vector2 assist=friend.Chest+Vector2.ClampMagnitude(point-friend.Chest,friend.Size*.29f);
+                Vector2 assist=StrikeOrigin(h.Partner,point,beat);
                 if(h.Delta>0) CandyTrail(beat,assist,point,false);
                 else if(h.Delta==0) NeutralPath(beat,assist,point);
                 else if(beat.Motion<4 && beat.FlightProgress>0)

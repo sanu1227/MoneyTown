@@ -114,12 +114,13 @@ namespace Sillyeok
         void LeanBack(int seat,int verb,float t)
         {
             ref var actor=ref WindingUp(seat);
-            actor.Ground.x+=(actor.Left?1:-1)*t*(seat<0?19:13);
-            actor.Tilt=(actor.Left?-1:1)*5*t;
-            if(seat<0) { actor.Lift-=12*t; return; }
-            if(verb==8) actor.Lift=Mathf.Lerp(actor.Lift,58,t);
-            if(verb==7) actor.Ground.x+=(actor.Left?18:-18)*t;
-            actor.Pose=4;
+            if(seat<0) {
+                actor.Ground.x+=(actor.Left?1:-1)*t*19;
+                actor.Tilt=(actor.Left?-1:1)*5*t;
+                actor.Lift-=12*t;
+                return;
+            }
+            Brace(ref actor,game.Players[seat].Hero,verb,t);
             actor.Step=0;
             strokes[seat]=-1;
         }
@@ -171,21 +172,12 @@ namespace Sillyeok
             if(!beat.Damaging) reach=24;
             float spacing=f.Size*.39f+(beat.Hit.Partner>=0?Body(beat.Hit.To).Size*.31f:0);
             float distance=Mathf.Min(reach,Mathf.Max(0,path.magnitude-spacing));
-            f.Lift=(hero==3?34:hero==0?17:9)*beat.Thrust;
-            if(verb==7) {
-                f.Tilt=(f.Left?-1:1)*9*beat.Thrust;
-                f.Ground.x-=(f.Left?-18:18)*(1-beat.FlightProgress);
-            } else if(verb==8) {
-                f.Lift+=58*(1-beat.FlightProgress);
-                f.Tilt=(f.Left?-1:1)*(-12+21*beat.FlightProgress)*(1-Smooth(beat.Motion/5));
-            } else if(verb==6) {
-                f.Ground.x-=direction.x*33*beat.Thrust;
-                f.Lift+=23*beat.Thrust;
-            }
+            if(verb==6) f.Ground.x-=direction.x*33*beat.Thrust;
+            StrikePose(ref f,hero,verb,beat,support);
             if(seat!=beat.Hit.To) {
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
                 f.Ground+=ClearLunge(seat,move)*beat.Thrust;
-                f.Ground.x-=direction.x*11*(1-beat.FlightProgress);
+                f.Ground.x-=(f.Left?-1:1)*BraceStep(hero,verb)*(1-beat.FlightProgress);
             }
         }
 
@@ -224,7 +216,10 @@ namespace Sillyeok
             b.Lift=(rival?b.Lift:0)+energy*lift*beat.RecoilLift;
             float lean=hold*6+(large?8:rival?13:18)*kick-(large?5:10)*land;
             b.Tilt=(Street && rival?b.Tilt:0)-side*energy*lean;
-            if(land>.2f && !rival && feedback>0) b.Pose=4;
+            if(land>.2f && !rival && feedback>0) {
+                b.Pose=4;
+                PlantFoot(ref b,game.Players[to].Hero);
+            }
             if(beat.Age<beat.Freeze && feedback>0)
                 b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
         }
@@ -444,7 +439,7 @@ namespace Sillyeok
                 closestInk=Mathf.Min(margin,closestInk);
             }
 #endif
-            if(strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
+            if(feedback>0 && strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
         }
     }
 }
