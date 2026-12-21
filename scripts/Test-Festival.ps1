@@ -963,6 +963,9 @@ try {
         $partArt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PART_MESH variants=336 frames=3024 peak='
         if(!$parts -or !$partArt) {throw 'Missing equipment trails or combination effects'}
         Write-Output $partArt.Line
+        $partCues=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PART_CUES_OK families=16 scenes=[1-9]\d*$'
+        if(!$partCues) {throw 'Missing one or more equipment contact sounds'}
+        Write-Output $partCues.Line
         Write-Output $parts.Line
         Write-Output $material.Line
         Write-Output $art.Line
@@ -1278,6 +1281,9 @@ try {
         Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}
+        $partPower=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_PART_AUDIO_OK families=16 minPower='
+        if(!$partPower) {throw 'Missing attack, decay or distinct equipment sound checks'}
+        Write-Output $partPower.Line
         Write-Output $hits.Line
         $report=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SOUND_OK samples=(\d+) hz=24000 '
         if (!$report -or $report.Count -ne 1 -or

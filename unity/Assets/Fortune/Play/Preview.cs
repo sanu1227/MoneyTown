@@ -148,11 +148,30 @@ namespace Sillyeok
                     Power(rush,101,158)>Power(rush,17,66)*1.5,"contact shape "+k);
                 soundsChecked++;
             }
-            for(int k=FirstMaterialCue;k<tones.Length;k++) {
+            for(int k=FirstMaterialCue;k<FirstPartCue;k++) {
                 var hit=sounds[k];
                 CheckThat(Power(hit,0,10)>.04 && Power(hit,0,25)>Power(hit,260,340)*5,
                     "material transient "+k+" power="+Power(hit,0,10));
             }
+            double lowPower=double.PositiveInfinity,highPower=0;
+            for(int k=FirstPartCue;k<tones.Length;k++) {
+                var hit=sounds[k];
+                double energy=Power(hit,10,125);
+                lowPower=Math.Min(lowPower,energy);
+                highPower=Math.Max(highPower,energy);
+                CheckThat(Power(hit,0,10)>.04 && energy>.005 && Power(hit,280,340)<.0005,
+                    "part contact "+k+" power="+Power(hit,0,10)+" tail="+energy);
+                for(int prior=FirstPartCue;prior<k;prior++) {
+                    double delta=0;
+                    for(int i=Hz/40;i<Hz/7;i++) {
+                        double d=hit[i]-sounds[prior][i];
+                        delta+=d*d;
+                    }
+                    CheckThat(delta>1,"distinct equipment sounds "+k+" and "+prior);
+                }
+            }
+            Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(tones.Length-FirstPartCue)+
+                " minPower="+lowPower.ToString("F4")+" maxPower="+highPower.ToString("F4"));
             for(int k=FloorSound;k<CapsuleCue;k++) {
                 var floor=sounds[k];
                 CheckThat(Power(floor,0,45)>.02 && Power(floor,98,150)>.002 &&
@@ -164,7 +183,7 @@ namespace Sillyeok
                 CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&
                     Power(low,10,48)>Power(low,310,410)*4,"delayed impact weight "+k);
             }
-            Debug.Log("FESTIVAL_CONTACT_AUDIO_OK weapons="+soundsChecked+" body=2 delay=8ms materials="+(tones.Length-FirstMaterialCue));
+            Debug.Log("FESTIVAL_CONTACT_AUDIO_OK weapons="+soundsChecked+" body=2 delay=8ms materials="+(FirstPartCue-FirstMaterialCue));
         }
 
         void CheckPairSounds()

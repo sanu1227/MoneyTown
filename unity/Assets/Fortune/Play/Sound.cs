@@ -30,7 +30,8 @@ namespace Sillyeok
         static readonly int FirstKickCue=FirstCourtCue+NightDodge.Loose.Length;
         static readonly int FirstTuneCue=FirstKickCue+NightKick.Outcomes;
         static readonly int FirstMaterialCue=FirstTuneCue+NightTune.Outcomes;
-        readonly AudioClip[] tones=new AudioClip[FirstMaterialCue+(int)MaterialHit.Count];
+        static readonly int FirstPartCue=FirstMaterialCue+(int)MaterialHit.Count;
+        readonly AudioClip[] tones=new AudioClip[FirstPartCue+NightCatalog.Families];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -105,6 +106,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstPartCue) return PartTap(k-FirstPartCue);
             if(k>=FirstMaterialCue) return MaterialCue((MaterialHit)(k-FirstMaterialCue));
             if(k>=FirstTuneCue) return TuneCue(k-FirstTuneCue);
             if(k>=FirstKickCue) return KickCue(k-FirstKickCue);

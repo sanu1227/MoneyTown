@@ -29,9 +29,11 @@ namespace Sillyeok
     {
         // Tickets, duets, tape and other special actions have their own
         // projectile. A basic hit can draw a card without firing it.
-        int PartSource(Impact h)
+        int PartSource(Impact h) => feedback<2?-1:ActivePart(h);
+
+        int ActivePart(Impact h)
         {
-            if(feedback<2 || !OnNight || h==null || h.From<0 || h.Partner>=0 || h.Delta==0 ||
+            if(!OnNight || h==null || h.From<0 || h.Partner>=0 || h.Delta==0 ||
                 h.Source<=0 || ShowingHistory) return -1;
             int code=HitItem(h);
             if(code<0 || ClauseHit(h) || BroadcastHit(h) || HasPair(h)) return -1;

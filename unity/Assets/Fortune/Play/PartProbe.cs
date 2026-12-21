@@ -57,7 +57,8 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             var routes=new NightRoutes(2351);
             int families=0,all=(1<<C.Families)-1,kinds=0,count=0,heals=0,shots=0,reduced=0,draws=0;
-            int mixed=0,tests=0,specials=0,plain=0;
+            int mixed=0,tests=0,specials=0,plain=0,heard=0;
+            int cue=-1,prior=0;
             for(int run=0;run<20;run++) {
                 var m=Match.ForNight((uint)(29834+run*37),new[]{0,1,2,3},routes.Next(),31).WithTurns(true,run%3);
                 game=m.State;
@@ -88,6 +89,8 @@ namespace Sillyeok
                         }
                         CheckThat(part==h.Source-1 && h.From>=0 && h.Delta!=0,"wrong source");
                         int family=PartImpact.Family(part);
+                        bool listen=h.Delta<0 && (heard&(1<<family))==0;
+                        if(h.Delta<0) CheckThat(ImpactCue(beat)==FirstPartCue+family,"gear attack sound");
                         int kind=NightRecipe.Is(part)?4:part>=C.SuitBase?3:part>=C.FormBase?
                             (part%2==1?2:1):part%C.PerFamily==12?5:0;
                         bool paired=kind==2;
@@ -95,16 +98,19 @@ namespace Sillyeok
                         if(kind>0) specials++; else plain++;
                         if(h.Delta>0) heals++;
                         count++;
-                        if((families&(1<<family))!=0 && (kinds&(1<<kind))!=0 &&
+                        if(!listen && (families&(1<<family))!=0 && (kinds&(1<<kind))!=0 &&
                             (shots>0 || h.Delta>=0 || h.To==h.From)) continue;
-                        name=(families&(1<<family))==0?"family"+family:"version"+kind;
+                        name=(families&(1<<family))==0?"family"+family:
+                            (kinds&(1<<kind))==0?"version"+kind:"audio"+family;
+                        cue=FirstPartCue+family;
+                        prior=cueCounts[cue];
                         families|=1<<family;
                         kinds|=1<<kind;
                         code=part;
                         at=h.At;
                         sentPart=shownPart=-1;
                         yield return end;
-                        CheckThat(shownPart<0,"early part hit");
+                        CheckThat(shownPart<0 && cueCounts[cue]==prior,"early part hit");
                         if(h.Delta<0 && h.To!=h.From) {
                             CheckThat(sentPart==code,"missing part trail "+name);
                             if(shots<2 || paired) Shot("gear-path"+shots);
@@ -127,10 +133,14 @@ namespace Sillyeok
                     feedback=2;
                     yield return end;
                     CheckThat(shownPart==code,"part feedback restored");
+                    CheckThat(cueCounts[cue]==prior+(h.Delta<0?1:0),"one sound for damage only "+code);
+                    if(h.Delta<0) heard|=1<<(cue-FirstPartCue);
                     at=-1;
                 }
                 CheckThat(guard>0,"part campaign terminated");
             }
+            Debug.Log("FESTIVAL_PART_CUES_OK families="+C.Bits(heard)+" scenes="+tests);
+            CheckThat(C.Bits(heard)>=12,"varied equipment attacks");
             Debug.Log("FESTIVAL_PARTS_OK families="+C.Bits(families)+" kinds="+C.Bits(kinds)+" scenes="+tests+
                 " paths="+shots+" reduced="+reduced+" contacts="+count+" simple="+plain+" special="+specials+
                 " mixed="+mixed+" healed="+heals+" draws="+draws);
