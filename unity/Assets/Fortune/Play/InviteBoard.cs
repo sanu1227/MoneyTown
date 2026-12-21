@@ -56,35 +56,110 @@ namespace Sillyeok
             return -1;
         }
 
+        int inviteCursor;
+        bool inviteSelected;
+        const float GroupLeft=853, GroupStep=212, LetterStep=41;
+
+        void SelectInvite(int index)
+        {
+            edit="code";
+            replace=false;
+            inviteCursor=Mathf.Clamp(index,0,code.Length);
+            inviteSelected=inviteCursor<code.Length;
+        }
+
+        void InviteClick(float x)
+        {
+            // Half of each separator belongs to the nearest group.
+            int group=Mathf.Clamp(Mathf.FloorToInt((x-GroupLeft+9)/GroupStep),0,2);
+            int cell=Mathf.Clamp(Mathf.FloorToInt((x-GroupLeft-14-GroupStep*group)/LetterStep),0,3);
+            SelectInvite(4*group+cell);
+        }
+
+        void InviteFocus()
+        {
+            int bad=InvalidDigit(code);
+            SelectInvite(bad>=0?bad:code.Length);
+            focus=options.FindIndex(c=>c.Id=="code");
+            if(focus<0) focus=0;
+            focusMouse=false;
+        }
+
+        void EraseInvite(bool back)
+        {
+            if(replace) { code=""; SelectInvite(0); return; }
+            int position=inviteCursor-(back && !inviteSelected?1:0);
+            if(position<0 || position>=code.Length) return;
+            code=code.Remove(position,1);
+            inviteCursor=position;
+            inviteSelected=false;
+        }
+
+        void WriteInvite(string input)
+        {
+            foreach(char c in input) {
+                if(c>127 || !char.IsLetterOrDigit(c)) continue;
+                if(replace) { code=""; SelectInvite(0); }
+                if(inviteSelected) code=code.Remove(inviteCursor,1);
+                if(code.Length>=Wire.InviteLength) break;
+                code=code.Insert(inviteCursor,char.ToUpperInvariant(c).ToString());
+                inviteCursor++;
+                inviteSelected=inviteSelected && inviteCursor<code.Length;
+            }
+        }
+
+        void InviteKeys()
+        {
+            if(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) {
+                if(Input.GetKeyDown(KeyCode.A) && code.Length>0) replace=true;
+                return;
+            }
+            if(Input.GetKeyDown(KeyCode.LeftArrow)) SelectInvite(inviteCursor-1);
+            else if(Input.GetKeyDown(KeyCode.RightArrow)) SelectInvite(inviteCursor+1);
+            else if(Input.GetKeyDown(KeyCode.Home)) SelectInvite(0);
+            else if(Input.GetKeyDown(KeyCode.End)) SelectInvite(code.Length);
+            else if(Input.GetKeyDown(KeyCode.Backspace)) EraseInvite(true);
+            else if(Input.GetKeyDown(KeyCode.Delete)) EraseInvite(false);
+            else WriteInvite(Input.inputString);
+        }
+
         void InviteField()
         {
             bool hot=Area("code",852,375,620,123);
             string text=DisplayInvite(code).Replace("-","");
             int invalid=InvalidDigit(text);
             bool valid=Wire.IsInvite(code);
-            int next=Mathf.Min(2,text.Length/4);
+            bool writing=edit=="code";
+            int cursor=writing?inviteCursor:text.Length;
+            int next=Mathf.Min(2,cursor/4);
             for(int group=0;group<3;group++) {
-                float x=853+212*group;
-                bool active=group==next && (edit=="code" || hot);
+                float x=GroupLeft+GroupStep*group;
+                bool active=writing?(replace || group==next):hot && group==next;
                 bool bad=invalid>=0 && invalid/4==group;
                 ui.Box(x,375,194,122,bad?Coral:active?Sun:valid?Aqua:Indigo,6);
                 ui.Box(x+4,379,186,114,active?Ink:Indigo,5);
                 for(int j=0;j<4;j++) {
                     int i=group*4+j;
-                    float left=x+14+41*j;
-                    bool entered=i<text.Length;
-                    if(entered) ui.Words(text[i].ToString(),left,398,41,72,42,
-                        Wire.Alphabet.IndexOf(text[i])<0?Coral:White);
-                    else if(edit=="code" && i==text.Length && (feedback==0 || Clock%1<.62f))
-                        ui.Box(left+18,416,4,41,Sun);
+                    float left=x+14+LetterStep*j;
+                    bool entered=i<text.Length,selected=writing && entered && (replace || inviteSelected && cursor==i);
+                    bool caret=writing && !replace && !inviteSelected && i==cursor && (feedback==0 || Clock%1<.62f);
+                    if(entered) {
+                        bool wrong=Wire.Alphabet.IndexOf(text[i])<0;
+                        if(selected) ui.Box(left+1,399,39,70,wrong?Coral:Sun,3);
+                        else if(caret) ui.Box(left-2,408,4,54,Sun);
+                        ui.Words(text[i].ToString(),left,398,41,72,42,selected?Ink:wrong?Coral:White);
+                    } else if(caret) ui.Box(left+18,416,4,41,Sun);
                     else ui.Box(left+9,451,23,4,Slate);
                 }
                 if(group<2) ui.Box(x+197,433,13,5,Slate);
             }
-            string hint=invalid>=0?(invalid+1)+"번째 글자 확인!   0, 1, I, O는 쓰지 않아.":
-                valid?"코드 입력 완료. Enter로 참가해.":
+            string hint=invalid>=0?(invalid+1)+"번째 글자를 바꿔 줘. 0, 1, I, O는 못 써.":
+                writing && replace?"전체 선택   ·   새 코드 입력":
+                valid && writing && inviteSelected?"← → 이동   ·   글자 바꾸기   ·   Enter 참가":
+                valid?"Enter로 참가   ·   글자를 눌러 수정":
                 text.Length==0?"영문과 숫자 12자리   ·   Ctrl+V로 붙여넣기":
-                "앞에서부터 네 글자씩 입력해.";
+                writing && inviteSelected?"선택한 글자 바꾸기   ·   ← → 이동":
+                (Wire.InviteLength-text.Length)+"자리 더 입력해 줘.";
             ui.Words(hint,857,505,501,52,22,invalid>=0?Coral:valid?Aqua:Milk,Left);
             ui.Words(text.Length+" / 12",1362,505,101,52,22,valid?Aqua:Slate,Right);
         }

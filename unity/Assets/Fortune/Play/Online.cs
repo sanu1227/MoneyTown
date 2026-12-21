@@ -72,7 +72,8 @@ namespace Sillyeok
             Uri uri=null;
             if(!internet && !Wire.TryAddress(address,out uri)) { Say("중계소 주소를 확인해 줘."); return; }
             if(operation=="join" && !(internet?Wire.IsInvite(code):Wire.IsCode(code))) {
-                Say(internet?"방 코드 12자리를 확인해 줘. 0, 1, I, O는 쓰지 않아.":"LAN 방 코드 6자리를 확인해 줘.");
+                if(internet) InviteFocus();
+                else Say("LAN 방 코드 6자리를 확인해 줘.");
                 return;
             }
             if(internet && (!File.Exists(RelayPath) || !File.Exists(Path.Combine(Path.GetDirectoryName(RelayPath),"FestivalTransit.exe")))) {
@@ -346,7 +347,11 @@ namespace Sillyeok
                 case "resume": recovery.Cancel(); BeginLink("resume"); break;
                 case "cancelRecovery": CancelRecovery(); break;
                 case "retry": Go(Page.Connect); focus=1; break;
-                case "code": case "host": case "nick": edit=id; replace=true; break;
+                case "code":
+                    if(internet) InviteFocus();
+                    else { edit=id; replace=true; }
+                    break;
+                case "host": case "nick": edit=id; replace=true; break;
                 case "paste":
                     var clip=(GUIUtility.systemCopyBuffer??"").Trim();
                     if(internet) { PasteInternet(clip); break; }
@@ -397,6 +402,7 @@ namespace Sillyeok
             }
             bool paste=Input.GetKeyDown(KeyCode.V) && (Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl));
             if(paste && !host) { OnlineAction("paste"); return; }
+            if(!host && internet) { InviteKeys(); return; }
             if(Input.GetKeyDown(KeyCode.Backspace)) {
                 value=replace || value.Length<1 ? "" : value.Substring(0,value.Length-1);
                 replace=false;
@@ -405,7 +411,7 @@ namespace Sillyeok
             foreach(char c in typed) {
                 if(c>126 || !(char.IsLetterOrDigit(c) || (host && ":./[]-_".Contains(c.ToString())))) continue;
                 if(replace || paste) { value="";replace=false;paste=false; }
-                if(value.Length<(host?128:internet?Wire.InviteLength:6)) value+=c;
+                if(value.Length<(host?128:6)) value+=c;
             }
             if(host) address=value; else code=value.ToUpperInvariant();
         }

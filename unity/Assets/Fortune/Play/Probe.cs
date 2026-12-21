@@ -17,6 +17,51 @@ namespace Sillyeok
         string[] savePrefixes;
         bool failed;
 
+        IEnumerator CheckInviteEditing()
+        {
+            // Exercise only a made-up code before the real host starts.
+            const string example="ABCD2345WXYZ";
+            var end=new WaitForEndOfFrame();
+            string original=nickname;
+            CheckThat(edit=="code" && code=="" && options[focus].Id=="code","empty join points to code");
+            WriteInvite("abcd-2345 wxy0");
+            Select("join");
+            yield return end;
+            CheckThat(page==Page.Connect && link==null && inviteCursor==11 && inviteSelected &&
+                InvalidDigit(code)==11,"bad digit selected");
+            Shot("invite-typo");
+            WriteInvite("z");
+            CheckThat(code==example && Wire.IsInvite(code),"replace invalid final digit");
+            for(int i=0;i<example.Length;i++) {
+                float x=887.5f+(i/4)*212+(i%4)*41;
+                CheckThat(ClickOption(new Vector2(x,430)) && inviteCursor==i && inviteSelected,"invite slot "+i);
+                if(i==5) { yield return end; Shot("invite-correct"); }
+                WriteInvite("k");
+                CheckThat(code==example.Remove(i,1).Insert(i,"K"),"one edited digit "+i);
+                SelectInvite(inviteCursor-1);
+                EraseInvite((i&1)==0);
+                CheckThat(code==example.Remove(i,1) && !inviteSelected,"delete preserves suffix "+i);
+                WriteInvite(example.Substring(i,1));
+                CheckThat(code==example,"insert before suffix "+i);
+            }
+            SelectInvite(0); SelectInvite(inviteCursor-1);
+            CheckThat(inviteCursor==0 && inviteSelected,"first cell");
+            SelectInvite(code.Length+1); EraseInvite(true);
+            CheckThat(inviteCursor==11 && code==example.Substring(0,11),"backspace from end");
+            PasteInternet("bad");
+            CheckThat(code==example.Substring(0,11),"failed paste preserves typed code");
+            PasteInternet(" abcd-2345-wxyz ");
+            CheckThat(code==example && edit=="" && options[focus].Id=="join","paste still focuses join");
+            SelectInvite(0); replace=true; WriteInvite("AB-2");
+            Select("join"); yield return end;
+            CheckThat(page==Page.Connect && code=="AB2" && inviteCursor==3 && !inviteSelected &&
+                nickname==original && link==null,"partial code waits for more input");
+            replace=true; EraseInvite(true);
+            edit=""; focus=options.FindIndex(c=>c.Id=="open");
+            yield return end;
+            Debug.Log("FESTIVAL_INVITE_EDIT_OK slots=12 partial=1 corrected=1 paste=1");
+        }
+
         static string Arg(string key)
         {
             string[] args=Environment.GetCommandLineArgs();
@@ -1603,6 +1648,7 @@ namespace Sillyeok
                     if(external) {
                         Select("join");
                         CheckThat(page==Page.Connect && link==null,"missing code rejected");
+                        yield return CheckInviteEditing();
                     }
                     Select("open");
                 } else {

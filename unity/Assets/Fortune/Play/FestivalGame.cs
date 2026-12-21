@@ -387,7 +387,11 @@ namespace Sillyeok
         {
             edit="";
             for(int i=options.Count-1;i>=0;i--) if(options[i].Bounds.Contains(pos)) {
-                if(options[i].Active) Activate(options[i].Id);
+                if(options[i].Active) {
+                    string id=options[i].Id;
+                    Activate(id);
+                    if(id=="code" && page==Page.Connect && internet) InviteClick(pos.x);
+                }
                 return true;
             }
             // UI gaps and letterboxing are not empty ground. Only return
