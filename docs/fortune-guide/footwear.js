@@ -97,16 +97,19 @@ function showBoot(item) {
       <button id="boot-mine" class="outline">내 장비로 보기</button>
     </div>
     <p class="boot-rule" id="boot-rule"></p>
+    <div class="film-slip" id="film-slip"></div>
     <div id="boot-odds" aria-live="polite"></div>
     <p class="hint">신발이 벗겨진 뒤의 확률이야. 지구 한 바퀴와 주인 발사는 각각 1억 번 중 한 번꼴이야. 표적 변경, 방어, 회복 한도와 주변 피해를 적용하기 전의 효과를 보여 줘.</p>
     <p class="hint">5·6구간 일반전에서 구간당 한 번. 금박 없는 보통 턴에 혼자 쓴 기본기로 적을 직접 쓰러뜨리고 적이 남아야 해. 탑승 중이거나 추가타가 있으면 다음 기회를 기다려.</p>
-    <p class="hint">게임 첫 화면에서 F2 → E로 80편을 볼 수 있어. 검색창에 #1068을 입력하면 지구 한 바퀴, #1069를 입력하면 주인 발사가 나와.</p>`,
+    <p class="hint">게임 첫 화면에서 F2 → E로 80편을 볼 수 있어. 번호를 복사하면 같은 신발과 부서의 실제 한 턴을 찾아. 인원이나 피해는 여기서 바꾼 값과 다를 수 있어. 검색창에 #1068을 입력하면 지구 한 바퀴, #1069를 입력하면 주인 발사가 나와.</p>`,
     'large drink-sheet key-sheet court-sheet boot-sheet');
   const model=$('boot-model'), dept=$('boot-dept'), team=$('boot-team'), who=$('boot-who');
   const turn=$('boot-turn'), foe=$('boot-foe'), power=$('boot-power');
   function paint() {
     const {item:b,x,rows}=kickPreview(4*Number(model.value)+Number(dept.value),Number(team.value),
       Number(who.value),Number(turn.value),Number(foe.value),Number(power.value));
+    const start=b.shoe-b.shoe%2+1;
+    showFilmSlip(k.firstFilm+b.index,'사고첩　E 슛 → 신발 '+start+'·'+(start+1)+' → '+b.department);
     $('boot-value').value=power.value;
     $('boot-pair').innerHTML=bootSeal(b.index)+
       `<span>${b.name} × ${b.path}<small>${work.dept[work.group[b.shoe]]} 신발 · ${b.department} 특성</small></span>

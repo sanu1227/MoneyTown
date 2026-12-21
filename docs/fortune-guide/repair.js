@@ -109,10 +109,10 @@ function showRepair(item,slot) {
     '<label>원래 효과<select id="fix-raw"></select></label></div>'+
     '<div class="fix-links"><button class="outline" id="fix-lead">내 모자 쓰기</button>'+
     '<button class="outline" id="fix-help">내 특성 2 쓰기</button><span id="fix-example"></span></div>'+
-    '<div id="fix-split" aria-live="polite"></div><div id="fix-odds"></div>'+
+    '<div class="film-slip" id="film-slip"></div><div id="fix-split" aria-live="polite"></div><div id="fix-odds"></div>'+
     '<p class="hint" id="fix-rules"></p>'+
     '<p class="hint">4~6구간 보스전마다 한 번. 보통 턴에 금박 없이 합동기를 쓰고 첫 타 뒤에 기계가 작동해야 수리해. 실제 기계와 표적은 추첨이야. 표에는 수리 한 번당 확률과 방어·체력 상한을 적용하기 전의 수치가 나와.</p>'+
-    '<p class="hint">보스 반품과 전원 반품은 각각 10억 분의 1이야. 첫 화면에서 F2 → F를 눌러 시연 88편을 봐. #1155 무상 교체 · #1156 보스 반품 · #1157 전원 반품.</p>',
+    '<p class="hint">보스 반품과 전원 반품은 각각 10억 분의 1이야. 첫 화면에서 F2 → F를 눌러 시연 344편을 봐. 번호를 복사하면 같은 기계와 모자, 부서의 실제 한 턴을 찾아. 인원이나 시동 효과는 여기서 바꾼 값과 다를 수 있어. #1155 무상 교체 · #1156 보스 반품 · #1157 전원 반품.</p>',
     'large drink-sheet key-sheet fix-sheet');
   const device=$('fix-device'), cap=$('fix-cap'), dept=$('fix-tech'), team=$('fix-team');
   const owner=$('fix-owner'), mate=$('fix-mate'), turn=$('fix-turn'), input=$('fix-input'), raw=$('fix-raw');
@@ -134,6 +134,7 @@ function showRepair(item,slot) {
   function paint() {
     const {item:b,rows}=repairPreview(+device.value*64+4*(+cap.value)+Number(dept.value),+team.value,
       +owner.value,+mate.value,+turn.value,+input.value,+raw.value);
+    showFilmSlip(repairs.films[b.index],'사고첩　F 수리 → '+b.machine+(b.cap<8?' A':' B')+' → '+b.department);
     $('fix-pair').innerHTML=machineStamp(b.device)+'<span>'+b.machine+
       '<small>'+b.hat+' × '+b.department+'</small></span><strong>위력 '+b.x+
       '<small>'+(b.same?'같은 부서 +2':'기본 위력')+'</small></strong>';

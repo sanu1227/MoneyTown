@@ -1755,6 +1755,32 @@ svg.fix-seal { width: 60px; height: auto; flex: none; }
 #fix-pair { font-family: var(--body); display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 3px 12px; }
 #fix-pair small { display: block; color: var(--milk); font-size: 14px; }
 #fix-pair strong { color: #78f8e6; text-align: right; white-space: nowrap; }
+.film-slip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  gap: 6px 16px;
+  margin: 9px 0;
+  color: var(--milk);
+  background: var(--ink);
+  border-left: solid 5px var(--lemon);
+}
+.film-location { font-size: 15px; line-height: 1.4; word-break: keep-all; }
+.film-location small { display: block; color: var(--aqua); font-size: 13px; }
+.film-stub { display: flex; }
+.film-stub input, .film-stub button { color: var(--ink); font-size: 16px; min-height: 38px; }
+.film-stub input { border: none; width: 82px; background: var(--milk); text-align: center; }
+.film-stub button { padding: 2px 12px; border-left: 2px dashed var(--ink); background: var(--lemon); }
+.film-stub input:focus-visible, .film-stub button:focus-visible { outline-color: var(--aqua); }
+.film-stub button:hover { background: var(--aqua); }
+@media(max-width: 580px) {
+  .film-slip { padding: 8px 10px; }
+  .film-stub { width: 100%; }
+  .film-stub button { flex: 1; min-height: 44px; }
+}
+
 .fix-sheet #fix-controls { gap: 5px 9px; grid-template-columns: repeat(3,minmax(0,1fr)); }
 #fix-controls select { min-height: 35px; font-size: 16px; padding: 2px 5px; }
 .fix-links { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; font-size: 14px; margin-block: 8px; }

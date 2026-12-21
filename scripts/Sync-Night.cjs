@@ -167,12 +167,25 @@ assert.match(bands,/setup\*2654435761u\+0x9a6081b5u/);
 const signal = logic('SignalTicket'), cargo = logic('NightCarry'), notes = logic('../Play/CarryBoard');
 const gold = logic('GoldTicket'), black = logic('BlackTicket'), work = logic('NightWork'), stunts = logic('NightStunt'), shifts = logic('Shift'), survey = logic('ShiftSurvey');
 function readArray(id, length, text=turns) {
-  const match=text.match(new RegExp('(?:string|int|byte)\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
+  const match=text.match(new RegExp('(?:string|int|byte|ushort)\\[\\]\\s+'+id+'\\s*=\\s*\\{([^}]*)\\}'));
   assert(match, 'Missing field guide data '+id);
   const list=JSON.parse('['+match[1].trim().replace(/,$/,'')+']');
   assert.equal(list.length,length);
   return list;
 }
+// Match the album's primary rehearsals. The next 24 examples demonstrate
+// rare outcomes and can have a repeated job. Keep them out of this lookup.
+const bootFirst=990, repairFirst=bootFirst+80;
+const repairFilms=Array(320).fill(0);
+const originals=readArray('RepairIds',88,logic('TuneSample'));
+const workshop=Array.from(logic('WorkshopSample').matchAll(/new Job\(\d+,\d+,\d+,\d+,(\d+),/g),m=>Number(m[1]));
+assert.equal(workshop.length,256);
+for(const [i,id] of originals.concat(workshop).entries()) {
+  if(i>=64 && i<88)continue;
+  assert.equal(repairFilms[id],0,'Missing or duplicate workshop scene '+id);
+  repairFilms[id]=repairFirst+i;
+}
+assert(repairFilms.every(n=>n>0));
 assert.match(turns,/int Tickets=200, Rare=12, RideFace=20, LastRide=Rare\+RideFace\*2/);
 assert.match(black,/int Faces=500, Range=TurnTable.Tickets\*Faces/);
 assert.match(gold,/int Range=10000000,First=213,Count=4,/);
@@ -205,13 +218,13 @@ const printable={
   repairs: {
     devices:readArray('Machine',5,machines), stock:readArray('MachineRule',5,machines),
     jobs:readArray('Jobs',8,repair), names:readArray('Parts',29,repair),
-    rules:readArray('Rules',29,repair), weights:repairWeights
+    rules:readArray('Rules',29,repair), weights:repairWeights, films:repairFilms
   },
   kicks: {
     names:readArray('Names',7,kick), distance:readArray('Distance',7,kick),
     paths:readArray('Paths',4,kick), offices:readArray('OfficeNames',4,kick),
     service:readArray('DepartmentRules',4,kick), rules:readArray('Rules',7,kick),
-    power:readArray('PowerText',16,kick), weights:shoeWeights
+    power:readArray('PowerText',16,kick), weights:shoeWeights, firstFilm:bootFirst
   },
   dodges: {
     balls:readArray('Balls',16,court), power:readArray('PowerText',16,court),
@@ -336,7 +349,7 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightRescue, NightFizz, NightCharm, NightDodge, NightKick, NightTune, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightRescue, NightFizz, NightCharm, NightDodge, NightKick, NightTune, TuneSample, WorkshopSample, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)

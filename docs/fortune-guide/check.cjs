@@ -654,6 +654,9 @@ console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+ro
   if(verify) assert.equal(oracle.length,320);
   const {repairs:r}=turnTickets;
   distinct(r.devices,5); distinct(r.names,29); distinct(r.jobs,8);
+  assert.equal(r.films.length,320);
+  assert.equal(new Set(r.films).size,320);
+  assert(r.films.every(f=>Number.isInteger(f) && (f>=1070 && f<=1133 || f>=1158 && f<=1413)));
   assert.equal(repairRate(1),'0.0000001%');
   assert.equal(repairRate(998),'0.0000998%');
   assert.equal(repairRate(500000000),'50%');
@@ -663,7 +666,7 @@ console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+ro
     const row=verify?oracle[id].split(',').map(Number):null;
     let pos=0;
     function same(i) {if(row) assert.equal(i,row[pos++]);}
-    same(id); same(b.x);
+    same(id); same(b.x); same(r.films[id]);
     assert.equal(b.weights.reduce((s,x)=>s+x,0),1000000000);
     for(let j=0;j<8;j++) {
       same(b.weights[j]); same(b.recipes[j].code);
@@ -701,6 +704,7 @@ console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+ro
       {encoding:'utf8',windowsHide:true,maxBuffer:16*1024*1024}).split(/\r?\n/).filter(line=>/^\d+,/.test(line)) : null;
   const k=turnTickets.kicks;
   distinct(k.names,7); distinct(k.paths,4); distinct(k.offices,4);
+  assert.equal(k.firstFilm,990);
   const names=new Set();
   let tests=0;
   for(let id=0;id<64;id++) {
@@ -724,7 +728,7 @@ console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+ro
       assert.equal(rows[4].amount,4*x);
       assert.equal(rows[5].meter,1);
       assert.equal(rows[6].meter,-1);
-      const row=[id,seats,owner,turn,fallen,hit,x,...rows.flatMap(r=>[r.target,r.amount,r.meter])];
+      const row=[id,seats,owner,turn,fallen,hit,x,...rows.flatMap(r=>[r.target,r.amount,r.meter]),k.firstFilm+id];
       if(oracle) assert.equal(row.join(','),oracle[tests]);
       tests++;
     }

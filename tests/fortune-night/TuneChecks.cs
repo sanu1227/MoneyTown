@@ -13,7 +13,7 @@ internal static partial class NightChecks
     {
         for(int id=0;id<T.Count;id++) {
             int machine=T.Device(id),strength=machine==4?4:2;
-            var row=new List<int> { id,T.Power(id) };
+            var row=new List<int> { id,T.Power(id),TurnSample.TuneStart+TurnSample.TuneItem(id)+1 };
             for(int face=0;face<T.Outcomes;face++) {
                 row.Add(T.Weight(id,face));
                 row.Add(T.Code(id,face)-T.Start);

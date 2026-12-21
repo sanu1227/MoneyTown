@@ -52,6 +52,31 @@ function openInfo(title, content, kind = '') {
   $('dialog-content').scrollTop = 0;
 }
 
+// This references a real seeded film with the same equipment. Changes to
+// turn, team size and damage in the calculator cannot change that film.
+function showFilmSlip(number, path) {
+  const box=$('film-slip');
+  const code='#'+number;
+  if(box.dataset.code===code) return;
+  box.dataset.code=code;
+  box.innerHTML=`<span class="film-location">${path}<small role="status">게임에서 F2 → Ctrl+F → Ctrl+V</small></span>
+    <span class="film-stub"><input aria-label="시연 번호" readonly value="${code}">
+    <button type="button" aria-label="시연 ${code} 번호 복사">번호 복사</button></span>`;
+  const field=box.querySelector('input'), status=box.querySelector('small');
+  field.onclick=()=>field.select();
+  box.querySelector('button').onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText(code);
+      status.textContent=code+' 복사했어. 게임에서 F2 → Ctrl+F → Ctrl+V';
+    } catch {
+      if(!field.isConnected || !$('detail').open) return;
+      status.textContent='번호를 선택했어. Ctrl+C로 복사해 줘.';
+      field.focus({preventScroll:true});
+      field.select();
+    }
+  };
+}
+
 function renderPlayer() {
   const [name, role, className] = workers[worker];
   $('portrait').className = className;
