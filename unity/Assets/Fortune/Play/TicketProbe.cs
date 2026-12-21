@@ -19,7 +19,7 @@ namespace Sillyeok
         }
         UnityEngine.UI.Text lessonText,replayCaption;
 
-        UnityEngine.UI.Text firstStampText;
+        UnityEngine.UI.Text firstStampText,sameSealText;
         int firstStampMask;
 
         IEnumerator CheckSealSeats()
@@ -72,9 +72,15 @@ namespace Sillyeok
             CheckThat(options[0].Id=="skip" && options[0].Active &&
                 options[0].Bounds.Contains(new Vector2(1401,847)),"first start focus and click target");
             int now=game.Now;
+            float until=Clock+15;
+            while(openingWins<0 && Clock<until) yield return end;
+            CheckThat(openingWins>=0 && titleWins>=0 && game.Now==now && FirstPreview,"forecast at rest");
             Shot("lesson-first");
             Select("oddsMore"); yield return end;
-            CheckThat(detailsOpen && !studyOdds && game.Now==now,"detail preserves first view");
+            CheckThat(detailsOpen && !studyOdds && game.Now==now && Roster.Seals.Length==6 &&
+                sameSealText && sameSealText.text.EndsWith("1 / 46,656") &&
+                sameSealText.cachedTextGenerator.fontSizeUsedForBestFit>=22,"detail preserves first view");
+            Shot("lesson-detail");
             Select("oddsMore"); yield return end;
             Select("readMore"); yield return end;
             CheckThat(FirstPreview && allFirstStamps && !studyOdds && game.Now==now,"only expand the stamps");

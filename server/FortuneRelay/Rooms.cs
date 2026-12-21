@@ -351,11 +351,11 @@ public sealed partial class Rooms
             return;
         }
         int[] heroes=r.Clients.Select(c=>c.Public.Hero).ToArray();
-        // Keep older mixed rooms on their original deal. Both changes
-        // to an expedition in 0.60 share its existing capability check.
+        // Keep mixed rooms with pre-0.60 clients on the original deal.
+        // The server sends the finished opening, without extra messages.
         bool currentDeal=r.Clients.All(c=>c.SupportsScratches);
         r.Session=r.Expedition?Match.ForNight(seed(),heroes,r.Routes.Next(),r.Shelf,spread:currentDeal):
-            Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback));
+            Match.ForRoom(seed(),heroes,r.Clients.All(c=>c.SupportsPayback),spread:currentDeal);
         if(r.Clients.All(c=>c.SupportsTurns)) r.Session.WithTurns(true,r.Level,
             expanded:r.Clients.All(c=>c.SupportsBlack),gold:r.Clients.All(c=>c.SupportsGold),
             stunts:r.Clients.All(c=>c.SupportsStunts),mix:r.Clients.All(c=>c.SupportsMix),

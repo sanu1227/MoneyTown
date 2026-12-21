@@ -90,6 +90,44 @@ internal static class PaceRooms
             "same pace on resume");
     }
 
+    static void CheckOpening(int count)
+    {
+        var heroes=Enumerable.Range(0,count).ToArray();
+        uint seed=1;
+        int[] Deal(bool spread) => Match.ForRoom(seed,heroes,true,spread).State.Starts[0].Stamps;
+        while(seed<1000 && Deal(false).SequenceEqual(Deal(true))) seed++;
+        Check(seed<1000,"sample a changed opening");
+        // One older peer anywhere in the room preserves the previous deal.
+        for(int old=-1;old<count;old++) {
+            var hub=new Rooms(()=>seed);
+            var clients=new (Rooms.Client player,long id,string error)[count];
+            string code=null;
+            for(int i=0;i<count;i++) {
+                var a=clients[i]=hub.Enter(Hello(code,i,false,i!=old));
+                Check(a.error==null,"open quick lobby");
+                code=a.player.Code;
+            }
+            foreach(var p in clients) Check(hub.Receive(p.player,p.id,new Request{Op="ready",Value=1}),"ready quick");
+            int[] expected=Deal(old<0);
+            Report View(int seat) {
+                var p=clients[seat];
+                var report=Wire.Decode<Report>(hub.Snapshot(p.player,p.id));
+                Check(report.IsValid() && report.Playing && report.State.Starts[0].Stamps.SequenceEqual(expected),
+                    "same published first seals");
+                return report;
+            }
+            for(int i=0;i<count;i++) View(i);
+            int last=count-1;
+            var restore=Hello(code,last,false,last!=old);
+            restore.Op="resume";
+            restore.Ticket=View(last).Ticket;
+            hub.Exit(clients[last].player,clients[last].id);
+            clients[last]=hub.Enter(restore);
+            Check(clients[last].error==null,"resume preserved lobby");
+            View(last);
+        }
+    }
+
     static bool Accelerate(Frame s)
     {
         var t=s.Turn;
@@ -124,7 +162,7 @@ internal static class PaceRooms
         for(int i=0;i<count;i++) Send(i,"ready",1,Shift.Confirmation(level,false,false,speed));
         var heroes=Enumerable.Range(0,count).ToArray();
         var match=(night?Match.ForNight(seed,heroes,new NightRoutes(seed).Next()):
-            Match.ForRoom(seed,heroes,true)).WithTurns(true,level);
+            Match.ForRoom(seed,heroes,true,spread:true)).WithTurns(true,level);
         var s=match.State;
         if(night) s.Night.Id=View().State.Night.Id;
         int owed=0,real=0,simulated=0;
@@ -209,6 +247,8 @@ internal static class PaceRooms
 
     public static void Run()
     {
+        for(int count=2;count<=4;count++) CheckOpening(count);
+        Console.WriteLine("ROOM_SEALS_OK modern=3 mixed=9 resume=12");
         foreach(bool night in new[]{false,true}) {
             CheckLobby(night);
             foreach(int count in new[]{2,3,4}) {

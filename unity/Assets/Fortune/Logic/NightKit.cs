@@ -189,12 +189,7 @@ namespace Sillyeok
         // opening bag is consumed, never a combat or later reward draw.
         internal static void Spread(NightKit[] crew,DrawBag draw)
         {
-            var order=new int[crew.Length];
-            for(int i=0;i<order.Length;i++) {
-                int j=draw.Pick(i+1);
-                order[i]=order[j];
-                order[j]=i;
-            }
+            var order=draw.SeatOrder(crew.Length);
             int mains=0,weapons=0;
             foreach(int seat in order) {
                 var kit=crew[seat];

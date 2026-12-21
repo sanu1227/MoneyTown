@@ -17,7 +17,7 @@ internal static partial class NightChecks
                 last=cell.Wins;
             }
         }
-        Check(new ShiftSurvey(SurveyRoute.Quick,2,0).Seconds==88 &&
+        Check(new ShiftSurvey(SurveyRoute.Quick,2,0).Seconds==87 &&
             new ShiftSurvey(SurveyRoute.Regular,4,0).Seconds==1031 &&
             new ShiftSurvey(SurveyRoute.Broadcast,4,0).Wins==5910 &&
             new ShiftSurvey(SurveyRoute.Contract,3,0).Wins==5137,"survey row and column order");
@@ -38,11 +38,11 @@ internal static partial class NightChecks
     }
 
     // Common seeds within a party size reduce the variance of the difference.
-    static void Shifts(int runs,bool party=false,bool waiver=false,bool verify=false)
+    static void Shifts(int runs,bool party=false,bool waiver=false,bool verify=false,bool quickOnly=false)
     {
         if(runs<1 || runs>1000000) throw new ArgumentOutOfRangeException(nameof(runs));
         int width=Shift.Count;
-        var rows=new string[width*(party || waiver?3:6)];
+        var rows=new string[width*(party || waiver || quickOnly?3:6)];
         var wins=new double[rows.Length];
         Parallel.For(0,rows.Length,new ParallelOptions {MaxDegreeOfParallelism=4},i=>{
             bool night=waiver || party || i>=3*width;
@@ -52,7 +52,7 @@ internal static partial class NightChecks
             var routes=new NightRoutes((uint)(30854+count));
             for(int j=0;j<runs;j++) {
                 uint seed=Seed(j+137813);
-                var m=(night?Match.ForNight(seed,hero,routes.Next(),31):new Match(seed,hero)).WithTurns(false,level,party:party,waiver:waiver);
+                var m=(night?Match.ForNight(seed,hero,routes.Next(),31):Match.ForRoom(seed,hero,true,spread:true)).WithTurns(false,level,party:party,waiver:waiver);
                 var s=m.State;
                 int guard=12000;
                 while(s.Phase!=Phase.Result) {
@@ -97,7 +97,7 @@ internal static partial class NightChecks
             }
             wins[i]=100.0*won/runs;
             string progress=night?$" streets {100.0*sweeps/streets:F2}% passes {(double)bosses/runs:F2}":"";
-            rows[i]=$"{(waiver?"waiver":party?"party":night?"night":"quick")} {count}p {Shift.Names[level]} {won}/{runs} win {wins[i]:F2}% turns {(double)turns/runs:F2} sec {(double)elapsed/Frame.Rate/runs:F1} rare {100.0*rare/runs:F2}% black {100.0*black/runs:F2}%{progress}";
+            rows[i]=$"{(waiver?"waiver":party?"party":night?"night":"quick")} {count}p {Shift.Names[level]} {won}/{runs} win {wins[i]:F2}% turns {(double)turns/runs:F2} sec {(double)elapsed/Frame.Rate/runs:F1} rare {100.0*rare/runs:F3}% black {100.0*black/runs:F2}%{progress}";
         });
         foreach(string row in rows) Console.WriteLine(row);
         if(!waiver && runs>=2500) for(int i=1;i<rows.Length;i++)

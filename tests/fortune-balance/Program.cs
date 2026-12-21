@@ -7,11 +7,16 @@ var format=(CultureInfo)CultureInfo.InvariantCulture.Clone();
 format.NumberFormat.PercentPositivePattern=1;
 CultureInfo.CurrentCulture=format;
 bool turns=args.Length>0 && args[0]=="--turns";
+bool spread=turns;
 if(turns) {
     args=args[1..];
-    Console.WriteLine("동시 선택 턴제 · 선택 대기 제외");
+    if(args.Length>0 && args[0]=="--legacy-seals") {
+        spread=false;
+        args=args[1..];
+    }
+    Console.WriteLine("동시 선택 턴제 · 선택 대기 제외 · "+(spread?"첫 도장 중복 1회 재추첨":"이전 도장 규칙"));
 }
-if(args.Length>0 && args[0]=="--openings") return OpeningStudy.Run(args,turns);
+if(args.Length>0 && args[0]=="--openings") return OpeningStudy.Run(args,turns,spread);
 int games=10_000,forecast=0,skip=0;
 bool bands=args.Length>=3 && args[2]=="--bands";
 if(args.Length>4 || (args.Length>=3 && !bands) ||
@@ -19,7 +24,7 @@ if(args.Length>4 || (args.Length>=3 && !bands) ||
    (args.Length>1 && (!int.TryParse(args[1],out forecast) || forecast<0 || forecast>games)) ||
    (bands && forecast==0) ||
    (args.Length==4 && (!int.TryParse(args[3],out skip) || skip<0 || skip>int.MaxValue-games))) {
-    Console.Error.WriteLine("사용법  FortuneBalance [--turns] [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수] [--bands [건너뛸 판 수]]");
+    Console.Error.WriteLine("사용법  FortuneBalance [--turns [--legacy-seals]] [인원별 판 수 1~1000000] [승률 대조 판 수 0~전체 판 수] [--bands [건너뛸 판 수]]");
     return 2;
 }
 if(bands) Console.WriteLine($"추첨 순번 {skip+1:N0}~{skip+games:N0} · 10%p 간격, 하한 포함 · 100%는 마지막 구간에 포함");
@@ -36,8 +41,7 @@ for(int n=2;n<=4;n++) {
     int rareGames=0;
     var distribution=new int[games];
     for(int run=0;run<games;run++) {
-        var match=new Match(unchecked((uint)(skip+run+1)*2654435761u),heroes);
-        if(turns) match.WithTurns();
+        var match=QuickInput.Open(skip+run+1,heroes,turns,spread);
         var f=match.State;
         int first=f.Rule;
         while(f.Phase!=Phase.Result) {
@@ -113,6 +117,12 @@ return 0;
 // removes waiting time, but still runs every reveal, hit and regroup.
 static class QuickInput
 {
+    public static Match Open(int ordinal,int[] heroes,bool turns,bool spread)
+    {
+        var match=Match.ForRoom(unchecked((uint)ordinal*2654435761u),heroes,true,spread);
+        return turns?match.WithTurns():match;
+    }
+
     public static void Advance(Match match)
     {
         var f=match.State;

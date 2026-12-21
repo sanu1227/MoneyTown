@@ -191,6 +191,8 @@
 
 왼쪽 위에 입장권 세 장이 붙어 있다. 노란 화살표가 있는 곳이 이번 경기장이다. 지나온 곳마다 별 모양 구멍이 뚫린다. 직원 카드의 큰 도장은 지금 받은 것, 아래 작은 도장은 전부터 가지고 있던 것이다.
 
+예선 첫 도장 6종은 같은 확률로 나온다. 자리 순서를 무작위로 섞고 앞사람과 같은 도장이 나오면 그 직원만 한 번 더 뽑는다. 두 번째도 같으면 그대로 쓴다. 2인 경기에서 둘이 같은 도장을 받으려면 뒤에 뽑는 사람이 두 번 다 맞혀야 하므로 확률은 1/36이다. [네 명이 모두 일치](art-concepts/play/first-stamp-odds.png)하려면 세 명이 모두 두 번씩 맞혀야 해서 1/46,656이다. 준결승과 결승에서는 이미 가진 도장이 나오지 않는다. 이전 규칙의 방에서는 첫 도장이 겹쳐도 다시 뽑지 않는다.
+
 - **첫 안내 중**에는 [내 도장](art-concepts/play/first-stamp.png)이 크게 뜬다. 혼자 빠른 한판의 첫 예선은 **Space**를 누를 때까지 기다린다. **R**로 [네 명의 효과](art-concepts/play/first-stamps-all.png)를 펼치고 다시 누르면 내 도장으로 돌아온다. **P**는 승률 상세, **F2**는 사건 확률이다.
 - **이후 혼자 할 때**는 [R로 멈춰 보기](art-concepts/play/crew-study-odds.png)를 누르면 표를 더 읽을 수 있다. R로 남은 시간을 다시 흐르게 하거나 Space로 전투를 바로 시작한다.
 - **친구와** 할 때는 [도장 밑에 각자 준비 상태](art-concepts/play/room-first-ready.png)가 뜬다. 모두 읽으면 바로 출발한다. 한 명이 남으면 [아직 읽는 친구 이름과 자동 시작 시간](art-concepts/play/room-first-wait.png)이 보인다. R로 **한 경기당 팀 전체 한 번** 8초를 늘릴 수 있다. Space를 누르면 ‘다 봤어!’가 뜬다. 친구가 읽는 동안 Space를 다시 누르면 내 준비를 취소한다.
@@ -512,11 +514,31 @@ LAN 중계소가 실행 중이면 방을 만든 사람이 나간 뒤에도 나�
 
 ## 전투 분포와 예상 승률 확인
 
+### 0.62.0 빠른 한판 · 첫 도장
+
+```powershell
+dotnet run -c Release --project tests/fortune-night -- --seal-deals 300000 100000
+dotnet run -c Release --project tests/fortune-balance -- --turns 100000
+dotnet run -c Release --project tests/fortune-balance -- --turns --openings 100000
+```
+
+4인 예선 30만 판에서 둘 이상이 같은 도장을 받은 판은 216,449판(72.15%)에서 105,183판(35.06%)으로 줄었다. 한 팀이 본 서로 다른 도장은 평균 3.11종에서 3.63종으로 늘었다. 같은 도장을 둘 이상이 받는 조합도 여전히 가능하다.
+
+아래는 보통 난이도로 인원별 10만 판씩 진행한 결과다. 예선에서 실제로 나온 공개 조합마다 4,096판을 돌려 얻은 예측을 출현 횟수에 따라 평균냈다. 각 판의 카드는 바로 제출했다.
+
+| 인원 | 관측한 예선 조합 | 예선 예상 / 결과 | 최종 우승 예상 / 결과 | 희귀 사건 한 번 이상 |
+|---|---:|---:|---:|---:|
+| 2인 | 108 | 95.24% / 95.26% | 60.32% / 60.55% | 51.712% |
+| 3인 | 648 | 95.42% / 95.61% | 57.86% / 58.22% | 55.385% |
+| 4인 | 3,817 | 95.60% / 95.75% | 56.19% / 56.29% | 57.336% |
+
+난이도 화면의 통계는 도장을 뽑기 전 별도 1만 판을 기준으로 한다. 전투 전 **P**의 예상 승률은 이번에 뽑은 도장과 공개된 경기 조건을 반영한다. 위 평균 차이가 한 판의 예상 오차를 뜻하지는 않는다.
+
 ### 0.20.0 턴제
 
 ```powershell
-dotnet run -c Release --project tests/fortune-balance -- --turns 100000
-dotnet run -c Release --project tests/fortune-balance -- --turns --openings 100000
+dotnet run -c Release --project tests/fortune-balance -- --turns --legacy-seals 100000
+dotnet run -c Release --project tests/fortune-balance -- --turns --legacy-seals --openings 100000
 dotnet run -c Release --project tests/fortune-night -- 100000
 ```
 

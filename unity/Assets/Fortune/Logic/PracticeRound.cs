@@ -24,7 +24,9 @@ namespace Sillyeok
             echo=new DrawBag(seed^0x3c6ef372u);
             banter=new DrawBag(seed^0xa54ff53au);
             stamps=new DrawBag(seed^0xab1f978cu);
-            match=route==null?new Match(seed,0,1,2,3):Match.ForNight(seed,new[]{0,1,2,3},route,shelf,spread:spread && turns);
+            var heroes=new[]{0,1,2,3};
+            match=route==null?Match.ForRoom(seed,heroes,true,spread:spread && turns):
+                Match.ForNight(seed,heroes,route,shelf,spread:spread && turns);
             if(turns) match.WithTurns(false,level,party:party,carry:carry,traffic:traffic,waiver:waiver,tape:tape,visitors:visitors,habits:habits,detours:detours,recipes:recipes,masks:masks,ribbons:ribbons,booths:booths,transfers:transfers,tandems:tandems,bonuses:bonuses,parades:parades,rescues:rescues,drinks:drinks,charms:charms,dodges:dodges,kicks:kicks,tunes:tunes,scratches:scratches);
         }
 

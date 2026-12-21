@@ -31,6 +31,7 @@ internal static partial class NightChecks
         if(args.Length==1 && args[0]=="--dodge-cast") { CastDodges(); return; }
         if(args.Length==1 && args[0]=="--charm-cast") { CastCharms(); return; }
         if(args.Length==1 && args[0]=="--drink-cast") { CastDrinks(); return; }
+        if(args.Length==3 && args[0]=="--seal-deals") { CheckSealDeals(int.Parse(args[1]),int.Parse(args[2])); return; }
         if(args.Length==2 && args[0]=="--deals") { CheckDeals(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--scratch") { CheckScratches(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--tunes") { CheckTunes(int.Parse(args[1])); return; }
@@ -94,6 +95,7 @@ internal static partial class NightChecks
         if(args.Length==1 && args[0]=="--signals") { CheckSignals(); return; }
         if(args.Length==2 && args[0]=="--special") { Shifts(int.Parse(args[1]),true); return; }
         if(args.Length==1 && args[0]=="--verify-survey") { VerifySurvey(); return; }
+        if(args.Length==2 && args[0]=="--quick-survey") { Shifts(int.Parse(args[1]),quickOnly:true); return; }
         if(args.Length==2 && args[0]=="--shifts") { Shifts(int.Parse(args[1])); return; }
         var time=Stopwatch.StartNew();
         Invariants();

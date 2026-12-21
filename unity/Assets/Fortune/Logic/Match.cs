@@ -20,6 +20,18 @@ namespace Sillyeok
             } while (sample < threshold);
             return (int)(sample % n);
         }
+
+        // Inside-out Fisher-Yates. Use the dealing stream, never the stream for combat.
+        internal int[] SeatOrder(int count)
+        {
+            var order=new int[count];
+            for(int i=0;i<count;i++) {
+                int j=Pick(i+1);
+                order[i]=order[j];
+                order[j]=i;
+            }
+            return order;
+        }
     }
 
     public sealed partial class Match
@@ -44,10 +56,10 @@ namespace Sillyeok
 
         public Match(uint seed, params int[] heroes) : this(seed,heroes,false) { }
 
-        public static Match ForRoom(uint seed,int[] heroes,bool allowPayback) =>
-            new Match(seed,heroes,false,allowPayback);
+        public static Match ForRoom(uint seed,int[] heroes,bool allowPayback,bool spread=false) =>
+            new Match(seed,heroes,false,allowPayback,spread:spread);
 
-        Match(uint seed,int[] heroes,bool preview,bool allowPayback=true,NightState expedition=null)
+        Match(uint seed,int[] heroes,bool preview,bool allowPayback=true,NightState expedition=null,bool spread=false)
         {
             if (heroes == null || heroes.Length < 2 || heroes.Length > 4) throw new ArgumentException("2~4 players");
             turnSeed=seed;
@@ -78,7 +90,7 @@ namespace Sillyeok
                 State.Starts=new List<RoundStart>(3);
                 incidents=new List<Moment>(Bingo.Count);
                 receipts=new RoundReceipt[3*State.Count];
-                Begin(0);
+                Begin(0,spread);
             }
         }
 
@@ -112,7 +124,24 @@ namespace Sillyeok
             nextSpecial=1;
         }
 
-        void Begin(int stage)
+        // A quick match deals one seal to each employee per stage. Only the
+        // opening may retry a duplicate. A second duplicate stands, even if all
+        // four end up with the same seal. Publish the final slips just once.
+        void SpreadSeals()
+        {
+            var draw=new DrawBag(unchecked(turnSeed*0x9e3779b9u+0x4a68d4adu));
+            int shown=0;
+            foreach(int seat in draw.SeatOrder(State.Count)) {
+                var p=State.Players[seat];
+                if((shown&p.Seals)!=0) {
+                    p.LastSeal=draw.Pick(Roster.Seals.Length);
+                    p.Seals=1<<p.LastSeal;
+                }
+                shown|=p.Seals;
+            }
+        }
+
+        void Begin(int stage,bool spread=false)
         {
             var s=State;
             SetRound(stage,MarketRule.Draw(stage,fortune,State.AllowPayback));
@@ -129,6 +158,7 @@ namespace Sillyeok
                 do { f.LastSeal=fortune.Pick(6); } while(f.Has(f.LastSeal));
                 f.Seals |= 1<<f.LastSeal;
             }
+            if(stage==0 && spread) SpreadSeals();
             if(trialHits==null) s.Starts.Add(RoundStart.Record(s));
         }
 
