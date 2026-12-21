@@ -61,6 +61,57 @@ static class FortuneChecks
         }
     }
 
+    static void RoomFlightTiming()
+    {
+        var s=new Match(21,0,1,2,3).WithTurns(true).State;
+        s.Phase=Phase.Fight;
+        s.Turn.Step=TurnStep.Acting;
+        s.Team=77;
+        var hit=new Impact {From=1,To=2,Delta=-3,Root=1};
+        int skipped=0,checks=0;
+        foreach(float rate in new[]{1f,1.5f,2f}) for(int until=1;until<=5;until++) {
+            int launch=40+until;
+            hit.At=launch;
+            float previous=0;
+            for(int i=0;i<=36;i++) {
+                s.Now=40;
+                s.PhaseTicks=20;
+                s.TargetAt=s.PhaseTicks+until;
+                float elapsed=i/16f;
+                float lead=RoomContact.Ahead(s,elapsed,rate);
+                Must(lead>=previous && lead<=elapsed*rate,"no backward or faster flight");
+                if(rate==1 || elapsed*rate<=until+1) Must(lead==elapsed*rate,"preserve regular interpolation");
+                if(elapsed*rate>=until+HitBeat.Flight) skipped++;
+                previous=lead;
+                float presented=s.Now+lead;
+                // A report can include either the launch tick or the following
+                // tick. For a later packet, respect its result immediately.
+                for(int late=0;late<=3;late++) {
+                    s.Now=launch+late;
+                    s.TargetAt=s.PhaseTicks+10-late;
+                    s.Hits.Add(hit);
+                    float first=Math.Max(s.Now,presented);
+                    var shown=new HitBeat(s,first);
+                    Must(shown.Landed==(late>=2) && shown.Team==(late>=2?77:80),"show the flight until contact");
+                    Must(RoomContact.Ahead(s,elapsed,rate)==elapsed*rate,"do not hold a known strike");
+                    s.Hits.Clear();
+                    checks++;
+                }
+            }
+        }
+        Must(skipped>0,"reproduce early contact");
+        s.TargetAt=s.PhaseTicks+1;
+        s.Turn.Step=TurnStep.Spinning;
+        Must(RoomContact.Ahead(s,2.25f,2)==4.5f,"spinner time unchanged");
+        s.Turn.Step=TurnStep.Acting;
+        s.Phase=Phase.Replay;
+        Must(RoomContact.Ahead(s,2.25f,2)==4.5f,"replay time unchanged");
+        s.Phase=Phase.Fight;
+        s.Turn.Online=false;
+        Must(RoomContact.Ahead(s,2.25f,2)==4.5f,"solo time unchanged");
+        Console.WriteLine("Flight time | "+checks+" report positions, "+skipped+" premature contacts caught");
+    }
+
     static void RoomImpactTiming()
     {
         var s=new Match(9,0,1,2,3).WithTurns(true).State;
@@ -225,6 +276,7 @@ static class FortuneChecks
 
     static void HitTiming()
     {
+        RoomFlightTiming();
         RoomImpactTiming();
         RecoilTiming();
         CheckMeterTiming();

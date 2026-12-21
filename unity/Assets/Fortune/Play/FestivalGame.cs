@@ -49,8 +49,16 @@ namespace Sillyeok
         // Allow a guest to animate through a full 100 ms report interval.
         float DisplayRate => network && room!=null?BattlePace.Rate(game,room.Pace):1;
         float ReportWindow => internet && me!=0 ? 2.25f : 1.5f;
-        float Present => game==null ? 0 : !network && PracticeRate>0 ?
-            game.Now+carry*Frame.Rate : game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow)*DisplayRate;
+        float Present {
+            get {
+                var s=game;
+                if(s==null) return 0;
+                if(!network && PracticeRate>0) return s.Now+carry*Frame.Rate;
+                float elapsed=Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow);
+                float rate=DisplayRate;
+                return s.Now+(network && screenView==null?RoomContact.Ahead(s,elapsed,rate):elapsed*rate);
+            }
+        }
         int LiveTick => game!=null?game.Now:0;
         bool InFight => page==Page.Game && game!=null && game.Phase==Phase.Fight;
 

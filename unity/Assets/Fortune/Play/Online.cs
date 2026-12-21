@@ -201,6 +201,9 @@ namespace Sillyeok
                     selected=room.Seats[room.Self].Hero;
                     me=room.Self;
                     float shown=page==Page.Game && sentRun==room.Run?Present:0;
+#if FESTIVAL_PROBE
+                    if(shown>0 && room.Playing && screenView==null) CheckRoomFlight(room.State,shown);
+#endif
                     displayAt=Clock;
                     if(!room.Playing) {
                         if(page!=Page.Lobby) {

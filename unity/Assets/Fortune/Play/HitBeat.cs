@@ -11,6 +11,18 @@ namespace Sillyeok
         float first;
         // Even the shortest follow-up has ten ticks including the flight.
         internal const float CatchUp=8;
+        // At double speed an old snapshot can run 4.5 ticks ahead while
+        // waiting for a packet. Stop halfway into the next known flight.
+        // A new packet always starts at its own tick or later.
+        internal static float Ahead(Frame frame,float elapsed,float rate)
+        {
+            float ticks=elapsed*rate;
+            if(ticks<=HitBeat.Flight || rate<=1 || frame.Phase!=Phase.Fight ||
+                frame.Turn==null || !frame.Turn.Online || frame.Between) return ticks;
+            int until=frame.TargetAt-frame.PhaseTicks;
+            return until>0?Math.Min(ticks,until+HitBeat.Flight*.5f):ticks;
+        }
+
         internal float Delay(Frame frame,float now,float rate)
         {
             var h=frame.Latest;

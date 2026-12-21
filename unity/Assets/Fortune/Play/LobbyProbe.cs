@@ -11,6 +11,18 @@ namespace Sillyeok
         // snapshots are drained before the next draw. Ignore old reports
         // after a rejoin and the deliberate slow replay of the final chain.
         int strikeAt=-1,strikeNumber=-1,roomDamage,fastDamage,noWindup,noStop,fastNoStop,staleDamage,rawSkip,restored;
+        int alreadyLanded,keptFlight;
+        // Compare the old extrapolation and the new one at receipt of
+        // the same packet. A discarded or late report is not a recovery.
+        void CheckRoomFlight(Frame next,float shown)
+        {
+            var h=next.Latest;
+            if(h==null || h.Delta>=0 || game.Latest?.At==h.At || game.Phase!=Phase.Fight ||
+                next.Phase!=Phase.Fight || ShowingHistory || next.Now>=h.At+HitBeat.Flight) return;
+            float raw=game.Now+Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow)*DisplayRate;
+            float contact=h.At+HitBeat.Flight;
+            if(raw>=contact && shown<contact) keptFlight++;
+        }
         bool sawWindup,sawContact;
         float latestContact;
         void ReadRoomImpact(HitBeat beat)
@@ -29,7 +41,10 @@ namespace Sillyeok
             roomDamage++;
             bool fast=DisplayRate>1;
             if(fast) fastDamage++;
-            if(!sawWindup) noWindup++;
+            if(!sawWindup) {
+                noWindup++;
+                if(game.Now>=beat.Hit.At+HitBeat.Flight) alreadyLanded++;
+            }
             if(beat.Age>beat.Freeze) {
                 rawSkip++;
                 if(beat.Motion==0) restored++;
@@ -46,7 +61,8 @@ namespace Sillyeok
             if(roomDamage==0) return;
             Debug.Log("FESTIVAL_ROOM_IMPACTS count="+roomDamage+" accelerated="+fastDamage+
                 " noLead="+noWindup+" noStop="+noStop+" fastNoStop="+fastNoStop+
-                " stale="+staleDamage+" maxFirstAge="+latestContact+" raw="+rawSkip+" fixed="+restored);
+                " stale="+staleDamage+" maxFirstAge="+latestContact+" raw="+rawSkip+" fixed="+restored+
+                " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight);
         }
 
         IEnumerator SetRoomPace()
