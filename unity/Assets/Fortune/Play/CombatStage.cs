@@ -375,6 +375,7 @@ namespace Sillyeok
             drawnTicket=0;
 #endif
             if(open && TicketPanel) TicketCurtain(game.Turn,tick);
+            ScatterToys(beat,tick);
             LandingDust(beat);
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);

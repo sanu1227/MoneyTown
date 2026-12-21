@@ -140,10 +140,13 @@ namespace Sillyeok
                 f.Size*=1-.65f*Smooth((age-3)/6);
                 if(feedback==0) continue;
                 StreetMap.Position(Trip,i,out int x,out _);
-                float side=x<800?-1:1,t=Mathf.Clamp01(age/10);
-                f.Lift+=Hop(t)*83;
-                f.Tilt+=t*side*104;
-                f.Ground.x-=t*t*side*66;
+                float side=x<800?-1:1,t=TumbleTime(beat,p.Down[i],age);
+                var kind=RivalImpact.Agent(Trip.UnitArt(i));
+                float power=feedback==2?1:.39f;
+                float turn=kind==MaterialHit.Ticket?163:kind==MaterialHit.Steel?57:104;
+                f.Lift+=Hop(t)*ToyLift(kind)*power;
+                f.Tilt+=t*side*turn*power;
+                f.Ground.x-=t*t*side*66*power;
             }
         }
 
@@ -369,19 +372,12 @@ namespace Sillyeok
             }
             if(feedback==0) return;
             for(int i=0;i<p.Count;i++) {
-                if(p.Down[i]<0 || p.Lane[i]<0) continue;
+                if((Trip.Marks&(1<<i))==0 || p.Down[i]<0 || p.Lane[i]<0) continue;
                 float age=Present-p.Down[i]-HitBeat.Flight;
                 if(age<0 || age>=14) continue;
                 var at=cast[BossSlot+i].Ground;
-                float t=age/14f,alpha=1-Smooth(t);
-                bool key=(Trip.Marks&(1<<i))!=0;
-                if(key) StreetKey(at.x,at.y-127-85*t,1.3f,alpha);
-                for(int k=0;k<6;k++) {
-                    float a=i+k*1.0472f;
-                    var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
-                    ui.Box(at.x+d.x*(26+85*t),at.y-36+d.y*(16+55*t)-73*Hop(t),10,17,
-                        k%2==0?Sun:Aqua,1,alpha,a*57+280*t);
-                }
+                float t=age/14f;
+                StreetKey(at.x,at.y-127-85*t,1.3f,1-Smooth(t));
             }
         }
     }

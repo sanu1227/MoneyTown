@@ -363,6 +363,13 @@ namespace Sillyeok
                 .Contact(style,direction,t,front);
         }
 
+        internal void ToyBreak(MaterialHit kind,Vector2 p,float side,float t,bool splash,float alpha)
+        {
+            float r=splash?122:180;
+            Take(active.Plates,ref active.ShapeCount,p.x-r,p.y-r,r*2,r*2,White,alpha,0)
+                .ToyBreak(kind,side,t,splash);
+        }
+
         internal void LandingPrint(int style,Vector2 p,float scale,float t,float alpha)
         {
             if(alpha<=0 || scale<=0 || t>=1) return;

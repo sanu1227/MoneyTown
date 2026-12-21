@@ -227,6 +227,7 @@ namespace Sillyeok
                 if(sample.IsSupersetOf(required) && seen.Count==120 && launches>0 && checkedMaterials==all) break;
                 if(run%3==1) yield return end;
             }
+            yield return CheckToyBreaks();
             feedback=prefs;
             cueCounts=null;
             CheckThat(checkedMaterials==all,"material coverage "+checkedMaterials);

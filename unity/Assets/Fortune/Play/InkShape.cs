@@ -432,6 +432,17 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void ToyBreak(MaterialHit kind,float side,float progress,bool splash)
+        {
+            int next=splash?44:43;
+            if(mode==next && contactStyle==(int)kind && amount==progress && tip.x==side) return;
+            mode=next;
+            tip=new Vector2(side,0);
+            contactStyle=(int)kind;
+            amount=progress;
+            SetVerticesDirty();
+        }
+
         internal void LandingPrint(int style,float time)
         {
             if(mode==42 && contactStyle==style && amount==time) return;
@@ -462,6 +473,11 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==43 || mode==44) {
+                new DuoArt(mesh,r,((Color32)color).a,360,360)
+                    .ToyPieces((MaterialHit)contactStyle,tip.x,amount,mode==44);
+                return;
+            }
             if(mode==42) {
                 new DuoArt(mesh,r,((Color32)color).a,760,760).LandingArt(contactStyle,amount);
                 return;

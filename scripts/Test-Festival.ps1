@@ -954,6 +954,11 @@ try {
         if(!$art) {throw 'Missing signature artwork'}
         $material=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_MATERIAL_OK kinds=8 actors=120 fare=1$'
         if(!$material) {throw 'Missing material hits or surcharge'}
+        $fragments=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TOY_MESH styles=8 frames=608 peak='
+        $toys=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TOYS_OK materials=8 .* groups=[1-9]\d* side=[1-9]\d* sounds=[1-9]\d* reduced=[1-9]'
+        if(!$fragments -or !$toys) {throw 'Missing single and multi-target defeat effects'}
+        Write-Output $fragments.Line
+        Write-Output $toys.Line
         Write-Output $material.Line
         Write-Output $art.Line
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGNATURES_OK unique=120 named=1\d\d launches=\d+ contacts=\d+ scenes=9 linked=[1-9]\d*$'
