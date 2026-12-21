@@ -244,15 +244,18 @@ namespace Sillyeok
 
         // Utility links share one quiet style. Reserve yellow for the
         // outcome, the featured score and the next game until focus moves.
-        void ResultLink(string id,string key,string label,float x,float y,float w,float h)
+        void ResultLink(string id,string key,string label,float x,float y,float w,float h,float from=-1,bool inset=false)
         {
-            bool hot=Area(id,x,y,w,h);
+            // The expedition's whole turn tally still opens the incident list.
+            float start=from<0?x:from;
+            bool hot=Area(id,start,y,x+w-start,h);
             if(hot) ui.Box(x-4,y-4,w+8,h+8,Aqua,10);
-            ui.Box(x,y,w,h,hot?Sun:Indigo,9);
+            ui.Box(x,y,w,h,hot?Sun:inset?Ink:Indigo,9);
             ui.Box(x+12,y+7,52,h-14,hot?Ink:0x373773,6);
             // Die-cut sides stay visible on keyboard focus as well as mouseover.
-            ui.Oval(x+2,y+h*.5f,14,14,Ink);
-            ui.Oval(x+w-2,y+h*.5f,14,14,Ink);
+            int cut=inset?Indigo:Ink;
+            ui.Oval(x+2,y+h*.5f,14,14,cut);
+            ui.Oval(x+w-2,y+h*.5f,14,14,cut);
             ui.Words(key,x+12,y,52,h-2,21,hot?Sun:Aqua);
             ui.Words(label,x+65,y,w-77,h-2,22,hot?Ink:White);
 #if FESTIVAL_PROBE

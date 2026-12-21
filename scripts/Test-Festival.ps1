@@ -1100,6 +1100,9 @@ try {
         $links=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0$'
         if(!$links) {throw 'Missing result shortcut and overlap checks'}
         Write-Output $links.Line
+        $nightScore=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_SCORE_OK previews=3 arrivals=3 wins=1 losses=2 overlap=0$'
+        if(!$nightScore) {throw 'Missing last boss outcomes, returning players or result button checks'}
+        Write-Output $nightScore.Line
         $chances=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_ODDS_OK films=7$'
         if(!$chances) {throw 'Missing round and title forecast checks'}
         Write-Output $chances.Line

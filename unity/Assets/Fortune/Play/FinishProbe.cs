@@ -122,6 +122,8 @@ namespace Sillyeok
             // A returning client connected directly to the results screen.
             ResetStops();
             yield return end;
+            CheckNightOutcome();
+            CheckThat(nightEndOdds==null,"no estimate on a direct result rejoin");
             int paid=Notes.Completed;
             var n=Trip;
             CheckThat(stopsReceived && n.Valid(game) && n.Finishes.Length==n.Played &&

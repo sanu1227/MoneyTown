@@ -1525,6 +1525,7 @@ namespace Sillyeok
                     Shot("cargo");
                     Select("nightClose"); yield return end;
                 }
+                CheckNightOutcome();
                 Shot("end");
                 if(Trip.Finishes!=null && Trip.Finishes.Length==Trip.Played) {
                     Select("nightRoute"); yield return end;

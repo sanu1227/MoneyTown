@@ -10,15 +10,22 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         // Feed finished, unaltered expeditions to the ordinary results UI.
-        static Frame HighlightRun(int count)
+        static Frame HighlightRun(int count) => HighlightRun(count,0,out _);
+
+        static Frame HighlightRun(int count,uint scenario,out Match.NightOdds final)
         {
             int[] heroes=count==2?new[]{1,2}:count==3?new[]{1,0,3}:new[]{0,1,2,3};
             // A blank column (2), a wholesale gift and two duets (3),
             // then an exchanged gift, stunts, comic and winning finish (4).
             uint seed=count==2?12455u:count==3?37253u:4080u;
+            if(scenario!=0) seed=scenario;
             var match=Match.ForNight(seed,heroes,new NightRoutes(seed+314).Next(),31).WithTurns(false,count-1);
             var s=match.State;
-            while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
+            final=null;
+            while(s.Phase!=Phase.Result && s.Now<75000) {
+                if(s.Phase==Phase.Draw && s.Night.Final) final=new Match.NightOdds(s);
+                match.NextNightBeat();
+            }
             return s;
         }
 

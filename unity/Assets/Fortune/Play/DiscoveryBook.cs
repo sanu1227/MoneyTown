@@ -120,10 +120,8 @@ namespace Sillyeok
                 discoveryGain==0?"새 칭호  +"+titleGain:"사고첩  +"+discoveryGain+(titleGain>0?"    칭호  +"+titleGain:""):
                 (newEntries>0?"새 칸 "+newEntries+"    ":"")+"새 결말 "+extraEndings+(titleGain>0?"    칭호 "+titleGain:"");
             if(otherWeapon) label="사고첩 "+discoveryGain+"칸 갱신"+(titleGain>0?"   칭호 +"+titleGain:"");
-            if(network) {
-                ui.Badge(763,23,327,58,Aqua,10);
-                ui.Words(label,770,22,310,57,22,Ink);
-            } else Button("nightNewFinds",label+"  ›",763,23,327,58,Sun,22);
+            if(network) ui.Words(label,763,24,327,60,22,Milk);
+            else Button("nightNewFinds",label+"  ›",763,24,327,60,Indigo,22);
         }
         NightFindings Discoveries => Stamps.Discoveries;
         SceneRack.Entry DiscoveryPage => SceneRack.Get(DiscoveryLists[journalPage]);

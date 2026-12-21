@@ -57,8 +57,48 @@ namespace Sillyeok
             }
         }
 
+        // Tickets come from the first five bosses. Only this fight decides
+        // whether we catch the bus. The preview can be absent after rejoining.
+        void NightOutcome()
+        {
+            var n=Trip;
+            bool win=game.Won;
+            int paper=win?Sun:Coral;
+            ui.Box(0,0,1600,106,Ink);
+            ui.Box(0,0,1600,7,paper);
+            ui.Badge(42,24,238,63,paper);
+            ui.Words(win?"막차 탑승 성공":"막차 놓침",48,23,219,61,28,Ink);
+            ui.Words(win?"마지막 보스전 승리":"마지막 보스전 패배",300,7,450,55,33,White,Left);
+#if FESTIVAL_PROBE
+            nightOutcomeTitle=ui.LastDropText;
+#endif
+            string left=win?"팀 체력 "+game.Team:"보스 체력 "+game.Enemy;
+            ui.Words(C.Stage[n.Enemy]+"   ·   "+left+" 남음",301,57,448,41,23,win?Aqua:Coral,Left);
+#if FESTIVAL_PROBE
+            nightRemaining=ui.LastDropText;
+            nightEndOdds=null;
+#endif
+            if(n.Scored && nightPaid==n.Settled && HasNewRecords) ResultFindings();
+            var odds=stopEstimates[n.Key];
+            bool known=odds.Battles>0;
+            if(known) {
+                ui.Words("보스전 예상 승률   "+ForecastText(odds),1100,10,439,46,26,Aqua,Right);
+#if FESTIVAL_PROBE
+                nightEndOdds=ui.LastDropText;
+#endif
+            }
+            ui.Words("전체   "+n.Played+"전 "+C.Bits(n.Victories)+"승     ·     승차권 "+n.Tickets+"장",
+                1100,known?54:20,439,known?44:66,known?22:24,known?Slate:Milk,Right);
+#if FESTIVAL_PROBE
+            nightTotal=ui.LastDropText;
+#endif
+        }
+
         void NightResult()
         {
+#if FESTIVAL_PROBE
+            resultToolCount=0;
+#endif
             var s=game;
             var n=Trip;
             bool escaped=s.Won;
@@ -70,14 +110,13 @@ namespace Sillyeok
             // Match the quick game's first keyboard action. Findings and
             // optional breakdowns must not intercept Enter on arrival.
             NightEndButtons();
-            bool found=n.Scored && nightPaid==n.Settled && HasNewRecords;
-            if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Parade!=0?"행진 성공!":n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
-            else if(n.IsRehearsal) NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
-            else NightTop(escaped?"막차 탑승 성공":"막차 놓침",NightBook.Endings[end],found?455:762);
-            if(found) ResultFindings();
-            ui.Words(n.IsStreetTrial?n.SingleStreet?n.Mission+" 한 경기   ·   근무 기록 제외":"통과   "+n.Wins+" / 3   ·   근무 기록 제외":n.IsRehearsal?"보스전 한 경기   ·   근무 기록 제외":
-                n.Played+"전    "+C.Bits(n.Victories)+"승    /    승차권 "+n.Tickets+"장",
-                found?1100:839,14,found?429:690,70,24,Milk,Right);
+            if(!n.IsRehearsal) NightOutcome();
+            else {
+                if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Parade!=0?"행진 성공!":n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
+                else NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
+                ui.Words(n.IsStreetTrial?n.SingleStreet?n.Mission+" 한 경기   ·   근무 기록 제외":"통과   "+n.Wins+" / 3   ·   근무 기록 제외":"보스전 한 경기   ·   근무 기록 제외",
+                    839,14,690,70,24,Milk,Right);
+            }
             Paper(51,142,602,587,Milk);
             bool hot=!n.IsRehearsal && Area("nightPhoto",73,163,556,316);
             ui.Box(74,164,555,311,hot?Berry:Ink);
@@ -102,7 +141,13 @@ namespace Sillyeok
                 }
             } else if(n.IsRehearsal) TrialFinish();
             else {
-                if(nightPhoto && Notes.Stamps.Title>0) {
+                if(!nightPhoto) {
+                    ui.Badge(70,125,255,54,Ink,9);
+                    ui.Words(NightBook.Endings[end],78,123,234,54,24,Milk);
+#if FESTIVAL_PROBE
+                    endCaption=ui.LastDropText;
+#endif
+                } else if(Notes.Stamps.Title>0) {
                     ui.Badge(87,176,238,47,Ink,7);
                     ui.Words(NightStamps.Names[Notes.Stamps.Title-1],94,178,224,42,21,Sun);
                 }
@@ -123,40 +168,47 @@ namespace Sillyeok
             Paper(685,142,861,587,Indigo);
             if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Parade!=0?"퍼레이드 기록    /    ":n.Booth!=0?"부스 기록    /    ":n.Detour!=0?"샛길 기록    /    ":"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
             ui.Words(ShowPeaks?"직원별 명장면":"오늘의 폐장조",723,257,185,62,26,Sun,Left);
-            if(n.Carries) Button("nightCarry","F10  인계품 "+n.OpenedCases+"/5",907,264,169,48,Milk,19);
+            if(n.Carries) ResultLink("nightCarry","F10","인계품 "+n.OpenedCases+"/5",909,260,168,54,inset:true);
             for(int j=0;j<H.Columns;j++) {
                 int col=PeakOrder[j];
                 ui.Words(PeakLabels[col],1086+j*105,263,103,52,21,H.Helps(col)?Aqua:Coral);
             }
             Dashes(722,328,786,Slate);
-            float row=Math.Min(140,355f/s.Count);
+            float row=355f/s.Count,height=Mathf.Min(144,row-5);
+            // Use the spare height for the crew, keeping all four score columns aligned.
+            float air=(height-83)*.22f;
             for(int i=0;i<s.Count;i++) {
-                float y=348+i*row+(row-88)*.5f;
+                float mid=340+(i+.5f)*row,top=mid-height*.5f;
                 var p=s.Players[i];
                 var k=n.Kits[i];
-                bool peek=ShowPeaks && Area("nightPeak"+i,711,y-7,806,86);
+                bool peek=ShowPeaks && Area("nightPeak"+i,711,top-1,806,height+2);
                 if(ShowPeaks) {
-                    ui.Box(711,y-6,804,83,peek?Sun:Ink,8,peek?1:.59f);
-                    ui.Box(713,y+1,40,68,peek?Ink:i==me?Sun:Slate,6);
-                    ui.Words((i+1).ToString(),712,y+1,42,65,24,peek?White:Ink);
+                    ui.Box(711,top,804,height,peek?Sun:Ink,8,peek?1:.59f);
+                    ui.Box(713,top+7,40,height-14,peek?Ink:i==me?Sun:Slate,6);
+                    ui.Words((i+1).ToString(),712,top,42,height,26,peek?White:Ink);
                 }
-                ItemIcon(k.Items[1],ShowPeaks?792:761,y+35,60,false,-7);
+                ItemIcon(k.Items[1],ShowPeaks?792:761,mid,60+air,false,-7);
                 float start=ShowPeaks?833:802;
                 var vote=network?room.Seats[i]:null;
                 string choice=EndChoice(vote);
-                ui.Words((i==me?"나 · ":"")+NameOf(i)+(ShowPeaks?"   ›":""),start,y-1,
-                    (choice==null?1076:1001)-start,40,24,peek?Ink:i==me?Sun:White,Left);
-                if(choice!=null) EndBadge(vote,choice,1009,y,peek);
+                float nameY=mid-36-air;
+                string name=(i==me?"나 · ":"")+NameOf(i)+(ShowPeaks && choice==null?"   ›":"");
+                ui.Words(name,start,nameY,(choice==null?1076:1001)-start,40,24+(int)(air*.24f),
+                    peek?Ink:i==me?Sun:White,Left);
+#if FESTIVAL_PROBE
+                scoreNames[i]=ui.LastDropText;
+#endif
+                if(choice!=null) EndBadge(vote,choice,1009,nameY+1,peek);
                 string detail=k.Form>=0?C.Form[k.Form]:C.Label(k.Items[1]);
                 var bill=ReceiptFor(i);
                 if(bill.Seen) detail+="    2+1 "+NightBonus.Result(bill.Id,bill.Result);
                 else if(k.Suit>=0) detail+="   "+C.Suit[k.Suit]+" "+k.Pieces;
                 else if(k.MixCount>0) detail+="   "+NightMix.Label(NightMix.Code(k))+" ×"+k.MixCount;
-                ui.Words(detail,start,y+38,1080-start,31,18,peek?Indigo:Slate,Left);
+                ui.Words(detail,start,mid+3+air*.44f,1080-start,32,18+(int)(air*.25f),peek?Indigo:Slate,Left);
                 for(int j=0;j<H.Columns;j++) {
                     int col=PeakOrder[j];
                     int value=p.Stat(col);
-                    ui.Words(value.ToString(),1086+j*105,y+6,103,55,28,peek?Ink:value==0?Slate:H.Helps(col)?Aqua:Coral);
+                    ui.Words(value.ToString(),1086+j*105,mid-28,103,55,28+(int)(air*.6f),peek?Ink:value==0?Slate:H.Helps(col)?Aqua:Coral);
 #if FESTIVAL_PROBE
                     scores[i,j]=ui.LastDropText;
 #endif
@@ -171,12 +223,12 @@ namespace Sillyeok
             var s=game;
             if(s.Turn!=null) {
                 var t=s.Turn;
-                bool hit=Area("turnGuide",80,730,t.CutCount>0?1214:1440,46);
-                ui.Box(80,731,1440,43,hit?Sun:Ink,8);
+                float width=t.CutCount>0?970:1205;
+                ui.Box(55,727,1490,53,Ink,8);
                 ui.Words("총 "+t.Draws+"턴      돌발 사건 "+t.SpecialCount+"회      구역 장치 "+t.Totals[4]+"회",
-                    109,732,952,41,21,hit?Ink:White,Left);
-                ui.Words("F2   사건 상세",1072,732,t.CutCount>0?203:411,41,21,hit?Ink:Sun,Right);
-                if(t.CutCount>0) Button("turnCut","F5   블랙박스",1300,729,220,44,Aqua,20);
+                    90,731,width-52,44,21,Milk,Left);
+                ResultLink("turnGuide","F2","사건 상세",t.CutCount>0?1046:1282,729,242,49,from:65);
+                if(t.CutCount>0) ResultLink("turnCut","F5","블랙박스",1299,729,231,49);
             }
             if(buttons) NightEndButtons();
             if(!journal.Writable) SaveNotice();
