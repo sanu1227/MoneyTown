@@ -753,6 +753,9 @@ try {
         $breath=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_AIR_OK heroes=4 tickets=4 speeds=3 launches=48$'
         if(!$breath) { throw 'Missing per-ticket sound across action speeds' }
         Write-Output $breath.Line
+        $trail=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TRAIL_OK points=26136 worst='
+        if(!$trail) { throw 'Missing curved flight and recoil checks' }
+        Write-Output $trail.Line
         $chain=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAINS_OK total=[1-9]\d* different=[1-9]\d* max=4 pairs=[1-9]\d* flight=[1-9]\d* merged=[1-9]\d*$'
         if(!$chain) { throw 'Missing live chain and handoff checks' }
         $portraits=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_QUICK_FACES_OK rivals=3 directions=2$'
@@ -1403,6 +1406,9 @@ try {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_TURNCLIP_OK frames=$expected hands=4 crew=4 black=1 shots="
             if (!$evidence) { throw 'Missing uninterrupted turn battle' }
             Write-Output $evidence.Line
+            $mix=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_TURN_MIX_OK motions=3 cues=[1-9]\d* peak='
+            if (!$mix) { throw 'Missing live turn gestures and stereo mix' }
+            Write-Output $mix.Line
         }
         if ($Mode -eq 'NightClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_NIGHTCLIP_OK frames=$expected scenes=6 results=2 shifts=0 contacts="

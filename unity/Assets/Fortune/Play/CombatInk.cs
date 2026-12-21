@@ -93,6 +93,25 @@ namespace Sillyeok
             if(OnNight) NightProjectile(beat,from,point);
         }
 
+        // Keep the final fraction of the actual path. A shortened chord with
+        // the original bend would curl back into the victim during recoil.
+        readonly struct FlightTrail
+        {
+            public readonly Vector2 Tail,Control,Tip;
+            public FlightTrail(Vector2 from,Vector2 to,float bow,float travel,float fraction)
+            {
+                float span=travel*fraction;
+                Tail=Point(from,to,bow,travel-span);
+                Tip=Point(from,to,bow,travel);
+                Control=(Tail+Tip)*.5f+Vector2.down*(bow*span*span);
+            }
+            static Vector2 Point(Vector2 from,Vector2 to,float bow,float t) =>
+                Vector2.Lerp(from,to,t)+Vector2.down*(2*bow*t*(1-t));
+            public Vector2 At(float t) =>
+                Vector2.Lerp(Vector2.Lerp(Tail,Control,t),Vector2.Lerp(Control,Tip,t),t);
+            public Vector2 Heading => (Tip-Control).normalized;
+        }
+
         // A four-sided receipt drops vertically. A named move already has
         // its own travelling seal, so it keeps only the colored wakes.
         void RivalFlight(HitBeat beat,MaterialHit kind,Vector2 from,Vector2 point)
@@ -106,18 +125,19 @@ namespace Sillyeok
             float alpha=1-Smooth(beat.Motion/4);
             if(fare) from=point+Vector2.down*Mathf.Clamp(point.y-176,0,174);
             float bow=fare?0:PathBend(beat,from,point);
-            Vector2 end=Vector2.Lerp(from,point,travel)+Vector2.down*(bow*Hop(travel)*.5f);
-            var head=(end-from).normalized;
+            var trail=new FlightTrail(from,point,bow,travel,alpha*(fare?.81f:.92f));
+            var tail=trail.Tail;
+            var bend=trail.Control;
+            var end=trail.Tip;
+            var head=trail.Heading;
             if(head.sqrMagnitude<.01f) head=Vector2.right;
-            var tail=Vector2.Lerp(end,from,alpha*(fare?.81f:.92f));
-            var bend=(tail+end)*.5f+Vector2.down*(bow*travel*travel*alpha);
             int paint=RivalImpact.Paint[(int)kind],highlight=RivalImpact.Light[(int)kind];
             float width=(feedback==2?17:11)*beat.Power;
             ui.Stroke(tail,bend,end,width+4,Ink,alpha);
             ui.Stroke(tail,bend,end,width,paint,alpha);
             ui.Stroke(tail,bend,end,width*.55f,highlight,alpha);
             if(feedback==2 && !fare) {
-                var v=Behind(head);
+                var v=Behind(head)*alpha;
                 float offset=kind==MaterialHit.Steel?9:kind==MaterialHit.Wind?44:22;
                 for(int j=-1;j<=1;j+=2)
                     ui.Stroke(tail+v*(j*8),bend+v*(j*offset),end+v*(j*6),4,Milk,alpha*.73f);
@@ -171,9 +191,10 @@ namespace Sillyeok
             float power=beat.Power,travel=beat.FlightProgress;
             float fade=1-Smooth(beat.Motion/4);
             float curve=PathBend(beat,from,point,assist);
-            Vector2 end=Vector2.Lerp(from,point,travel)+Vector2.down*(curve*Hop(travel)*.5f);
-            Vector2 dir=Behind(push);
-            from=Vector2.Lerp(from,point,1-fade);
+            var trail=new FlightTrail(from,point,curve,travel,fade);
+            Vector2 end=trail.Tip;
+            Vector2 dir=Behind(push)*fade;
+            from=trail.Tail;
             if(style==6) {
                 // Three claws cross the target, parallel to the fall of the tiger's paw.
                 var down=new Vector2(push.x>0?1:-1,1.23f).normalized;
@@ -183,8 +204,7 @@ namespace Sillyeok
                 }
             } else {
                 int verb=assist?beat.Hit.PartnerVerb:beat.Hit.Verb;
-                float bow=curve*travel*travel;
-                var mid=(from+end)*.5f+Vector2.down*bow;
+                var mid=trail.Control;
                 Slash(from,mid,end,(style==3?18:29)*power,style,fade);
                 if(verb==7 && feedback>0) for(int i=-1;i<=1;i+=2)
                     ui.Stroke(from+dir*i*27,mid+dir*i*19,end+dir*i*8,6,Spark[style],fade*.86f);
@@ -196,7 +216,7 @@ namespace Sillyeok
                 if(style==1) {
                     for(int i=0;i<3;i++) {
                         float u=.3f+i*.29f;
-                        Vector2 p=Vector2.Lerp(from,end,u)+Vector2.down*(bow*Hop(u)*.5f);
+                        Vector2 p=trail.At(u);
                         float r=(40+i*19)*power;
                         ui.Oval(p.x,p.y,r,r,Ink,8,fade);
                         ui.Oval(p.x,p.y,r,r,Spark[style],5,fade);
@@ -210,7 +230,7 @@ namespace Sillyeok
                         ui.Stroke(from+dir*i*19,mid+dir*i*47,end+dir*i*12,9,White,fade);
                     if(style==2 && travel<1 && feedback>0) for(int i=0;i<3;i++) {
                         float u=1-.23f*i;
-                        var p=Vector2.Lerp(from,end,u)+Vector2.down*(bow*Hop(u)*.5f);
+                        var p=trail.At(u);
                         float w=i==0?40:29;
                         ui.Prop(ParkProp.Kernel,p,w,w,travel*220+i*56,fade);
                     }

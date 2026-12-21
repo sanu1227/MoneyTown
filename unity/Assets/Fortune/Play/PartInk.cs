@@ -50,10 +50,10 @@ namespace Sillyeok
 #endif
             float t=beat.FlightProgress,alpha=1-Smooth(beat.Motion/4);
             int family=PartImpact.Family(code),other=PartImpact.Other(code,family);
-            float bow=PathBend(beat,from,point);
-            var tip=Vector2.Lerp(from,point,t)+Vector2.down*(bow*Hop(t)*.5f);
-            var start=Vector2.Lerp(tip,from,alpha);
-            var bend=(start+tip)*.5f+Vector2.down*(bow*t*t*alpha);
+            var trail=new FlightTrail(from,point,PathBend(beat,from,point),t,alpha);
+            var tip=trail.Tip;
+            var start=trail.Tail;
+            var bend=trail.Control;
             float w=(PartImpact.Special(code)?28:23)*beat.Power;
             ui.Stroke(start,bend,tip,w+4,Ink,alpha);
             ui.Stroke(start,bend,tip,w,PartImpact.Shade[family],alpha);

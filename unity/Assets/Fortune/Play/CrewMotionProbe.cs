@@ -253,6 +253,45 @@ namespace Sillyeok
         int markedSteps;
         readonly Vector2[] stepAnchors=new Vector2[4];
 
+        // Compare the visible section with the original quadratic at the
+        // same point in time, including reversed and nearly vertical paths.
+        void CheckTrailSlice()
+        {
+            var a=new Vector2(550,455);
+            int checkedPoints=0;
+            float worst=0,previous=0;
+            foreach(var b in new[]{new Vector2(1410,250),new Vector2(150,640),
+                new Vector2(550,650),a}) {
+                foreach(float bow in new[]{-255f,-83,0,18,83,188}) {
+                    Vector2 handle=(a+b)*.5f+Vector2.down*bow;
+                    for(int i=0;i<=10;i++) for(int j=0;j<=10;j++) {
+                        float travel=i*.1f,amount=j*.1f;
+                        var path=new FlightTrail(a,b,bow,travel,amount);
+                        for(int k=0;k<=8;k++) {
+                            float u=k/8f;
+                            float t=travel*(1-amount*(1-u));
+                            var expected=Vector2.Lerp(Vector2.Lerp(a,handle,t),Vector2.Lerp(handle,b,t),t);
+                            float error=Vector2.Distance(path.At(u),expected);
+                            worst=Mathf.Max(error,worst);
+                            checkedPoints++;
+                            if(i==10 && j>0 && j<10 && k==4) {
+                                var old=Vector2.Lerp(Vector2.Lerp(b,a,amount),b,u)+Vector2.down*(.5f*bow*Hop(u));
+                                previous=Mathf.Max(previous,Vector2.Distance(old,expected));
+                            }
+                        }
+                        if(j==0) CheckThat(path.Tip==path.Tail && path.Tip==path.Control,"trail fully recedes");
+                        if(i>0 && j>0) {
+                            var expected=Vector2.Lerp(handle-a,b-handle,travel).normalized;
+                            if(expected.sqrMagnitude>.1f)
+                                CheckThat(Vector2.Dot(expected,path.Heading)>.999f,"forward trail tangent");
+                        }
+                    }
+                }
+            }
+            CheckThat(worst<.001f && previous>80,"trajectory error "+worst+" old="+previous);
+            Debug.Log("FESTIVAL_TRAIL_OK points="+checkedPoints+" worst="+worst+" old="+previous);
+        }
+
         IEnumerator CheckTurnAir()
         {
             var end=new WaitForEndOfFrame();
@@ -301,6 +340,7 @@ namespace Sillyeok
         IEnumerator CheckTurnSteps()
         {
             var end=new WaitForEndOfFrame();
+            CheckTrailSlice();
             yield return CheckTurnAir();
             int seen=0,settings=0,duos=0;
             nightMode=bossTrial=false;
