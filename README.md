@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.60.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.61.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.60.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.61.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
@@ -29,15 +29,17 @@ Windows 64비트용 **Sillyeok-PC-0.60.0-preview.zip**을 한 폴더에 모두 �
 
 **J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**. 원하는 동작을 누르거나 아래 카드를 클릭한다. 혼자면 선택할 때까지 기다린다. 온라인은 다 고르면 바로 공개하고 8초가 지나면 빈 자리만 자동으로 채운다. **F3**로 내 자동 선택을 켜고 끈다. 1~4로 응원하고, Tab으로 친구의 사고를 다시 본다.
 
-두 번째 턴부터 **상단 결과에 마우스를 올리면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다. 평소 행동을 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**를 클릭하거나 `+`와 `-`를 쓴다. 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
+두 번째 턴부터 화면 아래에 [내 차례 합계](docs/art-concepts/play/turn-my-total.png)가 나온다. **상단 결과에 마우스를 잠깐 멈추면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다.
+
+일반 행동은 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**를 클릭하거나 `+`와 `-`를 쓴다. 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
 
 ## 누가 누구를 때렸지?
 
-건우가 시후를 때리면 시후는 밀려나고 [건우는 식은땀을 흘린다](docs/art-concepts/play/turn-misfire.png). 보리의 팝콘과 해나의 음표를 따라가면 누가 맞았는지 보인다. [보스의 마지막 한 방](docs/art-concepts/play/turn-finisher-dj.png)과 [해나의 결정타](docs/art-concepts/play/turn-finisher-haena.png)는 소리와 반동이 다르다.
+건우가 시후를 때리면 시후는 밀려나고 [건우는 식은땀을 흘린다](docs/art-concepts/play/turn-misfire.png). 보리의 팝콘과 해나의 음표를 따라가면 누가 맞았는지 보인다. [보스의 마지막 한 방](docs/art-concepts/play/turn-finisher-dj.png)과 [해나의 결정타](docs/art-concepts/play/turn-finisher-haena.png)는 소리와 반동이 다르다. [감전](docs/art-concepts/play/turn-kit-zap.png)과 [서리](docs/art-concepts/play/turn-kit-frost.png)처럼 장비가 발동하면 16계열마다 다른 흔적과 타격음이 난다.
 
 **전투 중 F2**로 [우리 팀 행동과 사건이 뽑힐 확률](docs/art-concepts/play/chance-quick.png)을 확인한다. 원정에서는 [직원증의 다음 패와 원래 스킬](docs/art-concepts/play/gear-transform.png)와 [추가타를 일으킨 부품](docs/art-concepts/play/turn-part-skill.png)을 구분해 볼 수 있다. [첫 보스의 반쪽 복권](docs/fortune-expedition.md#반쪽-복권)은 동료의 첫 특성과 내 무기를 함께 쓴다.
 
-[화면 흔들림과 섬광](docs/art-concepts/play/setting-turns.png)은 **F1**에서 바꾼다. **T**로 첫 세 턴의 조작 안내를 다시 볼 수 있다.
+[화면 흔들림과 섬광](docs/art-concepts/play/setting-turns.png)은 **F1**에서 바꾼다. **T**를 누르면 첫 세 번의 선택 안내가 다시 나온다.
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
