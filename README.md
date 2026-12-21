@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.64.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.65.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,9 +8,11 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
+**0.65에서 바뀐 점** · [강타에 밀려난 직원](docs/art-concepts/play/turn-skid.png)이 발을 딛는 순간 짧게 끽 소리가 난다. [회복이 적에게 간 경우](docs/art-concepts/play/candy-rival.png)와 [이미 체력이 가득한 경우](docs/art-concepts/play/candy-full-rival.png)를 구별할 수 있다. [원정 결산](docs/art-concepts/play/result-bus-missed.png)에는 마지막 보스전의 예상 승률과 실제 결과가 함께 나온다.
+
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.64.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.65.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
