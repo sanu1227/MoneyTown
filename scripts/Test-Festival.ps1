@@ -1031,6 +1031,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
         if(!$marker) {throw 'Missing previous-turn photo checks'}
+        $gaps=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LEDGER_GAPS_OK lengths=8'
+        if(!$gaps){throw 'Missing end-to-end HP checks on rejoin'}
+        Write-Output $gaps.Line
         $banter=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BANTER_OK hands=15 lines=45 groups=12 answers=12'
         if(!$banter) { throw 'Missing group claims and replies' }
         Write-Output $banter.Line
@@ -1050,6 +1053,10 @@ try {
             $friends=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_FRIEND_PICTURES_OK $scene people="
             if(!$friends) {throw "Missing friend photo checks for $scene"}
             Write-Output $friends.Line
+            $rows=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_LEDGER_OK $scene contacts=([1-9]\d*) repeats=\d+ changed=\d+"
+            if(!$rows -or ($scene -eq 'full' -and $rows.Matches[0].Groups[1].Value -ne '20') -or
+                ($scene -eq 'late' -and $rows.Matches[0].Groups[1].Value -ne '12')) { throw "Missing receipt rows for $scene" }
+            Write-Output $rows.Line
         }
         Write-Output $marker.Line
         return

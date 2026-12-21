@@ -6,6 +6,7 @@ internal static partial class NightChecks
     static void ReadoutChecks(int rounds)
     {
         int followed=0,skips=0,shared=0,mine=0,tech=0;
+        int paths=0,loose=0,repeats=0,changes=0,ranges=0,internalGaps=0,ticketGaps=0;
         int rails=0,handoffs=0,flying=0,four=0;
         int chainsOpened=0,assistsShown=0,blockedClaims=0;
         void InspectOwner(Frame frame,TurnJournal book,TurnJournal late,TurnJournal gap)
@@ -50,6 +51,36 @@ internal static partial class NightChecks
             var repair=frame.Night==null?default:frame.Night.TuneAt(frame.Night.Leg);
             int Mate(Impact h) => h==null?-1:repair.Matches(h)?repair.Mate:h.Partner;
             Check(book.PartnerAt(-1)==-1 && book.PartnerAt(book.Count)==-1,"unavailable partners");
+            Check(!book.Follows(-1) && !book.Follows(0) && !book.Follows(book.Count),"index boundaries");
+            for(int i=0;i<book.Count;i++) {
+                var h=book[i];
+                if(h==null) {
+                    Check(!book.Follows(i) && !book.Follows(i+1) && !book.SameSender(i),"no hidden join");
+                    continue;
+                }
+                int head=i,tail=i,team=0,enemy=0;
+                while(head>0 && book[head-1]?.Root==h.Root && book[head].Order!=0) head--;
+                while(tail+1<book.Count && book[tail+1]!=null && book[tail+1].Root==h.Root && book[tail+1].Order>0) tail++;
+                for(int j=head;j<=tail;j++) {
+                    var a=book[j];
+                    team+=HitBeat.TeamDelta(frame,a);
+                    if(a.To<0) enemy+=a.Delta;
+                }
+                var span=new TurnJournal.Sequence(book,frame,i);
+                Check(span.First==head && span.Last==tail && span.Has(i) && !span.Has(head-1) &&
+                    !span.Has(tail+1) && span.Team==team && span.Foe==enemy,"visible chain and HP");
+                if(span.Owner>=-1) {
+                    int slot=span.Owner+1;
+                    Check(tail-head+1==frame.Turn.Hits[slot] && team==frame.Turn.Team[slot] &&
+                        enemy==frame.Turn.Foe[slot],"complete chain credit");
+                }
+                bool same=i>head && h.From==book[i-1].From && Mate(h)==Mate(book[i-1]) &&
+                    (h.From>=0 || book.StreetAt(i-1).By==book.StreetAt(i).By);
+                Check(book.Follows(i)==(i>head) && book.SameSender(i)==same,"visible change of actor");
+                if(i==head) { paths++; if(span.Owner< -1) loose++; }
+                else if(same) repeats++;
+                else changes++;
+            }
             book.Pinned=false;
             Check(book.FocusSeat<0 && !book.Focus(-1) && !book.Focus(seats) && !book.Focus(int.MaxValue) &&
                 !book.NextSeat(1,1) && !book.NextSeat(5,-1) && !book.NextSeat(seats,0) && !book.Pinned,
@@ -188,6 +219,28 @@ internal static partial class NightChecks
                             Check(joined.Reply==null && interrupted.Unison==promise && (interrupted.Reply!=null)==(promise>0 && interrupted.Known==count),
                                 "partial turns skip the group line");
                             if(promise>0) groups++;
+                            void CheckGap(TurnJournal book)
+                            {
+                                Check(!book.Gap(s,-1,out _,out _) && !book.Gap(s,count,out _,out _),"gap bounds");
+                                int absent=0;
+                                for(int start=0;start<count;start++) {
+                                    bool hole=book.Gap(s,start,out int end,out var hp);
+                                    Check(hole==(book[start]==null && (start==0 || book[start-1]!=null)),"one gap per block");
+                                    if(!hole) continue;
+                                    Check(end>=start && end<count && end<book.ColumnBreak() && (end+1==count || book[end+1]!=null) &&
+                                        (hp.TeamBefore,hp.FoeBefore)==before[start] &&
+                                        (hp.TeamAfter,hp.FoeAfter)==after[end],"missing HP interval");
+                                    for(int j=start;j<=end;j++) Check(book[j]==null,"missing photos only");
+                                    absent+=end-start+1;
+                                    ranges++;
+                                    if(start>0) internalGaps++;
+                                    if(t.TeamChange!=0 || t.FoeChange!=0) ticketGaps++;
+                                }
+                                Check(count-absent==book.Known,"all skipped contacts covered");
+                            }
+                            CheckGap(journal);
+                            CheckGap(joined);
+                            CheckGap(interrupted);
                             InspectOwner(s,journal,joined,interrupted);
                             CheckFriends(journal,size,s);
                             CheckFriends(joined,size,s);
@@ -307,6 +360,10 @@ internal static partial class NightChecks
         Check(rails>handoffs && handoffs>0 && flying>0 && four>0,"chain portrait coverage");
         Console.WriteLine($"CHAINS_OK frames={rails} changed={handoffs} flying={flying} four={four}");
         Console.WriteLine($"SPOKEN_OK lines={spoken} groups={groups} turns={turns}");
+        Check(paths>loose && loose>0 && repeats>0 && changes>0,"distinct and partial runs");
+        Check(ranges>internalGaps && internalGaps>0,"full and partial joins checked");
+        Console.WriteLine($"GAPS_OK total={ranges} middle={internalGaps} ticket={ticketGaps}");
+        Console.WriteLine($"GROUPS_OK paths={paths} unassigned={loose} repeats={repeats} changes={changes}");
         Console.WriteLine($"FRIENDS_OK related={followed} skipped={skips} partner={shared} self={mine} technician={tech}");
         Console.WriteLine($"PICTURES_OK HP={reviewed} missing={missing} recovered={resumed} holes={holes} turns={turns}");
         Console.WriteLine($"READOUT_OK games={3*rounds} frames={frames} completeTurns={turns} contacts={contacts} earlyAdvances={early} chains={chains} rewind={recaps} prepaid={aid} band={crates} entries={details} over12={longTurns} max={most}");

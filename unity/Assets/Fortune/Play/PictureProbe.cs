@@ -30,6 +30,69 @@ namespace Sillyeok
             }
         }
 
+        int groupHot,groupRows,groupFirst,groupLast;
+        readonly UnityEngine.UI.Text[,] rowText=new UnityEngine.UI.Text[20,4];
+
+        IEnumerator CheckLedger(string place)
+        {
+            var end=new WaitForEndOfFrame();
+            var book=turnJournal;
+            bool mouse=focusMouse;
+            int position=focus,now=game.Now,ready=game.Turn.Ready;
+            var previous=previousMouse;
+            var paper=options.Find(c=>c.Id=="turnSheetBody");
+            CheckThat(paper!=null && !paper.Active && paper.Bounds.yMax<586,"paper above tickets");
+            int repeats=0,changed=0,shown=0,cut=book.ColumnBreak();
+            for(int i=0;i<book.Count;i++) {
+                var choice=options.Find(c=>c.Id==PictureIds[i]);
+                if(book[i]==null) {
+                    CheckThat(choice==null,"unavailable picture has no row");
+                    continue;
+                }
+                for(int j=0;j<4;j++) {
+                    var label=rowText[i,j];
+                    if(j==0 && book.SameSender(i) && i!=cut) {
+                        CheckThat(label.text.EndsWith("연쇄"),"repeat marker");
+                        repeats++;
+                    }
+                    var generator=label.cachedTextGenerator;
+                    CheckThat(generator.lineCount==1 && generator.characterCountVisible>=label.text.Length &&
+                        generator.fontSizeUsedForBestFit>=16,"row legibility "+place+" "+i+" "+j+
+                        " "+label.text+" font="+generator.fontSizeUsedForBestFit);
+                }
+                if(book.Follows(i) && !book.SameSender(i)) changed++;
+                CheckThat(choice!=null && choice.Active && paper.Bounds.Contains(choice.Bounds.center) &&
+                    choice.Bounds.height>=36,"selectable receipt row");
+                shown++;
+            }
+            // Measure every rendered label before repainting the pooled text.
+            for(int i=0;i<book.Count;i++) {
+                if(book[i]==null) continue;
+                var choice=options.Find(c=>c.Id==PictureIds[i]);
+                focusMouse=true;
+                previousMouse=choice.Bounds.center;
+                // Read the injected cursor in the same paint. At the start of
+                // a new frame Actions samples the real desktop pointer again.
+                ui.Begin();
+                PaintPage();
+                var s=new TurnJournal.Sequence(book,game,i);
+                CheckThat(groupHot==i && groupRows==s.Last-s.First+1 && groupFirst==s.First &&
+                    groupLast==s.Last && book.Pinned && book.Selected<0 &&
+                    game.Now==now && game.Turn.Ready==ready,"preview exactly one chain "+i);
+                if(((place=="full" || place=="late") && i==10) || (place=="road" && i==0)) {
+                    focusMouse=false; previousMouse=ui.Pointer();
+                    focus=options.FindIndex(c=>c.Id==PictureIds[i]);
+                    yield return end;
+                    CheckThat(groupHot==i,"same contact on keyboard");
+                    Shot("ledger-focus-"+place);
+                }
+            }
+            CheckThat(shown==book.Known,"all available lines");
+            previousMouse=previous; focusMouse=mouse; focus=position;
+            yield return end;
+            Debug.Log("FESTIVAL_LEDGER_OK "+place+" contacts="+shown+" repeats="+repeats+" changed="+changed);
+        }
+
         IEnumerator CheckFriendNavigation(string place)
         {
             var end=new WaitForEndOfFrame();
@@ -104,6 +167,7 @@ namespace Sillyeok
             CheckThat(CanReview && book.Pinned && book.Selected==-1 && first>=0 && first<book.Count,
                 "open list before inspecting "+place);
             CheckPictureButtons();
+            yield return CheckLedger(place);
             yield return CheckFriendNavigation(place);
             Select(PictureIds[first]); yield return end;
             CheckPictureButtons();
@@ -302,7 +366,7 @@ namespace Sillyeok
             var route=new NightRoutes(1952);
             var shown=new HashSet<string>();
             var book=turnJournal;
-            int longest=0,late=0,opened=0,cleared=0;
+            int longest=0,late=0,opened=0,cleared=0,gaps=0;
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
@@ -409,6 +473,13 @@ namespace Sillyeok
                             opened++;
                             changed=true;
                         }
+                        // Re-open a genuine completed turn as a newly joined
+                        // client. Check all eight gap sizes against the original
+                        // before the next hand clears the journal.
+                        int lost=count-12;
+                        bool gapCheck=night && lost>=1 && lost<=8 && (gaps&(1<<lost))==0;
+                        var start=book.Health(0);
+                        var finish=gapCheck?book.Health(lost-1):default;
                         if(full) {
                             book.Reset(); book.Observe(game);
                             yield return end;
@@ -423,6 +494,28 @@ namespace Sillyeok
                             CheckThat(!options.Exists(c=>c.Id==PictureIds[4] && c.Active),"missing timeline button");
                             Shot("frame-late");
                             changed=true;
+                        }
+                        if(gapCheck) {
+                            if(full) { Select("turnPhoto"); yield return end; }
+                            else {
+                                book.Reset(); book.Observe(game);
+                                yield return end;
+                                Select("turnRecap"); yield return end;
+                            }
+                            CheckThat(book.Gap(game,0,out int lastMissing,out var hp) && lastMissing==lost-1 &&
+                                hp.TeamBefore==start.TeamBefore && hp.TeamAfter==finish.TeamAfter &&
+                                hp.FoeBefore==start.FoeBefore && hp.FoeAfter==finish.FoeAfter,"gap HP "+lost);
+                            CheckPictureButtons();
+                            for(int j=0;j<count;j++) {
+                                int row=j;
+                                CheckThat(options.Exists(c=>c.Id==PictureIds[row] && c.Active)==(j>=lost),"gap row "+j);
+                            }
+                            if(!full) {
+                                Shot("ledger-gap"+lost);
+                                Select("turnRecap"); yield return end;
+                            }
+                            else { Select(PictureIds[19]); yield return end; }
+                            gaps|=1<<lost;
                         }
                         if(changed) {
                             Select("turnGuide"); yield return end;
@@ -442,8 +535,10 @@ namespace Sillyeok
                     }
                 }
                 CheckThat(guard>0,"picture search stopped");
-                if(shown.IsSupersetOf(required) && longest==20) break;
+                if(shown.IsSupersetOf(required) && longest==20 && gaps==510) break;
             }
+            CheckThat(gaps==510,"gap sizes seen "+gaps);
+            Debug.Log("FESTIVAL_LEDGER_GAPS_OK lengths=8");
             CheckThat(longest==20 && late==12 && shown.IsSupersetOf(required) && cleared>0,
                 "picture coverage "+longest+"/"+late+" labels "+string.Join(",",shown));
             CheckThat(shares>0 && changes>0 && owners>=3*shares && shareChecks>=20,"owner coverage");

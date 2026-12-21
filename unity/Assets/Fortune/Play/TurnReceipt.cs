@@ -66,76 +66,213 @@ namespace Sillyeok
             return strike+"  "+(level==NightBand.Stroll?"합동기 ":"팀 ")+Plus(Trip.Band.Change);
         }
 
-        // Read down a column before moving right. Leave the entire input tray
-        // and the live room timer available, even for a twenty-hit turn.
+        // A chain uses one coloured spine throughout. It may change hands.
+        // The row number still opens the original photograph, even if a
+        // connection gap or the fold separates it from its first contact.
         void ContactSheet(TurnState t)
         {
             var book=turnJournal;
-            int count=book.Count;
+            int count=book.Count,cut=book.ColumnBreak(),rows=Mathf.Max(cut,count-cut);
             bool wide=count>10;
-            float left=wide?44:422;
-            float width=wide?1512:756;
-            string info=book.Ticket>0?TurnTable.Name(game,book.Ticket):"직전 턴";
+            float pitch=rows<=6?58:rows==7?53:rows==8?47:rows==9?42:38;
+            float width=wide?1512:968,left=800-width*.5f,step=wide?756:width;
+            float span=step-16,height=rows*pitch+14;
+            Area("turnSheetTitle",413,137,774,54,false);
+            Area("turnSheetBody",left-3,191,width+6,height,false);
+            recapTurn=t.Id;
+            recapRect=new Rect(left-3,136,width+6,height+55);
+            ui.Box(left-3,191,width+6,height,Ink,10);
+            ui.Box(left,194,width,height-6,Indigo,6);
+            if(wide) ui.Box(798,199,4,height-16,Slate,0,.68f);
+
+            int hot=-1;
+            for(int i=0;i<count;i++) {
+                float x=left+8+(i<cut?0:step),y=198+pitch*(i<cut?i:i-cut);
+                if(book[i]!=null && Area(PictureIds[i],x,y,span,pitch-1)) hot=i;
+            }
+            var group=hot<0?default:new TurnJournal.Sequence(book,game,hot);
+            ListCaption(t,hot,group);
+#if FESTIVAL_PROBE
+            groupHot=hot; groupRows=0; groupFirst=group.First; groupLast=group.Last;
+#endif
+            int tint=Slate;
+            for(int i=0;i<count;i++) {
+                float x=left+8+(i<cut?0:step),y=198+pitch*(i<cut?i:i-cut);
+                var h=book[i];
+                if(h==null) {
+                    if(book.Gap(game,i,out int end,out var hp)) {
+                        MissingStrip(i,end,hp,x,y,span,(end+1-i)*pitch);
+                        i=end;
+                    }
+                    continue;
+                }
+                bool before=book.Follows(i),after=book.Follows(i+1);
+                bool repeat=before && i!=cut && book.SameSender(i);
+                if(!before) {
+                    int seat=book.OwnerOf(game,i);
+                    tint=seat< -1?Slate:seat<0?Coral:Colors[game.Players[seat].Hero];
+                }
+                bool on=hot>=0 && group.Has(i),selected=hot==i;
+#if FESTIVAL_PROBE
+                if(on) groupRows++;
+#endif
+                int paper=selected?0x19395a:on?0x233168:Ink;
+                float top=before && i!=cut?0:3,mid=y+pitch*.5f;
+                ui.Box(x,y+top,span,pitch-1-top,paper,3);
+                if(selected) {
+                    ui.Box(x,y+top,span,pitch-top-1,Aqua,4);
+                    ui.Box(x+3,y+top+3,span-6,pitch-7-top,paper,2);
+                }
+                ui.Words((i+1).ToString(),x+2,mid-16,36,32,wide?18:21,on?Aqua:Slate);
+                float a=before?y:mid,b=after?y+pitch:mid;
+                if(b>a) ui.Box(x+42,a,5,b-a,tint);
+                if(h.Order==0) {
+                    ui.Oval(x+44,mid,16,16,tint);
+                    ui.Oval(x+44,mid,7,7,paper);
+                } else {
+                    ui.Box(x+42,mid-2,13,4,tint);
+                    if(!before) ui.Box(x+42,mid-11,4,10,Slate);
+                }
+                bool across=before && i==cut;
+                if(across || after && i+1==cut) ui.Box(x+39,across?y:y+pitch-3,11,3,Sun);
+                ContactRow(i,x,mid,span,pitch,repeat,selected);
+            }
+        }
+
+        void ListCaption(TurnState t,int hot,TurnJournal.Sequence group)
+        {
+            var book=turnJournal;
+            ui.Box(413,141,774,45,Ink,9,.98f);
+            if(hot>=0) {
+                string owner=group.Owner< -1?"남은 기록":ShareName(group.Owner)+" 차례";
+                string span=group.First==group.Last?(hot+1)+"타":(group.First+1)+"~"+(group.Last+1)+"타";
+                ui.Words(owner+"   "+span,428,141,302,43,22,Sun,Left);
+                ui.Words("팀 "+Plus(group.Team),736,141,120,43,21,ValueInk(group.Team,false));
+                ui.Words("적 "+Plus(group.Foe),863,141,120,43,21,ValueInk(group.Foe,true));
+                ui.Words((hot+1)+"타 사진  ›",992,141,175,43,21,Aqua,Right);
+                return;
+            }
+            bool changed=t.TeamChange!=0 || t.FoeChange!=0 || t.PowerChange!=0;
+            string info=book.Ticket>0?TurnTable.Name(game,book.Ticket):changed?"시작 추첨":"직전 턴";
             if(t.TeamChange!=0) info+="    팀 "+Plus(t.TeamChange);
             if(t.FoeChange!=0) info+="    적 "+Plus(t.FoeChange);
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
-            if(book.Known<count) info+="    기록 없는 "+(count-book.Known)+"타도 합계에 포함";
+            if(book.Known<book.Count) info+="    /    사진 "+book.Known+"장 남음";
             else info+=book.Pinned?"    /    아래 초상화로 모아 보기":"    /    누르면 한 타씩";
-            // In the arena a click on empty ground stamps the default pose.
-            // Swallow clicks on the paper itself, including the ticket title.
-            Area("turnSheetTitle",413,137,774,54,false);
-            ui.Box(413,141,774,45,Ink,9,.98f);
             ui.Words(info,424,142,752,41,21,Sun);
-            int cut=book.ColumnBreak();
-            int rows=System.Math.Max(cut,count-cut);
-            float height=rows*37+16;
-            Area("turnSheetBody",left-3,191,width+6,height+6,false);
-            recapTurn=t.Id;
-            recapRect=new Rect(left-3,136,width+6,height+61);
-            ui.Box(left-3,191,width+6,height+6,Ink,10);
-            ui.Box(left,194,width,height,Indigo,7);
-            if(wide) ui.Box(799,202,2,height-16,Aqua,1);
-            for(int i=0;i<count;i++) {
-                float x=left+8+(i<cut?0:756),y=202+37*(i<cut?i:i-cut);
-                var h=book[i];
-                if(h!=null && Area(PictureIds[i],x,y,740,36)) {
-                    ui.Box(x-1,y-1,742,37,Aqua,5);
-                    ui.Box(x+2,y+2,736,31,Ink,5);
-                } else ui.Box(x,y,740,35,Ink,5,i%2==0?.98f:.65f);
-                ui.Words((i+1).ToString(),x+3,y,38,33,18,Slate);
-                if(h==null) {
-                    ui.Words("접속 전 기록 없음",x+68,y,540,33,19,Slate);
-                    continue;
-                }
-                var unit=book.StreetAt(i);
-                int accent=h.From<0?Coral:Colors[game.Players[h.From].Hero];
-                string by=h.Partner>=0?Pair(h.From,h.Partner):
-                    Street && h.From<0 && unit.By>=0?StreetTarget(unit.By):NameOf(h.From);
-                string target=Street && h.To<0?unit.Spill!=0?(NightCatalog.Bits(unit.Spill)+1)+"마리":
-                    unit.To>=0?StreetTarget(unit.To):"적 무리":NameOf(h.To);
-                ui.Box(x+42,y+5,6,25,accent,2);
-                ui.Words(by,x+57,y,147,33,20,White,Left);
-                int move=MoveArt(h);
-                bool mark=move>=0 || HasPair(h) || HasTram(h) || IsMachineCode(h.Source-1) || NightKick.Is(h.Source-1) || NightDodge.Is(h.Source-1) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
-                if(move>=0) RivalSeal(move,x+220,y+17,31);
-                else if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
-                else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,x+220,y+14,34);
-                else if(IsMachineCode(h.Source-1)) ui.RepairUnit(Trip.Machine,x+221,y+16,38);
-                else if(NightKick.Is(h.Source-1)) ui.KickBoot(h.Source-1-NightKick.Start,x+221,y+16,38);
-                else if(NightDodge.Is(h.Source-1)) ui.CourtBall(h.Source-1-NightDodge.Start,x+221,y+16,38);
-                else if(NightCharm.Is(h.Source-1)) CharmPin(h.Source-1-NightCharm.Start,x+221,y+16,38);
-                else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,x+221,y+16,38);
-                else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,x+221,y+16,38);
-                else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,x+221,y+16,38);
-                else if(HasTram(h)) ui.Tram(Trip.Transfer(h.From).Result,x+222,y+17,41);
-                else if(mark) ui.Item(h.Drawn-1,x+222,y+17,32);
-                ui.Words((h.Order>0?"↳  ":"")+DetailMove(h),mark?x+237:x+207,y,mark?150:180,33,19,
-                    h.Tape>0?TapeColor(TapeResult(h)):h.Order>0?Sun:Slate);
-                ui.Words("›",x+390,y-1,28,34,23,Aqua);
-                ui.Words(target,x+423,y,151,33,20,Milk,Left);
-                bool bad=h.To<0?h.Delta>0:h.Delta<0;
-                ui.Words(DetailValue(h),x+576,y,147,33,20,bad?Coral:h.Delta==0?Slate:Aqua,Right);
+        }
+
+        // Keep the row numbers and column break shared with the other clients.
+        // One ticket over the lost frames is legible even with eight missing.
+        void MissingStrip(int first,int last,TurnJournal.ContactHealth hp,float x,float y,float w,float h)
+        {
+            string tag=(first+1)+(first==last?"":"~"+(last+1))+"타";
+            int ally=hp.TeamAfter-hp.TeamBefore,foe=hp.FoeAfter-hp.FoeBefore;
+            float mid=y+h*.5f;
+            ui.Box(x,y+3,w,h-6,0x1b1c41,6);
+            if(h<98) {
+                ui.Box(x+8,mid-14,108,28,Slate,7);
+                ui.Words(tag,x+10,mid-15,104,30,19,Ink);
+                ui.Words("사진 없음",x+133,mid-17,144,34,21,Milk,Left);
+                ui.Words("팀 "+Plus(ally),x+285,mid-17,140,34,21,ValueInk(ally,false));
+                ui.Words("적 "+Plus(foe),x+431,mid-17,140,34,21,ValueInk(foe,true));
+                ui.Words("합계에 포함",x+w-158,mid-17,141,34,19,Slate,Right);
+                return;
             }
+            float height=Mathf.Min(184,h-16),left=x+25,wide=w-50,top=mid-height*.5f;
+            bool tall=height>=127;
+            ui.Box(left,top,wide,height,Ink,7);
+            ui.Box(left+4,top+4,wide-8,height-8,0x2b305d,7);
+            ui.Box(left+4,top+4,170,height-8,Slate,6);
+            for(int i=0;i<7;i++)
+                ui.Box(left+180,top+6+i*(height-12)/7,2,(height-12)/12,Slate,0,.73f);
+            ui.Oval(left+180,top,16,16,0x1b1c41);
+            ui.Oval(left+180,top+height,16,16,0x1b1c41);
+            ui.Words(tag,left+14,mid-35,148,38,27,Ink);
+            ui.Words("사진 없음",left+13,mid,149,34,21,Indigo);
+            if(tall)
+                ui.Words("기록을 받지 못한 "+(last-first+1)+"타도 합계에 포함했어.",
+                    left+199,mid-61,wide-216,41,21,Milk,Left);
+            float row=mid+(tall?20:0),half=(wide-218)*.5f;
+            GapValue(left+198,row,half,"팀",hp.TeamBefore,hp.TeamAfter,false);
+            GapValue(left+204+half,row,half,"적",hp.FoeBefore,hp.FoeAfter,true);
+        }
+
+        static int ValueInk(int amount,bool foe) => amount==0?Milk:(amount<0)==foe?Aqua:Coral;
+        void GapValue(float x,float y,float width,string name,int before,int after,bool foe)
+        {
+            ui.Box(x,y-29,width,58,Ink,5);
+            ui.Words(name,x+5,y-19,40,38,21,Slate);
+            ui.Words(before+" → "+after,x+49,y-19,width-119,38,23,Milk,Left);
+            ui.Words(Plus(after-before),x+width-71,y-19,60,38,24,ValueInk(after-before,foe),Right);
+        }
+
+        void ContactRow(int i,float x,float y,float span,float pitch,bool repeat,bool selected)
+        {
+            var book=turnJournal;
+            var h=book[i];
+            var unit=book.StreetAt(i);
+            int mate=book.PartnerAt(i);
+            bool pair=mate>=0;
+            float room=span-740;
+            int font=pitch>45?23:21;
+            float start=x+238+room*.27f;
+            if(repeat) {
+                ui.Words("↳   "+(h.Order+1)+"연쇄",x+75,y-16,144,33,20,selected?Aqua:Slate,Left);
+            } else {
+                float size=Mathf.Min(48,pitch-6);
+                int face=HitPortrait(h.From,unit.By);
+                if(face>=4) EnemyFace(face,x+81,y,size,true);
+                else if(face>=0) {
+                    ui.Oval(x+81,y,size-2,size-2,Colors[face]);
+                    ui.Portrait(!h.Blunder,face,x+81-size*.5f,y-size*.5f,size,false);
+                }
+                string by=pair?RepairPair(h.From,mate):
+                    Street && h.From<0 && unit.By>=0?StreetTarget(unit.By):NameOf(h.From);
+                ui.Words(by,x+111,y-17,start-x-117,34,font,White,Left);
+            }
+#if FESTIVAL_PROBE
+            rowText[i,0]=ui.LastDropText;
+#endif
+            bool mark=ContactMark(h,start+15,y);
+            float arrow=x+410+room*.55f,label=start+(mark?34:0);
+            ui.Words(DetailMove(h),label,y-17,arrow-label-4,34,font-1,
+                h.Tape>0?TapeColor(TapeResult(h)):h.Order>0?Sun:Milk);
+#if FESTIVAL_PROBE
+            rowText[i,1]=ui.LastDropText;
+#endif
+            ui.Words("›",arrow,y-19,28,38,26,Aqua);
+            string target=Street && h.To<0?unit.Spill!=0?(NightCatalog.Bits(unit.Spill)+1)+"마리":
+                unit.To>=0?StreetTarget(unit.To):"적 무리":NameOf(h.To);
+            float value=x+586+room*.8f;
+            ui.Words(target,arrow+36,y-17,value-arrow-39,34,font,Milk,Left);
+#if FESTIVAL_PROBE
+            rowText[i,2]=ui.LastDropText;
+#endif
+            bool bad=h.To<0?h.Delta>0:h.Delta<0;
+            ui.Words(DetailValue(h),value,y-17,x+span-value-13,34,font+1,bad?Coral:h.Delta==0?Slate:Aqua,Right);
+#if FESTIVAL_PROBE
+            rowText[i,3]=ui.LastDropText;
+#endif
+        }
+
+        bool ContactMark(Impact h,float cx,float cy)
+        {
+            int move=MoveArt(h);
+            bool mark=move>=0 || HasPair(h) || HasTram(h) || IsMachineCode(h.Source-1) || NightKick.Is(h.Source-1) || NightDodge.Is(h.Source-1) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
+            if(move>=0) RivalSeal(move,cx,cy,31);
+            else if(h.Tape>0) ui.TapeIcon(TapeResult(h),cx,cy,32);
+            else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,cx,cy,34);
+            else if(IsMachineCode(h.Source-1)) ui.RepairUnit(Trip.Machine,cx,cy,38);
+            else if(NightKick.Is(h.Source-1)) ui.KickBoot(h.Source-1-NightKick.Start,cx,cy,38);
+            else if(NightDodge.Is(h.Source-1)) ui.CourtBall(h.Source-1-NightDodge.Start,cx,cy,38);
+            else if(NightCharm.Is(h.Source-1)) CharmPin(h.Source-1-NightCharm.Start,cx,cy,38);
+            else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,cx,cy,38);
+            else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,cx,cy,38);
+            else if(NightBonus.Is(h.Source-1)) ui.LuckyBag(h.Source-1-NightBonus.Start,cx,cy,38);
+            else if(HasTram(h)) ui.Tram(Trip.Transfer(h.From).Result,cx,cy,41);
+            else if(mark) ui.Item(h.Drawn-1,cx,cy,32);
+            return mark;
         }
     }
 }

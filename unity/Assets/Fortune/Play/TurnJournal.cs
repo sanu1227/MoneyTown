@@ -145,6 +145,66 @@ namespace Sillyeok
         internal Impact this[int i] => contacts[i];
         internal StreetContact StreetAt(int i) => trail[i];
 
+        // Relate only neighbouring contacts we actually received. The same
+        // starter can employ a second actor, and two enemies both use seat -1.
+        internal bool Follows(int index)
+        {
+            if(index<=0 || index>=Count) return false;
+            var a=contacts[index-1];
+            var b=contacts[index];
+            return a!=null && b!=null && a.Root==b.Root && a.Order+1==b.Order;
+        }
+        internal bool SameSender(int index)
+        {
+            if(!Follows(index) || PartnerAt(index-1)!=PartnerAt(index)) return false;
+            var seat=contacts[index].From;
+            return contacts[index-1].From==seat && (seat>=0 || trail[index-1].By==trail[index].By);
+        }
+
+        internal readonly struct Sequence
+        {
+            internal readonly int First,Last,Team,Foe,Owner;
+            internal Sequence(TurnJournal book,Frame frame,int index)
+            {
+                int first=index,last=index;
+                while(book.Follows(first)) first--;
+                while(book.Follows(last+1)) last++;
+                First=first; Last=last;
+                Owner=book.OwnerOf(frame,index);
+                Team=book.marks[last].TeamAfter-book.marks[first].TeamBefore;
+                Foe=book.marks[last].FoeAfter-book.marks[first].FoeBefore;
+            }
+            internal bool Has(int index) => index>=First && index<=Last;
+        }
+
+        // Missing pictures carry no names, but both ends of the gap are
+        // known. The room's seat totals exclude the ticket effect, so the
+        // first contact starts AFTER the ticket changed health.
+        internal bool Gap(Frame frame,int index,out int through,out ContactHealth health)
+        {
+            through=index;
+            health=default;
+            if(!Ready(frame) || (uint)index>=Count || contacts[index]!=null ||
+                index>0 && contacts[index-1]==null) return false;
+            while(through+1<Count && contacts[through+1]==null) through++;
+            int before,foe;
+            if(index==0) {
+                before=frame.Team;
+                foe=frame.Enemy;
+                for(int seat=0;seat<=frame.Count;seat++) {
+                    before-=frame.Turn.Team[seat];
+                    foe-=frame.Turn.Foe[seat];
+                }
+            } else {
+                before=marks[index-1].TeamAfter;
+                foe=marks[index-1].FoeAfter;
+            }
+            int end=through+1==Count?frame.Team:marks[through+1].TeamBefore;
+            int enemy=through+1==Count?frame.Enemy:marks[through+1].FoeBefore;
+            health=new ContactHealth(end,enemy,end-before,enemy-foe);
+            return true;
+        }
+
         // Prefer keeping a chain together over moving one entry across the
         // fold. Both columns must leave the ticket tray unobstructed.
         internal int ColumnBreak()
