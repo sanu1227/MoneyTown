@@ -9,34 +9,38 @@ namespace Sillyeok
         {
             ui.Art("Poster",-1,0,0,1600,900);
             ui.TitleLights(Clock,feedback);
-            MainEntry("nightHome","막차 원정","N",58,406,405,Sun);
-            MainEntry("solo","혼자 빠른 한판","01",50,483,368,White);
-            MainEntry("multi","친구랑 빠른 한판","02",40,560,350,White);
-            MainEntry("book","수첩과 스티커","03",30,637,332,White);
-            MainEntry("shelf","명장면 보관함","F",20,713,314,Milk);
-            Button("settings","F1  조작과 설정",25,807,170,52,Indigo,19);
-            Button("pause","끝내기",204,807,100,52,Indigo,20);
-            Button("turnFilm","F2   사건 시연",314,807,175,52,Milk,19);
-            ShiftButton(501,807,235,52);
+            // Keep the same three actions under the logo for every visit.
+            // Only the initial keyboard focus changes for a new crew member.
+            MainEntry("nightHome","막차 원정","N","장비를 모으며 여섯 구역",63,407,392);
+            MainEntry("solo","혼자 빠른 한판","1",FirstShift?"처음이라면 여기부터":"동료 셋과 최대 세 경기",43,502,370);
+            MainEntry("multi","친구랑 빠른 한판","2","방 코드로 초대   ·   2~4인",23,597,350);
+
+            // Collection and controls never compete with the selected ticket.
+            Button("book","3    수첩",18,703,144,61,Indigo,23);
+            Button("shelf","F    보관함",170,703,165,61,Indigo,23);
+            ui.Box(-18,797,791,80,Ink,13,.88f);
+            Button("settings","F1   설정",22,808,142,56,Indigo,21);
+            Button("turnFilm","F2   사건 시연",173,808,182,56,Indigo,20);
+            ShiftButton(365,808,230,56);
+            Button("pause","끝내기",605,808,130,56,Indigo,20);
         }
-        void MainEntry(string id,string title,string index,float x,float y,float w,int color)
+
+        bool FirstShift => coaching && !readStory && Notes.Shifts==0;
+
+        void MainEntry(string id,string title,string key,string line,float x,float y,float width)
         {
-            const float h=65;
-            bool hot=Area(id,x,y,w,h);
+            const float h=81;
+            bool hot=Area(id,x,y,width,h);
             if(hot) {
-                x+=9;
-                ui.Box(x-5,y-5,w+10,h+13,Aqua,20);
+                x+=7;
+                ui.Box(x-6,y-5,width+12,h+12,Aqua,16);
             }
-            ui.Badge(x,y,w,h,hot?Sun:color,20);
-            ui.Box(x+11,y+4,60,h-8,Ink,18);
-            ui.Words(index,x+11,y,53,h-2,22,hot?Sun:White);
-            bool expedition=id=="nightHome";
-            ui.Words(title,x+77,y,expedition?163:w-112,h-2,30,Ink,TextAnchor.MiddleLeft);
-            if(expedition) {
-                ui.Box(x+w-146,y+15,99,36,Ink,7);
-                ui.Words("6구역",x+w-143,y+14,93,35,20,White);
-            }
-            ui.Words("›",x+w-48,y-3,35,h-2,38,Ink);
+            ui.Badge(x,y,width,h,hot?Sun:Milk,16);
+            ui.Box(x+9,y+5,57,h-10,Ink,13);
+            ui.Words(key,x+10,y,53,h-2,25,hot?Sun:White);
+            ui.Words(title,x+78,y+2,width-103,45,30,Ink,TextAnchor.MiddleLeft);
+            ui.Words(line,x+77,y+43,width-111,33,19,Indigo,TextAnchor.MiddleLeft);
+            ui.Words("›",x+width-44,y-3,34,h,37,Ink);
         }
 
         void Title(string tag,string title,string sub)
@@ -71,14 +75,14 @@ namespace Sillyeok
                 trialSign>0?SignName(trialSign)+"   /   앞의 두 길을 통과한 체력과 장비로 시작해. 연습은 수첩에 남지 않아.":
                 trialZone>=0?"이 구역에 맞춰 장비를 뽑고 세 길을 통과해. 연습은 근무 수첩에 남지 않아.":
                 bossTrial?"동료 셋과 장비 12칸을 뽑고 마지막 보스에 도전해. 연습은 근무 수첩에 남지 않아.":
-                nightMode?"남은 세 명은 알아서 움직여. 여섯 구역을 지나는 동안 매번 다른 장비와 기술을 뽑아.":
-                "남은 세 명은 알아서 움직여. 세 판 이기면 휴게실에 호랑이 베개가 생겨.");
+                nightMode?"한 명을 고르면 동료 셋이 따라와. 장비와 기술은 추첨이야.":
+                "동료 셋과 함께 싸워. 세 판을 이기면 호랑이 베개는 우리 거야.");
             for(int hero=0;hero<4;hero++) StaffPass(hero);
             ui.Badge(70,747,664,71,Milk,13);
             ui.Box(80,752,16,61,Colors[selected],8);
             ui.Words(Roster.Intros[selected],111,742,600,80,40,Ink,lettering:lettering);
             ui.Words("1~4   직원 선택      /      Enter   출발",91,824,624,45,23,Aqua,TextAnchor.MiddleLeft);
-            Button("start",(bossTrial || trialZone>=0)?"빌드 뽑기":nightMode?"원정 출발":"출전하기",1060,753,277,86,Sun,34);
+            Button("start",(bossTrial || trialZone>=0)?"빌드 뽑기":nightMode?"원정 출발":"시작하기",1060,753,277,86,Sun,34);
             Button("back","뒤로",1350,753,178,86,White,27);
             if(!nightMode) Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
             Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
@@ -109,7 +113,7 @@ namespace Sillyeok
                 ui.Balloon(1237,79,304,148,1343,337);
                 ui.Words("맛있냐?",1250,78,278,145,50,charcoal,lettering:lettering,rotation:-2);
             }
-            Button("continue",afterStory==Page.Book?"수첩으로":"선수 선택   ›",1344,805,217,65,Sun,27);
+            Button("continue",afterStory==Page.Book?"수첩으로":"직원 선택   ›",1344,805,217,65,Sun,27);
         }
 
         static readonly string[] Neighbors={Roster.Beasts[0],Roster.Beasts[1],Roster.Beasts[2],"까랑"};

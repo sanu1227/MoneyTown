@@ -72,6 +72,7 @@ namespace Sillyeok
             ReadAlbum();
             ReadNight();
             ReadCoach();
+            if(page==Page.Home && FirstShift) focus=1;
             showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);

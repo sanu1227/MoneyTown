@@ -112,6 +112,13 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
+            CheckThat(!FirstShift && options[focus].Id=="nightHome","returning home focus");
+            for(int i=0;i<options.Count;i++) {
+                var bounds=options[i].Bounds;
+                CheckThat(bounds.xMin>=0 && bounds.xMax<=1600 && bounds.yMin>=0 && bounds.yMax<=900,
+                    "home bounds "+options[i].Id);
+                for(int j=0;j<i;j++) CheckThat(!bounds.Overlaps(options[j].Bounds),"home overlap "+options[i].Id);
+            }
             Shot("home");
             yield return CheckLobbyTickets();
             Select("settings"); yield return end;

@@ -246,16 +246,23 @@ namespace Sillyeok
             Shot(prefix+"smash");
             feedback=0;
             yield return end;
-            CheckThat(voice==before+sounds && cast[BossSlot].Tint==Board.White && cast[BossSlot].Ground==impact.Ground,"contact once without flash");
+            var gentle=cast[BossSlot];
+            Vector2 origin=new Vector2(OpponentX,OpponentY);
+            // A contact nudges the floor marker even in reduced motion.
+            // Compare the two amplitudes, then hold the same setting across frames.
+            CheckThat(voice==before+sounds && gentle.Tint==Board.White && ui.ArenaOffset==Vector2.zero &&
+                (gentle.Ground-origin).sqrMagnitude<(impact.Ground-origin).sqrMagnitude &&
+                Vector2.Dot(gentle.Ground-origin,impact.Ground-origin)>0,"one quiet contact, smaller push and no flash");
             Shot(prefix+"smash-quiet");
             local.Tick();
             yield return end;
-            CheckThat(cast[BossSlot].Ground==impact.Ground,"hold contact");
-            for(int i=0;i<3;i++) local.Tick();
+            CheckThat(cast[BossSlot].Ground==gentle.Ground && cast[BossSlot].Pose==3,"hold contact");
+            feedback=2;
+            for(int i=0;i<2;i++) local.Tick();
             yield return end;
-            CheckThat(cast[BossSlot].Ground.x>impact.Ground.x && cast[BossSlot].Lift>0 && cast[0].Pose==2,"directional recoil");
+            CheckThat(cast[BossSlot].Ground.x>impact.Ground.x && cast[BossSlot].Lift>impact.Lift && cast[0].Pose==2,"directional recoil");
             Shot(prefix+"recoil");
-            local.Tick();
+            for(int i=0;i<2;i++) local.Tick();
             yield return end;
             CheckThat(cast[0].Pose==5 && voice==before+sounds,"follow-through");
             Shot(prefix+"follow");
@@ -1179,6 +1186,7 @@ namespace Sillyeok
                 else if(Arg("nightclip")=="yes") yield return RecordNight();
                 else yield return Arg("combat")=="yes"?RecordCombat():Arg("court")=="yes"?RecordCourt():RecordPreview();
             } else if(kind=="solo") {
+                CheckThat(FirstShift && options[focus].Id=="solo","first visit points to solo");
                 Shot("home");
                 yield return CheckTitleLights();
                 yield return CheckLobbyTickets();

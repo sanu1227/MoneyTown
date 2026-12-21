@@ -24,7 +24,7 @@ namespace Sillyeok
         {
             int level=CurrentShift;
             Button("shiftMenu",(page==Page.NightHome?"F4    난이도   ":WaiverOn?"F4   약관   ·   ":ShowEnabled?"F4   특집   ·   ":"F4    난이도   ")+Shift.Names[level],x,y,width,height,
-                ShiftColors[Array.IndexOf(Shift.Order,level)],21);
+                page==Page.Home?Indigo:ShiftColors[Array.IndexOf(Shift.Order,level)],21);
         }
 
         bool ShiftKeys(Vector2 pos)
