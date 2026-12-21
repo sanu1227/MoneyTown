@@ -38,7 +38,7 @@ namespace Sillyeok
         }
         void LeaveNightPanel(Page next)
         {
-            nightSheet=comparing=nightMore=false; streetInfo=0;
+            sheetDirectory=nightSheet=comparing=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
             if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialParade=trialBooth=trialSign=0; }
             if(next==Page.NightHome || next==Page.Home) paradeChoice=boothChoice=signChoice=0;
@@ -64,7 +64,7 @@ namespace Sillyeok
                 nightPhoto=false; peakSeat=-1; printedPeaks=0;
                 duetSheet=false; actLeg=-1;
                 ResetStops();
-                nightSeat=me; nightSlot=0; nightTab=0;
+                nightSeat=me; nightSlot=0; nightTab=0; sheetDirectory=false;
             }
             ObserveStops();
             if(nightKey!=n.Key) {
@@ -90,6 +90,7 @@ namespace Sillyeok
                 ClearChoices(options); focus=buffered=0;
                 lastPhase=(int)game.Phase;
                 if(!InFight) historyOpen=false;
+                if(!nightSheet) sheetDirectory=false;
                 if(game.Phase==Phase.Draw) Tone(3);
                 if(game.Phase==Phase.Fight) { Tone(4); studyOdds=comparing=nightMore=false; }
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
@@ -128,6 +129,7 @@ namespace Sillyeok
             charmLeg=charmPanel?Trip.Leg:-1;
             drinkPanel=show && !charmPanel && OnNight && Trip.Drinks && Trip.Leg<NightFizz.Legs;
             cupLeg=-1;
+            sheetDirectory=false;
             nightSheet=show; billLeg=-1; stopKey=-1; duetSheet=false; actLeg=-1;
             baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
@@ -295,6 +297,7 @@ namespace Sillyeok
                 return;
             }
             if(!OnNight) return;
+            if(id==DirectoryButton) { ToggleDirectory(); return; }
             if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
             if(id=="nightRoll" && !network && Trip.CanReroll && CanRead) {
                 Practice(); return;
@@ -378,7 +381,7 @@ namespace Sillyeok
                 SeatInSheet(int.Parse(id.Substring(9))); return;
             }
             if(id.StartsWith("nightTab",StringComparison.Ordinal)) {
-                nightTab=int.Parse(id.Substring(8)); return;
+                JumpSheet(int.Parse(id.Substring(8)),false); return;
             }
             if(id.StartsWith("nightSlot",StringComparison.Ordinal)) {
                 nightSlot=int.Parse(id.Substring(9)); baseSkillView=false; return;

@@ -271,10 +271,11 @@ namespace Sillyeok
                                 Shot("ride"+leg);
                                 int before=game.Now;
                                 Select("nightSheet"); yield return end;
+                                Select(DirectoryButton); yield return end;
                                 Select("nightTab5"); yield return end;
                                 Select("nightSeat"+n.StuntBy); yield return end;
                                 CheckThat(nightSheet && nightTab==5 && nightSeat==n.StuntBy &&
-                                    game.Now==before && HasMix && SheetCount==10 && HasCarry && HasTraffic && options.Exists(c=>c.Id=="nightTab6"),"ride preview "+stage);
+                                    game.Now==before && HasMix && SheetCount==10 && HasCarry && HasTraffic && options.Exists(c=>c.Id==DirectoryButton),"ride preview "+stage);
                                 Shot("ride-board"+leg);
                                 Select("nightClose"); yield return end;
                             }
@@ -716,8 +717,11 @@ namespace Sillyeok
                     if(n.Round==0) Select("nightTraffic");
                     else Select("nightSheet");
                     yield return end;
-                    if(n.Boss) { Select("nightTab8"); yield return end; }
-                    CheckThat(nightSheet && nightTab==8 && options.Exists(c=>c.Id=="nightTab7"),"lane record "+step);
+                    if(n.Boss) {
+                        Select(DirectoryButton); yield return end;
+                        Select("nightTab8"); yield return end;
+                    }
+                    CheckThat(nightSheet && nightTab==8 && options.Exists(c=>c.Id==DirectoryButton),"lane record "+step);
                     if(n.Round==0) CheckThat(Array.TrueForAll(n.Passes,lane=>!lane.Seen),"unused roads");
                     else CheckThat(!Array.Exists(n.Passes,lane=>lane.Seen && !lane.Hit),"past lanes");
                     Shot("lanes"+step);
@@ -725,6 +729,10 @@ namespace Sillyeok
                 }
                 if(n.Round==0) {
                     Select("nightSheet"); yield return end;
+                    Select(DirectoryButton); yield return end;
+                    CheckThat(sheetDirectory && SheetTitle(6)==(n.Leg<2?"리필 컵":n.Leg<4?NightDodge.Title:NightKick.Title) &&
+                        !options.Exists(o=>o.Id=="nightSeat0"),"street equipment link "+step);
+                    Shot("directory-"+n.Leg);
                     Select("nightTab7"); yield return end;
                     CheckThat(nightSheet && HasCarry && n.Cases.Length==n.Leg && nightTab==7 &&
                         (n.Leg==0 || n.CanDeliver),"new parcel "+n.Leg);
@@ -857,6 +865,7 @@ namespace Sillyeok
                         yield return end;
                         Shot("gear-delivery");
                         Select("nightSheet"); yield return end;
+                        Select(DirectoryButton); yield return end;
                         Select("nightTab6"); yield return end;
                         Select("nightSeat"+h.From); yield return end;
                         var owner=n.Kits[nightSeat];
@@ -1166,6 +1175,7 @@ namespace Sillyeok
             CheckThat(nightSheet && nightSeat!=me,"inspect network friend");
             Shot("inspect");
             if(HasMix) {
+                Select(DirectoryButton); yield return end;
                 Select("nightTab6"); yield return end;
                 CheckThat(nightSheet && nightSeat!=me && nightTab==6,"online gear on friend");
                 Shot("gear");
@@ -1326,6 +1336,7 @@ namespace Sillyeok
                     // The direct shortcut belongs to the road forecast. At
                     // settlement use the same employee sheet as mouse users.
                     Select("nightSheet"); yield return end;
+                    Select(DirectoryButton); yield return end;
                     Select("nightTab8"); yield return end;
                     CheckThat(nightSheet && nightTab==8,"read lane results");
                     Shot("traffic");

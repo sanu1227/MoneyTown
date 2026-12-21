@@ -64,6 +64,7 @@ namespace Sillyeok
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.8f);
             SheetHeader();
+            if(sheetDirectory) { InspectDirectory(); return; }
             if(nightTab==0) InspectGear();
             if(nightTab==1) InspectRoute();
             if(nightTab==2) InspectStrikes();
@@ -71,12 +72,14 @@ namespace Sillyeok
             if(nightTab==4 && HasWork) InspectWork();
             if(nightTab==5 && HasStunts) InspectRides();
             if(nightTab==6 && HasMix) {
-                if(tunePanel && HaveTools) RepairSheet();
-                else if(kickPanel && HaveShoes) ShoeSheet();
-                else if(dodgePanel && HaveCourt) CourtSheet();
-                else if(charmPanel && HavePendants) CharmPanel();
-                else if(drinkPanel && Trip.Drinks) DrinkPanel();
-                else InspectMix();
+                switch(CurrentGear) {
+                    case GearPage.Repair: RepairSheet(); break;
+                    case GearPage.Shoe: ShoeSheet(); break;
+                    case GearPage.Court: CourtSheet(); break;
+                    case GearPage.Pendant: CharmPanel(); break;
+                    case GearPage.Drink: DrinkPanel(); break;
+                    default: InspectMix(); break;
+                }
             }
             if(nightTab==7 && HasCarry) InspectCases();
             if(nightTab==8 && HasTraffic) InspectRoads();

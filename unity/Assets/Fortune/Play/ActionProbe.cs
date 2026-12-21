@@ -443,8 +443,41 @@ namespace Sillyeok
                 " jackpot="+jackpot+" emergency="+emergency);
         }
 
+        void CheckDirectoryIcons()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var vertex=new UIVertex();
+            int misses=0;
+            float maxX=0,maxY=0;
+            for(int i=0;i<36;i++) {
+                mesh.Clear();
+                bool ride=i<6;
+                var model=ride?StuntModel(0,i,800+RideOffset(i),450+RideBase,SmallRide):
+                    DirectoryVehicle(i-6,800,450);
+                var ink=new MidwayInk(mesh,model);
+                ink.Draw(false);
+                if(ride) ink.Draw(true);
+                CheckThat(mesh.currentVertCount>0,"empty sheet icon "+i);
+                float x=0,y=0;
+                for(int j=0;j<mesh.currentVertCount;j++) {
+                    mesh.PopulateUIVertex(ref vertex,j);
+                    x=Mathf.Max(x,Mathf.Abs(vertex.position.x));
+                    y=Mathf.Max(y,Mathf.Abs(vertex.position.y));
+                }
+                maxX=Mathf.Max(maxX,x);
+                maxY=Mathf.Max(maxY,y);
+                if(x>74 || y>66) {
+                    Debug.Log("FESTIVAL_ICON_BOUNDS id="+i+" x="+x+" y="+y);
+                    misses++;
+                }
+            }
+            CheckThat(misses==0,"directory props fit inside 151x136 inset "+misses);
+            Debug.Log("FESTIVAL_DIRECTORY_OK rides=6 roads=30 radius="+maxX+","+maxY);
+        }
+
         IEnumerator CheckSheetSelection()
         {
+            CheckDirectoryIcons();
             var end=new WaitForEndOfFrame();
             int first=game.Now,peer=(me+1)%game.Count;
             for(int count=4;count<=SheetPages.Length;count++) {
@@ -475,7 +508,7 @@ namespace Sillyeok
             CheckThat(ReadSheetKeys(k=>k==KeyCode.Alpha1+peer,Holding) && nightSeat==peer,"hold and inspect peer");
             CheckThat(ReadSheetKeys(k=>k==KeyCode.K,Holding) && nightTab==9 && nightSeat==peer,"keep seat when opening habit");
             CheckThat(ReadSheetKeys(k=>k==KeyCode.Keypad1+me,Holding) && nightTab==9 && nightSeat==me,"numpad seat");
-            CheckThat(ReadSheetKeys(k=>k==KeyCode.PageDown,Holding) && nightTab==1,"next group");
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.PageDown,Holding) && nightTab==0,"wrap back to equipment");
             CheckThat(ReadSheetKeys(k=>k==KeyCode.F10,Holding) && nightTab==7,"read parcel");
             CheckThat(ReadSheetKeys(k=>k==KeyCode.Alpha1+peer,Holding) && nightTab==0 && nightSeat==peer,"back to inventory");
             CheckThat(ReadSheetKeys(k=>k==KeyCode.Escape,Holding) && !ReadingNight,"dismiss while held");
@@ -490,13 +523,41 @@ namespace Sillyeok
                 !ReadingNight,"toggle and toggle back");
             keys.ToggleHistory=toggle;
             NightSheet(true); yield return end;
+            CheckThat(options[0].Id=="nightClose" && options[PrimarySheets+1].Id==DirectoryButton &&
+                !options.Exists(o=>o.Id=="nightTab6"),"four first tabs and a single directory button");
+            Select(DirectoryButton); yield return end;
+            CheckThat(sheetDirectory && options.Count==SheetCount+2 && nightTab==0 &&
+                !options.Exists(o=>o.Id.StartsWith("nightSlot") || o.Id.StartsWith("nightSeat")),"directory replaces equipment");
+            for(int i=0;i<options.Count;i++) for(int j=i+1;j<options.Count;j++)
+                CheckThat(!options[i].Bounds.Overlaps(options[j].Bounds),"separate directory targets "+i+" and "+j);
+            Shot("desk-more");
+            focus=PrimarySheets+2;
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.DownArrow,None) && options[focus].Id=="nightTab6" &&
+                ReadSheetKeys(k=>k==KeyCode.UpArrow,None) && options[focus].Id=="nightTab4","directory rows");
+            Select(DirectoryButton); yield return end;
+            CheckThat(!sheetDirectory && nightTab==0 && options.Exists(o=>o.Id=="nightSeat"+me),"close directory");
             for(int i=0;i<SheetOrder.Length;i++) {
                 int id=SheetOrder[i];
+                if(id>=PrimarySheets) {
+                    CheckThat(!options.Exists(o=>o.Id=="nightTab"+id),"no invisible shortcut "+id);
+                    Select(DirectoryButton); yield return end;
+                    CheckThat(sheetDirectory && options.Exists(o=>o.Id=="nightTab"+id),"entry "+id);
+                }
                 Select("nightTab"+id); yield return end;
-                CheckThat(ReadingNight && nightTab==id && options.Exists(o=>o.Id=="nightClose"),"inspect tab "+id);
+                CheckThat(ReadingNight && !sheetDirectory && nightTab==id && options.Exists(o=>o.Id=="nightClose"),"inspect tab "+id);
                 Shot("desk"+id);
             }
+            Select(DirectoryButton); yield return end;
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.K,None) && nightTab==9 && !sheetDirectory && ReadingNight,
+                "current page shortcut returns to its panel");
+            yield return end;
+            Select(DirectoryButton); yield return end;
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.Alpha1+peer,None) && nightSeat==peer && nightTab==0 && !sheetDirectory,
+                "inspect coworker from directory");
+            yield return end;
+            Select(DirectoryButton); yield return end;
             Select("nightClose"); yield return end;
+            CheckThat(!sheetDirectory,"directory closed with ID");
             CheckThat(!ReadingNight && game.Now==first && !game.Turn.Chosen(me),"examining never sends an attack");
             Debug.Log("FESTIVAL_SHEET_OK tabs=10 counts=7 hold=1 toggle=1 clock=2");
         }

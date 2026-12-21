@@ -92,13 +92,20 @@ namespace Sillyeok
             ui.Words(state,685,768,819,51,22,White);
         }
 
+        static RideMotion StuntModel(int hero,int leg,float x,float y,float size)
+        {
+            // Scale the whole prop, not just the rider. The live fight clamps
+            // changes to an actor's height before applying the prop scale.
+            float lift=(leg==0?40:leg==3?17:7)*size;
+            var view=new StuntMotion(new Vector2(x,y),lift,128,1,.46f,size,1,0,Colors[hero]);
+            return new RideMotion(leg,view);
+        }
+
         void StuntDisplay(int hero,int leg,float x=334,float y=663,float size=1)
         {
-            float lift=(leg==0?40:leg==3?17:7)*size;
-            var view=new StuntMotion(new Vector2(x,y),lift,128*size,1,.46f,1,1,0,Colors[hero]);
-            var model=new RideMotion(leg,view);
+            var model=StuntModel(hero,leg,x,y,size);
             ui.Midway(model);
-            ui.Crew(hero,leg==0?3:1,x,y,128*size,false,lift,leg==4?18:0,White,rim:2);
+            ui.Crew(hero,leg==0?3:1,x,y,128*size,false,y-model.Stunt.Feet.y,leg==4?18:0,White,rim:2*size);
             ui.Midway(model,true);
         }
     }
