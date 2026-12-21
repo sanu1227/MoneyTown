@@ -435,6 +435,73 @@ function bonusPreview(index, anchor, change) {
   });
 }
 
+// One comparison per machine, hat and partner department. The caller
+// supplies the ordinary machine pulse. No die is thrown by the guide.
+function repairAt(index) {
+  if (!Number.isInteger(index) || index<0 || index>=320) throw new RangeError('repair item');
+  const device=index>>6, cap=(index>>2)%16, dept=index%4;
+  const {work,repairs:r}=turnTickets;
+  const family=familyNames[cap], same=work.group[cap]===dept;
+  const strength=device===4?4:2;
+  const codes=[29+device,cap,16+dept,20+device,25,26,27,28];
+  return {index,device,cap,dept,family,same,strength,x:strength+(same?2:0),
+    hat:catalog.find(p=>p.family===family && p.type==='머리').name,
+    machine:r.devices[device], department:work.dept[dept], weights:r.weights[dept],
+    recipes:codes.map((code,i)=>({code,name:code<29?r.names[code]:r.devices[device],
+      rule:code<29?r.rules[code]:r.stock[device],job:r.jobs[i],faces:r.weights[dept][i]}))};
+}
+
+function repairPreview(index,seats,owner,mate,turn,input,raw) {
+  const item=repairAt(index);
+  if(![seats,owner,mate,turn,input,raw].every(Number.isInteger) ||
+    seats<2 || seats>4 || owner<0 || owner>=seats || mate<0 || mate>=seats || owner===mate ||
+    turn<1 || turn>12000 || input< -1 || input>=seats || Math.abs(raw)!==item.strength ||
+    item.device===0 && raw<0) throw new RangeError('repair input');
+  const x=item.x, sign=Math.sign(raw);
+  const rows=item.recipes.map(row=>{
+    let target=input,amount=raw,meter=0;
+    switch(row.code) {
+      case 0: target=-1; amount=-x-2; break;
+      case 1: target=input<0?owner:-1; amount=sign*x; break;
+      case 2: target=owner; amount=x+1; break;
+      case 3: target=mate; amount=x+2; break;
+      case 4: amount=-sign*(x+1); break;
+      case 5: amount=sign*x*2; break;
+      case 6: target=owner; amount=-x; meter=99; break;
+      case 7: target=-1; amount=-Math.min(10,x+turn); break;
+      case 8: target=input===owner?mate:owner; amount=x; break;
+      case 9: target=turn%2?-1:mate; amount=(target<0?-1:1)*(x+1); break;
+      case 10: target=-1; amount=-1; meter=x; break;
+      case 11: target=mate; amount=x; meter=2; break;
+      case 12: amount=-x-1; break;
+      case 13: amount=sign; meter=x; break;
+      case 14: target=-1; amount=-x*2; meter=-99; break;
+      case 15: target=owner; amount=x*2; meter=-99; break;
+      case 16: target=-1; amount=-x-3; break;
+      case 17: target=mate; amount=x+3; break;
+      case 18: amount=sign*x; meter=2; break;
+      case 19: target=-1; amount=-x; meter=1; break;
+      case 20: amount=x*3; break;
+      case 21: amount=sign*x*3; break;
+      case 22: amount=-sign*x*3; break;
+      case 23: target=input<0?mate:-1; amount=-x*2; break;
+      case 24: target=owner; amount=-x*2; meter=99; break;
+      case 25: amount=-sign*x; break;
+      case 26: target=mate; amount=12; meter=99; break;
+      case 27: target=-1; amount=-99; meter=99; break;
+      case 28: target=owner; amount=-99; meter=-99; break;
+    }
+    return {name:row.name,job:row.job,faces:row.faces,target,amount,meter};
+  });
+  return {item,rows};
+}
+
+function repairRate(faces) {
+  // The last two outcomes are exactly one part per billion. Keep the
+  // seventh decimal and never emit scientific notation in a label.
+  return (faces/10000000).toFixed(7).replace(/\.?0+$/,'')+'%';
+}
+
 function kickAt(index) {
   if(!Number.isInteger(index) || index<0 || index>=64) throw new RangeError('kick item');
   const {work,kicks:k}=turnTickets;

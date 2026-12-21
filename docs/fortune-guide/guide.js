@@ -154,6 +154,12 @@ function showPart(i) {
     note += `<h3>리필 사고 · ${cup.name}</h3>
       <button class="outline" data-drink="${cup.index}">${cup.container} · 리필 미리 보기</button>`;
   }
+  if (i===5 || i===7) {
+    const r=repairExample(i);
+    note+='<h3>야매 수리 · '+(i===7?'내 모자':'내 특성 2')+'</h3>'+
+      '<button class="outline" data-repair="'+r.index+'" data-role="'+i+'">'+
+      r.hat+' × '+r.department+' · 동료와 수리하기</button>';
+  }
   if (i===6 || i===9) {
     const b=myBoot();
     note+=`<h3>퇴근 슛 · ${i===9?'신발':'특성 3'}</h3>
@@ -455,6 +461,7 @@ function filterList() {
   if (mode === 'bonus') return billIndex(matches, family);
   if (mode === 'dodge') return courtIndex(matches, family);
   if (mode === 'boot') return bootIndex(matches, family);
+  if (mode === 'repair') return repairIndex(matches, family);
   if (mode === 'keyring') return charmIndex(matches, family);
   if (mode === 'drink') return drinkIndex(matches, family);
   if (mode === 'rescue') return rescueIndex(matches, family);
@@ -953,7 +960,9 @@ function showFight(announce = false) {
       <div class="errand"><b>${errand}</b><p>${errandNote}</p></div>
       ${boss ? '<button class="outline" id="station-charm"></button>':
         stop===2 || stop===3?'<button class="outline" id="station-court">야간 피구 · 받아칠 확률 보기　›</button>':
-        stop>=4?'<button class="outline" id="station-boot">퇴근 슛 · 내 신발 착지 확률 보기　›</button>':''}</div>`;
+        stop>=4?'<button class="outline" id="station-boot">퇴근 슛 · 내 신발 착지 확률 보기　›</button>':''}
+      ${boss && stop>=3?'<button class="outline" id="station-repair">야매 수리 · 합동기 확률 보기　›</button>':''}</div>`;
+  if ($('station-repair')) $('station-repair').onclick=()=>showRepair(repairExample(7),7);
   if ($('station-boot')) $('station-boot').onclick=()=>showBoot(myBoot());
   if ($('station-court')) $('station-court').onclick=()=>showCourt(myCourt());
   if (boss) {
@@ -1262,6 +1271,15 @@ function init() {
     if (pin) showHabit(Number(pin.dataset.pin), pin.dataset.mine === 'true');
     const tape = e.target.closest('[data-tape]');
     if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
+    const fix=e.target.closest('[data-repair]');
+    if (fix) { showRepair(repairAt(+fix.dataset.repair),Number(fix.dataset.role)); return; }
+    const device=e.target.closest('[data-device]');
+    if (device) {
+      repairDevice=Number(device.dataset.device);
+      filterList();
+      $('results').querySelector('[data-device="'+repairDevice+'"]').focus({preventScroll:true});
+      return;
+    }
     const boot=e.target.closest('[data-boot]');
     if (boot) { showBoot(kickAt(Number(boot.dataset.boot))); return; }
     const court=e.target.closest('[data-court]');

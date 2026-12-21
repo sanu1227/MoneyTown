@@ -107,6 +107,17 @@ const duo = logic('NightTandem');
 const cup = logic('NightFizz');
 const keys = logic('NightCharm');
 const court = logic('NightDodge');
+const repair = logic('NightTune');
+const machines = logic('NightKit');
+assert.match(repair,/FirstLeg=3, Legs=3, Pairs=64, Count=Pairs\*5, Faces=1000000000/);
+const repairTable=repair.match(/int\[,] Weights=\{([\s\S]*?)\};/);
+assert(repairTable,'Missing machine weights');
+const repairWeights=JSON.parse('['+repairTable[1].replaceAll('{','[').replaceAll('}',']')+']');
+assert.equal(repairWeights.length,4);
+for (const row of repairWeights) {
+  assert(row.length===8 && row.every(w=>Number.isInteger(w)&&w>0));
+  assert.equal(row.reduce((s,n)=>s+n,0),1000000000);
+}
 const kick = logic('NightKick');
 assert.match(kick,/FirstLeg=4, Legs=2, Windup=28, Faces=100000000/);
 const shoeTable=kick.match(/int\[,] Weights=\{([\s\S]*?)\};/);
@@ -190,6 +201,11 @@ const printable={
   signal: {
     names:readArray('Names',6,signal), rules:readArray('Rules',6,signal),
     quips:readArray('Quips',6,signal)
+  },
+  repairs: {
+    devices:readArray('Machine',5,machines), stock:readArray('MachineRule',5,machines),
+    jobs:readArray('Jobs',8,repair), names:readArray('Parts',29,repair),
+    rules:readArray('Rules',29,repair), weights:repairWeights
   },
   kicks: {
     names:readArray('Names',7,kick), distance:readArray('Distance',7,kick),
@@ -320,10 +336,10 @@ const printable={
   }
 };
 const tablePath=path.join(root,'docs/fortune-guide/tickets.js');
-const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightRescue, NightFizz, NightCharm, NightDodge, NightKick, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
+const indexText='// Generated from TurnTable, BlackTicket, GoldTicket, SignalTicket, ClauseTicket, MaskTicket, VisitorTicket, NightWork, NightStunt, NightMix, MixInk, NightCarry, CarryBoard, NightRoad, RoadShow, NightTape, NightHabit, HabitCinema, NightRecipe, NightRibbon, NightTransfer, NightTandem, NightBonus, NightRescue, NightFizz, NightCharm, NightDodge, NightKick, NightTune, NightDetour, NightBooth, NightParade, Shift and ShiftSurvey by scripts/Sync-Night.cjs\nconst turnTickets = '+
   JSON.stringify(printable,null,2)+';\n';
 if(process.argv.includes('--check')) {
   if(fs.readFileSync(tablePath,'utf8').replaceAll('\r\n','\n')!==indexText)
     throw Error('tickets.js is stale, run node scripts/Sync-Night.cjs');
 } else fs.writeFileSync(tablePath,indexText);
-console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 48 gifts, 64 shoes, 64 dodgeballs, 400 keyrings, 64 refills, 64 rescues, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 6 transfer results, 24 habits, 6 levels.');
+console.log('TurnTable: 200 tickets, 12 rare outcomes, 12 black, 4 gold, 6 broadcasts, 6 clauses, 30 rides, 24 boarding outcomes, 90 errands, 16 duets, 48 gifts, 320 repairs, 64 shoes, 64 dodgeballs, 400 keyrings, 64 refills, 64 rescues, 64 mixed outfits, 25 parcels, 30 emergency vehicles, 16 tape recipes, 6 visitors with 24 endings, 30 costumes with 150 outcomes, 64 gift ribbons, 6 transfer results, 24 habits, 6 levels.');

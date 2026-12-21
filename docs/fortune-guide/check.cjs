@@ -12,11 +12,11 @@ const sources = ['parts', 'builds', 'stages', 'signs', 'tickets', 'rules'].map(f
 const {
   families, familyNames, combinations, examples, sections, streetGoals, streetFloors, rivalSigns, slots, catalog,
   drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, dodgeAt, dodgePreview, kickAt, kickPreview, charmAt, charmPreview
+  expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, dodgeAt, dodgePreview, kickAt, kickPreview, repairAt, repairPreview, repairRate, charmAt, charmPreview
 } = runInNewContext(sources + `
   ({families, familyNames, combinations, examples, sections, streetGoals, streetFloors, rivalSigns, slots, catalog,
     drawBuild, drawNights, drawFamily, drawGift, describe, tagWeight, expectedGear,
-    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, dodgeAt, dodgePreview, kickAt, kickPreview, charmAt, charmPreview})`);
+    expectedForm, giftOptions, rewards, turnTickets, ticketAt, drawTicket, blackStub, goldStub, signalStub, clauseStub, showSchedule, waiverSchedule, contract, measuredWins, measuredTenths, surveyTime, bandRoster, bandCase, laneAt, boarding, rideDraw, mixAt, mixRecipe, gearRoll, clothesOutlook, handoff, tapeFor, tapeForecast, maskStub, visitorStub, habitParts, habitForecast, detourAt, streetAt, paradeScene, dartScore, boothScene, secretMenu, secretChances, tieRibbon, dishAt, transferDraw, lastWeaponChance, transferFace, tandemFace, tandemPreview, bonusAt, outfitBill, bonusPreview, rescueAt, rescuePreview, drinkAt, drinkPreview, dodgeAt, dodgePreview, kickAt, kickPreview, repairAt, repairPreview, repairRate, charmAt, charmPreview})`);
 
 function distinct(list, n) {
   assert.equal(list.length, n);
@@ -644,6 +644,54 @@ assert.throws(()=>gearRoll(64));
 assert.throws(()=>gearRoll(0,1,0));
 assert.throws(()=>clothesOutlook(examples[0],4));
 console.log('Gear guide · 4,096 outfits / 3,360 valid mixes / 64 recipes / '+rollFaces+' faces.');
+
+// Match each repair output against the C# contact BEFORE live redirection.
+{
+  const verify=process.argv.includes('--unity-repairs');
+  const oracle=verify?require('node:child_process').execFileSync('dotnet',['run','--project',
+    join(__dirname,'../../tests/fortune-night/NightChecks.csproj'),'-c','Release','--','--tune-guide'],
+    {encoding:'utf8',windowsHide:true,maxBuffer:20*1024*1024}).split(/\r?\n/).filter(line=>/^\d+,/.test(line)):null;
+  if(verify) assert.equal(oracle.length,320);
+  const {repairs:r}=turnTickets;
+  distinct(r.devices,5); distinct(r.names,29); distinct(r.jobs,8);
+  assert.equal(repairRate(1),'0.0000001%');
+  assert.equal(repairRate(998),'0.0000998%');
+  assert.equal(repairRate(500000000),'50%');
+  let tests=0;
+  for(let id=0;id<320;id++) {
+    const b=repairAt(id);
+    const row=verify?oracle[id].split(',').map(Number):null;
+    let pos=0;
+    function same(i) {if(row) assert.equal(i,row[pos++]);}
+    same(id); same(b.x);
+    assert.equal(b.weights.reduce((s,x)=>s+x,0),1000000000);
+    for(let j=0;j<8;j++) {
+      same(b.weights[j]); same(b.recipes[j].code);
+      assert.equal(Math.round(parseFloat(repairRate(b.weights[j]))*10000000),b.weights[j]);
+    }
+    for(let count=2;count<=4;count++) for(let lead=0;lead<count;lead++) for(let mate=0;mate<count;mate++) {
+      if(lead===mate) continue;
+      for(let to=-1;to<count;to++) for(let sign=b.device===0?1:-1;sign<=1;sign+=2)
+      for(const turn of verify?[1,2,11]:[1]) {
+        const raw=sign*b.strength;
+        const {rows}=repairPreview(id,count,lead,mate,turn,to,raw);
+        assert.equal(rows.length,8);
+        assert.equal(rows[0].target,to); assert.equal(rows[0].amount,raw);
+        assert.equal(rows[6].target,-1); assert.equal(rows[7].target,lead);
+        for(const a of rows) {
+          assert(a.target>=-1 && a.target<count && a.amount!==0 && Math.abs(a.amount)<=99);
+          same((a.target+1)*65536+(a.amount+99)*256+a.meter+99); tests++;
+        }
+      }
+    }
+    if(row) assert.equal(pos,row.length);
+  }
+  for(const item of [-1,320,.5]) assert.throws(()=>repairAt(item),/repair item/);
+  for(const args of [[1,0,1,1,0,2],[2,0,0,1,0,2],[2,0,1,1,0,-2],[3,0,1,12001,0,2],
+    [4,0,1,1,4,2],[2,0,2,1,-1,2],[2,0,1,2,-1,4]])
+    assert.throws(()=>repairPreview(0,...args),/repair input/);
+  console.log('Repair guide · 320 combinations · '+tests+' pulses'+(verify?' matched Unity':''));
+}
 
 // node docs/fortune-guide/check.cjs --unity-kicks
 {
