@@ -766,8 +766,8 @@ try {
         $skid=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SKID_OK crew=4 levels=3 early=0 repeats=0$'
         if(!$skid) { throw 'Missing shoe contact and skid timing checks' }
         Write-Output $skid.Line
-        $candy=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=1 settings=3 flights=[1-9]\d*$'
-        if(!$candy) { throw 'Missing healing and full-health checks' }
+        $candy=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=3 settings=3 flights=[1-9]\d*$'
+        if(!$candy) { throw 'Missing active healing and three full-health cases' }
         Write-Output $candy.Line
         $opening=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_TICKETS_OK layouts=2 keys=8 previews=8$'
         if(!$opening) { throw 'Missing first gesture card preview checks' }

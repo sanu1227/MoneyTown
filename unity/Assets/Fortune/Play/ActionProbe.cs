@@ -471,22 +471,27 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             int seen=0,flights=0;
+            const int all=(1<<10)-1;
             nightMode=bossTrial=false;
             trialZone=-1;
             feedback=2;
-            for(uint seed=41;seed<125 && seen!=255;seed++) {
+            for(uint seed=41;seed<125 && seen!=all;seed++) {
                 selected=(int)(seed%4);
                 Practice(seed);
                 displayAt=Clock+90;
                 int guard=20000;
-                while(game.Phase!=Phase.Result && --guard>0 && seen!=255) {
+                while(game.Phase!=Phase.Result && --guard>0 && seen!=all) {
                     StepPractice(local);
                     var h=game.Latest;
                     if(!InFight || game.Picking || h==null || h.At!=game.Now || h.Cause!=Technique.Basic ||
-                        h.Partner>=0 || h.Delta<0 || (h.From<0 && (h.To>=0 || h.Delta==0))) continue;
-                    int kind=h.Delta==0?6:h.To<0?(h.From<0?7:4):h.From==h.To?5:game.Players[h.To].Hero;
-                    if((seen&(1<<kind))!=0 || (kind<4 && h.To!=me) ||
-                        kind==6 && (h.To<0 || game.Team!=game.MaxTeam || ContactSignal(h)!=FloorSignal.Full)) continue;
+                        h.Partner>=0 || h.Delta<0 || (h.From<0 && h.To>=0)) continue;
+                    bool full=h.Delta==0;
+                    if(full && (ContactSignal(h)!=FloorSignal.Full || h.Double || h.Tape>0 ||
+                        h.Combo>0 || h.Source>0 || h.Order>0 || ClauseHit(h) || HasRibbon(h))) continue;
+                    int kind=full?(h.To>=0?6:h.From<0?9:8):h.To<0?(h.From<0?7:4):
+                        h.From==h.To?5:game.Players[h.To].Hero;
+                    if((seen&(1<<kind))!=0 || (kind<4 && h.To!=me)) continue;
+                    int dry=cueCounts[FirstNeutralCue+NeutralIndex(FloorSignal.Full)];
                     int good=cueCounts[CareCue],bad=cueCounts[WrongMedicine];
                     StepPractice(local);
                     yield return end;
@@ -500,12 +505,19 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(candyInAir<0 && cueCounts[CareCue]==good+(kind<4 || kind==5?1:0) &&
                         cueCounts[WrongMedicine]==bad+(kind==4 || kind==7?1:0),"one timed recovery cue "+kind);
-                    bool rival=kind==4 || kind==7;
-                    CheckThat(ContactSignal(h)==(kind==6?FloorSignal.Full:rival?FloorSignal.RivalRecover:FloorSignal.Recover),
+                    bool rival=h.To<0;
+                    CheckThat(ContactSignal(h)==(full?FloorSignal.Full:rival?FloorSignal.RivalRecover:FloorSignal.Recover),
                         "the floor matches the recovery target "+kind);
-                    if(rival || kind==6) CheckThat(candyRecipient<0,"no ally celebrates "+kind);
+                    if(rival || full) CheckThat(candyRecipient<0,"no ally celebrates "+kind);
                     if(rival) CheckRivalMarks();
-                    if(kind==6) Shot("candy-full");
+                    if(full) {
+                        CheckThat((rival?game.Enemy==game.MaxEnemy:game.Team==game.MaxTeam) &&
+                            cueCounts[FirstNeutralCue+NeutralIndex(FloorSignal.Full)]==dry+1 &&
+                            headlineShown==h,"full health at contact "+kind);
+                        CheckStripLabel(hitText[1],rival?"상대 회복 시도":"팀 회복 시도");
+                        CheckStripLabel(hitText[4],"체력 가득");
+                        Shot(kind==6?"candy-full":kind==8?"candy-full-rival":"candy-full-self");
+                    }
                     StepPractice(local); StepPractice(local);
                     yield return end;
                     if(kind<4 && candyRecipient!=h.To) continue; // Some rolls immediately send the party home.
@@ -530,8 +542,8 @@ namespace Sillyeok
                 }
                 CheckThat(guard>0,"quick healing check terminates");
             }
-            CheckThat(seen==255 && flights>0,"all eight healing cases "+seen+" flights="+flights);
-            Debug.Log("FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=1 settings=3 flights="+flights);
+            CheckThat(seen==all && flights>0,"all ten healing cases "+seen+" flights="+flights);
+            Debug.Log("FESTIVAL_CANDY_OK recipients=4 rival=1 rivalSelf=1 self=1 full=3 settings=3 flights="+flights);
         }
 
         IEnumerator CheckBumpers()

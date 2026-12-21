@@ -252,7 +252,7 @@
 
 [해나가 밀려나 발을 딛는 순간](art-concepts/play/turn-skid.png) 운동화가 짧게 끽 소리를 낸다. 발밑 먼지는 자세를 고쳐 잡을 때만 보인다. 다시 맞은 게 아니다. **V**로 연출을 줄이면 불꽃이 사라지고 끄면 먼지와 마찰음도 사라진다.
 
-[별사탕이 날아간다](art-concepts/play/candy-flight.png). 누가 먹었는지는 발밑의 **+**를 보자. [해나가 받으면](art-concepts/play/candy-ally.png) 초록색 원이 뜨고 소리가 올라간다. [DJ 쿵이 받으면](art-concepts/play/candy-rival.png) 분홍색 마름모가 뜨고 소리가 내려간다. 빠른 한판에서 **가득**은 체력이 이미 꽉 차서 회복량이 0이라는 뜻이다.
+[별사탕이 날아간다](art-concepts/play/candy-flight.png). 누가 먹었는지는 발밑의 **+**를 보자. [해나가 받으면](art-concepts/play/candy-ally.png) 초록색 원이 뜨고 소리가 올라간다. [DJ 쿵이 받으면](art-concepts/play/candy-rival.png) 분홍색 마름모가 뜨고 소리가 내려간다. [팀 회복 시도](art-concepts/play/candy-full.png)나 [상대 회복 시도](art-concepts/play/candy-full-rival.png) 옆에 **체력 가득**이 뜨면 실제로 늘어난 체력은 0이다.
 
 팀 체력 옆에 맞거나 회복한 선수와 실제 변화량이 뜬다. [더블 공격](art-concepts/play/crew-double-hit.png)처럼 큰 타격에는 집중선이 생긴다. 체력이 4분의 1 이하일 때 상대 쪽엔 ‘막판!’, 우리 쪽엔 ‘팀 위기!’가 표시된다. V로 연출을 약하게 하거나 끄면 집중선도 사라진다.
 
@@ -810,7 +810,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 ### 연쇄 초상화와 차례별 다시 보기 · 0.56.0
 
 - `dotnet run -c Release --project tests/fortune-night -- --readout 180`에서 2~4인별 180판을 돌린다. 보이는 타격과 주인, 실제 행동자, 직전 차례의 인물·차례 구분, 중간 기록이 빠진 복귀를 검증한다.
-- `-Mode Actions`는 빠른 한판 적 3종의 그림과 방향, 합동기, 연속 행동, 날아가는 동안의 비공개를 검사한다. `-Mode Pictures`에서 20타를 4타까지만 묶어 보고 같은 장면으로 돌아온다.
+- `-Mode Actions`는 빠른 한판 적 3종의 그림과 방향, 합동기, 연속 행동, 날아가는 동안의 비공개를 검사한다. 직원 네 명의 착지와 운동화 소리, 회복 10가지에서 체력이 꽉 찬 3가지도 대조한다. `-Mode Pictures`에서 20타를 4타까지만 묶어 보고 같은 장면으로 돌아온다.
 
 ### 야간 피구와 시연 검색 · 0.55.0
 

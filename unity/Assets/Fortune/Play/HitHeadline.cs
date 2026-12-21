@@ -24,6 +24,7 @@ namespace Sillyeok
             if(h.Cause==Technique.Overtime) return "마지막 한 방";
             if(h.Double) return "두 배!";
             if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
+            if(h.Delta==0 && ContactSignal(h)==FloorSignal.Full) return h.To<0?"상대 회복 시도":"팀 회복 시도";
             if(h.Delta>0) return h.To<0?"적 회복!":h.From==h.To?"자가 회복":"회복";
             if(h.Order==0 && h.Verb>=5 && h.Verb<5+Gestures.Length) return Gestures[h.Verb-5];
             return "일격";
@@ -121,7 +122,8 @@ namespace Sillyeok
             string action=PlayName(h);
             bool multi=Street && trail.Spill!=0;
             string to=HitName(h.To,StrikeTarget(h),false);
-            string value=Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
+            bool full=h.Delta==0 && ContactSignal(h)==FloorSignal.Full;
+            string value=full?"체력 가득":Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
             if(multi) value="총 "+value;
             string warning=h.To<0 && h.Delta>0?"적 회복":h.Blunder?h.From==h.To?"자폭":"오발":null;
             int item=HitItem(h);
@@ -170,13 +172,13 @@ namespace Sillyeok
             }
             ui.Box(881,94,295,50,tone,9);
             HitFace(target,915,49,false,h.Delta>=0,4*pop);
-            int digits=value.Length>=4?81:62;
+            int digits=full?108:value.Length>=4?81:62;
             int right=target<0?895:942;
             ui.Words(to,right,93,1162-right-digits,49,23,Ink);
 #if FESTIVAL_PROBE
             WatchHit(3,to);
 #endif
-            ui.Words(value,1165-digits,92,digits,51,29,Ink);
+            ui.Words(value,1165-digits,92,digits,51,full?23:29,Ink);
 #if FESTIVAL_PROBE
             WatchHit(4,value);
             watchedFrom=from; watchedPartner=partner; watchedTarget=target; watchedItem=item;
