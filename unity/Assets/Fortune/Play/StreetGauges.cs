@@ -58,7 +58,7 @@ namespace Sillyeok
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
         bool smallAmount;
-        void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,
+        void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,int flyer,
             ref float x,ref float y)
         {
             if(fresh) smallAmount=false;
@@ -76,6 +76,16 @@ namespace Sillyeok
                 KeepCrewClear();
                 labelSpace.Block(GaugeBody(BossSlot));
                 labelSpace.Block(new Rect(0,limit,1600,310));
+                // Exclude a temporary gap between the flyer and the rope.
+                // The sign must still fit there at the end of the slide.
+                if(fresh && flyer>=0) {
+                    var body=GaugeBody(flyer);
+                    float clearance=body.width*.5f+w+8;
+                    if(slideEndX<clearance && slideEndX<origin)
+                        labelSpace.Block(Rect.MinMaxRect(0,body.yMin,body.xMax,body.yMax));
+                    else if(1600-slideEndX<clearance && slideEndX>origin)
+                        labelSpace.Block(Rect.MinMaxRect(body.xMin,body.yMin,1600,body.yMax));
+                }
             }
             labelSpace.Start(w,h,upper);
             // A finishing blow can carry the victim across the whole gap

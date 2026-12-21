@@ -384,7 +384,7 @@ namespace Sillyeok
                 float r=Mathf.Min(130,78+38*beat.Power);
                 spark=new Rect(point.x-r,point.y-r,2*r,2*r);
             }
-            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,ref x,ref y);
+            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,launch?h.To:-1,ref x,ref y);
             bool compact=smallAmount;
             if(compact) detail=shout=false;
             float pop=feedback==0?0:Hop(Mathf.Clamp01((age+.72f)/3.65f))*(feedback==2?1:.46f);

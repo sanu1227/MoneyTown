@@ -47,6 +47,9 @@ namespace Sillyeok
                     var recipient=Body(h.To);
                     var delta=numberRect.center-recipient.Chest;
                     var key=h.At*2+(beat.Recap?1:0);
+                    if(beat.Thrown && h.To>=0 && (slideEndX<220 || slideEndX>1380) &&
+                        (beat.Age==4 || beat.Age==7 || beat.Age==8))
+                        Shot("amount-edge-"+run+"-"+game.Now);
                     if(run==0 && beat.Age==0 && beat.Damaging && h.From==3 && kicks<2)
                         Shot("ink-kick-"+(++kicks));
                     int overlap=ui.CheckTrails(brush,vertices);
@@ -64,7 +67,8 @@ namespace Sillyeok
                         widest=Mathf.Max(widest,jump);
                         if(jump>110) {
                             if(++leaps<=12) Debug.Log("FESTIVAL_AMOUNT_LEAP run="+run+" frame="+game.Now+" victim="+h.To+
-                                " age="+beat.Age+" last="+offset+" now="+delta+" chest="+recipient.Chest);
+                                " age="+beat.Age+" last="+offset+" now="+delta+" chest="+recipient.Chest+
+                                " launch="+beat.Thrown+" end="+slideEndX+" compact="+smallAmount+" damage="+h.Delta);
                         }
                     }
                     prior=key; last=game.Now; offset=delta;
