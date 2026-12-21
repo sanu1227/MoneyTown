@@ -150,6 +150,7 @@ namespace Sillyeok
                     return false;
 #if FESTIVAL_PROBE
                 splitLaunch++;
+                if(start.State.Phase==Phase.Replay) splitFinish++;
 #endif
                 return true;
             } catch(Exception) { return false; }

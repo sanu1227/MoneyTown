@@ -34,12 +34,17 @@ namespace Sillyeok
             var before=live.State;
             var a=first.State;
             var b=last.State;
-            if(before?.Phase!=Phase.Fight || a?.Phase!=Phase.Fight || b?.Phase!=Phase.Fight ||
+            if(before?.Phase!=Phase.Fight || a==null || b==null || a.Phase!=b.Phase ||
                 before.Turn==null || a.Turn==null || b.Turn==null || a.Turn.Id!=before.Turn.Id || b.Turn.Id!=a.Turn.Id ||
                 before.RoundKey!=a.RoundKey || a.RoundKey!=b.RoundKey || before.Picking || a.Picking || b.Picking ||
                 a.Now<before.Now || b.Now<=a.Now) return false;
             var launch=a.Latest;
             var hit=b.Latest;
+            // A decisive strike changes the phase at launch. The first
+            // few ticks still belong to live combat, before the highlight.
+            if(a.Phase!=Phase.Fight && (a.Phase!=Phase.Replay || hit==null ||
+                a.Since!=hit.At || b.Since!=a.Since || a.Team!=b.Team || a.Enemy!=b.Enemy ||
+                a.Team!=0 && a.Enemy!=0)) return false;
             return launch!=null && hit!=null && hit.Delta<0 && hit.Cause!=Technique.Overtime &&
                 before.Latest?.At!=hit.At && launch.At==hit.At && launch.Root==hit.Root && launch.Order==hit.Order &&
                 launch.From==hit.From && launch.To==hit.To && launch.Delta==hit.Delta && launch.Cause==hit.Cause &&

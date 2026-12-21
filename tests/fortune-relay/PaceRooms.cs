@@ -144,6 +144,7 @@ internal static class PaceRooms
 
     static int snapshots,contacts,waited,rare,turns;
     static int frames,pushes,previousPushes,advanced,burstChecks;
+    static int lastQuick,lastStreet,lastBoss;
     static (int real,int simulated) Play(uint seed,int count,bool night,int speed,bool measure=false)
     {
         var hub=new Rooms(()=>seed);
@@ -177,6 +178,7 @@ internal static class PaceRooms
         bool timed=measure;
         var updates=new InternetGame.GuestUpdates();
         int sentAt=0,pairs=0;
+        bool lastRound=false,lastLeader=false;
         Report priorReport=null,airborne=null;
         while(s.Phase!=Phase.Result) {
             Check(++real<100000,"run ends");
@@ -211,19 +213,27 @@ internal static class PaceRooms
                 bool old=input || real%2==0;
                 Check(sent==(strike || input || real-sentAt==2),"one quiet tick between guest reports");
                 if(sent) { pushes++; sentAt=real; }
-                if(sent && pairs<3) {
+                if(sent && (pairs<3 || !lastRound || night && s.Night.Boss && !lastLeader)) {
                     // Compress three real reports for one remote seat into two
                     // draws, without editing the hit or the serialized state.
                     var report=View(count-1);
-                    if(priorReport?.State?.Phase==Phase.Fight && airborne?.State?.Phase==Phase.Fight &&
-                        s.Phase==Phase.Fight && !priorReport.State.Picking && !s.Picking &&
+                    bool ending=s.Phase==Phase.Replay;
+                    bool leader=night && s.Night.Boss;
+                    if(priorReport?.State?.Phase==Phase.Fight && airborne?.State?.Phase==s.Phase &&
+                        (ending ? !(leader?lastLeader:lastRound) : s.Phase==Phase.Fight && pairs<3) &&
+                        priorReport.State.RoundKey==s.RoundKey && !priorReport.State.Picking && !s.Picking &&
                         priorReport.State.Turn.Id==s.Turn.Id && s.Latest!=null && s.Latest.Delta<0 &&
                         s.Latest.Cause!=Technique.Overtime && airborne.State.Latest?.At==s.Latest.At &&
                         priorReport.State.Latest?.At!=s.Latest.At && airborne.State.Now<s.Latest.At+2 &&
                         s.Now>=s.Latest.At+2 && s.Now<=s.Latest.At+5) {
                         Check(ReportInbox.FlightPair(priorReport,airborne,report,priorReport.State.Now,2),
                             "two genuine reports from one attack");
-                        pairs++; burstChecks++;
+                        if(!ending) { pairs++; burstChecks++; }
+                        else if(leader) { lastLeader=true; lastBoss++; }
+                        else {
+                            lastRound=true;
+                            if(night) lastStreet++; else lastQuick++;
+                        }
                     }
                     priorReport=airborne; airborne=report;
                 }
@@ -317,7 +327,22 @@ internal static class PaceRooms
         first.State.Stage++; Check(!Pair(),"round"); first.State.Stage--;
         first.State.Latest.At--; Check(!Pair(),"older strike"); first.State.Latest.At++;
         first.State.Latest.Delta=0; Check(!Pair(),"wrong result"); first.State.Latest.Delta=-3;
-        first.State.Phase=Phase.Replay; Check(!Pair(),"replay"); first.State.Phase=Phase.Fight;
+        first.State.Phase=Phase.Replay;
+        Check(!Pair(),"mixed phases");
+        second.State.Phase=Phase.Replay;
+        first.State.Since=second.State.Since=40;
+        first.State.Team=second.State.Team=60;
+        first.State.Enemy=second.State.Enemy=0;
+        Check(Pair() && !Pair(42),"last live contact before the highlight");
+        first.State.Since++; Check(!Pair(),"other replay start"); first.State.Since--;
+        second.State.Team--; Check(!Pair(),"changed result"); second.State.Team++;
+        first.State.Enemy=second.State.Enemy=3;
+        Check(!Pair(),"no finish without a knockout");
+        first.State.Team=second.State.Team=0;
+        Check(Pair(),"the team can lose on the last strike");
+        second.State.Now=54; Check(!Pair(),"do not rewind a highlight");
+        second.State.Now=43;
+        first.State.Phase=second.State.Phase=Phase.Fight;
         before.State.Hits.Add(first.State.Latest);
         Check(!Pair(),"already in flight");
         Console.WriteLine("REPORT_BURSTS_OK offsets=18 turns=1 timeout=1 wrap=1");
@@ -342,6 +367,8 @@ internal static class PaceRooms
         }
         Check(waited==18*Frame.Rate*TurnTable.OnlineSeconds && rare>0 && turns>0,"full choice windows");
         Check(advanced>0 && pushes<=previousPushes+advanced,"bounded extra reports");
+        Check(lastQuick>0 && lastStreet>0 && lastBoss>0,"finishing flight coverage");
+        Console.WriteLine($"FINAL_BURSTS_OK quick={lastQuick} street={lastStreet} boss={lastBoss}");
         Console.WriteLine($"REAL_BURSTS_OK pairs={burstChecks} rooms=18");
         Console.WriteLine($"DIRECT_LAUNCH_OK ticks={frames} contacts={contacts} rejoin=2 slow=18");
         Console.WriteLine($"GUEST_LAUNCH_OK ticks={frames} pushes={pushes} before={previousPushes} advanced={advanced}");

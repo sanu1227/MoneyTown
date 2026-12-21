@@ -12,6 +12,7 @@ namespace Sillyeok
         // after a rejoin and the deliberate slow replay of the final chain.
         int strikeAt=-1,strikeNumber=-1,roomDamage,fastDamage,noWindup,noStop,fastNoStop,staleDamage,rawSkip,restored;
         int alreadyLanded,keptFlight,splitLaunch;
+        int finishingContacts,lateFinishes,splitFinish;
         // Compare the old extrapolation and the new one at receipt of
         // the same packet. A discarded or late report is not a recovery.
         void CheckRoomFlight(Frame next,float shown)
@@ -39,6 +40,10 @@ namespace Sillyeok
             sawContact=true;
             if(beat.Age>5) { staleDamage++; return; }
             roomDamage++;
+            if(beat.Finisher) {
+                finishingContacts++;
+                if(!sawWindup) lateFinishes++;
+            }
             bool fast=DisplayRate>1;
             if(fast) fastDamage++;
             if(!sawWindup) {
@@ -62,7 +67,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_ROOM_IMPACTS count="+roomDamage+" accelerated="+fastDamage+
                 " noLead="+noWindup+" noStop="+noStop+" fastNoStop="+fastNoStop+
                 " stale="+staleDamage+" maxFirstAge="+latestContact+" raw="+rawSkip+" fixed="+restored+
-                " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch);
+                " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch+
+                " finishes="+finishingContacts+" noFinalLead="+lateFinishes+" splitFinish="+splitFinish);
         }
 
         IEnumerator SetRoomPace()
