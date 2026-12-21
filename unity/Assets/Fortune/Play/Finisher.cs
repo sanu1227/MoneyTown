@@ -30,11 +30,70 @@ namespace Sillyeok
                 travel.x=Mathf.Clamp(body.Ground.x+travel.x,edge,1600-edge)-body.Ground.x;
                 travel.y=Mathf.Clamp(body.Ground.y+travel.y,Ring.Back-12,764)-body.Ground.y;
             }
+            if(!Street) ClearLanding(beat,body,travel,height*scale);
             floorContact=body.Ground+travel*.78f;
             body.Ground+=travel*beat.Slide;
             body.Lift=height*scale*beat.Air;
             body.Tilt=-side*scale*((rival?14:24)*beat.Air+6*beat.Slide-9*beat.Slam);
             if(beat.Age<beat.Freeze && feedback>0) body.Tint=feedback==2?0xff9380:0xffd9c5;
+        }
+
+#if FESTIVAL_PROBE
+        readonly Vector2[] arcStep=new Vector2[4];
+#endif
+
+        // Make room for the whole arc at take-off. Reacting to the current
+        // position alone would let people switch sides halfway through a fall.
+        void ClearLanding(HitBeat beat,Figure flyer,Vector2 travel,float height)
+        {
+            var h=beat.Hit;
+            Vector2 start=flyer.Ground-Vector2.up*(flyer.Size*.52f);
+            float step=Smooth(beat.Age/4.1f);
+            for(int i=0;i<game.Count;i++) {
+#if FESTIVAL_PROBE
+                arcStep[i]=default;
+#endif
+                if(feedback==0 || i==h.To || i==h.From || i==h.Partner) continue;
+                ref var f=ref cast[i];
+                Vector2 delta=f.Ground-Vector2.up*(f.Size*.68f)-start;
+                float room=h.To<0?f.Size*.28f+flyer.Size*.39f:(f.Size+flyer.Size)*.41f;
+                if(Mathf.Abs(delta.x)>Mathf.Abs(travel.x)+room ||
+                    Mathf.Abs(delta.y)>height+Mathf.Abs(travel.y)+room) continue;
+                Vector2 direction=new Vector2(Mathf.Sign(delta.x),Mathf.Sign(delta.y));
+                float dx=0,dy=0;
+                bool close=false;
+                // First flight, heel contact, short rebound, stop. Compute
+                // the minimum free step along either axis from the same arc.
+                for(int j=0;j<=8;j++) {
+                    float t=j/6f;
+                    float lift=j<=6?4*t*(1-t):j==7?HitBeat.Restitution*HitBeat.Restitution:0;
+                    float slide=j<=6?.78f*t:j==7?.86f:1;
+                    Vector2 d=delta-travel*slide+Vector2.up*(height*lift);
+                    if(d.sqrMagnitude<room*room) close=true;
+                    if(Mathf.Abs(d.y)<room)
+                        dx=Mathf.Max(dx,Mathf.Sqrt(room*room-d.y*d.y)-d.x*direction.x);
+                    if(Mathf.Abs(d.x)<room)
+                        dy=Mathf.Max(dy,Mathf.Sqrt(room*room-d.x*d.x)-d.y*direction.y);
+                }
+                if(!close) continue;
+                float edge=f.Size*.53f+10;
+                float x=Mathf.Clamp(f.Ground.x+direction.x*dx,edge,1600-edge)-f.Ground.x;
+                float y=Mathf.Clamp(f.Ground.y+direction.y*dy,Mathf.Max(Ring.Back,164+f.Size),754)-f.Ground.y;
+                bool across=dx+3*(dx-Mathf.Abs(x))<=dy+3*(dy-Mathf.Abs(y));
+                Vector2 shift=across?new Vector2(x,0):new Vector2(0,y);
+                shift=Vector2.ClampMagnitude(shift,f.Size*(feedback==2?.94f:.45f));
+                if(feedback==2 && f.Pose==0 && step>0 && step<1) {
+                    float weight=Hop(step)*Mathf.Clamp01(shift.magnitude/70);
+                    if(weight>.34f) f.Pose=1;
+                    f.Lift+=weight*11;
+                    f.Tilt+=weight*Mathf.Clamp(shift.x*.15f,-8,8);
+                }
+                shift*=step;
+                f.Ground+=shift;
+#if FESTIVAL_PROBE
+                arcStep[i]=shift;
+#endif
+            }
         }
 
         void LandingDust(HitBeat beat)

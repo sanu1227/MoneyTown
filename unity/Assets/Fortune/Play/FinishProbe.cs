@@ -207,6 +207,7 @@ namespace Sillyeok
                 Select("nightClose"); yield return end;
             }
             CheckThat(ticket*skipped*splash*blunder*incident==1,"ticket, skip, splash, friendly and incident");
+            yield return CheckLandingSpace();
             Debug.Log("FESTIVAL_FINISHES_OK joined=1 legacy=1 tug=1 skipped=1 splash=1 friendly=1 early=0 ticket=1 played="+seen);
         }
     }

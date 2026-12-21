@@ -290,21 +290,20 @@ namespace Sillyeok
                 b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
         }
 
-        void DrawExchange(HitBeat beat,float tick,float wind)
+        // Use the same posed cast for the contact point, the depth sort
+        // and the checks along each arc, including the slow replay.
+        void PoseExchange(HitBeat beat,float tick,float wind,
+            out Vector2 push,out Vector2 point,out Vector2 origin)
         {
             var h=beat.Hit;
             visibleTurn=TurnFight?new TurnReadout(game,beat):default;
-#if FESTIVAL_PROBE
-            headlineShown=null;
-#endif
             StageCast(beat,tick,wind);
-            var push=Vector2.right;
-            var point=Vector2.zero;
-            var floorContact=Vector2.zero;
+            push=Vector2.right;
+            point=origin=Vector2.zero;
             if(h!=null && beat.Age<16) {
                 ref var a=ref Body(h.From);
                 ref var b=ref Body(h.To);
-                floorContact=b.Ground;
+                origin=b.Ground;
                 bool same=h.From==h.To;
                 push=same?new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
                 if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
@@ -339,6 +338,15 @@ namespace Sillyeok
 
             ReactToFinish(beat);
             if(Street) TumbleToys(beat,tick);
+        }
+
+        void DrawExchange(HitBeat beat,float tick,float wind)
+        {
+#if FESTIVAL_PROBE
+            headlineShown=null;
+#endif
+            var h=beat.Hit;
+            PoseExchange(beat,tick,wind,out var push,out var point,out var origin);
             var stunt=Street?RideEmployee(wind):default;
             ExchangeSound(beat,wind);
             if(feedback>0 && !ShowingHistory && beat.Shock>0) {
@@ -350,7 +358,7 @@ namespace Sillyeok
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
             var baseOffset=ui.ArenaOffset;
             bool open=game.Turn!=null && screenView==null && !ShowingHistory;
-            var park=open?new RideMotion(game,beat,floorContact,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers(),stunt,RoadFrame(tick,wind),ReadFloor(beat,tick)):default;
+            var park=open?new RideMotion(game,beat,origin,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers(),stunt,RoadFrame(tick,wind),ReadFloor(beat,tick)):default;
             if(open) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
             if(Street) DrawRoad();
             else ui.Art(Venue,-1,-24,-13.5f,1648,927);

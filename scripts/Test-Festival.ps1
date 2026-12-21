@@ -1039,6 +1039,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-finishes','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_FINISHES_OK joined=1 legacy=1 tug=1 skipped=1 splash=1 '
         if(!$marker) {throw 'Missing route finish coverage'}
+        $arcs=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ARC_CHECK games=192 .* overlaps=0 deep=0 .* steps=[1-9]'
+        if(!$arcs) {throw 'Missing flight and spectator clearance checks'}
+        Write-Output $arcs.Line
         Write-Output $marker.Line
         return
     }
