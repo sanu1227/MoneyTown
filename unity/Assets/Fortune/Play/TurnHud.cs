@@ -137,7 +137,8 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             ClearStripSamples();
 #endif
-            bool expedition=OnNight;
+            bool expedition=OnNight, reviewing=PinnedReview;
+            if(reviewing) ReviewCurtain();
             if(Street) StreetProgress();
             else {
                 ui.Badge(21,18,374,59,Ink);
@@ -157,7 +158,9 @@ namespace Sillyeok
                 bool details=PreviousTurn(t,readout);
                 bool recent=RecentCut(s);
                 if(t.CutCount>0)
-                    Button("turnCut","F5    "+(recent?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,Aqua,20);
+                    Button("turnCut","F5    "+(recent?"방금  /  ":"")+"블랙박스  "+t.CutCount,24,144,307,47,reviewing?Indigo:Aqua,20);
+                if(reviewing)
+                    Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
                 if(details && sharesPreview) ShareSheet(t);
                 else if(details && turnJournal.Selected>=0) ContactPicture(t);
                 else if(details) ContactSheet(t);
@@ -205,8 +208,8 @@ namespace Sillyeok
                 BingoContact(Present);
             }
             ui.NextGroup();
-            if(HasWork) ShowWork(beat);
-            if(HasStunts) BoardingNotice();
+            if(!reviewing && HasWork) ShowWork(beat);
+            if(!reviewing && HasStunts) BoardingNotice();
             if(t.Picking) TicketTray(t);
             TurnRail(t,beat,readout);
             if(t.Step==TurnStep.Spinning || t.Step==TurnStep.Showing) RevealStub(t);
@@ -281,23 +284,24 @@ namespace Sillyeok
         void TicketTray(TurnState t)
         {
             int mine=t.Picks[me];
-            bool wait=mine!=0 || (sentTurn==t.Id && Clock-sentAt<.75f);
+            bool wait=mine!=0 || (sentTurn==t.Id && Clock-sentAt<.75f), reviewing=PinnedReview;
             ui.Box(0,590,1600,142,Ink,0,.96f);
-            ui.Box(0,590,1600,4,Sun);
+            ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
             ui.Box(0,594,318,138,Indigo,18);
             ui.Words("준비  "+t.Ready+" / "+game.Count+"명",30,598,253,33,21,Aqua,Left);
-            ui.Words(wait?mine!=0?"선택 완료":"보내는 중…":"한 장 골라!",30,628,264,45,30,White,Left);
+            ui.Words(wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":"한 장 골라!",30,628,264,45,30,White,Left);
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
                 ui.Box(32,678,241,7,Ink,2);
                 ui.Box(32,678,241*left,7,t.Seconds<=3?Coral:Aqua,2);
                 ui.Words(t.Seconds+"초 뒤 빈자리 자동 선택",27,686,267,41,20,Milk);
-            } else ui.Words(sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":"시간 제한 없음",30,678,265,42,19,Slate,Left);
+            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":"시간 제한 없음",30,678,265,42,19,Slate,Left);
 
             int hero=game.Players[me].Hero;
             for(int i=0;i<4;i++) {
                 float x=335+311*i,y=605;
                 bool chosen=mine==5+i;
+                if(reviewing) { ReviewTicket(i,chosen,wait); continue; }
                 bool hot=Area(TurnButtons[i],x,y-4,300,131,!wait);
                 if(chosen || hot) y-=4;
                 int fill=chosen?Sun:hot?White:wait?Indigo:Milk,ink=wait && !chosen?Slate:Ink;
@@ -343,7 +347,7 @@ namespace Sillyeok
             } else if(speedHover && t.Picking) {
                 ui.Words("평소 행동만 빠르게",137,740,299,49,21,Aqua,Left);
             } else if(t.Picking) {
-                ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);
+                ui.Words(t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):PinnedReview?"이번 턴 순서    →":sample!=null?"한 턴 시연   ·   저장 안 함":t.Expanded?"큰소리쳐도 확률은 같아":"동작만 달라. 확률은 같아",137,740,299,49,21,Milk,Left);
             } else if(t.Kind==Surprise.Mask) {
                 MaskRail(t);
             } else if(t.Kind==Surprise.Visitor) {

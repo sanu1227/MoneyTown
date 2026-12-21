@@ -21,6 +21,32 @@ namespace Sillyeok
         bool CanReview => showHands && TurnFight && !menu && !ReadingNight && !ShowingHistory &&
             !ComicOpen && !turnGuide && turnJournal.Ready(game);
 
+        bool PinnedReview => turnJournal.Pinned && CanReview;
+
+        // A pinned sheet owns the empty space behind it. Mouse0 there must not
+        // fall through to CombatInput, where it is also the default gesture.
+        void ReviewCurtain()
+        {
+            Area("turnReviewBackdrop",0,0,1600,900,false);
+            ui.Box(0,0,1600,900,Ink,0,.76f);
+            ui.Box(0,0,1600,82,Ink,0,.55f);
+        }
+
+        void ReviewTicket(int i,bool chosen,bool wait)
+        {
+            float x=335+311*i;
+            bool hot=Area(TurnButtons[i],x,601,300,131,!wait);
+            int shade=hot?Sun:chosen?Mint:Indigo;
+            int ink=hot || chosen?Ink:wait?Slate:Milk;
+            ui.Box(x,609,298,104,shade,11);
+            ui.Box(x+13,618,5,85,hot || chosen?Ink:wait?Slate:StubColors[i],2);
+            ui.Box(x+30,631,86,59,Ink,6);
+            ui.Words(chosen?"확정":TurnKey(i),x+32,632,82,54,23,chosen?Mint:wait?Slate:Milk);
+            ui.Words(Gestures[i],x+127,hot?616:630,158,55,26,ink);
+            if(hot && game.Turn.Expanded)
+                ui.Words("“"+Outtake.Boasts[i]+"”",x+119,666,169,41,20,Ink);
+        }
+
         // Never pause the host, draw a new outcome or stamp a ticket when
         // browsing. The four ordinary ticket keys remain live below the photo.
         bool ReviewKeys(Func<KeyCode,bool> down)
@@ -242,9 +268,8 @@ namespace Sillyeok
             Area("turnSheetTitle",413,137,774,54,false);
             ui.Box(413,141,774,45,Ink,9);
             PictureHeading(book,h,t.Number-1,index,headline);
-            bool close=Area("turnPhotoClose",1002,140,175,49);
-            ui.Box(1014,145,163,37,close?Sun:Indigo,7);
-            ui.Words("Esc   닫기",1021,144,145,38,20,close?Ink:Milk);
+            ui.Box(1010,147,2,32,Indigo);
+            ui.Words("[  ]   앞뒤로",1021,144,145,38,19,Slate);
             Area("turnSheetBody",209,190,1182,388,false);
             ui.Box(209,190,1182,388,Ink,9);
             ui.Box(216,194,1168,319,Milk,4);

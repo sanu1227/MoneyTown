@@ -11,6 +11,14 @@ namespace Sillyeok
         // covers. Check that a visible button really has the top mouse hit.
         void CheckPictureButtons()
         {
+            if(PinnedReview) {
+                int cover=options.FindIndex(c=>c.Id=="turnReviewBackdrop" && !c.Active);
+                CheckThat(cover>=0 && options[cover].Bounds.Contains(new Vector2(12,499)) &&
+                    options[cover].Bounds.Contains(new Vector2(1589,303)),"pinned background catches stray clicks");
+                CheckThat(options.FindAll(c=>System.Array.IndexOf(TurnButtons,c.Id)>=0 && c.Active).Count==4,
+                    "four choices while reviewing");
+                CheckThat(options.FindIndex(c=>c.Id=="turnPhotoClose" && c.Active)>cover,"dismiss above cover");
+            }
             for(int i=0;i<options.Count;i++) {
                 var c=options[i];
                 if(!c.Active || !(c.Id.StartsWith("turnPhoto",System.StringComparison.Ordinal) ||
@@ -115,6 +123,7 @@ namespace Sillyeok
             CheckThat(book.Selected==book.Count-1,"last visible");
             Select("turnPhotoClose"); yield return end;
             CheckThat(!book.Pinned && book.Selected<0 && book.FocusSeat<0 &&
+                !options.Exists(c=>c.Id=="turnReviewBackdrop") &&
                 !ReviewAction(FriendPictureIds[me]) &&
                 !options.Exists(c=>System.Array.IndexOf(FriendPictureIds,c.Id)>=0) &&
                 (!OnNight || options.Exists(c=>c.Id=="nightSeat"+me && c.Active)),"close by mouse");

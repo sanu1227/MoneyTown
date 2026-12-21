@@ -183,7 +183,10 @@ namespace Sillyeok
                 }
                 // Auto still uses the same public operation. Hands change poses
                 // only. Give manual input the first opportunity on each turn.
-                if(automatic && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4));
+                // A solo player can pin the previous turn before the next
+                // automatic gesture. Online the shared clock keeps running.
+                if(automatic && !network && PinnedReview) pickingAt=Clock;
+                else if(automatic && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4));
             }
             if(t.Step==TurnStep.Spinning && noticedTurn!=t.Id) {
                 noticedTurn=t.Id;

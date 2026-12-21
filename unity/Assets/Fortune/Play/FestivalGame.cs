@@ -351,12 +351,15 @@ namespace Sillyeok
                     if(o.Active) { Confirm(o.Id); return true; }
                 }
             }
-            if(Input.GetMouseButtonDown(0)) {
-                edit="";
-                for(int i=options.Count-1;i>=0;i--) if(options[i].Bounds.Contains(pos)) {
-                    if(options[i].Active) Activate(options[i].Id);
-                    return true;
-                }
+            return Input.GetMouseButtonDown(0) && ClickOption(pos);
+        }
+
+        bool ClickOption(Vector2 pos)
+        {
+            edit="";
+            for(int i=options.Count-1;i>=0;i--) if(options[i].Bounds.Contains(pos)) {
+                if(options[i].Active) Activate(options[i].Id);
+                return true;
             }
             return false;
         }

@@ -188,9 +188,15 @@ namespace Sillyeok
                 options.Exists(c=>c.Id=="turnSheetTitle" && !c.Active),"paper consumes empty-space clicks");
             Shot("turnDetails");
             yield return CheckPictureNavigation("quick");
-            Select("turnRecap"); yield return end;
-            CheckThat(!turnJournal.Pinned,"release turn details");
+            CheckThat(ClickOption(new Vector2(14,506)) && ClickOption(new Vector2(1585,310)) &&
+                PinnedReview && game.Turn.Ready==beforePick,"empty margins consume attack clicks");
             Select("turnAuto");
+            float holdUntil=Clock+.65f;
+            while(Clock<holdUntil) yield return end;
+            CheckThat(PinnedReview && automatic && !game.Turn.Chosen(me),"no auto stamp over pinned ledger");
+            Shot("turnReadAuto");
+            Select("turnRecap"); yield return end;
+            CheckThat(!turnJournal.Pinned && !ClickOption(new Vector2(14,506)),"release turn details");
             float deadline=Clock+3;
             while(!game.Turn.Chosen(me) && Clock<deadline) yield return end;
             CheckThat(automatic && game.Turn.Chosen(me),"autopick");

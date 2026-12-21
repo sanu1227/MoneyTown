@@ -26,14 +26,15 @@ namespace Sillyeok
             recapTurn=-1;
             ui.Box(413,88,774,48,Ink,10,.97f);
             bool close=pinned && !sharesPreview;
-            ui.Box(420,93,175,37,list?Sun:Indigo,7);
-            string action=close?"닫기":list && open?"고정":hits+"타";
-            ui.Words((t.Number-1)+"턴   "+action,424,92,166,36,21,list?Ink:Milk);
+            bool current=list || close && !picture;
+            ui.Box(420,93,175,37,current?Sun:Indigo,7);
+            string action=list && open?(close?"닫기":"고정"):hits+"타";
+            ui.Words((t.Number-1)+"턴   "+action,424,92,166,36,21,current?Ink:Milk);
             ui.Words("우리 팀  "+Plus(team),599,89,157,43,23,team==0?Milk:team<0?Coral:Aqua);
             ui.Box(763,101,2,22,Indigo);
             ui.Words("적  "+Plus(foe),766,89,133,43,23,foe==0?Milk:foe>0?Coral:Aqua);
             ui.Box(908,93,125,37,shares || sharesPreview?Sun:Indigo,7);
-            ui.Words(sharesPreview?pinned?"닫기":"고정":"차례별",911,92,119,36,20,
+            ui.Words(shares && sharesPreview?pinned?"닫기":"고정":"차례별",911,92,119,36,20,
                 shares || sharesPreview?Ink:ready?Aqua:Slate);
             ui.Box(1039,93,139,37,image||picture?Sun:Indigo,8);
             ui.Words(picture?"목록으로":"한 타씩  ›",1042,92,133,36,20,image||picture?Ink:ready?Aqua:Slate);

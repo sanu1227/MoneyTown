@@ -157,7 +157,9 @@ namespace Sillyeok
                             } else {
                                 Select("turnPhoto"); yield return end;
                                 CheckThat(turnJournal.Selected>=0 && !PreviewHandOpen,"inspect before stamp");
-                                Select(TurnButtons[run%4]); yield return end;
+                                var button=options.Find(c=>c.Id==TurnButtons[run%4]);
+                                CheckThat(button!=null && ClickOption(button.Bounds.center),"mouse gesture below photo");
+                                yield return end;
                                 CheckThat(game.Turn.Picks[me]==5+run%4 && !StampTurn(7),"stamp below photo");
                             }
                             reviews++;
