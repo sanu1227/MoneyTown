@@ -96,6 +96,63 @@ namespace Sillyeok
             }
         }
 
+        // Keep the same order when the three shorter cards expand.
+        int PreviewSeat(int slot) => slot==0?me:slot<=me?slot-1:slot;
+
+        void FirstSeals()
+        {
+            var mine=game.Players[me];
+            float y=546+(feedback==0?0:Mathf.Max(0,10-game.Age)*3);
+            Paper(58,y,683,215,Sun);
+            ui.Box(69,y+11,196,193,Colors[mine.Hero],8);
+            ui.Portrait(true,mine.Hero,72,y+15,190,mine.Hero==3);
+            ui.Box(258,y+11,472,55,Ink,8);
+            ui.Words("내 도장",275,y+10,132,55,28,Sun);
+            ui.Words(NameOf(me),424,y+11,276,53,25,Milk,TextAnchor.MiddleRight);
+            ui.Seal(mine.LastSeal,new Vector2(329,y+133),99,-6);
+            ui.Words(Roster.Seals[mine.LastSeal],391,y+76,327,63,39,Ink,TextAnchor.MiddleLeft);
+            ui.Words(Roster.Effects[mine.LastSeal],392,y+137,326,55,26,Ink,TextAnchor.MiddleLeft);
+#if FESTIVAL_PROBE
+            firstStampText=ui.LastDropText;
+            firstStampMask=1<<me;
+#endif
+            for(int slot=1;slot<game.Count;slot++) {
+                int i=PreviewSeat(slot);
+                var p=game.Players[i];
+                float x=761+(slot-1)*263;
+                float top=y+(feedback==0?0:Mathf.Max(0,11+4*slot-game.Age)*2);
+                Paper(x,top,248,215,Milk);
+                ui.Box(x+6,top+6,236,58,Ink,8);
+                FriendPortrait(p.Hero,x+14,top+64,70,55,true);
+                ui.Words(NameOf(i),x+89,top+6,143,57,24,White);
+                ui.Seal(p.LastSeal,new Vector2(x+124,top+114),76,slot==2?-5:5);
+                ui.Words(Roster.Seals[p.LastSeal],x+12,top+150,224,54,27,Ink);
+#if FESTIVAL_PROBE
+                firstStampMask|=1<<i;
+#endif
+            }
+        }
+
+        void AllSeals()
+        {
+            float w=Mathf.Min(357,1400f/game.Count);
+            bool ownFirst=FirstPreview;
+            for(int slot=0;slot<game.Count;slot++) {
+                int i=ownFirst?PreviewSeat(slot):slot;
+                var p=game.Players[i];
+                float x=800-(w+16)*game.Count/2+slot*(w+16);
+                float y=541+Mathf.Max(0,11+4*slot-game.Age)*4;
+                ui.Box(x+3,y+8,w,196,Ink,12);
+                ui.Box(x,y,w,196,i==me?Sun:Ink,12);
+                ui.Box(x+6,y+6,w-12,184,i==me?0xfff1a2:Milk,9);
+                ui.Box(x+6,y+6,w-12,56,Ink,8);
+                FriendPortrait(p.Hero,x+14,y+62,84,56,true);
+                ui.Words((me==i?"나  /  ":"")+NameOf(i),x+104,y+3,w-123,56,24,me==i?Sun:White);
+                SealCard(i,x,y,w);
+                ReadingMarker(i,x,y,w);
+            }
+        }
+
         void Reveal()
         {
             int stage=game.Stage;
@@ -136,20 +193,8 @@ namespace Sillyeok
             ui.Words(Roster.Signatures[stage],870,456,166,56,23,Sun);
             ui.Words(signatureOdds,1036,456,511,56,22,Milk);
             WinForecast();
-            float w=Mathf.Min(357,1400f/game.Count);
-            for(int i=0;i<game.Count;i++) {
-                var p=game.Players[i];
-                float x=800-(w+16)*game.Count/2+i*(w+16);
-                float y=541+Mathf.Max(0,11+4*i-game.Age)*4;
-                ui.Box(x+3,y+8,w,196,Ink,12);
-                ui.Box(x,y,w,196,i==me?Sun:Ink,12);
-                ui.Box(x+6,y+6,w-12,184,i==me?0xfff1a2:Milk,9);
-                ui.Box(x+6,y+6,w-12,56,Ink,8);
-                FriendPortrait(p.Hero,x+14,y+62,84,56,true);
-                ui.Words((me==i?"나  /  ":"")+NameOf(i),x+104,y+3,w-123,56,24,me==i?Sun:White);
-                SealCard(i,x,y,w);
-                ReadingMarker(i,x,y,w);
-            }
+            if(FirstPreview && !allFirstStamps) FirstSeals();
+            else AllSeals();
             ReadingBar();
             // At y=740..783 the online row belongs to the friends' ready
             // markers. Never lay a clickable event strip over that row.

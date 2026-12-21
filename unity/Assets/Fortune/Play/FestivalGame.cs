@@ -94,7 +94,7 @@ namespace Sillyeok
             ClearTurns();
             LeaveNightPanel(next);
             receiptOpen=detailsOpen=endingOpen=false;
-            studyOdds=false;
+            studyOdds=allFirstStamps=false;
             film=null;
             review=null;
             filmCell=markedHit=-1;
@@ -427,7 +427,7 @@ namespace Sillyeok
                 float budget=Mathf.Min(.25f,Time.unscaledDeltaTime)*PracticeRate;
                 int speed=sample==null?soloSpeed:0;
                 while(budget>0 && TurnPace.Next(ref budget,ref carry,TurnPace.Rate(game,speed))) {
-                    if(SampleFinished) { carry=0; break; }
+                    if(SampleFinished || (game.Age>=Reading.Settled && FirstPreview)) { carry=0; break; }
                     local.Tick();
                 }
             }

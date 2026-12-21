@@ -103,7 +103,7 @@ namespace Sillyeok
             ui.Box(0,782,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
             if(network) {
                 bool ready=votes.Ready(me);
-                Button("readReady","Space  "+(ready?"취소":"다 봤어")+"  "+votes.Count+"/"+game.Count,
+                Button("readReady",ReadingAction(votes),
                     1247,808,304,66,ready?Milk:Sun,24);
                 Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Indigo,23,!votes.Used);
             } else {
@@ -114,6 +114,7 @@ namespace Sillyeok
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,44,801,232,40,25,Aqua,Left);
             ui.Words(Trip.IsStreetTrial?Trip.SingleStreet?PracticeName(Trip):"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",44,839,232,38,23,Sun,Left);
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
+            else if(network) ReadingClock(sec,951);
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
             ReadingButtons();
             if(nightMore || comparing) TurnNotice(744);

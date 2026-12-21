@@ -1704,11 +1704,17 @@ namespace Sillyeok
                 }
                 yield return SetRoomPace();
                 Select("ready");
-                bool requested=false,readTogether=false;
+                bool requested=false,readTogether=false,waitingShown=false;
                 while(!InFight) {
                     yield return end;
                     CaptureForecast();
-                    CheckThat(!CanSkip && !options.Exists(c=>c.Id=="skip"),"no solo fast forward in room");
+                    CheckThat(!CanSkip && !FirstPreview && !options.Exists(c=>c.Id=="skip"),"no solo fast forward in room");
+                    if(CanRead && readTogether && !waitingShown && Readers.Ready(me) && Readers.Count==people-1) {
+                        CheckThat(ReadingGuide(Readers)==NameOf(0)+" 확인 중" && ReadingAction(Readers).Contains("준비 취소"),
+                            "last reader and undo shown to the other seats");
+                        waitingShown=true;
+                        if(kind=="guest") Shot("waiting");
+                    }
                     if(CanRead && kind=="host" && !requested) {
                         Select("readMore");
                         requested=true;
@@ -1722,7 +1728,8 @@ namespace Sillyeok
                                 int readyLabels=0;
                                 foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>())
                                     if(label.isActiveAndEnabled && label.text=="다 봤어!") readyLabels++;
-                                CheckThat(readyLabels==people-1 && !studyOdds,"room ready row "+readyLabels);
+                                CheckThat(readyLabels==people-1 && !studyOdds && ReadingGuide(Readers).Contains("바로 출발") &&
+                                    ReadingAction(Readers).Contains("다 봤어"),"room ready row "+readyLabels);
                                 foreach(var option in options)
                                     CheckThat(!option.Bounds.Overlaps(new Rect(40,740,1520,43)),"ready row covered by "+option.Id);
                             }

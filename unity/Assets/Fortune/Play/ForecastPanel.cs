@@ -50,7 +50,7 @@ namespace Sillyeok
             if(!CanInspect) return;
             // Reading the detailed sheet should never cost a solo player
             // the rest of the draw. Online clocks still belong to the host.
-            if(!detailsOpen && CanRead && !network && !studyOdds) ReadLonger();
+            if(!detailsOpen && CanRead && !network && !studyOdds && !FirstPreview) ReadLonger();
             detailsOpen=!detailsOpen;
             focus=0;
             ClearChoices(options);

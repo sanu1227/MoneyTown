@@ -19,6 +19,84 @@ namespace Sillyeok
         }
         UnityEngine.UI.Text lessonText,replayCaption;
 
+        UnityEngine.UI.Text firstStampText;
+        int firstStampMask;
+
+        IEnumerator CheckSealSeats()
+        {
+            var end=new WaitForEndOfFrame();
+            for(int seal=0;seal<Roster.Seals.Length;seal++) {
+                selected=seal%4;
+                uint seed=1;
+                while(seed<128 && new PracticeRound(seed,selected,turns:true,level:shiftLevel)
+                    .State.Players[selected].LastSeal!=seal) seed++;
+                CheckThat(seed<128,"find first seal "+seal);
+                Practice(seed);
+                while(game.Age<Reading.Settled) local.Tick();
+                yield return end;
+                CheckThat(FirstPreview && !allFirstStamps && me==selected &&
+                    PreviewSeat(0)==me && firstStampMask==15 && firstStampText &&
+                    firstStampText.text==Roster.Effects[seal] &&
+                    firstStampText.cachedTextGenerator.fontSizeUsedForBestFit>=22,"seal on chosen employee "+seal);
+                int last=-1;
+                for(int slot=1;slot<4;slot++) {
+                    int seat=PreviewSeat(slot);
+                    CheckThat(seat>last && seat<4 && seat!=me,"stable seat order");
+                    last=seat;
+                }
+                if(seal==5) Shot("lesson-long");
+                Select("readMore"); yield return end;
+                CheckThat(allFirstStamps && !studyOdds,"show crew effects");
+            }
+            ToggleCoach();
+            Practice(188);
+            PracticeRate=48;
+            for(int n=0;n<60 && game.Phase==Phase.Draw;n++) yield return end;
+            PracticeRate=0;
+            CheckThat(!FirstPreview && !allFirstStamps && game.Phase==Phase.Fight,"timed start with coach off");
+            ToggleCoach();
+        }
+
+        IEnumerator CheckFirstPreview()
+        {
+            var end=new WaitForEndOfFrame();
+            int limit=100;
+            PracticeRate=96;
+            while(game.Age<Reading.Settled && --limit>0) yield return end;
+            for(int i=0;i<6;i++) yield return end;
+            PracticeRate=0;
+            CheckThat(FirstPreview && !studyOdds && game.Age==Reading.Settled && !game.Picking &&
+                firstStampMask==(1<<game.Count)-1 && firstStampText &&
+                firstStampText.text==Roster.Effects[game.Players[me].LastSeal] &&
+                firstStampText.cachedTextGenerator.fontSizeUsedForBestFit>=22,"hold the first seal");
+            CheckThat(options[0].Id=="skip" && options[0].Active &&
+                options[0].Bounds.Contains(new Vector2(1401,847)),"first start focus and click target");
+            int now=game.Now;
+            Shot("lesson-first");
+            Select("oddsMore"); yield return end;
+            CheckThat(detailsOpen && !studyOdds && game.Now==now,"detail preserves first view");
+            Select("oddsMore"); yield return end;
+            Select("readMore"); yield return end;
+            CheckThat(FirstPreview && allFirstStamps && !studyOdds && game.Now==now,"only expand the stamps");
+            Shot("lesson-all");
+            Select("readMore"); yield return end;
+            Select("turnGuide"); yield return end;
+            CheckThat(turnGuide && !studyOdds && !allFirstStamps && game.Now==now,"first odds sheet");
+            ToggleTurnGuide(); yield return end;
+            CheckThat(FirstPreview && !turnGuide && !studyOdds && game.Now==now,"back to first seal");
+            ToggleCoach();
+            CheckThat(!FirstPreview,"off restores the usual draw");
+            ReadLonger();
+            ToggleCoach(); yield return end;
+            CheckThat(studyOdds && !FirstPreview && game.Now==now,"manual pause survives coach toggle");
+            Select("readMore"); yield return end;
+            CheckThat(FirstPreview && !studyOdds && game.Now==now,"on permits reading at the same point");
+            Confirm(options[0].Id);
+            CheckThat(game.Phase==Phase.Fight && game.Hits.Count==0 && !FirstPreview && !studyOdds,
+                "one confirmation exits before the first action");
+            Debug.Log("FESTIVAL_FIRST_SEAL_OK seats="+game.Count+" tick="+now);
+        }
+
         IEnumerator CheckTurnLesson()
         {
             var end=new WaitForEndOfFrame();
@@ -29,10 +107,12 @@ namespace Sillyeok
             int signals=0;
             if(coaching) ToggleCoach();
             ToggleCoach();
+            yield return CheckSealSeats();
+            selected=2;
             Practice(188);
             displayAt=Clock+90;
             yield return end;
-            Select("skip");
+            yield return CheckFirstPreview();
             for(int pass=0;pass<=TurnTipCount;pass++) {
                 int limit=5000;
                 while(game.Phase!=Phase.Result && !game.Picking && --limit>0) local.Tick();
