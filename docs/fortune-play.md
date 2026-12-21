@@ -721,6 +721,9 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode All -Players 2 -FullMatch -Width 800 -Height 450
 .\scripts\Test-Festival.ps1 -Mode Network -Players 3 -FullMatch -Width 1024 -Height 768
 .\scripts\Test-Festival.ps1 -Mode Network -Players 4 -FullMatch -Width 1280 -Height 720
+.\scripts\Test-Festival.ps1 -Mode TurnClip -Width 960 -Height 540
+.\scripts\Test-Festival.ps1 -Mode ImpactClip -Width 960 -Height 540
+.\scripts\Test-Festival.ps1 -Mode RivalClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode NightClip -Width 1600 -Height 900
 .\scripts\Test-Festival.ps1 -Mode Clip -Width 1280 -Height 720
 .\scripts\Test-Festival.ps1 -Mode Court -Width 1280 -Height 720
@@ -891,15 +894,20 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 - 오래 볼 결과는 실행할 때 `-KeepCaptures`를 붙이거나 검사 폴더에 `.keep` 파일을 둔다. 이 결과는 자동 정리와 예산에서 제외한다. 이전 검증 폴더에는 자동 관리 표시를 소급해서 붙이지 않는다.
 - 보관 동작만 확인할 때는 `.\scripts\Test-FestivalStorage.ps1`을 실행한다. 작은 임시 폴더를 사용하므로 게임을 시작하지 않는다.
 
-검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 다음 다섯 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
+검사용 플레이어는 별도 설정을 쓰며 숨겨진 창에서 실행한다. 아래 모드는 게임 카메라로 그린 60fps 이미지와 음원을 재생 시점에 맞춘 24kHz 스테레오 WAV를 `dist/FestivalQA/Checks/<검사 폴더>`에 기록한다. 일반판에는 이 검사 코드가 들어가지 않는다.
 
 | 모드 | 길이 | 녹화 범위 |
 | --- | --- | --- |
-| NightClip | 36초 | 턴제 시연 6편에서 추첨과 체력 압류·평생 이용권·몸값 교환, 해저 터널·시계탑·순환열차를 녹화한 2,160장 |
+| TurnClip | 43초 | 연습 매표소 한 경기 전체. 시드 32로 시작해 보통 속도에서 네 턴을 진행하며 아군 공격, 적 회복, 검은 표를 확인한다. |
+| ImpactClip | 28초 | 장비로 때리는 여섯 장면과 두 가지 연쇄 처치, 보스 셋의 착지. 소리 시작 시점 11개를 확인한다. |
+| RivalClip | 18초 | 적 몸체 재질 여덟 가지와 야간 할증의 타격음·움직임을 확인한다. |
+| NightClip | 43초 | 턴제 시연 6편의 추첨과 체력 압류·평생 이용권·몸값 교환, 해저 터널·시계탑·순환열차와 시연 목록을 2,580장에 담는다. |
 | Clip | 28초 | 타이틀부터 한 판의 하이라이트와 결산까지 |
 | Story | 42초 | 첫 화면과 출전 만화, 선수 선택, 확률표, 세 무대와 결산, 뒷이야기와 기념사진 미리 보기. 우승 결말 포함 |
 | Court | 12초 | 결승에서 연속 이동 |
 | Combat | 25초 | 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기를 포함한 여섯 장면 |
+
+0.61.0 영상 `Sillyeok-PC-0.61.0-Gameplay.mp4`는 TurnClip과 ImpactClip을 순서대로 이은 71초 영상이다. **0초부터 매표소 한 경기**, 43초부터 장비 효과, 55초부터 무리 처치, 59초부터 보스 마무리가 나온다. [한국어 자막 30개](preview/Sillyeok-PC-0.61.0-Gameplay.ko.srt)는 기본으로 꺼져 있다. 자막을 선택하면 네 명이 고른 동작과 실제 결과를 따라갈 수 있다. 장비와 처치 장면은 서로 다른 원정의 발동 순간을 모았다.
 
 0.18.0 영상 `Sillyeok-PC-0.18.0-Turns.mp4`는 서로 다른 여섯 시연을 이어 보여 준다. 12초부터 평생 이용권, 21초부터 몸값 교환, 26초부터 장치 셋이 나온다. [한국어 자막 13개](preview/Sillyeok-PC-0.18.0-Turns.ko.srt)는 켜고 끌 수 있다. 영상은 게임 ZIP과 별개다.
 
