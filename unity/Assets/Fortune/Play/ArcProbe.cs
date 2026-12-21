@@ -15,9 +15,36 @@ namespace Sillyeok
             return Vector2.Distance(head,centre)-other.Size*.205f-flyer.Size*(rival?.30f:.245f);
         }
 
+        void CheckLandingInk()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var vertex=new UIVertex();
+            var art=new DuoArt(mesh,new Rect(-380,-380,760,760),255,760,760);
+            int peak=0,frames=0;
+            int styles=3+(int)MaterialHit.Count;
+            for(int style=0;style<styles;style++)
+                for(int t=0;t<24;t++) {
+                    mesh.Clear();
+                    art.LandingArt(style,t/24f);
+                    CheckThat(mesh.currentVertCount>0 && mesh.currentIndexCount%3==0,"filled impact "+style);
+                    for(int i=0;i<mesh.currentVertCount;i++) {
+                        mesh.PopulateUIVertex(ref vertex,i);
+                        Vector3 p=vertex.position;
+                        if(!(Mathf.Abs(p.x)<380 && Mathf.Abs(p.y)<380))
+                            CheckThat(false,"landing mark exceeds bounds "+style+" "+t+" "+p);
+                    }
+                    peak=Mathf.Max(peak,mesh.currentVertCount);
+                    frames++;
+                }
+            CheckThat(peak<4800,"bounded stamp geometry");
+            Debug.Log("FESTIVAL_LANDING_MESH styles="+styles+" frames="+frames+" peak="+peak);
+        }
+
         IEnumerator CheckLandingSpace()
         {
             var end=new WaitForEndOfFrame();
+            CheckLandingInk();
+            int checkedLandings=0,recapLandings=0,reduced=0;
             PracticeRate=0; local=null; network=false; showHands=true;
             int contacts=0,frames=0,friends=0,rivals=0,recaps=0,deep=0,overlap=0,pics=0;
             float worst=0;
@@ -41,6 +68,21 @@ namespace Sillyeok
                     int to=beat.Hit.To;
                     if(!beat.Recap && beat.Age==0) contacts++;
                     if(beat.Recap) recaps++;
+                    if(to<0 && beat.FloorAge>=1.82f && beat.FloorAge<3.5f) {
+                        int style=LandingStyle(beat);
+                        int bit=1<<style;
+                        if(style>=0 && ((beat.Recap?recapLandings:checkedLandings)&bit)==0) {
+                            if(beat.Recap) recapLandings|=bit;
+                            else checkedLandings|=bit;
+                            for(feedback=2;feedback>=0;feedback--) {
+                                yield return end;
+                                CheckThat(shownLanding==(feedback==2?style:-1),"landing intensity "+feedback+" "+style);
+                                if(feedback==2) Shot("arc-art-"+(beat.Recap?"replay-":"live-")+style);
+                                else reduced++;
+                            }
+                            feedback=2;
+                        }
+                    }
                     for(int fx=2;fx>=0;fx--) {
                         feedback=fx;
                         PoseExchange(beat,game.Now,0,out _,out _,out _);
@@ -87,6 +129,9 @@ namespace Sillyeok
                 }
                 CheckThat(guard>0,"end launch "+run);
             }
+            Debug.Log("FESTIVAL_LANDING_INK quick="+(checkedLandings&7)+" materials="+NightCatalog.Bits(checkedLandings>>3)+
+                " replay="+NightCatalog.Bits(recapLandings)+" reduced="+reduced);
+            CheckThat((checkedLandings&recapLandings&7)==7 && reduced>=12,"three finish effects live and replay");
             Debug.Log("FESTIVAL_ARC_CHECK games=192 contacts="+contacts+" frames="+frames+" replay="+recaps+
                 " friends="+friends+" rivals="+rivals+" overlaps="+overlap+" deep="+deep+" worst="+worst+
                 " before="+hidden+" steps="+stepped+" longest="+longest+" fastest="+fastest);

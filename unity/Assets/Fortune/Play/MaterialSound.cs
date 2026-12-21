@@ -7,7 +7,9 @@ namespace Sillyeok
     {
         // The initial knock is separate from the low thump of a heavy hit.
         // Mix procedural textures into the same 24 kHz bank as the crew.
-        static AudioClip MaterialCue(MaterialHit kind)
+        static AudioClip MaterialCue(MaterialHit kind) => Clip("원정 타격 "+kind,MaterialSamples(kind));
+
+        static float[] MaterialSamples(MaterialHit kind)
         {
             var s=new float[Hz*9/20];
             uint seed=729113u+17u*(uint)kind;
@@ -80,7 +82,7 @@ namespace Sillyeok
             }
             for(int i=0;i<s.Length;i++)
                 s[i]=(float)(.92*Math.Tanh(1.42*s[i])*Math.Min(1,(s.Length-1-i)/128.0));
-            return Clip("원정 타격 "+kind,s);
+            return s;
         }
 
         // Pick a compatible rush from the existing gestures. On a replay

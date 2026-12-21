@@ -14,7 +14,7 @@ namespace Sillyeok
         const int Rush=8,Smack=15,FinishSound=22;
         const int CoinCall=23,DrumCall=24,TigerCall=25,DuetCall=26,BingoCall=DuetCall+Duo.Count;
         const int Mistake=BingoCall+1,WrongMedicine=BingoCall+2,FloorSound=BingoCall+3;
-        const int CapsuleCue=FloorSound+1,BrakeCue=CapsuleCue+1,FirstChime=BrakeCue+1,Voices=9;
+        const int CapsuleCue=FloorSound+1+3+(int)MaterialHit.Count,BrakeCue=CapsuleCue+1,FirstChime=BrakeCue+1,Voices=9;
         readonly AudioSource[] cues=new AudioSource[Voices];
         readonly float[] cueGain=new float[Voices];
         static readonly int PunchCue=FirstChime+Roster.Cheers.Length, DealCue=PunchCue+1,
@@ -126,7 +126,7 @@ namespace Sillyeok
             if(k>=FirstChime) return ChimeSound(k-FirstChime+1);
             if(k==CapsuleCue) return CapsuleCall();
             if(k==BrakeCue) return RecordCall();
-            if(k==FloorSound) return LandingSound();
+            if(k>=FloorSound && k<CapsuleCue) return LandingSound(k-FloorSound-1);
             if(k==Mistake || k==WrongMedicine) return BlunderSound(k);
             if(k==BingoCall) {
                 var bells=new float[Hz*3/4];

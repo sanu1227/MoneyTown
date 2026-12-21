@@ -432,6 +432,15 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void LandingPrint(int style,float time)
+        {
+            if(mode==42 && contactStyle==style && amount==time) return;
+            mode=42;
+            contactStyle=style;
+            amount=time;
+            SetVerticesDirty();
+        }
+
         internal void MistakeMark(Slip slip,bool left,float time)
         {
             if(mode==41 && contactStyle==(int)slip && tip.x==(left?-1:1) && amount==time) return;
@@ -453,6 +462,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==42) {
+                new DuoArt(mesh,r,((Color32)color).a,760,760).LandingArt(contactStyle,amount);
+                return;
+            }
             if(mode==41) {
                 new DuoArt(mesh,r,((Color32)color).a,112,112).MistakeMark((Slip)contactStyle,amount,tip.x<0);
                 return;

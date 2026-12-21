@@ -1042,6 +1042,11 @@ try {
         $arcs=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ARC_CHECK games=192 .* overlaps=0 deep=0 .* steps=[1-9]'
         if(!$arcs) {throw 'Missing flight and spectator clearance checks'}
         Write-Output $arcs.Line
+        $mesh=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LANDING_MESH styles=11 frames=264 peak='
+        $ink=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LANDING_INK quick=7 materials=[1-8] replay=[1-9]\d* reduced=[1-9]'
+        if(!$mesh -or !$ink) {throw 'Missing landing mesh, replay or reduced effects'}
+        Write-Output $mesh.Line
+        Write-Output $ink.Line
         Write-Output $marker.Line
         return
     }
@@ -1249,6 +1254,9 @@ try {
     if ($Mode -eq 'Sound') {
         $run=Start-FestivalProbe 'sound' @()
         Confirm-FestivalProbe $run 'sound' 480
+        $falls=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_FLOOR_AUDIO_OK shoes=1 quick=3 materials=8$'
+        if(!$falls) { throw 'Missing landing sound tests' }
+        Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}
         Write-Output $hits.Line

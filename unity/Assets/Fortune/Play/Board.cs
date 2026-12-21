@@ -363,6 +363,14 @@ namespace Sillyeok
                 .Contact(style,direction,t,front);
         }
 
+        internal void LandingPrint(int style,Vector2 p,float scale,float t,float alpha)
+        {
+            if(alpha<=0 || scale<=0 || t>=1) return;
+            float half=380*scale;
+            Take(active.Plates,ref active.ShapeCount,p.x-half,p.y-half,2*half,2*half,White,alpha,0)
+                .LandingPrint(style,t);
+        }
+
         internal void MistakeMark(Slip slip,Vector2 center,bool left,float size,float age,float alpha)
         {
             float r=size*.5f;

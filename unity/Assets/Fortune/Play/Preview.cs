@@ -153,6 +153,12 @@ namespace Sillyeok
                 CheckThat(Power(hit,0,10)>.04 && Power(hit,0,25)>Power(hit,260,340)*5,
                     "material transient "+k+" power="+Power(hit,0,10));
             }
+            for(int k=FloorSound;k<CapsuleCue;k++) {
+                var floor=sounds[k];
+                CheckThat(Power(floor,0,45)>.02 && Power(floor,98,150)>.002 &&
+                    Power(floor,0,45)>Power(floor,345,476)*6,"landing thump and bounce "+k);
+            }
+            Debug.Log("FESTIVAL_FLOOR_AUDIO_OK shoes=1 quick=3 materials="+(CapsuleCue-FloorSound-4));
             foreach(int k in new[]{2,FinishSound}) {
                 var low=sounds[k];
                 CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&
@@ -247,12 +253,15 @@ namespace Sillyeok
             int paired=0;
             for(int i=0;i<Duo.Count;i++) paired+=played[DuetCall+i];
             CheckThat(paired>0,"live duet call coverage");
+            int falls=0;
+            for(int k=FloorSound;k<CapsuleCue;k++) falls+=played[k];
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
                 " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
-                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+played[FloorSound]+
+                " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+falls+
                 " laughter="+played[FirstChime]+" praise="+played[FirstChime+2]+" duos="+paired+" bank="+Duo.Count);
             CheckThat(played[FirstChime]>=6 && played[FirstChime+2]>=6,"chime coverage");
-            CheckThat(played[FloorSound]>=8 && played[FloorSound]<=12,"finishing falls in mix");
+            CheckThat(falls>=8 && falls<=12 && played[FloorSound]>0 && played[FloorSound+1]>0 &&
+                played[FloorSound+2]>0 && played[FloorSound+3]>0,"finishing falls in mix");
             CheckThat(instruments==15 && played[Mistake]>0 && played[WrongMedicine]>0,"instrument and cue coverage");
             CheckThat(clipped==0 && peak<.89f && stereo>=Hz,"headroom and directional contact");
         }

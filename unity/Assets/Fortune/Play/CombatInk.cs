@@ -300,7 +300,10 @@ namespace Sillyeok
         {
             var h=beat.Hit;
             bool boss=h.To<0;
-            float age=beat.Age,fade=1-Smooth((age-8)/6);
+            float age=beat.Age;
+            // The last signed value is still the focus when the landing
+            // mark opens. Let it clear with the debris before rewinding.
+            float fade=beat.Thrown && !Street?1-Smooth((age-10.8f)/3.2f):1-Smooth((age-8)/6);
             float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
             bool shout=beat.Heavy && h.Order==0;
             // A finishing launch already provides the vertical motion. Use
@@ -363,6 +366,13 @@ namespace Sillyeok
                 if(h.Delta>0 && h.Partner>=0)
                     ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);
                 float half=compact?57:77;
+                if(boss && beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
+                    // A dark strip keeps yellow damage distinct from flying
+                    // tokens. Fit it inside the space reserved for the number.
+                    float width=Mathf.Min(compact?110:132,size*(.57f*text.Length+.64f));
+                    float opacity=fade*Smooth((beat.FloorAge+1.5f)/1.5f)*.92f;
+                    ui.Box(x-width*.5f,y-.545f*size,width,1.09f*size,Ink,9,opacity,angle);
+                }
                 ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?0xff99bd:0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
             }

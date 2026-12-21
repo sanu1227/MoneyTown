@@ -96,11 +96,40 @@ namespace Sillyeok
             }
         }
 
+        // Use the fallen unit's material, independent of the attacker's
+        // weapon or what the next street is about to spawn.
+        int LandingStyle(HitBeat beat)
+        {
+            if(beat.Hit.To>=0) return -1;
+            if(!OnNight) return game.Stage;
+            int art=Street?Trip.UnitArt(contactUnit):Trip.Enemy;
+            var material=RivalImpact.Agent(art);
+            return material==MaterialHit.None?-1:3+(int)material;
+        }
+
+#if FESTIVAL_PROBE
+        int shownLanding=-1;
+#endif
+
         void LandingDust(HitBeat beat)
         {
+#if FESTIVAL_PROBE
+            shownLanding=-1;
+#endif
             float t=beat.FloorAge/5.6f;
             if(!beat.Thrown || t<0 || t>=1 || feedback==0 || ShowingHistory) return;
             float size=Body(beat.Hit.To).Size;
+            if(feedback==2 && beat.Hit.To<0) {
+                int style=LandingStyle(beat);
+                if(style>=0) {
+                    float scale=Street?Mathf.Clamp(size/242,.53f,.78f):1;
+                    ui.LandingPrint(style,floorContact,scale,t,1-Smooth((t-.47f)/.53f));
+#if FESTIVAL_PROBE
+                    shownLanding=style;
+#endif
+                    return;
+                }
+            }
             float fade=1-Smooth(t);
             float r=(size*.47f+(1-(1-t)*(1-t))*130)*(feedback==2?1:.79f);
             float x=floorContact.x,y=floorContact.y;
@@ -116,7 +145,7 @@ namespace Sillyeok
 
         void LandingBurst(HitBeat beat)
         {
-            if(!beat.Thrown || beat.FloorAge<0 || feedback!=2 || ShowingHistory) return;
+            if(!beat.Thrown || beat.Hit.To<0 || beat.FloorAge<0 || feedback!=2 || ShowingHistory) return;
             float t=beat.FloorAge/5.6f;
             if(t>=1) return;
             float fade=1-Smooth((t-.38f)/.62f);
@@ -127,20 +156,7 @@ namespace Sillyeok
                 float x=side*(size*(.22f+.04f*i)+(136+(i*47%87))*flight);
                 float y=-9-(73+(i*69%101))*Hop(flight)+53*flight*flight;
                 var p=floorContact+new Vector2(x,y);
-                if(beat.Hit.To>=0) {
-                    ui.Star(p,34+(i%3)*4,side*(36*i+180*t),fade);
-                } else if(game.Stage==0) {
-                    TossToken(p,t*13+i,fade);
-                } else if(game.Stage==1) {
-                    var b=p+new Vector2(-side*18,28*Mathf.Sin(i+6*t));
-                    var a=p+new Vector2(-side*52,37);
-                    ui.Stroke(a,b,p,20,Ink,fade);
-                    ui.Stroke(a,b,p,13,i%4<2?Chili:0x3383ff,fade);
-                    ui.Stroke(a,b,p,3,Milk,fade);
-                } else {
-                    float r=12+(i*7%10);
-                    ui.Art("Broadcast",1,p.x-r,p.y-r,2*r,2*r,false,fade,i*80+t*220*side);
-                }
+                ui.Star(p,34+(i%3)*4,side*(36*i+180*t),fade);
             }
         }
     }

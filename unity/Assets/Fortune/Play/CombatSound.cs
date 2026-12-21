@@ -171,8 +171,11 @@ namespace Sillyeok
             int stamp=h.At*2+(beat.Recap?1:0);
             if(beat.Thrown && beat.FloorAge>=0 && lastFall!=stamp) {
                 lastFall=stamp;
-                if(beat.FloorAge<2 && (film==null || pausedAt<0))
-                    Tone(FloorSound,.67f,(beat.Recap?.91f:1)*(h.To<0?1.1f-game.Stage*.1f:1.28f),StagePan(h.To));
+                if(beat.FloorAge<2 && (film==null || pausedAt<0)) {
+                    int style=LandingStyle(beat);
+                    float pitchAtFloor=h.To>=0?1.22f:OnNight?1:1.06f-game.Stage*.05f;
+                    Tone(FloorSound+style+1,.71f,(beat.Recap?.91f:1)*pitchAtFloor,StagePan(h.To));
+                }
             }
             if(lastShot==stamp) return;
             lastShot=stamp;
@@ -249,15 +252,57 @@ namespace Sillyeok
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
         }
 
-        static AudioClip LandingSound()
+        static AudioClip LandingSound(int style)
         {
-            var samples=new float[Hz/2];
-            // A short thump, the soles skidding, and a smaller bounce.
-            Note(samples,0,76,.42f,.54f,1);
-            Note(samples,.014f,218,.19f,.26f,3);
-            Note(samples,.048f,432,.17f,.12f,3);
-            Note(samples,.103f,102,.28f,.21f,1);
-            return Clip("착지",samples);
+            // One voice per fall, with the rebound after 5.6 * .36 ticks.
+            // Leave the very first transient to the collision with the floor.
+            float bounce=HitBeat.ToFloor*HitBeat.Restitution/Frame.Rate;
+            var samples=new float[Hz*3/5];
+            Note(samples,0,style<0?76:65,.42f,.59f,1);
+            Note(samples,.006f,169,.14f,.26f,3);
+            Note(samples,bounce,105,.28f,.23f,1);
+            string label="운동화";
+            switch(style) {
+                case -1:
+                    Note(samples,.014f,218,.19f,.23f,3);
+                    Note(samples,.048f,432,.17f,.12f,3);
+                    break;
+                case 0:
+                    // Glazed shell, then the rim and three falling coins.
+                    label="잔돈";
+                    Note(samples,.018f,548,.12f,.27f,3);
+                    Note(samples,.026f,1914,.18f,.18f,2);
+                    Note(samples,.054f,1273,.24f,.35f,2);
+                    Note(samples,bounce,1834,.23f,.30f,2);
+                    Note(samples,.164f,1558,.21f,.22f,2);
+                    Note(samples,.217f,2061,.16f,.15f,2);
+                    break;
+                case 1:
+                    label="바늘 튕김";
+                    Note(samples,.025f,263,.16f,.23f,3);
+                    VinylBrake(samples,.012f,.134f,.41f);
+                    VinylBrake(samples,.114f,.205f,.31f);
+                    Note(samples,.167f,132,.29f,.24f,1);
+                    break;
+                case 2:
+                    label="풀린 실밥";
+                    for(int i=0;i<6;i++) {
+                        float at=.013f+i*(.024f-.0014f*i);
+                        Note(samples,at,460+91*i,.032f,.28f-i*.016f,3);
+                    }
+                    Pop(samples,bounce,146,.48f);
+                    Note(samples,.129f,117,.33f,.23f,3);
+                    Pop(samples,.194f,246,.34f);
+                    break;
+                default:
+                    var kind=(MaterialHit)(style-3);
+                    label=kind.ToString();
+                    float[] texture=MaterialSamples(kind);
+                    int start=Hz*23/1000;
+                    for(int i=0;i<texture.Length;i++) samples[start+i]+=.52f*texture[i];
+                    break;
+            }
+            return Clip("착지 "+label,samples);
         }
 
         static AudioClip BlunderSound(int k)
