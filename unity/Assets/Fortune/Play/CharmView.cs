@@ -12,7 +12,9 @@ namespace Sillyeok
 #endif
         // The old rival is enamelled into the pendant. Small sizes keep
         // only the face, metal edge and hanging loop.
-        void CharmPin(int zone,float x,float y,float size,float tilt=0,float alpha=1)
+        void CharmPin(int zone,float x,float y,float size,float tilt=0,float alpha=1) =>
+            CharmPin(ui,zone,x,y,size,tilt,alpha);
+        static void CharmPin(Board ui,int zone,float x,float y,float size,float tilt,float alpha=1)
         {
             int art=Ch.Art(zone);
             float rot=-tilt*Mathf.Deg2Rad;

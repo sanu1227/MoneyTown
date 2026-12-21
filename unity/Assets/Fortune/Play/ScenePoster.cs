@@ -64,7 +64,7 @@ namespace Sillyeok
                 case Reel.Masks: ui.Rival(icon,x,y+98,206,196,false,1,beat*3,White,4); break;
                 case Reel.Visitors: ui.Visitor(n/4,x-100,y-100,200,beat*4); break;
                 case Reel.Recipes: ui.Item(icon,x,y,210,1,-9+beat*4); break;
-                case Reel.Drinks: ui.SodaCup(icon,x,y,199,0,beat*4); break;
+                case Reel.Cups: case Reel.Drinks: ui.SodaCup(icon,x,y,199,0,beat*4); break;
                 case Reel.Rescues: ui.RescueRing(icon,x,y,193,0,beat*4); break;
                 case Reel.Transfers: ui.Tram(icon,x,y,217,beat*4); break;
                 case Reel.Habits: ui.HabitPin(n/4,x,y,203,beat*4); break;

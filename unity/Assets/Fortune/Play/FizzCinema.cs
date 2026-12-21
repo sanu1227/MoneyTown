@@ -9,14 +9,17 @@ namespace Sillyeok
     {
         void CinemaDrinks()
         {
-            for(int i=0;i<3;i++) {
+            if(cupList) {
+                for(int i=0;i<8;i++) Button("turnFilmArea"+i,"맛  "+(i*2+1)+"·"+(i*2+2),
+                    55+144*i,151,134,62,i==district?Sun:Milk,22);
+            } else for(int i=0;i<3;i++) {
                 string title=i==0?"오늘의 맛   1~8":i==1?"오늘의 맛   9~16":"컵과 대형 사고";
                 Button("turnFilmArea"+i,title,55+388*i,151,373,62,i==district?Sun:Milk,24);
             }
             ui.Words("리필 1회 기준   /   F8  내 컵",1210,152,330,60,22,Aqua,Right);
             for(int i=0;i<8;i++) {
-                int item=district*8+i,index=TurnSample.DrinkStart+item;
-                int id=TurnSample.OrderId(item),result=TurnSample.FlavorRoll(item);
+                int item=district*8+i,index=CurrentReel.Start+item;
+                int id=cupList?item:TurnSample.OrderId(item),result=cupList?F.Lid:TurnSample.FlavorRoll(item);
                 int hero=TurnSample.Performer(index),hue=SodaHue(result);
                 float x=55+375*(i%4),y=233+296*(i/4);
                 bool hot=Area("turnFilmPick"+index,x,y,357,278);
@@ -32,13 +35,13 @@ namespace Sillyeok
                 ui.Words(Roster.Names[hero],x+211,y+17,123,48,23,Milk,Left);
                 ui.Box(x+146,y+79,184,41,Ink,6);
                 ui.Words(F.Cups[F.Cup(id)],x+151,y+79,174,39,21,hue);
-                string label=item==20?"얼음만 한 컵":item==21?"얼음 방어":SodaName(id,result);
+                string label=cupList?F.Label(id):item==20?"얼음만 한 컵":item==21?"얼음 방어":SodaName(id,result);
                 ui.Words(label,x+15,y+137,328,48,29,Ink);
                 string line=hot?C.Zone[TurnSample.Venue(index)]+"   ·   한 턴 보기   ›":
                     result==F.Regular?F.Effects[F.Flavor(id)]:F.Rule(id,result);
                 ui.Words(line,x+10,y+182,337,37,20,Indigo);
                 ui.Box(x+15,y+222,327,43,Ink,6);
-                string sub=result==F.Regular?C.Family[F.Flavor(id)]:result==F.Lid?"컵 발동":rare?"100만 분의 1":"얼음만 가득";
+                string sub=cupList?F.Lids[F.Cup(id)]:result==F.Regular?C.Family[F.Flavor(id)]:result==F.Lid?"컵 발동":rare?"100만 분의 1":"얼음만 가득";
                 ui.Words(sub,x+27,y+221,173,44,20,hue,Left);
                 ui.Words(F.Rate(result),x+194,y+221,137,44,23,hue,Right);
             }

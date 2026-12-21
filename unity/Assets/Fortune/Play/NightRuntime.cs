@@ -156,6 +156,10 @@ namespace Sillyeok
                 if(Down(KeyCode.PageDown) || Down(KeyCode.PageUp)) {
                     FlipJournal(Down(KeyCode.PageDown)?1:-1); return true;
                 }
+                if(journalTab==7 && journalPage==CrewMemory.Charm &&
+                    (Down(KeyCode.LeftBracket) || Down(KeyCode.RightBracket))) {
+                    StepRing(Down(KeyCode.LeftBracket)?-1:1); return true;
+                }
                 if(journalTab==7 && Down(KeyCode.C)) {
                     DiscoveryAction("nightFindPrint"); return true;
                 }
@@ -267,6 +271,7 @@ namespace Sillyeok
                 streetInfo=0; journalItem=int.Parse(id.Substring(10));
                 if(journalTab==2 && journalItem%4!=AttractionColumn) paradeChoice=boothChoice=signChoice=0;
                 if(journalTab==7 && journalPage==4) ChooseFit();
+                if(journalTab==7 && journalPage==CrewMemory.Charm) inspectRing=-1;
                 return;
             }
             if(id=="nightWear") {

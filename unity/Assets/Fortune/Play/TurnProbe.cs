@@ -65,7 +65,7 @@ namespace Sillyeok
             Select("turnFilmGroup0"); yield return end;
             Select("turnFilmRare"); yield return end;
             CheckThat(reel==Reel.Rare && options[0].Id=="turnFilmPick0","first catalogue section");
-            Debug.Log("FESTIVAL_RACK_OK groups=5 reels=24 shuffle=2 deck="+TurnSample.Total);
+            Debug.Log("FESTIVAL_RACK_OK groups=5 reels=25 shuffle=2 deck="+TurnSample.Total);
         }
 
         static void StepPractice(PracticeRound p)

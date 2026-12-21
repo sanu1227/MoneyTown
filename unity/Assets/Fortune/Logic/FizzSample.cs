@@ -32,7 +32,7 @@ namespace Sillyeok
         };
         static readonly byte[] Drinks={3,6,9,15,19,21,24,31,35,38,42,47,50,55,56,61,44,45,62,27,24,4,24,55};
         public static int DrinkStart => RescueStart+ResponderScenes.Length;
-        public bool Drink => Index>=DrinkStart && Index<CharmStart;
+        public bool Drink => Cup || Index>=DrinkStart && Index<CharmStart;
         public static int OrderId(int item) => Drinks[item];
         public static int FlavorRoll(int item) => item<16?NightFizz.Regular:item<20?NightFizz.Lid:
             item<22?NightFizz.Ice:item==22?NightFizz.Fountain:NightFizz.Rupture;

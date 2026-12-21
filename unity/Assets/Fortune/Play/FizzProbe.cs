@@ -172,6 +172,36 @@ namespace Sillyeok
             }
             for(int i=0;i<calls.Length;i++) CheckThat(calls[i]==(i==0?16:i==1?4:i==2?2:1) &&
                 cueCounts[FirstCupCue+i]==calls[i],"all calls "+i);
+            Select("turnFilmCups"); yield return end;
+            CheckThat(cupList && CurrentReel.Count==64 && ReelPages==8,"cup shelf");
+            for(int item=0;item<64;item++) {
+                int scene=TurnSample.CupStart+item;
+                if(item%8==0) {
+                    Select("turnFilmArea"+item/8); yield return end;
+                    if(item==8 || item==56) Shot("cups-list"+district);
+                }
+                CheckThat(options[CurrentReel.Focus(scene)].Id=="turnFilmPick"+scene,"cup focus "+item);
+                Select("turnFilmPick"+scene); yield return end;
+                CheckThat(sample.Cup && sample.Drink && !sample.Dodge && Trip.Valid(game) &&
+                    F.Id(Trip.Kits[sample.Employee])==item && !Trip.Scored,"cup employee "+item);
+                Select("turnHop");
+                int guard=900;
+                while(!SampleFinished && --guard>0) local.Tick();
+                yield return end;
+                var a=Trip.DrinkAt(0);
+                CheckThat(guard>0 && a.Seen && a.Id==item && a.Result==F.Lid && a.Owner==sample.Employee &&
+                    Notes.Shifts==visits,"specific recipe "+item);
+                if(item==12 || item==14) Shot("cups-act"+item);
+                if(item==63) {
+                    Select("turnFilmNext"); yield return end;
+                    CheckThat(sample.Index==TurnSample.CupStart,"cup wrap");
+                    scene=sample.Index;
+                }
+                Select("turnFilmList"); yield return end;
+                CheckThat(page==Page.Cinema && cupList && options[CurrentReel.Focus(scene)].Id=="turnFilmPick"+scene,
+                    "return to recipe "+item);
+            }
+            Debug.Log("FESTIVAL_CUPS_OK exact=64 pages=8 loop=1");
             yield return LeaveScreening(whole);
             feedback=saved; silent=muted; effectsLevel=volume; cueCounts=oldCounts;
             CheckThat(Notes.Shifts==visits && previews==24 && hits==24 && receipts==24,"refills excluded from shifts");

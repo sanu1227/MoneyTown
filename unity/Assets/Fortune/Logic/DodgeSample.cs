@@ -82,7 +82,7 @@ namespace Sillyeok
         const string Pitchers="001111313003221031011030310301023220033012032021020021001113232212303113";
         static readonly sbyte[] Throws={-7,5,-5,-7,-6,6,-6,-6,-4,4,-4,-5,-3,3,-3,-3,-4,12,-2,-12,-4,8,-4,-8,-2,8,2,-8,-4,6,-3,-6,-2,6,-2,-4,-3,7,-3,-7,-1,1,-1,-1,-8,8,-8,-8,-4,6,-6,-6,-4,6,-6,6,-5,7,-3,-7,-4,7,-7,-7,-8,4,-10,-4,-13,8,99,-99};
         public static int DodgeStart => CharmStart+CharmScenes.Length;
-        public bool Dodge => Index>=DodgeStart;
+        public bool Dodge => Index>=DodgeStart && Index<CupStart;
         public static int Thrower(int item) => Pitchers[item]-'0';
         public static int CourtId(int item) => item<64?item:WildBalls[item-64];
         public static int CourtFace(int item) => item<64?NightDodge.Return:item<68?NightDodge.Bank:item-66;

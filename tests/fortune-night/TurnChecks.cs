@@ -163,9 +163,9 @@ internal static partial class NightChecks
     static void ShuffleScenes()
     {
         CheckSearch();
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,218,262,219}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,198,218,326,219}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==24 && entries.Length==24,"all shelves");
+        Check(entries.Distinct().Count()==25 && entries.Length==25,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -213,7 +213,7 @@ internal static partial class NightChecks
             TurnSample.TandemStart==TurnSample.TransferStart+NightTransfer.Count &&
             TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
             TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.CharmStart==TurnSample.DrinkStart+24 &&
-            TurnSample.DodgeStart==TurnSample.CharmStart+32 && TurnSample.Total==TurnSample.DodgeStart+72,"all boarding scenes");
+            TurnSample.DodgeStart==TurnSample.CharmStart+32 && TurnSample.CupStart==TurnSample.DodgeStart+72 && TurnSample.Total==TurnSample.CupStart+64,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -283,7 +283,13 @@ internal static partial class NightChecks
                         (item<30 || a.Raw==-99 && a.Left==0 && a.To==(item==30?-1:a.Owner) &&
                             a.Delta==(item==30?-32:-34)),"charm sample "+item);
                 }
-                if(sample.Drink) {
+                if(sample.Cup) {
+                    int cupId=i-TurnSample.CupStart;
+                    var a=s.Night.DrinkAt(0);
+                    Check(sample.Drink && !sample.Dodge && a.Seen && a.At>opened && a.Owner==sample.Employee &&
+                        s.Night.FizzLog.Length==1 && a.Key==0 && a.Waste>0 && a.Id==cupId && a.Result==NightFizz.Lid,
+                        "same recipe as the printed journal "+cupId);
+                } else if(sample.Drink) {
                     int item=i-TurnSample.DrinkStart;
                     var a=s.Night.DrinkAt(0);
                     Check(a.Seen && a.At>opened && a.Owner==sample.Employee && !sample.Rescue && a.Key==0 &&

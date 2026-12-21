@@ -23,7 +23,7 @@ namespace Sillyeok
     [Serializable]
     public sealed class NightBook
     {
-        public const int Schema=7, MaxReceipts=48, WallSize=8;
+        public const int Schema=8, MaxReceipts=48, WallSize=8;
         public static readonly int[] Deliveries={6,18,30,48};
         public static readonly string[] Endings={"첫차까지 밤샘","집 앞까지 한 번에","새벽 바다를 건너","한 바퀴 더 돌고",
             "구름 위 퇴근길","활주로의 아침","까랑의 특별 배웅"};
@@ -63,15 +63,25 @@ namespace Sillyeok
             foreach(var h in History) if(h.Run==id) return h.Legs;
             return 0;
         }
+        internal NightBook StorageCopy()
+        {
+            var copy=(NightBook)MemberwiseClone();
+            copy.Stamps=Stamps.StorageCopy();
+            return copy;
+        }
+
         // Upgrade in memory only. Leave the original as the first backup
         // when a new boss receipt or a cosmetic change is actually saved.
         [NonSerialized] internal int LegacyVersion;
         internal bool Upgrade()
         {
+            // Even a brand-new v8 book has a six-element table. Missing
+            // rows must use the previous good save, never an empty journal.
+            if(Version==Schema && Stamps?.Discoveries?.RestoreCrew()!=true) return false;
             if(Version>=1 && Version<Schema) {
                 LegacyVersion=Version;
                 if(Version==1) Stamps=NightStamps.Blank();
-                if(Stamps==null || (uint)Stamps.Title>(Version==6?48:Version==5?36:Version==4?24:Version==3?16:12)) return false;
+                if(Stamps==null || (uint)Stamps.Title>(Version==7?60:Version==6?48:Version==5?36:Version==4?24:Version==3?16:12)) return false;
                 if(Version<4) Stamps.Discoveries=NightFindings.Blank();
                 else {
                     if(Stamps.Discoveries==null) return false;
@@ -82,7 +92,8 @@ namespace Sillyeok
                     // actually fired. Do not invent a highlight or a costume.
                     if(Version<6) Stamps.Discoveries.ResetSouvenirs();
                     // Only v7 knows the actual trigger for these crew records.
-                    Stamps.Discoveries.ResetCrew();
+                    if(Version<7) Stamps.Discoveries.ResetCrew();
+                    else Stamps.Discoveries.ResetExtras();
                 }
                 // Old journals do not know who actually triggered a mismatch.
                 // Never infer a discovery from owning three separate parts.

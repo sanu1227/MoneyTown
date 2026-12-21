@@ -11,15 +11,23 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] DiscoveryTabs={"T   개조","U   손님","K   직업병","L   메뉴","O   탈","P   리본","J   콤비","D   사은품","X   수습반"};
+        static readonly string[] DiscoveryTabs={"T 개조","U 손님","K 직업병","L 메뉴","O 탈","P 리본","J 콤비","D 사은품","X 수습반","I 리필","Q 키링","Z 피구"};
         static readonly Reel[] DiscoveryLists={Reel.Tape,Reel.Visitors,Reel.Habits,Reel.Recipes,Reel.Masks,Reel.Ribbons,
-            Reel.Tandems,Reel.Bonuses,Reel.Rescues};
+            Reel.Tandems,Reel.Bonuses,Reel.Rescues,Reel.Cups,Reel.Charms,Reel.Dodges};
         static readonly KeyCode[] FindingKeys={KeyCode.T,KeyCode.U,KeyCode.K,KeyCode.L,KeyCode.O,KeyCode.P,
-            KeyCode.J,KeyCode.D,KeyCode.X};
+            KeyCode.J,KeyCode.D,KeyCode.X,KeyCode.I,KeyCode.Q,KeyCode.Z};
         // This strip lasts through journal browsing and previews, until a new
         // scored run starts. Permanent stamps are the only data written.
         readonly List<(int tab,int entry)> recentFinds=new List<(int,int)>();
-        readonly int[][] newCrewEnds={new int[NightTandem.Count],new int[NightBonus.Count],new int[NightRescue.Count/4]};
+        static int[][] CrewMarks()
+        {
+            var marks=new int[CrewMemory.Sections-CrewMemory.Pair][];
+            for(int tab=CrewMemory.Pair;tab<CrewMemory.Sections;tab++)
+                marks[tab-CrewMemory.Pair]=new int[CrewMemory.Slots(tab)];
+            return marks;
+        }
+        readonly int[][] newCrewEnds=CrewMarks();
+        readonly int[] newClasps=new int[NightCharm.Count];
         readonly int[] newWeapons=new int[NightRescue.Count/4];
         bool otherWeapon;
         int discoveryGain => recentFinds.Count;
@@ -37,13 +45,14 @@ namespace Sillyeok
             Array.Clear(newDeliveries,0,newDeliveries.Length);
             foreach(var ends in newCrewEnds) Array.Clear(ends,0,ends.Length);
             Array.Clear(newWeapons,0,newWeapons.Length);
+            Array.Clear(newClasps,0,newClasps.Length);
             otherWeapon=false;
         }
         bool HasNewRecords => discoveryGain>0 || titleGain>0;
         int chosenFit;
         static int CollectibleCount(int tab) => tab==3?NightRecipe.Count:tab==4?MaskTicket.Suits:
             tab==5?NightRibbon.Count:tab>=6?CrewMemory.Slots(tab):SceneRack.Get(DiscoveryLists[tab]).Count;
-        int FindingsPerPage => journalPage==4?MaskTicket.PerGroup:journalPage>=5?8:DiscoveryPage.PerPage;
+        int FindingsPerPage => journalPage==CrewMemory.Charm?5:journalPage==4?MaskTicket.PerGroup:journalPage>=5?8:DiscoveryPage.PerPage;
         int CollectiblePages => CollectibleCount(journalPage)/FindingsPerPage;
         int FindingScene => DiscoveryPage.Start+(journalPage==4?journalItem*MaskTicket.Fits+chosenFit:journalItem);
         void ChooseFit()
@@ -85,9 +94,10 @@ namespace Sillyeok
                         var current=now.Crew(tab,id);
                         added=current.Outcomes&~old.Outcomes;
                         newCrewEnds[tab-6][id]|=added;
-                        if(tab==CrewMemory.Rescue) {
+                        if(tab==CrewMemory.Rescue || tab==CrewMemory.Charm) {
                             weapons=current.Weapons&~old.Weapons;
-                            newWeapons[id]|=weapons;
+                            if(tab==CrewMemory.Charm) newClasps[id]|=weapons;
+                            else newWeapons[id]|=weapons;
                             if(!first && weapons!=0 && added==0) otherWeapon=true;
                         }
                     }
@@ -121,7 +131,7 @@ namespace Sillyeok
         static int TapeEnd(int index) => index-T.Clip(TapeOf(index),0);
         void OpenDiscoveries(int tab,int entry=-1)
         {
-            journalTab=7; journalPage=tab;
+            journalTab=7; journalPage=tab; inspectRing=-1;
             if(entry<0) {
                 for(int i=0;i<CollectibleCount(tab);i++) if(Discoveries.Saw(tab,i)) { entry=i; break; }
             }
@@ -150,8 +160,9 @@ namespace Sillyeok
                 journalTab=6; OpenStamps(4); journalItem=title; return;
             }
             int at=id[id.Length-1]-'0';
-            if(id.StartsWith("nightFindTab",StringComparison.Ordinal) && (uint)at<DiscoveryTabs.Length)
-                OpenDiscoveries(at);
+            if(id.StartsWith("nightFindTab",StringComparison.Ordinal) && int.TryParse(id.Substring(12),out int tab) &&
+                (uint)tab<DiscoveryTabs.Length)
+                OpenDiscoveries(tab);
             else if(id.StartsWith("nightFindRow",StringComparison.Ordinal) && (uint)at<CollectiblePages)
                 OpenDiscoveries(journalPage,at*FindingsPerPage);
             else if(id.StartsWith("nightFindFit",StringComparison.Ordinal) && journalPage==4 && (uint)at<MaskTicket.Fits)
@@ -274,11 +285,11 @@ namespace Sillyeok
         void DiscoveryPlay()
         {
             if(CanPrintSouvenir) {
-                string label=journalPage>=6?"기본":journalPage==5?"정상 배송":MaskTicket.Modes[chosenFit];
+                string label=journalPage==CrewMemory.Refill?"컵 발동":journalPage>=6?"기본":journalPage==5?"정상 배송":MaskTicket.Modes[chosenFit];
                 Button("nightFindStart",label+" 시연   ›",1013,720,252,72,Sun,23);
                 Button("nightFindPrint",printError==null?"C   한 컷 보기":"C   다시 그리기",1275,720,240,72,Aqua,23);
             }
-            else Button("nightFindStart",journalPage>=6?"기본 시연하기   ›":journalPage==5?"정상 배송 시연하기   ›":journalPage==4?MaskTicket.Modes[chosenFit]+"   시연하기   ›":"이 장면 시연하기    ›",1028,720,477,72,Sun,25);
+            else Button("nightFindStart",journalPage==CrewMemory.Refill?"컵 발동 시연하기   ›":journalPage>=6?"기본 시연하기   ›":journalPage==5?"정상 배송 시연하기   ›":journalPage==4?MaskTicket.Modes[chosenFit]+"   시연하기   ›":"이 장면 시연하기    ›",1028,720,477,72,Sun,25);
             ui.Words(CanPrintSouvenir?"시연은 연습용이야. 한 컷에는 내 기록을 담아.":journalPage>=4?"직접 목격하면 한 컷을 저장할 수 있어.":"시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
             ui.Words("정규 원정의 보스 정산 때만 기록해.     ·     PgUp / PgDn    묶음 이동",54,847,
                 discoveryGain==0?1482:912,46,20,Milk);

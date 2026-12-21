@@ -28,6 +28,29 @@ namespace Sillyeok
                 if(a.To>=0 && a.Delta<0) return "이거 착불이었구나.";
                 return a.Delta==0?"빈 상자도 덤에 쳐요?":"영수증 버려도 돼?";
             }
+            if(tab==M.Refill) {
+                if(a.Result==NightFizz.Fountain) return "사장님! 수도부터 잠가요!";
+                if(a.Result==NightFizz.Rupture) return "이제 진짜 다 비웠어.";
+                if(a.Result==NightFizz.Ice) return "얼음 빼면 몇 모금인데요?";
+                if(a.To<0 && a.Delta>0) return "저쪽 테이블은 누가 쐈어?";
+                if(a.To>=0 && a.Delta<0) return "빨대 끝이 좀 날카롭네.";
+                return a.Extra<0?"근데 보증금은 왜 떼 가요?":"다 마셨는데 또 차네?";
+            }
+            if(tab==M.Charm) {
+                if(a.Result==NightCharm.Dismiss) return "가방에 퇴근 버튼 있었어?";
+                if(a.Result==NightCharm.Overtime) return "내일도 같이 차고 오라고요?";
+                if(a.Result==NightCharm.Giant) return "기념품이 원래 이렇게 커?";
+                if(a.Result==NightCharm.Refund) return "영수증 없이도 되네요.";
+                return a.To<0?"아는 사이 아니었어?":"너 아직도 나 기억해?";
+            }
+            if(tab==M.Dodge) {
+                if(a.Result==NightDodge.Moon) return "이거 달인데 던져도 돼?";
+                if(a.Result==NightDodge.Meteor) return a.Trigger>0?"살려 줬더니 운석을 던져?":"공이 타고 있는데?";
+                if(a.Result==NightDodge.Bench) return "구경만 한다며!";
+                if(a.Result==NightDodge.Ref) return "심판은 누구 편인데요?";
+                if(a.To==a.Other && a.Delta<0) return "먼저 던진 건 너야.";
+                return a.To<0 && a.Delta>0?"상대 팀인데 왜 받아 줘!":"나 이거 잘 잡지?";
+            }
             if(a.Result==NightRescue.Again) return "다시 하라는 말은 안 했는데!";
             if(a.Result==NightRescue.Approved) return "이게 승인된다고요?";
             if(a.Result==NightRescue.Deducted) return "월급날에 돈을 냈어.";
@@ -41,7 +64,7 @@ namespace Sillyeok
         void CrewCard(Board b,int tab,int slot,M a)
         {
             int hue=tab==M.Pair?Sun:tab==M.Parcel?Aqua:0xff967d;
-            bool boss=tab==M.Parcel,duet=tab==M.Pair,enemy=a.To<0;
+            bool boss=M.IsBoss(tab),duet=tab==M.Pair,enemy=a.To<0;
             int tone=a.Net==0?Milk:enemy!=(a.Net>0)?Aqua:0xff8979;
             int model=CrewModel(tab,slot,a);
             string ground=boss?NightGrounds[a.Zone]:Roads[a.Zone];
@@ -58,15 +81,14 @@ namespace Sillyeok
             CrewToken(b,tab,model,838,369,238,1);
             b.Badge(670,164,335,65,hue);
             b.Words(CrewResult(tab,slot,a),677,163,320,64,31,Ink);
-            b.Words(CrewRate(tab,a.Result),662,531,353,63,42,White);
-            string by=Roster.Names[a.Owner];
-            if(!boss) {
-                b.Crew(a.Other,duet?2:3,222,548,285,false,0,-7,rim:4);
+            b.Words(CrewRate(tab,slot,a,a.Result),662,531,353,63,42,White);
+            string by=CrewActor(tab,a);
+            if(M.HasPartner(tab)) {
+                b.Crew(a.Other,duet || tab==M.Dodge?2:3,222,548,285,false,0,-7,rim:4);
                 b.Crew(a.Owner,2,442,583,388,false,0,4,rim:5);
-                by=duet?by+"  ×  "+Roster.Names[a.Other]:Roster.Names[a.Other]+" 사고에 "+by+" 출동";
             } else {
                 b.Crew(a.Owner,2,333,590,408,false,0,3,rim:5);
-                by+=" 개봉";
+                if(tab==M.Parcel) by+=" 개봉";
             }
             if(a.Delta<0) b.Art("Broadcast",2,1068,169,443,422,false,.98f,9);
             else if(a.Delta>0) b.Oval(1292,381,427,426,0x1acf86,opacity:.65f);
@@ -78,8 +100,17 @@ namespace Sillyeok
                 b.Words(value,x+12,603,w-24,71,29,color);
             }
             Label(50,592,by,White);
-            Label(652,373,tab==M.Rescue?NightWork.Dept[a.Weapon]+" 무기":CrewOutfit(tab,slot),hue);
+            string part=tab==M.Rescue?NightWork.Dept[a.Weapon]+" 무기":tab==M.Charm?
+                C.Family[a.Weapon]+" 고리  ·  "+(a.Extra==1?"승리":"패배"):CrewOutfit(tab,slot);
+            Label(652,373,part,hue);
             Label(1035,515,CrewTarget(a),White);
+            if(tab>=M.Refill) {
+                string line=tab==M.Refill?"넘친 회복 "+a.Trigger+"   ·   합동기 "+Plus(a.Extra):
+                    tab==M.Charm?"할증 −"+a.Trigger+"   ·   "+NightCharm.Engravings[a.Weapon]:
+                    "첫 타 "+Plus(a.Trigger)+"   ·   "+(a.Result==NightDodge.Meteor?"적 방어막 ":"팀 방어막 ")+Plus(a.Extra);
+                b.Badge(69,165,550,65,Ink);
+                b.Words(line,82,166,524,60,26,Sun);
+            }
             b.Words("“"+CrewQuip(tab,a)+"”",53,712,860,131,48,Milk,Left,lettering:lettering);
             b.Box(942,719,607,133,hue,10);
             string breakdown="기본 "+Plus(a.Raw);

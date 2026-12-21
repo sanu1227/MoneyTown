@@ -45,6 +45,9 @@ internal static partial class NightChecks
         Includes("200-k",TurnSample.BlackStart+10);
         Includes("유급 휴가",TurnSample.RibbonStart+66);
         Includes("리필 얼음",TurnSample.DrinkStart+20);
+        Includes("#925",TurnSample.DodgeStart+71);
+        Includes("컵 발동 쌍화 레몬 뒤집개 컵",TurnSample.CupStart+14);
+        Includes("#989",TurnSample.CupStart+63);
         Includes("적 회복 재방송",TurnSample.RescueStart+21);
         Includes("동전 세우기",TurnSample.MenuStart+48);
         Includes("피구 ㅇㅅㅈㄱ",TurnSample.DodgeStart+71);

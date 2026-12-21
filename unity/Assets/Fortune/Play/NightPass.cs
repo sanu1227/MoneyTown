@@ -12,10 +12,10 @@ namespace Sillyeok
             int worn=Stamps.Title-1;
             int page=journalItem/12,first=page*12;
             for(int tab=0;tab<NightStamps.Titles/12;tab++) {
-                string label=tab==0?"근무":tab==1?"사고":tab==2?"비밀 메뉴":tab==3?"탈 · 리본":"동료";
+                string label=tab==0?"근무":tab==1?"사고":tab==2?"비밀 메뉴":tab==3?"탈 · 리본":tab==4?"동료":"뒤풀이";
                 int unlocked=0;
                 for(int i=0;i<12;i++) if(Stamps.Unlocked(tab*12+i)) unlocked++;
-                Button("nightSealJob"+tab,label+"   "+unlocked+"/12",50+180*tab,285,169,61,page==tab?Sun:Indigo,21);
+                Button("nightSealJob"+tab,label+"   "+unlocked+"/12",50+150*tab,285,140,61,page==tab?Sun:Indigo,20);
             }
             for(int i=first;i<first+12;i++) {
                 bool earned=Stamps.Unlocked(i);
@@ -167,6 +167,7 @@ namespace Sillyeok
                 labels=new[]{"내 "+CrewSeries(tab),"동료 출연","함께 수집","사고첩"};
                 values=new[]{d.CrewCount(tab,1),d.CrewCount(tab,2),d.CrewCount(tab),d.Count};
                 max=new[]{total,total,total,NightFindings.Total};
+                if(tab==CrewMemory.Charm) { labels[3]="고리 조합"; values[3]=d.Clasps; max[3]=NightCharm.Rings*total; }
                 if(tab==CrewMemory.Rescue) { labels[3]="무기 조합"; values[3]=d.Dispatches; max[3]=NightRescue.Count; }
             } else if(title>=42) {
                 labels=new[]{"내 리본","동료 리본","같은 조합","리본 수집"};

@@ -241,7 +241,7 @@ namespace Sillyeok
         public static int TapeStart => BandStart+Armbands.Length;
         public static int VisitorStart => TapeStart+TapeScenes.Length;
         public static int HabitStart => VisitorStart+VisitorScenes.Length;
-        public static int Total => DodgeStart+CourtScenes.Length;
+        public static int Total => CupStart+CupScenes.Length;
         public bool Stunt => Index>=Count && Index<MixStart;
         public bool Mix => Index>=MixStart && Index<SignalStart;
         public bool Signal => Index>=SignalStart && Index<CarryStart;
@@ -273,7 +273,7 @@ namespace Sillyeok
         public static bool Boss(int index) => Scene(index).LastBoss;
         public int Employee => Performer(Index);
         public static int Performer(int index) => Scene(index).Employee;
-        static Stop Scene(int index) => index>=DodgeStart?CourtScenes[index-DodgeStart]:index>=CharmStart?CharmScenes[index-CharmStart]:index>=DrinkStart?RefillScenes[index-DrinkStart]:index>=RescueStart?ResponderScenes[index-RescueStart]:index>=BonusStart?Coupons[index-BonusStart]:index>=TandemStart?DoubleBills[index-TandemStart]:index>=TransferStart?LastTrams[index-TransferStart]:
+        static Stop Scene(int index) => index>=CupStart?CupScenes[index-CupStart]:index>=DodgeStart?CourtScenes[index-DodgeStart]:index>=CharmStart?CharmScenes[index-CharmStart]:index>=DrinkStart?RefillScenes[index-DrinkStart]:index>=RescueStart?ResponderScenes[index-RescueStart]:index>=BonusStart?Coupons[index-BonusStart]:index>=TandemStart?DoubleBills[index-TandemStart]:index>=TransferStart?LastTrams[index-TransferStart]:
             index>=RibbonStart?ParcelsWithRibbon[index-RibbonStart]:index>=MaskStart?Costumes[index-MaskStart]:index>=MenuStart?Orders[index-MenuStart]:index>=HabitStart?Habits[index-HabitStart]:index>=VisitorStart?VisitorScenes[index-VisitorStart]:index>=TapeStart?TapeScenes[index-TapeStart]:
             index>=BandStart?Armbands[index-BandStart]:index>=ClauseStart?Agreements[index-ClauseStart]:index>=RoadStart?Trucks[index-RoadStart]:index>=CarryStart?Parcels[index-CarryStart]:index>=SignalStart?Broadcasts[index-SignalStart]:index>=MixStart?Showcases[index-MixStart]:index>=Count?Attractions[index-Count]:Scenes[index];
         public static int GoldStart => Count-GoldTicket.Count;

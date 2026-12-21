@@ -26,7 +26,7 @@ namespace Sillyeok
             SelfMenus=new int[MenuPages]; PeerMenus=new int[MenuPages];
         }
         public const int Original=T.Clips+VisitorTicket.Count+H.Count, Total=Original+R.Count+MaskTicket.Suits+NightRibbon.Count+
-            NightTandem.Count+NightBonus.Count+NightRescue.Count/4;
+            NightTandem.Count+NightBonus.Count+NightRescue.Count/4+NightFizz.Count+NightCharm.Count+NightDodge.Count;
         public int MenuCount => Sum(SelfMenus,PeerMenus);
         public int Matched => Sum(SelfMenus)+Sum(PeerMenus)-MenuCount;
         public int Orders(int page) => C.Bits(SelfMenus[page]|PeerMenus[page]);
@@ -36,7 +36,7 @@ namespace Sillyeok
         public int HabitCount => C.Bits(Self|Peers);
         public int Endings => (Ordinary!=0?1:0)+(Reversed!=0?1:0)+(Burst!=0?1:0);
         public int OriginalCount => TapeCount+GuestCount+HabitCount;
-        public int Count => OriginalCount+MenuCount+CostumeCount+RibbonCount+CrewTotal;
+        public int Count => OriginalCount+MenuCount+CostumeCount+RibbonCount+CrewTotal+ExtraTotal;
         public int Tapes(int page) => SelfTape[page]|PeerTape[page];
         public int TapeCount => Sum(SelfTape,PeerTape);
         public int JackpotCount {

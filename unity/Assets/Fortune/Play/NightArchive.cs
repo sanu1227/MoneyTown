@@ -114,7 +114,7 @@ namespace Sillyeok
                     if(!Writable) return false;
                     var data=Wire.Decode<NightBook>(Wire.Encode(Book));
                     if(!change(data) || !data.Valid()) return false;
-                    byte[] bytes=Wire.Utf8.GetBytes(Wire.Encode(data));
+                    byte[] bytes=Wire.Utf8.GetBytes(Wire.Encode(data.StorageCopy()));
                     if(bytes.Length>Limit || !KeepLegacy()) return false;
                     string temp=path+".tmp";
                     using(var stream=new FileStream(temp,FileMode.Create,FileAccess.Write,FileShare.None)) {
