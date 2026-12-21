@@ -49,7 +49,18 @@ namespace Sillyeok
             CheckThat(discoveryGain==3 && extraEndings==4 && newEntries==1 && newFits[0]==5 &&
                 newFits[1]==5 && latestSection==4,"unique pages regardless of extra endings");
             ClearDiscoveries();
-            CheckThat(!HasNewRecords && newFits[0]==0 && newDeliveries[3]==0,"clear only temporary dots");
+            var a=NightFindings.Blank();
+            var b=NightFindings.Blank();
+            a.Tunes=new CrewMemory[CrewMemory.Slots(CrewMemory.Tune)];
+            b.Tunes=new CrewMemory[CrewMemory.Slots(CrewMemory.Tune)];
+            a.Tunes[1]=new CrewMemory { SeenBy=1,Outcomes=1,Weapons=4,Weapon=2 };
+            b.Tunes[1]=new CrewMemory { SeenBy=1,Outcomes=1,Weapons=6,Weapon=2 };
+            TrackEntries(a,b);
+            CheckThat(otherWeapon && discoveryGain==1 && newEntries==0 && extraEndings==0 &&
+                latestSection==CrewMemory.Tune && latestEntry==1 && newDepartments[1]==2,
+                "same photo and result, another workshop");
+            ClearDiscoveries();
+            CheckThat(!HasNewRecords && !otherWeapon && newDepartments[1]==0 && newFits[0]==0 && newDeliveries[3]==0,"clear only temporary dots");
             var first=NightFindings.Blank();
             first.Rescues=new CrewMemory[NightRescue.Count/4];
             first.Rescues[0]=new CrewMemory { SeenBy=1,Outcomes=1,Weapons=1 };
@@ -84,7 +95,7 @@ namespace Sillyeok
             PracticeRate=0;
             var end=new WaitForEndOfFrame();
             string path=Path.Combine(folder,NightArchive.Name);
-            CheckThat(journal.Writable && Notes.Valid() && Notes.Pin==(step=="legacy5"?8:(step=="legacy6" || step=="legacy7")?0:1),"read stamp book "+step);
+            CheckThat(journal.Writable && Notes.Valid() && Notes.Pin==(step=="legacy5"?8:(step=="legacy6" || step=="legacy7" || step=="legacy8")?0:1),"read stamp book "+step);
             Select("nightHome"); yield return end;
             if(step=="upgrade") {
                 CheckRepeatFinds();
@@ -108,6 +119,8 @@ namespace Sillyeok
                         while(s.Phase!=Phase.Result && s.Now<75000) match.NextNightBeat();
                         if(!s.Won || i==Shift.Count-1 && !Stamps.Unlocked(24) && (s.Night.PaidMenus&(1<<2))==0) continue;
                         if(i==0 && !Array.Exists(s.Night.RescueLog,a=>a.Owner==2) ||
+                            i==0 && !Array.Exists(s.Night.KickLog,a=>a.Owner==2) ||
+                            i==4 && !Array.Exists(s.Night.TuneLog,a=>a.Owner==2 || a.Mate==2) ||
                             i==1 && !Array.Exists(s.Night.BonusLog,a=>a.Owner==2) ||
                             i==2 && !Array.Exists(s.Night.PairLog,a=>a.Lead==2 || a.Mate==2) ||
                             i==3 && !Array.Exists(s.Night.FizzLog,a=>a.Owner==2) ||
@@ -203,7 +216,7 @@ namespace Sillyeok
                 }
                 CheckThat(Stamps.Unlocked(20) && Stamps.Unlocked(24) && journalItem==NightStamps.Titles-1,"new title conditions");
                 Shot("pass-awards");
-                foreach(int index in new[]{36,42,48,52,56,60,64,68}) {
+                foreach(int index in new[]{36,42,48,52,56,60,64,68,72,78}) {
                     if(journalItem/12!=index/12) { Select("nightSealJob"+index/12); yield return end; }
                     CheckThat(Stamps.Unlocked(index),"fixture has a souvenir title "+index);
                     Select("nightIndex"+index); yield return end;
@@ -241,6 +254,12 @@ namespace Sillyeok
                         CheckThat(Discoveries.Saw(kind,journalItem),"first known souvenir");
                         Shot("pass-found"+kind);
                         int savedItem=journalItem,savedFit=chosenFit;
+                        if(kind==CrewMemory.Tune) {
+                            var photo=Discoveries.Crew(kind,savedItem);
+                            Select("nightFindDept"+((photo.Weapon+1)%4)); yield return end;
+                            CheckThat(photo.Weapon!=repairDept && photo.Equals(Discoveries.Crew(kind,savedItem)),
+                                "preview another crew before printing");
+                        }
                         CheckThat(CanPrintSouvenir && !ShowingPrint,"known print "+kind);
                         Select("nightFindPrint"); yield return end;
                         CheckThat(PrintingJournal && ShowingPrint && PrintedName==null && news.width==1600 && news.height==900,"preview "+kind);
@@ -279,6 +298,16 @@ namespace Sillyeok
                             if(i==2) { yield return end; Shot("pass-ring"); }
                         }
                         if(kind==CrewMemory.Dodge) CheckThat(FindingScene==TurnSample.DodgeStart+i && TurnSample.CourtId(i)==i,"actual jersey "+i);
+                        if(kind==CrewMemory.Kick)
+                            CheckThat(FindingScene==TurnSample.KickStart+i && TurnSample.KickId(i)==i,"exact shoe "+i);
+                        if(kind==CrewMemory.Tune) {
+                            var previewRecord=Discoveries.Crew(kind,i);
+                            for(int dept=0;dept<4;dept++) {
+                                Select("nightFindDept"+dept); yield return end;
+                                CheckThat(repairDept==dept && TurnSample.TuneId(FindingScene-TurnSample.TuneStart)==i*4+dept &&
+                                    previewRecord.Equals(Discoveries.Crew(kind,i)),"repair slot "+i+"/"+dept);
+                            }
+                        }
                         if(kind!=4)
                             CheckThat(CanPrintSouvenir==(kind>=5 && Discoveries.Saw(kind,i)),"no unearned prints "+kind+" "+i);
                         if(kind==0) CheckThat(NightTape.Weight(TapeOf(i),TapeEnd(i))>0 &&
@@ -296,9 +325,10 @@ namespace Sillyeok
                     Shot("pass-find"+kind);
                     if(kind>=6) {
                         Select("nightFindTitle"); yield return end;
-                        CheckThat(journalTab==6 && journalPage==4 && journalItem==48+4*(kind-6),"link to crew title");
+                        CheckThat(journalTab==6 && journalPage==4 && journalItem==(kind==CrewMemory.Tune?78:48+4*(kind-6)),"link to crew title");
                         OpenDiscoveries(kind,CollectibleCount(kind)-1); yield return end;
                     }
+                    if(kind==CrewMemory.Tune) { Select("nightFindDept3"); yield return end; }
                     int chosen=journalItem,scene=FindingScene,fit=chosenFit;
                     Select("nightFindStart"); yield return end;
                     CheckThat(sample.Index==scene && Trip.IsRehearsal,"rehearse finding");
@@ -307,11 +337,13 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(SampleFinished && Discoveries.Count==discoveries && !journal.Settle(game,me),"no practice credit");
                     Select("turnFilmList"); yield return end;
-                    CheckThat(journalTab==7 && journalPage==kind && journalItem==chosen && (kind!=4 || chosenFit==fit) && Notes.Shifts==108,"return to exact discovery");
+                    CheckThat(journalTab==7 && journalPage==kind && journalItem==chosen && (kind!=4 || chosenFit==fit) &&
+                        (kind!=CrewMemory.Tune || repairDept==3) && Notes.Shifts==108,"return to exact discovery");
                     BrowseDiscovery(1); yield return end;
                     CheckThat(DiscoveryGroup==0,"next discovery wraps");
                     if(kind>=6) {
                         OpenDiscoveries(kind,chosen); yield return end;
+                        if(kind==CrewMemory.Tune) { Select("nightFindDept3"); yield return end; }
                         Select("nightFindStart"); yield return end;
                         Select("turnHop"); limit=720;
                         while(!SampleFinished && --limit>0) local.Tick();
@@ -378,6 +410,24 @@ namespace Sillyeok
                 Select("nightHome"); yield return end;
                 Shot("pass-home");
                 ClearDiscoveries();
+            } else if(step=="legacy8") {
+                string old=File.ReadAllText(path);
+                CheckThat(Notes.Version==NightBook.Schema && old.Contains("\"Version\":8") && Notes.Shifts==300 &&
+                    Notes.Completed==50 && Stamps.Title==72 && Discoveries.Count==356 && Discoveries.CrewTotal==66 &&
+                    Discoveries.ExtraTotal==83 && Discoveries.LateTotal==0 && !journal.SetTitle(73) &&
+                    !File.Exists(path+".v8.bak") && File.ReadAllText(path)==old && journal.SetTitle(0) && journal.SetTitle(72) &&
+                    File.ReadAllText(path+".v8.bak")==old,"preserve v8");
+                Select("nightJournal"); yield return end;
+                Select("nightBook7"); yield return end;
+                for(int i=CrewMemory.Kick;i<CrewMemory.Sections;i++) {
+                    Select("nightFindTab"+i); yield return end;
+                    CheckThat(!CanPrintSouvenir && !options.Exists(c=>c.Id=="nightFindPrint" && c.Active),
+                        "no invented v8 discoveries "+i);
+                    Shot("pass-legacy"+i);
+                }
+                Select("nightFindTab11"); yield return end;
+                CheckThat(CanPrintSouvenir && Discoveries.CrewCount(11)>0,"v8 cards retained");
+                Shot("pass-legacy-retained8");
             } else if(step=="legacy7") {
                 string old=File.ReadAllText(path);
                 CheckThat(Notes.Version==NightBook.Schema && old.Contains("\"Version\":7") && Notes.Shifts==300 &&
@@ -387,11 +437,11 @@ namespace Sillyeok
                     File.ReadAllText(path+".v7.bak")==old,"preserve v7");
                 Select("nightJournal"); yield return end;
                 Select("nightBook7"); yield return end;
-                for(int i=9;i<12;i++) {
+                for(int i=9;i<CrewMemory.Sections;i++) {
                     Select("nightFindTab"+i); yield return end;
                     CheckThat(!CanPrintSouvenir && !options.Exists(c=>c.Id=="nightFindPrint" && c.Active),
                         "no invented v7 discoveries "+i);
-                    Shot("pass-legacy"+i);
+                    Shot("pass-legacy7-"+i);
                 }
                 Select("nightFindTab8"); yield return end;
                 CheckThat(CanPrintSouvenir && Discoveries.CrewCount(8)==12,"v7 cards retained");

@@ -16,7 +16,8 @@ internal static partial class NightChecks
             d.Duets.Sum(x=>NightCatalog.Bits(x.Outcomes))+d.Parcels.Sum(x=>NightCatalog.Bits(x.Outcomes))+
             d.Rescues.Sum(x=>NightCatalog.Bits(x.Outcomes))-d.CrewTotal+
             d.Refills.Sum(x=>NightCatalog.Bits(x.Outcomes))+d.Charms.Sum(x=>NightCatalog.Bits(x.Outcomes))+
-            d.Dodges.Sum(x=>NightCatalog.Bits(x.Outcomes))-d.ExtraTotal;
+            d.Dodges.Sum(x=>NightCatalog.Bits(x.Outcomes))-d.ExtraTotal+
+            d.Kicks.Sum(x=>NightCatalog.Bits(x.Outcomes))+d.Tunes.Sum(x=>NightCatalog.Bits(x.Outcomes))-d.LateTotal;
         static int median(List<int> row) => row.OrderBy(x=>x).ElementAt((row.Count-1)/2);
         for(int people=2;people<=4;people++) {
             var crew=Heroes(people);
@@ -28,8 +29,13 @@ internal static partial class NightChecks
             var charms=milestones.Select(_=>new List<int>()).ToArray();
             var dodges=milestones.Select(_=>new List<int>()).ToArray();
             var clasps=milestones.Select(_=>new List<int>()).ToArray();
+            var kicks=milestones.Select(_=>new List<int>()).ToArray();
+            var repairs=milestones.Select(_=>new List<int>()).ToArray();
+            var departments=milestones.Select(_=>new List<int>()).ToArray();
             var awards=milestones.Select(_=>new List<int>()).ToArray();
-            var missing=new int[12];
+            const int First=72;
+            var missing=new int[NightStamps.Titles-First];
+            var justDepartment=new int[milestones.Length];
             int[] active=new int[milestones.Length],extra=new int[milestones.Length],rolls=new int[milestones.Length];
             int[] firstAid=new int[milestones.Length],done=new int[milestones.Length],allAwards=new int[milestones.Length];
             for(int k=0;k<samples;k++) {
@@ -39,7 +45,7 @@ internal static partial class NightChecks
                 var d=book.Stamps.Discoveries;
                 int pit=0;
                 for(int run=1;run<=milestones[^1];run++) {
-                    int size=d.Count,previous=outcomes(d);
+                    int size=d.Count,previous=outcomes(d),combinations=d.RepairTeams;
                     uint seed=Seed(first+run);
                     var m=Match.ForNight(seed,crew,route.Next(),book.Shelf).WithTurns(false);
                     var s=m.State;
@@ -48,6 +54,7 @@ internal static partial class NightChecks
                     int now=d.Count;
                     if(now>size) active[pit]++;
                     else if(outcomes(d)>previous) extra[pit]++;
+                    else if(d.RepairTeams>combinations) justDepartment[pit]++;
                     rolls[pit]++;
                     if(run==milestones[pit]) {
                         counts[pit].Add(now);
@@ -61,19 +68,22 @@ internal static partial class NightChecks
                         charms[pit].Add(d.CrewCount(CrewMemory.Charm));
                         dodges[pit].Add(d.CrewCount(CrewMemory.Dodge));
                         clasps[pit].Add(d.Clasps);
-                        int earned=Enumerable.Range(60,12).Count(book.Stamps.Unlocked);
+                        kicks[pit].Add(d.CrewCount(CrewMemory.Kick));
+                        repairs[pit].Add(d.CrewCount(CrewMemory.Tune));
+                        departments[pit].Add(d.RepairTeams);
+                        int earned=Enumerable.Range(First,missing.Length).Count(book.Stamps.Unlocked);
                         awards[pit].Add(earned);
-                        if(earned==12) allAwards[pit]++;
+                        if(earned==missing.Length) allAwards[pit]++;
                         else if(run==milestones[^1])
                             for(int j=0;j<missing.Length;j++)
-                                if(!book.Stamps.Unlocked(60+j)) missing[j]++;
+                                if(!book.Stamps.Unlocked(First+j)) missing[j]++;
                         pit++;
                     }
                 }
             }
             for(int i=0;i<milestones.Length;i++)
-                Console.WriteLine($"{people}P × {samples} | run {milestones[i],3} median {median(counts[i]),3} / {NightFindings.Total} J {median(duets[i]),2} D {median(parcels[i]),2} X {median(rescues[i]),2} I {median(refills[i]),2} Q {median(charms[i]),2} rings {median(clasps[i]),3} Z {median(dodges[i]),2} titles {median(awards[i]),2} all {allAwards[i]*100.0/samples:0.0}% | X first {firstAid[i]*100.0/samples:0.0}% all {done[i]*100.0/samples:0.0}% | new {active[i]*100.0/rolls[i]:0.0}% + extra endings {extra[i]*100.0/rolls[i]:0.0}%");
-            Console.WriteLine($"{people}P missing titles 61..72 at {milestones[^1]} runs | {string.Join(" ",missing)}");
+                Console.WriteLine($"{people}P × {samples} | run {milestones[i],3} median {median(counts[i]),3} / {NightFindings.Total} J {median(duets[i]),2} D {median(parcels[i]),2} X {median(rescues[i]),2} I {median(refills[i]),2} Q {median(charms[i]),2} rings {median(clasps[i]),3} Z {median(dodges[i]),2} E {median(kicks[i]),2} F {median(repairs[i]),2} teams {median(departments[i]),3} titles {median(awards[i]),2} all {allAwards[i]*100.0/samples:0.0}% | X first {firstAid[i]*100.0/samples:0.0}% all {done[i]*100.0/samples:0.0}% | new {active[i]*100.0/rolls[i]:0.0}% + extra endings {extra[i]*100.0/rolls[i]:0.0}% + departments {justDepartment[i]*100.0/rolls[i]:0.0}%");
+            Console.WriteLine($"{people}P missing titles {First+1}..{NightStamps.Titles} at {milestones[^1]} runs | {string.Join(" ",missing)}");
         }
     }
 }

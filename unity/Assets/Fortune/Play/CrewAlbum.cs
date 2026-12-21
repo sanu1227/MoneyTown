@@ -8,6 +8,8 @@ using M=Sillyeok.CrewMemory;
 using F=Sillyeok.NightFizz;
 using Q=Sillyeok.NightCharm;
 using Z=Sillyeok.NightDodge;
+using K=Sillyeok.NightKick;
+using T=Sillyeok.NightTune;
 
 namespace Sillyeok
 {
@@ -19,52 +21,61 @@ namespace Sillyeok
             for(int i=0;i<DiscoveryTabs.Length;i++) {
                 int count=i==0?d.TapeCount:i==1?d.GuestCount:i==2?d.HabitCount:i==3?d.MenuCount:
                     i==4?d.CostumeCount:i==5?d.RibbonCount:d.CrewCount(i);
-                float x=51+94*i+8*(i/3);
+                float x=51+164*(i%7),y=197+40*(i/7);
                 int total=CollectibleCount(i);
-                bool hot=Area("nightFindTab"+i,x,198,89,74);
+                bool hot=Area("nightFindTab"+i,x,y,158,36);
                 int fill=i==tab?Sun:hot?Milk:Indigo;
                 int ink=i==tab || hot?Ink:Milk;
-                ui.Box(x,198,89,74,fill,5);
-                ui.Words(DiscoveryTabs[i],x+1,199,87,38,20,ink);
-                ui.Words(count+" / "+total,x+1,234,87,33,18,i==tab || hot?DeepSea:count==total?Sun:Aqua);
-                if(i==tab || count==total) ui.Box(x+5,266,79,5,i==tab?Berry:Sun);
+                ui.Box(x,y,158,36,fill,4);
+                ui.Words(DiscoveryTabs[i],x+10,y,84,36,19,ink,Left);
+                ui.Words(count+"/"+total,x+92,y,57,36,18,i==tab || hot?DeepSea:count==total?Sun:Aqua,Right);
+                if(i==tab || count==total) ui.Box(x+7,y+32,144,4,i==tab?Berry:Sun);
             }
             ui.Words("사고첩",1204,198,159,34,20,Milk);
             ui.Words(d.Count+" / "+NightFindings.Total,1203,231,161,41,25,Sun);
             Button("nightFindTitle","칭호 보기   ›",1377,206,172,59,Aqua,22);
         }
 
-        static int CrewModel(int tab,int slot,M a) => tab==M.Rescue?4*slot+a.Weapon:slot;
+        static int CrewModel(int tab,int slot,M a) => tab==M.Rescue || tab==M.Tune?4*slot+a.Weapon:slot;
         static string CrewTitle(int tab,int slot) => tab==M.Pair?J.Names[slot]:
             tab==M.Parcel?D.Label(slot):tab==M.Refill?F.Label(slot):tab==M.Charm?Q.Names[slot]:
-            tab==M.Dodge?Z.Label(slot):X.Names[slot];
+            tab==M.Dodge?Z.Label(slot):tab==M.Kick?K.Label(slot):tab==M.Tune?T.Cap(slot*4):X.Names[slot];
         static string CrewSeries(int tab) => tab==M.Pair?"콤비":tab==M.Parcel?"사은품":
-            tab==M.Refill?"리필":tab==M.Charm?"키링":tab==M.Dodge?"피구":"수습반";
+            tab==M.Refill?"리필":tab==M.Charm?"키링":tab==M.Dodge?"피구":tab==M.Kick?K.Title:tab==M.Tune?T.Title:"수습반";
         static string CrewResult(int tab,int slot,M a) => tab==M.Pair?J.Outcomes[a.Result]:
             tab==M.Parcel?D.Result(slot,a.Result):tab==M.Refill?F.Outcome(slot,a.Result):
-            tab==M.Charm?Q.FacesText[a.Result]:tab==M.Dodge?Z.Outcome(slot,a.Result):X.Result(CrewModel(tab,slot,a),a.Result);
+            tab==M.Charm?Q.FacesText[a.Result]:tab==M.Dodge?Z.Outcome(slot,a.Result):
+            tab==M.Kick?K.Outcome(slot,a.Result):tab==M.Tune?T.Outcome(slot*4+a.Weapon,a.Result):X.Result(CrewModel(tab,slot,a),a.Result);
         static string CrewTarget(M a) => a.To<0?C.Stage[a.Stage]:Roster.Names[a.To];
         static string CrewRate(int tab,int slot,M a,int result) => tab==M.Pair?J.Rate(result):
             tab==M.Parcel?D.Rate(result):tab==M.Refill?F.Rate(result):
-            tab==M.Charm?Q.Rate(a.Extra==1,result):tab==M.Dodge?Z.Rate(result,Z.Match(slot)):X.Rate(result);
+            tab==M.Charm?Q.Rate(a.Extra==1,result):tab==M.Dodge?Z.Rate(result,Z.Match(slot)):
+            tab==M.Kick?K.Rate(slot,result):tab==M.Tune?T.Rate(slot*4+a.Weapon,result):X.Rate(result);
         static string CrewLine(int tab,int slot) => tab==M.Pair?J.Targets[slot/4]+"   ·   "+J.Effects[slot%4]:
             tab==M.Parcel?D.TargetNames[D.Pair(slot)]+"   ·   "+D.Effects[D.Extra(slot)]:
             tab==M.Refill?F.Cups[F.Cup(slot)]+"   ·   "+F.Lids[F.Cup(slot)]:
-            tab==M.Dodge?NightWork.Dept[Z.Coat(slot)]+"   ·   "+Z.Throws[Z.Coat(slot)]:RescueShort[slot];
+            tab==M.Dodge?NightWork.Dept[Z.Coat(slot)]+"   ·   "+Z.Throws[Z.Coat(slot)]:
+            tab==M.Kick?NightWork.Dept[K.Dept(slot)]+"   ·   "+K.Paths[K.Dept(slot)]:RescueShort[slot];
         static string CrewOutfit(int tab,int slot) => tab==M.Pair?NightWork.Dept[slot/4]+"  ×  "+NightWork.Dept[slot%4]:
             tab==M.Parcel?D.Places[D.Place(slot)]+"만 달라":
             tab==M.Refill?C.Family[F.Flavor(slot)]+"  ×  "+F.Cups[F.Cup(slot)]:
             tab==M.Charm?C.Stage[Q.Art(slot)]:
+            tab==M.Kick?NightWork.Dept[K.Dept(slot)]+"   ·   "+K.Paths[K.Dept(slot)]:
+            tab==M.Tune?C.Machine[T.Device(slot*4)]:
             tab==M.Dodge?C.Family[Z.Ball(slot)]+"  ×  "+NightWork.Dept[Z.Coat(slot)]+" 작업복":C.Suit[slot];
         static string CrewGoal(int tab) => tab==M.Pair?"둘째 구역부터 일반전에서 합동기":
             tab==M.Parcel?"넷째 구역부터 보스전에서 무기 적중":
             tab==M.Refill?"1·2구간 일반전에서 회복이 전부 넘치면":
             tab==M.Charm?"다음 구간 보스전에서 할증을 맞으면":
+            tab==M.Kick?"5·6구간 일반전에서 혼자 기본기로 적 처치":
+            tab==M.Tune?"4~6구간 보스전에서 첫 합동기로 기계 가동":
             tab==M.Dodge?"3·4구간 일반전에서 친구의 첫 타를 받으면":
             "다섯째 구역부터 일반전에서 동료가 실수하면";
         static string CrewActor(int tab,M a)
         {
             string who=Roster.Names[a.Owner];
+            if(tab==M.Kick) return who+"의 슛";
+            if(tab==M.Tune) return who+" × "+Roster.Names[a.Other]+"("+NightWork.Dept[a.Weapon]+")";
             if(tab==M.Pair) return who+" × "+Roster.Names[a.Other];
             if(tab==M.Rescue) return Roster.Names[a.Other]+" 사고에 "+who+" 출동";
             if(tab==M.Dodge) return Roster.Names[a.Other]+" → "+who+" 캐치";
@@ -78,6 +89,8 @@ namespace Sillyeok
             else if(tab==M.Parcel) b.LuckyBag(model,x,y,size,pop,-7+9*pop);
             else if(tab==M.Refill) b.SodaCup(model,x,y,size*1.06f,pop,7-11*pop);
             else if(tab==M.Charm) CharmPin(b,model,x,y,size*.88f,-7+14*pop);
+            else if(tab==M.Kick) b.KickBoot(model,x,y,size*1.04f,-9+18*pop);
+            else if(tab==M.Tune) b.RepairUnit(T.Device(model),x,y,size,-6+11*pop);
             else if(tab==M.Dodge) b.CourtBall(model,x,y,size*1.05f,-10+18*pop);
             else b.RescueRing(model,x,y,size,pop,10-9*pop,showWeapon:badge);
         }
@@ -85,6 +98,7 @@ namespace Sillyeok
         {
             if(tab==M.Parcel) return D.Places[page/2]+(page%2==0?"   1~8":"   9~16");
             if(tab==M.Pair) return page==0?"적 또는 짝꿍":"원래 표적 또는 반반";
+            if(tab==M.Kick) return "신발 "+(page*2+1)+"·"+(page*2+2);
             if(tab==M.Charm) return (page+1)+"구간 보스";
             if(tab==M.Refill || tab==M.Dodge) return (tab==M.Refill?"맛 ":"공 ")+(page*2+1)+"·"+(page*2+2);
             return page==0?"근무복  1~8":"근무복  9~16";
@@ -94,7 +108,8 @@ namespace Sillyeok
             int group=DiscoveryGroup,pages=CollectiblePages,per=FindingsPerPage;
             float width=918f/pages;
             var d=Discoveries;
-            for(int p=0;p<pages;p++) {
+            if(tab==M.Tune) RepairPages(group);
+            else for(int p=0;p<pages;p++) {
                 float x=51+p*width;
                 int count=0;
                 for(int i=0;i<per;i++) if(d.Saw(tab,p*per+i)) count++;
@@ -107,6 +122,7 @@ namespace Sillyeok
             for(int i=0;i<per;i++) {
                 int slot=group*per+i;
                 if(tab==M.Charm) { CharmEntry(slot,i); continue; }
+                if(tab==M.Tune) { RepairEntry(slot,i); continue; }
                 var a=d.Crew(tab,slot);
                 float x=51+i%2*459,y=383+i/2*115;
                 bool hot=Area("nightIndex"+slot,x,y,447,103);
@@ -121,7 +137,8 @@ namespace Sillyeok
                 ui.Words(CrewLine(tab,slot),x+116,y+50,314,42,20,ink,Left);
                 NewFindingDot(tab,slot,x,y);
             }
-            CrewDetail(tab,journalItem,d.Crew(tab,journalItem));
+            if(tab==M.Kick || tab==M.Tune) LateDetail(tab,journalItem,d.Crew(tab,journalItem));
+            else CrewDetail(tab,journalItem,d.Crew(tab,journalItem));
         }
 
         int inspectRing=-1;

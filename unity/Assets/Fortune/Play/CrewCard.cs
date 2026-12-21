@@ -43,6 +43,27 @@ namespace Sillyeok
                 if(a.Result==NightCharm.Refund) return "영수증 없이도 되네요.";
                 return a.To<0?"아는 사이 아니었어?":"너 아직도 나 기억해?";
             }
+            if(tab==M.Kick) {
+                switch(a.Result) {
+                    case NightKick.Toe:return "발이 아직 거기 있었네.";
+                    case NightKick.Orbit:return "한 바퀴 돌고도 얘가 먼저 왔어.";
+                    case NightKick.Rider:return "신발아, 주인 좀 잡아 줘!";
+                    case NightKick.Store:return "이 안에 간식 넣은 사람?";
+                    case NightKick.Lost:return "신발을 왜 네가 신고 나와?";
+                    default:return a.Net>0?"끈은 씹지 마!":"양말로 퇴근해도 되죠?";
+                }
+            }
+            if(tab==M.Tune) {
+                switch(a.Result) {
+                    case NightTune.Fired:return "전 직원 착불로 보냈다고?";
+                    case NightTune.Evict:return "반품 사유는 야근입니다.";
+                    case NightTune.Warranty:return "사람도 무상 교체가 돼요?";
+                    case NightTune.Stock:return "이 나사는 원래 남는 거야.";
+                    case NightTune.Cross:return "빨간 선이 두 갠데?";
+                    case NightTune.Machine:return "전원부터 뽑으랬잖아!";
+                    default:return a.Net>0?"다음엔 저도 좀 고쳐 주세요.":"이제 고장 난 데가 두 곳이네.";
+                }
+            }
             if(tab==M.Dodge) {
                 if(a.Result==NightDodge.Moon) return "이거 달인데 던져도 돼?";
                 if(a.Result==NightDodge.Meteor) return a.Trigger>0?"살려 줬더니 운석을 던져?":"공이 타고 있는데?";
@@ -64,7 +85,7 @@ namespace Sillyeok
         void CrewCard(Board b,int tab,int slot,M a)
         {
             int hue=tab==M.Pair?Sun:tab==M.Parcel?Aqua:0xff967d;
-            bool boss=M.IsBoss(tab),duet=tab==M.Pair,enemy=a.To<0;
+            bool boss=M.IsBoss(tab),duet=tab==M.Pair || tab==M.Tune,enemy=a.To<0;
             int tone=a.Net==0?Milk:enemy!=(a.Net>0)?Aqua:0xff8979;
             int model=CrewModel(tab,slot,a);
             string ground=boss?NightGrounds[a.Zone]:Roads[a.Zone];
@@ -105,7 +126,9 @@ namespace Sillyeok
             Label(652,373,part,hue);
             Label(1035,515,CrewTarget(a),White);
             if(tab>=M.Refill) {
-                string line=tab==M.Refill?"넘친 회복 "+a.Trigger+"   ·   합동기 "+Plus(a.Extra):
+                string line=tab==M.Kick?a.Turn+"턴   ·   첫 타 −"+a.Trigger+"    ›   "+NightKick.Distance[a.Result]:
+                    tab==M.Tune?a.Turn+"턴   ·   순정 "+Plus(a.Trigger)+"    ›   수리 "+Plus(a.Raw):
+                    tab==M.Refill?"넘친 회복 "+a.Trigger+"   ·   합동기 "+Plus(a.Extra):
                     tab==M.Charm?"할증 −"+a.Trigger+"   ·   "+NightCharm.Engravings[a.Weapon]:
                     "첫 타 "+Plus(a.Trigger)+"   ·   "+(a.Result==NightDodge.Meteor?"적 방어막 ":"팀 방어막 ")+Plus(a.Extra);
                 b.Badge(69,165,550,65,Ink);
@@ -114,6 +137,7 @@ namespace Sillyeok
             b.Words("“"+CrewQuip(tab,a)+"”",53,712,860,131,48,Milk,Left,lettering:lettering);
             b.Box(942,719,607,133,hue,10);
             string breakdown="기본 "+Plus(a.Raw);
+            if((tab==M.Kick || tab==M.Tune) && a.Extra!=0) breakdown+="   ·   합동기 "+Plus(a.Extra);
             if(a.Aid>0) breakdown="선회복 +"+a.Aid+"     피해 "+(-a.Delta);
             if(a.Spill>0) breakdown="주 표적 "+Plus(a.MainChange)+"     주변 "+a.Spill+"마리 −1씩";
             b.Words(breakdown,955,722,577,55,28,Ink);

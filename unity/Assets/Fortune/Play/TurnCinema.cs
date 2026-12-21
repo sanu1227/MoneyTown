@@ -88,6 +88,12 @@ namespace Sillyeok
                         int tab=Array.IndexOf(DiscoveryLists,reel);
                         if(tab>=0) {
                             int offset=previous-CurrentReel.Start;
+                            if(tuneList) {
+                                int job=TurnSample.TuneId(offset);
+                                OpenDiscoveries(tab,job/4);
+                                repairDept=NightTune.Dept(job);
+                                return;
+                            }
                             OpenDiscoveries(tab,maskList?offset/MaskTicket.Fits:offset);
                             if(maskList) chosenFit=offset%MaskTicket.Fits;
                             return;
@@ -117,6 +123,12 @@ namespace Sillyeok
                     // Comparison films have no permanent slot. Never visit them
                     // via the album, even if the player came from a random reel.
                     int tab=fromStamps?Array.IndexOf(DiscoveryLists,reel):-1;
+                    if(tab==CrewMemory.Tune) {
+                        int job=TurnSample.TuneId(sample.Index-TurnSample.TuneStart);
+                        PlaySample(TurnSample.TuneStart+TurnSample.TuneItem((job+1)%NightTune.Count));
+                        Tone(0);
+                        return;
+                    }
                     int limit=tab<0 || maskList?CurrentReel.End:CurrentReel.Start+CollectibleCount(tab);
                     PlaySample(randomScreening && !fromStamps?scenes.Draw():next>=limit?CurrentReel.Start:next);
                 } else return;

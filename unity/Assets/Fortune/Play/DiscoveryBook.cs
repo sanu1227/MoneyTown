@@ -11,11 +11,11 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] DiscoveryTabs={"T 개조","U 손님","K 직업병","L 메뉴","O 탈","P 리본","J 콤비","D 사은품","X 수습반","I 리필","Q 키링","Z 피구"};
+        static readonly string[] DiscoveryTabs={"T 개조","U 손님","K 직업병","L 메뉴","O 탈","P 리본","J 콤비","D 사은품","X 수습반","I 리필","Q 키링","Z 피구","E 슛","F 수리"};
         static readonly Reel[] DiscoveryLists={Reel.Tape,Reel.Visitors,Reel.Habits,Reel.Recipes,Reel.Masks,Reel.Ribbons,
-            Reel.Tandems,Reel.Bonuses,Reel.Rescues,Reel.Cups,Reel.Charms,Reel.Dodges};
+            Reel.Tandems,Reel.Bonuses,Reel.Rescues,Reel.Cups,Reel.Charms,Reel.Dodges,Reel.Kicks,Reel.Tunes};
         static readonly KeyCode[] FindingKeys={KeyCode.T,KeyCode.U,KeyCode.K,KeyCode.L,KeyCode.O,KeyCode.P,
-            KeyCode.J,KeyCode.D,KeyCode.X,KeyCode.I,KeyCode.Q,KeyCode.Z};
+            KeyCode.J,KeyCode.D,KeyCode.X,KeyCode.I,KeyCode.Q,KeyCode.Z,KeyCode.E,KeyCode.F};
         // This strip lasts through journal browsing and previews, until a new
         // scored run starts. Permanent stamps are the only data written.
         readonly List<(int tab,int entry)> recentFinds=new List<(int,int)>();
@@ -27,6 +27,8 @@ namespace Sillyeok
             return marks;
         }
         readonly int[][] newCrewEnds=CrewMarks();
+        readonly int[] newDepartments=new int[NightTune.Count/4];
+        int repairDept;
         readonly int[] newClasps=new int[NightCharm.Count];
         readonly int[] newWeapons=new int[NightRescue.Count/4];
         bool otherWeapon;
@@ -46,6 +48,7 @@ namespace Sillyeok
             foreach(var ends in newCrewEnds) Array.Clear(ends,0,ends.Length);
             Array.Clear(newWeapons,0,newWeapons.Length);
             Array.Clear(newClasps,0,newClasps.Length);
+            Array.Clear(newDepartments,0,newDepartments.Length);
             otherWeapon=false;
         }
         bool HasNewRecords => discoveryGain>0 || titleGain>0;
@@ -54,7 +57,8 @@ namespace Sillyeok
             tab==5?NightRibbon.Count:tab>=6?CrewMemory.Slots(tab):SceneRack.Get(DiscoveryLists[tab]).Count;
         int FindingsPerPage => journalPage==CrewMemory.Charm?5:journalPage==4?MaskTicket.PerGroup:journalPage>=5?8:DiscoveryPage.PerPage;
         int CollectiblePages => CollectibleCount(journalPage)/FindingsPerPage;
-        int FindingScene => DiscoveryPage.Start+(journalPage==4?journalItem*MaskTicket.Fits+chosenFit:journalItem);
+        int FindingScene => journalPage==CrewMemory.Tune?
+            TurnSample.TuneStart+TurnSample.TuneItem(journalItem*4+repairDept):DiscoveryPage.Start+(journalPage==4?journalItem*MaskTicket.Fits+chosenFit:journalItem);
         void ChooseFit()
         {
             chosenFit=0;
@@ -94,9 +98,10 @@ namespace Sillyeok
                         var current=now.Crew(tab,id);
                         added=current.Outcomes&~old.Outcomes;
                         newCrewEnds[tab-6][id]|=added;
-                        if(tab==CrewMemory.Rescue || tab==CrewMemory.Charm) {
+                        if(tab==CrewMemory.Rescue || tab==CrewMemory.Charm || tab==CrewMemory.Tune) {
                             weapons=current.Weapons&~old.Weapons;
-                            if(tab==CrewMemory.Charm) newClasps[id]|=weapons;
+                            if(tab==CrewMemory.Tune) newDepartments[id]|=weapons;
+                            else if(tab==CrewMemory.Charm) newClasps[id]|=weapons;
                             else newWeapons[id]|=weapons;
                             if(!first && weapons!=0 && added==0) otherWeapon=true;
                         }
@@ -137,6 +142,7 @@ namespace Sillyeok
             }
             journalItem=Math.Max(0,entry);
             if(tab==4) ChooseFit();
+            if(tab==CrewMemory.Tune) ShowRepairDepartment();
             ClearChoices(options); focus=0;
         }
         void BrowseDiscovery(int delta)
@@ -155,11 +161,13 @@ namespace Sillyeok
             if(id=="nightFindPrint") { OpenSouvenir(); return; }
             if(id=="nightFindStart") { fromStamps=true; PlaySample(FindingScene); return; }
             if(id=="nightFindTitle") {
-                int title=journalPage>=6?48+4*(journalPage-6):journalPage==5?42:
+                int title=journalPage==CrewMemory.Tune?78:journalPage>=6?48+4*(journalPage-6):journalPage==5?42:
                     journalPage==4?36:journalPage==3?28+DiscoveryGroup:16+2*journalPage;
                 journalTab=6; OpenStamps(4); journalItem=title; return;
             }
             int at=id[id.Length-1]-'0';
+            if(journalPage==CrewMemory.Tune && id.StartsWith("nightFindDept",StringComparison.Ordinal) &&
+                (uint)at<4) { repairDept=at; return; }
             if(id.StartsWith("nightFindTab",StringComparison.Ordinal) && int.TryParse(id.Substring(12),out int tab) &&
                 (uint)tab<DiscoveryTabs.Length)
                 OpenDiscoveries(tab);
@@ -285,12 +293,13 @@ namespace Sillyeok
         void DiscoveryPlay()
         {
             if(CanPrintSouvenir) {
-                string label=journalPage==CrewMemory.Refill?"컵 발동":journalPage>=6?"기본":journalPage==5?"정상 배송":MaskTicket.Modes[chosenFit];
+                string label=journalPage==CrewMemory.Tune?NightWork.Dept[repairDept]:journalPage==CrewMemory.Kick?"이 조합":journalPage==CrewMemory.Refill?"컵 발동":journalPage>=6?"기본":journalPage==5?"정상 배송":MaskTicket.Modes[chosenFit];
                 Button("nightFindStart",label+" 시연   ›",1013,720,252,72,Sun,23);
                 Button("nightFindPrint",printError==null?"C   한 컷 보기":"C   다시 그리기",1275,720,240,72,Aqua,23);
             }
-            else Button("nightFindStart",journalPage==CrewMemory.Refill?"컵 발동 시연하기   ›":journalPage>=6?"기본 시연하기   ›":journalPage==5?"정상 배송 시연하기   ›":journalPage==4?MaskTicket.Modes[chosenFit]+"   시연하기   ›":"이 장면 시연하기    ›",1028,720,477,72,Sun,25);
-            ui.Words(CanPrintSouvenir?"시연은 연습용이야. 한 컷에는 내 기록을 담아.":journalPage>=4?"직접 목격하면 한 컷을 저장할 수 있어.":"시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
+            else Button("nightFindStart",journalPage==CrewMemory.Tune?NightWork.Dept[repairDept]+" 시연하기   ›":
+                journalPage==CrewMemory.Kick?"이 조합 시연하기   ›":journalPage==CrewMemory.Refill?"컵 발동 시연하기   ›":journalPage>=6?"기본 시연하기   ›":journalPage==5?"정상 배송 시연하기   ›":journalPage==4?MaskTicket.Modes[chosenFit]+"   시연하기   ›":"이 장면 시연하기    ›",1028,720,477,72,Sun,25);
+            ui.Words(journalPage==CrewMemory.Tune?"밑줄은 참여 부서   ·   점은 부서 공통 기록":CanPrintSouvenir?"시연은 연습용이야. 한 컷에는 내 기록을 담아.":journalPage>=4?"직접 목격하면 한 컷을 저장할 수 있어.":"시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
             ui.Words("정규 원정의 보스 정산 때만 기록해.     ·     PgUp / PgDn    묶음 이동",54,847,
                 discoveryGain==0?1482:912,46,20,Milk);
             if(discoveryGain==0) return;
