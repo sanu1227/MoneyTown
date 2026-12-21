@@ -909,7 +909,16 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 }
 
 /* Four head groups with one row per coat and one column per shoe. */
-#mode { flex-wrap: wrap; }
+#mode { flex-wrap: wrap; width: 100%; }
+@media (min-width: 1080px) {
+  #mode { display: grid; grid-template-columns: repeat(11,auto); }
+  #mode button { padding-inline: 3px; font-size: clamp(13px,1.22vw,15px); }
+}
+@media (min-width: 751px) and (max-width: 1079px) {
+  #mode { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #mode button { padding-inline: 2px; font-size: 14px; }
+  #mode button:nth-last-child(2) { grid-column: span 2; }
+}
 .boot-controls.bill-controls { grid-template-columns: repeat(auto-fit,minmax(min(100%,335px),1fr)); }
 .bill-row {
   display: grid; grid-template-columns: 1fr 1.35fr .78fr; gap: 7px;
@@ -939,6 +948,41 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
   background: var(--ink); color: var(--lemon); margin: 0 6px 0 0; border-radius: 4px; }
 .outfit b { font-size: 22px; margin: 1px 0; }
 .outfit small { color: var(--blue); font-size: 15px; }
+.charm-rack { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.charm-tile strong, #key-ticket { display: flex; align-items: center; gap: 8px; }
+.charm-tile strong svg, #key-ticket svg { flex-shrink: 0; width: 45px; height: 45px; }
+.charm-tile { justify-content: stretch; }
+.charm-tile > span:last-child { font-size: 14px; color: #683951; }
+.charm-tile b, #key-ticket small { display: block; }
+.charm-tile strong { color: #6c3554; font-size: 14px; }
+.charm-tile strong b { color: var(--ink); font-size: 20px; }
+.charm-tile small { min-height: 42px; }
+#key-ticket small { color: var(--milk); font-size: 15px; }
+.key-controls select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.key-limit { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 6px 0; }
+.key-limit input { margin: 0; width: 100%; min-width: 0; cursor: pointer; accent-color: var(--blue); min-height: 36px; }
+.key-limit output { display: inline-block; min-width: 2ch; font-variant-numeric: tabular-nums; color: var(--blue); }
+.key-limit button, #station-charm { font-size: 15px; min-height: 38px; padding: 5px 10px; }
+#station-charm { margin-top: 8px; width: 100%; }
+.key-sheet #key-rule { margin: 7px 0; padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 3px 13px; }
+.key-sheet .key-row { grid-template-columns: .82fr 1fr 1.53fr .85fr; }
+.key-row small { color: var(--milk); font-size: 15px; }
+@media (max-width: 1150px) {
+  .charm-rack { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  .key-sheet .key-controls { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .key-limit { grid-template-columns: auto 1fr; gap: 3px 7px; font-size: 14px; }
+  .key-limit button { grid-column: 1/-1; }
+  .key-sheet #key-rule, .key-row small { font-size: 14px; }
+  .key-sheet .key-row { grid-template-columns: 1fr 1fr auto; }
+  .key-row small { grid-column: 1 / -1; grid-row: 2; font-weight: 400; }
+}
+@media (max-width: 600px) {
+  .charm-tile strong { display: grid; gap: 4px; }
+  .charm-tile strong b { font-size: 17px; }
+  .charm-tile small { min-height: 0; }
+}
 .gear-line { background: var(--ink); color: var(--lemon); padding: 8px 16px; font: bold 25px/1.3 Note,sans-serif; }
 .assembly { margin: 14px 0 3px; }
 .assembly div, .outfit-slots div {
@@ -959,7 +1003,7 @@ dialog.ride-workshop { width: min(1170px, 95vw); }
 .drink-sheet .gear-line { margin-top: 0; padding: 7px 12px; font-size: 21px; }
 .drink-sheet .drink-controls { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .drink-sheet .drink-controls label { grid-template-columns: minmax(0,1fr); min-width: 0; }
-.drink-sheet .drink-controls label:last-child { grid-template-columns: 1fr auto; align-items: center; }
+.drink-sheet .drink-controls label:has(output) { grid-template-columns: 1fr auto; align-items: center; }
 .drink-controls output { color: var(--blue); font-weight: bold; font-variant-numeric: tabular-nums; }
 .drink-controls input { grid-column: 1/-1; width: 100%; min-width: 0; height: 42px; accent-color: var(--blue); cursor: pointer; }
 #drink-rule { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 15px; }

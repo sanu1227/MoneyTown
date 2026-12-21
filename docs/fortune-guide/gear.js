@@ -77,6 +77,97 @@ function showBill(item, kit) {
   update();
 }
 
+function routeKeyring() {
+  return mapZones.indexOf(nights[night][Math.max(0,stop-1)]);
+}
+
+function charmIndex(matches, family) {
+  const d=turnTickets.charms;
+  let found=0;
+  const own=describe(current).clasp;
+  const traitsByRing=familyNames.map(f=>catalog.filter(p=>p.type==='특성' && p.family===f).map(p=>p.name).join(' '));
+  const groups=sections.slice(0,5).map((section,leg)=>{
+    const tiles=section.zones.map(({name,fights},offset)=>{
+      const zone=leg*5+offset, boss=fights[3][0];
+      const rings=familyNames.map((_,i)=>i).filter(i=>{
+        const f=familyNames[i];
+        return (!family || family===f) && matches(boss,name,d.names[zone],d.effects[zone],f,d.rings[i],
+          traitsByRing[i],d.faces.join(' '),twoDigits(zone+1));
+      });
+      if (!rings.length) return '';
+      found+=rings.length;
+      const ring=rings.includes(own)?own:rings[0];
+      return `<button class="outfit charm-tile" data-keyring="${zone*16+ring}">
+        <span><i>${twoDigits(zone+1)}</i> ${name}</span>
+        <strong>${rivalSigns.svg(zone*4+3,44)}<span>${boss}<b>${d.names[zone]}</b></span></strong>
+        <small>${d.effects[zone]}</small><span>${rings.length===1?familyNames[ring]+' · '+d.rings[ring]:'각인 '+rings.length+'종'}</span></button>`;
+    }).join('');
+    return tiles?`<section class="family"><h2>${leg+1}구간 기념품 <small>${leg+2}구간 보스전에서 사용</small></h2>
+      <div class="outfits charm-rack">${tiles}</div></section>`:'';
+  }).join('');
+  $('results').innerHTML=groups || '<p class="empty">맞는 키링이 없어. 구역, 보스, 기념품, 첫 특성 이름으로 찾아봐.</p>';
+  $('found').textContent=found+'개';
+  $('index-hint').textContent='지난 보스 25명 × 첫 특성 16계열. 기념품을 누르면 여섯 결과를 한 번에 볼 수 있어.';
+}
+
+function showKeyring(item) {
+  const d=turnTickets.charms;
+  const options=(values,choice,base=0)=>values.map((v,i)=>
+    `<option value="${i+base}"${i+base===choice?' selected':''}>${v}</option>`).join('');
+  const worn=describe(current);
+  const selections=mapZones.slice(0,25).map((s,i)=>s.fights[3][0]+' · '+d.names[i]);
+  openInfo('보스 키링',`
+    <div id="key-ticket" class="gear-line"></div>
+    <div class="boot-controls drink-controls key-controls">
+      <label>지난 보스<select id="key-boss">${options(selections,item.zone)}</select></label>
+      <label>지난 보스전<select id="key-win">${options(['승리','패배'],0)}</select></label>
+      <label>첫 특성 계열<select id="key-ring">${options(familyNames,item.ring)}</select></label>
+      <label>팀 인원<select id="key-size">${options(['2인','3인','4인'],4,2)}</select></label>
+      <label>할증을 낸 사람<select id="key-seat"></select></label>
+      <label>현재 턴<select id="key-turn">${options(Array.from({length:20},(_,i)=>(i+1)+'턴'),1,1)}</select></label>
+    </div>
+    <div class="key-limit">
+      <label for="key-paid">할증 피해 예시　<output id="key-fee" for="key-paid">4</output></label>
+      <input id="key-paid" type="range" min="1" step="1" value="4" max="80">
+      <button class="outline" id="key-worn">내 첫 특성 · ${worn.parts[4].name}</button>
+    </div>
+    <p class="boot-rule" id="key-rule"></p>
+    <div id="key-odds" aria-live="polite"></div>
+    <p class="hint">보통 난이도 할증은 인원수만큼, 최종 보스는 그보다 1 많아. 예시는 생존 가능한 범위 안에서 바꿔 볼 수 있어.</p>
+    <p class="hint">키링이 한 번 울렸을 때의 확률과 기본 수치야. 표적 변경, 방어막, 남은 체력에 따라 실제 값은 달라져.
+      정방향과 뒤집힘에만 각인이 붙어. 추가 상태는 전투가 계속돼야 남아.</p>
+    <p class="hint">2~6구간 보스전마다 한 번. 금박 없는 보통 턴에 두 번째나 세 번째 타격으로 할증을 내고 살아남아야 해.
+      대기 중인 반격이 있으면 양보해. 게임에서 F2 → Q로 실제 32편을 볼 수 있어.</p>`,'large drink-sheet key-sheet');
+  const zone=$('key-boss'), won=$('key-win'), ring=$('key-ring'), size=$('key-size');
+  const owner=$('key-seat'), turn=$('key-turn'), fee=$('key-paid');
+  function paint() {
+    const order=charmAt(16*Number(zone.value)+Number(ring.value));
+    const n=Number(size.value), paid=Number(fee.value);
+    const rows=charmPreview(order.index,won.value==='0',n,Number(owner.value),Number(turn.value),paid);
+    $('key-ticket').innerHTML=rivalSigns.svg(order.zone*4+3,48)+
+      `<span>${order.name} × ${order.family}<small>${mapZones[order.zone].name}에서 획득 · ${2+Math.floor(order.zone/5)}구간 보스전</small></span>`;
+    $('key-fee').value=paid;
+    $('key-rule').innerHTML=`<b>X = ${Math.min(d.limit,paid)} (최대 8)</b>
+      <span>${order.effect}</span><span>각인 · ${order.engraving}</span>`;
+    $('key-odds').innerHTML=rows.map(row=>{
+      const good=(row.target<0)===(row.amount<0), who=row.target<0?'적':(row.target+1)+'P';
+      return `<div class="bill-row drink-row key-row ${good?'boon':'blunder'}">
+        <span>${row.name}</span><b>${who} ${row.amount>0?'회복':'피해'} ${Math.abs(row.amount)}</b>
+        <small class="cup-meter">${row.info}</small><span>${row.faces/100000}%</span></div>`;
+    }).join('');
+  }
+  function resize() {
+    const n=Number(size.value), previous=Number(owner.value);
+    owner.innerHTML=options(['1P','2P','3P','4P'].slice(0,n),Math.min(previous,n-1));
+    fee.max=20*n-1;
+    paint();
+  }
+  $('key-worn').onclick=()=>{ ring.value=worn.clasp; paint(); };
+  size.onchange=resize;
+  zone.onchange=won.onchange=ring.onchange=owner.onchange=turn.onchange=fee.oninput=paint;
+  resize();
+}
+
 function drinkIndex(matches, family) {
   const {work, drinks} = turnTickets;
   let count = 0;

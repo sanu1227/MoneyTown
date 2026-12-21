@@ -24,6 +24,7 @@ function describe(build) {
     tape: formIndex >= 0 ? [] : skills.map(skill => tapeFor(weapon.family, skill.family)),
     mix: set ? null : mixRecipe(...clothes),
     bonus: count === 2 ? outfitBill(...clothes) : null,
+    clasp: familyNames.indexOf(parts[4].family),
     cup: drinkAt(4*familyNames.indexOf(innate.family) + turnTickets.work.group[familyNames.indexOf(skills[0].family)]),
     rescue: count === 3 ? rescueAt(4*familyNames.indexOf(match) + turnTickets.work.group[familyNames.indexOf(weapon.family)]) : null,
     contract: contract(innate.family, build.support, 1 + Number(formIndex >= 0) + Math.max(0, count - 1))
@@ -439,6 +440,52 @@ function bonusPreview(index, anchor, change) {
 // These are the next hit's signed amounts before redirection and shields.
 // Before contact: 1P made the wasted heal and 2P is next in line.
 // Keep the effective charge separate from the requested increase.
+function charmAt(index) {
+  const d = turnTickets.charms;
+  if (!Number.isInteger(index) || index < 0 || index >= d.names.length*d.rings.length)
+    throw new RangeError('pendant item');
+  const zone = Math.floor(index/d.rings.length), ring = index%d.rings.length;
+  return {index, zone, ring, name:d.names[zone], effect:d.effects[zone],
+    family:familyNames[ring], engraving:d.rings[ring]};
+}
+
+// Pre-contact values. Use the paid amount before the X cap for a refund.
+// The room handles shields, redirected targets and the final HP clamping.
+function charmPreview(index, won, seats, owner, turn, fee) {
+  const {zone,ring,engraving} = charmAt(index), d = turnTickets.charms;
+  if (typeof won!=='boolean' || !Number.isInteger(seats) || seats<2 || seats>4 ||
+      !Number.isInteger(owner) || owner<0 || owner>=seats ||
+      !Number.isSafeInteger(turn) || turn<1 || !Number.isInteger(fee) || fee<1 || fee>20*seats)
+    throw new RangeError('pendant input');
+  const x=Math.min(d.limit,fee), next=(owner+1)%seats, odd=turn%2===1, phase=(turn-1)%3;
+  const foe=-1, t=Math.min(7,turn);
+  const [to,base]=[
+    [owner,x+1], odd?[foe,-6]:[owner,3], [foe,-Math.min(6,t*2)],
+    [[foe,owner,next][phase],phase===0?-4:4], [foe,-x-2],
+    [next,9-x], [foe,-Math.max(x,3)], [owner,seats+1], [next,2*x], [foe,-2*seats],
+    [foe,-Math.min(6,2*x)], odd?[owner,5]:[foe,-5], [owner,x+2],
+    phase===2?[foe,-7]:[next,2], [foe,-x-(odd?0:2)],
+    [foe,-x], x%2?[owner,4]:[foe,-4], [next,seats+x], [foe,-(2**phase)], [foe,-seats-1],
+    turn===1?[owner,6]:[foe,-3], [foe,-Math.min(7,t+x)], [foe,-Math.ceil(x/2)-2],
+    [next,Math.min(7,t+2)], [foe,x>=4?-6:-3]
+  ][zone];
+  return (won ? d.win : d.loss).map((faces,i) => {
+    let target=to, amount=i===1?-base:base, info=d.rules[i];
+    if (i<2) {
+      info=engraving;
+      if (ring===3 && amount>0) amount+=3;
+      else if (ring===4 && amount<0) amount-=2;
+      else if (ring===5) amount+=Math.sign(amount)*Math.min(3,Math.abs(amount));
+      else if (ring===8 && i===1) { target=owner; amount=x; }
+      else if (ring===10 && odd) amount*=2;
+      else if ([3,4,8,10].includes(ring)) info='각인 조건 불충족';
+    } else if (i===2) { target=owner; amount=fee; }
+    else if (i===3) { target=won?foe:owner; amount=-3*x; info=won?'지난 보스가 적에게 돌진':'지난 보스가 내게 돌진'; }
+    else { target=i===4?foe:owner; amount=-99; }
+    return {name:d.faces[i], faces, target, amount, info};
+  });
+}
+
 function drinkAt(index) {
   if (!Number.isInteger(index) || index < 0 || index >= 64) throw new RangeError('drink item');
   const d = turnTickets.drinks, flavor = Math.floor(index/4), cup = index%4;

@@ -154,6 +154,11 @@ function showPart(i) {
     note += `<h3>리필 사고 · ${cup.name}</h3>
       <button class="outline" data-drink="${cup.index}">${cup.container} · 리필 미리 보기</button>`;
   }
+  if (i === 4) {
+    const k=charmAt(16*routeKeyring()+describe(current).clasp);
+    note+=`<h3>보스 키링 · 첫 특성</h3>
+      <button class="outline" data-keyring="${k.index}">${k.name} × ${k.family} · 각인 보기</button>`;
+  }
   if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
   if (i === 10 || i === 11) note += ribbonLauncher(parts);
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
@@ -438,6 +443,7 @@ function filterList() {
   if (mode === 'tape') return tapeIndex(matches, family);
   if (mode === 'mix') return gearIndex(matches, family);
   if (mode === 'bonus') return billIndex(matches, family);
+  if (mode === 'keyring') return charmIndex(matches, family);
   if (mode === 'drink') return drinkIndex(matches, family);
   if (mode === 'rescue') return rescueIndex(matches, family);
   const groups = families.map(f => {
@@ -932,7 +938,13 @@ function showFight(announce = false) {
         ${boss ? '' : `<button id="skill-next" aria-label="다음 몬스터 고유기 보기">
           <span>1 / 3</span>${icon('next')}</button>`}</div>
       <p id="skill-rule">${rule}</p>
-      <div class="errand"><b>${errand}</b><p>${errandNote}</p></div></div>`;
+      <div class="errand"><b>${errand}</b><p>${errandNote}</p></div>
+      ${boss ? '<button class="outline" id="station-charm"></button>':''}</div>`;
+  if (boss) {
+    const k=charmAt(16*routeKeyring()+describe(current).clasp);
+    $('station-charm').textContent=(stop?'착용 키링':'다음 구간 키링')+' · '+k.name+' × '+k.family+'  ›';
+    $('station-charm').onclick=()=>showKeyring(k);
+  }
   if (!boss) {
     let kind = 0;
     $('skill-next').onclick = () => {
@@ -1234,6 +1246,8 @@ function init() {
     if (pin) showHabit(Number(pin.dataset.pin), pin.dataset.mine === 'true');
     const tape = e.target.closest('[data-tape]');
     if (tape) showTape(Number(tape.dataset.tape), tape.dataset.skill);
+    const keyring=e.target.closest('[data-keyring]');
+    if (keyring) { showKeyring(charmAt(Number(keyring.dataset.keyring))); return; }
     const cup = e.target.closest('[data-drink]');
     if (cup) { showDrink(drinkAt(Number(cup.dataset.drink))); return; }
     const rescue = e.target.closest('[data-rescue]');
