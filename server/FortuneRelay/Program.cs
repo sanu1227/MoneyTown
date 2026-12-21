@@ -26,12 +26,14 @@ app.Map(Wire.Path,async ctx=>{
     }
     using var socket=await ctx.WebSockets.AcceptWebSocketAsync();
     using var life=CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted,app.Lifetime.ApplicationStopping);
+    // This signal belongs to this connection, not the seat after a resume.
+    using var launch=new SemaphoreSlim(0,1);
     Rooms.Client client=null;
     long session=0;
     try {
         life.CancelAfter(TimeSpan.FromSeconds(8));
         var hello=await Read(socket,life.Token);
-        var info=rooms.Enter(hello);
+        var info=rooms.Enter(hello,launch);
         if(info.error!=null) {
             await Send(socket,Wire.Encode(new Report { Protocol=Wire.Protocol,Error=info.error }),life.Token);
             return;
@@ -45,7 +47,7 @@ app.Map(Wire.Path,async ctx=>{
                 string snapshot=peer.Snapshot(rooms);
                 if(snapshot==null) return;
                 if(snapshot.Length>0) await Send(socket,snapshot,life.Token);
-                await Task.Delay(75,life.Token);
+                await launch.WaitAsync(75,life.Token);
             }
         }
         async Task Listen() {

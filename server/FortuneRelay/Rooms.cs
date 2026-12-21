@@ -11,6 +11,7 @@ public sealed partial class Rooms
         internal string Ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         internal readonly Seat Public = new Seat { Online=true };
         internal long Connection, HeldUntil;
+        internal SemaphoreSlim Launch;
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
@@ -89,7 +90,15 @@ public sealed partial class Rooms
                     active.Remove(r.Code);
                     continue;
                 }
+                var before=r.Session?.State.Latest;
                 AdvanceMatch(r);
+                // The regular direct-connection interval is longer than a
+                // double-speed flight. Wake the existing sender on launch.
+                // Only Tick releases, under the gate. A slow socket keeps
+                // one notification and always reads the latest snapshot.
+                var after=r.Session?.State.Latest;
+                if(after!=null && after!=before)
+                    foreach(var c in r.Clients) if(c.Launch?.CurrentCount==0) c.Launch.Release();
                 FlushPresses(r);
                 TickScreen(r);
                 if(invite!=null && r.Finished && !r.Empty && r.Clients.Any(p=>p.HeldUntil==clock))
@@ -107,7 +116,9 @@ public sealed partial class Rooms
         return code;
     }
 
-    public (Client player,long id,string error) Enter(Request packet)
+    public (Client player,long id,string error) Enter(Request packet) => Enter(packet,null);
+
+    internal (Client player,long id,string error) Enter(Request packet,SemaphoreSlim launch)
     {
         lock(gate) {
             if (packet==null || packet.Hero<0 || packet.Hero>3) return (null,0,"선수 정보를 확인해 줘.");
@@ -263,6 +274,7 @@ public sealed partial class Rooms
                     seat.SupportsPayback=packet.SupportsPayback;
                     if(room.Expedition) seat.Shelf|=packet.Shelf;
                     seat.BufferedPress=0;
+                    seat.Launch=launch;
                     seat.Connection=++serial;
                     seat.HeldUntil=0;
                     seat.Public.Online=true;
@@ -274,7 +286,7 @@ public sealed partial class Rooms
             }
             int hero=packet.Hero;
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
-            var client=new Client { Room=room,Connection=++serial };
+            var client=new Client { Room=room,Connection=++serial,Launch=launch };
             client.SupportsLobby=packet.SupportsLobby;
             client.SupportsTurns=packet.SupportsTurns;
             client.SupportsBlack=packet.SupportsBlack;
@@ -518,6 +530,7 @@ public sealed partial class Rooms
             int seat=r.Clients.IndexOf(c);
             r.Readers.Confirmed&=~(1<<seat);
             LeaveScreen(r,seat);
+            c.Launch=null;
             c.Public.Online=c.Public.Ready=c.Public.Lobby=false;
             c.BufferedPress=0;
             ReleaseRequests(r,c);

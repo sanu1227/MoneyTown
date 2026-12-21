@@ -25,7 +25,8 @@ internal static class PaceRooms
         var leader=hub.Enter(Hello(null,0,night));
         Check(leader.error==null,"host");
         var code=leader.player.Code;
-        var guest=hub.Enter(Hello(code,1,night));
+        using var original=new SemaphoreSlim(0,1);
+        var guest=hub.Enter(Hello(code,1,night),original);
         Check(guest.error==null,"guest");
         Report View() => Wire.Decode<Report>(hub.Snapshot(leader.player,leader.id));
         void Send(int seat,string op,int value,int screen=0,int run=0) {
@@ -85,9 +86,14 @@ internal static class PaceRooms
         resume.Op="resume"; resume.Ticket=from.Ticket;
         Check(hub.Enter(resume).error!=null,"old client cannot resume a fast run");
         resume.SupportsPace=resume.SupportsDetours=resume.SupportsRecipes=resume.SupportsMasks=resume.SupportsRibbons=resume.SupportsBooths=resume.SupportsTransfers=resume.SupportsTandems=resume.SupportsBonuses=resume.SupportsParades=resume.SupportsRescues=resume.SupportsDrinks=resume.SupportsCharms=resume.SupportsDodges=resume.SupportsKicks=resume.SupportsTunes=resume.SupportsScratches=true;
-        var back=hub.Enter(resume);
+        using var restored=new SemaphoreSlim(0,1);
+        var back=hub.Enter(resume,restored);
         Check(back.error==null && Wire.Decode<Report>(hub.Snapshot(back.player,back.id)).Pace==2,
             "same pace on resume");
+        for(int i=0;i<1000 && restored.CurrentCount==0;i++) hub.Tick();
+        Check(restored.Wait(0) && !original.Wait(0),"only the new connection receives a launch");
+        hub.Exit(back.player,back.id);
+        Check(back.player.Launch==null,"release disconnected sender");
     }
 
     static void CheckOpening(int count)
@@ -141,10 +147,12 @@ internal static class PaceRooms
     static (int real,int simulated) Play(uint seed,int count,bool night,int speed,bool measure=false)
     {
         var hub=new Rooms(()=>seed);
+        using var notice=new SemaphoreSlim(0,1);
+        using var slow=new SemaphoreSlim(0,1);
         var players=new (Rooms.Client player,long id,string error)[count];
         string code=null;
         for(int i=0;i<count;i++) {
-            players[i]=hub.Enter(Hello(code,i,night));
+            players[i]=hub.Enter(Hello(code,i,night),i==0?notice:i==count-1?slow:null);
             Check(players[i].error==null,"enter");
             code=players[i].player.Code;
         }
@@ -197,6 +205,7 @@ internal static class PaceRooms
             hub.Tick();
             bool strike=s.Latest!=null && prior!=s.Latest;
             if(!measure) {
+                Check(notice.Wait(0)==strike,"exact direct launch including history rotation");
                 bool sent=updates.Due(players[0].player,input);
                 bool old=input || real%2==0;
                 Check(sent==(strike || input || real-sentAt==2),"one quiet tick between guest reports");
@@ -215,6 +224,7 @@ internal static class PaceRooms
                     $"clock mismatch night={night} seats={count} speed={speed} tick={real} expected={s.Now} got={seen.Now}");
             }
         }
+        if(!measure) Check(slow.Wait(0) && !slow.Wait(0),"slow receiver coalesces all launches");
         Check(timed,"at least one auto choice");
         return (real,simulated);
     }
@@ -263,6 +273,7 @@ internal static class PaceRooms
         }
         Check(waited==18*Frame.Rate*TurnTable.OnlineSeconds && rare>0 && turns>0,"full choice windows");
         Check(advanced>0 && pushes<=previousPushes+advanced,"bounded extra reports");
+        Console.WriteLine($"DIRECT_LAUNCH_OK ticks={frames} contacts={contacts} rejoin=2 slow=18");
         Console.WriteLine($"GUEST_LAUNCH_OK ticks={frames} pushes={pushes} before={previousPushes} advanced={advanced}");
         Console.WriteLine($"ROOM_PACE_OK frames={snapshots} contacts={contacts} turns={turns} rareTicks={rare} waiting={waited}");
     }
