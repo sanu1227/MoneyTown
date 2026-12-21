@@ -129,6 +129,64 @@ namespace Sillyeok
         UnityEngine.UI.Text summaryWin,summaryNote,summaryClock;
         int summaryIndex;
 
+        void CheckMenuTargets()
+        {
+            CheckThat(focus>=0 && focus<options.Count && options[0].Id=="pause","safe resume option");
+            for(int i=0;i<options.Count;i++) {
+                var b=options[i].Bounds;
+                CheckThat(b.width>=52 && b.height>=52 && b.xMin>0 && b.xMax<1600 &&
+                    b.yMin>0 && b.yMax<900,"menu bounds "+options[i].Id);
+                for(int j=0;j<i;j++) CheckThat(!b.Overlaps(options[j].Bounds),"menu overlap "+options[i].Id);
+            }
+        }
+
+        IEnumerator CheckSoloMenu()
+        {
+            var end=new WaitForEndOfFrame();
+            automatic=false; nightMode=true; bossTrial=false; trialZone=-1;
+            Practice(77809);
+            yield return end;
+            while(game.Phase==Phase.Draw) local.Tick();
+            yield return end;
+            CheckThat(InFight && game.Picking && !Trip.IsRehearsal,"regular night first turn");
+            int tick=game.Now,turn=game.Turn.Id;
+            int shifts=Notes.Shifts,original=feedback;
+            var sessionBefore=game;
+            Select("pause"); yield return end;
+            CheckThat(CanRetire && !leavingRun && options[focus].Id=="pause","come back first");
+            CheckMenuTargets();
+            foreach(string id in new[]{"fxOff","fxFull","fxLow"}) {
+                var target=options.Find(c=>c.Id==id);
+                int level=id=="fxOff"?0:id=="fxLow"?1:2;
+                CheckThat(target!=null && ClickOption(target.Bounds.center),"direct effects hit");
+                yield return end;
+                CheckThat(feedback==level && game.Now==tick,"effect level and pause");
+                Shot("settings-"+level);
+            }
+            Activate("feedback"); yield return end;
+            CheckThat(feedback==0,"keyboard effects");
+            SetFeedback(original);
+            Activate("retireRun");
+            CheckThat(game==sessionBefore && menu,"no stale quit");
+            var exit=options.Find(c=>c.Id=="exit").Bounds;
+            Select("exit"); yield return end;
+            CheckMenuTargets();
+            CheckThat(leavingRun && options.Count==2 && options[focus].Id=="pause" &&
+                !ClickOption(exit.center),"double click cannot leave");
+            Shot("settings-retire");
+            Confirm(options[focus].Id); yield return end;
+            CheckThat(!menu && !leavingRun && game==sessionBefore && game.Now==tick && game.Picking &&
+                turn==game.Turn.Id && !game.Turn.Chosen(me),"resume original hand");
+            Select("pause"); yield return end;
+            Select("exit"); yield return end;
+            MoveChoice(1);
+            CheckThat(options[focus].Id=="retireRun","explicit exit");
+            Confirm(options[focus].Id); yield return end;
+            CheckThat(page==Page.Home && !menu && game==null && !leavingRun && Notes.Shifts==shifts,
+                "ended only this round");
+            Debug.Log("FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0");
+        }
+
         IEnumerator CheckReadingPause(int scene)
         {
             var end=new WaitForEndOfFrame();
@@ -154,6 +212,7 @@ namespace Sillyeok
                 automatic=false;
             }
             Toggle(); yield return end;
+            CheckThat(!CanRetire,"quick and test runs exit directly");
             automatic=true;
             pickingAt=Clock-3;
             yield return end;
@@ -711,6 +770,7 @@ namespace Sillyeok
             yield return CheckFinalPrint();
             cueCounts=null;
             yield return CheckTurnLesson();
+            yield return CheckSoloMenu();
             Debug.Log("FESTIVAL_ACTIONS_OK scenes=3 windups="+stamps+" contacts="+visible+" reduced=3 lines="+lines+" gift="+gift+" trigger="+trigger);
         }
     }

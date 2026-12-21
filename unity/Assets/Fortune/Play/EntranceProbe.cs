@@ -123,6 +123,7 @@ namespace Sillyeok
             yield return CheckLobbyTickets();
             Select("settings"); yield return end;
             CheckThat(menu && !HomeNumber(k=>true),"no shortcuts under settings");
+            CheckMenuTargets();
             Shot("settings");
             Select("pause"); yield return end;
             Select("shiftMenu"); yield return end;

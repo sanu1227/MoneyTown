@@ -110,7 +110,7 @@ namespace Sillyeok
             }
             focus=0;
             focusMouse=false;
-            menu=false;
+            menu=leavingRun=false;
             keyEditor=false;
             historyOpen=false;
             showGuide=false;
@@ -212,6 +212,11 @@ namespace Sillyeok
             Vector2 pos=ui.Pointer();
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
+            if(leavingRun && CanRetire) {
+                if(Down(KeyCode.Escape) || Down(KeyCode.F1) || Down(KeyCode.JoystickButton1)) Toggle();
+                else Navigate(pos,false);
+                return;
+            }
             if(keyEditor) { EditControls(pos); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
             if(ShiftKeys(pos)) return;
@@ -491,6 +496,7 @@ namespace Sillyeok
             keyEditor=false;
             historyOpen=false;
             menu=!menu;
+            leavingRun=false;
             showGuide=menu && guide;
             if(!menu) PlayerPrefs.Save();
             focus=0;
@@ -582,17 +588,25 @@ namespace Sillyeok
                 case "skip": SkipReveal(); break;
                 case "readMore": ReadLonger(); break;
                 case "readReady": AcknowledgeOdds(); break;
-                case "feedback":
-                    feedback=(feedback+2)%3;
-                    PlayerPrefs.SetInt("festival.feedback",feedback);
-                    if(!menu) Say(FeedbackText);
-                    break;
+                case "feedback": SetFeedback((feedback+2)%3); break;
+                case "fxFull": SetFeedback(2); break;
+                case "fxLow": SetFeedback(1); break;
+                case "fxOff": SetFeedback(0); break;
                 case "again": if(network) Ready(); else Practice(); break;
                 case "repeat": StartFilm(film,filmCell,markedHit); break;
                 case "hold": ToggleFilm(); break;
                 case "return": CloseFilm(); break;
                 case "redraft": game=null; local=null; Go(Page.Draft); focus=selected; break;
-                case "exit": RequestExit(); break;
+                case "exit":
+                    if(!CanRetire) { RequestExit(); break; }
+                    leavingRun=true;
+                    focus=0;
+                    focusMouse=false;
+                    ClearChoices(options);
+                    break;
+                case "retireRun":
+                    if(leavingRun && CanRetire) ExitRoom();
+                    break;
                 case "quit": Application.Quit(); break;
                 case "pause": Toggle(); break;
                 default: OnlineAction(id); break;

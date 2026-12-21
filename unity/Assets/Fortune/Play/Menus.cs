@@ -174,9 +174,71 @@ namespace Sillyeok
         string FeedbackText => feedback==0?"화면 흔들림 끔  ·  섬광 끔":feedback==1?
             "화면 흔들림 약하게  ·  섬광 약하게":"화면 흔들림 기본  ·  섬광 기본";
 
+        bool leavingRun;
+        bool CanRetire => menu && !network && OnNight && !Trip.IsRehearsal &&
+            game.Phase!=Phase.Result && sample==null;
+
+        void SetFeedback(int value)
+        {
+            feedback=value;
+            PlayerPrefs.SetInt("festival.feedback",feedback);
+            if(!menu) Say(FeedbackText);
+        }
+
+        void RetirePrompt()
+        {
+            ui.Badge(313,232,974,448,Ink,36);
+            ui.Badge(314,221,969,440,Milk,36);
+            ui.Box(376,262,217,52,Indigo,11);
+            ui.Words("막차 원정   "+(Trip.Leg+1)+" / 6",380,263,207,48,25,White);
+            ui.Words("여기서 원정을 끝낼까?",376,324,777,90,49,Ink,Left);
+            ui.Words("지금 나가면 이번 원정은 이어서 할 수 없어.",376,414,822,56,30,Indigo,Left);
+            ui.Portrait(false,game.Players[me].Hero,1044,258,150,false);
+            Button("pause","Esc    계속하기",412,526,411,86,Sun,31);
+            Button("retireRun","원정 끝내기",876,526,302,86,Chili,28);
+        }
+
+        void SettingKey(int x,int y,string key,string action)
+        {
+            ui.Box(x,y,124,55,Indigo,8);
+            ui.Words(key,x+6,y-1,112,54,25,White);
+            ui.Words(action,x+142,y-1,126,54,25,Milk,Left);
+        }
+
+        void TurnControlsGuide()
+        {
+            SettingKey(157,312,TurnKey(0),"휘두르기");
+            SettingKey(449,312,dodgeKey,"점프");
+            SettingKey(157,382,dashKey,"돌진");
+            SettingKey(449,382,slamKey,"내려찍기");
+            ui.Words(FreeArrows?"← →  미리 보기      Enter  선택":"동작을 클릭하거나 표시된 키를 눌러.",160,446,553,52,24,Aqua,Left);
+            ui.Box(160,503,550,3,Indigo);
+            SettingKey(157,521,"F2","확률표");
+            SettingKey(449,521,"F3","자동 선택");
+            GuideRow(589,moveKey,"결과를 볼 때 무작위 이동");
+            GuideRow(656,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
+            GuideRow(723,historyHint,OnNight?"직원증과 전투 기록":"특성과 전투 기록");
+        }
+
+        void EffectButtons()
+        {
+            ui.Words("V   흔들림·섬광",804,472,198,58,23,Milk,Left);
+            for(int i=0;i<3;i++) {
+                int value=2-i;
+                float x=1014+i*138;
+                bool on=feedback==value;
+                bool hot=Area(value==0?"fxOff":value==1?"fxLow":"fxFull",x,469,127,64);
+                if(hot) ui.Box(x-5,465,137,72,Aqua,9);
+                ui.Box(x,469,127,64,on?Sun:hot?Milk:Indigo,7);
+                ui.Words(value==0?"끔":value==1?"약하게":"기본",x+4,468,119,62,24,hot||on?Ink:White);
+                if(on) ui.Box(x+21,524,82,5,Ink,2);
+            }
+        }
+
         void Overlay()
         {
             ui.Box(0,0,1600,900,Ink,0,.79f);
+            if(leavingRun && CanRetire) { RetirePrompt(); return; }
             bool home=page==Page.Home;
             if(home && !showGuide) {
                 ui.Badge(456,286,688,328,Milk,28);
@@ -192,33 +254,29 @@ namespace Sillyeok
             ui.Badge(157,121,238,58,Sun);
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
             bool cards=TurnControls;
-            ui.Words(home?"동작을 하나씩 고르고 결과는 함께 봐.":network?"온라인 경기는 계속 진행 중이야.":"경기를 잠시 멈췄어.",
+            ui.Words(home?"어떤 동작을 골라도 확률은 같아.":network?"온라인 경기는 계속 진행 중이야.":
+                cards?"잠시 멈춤     ·     어떤 동작을 골라도 확률은 같아.":"경기를 잠시 멈췄어.",
                 432,112,973,70,34,White,TextAnchor.MiddleLeft);
             ui.Box(152,211,1292,4,Indigo);
             ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
-            if(cards) {
-                GuideRow(311,TurnKey(0)+" / "+dodgeKey,"휘두르기   /   점프");
-                GuideRow(382,dashKey+" / "+slamKey,"돌진   /   내려찍기");
-                GuideRow(453,"F2   /   F3","턴 추첨표   /   자동 선택");
-                GuideRow(524,moveKey,"결과 공개 중 무작위 이동");
-                ui.Words(FreeArrows?"← → 로 미리 보고 Enter로 확정해. 확률은 모두 같아.":"표시된 키를 누르거나 동작을 클릭해. 확률은 모두 같아.",166,740,555,44,18,Aqua,Left);
-            } else {
+            if(cards) TurnControlsGuide();
+            else {
                 GuideRow(311,moveKey,"뽑힌 방향으로 이동");
                 GuideRow(382,attackKey,"공격 시도");
                 GuideRow(453,dodgeKey,"회피 시도");
                 GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
+                GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
+                GuideRow(666,historyHint,OnNight?"직원증과 전투 기록":"특성과 전투 기록");
             }
-            GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
-            GuideRow(666,historyHint,OnNight?"직원증, 장비와 최근 사건":"확률, 사고 빙고, 도장과 최근 사건");
-            ui.Box(744,251,4,384,Indigo);
+            ui.Box(744,251,4,506,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.
-            Button("pause",home?"돌아가기":"경기 계속",799,674,home?618:298,76,Sun,29);
-            if(!home) Button("exit",Hosting?ExitLabel:"경기 나가기",1117,674,300,76,Chili,26);
+            Button("pause",home?"Esc    돌아가기":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
+            if(!home) Button("exit",Hosting?ExitLabel:CanRetire?"원정 나가기":"경기 나가기",1117,674,300,76,Chili,26);
             Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
             VolumeRow("music","배경 음악",musicLevel,315);
             VolumeRow("effects","효과음",effectsLevel,390);
-            Button("feedback","V     "+FeedbackText,798,482,622,61,Milk,22);
+            EffectButtons();
             Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",798,562,291,61,Milk,22);
             Button("recent",cards?(showHands?"선택 중   직전 결과":home?"선택 중   손패·특성":OnNight?"선택 중   손패":"선택 중   특성"):showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,562,319,61,showHands?Aqua:Milk,22);
             Button("keyEdit","키 바꾸기",274,234,179,57,Sun,23);

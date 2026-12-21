@@ -1359,7 +1359,7 @@ namespace Sillyeok
                 CheckThat(game.Phase==Phase.Draw && LiveTick==freeze && !CanSkip,"cannot skip while paused");
                 int original=feedback;
                 for(int i=1;i<=3;i++) {
-                    Select("feedback");
+                    Activate("feedback");
                     yield return end;
                     CheckThat(feedback==(original+6-i)%3 && freeze==LiveTick,"shake and flash setting");
                     if(feedback==0) Shot("reduced");
