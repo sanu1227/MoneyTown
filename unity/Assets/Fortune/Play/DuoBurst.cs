@@ -41,7 +41,11 @@ namespace Sillyeok
             float reach=t*(2-t);
             float opacity=feedback*.5f*(1-Smooth((t-.28f)/.72f));
             float size=(beat.Hit.To<0?1:.71f)*(feedback==1?.80f:1);
-            float r=(54+83*reach)*size;
+            // At the hit, show the outer edge of the duet past the
+            // crew silhouette. Keep its final spread and timing unchanged.
+            float start=54*size;
+            if(beat.Hit.To>=0) start=Mathf.Min(118*size,Mathf.Max(start,Body(beat.Hit.To).Size*.54f));
+            float r=Mathf.Lerp(start,137*size,reach);
             int kind=DuoId(beat.Hit.From,beat.Hit.Partner);
             switch(kind) {
                 case Duo.MalletBeat:

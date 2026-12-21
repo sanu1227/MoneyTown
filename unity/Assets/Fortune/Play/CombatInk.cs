@@ -132,7 +132,7 @@ namespace Sillyeok
             var h=beat.Hit;
             var b=Body(h.To);
             int style=ImpactInk(beat);
-            if(h.Partner>=0) DuoBurst(beat,point);
+            if(h.Partner>=0 && h.To<0) DuoBurst(beat,point);
             PrintContact(beat,point,push,true);
             if(beat.Damaging && feedback>0 && !beat.Thrown && !beat.Lifted) {
                 float t=beat.Motion-beat.Footfall;
@@ -221,6 +221,28 @@ namespace Sillyeok
 
         bool SealHit(Impact h) => !OnNight && h!=null && h.From>=0 && Technique.IsSeal(h.Cause);
 
+        // Centre of each reaction face on its own sheet, before trimming.
+        static readonly Vector2[] FlinchFaces={
+            new Vector2(907,840),new Vector2(884,818),new Vector2(884,847),new Vector2(884,769)
+        };
+
+        Vector2 FaceEdge(int seat,float size,ref Vector2 point)
+        {
+            var f=Body(seat);
+            if(f.Pose!=3) return default;
+            int hero=game.Players[seat].Hero;
+            Vector2 face=f.Ground-Vector2.up*f.Lift+new PoseMap(f,hero).Offset(FlinchFaces[hero]);
+            var toward=face-point;
+            float radius=.115f*f.Size;
+            float distance=toward.magnitude;
+            if(distance>=radius+100*size) return default;
+            var axis=distance<.01f?Vector2.down:toward/distance;
+            // Keep the bright centre intact even on a very small self-hit.
+            float clearance=distance-radius,core=24*size;
+            if(clearance<core) point-=axis*(core-clearance);
+            return axis*Mathf.Max(clearance,core);
+        }
+
         void PrintContact(HitBeat beat,Vector2 point,Vector2 push,bool front)
         {
             var h=beat.Hit;
@@ -268,13 +290,16 @@ namespace Sillyeok
                 if(feedback==0) life=0;
             }
             if(push.sqrMagnitude<.01f) push=Vector2.right;
+            var edge=front && !heal && h.To>=0?FaceEdge(h.To,size,ref point):default;
 #if FESTIVAL_PROBE
+            if(front && !heal && fade>.2f) sparkSample=(style,point,push,size,life,edge);
+            if(measuringSpark) return;
             if(front && heal) {
                 float radius=42*size*(1-life*life);
                 healSymbol=new Rect(point.x-radius,point.y-radius,radius*2,radius*2);
             }
 #endif
-            ui.Contact(style,point,push,size,life,fade,front);
+            ui.Contact(style,point,push,size,life,fade,front,edge);
         }
 
         void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,bool self)

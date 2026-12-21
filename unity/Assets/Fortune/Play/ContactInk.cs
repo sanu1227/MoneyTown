@@ -222,12 +222,33 @@ namespace Sillyeok
             }
         }
 
-        public void ContactArt(int style,Vector2 u,float t,bool front)
+        // Shorten the points that would cross the face. Preserve the
+        // opposite rays, and keep the inner and outer ink in the same order.
+        void SpareFace(Vector2 edge)
+        {
+            if(edge==Vector2.zero) return;
+            edge.y=-edge.y;
+            Vector2 axis=edge/edge.sqrMagnitude;
+            var vertex=default(UIVertex);
+            for(int i=0;i<mesh.currentVertCount;i++) {
+                mesh.PopulateUIVertex(ref vertex,i);
+                float d=Vector2.Dot(axis,vertex.position);
+                if(d<=.75f) continue;
+                vertex.position*=(1-.25f/(1+4*(d-.75f)))/d;
+                mesh.SetUIVertex(vertex,i);
+            }
+        }
+
+        public void ContactArt(int style,Vector2 u,float t,bool front,Vector2 faceEdge=default)
         {
             if(style>=FirstSeal) { SealBurst(style-FirstSeal,u,t); return; }
             if(style>=PartImpact.First) { PartBurst(style-PartImpact.First,u,t); return; }
-            if(style>=RivalImpact.First) { RivalBurst(style-RivalImpact.First,u,t,front); return; }
-            if(front) { ContactFlash(style,u,t); return; }
+            if(style>=RivalImpact.First || front) {
+                if(style>=RivalImpact.First) RivalBurst(style-RivalImpact.First,u,t,front);
+                else ContactFlash(style,u,t);
+                if(front) SpareFace(faceEdge);
+                return;
+            }
             float travel=t*(2-t);
             if(style>=7) { SodaSpray(style,travel); return; }
             Vector2 v=new Vector2(-u.y,u.x);

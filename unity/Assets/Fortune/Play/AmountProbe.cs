@@ -9,6 +9,53 @@ namespace Sillyeok
         // Run genuine solo rounds with the draw frozen at each sampled
         // instant. Measure the same number box used by names and subtitles.
         Rect healSymbol;
+        // Centers of the two eyes and mouth on the original 1254 px
+        // reaction sheets. Test the rotating drawing, not the idle silhouette.
+        static readonly Vector2[] ReactionPoints={
+            new Vector2(883,825),new Vector2(930,807),new Vector2(935,873),
+            new Vector2(853,805),new Vector2(907,790),new Vector2(909,851),
+            new Vector2(851,833),new Vector2(917,809),new Vector2(909,887),
+            new Vector2(857,751),new Vector2(897,741),new Vector2(901,797)
+        };
+        Vector2 ReactionPoint(Figure f,int hero,int landmark)
+        {
+            var map=new PoseMap(f,hero);
+            return f.Ground-Vector2.up*f.Lift+map.Offset(ReactionPoints[3*hero+landmark]);
+        }
+
+        bool measuringSpark;
+        (int style,Vector2 origin,Vector2 direction,float size,float progress,Vector2 edge) sparkSample;
+
+        // Rebuild the actual foreground triangles, including the unique
+        // material effects. One narrow spike should not count as a full disk.
+        int CoveredFeatures(UnityEngine.UI.VertexHelper mesh,System.Collections.Generic.List<UIVertex> vertices,
+            Figure f,int hero,Vector2? original=null)
+        {
+            var s=sparkSample;
+            if(original.HasValue) { s.origin=original.Value; s.edge=default; }
+            float span=s.size*440;
+            mesh.Clear();
+            new DuoArt(mesh,new Rect(0,0,span,span),255,440,440).ContactArt(s.style,s.direction,s.progress,true,s.edge);
+            vertices.Clear();
+            mesh.GetUIVertexStream(vertices);
+            float Side(Vector2 a,Vector2 b) => a.x*b.y-a.y*b.x;
+            int mask=0;
+            for(int j=0;j<3;j++) {
+                var p=ReactionPoint(f,hero,j)-s.origin;
+                p.y=-p.y;
+                for(int i=0;i<vertices.Count;i+=3) {
+                    Vector2 a=(Vector2)vertices[i].position-p,b=(Vector2)vertices[i+1].position-p,c=(Vector2)vertices[i+2].position-p;
+                    float ab=Side(a,b),bc=Side(b,c),ca=Side(c,a);
+                    if(Mathf.Abs(ab+bc+ca)<.01f) continue;
+                    if(ab>=0 && bc>=0 && ca>=0 || ab<=0 && bc<=0 && ca<=0) {
+                        mask|=1<<j;
+                        break;
+                    }
+                }
+            }
+            return mask;
+        }
+
         IEnumerator CheckArenaNumbers()
         {
             var end=new WaitForEndOfFrame();
@@ -19,6 +66,7 @@ namespace Sillyeok
             using var brush=new UnityEngine.UI.VertexHelper();
             var vertices=new System.Collections.Generic.List<UIVertex>();
             int screens=0,healed=0,masked=0,oldMasked=0;
+            int tested=0,heroes=0,covered=0;
             PracticeRate=0; local=null; network=false; showHands=true;
             for(int run=0;run<10;run++) {
                 uint seed=(uint)(run==0?32:run==1?1:run*471+201);
@@ -41,11 +89,20 @@ namespace Sillyeok
                     if(!Replay && (shown>=70 || beat.Age!=0 && beat.Age!=1 && beat.Age!=4 && beat.Age!=7)) continue;
                     if(!Replay) shown++;
                     healSymbol=default;
+                    sparkSample=default;
                     yield return end;
                     if(numberRect.width<=0) continue;
                     var h=beat.Hit;
                     var recipient=Body(h.To);
                     var delta=numberRect.center-recipient.Chest;
+                    if(sparkSample.size>0 && h.To>=0 && recipient.Pose==3) {
+                        int hero=game.Players[h.To].Hero;
+                        int hidden=CoveredFeatures(brush,vertices,recipient,hero);
+                        tested++;
+                        heroes|=1<<hero;
+                        if(beat.Thrown && IsFareOrScratch(h) && beat.Age==0 && !beat.Recap) Shot("flash-receipt");
+                        if(hidden!=0) covered++;
+                    }
                     var key=h.At*2+(beat.Recap?1:0);
                     if(beat.Thrown && h.To>=0 && (slideEndX<220 || slideEndX>1380) &&
                         (beat.Age==4 || beat.Age==7 || beat.Age==8))
@@ -105,6 +162,8 @@ namespace Sillyeok
                 }
                 CheckThat(guard>0,"end practice "+run);
             }
+            Debug.Log("FESTIVAL_FLASH_TEST samples="+tested+" heroes="+heroes+" covered="+covered);
+            CheckThat(tested>150 && heroes==15 && covered==0,"unobstructed hit and replay expressions");
             Debug.Log("FESTIVAL_HEAL_SIGNS samples="+healed+" formerCenters="+oldMasked+" overlaps="+masked);
             CheckThat(healed>50 && masked==0,"keep healing cross off faces");
             Debug.Log("FESTIVAL_BRUSH_GAPS windows="+windows+" crossing="+crossed+" previous="+before+" remaining="+after);

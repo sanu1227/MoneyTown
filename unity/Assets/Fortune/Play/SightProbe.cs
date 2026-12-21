@@ -43,6 +43,9 @@ namespace Sillyeok
             int samples=0,crowded=0,direct=0,deep=0,started=0,stayed=0,shots=0;
             int first=0,crew=0,against=0,blocked=0,adjusted=0,proof=0;
             float furthest=0;
+            using var brush=new UnityEngine.UI.VertexHelper();
+            var vertices=new System.Collections.Generic.List<UIVertex>();
+            int flashes=0,hides=0,original=0,receipts=0,heroes=0,examples=0;
             me=2; local=null;
             var routes=new NightRoutes(8524);
             for(int run=0;run<24;run++) {
@@ -89,6 +92,36 @@ namespace Sillyeok
                         yield return end;
                         Shot("sight-clear"+proof++);
                     }
+                    if(h.To>=0) {
+                        PoseExchange(beat,game.Now,game.Between?200:game.TargetAt-game.PhaseTicks,
+                            out var aimAxis,out var hitPoint,out _);
+                        var reaction=Body(h.To);
+                        if(reaction.Pose==3) {
+                            measuringSpark=true;
+                            sparkSample=default;
+                            try { PrintContact(beat,hitPoint,aimAxis,true); }
+                            finally { measuringSpark=false; }
+                            if(sparkSample.size>0) {
+                                int hero=game.Players[h.To].Hero;
+                                bool oldCover=CoveredFeatures(brush,vertices,reaction,hero,hitPoint)!=0;
+                                if(oldCover) original++;
+                                if(CoveredFeatures(brush,vertices,reaction,hero)!=0) hides++;
+                                heroes|=1<<hero;
+                                flashes++;
+                                if(IsFareOrScratch(h)) receipts++;
+                                if(oldCover && (examples&(1<<hero))==0) {
+                                    examples|=1<<hero;
+                                    int saved=feedback;
+                                    for(int level=0;level<3;level++) {
+                                        feedback=level;
+                                        yield return end;
+                                        Shot("flash-face"+hero+"-"+level);
+                                    }
+                                    feedback=saved;
+                                }
+                            }
+                        }
+                    }
                     if(gap>=0) continue;
                     crowded++;
                     if(beat.Age<1) direct++;
@@ -107,6 +140,9 @@ namespace Sillyeok
                 CheckThat(guard>0,"solo campaign terminates");
                 if(run%3==0) yield return end;
             }
+            Debug.Log("FESTIVAL_SIGHT_FLASHES count="+flashes+" heroes="+heroes+" before="+original+
+                " hidden="+hides+" fare="+receipts);
+            CheckThat(flashes>5000 && receipts>100 && heroes==15 && hides==0,"moving hit expressions");
             CheckThat(samples>5000 && started>500 && stayed>250,"moving and standing solo coverage");
             Debug.Log("FESTIVAL_WALK_STATS matches=24 samples="+samples+" first="+first+" crowded="+crowded+
                 " direct="+direct+" deep="+deep+" crew="+crew+" against="+against+

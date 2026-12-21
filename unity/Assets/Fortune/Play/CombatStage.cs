@@ -250,8 +250,12 @@ namespace Sillyeok
             bool same=h.From==h.To;
             var point=b.Chest;
             if(!same) point-=push*b.Size*(h.To<0?.265f:.34f);
-            if(OnNight && IsFareOrScratch(h) && beat.Damaging)
+            if(OnNight && IsFareOrScratch(h) && beat.Damaging) {
+                // The receipt drops beside the cheek onto the leading shoulder.
+                // Keep the missile and both ink layers on a single point.
+                if(h.To>=0) return b.Chest+new Vector2(b.Left?-.26f:.26f,.055f)*b.Size;
                 return b.Chest+Vector2.down*(.32f*b.Size);
+            }
             if(h.To<0 && beat.Damaging) point.y+=b.Size*.065f;
             if(h.To>=0 && beat.Damaging) {
                 float height=Mathf.Lerp(.24f,.35f,Mathf.Abs(push.x));
@@ -426,6 +430,9 @@ namespace Sillyeok
                 StrikeFlight(beat,point,push);
                 ui.EndTrail();
             }
+            // Popcorn and rings frame a struck or healed teammate. The
+            // small impact print and the signed result remain in front.
+            if(strike && beat.Landed && h.Partner>=0 && h.To>=0) DuoBurst(beat,point);
             if(open) { TossShoe(tick); PassMachine(tick); }
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);

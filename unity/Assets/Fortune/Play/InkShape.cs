@@ -501,10 +501,12 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
-        public void Contact(int style,Vector2 direction,float life,bool front)
+        Vector2 faceEdge;
+        public void Contact(int style,Vector2 direction,float life,bool front,Vector2 edge)
         {
             int next=front?37:36;
-            if(mode==next && contactStyle==style && tip==direction && amount==life) return;
+            if(mode==next && contactStyle==style && tip==direction && amount==life && faceEdge==edge) return;
+            faceEdge=edge;
             mode=next;
             contactStyle=style;
             tip=direction;
@@ -577,7 +579,7 @@ namespace Sillyeok
             }
             if(mode==38) { PrintBorder(mesh,r); return; }
             if(mode==36 || mode==37) {
-                new DuoArt(mesh,r,((Color32)color).a,440,440).ContactArt(contactStyle,tip,amount,mode==37);
+                new DuoArt(mesh,r,((Color32)color).a,440,440).ContactArt(contactStyle,tip,amount,mode==37,faceEdge);
                 return;
             }
             if(mode==35) {
