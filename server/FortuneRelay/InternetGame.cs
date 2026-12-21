@@ -16,6 +16,26 @@ internal static class InternetGame
     const string Missing="인터넷 연결 파일이 없어. 게임 압축을 폴더째 다시 풀어 줘.";
     const string Unavailable="인터넷 연결을 시작하지 못했어. 게임 폴더와 인터넷 연결을 확인해 줘.";
 
+    // The internet room runs on this single loop. Its Hit list rotates after
+    // twelve entries, but every new contact has its own Impact instance.
+    internal struct GuestUpdates
+    {
+        Impact previous;
+        bool next;
+
+        internal bool Due(Rooms.Client host,bool input)
+        {
+            var hit=host.Room.Session?.State.Latest;
+            bool launch=hit!=null && hit!=previous;
+            previous=hit;
+            // Skip one quiet tick after any send. At 2x that one tick is the
+            // entire flight, so never defer a new action or an input.
+            bool send=input || launch || next;
+            next=!send;
+            return send;
+        }
+    }
+
     static string Fail(string reason) => Wire.Encode(new Report {
         Protocol=Wire.Protocol,Error=reason,Retry=reason is Offline or Unavailable or NoRoom
     });
@@ -138,7 +158,7 @@ internal static class InternetGame
         using var timer=new PeriodicTimer(TimeSpan.FromMilliseconds(1000/Frame.Rate));
         var tick=timer.WaitForNextTickAsync().AsTask();
         var incoming=transit.StandardOutput.ReadLineAsync();
-        int frame=0;
+        var updates=new GuestUpdates();
         while(true) {
             await Task.WhenAny(local,incoming,tick);
             if(local.IsCompleted) {
@@ -159,9 +179,7 @@ internal static class InternetGame
                 rooms.Tick();
                 var mine=self.Snapshot(rooms);
                 if(!string.IsNullOrEmpty(mine)) Console.WriteLine(mine);
-                // Push input on the next tick. Between inputs, 10 snapshots/s are sufficient.
-                frame++;
-                if(!changed && frame%2!=0) continue;
+                if(!updates.Due(self.Player,changed)) continue;
                 changed=false;
                 foreach(var (index,p) in friends.ToArray()) {
                     var snapshot=p.Snapshot(rooms);

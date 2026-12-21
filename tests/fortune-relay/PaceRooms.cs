@@ -99,6 +99,7 @@ internal static class PaceRooms
     }
 
     static int snapshots,contacts,waited,rare,turns;
+    static int frames,pushes,previousPushes,advanced;
     static (int real,int simulated) Play(uint seed,int count,bool night,int speed,bool measure=false)
     {
         var hub=new Rooms(()=>seed);
@@ -128,14 +129,18 @@ internal static class PaceRooms
         if(night) s.Night.Id=View().State.Night.Id;
         int owed=0,real=0,simulated=0;
         bool timed=measure;
+        var updates=new InternetGame.GuestUpdates();
+        int sentAt=0;
         while(s.Phase!=Phase.Result) {
             Check(++real<100000,"run ends");
+            bool input=false;
             if(s.Picking && !timed) {
                 Check(s.Turn.Waited==waited%(TurnTable.OnlineSeconds*Frame.Rate),"selection open");
                 if(s.Turn.Waited==TurnTable.OnlineSeconds*Frame.Rate-1) timed=true;
                 waited++;
             } else if(s.Picking && s.Turn.Waited==(measure?Frame.Rate*2:4)) {
                 if(!measure) turns++;
+                input=true;
                 for(int i=0;i<count;i++) {
                     int action=5+(i+s.Turn.Id)%4;
                     Send(i,"stamp",action,s.Turn.Id,1);
@@ -153,7 +158,19 @@ internal static class PaceRooms
             if(!Accelerate(s)) owed=0;
             hub.Tick();
             bool strike=s.Latest!=null && prior!=s.Latest;
-            if(strike && !measure) contacts++;
+            if(!measure) {
+                bool sent=updates.Due(players[0].player,input);
+                bool old=input || real%2==0;
+                Check(sent==(strike || input || real-sentAt==2),"one quiet tick between guest reports");
+                if(sent) { pushes++; sentAt=real; }
+                if(old) previousPushes++;
+                frames++;
+                if(strike) {
+                    contacts++;
+                    if(!old) advanced++;
+                    Check(sent && s.Now-s.Latest.At<2,"guests sent the launch before contact");
+                }
+            }
             if(s.Phase==Phase.Result || !measure && (real%83==0 || strike || real<=TurnTable.OnlineSeconds*Frame.Rate+2)) {
                 var seen=View(snapshots%count).State;
                 Check(Wire.Encode(s)==Wire.Encode(seen),
@@ -205,6 +222,8 @@ internal static class PaceRooms
             }
         }
         Check(waited==18*Frame.Rate*TurnTable.OnlineSeconds && rare>0 && turns>0,"full choice windows");
+        Check(advanced>0 && pushes<=previousPushes+advanced,"bounded extra reports");
+        Console.WriteLine($"GUEST_LAUNCH_OK ticks={frames} pushes={pushes} before={previousPushes} advanced={advanced}");
         Console.WriteLine($"ROOM_PACE_OK frames={snapshots} contacts={contacts} turns={turns} rareTicks={rare} waiting={waited}");
     }
 }
