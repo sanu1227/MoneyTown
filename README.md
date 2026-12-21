@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.54.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.55.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,7 +10,7 @@
 
 ## 바로 해 보기
 
-**0.54.0 Windows 개발판**에는 [보스 키링](docs/fortune-expedition.md#보스-키링)이 생겼다. 지난 보스가 가방에서 튀어나오면 적이 맞을까, 내가 맞을까? **F2 → Q**에서 기념품 25종과 천만 분의 1짜리 두 결말까지 32편을 본다. 인터넷 4인 24전과 세 명 동시 복귀 두 차례, 0.53과의 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.54.0-preview)에서 빌드할 수 있다.
+**0.55.0 Windows 개발판**에 [야간 피구](docs/fortune-expedition.md#야간-피구)를 넣었다. 시후가 건우를 치료하자 건우가 던진 답례품은 운석이었다. 첫 화면에서 **F2 → /**를 누르고 **#925**를 검색해 보자. 64가지 조합은 직원증과 도감에서 비교할 수 있다. 인터넷 4인 24전과 세 명 동시 복귀, 0.54와의 양방향 혼합 원정을 확인했다. [검증한 소스](https://github.com/sanu1227/MoneyTown/tree/v0.55.0-preview)에서 빌드할 수 있다.
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
