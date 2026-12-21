@@ -27,7 +27,7 @@ namespace Sillyeok
         void SwitchPendants()
         {
             charmPanel=!charmPanel;
-            drinkPanel=false;
+            dodgePanel=drinkPanel=false;
             charmLeg=Trip.Leg;
             nightSeat=PendantSeat(nightSeat);
             JumpSheet(6);
@@ -60,9 +60,12 @@ namespace Sillyeok
             int ring=Ch.Ring(kit);
             bool won=PreviousWin(leg);
             Paper(46,291,662,551,Milk);
-            ui.Words(Ch.Title,80,304,270,61,32,Ink,Left);
-            Button("nightDrinkSwitch","G   리필 컵",338,307,158,56,Aqua,21);
-            Button("nightKeyring","Q   옷 조합",507,307,172,56,Sun,21);
+            if(HaveCourt) GearLinks(Ch.Title);
+            else {
+                ui.Words(Ch.Title,80,304,270,61,32,Ink,Left);
+                Button("nightDrinkSwitch","G   리필 컵",338,307,158,56,Aqua,21);
+                Button("nightKeyring","Q   옷 조합",507,307,172,56,Sun,21);
+            }
             ui.Badge(78,382,202,190,Ink,10);
             ui.Badge(84,388,190,178,Indigo,7);
             CharmPin(zone,179,474,176,feedback==0?0:Mathf.Sin(Clock*3)*7);

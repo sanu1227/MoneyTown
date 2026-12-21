@@ -80,7 +80,7 @@ namespace Sillyeok
                 }
                 if(index!=0) return false;
             }
-            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s) || !ValidTies(s) || !ValidTransfers(s) || !ValidPairs(s) || !ValidBonuses(s) || !ValidRescues(s) || !ValidDrinks(s) || !ValidCharms(s)) return false;
+            if(!ValidCarry(s) || !ValidTape(s) || !ValidHabits(s) || !ValidTies(s) || !ValidTransfers(s) || !ValidPairs(s) || !ValidBonuses(s) || !ValidRescues(s) || !ValidDrinks(s) || !ValidCharms(s) || !ValidDodges(s)) return false;
             if(Recipes) {
                 if(!KnownMenu(LastCode)) return false;
                 foreach(var k in Kits) if(!KnownMenu(k.Last)) return false;
@@ -100,6 +100,7 @@ namespace Sillyeok
                     !Kits[h.From].HasPlayed(h.Drawn-1,Boss,h.Double))) return false;
                 if(NightCarry.Is(h.Source-1) && (Leg==0 || Boss || Incoming.Key!=Key ||
                     h.Source!=NightCarry.Start+Origin+1 || !Incoming.Matches(h))) return false;
+                if(NightDodge.Is(h.Source-1) && (DodgeAt(Leg).Key!=Key || !DodgeAt(Leg).Matches(h))) return false;
                 if(NightCharm.Is(h.Source-1) && (CharmAt(Leg).Key!=Key || !CharmAt(Leg).Matches(h))) return false;
                 if(NightFizz.Is(h.Source-1) && (DrinkAt(Leg).Key!=Key || !DrinkAt(Leg).Matches(h))) return false;
                 if(NightRescue.Is(h.Source-1) && (RescueAt(Leg).Key!=Key || !RescueAt(Leg).Matches(h))) return false;
@@ -136,7 +137,7 @@ namespace Sillyeok
                 if((k.Used&NightRecipe.Flag)!=0 && NightRecipe.Id(k)==code-NightRecipe.Start) return true;
             return false;
         }
-        bool Code(int v) => v>=-1 && v<=(Charms?NightCharm.End:Drinks?NightFizz.End:Rescues?NightRescue.End:Bonuses?NightBonus.End:Transfers?NightTransfer.End:Recipes?NightRecipe.End:Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
+        bool Code(int v) => v>=-1 && v<=(Dodges?NightDodge.End:Charms?NightCharm.End:Drinks?NightFizz.End:Rescues?NightRescue.End:Bonuses?NightBonus.End:Transfers?NightTransfer.End:Recipes?NightRecipe.End:Habits?NightHabit.End:Carries?NightCarry.End:MixedGear?NightMix.End:NightCatalog.Fare);
         static bool Time(int v,int now) => v>=-1 && v<=now;
         bool ValidKit(NightKit k,int now)
         {

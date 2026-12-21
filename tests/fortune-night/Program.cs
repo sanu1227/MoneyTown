@@ -23,8 +23,11 @@ internal static partial class NightChecks
         if(args.Length==2 && args[0]=="--bonuses") { CheckBonuses(int.Parse(args[1])); return; }
         if(args.Length==1 && args[0]=="--charm-guide") { ExportCharmPreview(); return; }
         if(args.Length==1 && args[0]=="--drink-guide") { ExportDrinkPreview(); return; }
+        if(args.Length==1 && args[0]=="--dodge-guide") { ExportDodgePreview(); return; }
+        if(args.Length==1 && args[0]=="--dodge-cast") { CastDodges(); return; }
         if(args.Length==1 && args[0]=="--charm-cast") { CastCharms(); return; }
         if(args.Length==1 && args[0]=="--drink-cast") { CastDrinks(); return; }
+        if(args.Length==2 && args[0]=="--dodges") { CheckDodges(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--charms") { CheckCharms(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--fizz") { CheckFizz(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--rescues") { CheckRescues(int.Parse(args[1])); return; }
@@ -97,6 +100,7 @@ internal static partial class NightChecks
         CheckRescues(60);
         CheckFizz(80);
         CheckCharms(30);
+        CheckDodges(30);
         CheckOutlook();
         Rehearsals();
         Archive();
@@ -191,6 +195,7 @@ internal static partial class NightChecks
                             // A rival may wake a queued drone or parcel before it was due.
                             n.Recipes && NightRecipe.Is(h.Source-1) &&
                             (h.Order>0?h.Cause==Technique.NightEffect:h.Cause==Technique.NightSpecial && h.Drawn==0) ||
+                            n.Dodges && !n.Boss && NightDodge.Is(h.Source-1) && n.DodgeAt(n.Leg).Matches(h) ||
                             n.Charms && n.Boss && NightCharm.Is(h.Source-1) && n.CharmAt(n.Leg).Matches(h) ||
                             n.Drinks && !n.Boss && NightFizz.Is(h.Source-1) && n.DrinkAt(n.Leg).Matches(h) ||
                             n.Rescues && !n.Boss && NightRescue.Is(h.Source-1) && n.RescueAt(n.Leg).Matches(h) ||

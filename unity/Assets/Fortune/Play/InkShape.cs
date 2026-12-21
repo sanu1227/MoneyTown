@@ -341,6 +341,14 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==32) {
+                new DuoArt(mesh,r,((Color32)color).a).SkyBall(amount>0);
+                return;
+            }
+            if(mode==31) {
+                new DuoArt(mesh,r,((Color32)color).a).CourtBall((int)amount);
+                return;
+            }
             if(mode==30) {
                 new DuoArt(mesh,r,((Color32)color).a,64,64).RivalMark((int)amount);
                 return;

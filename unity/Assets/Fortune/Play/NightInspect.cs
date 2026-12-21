@@ -14,6 +14,10 @@ namespace Sillyeok
             if(move>=0) return C.StageMove[move];
             if(h.Tape>0) return NightTape.Names[NightTape.Id(h.Tape)];
             if(h.Combo>0) return NightWork.Names[h.Combo-1];
+            if(NightDodge.Is(h.Source-1)) {
+                var note=OpenDodgeNote(Trip.Leg);
+                return note.Matches(h)?DodgeName(note):NightDodge.Title;
+            }
             if(NightCharm.Is(h.Source-1)) {
                 var note=OpenCharmNote(Trip.Leg);
                 return note.Matches(h)?CharmName(note):NightCharm.Title;
@@ -58,7 +62,8 @@ namespace Sillyeok
             if(nightTab==4 && HasWork) InspectWork();
             if(nightTab==5 && HasStunts) InspectRides();
             if(nightTab==6 && HasMix) {
-                if(charmPanel && HavePendants) CharmPanel();
+                if(dodgePanel && HaveCourt) CourtSheet();
+                else if(charmPanel && HavePendants) CharmPanel();
                 else if(drinkPanel && Trip.Drinks) DrinkPanel();
                 else InspectMix();
             }
@@ -236,6 +241,10 @@ namespace Sillyeok
         {
             string info=h.Original==h.To?"":NameOf(h.Original)+" 대신  ";
             if(h.Tape>0) info+=TapeNumbers(h)+"  ";
+            if(NightDodge.Is(h.Source-1)) {
+                var note=OpenDodgeNote(Trip.Leg);
+                if(note.Matches(h)) info+=NightDodge.Title+" "+DodgeRate(note)+"  "+ThrowPair(note.Pitcher,note.Owner)+"  ";
+            }
             if(NightCharm.Is(h.Source-1)) {
                 var note=OpenCharmNote(Trip.Leg);
                 if(note.Matches(h)) info+=NightCharm.Title+" "+CharmRate(note)+"  할증 −"+note.Fee+"  ";
@@ -281,6 +290,7 @@ namespace Sillyeok
                 int move=MoveArt(h);
                 if(move>=0) ui.MoveStamp(move,509,y+22,43);
                 else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,509,y+20,52);
+                else if(NightDodge.Is(h.Source-1)) ui.CourtBall(h.Source-1-NightDodge.Start,509,y+21,50);
                 else if(NightCharm.Is(h.Source-1)) CharmPin(h.Source-1-NightCharm.Start,509,y+21,50);
                 else if(NightFizz.Is(h.Source-1)) ui.SodaCup(h.Source-1-NightFizz.Start,509,y+21,50);
                 else if(NightRescue.Is(h.Source-1)) ui.RescueRing(h.Source-1-NightRescue.Start,509,y+21,50);

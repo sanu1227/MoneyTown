@@ -223,6 +223,7 @@ namespace Sillyeok
             if(chainVisible || Replay) labelSpace.Block(new Rect(430,0,732,151));
             if(numberRect.width>0) labelSpace.Block(numberRect);
             if(Street) {
+                if(skyBounds.width>0) labelSpace.Block(skyBounds);
                 for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
                 for(int i=0;i<Trip.Units;i++)
                     if(game.Phase!=Phase.Draw && unitBars[i].width>0) labelSpace.Block(UnitGauge(i));

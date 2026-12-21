@@ -308,7 +308,9 @@ namespace Sillyeok
                 PendantBurst(beat,point);
                 StrikeContact(beat,point,push);
             }
-            if(open) { LaunchGear(beat,tick); FoldBag(tick); LaunchRing(tick); FillCup(tick); LiftPendant(tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
+            if(strike && beat.Landed && beat.Age<11 && NightDodge.Is(h.Source-1)) CourtBurst(beat,point);
+            else { skyBounds=default; skyBeat=-1; }
+            if(open) { LaunchGear(beat,tick); FoldBag(tick); LaunchRing(tick); FillCup(tick); LiftPendant(tick); PassBall(tick); PassCase(tick); RaiseBroadcast(wind); RaiseStamp(wind); }
             if(Street) {
                 StreetEffects(beat);
                 StreetLife(beat);

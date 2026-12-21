@@ -184,7 +184,7 @@ namespace Sillyeok
                 }
             }
             else if(expedition) {
-                if(!CastIntro(beat,wind) && !BandBanner(beat) && !CarryBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat) && !MixBanner(beat) && !HabitBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
+                if(!CastIntro(beat,wind) && !BandBanner(beat) && !CarryBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat) && !MixBanner(beat) && !HabitBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
                 string condition=StatLine(Trip.On(-1));
                 if(condition!="" && t.Step!=TurnStep.Showing) {
                     ui.Box(1203,91,372,38,Ink,9,.94f);

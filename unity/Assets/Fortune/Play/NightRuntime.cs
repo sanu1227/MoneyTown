@@ -114,6 +114,8 @@ namespace Sillyeok
 
         void NightSheet(bool show)
         {
+            dodgePanel=show && CourtStreet;
+            courtLeg=pitcherSeat=-1;
             charmPanel=show && HavePendants && Trip.Boss;
             charmLeg=charmPanel?Trip.Leg:-1;
             drinkPanel=show && !charmPanel && OnNight && Trip.Drinks && Trip.Leg<NightFizz.Legs;
@@ -285,19 +287,22 @@ namespace Sillyeok
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
                 caseView=from; return;
             }
-            if(CharmAction(id) || DrinkAction(id) || BillAction(id) || RescueAction(id)) return;
+            if(CourtAction(id) || CharmAction(id) || DrinkAction(id) || BillAction(id) || RescueAction(id)) return;
             if((id=="nightMix" || id=="nightClothes") && HasMix) {
                 if(!nightSheet) {
                     NightSheet(true);
                     nightSeat=PendantSeat(CupSeat(RescueSeat(nightSeat)));
+                    CourtFocus();
                 }
-                if(id=="nightClothes") charmPanel=drinkPanel=false;
-                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm)) {
+                if(id=="nightClothes") dodgePanel=charmPanel=drinkPanel=false;
+                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm || sample.Dodge)) {
                     nightSeat=sample.Employee;
                     if(id=="nightMix") {
                         drinkPanel=Trip.Drinks && sample.Drink;
                         charmPanel=HavePendants && sample.Charm;
                         charmLeg=Trip.Leg;
+                        dodgePanel=HaveCourt && sample.Dodge;
+                        if(dodgePanel) CourtFocus();
                     }
                 }
                 nightTab=6; return;

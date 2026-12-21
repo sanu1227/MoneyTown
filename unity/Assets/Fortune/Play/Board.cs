@@ -209,6 +209,16 @@ namespace Sillyeok
             if((uint)id>=RivalInkData.Count) return;
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt).Set(30,id);
         }
+        internal void SkyBall(bool moon,float x,float y,float size,float tilt,float opacity)
+        {
+            Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt).Set(32,moon?1:0);
+        }
+        internal void CourtBall(int id,float x,float y,float size,float tilt=0,float opacity=1,float squeeze=0)
+        {
+            if((uint)id>=NightDodge.Count) return;
+            float sx=size*(1+squeeze),sy=size*(1-squeeze);
+            Take(active.Plates,ref active.ShapeCount,x-sx/2,y-sy/2,sx,sy,White,opacity,tilt).Set(31,id);
+        }
         internal void SodaCup(int id,float x,float y,float size,float pop=0,float tilt=0,float opacity=1)
         {
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt)

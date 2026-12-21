@@ -47,6 +47,12 @@ internal static partial class NightChecks
         Includes("리필 얼음",TurnSample.DrinkStart+20);
         Includes("적 회복 재방송",TurnSample.RescueStart+21);
         Includes("동전 세우기",TurnSample.MenuStart+48);
+        Includes("피구 ㅇㅅㅈㄱ",TurnSample.DodgeStart+71);
+        Includes("피구 0.00001%",TurnSample.DodgeStart+70);
+        Check(search.Count==2,"rare catches");
+        Includes("폭죽 공 강스파이크",TurnSample.DodgeStart);
+        Includes("야간 피구",TurnSample.DodgeStart+71);
+        Check(search.Count==72,"all court pairings");
         foreach(string missing in new[]{"#0","#-1","#"+(total+1),"꼬끼오xxx","키링 99999999"}) {
             search.Find(missing);
             search.Move(2); search.Flip(-1);

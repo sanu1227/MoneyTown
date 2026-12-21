@@ -32,7 +32,8 @@ namespace Sillyeok
             if(code<0) return;
             float alpha=dim?.47f:1;
             int tint=dim?Slate:White;
-            if(NightCharm.Is(code)) CharmPin(code-NightCharm.Start,cx,cy,size,angle,alpha);
+            if(NightDodge.Is(code)) ui.CourtBall(code-NightDodge.Start,cx,cy,size,angle,alpha);
+            else if(NightCharm.Is(code)) CharmPin(code-NightCharm.Start,cx,cy,size,angle,alpha);
             else if(NightFizz.Is(code)) ui.SodaCup(code-NightFizz.Start,cx,cy,size,0,angle,alpha);
             else if(NightRescue.Is(code)) ui.RescueRing(code-NightRescue.Start,cx,cy,size,0,angle,alpha);
             else if(NightBonus.Is(code)) ui.LuckyBag(code-NightBonus.Start,cx,cy,size,0,angle,alpha);

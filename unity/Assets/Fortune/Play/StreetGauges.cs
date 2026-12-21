@@ -23,6 +23,7 @@ namespace Sillyeok
             for(int i=0;i<roadSignCount;i++) labelSpace.Block(roadSigns[i]);
             labelSpace.Block(new Rect(0,GaugeLimit,1600,315));
             if(includeNumber && numberRect.width>0) labelSpace.Block(numberRect);
+            if(skyBounds.width>0) labelSpace.Block(skyBounds);
         }
 
         // The three little splash numbers and the next attack warning use

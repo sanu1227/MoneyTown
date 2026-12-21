@@ -114,7 +114,7 @@ internal static partial class NightChecks
             for(int r=0;r<per;r++) {
                 uint seed=Seed(r+449218);
                 var route=routes.Next();
-                Match Play(bool on) => Match.ForNight(seed,Heroes(count),route,31).WithTurns(true,r%6,charms:on);
+                Match Play(bool on) => Match.ForNight(seed,Heroes(count),route,31).WithTurns(true,r%6,charms:on,dodges:false);
                 var match=Play(true);
                 var s=match.State;
                 var n=s.Night;

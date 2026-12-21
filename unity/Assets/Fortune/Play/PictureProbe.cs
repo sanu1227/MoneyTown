@@ -297,7 +297,7 @@ namespace Sillyeok
             int shares=0,changes=0,owners=0;
             shareChecks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
-                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","same-rival"};
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival"};
             for(int run=-3;run<70;run++) {
                 bool night=run>=0;
                 var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
@@ -307,7 +307,7 @@ namespace Sillyeok
                 // One full turn with a repeated employee effect in the final
                 // twelve contacts. A repeated rival move keeps its own hint.
                 var generated=night?route.Next():null;
-                var match=run==0?Match.ForNight(857818478,seats,new[]{4,7,14,19,20,26},31).WithTurns(true,5):
+                var match=run==0?Match.ForNight(2998632246u,seats,new[]{1,9,10,19,20,29},31).WithTurns(true,5):
                     night?Match.ForNight(seed,seats,generated,31).WithTurns(true,run%6,
                     party:run%9==3,waiver:run%9==4):new Match(188,seats).WithTurns(true,0);
                 game=match.State;
@@ -352,6 +352,7 @@ namespace Sillyeok
                             var h=book[i];
                             string test=!night?null:
                                 NightCharm.Is(h.Source-1)?"pendant":
+                                NightDodge.Is(h.Source-1)?"court":
                                 i>0 && h.Order>0 && MoveArt(h)>=0 && book[i-1].Root==h.Root &&
                                     MoveArt(book[i-1])==MoveArt(h) && h.Delta!=0 && h.Aid+h.Blocked+h.Overflow==0 &&
                                     h.Original==h.To && book.StreetAt(i).Spill==0 && !Cancelled(h)?"same-rival":
@@ -378,6 +379,10 @@ namespace Sillyeok
                             CheckThat(!string.IsNullOrEmpty(desc) && desc.Length<108,"photo reason "+test);
                             if(test=="guard" && h.To>=0 && book.Health(i).TeamAfter>1)
                                 CheckThat(desc.Contains("피해 "+(h.Blocked-h.Delta)+" 중 방어 "+h.Blocked),"pre-guard loss");
+                            if(test=="court") {
+                                var ball=OpenDodgeNote(Trip.Leg);
+                                CheckThat(ball.Matches(h) && PhotoMove(h)==DodgeName(ball),"settled dodge photo");
+                            }
                             if(test=="pendant") CheckThat(OpenCharmNote(Trip.Leg).Matches(h) &&
                                 PhotoMove(h)==CharmName(Trip.CharmAt(Trip.Leg)),"settled keyring photo");
                             if(test=="same-rival") CheckThat(desc==NightCatalog.StageHint[MoveArt(h)],"rival keeps hint");

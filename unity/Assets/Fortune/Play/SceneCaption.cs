@@ -131,6 +131,14 @@ namespace Sillyeok
                     name=n==20?"얼음만 한 컵":n==21?"얼음 방어":NightFizz.Outcome(id,face);
                     return new SceneCaption(name,NightFizz.Cups[NightFizz.Cup(id)]+" · "+NightFizz.Rule(id,face),
                         NightFizz.Label(id)+" "+NightFizz.Outcome(id,face)+" "+NightFizz.Rate(face),id);
+                case Reel.Dodges:
+                    id=S.CourtId(n); face=S.CourtFace(n);
+                    name=face==NightDodge.Return?NightDodge.Label(id)+" · "+NightDodge.Outcome(id,face):
+                        face==NightDodge.Bank?NightDodge.Names[face]+" · "+NightDodge.Throws[NightDodge.Coat(id)]:NightDodge.Names[face];
+                    line=Roster.Names[S.Thrower(n)]+" → "+Roster.Names[S.Performer(index)]+"   ·   "+
+                        NightWork.Dept[NightDodge.Coat(id)]+(NightDodge.Match(id)?" 한 팀":"");
+                    return new SceneCaption(name,line,NightDodge.Label(id)+" "+NightDodge.Detail(id)+" "+
+                        NightDodge.Rules[face]+" "+NightDodge.Rate(face,NightDodge.Match(id))+" "+C.Family[NightDodge.Ball(id)],id);
                 case Reel.Charms:
                     zone=S.Pendant(n); id=S.Clasp(n); face=S.CharmFace(n);
                     name=CharmTitle(n);
@@ -165,6 +173,7 @@ namespace Sillyeok
                 case Reel.Bonuses: return "사은품 개봉 시   "+NightBonus.Rate(S.BonusOutcome(n));
                 case Reel.Rescues: return "수습반 출동 시   "+NightRescue.Rate(S.Response(n));
                 case Reel.Drinks: return "리필 한 번에   "+NightFizz.Rate(S.FlavorRoll(n));
+                case Reel.Dodges: return "피구 한 번에   "+NightDodge.Rate(S.CourtFace(n),NightDodge.Match(S.CourtId(n)));
                 case Reel.Charms: return "키링 한 번에   "+NightCharm.Rate(S.WonCharm(n),S.CharmFace(n));
             }
             return "";

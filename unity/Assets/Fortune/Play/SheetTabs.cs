@@ -45,7 +45,7 @@ namespace Sillyeok
 
         void SeatInSheet(int seat)
         {
-            nightSeat=seat; baseSkillView=false; actLeg=billLeg=cupLeg=-1;
+            nightSeat=seat; baseSkillView=false; actLeg=billLeg=cupLeg=courtLeg=pitcherSeat=-1;
             if(nightTab==1 || nightTab==2 || nightTab==7 || nightTab==8) nightTab=0;
         }
 
@@ -65,12 +65,18 @@ namespace Sillyeok
                 else if(nightTab==i+4) NightSheet(false);
                 else {
                     if(i==3) caseView=-1;
-                    if(sample!=null && ((sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm) && i==2 || sample.Habit && i==5)) nightSeat=sample.Employee;
+                    if(sample!=null && ((sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm || sample.Dodge) && i==2 || sample.Habit && i==5)) nightSeat=sample.Employee;
                     JumpSheet(i+4);
                 }
                 return true;
             }
             if(!open) return false;
+            if(nightTab==6 && HaveCourt) {
+                if(down(KeyCode.Z)) { SwitchCourt(); return true; }
+                if(dodgePanel && (down(KeyCode.LeftBracket) || down(KeyCode.RightBracket))) {
+                    ShiftPitcher(down(KeyCode.LeftBracket)?-1:1); return true;
+                }
+            }
             if(nightTab==6 && HavePendants && down(KeyCode.Q)) {
                 SwitchPendants(); return true;
             }
@@ -137,7 +143,7 @@ namespace Sillyeok
                         ui.Box(x+10,y+6,49,30,Ink,3);
                         ui.Words(key,x+11,y+5,46,31,18,hue);
                     }
-                    ui.Words(id==4 && Trip.Tandems && duetSheet?NightTandem.Title:id==6 && charmPanel && HavePendants?NightCharm.Title:id==6 && drinkPanel && Trip.Drinks?"리필 컵":id==6 && Trip.Bonuses?"옷 조합":SheetPages[id],x+pad+3,y-1,w-pad-6,43,22,ink);
+                    ui.Words(id==4 && Trip.Tandems && duetSheet?NightTandem.Title:id==6 && dodgePanel && HaveCourt?NightDodge.Title:id==6 && charmPanel && HavePendants?NightCharm.Title:id==6 && drinkPanel && Trip.Drinks?"리필 컵":id==6 && Trip.Bonuses?"옷 조합":SheetPages[id],x+pad+3,y-1,w-pad-6,43,22,ink);
                 }
             }
             string detail=n.IsStreetTrial?n.SingleStreet?PracticeName(n):"통과 "+(n.Wins-(PendingWin?1:0))+" / 3":n.IsRehearsal?"보스 연습":

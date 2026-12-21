@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -192,6 +192,14 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Dodges -isnot [bool] -or $night.Dodges -or $night.DodgeRoll -isnot [long] -or
+           $night.DodgeRoll -ne 0 -or $night.DodgeLog -isnot [array] -or $night.DodgeLog.Length) {
+            throw "Unexpected dodgeball in $kind"
+        }
+        foreach($key in 'Dodges','DodgeRoll','DodgeLog') { [void]$night.Remove($key) }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet) {
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Charms -isnot [bool] -or $night.Charms -or $night.CharmRoll -isnot [long] -or
            $night.CharmRoll -ne 0 -or $night.CharmLog -isnot [array] -or $night.CharmLog.Length) {
             throw "Unexpected keyring in $kind"
@@ -744,7 +752,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=853 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=925 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -764,7 +772,7 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=23 shuffle=2 deck=853$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=24 shuffle=2 deck=925$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -863,6 +871,16 @@ try {
         Write-Output $art.Line
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGNATURES_OK unique=120 named=1\d\d launches=\d+ contacts=\d+ scenes=9 linked=[1-9]\d*$'
         if(!$marker) {throw 'Missing signature rehearsals'}
+        Write-Output $marker.Line
+        return
+    }
+    if ($Mode -eq 'Dodges') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-dodges','yes')) 'night' 230
+        $art=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_COURT_ART_OK shapes=64 draws=256 vertices=\d+$'
+        if(!$art) {throw 'Missing dodgeball artwork'}
+        Write-Output $art.Line
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DODGE_OK balls=16 jerseys=4 previews=72 hits=72 receipts=72 sounds=6$'
+        if(!$marker) {throw 'Missing dodgeball rehearsals'}
         Write-Output $marker.Line
         return
     }
@@ -1281,7 +1299,8 @@ try {
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            $hasDrinks=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
+            $hasCharms=!$PreviousQA -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet)
+            $hasDrinks=$hasCharms -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
             $hasRescues=$hasDrinks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(51|52)\.0\s*$' -Quiet)
             $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
@@ -1294,6 +1313,30 @@ try {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
                 if(!$PreviousQA) {
+                    $dodgeLog=$expeditionState.DodgeLog
+                    if(!$expeditionState.Dodges -or $expeditionState.DodgeRoll -ne 0 -or $dodgeLog -isnot [array] -or $dodgeLog.Length -gt 2) {
+                        throw 'Missing dodgeball agreement'
+                    }
+                    $lastCourt=1
+                    $departments=@(0,2,1,1,3,2,0,3,3,2,2,1,0,3,0,1)
+                    foreach($throw in $dodgeLog) {
+                        $leg=[math]::Floor($throw.Key/4)
+                        if($leg -le $lastCourt -or $leg -gt 3 -or ($throw.Key%4) -eq 3 -or
+                            $throw.Owner -lt 0 -or $throw.Owner -ge $Players -or $throw.Pitcher -lt 0 -or
+                            $throw.Pitcher -ge $Players -or $throw.Pitcher -eq $throw.Owner -or
+                            $throw.Result -notin (0..5) -or $throw.ShieldGain -lt 0 -or $throw.ShieldGain -gt 4*$Players -or
+                            $throw.To -lt -1 -or $throw.To -ge $Players -or $throw.Raw -eq 0 -or
+                            $throw.Left -lt 0 -or $throw.At -le 0 -or $throw.Turn -le 0) {
+                            throw "Invalid dodgeball in district $leg"
+                        }
+                        $ball=[math]::Floor($expeditionState.Kits[$throw.Pitcher].Items[3]/14)
+                        $coat=[math]::Floor($expeditionState.Kits[$throw.Owner].Items[8]/14)
+                        if($throw.Id -ne 4*$ball+$departments[$coat]){throw 'Wrong catcher or jersey'}
+                        $lastCourt=$leg
+                    }
+                    Write-Output "Matched $($dodgeLog.Length) dodgeballs on $Players clients."
+                }
+                if($hasCharms) {
                     $charms=$expeditionState.CharmLog
                     if(!$expeditionState.Charms -or $expeditionState.CharmRoll -ne 0 -or $charms -isnot [array] -or $charms.Length -gt 5) {
                         throw 'Missing keyring agreement'

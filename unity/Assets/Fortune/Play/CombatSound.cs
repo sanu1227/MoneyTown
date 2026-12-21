@@ -177,6 +177,10 @@ namespace Sillyeok
             lastShot=stamp;
             if(beat.Age>5) return; // No stale thud when returning from a disconnect.
             float pan=StagePan(h.To);
+            if(Street && NightDodge.Is(h.Source-1)) {
+                int result=Trip.DodgeAt(Trip.Leg).Result;
+                Tone(FirstCourtCue+result,result>=NightDodge.Moon?.71f:.54f,1,pan);
+            }
             if(OnNight && NightCharm.Is(h.Source-1)) {
                 int result=Trip.CharmAt(Trip.Leg).Result;
                 Tone(FirstCharmCue+result,result>=NightCharm.Giant?.67f:.49f,1,pan);

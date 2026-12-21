@@ -43,7 +43,7 @@ namespace Sillyeok
         static readonly byte[] CharmFaces={0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2,3,3,4,5};
         const string PreviousWins="11111111111111111111111111111010";
         public static int CharmStart => DrinkStart+RefillScenes.Length;
-        public bool Charm => Index>=CharmStart;
+        public bool Charm => Index>=CharmStart && Index<DodgeStart;
         public static int Pendant(int item) => Pendants[item];
         public static int Clasp(int item) => Rings[item];
         public static int CharmFace(int item) => CharmFaces[item];
