@@ -11,13 +11,13 @@ namespace Sillyeok
         IEnumerator CheckCrewReactions()
         {
             var end=new WaitForEndOfFrame();
-            int seen=0,held=0,quiet=0,returns=0,alone=0;
+            int seen=0,held=0,quiet=0,returns=0,alone=0,flubs=0,heals=0,braced=0;
             nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
-            for(uint seed=1;seed<=12 && (seen!=7 || returns<8);seed++) {
+            for(uint seed=1;seed<=12 && (seen!=7 || returns<8 || (flubs&heals&braced)!=15);seed++) {
                 Practice(seed);
                 displayAt=Clock+110;
                 int guard=16000;
-                while(game.Phase!=Phase.Result && --guard>0 && (seen!=7 || returns<8)) {
+                while(game.Phase!=Phase.Result && --guard>0 && (seen!=7 || returns<8 || (flubs&heals&braced)!=15)) {
                     StepPractice(local);
                     if(!InFight || game.Picking || game.Latest==null) continue;
                     var turn=game.Turn;
@@ -37,6 +37,27 @@ namespace Sillyeok
                         if(still>0 && returns++==0) Shot("regroup-still");
                         alone+=still;
                     }
+                    if(age==8 || age==10) {
+                        var beat=new HitBeat(game,game.Now);
+                        int target=h.To<0?0:1<<game.Players[h.To].Hero;
+                        if(h.Delta<0 && target!=0 && (braced&target)==0 && age==(beat.Heavy?10:8)) {
+                            yield return end;
+                            CheckThat(cast[h.To].Pose==PoseFrame.Brace,"brace on landing");
+                            braced|=target;
+                            Shot("brace-"+game.Players[h.To].Hero);
+                        }
+                        if(age==8 && h.Blunder && h.From!=h.To) {
+                            int hero=game.Players[h.From].Hero,bit=1<<hero;
+                            float wind=game.Between?200:game.TargetAt-game.PhaseTicks;
+                            if(((h.To<0?heals:flubs)&bit)==0 && ShowSlip(beat,wind)) {
+                                yield return end;
+                                CheckThat(cast[h.From].Pose==(h.To<0?PoseFrame.Dismay:PoseFrame.Flub),"own reaction "+hero);
+                                if(h.To<0) heals|=bit;
+                                else flubs|=bit;
+                                Shot((h.To<0?"wrong-":"flub-")+hero);
+                            }
+                        }
+                    }
                     if(!h.Blunder || h.Partner>=0 || h.Order>0) continue;
                     int type=(int)SlipType(h),flag=1<<type;
                     if((seen&flag)!=0) continue;
@@ -54,18 +75,28 @@ namespace Sillyeok
                     for(int i=0;i<game.Count;i++)
                         CheckThat(!block.Overlaps(nameplates[i]) && !block.Overlaps(PlayerBounds(i)),
                             "reaction misses names and faces "+i);
+                    if(h.To!=h.From)
+                        CheckThat(cast[h.From].Pose==(h.To<0?PoseFrame.Dismay:PoseFrame.Flub) &&
+                            strokes[h.From]<0,"reaction belongs to the culprit "+type);
+                    else CheckThat(cast[h.From].Pose==3 || cast[h.From].Pose==PoseFrame.Brace,
+                        "self impact takes precedence");
                     Shot("oops"+type);
                     for(int setting=0;setting<=1;setting++) {
                         feedback=setting;
                         yield return end;
                         CheckThat(comicSpace.width==0 && game.Latest==h && visibleTurn.Hit(h.To),
                             "reduced reaction keeps the original hit");
+                        if(h.To!=h.From)
+                            CheckThat((cast[h.From].Pose==PoseFrame.Dismay || cast[h.From].Pose==PoseFrame.Flub)==(setting==1),
+                                "skip expression when effects are off");
                         quiet++;
                     }
                     feedback=2;
                     seen|=flag;
                 }
             }
+            CheckThat((flubs&heals&braced)==15,"reaction coverage "+flubs+"/"+heals+"/"+braced);
+            Debug.Log("FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4");
             CheckThat(seen==7 && quiet==6 && held>=6 && returns>=8 && alone>=8,
                 "three blunders "+seen+" still="+returns+" frames="+held);
             Debug.Log("FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still="+alone+" turns="+returns+" held="+held);
@@ -93,11 +124,38 @@ namespace Sillyeok
             CheckThat(castCount==game.Count-(h.To>=0?1:0),"all onlookers");
         }
 
+        // Run the entire recoil curve between live frames, including the
+        // interval after the heel has landed but before the next action.
+        void CheckRecoveryCurve(Impact h)
+        {
+            int previous=feedback;
+            for(int level=0;level<3;level++) {
+                feedback=level;
+                bool braced=false,stood=false;
+                float freeze=new HitBeat(game,h.At+HitBeat.Flight).Freeze;
+                for(int k=0;k<=40;k++) {
+                    var beat=new HitBeat(game,h.At+HitBeat.Flight+freeze+.2f*k);
+                    var body=new Figure { Pose=3,Size=142,Ground=new Vector2(493,531) };
+                    Flinch(ref body,beat,Vector2.right);
+                    CheckThat(beat.Hit==h && !beat.Finisher,"ordinary recoil");
+                    if(beat.Motion<beat.Footfall) CheckThat(body.Pose==3,"knocked back before touchdown");
+                    else {
+                        CheckThat(body.Pose!=3 && body.Pose!=4 && (!stood || body.Pose==0),
+                            "no second fall or attack during recovery");
+                        braced|=body.Pose==PoseFrame.Brace;
+                        stood|=body.Pose==0;
+                    }
+                }
+                CheckThat(stood && braced==(level>0),"stand after one crouch");
+            }
+            feedback=previous;
+        }
+
         void CheckPoseMap()
         {
             int count=0;
             foreach(int hero in new[]{0,1,2,3})
-            foreach(int pose in new[]{0,4,2,5,PoseFrame.Cheer,PoseFrame.Dismay})
+            foreach(int pose in new[]{0,4,2,5,PoseFrame.Cheer,PoseFrame.Dismay,PoseFrame.Flub,PoseFrame.Brace})
             foreach(int degrees in new[]{-12,8})
             foreach(bool left in new[]{true,false})
             foreach(float size in new[]{95f,124f,172f}) {

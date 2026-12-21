@@ -118,7 +118,7 @@ namespace Sillyeok.Editor
             "NightArt/TrailSamba","NightArt/TrailSparks","NightArt/TrailAntenna","NightArt/TrailEncore","NightArt/TrailFloat",
             "NightArt/TrailStation","NightArt/TrailPort","NightArt/TrailRail","NightArt/TrailAltitude","NightArt/TrailHangar",
             "NightArt/Visitors","NightArt/Habits","NightArt/Detours","NightArt/Booths","NightArt/Transfers",
-            Crew+"Cheer",Crew+"Dismay"};
+            Crew+"Cheer",Crew+"Dismay",Crew+"Flub",Crew+"Brace"};
 
         static string ArtPath(int index) => "Assets/Fortune/"+Art[index]+".png";
 

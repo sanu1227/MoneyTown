@@ -28,15 +28,19 @@ namespace Sillyeok
 
         // A raised foot can be several hundred pixels higher than its
         // partner. Keep both points for the landing and the sideways lean.
-        static readonly Registration[,] ResultLandmarks={
-            { new Registration(161,608,482,606,205,102), new Registration(195,615,370,615,488,541) },
-            { new Registration(753,464,1069,533,1093,133), new Registration(826,617,916,615,996,518) },
-            { new Registration(143,1110,334,1236,307,857), new Registration(214,1243,470,1240,442,904) },
-            { new Registration(777,1236,969,1232,1047,1135), new Registration(756,1242,1087,1244,1102,1192) }
+        static readonly Registration[,] ReactionLandmarks={
+            { new Registration(161,608,482,606,205,102), new Registration(195,615,370,615,488,541),
+              new Registration(195,624,536,621,84,496), new Registration(129,630,550,635,410,580) },
+            { new Registration(753,464,1069,533,1093,133), new Registration(826,617,916,615,996,518),
+              new Registration(845,628,1085,625,911,321), new Registration(720,625,1130,626,874,423) },
+            { new Registration(143,1110,334,1236,307,857), new Registration(214,1243,470,1240,442,904),
+              new Registration(210,1239,495,1234,373,877), new Registration(133,1214,487,1210,334,991) },
+            { new Registration(777,1236,969,1232,1047,1135), new Registration(756,1242,1087,1244,1102,1192),
+              new Registration(800,1240,1080,1236,1106,1204), new Registration(666,1210,1130,1209,1160,1184) }
         };
 
-        static Registration Marks(int hero,int pose) => pose==PoseFrame.Cheer || pose==PoseFrame.Dismay?
-            ResultLandmarks[hero,pose-PoseFrame.Cheer]:PoseLandmarks[hero,pose==4?1:pose==2?2:pose==5?3:0];
+        static Registration Marks(int hero,int pose) => pose>=PoseFrame.Cheer && pose<=PoseFrame.Brace?
+            ReactionLandmarks[hero,pose-PoseFrame.Cheer]:PoseLandmarks[hero,pose==4?1:pose==2?2:pose==5?3:0];
 
         // Board.Actor trims each drawing independently, then rotates around
         // its centre. Convert a point on that drawing back to the stage.

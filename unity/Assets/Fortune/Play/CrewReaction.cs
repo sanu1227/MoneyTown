@@ -142,8 +142,11 @@ namespace Sillyeok
         {
             ref var f=ref cast[h.From];
             f.Left=Body(h.To).Chest.x<f.Chest.x;
-            f.Step=f.Pose=0;
-            f.Tilt=(f.Left?-1:1)*lean;
+            f.Step=0;
+            f.Pose=h.To<0?PoseFrame.Dismay:PoseFrame.Flub;
+            f.Lift=0;
+            strokes[h.From]=-1;
+            f.Tilt=(f.Left?-1:1)*lean*.64f;
             PlantFoot(ref f,game.Players[h.From].Hero);
         }
 

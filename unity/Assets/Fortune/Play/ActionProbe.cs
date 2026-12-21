@@ -859,6 +859,10 @@ namespace Sillyeok
                         if(h.At==selectedAt && since==(now.Heavy?10:8)) {
                             yield return end;
                             CheckThat(now.RecoilLift<=.001f && now.Settle>0,"land before recovery "+band);
+                            if(h.To>=0) {
+                                CheckThat(cast[h.To].Pose==PoseFrame.Brace,"landed in a crouch "+band);
+                                CheckRecoveryCurve(h);
+                            }
                             planted|=mask;
                             Shot("blow"+band+"-plant");
                         }

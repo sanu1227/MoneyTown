@@ -167,7 +167,10 @@ namespace Sillyeok
             float spacing=f.Size*.39f+(beat.Hit.Partner>=0?Body(beat.Hit.To).Size*.31f:0);
             float distance=Mathf.Min(reach,Mathf.Max(0,path.magnitude-spacing));
             if(verb==6) f.Ground.x-=direction.x*33*beat.Thrust;
-            StrikePose(ref f,hero,verb,beat,support,regret);
+            // Finish the same lunge rather than snapping the culprit back
+            // to their start mark when their expression changes.
+            if(regret!=0 && beat.Age>5 && beat.Motion>=4.1f) RecoverFromMiss(beat.Hit,regret);
+            else StrikePose(ref f,hero,verb,beat,support,regret);
             if(seat!=beat.Hit.To) {
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
                 f.Ground+=ClearLunge(seat,move)*beat.Thrust;
@@ -277,8 +280,10 @@ namespace Sillyeok
             b.Lift=(rival?b.Lift:0)+energy*lift*beat.RecoilLift;
             float lean=hold*6+(large?8:rival?13:18)*kick-(large?5:10)*land;
             b.Tilt=(Street && rival?b.Tilt:0)-side*energy*lean;
-            if(land>.2f && !rival && feedback>0) {
-                b.Pose=4;
+            if(!rival && beat.Motion>=beat.Footfall) {
+                // Once the shoes touch down, never flash the airborne
+                // drawing again, even when the skid ends before the hit.
+                b.Pose=feedback>0 && beat.Motion<beat.Footfall+2.8f?PoseFrame.Brace:0;
                 PlantFoot(ref b,game.Players[to].Hero);
             }
             if(beat.Age<beat.Freeze && feedback>0)

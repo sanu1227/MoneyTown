@@ -740,7 +740,7 @@ try {
         $clicks=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ARENA_CLICKS_OK margins=112 cards=4 floor=4$'
         if(!$clicks) {throw 'Missing card, ground or UI gap clicks'}
         Write-Output $clicks.Line
-        foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=288','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12')){
+        foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=384','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4')){
             if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
             Write-Output $line
         }
