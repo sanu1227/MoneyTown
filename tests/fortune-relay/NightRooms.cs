@@ -148,6 +148,23 @@ internal static class NightRooms
                 p.SupportsKicks=aware;
                 return p;
             }
+            Request Tune(bool aware,string code=null) {
+                var p=Kick(true,code);
+                p.SupportsTunes=aware;
+                return p;
+            }
+            var fakeTune=Tune(true); fakeTune.SupportsKicks=false;
+            Check(rooms.Enter(fakeTune).error!=null,"repair without shoes");
+            var mechanic=rooms.Enter(Tune(first));
+            var tuner=rooms.Enter(Tune(!first,mechanic.player.Code));
+            rooms.Receive(mechanic.player,mechanic.id,new Request {Op="ready",Value=1});
+            rooms.Receive(tuner.player,tuner.id,new Request {Op="ready",Value=1});
+            var noTune=Wire.Decode<Report>(rooms.Snapshot(tuner.player,tuner.id));
+            Check(noTune.IsValid() && noTune.Playing && noTune.KickRules && !noTune.TuneRules &&
+                !noTune.State.Night.Tunes && noTune.State.Night.TuneLog.Length==0,
+                "0.57 keeps shoes in either seat");
+            noTune.TuneRules=true;
+            Check(!noTune.IsValid(),"tune rules mismatch");
             var fakeKick=Kick(true); fakeKick.SupportsDodges=false;
             Check(rooms.Enter(fakeKick).error!=null,"kick without dodgeball");
             var shooter=rooms.Enter(Kick(first));
@@ -496,7 +513,7 @@ internal static class NightRooms
             }
             for(int i=0;i<size;i++) {
                 var entered=rooms.Enter(new Request { Op=i==0?"create":"join",Code=invite,Protocol=Wire.Protocol,
-                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true,SupportsRescues=true,SupportsDrinks=true,SupportsCharms=true,SupportsDodges=true,SupportsKicks=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
+                    Name="직원"+i,Hero=i,SupportsLobby=true,SupportsTurns=true,SupportsBlack=true,SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsDetours=true,SupportsRecipes=true,SupportsMasks=true,SupportsRibbons=true,SupportsBooths=true,SupportsTransfers=true,SupportsTandems=true,SupportsBonuses=true,SupportsParades=true,SupportsRescues=true,SupportsDrinks=true,SupportsCharms=true,SupportsDodges=true,SupportsKicks=true,SupportsTunes=true, Expedition=i==0,Shelf=1|(1<<i),Pin=i });
                 Check(entered.error==null,"enter");
                 clients[i]=entered.player; ids[i]=entered.id; invite=entered.player.Code;
                 if(i==0) {
@@ -550,7 +567,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
-                Check(view.KickRules && n.Kicks && view.DodgeRules && n.Dodges && view.CharmRules && n.Charms && view.DrinkRules && n.Drinks && view.RescueRules && n.Rescues && view.ParadeRules && n.Parades && view.BonusRules && n.Bonuses && view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
+                Check(view.TuneRules && n.Tunes && view.KickRules && n.Kicks && view.DodgeRules && n.Dodges && view.CharmRules && n.Charms && view.DrinkRules && n.Drinks && view.RescueRules && n.Rescues && view.ParadeRules && n.Parades && view.BonusRules && n.Bonuses && view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&
                     view.State.Turn.Level==level && View().Level==level,"level stays fixed");
@@ -643,6 +660,8 @@ internal static class NightRooms
                         request.SupportsDodges=true;
                         Check(rooms.Enter(request).error?.Contains("0.57")==true,"cannot drop kick mid-run");
                         request.SupportsKicks=true;
+                        Check(rooms.Enter(request).error?.Contains("0.58")==true,"cannot drop repairs mid-run");
+                        request.SupportsTunes=true;
                         var back=rooms.Enter(request);
                         Check(back.error==null && back.player==clients[1] && back.id!=ids[1],"resume seat");
                         ids[1]=back.id;
@@ -652,6 +671,7 @@ internal static class NightRooms
                             View(1).State.Night.FizzLog.SequenceEqual(n.FizzLog) &&
                             View(1).State.Night.CharmLog.SequenceEqual(n.CharmLog) &&
                             View(1).State.Night.DodgeLog.SequenceEqual(n.DodgeLog) &&
+                            View(1).State.Night.TuneLog.SequenceEqual(n.TuneLog) &&
                             View(1).State.Night.KickLog.SequenceEqual(n.KickLog) &&
                             View(1).State.Night.SignScore==n.SignScore,"resume route, drinks, rescues, parades and booths");
                         resumed=true;

@@ -116,10 +116,11 @@ namespace Sillyeok
                 ui.Box(x+42,y+5,6,25,accent,2);
                 ui.Words(by,x+57,y,147,33,20,White,Left);
                 int move=MoveArt(h);
-                bool mark=move>=0 || HasPair(h) || HasTram(h) || NightKick.Is(h.Source-1) || NightDodge.Is(h.Source-1) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
+                bool mark=move>=0 || HasPair(h) || HasTram(h) || IsMachineCode(h.Source-1) || NightKick.Is(h.Source-1) || NightDodge.Is(h.Source-1) || NightCharm.Is(h.Source-1) || NightFizz.Is(h.Source-1) || NightRescue.Is(h.Source-1) || NightBonus.Is(h.Source-1) || h.Tape>0 || h.Drawn>0 && (h.Drawn<=NightCatalog.SuitBase || NightRecipe.Is(h.Drawn-1));
                 if(move>=0) RivalSeal(move,x+220,y+17,31);
                 else if(h.Tape>0) ui.TapeIcon(TapeResult(h),x+222,y+17,32);
                 else if(HasPair(h)) ui.Clapper(Trip.TandemAt(Trip.Leg).Roles,x+220,y+14,34);
+                else if(IsMachineCode(h.Source-1)) ui.RepairUnit(Trip.Machine,x+221,y+16,38);
                 else if(NightKick.Is(h.Source-1)) ui.KickBoot(h.Source-1-NightKick.Start,x+221,y+16,38);
                 else if(NightDodge.Is(h.Source-1)) ui.CourtBall(h.Source-1-NightDodge.Start,x+221,y+16,38);
                 else if(NightCharm.Is(h.Source-1)) CharmPin(h.Source-1-NightCharm.Start,x+221,y+16,38);

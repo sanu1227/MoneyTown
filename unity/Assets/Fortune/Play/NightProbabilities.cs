@@ -54,7 +54,7 @@ namespace Sillyeok
                 string mix=hasBonus || rescue?GearLine(k):outlook.Mixed==0?"같은 계열 두 부위 이상":outlook.Mixed==outlook.Denominator?
                     GearLine(k):"짝짝이 조합 확률    "+Pct(outlook.Mixed,outlook.Denominator);
                 ui.Words(mix,827,378,446,51,22,White,Left);
-                Button("nightMix",kickPanel && HaveShoes?"F8   퇴근 슛":dodgePanel && HaveCourt?"F8   야간 피구":HavePendants && charmPanel?"F8   보스 키링":Trip.Drinks && drinkPanel?"F8   리필 컵":rescue?"F8   수습반":hasBonus?"F8   사은품":Trip.Bonuses?"F8   옷 조합":"F8   짝짝이",1293,373,202,56,Sun,20);
+                Button("nightMix",tunePanel && HaveTools?"F8   야매 수리":kickPanel && HaveShoes?"F8   퇴근 슛":dodgePanel && HaveCourt?"F8   야간 피구":HavePendants && charmPanel?"F8   보스 키링":Trip.Drinks && drinkPanel?"F8   리필 컵":rescue?"F8   수습반":hasBonus?"F8   사은품":Trip.Bonuses?"F8   옷 조합":"F8   짝짝이",1293,373,202,56,Sun,20);
             } else ui.Words(fixedGear?"무기와 두 스킬, 세 부위 장비로 정해진 결과야.":
                 "남은 부위를 모두 받았을 때의 조합 확률이야.",827,378,665,51,21,White,Left);
             Dashes(829,444,661,Slate);

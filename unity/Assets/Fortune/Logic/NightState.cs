@@ -111,6 +111,7 @@ namespace Sillyeok
             StuntRoll=StuntAt=StuntBy=StuntId=StuntPower=0;
             StuntSeat=StuntDelta=StuntTeam=StuntEnemy=StuntCharge=0;
             MixAt=MixBy=MixRoll=BonusRoll=RescueRoll=HabitRoll=HabitTurn=0;
+            TuneRoll=0;
             Dispensed=Launched=false;
             LastOwner=LastAt=LastCode=-1;
             LastTarget=-2;
@@ -135,6 +136,7 @@ namespace Sillyeok
             if(Traffic) copy.Passes=(RoadPass[])Passes.Clone();
             if(Charms) copy.CharmLog=(CharmNote[])CharmLog.Clone();
             if(Dodges) copy.DodgeLog=(DodgeNote[])DodgeLog.Clone();
+            if(Tunes) copy.TuneLog=(TuneNote[])TuneLog.Clone();
             if(Kicks) copy.KickLog=(KickNote[])KickLog.Clone();
             if(Drinks) copy.FizzLog=(FizzNote[])FizzLog.Clone();
             if(Rescues) copy.RescueLog=(RescueNote[])RescueLog.Clone();

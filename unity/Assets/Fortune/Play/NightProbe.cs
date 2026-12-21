@@ -458,6 +458,15 @@ namespace Sillyeok
                     options.FindAll(c=>c.Active && c.Id.StartsWith("nightPair")).Count==expected,"incident cells "+step);
                 CheckExpeditionOdds();
                 if(count==4) Shot("compare-"+step);
+                if(HaveTools && Trip.Boss) {
+                    Select("nightTune"); yield return end;
+                    CheckThat(ReadingNight && nightTab==6 && tunePanel && !charmPanel &&
+                        Technician!=nightSeat && !OpenTune(Trip.Leg).Seen && game.Now==now && game.Roll==roll,
+                        "repair before boss "+step);
+                    if(count==4) Shot("compare-repair-"+step);
+                    Select("nightClose"); yield return end;
+                    CheckThat(comparing && !ReadingNight,"repair back to odds");
+                }
                 if(Trip.Round==0 || Trip.GiftRound || Trip.Final) {
                     for(int sender=0;sender<(pairs?count:1);sender++)
                         for(int owner=0;owner<count;owner++) {
@@ -1083,7 +1092,7 @@ namespace Sillyeok
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
-                Trip.Kicks==room.KickRules && Trip.Dodges==room.DodgeRules && Trip.Charms==room.CharmRules && Trip.Drinks==room.DrinkRules && Trip.Rescues==room.RescueRules && Trip.Parades==room.ParadeRules && Trip.Bonuses==room.BonusRules && Trip.Tandems==room.TandemRules && Trip.Transfers==room.TransferRules && Trip.Booths==room.BoothRules && Trip.Ribbons==room.RibbonRules && Trip.Masks==room.MaskRules && Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
+                Trip.Tunes==room.TuneRules && Trip.Kicks==room.KickRules && Trip.Dodges==room.DodgeRules && Trip.Charms==room.CharmRules && Trip.Drinks==room.DrinkRules && Trip.Rescues==room.RescueRules && Trip.Parades==room.ParadeRules && Trip.Bonuses==room.BonusRules && Trip.Tandems==room.TandemRules && Trip.Transfers==room.TransferRules && Trip.Booths==room.BoothRules && Trip.Ribbons==room.RibbonRules && Trip.Masks==room.MaskRules && Trip.Recipes==room.RecipeRules && Trip.Detours==room.DetourRules && Trip.Habits==room.HabitRules && Trip.Visitors==room.VisitorRules && Trip.Taped==room.TapeRules && Trip.Armbands==room.BandRules && HasClauses==room.ClauseRules && Trip.Waiver==waiver,"entry");
             int initial=me;
             string run=Trip.Id;
             string track=string.Join(".",Trip.Zones);

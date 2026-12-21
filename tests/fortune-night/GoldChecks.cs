@@ -25,16 +25,16 @@ internal static partial class NightChecks
         foreach(int count in new[]{2,3,4})
         foreach(int level in Shift.Order)
         for(int sample=0;sample<GoldStarts.Length;sample++)
-        foreach(int version in new[]{0,53,54,55,57}) {
-            bool night=version!=0, charms=version>=54, dodges=version>=55, kicks=version>=57;
+        foreach(int version in new[]{0,53,54,55,57,58}) {
+            bool night=version!=0, charms=version>=54, dodges=version>=55, kicks=version>=57, tunes=version>=58;
             int i=sample%GoldTicket.Count;
             uint seed=GoldStarts[sample];
             int code=GoldTicket.First+i;
             var m=(night?Match.ForNight(seed,Heroes(count),new NightRoutes(4701).Next(),31):
-                new Match(seed,Heroes(count))).WithTurns(true,level,charms:charms,dodges:dodges,kicks:kicks);
+                new Match(seed,Heroes(count))).WithTurns(true,level,charms:charms,dodges:dodges,kicks:kicks,tunes:tunes);
             var s=m.State; var t=s.Turn;
             var view=new Report {Protocol=Wire.Protocol,Code="ABCDEF",Ticket=new string('A',32),Run=1,
-                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,CarryRules=night,TrafficRules=night,ClauseRules=night,BandRules=night,TapeRules=night,VisitorRules=night,HabitRules=night,DetourRules=night,RecipeRules=night,MaskRules=night,RibbonRules=night,BoothRules=night,TransferRules=night,TandemRules=night,BonusRules=night,ParadeRules=night,RescueRules=night,DrinkRules=night,CharmRules=charms,DodgeRules=dodges,KickRules=kicks,Level=level,Playing=true,
+                Self=0,Expedition=night,Shelf=31,NewRules=true,GoldRules=true,StuntRules=night,MixRules=night,SignalRules=night,CarryRules=night,TrafficRules=night,ClauseRules=night,BandRules=night,TapeRules=night,VisitorRules=night,HabitRules=night,DetourRules=night,RecipeRules=night,MaskRules=night,RibbonRules=night,BoothRules=night,TransferRules=night,TandemRules=night,BonusRules=night,ParadeRules=night,RescueRules=night,DrinkRules=night,CharmRules=charms,DodgeRules=dodges,KickRules=kicks,TuneRules=tunes,Level=level,Playing=true,
                 Seats=Heroes(count).Select(k=>new Seat {Hero=k,Name="폐장조"+k,Online=true}).ToArray(),State=s};
             int guard=100000,actions=0;
             bool witnessed=false,reset=false;

@@ -1113,7 +1113,7 @@ namespace Sillyeok
                 // These stand-alone film checks advance one tick at a time,
                 // just like CheckTurns. A slow rendered frame must not also
                 // advance the match while a probe inspects an airborne hit.
-                if(Arg("signatures")=="yes" || Arg("kicks")=="yes" || Arg("dodges")=="yes" || Arg("charms")=="yes" || Arg("drinks")=="yes" || Arg("rescues")=="yes" || Arg("bonuses")=="yes" || Arg("tandems")=="yes" || Arg("transfers")=="yes" || Arg("ribbons")=="yes" ||
+                if(Arg("signatures")=="yes" || Arg("tunes")=="yes" || Arg("kicks")=="yes" || Arg("dodges")=="yes" || Arg("charms")=="yes" || Arg("drinks")=="yes" || Arg("rescues")=="yes" || Arg("bonuses")=="yes" || Arg("tandems")=="yes" || Arg("transfers")=="yes" || Arg("ribbons")=="yes" ||
                     Arg("masks")=="yes" || Arg("recipes")=="yes") PracticeRate=0;
                 if(Arg("gauges")=="yes") yield return CheckGauges();
                 else if(Arg("sight")=="yes") yield return CheckSight();
@@ -1125,6 +1125,7 @@ namespace Sillyeok
                 else if(Arg("highlights")=="yes") yield return CheckHighlights();
                 else if(Arg("bonuses")=="yes") yield return CheckBonuses();
                 else if(Arg("signatures")=="yes") yield return CheckSignatures();
+                else if(Arg("tunes")=="yes") yield return CheckTunes();
                 else if(Arg("kicks")=="yes") yield return CheckKicks();
                 else if(Arg("dodges")=="yes") yield return CheckDodges();
                 else if(Arg("charms")=="yes") yield return CheckCharms();

@@ -114,6 +114,7 @@ namespace Sillyeok
 
         void NightSheet(bool show)
         {
+            tunePanel=false; tuneLeg=tuneMate=-1;
             kickPanel=show && ShoeStreet;
             kickLeg=-1;
             dodgePanel=show && CourtStreet;
@@ -198,6 +199,7 @@ namespace Sillyeok
             }
             if(CanRead) {
                 if(Trip.CanReroll && Down(KeyCode.R)) { Activate("nightRoll"); return true; }
+                if(comparing && HaveTools && Trip.Boss && Down(KeyCode.F)) { Activate("nightTune"); return true; }
                 if((Down(KeyCode.N) || comparing && back) && CurrentIncident!=Incident.None) { Activate("nightCompare"); return true; }
                 if(Down(KeyCode.P) || (nightMore && back)) { Activate("nightMore"); return true; }
                 if(Trip.GiftRound && !nightMore && !comparing) for(int i=1;i<=3;i++)
@@ -295,15 +297,15 @@ namespace Sillyeok
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {
                 caseView=from; return;
             }
-            if(KickAction(id) || CourtAction(id) || CharmAction(id) || DrinkAction(id) || BillAction(id) || RescueAction(id)) return;
+            if(TuneAction(id) || KickAction(id) || CourtAction(id) || CharmAction(id) || DrinkAction(id) || BillAction(id) || RescueAction(id)) return;
             if((id=="nightMix" || id=="nightClothes") && HasMix) {
                 if(!nightSheet) {
                     NightSheet(true);
                     nightSeat=PendantSeat(CupSeat(RescueSeat(nightSeat)));
                     CourtFocus(); KickFocus();
                 }
-                if(id=="nightClothes") kickPanel=dodgePanel=charmPanel=drinkPanel=false;
-                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm || sample.Dodge || sample.Kick)) {
+                if(id=="nightClothes") tunePanel=kickPanel=dodgePanel=charmPanel=drinkPanel=false;
+                if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm || sample.Dodge || sample.Kick || sample.Tune)) {
                     nightSeat=sample.Employee;
                     if(id=="nightMix") {
                         drinkPanel=Trip.Drinks && sample.Drink;
@@ -313,6 +315,11 @@ namespace Sillyeok
                         if(dodgePanel) CourtFocus();
                         kickPanel=HaveShoes && sample.Kick;
                         if(kickPanel) KickFocus();
+                        tunePanel=HaveTools && sample.Tune;
+                        if(tunePanel) {
+                            tuneMate=TurnSample.TuneMate(sample.Index-TurnSample.TuneStart);
+                            ReadRepair(OpenTune(Trip.Leg));
+                        }
                     }
                 }
                 nightTab=6; return;

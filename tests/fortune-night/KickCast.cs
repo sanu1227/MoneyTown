@@ -20,7 +20,7 @@ internal static partial class NightChecks
             attempts++;
             var route=new NightRoutes(seed^0x1a67e6d3u).Next();
             route[zone/5]=zone;
-            var run=Match.ForNight(seed,Heroes(4),route,1).WithTurns();
+            var run=Match.ForNight(seed,Heroes(4),route,1).WithTurns(tunes:false);
             var live=run.State;
             int key=4*(zone/5);
             while(live.Night.Key<key) run.NextNightBeat();

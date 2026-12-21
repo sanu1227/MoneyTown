@@ -163,9 +163,9 @@ internal static partial class NightChecks
     static void ShuffleScenes()
     {
         CheckSearch();
-        Check(SceneRack.Totals.SequenceEqual(new[]{28,278,218,326,219}),"section counts");
+        Check(SceneRack.Totals.SequenceEqual(new[]{28,278,218,326,307}),"section counts");
         var entries=SceneRack.Groups.SelectMany(row=>row).ToArray();
-        Check(entries.Distinct().Count()==26 && entries.Length==26,"all shelves");
+        Check(entries.Distinct().Count()==27 && entries.Length==27,"all shelves");
         var seen=new bool[TurnSample.Total];
         var reel=Reel.Rare;
         foreach(var target in entries) {
@@ -214,7 +214,7 @@ internal static partial class NightChecks
             TurnSample.BonusStart==TurnSample.TandemStart+24 && TurnSample.RescueStart==TurnSample.BonusStart+56 &&
             TurnSample.DrinkStart==TurnSample.RescueStart+24 && TurnSample.CharmStart==TurnSample.DrinkStart+24 &&
             TurnSample.DodgeStart==TurnSample.CharmStart+32 && TurnSample.CupStart==TurnSample.DodgeStart+72 && TurnSample.KickStart==TurnSample.CupStart+64 &&
-            TurnSample.Total==TurnSample.KickStart+80,"all boarding scenes");
+            TurnSample.TuneStart==TurnSample.KickStart+80 && TurnSample.Total==TurnSample.TuneStart+88,"all boarding scenes");
         int runs=0,frames=0;
         for(int i=0;i<TurnSample.Total;i++) {
             int ticket=0,ally=-1,foe=-1;
@@ -259,6 +259,18 @@ internal static partial class NightChecks
                         s.Night.Origin==i-TurnSample.CarryStart && receipt.Delta!=0 && s.Turn.CutCount==1 &&
                         s.Turn.Cuts[0].Joke==Gag.Delivery && s.Turn.Cuts[0].Parcel==s.Night.Origin+1,
                         "delivery performance "+i);
+                }
+                if(sample.Tune) {
+                    int item=i-TurnSample.TuneStart;
+                    var n=s.Night;
+                    var a=n.TuneAt(n.Leg);
+                    Check(a.Seen && a.At>opened && a.Owner==sample.Employee && !sample.Kick && n.Boss &&
+                        n.Leg>=3 && n.TuneLog.Length==1 && a.Result==TurnSample.TuneFace(item) &&
+                        a.Id==TurnSample.TuneId(item) && a.Mate==TurnSample.TuneMate(item) &&
+                        a.Input==TurnSample.TuneTarget(item) && a.Power==TurnSample.TuneInput(item) &&
+                        a.Raw==TurnSample.TuneForce(item) && a.To==a.Original && (a.Delta!=0 || a.Charge!=0) &&
+                        (item>=64 || a.Id%64==item) && (item!=86 || a.Delta==-56 && a.Left==0) &&
+                        (item!=87 || a.Delta==-80 && a.Left==0),"repair cast "+item);
                 }
                 if(sample.Kick) {
                     int item=i-TurnSample.KickStart;

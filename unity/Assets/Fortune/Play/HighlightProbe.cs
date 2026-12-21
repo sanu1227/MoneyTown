@@ -151,7 +151,7 @@ namespace Sillyeok
                 Shot(rules==0?"peak-old-gold":rules==1?"peak-court-gold":"peak-gold");
             }
             var late=Match.ForNight(20986346,new[]{0,1,2},new NightRoutes(4720).Next(),31)
-                .WithTurns(true,4);
+                .WithTurns(true,4,tunes:false);
             while(late.State.Phase!=Phase.Result && late.State.Now<75000) late.NextNightBeat();
             game=late.State; me=1;
             Go(Page.Game); yield return end;
@@ -165,9 +165,27 @@ namespace Sillyeok
             Shot("peak-shoe");
             Select("nightPeakSave"); yield return end;
             CheckPeakPrint("shoe");
+            // A different, unmodified playthrough under current rules:
+            // the partner's repair heals the boss and takes the column.
+            var repair=Match.ForNight(20986355,new[]{0,1,2},new NightRoutes(4720).Next(),31)
+                .WithTurns(true,4);
+            while(repair.State.Phase!=Phase.Result && repair.State.Now<75000) repair.NextNightBeat();
+            game=repair.State; me=0;
+            Go(Page.Game); yield return end;
+            Select("nightPeak0"); yield return end;
+            Select("nightPeakCol"+H.EnemyHeal); yield return end;
+            var entry=Trip.Highlight(0,H.EnemyHeal);
+            var machine=Trip.TuneAt(4);
+            CheckThat(machine.Matches(entry,0) && entry.Delta==4 && Trip.Valid(game) &&
+                PeakCause(entry,true)==TuneName(machine) && PeakEvent(entry).Contains(TuneRate(machine)) &&
+                PeakEvent(entry).Contains(RepairPair(machine.Owner,machine.Mate)),"machine in highlight");
+            goodAt=badAt=Clock-1; yield return end;
+            Shot("peak-repair");
+            Select("nightPeakSave"); yield return end;
+            CheckPeakPrint("repair");
             feedback=saved;
             Debug.Log("FESTIVAL_HIGHLIGHTS_OK groups=3 people="+people+" columns="+columns+
-                " legacy=1 prints=3 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills+" pendants="+keys+" oldGold=1 shoe=1 goldSets=3");
+                " legacy=1 prints=4 gold=1 empty="+zero+" area="+multi+" rides="+rides+" duets="+pairs+" bonusMask="+bills+" pendants="+keys+" oldGold=1 shoe=1 repair=1 goldSets=3");
         }
 
         void CheckPeakPrint(string id)

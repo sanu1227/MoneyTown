@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','Story','Profile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -192,6 +192,14 @@ function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
         $night=$frame.Expeditions[0]
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
+        if($night.Tunes -isnot [bool] -or $night.Tunes -or $night.TuneRoll -isnot [long] -or
+           $night.TuneRoll -ne 0 -or $night.TuneLog -isnot [array] -or $night.TuneLog.Length) {
+            throw "Unexpected machine repair in $kind"
+        }
+        foreach($key in 'Tunes','TuneRoll','TuneLog') { [void]$night.Remove($key) }
+        if(Select-String -LiteralPath (Join-Path $out $priorLog) -Pattern '^SILLYEOK_READY .*version=0\.57\.0\s*$' -Quiet) {
+            return ConvertTo-Json -InputObject $frame -Depth 40 -Compress
+        }
         if($night.Kicks -isnot [bool] -or $night.Kicks -or $night.KickRoll -isnot [long] -or
            $night.KickRoll -ne 0 -or $night.KickLog -isnot [array] -or $night.KickLog.Length) {
             throw "Unexpected shoe in $kind"
@@ -764,7 +772,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
-        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=1069 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURNS_OK quick=1 rare=12 rides=12 reels=1157 boardings=24 gear=64 broadcasts=12 parcels=25 roads=90 tapes=40 guests=24 habits=24$'
         if (!$marker) { throw 'Missing turn and wheel checks' }
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MASK_OK pages=6 suits=30 scenes=150 hits=150 ' -Quiet)) {
             throw 'Missing costume trials from full turn test'
@@ -784,7 +792,7 @@ try {
         if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIBBON_OK pages=17 scenes=68 hits=68 ' -Quiet)) {
             throw 'Missing gift ribbon trials from full turn test'
         }
-        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=26 shuffle=2 deck=1069$' -Quiet)) {
+        if (!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RACK_OK groups=5 reels=27 shuffle=2 deck=1157$' -Quiet)) {
             throw 'Missing cinema navigation and shuffle checks'
         }
         $strips=Join-Path $out 'strips'
@@ -893,6 +901,13 @@ try {
         Write-Output $marker.Line
         return
     }
+    if ($Mode -eq 'Tunes') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-tunes','yes')) 'night' 240
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TUNE_OK devices=5 previews=88 hits=88 receipts=88 sounds=8$'
+        if(!$marker) {throw 'Missing machine rehearsals'}
+        Write-Output $marker.Line
+        return
+    }
     if ($Mode -eq 'Kicks') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-kicks','yes')) 'night' 235
         $art=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_KICK_ART_OK shapes=64 draws=256 vertices=\d+$'
@@ -969,7 +984,7 @@ try {
     }
     if ($Mode -eq 'Highlights') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-highlights','yes')) 'night' 240
-        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=3 gold=1 .* shoe=1 goldSets=3$'
+        $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=4 gold=1 .* shoe=1 repair=1 goldSets=3$'
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
         Write-Output $marker.Line
         return
@@ -1347,8 +1362,9 @@ try {
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
             $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            # Only rooms where every client knows about shoes can record a kick.
-            $hasKicks=!$PreviousQA
+            # Current clients negotiate machine repairs. Keep kicks from the 0.57 generation.
+            $hasTunes=!$PreviousQA
+            $hasKicks=$hasTunes -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.57\.0\s*$' -Quiet)
             $hasDodges=$hasKicks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(55|56)\.0\s*$' -Quiet)
             $hasCharms=$hasDodges -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet)
             $hasDrinks=$hasCharms -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
@@ -1356,13 +1372,37 @@ try {
             $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
             $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
             $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
-            $hashes=if (!$hasKicks) {
+            $hashes=if (!$hasTunes) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if($hasTunes) {
+                    $tunes=$expeditionState.TuneLog
+                    if(!$expeditionState.Tunes -or $expeditionState.TuneRoll -ne 0 -or $tunes -isnot [array] -or $tunes.Length -gt 3) {
+                        throw 'Missing repair agreement'
+                    }
+                    $lastTune=2
+                    $departments=@(0,2,1,1,3,2,0,3,3,2,2,1,0,3,0,1)
+                    foreach($repair in $tunes) {
+                        if($repair.Leg -le $lastTune -or $repair.Leg -gt 5 -or
+                            $repair.Owner -lt 0 -or $repair.Owner -ge $Players -or
+                            $repair.Mate -lt 0 -or $repair.Mate -ge $Players -or $repair.Mate -eq $repair.Owner -or
+                            $repair.Result -notin (0..7) -or $repair.Power -notin (-4,-2,2,4) -or
+                            $repair.To -lt -1 -or $repair.To -ge $Players -or $repair.Raw -eq 0 -or
+                            $repair.At -le 0 -or $repair.Root -le 0 -or $repair.Turn -le 0 -or
+                            $repair.Left -lt 0 -or $repair.Left-$repair.Delta -le $repair.Aid) {
+                            throw 'Invalid machine repair'
+                        }
+                        $hat=[math]::Floor($expeditionState.Kits[$repair.Owner].Items[7]/14)
+                        $trait=[math]::Floor($expeditionState.Kits[$repair.Mate].Items[5]/14)
+                        if($repair.Id -ne 64*$expeditionState.Machine+4*$hat+$departments[$trait]){throw 'Wrong repair pair'}
+                        $lastTune=$repair.Leg
+                    }
+                    Write-Output "Matched $($tunes.Length) machine repairs on $Players clients."
+                }
                 if($hasKicks) {
                     $kicks=$expeditionState.KickLog
                     if(!$expeditionState.Kicks -or $expeditionState.KickRoll -ne 0 -or $kicks -isnot [array] -or $kicks.Length -gt 2) {

@@ -221,6 +221,11 @@ namespace Sillyeok
             if((uint)id>=RivalInkData.Count) return;
             Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt).Set(30,id);
         }
+        internal void RepairUnit(int machine,float x,float y,float size,float tilt=0,float opacity=1)
+        {
+            if((uint)machine>=NightCatalog.Machine.Length) return;
+            Take(active.Plates,ref active.ShapeCount,x-size/2,y-size/2,size,size,White,opacity,tilt).Set(35,machine);
+        }
         internal void KickBoot(int id,float x,float y,float size,float tilt=0,float opacity=1)
         {
             if((uint)id>=NightKick.Count) return;

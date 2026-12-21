@@ -118,6 +118,7 @@ namespace Sillyeok
                 case Reel.Bonuses: ui.LuckyBag(icon,x,y,85,0,tilt); break;
                 case Reel.Rescues: ui.RescueRing(icon,x,y,82,0,tilt); break;
                 case Reel.Cups: case Reel.Drinks: ui.SodaCup(icon,x,y,85,0,tilt); break;
+                case Reel.Tunes: ui.RepairUnit(NightTune.Device(icon),x,y,99,tilt-9); break;
                 case Reel.Kicks: ui.KickBoot(icon,x,y,99,tilt-11); break;
                 case Reel.Dodges: ui.CourtBall(icon,x,y,90,tilt); break;
                 case Reel.Charms: CharmPin(icon,x,y,91); break;

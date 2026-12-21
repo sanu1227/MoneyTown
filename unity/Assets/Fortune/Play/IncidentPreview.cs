@@ -80,7 +80,8 @@ namespace Sillyeok
             ui.Badge(456,386,188,47,Sun,7);
             ui.Words(IncidentTitle(kind),461,385,178,46,25,Ink);
             ui.Words("보통 턴   ·   "+condition,669,381,598,53,23,White,Left);
-            ui.Words(court?"같은 부서 80%   ·   눌러서 상세":"발동 후 확률   ·   눌러서 상세",1257,382,273,50,19,Aqua,Right);
+            if(pin && HaveTools) Button("nightTune","F   야매 수리   ›",1297,386,232,46,Aqua,21);
+            else ui.Words(court?"같은 부서 80%   ·   눌러서 상세":"발동 후 확률   ·   눌러서 상세",1257,382,273,50,19,Aqua,Right);
             if(court) { CompareThrows(); return; }
             if(pin) {
                 bool won=PreviousWin(Trip.Leg);

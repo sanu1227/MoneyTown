@@ -203,6 +203,7 @@ namespace Sillyeok
             s.Double=s.Spotlight=false;
             if(NightHabit.Is(current.Code)) { n.HabitRoll=s.Roll; n.HabitTurn=s.Turn.Number; }
             s.Healing=current.Amount>0 && !NightMix.Is(current.Code) && !NightCarry.Is(current.Code);
+            ArmTune();
             if(NightCarry.Is(current.Code)) {
                 n.CaseRoll=s.Roll; n.CaseBy=current.By; n.CaseAt=s.Now;
             }
@@ -257,6 +258,7 @@ namespace Sillyeok
             if(NightCharm.Is(current.Code)) OpenCharm();
             if(NightDodge.Is(current.Code)) OpenDodge();
             if(NightKick.Is(current.Code)) OpenKick();
+            if(n.TuneRoll>0) OpenTune();
             int to=current.To, actor=current.By, hpBeforeImpact=s.Team;
             if(NightHabit.Is(current.Code)) DrawHabit();
             int amount=Shift.Pressure(s,actor,to,current.Amount);
@@ -337,6 +339,7 @@ namespace Sillyeok
             if(NightCharm.Is(current.Code)) LandCharm(h);
             if(NightDodge.Is(current.Code)) LandDodge(h);
             if(NightKick.Is(current.Code)) LandKick(h);
+            if(NightTune.Is(current.Code)) LandTune(h);
             LandCase(h);
             DropBand(h);
             if(h.Source>0) Signal(actor,h.Source-1,to,h.Delta);

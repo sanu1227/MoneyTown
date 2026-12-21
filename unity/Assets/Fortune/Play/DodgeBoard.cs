@@ -34,7 +34,7 @@ namespace Sillyeok
         void SwitchCourt()
         {
             dodgePanel=!dodgePanel;
-            kickPanel=drinkPanel=charmPanel=false;
+            tunePanel=kickPanel=drinkPanel=charmPanel=false;
             CourtFocus();
             JumpSheet(6);
         }
@@ -67,12 +67,14 @@ namespace Sillyeok
         // page key again to return to the three equipment pieces.
         void GearLinks(string title)
         {
-            float left=HaveShoes?207:267,step=HaveShoes?119:140;
-            ui.Words(title,77,304,left-86,61,26,Ink,Left);
+            float left=HaveTools?68:HaveShoes?207:267;
+            float step=HaveTools?(HaveShoes?125:156):HaveShoes?119:140;
+            if(!HaveTools) ui.Words(title,77,304,left-86,61,26,Ink,Left);
             Button("nightDrinkSwitch",drinkPanel?"G   옷 조합":"G   리필",left,307,step-9,56,drinkPanel?Sun:Aqua,20);
             Button("nightCourt",dodgePanel?"Z   옷 조합":"Z   피구",left+step,307,step-9,56,dodgePanel?Sun:Aqua,20);
             Button("nightKeyring",charmPanel?"Q   옷 조합":"Q   키링",left+step*2,307,step-9,56,charmPanel?Sun:Aqua,20);
             if(HaveShoes) Button("nightShoe",kickPanel?"E   옷 조합":"E   퇴근 슛",left+step*3,307,step-9,56,kickPanel?Sun:Aqua,20);
+            if(HaveTools) Button("nightTune",tunePanel?"F   옷 조합":"F   수리",left+step*(HaveShoes?4:3),307,step-9,56,tunePanel?Sun:Aqua,20);
         }
 
         string CourtState(int leg)

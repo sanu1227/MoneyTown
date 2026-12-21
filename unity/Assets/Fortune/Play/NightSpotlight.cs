@@ -102,6 +102,10 @@ namespace Sillyeok
                 var drink=Trip.DrinkAt(h.Key/4);
                 if(drink.Seen && drink.At==h.At) return SodaName(drink.Id,drink.Result);
             }
+            if(NightTune.Is(h.Source-1)) {
+                var job=Trip.TuneAt(h.Key/4);
+                if(job.Seen && job.At==h.At) return TuneName(job);
+            }
             if(NightKick.Is(h.Source-1)) {
                 var shoe=Trip.KickAt(h.Key/4);
                 if(shoe.Seen && shoe.At==h.At) return KickName(shoe);
@@ -129,6 +133,10 @@ namespace Sillyeok
             if(NightFizz.Is(h.Source-1)) {
                 var drink=Trip.DrinkAt(h.Key/4);
                 if(drink.Seen && drink.At==h.At) return NightFizz.Title+"   /   "+SodaRate(drink);
+            }
+            if(NightTune.Is(h.Source-1)) {
+                var job=Trip.TuneAt(h.Key/4);
+                if(job.Seen && job.At==h.At) return RepairPair(job.Owner,job.Mate)+"   /   "+TuneRate(job);
             }
             if(NightKick.Is(h.Source-1)) {
                 var shoe=Trip.KickAt(h.Key/4);
@@ -205,16 +213,17 @@ namespace Sillyeok
             if(enemy) b.Rival(h.Stage(Trip),who,feet-up,311,207,false,1,hurt?-7:4,rim:3);
             else b.Crew(game.Players[h.To].Hero,hurt?3:1,who,feet,247,!self,up,hurt?-9:3,rim:3);
 
-            bool flyingBoot=NightKick.Is(h.Source-1);
+            bool flyingBoot=NightKick.Is(h.Source-1),machine=IsMachineCode(h.Source-1);
             if(!hurt) {
                 float dx=self?-1:1;
                 b.Prop(ParkProp.Hearts,new Vector2(who+116*dx,341-up),76,76,17*dx);
-                if(!flyingBoot) b.Prop(ParkProp.FirstAid,new Vector2(who-135*dx,466-up),55,55,-9*dx);
+                if(!flyingBoot && !machine) b.Prop(ParkProp.FirstAid,new Vector2(who-135*dx,466-up),55,55,-9*dx);
             }
-            if(flyingBoot) {
+            if(flyingBoot || machine) {
                 float air=feedback>1?jump:0;
                 float sx=x+(self?141:341)+air*16;
-                b.KickBoot(h.Source-1-NightKick.Start,sx,454-up,138,-8-air*33);
+                if(machine) b.RepairUnit(Trip.Machine,sx,454-up,137,-6-air*26);
+                else b.KickBoot(h.Source-1-NightKick.Start,sx,454-up,138,-8-air*33);
             }
             string where=(h.Key/4+1)+"구간    "+C.Zone[zone]+"    /    "+(h.Key%4==3?"보스":(h.Key%4+1)+"길");
             b.Box(x+9,215,716,54,Ink,0,.89f);

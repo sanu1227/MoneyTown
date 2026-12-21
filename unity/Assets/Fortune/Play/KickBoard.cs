@@ -30,7 +30,7 @@ namespace Sillyeok
         void SwitchShoes()
         {
             kickPanel=!kickPanel;
-            dodgePanel=drinkPanel=charmPanel=false;
+            tunePanel=dodgePanel=drinkPanel=charmPanel=false;
             KickFocus();
             JumpSheet(6);
         }

@@ -90,7 +90,7 @@ namespace Sillyeok
         const string FallenUnits="33132232233131233341443232223243233233223334323242113122223122321223332341232243";
         static readonly byte[] OpeningHits={4,3,3,2,1,1,5,5,3,1,2,3,2,1,4,3,1,2,2,1,1,1,1,2,3,2,1,3,3,1,2,4,3,3,1,2,2,1,3,3,4,2,5,1,2,5,2,4,1,3,1,1,4,4,2,2,1,7,2,3,1,4,1,7,2,2,7,1,6,1,3,4,1,5,3,1,1,1,1,1};
         public static int KickStart => CupStart+CupScenes.Length;
-        public bool Kick => Index>=KickStart;
+        public bool Kick => Index>=KickStart && Index<TuneStart;
         public static int KickId(int item) => item<64?item:ExtraShoes[item-64];
         public static int KickFace(int item) => item<64?NightKick.Aisle:item<76?1+(item-64)/4:
             item<78?NightKick.Lost:item-73;

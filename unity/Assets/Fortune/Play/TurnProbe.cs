@@ -40,7 +40,7 @@ namespace Sillyeok
             Select("turnFilmArea5"); yield return end;
             Select("turnFilmGroup1"); yield return end;
             Select("turnFilmGroup4"); yield return end;
-            CheckThat(dodgeList && district==5,"saved page of last tab in a section");
+            CheckThat(tuneList && district==5,"saved page of last tab in a section");
             Select("turnFilmRibbons"); yield return end;
             Select("turnFilmArea4"); yield return end;
             Select("turnFilmGroup1"); yield return end;
@@ -65,7 +65,7 @@ namespace Sillyeok
             Select("turnFilmGroup0"); yield return end;
             Select("turnFilmRare"); yield return end;
             CheckThat(reel==Reel.Rare && options[0].Id=="turnFilmPick0","first catalogue section");
-            Debug.Log("FESTIVAL_RACK_OK groups=5 reels=26 shuffle=2 deck="+TurnSample.Total);
+            Debug.Log("FESTIVAL_RACK_OK groups="+SceneRack.Groups.Length+" reels="+System.Enum.GetValues(typeof(Reel)).Length+" shuffle=2 deck="+TurnSample.Total);
         }
 
         static void StepPractice(PracticeRound p)
@@ -362,6 +362,7 @@ namespace Sillyeok
             yield return CheckCharms(true);
             yield return CheckDodges(true);
             yield return CheckKicks(true);
+            yield return CheckTunes(true);
             int floors=0;
             int checkedStrips=0,tapeHits=0,tapeClips=0,visits=0,habitHits=0,habitClips=0;
             int rides=0,gear=0,broadcasts=0,parcels=0,horns=0,passed=0,bends=0,agreements=0,stamped=0;
