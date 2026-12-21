@@ -88,6 +88,7 @@ namespace Sillyeok
             else if(nightMore) RevealNotes();
             else if(n.GiftRound) GiftWishes();
             else if(n.Final) FinalBuilds();
+            else if(OwnGear) FirstGear();
             else RevealCards();
             if(!n.IsRehearsal) RouteLine(890,15,682);
         }
@@ -107,7 +108,7 @@ namespace Sillyeok
                     1247,808,304,66,ready?Milk:Sun,24);
                 Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Indigo,23,!votes.Used);
             } else {
-                Button("skip","Space   바로 시작",1247,808,304,66,Sun,25);
+                Button("skip",OwnGear?"Space   전투 시작":"Space   바로 시작",1247,808,304,66,Sun,25);
                 if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Indigo,23);
                 else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Indigo,23);
             }
@@ -116,6 +117,13 @@ namespace Sillyeok
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else if(network) ReadingClock(sec,951);
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
+            if(OwnGear) {
+                ui.Box(269,805,3,73,Indigo);
+                ReadingLink("nightSheet","Tab   직원증",278,808,192,65);
+                ReadingLink("nightMore","P   승률 상세",475,808,189,65);
+                ReadingLink("turnGuide","F2   사건 확률",672,808,204,65);
+                return;
+            }
             ReadingButtons();
             if(nightMore || comparing) TurnNotice(744);
             else if(game.Turn!=null) {
@@ -162,7 +170,10 @@ namespace Sillyeok
             string title=n.Key==0?"오늘의 첫 장비":slot>=0?
                 (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"다음에 나올 수 있는 기술";
             int ready=C.Bits(n.Responders());
-            ui.Words(title,457,377,slot>=0 || ready>0?452:721,59,29,White,Left,2);
+            if(OpeningHand) {
+                Button("nightTeamGear","V   내 장비",449,381,201,49,Indigo,22);
+                ui.Words(title,668,377,243,59,27,White,Left,2);
+            } else ui.Words(title,457,377,slot>=0 || ready>0?452:721,59,29,White,Left,2);
             if(ready>0) {
                 Button("nightMix","F8   수습반 "+ready+"명 대기",915,384,262,46,Aqua,20);
             } else if(slot>=0) {

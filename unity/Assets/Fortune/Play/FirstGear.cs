@@ -1,0 +1,105 @@
+using UnityEngine;
+using static Sillyeok.Board;
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        // Only a scored expedition starts with this exact two-card hand.
+        // The ordinary street and boss rehearsals keep their own controls.
+        bool OpeningHand => game?.Night!=null && game.Phase==Phase.Draw && game.Turn!=null &&
+            Trip.Key==0 && !Trip.IsRehearsal;
+        bool teamGear;
+        int gearSeat;
+        bool OwnGear => OpeningHand && !teamGear && !nightMore && !comparing;
+
+        void SwitchGear()
+        {
+            if(!OpeningHand || nightMore || comparing || ReadingNight) return;
+            teamGear=!teamGear;
+            gearSeat=me;
+            buffered=focus=0;
+            ClearChoices(options);
+        }
+
+        void FirstGear()
+        {
+            int count=game.Count;
+            float step=292f/count;
+            for(int i=0;i<count;i++) {
+                int seat=PreviewSeat(i);
+                if(Area("nightSeat"+seat,1223,442+i*step,331,step-4)) gearSeat=seat;
+            }
+            if((uint)gearSeat>=count) gearSeat=me;
+            var k=Trip.Kits[gearSeat];
+            ui.Words("장비 자동 추첨",454,376,218,59,30,White,Left,2);
+            ui.Words("처음엔 둘 중 하나, 다음엔 남은 한 장!",689,377,613,57,25,Milk,Left,2);
+            Button("nightTeamGear","V   모두 보기",1317,380,228,49,Indigo,22);
+
+            GearOption(k,1,443);
+            GearOption(k,2,829);
+            for(int i=0;i<count;i++) {
+                int seat=PreviewSeat(i),hero=game.Players[seat].Hero;
+                bool active=seat==gearSeat,ready=network && Readers.Ready(seat);
+                bool away=network && !room.Seats[seat].Online;
+                float y=442+step*i,h=step-4,cy=y+h*.5f;
+                ui.Box(1223,y,331,h,active?Sun:Ink,7,.98f);
+                float face=Mathf.Min(h-8,100);
+                ui.Box(1231,cy-face*.5f,face,face,Colors[hero],4);
+                ui.Portrait(true,hero,1231,cy-face*.5f,face,hero==3);
+                float left=1242+face;
+                ui.Words((seat==me?"나  ·  ":"")+NameOf(seat),left,cy-27,1531-left-(away||ready?56:22),54,24,
+                    active?Ink:Milk,Left);
+                if(away) ui.Words("비움",1472,cy-24,69,48,20,active?Ink:Slate);
+                else if(ready) CheckMark(1517,cy,32,active?Ink:Aqua);
+                else ui.Words("›",1506,cy-28,36,54,30,active?Ink:Slate);
+            }
+            bool study=Area("nightGearOdds",444,739,759,43);
+            ui.Box(444,739,759,43,study?Sun:Ink,6,.96f);
+            string weights=study?"다음 특성    "+C.Family[k.Main]+" "+FamilyOdds(k.Weight(k.Main))+
+                "    "+C.Family[k.Support]+" "+FamilyOdds(k.Weight(k.Support))+
+                "    기타 "+FamilyOdds(70-k.Weight(k.Main)-k.Weight(k.Support)):"기질   "+C.Part[k.Items[0]]+
+                "      ·      주력   "+C.Family[k.Main];
+            ui.Words(weights,462,739,547,42,22,study?Ink:Milk,Left);
+#if FESTIVAL_PROBE
+            firstKitWeight=ui.LastDropText;
+#endif
+            ui.Words("조합 확률   ›",1012,739,166,42,22,study?Ink:Aqua,Right);
+            ui.Words("동료를 누르면 직원증이 열려",1217,742,332,38,20,Milk,Right,2);
+        }
+
+        void GearOption(NightKit kit,int slot,float x)
+        {
+            int code=kit.CardCode(slot,Trip.Recipes);
+            bool form=code>=C.FormBase;
+            int family=PartImpact.Family(code);
+            int color=Tints[family];
+            bool hot=Area(slot==1?"nightGearWeapon":"nightGearSkill",x,442,375,288);
+            Paper(x,442,375,288,hot?Sun:Milk,8);
+            ui.Box(x+10,451,355,51,Ink,7);
+            ui.Words(slot==1?"무기":form?"변형 스킬":"스킬",x+24,451,204,49,26,form?Sun:Milk,Left);
+            ui.Words("50%",x+234,450,112,50,32,Aqua,Right);
+            ui.Box(x+12,508,351,82,color,6,.21f);
+            float hop=feedback==0?0:Hop((game.Age-slot*2)/13f);
+            ItemIcon(code,x+56,548-3*hop,76+4*hop,false,-4-5*hop);
+            ui.Words(C.Label(code),x+103,508,250,80,29,Ink,Left);
+#if FESTIVAL_PROBE
+            firstKitNames[slot-1]=ui.LastDropText;
+#endif
+            ui.Words(C.Info(code),x+22,592,331,127,24,Indigo,Left);
+#if FESTIVAL_PROBE
+            firstKitEffects[slot-1]=ui.LastDropText;
+#endif
+        }
+
+        void InspectGear(int slot)
+        {
+            if(!OwnGear || ReadingNight || (uint)gearSeat>=game.Count) return;
+            NightSheet(true);
+            SeatInSheet(gearSeat);
+            if(slot==0) nightTab=3;
+            else nightSlot=slot;
+        }
+    }
+}

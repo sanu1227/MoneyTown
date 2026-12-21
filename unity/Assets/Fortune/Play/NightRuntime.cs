@@ -70,7 +70,13 @@ namespace Sillyeok
             if(nightKey!=n.Key) {
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 SetChances(game.Rule);
-                nightTask=null; prediction=default; comparing=nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
+                nightTask=null; prediction=default; comparing=nightMore=false; streetInfo=0;
+                gearSeat=me; teamGear=false;
+                // The first real trip may follow the short match, where the
+                // three-step coach has already finished. A local reader can
+                // start now or resume the ordinary timer. No network pause.
+                studyOdds=n.CanReroll || (OpeningHand && !network && !automatic &&
+                    sample==null && (Notes.Shifts==0 || TeachingTurn && turnTip==0));
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
                     var opening=new Match.NightOdds(game);
@@ -210,6 +216,9 @@ namespace Sillyeok
                 NightSheet(true); return true;
             }
             if(CanRead) {
+                if(OpeningHand && !nightMore && !comparing && (Down(KeyCode.V) || teamGear && back)) {
+                    Activate("nightTeamGear"); return true;
+                }
                 if(Trip.CanReroll && Down(KeyCode.R)) { Activate("nightRoll"); return true; }
                 if(comparing && HaveTools && Trip.Boss && Down(KeyCode.F)) { Activate("nightTune"); return true; }
                 if((Down(KeyCode.N) || comparing && back) && CurrentIncident!=Incident.None) { Activate("nightCompare"); return true; }
@@ -297,6 +306,9 @@ namespace Sillyeok
                 return;
             }
             if(!OnNight) return;
+            if(id=="nightTeamGear") { SwitchGear(); return; }
+            if(id=="nightGearOdds") { InspectGear(0); return; }
+            if(id=="nightGearWeapon" || id=="nightGearSkill") { InspectGear(id=="nightGearWeapon"?1:2); return; }
             if(id==DirectoryButton) { ToggleDirectory(); return; }
             if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
             if(id=="nightRoll" && !network && Trip.CanReroll && CanRead) {

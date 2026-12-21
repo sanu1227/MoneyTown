@@ -362,6 +362,96 @@ namespace Sillyeok
             CheckThat(min>=18,"smallest drop description "+min);
         }
 
+        UnityEngine.UI.Text firstKitWeight;
+        readonly UnityEngine.UI.Text[] firstKitNames=new UnityEngine.UI.Text[2],firstKitEffects=new UnityEngine.UI.Text[2];
+
+        void CheckKitLabels()
+        {
+            var body=firstKitEffects[1];
+            var name=firstKitNames[1];
+            var style=body.GetGenerationSettings(body.rectTransform.rect.size);
+            var heading=name.GetGenerationSettings(name.rectTransform.rect.size);
+            int count=0,small=99;
+            using(var measure=new TextGenerator()) {
+                for(int code=0;code<C.SuitBase;code++) {
+                    if(code<C.FormBase && !C.Fits(1,code) && !C.Fits(2,code)) continue;
+                    string title=C.Label(code),effect=C.Info(code);
+                    CheckThat(measure.Populate(title,heading) && measure.characterCountVisible>=title.Length &&
+                        measure.fontSizeUsedForBestFit>=21,"opening item name "+code);
+                    CheckThat(measure.Populate(effect,style) && measure.characterCountVisible>=effect.Length,
+                        "opening item effect "+code);
+                    int size=measure.fontSizeUsedForBestFit;
+                    CheckThat(size>=18,"opening item size "+code+" "+size);
+                    small=Math.Min(small,size);
+                    count++;
+                }
+            }
+            CheckThat(count==112,"all weapons, skills and forms");
+            Debug.Log("FESTIVAL_FIRST_GEAR_LABELS_OK items="+count+" min="+small);
+        }
+
+        IEnumerator CheckFirstGear()
+        {
+            var end=new WaitForEndOfFrame();
+            int start=game.Now,roll=game.Roll;
+            bool mouse=focusMouse;
+            focusMouse=false;
+            CheckThat(OwnGear && studyOdds && gearSeat==me && !network && Trip.Key==0 &&
+                !options.Exists(c=>c.Id=="nightChances") && options.Exists(c=>c.Id=="turnGuide") &&
+                options[0].Id=="skip","open first bag at rest");
+            PracticeRate=48;
+            for(int i=0;i<6;i++) yield return end;
+            PracticeRate=0;
+            CheckThat(studyOdds && game.Now==start && game.Roll==roll,"first trip waits for the reader");
+            CheckKitLabels();
+            Shot("first-kit");
+            for(int i=0;i<game.Count;i++) {
+                int seat=PreviewSeat(i);
+                focus=options.FindIndex(c=>c.Id=="nightSeat"+seat && c.Active);
+                CheckThat(focus>=0,"crew switch "+seat);
+                yield return end;
+                var k=Trip.Kits[seat];
+                CheckThat(gearSeat==seat && k.Cards(false)==6,"two even options on "+seat);
+                for(int slot=1;slot<=2;slot++) {
+                    int code=k.CardCode(slot,Trip.Recipes);
+                    CheckThat(firstKitNames[slot-1].text==C.Label(code) &&
+                        firstKitEffects[slot-1].text==C.Info(code),"displayed first choice "+seat+"/"+slot);
+                    Select(slot==1?"nightGearWeapon":"nightGearSkill"); yield return end;
+                    CheckThat(ReadingNight && nightSheet && nightSeat==seat && nightSlot==slot,"gear inspection "+seat);
+                    Select("nightClose"); yield return end;
+                    CheckThat(gearSeat==seat && OwnGear && studyOdds && game.Now==start && game.Roll==roll,
+                        "restore same two choices "+seat);
+                }
+                if(i==1 || k.FormSlot==2) Shot("first-kit-seat"+seat);
+                focus=options.FindIndex(c=>c.Id=="nightGearOdds" && c.Active);
+                CheckThat(focus>=0,"growth route for selected crew");
+                yield return end;
+                CheckThat(firstKitWeight && firstKitWeight.text.Contains(C.Family[k.Main]+" 50%") &&
+                    firstKitWeight.text.Contains(C.Family[k.Support]+" 30%") &&
+                    firstKitWeight.text.EndsWith("기타 20%") && firstKitWeight.cachedTextGenerator.lineCount==1 &&
+                    firstKitWeight.cachedTextGenerator.fontSizeUsedForBestFit>=20,"family weights for "+seat);
+                if(i==1) Shot("first-kit-weights");
+                Select("nightGearOdds"); yield return end;
+                CheckThat(ReadingNight && nightSheet && nightSeat==seat && nightTab==3,"selected growth chances");
+                if(i==1) Shot("first-kit-growth");
+                Select("nightClose"); yield return end;
+                CheckThat(gearSeat==seat && OwnGear && game.Now==start && game.Roll==roll,"same view after growth");
+            }
+            Select("nightMore"); yield return end;
+            CheckThat(!OwnGear && nightMore && !teamGear && studyOdds,"show odds with no duplicate controls");
+            Select("nightMore"); yield return end;
+            CheckThat(OwnGear && !teamGear,"return to cards");
+            Select("nightTeamGear"); yield return end;
+            CheckThat(teamGear && !OwnGear && options.Exists(o=>o.Id=="nightChances") &&
+                options.Exists(o=>o.Id=="nightWork"),"expanded deals");
+            Shot("first-kit-team");
+            Select("nightTeamGear"); yield return end;
+            CheckThat(OwnGear && gearSeat==me && game.Now==start,"back to own first gear");
+            Select("nightTeamGear"); yield return end;
+            focusMouse=mouse;
+            Debug.Log("FESTIVAL_FIRST_GEAR_OK seats="+game.Count+" slots="+(game.Count*2));
+        }
+
         IEnumerator CheckDropCards()
         {
             var n=Trip;
@@ -529,6 +619,12 @@ namespace Sillyeok
                             continue;
                         }
                         if(version==0) continue;
+                        if(key==0) {
+                            CheckThat(OwnGear && gearSeat==me && options.Exists(c=>c.Id=="nightTeamGear"),
+                                "initial loadout of smaller team "+count);
+                            Shot("first-kit-"+count);
+                            Select("nightTeamGear"); yield return end;
+                        }
                         yield return CheckIncidentPreview();
                         Select("nightCompare"); yield return end;
                         Shot("pair-"+count+"-"+key);
@@ -697,6 +793,7 @@ namespace Sillyeok
                     "live forecasts at "+step);
                 CheckExpeditionOdds();
                 CheckThat(options.Count>0 && options[0].Id=="skip","primary action starts stage "+step);
+                if(step==0) yield return CheckFirstGear();
                 if(step==0 || step==4 || step==9 || step==11) Shot("brief"+step);
                 yield return CheckIncidentPreview();
                 if(n.Round==0 || n.Boss) {
@@ -1128,6 +1225,8 @@ namespace Sillyeok
                     game.Age>=Reading.Settled && (!creator || Readers.Count==people-1)) {
                     CheckThat(Readers.Reader==1 && !Readers.Ready(me),"one shared night extension");
                     odds.Append(track+" "+prediction.Wins+"/"+prediction.Escapes);
+                    CheckThat(OwnGear && !studyOdds && options[0].Id=="readReady" && gearSeat==me,
+                        "first online gear follows the shared timer");
                     Shot("entry");
                     Select("readReady"); voted=true;
                 }
