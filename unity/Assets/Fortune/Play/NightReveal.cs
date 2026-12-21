@@ -74,7 +74,13 @@ namespace Sillyeok
             }
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);
-            ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
+            if(OwnGear) {
+                bool detail=Area("nightMore",452,138,260,214);
+                if(detail) ui.Box(452,138,260,214,Indigo,8);
+                ui.Box(464,153,40,39,detail?Sun:Milk,5);
+                ui.Words("P",464,152,40,39,24,Ink);
+                ui.Words(detail?"승률 자세히 보기  ›":"이번 경기 예상 승률",511,148,194,48,22,detail?Sun:Milk,Left);
+            } else ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
             ui.Words(WinGuess(),470,194,230,90,61,Sun);
             ui.Words(n.Final?"급출발 아군 피해   "+Shift.Incoming(game.Turn?.Level??0,game.Count+1):
                 n.SingleStreet?"실전 등장   "+PracticeChance(n)+"%":
@@ -110,18 +116,24 @@ namespace Sillyeok
             } else {
                 Button("skip",OwnGear?"Space   전투 시작":"Space   바로 시작",1247,808,304,66,Sun,25);
                 if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Indigo,23);
+                else if(OwnGear) Button("readMore",studyOdds?"R   자동 시작 켜기":"R   멈추기",1023,809,208,65,Indigo,22);
                 else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Indigo,23);
             }
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,44,801,232,40,25,Aqua,Left);
             ui.Words(Trip.IsStreetTrial?Trip.SingleStreet?PracticeName(Trip):"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",44,839,232,38,23,Sun,Left);
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else if(network) ReadingClock(sec,951);
+            else if(OwnGear) {
+                ui.Words(studyOdds?"시간 제한 없음":sec+"초 뒤 시작",749,810,263,63,25,studyOdds?Aqua:White);
+#if FESTIVAL_PROBE
+                firstKitClock=ui.LastDropText;
+#endif
+            }
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
             if(OwnGear) {
                 ui.Box(269,805,3,73,Indigo);
-                ReadingLink("nightSheet","Tab   직원증",278,808,192,65);
-                ReadingLink("nightMore","P   승률 상세",475,808,189,65);
-                ReadingLink("turnGuide","F2   사건 확률",672,808,204,65);
+                ReadingLink("nightSheet","Tab   직원증",286,808,198,65);
+                ReadingLink("turnGuide","F2   사건 확률",500,808,211,65);
                 return;
             }
             ReadingButtons();

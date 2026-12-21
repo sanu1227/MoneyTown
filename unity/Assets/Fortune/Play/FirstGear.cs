@@ -33,8 +33,13 @@ namespace Sillyeok
             }
             if((uint)gearSeat>=count) gearSeat=me;
             var k=Trip.Kits[gearSeat];
-            ui.Words("장비 자동 추첨",454,376,218,59,30,White,Left,2);
-            ui.Words("처음엔 둘 중 하나, 다음엔 남은 한 장!",689,377,613,57,25,Milk,Left,2);
+            ui.Box(443,376,857,59,Ink,6,.94f);
+            ui.Box(451,385,9,41,Colors[game.Players[gearSeat].Hero]);
+            ui.Words(gearSeat==me?"내 장비":NameOf(gearSeat)+"의 장비",475,376,323,58,29,Sun,Left);
+#if FESTIVAL_PROBE
+            firstKitOwner=ui.LastDropText;
+#endif
+            ui.Words("첫 장은 자동 추첨, 다음은 남은 한 장",795,377,483,56,24,Milk,Right);
             Button("nightTeamGear","V   모두 보기",1317,380,228,49,Indigo,22);
 
             GearOption(k,1,443);
@@ -66,7 +71,7 @@ namespace Sillyeok
             firstKitWeight=ui.LastDropText;
 #endif
             ui.Words("조합 확률   ›",1012,739,166,42,22,study?Ink:Aqua,Right);
-            ui.Words("동료를 누르면 직원증이 열려",1217,742,332,38,20,Milk,Right,2);
+            ui.Words("장비나 이름을 눌러 자세히 봐",1217,742,332,38,20,Milk,Right,2);
         }
 
         void GearOption(NightKit kit,int slot,float x)

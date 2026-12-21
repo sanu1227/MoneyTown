@@ -362,7 +362,7 @@ namespace Sillyeok
             CheckThat(min>=18,"smallest drop description "+min);
         }
 
-        UnityEngine.UI.Text firstKitWeight;
+        UnityEngine.UI.Text firstKitWeight,firstKitOwner,firstKitClock;
         readonly UnityEngine.UI.Text[] firstKitNames=new UnityEngine.UI.Text[2],firstKitEffects=new UnityEngine.UI.Text[2];
 
         void CheckKitLabels()
@@ -373,6 +373,10 @@ namespace Sillyeok
             var heading=name.GetGenerationSettings(name.rectTransform.rect.size);
             int count=0,small=99;
             using(var measure=new TextGenerator()) {
+                var owner=firstKitOwner.GetGenerationSettings(firstKitOwner.rectTransform.rect.size);
+                const string longest="파도랜드야간마감직원의 장비";
+                CheckThat(measure.Populate(longest,owner) && measure.characterCountVisible>=longest.Length &&
+                    measure.lineCount==1 && measure.fontSizeUsedForBestFit>=21,"full crew name above opening cards");
                 for(int code=0;code<C.SuitBase;code++) {
                     if(code<C.FormBase && !C.Fits(1,code) && !C.Fits(2,code)) continue;
                     string title=C.Label(code),effect=C.Info(code);
@@ -403,6 +407,7 @@ namespace Sillyeok
             for(int i=0;i<6;i++) yield return end;
             PracticeRate=0;
             CheckThat(studyOdds && game.Now==start && game.Roll==roll,"first trip waits for the reader");
+            CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="시간 제한 없음","ready on your own time");
             CheckKitLabels();
             Shot("first-kit");
             for(int i=0;i<game.Count;i++) {
@@ -412,6 +417,9 @@ namespace Sillyeok
                 yield return end;
                 var k=Trip.Kits[seat];
                 CheckThat(gearSeat==seat && k.Cards(false)==6,"two even options on "+seat);
+                string owner=seat==me?"내 장비":NameOf(seat)+"의 장비";
+                CheckThat(firstKitOwner.text==owner && firstKitOwner.cachedTextGenerator.lineCount==1,
+                    "show correct opening owner "+seat);
                 for(int slot=1;slot<=2;slot++) {
                     int code=k.CardCode(slot,Trip.Recipes);
                     CheckThat(firstKitNames[slot-1].text==C.Label(code) &&
@@ -419,7 +427,7 @@ namespace Sillyeok
                     Select(slot==1?"nightGearWeapon":"nightGearSkill"); yield return end;
                     CheckThat(ReadingNight && nightSheet && nightSeat==seat && nightSlot==slot,"gear inspection "+seat);
                     Select("nightClose"); yield return end;
-                    CheckThat(gearSeat==seat && OwnGear && studyOdds && game.Now==start && game.Roll==roll,
+                    CheckThat(gearSeat==seat && firstKitOwner.text==owner && OwnGear && studyOdds && game.Now==start && game.Roll==roll,
                         "restore same two choices "+seat);
                 }
                 if(i==1 || k.FormSlot==2) Shot("first-kit-seat"+seat);
@@ -437,6 +445,10 @@ namespace Sillyeok
                 Select("nightClose"); yield return end;
                 CheckThat(gearSeat==seat && OwnGear && game.Now==start && game.Roll==roll,"same view after growth");
             }
+            focus=options.FindIndex(c=>c.Id=="nightMore" && c.Active);
+            CheckThat(focus>=0 && options[focus].Bounds.y<200,"details at the win estimate");
+            yield return end;
+            Shot("first-kit-odds");
             Select("nightMore"); yield return end;
             CheckThat(!OwnGear && nightMore && !teamGear && studyOdds,"show odds with no duplicate controls");
             Select("nightMore"); yield return end;
@@ -447,6 +459,11 @@ namespace Sillyeok
             Shot("first-kit-team");
             Select("nightTeamGear"); yield return end;
             CheckThat(OwnGear && gearSeat==me && game.Now==start,"back to own first gear");
+            Select("readMore"); yield return end;
+            CheckThat(!studyOdds && firstKitClock.text.EndsWith("초 뒤 시작") && game.Roll==roll,"optional countdown");
+            Shot("first-kit-auto");
+            Select("readMore"); yield return end;
+            CheckThat(studyOdds && firstKitClock.text=="시간 제한 없음" && game.Roll==roll,"stop countdown without reroll");
             Select("nightTeamGear"); yield return end;
             focusMouse=mouse;
             Debug.Log("FESTIVAL_FIRST_GEAR_OK seats="+game.Count+" slots="+(game.Count*2));
