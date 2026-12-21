@@ -9,6 +9,13 @@ namespace Sillyeok
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
+        static int GestureIndex(int hero,int verb) => verb==5?Rush+hero:FirstGestureCue+4*(verb-6)+hero;
+        // The pose starts 4.5 ticks before release. Use the extra room at
+        // 1.5x / 2x and shorten the breath if a report arrived mid-gesture.
+        static float AirLead(float speed) => Mathf.Min(4.5f,3.9f*speed-HitBeat.Flight);
+        static float AirPitch(float wind,float speed) =>
+            Mathf.Clamp(3.6f*speed/(HitBeat.Flight+Mathf.Max(0,wind)),1,1.5f);
+
         // The snap replaces the second weapon layer. Only the two
         // one-in-ten-thousand results have a tail longer than a beat.
         static AudioClip ClapperCue(int outcome)
@@ -154,7 +161,9 @@ namespace Sillyeok
                         break;
                 }
             }
-            bool upcoming=!Replay && wind<=1.9f && game.Cause!=Technique.Overtime;
+            bool gesture=game.Turn!=null && game.Actor>=0 && game.Streak==0 && game.Verb>=5 && game.Verb<=8;
+            float speed=gesture?(network?DisplayRate:TurnPace.Rate(game,sample==null?soloSpeed:0)):1;
+            bool upcoming=!Replay && wind<=AirLead(speed) && game.Cause!=Technique.Overtime;
             if(upcoming || (beat.Recap && !beat.Landed)) {
                 int actor=upcoming?game.Actor:h.From;
                 int id=upcoming?(game.Roll*8+game.Streak)*2:(h.Root*8+h.Order)*2+1;
@@ -163,8 +172,12 @@ namespace Sillyeok
                     if((upcoming?game.Cause:h.Cause)==Technique.Payback)
                         Tone(BrakeCue,.66f,1,StagePan(actor));
                     else if((upcoming || !OnNight || !IsFareOrScratch(h)) &&
-                        (actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f))
-                        SwingSound(SwingStyle(actor,beat,upcoming),upcoming?game.Verb:h.Verb,StagePan(actor));
+                        (actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f)) {
+                        int style=SwingStyle(actor,beat,upcoming);
+                        if(upcoming && gesture)
+                            Tone(GestureIndex(style,game.Verb),.47f,AirPitch(wind,speed),StagePan(actor));
+                        else SwingSound(style,upcoming?game.Verb:h.Verb,StagePan(actor));
+                    }
                 }
             }
             if(!beat.Landed) return;
@@ -452,6 +465,46 @@ namespace Sillyeok
                     Kernels(0,587); Signal(.125f,988); Signal(.3125f,1319); break;
             }
             return Clip(Duo.Name(pair),s);
+        }
+
+        // Space springs up, Q cuts the air twice, E drops in pitch and
+        // closes the filter. Keep the prop's register on every ticket.
+        static AudioClip GestureAir(int hero,int verb)
+        {
+            var pcm=new float[Hz*18/100];
+            double pitch=hero==1?186:hero==2?245:hero==3?126:103;
+            uint seed=(uint)(4421+hero*211+verb*33);
+            double lp=0,low=0,phase=0;
+            for(int i=0;i<pcm.Length;i++) {
+                double t=i/(double)Hz,x=i/(double)(pcm.Length-1);
+                double env=Math.Sin(Math.PI*x*x);
+                env*=env;
+                double cutoff,register,amount;
+                if(verb==6) {
+                    cutoff=.08+.47*x;
+                    register=1+1.95*x*x;
+                    amount=.24;
+                } else if(verb==7) {
+                    double step=x<.47?x/.47:(x-.47)/.53;
+                    double pulse=Math.Sin(Math.PI*step);
+                    env=pulse*pulse*(x<.47?.50:1);
+                    cutoff=.28+.4*env;
+                    register=2.35-1.3*step;
+                    amount=.09;
+                } else {
+                    cutoff=.55-.46*x;
+                    register=2.7-2.1*x;
+                    amount=.30;
+                }
+                seed=unchecked(seed*1664525u+1013904223u);
+                lp+=(2.0*seed/uint.MaxValue-1-lp)*cutoff;
+                low+=(lp-low)*.082;
+                phase+=2*Math.PI*pitch*register/Hz;
+                double air=hero==0?low*2.1:lp-low;
+                double rasp=hero==2?1+.45*Math.Sin(137*t):1;
+                pcm[i]=(float)((.64*air*rasp+.15*lp+amount*Math.Sin(phase))*env);
+            }
+            return Clip((verb==6?"도약 ":verb==7?"돌진 ":"내려찍기 ")+hero,pcm);
         }
 
         // Synthesize once at startup. Separate the rush of air, the material of the hit and its weight.

@@ -253,9 +253,55 @@ namespace Sillyeok
         int markedSteps;
         readonly Vector2[] stepAnchors=new Vector2[4];
 
+        IEnumerator CheckTurnAir()
+        {
+            var end=new WaitForEndOfFrame();
+            int prior=soloSpeed;
+            nightMode=bossTrial=false;
+            feedback=2; selected=0;
+            for(int speed=0;speed<=2;speed++) {
+                soloSpeed=speed;
+                int seen=0;
+                float rate=1+.5f*speed;
+                int lead=Mathf.FloorToInt(AirLead(rate));
+                for(uint seed=1;seed<=24 && seen!=65535;seed++) {
+                    Practice(seed);
+                    displayAt=Clock+90;
+                    int guard=20000;
+                    while(game.Phase!=Phase.Result && --guard>0 && seen!=65535) {
+                        StepPractice(local);
+                        if(!TurnFight || game.Between || game.Actor<0 || game.Streak!=0 ||
+                            game.Verb<5 || game.Verb>8 || game.Cause==Technique.Overtime || game.Cause==Technique.Payback ||
+                            game.TargetAt-game.PhaseTicks!=lead+1 || TurnPace.Rate(game,speed)!=rate) continue;
+                        int hero=Weapon(game.Actor),verb=game.Verb;
+                        int bit=1<<(hero*4+verb-5);
+                        if((seen&bit)!=0) continue;
+                        int cue=GestureIndex(hero,verb),before=cueCounts[cue],roll=game.Roll;
+                        yield return end;
+                        CheckThat(cueCounts[cue]==before,"premature attack sound "+hero+"/"+verb+"/"+speed);
+                        StepPractice(local);
+                        yield return end;
+                        yield return end;
+                        CheckThat(cueCounts[cue]==before+1 && roll==game.Roll,
+                            "one windup per ticket "+hero+"/"+verb+"/"+speed+" delta="+(cueCounts[cue]-before));
+                        for(int i=0;i<lead;i++) StepPractice(local);
+                        yield return end;
+                        var h=game.Latest;
+                        CheckThat(cueCounts[cue]==before+1 && h!=null && h.At==game.Now && h.Root==roll &&
+                            h.Verb==verb && h.From>=0 && Weapon(h.From)==hero,"air belongs to this attack "+roll);
+                        seen|=bit;
+                    }
+                }
+                CheckThat(seen==65535,"air coverage "+speed+" mask="+seen);
+            }
+            soloSpeed=prior;
+            Debug.Log("FESTIVAL_TURN_AIR_OK heroes=4 tickets=4 speeds=3 launches=48");
+        }
+
         IEnumerator CheckTurnSteps()
         {
             var end=new WaitForEndOfFrame();
+            yield return CheckTurnAir();
             int seen=0,settings=0,duos=0;
             nightMode=bossTrial=false;
             feedback=2; selected=0;

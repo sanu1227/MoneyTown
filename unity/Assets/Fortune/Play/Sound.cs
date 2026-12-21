@@ -29,7 +29,8 @@ namespace Sillyeok
         static readonly int FirstCourtCue=FirstCharmCue+NightCharm.Win.Length;
         static readonly int FirstKickCue=FirstCourtCue+NightDodge.Loose.Length;
         static readonly int FirstTuneCue=FirstKickCue+NightKick.Outcomes;
-        static readonly int FirstSealCue=FirstTuneCue+NightTune.Outcomes;
+        static readonly int FirstGestureCue=FirstTuneCue+NightTune.Outcomes;
+        static readonly int FirstSealCue=FirstGestureCue+12;
         static readonly int FirstMaterialCue=FirstSealCue+Roster.Seals.Length;
         static readonly int FirstPartCue=FirstMaterialCue+(int)MaterialHit.Count;
         readonly AudioClip[] tones=new AudioClip[FirstPartCue+NightCatalog.Families];
@@ -110,6 +111,7 @@ namespace Sillyeok
             if(k>=FirstPartCue) return PartTap(k-FirstPartCue);
             if(k>=FirstMaterialCue) return MaterialCue((MaterialHit)(k-FirstMaterialCue));
             if(k>=FirstSealCue) return SealSound(k-FirstSealCue);
+            if(k>=FirstGestureCue) return GestureAir((k-FirstGestureCue)%4,6+(k-FirstGestureCue)/4);
             if(k>=FirstTuneCue) return TuneCue(k-FirstTuneCue);
             if(k>=FirstKickCue) return KickCue(k-FirstKickCue);
             if(k>=FirstCourtCue) return CourtCue(k-FirstCourtCue);
@@ -195,6 +197,7 @@ namespace Sillyeok
             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
+            if(index>=FirstGestureCue && index<FirstSealCue) return; // Air alone does not duck the music.
             if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
             else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
             else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Clause?2.8f:index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);

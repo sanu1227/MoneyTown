@@ -148,6 +148,33 @@ namespace Sillyeok
                     Power(rush,101,158)>Power(rush,17,66)*1.5,"contact shape "+k);
                 soundsChecked++;
             }
+            double quietest=1,loudest=0;
+            for(int k=FirstGestureCue;k<FirstSealCue;k++) {
+                var air=sounds[k];
+                double energy=Power(air,90,150);
+                quietest=Math.Min(quietest,energy);
+                loudest=Math.Max(loudest,energy);
+                CheckThat(energy>.004 && energy<.22 && energy>Power(air,0,20)*5 &&
+                    Power(air,168,180)<energy*.02,"breath before impact "+k+" level="+energy+" tail="+Power(air,168,180));
+                bool dash=(k-FirstGestureCue)/4==1;
+                CheckThat(dash==(Power(air,31,57)>Power(air,77,89)*3),"split dash "+k);
+                for(int prior=FirstGestureCue;prior<k;prior++) {
+                    double delta=0;
+                    for(int i=0;i<air.Length;i++) {
+                        double d=air[i]-sounds[prior][i];
+                        delta+=d*d;
+                    }
+                    CheckThat(delta>1,"distinct motions "+k+"/"+prior);
+                }
+                for(int pace=0;pace<=2;pace++) {
+                    float rate=1+pace*.5f;
+                    int wind=Mathf.FloorToInt(AirLead(rate));
+                    float until=(wind+HitBeat.Flight)/(Frame.Rate*rate);
+                    CheckThat(AirPitch(wind,rate)*until>=.179f,"breath ends before contact at "+rate);
+                }
+            }
+            Debug.Log("FESTIVAL_GESTURE_AUDIO_OK motions="+(FirstSealCue-FirstGestureCue)+
+                " minPower="+quietest.ToString("F4")+" maxPower="+loudest.ToString("F4"));
             for(int k=FirstSealCue;k<FirstMaterialCue;k++) {
                 var hit=sounds[k];
                 double edge=Power(hit,0,10);

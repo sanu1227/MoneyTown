@@ -750,6 +750,9 @@ try {
         $footwork=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_STEPS_OK heroes=4 tickets=4 levels=3 duos=[1-9]\d*$'
         if(!$footwork) { throw 'Missing turn steps at crew and partner contact' }
         Write-Output $footwork.Line
+        $breath=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_AIR_OK heroes=4 tickets=4 speeds=3 launches=48$'
+        if(!$breath) { throw 'Missing per-ticket sound across action speeds' }
+        Write-Output $breath.Line
         $chain=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAINS_OK total=[1-9]\d* different=[1-9]\d* max=4 pairs=[1-9]\d* flight=[1-9]\d* merged=[1-9]\d*$'
         if(!$chain) { throw 'Missing live chain and handoff checks' }
         $portraits=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_QUICK_FACES_OK rivals=3 directions=2$'
@@ -1298,6 +1301,9 @@ try {
         Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}
+        $motions=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_GESTURE_AUDIO_OK motions=12 minPower='
+        if(!$motions) {throw 'Missing motion sound envelope checks'}
+        Write-Output $motions.Line
         $partPower=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_PART_AUDIO_OK families=16 minPower='
         if(!$partPower) {throw 'Missing attack, decay or distinct equipment sound checks'}
         Write-Output $partPower.Line
