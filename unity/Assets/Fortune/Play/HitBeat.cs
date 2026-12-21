@@ -59,6 +59,11 @@ namespace Sillyeok
         public readonly float Age,ContactAge;
         public int VisibleCount => Index<0?0:Index+(Landed?1:0);
 
+        // Age advances by one ReplaySpan per contact. The last chain, a
+        // solo highlight and a shared screening use different wall clocks.
+        public float UntilRecapHit(int totalHits,float durationTicks) =>
+            Recap && Age<0 ? -Age*durationTicks/(ReplaySpan*(totalHits-Start)) : 0;
+
         // The machine contact is not another duet. Its original two people
         // stay visible while the repair travels without exposing its result.
         internal static int PartnerOf(Frame frame,Impact hit)

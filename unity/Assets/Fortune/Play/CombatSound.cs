@@ -12,9 +12,15 @@ namespace Sillyeok
         static int GestureIndex(int hero,int verb) => verb==5?Rush+hero:FirstGestureCue+4*(verb-6)+hero;
         // The pose starts 4.5 ticks before release. Use the extra room at
         // 1.5x / 2x and shorten the breath if a report arrived mid-gesture.
-        static float AirLead(float speed) => Mathf.Min(4.5f,3.9f*speed-HitBeat.Flight);
+        const float AirTicks=3.9f;
+        static float AirLead(float speed) => Mathf.Min(4.5f,AirTicks*speed-HitBeat.Flight);
+        static float AirPitch(float ticks) => Mathf.Clamp(3.6f/ticks,1,1.5f);
         static float AirPitch(float wind,float speed) =>
-            Mathf.Clamp(3.6f*speed/(HitBeat.Flight+Mathf.Max(0,wind)),1,1.5f);
+            AirPitch((HitBeat.Flight+Mathf.Max(0,wind))/speed);
+        float ReplayLength => screenView==null ? Frame.ReplayTicks-HitBeat.LiveFinish :
+            Watching ? Show.Duration : FilmLength*Frame.Rate;
+        static bool TicketGesture(int actor,int order,int verb) =>
+            actor>=0 && order==0 && verb>=5 && verb<=8;
 
         // The snap replaces the second weapon layer. Only the two
         // one-in-ten-thousand results have a tail longer than a beat.
@@ -161,10 +167,11 @@ namespace Sillyeok
                         break;
                 }
             }
-            bool gesture=game.Turn!=null && game.Actor>=0 && game.Streak==0 && game.Verb>=5 && game.Verb<=8;
+            bool gesture=game.Turn!=null && TicketGesture(game.Actor,game.Streak,game.Verb);
             float speed=gesture?(network?DisplayRate:TurnPace.Rate(game,sample==null?soloSpeed:0)):1;
             bool upcoming=!Replay && wind<=AirLead(speed) && game.Cause!=Technique.Overtime;
-            if(upcoming || (beat.Recap && !beat.Landed)) {
+            float remaining=beat.Recap && !beat.Landed?beat.UntilRecapHit(game.Hits.Count,ReplayLength):0;
+            if(upcoming || remaining>0 && remaining<=AirTicks) {
                 int actor=upcoming?game.Actor:h.From;
                 int id=upcoming?(game.Roll*8+game.Streak)*2:(h.Root*8+h.Order)*2+1;
                 if(lastSwing!=id) {
@@ -174,9 +181,15 @@ namespace Sillyeok
                     else if((upcoming || !OnNight || !IsFareOrScratch(h)) &&
                         (actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f)) {
                         int style=SwingStyle(actor,beat,upcoming);
-                        if(upcoming && gesture)
-                            Tone(GestureIndex(style,game.Verb),.47f,AirPitch(wind,speed),StagePan(actor));
-                        else SwingSound(style,upcoming?game.Verb:h.Verb,StagePan(actor));
+                        int verb=upcoming?game.Verb:h.Verb;
+                        bool useTicket=upcoming?gesture:TicketGesture(actor,h.Order,verb) && h.Cause!=Technique.Overtime;
+                        if(useTicket) {
+                            float breathPitch=upcoming?AirPitch(wind,speed):AirPitch(remaining);
+                            // When a long chain leaves less than 120 ms, keep
+                            // the impact in front of the remaining air.
+                            float gain=upcoming?.47f:.47f*Mathf.Min(1,remaining/2.4f);
+                            Tone(GestureIndex(style,verb),gain,breathPitch,StagePan(actor));
+                        } else SwingSound(style,verb,StagePan(actor));
                     }
                 }
             }

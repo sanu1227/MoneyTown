@@ -292,6 +292,50 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TRAIL_OK points="+checkedPoints+" worst="+worst+" old="+previous);
         }
 
+        void CheckRecordedAir(Impact hit,int cue)
+        {
+            var live=session;
+            var clip=new Moment();
+            clip.Append(live,hit);
+            var recorded=clip.View(live.Players);
+            int prior=lastSwing;
+            CheckThat(screenView==null && film==null,"live ticket before clip");
+            try {
+                for(int i=0;i<2;i++) {
+                    // A normal finish gets 54 ticks of recap. A saved solo
+                    // highlight plays the same gesture in 46 ticks.
+                    session=i==0?recorded:live;
+                    film=i==0?null:clip;
+                    screenView=i==0?null:recorded;
+                    lastSwing=-1;
+                    int voices=voice;
+                    int before=cueCounts[cue];
+                    void DrawAt(float fraction)
+                    {
+                        float time=recorded.Since+HitBeat.LiveFinish+
+                            fraction*(Frame.ReplayTicks-HitBeat.LiveFinish);
+                        var beat=new HitBeat(recorded,time);
+                        CheckThat(beat.Recap && !beat.Landed,"replay windup");
+                        ExchangeSound(beat,0);
+                    }
+                    DrawAt(.10f);
+                    CheckThat(voice==voices,"silent at start of slow replay");
+                    DrawAt(.14f);
+                    CheckThat(voice==voices+i,"use actual clip duration");
+                    DrawAt(.16f);
+                    DrawAt(.16f);
+                    DrawAt(.21f);
+                    CheckThat(voice==voices+1 && cueCounts[cue]==before+1,
+                        "one recorded gesture, even while paused "+hit.Verb+"/"+i);
+                }
+            } finally {
+                session=live;
+                film=null;
+                screenView=null;
+                lastSwing=prior;
+            }
+        }
+
         IEnumerator CheckTurnAir()
         {
             var end=new WaitForEndOfFrame();
@@ -328,6 +372,7 @@ namespace Sillyeok
                         var h=game.Latest;
                         CheckThat(cueCounts[cue]==before+1 && h!=null && h.At==game.Now && h.Root==roll &&
                             h.Verb==verb && h.From>=0 && Weapon(h.From)==hero,"air belongs to this attack "+roll);
+                        if(speed==0) CheckRecordedAir(h,cue);
                         seen|=bit;
                     }
                 }
@@ -335,6 +380,7 @@ namespace Sillyeok
             }
             soloSpeed=prior;
             Debug.Log("FESTIVAL_TURN_AIR_OK heroes=4 tickets=4 speeds=3 launches=48");
+            Debug.Log("FESTIVAL_RECAP_AIR_OK gestures=16 finishes=16 highlights=16");
         }
 
         IEnumerator CheckTurnSteps()

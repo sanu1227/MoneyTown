@@ -274,8 +274,44 @@ static class FortuneChecks
         Console.WriteLine("Health trail | "+samples+" impacts, all 5 combined effects");
     }
 
+    static void RecapTiming()
+    {
+        var s=new Match(9,0,1,2,3).State;
+        s.Phase=Phase.Replay;
+        s.Since=420;
+        s.Hits.Add(new Impact { Root=7, At=15 });
+        int checks=0;
+        for(int n=1;n<=12;n++) {
+            s.Hits.Add(new Impact { Root=8, Order=n-1, At=24+n*12 });
+            foreach(float duration in new[]{Frame.ReplayTicks-HitBeat.LiveFinish,
+                (n==1?2.3f:1.35f*n)*Frame.Rate, n==1?50f:32f*n}) {
+                float origin=s.Since+HitBeat.LiveFinish;
+                HitBeat At(float elapsed) => new HitBeat(s,origin+elapsed*(Frame.ReplayTicks-HitBeat.LiveFinish)/duration);
+                Must(At(-1).UntilRecapHit(s.Hits.Count,duration)==0,"no cue during live finish");
+                int seen=0;
+                for(float time=0;time<duration;time+=.25f) {
+                    var b=At(time);
+                    float wait=b.UntilRecapHit(s.Hits.Count,duration);
+                    if(b.Landed) {
+                        Must(wait==0,"no replay windup after contact");
+                        continue;
+                    }
+                    var before=At(time+wait-.01f);
+                    var after=At(time+wait+.01f);
+                    Must(wait>0 && b.Start==1 && before.Index==b.Index && after.Index==b.Index &&
+                        !before.Landed && after.Landed,"replay lead follows chain length and clock");
+                    seen|=1<<(b.Index-1);
+                    checks++;
+                }
+                Must(seen==(1<<n)-1,"every replay link covered");
+            }
+        }
+        Console.WriteLine($"Replay clock | {checks} windup frames, 1-12 hits, finish, solo and screening");
+    }
+
     static void HitTiming()
     {
+        RecapTiming();
         RoomFlightTiming();
         RoomImpactTiming();
         RecoilTiming();
