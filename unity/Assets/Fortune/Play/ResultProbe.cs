@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        Text voteHint,resultTitle;
+        Text voteHint,resultTitle,resultTitleOdds;
         readonly Text[] resultForecast=new Text[3];
         readonly Text[,] scores=new Text[4,5];
 
@@ -28,7 +28,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
-            int polls=0;
+            int polls=0,compared=0;
             for(int count=2;count<=4;count++) for(int type=0;type<2;type++) {
                 nightMode=type==1;
                 network=false;
@@ -63,12 +63,27 @@ namespace Sillyeok
                     while((openingWins<0 || System.Array.Exists(pendingOdds,job=>job!=null)) && Clock<until) yield return end;
                     CheckThat(openingWins>=0 && resultTitle!=null,"settled forecast");
                     CheckStripLabel(resultTitle,game.Won?"호랑이 베개 획득!":Roster.Beasts[game.Stage]+"에게 졌어");
+                    string path="최종 우승 확률   "+titleForecasts[0];
+                    for(int i=1;i<=game.Stage;i++) path+="  ›  "+titleForecasts[i];
+                    CheckStripLabel(resultTitleOdds,path);
                     for(int stage=0;stage<=game.Stage;stage++) {
                         CheckThat(!string.IsNullOrEmpty(roundForecasts[stage]),"forecast for stage "+stage);
-                        CheckStripLabel(resultForecast[stage],"예상 "+roundForecasts[stage]+"    /    "+
+                        CheckStripLabel(resultForecast[stage],Roster.Rounds[stage]+" 승률 "+roundForecasts[stage]+"    /    "+
                             (stage<game.Stage || game.Won?"승리":"패배"));
                     }
                     if(count>=3) Shot("result-"+mode);
+                    for(int i=0;i<game.Moments.Count;i++) {
+                        focus=options.FindIndex(x=>x.Id=="film"+i);
+                        focusMouse=false;
+                        CheckThat(focus>=0,"film for title chance");
+                        yield return end;
+                        int stage=game.Moments[i].Stage;
+                        CheckStripLabel(resultTitleOdds,Roster.Rounds[stage]+" 직전 우승 확률   "+titleForecasts[stage]);
+                        if(count==4 && stage==1) Shot("result-focused");
+                        compared++;
+                    }
+                    focus=0; yield return end;
+                    CheckStripLabel(resultTitleOdds,path);
                 }
                 CheckScoreboard();
                 network=true;
@@ -97,6 +112,8 @@ namespace Sillyeok
                 }
             }
             network=false; room=null;
+            CheckThat(compared==7,"compare title and round chances "+compared);
+            Debug.Log("FESTIVAL_SCORE_ODDS_OK films="+compared);
             Debug.Log("FESTIVAL_SCORE_OK modes=2 sizes=3 states="+polls+" stats=5");
         }
     }

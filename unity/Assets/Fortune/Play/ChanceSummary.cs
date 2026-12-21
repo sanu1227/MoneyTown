@@ -49,10 +49,13 @@ namespace Sillyeok
 
             bool known=OnNight?prediction.Battles>0 || nightTask!=null:oddsStage==game.Stage && !string.IsNullOrEmpty(estimate);
             string number=known?(OnNight?WinGuess():estimate):game.Team+" / "+game.MaxTeam;
-            string caption=known?"시작 전 예상 승률":"우리 팀 체력";
+            string caption=known?(OnNight?"이번 전투":Roster.Rounds[game.Stage])+" 시작 전 승률":"우리 팀 체력";
             ui.Box(85,128,417,218,Sun,17);
             ui.Box(94,136,398,202,Ink,15);
             ui.Words(caption,119,145,344,52,29,Milk);
+#if FESTIVAL_PROBE
+            summaryScope=ui.LastDropText;
+#endif
             ui.Words(number,112,190,362,103,76,Sun);
 #if FESTIVAL_PROBE
             summaryWin=ui.LastDropText;

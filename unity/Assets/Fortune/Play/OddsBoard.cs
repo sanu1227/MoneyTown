@@ -190,16 +190,27 @@ namespace Sillyeok
             }
         }
 
-        void TitlePath()
+        void TitlePath(int stage)
         {
-            for(int i=0;i<=game.Stage;i++) if(pendingOdds[i]!=null) {
-                ui.Words("우승 전망   계산 중",443,104,398,50,22,Sun);
-                return;
+            // Keep all the forecasts visible. On a focused film, name the
+            // round in which that particular title chance was calculated.
+            if(Invited) return;
+            string label;
+            if(stage>=0) {
+                string rate=pendingOdds[stage]!=null?"계산 중":titleForecasts[stage];
+                if(rate==null) return;
+                label=Roster.Rounds[stage]+" 직전 우승 확률   "+rate;
+            } else {
+                bool pending=false;
+                for(int i=0;i<=game.Stage;i++) if(pendingOdds[i]!=null) pending=true;
+                if(!pending && titleForecasts[0]==null) return;
+                label="최종 우승 확률   "+(pending?"계산 중":titleForecasts[0]);
+                if(!pending) for(int i=1;i<=game.Stage;i++) label+="  ›  "+(titleForecasts[i]??"–");
             }
-            if(titleForecasts[0]==null) return;
-            string path=titleForecasts[0];
-            for(int i=1;i<=game.Stage;i++) path+="  ›  "+(titleForecasts[i]??"–");
-            ui.Words("우승 전망   "+path,443,104,398,50,22,Sun);
+            ui.Words(label,443,104,398,50,22,stage>=0?Aqua:Sun);
+#if FESTIVAL_PROBE
+            resultTitleOdds=ui.LastDropText;
+#endif
         }
     }
 }

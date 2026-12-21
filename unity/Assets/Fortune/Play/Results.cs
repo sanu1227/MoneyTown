@@ -260,7 +260,6 @@ namespace Sillyeok
             if(!Invited) {
                 ui.Words(s.Won?"경품표 1,000장   ·   팀 체력 "+s.Team:s.Stage+"승 1패   ·   경품표 999장",
                     72,110,361,47,24,Milk,TextAnchor.MiddleLeft);
-                TitlePath();
                 if(s.Turn==null) ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
                     851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
             }
@@ -323,7 +322,9 @@ namespace Sillyeok
                 int lines=new BingoView(s.Bingo).Total;
                 Button("bingo","B    "+BingoTitle(lines),1031,31,302,68,lines>0?Sun:Milk,24);
             }
-            for(int i=0;i<s.Moments.Count;i++) FilmCard(s.Moments[i],i);
+            int focusRound=-1;
+            for(int i=0;i<s.Moments.Count;i++) if(FilmCard(s.Moments[i],i)) focusRound=s.Moments[i].Stage;
+            TitlePath(focusRound);
             for(int i=s.Stage+1;i<3;i++) UnvisitedStop(i);
             ReceiptButtons();
             EndingTicket();
@@ -344,7 +345,7 @@ namespace Sillyeok
             else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);
         }
 
-        void FilmCard(Moment clip,int index)
+        bool FilmCard(Moment clip,int index)
         {
             float x=64+index*498;
             bool hot=Area("film"+index,x,579,478,151);
@@ -370,13 +371,14 @@ namespace Sillyeok
             bool won=clip.Stage<game.Stage || game.Won;
             string prediction=roundForecasts[clip.Stage];
             ui.Box(x+143,y+104,294,36,won?Aqua:Chili,7);
-            string prefix=prediction!=null?"예상 "+prediction+"    /    ":pendingOdds[clip.Stage]!=null?"계산 중    /    ":"";
+            string prefix=prediction!=null?Roster.Rounds[clip.Stage]+" 승률 "+prediction+"    /    ":pendingOdds[clip.Stage]!=null?"계산 중    /    ":"";
             ui.Words(prefix+(won?"승리":"패배"),
                 x+150,y+103,276,36,21,won?Ink:White);
 #if FESTIVAL_PROBE
             resultForecast[clip.Stage]=ui.LastDropText;
 #endif
             ui.Words("›",x+423,y+36,44,62,44,Aqua);
+            return hot;
         }
     }
 }

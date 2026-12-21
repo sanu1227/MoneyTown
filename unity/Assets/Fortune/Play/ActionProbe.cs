@@ -190,7 +190,7 @@ namespace Sillyeok
         }
 
         readonly UnityEngine.UI.Text[] sharesRead=new UnityEngine.UI.Text[3];
-        UnityEngine.UI.Text summaryWin,summaryNote,summaryClock;
+        UnityEngine.UI.Text summaryWin,summaryNote,summaryClock,summaryScope;
         int summaryIndex;
 
         void CheckMenuTargets()
@@ -357,6 +357,7 @@ namespace Sillyeok
             CheckThat(turnGuide && guidePage==GuidePage.Summary && options[0].Id=="turnGuide" &&
                 options.Count==destinations+1,"compact guide with all supported destinations");
             CheckStripLabel(summaryWin,expedition?WinGuess():estimate);
+            CheckStripLabel(summaryScope,(expedition?"이번 전투":Roster.Rounds[game.Stage])+" 시작 전 승률");
             CheckStripLabel(summaryClock,"잠시 멈춤");
             CheckStripLabel(sharesRead[0],expedition?"약 67.5%":"약 73.5%");
             CheckStripLabel(sharesRead[1],"20%");

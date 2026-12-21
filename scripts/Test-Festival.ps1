@@ -1072,6 +1072,9 @@ try {
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
         $score=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_OK modes=2 sizes=3 states=36 stats=5'
         if(!$score) {throw 'Missing votes and result stats'}
+        $chances=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_ODDS_OK films=7$'
+        if(!$chances) {throw 'Missing round and title forecast checks'}
+        Write-Output $chances.Line
         Write-Output $score.Line
         Write-Output $marker.Line
         return
