@@ -401,6 +401,16 @@ namespace Sillyeok
         }
 
         int contactStyle;
+        internal void Missile(int material,Vector2 direction,float travel)
+        {
+            if(mode==40 && contactStyle==material && tip==direction && amount==travel) return;
+            mode=40;
+            contactStyle=material;
+            tip=direction;
+            amount=travel;
+            SetVerticesDirty();
+        }
+
         internal void TicketBorder(int stub,float age,int tint)
         {
             if(mode==39 && contactStyle==stub && amount==age && paper==tint) return;
@@ -433,6 +443,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==40) {
+                new DuoArt(mesh,r,((Color32)color).a,88,88).Missile(contactStyle,tip,amount);
+                return;
+            }
             if(mode==39) {
                 new DuoArt(mesh,r,((Color32)color).a,1600,620).TicketArt(contactStyle,amount,paper);
                 return;

@@ -224,6 +224,7 @@ namespace Sillyeok
 
         public void ContactArt(int style,Vector2 u,float t,bool front)
         {
+            if(style>=RivalImpact.First) { RivalBurst(style-RivalImpact.First,u,t,front); return; }
             if(front) { ContactFlash(style,u,t); return; }
             float travel=t*(2-t);
             if(style>=7) { SodaSpray(style,travel); return; }

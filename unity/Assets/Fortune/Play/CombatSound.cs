@@ -162,8 +162,9 @@ namespace Sillyeok
                     lastSwing=id;
                     if((upcoming?game.Cause:h.Cause)==Technique.Payback)
                         Tone(BrakeCue,.66f,1,StagePan(actor));
-                    else if(actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f)
-                        SwingSound(Weapon(actor),upcoming?game.Verb:h.Verb,StagePan(actor));
+                    else if((upcoming || !OnNight || !IsFareOrScratch(h)) &&
+                        (actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f))
+                        SwingSound(SwingStyle(actor,beat,upcoming),upcoming?game.Verb:h.Verb,StagePan(actor));
                 }
             }
             if(!beat.Landed) return;
@@ -242,7 +243,7 @@ namespace Sillyeok
             if(h.Cause==Technique.Drum) pitch*=1.24f;
             if(h.Cause==Technique.Echo) pitch*=.79f;
             float attack=h.Partner>=0?.65f:beat.Heavy?.82f:.70f+.037f*Mathf.Min(3,-h.Delta);
-            Tone(Smack+Weapon(h.From),attack,pitch,pan);
+            Tone(ImpactCue(beat),attack,pitch,pan);
             if(h.Partner>=0 && !HasPair(h)) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
             if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);

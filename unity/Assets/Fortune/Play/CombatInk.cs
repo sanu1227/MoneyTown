@@ -82,15 +82,52 @@ namespace Sillyeok
             else if(h.Delta==0) {
                 if(origin!=h.To) NeutralPath(beat,from,point);
             } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
-                h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) SendStrike(beat,style,from,point,push);
+                h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) {
+                if(OnNight && h.From<0) RivalFlight(beat,NightMaterial(beat),from,point);
+                else SendStrike(beat,style,from,point,push);
+            }
             if(OnNight) NightProjectile(beat,from,point);
+        }
+
+        // A four-sided receipt drops vertically. A named move already has
+        // its own travelling seal, so it keeps only the colored wakes.
+        void RivalFlight(HitBeat beat,MaterialHit kind,Vector2 from,Vector2 point)
+        {
+            var h=beat.Hit;
+            if(kind==MaterialHit.None || beat.Motion>=4 || feedback==0) return;
+            bool fare=IsFareOrScratch(h);
+            if(ClauseHit(h) || NightScratch.Is(h.Source-1)) return;
+            bool stamped=MoveArt(h)>=0 || (Street && Trip.Crossing.Matches(h));
+            float travel=beat.FlightProgress;
+            float alpha=1-Smooth(beat.Motion/4);
+            if(fare) from=point+Vector2.down*Mathf.Clamp(point.y-176,0,174);
+            float bow=fare?0:PathBend(beat,from,point);
+            Vector2 end=Vector2.Lerp(from,point,travel)+Vector2.down*(bow*Hop(travel)*.5f);
+            var head=(end-from).normalized;
+            if(head.sqrMagnitude<.01f) head=Vector2.right;
+            var tail=Vector2.Lerp(end,from,alpha*(fare?.81f:.92f));
+            var bend=(tail+end)*.5f+Vector2.down*(bow*travel*travel*alpha);
+            int paint=RivalImpact.Paint[(int)kind],highlight=RivalImpact.Light[(int)kind];
+            float width=(feedback==2?17:11)*beat.Power;
+            ui.Stroke(tail,bend,end,width+4,Ink,alpha);
+            ui.Stroke(tail,bend,end,width,paint,alpha);
+            ui.Stroke(tail,bend,end,width*.55f,highlight,alpha);
+            if(feedback==2 && !fare) {
+                var v=Behind(head);
+                float offset=kind==MaterialHit.Steel?9:kind==MaterialHit.Wind?44:22;
+                for(int j=-1;j<=1;j+=2)
+                    ui.Stroke(tail+v*(j*8),bend+v*(j*offset),end+v*(j*6),4,Milk,alpha*.73f);
+            }
+            if(stamped || beat.Landed) return;
+            float size=(beat.Heavy?101:79)*(feedback==2?1:.8f);
+            ui.RivalMissile(kind,end,fare?Vector2.right:head,size,travel,alpha);
         }
 
         void StrikeContact(HitBeat beat,Vector2 point,Vector2 push)
         {
             var h=beat.Hit;
             var b=Body(h.To);
-            int style=Weapon(h.From);
+            int style=ImpactInk(beat);
             if(h.Partner>=0) DuoBurst(beat,point);
             PrintContact(beat,point,push,true);
             if(beat.Damaging && feedback>0 && !beat.Thrown && !beat.Lifted) {
@@ -189,7 +226,7 @@ namespace Sillyeok
             float life=beat.Motion/duration;
             if(life>=1) return;
             float fade=1-Smooth((life-.38f)/.62f);
-            int style=heal?h.To<0?8:7:Weapon(h.From);
+            int style=heal?h.To<0?8:7:ImpactInk(beat);
             float size=heal?.97f:.47f+.63f*beat.Power;
             if(front) {
                 if(heal) {
@@ -302,9 +339,13 @@ namespace Sillyeok
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             if(compact) size=Mathf.RoundToInt(44+pop*7);
             float angle=!compact && beat.Heavy && feedback>0?side*(2+7*pop):0;
-            if(shout && beat.Motion<6)
-                ui.Words(h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style],x-73,y-86,146,65,50,Spark[style],TextAnchor.MiddleCenter,3,
+            if(shout && beat.Motion<6) {
+                int material=style-RivalImpact.First;
+                string word=material>=0?RivalImpact.Noise[material]:h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style];
+                int tone=material>=0?RivalImpact.Light[material]:Spark[style];
+                ui.Words(word,x-73,y-86,146,65,50,tone,TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
+            }
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
             if(Street && Trip.Pack.Trail[beat.Index].Spill!=0)
                 text=Plus(Trip.Pack.Trail[beat.Index].MainChange(h.Delta));

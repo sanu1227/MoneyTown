@@ -562,17 +562,17 @@ namespace Sillyeok
                         if(since==2 && (captured&mask)==0) {
                             selectedAt=h.At;
                             captured|=mask;
-                            firstCue=cueCounts[Smack+Weapon(h.From)];
+                            firstCue=cueCounts[ImpactCue(now)];
                             yield return end;
                             CheckThat(now.Landed && visibleTurn.Hit(h.To) &&
-                                cueCounts[Smack+Weapon(h.From)]>firstCue,"weapon on contact "+band);
-                            firstCue=cueCounts[Smack+Weapon(h.From)];
+                                cueCounts[ImpactCue(now)]>firstCue,"weapon on contact "+band);
+                            firstCue=cueCounts[ImpactCue(now)];
                             Shot("blow"+band+"-hit");
                         }
                         if(h.At==selectedAt && since==5) {
                             yield return end;
                             CheckThat(now.Knock>0 && now.RecoilLift>0 && visibleTurn.Hit(h.To) &&
-                                firstCue==cueCounts[Smack+Weapon(h.From)],"one impact per contact "+band);
+                                firstCue==cueCounts[ImpactCue(now)],"one impact per contact "+band);
                             Shot("blow"+band+"-lift");
                         }
                         if(h.At==selectedAt && since==(now.Heavy?10:8)) {

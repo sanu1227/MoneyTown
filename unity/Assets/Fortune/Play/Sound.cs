@@ -29,7 +29,8 @@ namespace Sillyeok
         static readonly int FirstCourtCue=FirstCharmCue+NightCharm.Win.Length;
         static readonly int FirstKickCue=FirstCourtCue+NightDodge.Loose.Length;
         static readonly int FirstTuneCue=FirstKickCue+NightKick.Outcomes;
-        readonly AudioClip[] tones=new AudioClip[FirstTuneCue+NightTune.Outcomes];
+        static readonly int FirstMaterialCue=FirstTuneCue+NightTune.Outcomes;
+        readonly AudioClip[] tones=new AudioClip[FirstMaterialCue+(int)MaterialHit.Count];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -104,6 +105,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstMaterialCue) return MaterialCue((MaterialHit)(k-FirstMaterialCue));
             if(k>=FirstTuneCue) return TuneCue(k-FirstTuneCue);
             if(k>=FirstKickCue) return KickCue(k-FirstKickCue);
             if(k>=FirstCourtCue) return CourtCue(k-FirstCourtCue);
@@ -180,7 +182,7 @@ namespace Sillyeok
             var speaker=cues[channel];
             cueGain[channel]=gain;
             speaker.panStereo=pan;
-            bool vary=index<=2 || (index>=Rush && index<FirstChime);
+            bool vary=index<=2 || (index>=Rush && index<FirstChime) || index>=FirstMaterialCue;
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
             speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];

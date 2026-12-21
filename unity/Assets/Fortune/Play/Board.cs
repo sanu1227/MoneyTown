@@ -363,6 +363,14 @@ namespace Sillyeok
                 .Contact(style,direction,t,front);
         }
 
+        internal void RivalMissile(MaterialHit material,Vector2 center,Vector2 heading,float size,float age,float alpha)
+        {
+            if(alpha<=0) return;
+            float r=size*.5f;
+            Take(active.Plates,ref active.ShapeCount,center.x-r,center.y-r,size,size,White,alpha,0)
+                .Missile((int)material,heading,age);
+        }
+
         internal void TicketBorder(int stub,float age,int tint,float alpha)
         {
             if(alpha<=0) return;

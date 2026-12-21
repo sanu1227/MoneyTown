@@ -1,0 +1,73 @@
+using C=Sillyeok.NightCatalog;
+
+namespace Sillyeok
+{
+    // Cosmetic only. Each row follows the four actors in NightCatalog.Stage,
+    // not the ordinal of the current street or boss fight.
+    internal enum MaterialHit { Felt, Steel, Water, Ice, Electric, Fire, Ticket, Wind, Count, None=-1 }
+
+    internal static class RivalImpact
+    {
+        public const int First=9; // Four crew, three quick rivals, two kinds of healing.
+        const MaterialHit F=MaterialHit.Felt, S=MaterialHit.Steel, W=MaterialHit.Water, I=MaterialHit.Ice,
+            E=MaterialHit.Electric, B=MaterialHit.Fire, T=MaterialHit.Ticket, G=MaterialHit.Wind;
+        public static readonly MaterialHit[] Actors={
+            S,E,S,F,   F,E,S,T,   F,F,S,S,   F,G,S,G,   S,F,E,E,  // Prize alley to pinball
+            W,W,G,W,   E,W,E,E,   B,G,S,S,   I,I,I,I,   W,I,W,W,  // Pool to speedway
+            B,W,S,B,   F,W,E,S,   T,T,T,T,   I,S,S,T,   G,F,G,B,  // Snacks to kitchen
+            G,I,I,I,   B,G,F,S,   F,S,E,T,   S,E,I,S,   I,E,I,I,  // Mirrors to lab
+            G,T,T,G,   B,W,B,B,   E,E,T,E,   G,T,E,E,   F,S,F,G,  // Parade to balloons
+            T,S,F,S,   T,W,G,W,   S,E,F,E,   S,S,G,G,   T,F,G,G   // Bus to plane
+        };
+        public static readonly int[] Paint={0xc71f66,0x366090,0x035dee,0x6036dd,0x4916bd,0xf22526,0xa72a32,0x008270};
+        public static readonly int[] Light={0xff99b4,0xffbd3d,0x38ecff,0xacf6ff,0xfff02e,0xffb81e,0xffde36,0x53ffba};
+        public static readonly string[] Noise={"퐁!","쾅!","촤악!","쨍!","파직!","펑!","탁!","휙!"};
+
+        public static MaterialHit Agent(int art) => (uint)art<Actors.Length?Actors[art]:MaterialHit.None;
+
+        public static MaterialHit Material(int art,int source)
+        {
+            if(NightScratch.Is(source)) return T;
+            switch(source) {
+                case C.Spark: case C.Pop: return B;
+                case C.Zap: return E;
+                case C.Fare: return T;
+                case C.Frost: return I;
+                case C.Launch: return G;
+                default: return Agent(art);
+            }
+        }
+    }
+
+    public sealed partial class FestivalGame
+    {
+        // The live queue may have moved on to another actor. Use the exact
+        // unit recorded with the hit, even for a replay or a self hit.
+        MaterialHit NightMaterial(HitBeat beat)
+        {
+            var h=beat.Hit;
+            if(!OnNight || h==null || h.From>=0 || h.Cause==Technique.Overtime) return MaterialHit.None;
+            int art=Trip.Enemy;
+            if(Street) {
+                var trail=Trip.Pack.Trail;
+                int by=(uint)beat.Index<trail.Count?trail[beat.Index].By:-1;
+                art=(uint)by<Trip.Units?Trip.UnitArt(by):-1;
+            }
+            return RivalImpact.Material(art,h.Source-1);
+        }
+
+        static bool IsFareOrScratch(Impact h) => h.From<0 && (h.Source==C.Fare+1 || NightScratch.Is(h.Source-1));
+
+        int ImpactCue(HitBeat beat)
+        {
+            var material=NightMaterial(beat);
+            return material==MaterialHit.None?Smack+Weapon(beat.Hit.From):FirstMaterialCue+(int)material;
+        }
+
+        int ImpactInk(HitBeat beat)
+        {
+            var material=NightMaterial(beat);
+            return material==MaterialHit.None?Weapon(beat.Hit.From):RivalImpact.First+(int)material;
+        }
+    }
+}

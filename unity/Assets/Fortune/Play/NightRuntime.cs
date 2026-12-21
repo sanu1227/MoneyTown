@@ -95,6 +95,11 @@ namespace Sillyeok
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
                 if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
             }
+#if FESTIVAL_PROBE
+            // A film can jump into a later leg of a full recorded campaign.
+            // Do not settle the skipped legs in the QA profile.
+            if(kind=="clip" && recordingTurns) return;
+#endif
             if(n.Scored && n.Settled>nightPaid && Clock>=nightRetry) {
                 bool ok=journal.Settle(game,me,out var before);
                 if(ok || Notes.Paid(n.Id)>=n.Settled) {

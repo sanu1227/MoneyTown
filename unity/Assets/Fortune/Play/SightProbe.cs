@@ -110,6 +110,7 @@ namespace Sillyeok
                         var a=Body(h.From); var b=Body(h.To);
                         var push=h.From==h.To?h.Partner>=0?(b.Chest-Body(h.Partner).Chest).normalized:
                             new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
+                        if(OnNight && IsFareOrScratch(h)) push=Vector2.up;
                         var point=StrikePoint(beat,push);
                         if(Street) TumbleToys(beat,game.Now);
                         float before=BystanderMargin(beat,point,out bool friend);

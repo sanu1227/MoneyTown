@@ -148,12 +148,17 @@ namespace Sillyeok
                     Power(rush,101,158)>Power(rush,17,66)*1.5,"contact shape "+k);
                 soundsChecked++;
             }
+            for(int k=FirstMaterialCue;k<tones.Length;k++) {
+                var hit=sounds[k];
+                CheckThat(Power(hit,0,10)>.04 && Power(hit,0,25)>Power(hit,260,340)*5,
+                    "material transient "+k+" power="+Power(hit,0,10));
+            }
             foreach(int k in new[]{2,FinishSound}) {
                 var low=sounds[k];
                 CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&
                     Power(low,10,48)>Power(low,310,410)*4,"delayed impact weight "+k);
             }
-            Debug.Log("FESTIVAL_CONTACT_AUDIO_OK weapons="+soundsChecked+" body=2 delay=8ms");
+            Debug.Log("FESTIVAL_CONTACT_AUDIO_OK weapons="+soundsChecked+" body=2 delay=8ms materials="+(tones.Length-FirstMaterialCue));
         }
 
         void CheckPairSounds()

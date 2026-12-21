@@ -74,6 +74,11 @@ namespace Sillyeok
             int prefs=feedback;
             var routes=new NightRoutes(1805);
             var sample=new HashSet<string>();
+            silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
+            CheckThat(RivalImpact.Actors.Length==C.Stage.Length && RivalImpact.Agent(-1)==MaterialHit.None &&
+                RivalImpact.Agent(C.Stage.Length)==MaterialHit.None,"material tables");
+            int checkedMaterials=0,before=-1;
+            const int all=(1<<((int)MaterialHit.Count+1))-1;
             var seen=new HashSet<int>();
             var named=new HashSet<int>();
             int launches=0,tests=0,linked=0;
@@ -86,7 +91,7 @@ namespace Sillyeok
                 Go(Page.Game);
                 book.Reset();
                 feedback=2;
-                bool record=!sample.IsSupersetOf(required);
+                bool record=!sample.IsSupersetOf(required) || checkedMaterials!=all;
                 int guard=80000;
                 while(game.Phase!=Phase.Result && --guard>0) {
                     var n=Trip;
@@ -178,13 +183,54 @@ namespace Sillyeok
                             }
                         }
                     }
+                    if(InFight && h!=null && h.From<0 && h.To>=0 && h.Delta<0 &&
+                        (h.Source==0 || h.Source==C.Rival+1 || h.Source==C.Fare+1) &&
+                        h.Cause!=Technique.Overtime && game.Now>=h.At+1 && game.Now<=h.At+4) {
+                        bool fee=h.Source==C.Fare+1;
+                        int by=Street?n.Pack.Trail[n.Pack.Trail.Count-1].By:-1;
+                        int actor=Street?(uint)by<n.Units?n.UnitArt(by):-1:n.Enemy;
+                        var kind=fee?MaterialHit.Ticket:RivalImpact.Agent(actor);
+                        var beat=new HitBeat(game,game.Now);
+                        CheckThat(kind!=MaterialHit.None && beat.Hit==h && NightMaterial(beat)==kind &&
+                            ImpactInk(beat)==RivalImpact.First+(int)kind && ImpactCue(beat)==FirstMaterialCue+(int)kind,
+                            "material identity "+actor+" by="+by+" source="+h.Source+" "+h.Cause);
+                        int flag=1<<(fee?(int)MaterialHit.Count:(int)kind);
+                        if((checkedMaterials&flag)==0) {
+                            string key="material-"+(fee?"fare":kind.ToString().ToLowerInvariant());
+                            int since=game.Now-h.At;
+                            if(since==1) {
+                                before=cueCounts[ImpactCue(beat)];
+                                yield return end;
+                                CheckThat(!beat.Landed && headlineShown!=h && cueCounts[ImpactCue(beat)]==before,
+                                    "material hidden "+key);
+                                Shot(key+"-flight");
+                            }
+                            if(since==2) {
+                                yield return end;
+                                CheckThat(beat.Landed && cueCounts[ImpactCue(beat)]==before+1,"material contact "+key);
+                            }
+                            if(since==4) {
+                                yield return end;
+                                // Road, ride and similar events use their own captions.
+                                CheckThat((headlineShown==null || headlineShown==h) && visibleTurn.Hit(h.To) &&
+                                    cueCounts[ImpactCue(beat)]==before+1,"material single contact "+key+
+                                    " audio="+(cueCounts[ImpactCue(beat)]-before)+" hit="+visibleTurn.Hit(h.To));
+                                if(headlineShown==h) CheckFaces(h);
+                                Shot(key+"-hit");
+                                checkedMaterials|=flag;
+                            }
+                        }
+                    }
                     match.Tick();
                 }
                 CheckThat(guard>0,"signature campaign terminated");
-                if(sample.IsSupersetOf(required) && seen.Count==120 && launches>0) break;
+                if(sample.IsSupersetOf(required) && seen.Count==120 && launches>0 && checkedMaterials==all) break;
                 if(run%3==1) yield return end;
             }
             feedback=prefs;
+            cueCounts=null;
+            CheckThat(checkedMaterials==all,"material coverage "+checkedMaterials);
+            Debug.Log("FESTIVAL_MATERIAL_OK kinds="+(int)MaterialHit.Count+" actors="+C.Stage.Length+" fare=1");
             CheckThat(sample.IsSupersetOf(required) && seen.Count==120 && launches>0 && named.Count>=100 && linked>0,
                 "signature coverage "+seen.Count+" named "+named.Count+" "+string.Join(",",sample));
             Debug.Log("FESTIVAL_SIGNATURES_OK unique="+seen.Count+" named="+named.Count+" launches="+launches+

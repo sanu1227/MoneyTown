@@ -104,7 +104,7 @@ namespace Sillyeok
                 LeanBack(s.Actor,s.Verb,t);
                 if(s.Partner>=0) LeanBack(s.Partner,s.PartnerVerb,t);
             }
-            if(beat.Recap && beat.Age<-2) {
+            if(beat.Recap && beat.Age<-2 && !(OnNight && IsFareOrScratch(hit))) {
                 float t=Smooth((4+beat.Age)/2);
                 LeanBack(hit.From,hit.Verb,t);
                 if(hit.Partner>=0) LeanBack(hit.Partner,hit.PartnerVerb,t);
@@ -188,6 +188,8 @@ namespace Sillyeok
             bool same=h.From==h.To;
             var point=b.Chest;
             if(!same) point-=push*b.Size*(h.To<0?.265f:.34f);
+            if(OnNight && IsFareOrScratch(h) && beat.Damaging)
+                return b.Chest+Vector2.down*(.32f*b.Size);
             if(h.To<0 && beat.Damaging) point.y+=b.Size*.065f;
             if(h.To>=0 && beat.Damaging) {
                 float height=Mathf.Lerp(.24f,.35f,Mathf.Abs(push.x));
@@ -242,12 +244,13 @@ namespace Sillyeok
                 bool same=h.From==h.To;
                 push=same?new Vector2(b.Left?1:-1,0):(b.Chest-a.Chest).normalized;
                 if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
+                if(OnNight && IsFareOrScratch(h)) push=Vector2.up;
                 point=StrikePoint(beat,push);
                 if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=Technique.Overtime) {
                     if(h.From>=0) {
                         Swing(h.From,beat,point,false);
                         if(h.Partner>=0) Swing(h.Partner,beat,point,true);
-                    } else if(!(same && beat.Landed)) {
+                    } else if(!(same && beat.Landed) && !(OnNight && IsFareOrScratch(h))) {
                         a.Pose=1;
                         a.Left=push.x<0;
                         a.Ground+=new Vector2(push.x*98,push.y*58)*beat.Thrust;

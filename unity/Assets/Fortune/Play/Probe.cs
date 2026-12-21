@@ -1182,6 +1182,7 @@ namespace Sillyeok
                 Debug.Log("FESTIVAL_ALBUM_OK collected="+Keepsakes.Total(expected));
             } else if(kind=="clip") {
                 if(Arg("turnclip")=="yes") yield return RecordTurns();
+                else if(Arg("rivalclip")=="yes") yield return RecordRivals();
                 else if(Arg("clauseclip")=="yes") yield return RecordSignals(true);
                 else if(Arg("signalclip")=="yes") yield return RecordSignals();
                 else if(Arg("stuntclip")=="yes") yield return RecordStunts();
