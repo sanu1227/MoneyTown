@@ -1131,8 +1131,15 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_READY_OK night players="+people);
             if(creator && game.Picking && !game.Turn.Chosen(me)) {
                 automatic=false;
+                // The staff control exists on the next painted frame. A nested
+                // probe can finish between Update and WaitForEndOfFrame.
+                int pressedFrame=Time.frameCount;
                 Select("nightSheet"); yield return end;
-                CheckThat(nightSheet && game.Picking && !game.Turn.Chosen(me),"show pending choice in staff pass");
+                bool sameFrame=Time.frameCount==pressedFrame;
+                if(sameFrame) yield return end;
+                CheckThat(nightSheet && game.Picking && !game.Turn.Chosen(me) &&
+                    options.Exists(c=>c.Id=="nightClose" && c.Active),"show pending choice in staff pass");
+                Debug.Log("FESTIVAL_PENDING_SHEET_OK frames="+(Time.frameCount-pressedFrame)+" same="+sameFrame);
                 Shot("pending-choice");
                 Select("nightClose"); yield return end;
                 CheckThat(!ReadingNight && game.Picking && !game.Turn.Chosen(me),"close pass without submitting a move");
