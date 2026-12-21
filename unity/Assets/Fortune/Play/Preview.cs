@@ -148,6 +148,22 @@ namespace Sillyeok
                     Power(rush,101,158)>Power(rush,17,66)*1.5,"contact shape "+k);
                 soundsChecked++;
             }
+            for(int k=FirstSealCue;k<FirstMaterialCue;k++) {
+                var hit=sounds[k];
+                double edge=Power(hit,0,10);
+                int index=k-FirstSealCue;
+                CheckThat(edge>(index==0 || index==2?.04:.012) && Power(hit,280,340)<.0005,
+                    "stamp attack "+index+" power="+edge+" tail="+Power(hit,280,340));
+                for(int prior=FirstSealCue;prior<k;prior++) {
+                    double delta=0;
+                    for(int i=0;i<Hz/8;i++) {
+                        double d=hit[i]-sounds[prior][i];
+                        delta+=d*d;
+                    }
+                    CheckThat(delta>1,"distinct stamp sounds "+k+" and "+prior);
+                }
+            }
+            Debug.Log("FESTIVAL_SEAL_AUDIO_OK voices="+(FirstMaterialCue-FirstSealCue));
             for(int k=FirstMaterialCue;k<FirstPartCue;k++) {
                 var hit=sounds[k];
                 CheckThat(Power(hit,0,10)>.04 && Power(hit,0,25)>Power(hit,260,340)*5,

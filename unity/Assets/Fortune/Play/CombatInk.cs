@@ -219,6 +219,8 @@ namespace Sillyeok
         }
 
 
+        bool SealHit(Impact h) => !OnNight && h!=null && h.From>=0 && Technique.IsSeal(h.Cause);
+
         void PrintContact(HitBeat beat,Vector2 point,Vector2 push,bool front)
         {
             var h=beat.Hit;
@@ -244,7 +246,16 @@ namespace Sillyeok
                 if(h.Partner>=0) size*=.65f;
             } else {
                 int code=PartSource(h);
-                if(code>=0) {
+                if(SealHit(h)) {
+                    style=DuoArt.FirstSeal+h.Cause;
+                    // Recovery follows the recipient. A projectile's glancing contact
+                    // can sit a whole shoulder away and bury one of the two symbols.
+                    if(heal) point=Body(h.To).Chest;
+                    size=heal?.88f:beat.Heavy?1.02f:.86f;
+#if FESTIVAL_PROBE
+                    printedSeal=h.Cause;
+#endif
+                } else if(code>=0) {
                     style=PartImpact.First+code;
                     size=Mathf.Clamp(size,.82f,PartImpact.Special(code)?1.12f:.96f);
 #if FESTIVAL_PROBE

@@ -60,6 +60,7 @@ namespace Sillyeok
 
         int ImpactCue(HitBeat beat)
         {
+            if(SealHit(beat.Hit)) return FirstSealCue+beat.Hit.Cause;
             int code=beat.Damaging?ActivePart(beat.Hit):-1;
             if(code>=0) return FirstPartCue+PartImpact.Family(code);
             var material=NightMaterial(beat);

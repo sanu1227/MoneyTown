@@ -224,6 +224,7 @@ namespace Sillyeok
 
         public void ContactArt(int style,Vector2 u,float t,bool front)
         {
+            if(style>=FirstSeal) { SealBurst(style-FirstSeal,u,t); return; }
             if(style>=PartImpact.First) { PartBurst(style-PartImpact.First,u,t); return; }
             if(style>=RivalImpact.First) { RivalBurst(style-RivalImpact.First,u,t,front); return; }
             if(front) { ContactFlash(style,u,t); return; }

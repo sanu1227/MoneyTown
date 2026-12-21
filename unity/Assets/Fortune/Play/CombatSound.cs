@@ -236,7 +236,8 @@ namespace Sillyeok
                 return;
             }
             if(h.Delta>0) {
-                Tone(h.From>=0 && h.To<0?WrongMedicine:5,1,1,pan);
+                int cue=h.From>=0 && h.To<0?WrongMedicine:SealHit(h)?FirstSealCue+h.Cause:5;
+                Tone(cue,1,1,pan);
                 return;
             }
             // A heavier object sounds lower. The next chain link is a little

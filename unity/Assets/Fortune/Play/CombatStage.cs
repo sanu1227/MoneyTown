@@ -361,6 +361,7 @@ namespace Sillyeok
         {
 #if FESTIVAL_PROBE
             headlineShown=null;
+            printedSeal=headlineSeal=-1;
 #endif
             var h=beat.Hit;
             PoseExchange(beat,tick,wind,out var push,out var point,out var origin);

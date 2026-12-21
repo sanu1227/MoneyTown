@@ -994,6 +994,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1");
             yield return CheckCrewMotion();
             yield return CheckShortReturns();
+            yield return CheckSealEffects();
             yield return CheckCrewReactions();
             yield return CheckFinalPrint();
             cueCounts=null;

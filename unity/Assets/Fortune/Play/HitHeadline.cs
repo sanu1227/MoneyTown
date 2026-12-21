@@ -142,9 +142,16 @@ namespace Sillyeok
             int text=warning!=null?Coral:h.Order>0?Sun:White;
             bool split=note!="";
             int move=MoveArt(h);
-            int pad=move>=0 || item>=0?52:0;
+            bool seal=SealHit(h);
+            int pad=move>=0 || item>=0 || seal?52:0;
             if(move>=0) RivalSeal(move,642,119,44+6*pop,-9*pop);
             else if(item>=0) ImpactIcon(item,642,119,40,pop);
+            else if(seal) {
+                ui.Seal(h.Cause,new Vector2(642,119),42+4*pop,-8*pop);
+#if FESTIVAL_PROBE
+                headlineSeal=h.Cause;
+#endif
+            }
             ui.Words(action,613+pad,split?90:93,228-pad,split?29:49,split?22:24,split?White:text);
 #if FESTIVAL_PROBE
             WatchHit(1,action);
