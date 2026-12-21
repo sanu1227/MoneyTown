@@ -172,10 +172,12 @@ namespace Sillyeok
             Button("pause","메뉴",play?328:1463,19,108,50,White,21);
         }
 
+        RoomContact roomContact;
         void Arena(float tick)
         {
             var s=game;
-            var beat=new HitBeat(s,tick);
+            float delay=network && feedback>0 && !ShowingHistory && screenView==null?roomContact.Delay(s,tick,DisplayRate):0;
+            var beat=new HitBeat(s,tick,delay);
             if(screenView!=null) film.Place(s,beat.Index);
             var hit=beat.Hit;
             float age=beat.Age;
@@ -183,6 +185,7 @@ namespace Sillyeok
             DrawExchange(beat,tick,wind);
 #if FESTIVAL_PROBE
             arenaMotion=ui.ArenaOffset;
+            ReadRoomImpact(beat);
 #endif
             // Keep name tags, gauges, broadcast and buttons steady even when a hit moves the ring.
             ui.ArenaOffset=Vector2.zero;

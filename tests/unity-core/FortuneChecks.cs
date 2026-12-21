@@ -61,8 +61,77 @@ static class FortuneChecks
         }
     }
 
+    static void RoomImpactTiming()
+    {
+        var s=new Match(9,0,1,2,3).WithTurns(true).State;
+        s.Phase=Phase.Fight;
+        s.Turn.Step=TurnStep.Acting;
+        s.Team=72;
+        var h=new Impact {From=0,To=1,Delta=-2,At=24,Root=2};
+        float landing=h.At+HitBeat.Flight;
+        var empty=new RoomContact();
+        Must(empty.Delay(s,landing+2,2)==0,"no empty room pose");
+        s.Hits.Add(h);
+        foreach(int damage in new[]{2,4}) {
+            h.Delta=-damage;
+            foreach(float rate in new[]{1f,1.5f,2f})
+            foreach(float first in new[]{0f,.25f,.5f,1.25f,2f,2.25f,2.5f,3f,3.375f,3.5f,4f,4.25f,5.25f}) {
+                bool hold=first>=.5f && first<=(rate==1?2.25f:rate==1.5f?3.375f:4f);
+                var clock=new RoomContact();
+                Must(clock.Delay(s,landing-.25f,rate)==0,"flight unchanged");
+                float previous=-1,pose=-1;
+                for(float age=first;age<=9;age+=.0625f) {
+                    float now=landing+age;
+                    var raw=new HitBeat(s,now);
+                    float delay=clock.Delay(s,now,rate);
+                    var shown=new HitBeat(s,now,delay);
+                    Must(raw.Age==shown.Age && raw.VisibleCount==shown.VisibleCount &&
+                        raw.Team==shown.Team && raw.Enemy==shown.Enemy && raw.Charge==shown.Charge &&
+                        raw.Landed==shown.Landed && raw.Receipt==shown.Receipt && raw.Caption==shown.Caption,
+                        "contact timing keeps the same public result");
+                    Must(delay>=0 && delay<=4 && shown.ContactAge>=previous && shown.PoseTick(now)>=pose,
+                        "contact and actor pose advance without rewinding");
+                    if(age>first) Must(shown.ContactAge-previous<=3*.0625f,"bounded pose catch-up");
+                    previous=shown.ContactAge;
+                    pose=shown.PoseTick(now);
+                    if(age==first && hold)
+                        Must(shown.Motion==0 && shown.ContactPush==1 && shown.Knock==0 &&
+                            shown.Shock==1 && shown.Kick==1 && pose==landing,"first frame makes contact");
+                    if(!hold || age>=RoomContact.CatchUp)
+                        Must(delay==0 && raw.Motion==shown.Motion && raw.PoseTick(now)==pose,"no stale hit");
+                }
+            }
+        }
+
+        var room=new RoomContact();
+        Must(room.Delay(s,landing+1,2)==1,"hold first room contact");
+        h=new Impact {From=0,To=1,Delta=-2,At=24,Root=2};
+        s.Hits[0]=h;
+        Must(room.Delay(s,landing+2,2)==1,"replacement snapshot keeps first contact");
+        h.At+=12;
+        landing+=12;
+        Must(room.Delay(s,landing+2,2)==2,"next timestamp in a bounded history");
+        s.Turn.Step=TurnStep.Picking;
+        Must(room.Delay(s,landing+2,2)==0,"never replay during a pick");
+        s.Turn.Step=TurnStep.Acting;
+        s.Phase=Phase.Replay;
+        Must(room.Delay(s,landing+2,2)==0,"leave the winning blow alone");
+        s.Phase=Phase.Fight;
+        h.Delta=1;
+        Must(room.Delay(s,landing+2,2)==0,"no extra delay for heals");
+        h.Delta=0;
+        Must(room.Delay(s,landing+2,2)==0,"no extra delay for a miss");
+        h.Delta=-2;
+        h.Cause=Technique.Overtime;
+        Must(room.Delay(s,landing+2,2)==0,"no overtime replay");
+        h.Cause=default;
+        s.Turn.Online=false;
+        Must(room.Delay(s,landing+2,2)==0,"solo unchanged");
+    }
+
     static void HitTiming()
     {
+        RoomImpactTiming();
         var s=new Match(9,0,1,2,3).State;
         s.Phase=Phase.Fight;
         s.Team=78;

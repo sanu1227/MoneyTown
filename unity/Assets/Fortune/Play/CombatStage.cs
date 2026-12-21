@@ -286,7 +286,7 @@ namespace Sillyeok
                 b.Pose=feedback>0 && beat.Motion<beat.Footfall+2.8f?PoseFrame.Brace:0;
                 PlantFoot(ref b,game.Players[to].Hero);
             }
-            if(beat.Age<beat.Freeze && feedback>0)
+            if(beat.ContactAge<beat.Freeze && feedback>0)
                 b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
         }
 

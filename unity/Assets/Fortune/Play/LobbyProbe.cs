@@ -7,6 +7,48 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Count a presented impact once, including when several network
+        // snapshots are drained before the next draw. Ignore old reports
+        // after a rejoin and the deliberate slow replay of the final chain.
+        int strikeAt=-1,strikeNumber=-1,roomDamage,fastDamage,noWindup,noStop,fastNoStop,staleDamage,rawSkip,restored;
+        bool sawWindup,sawContact;
+        float latestContact;
+        void ReadRoomImpact(HitBeat beat)
+        {
+            if(!network || room==null || !beat.Damaging || beat.Recap || ShowingHistory ||
+                game.Picking || beat.Age>16) return;
+            if(strikeAt!=beat.Hit.At || strikeNumber!=beat.Index) {
+                strikeAt=beat.Hit.At;
+                strikeNumber=beat.Index;
+                sawWindup=sawContact=false;
+            }
+            if(!beat.Landed) { sawWindup=true; return; }
+            if(sawContact) return;
+            sawContact=true;
+            if(beat.Age>5) { staleDamage++; return; }
+            roomDamage++;
+            bool fast=DisplayRate>1;
+            if(fast) fastDamage++;
+            if(!sawWindup) noWindup++;
+            if(beat.Age>beat.Freeze) {
+                rawSkip++;
+                if(beat.Motion==0) restored++;
+            }
+            if(beat.Motion>0) {
+                noStop++;
+                if(fast) fastNoStop++;
+            }
+            latestContact=Mathf.Max(latestContact,beat.Age);
+        }
+
+        void RoomImpactReport()
+        {
+            if(roomDamage==0) return;
+            Debug.Log("FESTIVAL_ROOM_IMPACTS count="+roomDamage+" accelerated="+fastDamage+
+                " noLead="+noWindup+" noStop="+noStop+" fastNoStop="+fastNoStop+
+                " stale="+staleDamage+" maxFirstAge="+latestContact+" raw="+rawSkip+" fixed="+restored);
+        }
+
         IEnumerator SetRoomPace()
         {
             if(!int.TryParse(Arg("pace"),out int target) || target==0) yield break;

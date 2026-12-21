@@ -2,6 +2,35 @@ using System;
 
 namespace Sillyeok
 {
+    // A 2x report can first show damage after the normal pose hold.
+    // Rebase that pose on its first visible frame only. Never rewind the
+    // event, health, sound, input, or the room's presentation clock.
+    internal struct RoomContact
+    {
+        int count,at;
+        float first;
+        // Even the shortest follow-up has ten ticks including the flight.
+        internal const float CatchUp=8;
+        internal float Delay(Frame frame,float now,float rate)
+        {
+            var h=frame.Latest;
+            if(frame.Phase!=Phase.Fight || frame.Turn==null || !frame.Turn.Online ||
+                frame.Picking || h==null || h.Delta>=0 || h.Cause==Technique.Overtime) return 0;
+            float age=now-h.At-HitBeat.Flight;
+            if(age<0 || age>=CatchUp) return 0;
+            if(count!=frame.Hits.Count || at!=h.At) {
+                count=frame.Hits.Count;
+                at=h.At;
+                // Use time on screen: at most one guest update plus 12.5 ms.
+                // Limit the catch-up to 3x even on a late double-speed frame.
+                first=age>=.5f && age<=Math.Min(4,2.25f*rate)?age:0;
+            }
+            if(first==0) return 0;
+            float t=Math.Max(0,(age-first-1)/(CatchUp-first-1));
+            return Math.Min(age,first*(1-t*t*(3-2*t)));
+        }
+    }
+
     // Read-only presentation in match ticks. A hit travels for two ticks before contact.
     // Only these poses hold. Input, RNG, the room clock and the player's menus never stop.
     internal readonly struct HitBeat
@@ -15,7 +44,7 @@ namespace Sillyeok
         public readonly int Start,Index,Team,Enemy,Charge,Prize;
         public readonly bool Recap,Finisher,Heavy;
         readonly int direct;
-        public readonly float Age;
+        public readonly float Age,ContactAge;
         public int VisibleCount => Index<0?0:Index+(Landed?1:0);
 
         // The machine contact is not another duet. Its original two people
@@ -49,7 +78,7 @@ namespace Sillyeok
         public const int CaptionTicks=13;
         public bool Caption => Landed && Age<CaptionTicks;
         public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;
-        public float Motion => Age<0 ? Age : Math.Max(0,Age-Freeze);
+        public float Motion => Age<0 ? Age : Math.Max(0,ContactAge-Freeze);
         public float FlightProgress {
             get {
                 float t=Math.Max(0,Math.Min(1,1+Age/Flight));
@@ -91,8 +120,8 @@ namespace Sillyeok
             if(!Damaging || !Landed) return tick;
             if(Thrown) return Hit.At+Flight;
             float pin=Freeze+(Heavy?1.25f:.75f);
-            float held=Math.Min(Age,pin);
-            return tick-held*(1-Ease((Age-pin)/4.8f));
+            float held=Math.Min(Age,pin+(Age-ContactAge));
+            return tick-held*(1-Ease((ContactAge-pin)/4.8f));
         }
 
         // Horizontal impulse, ballistic lift and heel contact run on
@@ -125,12 +154,12 @@ namespace Sillyeok
         }
 
         public float ContactPush => Damaging && Landed?1-Ease(Motion/1.35f):0;
-        public float Shock => !Damaging || Age<0 ? 0 : 1-Ease(Age/(Finisher?6:Heavy?5:3.5f));
+        public float Shock => !Damaging || Age<0 ? 0 : 1-Ease(ContactAge/(Finisher?6:Heavy?5:3.5f));
         public float Power => Finisher?1.35f:!Damaging?.68f:
             Heavy?1+Math.Min(.15f,Math.Max(0,-Hit.Delta-4)*.018f):.56f+Math.Min(4,-Hit.Delta)*.057f;
         // A single push and a small reverse impulse instead of a continuous
         // vibration. The offset is evaluated from presentation time, never dt.
-        public float Kick => Shock*(1-1.38f*Ease(Age/1.32f)+.52f*Ease((Age-1.32f)/1.58f));
+        public float Kick => Shock*(1-1.38f*Ease(ContactAge/1.32f)+.52f*Ease((ContactAge-1.32f)/1.58f));
         public float BarTrail => !Damaging || Age<0?0:1-Ease((Motion-1.5f)/6);
         public float HealingTrail => !Landed || Hit.Delta<=0?0:1-Ease((Age-2)/6);
         public bool Receipt => Landed && Age<14 && Hit.Delta!=0;
@@ -150,7 +179,7 @@ namespace Sillyeok
             return change;
         }
 
-        public HitBeat(Frame frame,float now)
+        public HitBeat(Frame frame,float now,float delay=0)
         {
             Team=frame.Team;
             Enemy=frame.Enemy;
@@ -179,6 +208,7 @@ namespace Sillyeok
                 Age=last<0 || (next && frame.Latest.At<turn.At)?999:now-frame.Latest.At-Flight;
             }
             Hit=Index<0?null:frame.Hits[Index];
+            ContactAge=delay>0 && Age>=0 && !final && Hit!=null && Hit.Delta<0?Math.Max(0,Age-delay):Age;
             Finisher=final && last>=0 && Index==last && (frame.Enemy==0 || frame.Team==0);
             // The crane holds a specific enemy. A splash can win the toy
             // while the direct victim still gets the normal finishing throw.

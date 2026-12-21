@@ -1892,6 +1892,7 @@ namespace Sillyeok
         void FinishProbe()
         {
             CheckThat(!failed,"unhandled error");
+            RoomImpactReport();
             Debug.Log("FESTIVAL_PROBE_OK "+kind+" "+Screen.width+"x"+Screen.height);
             Application.Quit(0);
         }

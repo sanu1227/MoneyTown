@@ -322,7 +322,7 @@ namespace Sillyeok
         {
             var h=beat.Hit;
             bool boss=h.To<0;
-            float age=beat.Age;
+            float age=beat.ContactAge;
             // The last signed value is still the focus when the landing
             // mark opens. Let it clear with the debris before rewinding.
             float fade=beat.Thrown && !Street?1-Smooth((age-10.8f)/3.2f):1-Smooth((age-8)/6);
