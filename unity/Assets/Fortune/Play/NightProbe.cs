@@ -436,6 +436,98 @@ namespace Sillyeok
             CheckThat(prediction.Battles>0 && WinGuess()!="…" && WinGuess(true)!="—","expedition estimates ready");
         }
 
+        IEnumerator CheckIncidentPreview()
+        {
+            var end=new WaitForEndOfFrame();
+            int step=Trip.Key,now=game.Now,roll=game.Roll,wish=Trip.Kits[me].Wish;
+            bool available=Trip.HasCup || Trip.HasBall || Trip.HasKick || Trip.HasCharm;
+            CheckThat(!comparing && options.Exists(c=>c.Id=="nightCompare")==(step!=3),"incident availability "+step);
+            if(step==3) { yield return end; yield break; }
+            Select("nightCompare"); yield return end;
+            if(!available) {
+                int expected=Trip.Leg<2?OpenDrink(Trip.Leg).Owner:Trip.Leg<4?OpenDodgeNote(Trip.Leg).Owner:
+                    OpenKickNote(Trip.Leg).Owner;
+                CheckThat(nightSheet && nightTab==6 && !comparing && nightSeat==expected,"incident receipt "+step);
+                CheckThat(drinkPanel?cupLeg==Trip.Leg:dodgePanel?courtLeg==Trip.Leg:kickLeg==Trip.Leg,"receipt leg "+step);
+                Select("nightClose"); yield return end;
+            } else {
+                int count=game.Count;
+                bool pairs=Trip.HasBall;
+                int expected=pairs?count*(count-1):count;
+                CheckThat(comparing && !nightMore && !nightSheet &&
+                    options.FindAll(c=>c.Active && c.Id.StartsWith("nightPair")).Count==expected,"incident cells "+step);
+                CheckExpeditionOdds();
+                if(count==4) Shot("compare-"+step);
+                if(Trip.Round==0 || Trip.GiftRound || Trip.Final) {
+                    for(int sender=0;sender<(pairs?count:1);sender++)
+                        for(int owner=0;owner<count;owner++) {
+                            if(pairs && owner==sender) continue;
+                            Select("nightPair"+(sender*4+owner)); yield return end;
+                            CheckThat(nightSheet && nightTab==6 && nightSeat==owner &&
+                                (pairs?dodgePanel && CurrentPitcher==sender:Trip.HasKick?kickPanel:
+                                    Trip.HasCup?drinkPanel && !DrinkFor(owner).Seen:charmPanel && PendantPage==Trip.Leg),
+                                "incident inspect "+step+"/"+sender+"/"+owner);
+                            if(count==4 && sender==0 && owner==1) Shot("compare-inspect-"+step);
+                            Select("nightClose"); yield return end;
+                            CheckThat(comparing && !nightSheet,"return to comparison");
+                        }
+                }
+                Select("nightMore"); yield return end;
+                CheckThat(!comparing && nightMore,"estimate replaces comparison");
+                Select("nightCompare"); yield return end;
+                CheckThat(comparing && !nightMore,"comparison replaces estimate");
+                Select("nightCompare"); yield return end;
+            }
+            CheckThat(!comparing && !nightMore && !ReadingNight && game.Now==now && game.Roll==roll &&
+                Trip.Kits[me].Wish==wish && Trip.Key==step,"preview leaves simulation intact "+step);
+        }
+
+        IEnumerator CheckSmallerTeams()
+        {
+            var end=new WaitForEndOfFrame();
+            int seatsBefore=me,opened=0,blank=0;
+            var veteran=journal;
+            journal=new NightArchive(System.IO.Path.Combine(folder,"smaller-teams"));
+            CheckThat(journal.Writable && Notes.Shifts==0,"empty small crew archive");
+            game=null; local=null;
+            for(int count=2;count<=3;count++) {
+                me=count-1;
+                var seats=count==2?new[]{1,2}:new[]{0,2,3};
+                for(int version=0;version<2;version++) {
+                    var room=Match.ForNight(618,seats,new NightRoutes(19).Next(),31)
+                        .WithTurns(kicks:version==1);
+                    game=room.State;
+                    nightMode=true; Go(Page.Game);
+                    foreach(int key in new[]{0,7,8,16}) {
+                        while(Trip.Key<key && game.Phase!=Phase.Result) room.NextNightBeat();
+                        CheckThat(game.Phase==Phase.Draw && Trip.Key==key,"team size opening "+count+"/"+key);
+                        float stop=Clock+14;
+                        do { yield return end; } while(prediction.Battles==0 && Clock<stop);
+                        CheckExpeditionOdds();
+                        if(version==0 && key==16) {
+                            CheckThat(CurrentIncident==Incident.None && !options.Exists(c=>c.Id=="nightCompare"),
+                                "prior version no shoes");
+                            blank++;
+                            continue;
+                        }
+                        if(version==0) continue;
+                        yield return CheckIncidentPreview();
+                        Select("nightCompare"); yield return end;
+                        Shot("pair-"+count+"-"+key);
+                        Select("nightCompare"); yield return end;
+                        opened++;
+                    }
+                    game=null; Go(Page.NightHome); yield return end;
+                }
+            }
+            me=seatsBefore;
+            CheckThat(Notes.Shifts==16,"four small team samples credited through district four");
+            journal=veteran;
+            journal.Reload();
+            CheckThat(Notes.Shifts==72 && opened==8 && blank==2,"smaller crews and disabled previews");
+            Debug.Log("FESTIVAL_PREVIEWS_OK players=2,3,4 small="+opened+" off="+blank);
+        }
+
         IEnumerator CheckStreetTrial()
         {
             var end=new WaitForEndOfFrame();
@@ -586,6 +678,7 @@ namespace Sillyeok
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
                 CheckExpeditionOdds();
+                yield return CheckIncidentPreview();
                 if(n.Round==0 || n.Boss) {
                     CheckThat(HasTraffic && n.Passes.Length==3,"traffic active "+step);
                     CheckThat(StampAt(n.Leg)==RouteStamp.Here && options.Exists(c=>c.Id=="nightRoute"),"present station "+step);
@@ -935,6 +1028,7 @@ namespace Sillyeok
             Select("nightSheet"); yield return end;
             CheckThat(nightSheet && Notes.Shifts==72,"veteran frame in new match");
             Shot("veteran-frame");
+            yield return CheckSmallerTeams();
             Debug.Log(first+" shifts="+Notes.Shifts+" postcards="+PostCount+" bosses="+Notes.Bosses);
         }
 

@@ -38,7 +38,7 @@ namespace Sillyeok
         }
         void LeaveNightPanel(Page next)
         {
-            nightSheet=nightMore=false; streetInfo=0;
+            nightSheet=comparing=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
             if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialParade=trialBooth=trialSign=0; }
             if(next==Page.NightHome || next==Page.Home) paradeChoice=boothChoice=signChoice=0;
@@ -70,7 +70,7 @@ namespace Sillyeok
             if(nightKey!=n.Key) {
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 SetChances(game.Rule);
-                nightTask=null; prediction=default; nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
+                nightTask=null; prediction=default; comparing=nightMore=false; streetInfo=0; studyOdds=n.CanReroll;
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
                     var opening=new Match.NightOdds(game);
@@ -91,7 +91,7 @@ namespace Sillyeok
                 lastPhase=(int)game.Phase;
                 if(!InFight) historyOpen=false;
                 if(game.Phase==Phase.Draw) Tone(3);
-                if(game.Phase==Phase.Fight) { Tone(4); studyOdds=nightMore=false; }
+                if(game.Phase==Phase.Fight) { Tone(4); studyOdds=comparing=nightMore=false; }
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
                 if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
             }
@@ -198,8 +198,9 @@ namespace Sillyeok
             }
             if(CanRead) {
                 if(Trip.CanReroll && Down(KeyCode.R)) { Activate("nightRoll"); return true; }
+                if((Down(KeyCode.N) || comparing && back) && CurrentIncident!=Incident.None) { Activate("nightCompare"); return true; }
                 if(Down(KeyCode.P) || (nightMore && back)) { Activate("nightMore"); return true; }
-                if(Trip.GiftRound) for(int i=1;i<=3;i++)
+                if(Trip.GiftRound && !nightMore && !comparing) for(int i=1;i<=3;i++)
                     if(Down((KeyCode)((int)KeyCode.Alpha0+i))) { Activate("nightWish"+i); return true; }
             }
             if(Trip.GiftRound && Replay && Down(KeyCode.Space)) { Activate("nightOpen"); return true; }
@@ -335,7 +336,9 @@ namespace Sillyeok
                 baseSkillView=!baseSkillView; return;
             }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
-            if(id=="nightMore") { nightMore=!nightMore; focus=0; return; }
+            if(id=="nightCompare") { ToggleCompare(); return; }
+            if(id.StartsWith("nightPair",StringComparison.Ordinal)) { InspectComparison(id.Substring(9)); return; }
+            if(id=="nightMore") { comparing=false; nightMore=!nightMore; focus=0; ClearChoices(options); return; }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {
                 if(!ReadingNight) {
                     NightSheet(true);

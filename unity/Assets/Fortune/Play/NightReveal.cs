@@ -41,7 +41,7 @@ namespace Sillyeok
         void NightReveal()
         {
             var n=Trip;
-            if(!n.Boss && n.Round>0 && !nightMore) { OnTheWay(); return; }
+            if(!n.Boss && n.Round>0 && !nightMore && !comparing) { OnTheWay(); return; }
             if(!n.Boss) DrawRoad(true);
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
@@ -81,7 +81,8 @@ namespace Sillyeok
             else if(Scheduled) Button("turnSignals","F9   "+(RemainingShows==1?ShowOdds(1):"첫 턴 특집   ·   각 1/"+RemainingShows),1131,150,375,46,Sun,20);
             else ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
             ChanceColumns(738,211,784);
-            if(nightMore) RevealNotes();
+            if(comparing) CompareFriends();
+            else if(nightMore) RevealNotes();
             else if(n.GiftRound) GiftWishes();
             else if(n.Final) FinalBuilds();
             else RevealCards();
@@ -107,13 +108,11 @@ namespace Sillyeok
                 if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Aqua,23);
                 else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Aqua,23);
             }
-            ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,53,801,270,40,25,Aqua,Left);
-            ui.Words(Trip.IsStreetTrial?Trip.SingleStreet?PracticeName(Trip):"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",53,839,279,38,23,Sun,Left);
+            ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,44,801,232,40,25,Aqua,Left);
+            ui.Words(Trip.IsStreetTrial?Trip.SingleStreet?PracticeName(Trip):"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",44,839,232,38,23,Sun,Left);
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
-            Button("nightSheet","Tab   직원증",303,808,179,65,Milk,22);
-            Button("nightMore",nightMore?"P   돌아가기":"P   확률 자세히",493,808,208,65,Milk,21);
-            Button("nightChances","조합 확률",712,808,164,65,Milk,22);
+            ReadingButtons();
         }
         const string SeeDrop="직원증 열기   ›";
         static string PieceType(int slot) => slot==7?"머리 장비":C.SlotName[slot];

@@ -1115,6 +1115,9 @@ try {
         $recent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECENT_OK entries=[1-9][0-9]* titles=[1-9][0-9]*$'
         if(!$recent) {throw 'Missing recent discovery cycle'}
         Write-Output $recent.Line
+        $crew=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PREVIEWS_OK players=2,3,4 small=8 off=2$'
+        if(!$crew) {throw 'Missing encounter previews for 2/3/4 players and the previous rules'}
+        Write-Output $crew.Line
         Write-Output $trial.Line
         if (!$marker -or $marker.Line -notmatch 'shifts=72 postcards=12 bosses=30') {
             throw 'Missing expedition or long-term collection confirmation'

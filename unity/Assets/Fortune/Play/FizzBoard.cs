@@ -31,6 +31,7 @@ namespace Sillyeok
                 var a=OpenDrink(cupLeg);
                 if(a.Seen && a.Owner==seat) return a;
             }
+            if(comparing && cupLeg<0) return default;
             for(int leg=F.Legs-1;leg>=0;leg--) {
                 var a=OpenDrink(leg);
                 if(a.Seen && a.Owner==seat) return a;
