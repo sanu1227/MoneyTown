@@ -124,27 +124,27 @@ namespace Sillyeok
             ui.Box(918,23,510,120,Ink,24);
             ui.Box(923,28,500,110,Sun,23);
             ui.Box(926,31,272,104,Ink,22);
-            if(oddsStage<2) {
+            if(studyOdds && oddsStage<2) {
                 ui.Box(936,139,459,47,Ink,10);
                 ui.Box(947,176,432,4,Aqua,1);
                 ui.Words("최종 우승 확률",965,137,208,41,23,Aqua,TextAnchor.MiddleLeft);
                 ui.Words(titleEstimate,1187,133,177,48,31,Aqua,TextAnchor.MiddleRight);
             }
-            ui.Words(oddsStage==2?"결승 예상 승률":"이번 경기 예상 승률",943,41,232,47,26,Sun);
-            ui.Words(sampleLine,938,88,224,36,19,White);
+            ui.Words(oddsStage==2?"결승 예상 승률":"이번 경기 예상 승률",937,studyOdds?41:30,245,studyOdds?47:100,27,Sun);
+            if(studyOdds) ui.Words(sampleLine,938,88,224,36,19,White);
             ui.Words(estimate,1198,30,199,100,openingWins<0?39:65,Ink);
         }
 
         void ActionChances()
         {
             const float left=65,width=768;
-            ui.Words("우리 팀 행동 확률",left,346,267,49,29,White,TextAnchor.MiddleLeft);
-            ui.Words(changedOdds?"기본 행동 · 합동기    /    ↑↓ 평소와 다른 확률":"기본 행동 · 합동기   /   아군은 나 포함",
-                left+272,351,width-272,43,22,changedOdds?Milk:Slate,TextAnchor.MiddleRight);
-            ChanceColumns(left,395,width);
+            ui.Words("우리 팀 행동 확률",left,328,298,55,32,White,TextAnchor.MiddleLeft);
+            ui.Words(studyOdds && changedOdds?"↑↓ 평소와 다른 확률":"기본 행동과 합동기",
+                left+303,334,width-318,48,22,Slate,TextAnchor.MiddleRight);
+            ChanceColumns(left,389,width,showChanges:studyOdds);
         }
 
-        void ChanceColumns(float left,float top,float width,bool shortRow=false)
+        void ChanceColumns(float left,float top,float width,bool shortRow=false,bool showChanges=true)
         {
             float cell=width/4,face=(cell-26)/ActionOdds.Faces;
             float size=shortRow?42:51;
@@ -154,7 +154,7 @@ namespace Sillyeok
                 if(i>0) ui.Box(x,top+8,2,shortRow?89:103,0x424261);
                 ui.ChanceIcon(i,x+cell*.20f,top+25,size);
                 ui.Words(OddsLabels[i],x+cell*.35f,top,cell*.61f,49,shortRow?20:22,Milk);
-                int shift=oddsShift[i];
+                int shift=showChanges?oddsShift[i]:0;
                 ui.Words(OddsValues[i],x-(shift==0?0:11),top+44,cell,shortRow?45:54,shortRow?33:42,color);
                 if(shift!=0) ui.Words(shift>0?"↑":"↓",x+cell*.70f,top+44,41,shortRow?45:54,29,color);
                 for(int j=0;j<ActionOdds.Faces;j++)

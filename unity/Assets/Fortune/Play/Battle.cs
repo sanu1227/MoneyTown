@@ -107,8 +107,8 @@ namespace Sillyeok
                 ui.Words(Roster.Beasts[stage]+"   /   이번 경기부터 결승까지",417,25,730,77,30,Milk,TextAnchor.MiddleLeft);
                 OddsDetail(stage,false);
                 ReadingBar();
-            TurnNotice(750);
-                Button("oddsMore","P   도장 보기",1172,30,245,65,Aqua,25);
+                TurnNotice(750);
+                Button("oddsMore","P   돌아가기",1172,30,245,65,Milk,25);
                 PauseButton();
                 return;
             }
@@ -118,20 +118,23 @@ namespace Sillyeok
             ui.RidePass(stage,stage==0 || feedback<2?1:Mathf.Clamp01((game.Age-2)/6f));
             ui.Words(Roster.Beasts[stage],64,85,791,94,72,White,TextAnchor.MiddleLeft,3);
             ui.Words("“"+Roster.Taunts[stage]+"”",68,167,792,51,31,Milk,TextAnchor.MiddleLeft,lettering:lettering);
-            ui.Badge(58,225,180,49,Aqua,11);
-            ui.Words(Roster.Rules[game.Rule],60,225,174,48,23,Ink);
+            // Give the opponent and the team's draw different parts of the
+            // poster. Holding the card restores the full odds and differences.
+            ui.Badge(58,239,180,53,Aqua,11);
+            ui.Words(Roster.Rules[game.Rule],60,238,174,53,24,Ink);
             if(game.Rule==MarketRule.Payback) {
-                ui.Words(Roster.RuleInfo[game.Rule],253,217,620,31,21,White,TextAnchor.MiddleLeft);
-                ui.Words("돌려받는 쪽   ·   처음 행동한 선수 50%   /   DJ 쿵 50%",253,246,620,31,22,Aqua,TextAnchor.MiddleLeft);
-            } else ui.Words(Roster.RuleInfo[game.Rule],253,225,620,48,23,White,TextAnchor.MiddleLeft);
-            ui.Badge(58,282,180,49,Sun,11);
-            ui.Words(Roster.Signatures[stage],60,282,174,48,23,Ink);
-            ui.Words(signatureOdds,253,282,610,48,23,Milk,TextAnchor.MiddleLeft);
+                ui.Words(Roster.RuleInfo[game.Rule],253,228,620,37,23,White,TextAnchor.MiddleLeft);
+                ui.Words("돌려받는 쪽   ·   처음 행동한 직원 50%   /   DJ 쿵 50%",253,261,620,38,22,Aqua,TextAnchor.MiddleLeft);
+            } else ui.Words(Roster.RuleInfo[game.Rule],253,233,592,62,25,White,TextAnchor.MiddleLeft);
+            ui.Box(63,312,759,3,Slate,0,.32f);
             ActionChances();
             float intro=Mathf.Clamp01(game.Age/12f);
             float offset=(1-intro)*(1-intro)*280;
-            ui.Oval(1210+offset,494,438,45,Ink,0,.28f);
-            DrawBeast(1210+offset,502,stage==2?458:stage==1?344:356,0,feedback>0?6*Mathf.Sin(game.Age*.15f):0);
+            ui.Oval(1210+offset,441,430,39,Ink,0,.28f);
+            DrawBeast(1210+offset,446,stage==2?337:studyOdds?261:294,0,feedback>0?5*Mathf.Sin(game.Age*.15f):0);
+            ui.Box(860,457,710,58,Ink,11,.94f);
+            ui.Words(Roster.Signatures[stage],870,456,166,56,23,Sun);
+            ui.Words(signatureOdds,1036,456,511,56,22,Milk);
             WinForecast();
             float w=Mathf.Min(357,1400f/game.Count);
             for(int i=0;i<game.Count;i++) {
@@ -148,8 +151,12 @@ namespace Sillyeok
                 ReadingMarker(i,x,y,w);
             }
             ReadingBar();
-            TurnNotice(750);
-            Button("oddsMore","P   상세",1442,90,141,56,Aqua,22);
+            // At y=740..783 the online row belongs to the friends' ready
+            // markers. Never lay a clickable event strip over that row.
+            if(studyOdds && !network) TurnNotice(750);
+            Button("oddsMore","P   상세",1442,81,141,56,Indigo,22);
+            if(game.Turn!=null && (!studyOdds || network))
+                Button("turnGuide","F2   사건",1442,146,141,56,Indigo,21);
             PauseButton();
         }
 
@@ -174,6 +181,9 @@ namespace Sillyeok
             float age=beat.Age;
             float wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
             DrawExchange(beat,tick,wind);
+#if FESTIVAL_PROBE
+            arenaMotion=ui.ArenaOffset;
+#endif
             // Keep name tags, gauges, broadcast and buttons steady even when a hit moves the ring.
             ui.ArenaOffset=Vector2.zero;
             ui.NextGroup();

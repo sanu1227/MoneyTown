@@ -54,13 +54,14 @@ namespace Sillyeok
             ui.Box(0,794,1600*pct,7,studyOdds?Sun:Aqua);
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,50,808,221,40,26,Aqua,TextAnchor.MiddleLeft);
             ui.Words(chargeText.Show("합동기",game.Charge,game.Capacity,"  "),50,849,221,37,22,Sun,TextAnchor.MiddleLeft);
-            string guide=game.Stage==0?"우리 패 한 칸, 오발 두 칸! 가득 차면 합동기.":game.Stage==1?
-                "둘이 치는 합동기. 친구를 맞혀도 위력은 그대로야.":"솜대장이 뺏은 체력은 사탕으로 반대편에 가.";
-            if(changedOdds) guide="처음 맞은 우리 편의 도장 발동!  오발은 합동기 두 칸.";
+            bool cardTip=bingoHint!=null && (studyOdds || detailsOpen);
+            string guide=game.Stage==0?"체력은 우리 팀 모두가 나눠 써.":game.Stage==1?
+                "기본 행동은 한 칸, 오발은 두 칸. 가득 차면 합동기!":"솜대장이 뺏은 체력은 사탕으로 반대편에 가.";
+            if(game.Stage==0 && game.Turn!=null) guide="어떤 표를 골라도 확률은 같아. 팀 체력은 하나야.";
             if(studyOdds) guide="다 읽었으면 Space로 시작해.";
-            if(network && (votes.Count>0 || votes.Used)) guide="다 같이 확인하면 바로 시작해. 시간이 다 돼도 출발!";
-            ui.Words(guide,268,bingoHint==null?814:804,657,bingoHint==null?68:43,23);
-            if(bingoHint!=null) ui.Words(bingoHint,268,845,657,45,21,Aqua);
+            if(network && (votes.Count>0 || votes.Used)) guide="모두 준비되면 바로 시작해. 시간이 다 돼도 출발!";
+            ui.Words(guide,268,cardTip?804:814,657,cardTip?43:68,24,Milk);
+            if(cardTip) ui.Words(bingoHint,268,845,657,45,21,Aqua);
             int seconds=(left+Frame.Rate-1)/Frame.Rate;
             ui.Words(studyOdds?"멈춤":seconds+"초",931,813,96,68,28,studyOdds?Sun:White);
             // Keep start first for keyboard navigation and the default Enter action.
@@ -68,10 +69,10 @@ namespace Sillyeok
                 bool ready=votes.Ready(me);
                 Button("readReady","Space  "+(ready?"취소":"다 봤어")+"  "+votes.Count+"/"+game.Count,
                     1260,818,288,62,ready?Milk:Sun,23);
-                Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1047,818,190,62,Aqua,23,!votes.Used);
+                Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1047,818,190,62,Indigo,23,!votes.Used);
             } else {
                 Button("skip","Space   바로 시작",1260,818,288,62,Sun,24);
-                Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1047,818,190,62,Aqua,23);
+                Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1047,818,190,62,Indigo,23);
             }
         }
     }

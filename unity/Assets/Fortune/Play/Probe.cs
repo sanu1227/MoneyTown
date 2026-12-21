@@ -209,6 +209,8 @@ namespace Sillyeok
         }
         // Advance an actual strong strike one match tick at a time. Re-render contact twice
         // to catch duplicated sound on a fast display and check that reduced effects keep recoil.
+        Vector2 arenaMotion;
+
         IEnumerator CheckStrike(bool duet)
         {
             var end=new WaitForEndOfFrame();
@@ -238,7 +240,7 @@ namespace Sillyeok
             local.Tick();
             yield return end;
             var impact=cast[BossSlot];
-            CheckThat(voice==before+sounds && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White,
+            CheckThat(voice==before+sounds && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White && arenaMotion.sqrMagnitude>1,
                 "one contact per weapon plus bass");
             var recent=new HitBeat(game,Present);
             CheckThat(HandsVisible(recent) && recent.LatestBy(game,game.Latest.From)==game.Latest &&
@@ -250,7 +252,7 @@ namespace Sillyeok
             Vector2 origin=new Vector2(OpponentX,OpponentY);
             // A contact nudges the floor marker even in reduced motion.
             // Compare the two amplitudes, then hold the same setting across frames.
-            CheckThat(voice==before+sounds && gentle.Tint==Board.White && ui.ArenaOffset==Vector2.zero &&
+            CheckThat(voice==before+sounds && gentle.Tint==Board.White && arenaMotion==Vector2.zero && ui.ArenaOffset==Vector2.zero &&
                 (gentle.Ground-origin).sqrMagnitude<(impact.Ground-origin).sqrMagnitude &&
                 Vector2.Dot(gentle.Ground-origin,impact.Ground-origin)>0,"one quiet contact, smaller push and no flash");
             Shot(prefix+"smash-quiet");
@@ -1393,10 +1395,12 @@ namespace Sillyeok
                 yield return new WaitForSecondsRealtime(.14f);
                 yield return end;
                 CheckThat(!studyOdds && LiveTick>studied,"resume draw countdown");
-                Select("readMore");
-                yield return end;
                 Select("oddsMore");
                 yield return end;
+                int autoReadAt=LiveTick;
+                yield return new WaitForSecondsRealtime(.18f);
+                yield return end;
+                CheckThat(detailsOpen && studyOdds && LiveTick==autoReadAt,"opening detail holds the solo draw");
                 Select("skip");
                 CheckThat(!studyOdds,"start from held draw");
                 Debug.Log("FESTIVAL_READING_OK hold, guide, resume, start");
@@ -1697,6 +1701,14 @@ namespace Sillyeok
                         CheckThat(Readers.Reader==1 && !Readers.Ready(me) && Readers.Remaining>0 &&
                             !options.Exists(c=>c.Id=="readMore" && c.Active),"one shared extension");
                         if(kind=="host") {
+                            if(!OnNight) {
+                                int readyLabels=0;
+                                foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>())
+                                    if(label.isActiveAndEnabled && label.text=="다 봤어!") readyLabels++;
+                                CheckThat(readyLabels==people-1 && !studyOdds,"room ready row "+readyLabels);
+                                foreach(var option in options)
+                                    CheckThat(!option.Bounds.Overlaps(new Rect(40,740,1520,43)),"ready row covered by "+option.Id);
+                            }
                             Shot("reading");
                             Select("oddsMore");
                             yield return end;
