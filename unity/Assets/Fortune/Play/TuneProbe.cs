@@ -34,7 +34,7 @@ namespace Sillyeok
                 }
             }
             int previews=0,hits=0,receipts=0,devices=0,finishers=0;
-            int length=whole?S.Showcase:S.TuneTotal;
+            const int length=S.TuneTotal;
             bool[] models=new bool[T.Count];
             for(int item=0;item<length;item++) {
                 int index=S.TuneStart+item;
@@ -157,9 +157,9 @@ namespace Sillyeok
                 CheckThat(page==Page.Cinema && tuneList && options[CurrentReel.Focus(index)].Id=="turnFilmPick"+index,
                     "back to repairs "+item);
             }
-            if(!whole) CheckThat(System.Array.TrueForAll(models,seen=>seen),"all 320 service combinations");
+            CheckThat(System.Array.TrueForAll(models,seen=>seen),"all 320 service combinations");
             for(int i=0;i<calls.Length;i++) CheckThat(calls[i]==(i==T.Hat?64:i==T.Crew?8:i==T.Cross?3:i>=T.Warranty?1:5)+
-                (!whole && i<T.Warranty && i!=T.Hat?64:0) &&
+                (i<T.Warranty && i!=T.Hat?64:0) &&
                 cueCounts[FirstTuneCue+i]==calls[i],"all repair sounds "+i);
             yield return LeaveScreening(whole);
             feedback=saved; silent=muted; effectsLevel=volume; cueCounts=oldCounts;

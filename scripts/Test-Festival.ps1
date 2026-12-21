@@ -771,7 +771,10 @@ try {
         if($Mode -eq 'Broadcast') { return }
     }
     if ($Mode -in 'Turns','All') {
-        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 470
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @()) 'turns' 760
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TUNE_OK devices=5 previews=344 hits=344 receipts=344 sounds=8 finishers=[1-9]\d*$' -Quiet)){
+            throw 'Incomplete repair reel in full turn test'
+        }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BONUSES_OK sets=48 faces=5 previews=56 hits=56 receipts=56 sounds=5$' -Quiet)){
             throw 'Missing 2+1 rehearsals in full run'
         }
@@ -1378,17 +1381,24 @@ try {
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
             # Preserve the receipts supported by both clients. The newer
             # client must leave any unsupported features completely empty.
-            $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
-            # Current clients negotiate machine repairs. Keep kicks from the 0.57 generation.
-            $hasTunes=!$PreviousQA
-            $hasKicks=$hasTunes -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.57\.0\s*$' -Quiet)
-            $hasDodges=$hasKicks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(55|56)\.0\s*$' -Quiet)
-            $hasCharms=$hasDodges -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.54\.0\s*$' -Quiet)
-            $hasDrinks=$hasCharms -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.53\.0\s*$' -Quiet)
-            $hasRescues=$hasDrinks -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(51|52)\.0\s*$' -Quiet)
-            $hasParades=$hasRescues -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.50\.0\s*$' -Quiet)
-            $hasBills=$hasParades -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.49\.0\s*$' -Quiet)
-            $fullHistory=$hasBills -or (Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=0\.(47|48)\.0\s*$' -Quiet)
+            # Both peers must understand an interaction. A journal-only
+            # update (0.59) shares all on-wire events with 0.58.
+            $commonMinor=([version]$currentBuild).Minor
+            if ($PreviousQA) {
+                $peerLog=if($PreviousHost){'host.log'}else{'guest.log'}
+                $oldReady=Select-String -LiteralPath (Join-Path $out $peerLog) -Pattern '^SILLYEOK_READY .*version=(0\.\d+\.0)\s*$' | Select-Object -First 1
+                if(!$oldReady -or $oldReady.Matches[0].Groups[1].Value -notin $priorNightBuilds){throw 'Missing previous expedition version'}
+                $commonMinor=([version]$oldReady.Matches[0].Groups[1].Value).Minor
+            }
+            $hasTunes=$commonMinor -ge 58
+            $hasKicks=$commonMinor -ge 57
+            $hasDodges=$commonMinor -ge 55
+            $hasCharms=$commonMinor -ge 54
+            $hasDrinks=$commonMinor -ge 53
+            $hasRescues=$commonMinor -ge 51
+            $hasParades=$commonMinor -ge 50
+            $hasBills=$commonMinor -ge 49
+            $fullHistory=$commonMinor -ge 47
             $hashes=if (!$hasTunes) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
