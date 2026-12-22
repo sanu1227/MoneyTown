@@ -11,7 +11,9 @@
 3. 공격이 닿는 순간 위에 **누가 → 누구에게 얼마나**가 뜬다. [건우가 시후를 때린 장면](art-concepts/play/turn-misfire.png)에서 시후의 −2는 우리 팀 체력 2가 줄었다는 뜻이다. [적 회복](art-concepts/play/turn-foe-heal.png)에서는 상대에게 +4가 뜬다.
 4. 헷갈리면 **F2**로 [확률](art-concepts/play/chance-quick.png)을 본다. 빠른 한판에서 [지난 턴의 사진](fortune-turns.md#지난-턴을-한-타씩)을 열면 아군 오발이 몇 퍼센트였고 그중 내가 맞을 확률이 얼마였는지도 나온다. 원정에서는 다음 선택 때 친구의 지난 결과에서 [연쇄를 일으킨 장비](art-concepts/play/turn-part-skill.png)를 찾아볼 수 있다.
 
-[합동기 준비!](art-concepts/play/team-duet-ready.png)가 뜨면 다음 직원의 일반 행동에 동료 한 명이 자동으로 합류한다. 원정에선 [한 번에 회복과 피해가 겹치기도 한다](art-concepts/play/team-net-health.png). 시후가 건우를 4만큼 때렸지만 건우는 먼저 3을 회복했다. 그 순간 팀 체력 옆에 **−1**이 뜬다.
+왼쪽 아래 [자동 합동기](art-concepts/play/team-auto-ready.png)는 전용 키가 없다. 팀이 함께 채운다. 게이지가 가득 찬 뒤 일반 행동 차례가 오면 한 명이 더 붙는다. [해나와 시후가 함께 뛰는 장면](art-concepts/play/team-duet-link.png)에서는 두 사람 얼굴에 노란 테두리가 생기고 게이지 자리에 **삑사리 듀엣**이 뜬다. [공이 닿으면](art-concepts/play/team-duet-spent.png) 그때의 게이지로 돌아간다.
+
+원정에선 [한 번에 회복과 피해가 겹치기도 한다](art-concepts/play/team-net-health.png). 시후가 건우를 4만큼 때렸지만 건우는 먼저 3을 회복했다. 그 순간 팀 체력 옆에 **−1**이 뜬다.
 
 혼자 원정 중에 [나가기](art-concepts/play/setting-exit.png)를 잘못 눌렀으면 **Esc**로 경기를 계속한다. 원정을 끝내면 같은 자리에서 다시 시작할 수 없다.
 

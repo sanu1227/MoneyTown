@@ -30,11 +30,29 @@ namespace Sillyeok
             }
         }
 
-        void TeamMeter(HitBeat beat)
+        // The simulation can already be preparing the next action. Let the
+        // name and both seat marks follow the pair currently on screen.
+        bool TeamMeter(HitBeat beat)
         {
             bool ready=beat.Charge==game.Capacity;
+            bool linked=ready && visibleTurn.Actor>=0 && visibleTurn.Partner>=0 &&
+                (visibleTurn.Preparing?game.Cause==Technique.Duet:!beat.Landed && beat.Hit?.Partner>=0);
+#if FESTIVAL_PROBE
+            shownMeterPair=-1;
+            linkedSeats=0;
+#endif
             if(ready) ui.Box(20,857,216,34,Sun,8);
-            ui.Words(ready?"합동기 준비!":"합동기",26,855,ready?126:75,38,ready?20:19,
+            if(linked) {
+                int pair=DuoId(visibleTurn.Actor,visibleTurn.Partner);
+                ui.Crest(new Vector2(45,874),43,pair,-6);
+                ui.Words(Duo.Name(pair),68,853,162,40,22,Ink);
+#if FESTIVAL_PROBE
+                shownMeterPair=pair;
+                readyCaption=ui.LastDropText;
+#endif
+                return true;
+            }
+            ui.Words(ready?"자동 합동기":"합동기",26,855,ready?126:75,38,ready?21:19,
                 ready?Ink:Aqua,ready?TextAnchor.MiddleCenter:Left);
 #if FESTIVAL_PROBE
             readyCaption=ui.LastDropText;
@@ -49,6 +67,7 @@ namespace Sillyeok
                 ui.Box(start+i*step,866-rise,width,16+rise*2,on?ready?Ink:Sun:Indigo,4);
                 if(on && !ready) ui.Box(start+i*step+3,867-rise,width-4,4,Milk,1,.65f);
             }
+            return false;
         }
     }
 }

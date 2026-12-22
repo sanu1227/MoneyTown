@@ -107,8 +107,33 @@ namespace Sillyeok
             if(DisplayRate>1) fastSprings++;
         }
 
+        int meterLinkFrames,meterFastFrames,meterFlightFrames,meterReadyFrames,meterLandFrames;
+        void ReadRoomMeter(HitBeat beat,bool pairing)
+        {
+            if(!network || room==null || !room.Playing || screenView!=null || Replay ||
+                string.IsNullOrEmpty(kind) || kind!="host" && !kind.StartsWith("guest")) return;
+            if(pairing) {
+                int seats=(1<<visibleTurn.Actor)|(1<<visibleTurn.Partner);
+                CheckThat(linkedSeats==seats && visibleTurn.Receiver< -1 &&
+                    beat.Charge==game.Capacity &&
+                    (game.Turn.Step==TurnStep.Acting || game.Turn.Step==TurnStep.Landing) &&
+                    shownMeterPair==DuoId(visibleTurn.Actor,visibleTurn.Partner),
+                    "room pair marks precede contact");
+                if(!visibleTurn.Preparing) meterFlightFrames++;
+                if(DisplayRate>1) meterFastFrames++;
+                meterLinkFrames++;
+            } else {
+                CheckThat(linkedSeats==0 && shownMeterPair<0,"retired room meter");
+                if(beat.Caption && beat.Hit.Partner>=0) meterLandFrames++;
+                if(game.Picking && beat.Charge==game.Capacity) meterReadyFrames++;
+            }
+        }
+
         void RoomImpactReport()
         {
+            if(meterLinkFrames+meterReadyFrames+meterLandFrames>0)
+                Debug.Log("FESTIVAL_ROOM_DUET_METER linked="+meterLinkFrames+" fast="+meterFastFrames+
+                    " flight="+meterFlightFrames+" ready="+meterReadyFrames+" spent="+meterLandFrames);
             if(roomPlungers>0) Debug.Log("FESTIVAL_ROOM_SPRING frames="+roomPlungers+
                 " cues="+roomSprings+" fast="+fastSprings);
             if(roomDamage==0) return;

@@ -10,7 +10,7 @@ namespace Sillyeok
 
         // A player's strip stays put when the acting order is shuffled.
         // Only the rail above it follows the current chain.
-        void TurnFriend(HitBeat beat,TurnReadout readout,int i)
+        void TurnFriend(HitBeat beat,TurnReadout readout,int i,bool linked)
         {
             var t=game.Turn;
             int hero=game.Players[i].Hero;
@@ -40,6 +40,13 @@ namespace Sillyeok
             ui.Box(x+4,810,7,79,accent,2);
             // Keep the surprise on their face while the rest of the team goes.
             float up=feedback==0 || !live || !beat.Receipt?0:4*Hop(Mathf.Clamp01(beat.Age/7));
+            if(linked) {
+                ui.Oval(x+52,851-up,78,78,Sun);
+                ui.Oval(x+52,851-up,70,70,Ink);
+#if FESTIVAL_PROBE
+                linkedSeats|=1<<i;
+#endif
+            }
             ui.Oval(x+52,851-up,66,66,live?Sun:assist?Aqua:accent);
             ui.Portrait(!receipt || ally>=0 && foe<=0,hero,x+18,816-up,68,false);
             if(i==me) {

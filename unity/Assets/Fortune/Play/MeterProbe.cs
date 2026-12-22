@@ -9,11 +9,81 @@ namespace Sillyeok
         int shownTeamDelta,shownFoeDelta;
         bool dangerVisible;
         UnityEngine.UI.Text readyCaption,netCaption,healthCaption;
+        int shownMeterPair,linkedSeats;
 
         void RequireCharge(int charge)
         {
-            CheckStripLabel(readyCaption,charge==game.Capacity?"합동기 준비!":"합동기");
+            string expected=charge==game.Capacity?"자동 합동기":"합동기";
+            if(visibleTurn.Partner>=0 && !renderBeat.Landed && renderBeat.Hit?.Partner>=0 && charge==game.Capacity)
+                expected=Duo.Name(DuoId(visibleTurn.Actor,visibleTurn.Partner));
+            CheckStripLabel(readyCaption,expected);
             CheckStripLabel(healthCaption,healthCaption.text);
+        }
+
+        IEnumerator CheckPairMeter()
+        {
+            var end=new WaitForEndOfFrame();
+            int prior=soloSpeed;
+            selected=shiftLevel=0;
+            nightMode=bossTrial=false;
+            int launched=0,done=0,queued=0,overlap=0;
+            for(int speed=0;speed<=2;speed++) {
+                soloSpeed=speed;
+                feedback=2-speed;
+                int seen=0;
+                for(uint seed=1;seed<40 && (seen!=63 || queued==0 || overlap==0);seed++) {
+                    Practice(seed);
+                    displayAt=Clock+180;
+                    int limit=15000;
+                    while(game.Phase!=Phase.Result && --limit>0 && (seen!=63 || queued==0 || overlap==0)) {
+                        StepPractice(local);
+                        if(!InFight || game.Charge!=game.Capacity) continue;
+                        if(game.Picking && queued==0) {
+                            yield return end;
+                            CheckStripLabel(readyCaption,"자동 합동기");
+                            CheckThat(shownMeterPair<0 && linkedSeats==0,"no partner before a turn");
+                            Shot("pair-ready");
+                            queued++;
+                        }
+                        if(game.Cause!=Technique.Duet || game.Partner<0 || game.Between) continue;
+                        var prev=game.Latest;
+                        if(overlap==0 && prev!=null && prev.At>=game.Turn.At && game.Now-prev.At==3) {
+                            yield return end;
+                            CheckThat(shownMeterPair<0 && linkedSeats==0 && visibleTurn.Actor==prev.From,
+                                "no pair over a previous caption");
+                            overlap++;
+                        }
+                        if(game.TargetAt-game.PhaseTicks!=7) continue;
+                        int id=DuoId(game.Actor,game.Partner);
+                        if(id<0 || (seen&(1<<id))!=0) continue;
+                        int seats=(1<<game.Actor)|(1<<game.Partner);
+                        for(int frame=0;frame<3;frame++) {
+                            if(frame==1) for(int j=0;j<7;j++) StepPractice(local);
+                            if(frame==2) StepPractice(local);
+                            yield return end;
+                            CheckThat(shownMeterPair==id && linkedSeats==seats && visibleTurn.Receiver< -1 &&
+                                visibleTurn.Preparing==(frame==0),"only the two partners until landing "+id+"/"+frame);
+                            CheckStripLabel(readyCaption,Duo.Name(id));
+                            if(frame==0 && speed==0) Shot("pair-meter-"+id);
+                            launched++;
+                        }
+                        StepPractice(local);
+                        yield return end;
+                        CheckThat(shownMeterPair<0 && linkedSeats==0 && renderBeat.Landed &&
+                            renderBeat.Hit.Partner>=0 && visibleTurn.Receiver==renderBeat.Hit.To,
+                            "pair name retires on landing "+id);
+                        CheckStripLabel(readyCaption,"합동기");
+                        done++;
+                        seen|=1<<id;
+                    }
+                    CheckThat(limit>0,"duet search finished");
+                }
+                CheckThat(seen==63,"six duets "+seen);
+            }
+            soloSpeed=prior;
+            feedback=2;
+            CheckThat(queued==1 && overlap==1 && launched==54 && done==18,"duet meter coverage");
+            Debug.Log("FESTIVAL_DUET_METER_OK pairs=6 speeds=3 lead=54 landed=18 queued=1 overlap=1");
         }
 
         IEnumerator CheckMeters()
@@ -93,6 +163,7 @@ namespace Sillyeok
             }
             CheckThat(seen==1023 && calm==20 && labels==3,"all meter contacts "+seen+" labels="+labels);
             Debug.Log("FESTIVAL_METERS_OK cases=10 reduced=20 notes="+labels);
+            yield return CheckPairMeter();
         }
     }
 }

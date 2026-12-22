@@ -46,6 +46,8 @@
 
 [한 타씩](../art-concepts/play/turn-photo-arc.png)에서 전투와 같은 동작을 보여 준다. 보통 한쪽의 체력만 남기고 [완장 폭탄](../art-concepts/play/turn-photo-bomb.png)처럼 두 쪽이 바뀌면 양쪽을 표시한다. [2.5%처럼 정확히 나누어지는 값](../art-concepts/play/turn-odds-capped.png)에 붙던 약도 제거했다.
 
+[자동 합동기](../art-concepts/play/team-auto-ready.png)와 [실제로 둘이 뛸 때](../art-concepts/play/team-duet-link.png)를 구분했다. 다음 차례의 표적이나 피해가 미리 보이면 안 된다. 게이지와 두 초상화는 현재 보이는 순서를 기준으로 그린다.
+
 ## 다음 작업
 
-처음 하는 사람이 합동기를 자동으로 쓴다는 걸 전투에서 알 수 있는지 확인한다. 미리 정해진 결과를 드러내지 않게 하고 전투 중에는 새 안내창을 늘리지 않는다.
+0.71 작업본의 첫 조작과 지난 턴 읽기를 새 실행판에서 확인한다. 출시용 폴더와 ZIP의 내용, 최소 화면과 네 명의 인터넷 방을 대조한다.
