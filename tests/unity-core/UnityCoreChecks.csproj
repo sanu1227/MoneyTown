@@ -11,6 +11,9 @@
     <Compile Include="../../unity/Assets/Fortune/Play/ChainNotes.cs" />
     <Compile Include="ChainNoteChecks.cs" />
     <Compile Include="FortuneChecks.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/TurnJournal.cs" />
+    <Compile Include="../../unity/Assets/Fortune/Play/TurnBanter.cs" />
+    <Compile Include="DrawPhotoChecks.cs" />
     <Compile Include="PaybackChecks.cs" />
     <Compile Include="Program.cs" />
     <EmbeddedResource Include="../../unity/Assets/Resources/information-catalog.txt" LogicalName="information-catalog" />

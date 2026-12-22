@@ -149,6 +149,25 @@ namespace Sillyeok
             var hit=contacts[index];
             return RoundReceipt.Column(hit,hit.Delta>=0);
         }
+
+        // Each seat draws at most once per turn. Undo the single removal
+        // from the raw bag, not Hand (which refills a spent bag immediately).
+        // Even a late viewer can do this for a surviving photo. An ultimate
+        // takes priority over that bag and leaves every ordinary card intact.
+        internal int DrawOptions(Frame frame,int index)
+        {
+            if(!Ready(frame) || frame.Night==null || (uint)index>=Count) return 0;
+            var hit=contacts[index];
+            if(hit==null || hit.Drawn<=0 || hit.Order!=0 || (uint)hit.From>=frame.Count) return 0;
+            var kit=frame.Night.Kits[hit.From];
+            int code=hit.Drawn-1;
+            if(!kit.HasPlayed(code,frame.Night.Boss,hit.Double)) return 0;
+            if(code==kit.Items[10]) return 1;
+            int slot=NightRecipe.Is(code)?3:code>=NightCatalog.FormBase?kit.FormSlot:kit.Slot(code);
+            if(slot<1 || slot>3 || (kit.Bag&(1<<slot))!=0) return 0;
+            return 1+NightCatalog.Bits(kit.Bag);
+        }
+
         internal Impact this[int i] => contacts[i];
         internal StreetContact StreetAt(int i) => trail[i];
 

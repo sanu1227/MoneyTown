@@ -1,0 +1,86 @@
+using System;
+using Sillyeok;
+using C=Sillyeok.NightCatalog;
+
+static class DrawPhotoChecks
+{
+    static void Require(bool ok,string message)
+    {
+        if(!ok) throw new Exception("Turn photo: "+message);
+    }
+
+    // Keep the actual offer immediately before the match consumes a card.
+    // Compare it to the full journal and a fresh client's twelve-hit view.
+    public static void Run()
+    {
+        var route=new NightRoutes(1952);
+        var live=new TurnJournal();
+        var late=new TurnJournal();
+        var draws=new int[4];
+        int finals=0,forms=0,recipes=0,bypassed=0,missing=0,retained=0;
+        for(int run=0;run<144;run++) {
+            int[] seats=run%3==0?new[]{0,1}:run%3==1?new[]{3,1,2}:new[]{2,0,1,3};
+            uint seed=unchecked((uint)(10586+4*run)*2654435761u);
+            var match=Match.ForNight(seed,seats,route.Next(),31).WithTurns(true,run/3%6,
+                party:run%9==3,waiver:run%9==4);
+            var s=match.State;
+            var offers=new int[seats.Length];
+            var bypass=new bool[seats.Length];
+            live.Reset();
+            int guard=90000;
+            while(s.Phase!=Phase.Result && --guard>0) {
+                if(s.Phase==Phase.Fight) live.Observe(s);
+                if(s.Picking) {
+                    // The winning turn goes straight to the next encounter.
+                    // That fresh hand has no photo from the previous stage.
+                    if(s.Turn.Number==1) {
+                        Require(!live.Ready(s) && live.Count==0,"new stage clears old photos");
+                        Array.Clear(offers,0,offers.Length);
+                    }
+                    late.Reset();
+                    late.Observe(s);
+                    Require(live.Known==live.Count && late.Count==live.Count,"turn length");
+                    for(int j=0;j<live.Count;j++) {
+                        var h=live[j];
+                        int size=h.Drawn>0?offers[h.From]:0;
+                        Require((size>0)==(h.Drawn>0),"offer for each draw");
+                        Require(live.DrawOptions(s,j)==size,"original hand");
+                        Require(late.DrawOptions(s,j)==(late[j]==null?0:size),"rejoined hand");
+                        if(size==0) continue;
+                        draws[size]++;
+                        offers[h.From]=0;
+                        if(late[j]==null) missing++;
+                        else if(late.Known<live.Count) retained++;
+                        if(bypass[h.From]) bypassed++;
+                        if(NightRecipe.Is(h.Drawn-1)) recipes++;
+                        else if(h.Drawn-1>=C.FormBase) forms++;
+                        if(s.Night.Kits[h.From].Items[10]==h.Drawn-1) finals++;
+                    }
+                    for(int seat=0;seat<s.Count;seat++) {
+                        Require(offers[seat]==0,"no missing receipt");
+                        Require(match.Stamp(seat,s.Turn.Id,5+seat),"choose");
+                    }
+                }
+
+                int actor=s.Actor;
+                var kit=actor<0?null:s.Night.Kits[actor];
+                int options=kit==null?0:kit.Cards(s.Night.Boss,s.Double);
+                bool skipsUltimate=kit!=null && s.Double && kit.Ultimate(s.Night.Boss);
+                var previous=s.Latest;
+                match.Tick();
+                var hit=s.Latest;
+                if(hit==null || hit==previous || hit.Drawn==0) continue;
+                Require(actor==hit.From && actor>=0 && hit.Order==0,"primary move");
+                Require(offers[actor]==0,"one draw per seat");
+                Require(options!=0,"pre-draw hand");
+                offers[actor]=C.Bits(options);
+                bypass[actor]=skipsUltimate;
+            }
+            Require(guard>0,"match ended");
+        }
+        Require(draws[1]>0 && draws[2]>0 && draws[3]>0 && finals>0 && forms>0 && recipes>0 &&
+            bypassed>0 && missing>0 && retained>0,"all hand and rejoin cases");
+        Console.WriteLine($"Card photos: sizes={draws[1]}/{draws[2]}/{draws[3]} ultimates={finals} " +
+            $"forms={forms} recipes={recipes} bypassed={bypassed} missing={missing} retained={retained}");
+    }
+}

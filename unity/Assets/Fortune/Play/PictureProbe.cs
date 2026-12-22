@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        UnityEngine.UI.Text pictureCard,pictureTitle,pictureCaption,pictureOdds,pictureNote;
+        UnityEngine.UI.Text pictureCard,pictureRate,pictureTitle,pictureCaption,pictureOdds,pictureNote;
         UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation;
         int photoGesture;
         // Navigate checks controls in reverse draw order, including disabled
@@ -567,7 +567,7 @@ namespace Sillyeok
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
-                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split"};
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split","card1","card2","card3"};
             for(int run=-3;run<70;run++) {
                 bool night=run>=0;
                 var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
@@ -644,7 +644,12 @@ namespace Sillyeok
                                 h.From<0?"opponent":h.Order==3?"fourth":
                                 h.Drawn>0 && h.Verb>=5 && h.Verb<9 && !h.Double?"draw":
                                 HitItem(h)>=0 && h.Order>0?"activation":null;
-                            if(test==null || !shown.Add(test)) continue;
+                            int optionsAtDraw=book.DrawOptions(game,i);
+                            if(test==null || !shown.Add(test)) {
+                                if(optionsAtDraw<=0) continue;
+                                test="card"+optionsAtDraw;
+                                if(!shown.Add(test)) continue;
+                            }
                             if(!changed) { displayAt=Clock+115; yield return end; }
                             feedback=opened%3;
                             if(!book.Pinned) { Select("turnRecap"); yield return end; }
@@ -674,9 +679,13 @@ namespace Sillyeok
                             if(test=="same-rival") CheckThat(desc==NightCatalog.StageHint[MoveArt(h)],"rival keeps hint");
                             if(h.Drawn>0) {
                                 CheckStripLabel(pictureCard,NightCatalog.Label(h.Drawn-1));
+                                CheckThat(optionsAtDraw>=1 && optionsAtDraw<=3,"hand size on a card photo");
+                                CheckStripLabel(pictureRate,"확률 "+(optionsAtDraw==1?"100%":optionsAtDraw==2?"50%":"1/3"));
+                                CheckThat(pictureRate.rectTransform.position.x>pictureCard.rectTransform.position.x,
+                                    "draw chance belongs to the card");
                                 CheckThat(HitItem(h)<0 && PhotoMove(h)==DetailMove(h),"draw is separate from gesture");
                                 if(test=="draw") CheckThat(PhotoMove(h)==Gestures[h.Verb-5],"first gesture");
-                            } else CheckThat(pictureCard==null,"no draw on a follow-up");
+                            } else CheckThat(pictureCard==null && pictureRate==null,"no draw on a follow-up");
                             if(test=="activation") {
                                 int code=h.Source-1;
                                 CheckThat(PhotoMove(h)==NightCatalog.Label(code) &&
@@ -724,6 +733,8 @@ namespace Sillyeok
                             for(int j=0;j<count;j++) {
                                 int row=j;
                                 CheckThat(options.Exists(c=>c.Id==PictureIds[row] && c.Active)==(j>=lost),"gap row "+j);
+                                if(j<lost) CheckThat(book.DrawOptions(game,j)==0,"no odds on missing card");
+                                else CheckThat((book.DrawOptions(game,j)>0)==(book[j].Drawn>0),"remaining draw on rejoin");
                             }
                             if(!full) {
                                 Shot("ledger-gap"+lost);
@@ -758,6 +769,7 @@ namespace Sillyeok
                 "picture coverage "+longest+"/"+late+" labels "+string.Join(",",shown));
             CheckThat(shares>0 && changes>0 && owners>=3*shares && shareChecks>=20,"owner coverage");
             CheckThat(chainChecks==shareChecks && chainButtonsSeen>chainChecks && singleLinks>0,"selected chains");
+            Debug.Log("FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8");
             Debug.Log("FESTIVAL_CHAIN_PICTURES_OK chains="+chainChecks+" frames="+chainButtonsSeen+" full=4 late=1");
             Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");
             Debug.Log("FESTIVAL_PICTURES_OK quick=1 night=1 longest="+longest+" joined="+late+

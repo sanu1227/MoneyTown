@@ -290,16 +290,24 @@ namespace Sillyeok
                 if(item>=0) ImpactIcon(item,self?352:493,399-pop*13,76,pop);
             }
 #if FESTIVAL_PROBE
-            pictureCard=null;
+            pictureCard=pictureRate=null;
 #endif
             if(h.Drawn>0 && (h.Drawn<=C.SuitBase || NightRecipe.Is(h.Drawn-1))) {
-                ui.Badge(285,453,430,49,Ink,7);
-                ui.Words("뽑은 카드",301,453,113,47,21,Aqua);
-                ImpactIcon(h.Drawn-1,444,477,36);
-                ui.Words(C.Label(h.Drawn-1),478,453,221,47,23,White,Left);
+                int choices=turnJournal.DrawOptions(game,turnJournal.Selected);
+                ui.Badge(237,453,526,49,Ink,7);
+                ui.Words("뽑은 카드",247,453,112,47,21,Aqua);
+                ImpactIcon(h.Drawn-1,385,477,36);
+                ui.Words(C.Label(h.Drawn-1),410,453,206,47,23,White,Left);
 #if FESTIVAL_PROBE
                 pictureCard=ui.LastDropText;
 #endif
+                if(choices>0) {
+                    ui.Box(619,461,2,33,Slate);
+                    ui.Words("확률 "+DrawRate(choices),624,453,132,47,22,Sun);
+#if FESTIVAL_PROBE
+                    pictureRate=ui.LastDropText;
+#endif
+                }
             }
             string value=h.Delta==0?(OnNight?StrikeValue(h):"가득!"):Plus(h.Delta);
             if(mark.Spill!=0) value="총 "+value;

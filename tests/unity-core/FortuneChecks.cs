@@ -1065,6 +1065,7 @@ static class FortuneChecks
         CheckFinish();
         CheckOpeningOdds();
         CheckContactOdds();
+        DrawPhotoChecks.Run();
         HitTiming();
         PierLights();
         FriendStrip();

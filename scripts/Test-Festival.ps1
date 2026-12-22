@@ -1252,6 +1252,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
         if(!$marker) {throw 'Missing previous-turn photo checks'}
+        $cardOdds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8$'
+        if(!$cardOdds){throw 'Missing card draw chances on turn photos'}
+        Write-Output $cardOdds.Line
         $odds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 '
         if(!$odds){throw 'Missing previous-turn action and individual odds checks'}
         Write-Output $odds.Line
