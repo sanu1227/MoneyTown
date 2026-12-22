@@ -158,6 +158,15 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_HOME_CLOCK_OK labels="+labels+" minimum="+minimum);
         }
 
+        void CheckDraftStart(string expected)
+        {
+            var texts=GetComponentsInChildren<UnityEngine.UI.Text>();
+            var action=System.Array.Find(texts,x=>x.isActiveAndEnabled && x.text==expected);
+            CheckThat(action!=null && action.cachedTextGenerator.lineCount==1 &&
+                action.cachedTextGenerator.characterCountVisible>=expected.Length &&
+                action.cachedTextGenerator.fontSizeUsedForBestFit>=26,"draft start label "+expected);
+        }
+
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
@@ -189,19 +198,33 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(page==(key==0?Page.Draft:key==1?Page.Connect:Page.Book) &&
                         !HomeNumber(k=>true),"shortcut target "+shortcut);
-                    if(key==0 && bank==0) {
+                    if(key==0) {
                         for(int i=0;i<4;i++) {
                             feedback=i==3?0:2;
-                            Select("hero"+i);
+                            focusMouse=true;
+                            KeyCode number=(bank==0?KeyCode.Alpha1:KeyCode.Keypad1)+i;
+                            CheckThat(StaffKeys(k=>k==number) && !focusMouse,"staff keyboard "+number);
                             pickedAt=-1;
                             yield return end;
                             CheckThat(selected==i && options.Exists(c=>c.Id=="start" && c.Active),"staff pass "+i);
-                            Shot("draft"+i);
+                            CheckThat(focus==i && options[focus].Id=="hero"+i,"keep selection under a parked mouse");
+                            CheckDraftStart("Enter   "+Roster.Names[i]+"로 시작");
+                            if(bank==0) Shot("draft"+i);
                         }
                         feedback=2;
+                        CheckThat(StaffKeys(k=>k==KeyCode.RightArrow),"after last employee");
+                        yield return end;
+                        CheckThat(selected==0 && focus==0 && StaffKeys(k=>k==KeyCode.LeftArrow),"before first employee");
+                        yield return end;
+                        CheckThat(selected==3 && focus==3,"wrap inside employee row");
+                        MoveChoice(1); MoveChoice(1);
+                        yield return end;
+                        CheckThat(options[focus].Id=="back" && !StaffKeys(k=>k==KeyCode.LeftArrow),"leave other buttons navigable");
+                        CheckDraftStart("시후로 시작");
+                        Select("hero3"); yield return end;
                         int crew=selected;
                         Select("shiftMenu"); yield return end;
-                        CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Quick,"solo sample");
+                        CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Quick && !StaffKeys(k=>true),"solo survey keeps staff");
                         for(int i=0;i<options.Count;i++) MoveChoice(1);
                         CheckThat(selected==crew && focus==2,"no switching employees behind the survey");
                         Select("shiftMenu"); yield return end;
@@ -210,6 +233,7 @@ namespace Sillyeok
                         Select("hero3"); yield return end;
                     }
                     if(key==1 && bank==0) {
+                        CheckThat(!StaffKeys(k=>true),"typing a code does not select an employee");
                         Shot("connect");
                         Select("shiftMenu"); yield return end;
                         CheckThat(SurveySeats==2 && SurveyMode==SurveyRoute.Quick,"pre-room sample");
@@ -273,6 +297,11 @@ namespace Sillyeok
             Select("shiftMenu"); yield return end;
             Select("nightSolo"); yield return end;
             CheckThat(page==Page.Draft && nightMode,"expedition draft");
+            CheckThat(StaffKeys(k=>k==KeyCode.Keypad3),"night employee by keypad");
+            pickedAt=-1;
+            yield return end;
+            CheckThat(selected==2 && focus==2,"night employee retained");
+            CheckDraftStart("Enter   원정 출발");
             Shot("nightDraft");
             bossTrial=true;
             Select("shiftMenu"); yield return end;
@@ -283,7 +312,7 @@ namespace Sillyeok
             Select("back"); yield return end;
             Select("nightLeave"); yield return end;
             CheckThat(page==Page.Home && !nightMode && !network && game==null,"back to poster");
-            Debug.Log("FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8");
+            Debug.Log("FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8 staffKeys=9 wraps=4");
         }
     }
 }

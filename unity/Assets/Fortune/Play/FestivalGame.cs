@@ -336,13 +336,8 @@ namespace Sillyeok
             if(typing) Typing();
             else if(Input.GetKeyDown(KeyCode.M)) Activate("mute");
             else if(Input.GetKeyDown(KeyCode.V) && (page==Page.Game || menu)) Activate("feedback");
+            if(!typing && StaffKeys(Down)) return;
             if(Navigate(pos,typing)) return;
-            if(!menu && (page==Page.Draft || page==Page.Lobby)) {
-                for(int i=0;i<4;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
-                    Activate((page==Page.Draft?"hero":"pick")+i);
-                    return;
-                }
-            }
             if(menu || !InFight) { buffered=0; historyOpen=false; return; }
             ReadFightControls(Down,Held);
         }
@@ -357,6 +352,28 @@ namespace Sillyeok
                 return true;
             }
             return false;
+        }
+
+        // Both number rows work from the poster to the employee cards.
+        // Only the solo draft previews a different employee on arrow input.
+        // A lobby choice can ask a friend to swap and stays explicit.
+        bool StaffKeys(Func<KeyCode,bool> down)
+        {
+            if(menu || shiftOpen || (page!=Page.Draft && page!=Page.Lobby)) return false;
+            int hero=-1;
+            for(int i=0;i<4;i++) {
+                if(!down(KeyCode.Alpha1+i) && !down(KeyCode.Keypad1+i)) continue;
+                hero=i; break;
+            }
+            if(hero<0) {
+                if(page!=Page.Draft || focus>=4 || focus>=options.Count) return false;
+                int direction=down(KeyCode.LeftArrow)?-1:down(KeyCode.RightArrow)?1:0;
+                if(direction==0) return false;
+                hero=(selected+direction+4)%4;
+            }
+            if(page==Page.Draft) focusMouse=false;
+            Activate((page==Page.Draft?"hero":"pick")+hero);
+            return true;
         }
 
         void MoveChoice(int step)

@@ -1705,12 +1705,17 @@ namespace Sillyeok
                         Shot("offer");
                     }
                     targetHero=kind=="host"?2:0;
-                    Select("pick"+targetHero);
+                    // Navigation alone must not send a swap request.
+                    CheckThat(!StaffKeys(k=>k==KeyCode.RightArrow),"lobby arrows stay local");
+                    var chooseKey=(kind=="host"?KeyCode.Keypad1:KeyCode.Alpha1)+targetHero;
+                    CheckThat(options.Exists(c=>c.Id=="pick"+targetHero && c.Active) &&
+                        StaffKeys(k=>k==chooseKey),"lobby trade key "+chooseKey);
                     while(selected!=targetHero) {
                         yield return end;
                         CheckThat(Clock<until && page==Page.Lobby,"trade");
                     }
                     CheckThat(room.Seats[me].Name==nickname && room.Seats[me].Want==0,"kept name");
+                    Debug.Log("FESTIVAL_TRADE_KEY kind="+kind+" key="+chooseKey+" hero="+selected);
                     Shot("traded");
                 }
                 if(expedition) {

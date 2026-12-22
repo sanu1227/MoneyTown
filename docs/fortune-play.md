@@ -6,7 +6,7 @@
 
 ## 첫 판은 카드만 골라도 된다
 
-1. [첫 화면](art-concepts/play/first-visit.png)에서 **1**을 누른다. 직원 한 명을 고르고 **Enter**를 누르면 동료 세 명이 따라온다. [내 도장](art-concepts/play/first-stamp.png)을 읽고 **Space**로 시작한다.
+1. [첫 화면](art-concepts/play/first-visit.png)에서 **1**을 누른다. [직원증](art-concepts/play/crew-choose.png)을 **← →** 또는 **1~4**로 고른다. **Enter**를 누르면 동료 세 명이 따라온다. [내 도장](art-concepts/play/first-stamp.png)을 읽고 **Space**로 시작한다.
 2. [카드 네 장](art-concepts/play/turn-choice.png) 중 하나를 누른다. 동작은 다르고 확률은 같다. [순서표](art-concepts/play/turn-order.png)에서 **나**를 찾는다. 노란 칸이 지금 차례고, 체크한 칸은 차례가 끝났다. 친구를 때려도 체력은 팀이 함께 쓴다.
 3. 공격이 닿는 순간 위에 **누가 → 누구에게 얼마나**가 뜬다. [건우가 시후를 때린 장면](art-concepts/play/turn-misfire.png)에서 시후의 −2는 우리 팀 체력 2가 줄었다는 뜻이다. [적 회복](art-concepts/play/turn-foe-heal.png)에서는 상대에게 +4가 뜬다.
 4. 헷갈리면 **F2**로 [확률](art-concepts/play/chance-quick.png)을 본다. 원정에서는 다음 선택 때 친구의 지난 결과에서 [연쇄를 일으킨 장비](art-concepts/play/turn-part-skill.png)를 찾아볼 수 있다.
@@ -185,7 +185,8 @@
 | Esc | 메뉴를 열거나 돌아간다. 연습은 멈추고 온라인 경기는 계속된다. |
 | F1 | 시작 화면과 경기 중에 [조작과 설정](art-concepts/play/setting-turns.png)을 연다. 전투 카메라를 **고정**하면 화면이 흔들리지 않는다. 배경 음악과 효과음은 따로 조절한다. |
 | M, F11 | 소리 켜기와 끄기, 창 모드와 전체 화면 전환 |
-| 숫자 1~4, 방향키와 Enter | 직원 선택, 메뉴 이동과 실행. 선택한 직원 위에서 Enter를 누르면 바로 출전한다. |
+| 1~4 또는 숫자패드 1~4 | 직원 선택과 대기실의 교환 요청·수락. 대기실에서 방향키는 선택을 확정하지 않는다. |
+| 방향키와 Enter | 혼자 할 때 ← →로 네 직원을 돌려 본다. 노란 버튼에 Enter가 보이면 눌러서 출발한다. |
 
 ![결승 초반. 네 직원과 솜대장 앞뒤로 열린 길이 보이는 경기장](art-concepts/play/crew-prize.png)
 

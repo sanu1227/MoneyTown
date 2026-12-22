@@ -114,17 +114,21 @@ namespace Sillyeok
                 trialZone>=0?"이 구역에 맞춰 장비를 뽑고 세 길을 통과해. 연습은 근무 수첩에 남지 않아.":
                 bossTrial?"동료 셋과 장비 12칸을 뽑고 마지막 보스에 도전해. 연습은 근무 수첩에 남지 않아.":
                 nightMode?"한 명을 고르면 동료 셋이 따라와. 장비와 기술은 추첨이야.":
-                "동료 셋과 함께 싸워. 세 판을 이기면 호랑이 베개는 우리 거야.");
+                "나머지 셋도 같이 싸워. 누굴 골라도 행동 확률은 같아.");
             for(int hero=0;hero<4;hero++) StaffPass(hero);
             ui.Badge(70,747,664,71,Milk,13);
             ui.Box(80,752,16,61,Colors[selected],8);
             ui.Words(Roster.Intros[selected],111,742,600,80,40,Ink,lettering:lettering);
-            ui.Words("1~4   직원 선택      /      Enter   출발",91,824,624,45,23,Aqua,TextAnchor.MiddleLeft);
-            Button("start",(bossTrial || trialZone>=0)?"빌드 뽑기":nightMode?"원정 출발":"시작하기",1060,753,277,86,Sun,34);
-            Button("back","뒤로",1350,753,178,86,White,27);
+            ui.Words("← →   또는   1~4   직원 선택",91,824,624,45,23,Aqua,TextAnchor.MiddleLeft);
+            string action=bossTrial || trialZone>=0?"빌드 뽑기":nightMode?"원정 출발":Roster.Names[selected]+"로 시작";
+            // Don't advertise Enter for starting while it belongs to a
+            // different option, including a hovered, unselected employee.
+            bool direct=focus==selected || focus==pending.Count;
+            Button("start",direct?"Enter   "+action:action,1020,753,317,86,Sun,31);
+            Button("back","Esc  뒤로",1350,753,178,86,White,26);
             if(!nightMode) Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
             Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
-            ShiftButton(768,775,246,64);
+            ShiftButton(751,771,250,67);
         }
 
         float openingAt;

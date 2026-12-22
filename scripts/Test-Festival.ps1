@@ -877,7 +877,7 @@ try {
     }
     if ($Mode -eq 'Entrance') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-entrance','yes')) 'turns' 90
-        $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8'
+        $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8 staffKeys=9 wraps=4$'
         if(!$proved) { throw 'Missing home or staff selection checks' }
         $homeClock=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOME_CLOCK_OK labels=108 minimum=(18|19|20)$'
         if(!$homeClock) {throw 'Missing home ticket durations'}
