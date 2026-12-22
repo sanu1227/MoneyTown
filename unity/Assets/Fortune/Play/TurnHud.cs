@@ -320,12 +320,78 @@ namespace Sillyeok
         bool IntroQuickPick(TurnState t) =>
             t.Picking && t.Number==1 && TeachingTurn && showHands && !OnNight;
 
+        // Only the next order is known during selection. The color and face
+        // match the fixed seats below. A shared costume needs explicit names.
+        bool PortraitQueue(TurnState turn)
+        {
+            if(!turn.Picking || turn.StandIn!=0 || PinnedReview) return false;
+            int shown=0;
+            for(int i=0;i<game.Count;i++) {
+                int flag=1<<game.Players[i].Hero;
+                if((shown&flag)!=0) return false;
+                shown|=flag;
+            }
+            return true;
+        }
+
+        void WaitingOrder(float x,float y,float width)
+        {
+            int[] order=game.Turn.Order;
+            float step=width/order.Length;
+            for(int i=0;i<order.Length;i++) {
+                int seat=order[i];
+                bool mine=seat==me;
+                float center=x+step*(i+.5f);
+                if(i!=0) {
+                    float gap=x+step*i;
+                    ui.Line(new Vector2(gap-5,y+13),new Vector2(gap+4,y+21),4,Slate);
+                    ui.Line(new Vector2(gap+4,y+21),new Vector2(gap-5,y+29),4,Slate);
+                }
+                if(mine) {
+                    float plate=Mathf.Min(step-28,220);
+                    float left=center-plate*.5f;
+                    ui.Box(left,y,plate,42,Indigo,8);
+                    ui.Box(left+5,y+4,33,34,Sun,5);
+                    ui.Words((i+1).ToString(),left+5,y+2,33,36,23,Ink);
+                    ui.Box(left+plate-34,y+6,29,29,Sun,4);
+                    ui.Words("나",left+plate-34,y+4,29,31,19,Ink);
+#if FESTIVAL_PROBE
+                    myNumberTag=ui.LastDropText;
+#endif
+                    ui.Words(smallName[seat],left+39,y+1,plate-75,38,21,Sun);
+#if FESTIVAL_PROBE
+                    myNumber=i;
+                    myOrderName=ui.LastDropText;
+#endif
+                } else if(seat<0) {
+                    ui.Words((i+1).ToString(),center-52,y+1,31,38,21,Coral);
+                    ui.Words(Street?"적 무리":"상대",center-19,y+1,75,38,21,Coral);
+                } else {
+                    int hero=game.Players[seat].Hero;
+                    ui.Words((i+1).ToString(),center-42,y+1,29,38,21,Slate);
+                    ui.Oval(center+13,y+21,41,41,Colors[hero]);
+                    ui.Portrait(true,hero,center-7,y+1,40,false);
+#if FESTIVAL_PROBE
+                    queueSeats|=1<<seat;
+                    queueHeroes|=1<<hero;
+#endif
+                }
+            }
+        }
+
         void OrderLine(float x,float y,float width,TurnReadout readout,bool trace)
         {
             var t=game.Turn;
             float step=width/t.Order.Length;
             bool quiet=t.Picking && readout.Position<0;
             ui.Box(x-7,y-3,width+14,49,Ink,10,.96f);
+#if FESTIVAL_PROBE
+            queueSeats=queueHeroes=0;
+#endif
+            if(quiet && PortraitQueue(t)) {
+                WaitingOrder(x,y,width);
+                return;
+            }
             for(int i=0;i<t.Order.Length;i++) {
                 int who=t.Order[i];
                 bool live=i==readout.Position,done=i<readout.Position;

@@ -25,7 +25,7 @@ namespace Sillyeok
         }
 
         UnityEngine.UI.Text chainLabel,chainOwner,myNumberTag,myOrderName;
-        int myNumber,seenOrder;
+        int myNumber,seenOrder,queueSeats,queueHeroes;
         // Inspect actual Unity text layout for a local ticket in every seat.
         // Each room here is an isolated view of a real opening draw.
         void CheckTicketNames()
@@ -58,6 +58,8 @@ namespace Sillyeok
                         ui.End();
                         Canvas.ForceUpdateCanvases();
                         CheckMyNumber();
+                        int others=((1<<count)-1)^(1<<me);
+                        CheckThat(queueSeats==others && queueHeroes==others,"one portrait per other player");
                         CheckThat(myOrderName.text!="나" && myOrderName.text!="상대" && myOrderName.text!="자기","reserved order aliases");
                         samples++;
                     }
@@ -69,6 +71,7 @@ namespace Sillyeok
             room=null;
             CheckThat(samples==27,"all order widths");
             Debug.Log("FESTIVAL_TURN_NAMES_OK views="+samples);
+            Debug.Log("FESTIVAL_ORDER_FACES_OK views="+samples);
         }
 
         void CheckMyNumber()
