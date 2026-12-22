@@ -1246,6 +1246,12 @@ try {
         $odds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 '
         if(!$odds){throw 'Missing previous-turn action and individual odds checks'}
         Write-Output $odds.Line
+        $ink=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_INK_OK gestures=16 reduced=32 self=1 full=1'
+        if(!$ink){throw 'Missing pictured gestures and simplified effects'}
+        $border=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_BORDER_OK layers=672 '
+        if(!$border){throw 'Missing pictured gesture border check'}
+        Write-Output $border.Line
+        Write-Output $ink.Line
         $gaps=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LEDGER_GAPS_OK lengths=8'
         if(!$gaps){throw 'Missing end-to-end HP checks on rejoin'}
         Write-Output $gaps.Line

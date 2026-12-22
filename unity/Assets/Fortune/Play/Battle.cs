@@ -19,7 +19,7 @@ namespace Sillyeok
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
         string Describe(Impact h) => Caption(h).Description;
         string Pair(int actor,int partner) => NameOf(actor)+" + "+NameOf(partner);
-        static string FinishName(int verb) => verb<5?"기본":Roster.Calls[verb];
+        string FinishName(int verb) => verb<5?"기본":game.Turn!=null?Gestures[verb-5]:Roster.Calls[verb];
         int DuoId(int from,int mate) => Duo.Find(Weapon(from),Weapon(mate));
 
         string Reason(Impact h)
@@ -34,7 +34,9 @@ namespace Sillyeok
                     :Duo.Call(id);
             }
             if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
-            return h.From<0?"상대 행동":h.Verb==0?"자동 추첨":Roster.Calls[h.Verb]+" 시도";
+            if(h.From<0) return "상대 행동";
+            if(h.Verb==0) return "자동 추첨";
+            return game.Turn!=null && h.Verb>=5?FinishName(h.Verb):Roster.Calls[h.Verb]+" 시도";
         }
 
         void SendCheer(int cue)

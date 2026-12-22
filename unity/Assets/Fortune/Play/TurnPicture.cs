@@ -115,7 +115,7 @@ namespace Sillyeok
             if(turnJournal.QuickRule==MarketRule.Popular)
                 return "인기 폭발   ·   "+name+"에게만 "+what+"   "+OddsValues[column];
             int percent=ActionOdds.Percent(OddsFaces[column]),count=game.Count;
-            string share=(percent%count==0?"":"약 ")+((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
+            string share=(percent*100%count==0?"":"약 ")+((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
             return count+"명 중 "+name+"에게 "+what+"   "+share;
         }
 
@@ -133,6 +133,10 @@ namespace Sillyeok
                 if(h.From==h.To) return h.Delta<0?"자기가 던진 걸 자기가 맞았어.":"직접 챙긴 회복";
                 if(h.From>=0 && h.To<0 && h.Delta>0) return "상대 체력을 채워 줬어.";
                 if(h.Blunder) return "옆 사람까지 같은 팀이야!";
+                if(h.Partner>=0 && h.Verb>=5 && h.PartnerVerb>=5)
+                    return "자동 합동기   ·   "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb);
+                if(column==0 && h.Cause==Technique.Basic && !h.Double && h.Verb>=5)
+                    return "동작은 골라도 표적은 추첨이야.";
                 return h.From<0?"상대가 뽑은 행동":h.Order>0?"직전 타격으로 발동":Reason(h);
             }
             string note="";
@@ -149,12 +153,15 @@ namespace Sillyeok
             if(h.Overflow>0) note+="초과 회복 "+h.Overflow+"   ";
             if(Street && unit.Spill!=0) {
                 int extra=C.Bits(unit.Spill);
-                note+="주 표적 "+Plus(unit.MainChange(h.Delta))+"   다른 "+extra+"마리 −1씩";
+                note+="주 표적 "+Plus(unit.MainChange(h.Delta))+"   다른 "+extra+"마리 −1씩   ";
             }
             if(Cancelled(h)) note+="효과 상쇄   ";
             if(Street && Trip.OnDuty && Trip.Band.Matches(h)) {
                 int level=game.Turn.Level;
-                note+=NightBand.Guards(level)?"완장 방어":(level==NightBand.Stroll?"합동기 ":"완장 ")+Plus(Trip.Band.Change);
+                if(NightBand.Guards(level)) note+="완장 방어";
+                else if(level==NightBand.Stroll) note+="합동기 "+Plus(Trip.Band.Change);
+                else if(Trip.Band.Change==0) note+=NightBand.Outcome(level,Trip.Band.Face)+"   체력 그대로";
+                else if(note.Length==0 && h.Raw!=h.Delta) note+="기본 "+Plus(h.Raw)+"    →    실제 "+Plus(h.Delta);
             }
             if(note.Length>0) return note.TrimEnd();
             if(NightScratch.Is(h.Source-1)) {
@@ -197,15 +204,16 @@ namespace Sillyeok
             return h.Verb>=5 && h.Verb<9?"고른 몸짓    "+Gestures[h.Verb-5]:"자동 행동";
         }
 
-        void PhotoFighter(int seat,int unit,float x,float feet,float size,bool acting,bool hurt,float pop)
+        Figure PhotoFighter(int seat,int unit,float x,float feet,float size,bool acting,bool hurt,float pop)
         {
             float lift=hurt?pop*15:0;
             ui.Oval(x,feet,size*.78f,size*.12f,Ink,opacity:.45f);
             float tilt=hurt?-7-6*pop:acting?3*pop:0;
+            var pose=new Figure {Ground=new Vector2(x,feet),Lift=lift,Tilt=tilt,Left=!acting,Size=size,Pose=hurt?3:acting?2:1};
             if(seat>=0) {
                 int hero=game.Players[seat].Hero;
                 ui.Oval(x,feet,size*.79f,size*.13f,Colors[hero],4);
-                ui.Crew(hero,hurt?3:acting?2:1,x,feet,size,!acting,lift,tilt,rim:3);
+                ui.Crew(hero,pose.Pose,x,feet,size,pose.Left,lift,tilt,rim:3);
             } else if(OnNight) {
                 int id=Street && (uint)unit<Trip.Units?Trip.UnitArt(unit):Trip.Enemy;
                 ui.Rival(id,x,feet-lift,size*1.14f,size*.89f,acting,1,tilt,rim:3);
@@ -215,7 +223,12 @@ namespace Sillyeok
                 int cell=stage==2?(hurt?2:acting?1:3):2*stage+(acting || hurt?1:0);
                 ui.Actor(atlas,cell,x,feet,size,acting,lift,tilt,rim:3);
             }
+            return pose;
         }
+
+        const float PhotoWake=.69f,PhotoFlash=.6f;
+        static Vector2 PhotoContact(float to,float pop) => new Vector2(to-51,389-pop*10);
+        static float PhotoTravel(float pop) => .21f-pop*.1f;
 
         void PictureStill(Impact h,int partner,StreetContact mark,float pop,int column)
         {
@@ -226,8 +239,13 @@ namespace Sillyeok
             bool self=h.From==h.To && (!Street || h.From>=0 || mark.By==mark.To);
             bool hurt=h.Delta<0,couple=partner>=0;
             float to=self?514:642+pop*8,from=couple?403:350;
+            int style=h.From>=0?Weapon(h.From):-1;
+            int verb=hurt && style>=0?ContactGesture(h,style):0;
+            var point=PhotoContact(to,pop);
+            float travel=PhotoTravel(pop);
             if(hurt) {
-                ui.Art("Broadcast",2,to-118,255-pop*6,236,236,false,.95f,11-9*pop);
+                if(verb==0 && feedback>0) ui.Art("Broadcast",2,to-118,255-pop*6,236,236,false,feedback>1?.95f:.42f,11-9*pop);
+                else if(verb!=0 && feedback>1) ui.Contact(style,point,Vector2.right,PhotoWake,travel,.99f,false,default,verb);
             } else if(h.Delta>0) {
                 ui.Oval(to,365,221,216,0x1adb92,opacity:.68f);
                 ui.Oval(to,365,228,224,Milk,4,.8f);
@@ -238,7 +256,15 @@ namespace Sillyeok
             if(couple && partner!=h.To)
                 PhotoFighter(partner,-1,316,403,148,true,false,pop);
             if(!self) PhotoFighter(h.From,mark.By,from+pop*14,feet,couple?176:209,true,false,pop);
-            PhotoFighter(h.To,mark.To,to,feet,211,false,hurt,pop);
+            var pose=PhotoFighter(h.To,mark.To,to,feet,211,false,hurt,pop);
+            if(verb!=0) {
+                float scale=feedback==1?.45f:PhotoFlash;
+                var edge=h.To>=0?FaceEdge(pose,Weapon(h.To),scale,ref point):default;
+                ui.Contact(style,point,Vector2.right,scale,travel,1,true,edge,verb);
+            }
+#if FESTIVAL_PROBE
+            photoGesture=verb;
+#endif
             if(h.Delta>0) ui.Prop(ParkProp.Hearts,new Vector2(to+71,302-pop*12),67,67,12);
             int move=MoveArt(h);
             if(move>=0) ui.MoveStamp(move,self?347:493,387-pop*22,108,-9);
@@ -294,14 +320,40 @@ namespace Sillyeok
             }
         }
 
-        void PictureHealth(float x,string name,int before,int after,bool foe)
+        // Use the totals saved at contact. The enemy or a teammate may
+        // have recovered again before the player opened this photo.
+        void PictureHealth(bool foe,int before,int after,bool split)
         {
-            int delta=after-before;
-            int tone=delta==0?Slate:(delta<0)==foe?Aqua:Coral;
-            ui.Box(x,424,267,72,Ink,6);
-            ui.Words(name,x+8,425,124,31,18,Milk,Left);
-            ui.Words(before+"   →   "+after,x+8,453,164,37,25,tone,Left);
-            ui.Words(delta==0?"유지":Plus(delta),x+166,437,84,46,28,tone,Right);
+            int cap=foe?game.MaxEnemy:game.MaxTeam;
+            int tone=after==before?Slate:(after<before)==foe?Aqua:Coral;
+            float x=split && foe?1088:804,w=split?267:551;
+            string title=foe?(Street?"적 무리 체력":"적 체력"):"우리 팀 체력";
+            ui.Box(x,393,w,103,Ink,7);
+            ui.Words(title,x+17,split?394:397,split?w-34:191,split?37:62,split?20:25,Milk,Left);
+            ui.Words(before+"   →   "+after,x+(split?17:208),split?426:396,split?w-34:318,split?42:63,
+                split?26:36,tone,split?Left:Right);
+#if FESTIVAL_PROBE
+            if(foe) photoFoeLife=ui.LastDropText;
+            else photoTeamLife=ui.LastDropText;
+#endif
+            float track=w-36;
+            float length=track/Mathf.Max(1,cap);
+            float kept=Mathf.Min(before,after)*length;
+            float change=Mathf.Abs(after-before)*length;
+            ui.Box(x+18,469,track,12,Indigo);
+            if(kept>0) ui.Box(x+18,469,kept,12,foe?Chili:Aqua);
+            if(change>0) ui.Box(x+18+kept,469,change,12,after>before?Mint:Sun);
+        }
+
+        string PhotoCalculation(Impact h,int column,int extraTeam)
+        {
+            if(extraTeam!=0)
+                return NightBand.Outcome(game.Turn.Level,Trip.Band.Face)+"    →    우리 팀 "+Plus(extraTeam);
+            if(h.Aid>0) return "선회복 +"+h.Aid+"    피해 "+(-h.Delta)+"    →    팀 "+Plus(h.Aid+h.Delta);
+            if(h.Delta==0 && column==2) return "체력이 가득 차서 변화 없음";
+            if(OnNight && h.Raw!=h.Delta)
+                return "기본 "+Plus(h.Raw)+"    →    "+(h.Delta==0?"체력 변화 없음":"실제 "+Plus(h.Delta));
+            return null;
         }
 
         void ContactPicture(TurnState t)
@@ -346,19 +398,27 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             pictureTitle=ui.LastDropText;
 #endif
-            ui.Words(PhotoNote(h,mark,hp,column),812,310,530,46,22,Milk,Left);
+            // A defeated foreman can alter our health on an enemy hit.
+            // Keep its effect separate from the damage to the enemy group.
+            int extraTeam=h.To<0?hp.TeamAfter-hp.TeamBefore-h.Aid:0;
+            string math=PhotoCalculation(h,column,extraTeam);
+            ui.Words(PhotoNote(h,mark,hp,column),812,math==null?315:302,540,math==null?61:43,math==null?25:22,Milk,Left);
 #if FESTIVAL_PROBE
             pictureNote=ui.LastDropText;
+            photoTeamLife=photoFoeLife=photoCalculation=null;
 #endif
-            string result=h.To<0?"적":"팀";
-            if(h.Aid>0) result="선회복 +"+h.Aid+"    피해 "+(-h.Delta)+"    →    팀 "+Plus(h.Aid+h.Delta);
-            else if(h.Delta==0 && column==2) result="체력이 가득 차서 변화 없음";
-            else if(h.Delta==0) result=OnNight && h.Raw!=0?"기본 "+Plus(h.Raw)+"    →    체력 변화 없음":"체력 변화 없음";
-            else if(OnNight && h.Raw!=h.Delta) result="기본 "+Plus(h.Raw)+"    →    실제 "+Plus(h.Delta);
-            else result+=" 체력    "+Plus(h.Delta);
-            ui.Words(result,812,357,539,50,25,h.Aid>0?(h.Aid+h.Delta>0?Aqua:h.Aid+h.Delta==0?Slate:Coral):tone,Left);
-            PictureHealth(804,"우리 팀",hp.TeamBefore,hp.TeamAfter,false);
-            PictureHealth(1088,Street?"적 무리":"적",hp.FoeBefore,hp.FoeAfter,true);
+            if(math!=null) {
+                int lineTone=extraTeam!=0?(extraTeam>0?Aqua:Coral):
+                    h.Aid==0?tone:h.Aid+h.Delta>0?Aqua:h.Aid+h.Delta==0?Slate:Coral;
+                ui.Words(math,812,344,539,43,23,lineTone,Left);
+#if FESTIVAL_PROBE
+                photoCalculation=ui.LastDropText;
+#endif
+            }
+            bool team=h.To>=0 || hp.TeamBefore!=hp.TeamAfter;
+            bool foe=h.To<0 || hp.FoeBefore!=hp.FoeAfter;
+            if(team) PictureHealth(false,hp.TeamBefore,hp.TeamAfter,foe);
+            if(foe) PictureHealth(true,hp.FoeBefore,hp.FoeAfter,team);
             PictureStrip(book);
         }
 

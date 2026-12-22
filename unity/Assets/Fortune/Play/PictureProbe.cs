@@ -8,6 +8,8 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         UnityEngine.UI.Text pictureCard,pictureTitle,pictureCaption,pictureOdds,pictureNote;
+        UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation;
+        int photoGesture;
         // Navigate checks controls in reverse draw order, including disabled
         // covers. Check that a visible button really has the top mouse hit.
         void CheckPictureButtons()
@@ -356,6 +358,56 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BALANCE_OK labels="+labels+" pairs="+pairs+" late=1 flight=1");
         }
 
+        void CheckPhotoBorder()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var v=default(UnityEngine.UIVertex);
+            int checkedLayers=0;
+            float gap=float.PositiveInfinity;
+            for(int hero=0;hero<4;hero++)
+                for(int verb=5;verb<=8;verb++)
+                    for(int tick=0;tick<=20;tick++)
+                        for(int layer=0;layer<2;layer++) {
+                            float pop=tick*.05f;
+                            var point=PhotoContact(642+pop*8,pop);
+                            float diameter=440*(layer==0?PhotoWake:PhotoFlash);
+                            mesh.Clear();
+                            var art=new DuoArt(mesh,new Rect(0,0,diameter,diameter),255,440,440);
+                            art.ContactArt(hero,Vector2.right,PhotoTravel(pop),layer==1,default,verb);
+                            for(int j=0;j<mesh.currentVertCount;j++) {
+                                mesh.PopulateUIVertex(ref v,j);
+                                float x=point.x+v.position.x,y=point.y-v.position.y;
+                                // A self hit moves the same artwork at most 136 units left.
+                                gap=Mathf.Min(gap,Mathf.Min(Mathf.Min(x-136-223,777-x),Mathf.Min(y-201,508-y)));
+                            }
+                            checkedLayers++;
+                        }
+            CheckThat(gap>=3,"photo frame clearance "+gap);
+            Debug.Log("FESTIVAL_PHOTO_BORDER_OK layers="+checkedLayers+" gap="+gap);
+        }
+
+        void CheckPhotoLife(int i)
+        {
+            var h=turnJournal[i];
+            var hp=turnJournal.Health(i);
+            if(h.To>=0 || hp.TeamBefore!=hp.TeamAfter)
+                CheckStripLabel(photoTeamLife,hp.TeamBefore+"   →   "+hp.TeamAfter);
+            else CheckThat(photoTeamLife==null,"omit unchanged bystanders");
+            if(h.To<0 || hp.FoeBefore!=hp.FoeAfter)
+                CheckStripLabel(photoFoeLife,hp.FoeBefore+"   →   "+hp.FoeAfter);
+            else CheckThat(photoFoeLife==null,"omit unchanged opposition");
+            bool both=h.To<0 && hp.TeamBefore!=hp.TeamAfter && h.Aid==0;
+            bool math=both || h.Aid>0 || OnNight && h.Raw!=h.Delta || h.Delta==0 && turnJournal.ActionColumn(i)==2;
+            CheckThat((photoCalculation!=null)==math,"only explain a modification");
+            if(math) CheckStripLabel(photoCalculation,photoCalculation.text);
+            if(both) {
+                CheckThat(Trip.Band.Matches(h) && !pictureNote.text.Contains("씩완장"),"split health cause");
+                CheckStripLabel(photoCalculation,NightBand.Outcome(game.Turn.Level,Trip.Band.Face)+
+                    "    →    우리 팀 "+Plus(hp.TeamAfter-hp.TeamBefore));
+            }
+            CheckStripLabel(pictureNote,pictureNote.text);
+        }
+
         IEnumerator CheckPhotoOdds()
         {
             var end=new WaitForEndOfFrame();
@@ -365,6 +417,8 @@ namespace Sillyeok
             var joined=new TurnJournal();
             int rules=0,columns=0,labels=0,rejoined=0,excluded=0,turns=0;
             var required=new[]{"pair","third","four","popular","full","duo","self","event","chain","foe","gift","attack"};
+            int gestures=0,quiet=0;
+            feedback=2;
             nightMode=false;
             for(int run=0;run<60;run++) {
                 int n=2+run%3;
@@ -408,25 +462,51 @@ namespace Sillyeok
                                 hit.Delta==0?"full":hit.Partner>=0?"duo":column==3?"gift":column==0?"attack":
                                 game.Rule==MarketRule.Popular?"popular":hit.To==hit.From?"self":
                                 n==2?"pair":n==3?"third":"four";
-                            if(key==null || !shown.Add(key)) continue;
+                            int verb=basic && hit.Delta<0 && hit.Partner<0 && (uint)(hit.Verb-5)<4?hit.Verb:0;
+                            int flag=verb==0?0:1<<(verb-5+4*hit.From);
+                            bool stamp=(gestures&flag)!=flag;
+                            if(hit.Delta==0 && column==2) key="team-full";
+                            if(hit.From==hit.To && column==1) key="self-hit";
+                            bool sample=key!=null && shown.Add(key);
+                            if(!sample && !stamp) continue;
                             displayAt=Clock+115;
                             CheckThat(book.Select(i),"photo odds selection");
                             yield return end;
+                            CheckPhotoLife(i);
+                            CheckThat(photoGesture==verb && !pictureNote.text.Contains("회피 시도") &&
+                                !pictureNote.text.Contains("파고들기") && !pictureNote.text.Contains("공격 시도"),
+                                "photo follows the actual ticket");
+                            if(key=="duo" && hit.To<0 && hit.Delta<0 && hit.Verb>=5 && hit.PartnerVerb>=5)
+                                CheckStripLabel(pictureNote,"자동 합동기   ·   "+Gestures[hit.Verb-5]+" + "+Gestures[hit.PartnerVerb-5]);
                             if(column<0) CheckThat(pictureOdds==null,"no ordinary label on "+key);
                             else {
                                 int rate=100*faces[column]/ActionOdds.Faces;
                                 CheckStripLabel(pictureOdds,OddsLabels[column]+" "+rate+"%");
                                 if(hit.To>=0) {
                                     bool fixedTarget=game.Rule==MarketRule.Popular;
-                                    string amount=fixedTarget?rate+"%":(rate%n==0?"":"약 ")+
-                                        ((decimal)rate/n).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
+                                    decimal exact=(decimal)rate/n;
+                                    string amount=fixedTarget?rate+"%":(decimal.Round(exact,2)==exact?"":"약 ")+
+                                        exact.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
                                     string note=pictureNote.text;
                                     CheckStripLabel(pictureNote,note);
                                     CheckThat(note.EndsWith("   "+amount) && note.Contains((hit.From==hit.To?"자기":NameOf(hit.To))+"에게") &&
                                         (fixedTarget?note.StartsWith("인기 폭발"):note.StartsWith(n+"명 중")),"individual odds "+note);
                                 }
                             }
-                            Shot("photo-odds-"+key);
+                            if(sample) Shot("photo-odds-"+key);
+                            if(stamp) {
+                                gestures|=flag;
+                                Shot("photo-stamp-"+hit.From+"-"+verb);
+                                for(int level=1;level>=0;level--) {
+                                    feedback=level;
+                                    yield return end;
+                                    CheckThat(photoGesture==(level==1?verb:0),"photo respects reduced effects");
+                                    CheckPhotoLife(i);
+                                    if(hit.From==0 && verb==5) Shot("photo-quiet-"+level);
+                                    quiet++;
+                                }
+                                feedback=2;
+                            }
                             book.Pinned=false;
                         }
                     }
@@ -438,6 +518,9 @@ namespace Sillyeok
             network=false; room=null; me=2;
             CheckThat(shown.IsSupersetOf(required) && rules==(1<<Roster.Rules.Length)-1 && columns==15 && rejoined>0,
                 "photo odds cases "+string.Join(",",shown)+" rules "+rules);
+            CheckThat(gestures==65535 && quiet==32 && shown.Contains("team-full") && shown.Contains("self-hit"),
+                "photographed gestures "+gestures+" simplified "+quiet);
+            Debug.Log("FESTIVAL_PHOTO_INK_OK gestures=16 reduced=32 self=1 full=1");
             Debug.Log("FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 turns="+turns+
                 " labels="+labels+" excluded="+excluded+" rejoined="+rejoined+" examples="+shown.Count);
         }
@@ -447,6 +530,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2;
+            CheckPhotoBorder();
             yield return CheckPhotoOdds();
             yield return CheckBanter();
             yield return CheckNeutralStrip();
@@ -458,7 +542,7 @@ namespace Sillyeok
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
-                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation"};
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split"};
             for(int run=-3;run<70;run++) {
                 bool night=run>=0;
                 var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
@@ -512,7 +596,9 @@ namespace Sillyeok
                         int now=game.Now;
                         for(int i=0;i<count;i++) {
                             var h=book[i];
+                            var rowLife=book.Health(i);
                             string test=!night?null:
+                                rowLife.TeamBefore!=rowLife.TeamAfter && rowLife.FoeBefore!=rowLife.FoeAfter?"split":
                                 NightCharm.Is(h.Source-1)?"pendant":
                                 NightDodge.Is(h.Source-1)?"court":
                                 NightTune.Is(h.Source-1)?"repair":
@@ -540,6 +626,7 @@ namespace Sillyeok
                             Select(PictureIds[i]); yield return end;
                             CheckThat(book.Selected==i && book.Pinned && CanReview && !PreviewHandOpen &&
                                 t.Ready==0 && game.Now==now,"photo without time advance "+test);
+                            CheckPhotoLife(i);
                             CheckThat(pictureOdds==null && book.ActionColumn(i)<0,"no quick odds on an expedition");
                             var desc=PhotoNote(h,book.StreetAt(i),book.Health(i));
                             CheckThat(!string.IsNullOrEmpty(desc) && desc.Length<108,"photo reason "+test);

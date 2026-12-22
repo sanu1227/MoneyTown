@@ -234,11 +234,9 @@ namespace Sillyeok
             new Vector2(907,840),new Vector2(884,818),new Vector2(884,847),new Vector2(884,769)
         };
 
-        Vector2 FaceEdge(int seat,float size,ref Vector2 point)
+        static Vector2 FaceEdge(Figure f,int hero,float size,ref Vector2 point)
         {
-            var f=Body(seat);
             if(f.Pose!=3) return default;
-            int hero=game.Players[seat].Hero;
             Vector2 face=f.Ground-Vector2.up*f.Lift+new PoseMap(f,hero).Offset(FlinchFaces[hero]);
             var toward=face-point;
             float radius=.115f*f.Size;
@@ -250,6 +248,11 @@ namespace Sillyeok
             if(clearance<core) point-=axis*(core-clearance);
             return axis*Mathf.Max(clearance,core);
         }
+
+        // A photo and its live contact use the same ticket. Equipment
+        // activations and partner moves keep their own artwork.
+        int ContactGesture(Impact h,int style) => feedback>0 && style<4 && h.From>=0 &&
+            h.Cause==Technique.Basic && h.Order==0 && h.Partner<0 && (uint)(h.Verb-5)<4 && ActivePart(h)<0?h.Verb:0;
 
         void PrintContact(HitBeat beat,Vector2 point,Vector2 push,bool front)
         {
@@ -298,11 +301,8 @@ namespace Sillyeok
                 if(feedback==0) life=0;
             }
             if(push.sqrMagnitude<.01f) push=Vector2.right;
-            // Give a solo, ordinary hit the ticket's silhouette. Special
-            // cards and team attacks keep their own ink on both layers.
-            int verb=feedback>0 && style<4 && h.From>=0 && h.Cause==Technique.Basic && h.Order==0 &&
-                h.Partner<0 && (uint)(h.Verb-5)<4 && ActivePart(h)<0?h.Verb:0;
-            var edge=front && !heal && h.To>=0?FaceEdge(h.To,size,ref point):default;
+            int verb=ContactGesture(h,style);
+            var edge=front && !heal && h.To>=0?FaceEdge(Body(h.To),Weapon(h.To),size,ref point):default;
 #if FESTIVAL_PROBE
             if(front && !heal && fade>.2f) sparkSample=(style,point,push,size,life,edge,verb);
             if(measuringSpark) return;
