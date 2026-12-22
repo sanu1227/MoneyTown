@@ -52,7 +52,7 @@ internal static partial class NightChecks
             var draw=new DrawBag(Seed(i));
             var expected=new DrawBag(Seed(i));
             foreach(var kit in crew) kit.Items[2]=start;
-            NightKit.SpreadSkills(crew,draw,order);
+            NightKit.SpreadVariants(crew,draw,order,2);
             Check(crew[order[0]].Items[2]==start,"first seat keeps skill");
             for(int j=1;j<order.Length;j++)
                 Check(crew[order[j]].Items[2]==start+expected.Pick(C.Variants(2)),
@@ -60,7 +60,7 @@ internal static partial class NightChecks
             // No new draw for different variants or the same variant in another family.
             for(int j=0;j<crew.Length;j++)
                 crew[j].Items[2]=start+(j==3?C.PerFamily:j);
-            NightKit.SpreadSkills(crew,draw,order);
+            NightKit.SpreadVariants(crew,draw,order,2);
             Check(draw.Pick(int.MaxValue)==expected.Pick(int.MaxValue),"no extra skill draws");
         }
     }
@@ -84,7 +84,7 @@ internal static partial class NightChecks
                 var order=draw.SeatOrder(count);
                 NightKit.SpreadRoles(n.Kits,draw,order);
                 var first=Array.ConvertAll(n.Kits,k=>k.Copy());
-                NightKit.SpreadSkills(n.Kits,draw,order);
+                NightKit.SpreadVariants(n.Kits,draw,order,2);
                 for(int p=0;p<count;p++) {
                     int seat=order[p];
                     var before=first[seat];
@@ -105,6 +105,9 @@ internal static partial class NightChecks
                     var live=Match.ForNight(seed,heroes,zones,31).WithTurns().State;
                     var legacy=Match.ForNight(seed,heroes,zones,31,spread:false).WithTurns().State;
                     var forecast=new Match.NightOdds(live).Trial(seed+1).State;
+                    Check(live.Night.SpreadRewards && forecast.Night.SpreadRewards &&
+                        !legacy.Night.SpreadRewards && !new Match.NightOdds(legacy).Trial(seed+1).State.Night.SpreadRewards,
+                        "reward rule carried into future odds");
                     Check(live.Night.Valid(live) && legacy.Night.Valid(legacy) &&
                         live.Rule==legacy.Rule && live.Night.Setup==legacy.Night.Setup &&
                         live.Night.Machine==legacy.Night.Machine,"independent opening");

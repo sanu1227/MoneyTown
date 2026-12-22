@@ -5,7 +5,7 @@ namespace Sillyeok
     public sealed partial class Match
     {
         readonly NightCombat night;
-        readonly DrawBag luggage;
+        readonly DrawBag luggage, rewardVariants;
         readonly int[] wrapped=new int[4];
 
         public static Match ForNight(uint seed,int[] heroes,int[] route,int shelf=1,bool spread=true)
@@ -13,6 +13,7 @@ namespace Sillyeok
             if(heroes==null || heroes.Length<2 || heroes.Length>4) throw new ArgumentException("2~4 players");
             var draw=new DrawBag(seed^0x930b75e1u);
             var start=NightState.New(heroes.Length,route,shelf,draw);
+            start.SpreadRewards=spread;
             if(spread) NightKit.Spread(start.Kits,draw);
             return new Match(seed,heroes,false,false,start);
         }
@@ -26,7 +27,7 @@ namespace Sillyeok
             var n=s.Night;
             int draw=tickets.Pick(3);
             SetRound(n.Boss?2:n.Round==0?0:1,draw==0?MarketRule.First:draw==1?MarketRule.Knot:MarketRule.Clinic);
-            n.Arrive(luggage);
+            n.Arrive(luggage,rewardVariants);
             n.Setup=luggage.Pick(1000000000);
             if(n.Key==TrialStreet) n.Setup=TrialParade>0?NightParade.Rehearse(n.Setup,TrialParade):TrialBooth>0?
                 NightBooth.Rehearse(n.Setup,TrialBooth):NightDetour.Rehearse(n.Setup,TrialSign);

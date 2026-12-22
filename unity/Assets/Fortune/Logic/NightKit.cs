@@ -191,7 +191,7 @@ namespace Sillyeok
         {
             var order=draw.SeatOrder(crew.Length);
             SpreadRoles(crew,draw,order);
-            SpreadSkills(crew,draw,order);
+            SpreadVariants(crew,draw,order,2);
         }
 
         internal static void SpreadRoles(NightKit[] crew,DrawBag draw,int[] order)
@@ -209,22 +209,34 @@ namespace Sillyeok
                 weapons|=1<<kit.Weapon;
             }
         }
-        // Finish the role draws before comparing skills. A repeated base skill
-        // gets one more try among the same family's three, including itself.
-        // Keep the family so transformations and their odds do not change.
-        internal static void SpreadSkills(NightKit[] crew,DrawBag draw,int[] order)
+        // Compare only simultaneous draws from identical pools. If someone
+        // already owns a different variant, even a matching roll must stand:
+        // rerolling it would bias that seat's remaining choices.
+        internal static void SpreadVariants(NightKit[] crew,DrawBag draw,int[] order,int slot)
         {
-            const int skill=2;
             for(int i=1;i<order.Length;i++) {
                 var kit=crew[order[i]];
-                int item=kit.Items[skill];
+                int item=kit.Items[slot];
                 for(int j=0;j<i;j++) {
-                    if(crew[order[j]].Items[skill]!=item) continue;
-                    int first=item-item%NightCatalog.PerFamily+NightCatalog.Kind(skill);
-                    kit.Items[skill]=first+draw.Pick(NightCatalog.Variants(skill));
+                    var earlier=crew[order[j]];
+                    if(earlier.Items[slot]!=item) continue;
+                    int first=item-item%NightCatalog.PerFamily+NightCatalog.Kind(slot);
+                    int pool=kit.Candidates(slot,first);
+                    if(NightCatalog.Bits(pool)<2) break;
+                    if(earlier.Candidates(slot,first)!=pool) continue;
+                    kit.Items[slot]=first+NightCatalog.PickBit(draw,pool);
                     break;
                 }
             }
+        }
+
+        // Ignore this slot so the same calculation also works after dealing.
+        int Candidates(int slot,int first)
+        {
+            int mask=0;
+            for(int k=0;k<NightCatalog.Variants(slot);k++)
+                if(Items[slot]==first+k || !Has(first+k)) mask|=1<<k;
+            return mask;
         }
 
         internal void Add(int slot,DrawBag draw)
@@ -237,9 +249,7 @@ namespace Sillyeok
             int roll=draw.Pick(70);
             int family=roll<35?Main:roll<56?Support:Other(draw,Main,Support);
             int first=14*family+NightCatalog.Kind(slot);
-            int mask=0;
-            for(int k=0;k<NightCatalog.Variants(slot);k++) if(!Has(first+k)) mask|=1<<k;
-            Items[slot]=first+NightCatalog.PickBit(draw,mask);
+            Items[slot]=first+NightCatalog.PickBit(draw,Candidates(slot,first));
             if((slot==2 || slot==3) && Bag!=0) Bag|=1<<slot;
         }
         internal void Invite(DrawBag draw,int friend,int family)

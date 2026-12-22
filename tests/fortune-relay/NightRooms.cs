@@ -166,7 +166,7 @@ internal static class NightRooms
             rooms.Receive(cashier.player,cashier.id,new Request {Op="ready",Value=1});
             var noSlip=Wire.Decode<Report>(rooms.Snapshot(cashier.player,cashier.id));
             Check(noSlip.IsValid() && noSlip.Playing && noSlip.TuneRules && !noSlip.ScratchRules &&
-                !noSlip.State.Night.Scratches && noSlip.State.Night.ScratchLog.Length==0,
+                !noSlip.State.Night.Scratches && !noSlip.State.Night.SpreadRewards && noSlip.State.Night.ScratchLog.Length==0,
                 "0.59 keeps repairs in either seat");
             noSlip.ScratchRules=true;
             Check(!noSlip.IsValid(),"lottery rules mismatch");
@@ -584,6 +584,7 @@ internal static class NightRooms
                 Level(0,1);
                 Special(0,party?0:1,run);
                 Sign(0,waiver?0:1,run);
+                Check(n.SpreadRewards,"room uses varied rewards even after reconnect");
                 Check(view.ScratchRules && n.Scratches && view.TuneRules && n.Tunes && view.KickRules && n.Kicks && view.DodgeRules && n.Dodges && view.CharmRules && n.Charms && view.DrinkRules && n.Drinks && view.RescueRules && n.Rescues && view.ParadeRules && n.Parades && view.BonusRules && n.Bonuses && view.TandemRules && n.Tandems && view.TransferRules && n.Transfers && view.BoothRules && n.Booths && view.RibbonRules && n.Ribbons && view.MaskRules && n.Masks && view.RecipeRules && n.Recipes && view.DetourRules && n.Detours && view.HabitRules && n.Habits && view.VisitorRules && n.Visitors && view.TapeRules && n.Taped && view.BandRules && n.Armbands && view.ClauseRules && n.Clauses && View().Waiver==waiver && n.Waiver==waiver,"waiver locked in game");
                 Check(view.TrafficRules && n.Traffic && view.CarryRules && n.Carries && view.SignalRules && n.Signals && View().Party==party && n.Party==party,"special locked in game");
                 Check(view.NewRules && view.GoldRules && view.StuntRules && n.Stunts && view.MixRules && n.MixedGear && view.Level==level && view.State.Turn.Expanded && view.State.Turn.Gold &&

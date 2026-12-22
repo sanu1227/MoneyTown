@@ -83,6 +83,9 @@ namespace Sillyeok
             if(expedition!=null) {
                 State.Expeditions=new[]{expedition};
                 luggage=new DrawBag(seed^0x5b1dd1b9u);
+                // Independent from combat, route setups and the family draws.
+                if(expedition.SpreadRewards)
+                    rewardVariants=new DrawBag(unchecked(seed*0x85ebca6bu+0x6a09e667u));
                 night=new NightCombat(State,fortune);
                 if(!preview) BeginNight();
             } else if(!preview) {

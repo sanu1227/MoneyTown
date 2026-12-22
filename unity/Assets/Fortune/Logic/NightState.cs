@@ -22,6 +22,8 @@ namespace Sillyeok
         public int LastCode=-1, LastOwner=-1, LastAt=-1, LastTarget=-2;
         public int DuetMask, TriggerCount, EntryCharge, Setup;
         public bool Dispensed, Launched;
+        // Public rule for forecasting later deals. Older relays omit it.
+        public bool SpreadRewards;
         // Only the local, non-scoring practice factory can set this flag.
         [NonSerialized] internal bool Rehearsal;
         public bool IsRehearsal => Rehearsal;
@@ -79,13 +81,16 @@ namespace Sillyeok
             }
             return n;
         }
-        internal void Arrive(DrawBag draw)
+        internal void Arrive(DrawBag draw,DrawBag variants)
         {
             Visited|=Mask;
             if(Traffic && Round==0) Array.Clear(Passes,0,Passes.Length);
             if(Key!=0)
-                for(int slot=3;slot<12;slot++) if(NightCatalog.RewardAt(slot)==Key)
+                for(int slot=3;slot<12;slot++) if(NightCatalog.RewardAt(slot)==Key) {
                     foreach(var kit in Kits) kit.Add(slot,draw);
+                    if(SpreadRewards && slot<=6)
+                        NightKit.SpreadVariants(Kits,variants,variants.SeatOrder(Kits.Length),slot);
+                }
             if(GiftRound) {
                 int[] circle=new int[Kits.Length];
                 for(int i=0;i<circle.Length;i++) {

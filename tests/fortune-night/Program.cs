@@ -33,6 +33,7 @@ internal static partial class NightChecks
         if(args.Length==1 && args[0]=="--drink-cast") { CastDrinks(); return; }
         if(args.Length==3 && args[0]=="--seal-deals") { CheckSealDeals(int.Parse(args[1]),int.Parse(args[2])); return; }
         if(args.Length==2 && args[0]=="--deals") { CheckDeals(int.Parse(args[1])); return; }
+        if(args.Length==2 && args[0]=="--growth-deals") { CheckGrowth(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--scratch") { CheckScratches(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--tunes") { CheckTunes(int.Parse(args[1])); return; }
         if(args.Length==2 && args[0]=="--kicks") { CheckKicks(int.Parse(args[1])); return; }
@@ -116,6 +117,7 @@ internal static partial class NightChecks
         CheckTunes(50);
         CheckScratches(60);
         CheckDeals(6000);
+        CheckGrowth(6000);
         CheckOutlook();
         Rehearsals();
         Archive();

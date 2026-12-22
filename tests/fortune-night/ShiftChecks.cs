@@ -19,8 +19,8 @@ internal static partial class NightChecks
         }
         Check(new ShiftSurvey(SurveyRoute.Quick,2,0).Seconds==87 &&
             new ShiftSurvey(SurveyRoute.Regular,4,0).Seconds==1031 &&
-            new ShiftSurvey(SurveyRoute.Broadcast,4,0).Wins==5910 &&
-            new ShiftSurvey(SurveyRoute.Contract,3,0).Wins==5137,"survey row and column order");
+            new ShiftSurvey(SurveyRoute.Broadcast,4,0).Wins==5952 &&
+            new ShiftSurvey(SurveyRoute.Contract,3,0).Wins==5155,"survey row and column order");
         foreach(var bad in new[] {(-1,2,0),(4,2,0),(0,1,0),(0,5,0),(0,2,-1),(0,2,6)}) {
             try { _=new ShiftSurvey((SurveyRoute)bad.Item1,bad.Item2,bad.Item3); }
             catch(ArgumentOutOfRangeException) { continue; }
