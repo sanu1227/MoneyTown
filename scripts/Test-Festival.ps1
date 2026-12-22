@@ -829,6 +829,9 @@ try {
         $duetMiss=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1$'
         if(!$duetMiss) {throw 'Missing duet reactions or impact order'}
         Write-Output $duetMiss.Line
+        $duetPan=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_PAN_OK roles=4 early=0 repeat=0 spread=\S+$'
+        if(!$duetPan) {throw 'Missing duet stereo placement'}
+        Write-Output $duetPan.Line
         $settings=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0 camera=2$'
         if(!$settings) {throw 'Missing presentation or leave checks'}
         Write-Output $settings.Line
@@ -1539,6 +1542,9 @@ try {
         $loopCue=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2$'
         if (!$loopCue) {throw 'Missing return stroke audio checks'}
         Write-Output $loopCue.Line
+        $duetAudio=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_DUET_AUDIO_OK lead=77ms reply=179ms muted=4 error=\S+$'
+        if(!$duetAudio) {throw 'Missing duet tap waveform check'}
+        Write-Output $duetAudio.Line
         $spring=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms$'
         if(!$spring) {throw 'Missing spring cue timing and energy'}
         Write-Output $spring.Line

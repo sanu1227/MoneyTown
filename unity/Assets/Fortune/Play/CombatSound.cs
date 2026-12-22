@@ -309,7 +309,9 @@ namespace Sillyeok
             // first 50 ms still belong to the rival's own material and body.
             if(beat.RivalBackfire) Tone(LoopCue,beat.Heavy?.48f:.55f,beat.Recap?1.14f:1.24f,pan);
             else if(h.Blunder && h.Cause!=Technique.Overtime) {
-                if(h.From==h.To && PlainGesture(h)) Tone(LoopCue,.73f,pitch,pan);
+                if(h.Cause==Technique.Duet && h.Partner>=0 && h.From>=0 && h.To>=0)
+                    DuetMistake(h,pitch);
+                else if(h.From==h.To && PlainGesture(h)) Tone(LoopCue,.73f,pitch,pan);
                 else Tone(Mistake,.79f,pitch,pan);
             }
         }
@@ -518,14 +520,28 @@ namespace Sillyeok
             return Clip("고무 밑창",pcm);
         }
 
+        // Keep the weapon on the victim. The two taps after it belong
+        // to the hands that missed, with one pitch draw for the pair.
+        void DuetMistake(Impact h,float pitch)
+        {
+            if(silent || effectsLevel==0) return;
+            if(h.To==h.From || h.To==h.Partner) {
+                Tone(Mistake,.79f,pitch,StagePan(h.To==h.From?h.Partner:h.From));
+                return;
+            }
+            float together=VaryPitch(pitch);
+            Tone(MissLeadCue,.79f,together,StagePan(h.From));
+            Tone(MissReplyCue,.79f,together,StagePan(h.Partner));
+        }
+
         static AudioClip ReactionSound(int k)
         {
             var samples=new float[Hz*2/3];
-            if(k==Mistake) {
-                // The wood block waits until after the weapon transient.
-                Note(samples,.077f,817,.15f,.52f,1);
-                Note(samples,.179f,432,.28f,.47f,1);
-                return Clip("아차",samples);
+            if(k==Mistake || k==MissLeadCue || k==MissReplyCue) {
+                // Split the original notes between speakers, never double them.
+                if(k!=MissReplyCue) Note(samples,.077f,817,.15f,.52f,1);
+                if(k!=MissLeadCue) Note(samples,.179f,432,.28f,.47f,1);
+                return Clip(k==MissLeadCue?"아차 첫손":k==MissReplyCue?"아차 뒷손":"아차",samples);
             }
             // A folded wrapper snaps twice, then the chime names the outcome.
             // Keep menu saves on cue 5, without this transient.

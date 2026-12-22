@@ -40,7 +40,8 @@ namespace Sillyeok
         static readonly int LoopCue=SpringCue+1;
         static readonly int VerdictPunchCue=LoopCue+1,ClockOutCue=VerdictPunchCue+1,DismissalCue=VerdictPunchCue+2,CoinDropCue=VerdictPunchCue+3;
         static readonly int FirstStubCue=CoinDropCue+1;
-        readonly AudioClip[] tones=new AudioClip[FirstStubCue+3];
+        static readonly int MissLeadCue=FirstStubCue+3,MissReplyCue=MissLeadCue+1;
+        readonly AudioClip[] tones=new AudioClip[MissReplyCue+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -115,6 +116,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k==MissLeadCue || k==MissReplyCue) return ReactionSound(k);
             if(k>=FirstStubCue) return StubSound(k-FirstStubCue+1);
             if(k>=VerdictPunchCue) return VerdictSound(k);
             if(k==LoopCue) return LoopSound();
@@ -195,6 +197,7 @@ namespace Sillyeok
             beat.PlayScheduled(when);
             foreach(var part in parts) part.PlayScheduled(when);
         }
+        float VaryPitch(float pitch) => pitch*(.955f+.09f*(float)variation.NextDouble());
         void Tone(int index,float gain=1,float pitch=1,float pan=0)
         {
             if(silent || effectsLevel==0) return;
@@ -203,7 +206,7 @@ namespace Sillyeok
             cueGain[channel]=gain;
             speaker.panStereo=pan;
             bool vary=index<=2 || index==LoopCue || (index>=Rush && index<FirstChime && index!=CareCue && index!=WrongMedicine) || (index>=FirstMaterialCue && index<SplitCue);
-            speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
+            speaker.pitch=vary?VaryPitch(pitch):pitch;
             speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];
             speaker.Play();

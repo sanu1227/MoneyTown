@@ -276,6 +276,13 @@ namespace Sillyeok
             CheckThat(loop.Length==Hz*37/100 && Power(loop,0,66)==0 && Power(loop,78,122)>.05 &&
                 Power(loop,243,287)<.006 && relative>.95 && relative<1.05,
                 "return leaves room for weapon, energy relative to ordinary mistake "+relative);
+            var opening=sounds[MissLeadCue];
+            var answer=sounds[MissReplyCue];
+            float tapError=0;
+            for(int i=0;i<opening.Length;i++)
+                tapError=Mathf.Max(tapError,Mathf.Abs(opening[i]+answer[i]-sounds[Mistake][i]));
+            CheckThat(tapError<.0001f && Power(opening,0,77)==0 && Power(opening,77,118)>.01 &&
+                Power(answer,0,179)==0 && Power(answer,179,230)>.01,"same two wood taps "+tapError);
             int channel=voice;
             float initialDuck=duck;
             bool initialMute=silent;
@@ -284,10 +291,12 @@ namespace Sillyeok
                 silent=true; effectsLevel=10;
                 for(int i=0;i<3;i++) Tone(FirstStubCue+i);
                 Tone(LoopCue);
+                Tone(MissLeadCue); Tone(MissReplyCue);
                 for(int i=VerdictPunchCue;i<=CoinDropCue;i++) Tone(i);
                 silent=false; effectsLevel=0;
                 for(int i=0;i<3;i++) Tone(FirstStubCue+i);
                 Tone(LoopCue);
+                Tone(MissLeadCue); Tone(MissReplyCue);
                 for(int i=VerdictPunchCue;i<=CoinDropCue;i++) Tone(i);
                 CheckThat(channel==voice && duck==initialDuck,"muted return must not use a voice or lower music");
             } finally {
@@ -297,6 +306,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_STUB_AUDIO_OK counts=1,2,3 delay=45ms step=52ms muted=6");
             Debug.Log("FESTIVAL_RULING_AUDIO_OK approved=988 fired=262 bounces=3 unknown=1 muted=8");
             Debug.Log("FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2");
+            Debug.Log("FESTIVAL_DUET_AUDIO_OK lead=77ms reply=179ms muted=4 error="+tapError);
             var tear=sounds[SplitCue];
             double firstTear=Power(tear,35,61),lastTear=Power(tear,97,139);
             CheckThat(tear.Length==Hz*18/100 && Power(tear,0,35)==0 && Power(tear,82,97)==0 &&

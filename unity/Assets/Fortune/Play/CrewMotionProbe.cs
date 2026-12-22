@@ -102,12 +102,44 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still="+alone+" turns="+returns+" held="+held);
         }
 
+        float CheckDuetVoices(Impact h,int first)
+        {
+            CheckThat(voice>first && voice-first<=Voices,"duet used available voices");
+            AudioSource Find(int id,int seat)
+            {
+                for(int i=first;i<voice;i++) {
+                    var player=cues[i%Voices];
+                    if(player.clip!=tones[id]) continue;
+                    CheckThat(Mathf.Abs(player.panStereo-StagePan(seat))<.001f,"duet pan "+id+" seat="+seat);
+                    return player;
+                }
+                throw new System.InvalidOperationException("duet missing cue "+id);
+            }
+            if(h.To<0) Find(WrongMedicine,h.To);
+            else {
+                Find(ImpactCue(new HitBeat(game,game.Now)),h.To);
+                if(h.From==h.To || h.Partner==h.To) Find(Mistake,h.From==h.To?h.Partner:h.From);
+                else {
+                    var lead=Find(MissLeadCue,h.From);
+                    var reply=Find(MissReplyCue,h.Partner);
+                    CheckThat(lead.pitch==reply.pitch && lead.volume==reply.volume &&
+                        Mathf.Abs(lead.volume-EffectVolume*.79f)<.0001f,"duet keeps pitch, gain");
+                    return Mathf.Abs(lead.panStereo-reply.panStereo);
+                }
+            }
+            return 0;
+        }
+
         // Exercise actual duets that hit a third player, either participant,
         // or heal the rival. Inspect the interval before the next wind-up.
         IEnumerator CheckDuetMiss()
         {
             var end=new WaitForEndOfFrame();
             int seen=0,stagger=0,early=0,states=0;
+            int played=0;
+            float spread=0;
+            Impact firstFlinch=null;
+            int Answers() => cueCounts[MissLeadCue]+cueCounts[MissReplyCue]+cueCounts[Mistake]+cueCounts[WrongMedicine];
             nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
             bool Flubs(int seat) => cast[seat].Pose==PoseFrame.Flub || cast[seat].Pose==PoseFrame.Dismay;
             for(uint seed=1;seed<=48 && seen!=15;seed++) {
@@ -124,7 +156,13 @@ namespace Sillyeok
                     if((seen&flag)!=0) continue;
                     int at=game.Now-h.At;
                     if(at==1 || at==2) {
+                        int first=voice,prior=Answers();
                         yield return end;
+                        if(at==2) {
+                            spread=Mathf.Max(spread,CheckDuetVoices(h,first));
+                            CheckThat(Answers()-prior==(who==0?2:1),"one answer per performer "+who);
+                            played=Answers();
+                        } else CheckThat(Answers()==prior,"no early duet sounds");
                         CheckThat(!Flubs(h.From) && !Flubs(h.Partner) && comicSpace.width==0,
                             "no duet regret before the contact pause "+who);
                         early|=flag;
@@ -137,13 +175,16 @@ namespace Sillyeok
                     if(at==8) {
                         yield return end;
                         CheckThat(Flubs(h.From) && !Flubs(h.Partner),"opener reacts first");
-                        if(stagger++==0) Shot("duet-flinch-first");
+                        firstFlinch=h;
+                        Shot("duet-flinch-first-"+(++stagger));
                         continue;
                     }
+                    if(who==0) CheckThat(firstFlinch==h,"same pair, two reaction beats");
                     int team=game.Team,enemy=game.Enemy;
                     for(int level=2;level>=0;level--) {
                         feedback=level;
                         yield return end;
+                        CheckThat(Answers()==played,"no repeated duet sounds "+who+"/"+level);
                         CheckThat(game.Latest==h && team==game.Team && enemy==game.Enemy &&
                             Flubs(h.From)==(level>0 && h.To!=h.From) &&
                             Flubs(h.Partner)==(level>0 && h.To!=h.Partner),
@@ -165,6 +206,8 @@ namespace Sillyeok
             CheckThat(seen==15 && early==15 && stagger>0 && states==12,
                 "all four duet misses seen="+seen+" early="+early+" stagger="+stagger);
             Debug.Log("FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1");
+            CheckThat(spread>.01f,"distinct performer positions "+spread);
+            Debug.Log("FESTIVAL_DUET_PAN_OK roles=4 early=0 repeat=0 spread="+spread);
         }
 
         // At eleven ticks the active hand is down and the back row has
