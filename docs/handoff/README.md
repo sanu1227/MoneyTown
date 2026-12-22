@@ -186,6 +186,8 @@
 
 원정의 [기본 공격](../art-concepts/play/gear-basic.png)과 [장비가 발동한 타격](../art-concepts/play/gear-weapon.png)을 구별한다. `-Mode Signatures`에서 기본 회복과 합동기, 테이프 공개 시점도 검사한다.
 
+한 타씩에서 [변형](../art-concepts/play/turn-mix-cross.png)과 [비밀 메뉴](../art-concepts/play/turn-mix-menu.png)의 재료, [세트](../art-concepts/play/turn-mix-outfit.png)를 만든 장비를 본다. `-Mode Pictures`에서 해당 타격에 조합이 없어야 하는 경우도 확인한다.
+
 ## 다음 작업
 
-원정의 ‘한 타씩’에서 변형 스킬과 비밀 메뉴, 세트 효과의 재료를 확인할 수 있게 한다. 추첨 확률과 기본 행동 기록을 유지한다.
+마지막 타격으로 날아간 직원이 바닥에 닿는 순간을 네 사람의 소품으로 구분한다. 얼굴을 가리지 않게 바닥에서 그리고 약하게·끄기는 유지한다.

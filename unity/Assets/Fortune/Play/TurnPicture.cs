@@ -8,6 +8,60 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Use the selected hit, not a neighbouring draw or the next hand.
+        static int PhotoParts(NightKit k,int code,out int a,out int b,out int c)
+        {
+            a=b=c=-1;
+            if(code<C.FormBase) return 0;
+            if(code<C.SuitBase) {
+                if(k.Form!=code-C.FormBase) return 0;
+                a=k.Items[1];
+                b=k.Items[k.FormSlot];
+            } else if(code<C.MachineBase) {
+                int family=(code-C.SuitBase)/2;
+                if(k.Suit!=family || k.Pieces<2+(code-C.SuitBase)%2) return 0;
+                for(int slot=7;slot<=9;slot++) {
+                    int item=k.Items[slot];
+                    if(!C.Fits(slot,item) || item/C.PerFamily!=family) continue;
+                    if(a<0) a=item;
+                    else if(b<0) b=item;
+                    else c=item;
+                }
+            } else if(NightRecipe.Is(code) && NightRecipe.Id(k)==code-NightRecipe.Start) {
+                a=k.Items[2];
+                b=k.Items[3];
+            }
+            return b<0?0:c<0?2:3;
+        }
+
+        void PhotoIngredients(Impact h)
+        {
+            if(h.From<0 || h.Drawn>0) return;
+            int code=HitItem(h);
+            if(code<C.FormBase) return;
+            int count=PhotoParts(Trip.Kits[h.From],code,out int a,out int b,out int c);
+            if(count==0) return;
+            bool outfit=code>=C.SuitBase && code<C.MachineBase;
+            ui.Badge(237,453,526,49,Ink,7);
+            ui.Words(outfit?"착용":"재료",242,454,66,46,22,Aqua);
+            float width=446f/count;
+            for(int i=0;i<count;i++) {
+                int part=i==0?a:i==1?b:c;
+                float x=311+i*width;
+                if(i>0) ui.Words("+",x-21,454,22,46,24,Sun);
+                ImpactIcon(part,x+22,477,35);
+                // A two-piece effect can fire with all three pieces worn.
+                // Label all occupied slots without picking an arbitrary pair.
+                string label=count==3?C.SlotName[7+i]:C.Label(part);
+                ui.Words(label,x+46,454,width-66,46,22,White,Left);
+#if FESTIVAL_PROBE
+                ingredientLabels[i]=ui.LastDropText;
+                ingredientCodes[i]=part;
+                ingredientCount++;
+#endif
+            }
+        }
+
         static readonly string[] PictureIds=MakePictureIds();
         static string[] MakePictureIds()
         {
@@ -312,6 +366,7 @@ namespace Sillyeok
             }
 #if FESTIVAL_PROBE
             pictureCard=pictureRate=null;
+            ingredientCount=0;
 #endif
             if(h.Drawn>0 && (h.Drawn<=C.SuitBase || NightRecipe.Is(h.Drawn-1))) {
                 int choices=turnJournal.DrawOptions(game,turnJournal.Selected);
@@ -330,6 +385,7 @@ namespace Sillyeok
 #endif
                 }
             }
+            else if(OnNight) PhotoIngredients(h);
             string value=h.Delta==0?(OnNight?StrikeValue(h):"가득!"):Plus(h.Delta);
             if(mark.Spill!=0) value="총 "+value;
             ui.Words(value,self?549:408,220-pop*9,213,92,value.Length>4?46:67,

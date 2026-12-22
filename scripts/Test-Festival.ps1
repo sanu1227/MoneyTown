@@ -1322,6 +1322,10 @@ try {
         $photoDuet=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min=\d+$'
         if(!$photoDuet){throw 'Missing duet victim name or position checks'}
         Write-Output $photoDuet.Line
+        $partNames=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_PARTS_OK recipes=560 ignored=544$'
+        $mixedPhotos=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_MIX_OK types=4 frames=[1-9]\d* min=\d+$'
+        if(!$partNames -or !$mixedPhotos){throw 'Missing combination ingredients in a replay'}
+        Write-Output $partNames.Line,$mixedPhotos.Line
         $border=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_BORDER_OK layers=672 '
         if(!$border){throw 'Missing pictured gesture border check'}
         Write-Output $border.Line

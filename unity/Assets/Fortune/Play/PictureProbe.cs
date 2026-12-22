@@ -1,6 +1,7 @@
 #if FESTIVAL_PROBE
 using System.Collections;
 using System.Collections.Generic;
+using C=Sillyeok.NightCatalog;
 using UnityEngine;
 
 namespace Sillyeok
@@ -10,6 +11,58 @@ namespace Sillyeok
         UnityEngine.UI.Text pictureCard,pictureRate,pictureTitle,pictureCaption,pictureOdds,pictureNote;
         UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation,photoFrom,photoTo;
         int photoGesture;
+        int ingredientCount;
+        readonly UnityEngine.UI.Text[] ingredientLabels=new UnityEngine.UI.Text[3];
+        readonly int[] ingredientCodes=new int[3];
+
+        // Check both skill slots, both menu orders, all pairs of clothing
+        // slots, and both levels of the set with three pieces equipped.
+        void CheckPhotoParts()
+        {
+            var k=new NightKit();
+            System.Array.Fill(k.Items,-1);
+            int cases=0,negative=0;
+            void Expect(int code,int x,int y,int z=-1) {
+                int count=PhotoParts(k,code,out int a,out int b,out int c);
+                CheckThat(count==(z<0?2:3) && a==x && b==y && c==z,"recipe parts "+code);
+                cases++;
+            }
+            void NoParts(int code) {
+                CheckThat(PhotoParts(k,code,out _,out _,out _)==0,"mismatched gear "+code);
+                negative++;
+            }
+            for(int family=0;family<C.Families;family++) {
+                int offset=family*C.PerFamily;
+                for(int slot=2;slot<=3;slot++) for(int blend=0;blend<=1;blend++) {
+                    for(int w=1;w<=2;w++) for(int s=3;s<=5;s++) {
+                        k.Items[1]=offset+w;
+                        k.Items[slot]=(blend==0?family:C.Partners[family])*C.PerFamily+s;
+                        int id=C.FormBase+2*family+blend;
+                        Expect(id,k.Items[1],k.Items[slot]);
+                        NoParts(id^1);
+                        k.Items[slot]=-1;
+                    }
+                }
+                for(int x=3;x<=5;x++) for(int y=3;y<=5;y++) if(x!=y) {
+                    k.Items[2]=offset+x;
+                    k.Items[3]=offset+y;
+                    int code=NightRecipe.Start+NightRecipe.Id(k);
+                    Expect(code,k.Items[2],k.Items[3]);
+                    NoParts(code+1);
+                }
+                k.Items[2]=k.Items[3]=-1;
+                int set=C.SuitBase+2*family;
+                for(int gap=0;gap<3;gap++) {
+                    for(int i=0;i<3;i++) k.Items[7+i]=i==gap?-1:offset+9+i;
+                    Expect(set,offset+(gap==0?10:9),offset+(gap==2?10:11));
+                    NoParts(set+1);
+                }
+                k.Items[9]=offset+11;
+                for(int pieces=0;pieces<2;pieces++) Expect(set+pieces,offset+9,offset+10,offset+11);
+                NoParts(offset+1);
+            }
+            Debug.Log("FESTIVAL_PHOTO_PARTS_OK recipes="+cases+" ignored="+negative);
+        }
         // Navigate checks controls in reverse draw order, including disabled
         // covers. Check that a visible button really has the top mouse hit.
         void CheckPictureButtons()
@@ -598,6 +651,7 @@ namespace Sillyeok
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2;
             CheckPhotoBorder();
+            CheckPhotoParts();
             yield return CheckPhotoOdds();
             yield return CheckBanter();
             yield return CheckNeutralStrip();
@@ -606,11 +660,12 @@ namespace Sillyeok
             var shown=new HashSet<string>();
             var book=turnJournal;
             int longest=0,late=0,opened=0,cleared=0,gaps=0;
+            int ingredientFrames=0,ingredientMin=99;
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             seatReviews=portraitChecks=pastChecks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
-                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split","card1","card2","card3"};
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split","card1","card2","card3","shape","cross","mixset","menu"};
             for(int run=-3;run<70;run++) {
                 bool night=run>=0;
                 var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
@@ -687,6 +742,10 @@ namespace Sillyeok
                                 h.From<0?"opponent":h.Order==3?"fourth":
                                 h.Drawn>0 && h.Verb>=5 && h.Verb<9 && !h.Double?"draw":
                                 HitItem(h)>=0 && h.Order>0?"activation":null;
+                            int special=HitItem(h);
+                            string group=special<C.FormBase?null:special<C.SuitBase?
+                                (special%2==1?"cross":"shape"):special<C.MachineBase?"mixset":"menu";
+                            if(group!=null && !shown.Contains(group)) test=group;
                             int optionsAtDraw=book.DrawOptions(game,i);
                             if(test==null || !shown.Add(test)) {
                                 if(optionsAtDraw<=0) continue;
@@ -734,6 +793,23 @@ namespace Sillyeok
                                 CheckThat(PhotoMove(h)==NightCatalog.Label(code) &&
                                     pictureTitle.text.Contains(ItemKind(code)),"actual item credit");
                                 CheckStripLabel(pictureTitle,pictureTitle.text);
+                            }
+                            if(group==null) CheckThat(ingredientCount==0,"no invented combination "+test);
+                            else {
+                                var kit=Trip.Kits[h.From];
+                                bool suit=group=="mixset";
+                                CheckThat(h.Drawn==0 && ingredientCount==(suit?kit.Pieces:2),"combination size "+test);
+                                for(int j=0;j<ingredientCount;j++) {
+                                    int part=ingredientCodes[j];
+                                    if(suit) CheckThat(part/C.PerFamily==kit.Suit && kit.Slot(part)>=7 && kit.Slot(part)<=9,
+                                        "worn gear only");
+                                    else CheckThat(part==kit.Items[group=="menu"?2+j:j==0?1:kit.FormSlot],
+                                        "recorded part "+test);
+                                    string label=ingredientCount==3?C.SlotName[7+j]:C.Label(part);
+                                    CheckStripLabel(ingredientLabels[j],label);
+                                    ingredientMin=Mathf.Min(ingredientMin,ingredientLabels[j].cachedTextGenerator.fontSizeUsedForBestFit);
+                                }
+                                ingredientFrames++;
                             }
                             Shot("frame-"+test);
                             opened++;
@@ -812,6 +888,8 @@ namespace Sillyeok
                 "picture coverage "+longest+"/"+late+" labels "+string.Join(",",shown));
             CheckThat(shares>0 && changes>0 && owners>=3*shares && shareChecks>=20,"owner coverage");
             CheckThat(chainChecks==shareChecks && chainButtonsSeen>chainChecks && singleLinks>0,"selected chains");
+            CheckThat(ingredientMin>=19 && ingredientFrames>=4,"composition text "+ingredientMin);
+            Debug.Log("FESTIVAL_PHOTO_MIX_OK types=4 frames="+ingredientFrames+" min="+ingredientMin);
             Debug.Log("FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8");
             Debug.Log("FESTIVAL_CHAIN_PICTURES_OK chains="+chainChecks+" frames="+chainButtonsSeen+" full=4 late=1");
             Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");
