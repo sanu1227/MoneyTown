@@ -91,6 +91,7 @@ namespace Sillyeok
                     CheckThat(BrowseTickets(k=>k==KeyCode.RightArrow),"first preview keys");
                     yield return end;
                     CheckOpeningLabels();
+                    CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기","네 장 모두 확률은 같아");
                     CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && entryQuote &&
                         entryQuote.text=="“"+Outtake.Boasts[card]+"”" &&
                         entryQuote.cachedTextGenerator.fontSizeUsedForBestFit>=21,"one local quote "+card);
@@ -99,6 +100,14 @@ namespace Sillyeok
             }
             keys.CopyFrom(original);
             browseTurn=-1;
+            focusMouse=true;
+            ticketPointer=options.Find(c=>c.Id==TurnButtons[1]).Bounds.center;
+            yield return end;
+            CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기","네 장 모두 확률은 같아");
+            CheckThat(raisedCard==1 && !t.Chosen(me),"mouse preview preserves the first hint");
+            Shot("lesson-mouse");
+            ticketPointer=null;
+            focusMouse=false;
             yield return end;
             CheckThat(!entryQuote && !t.Chosen(me) && game.Now==now && t.Ready==ready &&
                 game.Players[me].Inputs==inputs,"leave preview without revealing or changing the draw");
@@ -123,11 +132,16 @@ namespace Sillyeok
         {
             int locks=0;
             for(int seat=0;seat<game.Count;seat++) if(t.Chosen(seat)) locks|=1<<seat;
+            CheckStripLabel(trayNote,"네 장 모두 확률은 같아");
+            CheckStripLabel(pickQueueText,network?"준비  "+t.Ready+" / "+game.Count+"명":"왼쪽부터 차례로 행동해");
+            if(!network) CheckStripLabel(trayClock,"클릭 또는 표시된 키");
+            CheckThat(trayNote.cachedTextGenerator.fontSizeUsedForBestFit>=22 &&
+                trayClock.cachedTextGenerator.fontSizeUsedForBestFit>=20,"first choice and odds together");
             CheckThat(pickPrompt && pickPrompt.text=="동작 하나 선택" &&
                 pickPrompt.cachedTextGenerator.fontSizeUsedForBestFit>=29 &&
                 !pastLabel && introSeats==(1<<game.Count)-1 && readySeats==locks,"first pick and ready seats");
         }
-        UnityEngine.UI.Text lessonText,replayCaption;
+        UnityEngine.UI.Text lessonText,replayCaption,pickQueueText;
 
         UnityEngine.UI.Text firstStampText,sameSealText;
         int firstStampMask;

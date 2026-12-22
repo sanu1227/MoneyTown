@@ -270,7 +270,7 @@ namespace Sillyeok
             revealHands=expedition && t.Picking && PreviewHandOpen && ShiftFree && HoldHands();
 #if FESTIVAL_PROBE
             lessonFrame=-1;
-            lessonText=null;
+            lessonText=pickQueueText=null;
 #endif
             TurnRail(t,beat,readout);
             if(oddsTip) {
@@ -460,6 +460,8 @@ namespace Sillyeok
 #endif
         }
 
+        string ReadyCount(TurnState t) => "준비  "+t.Ready+" / "+game.Count+"명";
+
         void TicketPrompt(TurnState t,bool wait,bool reviewing,bool sending)
         {
             bool first=turnTip==0 && CanPoint(t) && t.Gilded==0;
@@ -468,13 +470,13 @@ namespace Sillyeok
             // A solo replay pauses the automatic pick. An online room keeps
             // its own clock even while the local player is reading.
             bool auto=automatic && !wait && (network || !reviewing);
-            string note=network || wait || auto?"준비  "+t.Ready+" / "+game.Count+"명":
+            string note=first?"네 장 모두 확률은 같아":network || wait || auto?ReadyCount(t):
                 reviewing?"지난 턴 보는 중":preview?PreviewTitles[raisedCard]:
                 TeachingTurn?"클릭 또는 표시된 키":"내 차례 준비";
             string task=sending?"보내는 중…":wait?"선택 완료":auto?"자동 선택 중":reviewing?"다음 동작 선택":
                 browsing?"Enter로 확정":preview?"클릭으로 확정":"동작 하나 선택";
             ui.Box(0,594,318,138,first?Sun:Indigo,18);
-            ui.Words(note,30,598,263,35,21,first?Ink:Aqua,Left);
+            ui.Words(note,30,598,263,35,first?24:21,first?Ink:Aqua,Left);
 #if FESTIVAL_PROBE
             trayNote=ui.LastDropText;
 #endif
@@ -495,8 +497,8 @@ namespace Sillyeok
             } else {
                 string help=wait?"모두 고르면 시작":auto?"F3로 자동 끄기":reviewing && automatic?"자동 선택 잠시 멈춤":
                     browsing?"← →  동작 바꾸기":preview && FreeArrows?"← →  키보드로 보기":
-                    sample!=null?"선택하면 시연 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음";
-                ui.Words(help,30,678,265,42,20,first?Ink:Slate,Left);
+                    first?"클릭 또는 표시된 키":sample!=null?"선택하면 시연 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음";
+                ui.Words(help,30,678,265,42,first?23:20,first?Ink:Slate,Left);
             }
 #if FESTIVAL_PROBE
             trayClock=ui.LastDropText;
@@ -586,7 +588,8 @@ namespace Sillyeok
                 bool teaching=receiptTip || oddsTip;
                 ui.Words(cue,137,740,299,49,22,teaching?Sun:Milk,Left);
 #if FESTIVAL_PROBE
-                if(teaching) lessonText=ui.LastDropText;
+                pickQueueText=ui.LastDropText;
+                if(teaching) lessonText=pickQueueText;
 #endif
             } else if(t.Step==TurnStep.Spinning) {
                 ui.Words("이번 턴 순서    →",137,740,299,49,22,Milk,Left);

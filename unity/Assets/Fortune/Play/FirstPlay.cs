@@ -63,7 +63,9 @@ namespace Sillyeok
         {
             if(!CanPoint(t)) return "이번 턴 순서    →";
             shownTipTurn=t.Id;
-            if(turnTip==0) return "어떤 동작이든 확률은 같아";
+            // The first hint belongs to the four cards. Leave this strip
+            // for the people in the queue and the shared ready count.
+            if(turnTip==0) return network?ReadyCount(t):"왼쪽부터 차례로 행동해";
             if(turnTip==1) {
                 if(!showHands || revealHands || t.Number<=1 || visibleTurn.Hits(me)<=0)
                     return "왼쪽부터 차례로 행동해";

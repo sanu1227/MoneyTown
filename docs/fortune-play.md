@@ -7,7 +7,7 @@
 ## 첫 판은 카드만 골라도 된다
 
 1. [첫 화면](art-concepts/play/first-visit.png)에서 **1**을 누른다. [직원증](art-concepts/play/crew-choose.png)을 **← →** 또는 **1~4**로 고른다. **Enter**를 누르면 동료 세 명이 따라온다. [내 도장](art-concepts/play/first-stamp.png)을 읽고 **Space**로 시작한다.
-2. [카드 네 장](art-concepts/play/turn-choice.png) 중 하나를 누른다. 동작은 다르고 확률은 같다. [순서표](art-concepts/play/turn-order.png)에서 **나**를 찾는다. 노란 칸이 지금 차례고, 체크한 칸은 차례가 끝났다. 친구를 때려도 체력은 팀이 함께 쓴다.
+2. [카드 네 장](art-concepts/play/turn-first-choice.png) 중 하나를 누른다. 무슨 동작을 골라도 확률은 같다. [온라인](art-concepts/play/turn-first-countdown.png)에서는 노란 칸에 남은 초, 그 밑에 준비한 인원이 나온다. [순서표](art-concepts/play/turn-order.png)에서 **나**를 찾는다. 노란 칸이 지금 차례고, 체크한 칸은 차례가 끝났다. 친구를 때려도 체력은 팀이 함께 쓴다.
 3. 공격이 닿는 순간 위에 **누가 → 누구에게 얼마나**가 뜬다. [건우가 시후를 때린 장면](art-concepts/play/turn-misfire.png)에서 시후의 −2는 우리 팀 체력 2가 줄었다는 뜻이다. [적 회복](art-concepts/play/turn-foe-heal.png)에서는 상대에게 +4가 뜬다.
 4. 헷갈리면 **F2**로 [확률](art-concepts/play/chance-quick.png)을 본다. 빠른 한판에서 [지난 턴의 사진](fortune-turns.md#지난-턴을-한-타씩)을 열면 아군 오발이 몇 퍼센트였고 그중 내가 맞을 확률이 얼마였는지도 나온다. 원정에서는 다음 선택 때 친구의 지난 결과에서 [연쇄를 일으킨 장비](art-concepts/play/turn-part-skill.png)를 찾아볼 수 있다.
 

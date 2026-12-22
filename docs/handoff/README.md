@@ -66,6 +66,8 @@
 
 [칼퇴 승인](../art-concepts/play/ruling-approved.png)은 금색 체크, [단체 해고](../art-concepts/play/quick-finish-draw.png)는 빨간 가위표, [시간 초과](../art-concepts/play/ruling-timeout.png)는 동전이다. V를 약하게 하면 표가 멈추고 끄면 큰 표가 사라진다. 실제 당첨, 재생, 신문은 각각 Pictures, Highlights, Press로 검증한다.
 
+[첫 선택](../art-concepts/play/turn-first-choice.png) 때 버튼 옆에 네 장 모두 확률이 같다고 쓴다. 마우스나 방향키로 미리 봐도 안내가 남는다. [온라인 제한 시간과 준비 인원](../art-concepts/play/turn-first-countdown.png)을 함께 확인한다.
+
 ## 다음 작업
 
-처음 동작을 고르는 사람에게 네 장의 확률이 같다는 안내를 선택 버튼 옆에 보여 준다. 자동 선택, 온라인 타이머, 동료가 먼저 준비한 경우와 재접속을 각각 검사한다.
+표와 동전의 효과음을 분리한다. 결정타를 다시 볼 때 판정 장면이 무기 휘두르기로 들리는지 확인하고 음소거도 검사한다.

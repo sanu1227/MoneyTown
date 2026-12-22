@@ -235,6 +235,9 @@ namespace Sillyeok
                     "host locks only the host controls");
                 CheckStripLabel(trayClock,mine?"동료 대기   "+turn.Seconds+"초":ChoiceClock(turn,me,out _));
                 CheckStripLabel(trayTask,mine?"선택 완료":"동작 하나 선택");
+                string readyText="준비  "+turn.Ready+" / "+game.Count+"명";
+                CheckStripLabel(mine?trayNote:pickQueueText,readyText);
+                if(!mine) CheckStripLabel(trayNote,"네 장 모두 확률은 같아");
                 CheckPrivateTicket(mine?3:-1);
                 Shot("first-lock");
                 Debug.Log("FESTIVAL_FIRST_LOCK_OK mine="+mine+" people="+game.Count);
