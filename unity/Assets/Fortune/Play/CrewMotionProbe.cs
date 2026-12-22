@@ -383,10 +383,40 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_RECAP_AIR_OK gestures=16 finishes=16 highlights=16");
         }
 
+        void CheckPropCues()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var art=new DuoArt(mesh,new Rect(-80,-80,160,160),255);
+            UIVertex v=default;
+            int frames=0,peak=0;
+            for(int hero=0;hero<4;hero++)
+                for(int sign=-1;sign<=1;sign+=2)
+                    for(int frame=0;frame<=24;frame++) {
+                        mesh.Clear();
+                        art.ReadyArt(hero,sign,frame/24f);
+                        peak=Mathf.Max(peak,mesh.currentVertCount);
+                        CheckThat(mesh.currentIndexCount>0 && mesh.currentIndexCount%3==0,"ready triangles "+hero);
+                        for(int j=0;j<mesh.currentVertCount;j++) {
+                            mesh.PopulateUIVertex(ref v,j);
+                            if(!(v.position.sqrMagnitude<80*80)) CheckThat(false,"prop cue bounds "+hero+" "+v.position);
+                        }
+                        frames++;
+                    }
+            CheckThat(peak<600,"compact wind-up mesh "+peak);
+            Debug.Log("FESTIVAL_READY_INK_OK frames="+frames+" peak="+peak);
+        }
+
+        int ExpectedReady(int seat,int verb)
+        {
+            if(seat<0 || verb<5 || verb>8 || game.Turn.Kind==Surprise.Mask && game.Turn.Star==seat) return 0;
+            return 1<<seat;
+        }
+
         IEnumerator CheckTurnSteps()
         {
             var end=new WaitForEndOfFrame();
             CheckTrailSlice();
+            CheckPropCues();
             yield return CheckTurnAir();
             int seen=0,settings=0,duos=0;
             nightMode=bossTrial=false;
@@ -406,10 +436,14 @@ namespace Sillyeok
                     if((seen&bit)!=0 && (!duet || duos>0)) continue;
                     yield return end;
                     CheckThat(markedSteps==0 && !visibleTurn.Preparing,"no print at launch "+h.Verb);
+                    int raised=ExpectedReady(seat,h.Verb)|ExpectedReady(h.Partner,h.PartnerVerb);
+                    CheckThat(raisedProps==raised && visibleTurn.Receiver< -1,"ready actors only "+raisedProps+"/"+raised);
+                    if(duet && duos==0) Shot("prime-duet");
                     StepPractice(local); StepPractice(local);
                     if(!InFight || game.Latest!=h) continue;
                     int time=game.Now,roll=game.Roll;
                     yield return end;
+                    CheckThat(raisedProps==0,"no prop cue on contact");
                     int expected=(1<<seat)|(duet?1<<h.Partner:0);
                     CheckThat(markedSteps==expected,"turn step seats "+markedSteps+" expected "+expected+" "+h.Verb);
                     var anchor=stepAnchors[seat];
@@ -462,7 +496,15 @@ namespace Sillyeok
                     feedback=2;
                     if((seen&bit)==0 && game.Partner<0) {
                         yield return end;
+                        CheckThat(raisedProps==ExpectedReady(seat,game.Verb),"raised prop on wind-up "+hero);
                         Shot("prime-"+hero);
+                        feedback=1;
+                        yield return end;
+                        CheckThat(raisedProps==0,"quiet preparation");
+                        feedback=0;
+                        yield return end;
+                        CheckThat(raisedProps==0,"still preparation");
+                        feedback=2;
                         seen|=bit;
                     }
                     float at=game.Now+1;

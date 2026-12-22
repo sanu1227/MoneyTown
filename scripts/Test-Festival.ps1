@@ -756,6 +756,10 @@ try {
         $draws=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DRAW_LABELS_OK tables=3 outcomes=12 hidden=3 full=2 pairs=3 flights=12$'
         if(!$draws) { throw 'Missing action odds reveal checks' }
         Write-Output $draws.Line
+        $props=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_READY_INK_OK frames=200 peak=[1-9]\d*$'
+        $handoff=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HANDOFF_OK levels=3 seen=15 gestures=65535 .* flipped=0 shifted=0 '
+        if(!$props -or !$handoff) { throw 'Missing ready props or continuous pose checks' }
+        Write-Output $props.Line,$handoff.Line
         $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
         if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
         Write-Output $reaction.Line

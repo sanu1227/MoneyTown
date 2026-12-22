@@ -371,6 +371,13 @@ namespace Sillyeok
                 .ToyBreak(kind,side,t,splash);
         }
 
+        internal void ReadyProp(Vector2 point,float scale,int hero,float side,float tilt,float t,float alpha)
+        {
+            float r=80*scale;
+            Take(active.Plates,ref active.ShapeCount,point.x-r,point.y-r,r*2,r*2,White,alpha,tilt)
+                .ReadyProp(hero,side,t);
+        }
+
         internal void Skid(Vector2 point,float scale,float side,int tint,bool sparks,float life,float alpha)
         {
             if(alpha<=0 || scale<=0 || life>=1) return;

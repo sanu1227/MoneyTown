@@ -458,6 +458,7 @@ namespace Sillyeok
             // small impact print and the signed result remain in front.
             if(strike && beat.Landed && h.Partner>=0 && h.To>=0) DuoBurst(beat,point);
             if(open) { TossShoe(tick); PassMachine(tick); }
+            ReadyProps(beat,wind);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);
             ui.NextGroup();

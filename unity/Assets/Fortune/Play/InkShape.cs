@@ -534,6 +534,16 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void ReadyProp(int hero,float side,float time)
+        {
+            if(mode==48 && contactStyle==hero && tip.x==side && amount==time) return;
+            mode=48;
+            contactStyle=hero;
+            tip=new Vector2(side,0);
+            amount=time;
+            SetVerticesDirty();
+        }
+
         internal void Skid(float side,int tint,bool sparks,float time)
         {
             int next=sparks?47:46;
@@ -576,6 +586,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==48) {
+                new DuoArt(mesh,r,((Color32)color).a).ReadyArt(contactStyle,tip.x,amount);
+                return;
+            }
             if(mode==46 || mode==47) {
                 new DuoArt(mesh,r,((Color32)color).a,480,192).SkidArt(tip.x,contactStyle,mode==47,amount);
                 return;
