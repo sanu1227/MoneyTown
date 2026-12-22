@@ -188,7 +188,16 @@ namespace Sillyeok
                 coaching=showHands=true;
                 focusMouse=false;
                 browseTurn=-1;
-                if(me==0) CheckThat(StampTurn(8),"host locks one ticket");
+                if(me==0) {
+                    int ready=game.Turn.Ready;
+                    CheckThat(StampTurn(8),"host locks one ticket");
+                    // Inspect the outgoing frame before polling the room again.
+                    ui.Begin(); PaintPage();
+                    CheckThat(!game.Turn.Chosen(me) && game.Turn.Ready==ready &&
+                        trayTask.text=="보내는 중…" && entryKeys[3].text=="내 선택" &&
+                        (readySeats&1)==0 && !StampTurn(5),"unconfirmed stamp remains private");
+                    Debug.Log("FESTIVAL_FIRST_PENDING_OK host=1 confirmed=0");
+                }
                 float limit=Clock+4;
                 do {
                     yield return end;
@@ -200,6 +209,7 @@ namespace Sillyeok
                     options.FindAll(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0).Count==(mine?0:4),
                     "host locks only the host controls");
                 CheckStripLabel(trayClock,mine?"동료 대기   "+turn.Seconds+"초":ChoiceClock(turn,me,out _));
+                CheckStripLabel(trayTask,mine?"선택 완료":"동작 하나 선택");
                 CheckPrivateTicket(mine?3:-1);
                 Shot("first-lock");
                 Debug.Log("FESTIVAL_FIRST_LOCK_OK mine="+mine+" people="+game.Count);

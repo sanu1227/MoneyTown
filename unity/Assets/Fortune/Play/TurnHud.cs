@@ -439,9 +439,9 @@ namespace Sillyeok
             if(index==0) return keys[FightKeys.Attack]==KeyCode.Mouse0?keys.Key(FightKeys.ExtraAttack):keys.Key(FightKeys.Attack);
             return keys.Key(FightKeys.Attack+index);
         }
-        void TicketLabel(int index,float x,float y,bool selected,bool pale)
+        void TicketLabel(int index,float x,float y,bool selected,bool pale,bool sending)
         {
-            string key=selected?"확정":TurnKey(index);
+            string key=selected?sending?"내 선택":"확정":TurnKey(index);
             float width=Mathf.Clamp(30+key.Length*15,54,150);
             int ink=selected?Ink:pale?Slate:Indigo;
             ui.Box(x+201-width*.5f,y+12,width,38,pale?Ink:ink,6);
@@ -456,35 +456,59 @@ namespace Sillyeok
 #endif
         }
 
-        void TicketTray(TurnState t)
+        void TicketPrompt(TurnState t,bool wait,bool reviewing,bool sending)
         {
-            int mine=t.Picks[me];
-            bool wait=mine!=0 || Mailing(t), reviewing=PinnedReview;
-            bool arrows=!reviewing && !wait && Browsing(t);
-            ui.Box(0,590,1600,142,Ink,0,.96f);
-            ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
             bool first=turnTip==0 && CanPoint(t) && t.Gilded==0;
+            bool preview=!wait && !reviewing && raisedTurn==t.Id && (uint)raisedCard<4;
+            bool browsing=preview && Browsing(t);
+            // A solo replay pauses the automatic pick. An online room keeps
+            // its own clock even while the local player is reading.
+            bool auto=automatic && !wait && (network || !reviewing);
+            string note=network || wait || auto?"준비  "+t.Ready+" / "+game.Count+"명":
+                reviewing?"지난 턴 보는 중":preview?PreviewTitles[raisedCard]:
+                TeachingTurn?"클릭 또는 표시된 키":"내 차례 준비";
+            string task=sending?"보내는 중…":wait?"선택 완료":auto?"자동 선택 중":reviewing?"다음 동작 선택":
+                browsing?"Enter로 확정":preview?"클릭으로 확정":"동작 하나 선택";
             ui.Box(0,594,318,138,first?Sun:Indigo,18);
-            bool teaching=TeachingTurn && !wait;
-            string task=wait?mine!=0?"선택 완료":"보내는 중…":reviewing?"다음 동작 선택":arrows?"Enter로 확정":"동작 하나 선택";
-            ui.Words(network || wait?"준비  "+t.Ready+" / "+game.Count+"명":teaching?"클릭 또는 표시된 키":automatic?"자동 선택 중":"내 차례 준비",
-                30,598,263,35,21,first?Ink:Aqua,Left);
+            ui.Words(note,30,598,263,35,21,first?Ink:Aqua,Left);
+#if FESTIVAL_PROBE
+            trayNote=ui.LastDropText;
+#endif
             ui.Words(task,29,628,266,49,32,first?Ink:White,Left);
 #if FESTIVAL_PROBE
-            pickPrompt=first?ui.LastDropText:null;
+            trayTask=ui.LastDropText;
+            pickPrompt=first?trayTask:null;
 #endif
             if(network) {
                 float left=(TurnTable.OnlineSeconds*Frame.Rate-t.Waited)/(float)(TurnTable.OnlineSeconds*Frame.Rate);
                 ui.Box(32,678,241,7,first?Milk:Ink,2);
-                string remaining=mine==0?ChoiceClock(t,me,out _):"동료 대기   "+t.Seconds+"초";
-                bool urgent=t.Seconds<=3 && mine==0;
+                string remaining=sending?"남은 시간   "+t.Seconds+"초":wait?"동료 대기   "+t.Seconds+"초":
+                    auto?"F3 자동 끄기   ·   "+t.Seconds+"초":ChoiceClock(t,me,out _);
+                bool urgent=t.Seconds<=3 && !wait && !auto;
                 int timer=first?(urgent?0x911835:Ink):urgent?Coral:Aqua;
                 ui.Box(32,678,241*left,7,timer,2);
                 ui.Words(remaining,27,686,267,41,22,timer);
+            } else {
+                string help=wait?"모두 고르면 시작":auto?"F3로 자동 끄기":reviewing && automatic?"자동 선택 잠시 멈춤":
+                    browsing?"← →  동작 바꾸기":preview && FreeArrows?"← →  키보드로 보기":
+                    sample!=null?"선택하면 시연 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음";
+                ui.Words(help,30,678,265,42,20,first?Ink:Slate,Left);
+            }
 #if FESTIVAL_PROBE
-                trayClock=ui.LastDropText;
+            trayClock=ui.LastDropText;
 #endif
-            } else ui.Words(reviewing && automatic?"자동 선택 잠시 멈춤":sample!=null?"선택하면 시연 시작":wait?"모두 고르면 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음",30,678,265,42,19,first?Ink:Slate,Left);
+        }
+
+        void TicketTray(TurnState t)
+        {
+            int mine=t.Picks[me];
+            bool sending=mine==0 && Mailing(t),wait=mine!=0 || sending,reviewing=PinnedReview;
+            // Only the local player sees this mark during a network round trip.
+            // No ready badge or confirmation until the host announces the pick.
+            int ticket=sending?postedCard:mine-5;
+            ui.Box(0,590,1600,142,Ink,0,.96f);
+            ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
+            TicketPrompt(t,wait,reviewing,sending);
 
             int hero=game.Players[me].Hero;
             bool portraitLine=IntroQuickPick(t);
@@ -493,24 +517,24 @@ namespace Sillyeok
             entryQuote=stubQuote=null;
 #endif
             for(int i=0;i<4;i++) {
-                bool chosen=mine==5+i;
-                if(reviewing) { ReviewTicket(i,chosen,wait); continue; }
+                bool chosen=ticket==i;
+                if(reviewing) { ReviewTicket(i,chosen,wait,sending); continue; }
                 var rect=TicketBounds(i);
                 float x=rect.x,y=605;
                 Area(TurnButtons[i],x,rect.y,rect.width,rect.height,!wait);
                 bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
-                int fill=chosen?Sun:hot?White:wait?Indigo:Milk;
+                int fill=chosen?sending?Aqua:Sun:hot?White:wait?Indigo:Milk;
                 bool quip=t.Expanded && !portraitLine && (chosen || hot);
                 bool pale=wait && !chosen;
-                if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen?Mint:Aqua,15);
+                if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen && !sending?Mint:Aqua,15);
                 ui.Box(x,y,298,121,fill,14);
                 ui.Box(x+10,y+6,94,109,pale?Indigo:StubColors[i],10);
                 ui.Oval(x+112,y+1,21,21,Ink);
                 ui.Oval(x+112,y+120,21,21,Ink);
                 for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,pale?Slate:Ink,0,.46f);
                 ui.Crew(hero,StubPoses[i],x+59,y+(quip?93:109),quip?87:101,false,0,i==1?-14:0,White,pale?.47f:1);
-                TicketLabel(i,x,y,chosen,pale);
+                TicketLabel(i,x,y,chosen,pale,sending);
                 // Keep the hand and last-turn totals visible. Only the ticket
                 // under the local pointer gets a line, inside its own stub.
                 if(quip) {

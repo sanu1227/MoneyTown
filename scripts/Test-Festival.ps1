@@ -780,6 +780,8 @@ try {
         $tickets=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKETS_OK scene=[012] hover=4 arrows=4 stamped=1 players=[234]$'
         if((@($tickets.Line | Sort-Object -Unique)).Count -ne 3) { throw 'Missing hover, stamp or pose reveal' }
         Write-Output $tickets.Line
+        $prompts=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_PROMPT_OK scene=[012] hover=4 keys=4 pending=4 retry=1 auto=1$'
+        if((@($prompts.Line | Sort-Object -Unique)).Count -ne 3) { throw 'Missing action prompt, automatic pick or pending ticket' }
         $tips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1 cues=2$'
         if(!$tips) { throw 'Missing first manual turns and guide replay' }
         Write-Output $tips.Line

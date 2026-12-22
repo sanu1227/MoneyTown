@@ -59,8 +59,9 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_DRAW_LABELS_OK tables=3 outcomes=12 hidden=3 full="+full+" pairs="+pair+" flights="+flights);
         }
 
+        Vector2? ticketPointer;
         int lessonFrame,introSeats,readySeats;
-        UnityEngine.UI.Text pickPrompt,pastLabel,trayClock;
+        UnityEngine.UI.Text pickPrompt,pastLabel,trayClock,trayNote,trayTask;
         int entryFlags;
         UnityEngine.UI.Text entryQuote,stubQuote;
         readonly UnityEngine.UI.Text[] entryKeys=new UnityEngine.UI.Text[4], entryActions=new UnityEngine.UI.Text[4];
@@ -307,6 +308,15 @@ namespace Sillyeok
                     CheckThat(ComicOpen && comicIndex==0 && comicTurn==t.Id && !t.Chosen(me),"replay previous joke");
                     Select("turnCutBack"); yield return end;
                     CheckThat(!ComicOpen && game.Now==now && turnTip==1 && !t.Chosen(me),"return without picking");
+                    Select("turnRecap"); yield return end;
+                    Select("turnAuto"); yield return end;
+                    CheckThat(PinnedReview && automatic && !t.Chosen(me),"pause the solo automatic ticket");
+                    CheckTicketPrompt("다음 동작 선택","자동 선택 잠시 멈춤","지난 턴 보는 중");
+                    Shot("prompt-recap");
+                    Select("turnAuto"); yield return end;
+                    Select("turnRecap"); yield return end;
+                    CheckThat(!PinnedReview && !automatic && !t.Chosen(me) && turnTip==1 &&
+                        game.Now==now,"read without advancing the hand or lesson");
                     showHands=false;
                     yield return end;
                     CheckThat(!receiptTip && !pastLabel && lessonFrame==-1,"respect hidden totals");
@@ -373,6 +383,45 @@ namespace Sillyeok
                 "only my own ticket has a line "+card);
         }
 
+        void CheckTicketPrompt(string action,string help,string note=null)
+        {
+            CheckStripLabel(trayTask,action);
+            CheckStripLabel(trayClock,help);
+            if(note!=null) CheckStripLabel(trayNote,note);
+            CheckThat(trayTask.cachedTextGenerator.fontSizeUsedForBestFit>=29,"large ticket prompt "+action);
+        }
+
+        // Simulate the local interval before the server acknowledges a pick.
+        // Never issue a command or change the public picks for this check.
+        IEnumerator CheckPendingStamp(int scene)
+        {
+            var end=new WaitForEndOfFrame();
+            var t=game.Turn;
+            int sent=sentTurn,oldCard=postedCard,prior=t.Ready,inputs=game.Players[me].Inputs;
+            float priorTime=sentAt;
+            sentTurn=t.Id;
+            for(int card=0;card<4;card++) {
+                postedCard=card;
+                sentAt=Clock;
+                yield return end;
+                CheckThat(!t.Chosen(me) && t.Ready==prior && !StampTurn(8) &&
+                    options.FindAll(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0).Count==0,
+                    "a stamp in transit does not confirm or accept a second input");
+                CheckStripLabel(trayTask,"보내는 중…");
+                for(int i=0;i<4;i++) CheckStripLabel(entryKeys[i],i==card?"내 선택":TurnKey(i));
+            }
+            sentAt=Clock-1;
+            yield return end;
+            CheckThat(!t.Chosen(me) && t.Ready==prior && game.Players[me].Inputs==inputs &&
+                options.FindAll(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0).Count==4,
+                "late reply restores the original input");
+            CheckOpeningLabels();
+            sentTurn=sent;
+            postedCard=oldCard;
+            sentAt=priorTime;
+            Debug.Log("FESTIVAL_TICKET_PROMPT_OK scene="+scene+" hover=4 keys=4 pending=4 retry=1 auto=1");
+        }
+
         IEnumerator CheckTicketPose(int scene)
         {
             var end=new WaitForEndOfFrame();
@@ -396,17 +445,21 @@ namespace Sillyeok
             for(int i=0;i<originals.Length;i++) originals[i]=cast[i].Pose;
             for(int card=0;card<4;card++) {
                 focusMouse=true;
-                previousMouse=options.Find(c=>c.Id==TurnButtons[card]).Bounds.center;
-                ui.Begin(); PaintPage();
+                ticketPointer=options.Find(c=>c.Id==TurnButtons[card]).Bounds.center;
+                yield return end;
+                CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기",Gestures[card]+" 미리 보기");
+                if(card==2) Shot("prompt-hover-"+scene);
                 CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && !visibleTurn.Active(me),"my own ticket "+card);
                 for(int i=0;i<game.Count;i++)
                     if(i!=me) CheckThat(cast[i].Pose==originals[i],"no advance peek "+i);
                 CheckThat(t.Ready==ready && game.Now==now && inputs==game.Players[me].Inputs &&
                     !t.Chosen(me) && game.Hits.Count==0,"hover is free");
             }
-            previousMouse=new Vector2(642,649); // gap between the first two stubs
-            ui.Begin(); PaintPage();
+            ticketPointer=new Vector2(642,649); // gap between the first two stubs
+            yield return end;
             CheckThat(raisedCard<0 && cast[me].Pose==0,"release over gap");
+            yield return CheckPendingStamp(scene);
+            ticketPointer=null;
             previousMouse=ui.Pointer();
             focusMouse=true;
             CheckThat(Press(KeyCode.LeftArrow) && browseCard==3 && !focusMouse,"left starts at far end");
@@ -414,6 +467,7 @@ namespace Sillyeok
                 CheckThat(Press(KeyCode.RightArrow) && browseCard==j,"browse including wrap");
                 yield return end;
                 CheckThat(raisedCard==j && t.Ready==ready && !t.Chosen(me) && cast[me].Pose==StubPoses[j],"key pose "+j);
+                CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기",Gestures[j]+" 미리 보기");
                 CheckStubLine(j);
                 if(scene==2 || j==scene) Shot("preview-"+scene+"-"+j);
             }
@@ -438,6 +492,7 @@ namespace Sillyeok
                 t.Picks[me]==6 && !Press(KeyCode.RightArrow) && !StampTurn(7),"keep first punch");
             yield return end;
             CheckThat(raisedCard==1 && game.Players[me].Inputs==inputs+1 && game.Now==now,"punched once");
+            CheckTicketPrompt("선택 완료","모두 고르면 시작");
             CheckStubLine(1,true);
             Shot("punch-"+scene);
             keys.CopyFrom(before);

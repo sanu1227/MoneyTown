@@ -373,6 +373,8 @@ namespace Sillyeok
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && pickingAt>Clock-.15f && !game.Turn.Chosen(me) && game.Picking &&
                 game.Now==now && options.Exists(c=>c.Id=="turnHit" && c.Active),"resume hand with auto grace");
+            CheckTicketPrompt("자동 선택 중","F3로 자동 끄기");
+            Shot("prompt-auto-"+scene);
             automatic=false;
             if(scene>0) {
                 Select("nightSeat"+me); yield return end;

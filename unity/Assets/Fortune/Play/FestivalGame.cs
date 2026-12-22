@@ -227,6 +227,9 @@ namespace Sillyeok
         void Actions()
         {
             Vector2 pos=ui.Pointer();
+#if FESTIVAL_PROBE
+            if(ticketPointer.HasValue) pos=ticketPointer.Value;
+#endif
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
             if(volumeDrag>=0) DragVolume(pos,Input.GetMouseButton(0));

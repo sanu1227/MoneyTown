@@ -20,6 +20,7 @@ namespace Sillyeok
         bool autoHeld;
         static readonly string[] TurnButtons={"turnHit","turnHop","turnDash","turnSlam"};
         static readonly string[] Gestures={"휘두르기","점프","돌진","내려찍기"};
+        static readonly string[] PreviewTitles=Array.ConvertAll(Gestures,s=>s+" 미리 보기");
         bool TurnFight => InFight && game.Turn!=null;
         bool CanGuide => page==Page.Game && game?.Turn!=null && !menu && !ReadingNight &&
             film==null && !albumOpen && !bingoOpen && !ShowingPrint && !receiptOpen && !endingOpen && !Watching;
