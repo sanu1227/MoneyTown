@@ -446,6 +446,12 @@ namespace Sillyeok
             if(fresh && feedback==2 && beat.Damaging && !beat.Finisher) {
                 float r=Mathf.Min(130,78+38*beat.Power);
                 spark=new Rect(point.x-r,point.y-r,2*r,2*r);
+                // A cleared toy can fly into the top strip. Reserve the
+                // path above it at take-off so its number stays in sight.
+                if(Street && boss && (clearedUnits&(1<<contactUnit))!=0) {
+                    float lift=ToyLift(RivalImpact.Agent(Trip.UnitArt(contactUnit)));
+                    spark.yMin=Mathf.Min(spark.yMin,GaugeBody(BossSlot+contactUnit).yMin-lift);
+                }
             }
             PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,launch?h.To:-1,ref x,ref y);
             bool compact=smallAmount;

@@ -56,8 +56,96 @@ namespace Sillyeok
             return mask;
         }
 
+        // Follow individual labels at every tick, including a running team
+        // crossing the launch in the third street of the staff cafeteria.
+        IEnumerator CheckMovingNumbers()
+        {
+            var end=new WaitForEndOfFrame();
+            me=2; local=null; nightMode=true;
+            int count=0,samples=0,leaps=0,traced=0,closed=0,extras=0,ambiguous=0;
+            float widest=0,crossingJump=0,furthest=0;
+            PracticeRate=1;
+            // Play all selected impacts at the logic rate. Repeat a subset
+            // with both intervening 60 Hz poses on the local solo clock.
+            for(int frames=1;frames<=3;frames+=2) {
+                var routes=new NightRoutes(8524);
+                int limit=frames==1?14:3;
+                for(int run=1;run<=8;run++) {
+                    if(run%4==0) continue;
+                    feedback=run%3;
+                    var round=new PracticeRound((uint)(169+run*31),me,routes.Next(),31,true,run%6);
+                    game=round.State;
+                    Go(Page.Game);
+                    carry=0;
+                    int last=-1,at=-1,key=-1,n=0,guard=90000;
+                    var previous=Vector2.zero;
+                    while(game.Phase!=Phase.Result && guard-->0) {
+                        StepPractice(round);
+                        if(!Street || !InFight || game.Picking || game.Latest==null) continue;
+                        var beat=new HitBeat(game,game.Now);
+                        if(!beat.Landed || beat.Age>11) continue;
+                        var h=beat.Hit;
+                        bool crossing=run==5 && h.At==6034;
+                        bool toss=run==2 && h.At==402;
+                        bool edge=run==2 && h.At==281;
+                        if(n>=limit && h.At!=at && !crossing && !toss && !edge) {
+                            if(run==5 && game.Now<=6049 || run==2 && game.Now<=416) continue;
+                            break;
+                        }
+                        if(h.At!=at && beat.Age!=0) continue;
+                        for(int frame=0;frame<frames;frame++) {
+                            int moment=game.Now*3+frame;
+                            carry=frame/(3f*Frame.Rate);
+                            yield return end;
+                            if(numberRect.width<=0) continue;
+                            var offset=numberRect.center-Body(h.To).Chest;
+                            if(crossing && frame==0) {
+                                traced++;
+                                if(frames==3 && (beat.Age==0 || beat.Age==5 || beat.Age==8)) Shot("gauge-pass"+(int)beat.Age);
+                            }
+                            if(toss && frames==3 && frame==0 && beat.Age%2==0) Shot("gauge-toss"+(int)beat.Age);
+                            if(at!=h.At || key!=Trip.Key) { count++; n++; }
+                            else if(moment-last<=3 && moment>last) {
+                                float jump=Vector2.Distance(offset,previous);
+                                if(jump>110 && ++leaps<=15)
+                                    Debug.Log("FESTIVAL_STREET_JUMP run="+run+" at="+h.At+" age="+beat.Age+" sub="+frame+
+                                        " to="+h.To+" from="+previous+" now="+offset+" compact="+smallAmount);
+                                widest=Mathf.Max(jump,widest);
+                                if(crossing) crossingJump=Mathf.Max(crossingJump,jump);
+                            }
+                            for(int i=0;i<game.Count;i++) if(numberRect.Overlaps(GaugeBody(i))) closed++;
+                            for(int i=0;i<Trip.Units;i++)
+                                if((visibleUnits&(1<<i))!=0 && unitOpacity[i]>.08f &&
+                                    numberRect.Overlaps(GaugeBody(BossSlot+i))) closed++;
+                            if(frame>0) extras++;
+                            // A sign below a bystander can read as their damage,
+                            // even if it stays outside their silhouette.
+                            float distance=offset.magnitude;
+                            if(h.To>=0 && h.Delta!=0) {
+                                for(int i=0;i<game.Count;i++) {
+                                    if(i==h.To || distance-Vector2.Distance(numberRect.center,Body(i).Chest)<=48) continue;
+                                    if(++ambiguous<=8) Debug.Log("FESTIVAL_STREET_OWNER run="+run+" at="+h.At+
+                                        " age="+beat.Age+" sub="+frame+" to="+h.To+" near="+i+" delta="+offset);
+                                }
+                            }
+                            furthest=Mathf.Max(furthest,distance);
+                            last=moment; previous=offset; at=h.At; key=Trip.Key; samples++;
+                        }
+                    }
+                    CheckThat(guard>0,"street labels terminate");
+                }
+            }
+            carry=0; PracticeRate=0;
+            Debug.Log("FESTIVAL_STREET_TRAVEL contacts="+count+" frames="+samples+" extra="+extras+
+                " jumps="+leaps+" widest="+widest+" crossing="+traced+" peak="+crossingJump+
+                " far="+furthest+" ambiguous="+ambiguous+" overlaps="+closed);
+            CheckThat(count>=100 && samples>=1200 && extras>330 && traced>=20 && closed==0 &&
+                leaps==0 && ambiguous==0 && furthest<235,"follow street numbers beside moving recipients");
+        }
+
         IEnumerator CheckArenaNumbers()
         {
+            yield return CheckMovingNumbers();
             var end=new WaitForEndOfFrame();
             int windows=0,contacts=0,replayed=0,live=0,boss=0,neutral=0;
             int friends=0,opponents=0,faces=0,top=0,far=0,leaps=0;

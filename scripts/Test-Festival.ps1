@@ -1296,6 +1296,9 @@ try {
         $amounts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ARENA_AMOUNTS games=10 .* crew=0 foe=0 faces=0 above=0 far=0 .* leaps=0 '
         if(!$amounts) {throw 'Check damage labels and reaction clearance during boss and quick fights'}
         Write-Output $amounts.Line
+        $travel=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREET_TRAVEL contacts=[1-9]\d* frames=[1-9]\d* extra=[1-9]\d* jumps=0 .* crossing=[1-9]\d* .* ambiguous=0 overlaps=0$'
+        if(!$travel) {throw 'Check floating numbers during a moving attack or launch'}
+        Write-Output $travel.Line
         $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
         if(!$lines) {throw 'Missing contact placement checks'}
         $crew=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_SIGHT frames=[1-9]\d* faces=[1-9]\d* '

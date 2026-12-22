@@ -88,15 +88,27 @@ namespace Sillyeok
                 }
             }
             labelSpace.Start(w,h,upper);
-            // A finishing blow can carry the victim across the whole gap
-            // between two people. Slide around the new obstacle from the
-            // previous spot instead of choosing the opposite side mid-air.
-            if(!fresh && !Street) {
+            // A launch or a passing coworker can close a gap within a tick.
+            // Look for the nearest open shoulder from the previous label,
+            // keeping the same side even when the initial spark is gone.
+            if(!fresh) {
                 float left=origin+lastNumberX-w*.5f;
                 float next=Mathf.Clamp(row+lastNumberRise,upper,lower);
+                if(Street) {
+                    // Don't let rising digits drift into the top strip. A
+                    // little inward bias also leaves room to slide around
+                    // a running friend before switching shoulders.
+                    Vector2 offset=new Vector2(left+w*.5f,next+h*.5f)-target.Chest;
+                    var anchor=target.Chest+Vector2.ClampMagnitude(offset,146);
+                    left=anchor.x-w*.5f;
+                    next=Mathf.Clamp(anchor.y-h*.5f,upper,lower);
+                }
                 labelSpace.Offer(left,next,0,0,reach:8);
                 if(labelSpace.Cost==float.MaxValue) {
                     Vector2 previous=new Vector2(left+w*.5f,next+h*.5f);
+                    // If a running teammate pushed it away, favor a gap
+                    // closer to the victim over one under the runner.
+                    if(Street) previous=Vector2.Lerp(previous,target.Chest,.34f);
                     labelSpace.Nearest(previous,limit);
                     // Keep the signed value in a shrinking gap at the rail.
                     // A late duplicate caption can yield before the sign jumps.
@@ -109,14 +121,10 @@ namespace Sillyeok
                     }
                 }
             } else {
-                // Keep the incoming number on its chosen side while it fits.
-                if(!fresh && Mathf.Abs(lastNumberX)<target.Size+95 && Mathf.Abs(lastNumberRise)<145)
-                    labelSpace.Offer(origin+lastNumberX-w*.5f,Mathf.Clamp(row+lastNumberRise,upper,lower),0,0,reach:16);
-                float bonus=fresh?0:18;
-                labelSpace.Offer(prefer,row,0,bonus);
-                if(labelSpace.Cost>bonus) {
+                labelSpace.Offer(prefer,row,0,0);
+                if(labelSpace.Cost>0) {
                     float other=origin-side*(target.Size*.49f+w*.46f)-w*.5f;
-                    labelSpace.Offer(other,row,0,bonus+38);
+                    labelSpace.Offer(other,row,0,38);
                     for(int i=1;i<=7;i++) {
                         float distance=i*34;
                         if(labelSpace.Cost<=distance) break;
@@ -133,7 +141,7 @@ namespace Sillyeok
             // If the only slot on this side is on another actor, put the
             // number beside the recipient. Drop the duplicate skill line
             // only as a last resort. A miss still needs its full emblem.
-            float reach=Street?198:fresh?211:234;
+            float reach=fresh?(Street?198:211):234;
             if(labelSpace.Cost==float.MaxValue || (labelSpace.Best.center-target.Chest).sqrMagnitude>reach*reach) {
                 labelSpace.Nearest(target.Chest,limit);
                 if(!smallAmount && labelSpace.Cost>reach*reach && (!neutral || detail || shout)) {
@@ -141,6 +149,7 @@ namespace Sillyeok
                     labelSpace.Nearest(target.Chest,limit);
                     smallAmount=true;
                     top=smallTop;
+                    row=Mathf.Clamp(y-top,upper,limit-smallH);
                 }
             }
             if(spark.width>0) labelSpace.AvoidBurst(target.Chest,spark,limit,reach);
