@@ -54,6 +54,21 @@ namespace Sillyeok
             return point;
         }
 
+        readonly Vector2[] neighbors=new Vector2[BossSlot+6];
+        bool KeepNumberBeside(Vector2 owner,float digits,float limit,float reach,Rect spark,bool fresh,Vector2 compact)
+        {
+            int count=0;
+            for(int i=0;i<game.Count+Trip.Units;i++) {
+                int unit=i-game.Count;
+                if(unit>=0 && ((visibleUnits&(1<<unit))==0 || unitOpacity[unit]<=.08f)) continue;
+                var chest=cast[unit<0?i:BossSlot+unit].Chest;
+                float distance=(chest-owner).sqrMagnitude;
+                // Even a shout near the rim stays within 260 of its owner.
+                if(distance>0 && distance<520*520) neighbors[count++]=chest;
+            }
+            return labelSpace.Beside(owner,neighbors,count,digits,limit,reach,spark,fresh,compact);
+        }
+
         // Clamp at the edge of the arena, then test the whole number and
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
@@ -153,9 +168,17 @@ namespace Sillyeok
                 }
             }
             if(spark.width>0) labelSpace.AvoidBurst(target.Chest,spark,limit,reach);
+            if(Street && !neutral && KeepNumberBeside(target.Chest,top,limit,reach,spark,fresh,new Vector2(smallW,smallH))) {
+                smallAmount=true;
+                top=smallTop;
+                row=Mathf.Clamp(y-top,upper,limit-smallH);
+            }
             var rect=labelSpace.Take(origin,row);
             x=rect.center.x;
             y=rect.y+top;
+#if FESTIVAL_PROBE
+            amountPoint=new Vector2(x,y);
+#endif
             lastNumberX=x-origin;
             lastNumberRise=rect.y-row;
         }

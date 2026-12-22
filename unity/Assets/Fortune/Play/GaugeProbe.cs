@@ -9,6 +9,59 @@ namespace Sillyeok
         int barsTested,barsShifted,barsRaised,barsRescued,barScreens;
         float farPin,farNumber;
         int streetNumbers,farCount,smallMarks,compactNumbers,pennants,raisedFlags;
+        Vector2 amountPoint;
+        int signedPoints,nearOther,wrongSide,crowdedSample;
+        float worstGap;
+        Impact lastSample;
+        Vector2 lastOffset,lastAmount;
+        int sampledMoves,offsetJumps,screenJumps,ownerShots;
+
+        void CheckAmountOwner(HitBeat beat)
+        {
+            if(beat.Hit.Delta==0) return;
+            signedPoints++;
+            int target=beat.Hit.To<0?BossSlot+contactUnit:beat.Hit.To;
+            Vector2 offset=amountPoint-cast[target].Chest;
+            if(lastSample==beat.Hit) {
+                sampledMoves++;
+                if((offset-lastOffset).sqrMagnitude>100*100) {
+                    offsetJumps++;
+                    if((amountPoint-lastAmount).sqrMagnitude>100*100) screenJumps++;
+                }
+            }
+            lastAmount=amountPoint;
+            lastSample=beat.Hit;
+            lastOffset=offset;
+            float own=offset.magnitude;
+            float other=float.MaxValue;
+            for(int i=0;i<game.Count+Trip.Units;i++) {
+                int unit=i-game.Count,slot=unit<0?i:BossSlot+unit;
+                if(slot==target || unit>=0 && ((visibleUnits&(1<<unit))==0 || unitOpacity[unit]<=.08f)) continue;
+                other=Mathf.Min(other,Vector2.Distance(cast[slot].Chest,amountPoint));
+            }
+            // First regular visits to the pinball basement, lost and
+            // found, and canteen. Other routes can have the same tick.
+            int scene=Trip.Zone==4 && target==1 && game.Now==188?1:
+                Trip.Zone==11 && target==2 && game.Now==7483?2:
+                Trip.Zone==14 && target==2 && game.Now==8655?3:0;
+            if(scene!=0 && (ownerShots&(1<<scene))==0) {
+                ownerShots|=1<<scene;
+                Shot("gauge-home-"+scene);
+                CheckThat(other>=own,"misplaced amount "+scene+" @"+game.Now);
+            }
+            if(other>=own) return;
+            nearOther++;
+            float gap=own-other;
+            worstGap=Mathf.Max(gap,worstGap);
+            if(gap>24) {
+                wrongSide++;
+                if(crowdedSample<6) {
+                    string tag="gauge-owner-"+(++crowdedSample);
+                    Debug.Log("FESTIVAL_GAUGE_OWNER "+tag+" target="+target+" tick="+game.Now+" gap="+gap);
+                    Shot(tag);
+                }
+            }
+        }
 
         // Nothing is injected into the room. Compare the old underfoot box
         // with what the actual renderer chose, including the case in which
@@ -36,6 +89,7 @@ namespace Sillyeok
             }
             if(numberRect.width>0) {
                 streetNumbers++;
+                CheckAmountOwner(beat);
                 if(Trip.Goal==StreetGoal.Darts || Trip.Goal==StreetGoal.Tug) {
                     for(int i=0;i<roadSignCount;i++) {
                         var r=roadSigns[i];
@@ -167,6 +221,11 @@ namespace Sillyeok
                 NightCatalog.Bits(goals)==21 && renderModes==7 && incoming>0 && fromHand>110 && landed>500 && trays>50 && streetNumbers>500 && smallMarks>0 && farNumber<235,
                 "coverage "+frames+"/"+barsTested+"/"+barsRescued+"/"+goals+"/"+incoming+"/"+fromHand+"/"+trays+
                 " numbers="+streetNumbers+" maxOffset="+farNumber+" small="+smallMarks+" tight="+compactNumbers+" raised="+barsRaised);
+            Debug.Log("FESTIVAL_GAUGE_TARGET samples="+signedPoints+" closer="+nearOther+
+                " over24="+wrongSide+" worst="+worstGap+" moves="+sampledMoves+" jumps="+offsetJumps+" screen="+screenJumps+" scenes="+ownerShots);
+            CheckThat(ownerShots==14 && signedPoints>550*sets && sampledMoves>300*sets &&
+                nearOther*20<signedPoints && wrongSide*100<signedPoints && screenJumps*100<sampledMoves,
+                "street number ownership and movement");
             Debug.Log("FESTIVAL_STREET_BRUSH numbers="+streetNumbers+" previous="+before+" remaining="+after);
             CheckThat(after==0,"street stroke across a signed number");
             Debug.Log("FESTIVAL_GAUGE_MOTION_OK stages="+stages+" frames="+frames+" bars="+barsTested+

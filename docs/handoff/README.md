@@ -88,6 +88,8 @@
 
 [한 명의 4타](../art-concepts/play/turn-four-punches.png)와 [두 사람의 3연쇄](../art-concepts/play/turn-two-pass.png)를 비교한다. 같은 사람이 이어서 행동할 때만 이름 대신 타수와 홈을 보여 준다. 지나간 차례를 보려면 다음 손패에서 직전 턴을 연다.
 
+[해저 터널의 보리](../art-concepts/play/turn-bori-self-three.png)를 본다. 위에서 보리가 자신을 맞힌 사실과 팀 피해 2가 보이고, 아래에서는 보리 발밑에 −2가 뜬다. `-Mode Gauges -GaugeSets 6`으로 모든 일반전 조합을 검사한다. `FESTIVAL_GAUGE_TARGET`의 closer는 다른 인물의 몸이 숫자에 더 가까운 표본 수다.
+
 ## 다음 작업
 
-일반전에서 피해와 회복 숫자가 다른 캐릭터에 붙어 보이는 장면을 측정한다. 겹침, 표시 거리, 타격이 보이기 전의 표시와 연출 줄이기 설정을 함께 확인한다.
+두 열쇠가 남은 유령의 집에서 주 표적과 나머지 세 마리가 한꺼번에 맞는 장면을 다듬는다. `-Mode Actions -SavePrefixes signs`로 같은 장면을 비교한다. 체력과 확률은 유지한다.

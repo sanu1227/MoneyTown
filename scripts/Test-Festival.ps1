@@ -1357,6 +1357,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-gauges','yes','--festival-gauge-sets',"$GaugeSets")) 'night' (270*$GaugeSets)
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GAUGE_MOTION_OK stages=.* goals=21 .* writes=0'
         if(!$marker -or $marker.Line -notmatch " sets=$GaugeSets ") {throw 'Missing movement coverage'}
+        $owner=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GAUGE_TARGET .* scenes=14$'
+        if(!$owner) {throw 'Missing street number checks'}
+        Write-Output $owner.Line
         Write-Output $marker.Line
         return
     }

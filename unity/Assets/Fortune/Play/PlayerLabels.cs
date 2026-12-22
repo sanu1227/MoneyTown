@@ -283,6 +283,86 @@ namespace Sillyeok
                 }
             }
 
+            // A free shoulder can read as a hit on a different character.
+            // At each row the points nearer this owner than a neighbor form
+            // one interval. Intersect those intervals before sliding past signs.
+            public bool Beside(Vector2 owner,Vector2[] neighbors,int length,float digits,float maxY,
+                float reach,Rect spark,bool fresh,Vector2 compact)
+            {
+                if(Cost==float.MaxValue || length==0) return false;
+                var first=Best;
+                var start=new Vector2(first.center.x,first.y+digits);
+                float distance=(start-owner).sqrMagnitude;
+                int i=0;
+                while(i<length && (start-neighbors[i]).sqrMagnitude>=distance) i++;
+                if(i==length) return false;
+
+                bool clear=spark.width>0 && !first.Overlaps(spark);
+                if(clear) Block(spark);
+                float score=Cost;
+                var pick=first;
+                float best=float.MaxValue;
+                // Keep the number on the same shoulder for the rest of
+                // the impact. Small shifts are better than a late flip.
+                var aim=fresh?Vector2.Lerp(owner,start,.25f):start;
+                float half=width*.5f;
+                void Row(float y)
+                {
+                    y=Mathf.Clamp(y,minY,maxY-height);
+                    float dy=y+height*.5f-owner.y;
+                    if(Mathf.Abs(dy)>=reach) return;
+                    float span=Mathf.Sqrt(reach*reach-dy*dy);
+                    float lo=Mathf.Max(8+half,owner.x-span);
+                    float hi=Mathf.Min(1592-half,owner.x+span);
+                    for(int n=0;n<length;n++) {
+                        Vector2 d=neighbors[n]-owner;
+                        float room=.475f*d.sqrMagnitude-d.y*(y+digits-owner.y);
+                        if(d.x>.001f) hi=Mathf.Min(hi,owner.x+room/d.x);
+                        else if(d.x<-.001f) lo=Mathf.Max(lo,owner.x+room/d.x);
+                        else if(room<0) return;
+                        if(lo>hi) return;
+                    }
+                    Cost=float.MaxValue;
+                    Offer(aim.x-half,y,0,0,minX:lo-half,maxX:hi+half);
+                    if(Cost==float.MaxValue) return;
+                    var point=new Vector2(Best.center.x,y+digits);
+                    float motion=(point-start).sqrMagnitude;
+                    if(!fresh && motion>94*94) return;
+                    float cost=(point-aim).sqrMagnitude;
+                    if(cost>=best) return;
+                    best=cost;
+                    pick=Best;
+                }
+                void Search()
+                {
+                    Row(start.y-digits);
+                    Row(aim.y-digits);
+                    for(int n=0;n<count;n++) {
+                        Row(occupied[n].yMin-height-1);
+                        Row(occupied[n].yMax+1);
+                    }
+                }
+                Search();
+                if(clear) {
+                    count--;
+                    // Ink is clipped around the printed value at impact.
+                    if(best==float.MaxValue) Search();
+                }
+                bool shrink=false;
+                if(best==float.MaxValue && width>compact.x) {
+                    float w=width,h=height;
+                    width=compact.x; height=compact.y;
+                    half=width*.5f;
+                    digits=height*.5f;
+                    Search();
+                    shrink=best<float.MaxValue;
+                    if(!shrink) { width=w; height=h; }
+                }
+                Best=pick;
+                Cost=score;
+                return shrink;
+            }
+
             public Rect Take(float center,float top)
             {
                 if(Cost==float.MaxValue) Nearest(new Vector2(center,top+height*.5f),805);
