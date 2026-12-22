@@ -25,7 +25,7 @@ namespace Sillyeok
             if(!game.Picking) return false;
             var t=game.Turn;
             if(focusMouse || PinnedReview || !FreeArrows) browseTurn=-1;
-            if(!PinnedReview && !(PreviewHandOpen && ShiftFree && HoldHands()) && !t.Chosen(me) && !Mailing(t) && FreeArrows &&
+            if(!PinnedReview && !HoldingHands && !t.Chosen(me) && !Mailing(t) && FreeArrows &&
                 (down(KeyCode.LeftArrow) || down(KeyCode.RightArrow))) {
                 int step=down(KeyCode.RightArrow)?1:-1;
                 browseCard=Browsing(t)?(browseCard+4+step)%4:step>0?0:3;
@@ -44,8 +44,7 @@ namespace Sillyeok
         // Before the spin, only this client's own card may change a pose.
         int HoverTicket(TurnState t)
         {
-            if(menu || turnGuide || ReadingNight || ShowingHistory || ComicOpen || PinnedReview ||
-                (PreviewHandOpen && ShiftFree && HoldHands())) return -1;
+            if(TicketsCovered || PinnedReview || HoldingHands) return -1;
             if(t.Chosen(me)) return t.Picks[me]-5;
             if(Mailing(t)) return postedCard;
             if(Browsing(t)) return browseCard;

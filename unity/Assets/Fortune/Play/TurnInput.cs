@@ -22,6 +22,7 @@ namespace Sillyeok
         static readonly string[] Gestures={"휘두르기","점프","돌진","내려찍기"};
         static readonly string[] PreviewTitles=Array.ConvertAll(Gestures,s=>s+" 미리 보기");
         bool TurnFight => InFight && game.Turn!=null;
+        bool TicketsCovered => menu || ReadingNight || ShowingHistory || turnGuide || ComicOpen;
         bool CanGuide => page==Page.Game && game?.Turn!=null && !menu && !ReadingNight &&
             film==null && !albumOpen && !bingoOpen && !ShowingPrint && !receiptOpen && !endingOpen && !Watching;
 
@@ -177,7 +178,11 @@ namespace Sillyeok
 
         bool StampTurn(int verb,bool autoPick=false)
         {
-            if(!TurnFight || !game.Picking || verb<5 || verb>8 || menu || ReadingNight || ShowingHistory || turnGuide || ComicOpen) return false;
+            if(!TurnFight || !game.Picking || verb<5 || verb>8) return false;
+            // F3 follows the room clock. A key or click meant for a panel
+            // must never choose the card underneath it.
+            if(TicketsCovered && !(network && automatic && autoPick)) return false;
+            if(network && (link==null || link.Closed || room?.Playing!=true)) return false;
             var t=game.Turn;
             if(t.Chosen(me) || Mailing(t)) return false;
             if(network) _=link.Command("stamp",verb,room.Run,t.Id);
@@ -215,9 +220,9 @@ namespace Sillyeok
                 }
                 // Auto still uses the same public operation. Hands change poses
                 // only. Give manual input the first opportunity on each turn.
-                // A solo player can pin the previous turn before the next
-                // automatic gesture. Online the shared clock keeps running.
-                bool reading=!network && (PinnedReview || ReadingNight || menu || turnGuide || ShowingHistory || ComicOpen);
+                // Hold Shift or pin a replay to read in solo play. A mouse
+                // parked on a portrait must not stall automatic play.
+                bool reading=!network && (PinnedReview || TicketsCovered || HoldingHands);
                 if(autoHeld && !reading && !network) pickingAt=Clock;
                 autoHeld=reading && automatic;
                 if(automatic && !autoHeld && Clock-pickingAt>=.43f) StampTurn(5+((t.Id+me)%4),true);

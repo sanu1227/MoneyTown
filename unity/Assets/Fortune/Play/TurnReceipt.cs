@@ -58,7 +58,7 @@ namespace Sillyeok
             if(!ready || pinned) ResetPeek();
             bool peek=ready && !pinned && WantsPeek(t.Id,list,shares);
             // Holding Shift explicitly asks for the hand above a passive hover.
-            bool open=ready && (pinned || peek && !(PreviewHandOpen && ShiftFree && HoldHands()));
+            bool open=ready && (pinned || peek && !HoldingHands);
             sharesPreview=open && (pinned?turnJournal.Shares:shares || !list && sharesPreview);
             recapTurn=-1;
             ui.Box(413,88,774,48,Ink,10,.97f);

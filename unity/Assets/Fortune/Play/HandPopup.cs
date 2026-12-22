@@ -13,6 +13,8 @@ namespace Sillyeok
         bool PreviewHandOpen => OnNight && game.Picking && !menu && !turnGuide && !ReadingNight &&
             !ComicOpen && !turnJournal.Pinned && sample==null && !ShowingHistory;
 
+        bool HoldingHands => PreviewHandOpen && ShiftFree && HoldHands();
+
         bool HoldHands()
         {
 #if FESTIVAL_PROBE

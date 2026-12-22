@@ -269,6 +269,24 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_ROOM_EXIT_OK host=1 guest=1 lan=1 resume=3 confirm=3");
         }
 
+        // Hold the outgoing command until the next redraw, as a remote
+        // report would. The same Match below accepts the recorded stamp.
+        sealed class PendingStamp : IRoomLink
+        {
+            public int Sent,Pick,Run,Turn;
+            public bool Closed { get; set; }
+            public string Failure => null;
+            public string Take(System.Func<string,string,bool> showEarlier=null) => null;
+            public System.Threading.Tasks.Task Command(string op,int value=0,int run=0,int screen=0)
+            {
+                if(op!="stamp") throw new System.InvalidOperationException("unexpected room command "+op);
+                Sent++; Pick=value; Run=run; Turn=screen;
+                return System.Threading.Tasks.Task.CompletedTask;
+            }
+            public System.Threading.Tasks.Task Leave() => System.Threading.Tasks.Task.CompletedTask;
+            public void Dispose() => Closed=true;
+        }
+
         void CheckSettingsClock(Match match)
         {
             // Use a local two-seat match with the real room timer. Paint
@@ -308,21 +326,106 @@ namespace Sillyeok
             KeyAction("keyKeep");
             KeyAction("keyDiscard");
             CheckThat(!turn.Chosen(me) && turn.Seconds==2,"reading settings cannot select");
-            automatic=true;
-            Draw("자동 선택 중   ·   2초",Board.Aqua);
-            automatic=false;
-            sentTurn=turn.Id; sentAt=Clock;
-            Draw("보내는 중   ·   2초",Board.Aqua);
-            CheckThat(match.Stamp(me,turn.Id,7),"room accepts the first stamp");
+            CheckThat(link==null,"isolated automatic stamp");
+            int lastRun=room.Run;
+            room.Run=37;
+            var post=new PendingStamp();
+            link=post;
+            int pick=5+(turn.Id+me)%4;
+            pickingTurn=turn.Id;
+            // Repeat the same opening with four overlays. Hold back the
+            // acknowledgement until the settings page can show all states.
+            for(int i=0;i<4;i++) {
+                turnGuide=i==0; nightSheet=i==1; inspecting=i==2; menu=i==3;
+                sentTurn=-1;
+                automatic=false; pickingAt=Clock-1;
+                AdvanceTurns();
+                CheckThat(TicketsCovered && !StampTurn(5) && post.Sent==i,"no click through panel "+i);
+                automatic=true; pickingAt=Clock-.4f;
+                AdvanceTurns();
+                CheckThat(!StampTurn(6) && post.Sent==i && !turn.Chosen(me),"manual chance before F3 "+i);
+                if(menu) Draw("자동 선택 중   ·   2초",Board.Aqua,"settings-auto");
+                post.Closed=true;
+                pickingAt=Clock-.5f;
+                AdvanceTurns();
+                CheckThat(post.Sent==i,"no stamp after disconnect");
+                post.Closed=false;
+                AdvanceTurns();
+                AdvanceTurns();
+                CheckThat(post.Sent==i+1 && post.Run==room.Run && post.Turn==turn.Id && post.Pick==pick &&
+                    !turn.Chosen(me) && Mailing(turn) && manualTipTurn<0,"single covered stamp "+i);
+            }
+            Draw("보내는 중   ·   2초",Board.Aqua,"settings-sent");
+            CheckThat(match.Stamp(me,post.Turn,post.Pick),"room accepts the first stamp");
+            sentAt=Clock-1;
+            AdvanceTurns();
+            CheckThat(post.Sent==4,"no repeat on acknowledgement");
             Draw("선택 완료   ·   2초",Board.Aqua,"settings-locked");
+            link=null;
+            room.Run=lastRun;
             CheckThat(match.Stamp(0,turn.Id,5),"second seat ready");
             match.Tick();
-            CheckThat(!game.Picking && turn.Picks[me]==7,"reveal keeps the chosen gesture");
+            CheckThat(!game.Picking && turn.Picks[me]==pick && turn.TimedOut==0,"F3 before timeout");
+            Debug.Log("FESTIVAL_COVERED_AUTO_OK panels=4 early=0 manual=0 offline=0 duplicates=0 accepted=1");
             Draw(null,0);
+            CheckComicClock(match);
             sentTurn=before; sentAt=last; automatic=wasAuto;
             page=previous; menu=false; focus=0;
             ClearChoices(options);
             Debug.Log("FESTIVAL_MENU_CLOCK_OK seconds=8,3,2 keys=3 auto=1 pending=1 locked=1 reveal=1");
+        }
+
+        UnityEngine.UI.Text comicClock;
+        void CheckComicClock(Match match)
+        {
+            // Keep the two actual hands from the settings check. Find their
+            // first printable event and let the room count down normally.
+            int guard=12000;
+            while(--guard>0 && game.Phase!=Phase.Result && !(game.Picking && game.Turn.CutCount>0)) {
+                if(game.Picking)
+                    for(int seat=0;seat<game.Count;seat++) match.Stamp(seat,game.Turn.Id,6);
+                match.Tick();
+            }
+            CheckThat(game.Picking && game.Turn.CutCount>0,"room has a comic before the next hand");
+            var t=game.Turn;
+            menu=automatic=false;
+            sentTurn=-1;
+            var post=new PendingStamp();
+            float priorReport=reportAt;
+            reportAt=Clock;
+            link=post;
+            AdvanceTurns();
+            ComicAction("turnCut");
+            CheckThat(ComicOpen && !StampTurn(8),"read the previous strip without a pick");
+            comicAt=Clock-2;
+            void Draw(string clock,string shot=null) {
+                comicClock=null;
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+                CheckStripLabel(comicClock,clock+"    /    모두 고르면 닫혀");
+                CheckThat(comicClock.cachedTextGenerator.fontSizeUsedForBestFit>=20,"readable comic timer");
+                if(shot!=null) Shot(shot);
+            }
+            Draw("자동 선택까지  8초");
+            for(int i=0;i<6*Frame.Rate;i++) match.Tick();
+            Draw("자동 선택까지  2초","comic-choose");
+            automatic=true;
+            Draw("자동 선택 중   ·   2초");
+            pickingAt=Clock-1;
+            AdvanceTurns();
+            CheckThat(ComicOpen && post.Sent==1 && post.Turn==t.Id && !t.Chosen(me),"stamp during strip");
+            Draw("보내는 중   ·   2초");
+            CheckThat(match.Stamp(me,post.Turn,post.Pick),"comic stamp accepted");
+            Draw("선택 완료   ·   2초","comic-wait");
+            CheckThat(match.Stamp(0,t.Id,5),"other player ready");
+            match.Tick();
+            AdvanceTurns();
+            CheckThat(!ComicOpen && !game.Picking && t.TimedOut==0 && post.Sent==1,
+                "comic closes early once everyone picked");
+            link=null;
+            reportAt=priorReport;
+            Debug.Log("FESTIVAL_COMIC_CLOCK_OK states=5 sent=1 timeout=0 early=1");
         }
 
         void CheckMenuTargets()

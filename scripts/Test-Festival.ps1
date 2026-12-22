@@ -842,6 +842,8 @@ try {
         if(!$clicks) {throw 'Missing card, ground or UI gap clicks'}
         Write-Output $clicks.Line
         foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_ORDER_FACES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=384','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3','FESTIVAL_SEAL_HITS_OK seals=6 sounds=6 settings=12','FESTIVAL_METERS_OK cases=10 reduced=20 notes=3','FESTIVAL_DUET_METER_OK pairs=6 speeds=3 lead=54 landed=18 queued=1 overlap=1','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4',
+            'FESTIVAL_COVERED_AUTO_OK panels=4 early=0 manual=0 offline=0 duplicates=0 accepted=1',
+            'FESTIVAL_COMIC_CLOCK_OK states=5 sent=1 timeout=0 early=1',
             'FESTIVAL_MIX_DRAG_OK rows=2 levels=11 samples=1 muted=1','FESTIVAL_CLAW_LABELS_OK cuts=8 flashes=6 frames=13')){
             if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
             Write-Output $line
@@ -1350,6 +1352,9 @@ try {
         Write-Output $ingredients.Line
         $history=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_HISTORY_OK empty=1 friend=1 double=1 enemy=1 older=1 pair=1 recalled=1$'
         if(!$history) {throw 'Missing hand history checks'}
+        $held=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_AUTO_OK held=[1-9]\d* early=0$'
+        if(!$held) {throw 'Missing solo hand preview auto-pause checks'}
+        Write-Output $held.Line
         Write-Output $history.Line
         $tape=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPE recipes=16 dual=[1-9]\d* shared=[1-9]\d*$'
         $spent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPED previous=[1-9]\d*$'

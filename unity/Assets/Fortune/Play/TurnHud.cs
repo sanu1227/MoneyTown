@@ -268,9 +268,9 @@ namespace Sillyeok
             ui.NextGroup();
             if(!reviewing && HasWork) ShowWork(beat);
             if(!reviewing && HasStunts) BoardingNotice();
+            revealHands=expedition && t.Picking && HoldingHands;
             if(t.Picking) TicketTray(t);
             receiptTip=oddsTip=logTip=false;
-            revealHands=expedition && t.Picking && PreviewHandOpen && ShiftFree && HoldHands();
 #if FESTIVAL_PROBE
             lessonFrame=-1;
             lessonText=pickQueueText=null;
@@ -471,16 +471,18 @@ namespace Sillyeok
 
         void TicketPrompt(TurnState t,bool wait,bool reviewing,bool sending)
         {
-            bool first=turnTip==0 && CanPoint(t) && t.Gilded==0;
+            bool reading=automatic && !network && !wait && revealHands;
+            bool first=!reading && turnTip==0 && CanPoint(t) && t.Gilded==0;
             bool preview=!wait && !reviewing && raisedTurn==t.Id && (uint)raisedCard<4;
             bool browsing=preview && Browsing(t);
             // A solo replay pauses the automatic pick. An online room keeps
             // its own clock even while the local player is reading.
-            bool auto=automatic && !wait && (network || !reviewing);
-            string note=first?"네 장 모두 확률은 같아":network || wait || auto?ReadyCount(t):
+            bool auto=automatic && !wait && !reading && (network || !reviewing);
+            string note=reading?"손패 보는 중":first?"네 장 모두 확률은 같아":network || wait || auto?ReadyCount(t):
                 reviewing?"지난 턴 보는 중":preview?PreviewTitles[raisedCard]:
                 TeachingTurn?"클릭 또는 표시된 키":"내 차례 준비";
-            string task=sending?"보내는 중…":wait?"선택 완료":auto?"자동 선택 중":reviewing?"다음 동작 선택":
+            string task=sending?"보내는 중…":wait?"선택 완료":reading?"자동 선택 멈춤":
+                auto?"자동 선택 중":reviewing?"다음 동작 선택":
                 browsing?"Enter로 확정":preview?"클릭으로 확정":"동작 하나 선택";
             ui.Box(0,594,318,138,first?Sun:Indigo,18);
             ui.Words(note,30,598,263,35,first?24:21,first?Ink:Aqua,Left);
@@ -502,7 +504,8 @@ namespace Sillyeok
                 ui.Box(32,678,241*left,7,timer,2);
                 ui.Words(remaining,27,686,267,41,22,timer);
             } else {
-                string help=wait?"모두 고르면 시작":auto?"F3로 자동 끄기":reviewing && automatic?"자동 선택 잠시 멈춤":
+                string help=wait?"모두 고르면 시작":reading?"Shift 놓으면 계속":
+                    auto?"F3로 자동 끄기":reviewing && automatic?"자동 선택 잠시 멈춤":
                     browsing?"← →  동작 바꾸기":preview && FreeArrows?"← →  키보드로 보기":
                     first?"클릭 또는 표시된 키":sample!=null?"선택하면 시연 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음";
                 ui.Words(help,30,678,265,42,first?23:20,first?Ink:Slate,Left);

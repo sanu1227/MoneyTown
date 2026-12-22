@@ -111,13 +111,18 @@ namespace Sillyeok
                 Button("turnCutPick"+i,(i==0?"최근   ":"")+row.Turn+"턴",47+155*i,721,147,55,
                     comicIndex==i?Sun:Indigo,21);
             }
-            bool rush=network && game.Picking;
-            string help=rush?"온라인   ·   "+game.Turn.Seconds+"초 뒤 추첨할 때 닫혀":
+            bool rush=network && game.Picking,due=false;
+            // The last player can confirm before the eight seconds run out.
+            string help=rush?PanelClock(out due)+"    /    모두 고르면 닫혀":
                 "PNG에는 캐릭터 이름만 나와. 닉네임은 저장하지 않아.";
-            if(printError!=null) help=printError;
+            if(printError!=null) help=rush?"저장 실패   /   "+help:printError;
             else if(comicFile!=null) help=rush?"저장 완료   /   "+help:"저장 완료    ·    "+comicFile;
-            ui.Words(help,675,721,878,51,21,printError!=null?Coral:rush?Sun:Milk,Right);
-            Button("turnCutBack","F5   닫기",47,795,200,69,Milk,23);
+            int tint=printError!=null || due && game.Turn.Seconds<=3?Coral:due?Sun:rush?Aqua:Milk;
+            ui.Words(help,675,721,878,51,22,tint,Right);
+#if FESTIVAL_PROBE
+            comicClock=ui.LastDropText;
+#endif
+            Button("turnCutBack",due?"F5   고르러 가기":"F5   닫기",47,795,200,69,due?Sun:Milk,23);
             Button("turnCutNext","N    다음 컷",262,795,246,69,Indigo,23,comic.Length>1);
             Button("turnCutAgain","Space   다시 보기",523,795,317,69,Milk,23);
             Button("turnCutEnd","R    결말   /   "+Reactions[endingGag],855,795,374,69,Aqua,23);

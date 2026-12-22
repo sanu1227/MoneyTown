@@ -388,7 +388,7 @@ namespace Sillyeok
             selected=2; shiftLevel=0; trialRoutes=new NightRoutes(17021);
             shownForms=shownMenus=0;
             int menuViews=0,grid=0,afterTape=0;
-            int shapes=0,previews=0,labels=0,impacts=0,reviews=0;
+            int shapes=0,previews=0,labels=0,impacts=0,reviews=0,held=0;
             bool forms=false,opener=false,earlier=false,landing=false,two=false;
             for(int run=0;run<6;run++) {
                 trialZone=run==5?-1:run*6;
@@ -413,7 +413,8 @@ namespace Sillyeok
                                 try {
                                     CheckThat(keys.Assign(FightKeys.Attack,KeyCode.LeftShift),"reserve Shift for attack");
                                     yield return end;
-                                    CheckThat(!revealHands && game.Turn.Ready==choice,"bound Shift never opens preview");
+                                    CheckThat(!HoldingHands && !revealHands && game.Turn.Ready==choice,
+                                        "bound Shift never opens preview");
                                     CheckTurnStrip();
                                 } finally { keys.CopyFrom(original); }
                             }
@@ -422,8 +423,20 @@ namespace Sillyeok
                                 "peek all hands without picking");
                             CheckTurnStrip();
                             Shot("seats-glance"+run);
+                            automatic=true;
+                            pickingAt=Clock-3;
+                            yield return end;
+                            CheckThat(autoHeld && revealHands && !game.Turn.Chosen(me) && game.Turn.Ready==choice,
+                                "held preview pauses an overdue automatic pick");
+                            CheckTicketPrompt("자동 선택 멈춤","Shift 놓으면 계속","손패 보는 중");
+                            if(run==0) Shot("hand-hold-auto");
                             testHoldHands=false;
                             yield return end;
+                            CheckThat(!autoHeld && pickingAt>Clock-.15f && !game.Turn.Chosen(me),
+                                "handoff after reading gives manual input the first chance");
+                            CheckTicketPrompt("자동 선택 중","F3로 자동 끄기");
+                            held++;
+                            automatic=false;
                             CheckThat(!revealHands && game.Now==waiting && game.Turn.Ready==choice,"previous totals restored");
                             CheckTurnStrip();
                             testHoldHands=null;
@@ -576,6 +589,8 @@ namespace Sillyeok
                 }
                 CheckThat(Trip.Valid(game) && !PreviewHandOpen,"close on end");
             }
+            CheckThat(held>0,"at least one hand held for reading");
+            Debug.Log("FESTIVAL_HAND_AUTO_OK held="+held+" early=0");
             CheckThat(afterTape>0,"last landed improvisation on a later hand");
             Debug.Log("FESTIVAL_HAND_TAPED previous="+afterTape);
             yield return CheckHandRecords();
