@@ -12,6 +12,7 @@ namespace Sillyeok
         Vector2 amountPoint;
         int signedPoints,nearOther,wrongSide,crowdedSample;
         float worstGap;
+        bool checkedCounter;
         Impact lastSample;
         Vector2 lastOffset,lastAmount;
         int sampledMoves,offsetJumps,screenJumps,ownerShots;
@@ -49,6 +50,11 @@ namespace Sillyeok
                 Shot("gauge-home-"+scene);
                 CheckThat(other>=own,"misplaced amount "+scene+" @"+game.Now);
             }
+            if(Trip.Zone==10 && game.Now==6545 && target==2 && !checkedCounter) {
+                checkedCounter=true;
+                Debug.Log("FESTIVAL_CANTEEN own="+own+" other="+other+" age="+beat.Age+" pos="+amountPoint);
+                Shot("gauge-home-counter");
+            }
             if(other>=own) return;
             nearOther++;
             float gap=own-other;
@@ -68,6 +74,7 @@ namespace Sillyeok
         // a reinforcement crosses a moving player.
         void AssertGauges(HitBeat beat)
         {
+            CheckGuardStamp();
             for(int i=0;i<roadSignCount;i++) {
                 var r=roadSigns[i];
                 if((Trip.Goal==StreetGoal.Flowers && r.width==320 || Trip.Goal==StreetGoal.Drums && r.width==68) && numberRect.width>0)

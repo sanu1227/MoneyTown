@@ -1000,6 +1000,9 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             int peak=0,frames=0,stubs=0,fans=0,flights=0;
             CheckSplashArt();
+            guardSamples=0; maxGuardShift=0;
+            var correction=new Vector2[3];
+            float jump=0;
             // Two surviving keys, a uniform badge and its moving effect,
             // plus splash damage on all three secondary targets.
             nightMode=true;
@@ -1027,6 +1030,15 @@ namespace Sillyeok
                             feedback=amount;
                             yield return end;
                             CheckStreetSigns(Trip.Key);
+                            CheckGuardStamp();
+                            if(i>=HitBeat.Flight) {
+                                if(i>HitBeat.Flight) {
+                                    float jumpAt=(guardCorrection-correction[amount]).magnitude;
+                                    if(jumpAt>92) Debug.Log("FESTIVAL_GUARD_JUMP "+level+"/"+path+"/"+amount+" @"+i+" d="+jumpAt);
+                                    jump=Mathf.Max(jump,jumpAt);
+                                }
+                                correction[amount]=guardCorrection;
+                            }
                             if(i<HitBeat.Flight) {
                                 CheckThat(splashFans==0 && splashStubs==0,"splash before contact");
                                 flights++;
@@ -1052,6 +1064,8 @@ namespace Sillyeok
                                 if(amount==2 && path==0) Shot("signs"+level);
                             }
                             if(level==4 && path==0 && i==3 && amount<2) Shot("signs-low-"+amount);
+                            if(amount==2 && path==0 && (i==7 || i==12)) Shot("signs-"+level+"-"+i);
+                            if(amount==2 && level==4 && path==3 && i>=2 && i<=9) Shot("signs-self-"+i);
                             peak=Mathf.Max(peak,roadSignCount);
                             frames++;
                         }
@@ -1060,6 +1074,8 @@ namespace Sillyeok
             }
             CheckThat(peak>=7,"previous sign buffer limit");
             CheckThat(stubs==72 && fans==24 && flights==48,"three-way splash");
+            CheckThat(guardSamples==264 && jump<96,"guard contact samples "+guardSamples+" jump "+jump);
+            Debug.Log("FESTIVAL_GUARD_OK frames="+guardSamples+" maxShift="+maxGuardShift+" jump="+jump);
             Debug.Log("FESTIVAL_SPLASH_OK stubs="+stubs+" fans="+fans+" flights="+flights+" meshes=34");
             Debug.Log("FESTIVAL_SIGN_OK frames="+frames+" peak="+peak);
         }

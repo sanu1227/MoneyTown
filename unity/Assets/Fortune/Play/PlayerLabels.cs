@@ -302,9 +302,11 @@ namespace Sillyeok
                 float score=Cost;
                 var pick=first;
                 float best=float.MaxValue;
-                // Keep the number on the same shoulder for the rest of
-                // the impact. Small shifts are better than a late flip.
+                // Preserve the shoulder while a nearby runner is passing.
+                // If their movement trapped the number, try the open rows
+                // along its path first, before permitting a longer slide.
                 var aim=fresh?Vector2.Lerp(owner,start,.25f):start;
+                float step=94;
                 float half=width*.5f;
                 void Row(float y)
                 {
@@ -327,7 +329,7 @@ namespace Sillyeok
                     if(Cost==float.MaxValue) return;
                     var point=new Vector2(Best.center.x,y+digits);
                     float motion=(point-start).sqrMagnitude;
-                    if(!fresh && motion>94*94) return;
+                    if(!fresh && motion>step*step) return;
                     float cost=(point-aim).sqrMagnitude;
                     if(cost>=best) return;
                     best=cost;
@@ -336,7 +338,13 @@ namespace Sillyeok
                 void Search()
                 {
                     Row(start.y-digits);
-                    Row(aim.y-digits);
+                    if(fresh) Row(aim.y-digits);
+                    else {
+                        Row(start.y-digits-45);
+                        Row(start.y-digits+45);
+                        Row(start.y-digits-90);
+                        Row(start.y-digits+90);
+                    }
                     for(int n=0;n<count;n++) {
                         Row(occupied[n].yMin-height-1);
                         Row(occupied[n].yMax+1);
@@ -357,6 +365,18 @@ namespace Sillyeok
                     Search();
                     shrink=best<float.MaxValue;
                     if(!shrink) { width=w; height=h; }
+                }
+                if(!fresh && best==float.MaxValue) {
+                    float span=Mathf.Max(0,Mathf.Sqrt(distance)-24);
+                    for(int n=0;n<length;n++) if((start-neighbors[n]).sqrMagnitude<span*span) {
+                        // Two adjacent co-workers can close the narrow slot
+                        // between them. Check the space around the corner.
+                        step=194;
+                        digits=start.y-first.y;
+                        half=width*.5f;
+                        Search();
+                        break;
+                    }
                 }
                 Best=pick;
                 Cost=score;

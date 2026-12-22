@@ -881,6 +881,7 @@ try {
         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
             'FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2',
             'FESTIVAL_SPLASH_OK stubs=72 fans=24 flights=48 meshes=34',
+            'FESTIVAL_GUARD_OK frames=264 maxShift=[0-9.]+ jump=[0-9.]+',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
             'FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6',
             'FESTIVAL_GESTURE_HITS_OK hits=32 quiet=64 returns=16','FESTIVAL_GESTURE_INK_OK samples=4352 peak=[1-9]\d*',
@@ -914,6 +915,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-bands','yes')) 'turns' 200
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BANDS_OK scenes=12 cues=7'
         if(!$proved) { throw 'Missing second street armbands' }
+        $guard=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GUARD_CUTS_OK samples=16 maxShift='
+        if(!$guard) { throw 'Missing foreman stamp positions' }
+        Write-Output $guard.Line
         Write-Output $proved.Line
         if($Mode -eq 'Bands') { return }
     }

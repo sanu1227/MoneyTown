@@ -6,10 +6,37 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        Rect guardStamp;
+        Vector2 guardCorrection;
+        int guardSamples;
+        float maxGuardShift;
+
+        void CheckGuardStamp()
+        {
+            var box=guardStamp;
+            if(box.width==0) return;
+            guardSamples++;
+            maxGuardShift=Mathf.Max(maxGuardShift,guardCorrection.magnitude);
+            CheckThat(box.xMin>=0 && box.xMax<=1600 && box.yMin>=201 && box.yMax<=GaugeLimit+.01f,
+                "guard stamp at screen edge");
+            CheckThat(!box.Overlaps(numberRect),"guard stamp over main damage");
+            for(int i=0;i<game.Count;i++)
+                CheckThat(!box.Overlaps(GaugeBody(i)),"guard stamp over employee "+i);
+            for(int i=0;i<Trip.Units;i++)
+                if((visibleUnits&(1<<i))!=0 && unitOpacity[i]>.08f)
+                    CheckThat(!box.Overlaps(GaugeBody(BossSlot+i)),"guard stamp over enemy "+i);
+            for(int i=0;i<roadSignCount;i++) {
+                var other=roadSigns[i];
+                if(other.width==box.width && (other.center-box.center).sqrMagnitude<.001f) continue;
+                CheckThat(!box.Overlaps(other),"guard over sign "+box+" "+other);
+            }
+        }
+
         IEnumerator CheckBands()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0; feedback=2; selected=2;
+            guardSamples=0; maxGuardShift=0;
             Select("nightHome"); yield return end;
             Select("shiftMenu"); yield return end;
             Shot("bandMenu");
@@ -30,12 +57,20 @@ namespace Sillyeok
                 Shot("bandGuide"+i);
                 Select("turnGuide"); yield return end;
                 Select(TurnButtons[i%4]);
+                // Step exact ticks, including the last one in flight. A slow
+                // capture must not add a partial tick from the wall clock.
+                displayAt=Clock+600;
                 int cap=900;
                 while(!SampleFinished && --cap>0) {
                     local.Tick();
                     if(Trip.Band.Used) {
                         int age=game.Now-Trip.Band.At;
-                        if(age==1 || age==3 || age==6 || age==9 || age==13) yield return end;
+                        if(age==1 || age==3 || age==6 || age==9 || age==13) {
+                            yield return end;
+                            CheckThat((guardStamp.width>0)==(age>=HitBeat.Flight && NightBand.Guards(game.Turn.Level)),
+                                "guard visibility at sample "+i+" age="+age+" show="+(Present-Trip.Band.At));
+                            CheckGuardStamp();
+                        }
                         if(age==6) Shot("bandHit"+i);
                         if(age==13) Shot("bandLand"+i);
                     }
@@ -92,6 +127,8 @@ namespace Sillyeok
             CheckThat(turnGuide && bandGuide,"after tour");
             Shot("bandEnd");
             Select("turnGuide"); yield return end;
+            CheckThat(guardSamples==16,"four stages of each guard "+guardSamples);
+            Debug.Log("FESTIVAL_GUARD_CUTS_OK samples="+guardSamples+" maxShift="+maxGuardShift);
             Debug.Log("FESTIVAL_BANDS_OK scenes=12 cues=7 seen="+count+" activated="+applied);
         }
     }

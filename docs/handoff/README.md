@@ -92,6 +92,8 @@
 
 [유령의 집](../art-concepts/play/street-fan-guard.png)에서 직격 10 중 3을 막았다. 주 표적은 −7, 노란 표 셋은 각 −1, 순서표의 적 피해는 −10이다. `-Mode Actions -SavePrefixes signs`에서 야근과 철야를 비교한다.
 
+[보호받는 적의 머리 위로 가는 안전모](../art-concepts/play/street-fan-guard.png)와 [자기 열쇠 위의 하트](../art-concepts/play/street-heart-key.png)를 확인한다. 반장 방어는 `-Mode Bands`, 추가 피해와 함께 움직일 때는 `-Mode Actions -SavePrefixes signs`로 검사한다.
+
 ## 다음 작업
 
-완장이 발동하는 순간 안전모와 하트가 적을 가린다. 다른 인물, 열쇠, 피해 숫자와 겹치지 않게 띄운 뒤 일반전 전체 조합을 확인한다.
+노란 표 수에 맞춰 기존 캡슐음 대신 짧은 종이 찍는 소리를 한 번씩 낸다. 첫 타격음을 남기고, 적 퇴장이나 캡슐 효과가 이미 있는지는 확인한다.

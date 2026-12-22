@@ -92,8 +92,38 @@ namespace Sillyeok
             ui.Words("F4   "+StreetTarget(Trip.Band.Unit)+" 완장   /   "+B.Rules[level],417,148,770,45,21,hot?Ink:color);
         }
 
+        Vector2 GuardPoint(Figure guard,Figure recipient,float amount,float diameter)
+        {
+            // Leave the keys and the three small damage stubs above the
+            // foreman. Carry the helmet or heart over to the protected head.
+            float inward=guard.Ground.x<800?1:-1;
+            float side=guard.Ground.x<recipient.Ground.x?1:-1;
+            if(Mathf.Abs(guard.Ground.x-recipient.Ground.x)<145) side=inward;
+            var start=guard.Chest+new Vector2(side*(guard.Size*.53f+diameter*.5f+9),-guard.Size*.45f);
+            var band=Trip.Band;
+            // A self-save already starts at its destination. Crossing the
+            // foreman's own key would make the heart switch sides mid-hit.
+            if(band.Unit==band.To) amount=1;
+            bool marked=(Trip.Marks&(1<<band.To))!=0;
+            var head=recipient.Chest-Vector2.up*(recipient.Size*.61f+diameter*.5f+(marked?54:8));
+            var desired=Vector2.Lerp(start,head,amount);
+            desired.y-=4*amount*(1-amount)*66;
+            KeepStreetClear(true);
+            labelSpace.Start(diameter,diameter,Replay?244:201);
+            labelSpace.Nearest(desired,GaugeLimit);
+            var safe=labelSpace.Take(desired.x,desired.y-diameter*.5f);
+#if FESTIVAL_PROBE
+            guardStamp=safe;
+            guardCorrection=safe.center-desired;
+#endif
+            return safe.center;
+        }
+
         void BandBurst()
         {
+#if FESTIVAL_PROBE
+            guardStamp=default;
+#endif
             if(!Trip.OnDuty || !Trip.Band.Used) return;
             var b=Trip.Band;
             float age=Present-b.At-HitBeat.Flight;
@@ -102,10 +132,8 @@ namespace Sillyeok
             bool helped=B.Guards(level);
             var actor=cast[BossSlot+b.Unit]; var other=cast[BossSlot+b.To];
             Vector2 origin=actor.Chest;
-            Vector2 goal=helped?other.Chest:new Vector2(level==B.Stroll?242:115,773);
             float move=feedback==0?0:Smooth((age-1)/10);
-            Vector2 arriving=Vector2.Lerp(origin,goal,move);
-            arriving.y-=4*move*(1-move)*(helped?62:178);
+            Vector2 arriving;
             float fade=1-Smooth((age-12)/6);
             if(feedback!=0) {
                 int bits=feedback==1?4:11;
@@ -117,22 +145,31 @@ namespace Sillyeok
                     ui.Line(p,p+v*12,6,i%3==0?White:i%3==1?color:Sun,fade*.95f);
                 }
             }
-            float r=feedback==0?60:59+39*Mathf.Sin(Mathf.Clamp01(age/12)*Mathf.PI);
-            // The travelling stamp expands as it crosses the marked units.
-            // Ease underneath their keys before the two silhouettes touch.
-            float half=(r+14)*.5f;
-            for(int i=0;i<keyCount;i++) {
-                var key=roadSigns[i];
-                float gap=Mathf.Abs(arriving.x-key.center.x)-key.width*.5f-half;
-                if(gap>=36 || arriving.y+half<key.yMin-12) continue;
-                float floor=key.yMax+half+5;
-                if(arriving.y<floor) arriving.y=Mathf.Lerp(floor,arriving.y,Smooth(gap/36));
+            float r;
+            if(helped) {
+                r=48+(feedback==2?19*Mathf.Sin(Mathf.Clamp01(age/12)*Mathf.PI):0);
+                arriving=GuardPoint(actor,other,feedback==2?move:1,r+14);
+            } else {
+                r=feedback==0?60:59+39*Mathf.Sin(Mathf.Clamp01(age/12)*Mathf.PI);
+                var goal=new Vector2(level==B.Stroll?242:115,773);
+                arriving=Vector2.Lerp(origin,goal,move);
+                arriving.y-=4*move*(1-move)*178;
+                // The travelling stamp expands as it crosses the marked units.
+                // Ease underneath their keys before the two silhouettes touch.
+                float half=(r+14)*.5f;
+                for(int i=0;i<keyCount;i++) {
+                    var key=roadSigns[i];
+                    float gap=Mathf.Abs(arriving.x-key.center.x)-key.width*.5f-half;
+                    if(gap>=36 || arriving.y+half<key.yMin-12) continue;
+                    float floor=key.yMax+half+5;
+                    if(arriving.y<floor) arriving.y=Mathf.Lerp(floor,arriving.y,Smooth(gap/36));
+                }
             }
             ui.Oval(arriving.x,arriving.y,r+14,r+14,Ink,0,.92f*fade);
             ui.Oval(arriving.x,arriving.y,r+7,r+7,color,0,fade);
             BandItem(ui,arriving,r*.86f,level,b.Face,fade);
             ReserveSign(arriving.x,arriving.y,r+14,r+14);
-            if(helped && age<10)
+            if(helped && feedback!=0 && age<10)
                 ui.Oval(other.Chest.x,other.Chest.y,other.Size+24+age*4,other.Size+31+age*4,color,6,1-age/10);
         }
 
