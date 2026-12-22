@@ -750,6 +750,12 @@ try {
         $tips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1 cues=2$'
         if(!$tips) { throw 'Missing first manual turns and guide replay' }
         Write-Output $tips.Line
+        $totals=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_TOTALS_OK both=3 capped=1 cancelled=1 incomplete=1$'
+        if(!$totals) { throw 'Missing first turn totals, cancelled hits or incomplete history' }
+        Write-Output $totals.Line
+        $draws=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DRAW_LABELS_OK tables=3 outcomes=12 hidden=3 full=2 pairs=3 flights=12$'
+        if(!$draws) { throw 'Missing action odds reveal checks' }
+        Write-Output $draws.Line
         $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
         if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
         Write-Output $reaction.Line

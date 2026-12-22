@@ -41,13 +41,22 @@ namespace Sillyeok
         // interceptions, duets and refunded hits. They do not assign blame.
         int tipAlly,tipEnemy;
         string previousTotal;
+        TurnBalance previousReason;
         string ResultTip(int team,int foe)
         {
-            if(previousTotal!=null && team==tipAlly && foe==tipEnemy) return previousTotal;
+            // A late room update can fill the journal without changing either total.
+            bool flat=team==0 && foe==0;
+            var reason=flat?TurnBalance.Read(turnJournal,game,me,visibleTurn.Hits(me)):default;
+            if(previousTotal!=null && team==tipAlly && foe==tipEnemy &&
+                previousReason.Label==reason.Label && previousReason.First==reason.First) return previousTotal;
             tipAlly=team;
             tipEnemy=foe;
-            string result=team!=0 && foe!=0?"양쪽 체력 변동":team!=0?"팀 "+Plus(team):foe!=0?"적 "+Plus(foe):"변동 없음";
-            return previousTotal="내 차례 합계   "+result;
+            previousReason=reason;
+            if(flat) return previousTotal="내 차례   "+reason.Label+
+                (reason.Paired?" "+reason.Lead+" "+reason.Tail+" = 0":"");
+            // Match the enemy-first order in the highlighted portrait.
+            if(team!=0 && foe!=0) return previousTotal="내 차례   적 "+Plus(foe)+" · 팀 "+Plus(team);
+            return previousTotal="내 차례 합계   "+(team!=0?"팀 "+Plus(team):"적 "+Plus(foe));
         }
 
         string TurnTip(TurnState t)

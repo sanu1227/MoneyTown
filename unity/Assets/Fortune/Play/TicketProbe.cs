@@ -212,6 +212,46 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_FIRST_SEAL_OK seats="+game.Count+" tick="+now);
         }
 
+        IEnumerator CheckFirstTotals()
+        {
+            var end=new WaitForEndOfFrame();
+            var seeds=new uint[]{17,21,34,54,106};
+            var labels=new[]{"팀 체력 가득","적 -4 · 팀 -2","적 -4 · 팀 +2","적 +4 · 팀 +4","팀 -4 +4 = 0"};
+            int original=shiftLevel;
+            shiftLevel=0;
+            for(int n=0;n<seeds.Length;n++) {
+                selected=(int)(seeds[n]%4);
+                Practice(seeds[n]);
+                displayAt=Clock+90;
+                int limit=4000;
+                while(!game.Picking && --limit>0) local.Tick();
+                yield return end;
+                CheckThat(limit>0 && turnTip==0 && pickPrompt,"opening action");
+                Select(TurnButtons[0]);
+                yield return end;
+                CheckThat(turnTip==1,"first stamp earns receipt guide");
+                while((!game.Picking || game.Turn.Number==1) && --limit>0) {
+                    local.Tick();
+                    turnJournal.Observe(game);
+                }
+                yield return end;
+                CheckThat(limit>0 && receiptTip && lessonFrame==me && game.Picking &&
+                    !game.Turn.Chosen(me),"a completed turn, before the next choice");
+                CheckStripLabel(lessonText,"내 차례   "+labels[n]);
+                CheckThat(lessonText.cachedTextGenerator.fontSizeUsedForBestFit>=19,"first totals readable "+n);
+                Shot("lesson-total-"+n);
+                if(n==4) {
+                    turnJournal.Reset();
+                    yield return end;
+                    CheckStripLabel(lessonText,"내 차례   체력 합계 0");
+                }
+                ToggleCoach();
+                ToggleCoach();
+            }
+            shiftLevel=original;
+            Debug.Log("FESTIVAL_FIRST_TOTALS_OK both=3 capped=1 cancelled=1 incomplete=1");
+        }
+
         IEnumerator CheckTurnLesson()
         {
             var end=new WaitForEndOfFrame();
@@ -222,6 +262,7 @@ namespace Sillyeok
             int signals=0;
             if(coaching) ToggleCoach();
             ToggleCoach();
+            yield return CheckFirstTotals();
             yield return CheckSealSeats();
             selected=2;
             Practice(188);
