@@ -1131,6 +1131,12 @@ $prior = '.\build\0.15.0\FestivalQA'
 
 ### 연속 플레이 검사
 
+**한 방씩 검사**하려면 아래 명령을 쓴다. 공통 규칙 검사를 한 번 실행하고 압축본의 중계소 하나에 마지막 장면 공유, 2인, 3인, 4인 방 순으로 연결한다. 아래 동시 선택 검사와 같은 재접속·중복 선택 검사를 거친다. 모두 성공하면 `PACKAGE SERIAL PASS`가 나온다. 같은 PC 안에서만 연결하므로 서로 다른 집의 네트워크 상태는 확인할 수 없다.
+
+```powershell
+dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --package-serial dist/Festival/Relay/FortuneRelay.exe
+```
+
 **동시 선택 턴제**는 아래 명령으로 확인한다. 같은 PC에서 2·3·4인 방을 동시에 열어 각자 고른 동작과 모든 참가자가 받은 동작을 비교한다. 손님과 방장이 한 번씩 선택한 뒤 접속을 끊고, 같은 자리로 돌아와 다른 동작을 누른다. 첫 선택이 한 번만 반영되고 최종 결과까지 같아야 통과한다. 이때 세 번째 턴이 오기 전에 승패가 결정된 판은 최대 두 판 더 시도한다. 동작이나 결과가 다르면 즉시 실패한다.
 
 ```powershell

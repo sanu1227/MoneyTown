@@ -521,11 +521,12 @@ if(args.Length is 2 or 3 && args[0]=="--friends") {
 bool soak=args.Length>0 && args[0]=="--soak";
 bool screening=args.Length is 2 or 3 && args[0]=="--screening" && args[1] is "current" or "legacy";
 bool stamps=args.Length is 2 or 3 && args[0]=="--stamps" && args[1] is "2" or "3" or "4" or "all";
-Check(args.Length==0 || screening || stamps || (soak && args.Length is 2 or 3),
-    "Usage: RelayChecks [--friends path [alternate guest path] | --stream | --screening current|legacy [path to FortuneRelay.exe] | --stamps 2|3|4|all [path to FortuneRelay.exe] | --soak minutes [path to packaged FortuneRelay.exe]]");
+bool serialPackage=args.Length==2 && args[0]=="--package-serial";
+Check(args.Length==0 || serialPackage || screening || stamps || (soak && args.Length is 2 or 3),
+    "Usage: RelayChecks [--friends path [alternate guest path] | --stream | --package-serial path-to-FortuneRelay.exe | --screening current|legacy [path to FortuneRelay.exe] | --stamps 2|3|4|all [path to FortuneRelay.exe] | --soak minutes [path to packaged FortuneRelay.exe]]");
 string packaged=null;
-if((soak || screening || stamps) && args.Length==3) {
-    packaged=Path.GetFullPath(args[2]);
+if(serialPackage || ((soak || screening || stamps) && args.Length==3)) {
+    packaged=Path.GetFullPath(args[^1]);
     Check(File.Exists(packaged) && string.Equals(Path.GetFileName(packaged),"FortuneRelay.exe",StringComparison.OrdinalIgnoreCase),
         "Expected the Windows package's Relay/FortuneRelay.exe");
 }
@@ -573,10 +574,15 @@ try {
         await Task.Delay(120);
     }
     Check(healthy,"server available");
-    if(soak || screening || stamps) {
+    if(serialPackage || soak || screening || stamps) {
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
-        if(screening) await VerifyScreening(endpoint,args[1]=="current");
+        if(serialPackage) {
+            await VerifyScreening(endpoint,true);
+            for(int count=2;count<=4;count++) await StampRooms.Run(endpoint,count);
+            Console.WriteLine("PACKAGE SERIAL PASS | current screening, 2P, 3P, 4P");
+        }
+        else if(screening) await VerifyScreening(endpoint,args[1]=="current");
         else if(stamps) {
             int[] counts=args[1]=="all"?new[]{2,3,4}:new[]{int.Parse(args[1])};
             await Task.WhenAll(counts.Select(n=>StampRooms.Run(endpoint,n)));

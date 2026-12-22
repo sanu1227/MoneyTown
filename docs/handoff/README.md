@@ -144,6 +144,8 @@
 
 - 결산의 [자폭 결정타](../art-concepts/play/finish-self.png)에 실제 체력 변화를 넣고 [이 경기 승률](../art-concepts/play/finish-odds.png)을 우승 확률과 구분했다. `-Mode Highlights`에서 합동기와 자폭을 각각 6글자와 10글자 별명으로 확인한다.
 
+- `dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --package-serial dist/Festival/Relay/FortuneRelay.exe`로 같은 PC에서 마지막 장면 공유와 2·3·4인 방을 한 방씩 검사할 수 있다. 동시에 여러 방을 열어 비교할 때는 기존 `--stamps all`을 쓴다.
+
 ## 다음 작업
 
-다른 게임 서버와 PC를 같이 쓸 때, 패키지 중계소를 한 번만 열어 마지막 장면 공유와 2·3·4인 방을 차례로 검사할 수 있게 한다.
+친구의 지난 차례 바로 보기, 숨긴 결과 안내, 적의 자폭 연출과 결산 표시를 Windows 0.76 개발판에서 함께 검증한다.
