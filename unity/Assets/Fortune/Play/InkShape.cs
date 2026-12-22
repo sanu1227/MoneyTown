@@ -491,6 +491,16 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void Ruling(int verdict,float zoom,float phase,float tilt)
+        {
+            if(mode==54 && contactStyle==verdict && amount==phase && tip.x==zoom && tip.y==tilt) return;
+            mode=54;
+            contactStyle=verdict;
+            amount=phase;
+            tip=new Vector2(zoom,tilt);
+            SetVerticesDirty();
+        }
+
         internal void PressStrip(int holes,float seconds)
         {
             if(mode==53 && contactStyle==holes && seconds==amount) return;
@@ -609,6 +619,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==54) {
+                new MidwayInk(mesh,default).Ruling(contactStyle,tip.x,amount,tip.y);
+                return;
+            }
             if(mode==53) {
                 new DuoArt(mesh,r,((Color32)color).a,DuoArt.PressWidth,DuoArt.PressHeight)
                     .PressStrip(contactStyle,amount,amount>=0);

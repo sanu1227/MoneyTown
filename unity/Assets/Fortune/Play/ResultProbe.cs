@@ -201,13 +201,15 @@ namespace Sillyeok
             if(last.Cause==Technique.Overtime) {
                 int code=BlackTicket.Ends(game.Turn.Stub)?game.Turn.Stub:Moment.Timeout;
                 string who=code==BlackTicket.Fired?"단체 해고":code==BlackTicket.Finish?"칼퇴 승인":"끝장 추첨";
+                CheckThat(shownRuling==(feedback==0?int.MinValue:code) &&
+                    (feedback==0 || !numberRect.Contains(rulingPoint)),"match replay mark "+label);
                 CheckThat(clip.Verdict==code && Caption(last).Lead==who &&
                     Caption(last).Description.StartsWith(who) &&
                     Caption(last).Link.StartsWith(last.To<0?"상대 체력":"팀 체력"),"no fictional attacker "+label);
                 Select("newspaper");
                 yield return end;
                 CheckThat(news && cutsForPrint.Length==1 && cutsForPrint[0].Sender==who &&
-                    cutsForPrint[0].Headline.StartsWith(who),"same verdict in paper "+label);
+                    cutsForPrint[0].Verdict==code && cutsForPrint[0].Headline.StartsWith(who),"same verdict in paper "+label);
                 Shot("lastprint-"+label);
                 Select("newsBack");
                 yield return end;

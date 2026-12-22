@@ -51,9 +51,72 @@ namespace Sillyeok
 
         // Traces and airborne items pass behind faces. Sparks and the
         // actual signed result are painted on top at contact.
+#if FESTIVAL_PROBE
+        int shownRuling;
+        Vector2 rulingPoint;
+#endif
+        Vector2 rulingRest;
+        // Select a pocket before the loser is launched. Keep it through the
+        // impact so that a hopping character cannot flip the ticket mid-air.
+        int rulingAt;
+        Vector2 rulingAnchor;
+        void PlaceRuling(HitBeat beat,Vector2 point)
+        {
+            int at=beat.Hit.At*2+(beat.Recap?1:0);
+            if(rulingAt==at && (point-rulingAnchor).sqrMagnitude<32*32) return;
+            rulingAt=at;
+            rulingAnchor=point;
+            float side=point.x>800?-1:1;
+            float best=float.MaxValue;
+            for(int i=0;i<12;i++) {
+                int row=i%4;
+                float dx=i<4?215:i<8?128:310;
+                float dy=row==0?57:row==1?-72:row==2?185:-189;
+                float x=Mathf.Clamp(point.x+dx*side,153,1447);
+                float y=Mathf.Clamp(point.y+dy,258,647);
+                var p=new Vector2(x,y);
+                float near=Mathf.Max(0,202-(p-point).magnitude);
+                float cost=i*230+near*near*2+Crowd(x,y,beat.Hit.To,120);
+                if(cost>=best) continue;
+                best=cost;
+                rulingRest=p;
+            }
+        }
+
+        // The draw has no attacking employee. Point the stamp in from the
+        // free side of the target and punch it on the same beat as the HP.
+        void SendRuling(HitBeat beat,Vector2 point)
+        {
+            if(ShowingHistory || feedback==0 || beat.Motion>=8 ||
+                (!beat.Landed && (feedback<2 || beat.FlightProgress<=0))) return;
+            int code=VerdictOf(beat.Hit);
+            bool full=feedback==2;
+            float enter=full?1-beat.FlightProgress:0;
+            float tear=full?Smooth(beat.Motion/5.5f):0;
+            float leave=full?Smooth((beat.Motion-5)/3):0;
+            float side=rulingRest.x>point.x?1:-1;
+            var p=rulingRest+new Vector2(side*(36*enter+tear*11),-76*enter-11*tear);
+            float zoom=(full?.87f+.21f*beat.Shock:.73f)*(1-leave)*(.6f+.4f*beat.FlightProgress);
+            if(full && beat.Motion<4) {
+                var tip=Vector2.Lerp(p,point,beat.FlightProgress);
+                var tail=Vector2.Lerp(p,point,Smooth(beat.Motion/4));
+                var bend=(tip+tail)*.5f-Vector2.up*18;
+                float size=1-Smooth(beat.Motion/4);
+                ui.Stroke(tail,bend,tip,24*size,Ink);
+                ui.Stroke(tail,bend,tip,15*size,code==BlackTicket.Fired?Coral:Sun);
+                ui.Stroke(tail,bend,tip,6*size,White);
+            }
+            ui.Ruling(code,p,zoom,enter>0?-enter:tear,side*(-12-23*enter+5*tear));
+#if FESTIVAL_PROBE
+            shownRuling=code;
+            rulingPoint=p;
+#endif
+        }
+
         void StrikeFlight(HitBeat beat,Vector2 point,Vector2 push)
         {
             var h=beat.Hit;
+            if(h.Cause==Technique.Overtime) { SendRuling(beat,point); return; }
             // Candy flies back from the one who paid. When the tiger pays itself
             // the previous victim is the tiger, not the eventual beneficiary.
             int origin=h.Cause==Technique.Bloom && beat.Index>0?game.Hits[beat.Index-1].To:h.From;
@@ -315,7 +378,7 @@ namespace Sillyeok
         void PrintContact(HitBeat beat,Vector2 point,Vector2 push,bool front)
         {
             var h=beat.Hit;
-            if(h.Delta==0 || ShowingHistory) return;
+            if(h.Delta==0 || ShowingHistory || (h.Cause==Technique.Overtime && !front)) return;
             bool heal=h.Delta>0;
             bool simple=feedback<2;
             if(!front && (simple || h.Partner>=0)) return;
@@ -323,7 +386,8 @@ namespace Sillyeok
             float life=beat.Motion/duration;
             if(life>=1) return;
             float fade=1-Smooth((life-.38f)/.62f);
-            int style=heal?h.To<0?8:7:ImpactInk(beat);
+            int style=heal?h.To<0?8:7:h.Cause==Technique.Overtime?
+                VerdictOf(h)==BlackTicket.Fired?0:2:ImpactInk(beat);
             float size=heal?.97f:.47f+.63f*beat.Power;
             if(front) {
                 if(heal) {
@@ -524,7 +588,8 @@ namespace Sillyeok
             float angle=!compact && beat.Heavy && feedback>0?side*(2+7*pop):0;
             if(shout && beat.Motion<6) {
                 int material=style-RivalImpact.First;
-                string word=material>=0?RivalImpact.Noise[material]:h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style];
+                string word=h.Cause==Technique.Overtime?
+                    BlackTicket.Ends(VerdictOf(h))?"쾅!":"땡!":material>=0?RivalImpact.Noise[material]:h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style];
                 int tone=material>=0?RivalImpact.Light[material]:Spark[style];
                 ui.Words(word,x-73,y-86,146,65,50,tone,TextAnchor.MiddleCenter,3,
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);

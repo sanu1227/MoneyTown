@@ -6,6 +6,79 @@ namespace Sillyeok
     // them from both the dark ticket and the rich silhouettes of the rides.
     internal partial struct MidwayInk
     {
+        // End-of-round tickets have the same perforated stock in print and
+        // in flight. The delivery tears off the numbered counterfoil, never
+        // the central sign. A timeout gets the square-holed coin instead.
+        internal void Ruling(int verdict,float zoom,float phase,float tilt)
+        {
+            At(800,450,zoom,tilt);
+            if(verdict==Moment.Timeout) {
+                float face=phase<0?.11f+.89f*Abs(Cos(phase*PI)):1;
+                E(0,5,80*face+6,84,K);
+                E(0,0,78*face+5,80,White);
+                E(0,0,78*face,79,K);
+                E(0,0,71*face,72,0xed8222);
+                E(0,-4,70*face,68,Gold);
+                E(0,-4,58*face,57,K);
+                E(0,-4,53*face,52,0xffdc53);
+                Box(0,-4,53*face,53,K);
+                Box(3*face,-2,37*face,37,Cream);
+                if(face>.65f) {
+                    Arc(0,-4,64*face,64,3.55f,4.6f,6,White);
+                    Spark(53*face,-53,15,White);
+                }
+                return;
+            }
+            bool good=verdict==BlackTicket.Finish;
+            bool known=BlackTicket.Ends(verdict);
+            int accent=known?good?Gold:Cherry:Sky;
+            // A saved clip without the original slip can prove only the
+            // verdict. Leave its seal unmarked, without a coin or black stub.
+            if(!known) {
+                Dot(0,0,79,K); Dot(0,0,74,White);
+                Dot(0,0,69,Navy); Dot(0,0,57,accent);
+                Tile(0,0,86,14,6,White,6);
+                return;
+            }
+            float tear=Clamp01(phase);
+            float y=tear*(100*tear-73);
+            float dx=tear*86;
+            Panel(4,6,170,137,16,K);
+            Tile(0,0,161,126,13,White,5);
+            Panel(0,0,150,116,9,K);
+            Panel(0,0,137,102,5,accent);
+            Panel(0,0,128,93,3,Navy);
+            for(int side=-1;side<=1;side+=2) {
+                float u=side*(93+dx),v=y+side*tear*34;
+                Tile(u,v,31,111,5,White,5);
+                Panel(u,v,23,103,4,accent);
+                for(int i=-2;i<=2;i++) Dot(u,v+i*18,5,K);
+                for(int i=-2;i<=2;i++) T(side*89,i*24-10,side*89,i*24+10,side*74,i*24,K);
+                if(tear>0 && tear<1) {
+                    Spark(side*(91+dx*.64f),-62-38*tear,15*(1-tear),accent);
+                    Spark(side*(81+dx*.42f),66+34*tear,12*(1-tear),White);
+                }
+            }
+            if(good) {
+                // A single, crooked approval check breaks through the border.
+                for(int i=0;i<3;i++) {
+                    int ink=i==0?K:i==1?White:Gold;
+                    float w=44-10*i;
+                    L(-48,-9,-15,27,w,ink);
+                    Dot(-15,27,w*.5f,ink);
+                    L(-15,27,54,-52,w,ink);
+                }
+                Spark(-39,-35,13,White);
+                Spark(42,25,17,Gold);
+            } else {
+                for(int i=0;i<3;i++) {
+                    int ink=i==0?K:i==1?White:Cherry;
+                    for(int side=-1;side<=1;side+=2)
+                        L(-45,-41*side,45,41*side,43-i*10,ink);
+                }
+            }
+        }
+
         public void Foil(int ticket,float zoom,float clock)
         {
             int accent=BlackTicket.Is(ticket)?ticket>=209?0x87f5eb:ticket>=205?0xf5a6df:0xffce75:ticket<=4?Gold:ticket<=8?Cherry:0xcf77ff;

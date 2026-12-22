@@ -318,6 +318,12 @@ namespace Sillyeok
             Take(active.Plates,ref active.ShapeCount,0,0,1600,900,White,full?1f:.34f,0)
                 .Set(11,full?Mathf.Repeat(seconds,8):.72f);
         }
+        internal void Ruling(int verdict,Vector2 p,float scale,float phase,float tilt)
+        {
+            if(scale<=0) return;
+            Take(active.Plates,ref active.ShapeCount,p.x-200,p.y-175,400,350,White,1,0)
+                .Ruling(verdict,scale,phase,tilt);
+        }
         internal void Foil(int ticket,float x,float y,float scale,float age)
         {
             Take(active.Plates,ref active.ShapeCount,x-150,y-150,300,300,White,1,0).Foil(ticket,scale,age);

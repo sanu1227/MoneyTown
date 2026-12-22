@@ -47,12 +47,9 @@ namespace Sillyeok
             var pop=new Vector2(x-133,488);
             b.Rays(pop,.26f,.86f);
             if(c.Draw) {
-                // Sudden death belongs to the draw, never to an attacking character.
-                b.Oval(335,490,313,313,Ink);
-                b.Oval(335,490,295,295,Sun);
-                b.Oval(335,490,243,243,Ink,8);
-                b.Box(280,435,110,110,Ink,0,1,13);
-                b.Box(293,448,84,84,Stock,0,1,13);
+                // Only a real timeout has a coin. The replay and the press
+                // both use the ink on the actual slip, if it survived.
+                b.Ruling(c.Verdict,new Vector2(313,486),BlackTicket.Ends(c.Verdict)?1.65f:1.96f,0,-13);
             } else if(!solo) {
                 int lead=c.Self?c.Partner:c.Source;
                 if(pair) Actor(b,c,c.Partner,424,569,321,true,false);

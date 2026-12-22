@@ -64,6 +64,8 @@
 
 **0 → G**로 [결정타를 같이 보자고 초대](../art-concepts/play/quick-finish-invite.png)한다. 같은 방에서 **G**로 참여한 친구만 [마지막 연쇄](../art-concepts/play/quick-finish-together.png)를 함께 본다. 구버전이 섞였을 때는 원래 명장면과 빙고 초대만 열린다.
 
+[칼퇴 승인](../art-concepts/play/ruling-approved.png)은 금색 체크, [단체 해고](../art-concepts/play/quick-finish-draw.png)는 빨간 가위표, [시간 초과](../art-concepts/play/ruling-timeout.png)는 동전이다. V를 약하게 하면 표가 멈추고 끄면 큰 표가 사라진다. 실제 당첨, 재생, 신문은 각각 Pictures, Highlights, Press로 검증한다.
+
 ## 다음 작업
 
-검은 표로 즉시 끝난 순간이 전투·결정타 다시 보기·신문에서 모두 같은 그림으로 보이게 한다. 시간 초과 동전, 예전 기록, 약한 효과와 끄기 설정을 따로 확인한다.
+배포본의 두 중계소 버전으로 결정타 초대와 원래 명장면 초대를 따로 확인한 뒤 0.72를 묶는다.

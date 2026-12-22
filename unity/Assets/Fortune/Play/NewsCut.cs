@@ -10,6 +10,7 @@ namespace Sillyeok
         public readonly bool Double;
         readonly int verdict;
         public readonly SealCue Stamp;
+        public int Verdict => verdict;
         public bool Draw => Cause==Technique.Overtime;
         public bool Self => Source==Target && !Draw;
         public bool TeamHit => Target>=0 && Delta<0;

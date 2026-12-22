@@ -387,6 +387,7 @@ namespace Sillyeok
                 if(same && h.Partner>=0) push=(b.Chest-Body(h.Partner).Chest).normalized;
                 if(OnNight && IsFareOrScratch(h)) push=Vector2.up;
                 point=StrikePoint(beat,push);
+                if(h.Cause==Technique.Overtime && feedback>0 && beat.Motion<8) PlaceRuling(beat,point);
                 float regret=RegretLean(beat,wind);
                 if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=Technique.Overtime) {
                     if(h.From>=0) {
@@ -434,6 +435,7 @@ namespace Sillyeok
             headlineShown=null;
             plungerOwner=plungerAction=null;
             printedSeal=headlineSeal=-1;
+            shownRuling=int.MinValue;
 #endif
             contactPrint=slashPrint=default;
             var h=beat.Hit;

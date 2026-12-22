@@ -112,6 +112,25 @@ namespace Sillyeok
                 CheckStripLabel(sampledVerdict,TurnTable.Name(game,ticket));
                 CheckStripLabel(sampledCertain,ticket==BlackTicket.Finish?"이번 경기 즉시 승리":"이번 경기 즉시 패배");
                 Shot("last-signed"+ticket);
+                while(!Replay && --guard>0) StepPractice(clip.Round);
+                CheckThat(guard>0 && game.Latest?.Cause==Technique.Overtime,"instant ruling lands");
+                int at=game.Latest.At;
+                for(int age=0;age<=13;age++) {
+                    while(game.Now<at+age) clip.Round.Tick();
+                    if(age!=0 && age!=1 && age!=3 && age!=6 && age!=13) continue;
+                    string before=Wire.Encode(game);
+                    for(int level=2;level>=(age==3?0:2);level--) {
+                        feedback=level;
+                        yield return end;
+                        bool visible=age>=1 && age<13 && level>0;
+                        CheckThat(shownRuling==(visible?ticket:int.MinValue) && before==Wire.Encode(game),
+                            "same instant ticket and clock "+ticket+"/"+age+"/"+level);
+                        if(visible && age>=3)
+                            CheckThat(!numberRect.Contains(rulingPoint),"stamp clear of HP");
+                        if(age==1 || age==3 || age==6) Shot("ruling-"+ticket+"-"+age+"-"+level);
+                    }
+                }
+                feedback=original;
                 certain++;
             }
             Debug.Log("FESTIVAL_LAST_CALL_OK stop=1 pending=1 follow=1 tickets="+certain+" wins="+won+" losses="+lost+" views="+frames);

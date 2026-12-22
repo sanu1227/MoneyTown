@@ -313,7 +313,7 @@
 
 결산에서 **0**을 누르거나 **결정타** 줄을 클릭하면 [마지막 연쇄](art-concepts/play/quick-finish-play.png)가 처음부터 재생된다. **← →**로 한 타씩 확인하고 **Space**로 멈추거나 이어 본다. **F**는 보관, **C**는 신문, **Esc**는 결산으로 돌아가기다. **1~3**은 여전히 각 경기 명장면이다.
 
-**0 판정**은 [승패를 정한 검은 표](art-concepts/play/quick-finish-draw.png)나 시간 초과를 보여 준다. [신문에도 추첨 이름이 나온다](art-concepts/play/quick-finish-press.png). 어떤 추첨이었는지 남아 있지 않은 예전 보관 파일에는 **최종 판정**이라고 쓴다.
+**0 판정**은 [칼퇴 승인](art-concepts/play/ruling-approved.png)에는 금색 체크, [단체 해고](art-concepts/play/quick-finish-draw.png)에는 빨간 가위표를 찍는다. [시간 초과](art-concepts/play/ruling-timeout.png)에만 동전을 보여 준다. [신문에도 추첨 이름이 나온다](art-concepts/play/quick-finish-press.png). 어떤 추첨이었는지 남아 있지 않은 예전 보관 파일에는 **최종 판정**이라고 쓴다.
 
 온라인 빠른 경기에서 **0 → G**를 누르면 [마지막 연쇄로 친구를 초대한다](art-concepts/play/quick-finish-invite.png). 초대받은 사람이 **G**를 눌러야 [같이 재생된다](art-concepts/play/quick-finish-together.png). 끝나면 각자 보던 화면으로 돌아간다. 중계소나 친구 중 구버전이 있으면 기존 명장면과 빙고만 초대할 수 있다.
 
