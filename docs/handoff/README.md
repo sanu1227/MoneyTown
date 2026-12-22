@@ -25,8 +25,8 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.74.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.74.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
-- 0.74 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방에서 선택, 재접속, 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
+- `v0.75.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.75.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 0.75 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방에서 선택, 재접속, 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
 
@@ -114,9 +114,9 @@
 
 묶음의 SHA256은 `9C45373A29F9E5F2CB912618AFE11F4B570CCFCA0392938B7794F3B616441343`이다. 0.73의 기준 커밋은 `36073fa`다. 새 실행판에서는 `-Mode Entrance`, `-Mode Actions`, `-Mode Sound`로 초대, 직격과 추가 피해, 효과음을 확인했다. 개발 작업의 CPU를 제한할 때 `-ProbeTimeoutMultiplier 5`로 검사용 대기 시간만 늘릴 수 있다.
 
-## 0.74 이후 작업
+## 0.75에 포함한 작업
 
-첫 화면에서 F2, /를 누른 뒤 [야매 수리 10억 분의 1](../art-concepts/play/cinema-find-repair-rate.png)로 두 결말을 비교한다. `1%`는 0편, `1억 분의 1`과 `10억 분의 1`은 각각 14편이다. `-Mode Search`에서 1,413편과 정확히 환산되는 희귀 확률 116개를 확인한다. 소스와 검사판에 반영했고 0.74 묶음에는 없다.
+첫 화면에서 F2, /를 누른 뒤 [야매 수리 10억 분의 1](../art-concepts/play/cinema-find-repair-rate.png)로 두 결말을 비교한다. `1%`는 0편, `1억 분의 1`과 `10억 분의 1`은 각각 14편이다. `-Mode Search`에서 1,413편과 정확히 환산되는 희귀 확률 116개를 확인한다. 0.75부터 Windows 실행판에 포함했다.
 
 [완전 방어](../art-concepts/play/guard-press.png) 때 자세를 낮춘 직원이 [다음 걸음](../art-concepts/play/guard-step.png)으로 이어 간다. `-Mode Actions -SavePrefixes bumper0,bumper4,bumper5`로 살핀다. `FESTIVAL_DEFLECT_OK`는 완전 방어 4건, 부분 방어 4건, 적의 발판 48종과 연출 세 단계를 검사한다.
 
@@ -130,6 +130,10 @@
 
 적이 회복하면 [인형](../art-concepts/play/medicine-tiger.png)과 [받침대 위 장난감](../art-concepts/play/medicine-wave.png)의 동작이 달라진다. `-Mode Actions -SavePrefixes medicine-2,medicine-4`와 `FESTIVAL_RIVAL_HEAL_OK`로 연출 세 단계와 한 번만 울리는 회복음을 확인한다.
 
+## 0.75의 확인 지점
+
+앞선 실행판의 기준 커밋은 `af24928`이다. 이번 ZIP의 SHA256은 `04A52C277E180393840AC69B6A4EAD44CC1F4B9EAB4AA1A91968BFC9C4151799`다. 묶음 전에는 `-Mode Search`, `-Mode Hands`, `-Mode Actions`로 확률 표기, 반격 손패, 회복과 방어, 온라인 나가기를 확인한다.
+
 ## 다음 작업
 
-확률 검색, 방어와 적 회복 동작, 온라인 설정과 나가기, 반격 손패를 Windows 0.75 실행판에 넣고 검사한다.
+처음 플레이할 때 직전 결과를 꺼 둔 경우와 왼쪽 Shift로 손패를 펼친 경우에도 두 번째 조작 도움말이 유효한 안내를 하는지 확인한다. 전투 결과를 숨기는 선택은 유지한다.
