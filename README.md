@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.71.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.72.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -14,9 +14,11 @@
 
 **0.71에서 바뀐 점** · [표 아래에 홈이 찍히면](docs/art-concepts/play/ticket-press.png) 추첨 중이다. [두 사람의 얼굴에 노란 테두리](docs/art-concepts/play/team-duet-link.png)가 생기면 합동기다. 누가 누구를 때렸는지 놓쳤다면 다음 턴에 **한 타씩**을 눌러 보자. [내가 맞은 확률](docs/art-concepts/play/turn-odds-four.png)과 [양쪽 체력이 함께 줄어든 이유](docs/art-concepts/play/turn-photo-bomb.png)가 남는다.
 
+**0.72에서 바뀐 점** · [나에게 돌아오는 공격](docs/art-concepts/play/turn-rebound.png)은 궤적이 한 바퀴 휘고 고무줄 소리가 난다. 빠른 한판 결산에서 **0**을 누르면 [승패를 가른 순간](docs/art-concepts/play/quick-finish-play.png)을 다시 본다. **G**로 [친구를 초대](docs/art-concepts/play/quick-finish-together.png)한다.
+
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.71.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.72.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
