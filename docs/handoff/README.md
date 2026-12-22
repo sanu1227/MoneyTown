@@ -25,8 +25,8 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.75.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.75.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
-- 0.75 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방에서 선택, 재접속, 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
+- `v0.76.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.76.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 0.76 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 89건과 공개 259건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
 
@@ -134,7 +134,7 @@
 
 앞선 실행판의 기준 커밋은 `af24928`이다. 이번 ZIP의 SHA256은 `04A52C277E180393840AC69B6A4EAD44CC1F4B9EAB4AA1A91968BFC9C4151799`다. 묶음 전에는 `-Mode Search`, `-Mode Hands`, `-Mode Actions`로 확률 표기, 반격 손패, 회복과 방어, 온라인 나가기를 확인한다.
 
-## 0.75 이후 작업
+## 0.76에 포함한 작업
 
 - 처음 세 번 중 두 번째 조작 안내가 직전 결과를 숨긴 사람에게 [기록 키](../art-concepts/play/lesson-log-key.png)를, 원정에서 [손패를 펼친 사람](../art-concepts/play/lesson-hand-key.png)에게 Shift를 놓는 방법을 알려 준다. `-Mode Actions`에서 키 변경과 누르는 방법을 확인한다.
 
@@ -146,6 +146,10 @@
 
 - `dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --package-serial dist/Festival/Relay/FortuneRelay.exe`로 같은 PC에서 마지막 장면 공유와 2·3·4인 방을 한 방씩 검사할 수 있다. 동시에 여러 방을 열어 비교할 때는 기존 `--stamps all`을 쓴다.
 
+## 0.76의 확인 지점
+
+앞선 실행판의 기준 커밋은 `4294267`이다. 이번 ZIP의 SHA256은 `A4D9523DE68FC7EFE8950A7AA5722D51900C150907487318810203E28F595457`다. `-Mode Pictures`, `-Mode Highlights`, `-Mode Actions`를 각각 1024×768에서 실행해 친구별 기록과 결산, 적의 자폭과 첫 조작 안내를 확인했다.
+
 ## 다음 작업
 
-친구의 지난 차례 바로 보기, 숨긴 결과 안내, 적의 자폭 연출과 결산 표시를 Windows 0.76 개발판에서 함께 검증한다.
+전투 화면 왼쪽 아래의 ‘지난 턴 ›’를 누르면 차례별 합계를 바로 열 수 있게 한다. 재접속 뒤 순서 기록이 없을 때는 자리별 합계로 열고 Shift 손패와 숨김 설정을 확인한다.
