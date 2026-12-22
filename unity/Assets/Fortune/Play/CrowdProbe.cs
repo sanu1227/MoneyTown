@@ -64,7 +64,7 @@ namespace Sillyeok
             Application.targetFrameRate=120;
             var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
             int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
-            int flashes=0,cuts=0,coveredInk=0,marks=0,coveredMarks=0;
+            int flashes=0,cuts=0,coveredInk=0,marks=0,coveredMarks=0,rivals=0,coveredRivals=0;
             int shown=0,distant=0,compact=0,drums=0,covered=0;
             int picking=0,road=0,quick=0,cards=0,hidden=0;
             string prefix=turns?"turn-":"";
@@ -72,7 +72,10 @@ namespace Sillyeok
             var below=new bool[4];
             var speakers=new int[4];
             var positions=new Vector2[4];
-            int flips=0,jumps=0,continued=0;
+            int flips=0,jumps=0,continued=0,withTag=0,swaps=0,screenJumps=0;
+            double distance=0;
+            var namesAt=new Vector2[4];
+            var screenAt=new Vector2[4];
             float farDrum=0;
             float maxTail=0,maxOffset=0;
             float longest=0;
@@ -142,6 +145,15 @@ namespace Sillyeok
                         var box=balloons[i];
                         CheckThat(box.width>0 && box.height>0,"all speakers visible");
                         var tag=nameplates[i];
+                        for(int j=0;j<(Street?Trip.Units:1);j++) {
+                            var rival=RivalBounds(j);
+                            if(rival.width<=0) continue;
+                            if(i==0) rivals++;
+                            if(tag.Overlaps(rival) || box.Overlaps(rival)) {
+                                coveredRivals++;
+                                flags|=2048;
+                            }
+                        }
                         if(turns && HitsTurnHud(tag,box)) { hidden++; flags|=512; }
                         float gap=Vector2.Distance(box.center,tag.center);
                         float dx=Mathf.Max(0,Mathf.Abs(box.center.x-tag.center.x)-(box.width+tag.width)*.5f);
@@ -150,14 +162,27 @@ namespace Sillyeok
                         float offset=Mathf.Abs(spots[i].x-tag.center.x);
                         if(offset>90) displaced++;
                         if(offset>212 && ++farNames==1) Shot(prefix+"wide-name");
+                        if(gap>242 || offset>212 && farNames<=4)
+                            Debug.Log("FESTIVAL_CROWD_GAP frame="+frames+" speaker="+i+" player="+spots[i]+
+                                " name="+tag+" speech="+box+" gap="+gap+" offset="+offset+
+                                " rival="+RivalBounds(0)+" actor="+PlayerBounds(i)+" number="+numberRect+" flash="+contactPrint);
                         bool low=tag.center.y>spots[i].y-sizes[i]*.46f-lifts[i]*.5f;
                         if(priorStage==game.Stage && below[i]!=low) switched++;
                         if(priorStage==game.Stage && speakers[i]==game.Players[i].CheerAt) {
                             continued++;
                             if(below[i]!=low) flips++;
                             // Measure travel relative to the moving actor.
-                            if((positions[i]-(box.center-spots[i])).sqrMagnitude>160*160) jumps++;
+                            float travel=(positions[i]-(box.center-spots[i])).magnitude;
+                            distance+=travel;
+                            if((screenAt[i]-box.center).sqrMagnitude>160*160) screenJumps++;
+                            if(travel>160) {
+                                jumps++;
+                                if((namesAt[i]-(tag.center-spots[i])).sqrMagnitude>120*120) withTag++;
+                                if(below[i]!=low) swaps++;
+                            }
                         }
+                        namesAt[i]=tag.center-spots[i];
+                        screenAt[i]=box.center;
                         below[i]=low;
                         speakers[i]=game.Players[i].CheerAt;
                         positions[i]=box.center-spots[i];
@@ -205,7 +230,7 @@ namespace Sillyeok
                     }
                     priorStage=game.Stage;
                     if((flags&~shown)!=0 || turns && TicketPanel && cards==1 || frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
-                        frames==2082 || frames==258 || frames==286 || frames==553 || frames==711 || frames==765 || frames==12031 ||
+                        !turns && (frames==1898 || frames==7880 || frames==9513 || frames==9514) || frames==2082 || frames==258 || frames==286 || frames==553 || frames==711 || frames==765 || frames==12031 ||
                         frames==62233 || frames==63940) {
                         shown|=flags;
                         Debug.Log("FESTIVAL_CROWD_FRAME n="+frames+" flags="+flags+" players="+count+
@@ -244,11 +269,15 @@ namespace Sillyeok
                 " continuous="+continued+" flips="+flips+" jumps="+jumps+
                 " displaced="+displaced+" wide="+farNames+" switched="+switched+" tagBody="+nearBody+" speechBody="+talkBody;
             CheckThat(frames>0 && visible>2*frames,"varied exercise");
+            Debug.Log("FESTIVAL_MOVING_SPEECH turns="+turns+" avg="+(distance/Mathf.Max(1,continued)).ToString("F2")+
+                " big="+jumps+" withTag="+withTag+" swaps="+swaps+" screen="+screenJumps);
             if(turns) {
                 CheckThat(picking>0 && road>0 && quick>0,"turn coverage "+stats);
                 CheckThat(marks>0 && coveredMarks==0,"crew marks "+marks+" covered="+coveredMarks);
                 Debug.Log("FESTIVAL_CREW_MARKS_OK count="+marks+" covered="+coveredMarks);
             }
+            CheckThat(rivals>0 && coveredRivals==0,"rival labels "+rivals+" covered="+coveredRivals);
+            Debug.Log("FESTIVAL_RIVAL_LABELS_OK turns="+turns+" count="+rivals+" covered="+coveredRivals);
             CheckThat(coveredInk+hidden+overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered+nearBody+talkBody==0,stats);
             Debug.Log((turns?"FESTIVAL_TURN_CROWD_OK ":"FESTIVAL_CROWD_OK ")+stats);
         }
