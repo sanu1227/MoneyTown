@@ -995,10 +995,53 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckPaperSounds()
+        {
+            var end=new WaitForEndOfFrame();
+            nightMode=true; bossTrial=false;
+            selected=shiftLevel=0; feedback=2;
+            var zones=new[]{0,2,8,0};
+            var seeds=new uint[]{1,1,218,1};
+            var times=new[]{304,348,2609,348};
+            for(int row=0;row<times.Length;row++) {
+                trialZone=zones[row];
+                Practice(seeds[row]);
+                displayAt=Clock+90;
+                yield return end;
+                int at=times[row],guard=at+30;
+                while(game.Now<at && game.Phase!=Phase.Result && --guard>0) {
+                    if(game.Picking) local.Stamp(game.Turn.Id,5);
+                    local.Tick();
+                }
+                bool fall=row==3;
+                var beat=new HitBeat(game,Present);
+                var pack=Trip.Pack;
+                CheckThat(game.Now==at && game.Latest.At==at &&
+                    NightCatalog.Bits(pack.Trail[pack.Trail.Count-1].Spill)==(fall?1:row+1),
+                    "paper punch setup "+row);
+                int unit=FallenUnit(beat);
+                CheckThat((unit>=0)==fall,"paper punch fall "+row);
+                int exit=fall?FloorSound+4+(int)RivalImpact.Agent(Trip.UnitArt(unit)):0;
+                var before=(int[])cueCounts.Clone();
+                for(int i=0;i<=5;i++) {
+                    if(i>0) local.Tick();
+                    yield return end;
+                    for(int k=0;k<3;k++) {
+                        int cue=FirstStubCue+k;
+                        int delta=i>=HitBeat.Flight && k==row?1:0;
+                        CheckThat(cueCounts[cue]==before[cue]+delta,"paper cue "+k+" row "+row+" tick "+i);
+                    }
+                }
+                if(fall) CheckThat(lastBreak==2*at && cueCounts[exit]==before[exit]+1,"exit instead of a punch");
+            }
+            Debug.Log("FESTIVAL_STUB_CASES_OK counts=1,2,3 fall=1");
+        }
+
         IEnumerator CheckManySigns()
         {
             var end=new WaitForEndOfFrame();
-            int peak=0,frames=0,stubs=0,fans=0,flights=0;
+            int peak=0,frames=0,stubs=0,fans=0,flights=0,punches=0;
+            int PaperSounds() => cueCounts[FirstStubCue]+cueCounts[FirstStubCue+1]+cueCounts[FirstStubCue+2];
             CheckSplashArt();
             guardSamples=0; maxGuardShift=0;
             var correction=new Vector2[3];
@@ -1024,6 +1067,8 @@ namespace Sillyeok
                     }
                     CheckThat(Trip.Band.Used && Trip.Goal==StreetGoal.Keys &&
                         NightCatalog.Bits(Trip.Pack.Trail[Trip.Pack.Trail.Count-1].Spill)==3,"full key splash");
+                    int beforePunch=PaperSounds();
+                    int beforeThree=cueCounts[FirstStubCue+2];
                     for(int i=0;i<=12;i++) {
                         if(i>0) local.Tick();
                         foreach(int amount in new[]{0,1,2}) {
@@ -1041,6 +1086,7 @@ namespace Sillyeok
                             }
                             if(i<HitBeat.Flight) {
                                 CheckThat(splashFans==0 && splashStubs==0,"splash before contact");
+                                CheckThat(PaperSounds()==beforePunch,"paper sound before contact");
                                 flights++;
                             }
                             if(i==3) {
@@ -1052,6 +1098,11 @@ namespace Sillyeok
                                 CheckThat(band.Matches(game.Latest) && hit.To==band.To &&
                                     direct-3==game.Latest.Delta && hit.MainChange(game.Latest.Delta)==direct,
                                     "guard and three additional losses");
+                                var beat=new HitBeat(game,Present);
+                                int audible=beat.Finisher || FallenUnit(beat)>=0 || beat.Hit.Cause==Technique.Pouch?0:1;
+                                CheckThat(PaperSounds()==beforePunch+audible && cueCounts[FirstStubCue+2]==beforeThree+audible,
+                                    "one voice at contact across three settings "+level+"/"+path);
+                                if(amount==2) punches+=audible;
                                 CheckThat(splashStubs==mask && splashFans==(amount==2?mask:0),"splash recipients");
                                 for(int j=0;j<pack.Count;j++) if((mask&(1<<j))!=0) {
                                     var value=splashText[j];
@@ -1074,6 +1125,8 @@ namespace Sillyeok
             }
             CheckThat(peak>=7,"previous sign buffer limit");
             CheckThat(stubs==72 && fans==24 && flights==48,"three-way splash");
+            CheckThat(punches>0,"three audible chips");
+            Debug.Log("FESTIVAL_STUB_HITS_OK full="+punches+" other="+(8-punches)+" settings=3");
             CheckThat(guardSamples==264 && jump<96,"guard contact samples "+guardSamples+" jump "+jump);
             Debug.Log("FESTIVAL_GUARD_OK frames="+guardSamples+" maxShift="+maxGuardShift+" jump="+jump);
             Debug.Log("FESTIVAL_SPLASH_OK stubs="+stubs+" fans="+fans+" flights="+flights+" meshes=34");
@@ -1622,6 +1675,7 @@ namespace Sillyeok
             yield return CheckTapeActions();
             CheckThat(status>0 && cueCounts[FirstNeutralCue+1]>0,"neutral and tape cues");
             Debug.Log("FESTIVAL_LIGHT_OK contacts="+visible+" neutral="+status+" cues=4");
+            yield return CheckPaperSounds();
             yield return CheckManySigns();
             yield return CheckScratchView();
             yield return CheckTicketInk();

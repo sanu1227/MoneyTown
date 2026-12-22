@@ -276,8 +276,9 @@ namespace Sillyeok
             }
             if(Street && h.To<0 && beat.Damaging) {
                 var contact=Trip.Pack.Trail[beat.Index];
-                if(contact.Spill!=0 && !beat.Finisher && FallenUnit(beat)<0 && h.Cause!=Technique.Pouch)
-                    Tone(CapsuleCue,.44f,1.33f,pan);
+                int extra=NightCatalog.Bits(contact.Spill);
+                if(extra>0 && extra<=3 && !beat.Finisher && FallenUnit(beat)<0 && h.Cause!=Technique.Pouch)
+                    Tone(FirstStubCue+extra-1,.49f,1,pan);
             }
             if(h.Cause==Technique.Pouch) Tone(CapsuleCue,.8f,beat.Damaging?.86f:1.08f,pan);
             if(h.Cause==Technique.Payback) Tone(Smack+5,.52f,beat.Damaging?1.14f:1.28f,pan);
@@ -315,6 +316,21 @@ namespace Sillyeok
         // without a reason has only the short, unpitched punch.
         static int VerdictCue(int verdict) => verdict==BlackTicket.Finish?ClockOutCue:
             verdict==BlackTicket.Fired?DismissalCue:verdict==Moment.Timeout?CoinDropCue:VerdictPunchCue;
+
+        // A single spring punch for the whole spread. Give the initial
+        // impact the first 45 ms, then count the extra stubs on one voice.
+        static AudioClip StubSound(int count)
+        {
+            var pcm=new float[Hz*23/100];
+            for(int i=0;i<count;i++) {
+                float pitch=i==0?762:i==1?958:1143;
+                float at=.045f+i*.052f;
+                Note(pcm,at,pitch,.022f,.59f,3);
+                Note(pcm,at+.002f,pitch*.52f,.039f,.37f,1);
+                Note(pcm,at+.004f,pitch*1.84f,.041f,.27f,2);
+            }
+            return Clip("추가 피해 "+count,pcm);
+        }
 
         static AudioClip VerdictSound(int cue)
         {

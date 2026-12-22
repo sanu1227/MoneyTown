@@ -245,6 +245,17 @@ namespace Sillyeok
                 CheckThat(power>.017 && power<.033,"pinball tooth "+start);
             }
             Debug.Log("FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms");
+            for(int count=1;count<=3;count++) {
+                var stub=sounds[FirstStubCue+count-1];
+                CheckThat(stub.Length==Hz*23/100 && Power(stub,0,45)==0 && Power(stub,196,230)==0,
+                    "clear attack and release on stub "+count);
+                for(int i=0;i<3;i++) {
+                    int at=45+52*i;
+                    double knock=Power(stub,at,at+18);
+                    CheckThat((i<count?knock>.018 && knock<.031:knock==0) &&
+                        Power(stub,at+46,at+51)==0,"distinct paper punches "+count+"/"+i);
+                }
+            }
             var yes=sounds[ClockOutCue];
             var no=sounds[DismissalCue];
             var coin=sounds[CoinDropCue];
@@ -268,9 +279,11 @@ namespace Sillyeok
             int initialLevel=effectsLevel;
             try {
                 silent=true; effectsLevel=10;
+                for(int i=0;i<3;i++) Tone(FirstStubCue+i);
                 Tone(LoopCue);
                 for(int i=VerdictPunchCue;i<=CoinDropCue;i++) Tone(i);
                 silent=false; effectsLevel=0;
+                for(int i=0;i<3;i++) Tone(FirstStubCue+i);
                 Tone(LoopCue);
                 for(int i=VerdictPunchCue;i<=CoinDropCue;i++) Tone(i);
                 CheckThat(channel==voice && duck==initialDuck,"muted return must not use a voice or lower music");
@@ -278,6 +291,7 @@ namespace Sillyeok
                 silent=initialMute;
                 effectsLevel=initialLevel;
             }
+            Debug.Log("FESTIVAL_STUB_AUDIO_OK counts=1,2,3 delay=45ms step=52ms muted=6");
             Debug.Log("FESTIVAL_RULING_AUDIO_OK approved=988 fired=262 bounces=3 unknown=1 muted=8");
             Debug.Log("FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2");
             var tear=sounds[SplitCue];

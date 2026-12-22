@@ -39,7 +39,8 @@ namespace Sillyeok
         static readonly int SpringCue=SplitCue+1;
         static readonly int LoopCue=SpringCue+1;
         static readonly int VerdictPunchCue=LoopCue+1,ClockOutCue=VerdictPunchCue+1,DismissalCue=VerdictPunchCue+2,CoinDropCue=VerdictPunchCue+3;
-        readonly AudioClip[] tones=new AudioClip[CoinDropCue+1];
+        static readonly int FirstStubCue=CoinDropCue+1;
+        readonly AudioClip[] tones=new AudioClip[FirstStubCue+3];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -114,6 +115,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstStubCue) return StubSound(k-FirstStubCue+1);
             if(k>=VerdictPunchCue) return VerdictSound(k);
             if(k==LoopCue) return LoopSound();
             if(k==SpringCue) return SpringSound();
@@ -209,6 +211,7 @@ namespace Sillyeok
             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
+            if(index>=FirstStubCue) return; // Music already follows the direct hit.
             if(index==SkidCue || index==SplitCue || index==SpringCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
             if(index==LoopCue) duck=Mathf.Max(duck,.19f);
             else if(index>=FirstBodyCue) duck=Mathf.Max(duck,.42f);

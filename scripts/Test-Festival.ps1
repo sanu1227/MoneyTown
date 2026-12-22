@@ -881,6 +881,8 @@ try {
         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
             'FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2',
             'FESTIVAL_SPLASH_OK stubs=72 fans=24 flights=48 meshes=34',
+            'FESTIVAL_STUB_HITS_OK full=[1-8] other=[0-7] settings=3',
+            'FESTIVAL_STUB_CASES_OK counts=1,2,3 fall=1',
             'FESTIVAL_GUARD_OK frames=264 maxShift=[0-9.]+ jump=[0-9.]+',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
             'FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6',
@@ -1483,6 +1485,9 @@ try {
         $verdict=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_RULING_AUDIO_OK approved=988 fired=262 bounces=3 unknown=1 muted=8$'
         if(!$verdict) {throw 'Missing instant ruling, coin or silent sound tests'}
         Write-Output $verdict.Line
+        $stubs=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_STUB_AUDIO_OK counts=1,2,3 delay=45ms step=52ms muted=6$'
+        if(!$stubs) { throw 'Missing paper punch counts, timing and mute' }
+        Write-Output $stubs.Line
         $loopCue=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2$'
         if (!$loopCue) {throw 'Missing return stroke audio checks'}
         Write-Output $loopCue.Line
