@@ -1253,6 +1253,9 @@ try {
         if(!$lines) {throw 'Missing contact placement checks'}
         $crew=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_SIGHT frames=[1-9]\d* faces=[1-9]\d* '
         if(!$crew) {throw 'Missing face coverage from the actual employee sprites'}
+        $paths=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PATHS frames=[1-9]\d* faces=[1-9]\d* .* target=0 .* lead=0 regressed=0 improved=[1-9]\d*$'
+        if(!$paths) {throw 'Missing return path and face overlap checks'}
+        Write-Output $paths.Line
         Write-Output $crew.Line
         $walk=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WALK_STATS matches=48 '
         if(!$walk -or $walk.Line -notmatch ' crowded=0 direct=0 deep=0 .* blocked=[1-9]\d* shifted=[1-9]\d* ') {

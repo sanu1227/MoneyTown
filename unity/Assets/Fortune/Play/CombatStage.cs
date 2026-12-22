@@ -59,6 +59,7 @@ namespace Sillyeok
                 bool returning=TurnFight && s.Turn.Step==TurnStep.Landing && f.Verb==0;
                 if(returning) travel=HomeTravel(f,elapsed);
                 var ground=Vector2.Lerp(new Vector2(f.StartX,f.StartY),new Vector2(f.X,f.Y),travel);
+                if(returning) ground+=ReturnBend(i,travel);
                 // Perspective follows the rendered feet, never the next destination.
                 float depth=Mathf.InverseLerp(Ring.Back,Ring.Front,ground.y);
                 float size=Mathf.Lerp(124,166,depth)*(f.Hero==2?.91f:f.Hero==3?1.04f:1);
@@ -121,7 +122,7 @@ namespace Sillyeok
 
         // Stop the drawn lunge before another face. Only shorten the animation.
         // The weapon trail still reaches the rolled target at exactly the same tick.
-        Vector2 ClearLunge(int seat,Vector2 move)
+        Vector2 ClearLunge(int seat,Vector2 move,int partner=-1)
         {
             float length=move.magnitude;
             if(length<1) return move;
@@ -134,7 +135,7 @@ namespace Sillyeok
                 Vector2 offset=other.Chest-actor.Chest;
                 float along=Vector2.Dot(offset,direction);
                 if(along<=0) continue;
-                float gap=(actor.Size+other.Size)*(i<0?.34f:.37f);
+                float gap=(actor.Size+other.Size)*(i<0?.34f:i==partner?.52f:.37f);
                 float across=Mathf.Abs(Vector2.Dot(offset,Behind(direction)));
                 if(across>=gap) continue;
                 float contact=Mathf.Max(0,along-Mathf.Sqrt(gap*gap-across*across));
@@ -176,7 +177,7 @@ namespace Sillyeok
             else StrikePose(ref f,hero,verb,beat,support,regret);
             if(seat!=beat.Hit.To) {
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
-                f.Stride=ClearLunge(seat,move);
+                f.Stride=ClearLunge(seat,move,support?beat.Hit.From:beat.Hit.Partner);
                 f.Ground+=f.Stride*beat.Thrust;
             }
             // Even a self-hit begins on the rear foot.
@@ -304,6 +305,30 @@ namespace Sillyeok
                 b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
         }
 
+        // A runner can clear the point of impact, then meet the shoulder
+        // of the sliding victim. Let the runner make room during the recoil.
+        void ClearRecoil(HitBeat beat,Figure target)
+        {
+            var h=beat.Hit;
+            float weight=Smooth(beat.Motion/1.2f)*(1-Smooth((beat.Motion-3.6f)/3));
+            if(weight<=0) return;
+            for(int i=0;i<game.Count;i++) {
+                if(i==h.From || i==h.To || i==h.Partner) continue;
+                ref var runner=ref cast[i];
+                if(runner.Pose!=1) continue;
+                var delta=runner.Chest-target.Chest;
+                float room=(runner.Size+target.Size)*.46f;
+                float distance=delta.magnitude;
+                if(distance>=room) continue;
+                float t=runner.Step==0?HomeTravel(game.Players[i],runner.StepAge)/.87f:runner.StepAge/7;
+                float stride=Smooth(t*6)*Smooth((1-t)*6);
+                // Limit the response near the centre so two crossing paths
+                // cannot flip from a full left sidestep to a full right one.
+                float push=Mathf.Min(.9f,(room-distance)/Mathf.Max(1,distance));
+                runner.Ground+=delta*(stride*weight*push);
+            }
+        }
+
         // The next actor can be the person who was just hit. StageCast
         // already posed the upcoming wind-up. Let the planted foot carry
         // into it instead of replacing a crouch with a raised weapon.
@@ -362,6 +387,7 @@ namespace Sillyeok
                         if(h.To>=0) strokes[h.To]=-1;
                         if(!same && Mathf.Abs(push.x)>.22f) b.Left=push.x>0;
                         Flinch(ref b,beat,push);
+                        if(h.To>=0 && feedback>0) ClearRecoil(beat,b);
                         RecoverStance(ref b,ready,beat);
                     } else if(h.To>=0 && h.Delta>0) {
                         ReceiveCandy(ref b,beat);
@@ -519,7 +545,9 @@ namespace Sillyeok
                     if(far<0) continue;
                     var a=cast[near]; var b=cast[far];
                     // At the same depth the hit reaction identifies which friend was struck.
-                    float gap=b.Pose==3 && a.Pose!=3?-.14f:.28f;
+                    // Two strikers share the same priority. In a duet, put
+                    // the lower face in front of the higher partner's shoe.
+                    float gap=b.Pose==3 && a.Pose!=3?-.14f:b.Pose==2 && a.Pose==2?0:.28f;
                     if(Mathf.Abs(a.Ground.x-b.Ground.x)>.33f*(a.Size+b.Size) ||
                         b.Ground.y-b.Lift-(a.Ground.y-a.Lift)<gap*b.Size) continue;
                     for(int k=j;k<i;k++) orderSeat[k]=orderSeat[k+1];

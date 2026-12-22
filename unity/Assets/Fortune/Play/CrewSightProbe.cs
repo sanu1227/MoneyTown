@@ -20,7 +20,12 @@ namespace Sillyeok
         };
         sealed class CrewViewCheck
         {
-            readonly Dictionary<string,Color32[]> poses=new Dictionary<string,Color32[]>();
+            readonly Dictionary<string,Color32[]> poses;
+            public int latest;
+            public CrewViewCheck(CrewViewCheck shared=null)
+            {
+                poses=shared?.poses??new Dictionary<string,Color32[]>();
+            }
             public int frames,tests,hidden,attackers,targets,atRest,seen,coverByStrike,coveredWithTravel;
             const int Width=418;
 
@@ -61,13 +66,14 @@ namespace Sillyeok
             public int previous,previousTargets,regressions;
             public bool Measure(FestivalGame g,HitBeat beat)
             {
+                latest=0;
                 if(g.game.Turn.Kind==Surprise.Mask) return false;
                 frames++;
                 g.KeepInside();
                 int count=g.OrderCast(beat.Hit,beat);
                 int old=Occluded(g,beat,count,false);
                 g.LayerCrew(count);
-                int current=Occluded(g,beat,count,true);
+                int current=latest=Occluded(g,beat,count,true);
                 for(int i=0;i<g.game.Count;i++) {
                     if((old&(1<<i))!=0) {
                         previous++;

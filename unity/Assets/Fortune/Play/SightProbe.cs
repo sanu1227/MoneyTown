@@ -49,6 +49,9 @@ namespace Sillyeok
             me=2; local=null;
             var routes=new NightRoutes(8524);
             var views=new CrewViewCheck();
+            var paths=new CrewViewCheck(views);
+            var directPaths=new CrewViewCheck(views);
+            int detours=0,extra=0,better=0;
             int coveredScenes=0;
             const int matches=48;
             for(int run=0;run<matches;run++) {
@@ -73,6 +76,29 @@ namespace Sillyeok
                         }
                     }
                     var beat=new HitBeat(game,game.Now);
+                    if(t.Step==TurnStep.Landing && game.Now-t.At>=3 && beat.Hit!=null &&
+                        t.Kind!=Surprise.Mask && feedback!=0) {
+                        for(int step=1;step>=0;step--) {
+                            float now=game.Now+step*.5f;
+                            var sampleBeat=new HitBeat(game,now);
+                            straightReturns=true;
+                            PoseExchange(sampleBeat,now,200,out _,out _,out _);
+                            directPaths.Measure(this,sampleBeat);
+                            straightReturns=false;
+                            PoseExchange(sampleBeat,now,200,out _,out _,out _);
+                            paths.Measure(this,sampleBeat);
+                            if((paths.latest&~directPaths.latest)!=0) extra++;
+                            if((directPaths.latest&~paths.latest)!=0) better++;
+                        }
+                        if(directPaths.latest!=0 && paths.latest==0 && detours<4 && feedback==2) {
+                            straightReturns=true;
+                            yield return end;
+                            Shot("home-old"+detours);
+                            straightReturns=false;
+                            yield return end;
+                            Shot("home-bend"+detours++);
+                        }
+                    }
                     if(!beat.Damaging || !beat.Landed || beat.Motion>=4 || beat.Hit.Cause==Technique.Overtime) continue;
                     var h=beat.Hit;
                     visibleTurn=new TurnReadout(game,beat);
@@ -149,12 +175,17 @@ namespace Sillyeok
                 CheckThat(guard>0,"solo campaign terminates");
                 if(run%3==0) yield return end;
             }
+            Debug.Log("FESTIVAL_PATHS frames="+paths.frames+" faces="+paths.tests+" before="+directPaths.hidden+
+                " after="+paths.hidden+" beforeTarget="+directPaths.targets+" target="+paths.targets+
+                " beforeLead="+directPaths.attackers+" lead="+paths.attackers+" regressed="+extra+" improved="+better);
+            CheckThat(paths.tests>90000 && better>0 && paths.hidden<directPaths.hidden &&
+                paths.targets==0 && paths.attackers==0 && extra==0,"return without hiding a new face");
             Debug.Log("FESTIVAL_CREW_SIGHT frames="+views.frames+" faces="+views.tests+" onInk="+views.seen+
                 " hidden="+views.hidden+" lead="+views.attackers+" target="+views.targets+" watching="+views.atRest+
                 " byLead="+views.coverByStrike+" travel="+views.coveredWithTravel+
                 " before="+views.previous+" priorTargets="+views.previousTargets+" regressions="+views.regressions);
             CheckThat(views.tests>200000 && views.seen>=views.tests*.99f,"face registration and alpha readback");
-            CheckThat(views.hidden<views.previous && views.targets<=views.previousTargets,
+            CheckThat(views.hidden<views.previous && views.targets==0 && views.attackers==0,
                 "show more faces during attacks without obscuring more targets");
             Debug.Log("FESTIVAL_SIGHT_FLASHES count="+flashes+" heroes="+heroes+" before="+original+
                 " hidden="+hides+" fare="+receipts);

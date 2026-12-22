@@ -137,6 +137,49 @@ namespace Sillyeok
             return Smooth((elapsed-leave)/(TurnTable.Landing-1-leave));
         }
 
+#if FESTIVAL_PROBE
+        bool straightReturns;
+#endif
+        // Each returning pair uses the same side of its relative path for
+        // the whole crossing. Choosing from the current feet would reverse
+        // the bend midway through a pass.
+        Vector2 ReturnBend(int seat,float t)
+        {
+            if(t<=0 || t>=1) return default;
+#if FESTIVAL_PROBE
+            if(straightReturns) return default;
+#endif
+            var p=game.Players[seat];
+            var start=new Vector2(p.StartX,p.StartY);
+            var end=new Vector2(p.X,p.Y);
+            float stride=Vector2.Distance(start,end);
+            if(stride<43) return default;
+            // Leave approximately one sprite width between passing players.
+            float room=Street?143:164;
+            Vector2 bend=default;
+            for(int j=0;j<game.Count;j++) {
+                if(seat==j) continue;
+                var other=game.Players[j];
+                var from=start-new Vector2(other.StartX,other.StartY);
+                var to=end-new Vector2(other.X,other.Y);
+                var track=to-from;
+                float sq=track.sqrMagnitude;
+                if(sq<900) continue;
+                float closest=-Vector2.Dot(from,track)/sq;
+                if(closest<=0 || closest>=1) continue;
+                var normal=Behind(track)/Mathf.Sqrt(sq);
+                float side=Vector2.Dot(from,normal);
+                if(Mathf.Abs(side)>=room) continue;
+                // Both normals already point in opposite directions. On an
+                // exact crossover both walkers bend to their own right.
+                if(side<0) normal=-normal;
+                float walking=Mathf.Clamp01((new Vector2(other.X-other.StartX,other.Y-other.StartY).magnitude-43)/65);
+                float gap=room-Mathf.Abs(side);
+                bend+=normal*gap*(1-.5f*walking);
+            }
+            return Vector2.ClampMagnitude(bend*1.5f,Mathf.Min(94,stride*.62f))*Hop(t);
+        }
+
         void HeadHome(ref Figure actor,Fighter person,float travel)
         {
             if(travel<=0 || travel>=1) return;
