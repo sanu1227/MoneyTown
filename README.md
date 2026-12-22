@@ -41,7 +41,7 @@ Windows 64비트용 **Sillyeok-PC-0.68.0-preview.zip**을 한 폴더에 모두 �
 
 ## 누가 누구를 때렸지?
 
-[별 공이 물음표 쪽으로 날아갈 때](docs/art-concepts/play/turn-pinball.png)는 왼쪽에 있는 친구가 행동하는 중이다. 공이 닿으면 그 자리에 대상과 숫자가 뜬다. 타이밍에 맞춰 누를 키는 없다.
+[별 공이 물음표 쪽으로 날아갈 때](docs/art-concepts/play/turn-pinball.png)는 왼쪽에 있는 친구가 행동하는 중이다. [공이 닿는 순간](docs/art-concepts/play/turn-pinball-land.png) 그 자리에 대상과 숫자가 뜬다. 타이밍에 맞춰 누를 키는 없다.
 
 건우가 시후를 때리면 시후는 밀려나고 [건우는 식은땀을 흘린다](docs/art-concepts/play/turn-misfire.png). 보리의 팝콘과 해나의 음표를 따라가면 누가 맞았는지 보인다. [보스의 마지막 한 방](docs/art-concepts/play/turn-finisher-dj.png)과 [해나의 결정타](docs/art-concepts/play/turn-finisher-haena.png)는 소리와 반동이 다르다. [감전](docs/art-concepts/play/turn-kit-zap.png)과 [서리](docs/art-concepts/play/turn-kit-frost.png)처럼 장비가 발동하면 16계열마다 다른 흔적과 타격음이 난다.
 
