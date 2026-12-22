@@ -99,6 +99,31 @@ namespace Sillyeok
 
         static bool IsFareOrScratch(Impact h) => h.From<0 && (h.Source==C.Fare+1 || NightScratch.Is(h.Source-1));
 
+        // A mouthful, a buoyant hop, then a nod. The response rides
+        // on the existing bob so the first and last frames meet the idle.
+        static void HealReaction(float spring,float age,out float rise,out float lean)
+        {
+            float airtime=4.1f*Mathf.Sqrt(spring);
+            float takeoff=.8f,landing=takeoff+airtime;
+            float arc=Hop((age-takeoff)/airtime);
+            rise=spring*arc;
+            lean=7*Hop(age/(2*takeoff))-9*arc+4*Hop((age-landing)/1.6f);
+        }
+
+        void ReceiveRivalHeal(ref Figure body,HitBeat beat)
+        {
+            if(feedback==0 || ShowingHistory || game.Picking || beat.Motion>=7.2f) return;
+            int style=LandingStyle(beat);
+            if(style<0) return;
+            HealReaction(RivalResponse.Profiles[style].Lift,beat.Motion,out float rise,out float lean);
+            body.Pose=4;
+            // Cars and platform toys stay on their own base. The shadow,
+            // health gauge and incoming medicine never move to another slot.
+            bool mounted=Street && (StreetFloor.Supports(Trip.Goal) || Trip.Goal==StreetGoal.Cars);
+            if(!mounted) body.Lift+=Mathf.Min(23,body.Size*.135f)*rise*StyleAmount;
+            body.ResponseLean=(body.Left?1:-1)*lean*StyleAmount;
+        }
+
         int ImpactCue(HitBeat beat)
         {
             if(beat.Hit.Cause==Technique.Overtime) return VerdictCue(VerdictOf(beat.Hit));

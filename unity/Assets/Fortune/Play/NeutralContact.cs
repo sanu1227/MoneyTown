@@ -86,7 +86,7 @@ namespace Sillyeok
             if(hit.To<0) {
                 // Rotate the drawing around its base. The cart, key, shadow
                 // and health gauge stay on their own track.
-                body.GuardLean=side*force*load*(Street?1:.64f);
+                body.ResponseLean=side*force*load*(Street?1:.64f);
                 return;
             }
             // A blocked runner can take a step during the rebound. Carry the
@@ -99,8 +99,8 @@ namespace Sillyeok
                 body.Step=0;
                 strokes[hit.To]=-1;
             }
-            body.GuardLean=side*force*load;
-            body.Tilt+=body.GuardLean;
+            body.ResponseLean=side*force*load;
+            body.Tilt+=body.ResponseLean;
             if(planted) PlantFoot(ref body,game.Players[hit.To].Hero);
         }
 

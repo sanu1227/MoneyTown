@@ -12,7 +12,7 @@ namespace Sillyeok
         struct Figure
         {
             public Vector2 Ground,Stride;
-            public float Size,Lift,Tilt,StepAge,HeelShift,GuardLean;
+            public float Size,Lift,Tilt,StepAge,HeelShift,ResponseLean;
             public int Pose,Tint,Step;
             public bool Left;
             public Vector2 Chest => Ground-new Vector2(0,Size*.43f+Lift);
@@ -416,8 +416,10 @@ namespace Sillyeok
                     } else if(h.To>=0 && h.Delta>0) {
                         ReceiveCandy(ref b,beat);
                     } else if(h.To<0 && h.Delta>0) {
-                        b.Pose=4;
-                        b.Lift=22*Hop(beat.Age/8.2f);
+#if FESTIVAL_PROBE
+                        beforeRivalHeal=b;
+#endif
+                        ReceiveRivalHeal(ref b,beat);
                     }
                 }
             }
@@ -652,13 +654,23 @@ namespace Sillyeok
             if(game.Night!=null) {
                 ui.Oval(x,y,f.Size*.83f,f.Size*.117f,Ink,0,.22f);
                 float scale=f.Pose==3?.96f:f.Pose==1?1.06f:1;
-                ui.Rival(game.Night.Enemy,x,y-f.Lift,f.Size*1.16f,f.Size*scale,!f.Left,1,f.Tilt,f.Tint,guard:f.GuardLean);
+                ui.Rival(game.Night.Enemy,x,y-f.Lift,f.Size*1.16f,f.Size*scale,!f.Left,1,f.Tilt,f.Tint,baseLean:f.ResponseLean);
                 return;
             }
             int stage=game.Stage;
             string atlas=stage==2?"Plush":f.Pose==3?"RivalHit":"Rivals";
             int index=stage==2?(f.Pose==3?2:f.Pose==4?3:f.Pose):stage*2+(f.Pose==1 || f.Pose==3 && beat.Heavy?1:0);
             ui.Oval(x,y,f.Size*.84f-f.Lift,f.Size*.13f,Ink,0,.21f);
+            if(f.ResponseLean!=0) {
+                // The quick rivals have different amounts of transparent
+                // padding below their feet. Pivot at the drawn sole.
+                var art=PoseFrame.At(atlas,index);
+                float height=(2*art.Ground-art.Top-art.Bottom)*f.Size/PoseFrame.Cell;
+                var pivot=Board.BaseOffset(height,f.Tilt,f.ResponseLean);
+                x+=pivot.x;
+                y+=pivot.y;
+                f.Tilt+=f.ResponseLean;
+            }
             ui.Actor(atlas,index,x,y,f.Size,!f.Left,f.Lift,f.Tilt,f.Tint);
         }
 

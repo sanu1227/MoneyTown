@@ -128,6 +128,8 @@
 
 각 직원이 받은 피해를 전투당 최근 세 번까지 기억한다. `-Mode Hands -SavePrefixes palm-history`에서 같은 턴의 [직접 봤을 때](../art-concepts/play/hand-record-kept.png)와 [새로 접속했을 때](../art-concepts/play/hand-record-missing.png)를 대조한다. 네트워크 자료와 저장 형식은 유지했다.
 
+적이 회복하면 [인형](../art-concepts/play/medicine-tiger.png)과 [받침대 위 장난감](../art-concepts/play/medicine-wave.png)의 동작이 달라진다. `-Mode Actions -SavePrefixes medicine-2,medicine-4`와 `FESTIVAL_RIVAL_HEAL_OK`로 연출 세 단계와 한 번만 울리는 회복음을 확인한다.
+
 ## 다음 작업
 
-적이 회복할 때의 동작을 확인한다. 직원들이 선물한 회복을 적이 받을 때 전투 연출 설정과 바닥 위치가 지켜지도록 하고 실행판에서 함께 검증한다.
+확률 검색, 방어와 적 회복 동작, 온라인 설정과 나가기, 반격 손패를 Windows 0.75 실행판에 넣고 검사한다.

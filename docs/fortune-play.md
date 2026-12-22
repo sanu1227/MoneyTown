@@ -288,6 +288,8 @@
 
 원정에서 [파란 범퍼가 튕기면](art-concepts/play/bumper-stop.png) 방어막이 피해를 모두 막은 것이다. ‘방어 2’는 막은 양이다. [건우가 몸을 낮춰 버틴 뒤](art-concepts/play/guard-press.png) [첫발을 뗄 때](art-concepts/play/guard-step.png) 범퍼가 다시 펴진다. [범퍼가 두 조각으로 벌어지면](art-concepts/play/bumper-split.png) 방어막을 넘긴 피해만 체력에서 빠진다. 연출을 끄면 붙은 모양과 벌어진 모양으로 구별한다.
 
+적의 체력이 실제로 차면 [인형은 한 번 뛰고](art-concepts/play/medicine-tiger.png) [받침대 위 장난감은 그 자리에서 고개를 든다](art-concepts/play/medicine-wave.png). F1에서 연출을 줄이면 동작이 작아진다. 끄면 이 동작을 생략한다. 상대가 얻은 체력은 적 옆의 +숫자로 확인한다.
+
 **F5**로 다음 카드 선택 또는 결과 화면에서 블랙박스를 연다. 큰소리와 엇갈린 실제 사건이 세 컷으로 나온다. N으로 다음 만화를 보고 R로 마지막 대사를 바꾼다. P로 1600×900 PNG를 저장하고 다시 누르면 폴더를 연다. [사건별 확률과 조작](fortune-turns.md#입을-잘못-놀렸다면).
 
 동작을 공개할 때는 다 같이 한마디씩 한다. [적 차례](art-concepts/play/turn-rival-focus.png)에는 친구들의 대사가 접힌다. [합동기](art-concepts/play/turn-friend-focus.png)라면 위에서 두 사람과 대상을, 아래에서 누구 차례였는지 본다.

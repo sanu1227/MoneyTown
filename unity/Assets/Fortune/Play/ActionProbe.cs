@@ -831,14 +831,14 @@ namespace Sillyeok
                     int cue=h.Delta<0?ImpactCue(strike):-1;
                     int cracks=cue<0?0:cueCounts[cue];
                     yield return end;
-                    CheckThat(bumperAt<0 && Body(h.To).GuardLean==0 &&
+                    CheckThat(bumperAt<0 && Body(h.To).ResponseLean==0 &&
                         cueCounts[FirstNeutralCue]==prior,"no guard before impact");
                     StepPractice(local); StepPractice(local);
                     yield return end;
                     CheckThat(heartHop<0 && bumperAt==h.At && bumperBounce<0 && (bumperGap>0)==(h.Delta<0) &&
                         cueCounts[FirstNeutralCue]==prior+1 && (cue<0 || cueCounts[cue]==cracks+1),
                         "guard contact with correct damage sound "+k);
-                    float press=Body(h.To).GuardLean;
+                    float press=Body(h.To).ResponseLean;
                     CheckThat(h.Delta<0?press==0:Mathf.Abs(press)>3 &&
                         (h.To<0 || Body(h.To).Pose==PoseFrame.Brace),"brace only on full block "+k+
                         " pose="+Body(h.To).Pose+" tilt="+press);
@@ -849,7 +849,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(bumperAt==h.At && bumperBounce>0 && (h.Delta<0?bumperGap>5:bumperGap==0),
                         "guard rebound or split "+k);
-                    float rebound=Body(h.To).GuardLean;
+                    float rebound=Body(h.To).ResponseLean;
                     CheckThat(h.Delta<0?rebound==0:press*rebound<0,"defender follows spring "+k+
                         " pose="+Body(h.To).Pose+" press="+press+" rebound="+rebound);
                     if(k==4) CheckThat(Body(h.To).Pose==1,"rebound carries into a running step");
@@ -857,7 +857,7 @@ namespace Sillyeok
                     for(int level=1;level>=0;level--) {
                         feedback=level;
                         yield return end;
-                        float lean=Body(h.To).GuardLean;
+                        float lean=Body(h.To).ResponseLean;
                         CheckThat(level==0 || h.Delta<0?lean==0:lean*rebound>0 &&
                             Mathf.Abs(lean)<Mathf.Abs(rebound)*.5f,"reduced guard motion "+k+"/"+level);
                         CheckThat(bumperAt==h.At && (level!=0 || bumperBounce==0) &&
@@ -869,7 +869,7 @@ namespace Sillyeok
                     if(h.Delta==0) {
                         StepPractice(local); StepPractice(local);
                         yield return end;
-                        CheckThat(Body(h.To).GuardLean==0 && cueCounts[FirstNeutralCue]==prior+1,
+                        CheckThat(Body(h.To).ResponseLean==0 && cueCounts[FirstNeutralCue]==prior+1,
                             "guard settled before next strike "+k);
                         if(k==0) Shot("bumper0-settled");
                         guards++;
@@ -1878,6 +1878,7 @@ namespace Sillyeok
             CheckThat(seenOrder==7,"local ticket before, during and after an action");
             Debug.Log("FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1");
             yield return CheckRivalResponse();
+            yield return CheckRivalHealing();
             yield return CheckCrewMotion();
             yield return CheckGestureContacts();
             yield return CheckTurnSteps();

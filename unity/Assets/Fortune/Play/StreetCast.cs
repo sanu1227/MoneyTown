@@ -261,7 +261,7 @@ namespace Sillyeok
             ui.Oval(x,y+1,w*.91f,w*.17f,Ink,0,fade*.33f);
             if(hp>0 && n.Goal==StreetGoal.Burst)
                 ui.Oval(x,y,w*.92f,w*.19f,0xff6b28,4,fade);
-            ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f,f.GuardLean);
+            ui.Rival(n.UnitArt(i),x,y-f.Lift,w*1.18f,w*(f.Pose==3?.91f:f.Pose==1?1.06f:1),!f.Left,fade,f.Tilt,f.Tint,1.9f,f.ResponseLean);
             if(n.Goal==StreetGoal.Cars && hp>0) ParadeCar(x,y,w,fade,beat);
             if(hp<=0 || beat.Prize==i) return;
             BandPatch(i,x,y-f.Lift,w,fade);

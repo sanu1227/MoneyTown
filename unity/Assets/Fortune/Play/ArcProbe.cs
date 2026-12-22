@@ -56,6 +56,77 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SKID_MESH frames="+marks+" peak="+maxPoints);
         }
 
+        Figure beforeRivalHeal;
+
+        IEnumerator CheckRivalHealing()
+        {
+            int curves=0;
+            foreach(var profile in RivalResponse.Profiles) {
+                for(int step=0;step<=144;step++) {
+                    HealReaction(profile.Lift,step*.05f,out float rise,out float lean);
+                    CheckThat(rise>=0 && rise<=1.33f && Mathf.Abs(lean)<=9.01f,"bounded medicine gesture");
+                    if(step==0 || step==144) CheckThat(rise==0 && lean==0,"medicine meets idle");
+                    curves++;
+                }
+            }
+            var end=new WaitForEndOfFrame();
+            int covered=0;
+            selected=me=0;
+            local=null;
+            for(int run=0;run<4;run++) {
+                nightMode=run==3;
+                uint seed=(uint)(nightMode?201:201+run);
+                var match=new PracticeRound(seed,me,nightMode?new NightRoutes(seed).Next():null,31,true,1);
+                game=match.State;
+                Go(Page.Game);
+                displayAt=Clock+120;
+                int guard=90000;
+                while(game.Phase!=Phase.Result && --guard>0 && covered!=(nightMode?63:7)) {
+                    StepPractice(match);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.At!=game.Now || h.To>=0 || h.From<0 || h.Delta<=0) continue;
+                    int kind=!nightMode?game.Stage:!Street?5:StreetFloor.Supports(Trip.Goal) || Trip.Goal==StreetGoal.Cars?4:3;
+                    if((covered&(1<<kind))!=0) continue;
+                    int sounds=cueCounts[WrongMedicine];
+                    feedback=2;
+                    yield return end;
+                    CheckThat(Body(-1).ResponseLean==0 && cueCounts[WrongMedicine]==sounds,"no early rival recovery");
+                    for(int j=0;j<3;j++) StepPractice(match);
+                    yield return end;
+                    float sip=Body(-1).ResponseLean;
+                    CheckThat(Mathf.Abs(sip)>3 && cueCounts[WrongMedicine]==sounds+1,"medicine at contact "+kind);
+                    for(int j=0;j<2;j++) StepPractice(match);
+                    int hp=game.Enemy,now=game.Now;
+                    CheckThat(game.Latest==h && !game.Picking,"sample same positive hit");
+                    float fullRise=0,fullLean=0;
+                    for(int level=2;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        var body=Body(-1);
+                        float rise=body.Lift-beforeRivalHeal.Lift;
+                        CheckThat(game.Now==now && game.Enemy==hp && cueCounts[WrongMedicine]==sounds+1 &&
+                            body.Ground==beforeRivalHeal.Ground,"medicine keeps time, HP, sound and base");
+                        if(level==2) {
+                            fullLean=body.ResponseLean;
+                            fullRise=rise;
+                            CheckThat(fullLean*sip<0 && (kind==4?rise==0:rise>6),"swallow and settle "+kind);
+                        } else {
+                            CheckThat(Mathf.Abs(rise-fullRise*StyleAmount)<.001f &&
+                                Mathf.Abs(body.ResponseLean-fullLean*StyleAmount)<.001f,"respect rival motion setting "+kind);
+                            if(level==0) CheckThat(body.Pose==beforeRivalHeal.Pose,"no extra pose when disabled");
+                        }
+                        if(level!=1) Shot("medicine-"+kind+"-"+level);
+                    }
+                    feedback=2;
+                    covered|=1<<kind;
+                }
+                CheckThat(guard>0,"medicine practice guard");
+            }
+            nightMode=false;
+            CheckThat(covered==63,"three quick rivals, street, platform and boss "+covered);
+            Debug.Log("FESTIVAL_RIVAL_HEAL_OK quick=3 street=2 boss=1 levels=3 sounds=6 samples="+curves);
+        }
+
         IEnumerator CheckRivalResponse()
         {
             int all=(1<<RivalResponse.Profiles.Length)-1;
