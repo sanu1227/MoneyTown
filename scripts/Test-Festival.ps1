@@ -1134,6 +1134,9 @@ try {
         Write-Output $partArt.Line
         $partCues=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PART_CUES_OK families=16 scenes=[1-9]\d*$'
         if(!$partCues) {throw 'Missing one or more equipment contact sounds'}
+        $gearAir=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GEAR_AIR_OK basics=6 types=3 fired=[1-9]\d* tape=1$'
+        if(!$gearAir) {throw 'Missing checks for draws, fired gear or tape'}
+        Write-Output $gearAir.Line
         Write-Output $partCues.Line
         Write-Output $parts.Line
         Write-Output $material.Line

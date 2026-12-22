@@ -478,9 +478,11 @@ namespace Sillyeok
             ui.Stroke(ribbon.Tail,ribbon.Control,ribbon.Tip,width*.32f,Milk,fade);
             if(distance<61 || travel<=0) return;
 
-            // Equipment has its own airborne art in the expedition. The
-            // supporting hand leaves a smaller trail, not a second dose.
-            bool flying=!OnNight && !assist && !beat.Landed && feedback>0;
+            // Ordinary heals carry the same candy in either mode. An item,
+            // tape or special action already has its own projectile.
+            var h=beat.Hit;
+            bool flying=!assist && !beat.Landed && feedback>0 && (!OnNight ||
+                h.From>=0 && h.Source<=0 && h.Tape<=0 && !ClauseHit(h) && !BroadcastHit(h) && !HasPair(h));
             if(flying) {
                 float diameter=Mathf.Min(feedback==2?112:82,distance*.62f);
                 float spin=(from.x<to.x?1:-1)*(travel-.5f)*(feedback==2?89:26);

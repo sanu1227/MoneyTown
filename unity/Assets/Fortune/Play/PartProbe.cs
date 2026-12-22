@@ -8,6 +8,21 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int shownPart=-1,sentPart=-1;
+        int flyingGear=-1,flyingTape=-1;
+        Impact flyingHit;
+
+        int BasicFlightCase(Impact h)
+        {
+            if(h.Source>0 || h.From<0 || ClauseHit(h) || BroadcastHit(h) || HasPair(h)) return -1;
+            if(h.Tape>0) return 5;
+            if(h.Partner>=0 && h.Cause==Technique.Duet) return 4;
+            if(h.Cause!=Technique.Basic || h.Drawn<=0 || h.Delta==0 || h.From==h.To) return -1;
+            if(h.Delta>0) return 3;
+            int code=h.Drawn-1;
+            if(C.Fits(1,code)) return 0;
+            if(C.Fits(2,code)) return 1;
+            return code>=C.FormBase && code<C.SuitBase?2:-1;
+        }
 
         void CheckPartArt()
         {
@@ -58,7 +73,9 @@ namespace Sillyeok
             var routes=new NightRoutes(2351);
             int families=0,all=(1<<C.Families)-1,kinds=0,count=0,heals=0,shots=0,reduced=0,draws=0;
             int mixed=0,tests=0,specials=0,plain=0,heard=0,locked=0;
-            int cue=-1,prior=0;
+            int cue=-1,prior=0,basics=0,items=0,air=0;
+            Impact tape=null;
+            string[] labels={"weapon","skill","form","heal","duet","tape"};
             for(int run=0;run<20;run++) {
                 var m=Match.ForNight((uint)(29834+run*37),new[]{0,1,2,3},routes.Next(),31).WithTurns(true,run%3);
                 game=m.State;
@@ -75,8 +92,27 @@ namespace Sillyeok
                     var beat=new HitBeat(game,game.Now);
                     var h=beat.Hit;
                     if(h==null) continue;
+                    if(tape==h && beat.Age==0) {
+                        flyingHit=null;
+                        yield return end;
+                        CheckThat(flyingHit==h && flyingGear<0 && flyingTape==TapeResult(h),"reveal tape on contact");
+                        Shot("gear-reveal-tape");
+                        tape=null;
+                    }
                     if(beat.Age==-1) {
                         int part=PartSource(h);
+                        int which=BasicFlightCase(h);
+                        if(which>=0 && (basics&(1<<which))==0) {
+                            flyingHit=null;
+                            yield return end;
+                            CheckThat(flyingHit==h && flyingGear<0 && flyingTape==(h.Tape>0?0:-1),
+                                "primary roll showed an item before the draw "+labels[which]);
+                            if(which==3) CheckThat(candyInAir==h.At,"keep ordinary expedition candy");
+                            if(h.Tape>0 || h.Delta<0) CheckThat(candyInAir<0,"no extra candy");
+                            Shot("gear-basic-"+labels[which]);
+                            basics|=1<<which;
+                            if(h.Tape>0) tape=h;
+                        }
                         if(h.Source==0 && h.Drawn>0) {
                             CheckThat(part<0,"drawn card used for basic attack");
                             draws++;
@@ -98,7 +134,8 @@ namespace Sillyeok
                         if(kind>0) specials++; else plain++;
                         if(h.Delta>0) heals++;
                         count++;
-                        if(!listen && (families&(1<<family))!=0 && (kinds&(1<<kind))!=0 &&
+                        int item=C.Fits(1,part)?1:C.Fits(2,part)?2:kind==1 || kind==2?4:0;
+                        if((items&item)==item && !listen && (families&(1<<family))!=0 && (kinds&(1<<kind))!=0 &&
                             (shots>0 || h.Delta>=0 || h.To==h.From)) continue;
                         name=(families&(1<<family))==0?"family"+family:
                             (kinds&(1<<kind))==0?"version"+kind:"audio"+family;
@@ -109,7 +146,16 @@ namespace Sillyeok
                         code=part;
                         at=h.At;
                         sentPart=shownPart=-1;
+                        flyingHit=null;
                         yield return end;
+                        if(!NightRecipe.Is(code)) {
+                            CheckThat(flyingHit==h && flyingGear==code && flyingTape<0 && candyInAir<0,"wrong flight item "+code);
+                            air++;
+                            if((items&item)!=item) {
+                                Shot("gear-fired-"+labels[item==1?0:item==2?1:2]);
+                                items|=item;
+                            }
+                        }
                         CheckThat(shownPart<0 && cueCounts[cue]==prior,"early part hit");
                         if(h.Delta<0 && h.To!=h.From) {
                             CheckThat(sentPart==code,"missing part trail "+name);
@@ -148,6 +194,8 @@ namespace Sillyeok
                 }
                 CheckThat(guard>0,"part campaign terminated");
             }
+            CheckThat(basics==63 && tape==null && items==7,"flight coverage "+basics+"/"+items);
+            Debug.Log("FESTIVAL_GEAR_AIR_OK basics="+C.Bits(basics)+" types="+C.Bits(items)+" fired="+air+" tape=1");
             Debug.Log("FESTIVAL_PART_CUES_OK families="+C.Bits(heard)+" scenes="+tests);
             CheckThat(C.Bits(heard)>=12 && locked==tests,"varied equipment attacks with fixed camera");
             Debug.Log("FESTIVAL_PARTS_OK families="+C.Bits(families)+" kinds="+C.Bits(kinds)+" scenes="+tests+

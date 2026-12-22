@@ -288,6 +288,8 @@
 
 **방금 누가 뭘로 때렸지?** [화면 위쪽](art-concepts/play/turn-part-hit.png)에서 보리가 **대역 배우**로 건우를 맞혀 피해 2를 줬다. 아래의 **뽑음 로켓 우산**은 보리가 기본 행동을 마치고 뽑은 카드다. 위쪽은 지금 맞은 한 타, 아래쪽은 그 차례의 결과를 보여 준다.
 
+**방금 뽑은 무기가 벌써 나갔어?** [해나의 첫 공격](art-concepts/play/gear-basic.png)은 파란 음파다. 뒤이어 [시후의 무기가 발동한 순간](art-concepts/play/gear-weapon.png)에는 날아가는 물건이 보인다. [기본 회복](art-concepts/play/gear-candy.png)은 별사탕으로 알아볼 수 있다. 테이프가 붙은 타격은 [날아올 때](art-concepts/play/gear-tape-hidden.png)까지 결과를 숨기고 [닿을 때](art-concepts/play/gear-tape-landed.png) 공개한다.
+
 - [첫 타 사진](art-concepts/play/turn-part-draw.png)에서 해나는 점프로 적에게 피해 2를 줬다. 그 뒤에 뽑힌 얼음 주걱은 사진 아래에 따로 있다.
 - [추가타 사진](art-concepts/play/turn-part-skill.png)에서 보리가 건우의 체력을 4 채워 줬다. 둘 사이의 약병과 스킬 이름 **못 먹는 약**이 회복의 원인을 알려 준다.
 

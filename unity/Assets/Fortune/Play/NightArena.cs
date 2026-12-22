@@ -213,11 +213,15 @@ namespace Sillyeok
             ui.Words(line,498,90,605,50,23,accent);
         }
 
-        // Give the rolled weapon or follow-up its own silhouette on the way to contact.
-        // The hit and movement have already been resolved by the room.
+        // Follow the recorded effect. The card drawn after an ordinary hit
+        // cannot be the projectile that caused it.
         void NightProjectile(HitBeat beat,Vector2 from,Vector2 to)
         {
             var h=beat.Hit;
+#if FESTIVAL_PROBE
+            flyingHit=h;
+            flyingGear=flyingTape=-1;
+#endif
             if(feedback==0 || beat.Age>=1.2f || beat.FlightProgress<=0) return;
             if(ClauseHit(h)) { FlyStamp(beat,from,to); return; }
             if(h.From<0) {
@@ -227,7 +231,8 @@ namespace Sillyeok
             }
             if(BroadcastHit(h)) { ThrowBroadcast(beat,from,to); return; }
             if(HasPair(h)) { FlyClapper(beat,from,to); return; }
-            int code=h.Source>0?h.Source-1:Trip.Kits[h.From].Items[1];
+            if(h.Source<=0 && h.Tape<=0) return;
+            int code=h.Source-1;
             if(NightTune.Is(code)) { FlyMachine(beat,to); return; }
             if(NightKick.Is(code)) { FlyShoe(beat,to); return; }
             if(NightDodge.Is(code)) { FlyBall(beat,to); return; }
@@ -253,14 +258,23 @@ namespace Sillyeok
                 p.x=f.Ground.x+side*(f.Size*.44f+size*.46f);
                 p.y=f.Chest.y-39*Hop(t);
             }
-            int family=PartImpact.Family(code);
-            int art=code<C.SuitBase?code:family*14+10;
-            if(beat.Heavy || h.Source>0) {
-                ui.Oval(p.x,p.y,size*1.1f,size*1.1f,Ink,0,fade*.91f);
-                ui.Oval(p.x,p.y,size,size,Tints[family],0,fade);
+            if(h.Tape>0) {
+                // Tape modifies the primary action itself. Keep the face hidden in flight.
+                int face=beat.Landed?TapeResult(h):0;
+                ui.TapeIcon(face,p.x,p.y,size,fade,side*t*188);
+#if FESTIVAL_PROBE
+                flyingTape=face;
+#endif
+                return;
             }
+            int family=PartImpact.Family(code);
+            int art=code<C.SuitBase?code:family*C.PerFamily+10;
+            ui.Oval(p.x,p.y,size*1.1f,size*1.1f,Ink,0,fade*.91f);
+            ui.Oval(p.x,p.y,size,size,Tints[family],0,fade);
             ui.Item(art,p.x,p.y,size,fade,(from.x<to.x?1:-1)*(t*48-31));
-            if(h.Tape>0) ui.TapeIcon(beat.Landed?TapeResult(h):0,p.x+side*size*.32f,p.y-size*.21f,size*.76f,fade,side*t*188);
+#if FESTIVAL_PROBE
+            flyingGear=code;
+#endif
         }
     }
 }
