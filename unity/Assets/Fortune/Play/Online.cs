@@ -380,8 +380,7 @@ namespace Sillyeok
                     break;
                 case "regroup": Ready(true); break;
                 case "copy":
-                    GUIUtility.systemCopyBuffer=invite;
-                    Say(internet?"방 코드 복사 완료! 친구에게 붙여넣어 줘.":"중계소 주소와 방 코드를 복사했어."); break;
+                    CopyInvitation(value=>GUIUtility.systemCopyBuffer=value); break;
                 case "copyCode":
                     GUIUtility.systemCopyBuffer=code;
                     Say("방 코드 여섯 자리를 복사했어."); break;
@@ -537,9 +536,37 @@ namespace Sillyeok
             _=link.Command("choose",hero);
         }
 
-        void SeatTicket(float x,int number,bool ready)
+        int shownReady=-1;
+        readonly float[] punchedAt={-1,-1,-1,-1};
+
+        // Reports replace the seats array. Animate a new ready mark on the
+        // printed hero number, never on the order that friends joined in.
+        void ObserveReady(int mask,int total)
         {
-            const int y=577,w=216;
+            if(shownReady==mask) return;
+            int fresh=shownReady<0 || menu || shiftOpen?0:mask & ~shownReady;
+            for(int i=0;i<4;i++) {
+                int bit=1<<i;
+                if((fresh & bit)!=0) punchedAt[i]=Clock;
+                else if(shownReady<0 || (mask & bit)==0) punchedAt[i]=-1;
+            }
+            shownReady=mask;
+            if(fresh!=0) Tone(PunchCue,.42f,.94f+.045f*total);
+        }
+
+        static int ReadyPose(bool ready,float age,int effects,out float lift)
+        {
+            lift=0;
+            if(!ready) return 0;
+            if(effects<2 || age<0 || age>=.38f) return 2;
+            lift=age<.26f?Hop(age/.26f)*14:Hop((age-.26f)/.12f)*3;
+            return CardPose(age,effects);
+        }
+
+        void SeatTicket(float x,int number,bool ready,float lift=0)
+        {
+            const int w=216;
+            float y=577+lift*.38f;
             int paper=ready?Aqua:Sun;
             ui.Box(x,y,w,49,paper);
             for(int i=0;i<=1;i++) ui.Oval(x+i*w,y+24,15,15,Ink);
@@ -577,18 +604,80 @@ namespace Sillyeok
             return hot || (!owner && focusMouse && new Rect(x,746,width,80).Contains(previousMouse));
         }
 
+        float copiedCodeUntil;
+        bool CanCopyRoom => internet && page==Page.Lobby && !menu && !shiftOpen && Wire.IsInvite(room?.Code);
+
+        bool CopyChord(Func<KeyCode,bool> down,Func<KeyCode,bool> held) =>
+            CanCopyRoom && down(KeyCode.C) && (held(KeyCode.LeftControl) || held(KeyCode.RightControl));
+
+        // Keyboard and the full ticket share the same explicit copy action.
+        void CopyInvitation(Action<string> write)
+        {
+            if(page!=Page.Lobby || menu || shiftOpen) return;
+            if(internet) {
+                if(!CanCopyRoom) return;
+                write(Wire.ShowInvite(room.Code));
+                copiedCodeUntil=Clock+2.7f;
+            } else {
+                write(invite);
+                Say("중계소 주소와 방 코드를 복사했어.");
+            }
+        }
+
+        string LobbyPrompt(int ready,int last)
+        {
+            string next=room.Seats.Length==1?"친구에게 코드를 보내 줘. 두 명부터 출발할 수 있어.":
+                last<0?"전원 준비 완료! 곧 출발해.":
+                ready+1<room.Seats.Length?"모두 준비 완료를 누르면 출발해.":
+                last==me?"나만 준비하면 바로 출발해.":room.Seats[last].Name+" 준비 대기 중";
+            return next+"     ·     방장이 나가면 방이 닫혀.";
+        }
+
+        void LobbyCode()
+        {
+            bool valid=Wire.IsInvite(room.Code),done=Clock<copiedCodeUntil;
+            bool hot=Area("copy",78,119,1026,83,valid);
+            if(hot) ui.Box(71,112,1040,99,Aqua,16);
+            ui.Box(78,126,1026,82,Ink,13);
+            ui.Box(78,119,1026,82,hot?Sun:Milk,13);
+            ui.Words("방 코드",92,120,157,78,33,Ink);
+            for(int y=128;y<195;y+=14) ui.Box(254,y,3,8,Ink,0,.48f);
+            ui.Oval(255,119,18,18,Ink);
+            ui.Oval(255,201,18,18,Ink);
+            ui.Words(valid?DisplayInvite(room.Code):"연결 중",271,117,581,82,51,Ink);
+#if FESTIVAL_PROBE
+            roomCodeLabel=ui.LastDropText;
+#endif
+            ui.Box(870,128,218,63,done?PrintGreen:Ink,9);
+            ui.Words(done?"복사 완료":"Ctrl+C   복사",874,127,210,62,25,done?White:hot?Sun:Aqua);
+#if FESTIVAL_PROBE
+            copyLabel=ui.LastDropText;
+#endif
+        }
+
         void Lobby()
         {
             var mine=room.Seats[me];
-            Title(room.Expedition?"막차 원정  /  대기실":internet?"인터넷  /  대기실":"대기실  /  파도랜드","방 코드   "+(internet?DisplayInvite(room.Code):room.Code),
-                internet?"두 명 이상 모여 모두 준비하면 출발!    ·    방장이 나가면 방이 닫혀.":"2명 이상 모두 준비하면 출발!    "+invite);
+            int ready=0,last=-1,mask=0;
+            for(int i=0;i<room.Seats.Length;i++) {
+                if(room.Seats[i].Ready) { ready++; mask|=1<<room.Seats[i].Hero; }
+                else last=i;
+            }
+            ObserveReady(mask,ready);
+            Title(room.Expedition?"막차 원정  /  대기실":internet?"인터넷  /  대기실":"대기실  /  파도랜드",
+                internet?null:"방 코드   "+room.Code,internet?LobbyPrompt(ready,last):"2명 이상 모두 준비하면 출발!    "+invite);
+#if FESTIVAL_PROBE
+            roomPromptLabel=ui.LastDropText;
+#endif
             if(room.Expedition)
                 ui.Words("비품 "+NightCatalog.Bits(room.Shelf)+"종 중 한 개 추첨",1085,200,418,52,23,Sun,TextAnchor.MiddleRight);
-            int ready=0;
-            foreach(var p in room.Seats) if(p.Ready) ready++;
-            ui.Badge(1166,98,347,73,Ink);
-            ui.Words("준비   "+ready+" / "+room.Seats.Length+"명",1175,100,323,64,31,Aqua);
-            Button("ready",mine.Ready?"준비 취소":"준비 완료",84,746,290,80,Sun);
+            ui.Badge(1135,119,387,81,Ink);
+            ui.Words("준비   "+ready+" / "+room.Seats.Length+"명",1143,120,367,77,32,Aqua);
+#if FESTIVAL_PROBE
+            roomReadyLabel=ui.LastDropText;
+#endif
+            Button("ready",mine.Ready?"준비 취소":"준비 완료",84,746,internet?406:290,80,Sun);
+            if(internet) LobbyCode();
             string requests=null;
             int single=0;
             for(int hero=0;hero<4;hero++) {
@@ -603,8 +692,10 @@ namespace Sillyeok
                 ui.Box(x,281,333,366,edge,15);
                 ui.Box(x+6,287,321,354,Ink,12);
                 ui.StaffPhoto(hero,x+7,289,319,226,self || !free && owner.Ready,free);
-                ui.Oval(x+168,511,184,19,Ink,0,.18f);
-                ui.Crew(hero,!free && owner.Ready?2:0,x+168,519,202,hero>1,opacity:free?.52f:1);
+                float age=punchedAt[hero]<0?-1:Clock-punchedAt[hero];
+                int pose=ReadyPose(!free && owner.Ready,age,feedback,out float lift);
+                ui.Oval(x+168,511,184-2*lift,19,Ink,0,.18f);
+                ui.Crew(hero,pose,x+168,519,202,hero>1,lift,opacity:free?.52f:1);
                 ui.Box(x+8,289,117,34,Ink,7);
                 ui.Words((hero+1)+"    "+Roster.Names[hero],x+11,288,110,34,20,White);
                 if(internet && owner==room.Seats[0]) {
@@ -616,10 +707,10 @@ namespace Sillyeok
                     ui.Words(NightCatalog.Badge[owner.Pin-1],x+41,470,252,40,21,Ink);
                 }
                 string who=free?"빈자리":(self?"나  /  ":"")+owner.Name;
-                ui.StaffPin(hero,x+40,548,59,-7);
+                ui.StaffPin(hero,x+40,548,59,-7-lift);
                 ui.Words(who,x+76,516,232,61,28,self?Sun:White);
                 if(!free && owner.Ready) {
-                    SeatTicket(x+58,hero+1,true);
+                    SeatTicket(x+58,hero+1,true,lift);
                 } else if(offer && !mine.Ready) {
                     SeatTicket(x+58,hero+1,false);
                     single=requests==null?hero+1:0;
@@ -627,7 +718,7 @@ namespace Sillyeok
                     requests+=(hero+1)+"  "+TradeName(owner);
                 } else {
                     string status=free?(mine.Ready?"참가 가능":"선택하기"):
-                        asked?"요청 취소":self?"내 직원":mine.Ready?"준비 중":"교환 요청";
+                        asked?"요청 취소":self?"내 직원":mine.Ready?"준비 대기":"교환 요청";
                     ui.Words(status,x+12,576,304,48,23,asked?Sun:Slate);
                 }
             }
@@ -635,20 +726,19 @@ namespace Sillyeok
                 requests!=null?"받은 요청     "+requests+"        "+(single>0?single+"번을 누르면 서로 바꿔.":"바꿀 직원의 번호를 눌러."):
                 mine.Want>0?Roster.Names[mine.Want-1]+"에게 교환을 요청했어. "+mine.Want+"번을 다시 누르면 취소돼.":
                 "숫자 1~4 또는 클릭으로 직원 선택    ·    서로의 직원을 고르면 자리가 바뀌어.";
-            if(internet) Button("copy","방 코드 복사",399,746,300,80,Aqua,27);
-            else {
+            if(!internet) {
                 Button("copy","초대 복사",396,746,213,80,Aqua,26);
                 Button("copyCode","코드만 복사",632,746,192,80,White,24);
             }
-            if(RoomSpeedButton(internet?722:847,internet?211:186))
+            if(RoomSpeedButton(internet?519:847,internet?268:186))
                 hint=!room.PaceRules?"모두 같은 최신 버전으로 들어오면 방장이 행동 속도를 바꿀 수 있어.":
                     (me==0?"바꾸면 모두 다시 준비해.":"방장이 속도를 정해.")+"     선택 시간과 특별 사건, 다시 보기는 그대로야.";
             if(Clock<noticeUntil) {
                 ui.Badge(244,664,1112,60,Sun,14);
                 ui.Words(notice,270,665,1060,56,25,Ink);
             } else ui.Words(hint,77,667,1442,53,23,requests!=null || mine.Want>0?Sun:Milk);
-            ShiftButton(internet?956:1056,746,internet?301:238,80);
-            Button("exit",ExitLabel,internet?1285:1317,746,internet?233:201,80,Clock<closeUntil?Chili:White,26);
+            ShiftButton(internet?814:1056,746,internet?365:238,80);
+            Button("exit",ExitLabel,internet?1208:1317,746,internet?310:201,80,Clock<closeUntil?Chili:White,26);
         }
     }
 }

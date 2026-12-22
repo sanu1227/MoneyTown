@@ -21,7 +21,7 @@ Windows 64비트용 **Sillyeok-PC-0.67.0-preview.zip**을 한 폴더에 모두 �
 
 시간은 [1만 판 모의전](docs/fortune-expedition.md#난이도) 기준이다. 카드를 고르는 시간은 포함하지 않았다.
 
-**친구랑 할 때**는 한 명이 방을 열고 12자리 코드를 복사해 보낸다. 친구는 같은 모드의 인터넷 방 화면에서 **Ctrl+V → Enter**로 들어간다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
+**친구랑 할 때**는 한 명이 방을 열고 [위쪽 방 코드](docs/art-concepts/play/lobby-code.png)를 클릭하거나 **Ctrl+C**로 복사해 친구에게 보낸다. 친구는 같은 모드의 인터넷 방 화면에서 **Ctrl+V → Enter**로 들어간다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
 
 ## 첫 한판
 

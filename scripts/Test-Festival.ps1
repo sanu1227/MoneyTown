@@ -881,6 +881,9 @@ try {
         $homeClock=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOME_CLOCK_OK labels=108 minimum=(18|19|20)$'
         if(!$homeClock) {throw 'Missing home ticket durations'}
         Write-Output $homeClock.Line
+        $roomCheck=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ROOM_CODE_OK views=14 chord=2 protected=3 roundtrip=1 poses=3$'
+        if(!$roomCheck) {throw 'Missing lobby readiness and invitation checks'}
+        Write-Output $roomCheck.Line
         $ticket=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_OK routes=3 levels=6 buttons=11'
         if(!$ticket) {throw 'Missing departure chance and time checks'}
         Write-Output $ticket.Line

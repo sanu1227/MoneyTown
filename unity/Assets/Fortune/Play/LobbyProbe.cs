@@ -228,6 +228,91 @@ namespace Sillyeok
             return prompt;
         }
 
+        UnityEngine.UI.Text roomCodeLabel,copyLabel,roomReadyLabel,roomPromptLabel;
+
+        IEnumerator CheckRoomCode(Seat[] seats)
+        {
+            var end=new WaitForEndOfFrame();
+            bool oldInternet=internet;
+            internet=true;
+            room.NewRules=room.GoldRules=room.PaceRules=true;
+            string key=room.Code,copied=null;
+            int views=0;
+            for(int n=1;n<=4;n++) {
+                room.Seats=new ArraySegment<Seat>(seats,0,n).ToArray();
+                room.Expedition=n%2==1;
+                room.Shelf=3;
+                for(int count=0;count<=n;count++) {
+                    for(int i=0;i<n;i++) seats[i].Ready=i<count;
+                    yield return end;
+                    var button=options.Find(c=>c.Id=="copy");
+                    CheckThat(button!=null && button.Active && button.Bounds.Contains(new Vector2(93,154)) &&
+                        button.Bounds.Contains(new Vector2(1074,173)) && options[0].Id=="ready" &&
+                        options[focus].Id=="ready","code and copy label share one button, ready remains first");
+                    CheckStripLabel(roomCodeLabel,"ABCD-2345-WXYZ");
+                    CheckStripLabel(copyLabel,"Ctrl+C   복사");
+                    CheckStripLabel(roomReadyLabel,"준비   "+count+" / "+n+"명");
+                    CheckStripLabel(roomPromptLabel,roomPromptLabel.text);
+                    string expected=n==1?"보내 줘":count==n?"전원 준비":count+1==n?seats[count].Name:"모두 준비";
+                    CheckThat(roomPromptLabel.text.Contains(expected),"ready prompt "+n+"/"+count);
+                    if(n==1 && count==0) Shot("lobby-invite");
+                    if(n==4 && count==3) {
+                        int active=seats[count-1].Hero;
+                        float start=punchedAt[active];
+                        CheckThat(start>=0 && punchedAt[seats[count].Hero]<0,"punch belongs to hero, not seat");
+                        yield return end;
+                        CheckThat(punchedAt[active]==start,"same report never retriggers punch");
+                        Shot("lobby-punch");
+                        while(Clock-start<.4f) yield return end;
+                        Shot("lobby-one-left");
+                    }
+                    views++;
+                }
+            }
+            seats[0].Ready=false;
+            yield return end;
+            CheckThat(punchedAt[seats[0].Hero]<0,"withdrawn stamp");
+            CheckThat(ReadyPose(true,.13f,2,out float apex)==4 && Mathf.Abs(apex-14)<.01f &&
+                ReadyPose(true,.2f,2,out _)==5 && ReadyPose(true,.38f,2,out float rest)==2 && rest==0 &&
+                ReadyPose(true,.13f,1,out float quiet)==2 && quiet==0 &&
+                ReadyPose(true,.13f,0,out float none)==2 && none==0 &&
+                ReadyPose(false,.13f,2,out float idle)==0 && idle==0,"three poses with quiet alternatives");
+            CheckThat(roomPromptLabel.text.StartsWith("나만 준비"),"I am the last to ready");
+            Shot("lobby-just-me");
+            CheckThat(CopyChord(k=>k==KeyCode.C,k=>k==KeyCode.LeftControl) &&
+                CopyChord(k=>k==KeyCode.C,k=>k==KeyCode.RightControl) &&
+                !CopyChord(k=>k==KeyCode.C,k=>false) && !CopyChord(k=>k==KeyCode.V,k=>true),"copy shortcut");
+            CopyInvitation(text=>copied=text);
+            yield return end;
+            CheckStripLabel(copyLabel,"복사 완료");
+            CheckThat(copied=="ABCD-2345-WXYZ" && Wire.ReadInvite(copied,out var raw) && raw==key,
+                "formatted invitation round trip");
+            Shot("lobby-copied");
+            void Blocked()
+            {
+                CheckThat(!CopyChord(k=>true,k=>true),"no lobby shortcut behind overlays or with a bad code");
+                CopyInvitation(_=>CheckThat(false,"copy must remain blocked"));
+            }
+            Select("shiftMenu"); yield return end;
+            Blocked();
+            Select("shiftMenu"); yield return end;
+            menu=true; Blocked(); menu=false;
+            room.Code="123"; Blocked();
+            room.Code=key;
+            internet=false;
+            CheckThat(!CopyChord(k=>true,k=>true),"leave LAN shortcuts alone");
+            internet=oldInternet;
+            copiedCodeUntil=0;
+            room.NewRules=room.GoldRules=room.PaceRules=false;
+            foreach(var seat in seats) seat.Ready=false;
+            room.Seats=seats;
+            room.Expedition=false;
+            room.Shelf=0;
+            focus=0;
+            yield return end;
+            Debug.Log("FESTIVAL_ROOM_CODE_OK views="+views+" chord=2 protected=3 roundtrip=1 poses=3");
+        }
+
         IEnumerator CheckLobbyTickets()
         {
             CheckThat(page==Page.Home && room==null && link==null,"empty lobby fixture");
@@ -244,6 +329,7 @@ namespace Sillyeok
             me=0;
             selected=seats[me].Hero;
             Go(Page.Lobby);
+            if(Arg("entrance")=="yes") yield return CheckRoomCode(seats);
             int smallest=99;
             // The three possible requesters have hero keys 1, 4 and 2, in that seat order.
             for(int m=0;m<8;m++) {

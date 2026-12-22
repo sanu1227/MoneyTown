@@ -95,7 +95,8 @@ namespace Sillyeok
             ClearScreening();
             // A ready prompt or a confirmation to close a room belongs to
             // that lobby / match only. A reconnect has its own status line.
-            if(next==Page.Game || next==Page.Lobby) noticeUntil=closeUntil=0;
+            if(next==Page.Game || next==Page.Lobby) noticeUntil=closeUntil=copiedCodeUntil=0;
+            if(next==Page.Lobby) shownReady=-1;
             if(searching && next!=Page.Game && next!=Page.Cinema) CloseSearch();
             page=next;
             shiftOpen=false;
@@ -277,6 +278,10 @@ namespace Sillyeok
                 return;
             }
             bool typing=edit!="";
+            if(!typing && CopyChord(Down,Held)) {
+                Activate("copy");
+                return;
+            }
             if(!typing && page==Page.Connect && Input.GetKeyDown(KeyCode.V) &&
                 (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))) {
                 OnlineAction("paste");
