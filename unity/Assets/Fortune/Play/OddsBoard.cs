@@ -193,6 +193,19 @@ namespace Sillyeok
             }
         }
 
+        // A restored match can finish its three estimates out of order.
+        // Only hide a pending number. Keep completed rounds in their slots.
+        static string TitleSeries(int last,string[] rates,int waiting)
+        {
+            string label=last>0?"우승 확률 변화   ":"예선 직전 우승 확률   ";
+            if(waiting==(1<<(last+1))-1) return label+"계산 중";
+            for(int i=0;i<=last;i++) {
+                if(i>0) label+="  ›  ";
+                label+=(waiting&(1<<i))!=0?"…":rates[i]??"–";
+            }
+            return label;
+        }
+
         void TitlePath(int stage)
         {
             // Keep all the forecasts visible. On a focused film, name the
@@ -204,11 +217,10 @@ namespace Sillyeok
                 if(rate==null) return;
                 label=Roster.Rounds[stage]+" 직전 우승 확률   "+rate;
             } else {
-                bool pending=false;
-                for(int i=0;i<=game.Stage;i++) if(pendingOdds[i]!=null) pending=true;
-                if(!pending && titleForecasts[0]==null) return;
-                label="최종 우승 확률   "+(pending?"계산 중":titleForecasts[0]);
-                if(!pending) for(int i=1;i<=game.Stage;i++) label+="  ›  "+(titleForecasts[i]??"–");
+                int waiting=0;
+                for(int i=0;i<=game.Stage;i++) if(pendingOdds[i]!=null) waiting|=1<<i;
+                if(waiting==0 && titleForecasts[0]==null) return;
+                label=TitleSeries(game.Stage,titleForecasts,waiting);
             }
             ui.Words(label,443,104,398,50,22,stage>=0?Aqua:Sun);
 #if FESTIVAL_PROBE

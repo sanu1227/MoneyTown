@@ -214,21 +214,28 @@ namespace Sillyeok
                 Select("newsBack");
                 yield return end;
             }
+            bool listen=last.Cause==Technique.Overtime && !network;
+            int[] counts=cueCounts;
+            int level=effectsLevel;
+            bool muted=silent;
+            // A long frame can already contain the contact after Repeat.
+            // Start counting before it and inspect the beat actually drawn.
+            if(listen) {
+                cueCounts=new int[tones.Length];
+                silent=false; effectsLevel=7;
+            }
             Select("repeat");
             yield return end;
             CheckThat(PlayingFinish && markedHit==count-1 && pausedAt<0,"repeat last play");
-            if(last.Cause==Technique.Overtime && !network) {
+            if(listen) {
                 int cue=VerdictCue(clip.Verdict);
-                int[] counts=cueCounts;
-                int level=effectsLevel;
-                bool muted=silent;
-                cueCounts=new int[tones.Length];
-                silent=false; effectsLevel=7;
                 float until=Clock+4;
-                while(FilmProgress<.36f && Clock<until) {
+                while(true) {
+                    var beat=renderBeat;
+                    CheckThat(beat.Recap && beat.Hit==review.Latest && cueCounts[cue]==(beat.Landed?1:0),
+                        "sync ruling to replay "+label+" age="+beat.Age+" count="+cueCounts[cue]);
+                    if(FilmProgress>=.36f || Clock>=until) break;
                     yield return end;
-                    var beat=new HitBeat(review,FilmTick);
-                    CheckThat(cueCounts[cue]==(beat.Landed?1:0),"sync ruling to replay "+label);
                 }
                 CheckThat(cueCounts[cue]==1 && lastSwing==-1,"no employee swing at the draw "+label);
                 for(int k=Rush;k<FinishSound;k++) CheckThat(cueCounts[k]==0,"no weapon sound at the draw");
@@ -405,9 +412,19 @@ namespace Sillyeok
                     while((openingWins<0 || System.Array.Exists(pendingOdds,job=>job!=null)) && Clock<until) yield return end;
                     CheckThat(openingWins>=0 && resultTitle!=null,"settled forecast");
                     CheckStripLabel(resultTitle,game.Won?"호랑이 베개 획득!":Roster.Beasts[game.Stage]+"에게 졌어");
-                    string path="최종 우승 확률   "+titleForecasts[0];
+                    string path=(game.Stage==0?"예선 직전 우승 확률   ":"우승 확률 변화   ")+titleForecasts[0];
                     for(int i=1;i<=game.Stage;i++) path+="  ›  "+titleForecasts[i];
                     CheckStripLabel(resultTitleOdds,path);
+                    CheckThat(resultTitleOdds.cachedTextGenerator.fontSizeUsedForBestFit>=18,"title series readable");
+                    if(count==4) {
+                        var rates=new[]{"42%","61%","85%"};
+                        CheckThat(TitleSeries(0,rates,1)=="예선 직전 우승 확률   계산 중" &&
+                            TitleSeries(1,rates,2)=="우승 확률 변화   42%  ›  …" &&
+                            TitleSeries(2,rates,7)=="우승 확률 변화   계산 중" &&
+                            TitleSeries(2,rates,5)=="우승 확률 변화   …  ›  61%  ›  …" &&
+                            TitleSeries(2,rates,2)=="우승 확률 변화   42%  ›  …  ›  85%",
+                            "incomplete title estimates stay in order");
+                    }
                     for(int stage=0;stage<=game.Stage;stage++) {
                         CheckThat(!string.IsNullOrEmpty(roundForecasts[stage]),"forecast for stage "+stage);
                         CheckStripLabel(resultForecast[stage],"이 경기 승률 "+roundForecasts[stage]+"  ·  "+

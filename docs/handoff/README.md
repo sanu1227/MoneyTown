@@ -158,6 +158,8 @@
 
 [한 마리 자폭](../art-concepts/play/street-return-health.png)은 해당 적의 체력만, [여러 마리](../art-concepts/play/street-return-spread.png)는 완장의 방어 결과 옆에 대상 수와 합산 피해를 보여 준다. `-Mode Actions -SavePrefixes rival-return-3-hit,signs4`에서 비교할 수 있다.
 
+결산의 [우승 확률 변화](../art-concepts/play/finish-odds-path.png)는 각 경기 시작 직전의 전망이다. [예선 한 경기](../art-concepts/play/finish-odds-first.png)와 [한 장면에 마우스를 올린 경우](../art-concepts/play/finish-odds.png)는 경기 이름이 앞에 나온다. `-Mode Highlights`에서 계산 중인 칸과 명장면 선택을 확인한다.
+
 ## 다음 작업
 
-결산에서 예선 한 판의 우승 전망과 여러 경기 사이의 우승 확률 변화를 구분한다. 늦게 계산되는 수치가 이미 나온 수치를 덮지 않게 한다.
+지난 턴 단추, 자폭 효과음, 적 한 마리의 체력 변화와 우승 확률 표시를 0.77 Windows 개발판에 담아 검증한다.
