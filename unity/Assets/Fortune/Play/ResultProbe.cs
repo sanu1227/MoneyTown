@@ -250,11 +250,11 @@ namespace Sillyeok
                 (0x31415927u,"아군 오발!","보리  →  해나   -1","눈치 게임   0.06%"),
                 (1,"DJ 쿵에게 졌어","DJ 쿵  →  건우   -1","체력 압류   0.5%"),
                 (2,"과충전 발동!","해나  →  보리   -4",null),
-                (3,"호랑이 베개 획득!","솜대장  →  솜대장   -3",null),
+                (3,"호랑이 베개 획득!","솜대장 자폭  ·  적 체력 3 → 0",null),
                 (6,"호랑이 베개 획득!","시후 + 건우  →  솜대장   -3",null),
                 (8,"합동기 오발!","건우 + 시후  →  시후   -6",null),
                 (12,"랜덤 캡슐 폭발!","건우  →  해나   -8",null),
-                (15,"셀프 오발!","보리  →  보리   -1","체력 압류   0.5%"),
+                (15,"셀프 오발!","보리 자폭  ·  팀 체력 1 → 0","체력 압류   0.5%"),
                 (177,"끝장 추첨","끝장 추첨으로 팀 체력 0","철벽 서비스   0.5%"),
                 (3571,"호랑이 베개 획득!","표 한 장으로 상대 체력 0","칼퇴 승인   0.001%"),
                 (10300,"즉시 탈락","표 한 장으로 팀 체력 0","단체 해고   0.001%"),
@@ -264,7 +264,7 @@ namespace Sillyeok
                 (2439804,"아군 오발!","건우  →  보리   -9","보스 대역   0.00001%")
             };
             var end=new WaitForEndOfFrame();
-            int separate=0;
+            int separate=0,roomChecks=0;
             network=nightMode=bossTrial=false;
             me=selected=0;
             local=null;
@@ -298,7 +298,8 @@ namespace Sillyeok
                 Shot("verdict-"+item.seed);
                 yield return CheckFinishReplay(item.seed.ToString());
                 focus=0; focusMouse=false;
-                if(item.seed==8) {
+                if(item.seed==8 || item.seed==15) {
+                    bool pair=item.seed==8;
                     network=true;
                     room=new Report {Playing=true,CanRegroup=true,State=game,Seats=new Seat[4],Self=0};
                     var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
@@ -306,10 +307,14 @@ namespace Sillyeok
                         room.Seats[i]=new Seat {Hero=game.Players[i].Hero,Name=names[i],Online=true};
                     renderedResult=null;
                     yield return end;
-                    CheckStripLabel(resultStrike,"파도랜드단골 + 사탕먹고도망  →  사탕먹고도망   -6");
+                    CheckStripLabel(resultStrike,pair?"파도랜드단골 + 사탕먹고도망  →  사탕먹고도망   -6":
+                        "팝콘만열통째 자폭  ·  팀 체력 1 → 0");
+                    if(!pair) CheckThat(resultStrike.cachedTextGenerator.fontSizeUsedForBestFit>=19,
+                        "readable self-hit with a full nickname");
                     CheckScoreboard();
-                    Shot("verdict-duet");
-                    yield return CheckFinishReplay("duet");
+                    Shot(pair?"verdict-duet":"verdict-self");
+                    yield return CheckFinishReplay(pair?"duet":"self");
+                    roomChecks++;
                     for(int i=0;i<4;i++) room.Seats[i].Name+="야간조원";
                     renderedResult=null;
                     yield return end;
@@ -319,8 +324,10 @@ namespace Sillyeok
                 CheckThat(Wire.Encode(game)==before,"verdict changed the match "+item.seed);
             }
             CheckThat(separate>0,"deciding blow differs from the moment");
-            Debug.Log("FESTIVAL_LAST_PLAY_OK cases="+cases.Length+" room=1 rewind=1 shelf=1");
-            Debug.Log("FESTIVAL_VERDICT_OK cases="+cases.Length+" rooms=2 instant=2 gold=4 distinct="+separate);
+            CheckThat(roomChecks==2,"one duet and one self-hit in a room");
+            Debug.Log("FESTIVAL_LAST_PLAY_OK cases="+cases.Length+" room="+roomChecks+" rewind=1 shelf=1");
+            Debug.Log("FESTIVAL_VERDICT_OK cases="+cases.Length+" rooms="+(2*roomChecks)+
+                " instant=2 gold=4 distinct="+separate);
         }
 
         int returnedRows,returnedTools;
@@ -403,7 +410,7 @@ namespace Sillyeok
                     CheckStripLabel(resultTitleOdds,path);
                     for(int stage=0;stage<=game.Stage;stage++) {
                         CheckThat(!string.IsNullOrEmpty(roundForecasts[stage]),"forecast for stage "+stage);
-                        CheckStripLabel(resultForecast[stage],"승률 "+roundForecasts[stage]+"    /    "+
+                        CheckStripLabel(resultForecast[stage],"이 경기 승률 "+roundForecasts[stage]+"  ·  "+
                             (stage<game.Stage || game.Won?"승리":"패배"));
                     }
                     if(count>=3) Shot("result-"+mode);

@@ -1221,10 +1221,10 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-highlights','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=4 gold=1 .* shoe=1 repair=1 goldSets=3$'
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
-        $verdict=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_VERDICT_OK cases=15 rooms=2 instant=2 gold=4 distinct=[1-9][0-9]*$'
+        $verdict=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_VERDICT_OK cases=15 rooms=4 instant=2 gold=4 distinct=[1-9][0-9]*$'
         if (!$verdict) {throw 'Missing quick match final hits, tickets and room labels'}
         Write-Output $verdict.Line
-        $replay=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LAST_PLAY_OK cases=15 room=1 rewind=1 shelf=1$'
+        $replay=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LAST_PLAY_OK cases=15 room=2 rewind=1 shelf=1$'
         if(!$replay) {throw 'Missing last chain replay checks'}
         Write-Output $replay.Line
         $score=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_OK modes=2 sizes=3 states=36 stats=5'

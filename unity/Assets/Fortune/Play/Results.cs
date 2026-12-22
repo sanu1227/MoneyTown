@@ -366,7 +366,13 @@ namespace Sillyeok
                         if(h.Partner>=0) from+=" + "+Roster.Actor(h.Partner,s);
                         to=Roster.Actor(h.To,s);
                     }
-                    line=from+"  →  "+to+"   "+Roster.Change(h);
+                    // The very last hit can be a solo attack turned back
+                    // on its owner. Show the shared meter it emptied once.
+                    if(h.From==h.To && h.Partner<0 && h.Cause==Technique.Basic) {
+                        int after=h.To<0?s.Enemy:s.Team;
+                        int before=after-(h.To<0?h.Delta:HitBeat.TeamDelta(s,h));
+                        line=from+" 자폭  ·  "+(h.To<0?"적":"팀")+" 체력 "+before+" → "+after;
+                    } else line=from+"  →  "+to+"   "+Roster.Change(h);
                 }
             }
             ui.Words(title,327,known?15:23,rare!=null?270:508,known?55:86,known?(rare!=null?36:39):49,White,TextAnchor.MiddleLeft,2);
@@ -523,9 +529,9 @@ namespace Sillyeok
             ui.Words(caption,x+147,y+38,282,64,22,White,TextAnchor.MiddleLeft);
             bool won=clip.Stage<game.Stage || game.Won;
             string prediction=roundForecasts[clip.Stage];
-            string chance=prediction!=null?"승률 "+prediction:pendingOdds[clip.Stage]!=null?"계산 중":null;
+            string chance=prediction!=null?"이 경기 승률 "+prediction:pendingOdds[clip.Stage]!=null?"계산 중":null;
             string result=won?"승리":"패배";
-            if(chance!=null) result=chance+"    /    "+result;
+            if(chance!=null) result=chance+"  ·  "+result;
             ui.Words(result,x+147,y+103,283,38,22,won?Aqua:Coral,TextAnchor.MiddleLeft);
 #if FESTIVAL_PROBE
             resultForecast[clip.Stage]=ui.LastDropText;

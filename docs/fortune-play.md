@@ -322,6 +322,8 @@
 
 [합동기 오발](art-concepts/play/quick-last-duet.png) 때는 화살표 앞에 두 사람이 함께 나온다. 아래의 **명장면**은 그 경기에서 가장 눈에 띈 연쇄를 다시 틀어 준다. 결정타를 날린 사람과 다를 수 있다. [단체 해고](art-concepts/play/quick-last-fired.png)처럼 추첨으로 즉시 끝났을 때는 **판정** 칸에 이유를 쓴다.
 
+자기 기본 공격으로 경기가 끝나면 [자폭한 사람과 사라진 체력](art-concepts/play/finish-self.png)이 한 줄에 나온다. 친구의 자폭이면 팀 체력, 적의 자폭이면 적 체력이다. [결산 예시](art-concepts/play/finish-odds.png)에서 97.9%는 해당 경기의 승률이고 90%는 전체 우승 확률이다.
+
 결산에서 **0**을 누르거나 **결정타** 줄을 클릭하면 [마지막 연쇄](art-concepts/play/quick-finish-play.png)가 처음부터 재생된다. **← →**로 한 타씩 확인하고 **Space**로 멈추거나 이어 본다. **F**는 보관, **C**는 신문, **Esc**는 결산으로 돌아가기다. **1~3**은 여전히 각 경기 명장면이다.
 
 **0 판정**은 [칼퇴 승인](art-concepts/play/ruling-approved.png)에는 금색 체크, [단체 해고](art-concepts/play/quick-finish-draw.png)에는 빨간 가위표를 찍는다. 칼퇴 승인은 소리가 올라가고 단체 해고는 내려간다. [시간 초과](art-concepts/play/ruling-timeout.png)에만 동전이 세 번 튀는 소리가 난다. [신문에도 추첨 이름이 나온다](art-concepts/play/quick-finish-press.png). 어떤 추첨이었는지 남아 있지 않은 예전 보관 파일에는 **최종 판정**이라고 쓴다.

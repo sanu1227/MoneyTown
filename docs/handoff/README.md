@@ -142,6 +142,8 @@
 
 - [적의 준비 동작](../art-concepts/play/rival-self-wind.png)이 [스스로 맞는 순간](../art-concepts/play/rival-self-hit.png)으로 이어진다. `-Mode Actions -SavePrefixes rival-return`에서 8건의 전투, 세 가지 화면 효과, 984개 자세를 대조한다. [전기 속성 적이 맞을 때](../art-concepts/play/rival-self-electric.png)도 화살표가 적의 몸 쪽을 가리킨다. 상세 수치는 turns.log의 `FESTIVAL_RIVAL_PATH`에 있다.
 
+- 결산의 [자폭 결정타](../art-concepts/play/finish-self.png)에 실제 체력 변화를 넣고 [이 경기 승률](../art-concepts/play/finish-odds.png)을 우승 확률과 구분했다. `-Mode Highlights`에서 합동기와 자폭을 각각 6글자와 10글자 별명으로 확인한다.
+
 ## 다음 작업
 
-빠른 한판 결산에서 스스로 때린 결정타에 같은 이름이 두 번 반복된다. 실제로 체력이 얼마에서 0이 됐는지 보여 주고 합동기, 자동 판정, 별명이 긴 방은 따로 확인한다.
+다른 게임 서버와 PC를 같이 쓸 때, 패키지 중계소를 한 번만 열어 마지막 장면 공유와 2·3·4인 방을 차례로 검사할 수 있게 한다.
