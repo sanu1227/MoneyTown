@@ -106,10 +106,43 @@ namespace Sillyeok
             return originLines[column];
         }
 
+        // The counter remembers its owner's injuries, including self-hits.
+        // This is a snapshot of the turn so far, never a promised target.
+        void HandRecord(HandHistory history,int owner,float x,float y,float width)
+        {
+            int cells=history.Known+(history.Missing>0?1:0);
+            ui.Words("최근 피격",x,y,111,40,20,Sun,Left);
+            float step=(width-113)/Mathf.Max(cells,1);
+            for(int i=0;i<Mathf.Max(1,cells);i++) {
+                float start=x+111+i*step;
+                ui.Box(start,y+2,step-5,37,Indigo,5);
+                string label;
+                var hit=history.At(i);
+                if(hit==null) {
+                    label=history.Missing>0?"이전 "+history.Missing+"건 미상":"아직 안 맞음";
+                    ui.Words(label,start+2,y,step-10,40,20,Milk);
+                } else {
+                    int from=hit.From;
+                    bool foe=from<0;
+                    string who=foe?"적":from==owner?"본인":from==me?"나":smallName[from];
+                    if(who.Length>(cells>1?3:5)) who=(from+1)+"P";
+                    label=who+"  "+hit.Delta;
+                    if(!foe) ui.Portrait(false,game.Players[from].Hero,start+4,y+3,34,false);
+                    float inset=foe?6:38;
+                    ui.Words(label,start+inset,y,step-inset-10,40,21,foe?Coral:Milk);
+                }
+#if FESTIVAL_PROBE
+                recordLabels[i]=ui.LastDropText;
+#endif
+            }
+        }
+
         void HandPopup(HitBeat beat,bool held)
         {
 #if FESTIVAL_PROBE
             shownHand=-1;
+            recordDepth=0;
+            System.Array.Clear(recordLabels,0,recordLabels.Length);
             shownTapeMask=handTapeRows=0;
 #endif
             if(!PreviewHandOpen) return;
@@ -128,7 +161,7 @@ namespace Sillyeok
             float span=stride*count;
             float left=(1600-span)*.5f;
             var last=LastCard(seat,beat);
-            string history=last==null || !showHands?"":last.Tape>0?
+            string lastLabel=last==null || !showHands?"":last.Tape>0?
                 "직전 개조   "+T.Names[T.Id(last.Tape)]:"직전 발동   "+C.Label(last.Drawn-1);
             ui.NextGroup();
             float top=tape?196:212, foot=tape?536:520;
@@ -136,14 +169,15 @@ namespace Sillyeok
             ui.Box(left-3,top+10,9,45,Colors[game.Players[seat].Hero],3);
             ui.Words((seat==me?"나  ·  ":"")+NameOf(seat),left+21,top+8,223,47,26,Sun,Left);
             ui.Words(ultimate?"보스 첫 일반 행동":count==1?"다음 일반 행동   /   마지막 한 장":"다음 일반 행동   /   "+count+"장 중 한 장",left+270,top+8,span-536,47,24,White);
-            ui.Words(history,left+span-263,top+8,244,47,20,Aqua,Right);
+            ui.Words(lastLabel,left+span-263,top+8,244,47,20,Aqua,Right);
 #if FESTIVAL_PROBE
             lastHandCaption=ui.LastDropText;
 #endif
-            int col=0;
+            int col=0,depth=0;
             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
                 float x=left+stride*col++,w=stride-10;
                 int code=k.CardCode(slot,Trip.Recipes),family=PartImpact.Family(code);
+                depth=Mathf.Max(depth,HandHistory.Depth(code));
                 bool form=code>=C.FormBase;
                 int recipe=tape?T.Recipe(k,slot):-1;
                 float y=top+64;
@@ -198,11 +232,17 @@ namespace Sillyeok
             bool transfer=!ultimate && Trip.CanTransfer(seat);
             if(tape) note="테이프 개조   ·   보통 표의 첫 개인 스킬에 구간당 한 번";
             if(transfer) note=(tape?(count==1?"테이프 1회":"첫 보통 스킬에 테이프 1회")+"   ·   ":"")+"환승   /   "+TramOrder(k);
-            ui.Words(note,left+16,foot,span-321,41,19,transfer?Sun:White,Left);
+            var history=new HandHistory(game,seat,depth);
+            int cells=history.Known+(history.Missing>0?1:0);
+            float width=depth==0?289:cells==3?526:cells==2?420:306;
+            if(cells==3) note="궁극기 1회  ·  두 배면 일반 패";
+            ui.Words(note,left+16,foot,span-width-32,41,19,transfer?Sun:White,Left);
 #if FESTIVAL_PROBE
             handHint=ui.LastDropText;
+            recordDepth=depth;
 #endif
-            ui.Words("초상화 클릭   /   직원증",left+span-286,foot-1,269,42,19,Aqua,Right);
+            if(depth>0) HandRecord(history,seat,left+span-14-width,foot,width);
+            else ui.Words("초상화 클릭   /   직원증",left+span-286,foot-1,269,42,19,Aqua,Right);
         }
     }
 }

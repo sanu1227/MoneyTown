@@ -1327,6 +1327,9 @@ try {
         $ingredients=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_SOURCES_OK combinations=288 minimum=(18|19|20)$'
         if(!$ingredients) {throw 'Missing hand ingredient readability checks'}
         Write-Output $ingredients.Line
+        $history=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_HISTORY_OK empty=1 friend=1 double=1 enemy=1 older=1 pair=1$'
+        if(!$history) {throw 'Missing hand history checks'}
+        Write-Output $history.Line
         $tape=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPE recipes=16 dual=[1-9]\d* shared=[1-9]\d*$'
         $spent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPED previous=[1-9]\d*$'
         if(!$tape -or !$spent) {throw 'Missing conditional skill previews or previous tape result'}

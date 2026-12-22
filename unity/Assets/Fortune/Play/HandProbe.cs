@@ -18,6 +18,8 @@ namespace Sillyeok
         readonly Text[] handTapeTitle=new Text[4],handDrawRate=new Text[3];
         readonly Text[,] handTapeRates=new Text[4,3];
         Text handHint,lastHandCaption;
+        int recordDepth;
+        readonly Text[] recordLabels=new Text[3];
 
         void CheckHandRow(Text label,string text)
         {
@@ -48,6 +50,14 @@ namespace Sillyeok
             CheckThat(shownTapeMask==cards && handTapeRows==C.Bits(seen) &&
                 handHint.text.Contains("테이프")==(cards!=0),"one strip per eligible attachment");
             CheckHandRow(handHint,handHint.text);
+            for(int i=0;i<recordLabels.Length;i++) {
+                var row=recordLabels[i];
+                if(i>=recordDepth) CheckThat(row==null,"no unrelated counter details");
+                else if(i==0 || row!=null) {
+                    CheckHandRow(row,row.text);
+                    CheckThat(row.cachedTextGenerator.characterCountVisible>=row.text.Length,"counter fits "+row.text);
+                }
+            }
             return seen;
         }
 
@@ -299,6 +309,68 @@ namespace Sillyeok
             CheckThat(seen==all && dual>0 && joined>0,"every attachment on a live hand "+seen+" / "+dual+" / "+joined);
         }
 
+        // These ordinary practice rounds naturally deal both kinds of
+        // counter, including a contact that ages out of the public window.
+        IEnumerator CheckHandRecords()
+        {
+            var end=new WaitForEndOfFrame();
+            trialZone=16; bossTrial=false; trialSign=0;
+            int covered=0;
+            foreach(uint seed in new uint[]{50,62,66,86,266}) {
+                Practice(seed); displayAt=Clock+135;
+                yield return end;
+                Select("skip"); yield return end;
+                int seat=seed==50?3:1;
+                int last=seed==86?6:seed==62 || seed==66?3:2;
+                int guard=7500;
+                while(InFight && guard-->0) {
+                    if(game.Picking && !game.Turn.Chosen(me)) {
+                        int t=game.Turn.Number;
+                        if(t==last || seed==50 && t==1) {
+                            yield return end;
+                            int now=game.Now,ready=game.Turn.Ready;
+                            focusMouse=false;
+                            focus=options.FindIndex(c=>c.Id=="nightSeat"+seat);
+                            yield return end;
+                            var kit=Trip.Kits[seat];
+                            CheckThat(shownHand==seat && recordDepth==(seed==266 || seed==66?2:1) &&
+                                game.Now==now && game.Turn.Ready==ready,"inspect counter before picking "+seed+"/"+t+" shown="+shownHand+" depth="+recordDepth);
+                            CheckHandChances(kit,kit.Cards(false));
+                            string name;
+                            if(seed==266) {
+                                CheckHandRow(recordLabels[0],"본인  -2");
+                                CheckHandRow(recordLabels[1],"본인  -2");
+                                name="double";
+                            } else if(seed==66) {
+                                CheckHandRow(recordLabels[0],smallName[0]+"  -2");
+                                CheckHandRow(recordLabels[1],"적  -2");
+                                name="pair";
+                            } else if(seed==62) {
+                                CheckHandRow(recordLabels[0],"적  -8");
+                                name="enemy";
+                            } else if(t==1) {
+                                CheckHandRow(recordLabels[0],"아직 안 맞음");
+                                name="empty";
+                            } else if(t==2) {
+                                CheckHandRow(recordLabels[0],smallName[1]+"  -8");
+                                name="friend";
+                            } else {
+                                CheckHandRow(recordLabels[0],"이전 1건 미상");
+                                name="older";
+                            }
+                            Shot("palm-history-"+name);
+                            covered++;
+                        }
+                        if(t>=last) break;
+                    }
+                    StepPractice(local);
+                    turnJournal.Observe(game);
+                }
+            }
+            CheckThat(covered==6,"six live counter hands "+covered);
+            Debug.Log("FESTIVAL_HAND_HISTORY_OK empty=1 friend=1 double=1 enemy=1 older=1 pair=1");
+        }
+
         IEnumerator CheckHands()
         {
             var end=new WaitForEndOfFrame();
@@ -498,6 +570,7 @@ namespace Sillyeok
             }
             CheckThat(afterTape>0,"last landed improvisation on a later hand");
             Debug.Log("FESTIVAL_HAND_TAPED previous="+afterTape);
+            yield return CheckHandRecords();
             yield return CheckTapeHands();
             yield return CheckLinkedSkill();
             yield return CheckGearOutfits();

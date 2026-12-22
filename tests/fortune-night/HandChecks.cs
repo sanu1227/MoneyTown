@@ -5,9 +5,54 @@ using C=Sillyeok.NightCatalog;
 
 internal static partial class NightChecks
 {
+    static void CheckHandHistory()
+    {
+        int codes=0;
+        for(int code=0;code<=NightRecipe.End;code++)
+            if(HandHistory.Depth(code)>0) codes++;
+        Check(codes==9 && HandHistory.Depth(68)==3 && HandHistory.Depth(232)==2 &&
+            HandHistory.Depth(57)==1 && HandHistory.Depth(58)==0,"resolved cards with attack memory");
+        var match=Match.ForNight(21714,Heroes(4),new NightRoutes(2718).Next()).WithTurns(true);
+        var frame=match.State;
+        while(frame.Phase==Phase.Draw) match.Tick();
+        Check(frame.Picking,"waiting for gestures");
+        var status=frame.Night.On(2);
+        var empty=new HandHistory(frame,2,3);
+        Check(empty.Known==0 && empty.Missing==0,"no damage taken this round");
+        var prior=new Impact {From=-1,To=2,Delta=-7};
+        var self=new Impact {From=2,To=2,Delta=-1};
+        var friend=new Impact {From=3,To=2,Delta=-2,Blocked=1};
+        frame.Hits.AddRange(new[]{prior,self,new Impact{From=0,To=1,Delta=-5},
+            friend,new Impact {From=0,To=2,Delta=0,Blocked=8},new Impact {From=1,To=2,Delta=4}});
+        status.Hits=3;
+        string before=Wire.Encode(frame);
+        for(int n=1;n<=3;n++) {
+            var shown=new HandHistory(frame,2,n);
+            Check(shown.Known==n && shown.Missing==0 && shown.At(0)==friend &&
+                shown.At(1)==(n>=2?self:null) && shown.At(2)==(n==3?prior:null) &&
+                shown.At(-1)==null && shown.At(3)==null,"newest first, without a block or heal "+n);
+        }
+        Check(before==Wire.Encode(frame),"looking at history changes no option or input");
+        frame.Hits.RemoveRange(0,2);
+        var shortView=new HandHistory(frame,2,3);
+        Check(shortView.Known==1 && shortView.At(0)==friend && shortView.Missing==2 &&
+            shortView.At(1)==null,"older contacts unknown");
+        var rejoined=Wire.Decode<Frame>(Wire.Encode(frame));
+        var remote=new HandHistory(rejoined,2,2);
+        Check(remote.Known==1 && remote.At(0).From==3 && remote.At(0).Delta==-2 &&
+            remote.Missing==1,"same visible history after a reconnect");
+        frame.Hits.Clear();
+        Check(new HandHistory(frame,2,1).Missing==1,"missing history differs from no damage");
+        frame.Hits.Add(friend);
+        frame.Turn.Step=TurnStep.Spinning;
+        Check(new HandHistory(frame,2,3).Known==0,"no preview during reveal or flight");
+        Console.WriteLine("HISTORY_OK cards=9 depth=3 self=1 partial=1 blocked=0 healed=0 rejoin=1");
+    }
+
     static void CheckHandCards(int runs)
     {
         Check(runs>0 && runs<=5000,"card run count");
+        CheckHandHistory();
         int older=0,bound=0;
         var followUps=new int[4];
         var counts=new int[4];

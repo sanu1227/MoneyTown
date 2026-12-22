@@ -122,6 +122,8 @@
 
 [온라인 설정](../art-concepts/play/settings-live.png)과 [키 변경](../art-concepts/play/settings-listen.png)에서도 내 남은 시간과 확정 여부를 확인한다. `FESTIVAL_MENU_CLOCK_OK`는 Unity 검사판 안에 2인 방 상태를 만들어 확인한다. 실제 연결 검사는 별도다.
 
+[반격 손패](../art-concepts/play/hand-record-friend.png)를 열면 필요한 수만큼 이전 공격을 최신순으로 읽는다. `-Mode Hands -SavePrefixes palm-history`의 `FESTIVAL_HAND_HISTORY_OK`로 무피격, 동료, [연속 자해](../art-concepts/play/hand-record-double.png), 적, 두 공격자, 오래된 기록을 확인한다.
+
 ## 다음 작업
 
-반격에 쓰는 피격 기록을 손패를 읽는 자리에서 확인할 수 있게 한다. 나를 마지막으로 친 사람, 막힌 피해와 기록 누락을 구분하고 다음 동작과 추첨 결과를 미리 보여 주지 않는다.
+온라인 경기 설정에서 방장이 닫기를 취소하고 다시 들어왔을 때 확인 상태가 남는지, 친구가 잘못 눌러 복귀할 자리를 잃는지 검증한다.
