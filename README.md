@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.66.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.67.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,11 +8,11 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
-**0.66에서 바뀐 점** · [첫 화면](docs/art-concepts/play/first-visit.png)에서 판 길이를 비교할 수 있다. [빠른 한판](docs/art-concepts/play/turn-picked-odds.png)에서는 맞는 순간 뽑힌 행동과 확률이 뜬다. [합동기](docs/art-concepts/play/turn-duet-spacing.png)를 쓰는 둘이 서로 비켜 서고, 강타 뒤에는 상대에 따라 소리와 반동이 다르다. 원정에서는 친구와 겹치는 스킬·특성이 줄고 [손패](docs/art-concepts/play/hand-ingredients.png)에 조합 재료가 보인다.
+**0.67에서 바뀐 점** · [원정 준비 화면](docs/art-concepts/play/expedition-ready.png)에서 승률과 행동 확률을 보고 **P**로 자세히 비교한다. [동작을 고를 때](docs/art-concepts/play/turn-picking-order.png)는 내 순번과 친구 얼굴이 이어진다. [두 배로 맞으면](docs/art-concepts/play/turn-double-ticket.png) 입장권이 둘로 찢어진다. 온라인 2배속에서 친구의 공격 준비와 타격 자세도 더 잘 보인다.
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.66.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.67.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
