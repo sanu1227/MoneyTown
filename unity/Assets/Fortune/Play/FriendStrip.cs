@@ -13,9 +13,10 @@ namespace Sillyeok
         readonly string[] handChange=new string[4];
         readonly int[] handDelta=new int[4];
 
-        void ToggleHands()
+        void ShowResults(bool show)
         {
-            showHands=!showHands;
+            if(showHands==show) return;
+            showHands=show;
             if(!showHands) turnJournal.Pinned=false;
             PlayerPrefs.SetInt(HandsKey,showHands?1:0);
         }

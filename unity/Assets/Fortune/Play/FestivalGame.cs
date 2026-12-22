@@ -121,6 +121,7 @@ namespace Sillyeok
             focusMouse=false;
             menu=leavingRun=false;
             keyEditor=false;
+            volumeDrag=-1;
             historyOpen=false;
             showGuide=false;
             inspecting=false;
@@ -224,6 +225,7 @@ namespace Sillyeok
             Vector2 pos=ui.Pointer();
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;
             previousMouse=pos;
+            if(volumeDrag>=0) DragVolume(pos,Input.GetMouseButton(0));
             if(leavingRun && CanRetire) {
                 if(Down(KeyCode.Escape) || Down(KeyCode.F1) || Down(KeyCode.JoystickButton1)) Toggle();
                 else Navigate(pos,false);
@@ -386,6 +388,7 @@ namespace Sillyeok
         bool ClickOption(Vector2 pos)
         {
             edit="";
+            if(StartVolume(pos)) return true;
             for(int i=options.Count-1;i>=0;i--) if(options[i].Bounds.Contains(pos)) {
                 if(options[i].Active) {
                     string id=options[i].Id;
@@ -516,6 +519,7 @@ namespace Sillyeok
             keyEditor=false;
             historyOpen=false;
             menu=!menu;
+            volumeDrag=-1;
             leavingRun=false;
             showGuide=menu && guide;
             if(!menu) PlayerPrefs.Save();
@@ -542,7 +546,7 @@ namespace Sillyeok
             if(id=="exitShow") { LeaveFilm(); return; }
             if(Watching) return;
             if(id=="coach") { ToggleCoach(); return; }
-            if(id=="recent") { ToggleHands(); return; }
+            if(id=="trayResults" || id=="traySetup") { ShowResults(id=="trayResults"); return; }
             if(id.StartsWith("key",StringComparison.Ordinal)) { KeyAction(id); return; }
             if(id.StartsWith("hero",StringComparison.Ordinal)) { PickCrew(id[4]-'0'); focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }

@@ -58,9 +58,9 @@ namespace Sillyeok
             string original=keys.Serialize();
             Select("settings");
             yield return end;
-            Select("recent");
-            yield return end;
-            CheckThat(!showHands && PlayerPrefs.GetInt(HandsKey)==0,"remember key hints");
+            Select("traySetup"); yield return end;
+            Select("traySetup"); yield return end;
+            CheckThat(!showHands && PlayerPrefs.GetInt(HandsKey)==0,"keep setup on a second press");
             Select("keyEdit");
             yield return end;
             CheckThat(keyEditor && options.Count==19 && !options.Exists(c=>c.Id=="pause"),"keyboard sheet");
@@ -180,9 +180,9 @@ namespace Sillyeok
             Select("settings");
             yield return end;
             CheckThat(!showHands,"restore key hints after relaunch");
-            Select("recent");
-            yield return end;
-            CheckThat(showHands,"switch to recent actions");
+            Select("trayResults"); yield return end;
+            Select("trayResults"); yield return end;
+            CheckThat(showHands && PlayerPrefs.GetInt(HandsKey)==1,"keep results on a second press");
             Select("keyEdit");
             yield return end;
             Select("keyDefault");

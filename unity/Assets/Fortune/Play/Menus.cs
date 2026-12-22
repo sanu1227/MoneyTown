@@ -271,8 +271,8 @@ namespace Sillyeok
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
             bool cards=TurnControls;
             ui.Words(home?"어떤 동작을 골라도 확률은 같아.":network?"온라인 경기는 계속 진행 중이야.":
-                cards?"잠시 멈춤     ·     어떤 동작을 골라도 확률은 같아.":"경기를 잠시 멈췄어.",
-                432,112,973,70,34,White,TextAnchor.MiddleLeft);
+                cards?"잠시 멈춤  ·  어떤 동작이든 확률은 같아.":"경기를 잠시 멈췄어.",
+                426,112,686,70,31,White,Left);
             ui.Box(152,211,1292,4,Indigo);
             ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
             if(cards) TurnControlsGuide();
@@ -290,11 +290,13 @@ namespace Sillyeok
             Button("pause",home?"Esc    돌아가기":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
             if(!home) Button("exit",Hosting?ExitLabel:CanRetire?"원정 나가기":"경기 나가기",1117,674,300,76,Chili,26);
             Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
-            VolumeRow("music","배경 음악",musicLevel,305);
-            VolumeRow("effects","효과음",effectsLevel,372);
+            VolumeRow(0,"music","배경 음악",musicLevel);
+            VolumeRow(1,"effects","효과음",effectsLevel);
             EffectButtons();
-            Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",798,583,291,61,Milk,22);
-            Button("recent",cards?(showHands?"선택 중   직전 결과":home?"선택 중   손패·특성":OnNight?"선택 중   손패":"선택 중   특성"):showHands?"왼쪽 아래   최근 행동":"왼쪽 아래   조작키",1101,583,319,61,showHands?Aqua:Milk,22);
+            ui.Words(cards?"동작 선택 중":"왼쪽 아래",804,577,198,56,23,Milk,Left);
+            EffectOption("trayResults",cards?"직전 결과":"최근 행동",1014,577,196,showHands);
+            EffectOption("traySetup",!cards?"조작키":home?"특성·손패":OnNight?"손패":"특성",1221,577,196,!showHands);
+            Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",1132,120,291,60,Milk,22);
             Button("keyEdit","키 바꾸기",274,234,179,57,Sun,23);
             Button("coach",GuideLabel,472,234,227,57,coaching?Aqua:Milk,22);
         }
@@ -306,12 +308,53 @@ namespace Sillyeok
             ui.Words(action,373,y-1,370,54,24,Milk,TextAnchor.MiddleLeft);
         }
 
-        void VolumeRow(string id,string label,int value,int y)
+        // The entire row between the buttons accepts a press, including
+        // the gaps between bars. Keyboard focus stays on minus and plus.
+        int volumeDrag=-1;
+        const int BarStep=21;
+        static Rect VolumeTrack(int row) => new Rect(1022,305+67*row,222,55);
+        bool MixerOpen => menu && !keyEditor && !leavingRun && options.Exists(o=>o.Id=="mute");
+
+        bool StartVolume(Vector2 pos)
         {
-            ui.Words(label,802,y,137,53,23,White,TextAnchor.MiddleLeft);
+            if(!MixerOpen) return false;
+            for(int row=0;row<2;row++) {
+                if(!VolumeTrack(row).Contains(pos)) continue;
+                volumeDrag=row;
+                DragVolume(pos,true);
+                return true;
+            }
+            return false;
+        }
+
+        void DragVolume(Vector2 pos,bool held)
+        {
+            if(volumeDrag<0) return;
+            if(!MixerOpen || !held) {
+                if(volumeDrag==1 && MixerOpen) Tone(0);
+                volumeDrag=-1;
+                return;
+            }
+            float left=VolumeTrack(volumeDrag).x;
+            int level=Mathf.Clamp(Mathf.FloorToInt((pos.x-left+10)/BarStep),0,10);
+            if(level==(volumeDrag==0?musicLevel:effectsLevel)) return;
+            if(volumeDrag==0) musicLevel=level;
+            else effectsLevel=level;
+            ApplyMix(false);
+        }
+
+        void VolumeRow(int row,string id,string label,int value)
+        {
+            var bar=VolumeTrack(row);
+            bool hot=volumeDrag==row || (volumeDrag<0 && focusMouse && bar.Contains(previousMouse));
+            float y=bar.y;
+            ui.Words(label,802,y,137,53,23,White,Left);
             Button(id+"Down","-",949,y,71,55,White,31,value>0);
-            for(int i=0;i<10;i++) ui.Box(1034+21*i,y+15,16,26,i<value?(silent?Slate:Aqua):Indigo,2);
-            ui.Words((value*10)+"%",1246,y-1,86,57,21,silent?Slate:White);
+            for(int i=0;i<10;i++) {
+                int tint=i<value?(silent?Slate:hot?Sun:Aqua):Indigo;
+                ui.Box(bar.x+12+BarStep*i,y+(hot?10:15),16,hot?36:26,tint,2);
+            }
+            ui.Words((value*10)+"%",1246,y-1,86,57,22,silent?Slate:hot?Sun:White);
             Button(id+"Up","+",1346,y,74,55,White,31,value<10);
         }
     }

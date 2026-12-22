@@ -415,13 +415,13 @@ namespace Sillyeok
                 handChange[2]==Roster.Change(mistake),"friends keep actual mishap");
             Toggle(true);
             yield return new WaitForEndOfFrame();
-            Select("recent");
+            Select("traySetup");
             yield return new WaitForEndOfFrame();
             Select("pause");
             yield return new WaitForEndOfFrame();
             CheckThat(!HandsVisible(recent) && !showHands,"prefer keys");
             Shot("friends-keys");
-            ToggleHands();
+            ShowResults(true);
             yield return new WaitForEndOfFrame();
             CheckThat(HandsVisible(recent) && handChange[2]==Roster.Change(mistake),"restore same hand");
             PracticeRate=1;

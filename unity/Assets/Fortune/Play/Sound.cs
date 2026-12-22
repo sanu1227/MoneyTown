@@ -219,11 +219,16 @@ namespace Sillyeok
             if(id=="mute") silent=!silent;
             else if(id.StartsWith("music",System.StringComparison.Ordinal)) musicLevel=Mathf.Clamp(musicLevel+delta,0,10);
             else effectsLevel=Mathf.Clamp(effectsLevel+delta,0,10);
+            ApplyMix(id=="mute" || id.StartsWith("effects",System.StringComparison.Ordinal));
+        }
+
+        void ApplyMix(bool preview)
+        {
             PlayerPrefs.SetInt("festival.quiet",silent?1:0);
             PlayerPrefs.SetInt("festival.music",musicLevel);
             PlayerPrefs.SetInt("festival.effects",effectsLevel);
             SetVolume();
-            if(id=="mute" || id.StartsWith("effects",System.StringComparison.Ordinal)) Tone(0);
+            if(preview) Tone(0);
         }
     }
 }

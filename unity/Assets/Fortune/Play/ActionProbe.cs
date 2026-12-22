@@ -249,6 +249,42 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_ARENA_CLICKS_OK margins="+(8*misses.Length)+" cards=4 floor=4");
         }
 
+        void CheckVolumeDrag()
+        {
+            int music=musicLevel,effects=effectsLevel;
+            bool quiet=silent;
+            if(silent) AdjustAudio("mute");
+            for(int row=0;row<2;row++) {
+                var bar=VolumeTrack(row);
+                foreach(var c in options) CheckThat(!bar.Overlaps(c.Bounds),"volume track "+c.Id);
+                int other=row==0?effectsLevel:musicLevel;
+                int Level() => row==0?musicLevel:effectsLevel;
+                var press=bar.center;
+                int before=voice;
+                CheckThat(ClickOption(press) && Level()==5 && volumeDrag==row,"click at 50 percent");
+                for(int i=0;i<=10;i++) {
+                    DragVolume(new Vector2(bar.x+BarStep*i,press.y),true);
+                    CheckThat(Level()==i && (row==0?effectsLevel:musicLevel)==other &&
+                        PlayerPrefs.GetInt(row==0?"festival.music":"festival.effects")==i,"volume step "+row+"/"+i);
+                }
+                DragVolume(new Vector2(-100,press.y+90),true);
+                CheckThat(Level()==0 && voice==before,"drag left and stay quiet");
+                DragVolume(new Vector2(1660,press.y-90),true);
+                CheckThat(Level()==10 && voice==before,"drag right and stay quiet");
+                DragVolume(press,false);
+                DragVolume(press,true);
+                CheckThat(Level()==10 && volumeDrag<0 && voice==before+row,"one effects sample at release");
+            }
+            AdjustAudio("mute");
+            int heard=voice;
+            CheckThat(ClickOption(VolumeTrack(1).center),"edit while muted");
+            DragVolume(default,false);
+            CheckThat(silent && effectsLevel==5 && EffectVolume==0 && heard==voice,"muted drag stays muted");
+            musicLevel=music; effectsLevel=effects; silent=quiet;
+            ApplyMix(false);
+            Debug.Log("FESTIVAL_MIX_DRAG_OK rows=2 levels=11 samples=1 muted=1");
+        }
+
         IEnumerator CheckSoloMenu()
         {
             var end=new WaitForEndOfFrame();
@@ -262,9 +298,18 @@ namespace Sillyeok
             int shifts=Notes.Shifts,original=feedback;
             bool priorCamera=fixedCamera;
             var sessionBefore=game;
+            CheckThat(!StartVolume(VolumeTrack(0).center),"no mixer on the field");
             Select("pause"); yield return end;
             CheckThat(CanRetire && !leavingRun && options[focus].Id=="pause","come back first");
             CheckMenuTargets();
+            CheckVolumeDrag();
+            bool results=showHands;
+            Select("traySetup"); yield return end;
+            CheckThat(!showHands && !turnJournal.Pinned && game.Now==tick,"inspect setup");
+            Shot("settings-tray");
+            Select("trayResults"); yield return end;
+            CheckThat(showHands && game.Now==tick,"inspect last turn");
+            ShowResults(results);
             foreach(string id in new[]{"fxOff","fxFull","fxLow"}) {
                 var target=options.Find(c=>c.Id==id);
                 int level=id=="fxOff"?0:id=="fxLow"?1:2;
@@ -297,7 +342,7 @@ namespace Sillyeok
             Select("exit"); yield return end;
             CheckMenuTargets();
             CheckThat(leavingRun && options.Count==2 && options[focus].Id=="pause" &&
-                !ClickOption(exit.center),"double click cannot leave");
+                !ClickOption(exit.center) && !StartVolume(VolumeTrack(1).center),"double click cannot leave");
             Shot("settings-retire");
             Confirm(options[focus].Id); yield return end;
             CheckThat(!menu && !leavingRun && game==sessionBefore && game.Now==tick && game.Picking &&
