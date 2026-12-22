@@ -37,7 +37,8 @@ namespace Sillyeok
         static readonly int FirstBodyCue=FirstPartCue+NightCatalog.Families;
         static readonly int SplitCue=FirstBodyCue+RivalResponse.Profiles.Length;
         static readonly int SpringCue=SplitCue+1;
-        readonly AudioClip[] tones=new AudioClip[SpringCue+1];
+        static readonly int LoopCue=SpringCue+1;
+        readonly AudioClip[] tones=new AudioClip[LoopCue+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -112,6 +113,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k==LoopCue) return LoopSound();
             if(k==SpringCue) return SpringSound();
             if(k==SplitCue) return TearSound();
             if(k>=FirstBodyCue) return CombatClip(2,k-FirstBodyCue);
@@ -196,7 +198,7 @@ namespace Sillyeok
             var speaker=cues[channel];
             cueGain[channel]=gain;
             speaker.panStereo=pan;
-            bool vary=index<=2 || (index>=Rush && index<FirstChime && index!=CareCue && index!=WrongMedicine) || (index>=FirstMaterialCue && index<SplitCue);
+            bool vary=index<=2 || index==LoopCue || (index>=Rush && index<FirstChime && index!=CareCue && index!=WrongMedicine) || (index>=FirstMaterialCue && index<SplitCue);
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
             speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];
@@ -206,7 +208,8 @@ namespace Sillyeok
             WriteCue(speaker,index);
 #endif
             if(index==SkidCue || index==SplitCue || index==SpringCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
-            if(index>=FirstBodyCue) duck=Mathf.Max(duck,.42f);
+            if(index==LoopCue) duck=Mathf.Max(duck,.19f);
+            else if(index>=FirstBodyCue) duck=Mathf.Max(duck,.42f);
             else if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
             else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
             else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Clause?2.8f:index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);

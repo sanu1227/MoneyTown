@@ -81,6 +81,8 @@ namespace Sillyeok
             if(h.Delta>0) CandyTrail(beat,from,point,origin==h.To);
             else if(h.Delta==0) {
                 if(origin!=h.To) NeutralPath(beat,from,point);
+            } else if(h.From==h.To && beat.Motion<4 && beat.FlightProgress>0 && ContactGesture(h,style)!=0) {
+                LoopStrike(beat,style,point,push);
             } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
                 h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) {
                 if(OnNight && h.From<0) RivalFlight(beat,NightMaterial(beat),from,point);
@@ -92,6 +94,61 @@ namespace Sillyeok
             }
             if(OnNight) NightProjectile(beat,from,point);
         }
+
+        // A self-hit has no line between two fighters. Curl the attack
+        // out in the direction of the swing and back into its own impact.
+        // Both halves share a vertical tangent at the turn. Only draw the
+        // part the weapon has covered, then pull in the tail after hit stop.
+        void LoopStrike(HitBeat beat,int style,Vector2 point,Vector2 push)
+        {
+            float sweep=Mathf.Clamp01(1+beat.Age/HitBeat.Flight);
+            float fade=1-Smooth(beat.Motion/4);
+            float width=Mathf.Clamp(Body(beat.Hit.From).Size*1.07f,130,178);
+            var away=push.x>0?Vector2.left:Vector2.right;
+            var far=point+width*away;
+            var bend=far+Vector2.down*(width*.22f);
+            var start=point+width*(away*.21f+Vector2.down*.43f);
+            var top=far+Vector2.down*(width*.57f);
+            var bottom=2*bend-top;
+            float first=2*(1-fade),last=2*sweep;
+            Segment(start,top,bend,Mathf.Clamp01(first),Mathf.Clamp01(last));
+            Segment(bend,bottom,point,Mathf.Clamp01(first-1),Mathf.Clamp01(last-1));
+            if(feedback==2 && sweep>.42f && fade>.22f) {
+                // A short arrowhead follows the loop, stopping just outside
+                // the burst so its direction remains legible while frozen.
+                float t=Mathf.Min(.48f,Mathf.Max(0,last-1));
+                var c=Vector2.Lerp(bend,bottom,t);
+                var d=Vector2.Lerp(bottom,point,t);
+                var tip=Vector2.Lerp(c,d,t);
+                var u=(d-c).normalized;
+                float scale=Mathf.Min(1,7*(sweep-.42f))*width*.145f;
+                for(int layer=0;layer<2;layer++) {
+                    int color=layer==0?Ink:White;
+                    for(int i=-1;i<=1;i+=2)
+                        ui.Line(tip-(u+Behind(u)*i*.88f)*scale,tip,layer==0?13:7,color,fade);
+                }
+            }
+#if FESTIVAL_PROBE
+            loopHero=style;
+            loopTravel=sweep;
+            loopPoint=point;
+#endif
+            void Segment(Vector2 a,Vector2 c,Vector2 b,float lo,float hi)
+            {
+                if(lo>=hi) return;
+                var left=Vector2.Lerp(a,c,lo);
+                var right=Vector2.Lerp(c,b,lo);
+                var head=Vector2.Lerp(left,right,lo);
+                var tail=Vector2.Lerp(Vector2.Lerp(a,c,hi),Vector2.Lerp(c,b,hi),hi);
+                Slash(head,head+(right-left)*(hi-lo),tail,feedback==1?16:24,style,fade);
+            }
+        }
+
+#if FESTIVAL_PROBE
+        int loopHero=-1;
+        float loopTravel;
+        Vector2 loopPoint;
+#endif
 
         // Keep the final fraction of the actual path. A shortened chord with
         // the original bend would curl back into the victim during recoil.
@@ -251,8 +308,9 @@ namespace Sillyeok
 
         // A photo and its live contact use the same ticket. Equipment
         // activations and partner moves keep their own artwork.
-        int ContactGesture(Impact h,int style) => feedback>0 && style<4 && h.From>=0 &&
-            h.Cause==Technique.Basic && h.Order==0 && h.Partner<0 && (uint)(h.Verb-5)<4 && ActivePart(h)<0?h.Verb:0;
+        bool PlainGesture(Impact h) => h.From>=0 && h.Cause==Technique.Basic && h.Order==0 &&
+            h.Partner<0 && (uint)(h.Verb-5)<4 && ActivePart(h)<0;
+        int ContactGesture(Impact h,int style) => feedback>0 && style<4 && PlainGesture(h)?h.Verb:0;
 
         void PrintContact(HitBeat beat,Vector2 point,Vector2 push,bool front)
         {

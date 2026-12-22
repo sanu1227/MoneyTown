@@ -304,7 +304,30 @@ namespace Sillyeok
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
             else if(beat.Heavy) Tone(BodyCue(beat),beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(Splitting(beat)) Tone(SplitCue,h.Blunder?.34f:.47f,beat.Recap?.94f:1,pan);
-            if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
+            if(h.Blunder) {
+                if(h.From==h.To && PlainGesture(h)) Tone(LoopCue,.73f,pitch,pan);
+                else Tone(Mistake,.79f,pitch,pan);
+            }
+        }
+
+        // Keep the attack transient. The band first tightens and then
+        // unwinds with a short falling pitch instead of the two wood knocks.
+        static AudioClip LoopSound()
+        {
+            var pcm=new float[Hz*37/100];
+            int first=Hz*66/1000;
+            double phase=0;
+            for(int i=first;i<pcm.Length;i++) {
+                double t=(i-first)/(double)Hz;
+                double wave=Math.Sin(2*Math.PI*9.25*t)*Math.Exp(-13*t);
+                double pitch=196+15170*t*Math.Exp(-19*t)+173*wave;
+                phase+=2*Math.PI*pitch/Hz;
+                double tail=Math.Min(1,(pcm.Length-1-i)/(Hz*.027));
+                double env=Math.Min(1,199*t)*Math.Exp(-9*t)*tail;
+                double reed=.43*Math.Sin(phase)+.24*Math.Sin(2.02*phase)+.10*Math.Sin(3.07*phase);
+                pcm[i]=(float)(env*reed);
+            }
+            return Clip("되돌아온 한 방",pcm);
         }
 
         // Two teeth engage, then the spring sings briefly. Leave the final

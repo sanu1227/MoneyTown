@@ -245,6 +245,26 @@ namespace Sillyeok
                 CheckThat(power>.017 && power<.033,"pinball tooth "+start);
             }
             Debug.Log("FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms");
+            var loop=sounds[LoopCue];
+            double relative=Power(loop,0,370)*370*.73*.73/(Power(sounds[Mistake],0,666)*666*.79*.79);
+            CheckThat(loop.Length==Hz*37/100 && Power(loop,0,66)==0 && Power(loop,78,122)>.05 &&
+                Power(loop,243,287)<.006 && relative>.95 && relative<1.05,
+                "return leaves room for weapon, energy relative to ordinary mistake "+relative);
+            int channel=voice;
+            float initialDuck=duck;
+            bool initialMute=silent;
+            int initialLevel=effectsLevel;
+            try {
+                silent=true; effectsLevel=10;
+                Tone(LoopCue);
+                silent=false; effectsLevel=0;
+                Tone(LoopCue);
+                CheckThat(channel==voice && duck==initialDuck,"muted return must not use a voice or lower music");
+            } finally {
+                silent=initialMute;
+                effectsLevel=initialLevel;
+            }
+            Debug.Log("FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2");
             var tear=sounds[SplitCue];
             double firstTear=Power(tear,35,61),lastTear=Power(tear,97,139);
             CheckThat(tear.Length==Hz*18/100 && Power(tear,0,35)==0 && Power(tear,82,97)==0 &&

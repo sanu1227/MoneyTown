@@ -463,14 +463,16 @@ namespace Sillyeok
             nightMode=bossTrial=false;
             shiftLevel=0;
             CheckGestureInk();
-            var seeds=new uint[]{3,4,1,3};
-            int seen=0,quiet=0;
-            for(int hero=0;hero<4;hero++) {
+            var seeds=new uint[]{3,4,1,3,2,62,18,19};
+            int seen=0,quiet=0,returned=0;
+            for(int test=0;test<seeds.Length;test++) {
+                int hero=test%4;
+                bool self=test>=4;
                 selected=hero;
                 var first=(0,0,0,0,0,0,0);
                 for(int verb=5;verb<=8;verb++) {
                     feedback=2;
-                    Practice(seeds[hero]);
+                    Practice(seeds[test]);
                     displayAt=Clock+90;
                     int guard=500;
                     while(--guard>0) {
@@ -481,34 +483,48 @@ namespace Sillyeok
                     }
                     var h=game.Latest;
                     CheckThat(guard>0 && h.From==hero && h.Verb==verb && h.Partner<0 && h.Cause==Technique.Basic &&
-                        h.To<0 && h.Delta<0 && h.At==game.Now,"ordinary gesture "+hero+"/"+verb);
+                        (self?h.To==hero:h.To<0) && h.Delta<0 && h.At==game.Now,"ordinary gesture "+hero+"/"+verb);
                     int cue=ImpactCue(new HitBeat(game,h.At+HitBeat.Flight)),before=cueCounts[cue];
+                    int loops=cueCounts[LoopCue],errors=cueCounts[Mistake];
                     yield return end;
                     CheckThat(renderBeat.Hit==h && !renderBeat.Landed && visibleTurn.Receiver< -1 &&
-                        cueCounts[cue]==before,"hidden before contact "+hero+"/"+verb);
+                        loopHero<0 && cueCounts[cue]==before,"hidden before contact "+hero+"/"+verb);
                     StepPractice(local);
+                    if(self) {
+                        yield return end;
+                        CheckThat(!renderBeat.Landed && visibleTurn.Receiver< -1 && loopHero==hero &&
+                            Mathf.Abs(loopTravel-.5f)<.02f && cueCounts[cue]==before && cueCounts[LoopCue]==loops,
+                            "outbound arc stays anonymous");
+                        if(verb==5) Shot("rebound-air-"+hero);
+                    }
                     StepPractice(local);
                     yield return end;
                     var observed=(h.At,h.To,h.Delta,game.Team,game.Enemy,game.Roll,game.Turn.Number);
                     if(verb==5) first=observed;
                     CheckThat(first==observed && game.Latest==h && renderBeat.Landed && renderBeat.Motion==0 &&
                         sparkSample.verb==verb && headlineShown==h && cueCounts[cue]==before+1,"one matching impact "+hero+"/"+verb);
-                    Shot("gesture-"+hero+"-"+verb);
+                    CheckThat(self?loopHero==hero && loopTravel==1 && Vector2.Distance(loopPoint,sparkSample.origin)<20:loopHero<0,
+                        "returning stroke on self-hit only "+hero+"/"+verb);
+                    CheckThat(cueCounts[LoopCue]==loops+(self?1:0) && cueCounts[Mistake]==errors,
+                        "one return sound instead of two alerts");
+                    Shot((self?"rebound-":"gesture-")+hero+"-"+verb);
+                    if(self) returned++;
                     seen++;
                     for(int level=1;level>=0;level--) {
                         feedback=level;
                         yield return end;
                         CheckThat(headlineShown==h && game.Roll==first.Item6 && cueCounts[cue]==before+1 &&
-                            sparkSample.verb==(level==0?0:verb),
+                            cueCounts[LoopCue]==loops+(self?1:0) && cueCounts[Mistake]==errors &&
+                            sparkSample.verb==(level==0?0:verb) && loopHero==(self && level>0?hero:-1),
                             "gesture respects feedback "+level);
-                        if(hero==0 && verb==8) Shot("gesture-quiet-"+level);
+                        if(hero==0 && verb==8) Shot((self?"rebound-quiet-":"gesture-quiet-")+level);
                         quiet++;
                     }
                 }
             }
             soloSpeed=prior;
             feedback=2;
-            Debug.Log("FESTIVAL_GESTURE_HITS_OK hits="+seen+" quiet="+quiet);
+            Debug.Log("FESTIVAL_GESTURE_HITS_OK hits="+seen+" quiet="+quiet+" returns="+returned);
         }
 
         IEnumerator CheckTurnSteps()

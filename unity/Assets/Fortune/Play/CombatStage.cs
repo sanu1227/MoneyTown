@@ -504,6 +504,7 @@ namespace Sillyeok
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
 #if FESTIVAL_PROBE
+            loopHero=-1;
             bumperAt=-1;
             heartHop=-1;
             candyInAir=-1;

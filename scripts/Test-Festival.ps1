@@ -876,7 +876,7 @@ try {
             'FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
             'FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6',
-            'FESTIVAL_GESTURE_HITS_OK hits=16 quiet=32','FESTIVAL_GESTURE_INK_OK samples=4352 peak=[1-9]\d*',
+            'FESTIVAL_GESTURE_HITS_OK hits=32 quiet=64 returns=16','FESTIVAL_GESTURE_INK_OK samples=4352 peak=[1-9]\d*',
             'FESTIVAL_SPRING_OK crew=4 pairs=[1-9]\d* feet=[1-9]\d* quiet=[1-9]\d* cues=[1-9]\d*',
             'FESTIVAL_PINBALL_OK cases=6 quiet=24 mesh=201 peak=\d+',
             'FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4','FESTIVAL_CREW_END_OK live=6 recap=2') {
@@ -1457,6 +1457,9 @@ try {
         $tears=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_AUDIO_OK delay=35ms next=97ms duration=180ms$'
         $paperLive=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_LIVE_OK count=[1-9]\d*$'
         if(!$tears -or !$paperLive) {throw 'Missing double hit sound envelope or live ticket'}
+        $loopCue=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2$'
+        if (!$loopCue) {throw 'Missing return stroke audio checks'}
+        Write-Output $loopCue.Line
         $spring=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms$'
         if(!$spring) {throw 'Missing spring cue timing and energy'}
         Write-Output $spring.Line
