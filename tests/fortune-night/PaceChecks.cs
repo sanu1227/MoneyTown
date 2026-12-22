@@ -135,6 +135,14 @@ internal static partial class NightChecks
                 Check(shown.Landed && shown.ContactAge==0 && shown.Shock==1 &&
                     shown.ContactPush==1 && shown.Motion==0,"expedition contact pose");
                 Check(clock.Delay(s,h.At+HitBeat.Flight+RoomContact.CatchUp,rate)==0,"expedition pose caught up");
+                if(rate==2) {
+                    var late=new RoomContact();
+                    float at=h.At+HitBeat.Flight+5;
+                    var landed=new HitBeat(s,at,late.Delay(s,at,rate));
+                    Check(landed.Motion==0 && landed.VisibleCount==shown.VisibleCount &&
+                        landed.Enemy==shown.Enemy && landed.Team==shown.Team && landed.Charge==shown.Charge,
+                        "double-speed first contact retains its receipt at 125 ms");
+                }
                 if(s.Night.Boss) boss++; else street++;
                 if(rate>1) fast++;
             }

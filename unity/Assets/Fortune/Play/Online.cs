@@ -146,6 +146,9 @@ namespace Sillyeok
 
         bool EarlierFlight(string first,string last)
         {
+#if FESTIVAL_PROBE
+            launchCandidates++;
+#endif
             // Rare burst only. Decode on the Unity thread, outside the inbox
             // lock. If either message is unusable the normal latest path wins.
             try {
@@ -158,6 +161,7 @@ namespace Sillyeok
                     return false;
 #if FESTIVAL_PROBE
                 splitLaunch++;
+                if(launchCandidates==2) thirdLaunch++;
                 if(start.State.Phase==Phase.Replay) splitFinish++;
 #endif
                 return true;
@@ -175,6 +179,9 @@ namespace Sillyeok
             if(chooseLaunch==null) chooseLaunch=EarlierFlight;
             bool live=InFight && room?.State==game && game.Turn!=null && !game.Picking && !ShowingHistory &&
                 !resuming && !link.Closed && !menu && screenView==null;
+#if FESTIVAL_PROBE
+            launchCandidates=0;
+#endif
             string raw=link.Take(live?chooseLaunch:null);
 #if FESTIVAL_PROBE
             // Deliberately drop reports so the real heartbeat timeout and

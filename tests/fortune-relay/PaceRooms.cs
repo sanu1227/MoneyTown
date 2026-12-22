@@ -290,6 +290,22 @@ internal static class PaceRooms
         box.Put("older",1); box.Put("launch",2); box.Put("landed",3);
         Check(box.Take(Keep,4)=="launch" && box.Take(Keep,5)=="landed" && box.Take(Keep,6)==null,
             "one airborne frame before the same hit, no replay");
+        // The first of three reports is the only one still in flight.
+        box.Put("launch",8); box.Put("touch",39); box.Put("landed",71);
+        Check(box.Take(Keep,73)=="launch" && box.Take(Keep,74)=="landed" && box.Take(Keep,75)==null,
+            "third-newest report preserves the only launch within 65 ms");
+        box.Put("launch",8); box.Put("touch",39); box.Put("landed",71);
+        Check(box.Take(Keep,74)=="landed" && box.Take(Keep,75)==null,"discard a stale third report");
+        box.Put("launch",77); box.Put("launch",78); box.Put("late",79); box.Put("landed",80);
+        int comparisons=0;
+        Check(box.Take((a,b)=>{ comparisons++; return false; },81)=="landed" && comparisons==2,
+            "bounded work even after a longer burst");
+        box.Put("launch",82); box.Put("launch2",83); box.Put("landed",84);
+        Check(box.Take((a,b)=>a.StartsWith("launch"),85)=="launch2" && box.Take(null,86)=="landed",
+            "prefer closest airborne state");
+        box.Put("launch",int.MaxValue-2); box.Put("touch",int.MaxValue); box.Put("landed",int.MinValue);
+        Check(box.Take(Keep,int.MinValue+2)=="launch" && box.Take(null,int.MinValue+4)=="landed",
+            "three reports across clock wrap");
         box.Put("launch",7); box.Put("landed",8);
         Check(box.Take(Keep,9)=="launch","one deferred frame");
         box.Put("vote",10);
@@ -320,7 +336,19 @@ internal static class PaceRooms
             first.State.Now=40+early; second.State.Now=40+late;
             Check(Pair()==(early<2 && late>=2 && late<=5),"flight overlap "+early+"/"+late);
         }
-        first.State.Now=41; second.State.Now=43;
+        first.State.Now=41;
+        second.Pace=2;
+        for(int late=2;late<=9;late++) {
+            second.State.Now=40+late;
+            Check(Pair()==(late<=7),"accelerated flight boundary "+late);
+        }
+        second.State.Now=47;
+        Check(!Pair(42),"never replay an impact that has already been shown");
+        second.State.Turn.Step=TurnStep.Landing;
+        Check(!Pair(),"do not extend the window after accelerated acting");
+        second.State.Turn.Step=TurnStep.Acting;
+        second.Pace=0;
+        second.State.Now=43;
         Check(Pair(41.99f) && !Pair(42),"never repeat a contact");
         first.Run++; Check(!Pair(),"rematch"); first.Run--;
         first.Self++; Check(!Pair(),"seat"); first.Self--;
@@ -345,7 +373,7 @@ internal static class PaceRooms
         first.State.Phase=second.State.Phase=Phase.Fight;
         before.State.Hits.Add(first.State.Latest);
         Check(!Pair(),"already in flight");
-        Console.WriteLine("REPORT_BURSTS_OK offsets=18 turns=1 timeout=1 wrap=1");
+        Console.WriteLine("REPORT_BURSTS_OK offsets=18 turns=1 timeout=1 wrap=1 triple=5 fast=8");
     }
 
     public static void Run()

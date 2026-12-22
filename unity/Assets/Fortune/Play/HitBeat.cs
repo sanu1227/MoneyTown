@@ -33,9 +33,11 @@ namespace Sillyeok
             if(count!=frame.Hits.Count || at!=h.At) {
                 count=frame.Hits.Count;
                 at=h.At;
-                // Use time on screen: at most one guest update plus 12.5 ms.
-                // Limit the catch-up to 3x even on a late double-speed frame.
-                first=age>=.5f && age<=Math.Min(4,2.25f*rate)?age:0;
+                // Double speed can advance five ticks in 125 ms. Use the
+                // natural one-tick freeze for the tail of that window, so
+                // recovery still needs at most four ticks of compensation.
+                float window=rate==2?5:2.25f*rate;
+                first=age>=.5f && age<=window?Math.Min(4,age):0;
             }
             if(first==0) return 0;
             float t=Math.Max(0,(age-first-1)/(CatchUp-first-1));

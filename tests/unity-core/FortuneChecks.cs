@@ -126,8 +126,8 @@ static class FortuneChecks
         foreach(int damage in new[]{2,4}) {
             h.Delta=-damage;
             foreach(float rate in new[]{1f,1.5f,2f})
-            foreach(float first in new[]{0f,.25f,.5f,1.25f,2f,2.25f,2.5f,3f,3.375f,3.5f,4f,4.25f,5.25f}) {
-                bool hold=first>=.5f && first<=(rate==1?2.25f:rate==1.5f?3.375f:4f);
+            foreach(float first in new[]{0f,.25f,.5f,1.25f,2f,2.25f,2.5f,3f,3.375f,3.5f,4f,4.25f,4.5f,4.75f,5f,5.25f}) {
+                bool hold=first>=.5f && first<=(rate==1?2.25f:rate==1.5f?3.375f:5f);
                 var clock=new RoomContact();
                 Must(clock.Delay(s,landing-.25f,rate)==0,"flight unchanged");
                 float previous=-1,pose=-1;
@@ -145,9 +145,12 @@ static class FortuneChecks
                     if(age>first) Must(shown.ContactAge-previous<=3*.0625f,"bounded pose catch-up");
                     previous=shown.ContactAge;
                     pose=shown.PoseTick(now);
-                    if(age==first && hold)
-                        Must(shown.Motion==0 && shown.ContactPush==1 && shown.Knock==0 &&
-                            shown.Shock==1 && shown.Kick==1 && pose==landing,"first frame makes contact");
+                    if(age==first && hold) {
+                        Must(shown.Motion==0 && shown.ContactPush==1 && shown.Knock==0 && pose==landing,
+                            "first frame makes contact "+first+" at "+rate);
+                        if(first<=4) Must(shown.Shock==1 && shown.Kick==1,"full impulse on a timely hit");
+                        else Must(shown.ContactAge==first-4 && shown.Shock>.79f,"late pose stays within four ticks");
+                    }
                     if(!hold || age>=RoomContact.CatchUp)
                         Must(delay==0 && raw.Motion==shown.Motion && raw.PoseTick(now)==pose,"no stale hit");
                 }

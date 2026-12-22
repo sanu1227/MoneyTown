@@ -15,13 +15,14 @@ namespace Sillyeok
     }
 
     // A launch and the first damage can both arrive between two draws.
-    // Keep only the two newest messages. The game thread may show a matching
-    // launch first, for one draw, without making the socket wait for decoding.
+    // Keep at most three reports. When launch, contact and follow-through
+    // arrive together, draw one matching launch and then the latest state.
+    // Decoding remains outside the socket lock.
     internal sealed class ReportInbox
     {
         readonly object gate=new object();
-        string latest,previous,held;
-        int latestAt,previousAt;
+        string latest,previous,third,held;
+        int latestAt,previousAt,thirdAt;
 
         // Both reports must describe the same new hit. Never leave an older
         // health bar on screen across a turn boundary, a return or a rematch.
@@ -45,16 +46,20 @@ namespace Sillyeok
             if(a.Phase!=Phase.Fight && (a.Phase!=Phase.Replay || hit==null ||
                 a.Since!=hit.At || b.Since!=a.Since || a.Team!=b.Team || a.Enemy!=b.Enemy ||
                 a.Team!=0 && a.Enemy!=0)) return false;
+            // At double pace, the last two reports can both show contact.
+            // Stay within one fresh pose and never extend a replay.
+            int window=BattlePace.Rate(b,last.Pace)==2?5:3;
             return launch!=null && hit!=null && hit.Delta<0 && hit.Cause!=Technique.Overtime &&
                 before.Latest?.At!=hit.At && launch.At==hit.At && launch.Root==hit.Root && launch.Order==hit.Order &&
                 launch.From==hit.From && launch.To==hit.To && launch.Delta==hit.Delta && launch.Cause==hit.Cause &&
                 a.Now>=hit.At && a.Now<hit.At+flight && shown<hit.At+flight &&
-                b.Now>=hit.At+flight && b.Now<=hit.At+flight+3;
+                b.Now>=hit.At+flight && b.Now<=hit.At+flight+window;
         }
 
         internal void Put(string raw,int at)
         {
             lock(gate) {
+                third=previous; thirdAt=previousAt;
                 previous=latest; previousAt=latestAt;
                 latest=raw; latestAt=at;
             }
@@ -63,15 +68,21 @@ namespace Sillyeok
         // Single consumer. A newer report always supersedes the held result.
         internal string Take(Func<string,string,bool> showEarlier,int now)
         {
-            string first,last;
+            string first,second,last;
             lock(gate) {
-                first=unchecked((uint)(now-previousAt))<=65?previous:null;
+                first=unchecked((uint)(now-thirdAt))<=65?third:null;
+                second=unchecked((uint)(now-previousAt))<=65?previous:null;
                 last=latest;
-                previous=latest=null;
+                third=previous=latest=null;
             }
             last=last??held;
             held=null;
-            if(first!=null && showEarlier!=null && showEarlier(first,last)) {
+            if(showEarlier==null || second==null) return last;
+            if(showEarlier(second,last)) {
+                held=last;
+                return second;
+            }
+            if(first!=null && showEarlier(first,last)) {
                 held=last;
                 return first;
             }

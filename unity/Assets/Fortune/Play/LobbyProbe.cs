@@ -11,7 +11,7 @@ namespace Sillyeok
         // snapshots are drained before the next draw. Ignore old reports
         // after a rejoin and the deliberate slow replay of the final chain.
         int strikeAt=-1,strikeNumber=-1,roomDamage,fastDamage,noWindup,noStop,fastNoStop,staleDamage,rawSkip,restored;
-        int alreadyLanded,keptFlight,splitLaunch;
+        int alreadyLanded,keptFlight,splitLaunch,launchCandidates,thirdLaunch;
         int finishingContacts,lateFinishes,splitFinish;
         int arrivalTick=-1,arrivalIndex,arrivalRun,arrivalAge,arrivalStep;
         int staleAtResume,noLeadAtResume,lateArrival,latePresentation;
@@ -59,6 +59,8 @@ namespace Sillyeok
             if(beat.Age>5) {
                 staleDamage++;
                 if(resumed) staleAtResume++;
+                else if(staleDamage<=5) Debug.Log("FESTIVAL_STALE_HIT first="+arrivalAge+" step="+arrivalStep+
+                    " age="+beat.Age+" end="+beat.Finisher+" cause="+beat.Hit.Cause+" rate="+DisplayRate);
                 return;
             }
             roomDamage++;
@@ -85,6 +87,9 @@ namespace Sillyeok
             if(beat.Motion>0) {
                 noStop++;
                 if(fast) fastNoStop++;
+                if(noStop<=5) Debug.Log("FESTIVAL_CONTACT_MISS first="+arrivalAge+" step="+arrivalStep+
+                    " age="+beat.Age+" contact="+beat.ContactAge+" end="+beat.Finisher+" cause="+beat.Hit.Cause+
+                    " rate="+DisplayRate+" resumed="+resumed);
             }
             latestContact=Mathf.Max(latestContact,beat.Age);
         }
@@ -98,7 +103,7 @@ namespace Sillyeok
                 " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch+
                 " finishes="+finishingContacts+" noFinalLead="+lateFinishes+" splitFinish="+splitFinish+
                 " oldOnReturn="+staleAtResume+" noLeadOnReturn="+noLeadAtResume+
-                " arrivedLate="+lateArrival+" presentedLate="+latePresentation);
+                " arrivedLate="+lateArrival+" presentedLate="+latePresentation+" triple="+thirdLaunch);
         }
 
         IEnumerator SetRoomPace()
