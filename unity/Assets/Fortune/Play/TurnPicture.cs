@@ -71,12 +71,16 @@ namespace Sillyeok
             int seat=Array.IndexOf(FriendPictureIds,id);
             int slot=Array.IndexOf(ShareIds,id);
             int owner=Array.IndexOf(SeatResultIds,id);
-            if(owner>=0) {
-                // Input belongs to the last painted frame. Room updates or
-                // Shift may have switched the strip out in the meantime.
-                if(book.Pinned || resultTurn!=game.Turn.Id || (seatLinks&(1<<owner))==0 ||
-                    revealHands || PreviewHandOpen && ShiftFree && HoldHands()) return false;
-                if(!book.OpenChain(game,owner)) return false;
+            if(owner>=0 || id=="turnPast") {
+                // A new turn or Shift may have replaced the strip since paint.
+                if(book.Pinned || resultTurn!=game.Turn.Id || revealHands ||
+                    PreviewHandOpen && ShiftFree && HoldHands()) return false;
+                if(owner>=0) {
+                    if((seatLinks&(1<<owner))==0 || !book.OpenChain(game,owner)) return false;
+                } else {
+                    if(!pastLink) return false;
+                    book.ShowShares();
+                }
             } else if(slot>=0) {
                 if(slot>game.Count || !(book.Shares || sharesPreview && recapTurn==game.Turn.Id)) return false;
                 if(!book.OpenChain(game,slot-1)) return false;

@@ -90,7 +90,43 @@ namespace Sillyeok
             focusMouse=mouse; previousMouse=previous; focus=position;
         }
 
-        int seatReviews,portraitChecks;
+        int seatReviews,portraitChecks,pastChecks;
+        IEnumerator CheckPastButton(string part)
+        {
+            var end=new WaitForEndOfFrame();
+            var t=game.Turn;
+            var book=turnJournal;
+            bool complete=true;
+            for(int i=0;i<game.Count;i++) complete&=t.Hits[i+1]>0;
+            var past=options.Find(c=>c.Id=="turnPast" && c.Active);
+            CheckThat(pastLink==complete && (past!=null)==complete,"past button follows totals "+part);
+            if(!complete) {
+                CheckThat(!ReviewAction("turnPast"),"no partial summary shortcut");
+                yield break;
+            }
+            var bounds=past.Bounds;
+            CheckThat(bounds.xMin>236 && bounds.xMax<364 && bounds.yMin>=854 && bounds.yMax<=900 &&
+                !options.Exists(c=>c!=past && c.Active && c.Bounds.Overlaps(bounds)),"past button bounds "+part);
+            int turn=resultTurn;
+            resultTurn--;
+            CheckThat(!ReviewAction("turnPast"),"stale summary shortcut");
+            resultTurn=turn;
+            ticketPointer=bounds.center;
+            yield return end;
+            CheckThat(!book.Pinned && pastLabel && pastLabel.text=="지난 턴 ›","hover only "+part);
+            if(part=="full") Shot("past-shortcut");
+            CheckThat(ClickOption(bounds.center),"click summary "+part);
+            yield return end;
+            CheckThat(PinnedReview && book.Shares && sharesPreview && !pastLink && !ReviewAction("turnPast"),
+                "open summary "+part);
+            if(part=="full" || part=="late") Shot("past-open-"+part);
+            ticketPointer=null;
+            CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close summary "+part);
+            yield return end;
+            CheckThat(!book.Pinned && !sharesPreview && pastLink,"restore summary shortcut "+part);
+            pastChecks++;
+        }
+
         IEnumerator CheckSeatResults(string part)
         {
             var end=new WaitForEndOfFrame();
@@ -136,15 +172,17 @@ namespace Sillyeok
             ticketPointer=null;
             if(OnNight) {
                 testHoldHands=true;
-                CheckThat(!ReviewAction(SeatResultIds[0]),"Shift wins before redraw");
+                CheckThat(!ReviewAction(SeatResultIds[0]) && !ReviewAction("turnPast"),"Shift wins before redraw");
                 yield return end;
-                CheckThat(revealHands && seatLinks==0,"Shift hides receipt buttons");
+                CheckThat(revealHands && seatLinks==0 && !pastLink && !options.Exists(c=>c.Id=="turnPast"),
+                    "Shift hides receipt buttons");
                 testHoldHands=null;
             }
             showHands=false;
             yield return end;
             CheckThat(seatLinks==0 && !options.Exists(c=>System.Array.IndexOf(SeatResultIds,c.Id)>=0) &&
-                !ReviewAction(SeatResultIds[0]),"respect hidden receipts");
+                !ReviewAction(SeatResultIds[0]) && !pastLink && !options.Exists(c=>c.Id=="turnPast") &&
+                !ReviewAction("turnPast"),"respect hidden receipts");
             showHands=true;
             yield return end;
         }
@@ -157,6 +195,8 @@ namespace Sillyeok
             int now=game.Now,ready=t.Ready;
             bool late=part=="late";
             CheckThat(CanReview && book.HasLineup(game)!=late && !book.Pinned,"share entry "+part);
+            yield return CheckPastButton(part);
+            CheckThat(game.Now==now && t.Ready==ready,"summary does not choose or advance "+part);
             if(late) {
                 // A newly joined client has no owner links. Inspect that
                 // frame directly, before pressing Home on the same screen.

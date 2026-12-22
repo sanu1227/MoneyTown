@@ -176,6 +176,7 @@ namespace Sillyeok
 #endif
         }
 
+        bool pastLink;
         void TurnBattle(HitBeat beat,float wind)
         {
             var s=game;
@@ -295,9 +296,11 @@ namespace Sillyeok
             pastLabel=null;
             introSeats=readySeats=0;
 #endif
+            pastLink=totals && CanReview;
             if(totals) {
-                ui.Box(243,853,107,40,Indigo,6);
-                ui.Words("지난 턴 ›",246,853,99,40,21,Milk);
+                bool hot=pastLink && Area("turnPast",239,854,118,46) && focusMouse;
+                ui.Box(243,853,107,40,hot?Sun:Indigo,6);
+                ui.Words(pastLink?"지난 턴 ›":"지난 턴",246,853,99,40,21,hot?Ink:Milk);
 #if FESTIVAL_PROBE
                 pastLabel=ui.LastDropText;
 #endif

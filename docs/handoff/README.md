@@ -150,6 +150,10 @@
 
 앞선 실행판의 기준 커밋은 `4294267`이다. 이번 ZIP의 SHA256은 `A4D9523DE68FC7EFE8950A7AA5722D51900C150907487318810203E28F595457`다. `-Mode Pictures`, `-Mode Highlights`, `-Mode Actions`를 각각 1024×768에서 실행해 친구별 기록과 결산, 적의 자폭과 첫 조작 안내를 확인했다.
 
+## 0.76 이후 작업
+
+[지난 턴 ›](../art-concepts/play/past-shortcut.png)를 누르면 [차례별 합계](../art-concepts/play/past-open-full.png)가 열린다. 재접속해 순서를 받지 못하면 [자리별 합계](../art-concepts/play/past-open-late.png)가 나온다. `-Mode Pictures`로 단추와 친구 기록, `-Mode Actions`로 첫 조작 안내를 확인한다.
+
 ## 다음 작업
 
-전투 화면 왼쪽 아래의 ‘지난 턴 ›’를 누르면 차례별 합계를 바로 열 수 있게 한다. 재접속 뒤 순서 기록이 없을 때는 자리별 합계로 열고 Shift 손패와 숨김 설정을 확인한다.
+적이 자기 기본 공격에 맞으면 첫 타격음은 그대로 두고 살짝 높은 고무줄 소리로 되받는 느낌을 준다. 회복과 무효, 중복 재생, 효과음 끄기를 함께 확인한다.

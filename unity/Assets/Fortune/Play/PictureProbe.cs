@@ -566,7 +566,7 @@ namespace Sillyeok
             int longest=0,late=0,opened=0,cleared=0,gaps=0;
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
-            seatReviews=portraitChecks=0;
+            seatReviews=portraitChecks=pastChecks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
                 "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split","card1","card2","card3"};
             for(int run=-3;run<70;run++) {
@@ -773,8 +773,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8");
             Debug.Log("FESTIVAL_CHAIN_PICTURES_OK chains="+chainChecks+" frames="+chainButtonsSeen+" full=4 late=1");
             Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");
-            CheckThat(seatReviews>=13 && portraitChecks>=4,"direct review coverage");
-            Debug.Log("FESTIVAL_SEAT_REVIEW_OK links="+seatReviews+" portraits="+portraitChecks+" hidden=1 late=1");
+            CheckThat(seatReviews>=13 && portraitChecks>=4 && pastChecks>=4,"direct review coverage");
+            Debug.Log("FESTIVAL_SEAT_REVIEW_OK links="+seatReviews+" portraits="+portraitChecks+" past="+pastChecks+" hidden=1 late=1");
             Debug.Log("FESTIVAL_PICTURES_OK quick=1 night=1 longest="+longest+" joined="+late+
                 " examples="+opened+" advance="+cleared+" cases="+string.Join(",",shown));
         }
