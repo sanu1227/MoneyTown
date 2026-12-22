@@ -94,8 +94,23 @@ namespace Sillyeok
             latestContact=Mathf.Max(latestContact,beat.Age);
         }
 
+        int springRun=-1,springRoll=-1,roomSprings,fastSprings,roomPlungers;
+        void ReadRoomSpring()
+        {
+            if(!network || room==null || !room.Playing || screenView!=null) return;
+            CheckThat(room.Run!=springRun || game.Roll!=springRoll,"repeated spring in one room action");
+            CheckThat(visibleTurn.Preparing && visibleTurn.Receiver< -1 && game.Partner<0 &&
+                game.Cause==Technique.Basic && feedback==2,"spring belongs to one hidden basic move");
+            springRun=room.Run;
+            springRoll=game.Roll;
+            roomSprings++;
+            if(DisplayRate>1) fastSprings++;
+        }
+
         void RoomImpactReport()
         {
+            if(roomPlungers>0) Debug.Log("FESTIVAL_ROOM_SPRING frames="+roomPlungers+
+                " cues="+roomSprings+" fast="+fastSprings);
             if(roomDamage==0) return;
             Debug.Log("FESTIVAL_ROOM_IMPACTS count="+roomDamage+" accelerated="+fastDamage+
                 " noLead="+noWindup+" noStop="+noStop+" fastNoStop="+fastNoStop+

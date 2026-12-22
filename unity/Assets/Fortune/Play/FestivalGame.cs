@@ -134,7 +134,7 @@ namespace Sillyeok
             buffered=0;
             if(next==Page.Game) {
                 roomContact=default;
-                lastShot=lastHorn=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastFall=lastBreak=numberAt=-1;
+                lastShot=lastHorn=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastSpring=lastFall=lastBreak=numberAt=-1;
             }
         }
 

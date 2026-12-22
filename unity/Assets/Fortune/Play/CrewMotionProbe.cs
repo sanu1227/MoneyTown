@@ -346,6 +346,16 @@ namespace Sillyeok
                 soloSpeed=speed;
                 int seen=0;
                 float rate=1+.5f*speed;
+                int ready=0;
+                for(int i=0;i<200;i++) {
+                    float wind=i*.1f;
+                    float pitch=SpringPitch(wind,rate);
+                    if(pitch==0) continue;
+                    float room=(wind-AirLead(rate))/(Frame.Rate*rate);
+                    CheckThat(room>=tones[SpringCue].length/pitch,"click overlaps swing "+speed+"/"+i);
+                    ready++;
+                }
+                CheckThat(ready>=Mathf.CeilToInt(10*Frame.Rate*rate/15),"spring at least two frames at 30 fps "+speed);
                 int lead=Mathf.FloorToInt(AirLead(rate));
                 for(uint seed=1;seed<=24 && seen!=65535;seed++) {
                     Practice(seed);
@@ -556,9 +566,76 @@ namespace Sillyeok
                 " supports="+pairs+" self="+self+" closing="+closing+" flipped="+flips+" shifted="+broken+" worst="+farthest);
         }
 
+        IEnumerator CheckSpringStance()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,partners=0,samples=0,quiet=0,springs=0;
+            int prior=soloSpeed;
+            selected=shiftLevel=soloSpeed=0;
+            nightMode=bossTrial=false;
+            feedback=2;
+            for(uint seed=1;seed<=15 && (seen!=15 || partners==0 || springs==0);seed++) {
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=15000;
+                while(game.Phase!=Phase.Result && --guard>0 && (seen!=15 || partners==0 || springs==0)) {
+                    StepPractice(local);
+                    if(!InFight || !WindingSpring || game.Actor<0 || game.TargetAt-game.PhaseTicks!=12) continue;
+                    int seat=game.Actor,hero=game.Players[seat].Hero,bit=1<<hero,mate=game.Partner;
+                    if((seen&bit)!=0 && (mate<0?springs>0:partners>0)) continue;
+                    yield return end;
+                    CheckThat(plungerOwner!=null && cast[seat].Pose==PoseFrame.Brace &&
+                        (mate<0 || cast[mate].Pose==PoseFrame.Brace),"crouch before firing "+hero);
+                    if((seen&bit)==0) Shot("spring-"+hero);
+                    if(mate>=0 && partners++==0) Shot("spring-duet");
+                    seen|=bit;
+                    for(int level=0;level<2;level++) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(cast[seat].Pose==0 && cast[seat].Tilt==0 &&
+                            plungerTime==.45f,"still before short swing "+hero+"/"+level);
+                        quiet++;
+                    }
+                    feedback=2;
+                    float x=cast[seat].Ground.x;
+                    for(int t=0;t<=45;t++) {
+                        float tick=game.Now+t/6f,wind=12-t/6f;
+                        var beat=new HitBeat(game,tick);
+                        PoseExchange(beat,tick,wind,out _,out _,out _);
+                        var body=cast[seat];
+                        var map=new PoseMap(body,hero);
+                        var marks=Marks(hero,body.Pose);
+                        float shoe=Mathf.Max(map.Offset(marks.Back).y,map.Offset(marks.Front).y)-body.Lift;
+                        CheckThat(Mathf.Abs(shoe)<2.2f && Mathf.Abs(body.Ground.x-x)<16,
+                            "spring planted "+hero+"/"+t);
+                        x=body.Ground.x;
+                        samples++;
+                    }
+                    CheckThat(cast[seat].Pose==4,"spring hands off to swing");
+                    int before=cueCounts[SpringCue];
+                    StepPractice(local);
+                    for(int level=0;level<2;level++) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(cueCounts[SpringCue]==before,"quiet spring "+level);
+                    }
+                    feedback=2;
+                    yield return end;
+                    yield return end;
+                    int expected=mate>=0?0:1;
+                    CheckThat(cueCounts[SpringCue]==before+expected,"one spring for a long basic move only");
+                    springs+=expected;
+                }
+            }
+            soloSpeed=prior;
+            CheckThat(seen==15 && partners>0 && springs>0,"spring cast "+seen);
+            Debug.Log("FESTIVAL_SPRING_OK crew=4 pairs="+partners+" feet="+samples+" quiet="+quiet+" cues="+springs);
+        }
+
         IEnumerator CheckCrewMotion()
         {
             CheckPoseMap();
+            yield return CheckSpringStance();
             yield return CheckHandoff();
             var end=new WaitForEndOfFrame();
             int seen=0;

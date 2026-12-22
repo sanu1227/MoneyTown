@@ -188,6 +188,10 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             plungerOwner=ui.LastDropText;
             plungerTime=phase;
+            if(network && room!=null && room.Playing && screenView==null) {
+                CheckThat(visibleTurn.Receiver< -1 && visibleTurn.Actor==seat,"room pinball stays hidden");
+                roomPlungers++;
+            }
 #endif
             ui.Words(move,613,93,228,49,24,Milk);
 #if FESTIVAL_PROBE

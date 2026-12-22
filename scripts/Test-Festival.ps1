@@ -867,6 +867,7 @@ try {
         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
             'FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
+            'FESTIVAL_SPRING_OK crew=4 pairs=[1-9]\d* feet=[1-9]\d* quiet=[1-9]\d* cues=[1-9]\d*',
             'FESTIVAL_PINBALL_OK cases=6 quiet=24 mesh=201 peak=\d+',
             'FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4','FESTIVAL_CREW_END_OK live=6 recap=2') {
             $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^$expectedInk$"
@@ -1435,6 +1436,9 @@ try {
         $tears=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_AUDIO_OK delay=35ms next=97ms duration=180ms$'
         $paperLive=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_LIVE_OK count=[1-9]\d*$'
         if(!$tears -or !$paperLive) {throw 'Missing double hit sound envelope or live ticket'}
+        $spring=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms$'
+        if(!$spring) {throw 'Missing spring cue timing and energy'}
+        Write-Output $spring.Line
         Write-Output $tears.Line,$paperLive.Line
         $motions=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_GESTURE_AUDIO_OK motions=12 minPower='
         if(!$motions) {throw 'Missing motion sound envelope checks'}

@@ -251,6 +251,37 @@ namespace Sillyeok
             }
         }
 
+        // On a long call the spring is still drawing back. The second
+        // performer follows the first by a step, then both launch together.
+        // Leave short gaps to the existing swing, never steal a previous hit.
+        void SettleSpring(HitBeat beat,float wind)
+        {
+            if(feedback!=2 || !visibleTurn.Preparing || !WindingSpring || game.Actor<0 || ShowingHistory ||
+                wind<=4.5f || wind>=20 || (Street && Trip.Mounted(game))) return;
+            float start=20;
+            if(beat.Hit!=null && beat.Hit.At>=game.Turn.At)
+                start=Mathf.Min(start,wind+beat.Age-HitBeat.CaptionTicks);
+            if(start<12 || wind>=start) return;
+            SetFeet(game.Actor,wind,start);
+            if(game.Partner>=0) SetFeet(game.Partner,wind,start-1.6f);
+        }
+
+        void SetFeet(int seat,float wind,float start)
+        {
+            ref var f=ref cast[seat];
+            if(f.Pose!=0 || wind>=start) return;
+            int hero=game.Players[seat].Hero;
+            float side=f.Left?-1:1;
+            float t=(start-wind)/(start-4.5f);
+            // An intake, low hold, then back onto the striking foot.
+            float compress=Smooth(t/.42f)*(1-Smooth((t-.62f)/.38f));
+            f.Pose=t<.22f?0:t<.79f?PoseFrame.Brace:4;
+            f.Tilt+=side*((hero==0?-5:hero==1?6:hero==2?-7:4)*compress+
+                (hero==3?-6:3)*Hop(t/.32f));
+            f.Ground.x+=side*(hero==3?13:hero==1?6:-8)*compress;
+            PlantFoot(ref f,hero);
+        }
+
         void Brace(ref Figure f,int hero,int verb,float t)
         {
             float side=f.Left?-1:1;

@@ -6,7 +6,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int lastHorn=-1,lastCase=-1,lastBoarding=-1,lastBoot=-1,lastSwing=-1,lastCall=-1,lastFall=-1;
-        int armedSkid=-1;
+        int armedSkid=-1,lastSpring=-1;
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
@@ -150,6 +150,16 @@ namespace Sillyeok
                 wind<=NightStunt.Windup-4 && wind>=NightStunt.Windup-11) {
                 lastBoarding=game.Roll;
                 Tone(FirstRideCue+Trip.Leg,.81f,1,StagePan(Trip.StuntBy));
+            }
+            if(lastSpring!=game.Roll && feedback==2 && !ShowingHistory && WindingSpring &&
+                game.Cause==Technique.Basic && visibleTurn.Preparing &&
+                (!Street || !Trip.Mounted(game) && !Trip.Approaching)) {
+                float rate=network?DisplayRate:TurnPace.Rate(game,sample==null?soloSpeed:0);
+                float coilPitch=SpringPitch(wind,rate);
+                if(coilPitch>0) {
+                    lastSpring=game.Roll;
+                    Tone(SpringCue,.56f,coilPitch,PanAt(WindingUp(game.Actor).Ground.x));
+                }
             }
             if(!Replay && game.Spotlight && lastCall!=game.Roll && wind>=12 &&
                 (game.Cause!=Technique.Overtime || new TurnLimit(game,beat).Drawing) &&
@@ -299,6 +309,32 @@ namespace Sillyeok
 
         // Two tears of a perforated stub. Leave the weapon crack and the first
         // low pulse alone, then raise the pitch as the second corner gives way.
+        // Two teeth engage, then the spring sings briefly. Leave the final
+        // swing and contact to the character's own prop.
+        const int SpringMs=220;
+        static AudioClip SpringSound()
+        {
+            var pcm=new float[Hz*SpringMs/1000];
+            for(int i=0;i<3;i++) {
+                float start=i==0?0:i==1?.084f:.144f;
+                float pitch=i==0?558:i==1?716:964;
+                Note(pcm,start,pitch,.034f,.48f,3);
+                Note(pcm,start+.003f,pitch*.46f,.055f,.29f,1);
+                Note(pcm,start+.005f,pitch*1.61f,.060f,.21f,2);
+            }
+            return Clip("핀볼 용수철",pcm);
+        }
+
+        // Leave the swing clear at every speed. If the first packet we
+        // can draw arrives too late, skip the click instead of stacking it.
+        static float SpringPitch(float wind,float speed)
+        {
+            if(wind>11+3.5f*(speed-1) || wind<7) return 0;
+            float pitch=1+.28f*(speed-1);
+            float seconds=(wind-AirLead(speed))/(Frame.Rate*speed);
+            return seconds>=SpringMs*.001f/pitch ? pitch : 0;
+        }
+
         static AudioClip TearSound()
         {
             var pcm=new float[Hz*18/100];

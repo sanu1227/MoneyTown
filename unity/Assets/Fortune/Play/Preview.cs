@@ -21,6 +21,7 @@ namespace Sillyeok
         void WriteCue(AudioSource player,int index)
         {
             if(cueCounts!=null) cueCounts[index]++;
+            if(index==SpringCue) ReadRoomSpring();
             if(movieFrame<0) return;
             var samples=sounds[index];
             int offset=movieFrame*Hz/MovieFps;
@@ -236,6 +237,14 @@ namespace Sillyeok
             }
             Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(FirstBodyCue-FirstPartCue)+
                 " minPower="+lowPower.ToString("F4")+" maxPower="+highPower.ToString("F4"));
+            var spring=sounds[SpringCue];
+            CheckThat(spring.Length==Hz*22/100 && Power(spring,65,84)==0 && Power(spring,209,220)==0,
+                "pinball load pause and clean release");
+            foreach(int start in new[]{0,84,144}) {
+                double power=Power(spring,start,start+20);
+                CheckThat(power>.017 && power<.033,"pinball tooth "+start);
+            }
+            Debug.Log("FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms");
             var tear=sounds[SplitCue];
             double firstTear=Power(tear,35,61),lastTear=Power(tear,97,139);
             CheckThat(tear.Length==Hz*18/100 && Power(tear,0,35)==0 && Power(tear,82,97)==0 &&
