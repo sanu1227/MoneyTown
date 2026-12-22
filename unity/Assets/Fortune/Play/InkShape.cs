@@ -597,6 +597,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==50) {
+                new DuoArt(mesh,r,((Color32)color).a,64,88).FullHeart(amount);
+                return;
+            }
             if(mode==49) {
                 new DuoArt(mesh,r,((Color32)color).a,DuoArt.SplitSize,DuoArt.SplitSize)
                     .DoubleArt(bend,tip,contactStyle,amount);

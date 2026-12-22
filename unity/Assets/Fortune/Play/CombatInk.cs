@@ -467,7 +467,7 @@ namespace Sillyeok
             if(h.Delta==0) {
                 var sign=ContactSignal(h);
                 if(sign==FloorSignal.Stop && h.Blocked>0) text="방어 "+h.Blocked;
-                NeutralBadge(sign,text,x,y,fade);
+                NeutralBadge(sign,text,x,y,fade,age);
             }
             else {
                 if(h.Delta>0 && h.Partner>=0)

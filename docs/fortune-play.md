@@ -256,7 +256,7 @@
 
 [해나가 밀려나 발을 딛는 순간](art-concepts/play/turn-skid.png) 운동화가 짧게 끽 소리를 낸다. 발밑 먼지는 자세를 고쳐 잡을 때만 보인다. 다시 맞은 게 아니다. **V**로 연출을 줄이면 불꽃이 사라지고 끄면 먼지와 마찰음도 사라진다.
 
-[별사탕이 날아간다](art-concepts/play/candy-flight.png). 누가 먹었는지는 발밑의 **+**를 보자. [해나가 받으면](art-concepts/play/candy-ally.png) 초록색 원이 뜨고 소리가 올라간다. [DJ 쿵이 받으면](art-concepts/play/candy-rival.png) 분홍색 마름모가 뜨고 소리가 내려간다. [팀 회복 시도](art-concepts/play/candy-full.png)나 [상대 회복 시도](art-concepts/play/candy-full-rival.png) 옆에 **체력 가득**이 뜨면 실제로 늘어난 체력은 0이다.
+[별사탕이 날아간다](art-concepts/play/candy-flight.png). 누가 먹었는지는 발밑의 **+**를 보자. [해나가 받으면](art-concepts/play/candy-ally.png) 초록색 원이 뜨고 소리가 올라간다. [DJ 쿵이 받으면](art-concepts/play/candy-rival.png) 분홍색 마름모가 뜨고 소리가 내려간다. [팀 회복 시도](art-concepts/play/candy-full.png)나 [상대 회복 시도](art-concepts/play/candy-full-rival.png) 때 **체력 가득**이 뜨면 이미 최대 체력이라 회복량은 0이다. 발밑에 하트가 보이고 딸깍 소리가 두 번 난다. F1에서 화면 효과를 줄이거나 끄면 하트가 제자리에서 멈춘다.
 
 팀 체력 옆에 맞거나 회복한 선수와 실제 변화량이 뜬다. [더블 공격](art-concepts/play/crew-double-hit.png)처럼 큰 타격에는 집중선이 생긴다. 체력이 4분의 1 이하일 때 상대 쪽엔 ‘막판!’, 우리 쪽엔 ‘팀 위기!’가 표시된다. V로 연출을 약하게 하거나 끄면 집중선도 사라진다.
 

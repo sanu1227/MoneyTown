@@ -394,6 +394,11 @@ namespace Sillyeok
                 .LandingPrint(style,t);
         }
 
+        internal void FullHeart(Vector2 center,float hop,float alpha)
+        {
+            Take(active.Plates,ref active.ShapeCount,center.x-32,center.y-44,64,88,White,alpha,0).Set(50,hop);
+        }
+
         internal void Bumper(Vector2 center,float size,float side,float bounce,float gap,float alpha)
         {
             float r=size*.5f;

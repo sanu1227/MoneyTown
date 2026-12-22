@@ -490,6 +490,7 @@ namespace Sillyeok
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
 #if FESTIVAL_PROBE
             bumperAt=-1;
+            heartHop=-1;
             candyInAir=-1;
 #endif
             if(strike) {

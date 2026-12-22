@@ -586,7 +586,7 @@ namespace Sillyeok
                     int good=cueCounts[CareCue],bad=cueCounts[WrongMedicine];
                     StepPractice(local);
                     yield return end;
-                    CheckThat(candyRecipient<0 && cueCounts[CareCue]==good && cueCounts[WrongMedicine]==bad &&
+                    CheckThat(heartHop<0 && candyRecipient<0 && cueCounts[CareCue]==good && cueCounts[WrongMedicine]==bad &&
                         headlineShown==null,"no result before candy arrives "+kind);
                     if(candyInAir==h.At) {
                         CheckThat(kind<=4,"no flight for self or full health");
@@ -599,6 +599,7 @@ namespace Sillyeok
                     bool rival=h.To<0;
                     CheckThat(ContactSignal(h)==(full?FloorSignal.Full:rival?FloorSignal.RivalRecover:FloorSignal.Recover),
                         "the floor matches the recovery target "+kind);
+                    CheckThat(full?heartHop==0:heartHop<0,"only capped healing returns a heart "+kind);
                     if(rival || full) CheckThat(candyRecipient<0,"no ally celebrates "+kind);
                     if(rival) CheckRivalMarks();
                     if(full) {
@@ -614,6 +615,7 @@ namespace Sillyeok
                     if(kind<4 && candyRecipient!=h.To) continue; // Some rolls immediately send the party home.
                     if(kind<4) CheckThat(cast[h.To].Pose==PoseFrame.Cheer,"the employee reacts "+kind);
                     if(rival) CheckRivalMarks();
+                    CheckThat(full?heartHop>.9f:heartHop<0,"heart springs out "+kind);
                     Shot("candy-"+kind);
                     int after=cueCounts[CareCue]+cueCounts[WrongMedicine];
                     for(int level=1;level>=0;level--) {
@@ -623,12 +625,16 @@ namespace Sillyeok
                             (level!=0 || candyRecipient<0) && (kind>=4 || level==0 || candyRecipient==h.To),
                             "no duplicate or disabled motion "+kind+"/"+level);
                         if(rival) CheckRivalMarks();
+                        CheckThat(full?heartHop==0:heartHop<0,"keep the heart still in reduced modes "+kind);
                         if(kind==1) Shot("candy-level"+level);
+                        if(kind==6 && level==0) Shot("candy-full-still");
                     }
                     feedback=2;
                     for(int i=0;i<4;i++) StepPractice(local);
                     yield return end;
                     CheckThat(candyRecipient<0,"return before next turn "+kind);
+                    if(full) CheckThat(heartHop==0 && cueCounts[FirstNeutralCue+NeutralIndex(FloorSignal.Full)]==dry+1,
+                        "heart returns once before next turn "+kind);
                     seen|=1<<kind;
                 }
                 CheckThat(guard>0,"quick healing check terminates");
@@ -665,7 +671,7 @@ namespace Sillyeok
                     CheckThat(bumperAt<0 && cueCounts[FirstNeutralCue]==prior,"no guard before impact");
                     StepPractice(local); StepPractice(local);
                     yield return end;
-                    CheckThat(bumperAt==h.At && bumperBounce<0 && (bumperGap>0)==(h.Delta<0) &&
+                    CheckThat(heartHop<0 && bumperAt==h.At && bumperBounce<0 && (bumperGap>0)==(h.Delta<0) &&
                         cueCounts[FirstNeutralCue]==prior+1 && (cue<0 || cueCounts[cue]==cracks+1),
                         "guard contact with correct damage sound "+k);
                     Shot("bumper"+k+"-touch");
@@ -905,6 +911,14 @@ namespace Sillyeok
                 float rms=Mathf.Sqrt((float)(energy/pcm.Length));
                 CheckThat(peak>.1f && peak<.95f && rms>.015f && rms<.23f &&
                     Mathf.Abs((float)(sum/pcm.Length))<.004f && pcm[0]==0 && pcm[pcm.Length-1]==0,"neutral sound "+i);
+                if(i!=NeutralIndex(FloorSignal.Full)) continue;
+                float Peak(int from,int to) {
+                    float loud=0;
+                    for(int j=from*Hz/1000;j<to*Hz/1000;j++) loud=Mathf.Max(loud,Mathf.Abs(pcm[j]));
+                    return loud;
+                }
+                CheckThat(Peak(0,25)>.15f && Peak(105,140)<.001f && Peak(145,175)>.13f &&
+                    Peak(270,325)<.001f,"short double click on full health");
             }
         }
 

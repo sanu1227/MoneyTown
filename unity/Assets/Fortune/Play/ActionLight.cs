@@ -8,7 +8,7 @@ namespace Sillyeok
     internal readonly partial struct DuoArt
     {
         // A pair of arrows points to the actor's feet. The recipient gets
-        // either an impact notch, a cross, or the two bars of a blocked hit.
+        // a different silhouette for damage, healing, full health and blocks.
         internal void FloorMark(FloorSignal signal)
         {
             bool lead=signal==FloorSignal.Turn;
@@ -56,7 +56,7 @@ namespace Sillyeok
                         Box(p,new Vector2(.707f,.707f),8,2.2f,Ink);
                         Box(p,new Vector2(.707f,-.707f),8,2.2f,Ink);
                     } else if(signal==FloorSignal.Full) {
-                        Box(p,Vector2.right,8,2.4f,Ink);
+                        Heart(p,8.7f,Ink);
                     } else if(signal==FloorSignal.Stop) {
                         Box(p-Vector2.right*3,Vector2.up,6,1.65f,Ink);
                         Box(p+Vector2.right*3,Vector2.up,6,1.65f,Ink);

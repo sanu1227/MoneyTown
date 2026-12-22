@@ -5,6 +5,30 @@ namespace Sillyeok
 {
     internal readonly partial struct DuoArt
     {
+        // The blocked dispenser pops its last heart back into the slot.
+        // Keep every part inside the space set aside for the word and icon.
+        internal void FullHeart(float hop)
+        {
+            var p=new Vector2(-1,1-15*hop);
+            var y=Vector2.up;
+            Box(new Vector2(0,11),Vector2.right,13,4,Sun);
+            Box(new Vector2(0,11),Vector2.right,10,2,Ink);
+            float r=13+4*hop;
+            Heart(p,r+5,Ink);
+            Heart(p,r+2,Sun);
+            Heart(p,r,Raspberry);
+            Heart(p+2*y,r-1,Ruby);
+            Disk(p+new Vector2(-.52f,-.53f)*r,2.9f,White,2);
+            if(hop>.28f) {
+                for(int i=-1;i<=1;i+=2) {
+                    var direction=new Vector2(i*.8f,-.6f);
+                    var tip=p+direction*26;
+                    Box(tip,direction,6*hop,3,Ink);
+                    Box(tip,direction,5*hop,1.6f,Milk);
+                }
+            }
+        }
+
         // A striped rubber guard. Compress the middle on a stop. Open the
         // seam when the strike punches through the remaining protection.
         internal void Bumper(float side,float bounce,float gap)
@@ -41,6 +65,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
         int bumperAt;
         float bumperGap,bumperBounce;
+        float heartHop;
 #endif
         void DrawBumper(HitBeat beat,Vector2 push)
         {
@@ -85,7 +110,7 @@ namespace Sillyeok
         static int ZeroInk(FloorSignal sign) =>
             sign==FloorSignal.Full?Milk:sign==FloorSignal.Trigger?Sun:sign==FloorSignal.Cancel?0xffb1c4:0x90dfff;
 
-        void NeutralBadge(FloorSignal sign,string text,float x,float y,float opacity)
+        void NeutralBadge(FloorSignal sign,string text,float x,float y,float opacity,float age)
         {
             int ink=ZeroInk(sign);
             ui.Box(x-71,y-31,142,62,Ink,8,opacity);
@@ -94,7 +119,11 @@ namespace Sillyeok
             var p=new Vector2(x-42,y);
             switch(sign) {
                 case FloorSignal.Full:
-                    ui.Box(p.x-11,p.y-4,22,8,ink,0,opacity);
+                    float hop=feedback<2?0:Hop(age/3.2f)+.19f*Hop((age-3.2f)/1.7f);
+                    ui.FullHeart(p,hop,opacity);
+#if FESTIVAL_PROBE
+                    heartHop=hop;
+#endif
                     break;
                 case FloorSignal.Stop:
                     for(int i=-1;i<=1;i+=2) ui.Box(p.x+i*7-3,p.y-12,6,24,ink,0,opacity);
@@ -133,9 +162,12 @@ namespace Sillyeok
                 Note(s,.091f,929,.14f,.24f,2);
                 return Clip("효과 스위치",s);
             }
-            Note(s,0,440,.12f,.32f,1);
-            Note(s,.08f,440,.12f,.24f,1);
-            return Clip("빈 통",s);
+            // One cue, two dry clicks. The second is the return to the slot.
+            Note(s,0,540,.087f,.32f,1);
+            Note(s,.004f,1920,.047f,.16f,2);
+            Note(s,.145f,360,.116f,.27f,1);
+            Note(s,.151f,1220,.052f,.13f,3);
+            return Clip("하트 반납",s);
         }
     }
 }
