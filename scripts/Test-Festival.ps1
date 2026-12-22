@@ -1243,6 +1243,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
         if(!$marker) {throw 'Missing previous-turn photo checks'}
+        $odds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 '
+        if(!$odds){throw 'Missing previous-turn action and individual odds checks'}
+        Write-Output $odds.Line
         $gaps=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LEDGER_GAPS_OK lengths=8'
         if(!$gaps){throw 'Missing end-to-end HP checks on rejoin'}
         Write-Output $gaps.Line

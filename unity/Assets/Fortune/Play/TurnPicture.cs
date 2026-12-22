@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using UnityEngine;
 using static Sillyeok.Board;
 using C=Sillyeok.NightCatalog;
@@ -105,15 +106,29 @@ namespace Sillyeok
             return DetailMove(h);
         }
 
+        // The badge names a side and an action. Only a team-side roll
+        // makes a second draw for a particular person, including oneself.
+        string PhotoTargetOdds(Impact h,int column)
+        {
+            string name=h.To==h.From?"자기":Shorten(NameOf(h.To),6);
+            string what=column==1?"오발":"회복";
+            if(turnJournal.QuickRule==MarketRule.Popular)
+                return "인기 폭발   ·   "+name+"에게만 "+what+"   "+OddsValues[column];
+            int percent=ActionOdds.Percent(OddsFaces[column]),count=game.Count;
+            string share=(percent%count==0?"":"약 ")+((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
+            return count+"명 중 "+name+"에게 "+what+"   "+share;
+        }
+
         // Read the saved street entry alongside the hit. The object inside
         // game.Hits may already have been replaced by another room update.
-        string PhotoNote(Impact h,StreetContact unit,TurnJournal.ContactHealth hp)
+        string PhotoNote(Impact h,StreetContact unit,TurnJournal.ContactHealth hp,int column=-1)
         {
             if(!OnNight) {
                 if(h.Double) {
                     int card=EventOverDouble(h.From,turnJournal.Ticket,game.Turn?.Gilded??0);
                     if(card>0) return TurnTable.Rule(game,card);
                 }
+                if(column==1 || column==2) return PhotoTargetOdds(h,column);
                 if(h.Delta==0) return "이미 체력이 가득 찼어.";
                 if(h.From==h.To) return h.Delta<0?"자기가 던진 걸 자기가 맞았어.":"직접 챙긴 회복";
                 if(h.From>=0 && h.To<0 && h.Delta>0) return "상대 체력을 채워 줬어.";
@@ -202,7 +217,7 @@ namespace Sillyeok
             }
         }
 
-        void PictureStill(Impact h,int partner,StreetContact mark,float pop)
+        void PictureStill(Impact h,int partner,StreetContact mark,float pop,int column)
         {
             const float left=223,top=201,width=554,height=307,feet=473;
             if(Street) ui.Panorama(Roads[Trip.Zone],Trip.Round*.5f,left,top,width,height);
@@ -264,7 +279,16 @@ namespace Sillyeok
             if(mark.Spill!=0) value="총 "+value;
             ui.Words(value,self?549:408,220-pop*9,213,92,value.Length>4?46:67,
                 hurt?Sun:h.Delta>0?Mint:White,border:5,rotation:8);
-            if(h.Blunder) {
+#if FESTIVAL_PROBE
+            pictureOdds=null;
+#endif
+            if(column>=0) {
+                ui.Badge(234,211,168,41,OddsColors[column],7);
+                ui.Words(OddsLabels[column]+" "+OddsValues[column],238,211,158,40,21,Ink);
+#if FESTIVAL_PROBE
+                pictureOdds=ui.LastDropText;
+#endif
+            } else if(h.Blunder) {
                 ui.Badge(234,211,146,39,Chili,7);
                 ui.Words(h.To<0?"적 회복":self?"자폭":"오발",237,211,137,38,23,White);
             }
@@ -304,7 +328,9 @@ namespace Sillyeok
             Area("turnSheetBody",209,190,1182,388,false);
             ui.Box(209,190,1182,388,Ink,9);
             ui.Box(216,194,1168,319,Milk,4);
-            PictureStill(h,partner,mark,pop);
+            int column=book.ActionColumn(index);
+            if(column>=0) SetChances(book.QuickRule);
+            PictureStill(h,partner,mark,pop,column);
             ui.Box(788,201,587,307,Indigo,5);
             ui.Box(796,208,571,48,tone,6);
             ui.Words(actor,813,208,238,46,24,Ink,Left);
@@ -320,9 +346,13 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             pictureTitle=ui.LastDropText;
 #endif
-            ui.Words(PhotoNote(h,mark,hp),812,310,530,46,22,Milk,Left);
+            ui.Words(PhotoNote(h,mark,hp,column),812,310,530,46,22,Milk,Left);
+#if FESTIVAL_PROBE
+            pictureNote=ui.LastDropText;
+#endif
             string result=h.To<0?"적":"팀";
             if(h.Aid>0) result="선회복 +"+h.Aid+"    피해 "+(-h.Delta)+"    →    팀 "+Plus(h.Aid+h.Delta);
+            else if(h.Delta==0 && column==2) result="체력이 가득 차서 변화 없음";
             else if(h.Delta==0) result=OnNight && h.Raw!=0?"기본 "+Plus(h.Raw)+"    →    체력 변화 없음":"체력 변화 없음";
             else if(OnNight && h.Raw!=h.Delta) result="기본 "+Plus(h.Raw)+"    →    실제 "+Plus(h.Delta);
             else result+=" 체력    "+Plus(h.Delta);

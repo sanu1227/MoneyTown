@@ -93,12 +93,17 @@ namespace Sillyeok
         // Quick matches have no shields: a zero on a normal primary
         // contact is a capped heal. Altered tickets and expedition
         // equipment can rewrite the draw, so never infer odds there.
-        internal int ActionColumn(Frame frame)
+        internal static bool UsesTeamTable(Frame frame)
         {
             var turn=frame.Turn;
-            if(!Caption || frame.Night!=null || frame.Phase!=Phase.Fight || turn==null ||
-                (turn.Step!=TurnStep.Acting && turn.Step!=TurnStep.Landing) ||
-                Hit.At<turn.At || turn.Kind!=Surprise.Normal || GoldTicket.Applies(turn)) return -1;
+            return frame.Night==null && frame.Phase==Phase.Fight && turn!=null && turn.Stub>0 &&
+                (turn.Step==TurnStep.Acting || turn.Step==TurnStep.Landing) &&
+                turn.Kind==Surprise.Normal && !GoldTicket.Applies(turn);
+        }
+
+        internal int ActionColumn(Frame frame)
+        {
+            if(!Caption || !UsesTeamTable(frame) || Hit.At<frame.Turn.At) return -1;
             return RoundReceipt.Column(Hit,Hit.Delta>=0);
         }
 

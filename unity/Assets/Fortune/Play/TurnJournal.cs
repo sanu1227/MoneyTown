@@ -142,6 +142,13 @@ namespace Sillyeok
         internal int Count { get; private set; }
         internal int Known { get; private set; }
         internal int Ticket { get; private set; }
+        internal int QuickRule { get; private set; }=-1;
+        internal int ActionColumn(int index)
+        {
+            if(QuickRule<0 || (uint)index>=Count || contacts[index]==null) return -1;
+            var hit=contacts[index];
+            return RoundReceipt.Column(hit,hit.Delta>=0);
+        }
         internal Impact this[int i] => contacts[i];
         internal StreetContact StreetAt(int i) => trail[i];
 
@@ -266,7 +273,7 @@ namespace Sillyeok
             if(id<0) return;
             Pinned=false;
             selectable=false;
-            id=key=repaired=technician=-1;
+            id=key=repaired=technician=QuickRule=-1;
             orderSize=Unison=Ticket=Count=Known=0;
             Reply=null;
             Array.Clear(contacts,0,Capacity);
@@ -298,7 +305,12 @@ namespace Sillyeok
                 orderSize=t.Order.Length;
                 Array.Copy(t.Order,order,orderSize);
             }
-            if(t.Stub>0) Ticket=t.Stub;
+            if(t.Stub>0) {
+                Ticket=t.Stub;
+                // The next pick has no previous ticket. A player rejoining
+                // at that point can see the hits but cannot infer their odds.
+                if(HitBeat.UsesTeamTable(frame)) QuickRule=frame.Rule;
+            }
             if((uint)total>Capacity) return;
             if(Count!=total) Append(frame,total);
             if(selectable && Unison!=0 && Reply==null)

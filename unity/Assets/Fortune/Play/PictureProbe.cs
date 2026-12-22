@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        UnityEngine.UI.Text pictureCard,pictureTitle,pictureCaption;
+        UnityEngine.UI.Text pictureCard,pictureTitle,pictureCaption,pictureOdds,pictureNote;
         // Navigate checks controls in reverse draw order, including disabled
         // covers. Check that a visible button really has the top mouse hit.
         void CheckPictureButtons()
@@ -356,11 +356,98 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BALANCE_OK labels="+labels+" pairs="+pairs+" late=1 flight=1");
         }
 
+        IEnumerator CheckPhotoOdds()
+        {
+            var end=new WaitForEndOfFrame();
+            var shown=new HashSet<string>();
+            var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
+            var book=turnJournal;
+            var joined=new TurnJournal();
+            int rules=0,columns=0,labels=0,rejoined=0,excluded=0,turns=0;
+            var required=new[]{"pair","third","four","popular","full","duo","self","event","chain","foe","gift","attack"};
+            nightMode=false;
+            for(int run=0;run<60;run++) {
+                int n=2+run%3;
+                var seats=new int[n];
+                for(int i=0;i<n;i++) seats[i]=i;
+                var match=new Match((uint)(run+1),seats).WithTurns(true,0);
+                game=match.State;
+                me=n-1;
+                network=run%2!=0;
+                room=new Report {Playing=true,State=game,Seats=new Seat[n],Self=me};
+                for(int i=0;i<n;i++) room.Seats[i]=new Seat {Hero=i,Name=names[i],Online=true};
+                Go(Page.Game);
+                book.Reset();
+                int guard=27500;
+                bool plain=false;
+                while(game.Phase!=Phase.Result && --guard>0) {
+                    var turn=game.Turn;
+                    book.Observe(game);
+                    if(!game.Picking) {
+                        if(turn.Step==TurnStep.Acting) plain=turn.Kind==Surprise.Normal && turn.Gilded==0;
+                        match.Tick();
+                        continue;
+                    }
+                    if(turn.Number>1) {
+                        turns++;
+                        CheckThat(book.Ready(game) && book.QuickRule==(plain?game.Rule:-1),"saved table after shuffle");
+                        joined.Reset();
+                        joined.Observe(game);
+                        var odds=ActionOdds.ForTeam(game.Rule);
+                        int[] faces={odds.Attack,odds.Misfire,odds.Heal,odds.Gift};
+                        for(int i=0;i<book.Count;i++) {
+                            var hit=book[i];
+                            bool basic=hit.From>=0 && hit.Order==0 && (hit.Cause==Technique.Basic || hit.Cause==Technique.Duet);
+                            int column=!plain || !basic?-1:hit.To<0?(hit.Delta<0?0:3):(hit.Delta<0?1:2);
+                            CheckThat(book.ActionColumn(i)==column,"saved table column");
+                            CheckThat(joined.ActionColumn(i)<0,"no odds without a witnessed ticket");
+                            if(joined[i]!=null) rejoined++;
+                            if(column<0) excluded++;
+                            else { labels++; rules|=1<<game.Rule; columns|=1<<column; }
+                            string key=hit.Order>0?"chain":hit.From<0?"foe":!basic?null:!plain?"event":
+                                hit.Delta==0?"full":hit.Partner>=0?"duo":column==3?"gift":column==0?"attack":
+                                game.Rule==MarketRule.Popular?"popular":hit.To==hit.From?"self":
+                                n==2?"pair":n==3?"third":"four";
+                            if(key==null || !shown.Add(key)) continue;
+                            displayAt=Clock+115;
+                            CheckThat(book.Select(i),"photo odds selection");
+                            yield return end;
+                            if(column<0) CheckThat(pictureOdds==null,"no ordinary label on "+key);
+                            else {
+                                int rate=100*faces[column]/ActionOdds.Faces;
+                                CheckStripLabel(pictureOdds,OddsLabels[column]+" "+rate+"%");
+                                if(hit.To>=0) {
+                                    bool fixedTarget=game.Rule==MarketRule.Popular;
+                                    string amount=fixedTarget?rate+"%":(rate%n==0?"":"약 ")+
+                                        ((decimal)rate/n).ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
+                                    string note=pictureNote.text;
+                                    CheckStripLabel(pictureNote,note);
+                                    CheckThat(note.EndsWith("   "+amount) && note.Contains((hit.From==hit.To?"자기":NameOf(hit.To))+"에게") &&
+                                        (fixedTarget?note.StartsWith("인기 폭발"):note.StartsWith(n+"명 중")),"individual odds "+note);
+                                }
+                            }
+                            Shot("photo-odds-"+key);
+                            book.Pinned=false;
+                        }
+                    }
+                    for(int i=0;i<n;i++) CheckThat(match.Stamp(i,turn.Id,5+(i+run)%4),"odds photo pose");
+                    match.Tick();
+                }
+                CheckThat(guard>0,"photo odds sample completed");
+            }
+            network=false; room=null; me=2;
+            CheckThat(shown.IsSupersetOf(required) && rules==(1<<Roster.Rules.Length)-1 && columns==15 && rejoined>0,
+                "photo odds cases "+string.Join(",",shown)+" rules "+rules);
+            Debug.Log("FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 turns="+turns+
+                " labels="+labels+" excluded="+excluded+" rejoined="+rejoined+" examples="+shown.Count);
+        }
+
         IEnumerator CheckPictures()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0; automatic=false; showHands=true;
             network=false; local=null; me=2;
+            yield return CheckPhotoOdds();
             yield return CheckBanter();
             yield return CheckNeutralStrip();
             yield return CheckLastCall();
@@ -453,6 +540,7 @@ namespace Sillyeok
                             Select(PictureIds[i]); yield return end;
                             CheckThat(book.Selected==i && book.Pinned && CanReview && !PreviewHandOpen &&
                                 t.Ready==0 && game.Now==now,"photo without time advance "+test);
+                            CheckThat(pictureOdds==null && book.ActionColumn(i)<0,"no quick odds on an expedition");
                             var desc=PhotoNote(h,book.StreetAt(i),book.Health(i));
                             CheckThat(!string.IsNullOrEmpty(desc) && desc.Length<108,"photo reason "+test);
                             if(test=="guard" && h.To>=0 && book.Health(i).TeamAfter>1)
