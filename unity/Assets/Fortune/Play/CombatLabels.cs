@@ -6,12 +6,12 @@ namespace Sillyeok
         // replace every Impact, so key by displayed content, not references.
         struct HitWords
         {
-            (string,string,string,int,int,bool,bool) key;
+            (string,string,string,int,int,bool,bool,int) key;
             public string Amount,Target,Badge,Link,Description,Lead,ShortLead;
 
-            public void Read(Impact h,string from,string to,string mate)
+            public void Read(Impact h,string from,string to,string mate,int verdict)
             {
-                var next=(from,to,mate,h.Cause,h.Delta,h.From==h.To,h.To<0);
+                var next=(from,to,mate,h.Cause,h.Delta,h.From==h.To,h.To<0,verdict);
                 if(key==next) return;
                 key=next;
                 Amount=Roster.Change(h);
@@ -19,21 +19,31 @@ namespace Sillyeok
                 Badge=h.To<0?Amount:Target;
                 Link=to+" "+Amount;
                 Lead=ShortLead=mate==null?from:from+" + "+mate;
-                if(h.Order>0) {
+                if(h.Cause==Technique.Overtime) {
+                    Lead=ShortLead=Roster.RulingName(verdict);
+                    Link=Roster.RulingSide(h)+" "+Amount;
+                } else if(h.Order>0) {
                     string skill=h.Cause==Technique.Echo?"두 번째 쿵":h.Cause==Technique.Bloom?"사탕":Technique.Name(h.Cause);
                     Lead=from+" · "+skill;
                     ShortLead=from.Length>4?from:from+" "+(Technique.IsSeal(h.Cause)?shortSeals[h.Cause]:skill);
                 }
-                Description=Roster.Describe(h,from,to,mate);
+                Description=Roster.Describe(h,from,to,mate,verdict);
             }
         }
         // During play at most four links of a single combo are on screen.
         readonly HitWords[] captions=new HitWords[4];
 
+        int VerdictOf(Impact h)
+        {
+            if(h.Cause!=Technique.Overtime) return 0;
+            if(page==Page.Shelf) return shelf[shelfIndex].Verdict;
+            return Moment.Verdict(session,h);
+        }
+
         ref HitWords Caption(Impact h)
         {
             ref var text=ref captions[h.Order];
-            text.Read(h,NameOf(h.From),NameOf(h.To),h.Partner<0?null:NameOf(h.Partner));
+            text.Read(h,NameOf(h.From),NameOf(h.To),h.Partner<0?null:NameOf(h.Partner),VerdictOf(h));
             return ref text;
         }
 

@@ -138,8 +138,9 @@ namespace Sillyeok
         {
             var text=Caption(h);
             string to=NameOf(h.To),amount=Roster.Change(h);
-            string source=Roster.Describe(h,NameOf(h.From),to,h.Partner<0?null:NameOf(h.Partner));
-            CheckThat(text.Amount==amount && text.Target==to+"  "+amount && text.Link==to+" "+amount &&
+            string source=Roster.Describe(h,NameOf(h.From),to,h.Partner<0?null:NameOf(h.Partner),Moment.Verdict(game,h));
+            string linkTarget=h.Cause==Technique.Overtime?Roster.RulingSide(h):to;
+            CheckThat(text.Amount==amount && text.Target==to+"  "+amount && text.Link==linkTarget+" "+amount &&
                 text.Badge==(h.To<0?amount:text.Target) && text.Description==source,"caption matches actual hit");
             CheckThat(object.ReferenceEquals(text.Description,Caption(h).Description),"reuse unmodified words");
             string venue=game.Rule>0?Roster.Rules[game.Rule]+(game.Frenzy?" 발동":""):Roster.Streets[0];
@@ -1913,6 +1914,7 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    if(game.Turn!=null) yield return CheckFinishReplay("online");
                     yield return CheckEnding("ending");
                     yield return CheckReceipt("receipt");
                     yield return CheckCard("bingo");

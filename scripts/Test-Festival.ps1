@@ -1183,6 +1183,9 @@ try {
         $verdict=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_VERDICT_OK cases=15 rooms=2 instant=2 gold=4 distinct=[1-9][0-9]*$'
         if (!$verdict) {throw 'Missing quick match final hits, tickets and room labels'}
         Write-Output $verdict.Line
+        $replay=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LAST_PLAY_OK cases=15 room=1 rewind=1 shelf=1$'
+        if(!$replay) {throw 'Missing last chain replay checks'}
+        Write-Output $replay.Line
         $score=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_OK modes=2 sizes=3 states=36 stats=5'
         if(!$score) {throw 'Missing votes and result stats'}
         $links=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0$'

@@ -1008,9 +1008,61 @@ static class FortuneChecks
         }
     }
 
+    static void CheckFinish()
+    {
+        int lengths=0,misses=0,different=0,total=0;
+        for(int count=2;count<=4;count++) {
+            var cast=new int[count];
+            for(int seat=0;seat<count;seat++) cast[seat]=(seat+1)%4;
+            for(uint seed=1;seed<=96;seed++) {
+                var match=new Match(seed*81203u,cast).WithTurns();
+                var s=match.State;
+                Must(Moment.Finish(s)==null,"no ending before play");
+                int remaining=25000;
+                while(s.Phase!=Phase.Result && --remaining>0) {
+                    if(s.Picking) for(int i=0;i<count;i++) match.Stamp(i,s.Turn.Id,5+(i+s.Turn.Number)%4);
+                    else if(s.Phase==Phase.Fight && s.Now%5==0) match.Press(s.Now%count,1+s.Now%4);
+                    match.Tick();
+                }
+                var scene=Moment.Finish(s);
+                Must(remaining>0 && scene!=null && scene.Hits.Count==s.Latest.Order+1 &&
+                    scene.Hits[scene.Hits.Count-1]==s.Latest && scene.Team==s.Team && scene.Enemy==s.Enemy &&
+                    scene.Feet.Count==2*count*scene.Hits.Count,"same final chain as live replay");
+                var view=scene.View(s.Players);
+                for(int i=0;i<scene.Hits.Count;i++) {
+                    scene.Place(view,i);
+                    var h=scene.Hits[i];
+                    Must(h.Root==s.Latest.Root && h.Order==i,"no earlier turn in final replay");
+                    for(int seat=0;seat<count;seat++)
+                        Must(view.Players[seat].X==s.Players[seat].X && view.Players[seat].Y==s.Players[seat].Y &&
+                            view.Players[seat]!=s.Players[seat],"independent view at final positions");
+                    float t=view.Since+HitBeat.LiveFinish+(Frame.ReplayTicks-HitBeat.LiveFinish)*HitBeat.Inspect(i,scene.Hits.Count);
+                    var b=new HitBeat(view,t);
+                    Must(b.Hit==h && b.Landed && b.Finisher==(i==scene.Hits.Count-1),"scrub to ending contact");
+                }
+                var older=scene.Hits[0];
+                if(s.Latest.Cause==Technique.Overtime) {
+                    int actual=Moment.Verdict(s,s.Latest);
+                    Must(older==s.Latest && (actual==Moment.Timeout || BlackTicket.Ends(actual)),
+                        "timeout or immediate ticket");
+                    Must(Roster.Describe(older,s).StartsWith(Roster.RulingName(actual)) &&
+                        Moment.Verdict(s,new Impact {Cause=Technique.Overtime,At=older.At-1,Root=older.Root})==0,
+                        "no verdict leaking into another turn");
+                }
+                if(s.Moments[s.Stage].Headline.At!=s.Latest.At) different++;
+                if(s.Latest.Blunder) misses++;
+                lengths|=1<<(scene.Hits.Count-1);
+                total++;
+            }
+        }
+        Must(lengths==15 && different>0 && misses>0,"finishes include chains, mistakes and different highlights");
+        Console.WriteLine($"Final replay: {total} games, {different} distinct, {misses} mistakes, lengths={lengths}");
+    }
+
     public static void Run()
     {
         CheckBingo();
+        CheckFinish();
         CheckOpeningOdds();
         CheckContactOdds();
         HitTiming();

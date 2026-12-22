@@ -9,8 +9,43 @@ static class ShelfChecks
 
     static SavedPlay Copy(SavedPlay source) => Wire.Decode<SavedPlay>(Wire.Encode(source));
 
+    static void CheckFinishes()
+    {
+        int cases=0,chains=0,instant=0;
+        foreach(uint seed in new uint[]{1,2,3,6,8,12,15,177,3571,10300,6360062,1070173,2929798,2439804,0x31415927u}) {
+            var round=new PracticeRound(seed,0,turns:true);
+            var s=round.State;
+            int guard=25000;
+            while(s.Phase!=Phase.Result && --guard>0) {
+                if(s.Picking) round.Stamp(s.Turn.Id,5);
+                round.Tick();
+            }
+            Require(guard>0,"turn match ended");
+            var scene=Moment.Finish(s);
+            var clip=SavedPlay.Take(s,0,scene,scene.Hits.Count-1);
+            Require(clip!=null && Copy(clip).Valid() && clip.Scene.Hits[clip.Mark].At==s.Latest.At,
+                "save deciding contact "+seed);
+            cases++;
+            if(scene.Hits.Count>1) chains++;
+            int expected=seed==10300?BlackTicket.Fired:seed==3571?BlackTicket.Finish:
+                seed==177?Moment.Timeout:0;
+            Require(Copy(clip).Verdict==expected,"preserve ruling in saved replay "+seed);
+            var modified=Copy(clip);
+            modified.Verdict=999;
+            Require(!modified.Valid(),"invalid ticket");
+            modified.Verdict=scene.Hits[0].To<0?BlackTicket.Fired:BlackTicket.Finish;
+            Require(!modified.Valid(),"wrong side or no verdict");
+            modified.Verdict=0;
+            Require(modified.Valid(),"legacy replay without ticket");
+            if(BlackTicket.Ends(s.Turn.Stub)) instant++;
+        }
+        Require(chains>0 && instant==2,"follow-ups and forced finishes");
+        Console.WriteLine($"FINAL REPLAY PASS | {cases} saved, {chains} chains, {instant} instant tickets");
+    }
+
     public static void Run()
     {
+        CheckFinishes();
         var archive=new List<SavedPlay>();
         int scenes=0;
         for(int n=2;n<=4;n++) {

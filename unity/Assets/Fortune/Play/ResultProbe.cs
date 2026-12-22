@@ -175,6 +175,52 @@ namespace Sillyeok
             yield return end;
         }
 
+        IEnumerator CheckFinishReplay(string label)
+        {
+            var end=new WaitForEndOfFrame();
+            var last=game.Latest;
+            int count=last.Order+1;
+            var button=options.Find(o=>o.Id=="lastPlay");
+            CheckThat(button!=null && button.Active && ClickOption(button.Bounds.center),"open deciding play");
+            yield return end;
+            CheckThat(PlayingFinish && film.Hits.Count==count && markedHit==count-1 &&
+                pausedAt<0 && !options.Exists(o=>o.Id=="offerShow") &&
+                options.Exists(o=>o.Id=="storeFilm"),"replay final chain locally "+label);
+            var clip=SavedPlay.Take(game,me,film,markedHit);
+            CheckThat(clip!=null && clip.Valid() && clip.Scene.Hits[clip.Mark].At==last.At,
+                "deciding hit can be kept "+label);
+            for(int i=0;i<count;i++) {
+                Select("beat"+i);
+                yield return end;
+                var b=new HitBeat(review,FilmTick);
+                CheckThat(b.Landed && b.Hit.Root==last.Root && b.Hit.Order==i &&
+                    b.Finisher==(i==count-1) && b.Hit.At==game.Hits[game.Hits.Count-count+i].At,
+                    "play actual deciding chain "+label+"/"+i);
+            }
+            Shot("lastplay-"+label);
+            if(last.Cause==Technique.Overtime) {
+                int code=BlackTicket.Ends(game.Turn.Stub)?game.Turn.Stub:Moment.Timeout;
+                string who=code==BlackTicket.Fired?"단체 해고":code==BlackTicket.Finish?"칼퇴 승인":"끝장 추첨";
+                CheckThat(clip.Verdict==code && Caption(last).Lead==who &&
+                    Caption(last).Description.StartsWith(who) &&
+                    Caption(last).Link.StartsWith(last.To<0?"상대 체력":"팀 체력"),"no fictional attacker "+label);
+                Select("newspaper");
+                yield return end;
+                CheckThat(news && cutsForPrint.Length==1 && cutsForPrint[0].Sender==who &&
+                    cutsForPrint[0].Headline.StartsWith(who),"same verdict in paper "+label);
+                Shot("lastprint-"+label);
+                Select("newsBack");
+                yield return end;
+            }
+            Select("repeat");
+            yield return end;
+            CheckThat(PlayingFinish && markedHit==count-1 && pausedAt<0,"repeat last play");
+            Select("return");
+            yield return end;
+            CheckThat(film==null && !bingoOpen,"back to scoreboard");
+            CheckBackAt("lastPlay");
+        }
+
         IEnumerator CheckDecidingHits()
         {
             // Real quick matches. No replacement of an event, a pick or the
@@ -229,6 +275,8 @@ namespace Sillyeok
                 else CheckStripLabel(resultStub,item.ticket);
                 CheckScoreboard();
                 Shot("verdict-"+item.seed);
+                yield return CheckFinishReplay(item.seed.ToString());
+                focus=0; focusMouse=false;
                 if(item.seed==8) {
                     network=true;
                     room=new Report {Playing=true,CanRegroup=true,State=game,Seats=new Seat[4],Self=0};
@@ -240,6 +288,7 @@ namespace Sillyeok
                     CheckStripLabel(resultStrike,"파도랜드단골 + 사탕먹고도망  →  사탕먹고도망   -6");
                     CheckScoreboard();
                     Shot("verdict-duet");
+                    yield return CheckFinishReplay("duet");
                     for(int i=0;i<4;i++) room.Seats[i].Name+="야간조원";
                     renderedResult=null;
                     yield return end;
@@ -249,6 +298,7 @@ namespace Sillyeok
                 CheckThat(Wire.Encode(game)==before,"verdict changed the match "+item.seed);
             }
             CheckThat(separate>0,"deciding blow differs from the moment");
+            Debug.Log("FESTIVAL_LAST_PLAY_OK cases="+cases.Length+" room=1 rewind=1 shelf=1");
             Debug.Log("FESTIVAL_VERDICT_OK cases="+cases.Length+" rooms=2 instant=2 gold=4 distinct="+separate);
         }
 

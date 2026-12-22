@@ -114,7 +114,7 @@ namespace Sillyeok
                 var scene=rec.Scene;
                 var hit=rec.Mark<0?scene.Headline:scene.Hits[rec.Mark];
                 string Actor(int who) => who<0?Roster.Beasts[scene.Stage]:Roster.Names[rec.Heroes[who]];
-                ticketCaptions[i]=Roster.Describe(hit,Actor(hit.From),Actor(hit.To),hit.Partner<0?null:Actor(hit.Partner));
+                ticketCaptions[i]=Roster.Describe(hit,Actor(hit.From),Actor(hit.To),hit.Partner<0?null:Actor(hit.Partner),rec.Verdict);
             }
             FlipShelf(shelfPage);
         }

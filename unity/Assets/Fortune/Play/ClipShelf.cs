@@ -11,6 +11,8 @@ namespace Sillyeok
     {
         public long UtcTicks;
         public int Seat, Mark;
+        // Zero remains valid for clips saved before the ruling was recorded.
+        public int Verdict;
         public int[] Heroes, Stamps;
         public Moment Scene;
 
@@ -22,6 +24,7 @@ namespace Sillyeok
             for(int i=0;i<=scene.Stage;i++) result.Starts[i].Stamps.CopyTo(stamps,i*result.Count);
             var clip=new SavedPlay {
                 UtcTicks=DateTime.UtcNow.Ticks, Seat=seat, Mark=mark, Stamps=stamps,
+                Verdict=scene.Hits!=null && scene.Hits.Count==1?Moment.Verdict(result,scene.Hits[0]):0,
                 Heroes=Array.ConvertAll(result.Players,p=>p.Hero),
                 Scene=Wire.Decode<Moment>(Wire.Encode(scene))
             };
@@ -36,6 +39,12 @@ namespace Sillyeok
                 Scene==null || (uint)Scene.Stage>2 || Heroes==null || Heroes.Length<2 || Heroes.Length>4 ||
                 (uint)Seat>=Heroes.Length || Stamps==null || Stamps.Length!=(Scene.Stage+1)*Heroes.Length ||
                 Scene.Hits==null || Mark< -1 || Mark>=Scene.Hits.Count) return false;
+            if(Verdict!=0) {
+                if(Scene.Hits.Count!=1 || Scene.Hits[0]?.Cause!=Technique.Overtime) return false;
+                bool wins=Scene.Hits[0].To<0;
+                if((wins?Scene.Enemy:Scene.Team)!=0 || Verdict!=Moment.Timeout &&
+                    Verdict!=(wins?BlackTicket.Finish:BlackTicket.Fired)) return false;
+            }
             int seen=0;
             var actors=Cast();
             for(int seat=0;seat<actors.Length;seat++) {
@@ -54,7 +63,7 @@ namespace Sillyeok
 
         public bool SameCut(SavedPlay other)
         {
-            if(Seat!=other.Seat || Mark!=other.Mark || Heroes.Length!=other.Heroes.Length) return false;
+            if(Seat!=other.Seat || Mark!=other.Mark || Verdict!=other.Verdict || Heroes.Length!=other.Heroes.Length) return false;
             for(int i=0;i<Heroes.Length;i++) if(Heroes[i]!=other.Heroes[i]) return false;
             return Wire.Encode(Scene)==Wire.Encode(other.Scene);
         }

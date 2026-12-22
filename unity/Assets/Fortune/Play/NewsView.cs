@@ -64,7 +64,7 @@ namespace Sillyeok
             firstCut=FilmIndex;
             cutsForPrint=new NewsCut[film.Hits.Count];
             cutFiles=new string[cutsForPrint.Length];
-            for(int i=0;i<cutsForPrint.Length;i++) cutsForPrint[i]=new NewsCut(review,i);
+            for(int i=0;i<cutsForPrint.Length;i++) cutsForPrint[i]=new NewsCut(review,i,VerdictOf(review.Hits[i]));
             PrintCut(firstCut);
             if(!news) {
                 DropNews();

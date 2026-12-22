@@ -13,7 +13,7 @@ namespace Sillyeok
         bool Watching => watchingId!=0;
         bool CanOffer {
             get {
-                if(!network || room==null || page!=Page.Game || session?.Phase!=Phase.Result || Show!=null) return false;
+                if(PlayingFinish || !network || room==null || page!=Page.Game || session?.Phase!=Phase.Result || Show!=null) return false;
                 for(int i=0;i<room.Seats.Length;i++) if(i!=me && room.Seats[i].Online) return true;
                 return false;
             }

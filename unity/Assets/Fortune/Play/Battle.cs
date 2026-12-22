@@ -24,6 +24,11 @@ namespace Sillyeok
 
         string Reason(Impact h)
         {
+            if(h.Cause==Technique.Overtime) {
+                int verdict=VerdictOf(h);
+                if(BlackTicket.Ends(verdict)) return "검은 표   ·   "+TurnTable.Rate(verdict);
+                return verdict==Moment.Timeout?"시간 초과   ·   승패 반반":"최종 판정";
+            }
             if(h.Cue==SealCue.Guest) return "첫 손님 · "+Technique.Name(h.Cause);
             if(h.Cue==SealCue.Twin) return "쌍도장 · "+Technique.Name(h.Cause);
             if(h.Double) return "더블 찬스  ×2";
@@ -273,13 +278,16 @@ namespace Sillyeok
             if(beat.Recap) {
                 int count=s.Hits.Count-beat.Start;
                 ui.Badge(25,19,286,57,Chili);
-                string heading=screenView!=null?Roster.Rounds[s.Stage]+" 명장면":"결정적 장면";
+                string heading=screenView==null?"결정적 장면":Roster.Rounds[s.Stage]+
+                    (PlayingFinish?(hit.Cause==Technique.Overtime?" 최종 판정":" 결정타"):" 명장면");
                 if(screenView!=null && filmCell>=0)
                     heading=Roster.Rounds[s.Stage]+" · "+Bingo.Names[session.Bingo[filmCell].Kind];
                 ui.Words(heading+"    "+(beat.Index-beat.Start+1)+" / "+count,34,19,268,56,23);
                 ui.Badge(1143,22,431,66,Ink);
-                string reply=BoothReply(beat);
-                ui.Words(beat.Landed?Describe(hit):NameOf(hit.From)+"의 한 수",1155,reply==null?24:21,407,reply==null?60:34,24,Sun);
+                bool ruling=hit.Cause==Technique.Overtime;
+                string reply=ruling?null:BoothReply(beat);
+                string call=beat.Landed?Describe(hit):ruling?"최종 판정":NameOf(hit.From)+"의 한 수";
+                ui.Words(call,1155,reply==null?24:21,407,reply==null?60:34,24,Sun);
                 if(reply!=null) {
                     ui.Box(1144,54,428,33,Milk,9);
                     ui.Words(reply,1154,53,409,33,20,Ink);

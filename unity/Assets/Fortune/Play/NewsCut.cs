@@ -8,6 +8,7 @@ namespace Sillyeok
     {
         public readonly int Stage,Rule,Count,Source,Partner,Target,Cause,Number,Delta,Before,After;
         public readonly bool Double;
+        readonly int verdict;
         public readonly SealCue Stamp;
         public bool Draw => Cause==Technique.Overtime;
         public bool Self => Source==Target && !Draw;
@@ -17,13 +18,14 @@ namespace Sillyeok
         public bool Last => After==0;
         public string Rival => Roster.Beasts[Stage];
         public string Recipient => Target<0?Rival:Roster.Names[Target];
-        public string Sender => Draw?"끝장 추첨":Source<0?Rival:Partner<0?Roster.Names[Source]:
+        public string Sender => Draw?Roster.RulingName(verdict):Source<0?Rival:Partner<0?Roster.Names[Source]:
             Roster.Names[Source]+" + "+Roster.Names[Partner];
         public string Change => Delta==0?"가득":Delta>0?"+"+Delta:Delta.ToString();
-        public string CauseName => (Stamp==SealCue.Guest?"첫 손님  ":Stamp==SealCue.Twin?"쌍도장  ":"")+
+        public string CauseName => Draw?(BlackTicket.Ends(verdict)?"검은 표 "+TurnTable.Rate(verdict):Sender):
+            (Stamp==SealCue.Guest?"첫 손님  ":Stamp==SealCue.Twin?"쌍도장  ":"")+
             (Double?"더블  ":"")+(Partner<0?Technique.Name(Cause):Duo.Call(Duo.Find(Source,Partner)));
 
-        public NewsCut(Frame scene,int index)
+        public NewsCut(Frame scene,int index,int verdict=0)
         {
             if(scene==null || scene.Phase!=Phase.Replay || (uint)index>=scene.Hits.Count)
                 throw new ArgumentOutOfRangeException(nameof(index));
@@ -36,6 +38,7 @@ namespace Sillyeok
             Count=scene.Count;
             Number=index+1;
             Cause=h.Cause;
+            this.verdict=verdict;
             Stamp=h.Cue;
             Double=h.Double;
             Delta=h.Delta;
@@ -49,7 +52,7 @@ namespace Sillyeok
         public string Headline
         {
             get {
-                if(Draw) return TeamHit?"끝장 추첨에 발목 잡힌 우리 팀":"마지막 추첨에 쓰러진 "+Rival;
+                if(Draw) return Sender+(TeamHit?", 폐장조 전원 탈락":", 폐장조 승리");
                 if(Delta==0) return Recipient+", 체력은 이미 가득";
                 if(Cause==Technique.Payback) {
                     if(Healed) return Self?Recipient+", 돌아온 사탕도 꿀꺽":"되찾은 별사탕";
@@ -76,7 +79,9 @@ namespace Sillyeok
         public string Comment
         {
             get {
-                if(Draw) return "시간 다 됐으니\n제비 뽑겠습니다!";
+                if(Draw) return verdict==BlackTicket.Fired?"인사팀이 왜\n여기서 나와요?":
+                    verdict==BlackTicket.Finish?"저 먼저\n퇴근할게요!":
+                    verdict==Moment.Timeout?"시간 다 됐으니\n제비 뽑겠습니다!":"결과가 나왔어요!";
                 if(Delta==0) return "더는 안 들어가요!";
                 if(Cause==Technique.Payback) return Healed?"사탕 주인이\n나타났네요.":AllyFire?
                     "주인한테 잘\n돌아갔네요.":"운전 중엔\n조심하세요!";

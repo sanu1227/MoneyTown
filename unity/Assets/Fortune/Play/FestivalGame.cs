@@ -329,6 +329,9 @@ namespace Sillyeok
                     else OfferFilm();
                     return;
                 }
+                if(Input.GetKeyDown(KeyCode.Alpha0) && film==null && !receiptOpen && !bingoOpen) {
+                    Activate("lastPlay"); return;
+                }
                 bool squares=bingoOpen || filmCell>=0;
                 int count=receiptOpen && film==null?0:squares?Bingo.Count:game.Moments.Count;
                 for(int i=0;i<count;i++) if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+i))) {
@@ -579,6 +582,7 @@ namespace Sillyeok
             if(id.StartsWith("key",StringComparison.Ordinal)) { KeyAction(id); return; }
             if(id.StartsWith("hero",StringComparison.Ordinal)) { PickCrew(id[4]-'0'); focus=selected; return; }
             if(id.StartsWith("pick",StringComparison.Ordinal)) { ChooseHero(id[4]-'0'); return; }
+            if(id=="lastPlay") { PlayFinish(); return; }
             if(id.StartsWith("film",StringComparison.Ordinal)) { PlayFilm(id[4]-'0'); return; }
             if(id.StartsWith("stamp",StringComparison.Ordinal)) { OpenStamp(id[5]-'0'); return; }
             if(id.StartsWith("beat",StringComparison.Ordinal)) { SeekFilm(id[4]-'0'); return; }

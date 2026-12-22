@@ -71,13 +71,18 @@ namespace Sillyeok
             return seat < 0 ? Beasts[frame.Stage] : Names[frame.Players[seat].Hero];
         }
 
+        public static string RulingName(int verdict) =>
+            BlackTicket.Ends(verdict)?BlackTicket.Names[verdict-BlackTicket.First]:
+            verdict==Moment.Timeout?"끝장 추첨":"최종 판정";
+        public static string RulingSide(Impact h) => h.To<0?"상대 체력":"팀 체력";
+
         public static string Describe(Impact hit, Frame frame)
         {
-            return Describe(hit,Actor(hit.From,frame),Actor(hit.To,frame),hit.Partner<0?null:Actor(hit.Partner,frame));
+            return Describe(hit,Actor(hit.From,frame),Actor(hit.To,frame),hit.Partner<0?null:Actor(hit.Partner,frame),Moment.Verdict(frame,hit));
         }
-        public static string Describe(Impact hit,string subject,string target,string partner=null)
+        public static string Describe(Impact hit,string subject,string target,string partner=null,int verdict=0)
         {
-            if(hit.Cause==Technique.Overtime) subject="끝장 추첨";
+            if(hit.Cause==Technique.Overtime) return RulingName(verdict)+"  ›  "+RulingSide(hit)+" "+Change(hit);
             if(partner!=null) return subject+" + "+partner+"  ›  "+target+" "+Change(hit);
             if(hit.Cause==Technique.Coin) return (hit.To<0?"뒷면! ":"앞면! ")+target+" "+Change(hit);
             if(hit.Cause==Technique.Payback) return subject+"의 되갚기! "+target+" "+Change(hit);
