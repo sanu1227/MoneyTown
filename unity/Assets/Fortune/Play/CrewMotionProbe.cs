@@ -383,7 +383,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_RECAP_AIR_OK gestures=16 finishes=16 highlights=16");
         }
 
-        void CheckPropCues()
+        void CheckPropCues(bool loose)
         {
             using var mesh=new UnityEngine.UI.VertexHelper();
             var art=new DuoArt(mesh,new Rect(-80,-80,160,160),255);
@@ -393,17 +393,19 @@ namespace Sillyeok
                 for(int sign=-1;sign<=1;sign+=2)
                     for(int frame=0;frame<=24;frame++) {
                         mesh.Clear();
-                        art.ReadyArt(hero,sign,frame/24f);
+                        if(loose) art.LooseArt(hero,sign,frame/24f);
+                        else art.ReadyArt(hero,sign,frame/24f);
                         peak=Mathf.Max(peak,mesh.currentVertCount);
-                        CheckThat(mesh.currentIndexCount>0 && mesh.currentIndexCount%3==0,"ready triangles "+hero);
+                        CheckThat(mesh.currentIndexCount>0 && mesh.currentIndexCount%3==0,"prop triangles "+hero);
                         for(int j=0;j<mesh.currentVertCount;j++) {
                             mesh.PopulateUIVertex(ref v,j);
                             if(!(v.position.sqrMagnitude<80*80)) CheckThat(false,"prop cue bounds "+hero+" "+v.position);
                         }
                         frames++;
                     }
-            CheckThat(peak<600,"compact wind-up mesh "+peak);
-            Debug.Log("FESTIVAL_READY_INK_OK frames="+frames+" peak="+peak);
+            CheckThat(peak<600,"compact prop mesh "+peak);
+            string test=loose?"FESTIVAL_LOOSE_INK_OK":"FESTIVAL_READY_INK_OK";
+            Debug.Log(test+" frames="+frames+" peak="+peak);
         }
 
         int ExpectedReady(int seat,int verb)
@@ -416,7 +418,8 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             CheckTrailSlice();
-            CheckPropCues();
+            CheckPropCues(false);
+            CheckPropCues(true);
             yield return CheckTurnAir();
             int seen=0,settings=0,duos=0;
             nightMode=bossTrial=false;

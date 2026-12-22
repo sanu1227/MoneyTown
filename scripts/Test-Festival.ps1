@@ -787,8 +787,9 @@ try {
         Write-Output $draws.Line
         $props=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_READY_INK_OK frames=200 peak=[1-9]\d*$'
         $handoff=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HANDOFF_OK levels=3 seen=15 gestures=65535 .* flipped=0 shifted=0 '
-        if(!$props -or !$handoff) { throw 'Missing ready props or continuous pose checks' }
-        Write-Output $props.Line,$handoff.Line
+        $loose=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LOOSE_INK_OK frames=200 peak=[1-9]\d*$'
+        if(!$props -or !$loose -or !$handoff) { throw 'Missing wind-up, recoil or continuous pose checks' }
+        Write-Output $props.Line,$loose.Line,$handoff.Line
         $response=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BODY_MOTION_OK quick=3 materials=8 single=11 flight=11 streets=[1-9]\d*$'
         if(!$response) {throw 'Missing recoil and live body sound synchronization'}
         Write-Output $response.Line
@@ -1298,7 +1299,9 @@ try {
         $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
         if(!$lines) {throw 'Missing contact placement checks'}
         $crew=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_SIGHT frames=[1-9]\d* faces=[1-9]\d* '
-        if(!$crew) {throw 'Missing face coverage from the actual employee sprites'}
+        $moving=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_TWEEN frames=[1-9]\d* faces=[1-9]\d* hidden=0 lead=0 target=0 watching=0$'
+        if(!$crew -or $crew.Line -notmatch ' hidden=0 ' -or !$moving) {throw 'Check overlapping faces at contact or between ticks'}
+        Write-Output $moving.Line
         $paths=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PATHS frames=[1-9]\d* faces=[1-9]\d* .* target=0 .* lead=0 regressed=0 improved=[1-9]\d*$'
         if(!$paths) {throw 'Missing return path and face overlap checks'}
         Write-Output $paths.Line

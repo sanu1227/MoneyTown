@@ -121,6 +121,30 @@ namespace Sillyeok
 
         float StyleAmount => feedback==2?1:feedback==1?.43f:0;
 
+        // Same instant of contact and same landing deadline for every actor.
+        // Personalise the flight and counter-lean between those two instants.
+        static void CrewRecoil(int hero,HitBeat beat,float style,ref float lift,ref float lean)
+        {
+            float flight=beat.RecoilLift,step=beat.Motion/beat.Footfall;
+            float height,turn,brace;
+            switch(hero) {
+                case 0: // Keep the weight of the mallet low and plant it hard.
+                    height=33; turn=-7; brace=-6;
+                    break;
+                case 1: // The drum hand leads up. Pull it back before landing.
+                    height=59; turn=9-20*step; brace=3;
+                    break;
+                case 2: // Bring the tub upright, then tuck it into both arms.
+                    height=49; turn=3-16*step; brace=-2;
+                    break;
+                default: // Lead with the heel, then catch the slide on one hand.
+                    height=41; turn=13-9*step; brace=-8;
+                    break;
+            }
+            lift=Mathf.Lerp(lift,height,style);
+            lean+=style*(flight*turn+beat.Settle*brace);
+        }
+
         static float BraceStep(int hero,int verb) =>
             (hero==0?17:hero==1?10:hero==2?14:9)+(verb==7?18:0);
 

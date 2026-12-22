@@ -522,13 +522,27 @@ namespace Sillyeok
                     if((seen&(1<<kind))!=0) continue;
                     int heard=cueCounts[SkidCue];
                     yield return end;
-                    CheckThat(skidAt<0 && cueCounts[SkidCue]==heard,"no skid at impact "+kind);
-                    for(int i=0;i<6;i++) StepPractice(local);
+                    CheckThat(skidAt<0 && looseHero<0 && cueCounts[SkidCue]==heard,"no skid at impact "+kind);
+                    for(int i=0;i<4;i++) StepPractice(local);
+                    yield return end;
+                    var body=cast[h.To];
+                    var localPoint=looseOrigin-body.Ground+new Vector2(0,body.Lift);
+                    CheckThat(body.Pose==3 && looseHero==kind && Vector2.Distance(
+                        new PoseMap(body,kind).Pixel(localPoint),LoosePoints[kind])<.01f,"airborne prop "+kind);
+                    Shot("loose-"+kind);
+                    for(int level=1;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(looseHero<0 && cueCounts[SkidCue]==heard,"quiet airborne prop "+kind);
+                        if(kind==2 && level==0) Shot("loose-still");
+                    }
+                    feedback=2;
+                    StepPractice(local); StepPractice(local);
                     yield return end;
                     CheckThat(skidAt<0 && cueCounts[SkidCue]==heard,"no airborne squeak "+kind);
                     StepPractice(local);
                     yield return end;
-                    CheckThat(skidAt==h.At && skidSparks && cueCounts[SkidCue]==heard+1,
+                    CheckThat(skidAt==h.At && looseHero<0 && skidSparks && cueCounts[SkidCue]==heard+1,
                         "one heavy shoe contact "+kind);
                     var plant=skidOrigin;
                     Shot("skid-"+kind);
@@ -543,7 +557,7 @@ namespace Sillyeok
                     StepPractice(local);
                     yield return end;
                     CheckThat(skidAt==h.At && Vector2.Distance(plant,skidOrigin)<10 &&
-                        cueCounts[SkidCue]==heard+1,"stable footprint "+kind);
+                        cueCounts[SkidCue]==heard+1,"stable footprint "+kind+" first="+plant+" second="+skidOrigin);
                     Shot("skid-grip"+kind);
                     for(int i=0;i<3;i++) StepPractice(local);
                     yield return end;

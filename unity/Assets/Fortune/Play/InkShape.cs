@@ -545,10 +545,11 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
-        internal void ReadyProp(int hero,float side,float time)
+        internal void PropCue(int hero,float side,float time,bool loose)
         {
-            if(mode==48 && contactStyle==hero && tip.x==side && amount==time) return;
-            mode=48;
+            int kind=loose?51:48;
+            if(mode==kind && contactStyle==hero && tip.x==side && amount==time) return;
+            mode=kind;
             contactStyle=hero;
             tip=new Vector2(side,0);
             amount=time;
@@ -597,6 +598,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==51) {
+                new DuoArt(mesh,r,((Color32)color).a).LooseArt(contactStyle,tip.x,amount);
+                return;
+            }
             if(mode==50) {
                 new DuoArt(mesh,r,((Color32)color).a,64,88).FullHeart(amount);
                 return;

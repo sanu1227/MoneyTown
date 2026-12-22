@@ -9,6 +9,52 @@ namespace Sillyeok
     // space. Names, numbers, reactions sent by friends and faces go first.
     internal readonly partial struct DuoArt
     {
+        // The ink opens away from the object, after the hit has released.
+        // One mesh behind the actor, even for the three kernels.
+        public void LooseArt(int hero,float side,float t)
+        {
+            var u=new Vector2(side,0);
+            float outwards=1-(1-t)*(1-t),arc=4*t*(1-t);
+            if(hero==0) {
+                // The star printed on the rubber hammer rings out in two sizes.
+                for(int i=0;i<2;i++) {
+                    float s=i==0?1:.67f;
+                    var p=new Vector2(side*(16+(i==0?32:13)*outwards),i==0?-19-14*arc:6+23*outwards);
+                    float r=s*(9+6*arc);
+                    Emblem(p,r+4,Ink);
+                    Emblem(p,r,i==0?Sun:White);
+                }
+            } else if(hero==1) {
+                // Loose jingles travel on opposite sides of the tambourine.
+                for(int i=-1;i<=1;i+=2) {
+                    var p=new Vector2(side*(16+30*outwards),i*(17+12*arc));
+                    var axis=UnitTurn(u,side*i*(.1f+t*1.65f));
+                    Box(p,axis,12,6,Ink);
+                    Box(p,axis,9,3,Sun);
+                    Glint(p,7);
+                    InkArc(Vector2.zero,u,30+9*t,28+9*t,i*side*.22f,i*side*1.1f,4,Ink,9);
+                    InkArc(Vector2.zero,u,30+9*t,28+9*t,i*side*.22f,i*side*1.1f,2,Electric,9);
+                }
+            } else if(hero==2) {
+                for(int i=0;i<3;i++) {
+                    float f=Mathf.Clamp01((t-.09f*i)*1.25f);
+                    float y=-(i==1?50:35)*4*f*(1-f)+21*f*f;
+                    Kernel(new Vector2(side*((i-1)*(10+23*outwards)+23*f),y),i==1?13:10);
+                }
+            } else {
+                // Short broken treads curl off the raised sole.
+                for(int i=0;i<2;i++) {
+                    float r=21+12*i+20*outwards;
+                    float a=(-1.18f+.49f*i+.93f*t)*side;
+                    InkArc(Vector2.zero,u,r,r*.85f,a,1.66f*side,6,Ink);
+                    InkArc(Vector2.zero,u,r,r*.85f,a,1.66f*side,3,i==0?Milk:0xff95fe);
+                }
+                var p=UnitTurn(u,side*(.46f+.93f*t))*(37+20*outwards);
+                Emblem(p,14,Ink);
+                Glint(p,11);
+            }
+        }
+
         public void MistakeMark(Slip slip,float t,bool left)
         {
             float side=left?-1:1;
@@ -55,6 +101,42 @@ namespace Sillyeok
 
     public sealed partial class FestivalGame
     {
+        // Centres on the fourth drawing of each source sheet: mallet, drum,
+        // popcorn tub and sneaker. PoseMap handles the trim and both facings.
+        static readonly Vector2[] LoosePoints={
+            new Vector2(1024,701),new Vector2(1095,809),new Vector2(1043,726),new Vector2(1160,980)
+        };
+#if FESTIVAL_PROBE
+        int looseHero;
+        Vector2 looseOrigin;
+#endif
+        void LooseProp(HitBeat beat)
+        {
+#if FESTIVAL_PROBE
+            looseHero=-1;
+#endif
+            if(feedback<2 || ShowingHistory || !beat.Landed || !beat.Heavy || beat.Finisher ||
+                beat.Hit.To<0 || beat.Motion<=0 || beat.Motion>=beat.Footfall) return;
+            int seat=beat.Hit.To;
+            var f=cast[seat];
+            if(f.Pose!=3 || game.Turn?.Kind==Surprise.Mask && game.Turn.Star==seat) return;
+            int hero=game.Players[seat].Hero;
+            var p=f.Ground-new Vector2(0,f.Lift)+new PoseMap(f,hero).Offset(LoosePoints[hero]);
+            // Preserve the headline and outer rail. At a tight edge let the
+            // normal contact flash carry the hit instead of moving the prop.
+            var screen=p+ui.ArenaOffset;
+            float top=screen.x>270 && screen.x<1270?152:111;
+            float room=Mathf.Min(screen.y-top,Mathf.Min(screen.x,1600-screen.x));
+            float scale=Mathf.Min(f.Size/142,room/80);
+            if(scale<.3f) return;
+            float t=beat.Motion/beat.Footfall;
+            float alpha=Smooth(5*t)*(1-Smooth((t-.57f)/.43f))*Smooth((scale-.3f)/.33f);
+            ui.PropCue(p,scale,hero,f.Left?-1:1,f.Tilt,t,alpha,true);
+#if FESTIVAL_PROBE
+            looseHero=hero; looseOrigin=p;
+#endif
+        }
+
         // A finisher can be an enemy's own mistake. Read the visible team
         // health, not the side that swung. No reaction during the hit pause.
         void ReactToFinish(HitBeat beat)

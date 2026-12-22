@@ -92,6 +92,8 @@ namespace Sillyeok
             // the moving floor while the recipient regains their stance.
             float power=beat.Power*(feedback==2?1:.57f);
             var contact=f.Ground+ShoveVector(beat,push)*(beat.Drag*power);
+            // Pivoting about the sole moves the sprite centre, not its tread.
+            contact.x-=f.HeelShift;
             float scale=Mathf.Clamp(f.Size/158,.7f,1.42f);
             int color=seat>=0?Colors[game.Players[seat].Hero]:OnNight?Sun:Spark[4+game.Stage];
             float t=beat.BrakeLife;

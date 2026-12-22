@@ -152,6 +152,8 @@
 
 화면 효과가 **기본**일 때는 휘두르기 직전에 건우의 망치가 반짝이고 해나의 탬버린에서 음표가 나온다. [보리와 시후의 합동기](art-concepts/play/turn-prime-duet.png)에서는 팝콘이 들썩이고 운동화 아래로 바람이 감긴다. 누가 움직일지 보여 주는 신호라서 회복이 뽑혀도 똑같이 보인다.
 
+직원마다 강타에 반응하는 모습이 다르다. [건우](art-concepts/play/crew-hit-hammer.png)는 망치를 짚고 버티고, [해나](art-concepts/play/crew-hit-drum.png)는 탬버린을 든 채 높이 튄다. [보리](art-concepts/play/crew-hit-popcorn.png)는 쏟아지는 팝콘 통을 끌어안고, [시후](art-concepts/play/crew-hit-sneaker.png)는 발이 들렸다가 한 손으로 바닥을 짚는다. 네 명 모두 같은 시간에 일어난다. 화면 효과를 줄이거나 끄면 소품 주변의 반짝임은 사라진다.
+
 적에게 강타가 들어가면 무기 소리 뒤에 맞은 쪽의 울림이 짧게 남는다. 꿀꺽통 안에서 동전이 부딪히고, DJ 쿵의 음반이 긁히고, 솜대장은 몸이 통 튀어 오른다. 원정에선 무거운 철제 장난감과 가벼운 봉제 인형의 반동이 다르다. 이 차이는 피해량에 영향을 주지 않는다.
 
 친구가 어떤 표를 냈는지 발밑에서도 볼 수 있다. [점프](art-concepts/play/ticket-hop.png)는 운동화 아래로 짧게 휘고, [돌진](art-concepts/play/ticket-dash.png)은 이동한 길에 줄이 남는다. [내려찍기](art-concepts/play/ticket-land.png)는 신발이 바닥에 닿을 때 먼지가 양쪽으로 퍼진다. F1에서 화면 효과를 끄면 발자국은 사라지고 금색 화살표는 남는다.

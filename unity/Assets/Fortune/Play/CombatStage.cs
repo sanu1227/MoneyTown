@@ -12,7 +12,7 @@ namespace Sillyeok
         struct Figure
         {
             public Vector2 Ground,Stride;
-            public float Size,Lift,Tilt,StepAge;
+            public float Size,Lift,Tilt,StepAge,HeelShift;
             public int Pose,Tint,Step;
             public bool Left;
             public Vector2 Chest => Ground-new Vector2(0,Size*.43f+Lift);
@@ -293,7 +293,8 @@ namespace Sillyeok
             // holds for the contact and a small counter-tilt brakes the skid.
             float lift=large?game.Stage==2?15:24:rival?32:48;
             float lean=hold*6+(large?8:rival?13:18)*kick-(large?5:10)*land;
-            if(rival && feedback>0) {
+            if(!rival) CrewRecoil(game.Players[to].Hero,beat,StyleAmount,ref lift,ref lean);
+            else if(feedback>0) {
                 int style=LandingStyle(beat);
                 if(style>=0) {
                     var response=RivalResponse.Profiles[style];
@@ -307,7 +308,9 @@ namespace Sillyeok
                 // Once the shoes touch down, never flash the airborne
                 // drawing again, even when the skid ends before the hit.
                 b.Pose=feedback>0 && beat.Motion<beat.Footfall+2.8f?PoseFrame.Brace:0;
+                float centre=b.Ground.x;
                 PlantFoot(ref b,game.Players[to].Hero);
+                b.HeelShift=b.Ground.x-centre;
             }
             if(beat.ContactAge<beat.Freeze && feedback>0)
                 b.Tint=feedback==2?(beat.Heavy?0xff9571:0xffbc96):0xffdbc9;
@@ -330,10 +333,19 @@ namespace Sillyeok
                 if(distance>=room) continue;
                 float t=runner.Step==0?HomeTravel(game.Players[i],runner.StepAge)/.87f:runner.StepAge/7;
                 float stride=Smooth(t*6)*Smooth((1-t)*6);
-                // Limit the response near the centre so two crossing paths
-                // cannot flip from a full left sidestep to a full right one.
-                float push=Mathf.Min(.9f,(room-distance)/Mathf.Max(1,distance));
-                runner.Ground+=delta*(stride*weight*push);
+                var clearance=delta*Mathf.Min(.9f,(room-distance)/Mathf.Max(1,distance));
+                // A runner crossing the recoil path should step sideways, not
+                // brake and jump forward. Pick the side from the fixed endpoints.
+                if(runner.Step>=1 && runner.Step<=4) {
+                    var p=game.Players[i];
+                    var hit=game.Players[h.To];
+                    var across=new Vector2(p.StartY-p.Y,p.X-p.StartX).normalized;
+                    float side=Vector2.Dot(across,new Vector2(p.X-hit.X,p.Y-hit.Y));
+                    float crossing=Smooth(Mathf.Abs(side)/room)*Smooth((room-distance)*2/room);
+                    var bend=across*(Mathf.Sign(side)*(room-distance)*.92f);
+                    clearance=Vector2.Lerp(clearance,bend,crossing);
+                }
+                runner.Ground+=clearance*(stride*weight);
             }
         }
 
@@ -504,6 +516,7 @@ namespace Sillyeok
             // small impact print and the signed result remain in front.
             if(strike && beat.Landed && h.Partner>=0 && h.To>=0) DuoBurst(beat,point);
             if(open) { TossShoe(tick); PassMachine(tick); }
+            LooseProp(beat);
             ReadyProps(beat,wind);
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);

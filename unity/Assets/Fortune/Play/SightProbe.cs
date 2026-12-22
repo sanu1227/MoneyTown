@@ -49,6 +49,7 @@ namespace Sillyeok
             me=2; local=null;
             var routes=new NightRoutes(8524);
             var views=new CrewViewCheck();
+            var between=new CrewViewCheck(views);
             var paths=new CrewViewCheck(views);
             var directPaths=new CrewViewCheck(views);
             int detours=0,extra=0,better=0;
@@ -121,9 +122,30 @@ namespace Sillyeok
                         yield return end;
                         Shot("sight-clear"+proof++);
                     }
+                    // A solo step can pass behind the victim between logic ticks.
+                    // Include both intervening 60 Hz poses while the crew move.
+                    if(h.To>=0 && feedback>0) {
+                        for(int frame=1;frame<=2;frame++) {
+                            float now=game.Now+frame/3f;
+                            var sampleBeat=new HitBeat(game,now);
+                            PoseExchange(sampleBeat,now,game.Between?200:game.TargetAt-game.PhaseTicks-frame/3f,
+                                out _,out _,out _);
+                            between.Measure(this,sampleBeat);
+                            if(between.latest!=0 && between.hidden<=8)
+                                Debug.Log("FESTIVAL_BETWEEN_BLOCKED run="+run+" now="+now+" seatMask="+between.latest+
+                                    " from="+h.From+" to="+h.To+" partner="+h.Partner);
+                        }
+                    }
                     PoseExchange(beat,game.Now,game.Between?200:game.TargetAt-game.PhaseTicks,
                         out var aimAxis,out var hitPoint,out _);
-                    if(views.Measure(this,beat) && coveredScenes<8 && beat.Age<1) {
+                    bool behind=views.Measure(this,beat);
+                    if(views.latest!=0 && views.hidden<=4) {
+                        Debug.Log("FESTIVAL_CREW_BLOCKED run="+run+" tick="+game.Now+" age="+beat.Age+
+                            " from="+h.From+" to="+h.To+" partner="+h.Partner+" seats="+views.latest);
+                        yield return end;
+                        Shot("blocked-face"+views.hidden);
+                    }
+                    if(behind && coveredScenes<8 && beat.Age<1) {
                         yield return end;
                         Shot("cast-cover"+coveredScenes++);
                         Debug.Log("FESTIVAL_CREW_COVER run="+run+" tick="+game.Now+" from="+h.From+
@@ -180,13 +202,15 @@ namespace Sillyeok
                 " beforeLead="+directPaths.attackers+" lead="+paths.attackers+" regressed="+extra+" improved="+better);
             CheckThat(paths.tests>90000 && better>0 && paths.hidden<directPaths.hidden &&
                 paths.targets==0 && paths.attackers==0 && extra==0,"return without hiding a new face");
+            Debug.Log("FESTIVAL_CREW_TWEEN frames="+between.frames+" faces="+between.tests+" hidden="+between.hidden+
+                " lead="+between.attackers+" target="+between.targets+" watching="+between.atRest);
             Debug.Log("FESTIVAL_CREW_SIGHT frames="+views.frames+" faces="+views.tests+" onInk="+views.seen+
                 " hidden="+views.hidden+" lead="+views.attackers+" target="+views.targets+" watching="+views.atRest+
                 " byLead="+views.coverByStrike+" travel="+views.coveredWithTravel+
                 " before="+views.previous+" priorTargets="+views.previousTargets+" regressions="+views.regressions);
             CheckThat(views.tests>200000 && views.seen>=views.tests*.99f,"face registration and alpha readback");
-            CheckThat(views.hidden<views.previous && views.targets==0 && views.attackers==0,
-                "show more faces during attacks without obscuring more targets");
+            CheckThat(views.hidden==0 && between.tests>160000 && between.seen>=between.tests*.99f &&
+                between.hidden==0,"keep crew visible at contact and in the following 60 Hz frames");
             Debug.Log("FESTIVAL_SIGHT_FLASHES count="+flashes+" heroes="+heroes+" before="+original+
                 " hidden="+hides+" fare="+receipts);
             CheckThat(flashes>5000 && receipts>100 && heroes==15 && hides==0,"moving hit expressions");

@@ -97,7 +97,7 @@ namespace Sillyeok
             var tip=WeaponPoint(f,hero);
             float scale=f.Size/144;
             float alpha=Smooth(t*3.4f)*fade;
-            ui.ReadyProp(tip,scale,hero,f.Left?-1:1,f.Tilt,t,alpha);
+            ui.PropCue(tip,scale,hero,f.Left?-1:1,f.Tilt,t,alpha);
 #if FESTIVAL_PROBE
             raisedProps|=1<<seat;
 #endif
