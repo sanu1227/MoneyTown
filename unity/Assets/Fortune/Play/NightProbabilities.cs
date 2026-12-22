@@ -21,43 +21,33 @@ namespace Sillyeok
             int slot=outlook.Next;
             bool done=slot<0 || slot==11 && k.Unwrapped>=0;
             ui.Words(NameOf(nightSeat)+(done?"의 마지막 선물":"의 남은 뽑기"),84,314,626,60,32,Ink,Left);
-            string distribution=done?"유물 당첨!   ·   12칸을 모두 뽑았어.":
-                slot==11?"유물은 세 후보 중 하나   ·   희망과 관계없이 각각 1/3":
-                "기질 "+C.Family[k.Main]+" 50%   ·   보조 "+C.Family[k.Support]+" 30%   ·   나머지 각 1.43%";
-            ui.Words(distribution,87,379,619,50,21,DeepSea,Left);
+            if(slot>=3 && slot<=10) CandidateFamilies(k);
+            else ui.Words(done?"유물 당첨!   ·   12칸을 모두 뽑았어.":
+                "유물은 세 후보 중 하나   ·   희망과 관계없이 각각 1/3",87,379,619,50,21,DeepSea,Left);
             Dashes(86,444,616,Ink);
+#if FESTIVAL_PROBE
+            peekItem=-1;
+#endif
+            int preview=-1;
             if(slot<0 || slot==11) InspectRelics(k);
-            else {
-                ui.Words(Arrival(C.RewardAt(slot))+"   /   다음은 "+C.SlotName[slot],88,458,615,54,26,Berry,Left);
-                for(int line=0;line<2;line++) {
-                    int family=line==0?k.Main:k.Support;
-                    int count=NightOutlook.Remaining(k,slot,family);
-                    float y=534+line*146;
-                    ui.Words(C.Family[family]+" 계열",91,y+8,144,45,22,Ink,Left);
-                    ui.Words((count>1?"각각 ":"")+Pct(k.Weight(family),NightOutlook.Tickets*count),91,y+55,152,43,21,StampBlue,Left);
-                    int j=0;
-                    for(int a=0;a<C.Variants(slot);a++) {
-                        int item=14*family+C.Kind(slot)+a;
-                        if(k.Has(item)) continue;
-                        float x=246+143*j+++(3-count)*71;
-                        ItemIcon(item,x+69,y+39,76);
-                        ui.Words(C.Label(item),x,y+82,138,40,18,Ink);
-                    }
-                }
-            }
+            else preview=DrawCandidates(k,slot);
             Paper(784,292,767,553,Indigo);
             bool fixedGear=k.Items[9]>=0;
-            ui.Words(fixedGear?"완성된 조합":"원정이 끝날 때까지",825,314,653,60,32,Sun,Left);
+            ui.Words(preview>=0?"이 장비가 나온다면":fixedGear?"완성된 조합":"원정이 끝날 때까지",825,314,653,60,32,Sun,Left);
             if(HasMix) {
                 bool hasBonus=Trip.Bonuses && NightBonus.Id(k)>=0;
                 bool rescue=Trip.Rescues && k.Pieces==3;
                 string mix=hasBonus || rescue?GearLine(k):outlook.Mixed==0?"같은 계열 두 부위 이상":outlook.Mixed==outlook.Denominator?
                     GearLine(k):"짝짝이 조합 확률    "+Pct(outlook.Mixed,outlook.Denominator);
-                ui.Words(mix,827,378,446,51,22,White,Left);
+                if(preview<0) ui.Words(mix,827,378,446,51,22,White,Left);
                 Button("nightMix",tunePanel && HaveTools?"F8   야매 수리":kickPanel && HaveShoes?"F8   퇴근 슛":dodgePanel && HaveCourt?"F8   야간 피구":HavePendants && charmPanel?"F8   보스 키링":Trip.Drinks && drinkPanel?"F8   리필 컵":rescue?"F8   수습반":hasBonus?"F8   사은품":Trip.Bonuses?"F8   옷 조합":"F8   짝짝이",1293,373,202,56,Sun,20);
-            } else ui.Words(fixedGear?"무기와 두 스킬, 세 부위 장비로 정해진 결과야.":
+            } else if(preview<0) ui.Words(fixedGear?"무기와 두 스킬, 세 부위 장비로 정해진 결과야.":
                 "남은 부위를 모두 받았을 때의 조합 확률이야.",827,378,665,51,21,White,Left);
             Dashes(829,444,661,Slate);
+            if(preview>=0) {
+                ShowPossibility(k,slot,preview);
+                return;
+            }
             int main=k.Weapon,other=C.Partners[main];
             string form=k.Form>=0?C.Form[k.Form]+"   ·   "+C.Part[k.Items[k.FormSlot]]+"의 전투당 첫 발동":
                 k.Items[3]<0?"두 번째 스킬이 "+C.Family[main]+" 또는 "+C.Family[other]+" 계열이면 완성":

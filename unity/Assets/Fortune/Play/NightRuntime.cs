@@ -39,6 +39,7 @@ namespace Sillyeok
         void LeaveNightPanel(Page next)
         {
             readingFocus=sheetCaller=null;
+            ForgetPreview();
             sheetDirectory=nightSheet=comparing=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
             if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialParade=trialBooth=trialSign=0; }
@@ -69,6 +70,7 @@ namespace Sillyeok
             }
             ObserveStops();
             if(nightKey!=n.Key) {
+                ForgetPreview();
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 SetChances(game.Rule);
                 nightTask=null; prediction=default; comparing=nightMore=false; streetInfo=0;
@@ -149,6 +151,7 @@ namespace Sillyeok
             drinkPanel=show && !charmPanel && OnNight && Trip.Drinks && Trip.Leg<NightFizz.Legs;
             cupLeg=-1;
             sheetDirectory=false;
+            ForgetPreview();
             nightSheet=show; billLeg=-1; stopKey=-1; duetSheet=false; actLeg=-1;
             baseSkillView=false;
             if(historyOpen && !keys.ToggleHistory) suppressHistory=true;
@@ -322,6 +325,15 @@ namespace Sillyeok
                 return;
             }
             if(!OnNight) return;
+            if(id==MoreGear) { ToggleOtherFamilies(); return; }
+            if(id.StartsWith("nightFamily",StringComparison.Ordinal) && int.TryParse(id.Substring(11),out int pool)) {
+                ViewFamily(pool);
+                return;
+            }
+            if(id.StartsWith("nightPeek",StringComparison.Ordinal) && int.TryParse(id.Substring(9),out int prospect)) {
+                KeepPossibility(prospect);
+                return;
+            }
             if(id=="nightTeamGear") { SwitchGear(); return; }
             if(id=="nightGearOdds") { InspectGear(0); return; }
             if(id=="nightGearWeapon" || id=="nightGearSkill") { InspectGear(id=="nightGearWeapon"?1:2); return; }
@@ -383,6 +395,10 @@ namespace Sillyeok
             if(id.StartsWith("nightStop",StringComparison.Ordinal)) { StopAction(id); return; }
             if(id=="nightTram" && ReadingNight && nightSlot==3 && Trip.Transfers) {
                 baseSkillView=!baseSkillView; return;
+            }
+            if(id=="nightProspects" && ReadingNight && nightTab==0 && !sheetDirectory) {
+                JumpSheet(3,!focusMouse);
+                return;
             }
             if(id=="nightChances") { NightSheet(true); nightTab=3; return; }
             if(id=="nightCompare") { ToggleCompare(); return; }

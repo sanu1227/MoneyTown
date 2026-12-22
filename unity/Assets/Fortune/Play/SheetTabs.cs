@@ -42,6 +42,7 @@ namespace Sillyeok
             if((uint)pageId>=SheetCount) return;
             sheetDirectory=false;
             nightTab=pageId;
+            ForgetPreview();
             // The close button, then four tabs, then the directory.
             focus=1+Mathf.Min(PrimarySheets,System.Array.IndexOf(SheetOrder,pageId));
             if(fromKeys) focusMouse=false;
@@ -52,6 +53,7 @@ namespace Sillyeok
         {
             if(!ReadingNight || SheetCount<=PrimarySheets) return;
             sheetDirectory=!sheetDirectory;
+            ForgetPreview();
             focus=sheetDirectory?PrimarySheets+2+Mathf.Max(0,nightTab-PrimarySheets):PrimarySheets+1;
             ClearChoices(options);
         }
@@ -71,6 +73,7 @@ namespace Sillyeok
 
         void SeatInSheet(int seat)
         {
+            ForgetPreview();
             nightSeat=seat; baseSkillView=false; actLeg=billLeg=cupLeg=courtLeg=kickLeg=pitcherSeat=tuneLeg=-1;
             if(nightTab==1 || nightTab==2 || nightTab==7 || nightTab==8) nightTab=0;
         }

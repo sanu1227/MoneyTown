@@ -130,6 +130,8 @@ namespace Sillyeok
                 else ui.Words(EquippedDetail(k,slot),1154,427,350,53,21,Berry,Left);
                 ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
             } else {
+                if(slot<11 && game.Phase!=Phase.Result && new NightOutlook(k).Next==slot)
+                    Button("nightProspects","뽑힐 후보 보기  ›",1318,307,195,56,Sun,20);
                 ui.Words(Arrival(C.RewardAt(slot))+" 때 지급",1013,367,489,82,32,Ink,Left);
                 ui.Words(slot==3 && Trip.Transfers?
                     "다른 계열이면 환승   "+FamilyOdds(70-k.Weight(k.Items[2]/C.PerFamily))+"\n같은 계열이면 비밀 메뉴   "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily)):

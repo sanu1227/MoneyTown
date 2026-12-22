@@ -363,6 +363,159 @@ namespace Sillyeok
             CheckThat(min>=18,"smallest drop description "+min);
         }
 
+        int peekItem=-1,peekAll,peekSeen,peekKinds,peekFuture,peekSmall=99;
+        UnityEngine.UI.Text peekKind,peekName,peekRate,peekRule,peekPair,peekEffect;
+
+        void CheckPossibilityText(UnityEngine.UI.Text label,int lines,int size)
+        {
+            var g=label.cachedTextGenerator;
+            int actual=g.fontSizeUsedForBestFit;
+            CheckThat(label.text.Length>0 && g.lineCount<=lines && g.characterCountVisible>=label.text.Length &&
+                actual>=size,"candidate text "+label.text+" size="+actual+" lines="+g.lineCount);
+            peekSmall=Mathf.Min(peekSmall,actual);
+        }
+
+        IEnumerator CheckCandidateRow(NightKit k,int seat,int slot,int family,string capture=null)
+        {
+            int found=0;
+            var end=new WaitForEndOfFrame();
+            int variants=NightOutlook.Remaining(k,slot,family);
+            for(int v=0;v<C.Variants(slot);v++) {
+                int code=C.PerFamily*family+C.Kind(slot)+v;
+                string id="nightPeek"+code;
+                int index=options.FindIndex(c=>c.Id==id && c.Active);
+                CheckThat(k.Has(code)==(index<0),"skip duplicates "+code);
+                if(index<0) continue;
+                focusMouse=true;
+                previousMouse=options[index].Bounds.center;
+                ui.Begin(); PaintPage();
+                CheckThat(peekItem==code && peekName.text==C.Label(code) &&
+                    peekRate.text=="뽑힐 확률   "+Pct(k.Weight(family),70*variants) &&
+                    peekRule.text==C.Info(code),"real candidate and its own chance "+code);
+                previousMouse=ui.Pointer();
+                focusMouse=false;
+                focus=index;
+                yield return end;
+                CheckThat(peekItem==code && nightSeat==seat && peekRule.text==C.Info(code),"keyboard preview "+code);
+                CheckPossibilityText(peekKind,1,18);
+                CheckPossibilityText(peekName,1,21);
+                CheckPossibilityText(peekRate,1,19);
+                CheckPossibilityText(peekRule,3,19);
+                CheckPossibilityText(peekPair,1,19);
+                CheckPossibilityText(peekEffect,3,19);
+                if(found==0 && capture!=null) Shot(capture);
+                if(C.RewardAt(slot)==Trip.Key+1) {
+                    // Save the state just rendered by the live panel. All 16 families,
+                    // including the 20% pool, must be checked before the next stop.
+                    forecasts[seat,code]=ProjectedParts(possibleKit,slot);
+                    peekAll++;
+                }
+                found++;
+                peekSeen++;
+            }
+            CheckThat(found==variants && found>0,"visible candidate count "+family);
+        }
+
+        IEnumerator CheckPossibilities()
+        {
+            var end=new WaitForEndOfFrame();
+            int first=nightSeat,now=game.Now,roll=game.Roll;
+            int slot=new NightOutlook(Trip.Kits[first]).Next;
+            if(slot<3 || slot>10) {
+                CheckThat(!options.Exists(o=>o.Id.StartsWith("nightPeek") || o.Id==MoreGear),"gift choice stays independent");
+                yield break;
+            }
+            CheckThat(peekItem<0 && pinnedGear<0,"open on full distribution");
+            peekKinds|=1<<slot;
+            for(int i=0;i<game.Count;i++) {
+                int seat=(first+i)%game.Count;
+                Select("nightSeat"+seat);
+                yield return end;
+                CheckThat(pinnedGear<0 && rareFamily<0,"no pool or pin from previous employee");
+                var k=Trip.Kits[seat];
+                var items=(int[])k.Items.Clone();
+                int used=k.Used,bag=k.Bag;
+                int mainCount=NightOutlook.Remaining(k,slot,k.Main)+NightOutlook.Remaining(k,slot,k.Support);
+                CheckThat(mainCount==options.FindAll(c=>c.Id.StartsWith("nightPeek")).Count,"main families visible");
+                string shot=(i==0 || slot==3 || slot==9) && Trip.Key>0?"candidate-"+slot+"-"+seat:null;
+                yield return CheckCandidateRow(k,seat,slot,k.Main,shot);
+                yield return CheckCandidateRow(k,seat,slot,k.Support);
+                int selectedItem=peekItem;
+                CheckThat(ClickOption(options[focus].Bounds.center),"pin with a single click");
+                focus=0;
+                yield return end;
+                CheckThat(peekItem==selectedItem && pinnedGear==selectedItem,"pinned after moving focus");
+                Confirm("nightPeek"+selectedItem);
+                focus=0;
+                yield return end;
+                CheckThat(peekItem<0 && pinnedGear<0,"unpin to see overall chances");
+                Confirm("nightPeek"+selectedItem);
+                if(C.RewardAt(slot)==Trip.Key+1) {
+                    futureSlot=slot;
+                    Select(MoreGear); yield return end;
+                    CheckThat(rareFamily>=0 && pinnedGear<0 &&
+                        options.FindAll(o=>o.Id.StartsWith("nightFamily")).Count==C.Families-2,"other 14 families");
+                    int weight=k.Weight(k.Main)+k.Weight(k.Support);
+                    for(int family=0;family<C.Families;family++) {
+                        bool common=family==k.Main || family==k.Support;
+                        string id="nightFamily"+family;
+                        CheckThat(common!=options.Exists(c=>c.Id==id),"family group "+family);
+                        if(common) continue;
+                        weight+=k.Weight(family);
+                        focusMouse=false;
+                        Select(id); yield return end;
+                        CheckThat(rareFamily==family && pinnedGear<0 && focus>=0 && focus<options.Count &&
+                            options[focus].Id.StartsWith("nightPeek") && peekItem>=0 && peekItem/C.PerFamily==family &&
+                            options.FindAll(c=>c.Id.StartsWith("nightPeek")).Count==NightOutlook.Remaining(k,slot,family),
+                            "open on first item from family "+family);
+                        string rare=i==0 && family==5 && (slot==3 || slot==4)?"candidate-pool-"+slot:null;
+                        yield return CheckCandidateRow(k,seat,slot,family,rare);
+                        Confirm("nightPeek"+peekItem);
+                    }
+                    CheckThat(weight==NightOutlook.Tickets,"whole award pool");
+                    if(i==0) {
+                        Select(MoreGear); yield return end;
+                        CheckThat(pinnedGear<0 && rareFamily<0 && peekItem<0 &&
+                            mainCount==options.FindAll(c=>c.Id.StartsWith("nightPeek")).Count,
+                            "main families restored");
+                    }
+                }
+                CheckThat(k.Used==used && k.Bag==bag && game.Now==now && game.Roll==roll,"non-playing preview");
+                for(int a=0;a<C.Slots;a++) CheckThat(items[a]==k.Items[a],"no items granted by preview");
+            }
+            int friend=nightSeat;
+            Select("nightTab0"); yield return end;
+            Select("nightSlot"+slot); yield return end;
+            CheckThat(pinnedGear<0 && rareFamily<0 && nightSeat==friend && nightSlot==slot,"pin cleared on returning to equipment");
+            if(Trip.Key>0 && slot==4) Shot("candidate-link");
+            Select("nightProspects"); yield return end;
+            CheckThat(nightTab==3 && nightSeat==friend && peekItem<0,"inspect the same friend's next slot");
+            Select("nightSeat"+first);
+            focus=0;
+            yield return end;
+            CheckThat(pinnedGear<0 && peekItem<0 && nightSeat==first,"no preview leaks to teammate");
+        }
+
+        readonly (int,int,int,int,int,int,int)[,] forecasts=new (int,int,int,int,int,int,int)[4,C.FormBase];
+        int futureSlot=-1;
+        (int,int,int,int,int,int,int) ProjectedParts(NightKit k,int slot) =>
+            (slot==3?k.CardCode(slot,Trip.Recipes):k.Items[slot],k.Form,k.Suit,k.Pieces,NightMix.Code(k),NightBonus.Id(k),
+                slot>=4 && slot<=6?NightHabit.Department(k,slot):-1);
+
+        void VerifyAward()
+        {
+            int slot=futureSlot;
+            if(slot<0) return;
+            CheckThat(C.RewardAt(slot)==Trip.Key,"next award stop "+slot);
+            for(int i=0;i<game.Count;i++) {
+                var k=Trip.Kits[i];
+                int item=k.Items[slot];
+                CheckThat(item>=0 && forecasts[i,item]==ProjectedParts(k,slot),"forecast mismatch "+i+"/"+item);
+                peekFuture++;
+            }
+            futureSlot=-1;
+        }
+
         UnityEngine.UI.Text firstKitWeight,firstKitOwner,firstKitClock;
         readonly UnityEngine.UI.Text[] firstKitNames=new UnityEngine.UI.Text[2],firstKitEffects=new UnityEngine.UI.Text[2];
         readonly UnityEngine.UI.Text[] firstKitNext=new UnityEngine.UI.Text[2];
@@ -972,6 +1125,7 @@ namespace Sillyeok
                 while(prediction.Battles==0 && Clock<stop) yield return end;
                 CheckThat(prediction.Battles==Match.NightOdds.Samples && prediction.Trials>0 && nightKey==step,
                     "live forecasts at "+step);
+                VerifyAward();
                 CheckExpeditionOdds();
                 CheckThat(options.Count>0 && options[0].Id=="skip","primary action starts stage "+step);
                 if(step==0) yield return CheckFirstGear();
@@ -1061,11 +1215,14 @@ namespace Sillyeok
                     Shot("route");
                     Select("nightClose"); yield return end;
                 }
-                if(step==0 || step==4 || step==8 || step==12 || step==16 || step==19 || step==20) {
+                int nextSlot=new NightOutlook(n.Kits[me]).Next;
+                bool beforeDrop=nextSlot>=3 && nextSlot<=10 && C.RewardAt(nextSlot)==step+1;
+                if(beforeDrop || step==0 || step==4 || step==8 || step==12 || step==16 || step==19 || step==20) {
                     yield return SetPreviewDetails(true);
                     Select("nightChances"); yield return end;
                     CheckThat(nightSheet && nightTab==3 && nightSeat==me,"build odds "+step);
                     Shot("chances"+step);
+                    if(beforeDrop || step==0 || nextSlot<0 || nextSlot==11) yield return CheckPossibilities();
                     Select("nightSeat"+((me+1)%4)); yield return end;
                     CheckThat(nightTab==3 && nightSeat!=me,"friend odds "+step);
                     if(step==8) Shot("friend-odds");
@@ -1310,6 +1467,8 @@ namespace Sillyeok
             CheckThat(signFrames>0,"missing splash frames");
             CheckThat(mixWind && mixReceipt,"equipment animation and result");
             Debug.Log("FESTIVAL_ROAD_SIGNS_OK frames="+signFrames);
+            CheckThat(peekKinds==2040 && peekFuture==32 && peekSeen>=64 && peekAll==1008,"eight public forecasts "+peekKinds+"/"+peekFuture);
+            Debug.Log("FESTIVAL_NEXT_GEAR_OK slots=8 actual="+peekFuture+" views="+peekSeen+" all="+peekAll+" min="+peekSmall);
             string first="FESTIVAL_NIGHT_OK battles="+battles+" shelves="+Notes.Shelf+" items="+Notes.Found+
                 " used="+Notes.Activated+" pin="+Notes.Pin+" seeds="+seed;
             // Settle other ordinary runs in the isolated probe save. Only the
@@ -1427,6 +1586,26 @@ namespace Sillyeok
                     CheckThat(OwnGear && !Readers.Ready(me) && !studyOdds && gearSeat==me &&
                         firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] &&
                         firstKitNext[1-pos],"live preview does not vote or replace the other card");
+                    Select("nightGearOdds"); yield return end;
+                    int friendSeat=(me+1)%game.Count;
+                    Select("nightSeat"+friendSeat); yield return end;
+                    var friendKit=Trip.Kits[friendSeat];
+                    if(me%2==1) { Select(MoreGear); yield return end; }
+                    int item=(me%2==1?rareFamily:friendKit.Main)*C.PerFamily+C.Kind(4);
+                    focus=options.FindIndex(c=>c.Id=="nightPeek"+item && c.Active);
+                    CheckThat(focus>=0,"each client can inspect a friend's next trait");
+                    yield return end;
+                    Confirm(options[focus].Id);
+                    focus=0;
+                    yield return end;
+                    CheckThat(nightTab==3 && nightSeat==friendSeat && pinnedGear==item && peekItem==item &&
+                        peekRule.text==C.Info(item) && friendKit.Items[4]<0 && CanRead && !Readers.Ready(me),
+                        "friend preview stays local without awarding or voting");
+                    Shot("friend-candidate");
+                    Select("nightClose"); yield return end;
+                    CheckThat(OwnGear && !studyOdds && !Readers.Ready(me) && pinnedGear<0 && rareFamily<0,
+                        "return from friend forecast leaves online reading intact");
+                    Debug.Log("FESTIVAL_LIVE_CANDIDATE_OK players="+people+" client="+me+" friend="+friendSeat);
                     focus=0;
                     if(creator && IncidentLeft && CurrentIncident!=Incident.None) {
                         int age=game.Age;
