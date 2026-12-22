@@ -11,23 +11,12 @@ namespace Sillyeok
         static readonly string[] DrawLabel={"상대 공격","아군 오발","아군 회복","상대 회복"};
         static readonly int[] DrawInk={0x2e4d99,PrintRed,PrintGreen,0x71358c};
 
-        void ReceiptButtons()
-        {
-            if(!RoundReceipt.Available(game)) return;
-            ResultLink("readSlip","L","운빨 영수증",591,181,292,52);
-            float row=278f/game.Count;
-            for(int i=0;i<game.Count;i++) {
-                float y=250+i*row+(row-58)*.5f;
-                bool hot=Area("slipWho"+(i+1),585,y,336,58,true);
-                ui.Words("›",890,y-3,36,60,36,hot?Sun:Aqua);
-                if(hot) ui.Box(665,y+53,229,4,Sun);
-            }
-        }
+        string slipCaller;
 
-        void SelectReceipt(int stage,int seat)
+        void SelectReceipt(int stage,int seat,string caller="readSlip")
         {
             if(!RoundReceipt.Available(game) || stage<0 || stage>game.Stage || seat< -1 || seat>=game.Count) return;
-            if(!receiptOpen) { focus=0; detailsOpen=false; }
+            if(!receiptOpen) { slipCaller=caller; focus=0; detailsOpen=false; }
             receiptOpen=true;
             receiptStage=stage;
             receiptSeat=seat;
@@ -58,7 +47,7 @@ namespace Sillyeok
             int total=slip.Rolls;
             ui.Words("뽑은 행동",485,235,153,51,25,Ink,TextAnchor.MiddleLeft);
             ui.Words("시작 확률",644,235,127,51,22,Indigo);
-            ui.Words("실제 추첨",904,235,141,51,22,Indigo);
+            ui.Words("실제 결과",904,235,141,51,22,Indigo);
             ui.Box(484,292,553,3,Ink);
             for(int i=0;i<4;i++) {
                 int faces=i==0?odds.Attack:i==1?odds.Misfire:i==2?odds.Heal:odds.Gift;
@@ -81,7 +70,7 @@ namespace Sillyeok
                 ui.Words(pct,925,y+32,111,30,19,ink,TextAnchor.MiddleRight);
             }
             ui.Box(484,609,553,2,Indigo);
-            ui.Words(total>0?"검은 선은 시작 확률, 색 막대는 나온 비율이야.":"이번 경기에는 추첨 차례가 없었어.",
+            ui.Words(total>0?"검은 선은 시작 확률, 막대는 사건을 반영한 결과야.":"이번 경기에는 추첨 차례가 없었어.",
                 479,618,565,47,21,Indigo);
             ui.Words("총 "+total+"번    /    합동기 "+slip.Duets+"번    /    두 배 "+slip.Doubles+"번",
                 474,661,575,54,25,Ink);
@@ -117,13 +106,13 @@ namespace Sillyeok
             ui.Words(note,1094,661,408,54,22,Ink);
         }
 
-        string SlipLine(RoundReceipt slip)
+        string SlipLine(RoundReceipt slip,int seat,int stage)
         {
             int top=-1;
             for(int i=0;i<game.Count;i++)
                 if(slip.Hits[i]>0 && (top<0 || slip.Hits[i]>slip.Hits[top])) top=i;
-            if(top>=0) return top==receiptSeat?"내 발등에 "+slip.Hits[top]+"번!":NameOf(top)+"한테 오발 "+slip.Hits[top]+"번!";
-            if(slip.Gifts>0) return Roster.Beasts[receiptStage]+" 치료 "+slip.Gifts+"번!";
+            if(top>=0) return top==seat?"내 발등에 "+slip.Hits[top]+"번!":NameOf(top)+"한테 오발 "+slip.Hits[top]+"번!";
+            if(slip.Gifts>0) return Roster.Beasts[stage]+" 치료 "+slip.Gifts+"번!";
             if(slip.Rolls==0) return "벌써 끝났다고?";
             return slip.Saves>0?"우리 편 회복 "+slip.Saves+"번!":"전부 상대에게 적중!";
         }
@@ -189,7 +178,10 @@ namespace Sillyeok
             }
             ui.Words(team?"우리 팀":NameOf(receiptSeat),88,527,333,64,36,Ink);
             ui.Box(95,597,311,7,team?Aqua:Colors[game.Players[receiptSeat].Hero],2);
-            ui.Words(SlipLine(slip),91,611,334,57,26,PrintRed,lettering:lettering,rotation:-3);
+            ui.Words(SlipLine(slip,receiptSeat,receiptStage),91,611,334,57,24,PrintRed);
+#if FESTIVAL_PROBE
+            slipQuote=ui.LastDropText;
+#endif
             ui.Words(team?"합동기는 한 번씩만 집계":"합동기 도움   "+slip.Assists+"번",86,669,342,44,21,Indigo);
             PrintActions(slip);
             PrintTargets(slip);
@@ -199,7 +191,7 @@ namespace Sillyeok
                     70,773,840,68,26,White,TextAnchor.MiddleLeft);
                 Button("oddsMore","P   모의전",947,779,212,57,Sun,22);
             }
-            ui.Words("기본 행동과 합동기만 셌어.   도장과 추가타로 바뀐 체력은 결산표에 더해져.",
+            ui.Words("영수증은 이 경기의 기본 행동과 합동기만 세. 결산표는 도장과 추가타까지 합친 모든 경기의 기록이야.",
                 72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
             if(network) ui.Words(room.Seats[me].Ready?"재경기 준비 중":room.Seats[me].Lobby?"대기실 복귀 선택":"친구의 초대는 G로 수락",
                 1178,770,350,75,22,Aqua,TextAnchor.MiddleRight);

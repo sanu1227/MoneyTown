@@ -84,8 +84,21 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
+        // Resolve by control ID on the next draw. Ready votes, invitations and
+        // the number of played rounds can all change the ordering of buttons.
+        void ReturnToResult(string control)
+        {
+            focus=0;
+            if(page==Page.Game && game?.Phase==Phase.Result && control!=null) {
+                focusMouse=false;
+                readingFocus=control;
+            }
+            ClearChoices(options);
+        }
+
         void CloseFilm()
         {
+            int stage=film?.Stage??-1;
             film=null;
             swapPlay=null;
             review=null;
@@ -95,7 +108,8 @@ namespace Sillyeok
             if(bingoOpen)
                 for(int i=0;i<filmCell;i++) if(Bingo.Replay(game,i,out _)!=null) focus++;
             filmCell=markedHit=-1;
-            ClearChoices(options);
+            if(!bingoOpen && page==Page.Game && stage>=0) ReturnToResult("film"+stage);
+            else ClearChoices(options);
         }
 
         void ToggleFilm()
@@ -244,7 +258,7 @@ namespace Sillyeok
 
         // Utility links share one quiet style. Reserve yellow for the
         // outcome, the featured score and the next game until focus moves.
-        void ResultLink(string id,string key,string label,float x,float y,float w,float h,float from=-1,bool inset=false)
+        bool ResultLink(string id,string key,string label,float x,float y,float w,float h,float from=-1,bool inset=false)
         {
             // The expedition's whole turn tally still opens the incident list.
             float start=from<0?x:from;
@@ -261,16 +275,61 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             resultTools[resultToolCount++]=ui.LastDropText;
 #endif
+            return hot;
+        }
+
+        // Use the award card for the row being inspected. No extra prompt
+        // over the shared replay invitation or the votes below the table.
+        void ScoreCard(int winner,string trophy,int hover)
+        {
+            var s=game;
+            int seat=hover>=0?hover:winner;
+            int hero=s.Players[seat].Hero;
+            var slip=hover>=0?RoundReceipt.Read(s,s.Stage,seat):null;
+            bool trouble=slip!=null && (slip.Misfires>0 || slip.Gifts>0);
+            bool happy=slip==null?s.Won:!trouble && slip.Rolls>0;
+            ui.Box(58,176,481,380,Ink,18);
+            ui.Box(58,168,477,378,Colors[hero],18);
+            ui.Box(66,176,461,362,Milk,16);
+            ui.Oval(296,377,231,34,Ink,0,.22f);
+            ui.Crew(hero,happy?2:3,288,388,231);
+            if(slip==null && s.Won) prizeTicket=ui.Prize(PrizeTime);
+            ui.Badge(75,182,166,46,Ink);
+            ui.Words(slip==null?"오늘의 직원":Roster.Rounds[s.Stage]+" 영수증",79,181,157,44,20,Sun);
+#if FESTIVAL_PROBE
+            scoreRound=ui.LastDropText;
+#endif
+            ui.Words(NameOf(seat),98,385,394,54,31,Ink);
+#if FESTIVAL_PROBE
+            scorePerson=ui.LastDropText;
+#endif
+            if(slip==null) {
+                ui.Words(trophy,93,438,403,43,24,Indigo);
+                string quote=s.Prize<0?"가만히 있었는데요?":AwardLines[s.Prize];
+                ui.Words("“"+quote+"”",80,480,428,43,23,Ink);
+                return;
+            }
+            ui.Words("“"+SlipLine(slip,seat,s.Stage)+"”",76,432,436,44,27,trouble?PrintRed:PrintGreen);
+#if FESTIVAL_PROBE
+            scoreHint=ui.LastDropText;
+#endif
+            for(int x=87;x<502;x+=27) ui.Box(x,478,16,3,Indigo,0,.48f);
+            ui.Oval(66,480,20,20,Ink);
+            ui.Oval(527,480,20,20,Ink);
+            ui.Words((focusMouse?"클릭":"Enter")+"   ·   영수증 전체 보기",83,484,422,48,23,Indigo);
+#if FESTIVAL_PROBE
+            scoreGo=ui.LastDropText;
+#endif
         }
 
         void Results()
         {
 #if FESTIVAL_PROBE
             resultToolCount=0;
+            scoreHint=null;
 #endif
             var s=game;
             string trophy=s.Award(out int winner);
-            int hero=s.Players[winner].Hero;
             bool regroup=network && room.CanRegroup;
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.83f);
@@ -289,50 +348,16 @@ namespace Sillyeok
             }
             ui.Art("Broadcast",0,1361,5,183,155);
 
-            // The patch on the left and the matching number on the right refer to the same record.
-            ui.Box(58,176,481,380,Ink,18);
-            ui.Box(58,168,477,378,Colors[hero],18);
-            ui.Box(66,176,461,362,Milk,16);
-            ui.Oval(296,377,231,34,Ink,0,.22f);
-            ui.Crew(hero,s.Won?2:3,288,388,231);
-            if(s.Won) prizeTicket=ui.Prize(PrizeTime);
-            ui.Badge(75,182,157,46,Ink);
-            ui.Words("오늘의 직원",80,181,144,44,19,Sun);
-            ui.Words(NameOf(winner),98,385,394,54,31,Ink);
-            ui.Words(trophy,93,438,403,43,24,Indigo);
-            string quote=s.Prize<0?"가만히 있었는데요?":AwardLines[s.Prize];
-            ui.Words("“"+quote+"”",80,480,428,43,22,Ink,lettering:lettering);
-
             ui.Box(562,168,979,380,Ink,16,.97f);
             const int first=914,stride=119,column=111;
-            if(!RoundReceipt.Available(s)) ui.Words("직원",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
+            bool receipts=RoundReceipt.Available(s);
+            if(!receipts) ui.Words("직원",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
             for(int j=0;j<5;j++) {
                 int col=j<4?PeakOrder[j]:4;
-                ui.Words(col==4?Roster.Stats[col]:PeakLabels[col],first+j*stride,186,column,47,22,
+                ui.Words(col==4?Roster.Stats[col]:ScoreLabel(col),first+j*stride,186,column,47,22,
                     s.Prize==col?Sun:col==4?Slate:j<2?Aqua:Coral);
             }
             ui.Box(595,242,905,2,Indigo);
-            float row=278f/s.Count;
-            for(int i=0;i<s.Count;i++) {
-                var p=s.Players[i];
-                float y=250+i*row+(row-58)*.5f;
-                if(i==winner) ui.Box(582,y,932,58,Indigo,10);
-                FriendPortrait(p.Hero,593,y+56,61,51,s.Won);
-                var vote=regroup?room.Seats[i]:null;
-                string choice=EndChoice(vote);
-                ui.Words((me==i?"나  ":"")+NameOf(i),665,y,choice==null?214:158,56,23,me==i?Sun:White,TextAnchor.MiddleLeft);
-                if(choice!=null) EndBadge(vote,choice,828,y+10,false);
-                for(int j=0;j<5;j++) {
-                    int col=j<4?PeakOrder[j]:4;
-                    int value=p.Stat(col),color=value==0?Slate:col==4?White:j<2?Aqua:Coral;
-                    float x=first+j*stride;
-                    if(s.Prize==col && i==winner) { ui.Box(x+7,y+6,column-14,46,Sun,10); color=Ink; }
-                    ui.Words(value.ToString(),x,y,column,55,25,color);
-#if FESTIVAL_PROBE
-                    scores[i,j]=ui.LastDropText;
-#endif
-                }
-            }
 
             if(network) ResultVote(false);
             else Button("again","한 판 더",923,775,335,80,Sun,31);
@@ -350,7 +375,40 @@ namespace Sillyeok
             for(int i=0;i<s.Moments.Count;i++) if(FilmCard(s.Moments[i],i)) focusRound=s.Moments[i].Stage;
             TitlePath(focusRound);
             for(int i=s.Stage+1;i<3;i++) UnvisitedStop(i);
-            ReceiptButtons();
+            // Register the table after the next-game and replay controls.
+            // Its highlight and the entire clickable row share one rectangle.
+            int hover=receipts && ResultLink("readSlip","L","내 영수증",591,181,292,52)?me:-1;
+            float row=278f/s.Count;
+            for(int i=0;i<s.Count;i++) {
+                var p=s.Players[i];
+                float y=250+i*row+(row-58)*.5f;
+                bool hot=receipts && Area("slipWho"+(i+1),582,y,935,58);
+                if(hot) hover=i;
+                if(hot || i==winner) ui.Box(582,y,935,58,hot?Sun:Indigo,10);
+                FriendPortrait(p.Hero,593,y+56,61,51,s.Won);
+                var vote=regroup?room.Seats[i]:null;
+                string choice=EndChoice(vote);
+                ui.Words((me==i?"나 · ":"")+NameOf(i),665,y,choice==null?224:158,56,23,
+                    hot?Ink:me==i?Sun:White,TextAnchor.MiddleLeft);
+#if FESTIVAL_PROBE
+                scoreNames[i]=ui.LastDropText;
+#endif
+                if(choice!=null) EndBadge(vote,choice,828,y+10,hot);
+                for(int j=0;j<5;j++) {
+                    int col=j<4?PeakOrder[j]:4;
+                    int value=p.Stat(col),color=hot?Ink:value==0?Slate:Milk;
+                    float x=first+j*stride;
+                    if(s.Prize==col && i==winner) {
+                        ui.Box(x+7,y+6,column-14,46,hot?Ink:Sun,10);
+                        color=hot?Sun:Ink;
+                    }
+                    ui.Words(value.ToString(),x,y,column,55,25,color);
+#if FESTIVAL_PROBE
+                    scores[i,j]=ui.LastDropText;
+#endif
+                }
+                if(receipts) ui.Words("›",1480,y-3,36,60,33,hot?Ink:Aqua);
+            }
             ResultLink("ending","E","뒷이야기",850,28,239,62);
             // Keep rematch first in keyboard order, just as in classic rooms.
             if(s.Turn!=null && !Invited) {
@@ -361,9 +419,10 @@ namespace Sillyeok
                 ResultLink("turnGuide","F2",summary,850,99,recorded?239:481,57);
                 if(recorded) ResultLink("turnCut","F5","블랙박스",1102,99,229,57);
             }
+            ScoreCard(winner,trophy,hover);
             if(Invited) Invitation(false);
-            else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
             else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);
+            else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
         }
 
         bool FilmCard(Moment clip,int index)

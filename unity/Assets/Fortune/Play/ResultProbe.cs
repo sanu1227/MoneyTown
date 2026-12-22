@@ -8,6 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         Text voteHint,resultTitle,resultTitleOdds;
+        Text scoreHint,scorePerson,scoreRound,scoreGo,slipQuote;
         readonly Text[] resultForecast=new Text[3];
         readonly Text[,] scores=new Text[4,5];
         readonly Text[] resultTools=new Text[5];
@@ -70,6 +71,7 @@ namespace Sillyeok
             CheckThat(options.Count>0 && options[0].Id=="again" && options[0].Active &&
                 options.Exists(x=>x.Id=="exit"),"stable first Enter on results");
             if(OnNight) CheckNightOutcome();
+            else for(int i=0;i<game.Count;i++) CheckStripLabel(scoreNames[i],(me==i?"나 · ":"")+NameOf(i));
             CheckResultLinks();
             for(int i=0;i<game.Count;i++)
                 for(int j=0;j<(OnNight?4:5);j++) {
@@ -78,12 +80,110 @@ namespace Sillyeok
                 }
         }
 
+        void CheckBackAt(string id)
+        {
+            CheckThat(!focusMouse && (uint)focus<options.Count && options[focus].Active &&
+                options[focus].Id==id,"return to "+id+" after dismissing detail");
+        }
+
+        IEnumerator CheckResultRows(bool online)
+        {
+            var end=new WaitForEndOfFrame();
+            string before=Wire.Encode(game);
+            int seats=game.Count;
+            bool night=OnNight;
+            for(int seat=0;seat<seats;seat++) {
+                string id=night?"nightPeak"+seat:"slipWho"+(seat+1);
+                var row=options.Find(c=>c.Id==id);
+                CheckThat(row!=null && row.Active,"score row "+id);
+                // Aim at the final stat, away from the name and marker.
+                var aim=new Vector2(night?1450:1446,row.Bounds.center.y);
+                CheckThat(row.Bounds.Contains(aim),"last stat belongs to the same row "+id);
+                focusMouse=true;
+                previousMouse=aim;
+                // Paint before Actions polls the real pointer. The next frame
+                // checks that keyboard focus lights the same row.
+                ui.Begin();
+                PaintPage();
+                CheckThat(options[focus].Id==id,"pointer at "+id);
+                if(!night) CheckThat(scoreGo.text=="클릭   ·   영수증 전체 보기","row pointer prompt");
+                focusMouse=false;
+                previousMouse=ui.Pointer();
+                yield return end;
+                CheckBackAt(id);
+                CheckScoreboard();
+                if(!night) {
+                    CheckStripLabel(scorePerson,NameOf(seat));
+                    CheckStripLabel(scoreRound,Roster.Rounds[game.Stage]+" 영수증");
+                    CheckStripLabel(scoreGo,"Enter   ·   영수증 전체 보기");
+                    CheckStripLabel(scoreHint,scoreHint.text);
+                }
+                string preview=night?null:scoreHint.text;
+                if(seats==4 && seat==1) Shot("result-"+(night?"peak":"row")+(online?"-room":""));
+                CheckThat(ClickOption(aim),"select from a number");
+                yield return end;
+                if(night) {
+                    CheckThat(peakSeat==seat && options[0].Id=="nightPeakBack" && options[focus].Id=="nightPeakBack","selected highlight");
+                    if(!online && seat==0) {
+                        Select("nightSheet"); yield return end;
+                        CheckThat(nightSheet && nightSeat==seat,"selected employee on sheet");
+                        Select("nightClose"); yield return end;
+                        CheckBackAt("nightSheet");
+                    }
+                    Select("nightPeakBack");
+                } else {
+                    CheckThat(receiptOpen && receiptSeat==seat && receiptStage==game.Stage,"selected receipt");
+                    CheckThat(slipQuote && preview=="“"+slipQuote.text+"”","preview matches the receipt");
+                    CheckStripLabel(slipQuote,slipQuote.text);
+                    if(seats==4 && seat==1) Shot("result-receipt"+(online?"-room":""));
+                    if(!online && seat==0) {
+                        Select("oddsMore"); yield return end;
+                        CheckThat(detailsOpen,"team simulation from a receipt");
+                        Select("oddsMore"); yield return end;
+                        CheckBackAt("oddsMore");
+                        Select("slipWho"+seats); yield return end;
+                        CheckThat(receiptSeat==seats-1,"switch employee within receipt");
+                    }
+                    Select("closeSlip");
+                }
+                yield return end;
+                CheckBackAt(id);
+                CheckScoreboard();
+                if(seat<seats-1) {
+                    MoveChoice(1);
+                    string next=night?"nightPeak"+(seat+1):"slipWho"+(seat+2);
+                    CheckBackAt(next);
+                }
+                returnedRows++;
+            }
+            if(!online && seats==4) {
+                var tools=night?new[]{"nightSheet","nightCarry","turnGuide","turnCut"}:
+                    new[]{"readSlip","bingo","album","ending","turnGuide","turnCut","film0","film2"};
+                foreach(string id in tools) {
+                    Select(id); yield return end;
+                    string close=id=="readSlip"?"closeSlip":id=="bingo"?"closeBingo":id=="album"?"closeAlbum":
+                        id=="ending"?"closeEnding":id=="turnGuide"?"turnGuide":
+                        id=="turnCut"?"turnCutBack":night?"nightClose":"return";
+                    Select(close); yield return end;
+                    CheckBackAt(id);
+                    CheckScoreboard();
+                    returnedTools++;
+                }
+            }
+            CheckThat(Wire.Encode(game)==before,"viewing results never rewrites the record");
+            focus=0;
+            yield return end;
+        }
+
+        int returnedRows,returnedTools;
+
         // Real finished frames with a local stand-in for the lobby reports.
         // The network probe exercises the same split with separate processes.
         IEnumerator ResultChoices()
         {
             var end=new WaitForEndOfFrame();
             var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
+            returnedRows=returnedTools=0;
             int polls=0,compared=0;
             for(int count=2;count<=4;count++) for(int type=0;type<2;type++) {
                 nightMode=type==1;
@@ -181,13 +281,18 @@ namespace Sillyeok
                                 if(((tint.r<<16)|(tint.g<<8)|tint.b)==Board.Ink) dark++;
                             }
                             CheckThat(dark==1,"only selected result link changes "+tool);
+                            if(tool=="readSlip") CheckStripLabel(scorePerson,NameOf(me));
                             if(tool=="ending") Shot("result-story");
                         }
                     }
                     focus=0; yield return end;
                     CheckStripLabel(resultTitleOdds,path);
+                    CheckStripLabel(scoreRound,"오늘의 직원");
+                    game.Award(out int featured);
+                    CheckStripLabel(scorePerson,NameOf(featured));
                 }
                 CheckScoreboard();
+                yield return CheckResultRows(false);
                 network=true;
                 room=new Report {Playing=true,CanRegroup=true,State=game,Seats=new Seat[count],Self=me};
                 for(int i=0;i<count;i++)
@@ -211,10 +316,13 @@ namespace Sillyeok
                         (voteHint?voteHint.text:"empty"));
                     CheckScoreboard();
                     if((count==4 || nightMode) && (stage==1 || stage==2 || stage==3)) Shot("result-"+mode+"-"+stage);
+                    if(stage==1) yield return CheckResultRows(true);
                     polls++;
                 }
             }
             network=false; room=null;
+            CheckThat(returnedRows==36 && returnedTools==12,"score focus coverage");
+            Debug.Log("FESTIVAL_SCORE_RETURN_OK rows="+returnedRows+" tools="+returnedTools);
             CheckThat(compared==7,"compare title and round chances "+compared);
             Debug.Log("FESTIVAL_NIGHT_SCORE_OK previews=3 arrivals=3 wins=1 losses=2 overlap=0");
             Debug.Log("FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0");

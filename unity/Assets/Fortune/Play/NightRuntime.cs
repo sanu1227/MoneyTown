@@ -126,8 +126,10 @@ namespace Sillyeok
             }
         }
 
-        void NightSheet(bool show)
+        void NightSheet(bool show,string caller="nightSheet")
         {
+            bool result=OnNight && game.Phase==Phase.Result;
+            if(result && show && !nightSheet) sheetCaller=caller;
             if(CanRead && !focusMouse) {
                 if(show && !nightSheet)
                     sheetCaller=(uint)focus<options.Count?options[focus].Id:null;
@@ -153,7 +155,10 @@ namespace Sillyeok
             historyOpen=false;
             if(show) { nightSeat=ShowPeaks && peakSeat>=0?peakSeat:me; nightTab=0; }
             buffered=focus=0;
-            ClearChoices(options);
+            if(result && !show) {
+                ReturnToResult(sheetCaller??"nightSheet");
+                sheetCaller=null;
+            } else ClearChoices(options);
         }
         void FlipJournal(int direction)
         {
@@ -328,7 +333,7 @@ namespace Sillyeok
             if(id.StartsWith("nightPeak",StringComparison.Ordinal)) { PeakAction(id); return; }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }
             if(id=="nightCarry" && HasCarry) {
-                NightSheet(true); nightTab=7; caseView=-1; return;
+                NightSheet(true,id); nightTab=7; caseView=-1; return;
             }
             if(ReadingNight && nightTab==7 && HasCarry && id.StartsWith("nightCase",StringComparison.Ordinal) &&
                 int.TryParse(id.Substring(9),out int from) && (uint)from<5) {

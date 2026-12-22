@@ -37,6 +37,7 @@ namespace Sillyeok
                 Select("oddsMore");
                 yield return end;
                 CheckThat(!detailsOpen && receiptSeat==selectedSeat && receiptStage==stage,"back to same receipt");
+                CheckBackAt("oddsMore");
                 int subtotal=0;
                 for(int seat=game.Count-1;seat>=-1;seat--) {
                     Select("slipWho"+(seat+1));
@@ -55,11 +56,13 @@ namespace Sillyeok
             CheckThat(!options.Exists(c=>c.Id=="slipRound"+(game.Stage+1) && c.Active),"unplayed stage unavailable");
             Select("closeSlip");
             yield return end;
+            CheckBackAt("readSlip");
             Select("slipWho"+game.Count);
             yield return end;
             CheckThat(receiptOpen && receiptSeat==game.Count-1 && receiptStage==game.Stage,"open from results row");
             Select("closeSlip");
             yield return end;
+            CheckBackAt("slipWho"+game.Count);
             CheckThat(!receiptOpen && !bingoOpen && Wire.Encode(game)==before && rolls<=game.BasicCount,"read-only receipt");
             Debug.Log("FESTIVAL_RECEIPT_OK seats="+game.Count+" stages="+(game.Stage+1)+" draws="+rolls);
         }

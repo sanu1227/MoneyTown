@@ -80,15 +80,17 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
-        void RestorePreviewFocus()
+        void RestoreReadingFocus()
         {
             string control=readingFocus;
             readingFocus=null;
-            if(focusMouse || !CanRead || !OnNight || ReadingNight || turnGuide) return;
+            if(focusMouse || menu || turnGuide) return;
+            bool preview=CanRead && OnNight && !ReadingNight;
+            if(!preview && (page!=Page.Game || game?.Phase!=Phase.Result)) return;
             for(int i=0;i<pending.Count;i++) {
                 if(!pending[i].Active) continue;
                 if(pending[i].Id==control) { focus=i; return; }
-                if(pending[i].Id=="nightMore") focus=i;
+                if(preview && pending[i].Id=="nightMore") focus=i;
             }
         }
 

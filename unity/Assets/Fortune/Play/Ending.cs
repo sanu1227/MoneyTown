@@ -18,7 +18,8 @@ namespace Sillyeok
             if(endingOpen==open || !CanReadEnding) return;
             endingOpen=open;
             printError=null;
-            if(open) endingAt=Clock;
+            if(!open) { ReturnToResult("ending"); return; }
+            endingAt=Clock;
             focus=0;
             ClearChoices(options);
         }

@@ -52,6 +52,7 @@ namespace Sillyeok
             // the rest of the draw. Online clocks still belong to the host.
             if(!detailsOpen && CanRead && !network && !studyOdds && !FirstPreview) ReadLonger();
             detailsOpen=!detailsOpen;
+            if(!detailsOpen && receiptOpen && !Invited) { ReturnToResult("oddsMore"); return; }
             focus=0;
             ClearChoices(options);
         }

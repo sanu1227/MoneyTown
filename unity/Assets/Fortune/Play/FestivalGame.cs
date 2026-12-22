@@ -102,6 +102,7 @@ namespace Sillyeok
             ClearTurns();
             LeaveNightPanel(next);
             receiptOpen=detailsOpen=endingOpen=false;
+            readingFocus=slipCaller=null;
             studyOdds=allFirstStamps=false;
             film=null;
             review=null;
@@ -213,7 +214,7 @@ namespace Sillyeok
                 ui.Badge(420,800,760,62,Sun,15);
                 ui.Words(notice,440,801,720,58,25,Ink);
             }
-            if(readingFocus!=null) RestorePreviewFocus();
+            if(readingFocus!=null) RestoreReadingFocus();
             if(focus>=pending.Count) focus=0;
             ClearChoices(options);
             options.AddRange(pending);
@@ -555,7 +556,7 @@ namespace Sillyeok
             if(id.StartsWith("stamp",StringComparison.Ordinal)) { OpenStamp(id[5]-'0'); return; }
             if(id.StartsWith("beat",StringComparison.Ordinal)) { SeekFilm(id[4]-'0'); return; }
             if(id.StartsWith("slipWho",StringComparison.Ordinal)) {
-                SelectReceipt(receiptOpen?receiptStage:game.Stage,id[7]-'1');
+                SelectReceipt(receiptOpen?receiptStage:game.Stage,id[7]-'1',id);
                 return;
             }
             if(id.StartsWith("slipRound",StringComparison.Ordinal)) {
@@ -597,9 +598,9 @@ namespace Sillyeok
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
                 case "readSlip": SelectReceipt(game.Stage,me); break;
                 case "oddsMore": ToggleDetails(); break;
-                case "closeSlip": receiptOpen=detailsOpen=false; focus=0; ClearChoices(options); break;
-                case "closeBingo": bingoOpen=false; focus=0; ClearChoices(options); break;
-                case "closeAlbum": albumOpen=false; fresh=0; focus=0; ClearChoices(options); break;
+                case "closeSlip": receiptOpen=detailsOpen=false; ReturnToResult(slipCaller); slipCaller=null; break;
+                case "closeBingo": bingoOpen=false; ReturnToResult("bingo"); break;
+                case "closeAlbum": albumOpen=false; fresh=0; ReturnToResult("album"); break;
                 case "market": market=!market; book=market?0:selected; break;
                 case "bookPrev": book=(book+3)%4;break;
                 case "bookNext": book=(book+1)%4;break;

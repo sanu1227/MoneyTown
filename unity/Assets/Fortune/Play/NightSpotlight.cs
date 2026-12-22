@@ -10,6 +10,7 @@ namespace Sillyeok
     {
         static readonly int[] PeakOrder={H.Damage,H.Recovery,H.Friendly,H.EnemyHeal};
         static readonly string[] PeakLabels={"적 피해","적 회복","오발","팀 회복"};
+        static string ScoreLabel(int col) => col==H.Friendly?"오발 피해":PeakLabels[col];
         int peakSeat=-1,peakGood,peakBad;
         float goodAt,badAt;
         bool ShowPeaks => OnNight && game.Phase==Phase.Result && !Trip.IsRehearsal && Trip.HasHighlights;
@@ -41,7 +42,11 @@ namespace Sillyeok
                 return;
             }
             if(id=="nightPeakBack") {
+                if(peakSeat<0) return;
+                ReturnToResult("nightPeak"+peakSeat);
                 peakSeat=-1;
+                buffered=0;
+                return;
             } else if(id.StartsWith("nightPeakCol",StringComparison.Ordinal)) {
                 if(peakSeat<0 || !int.TryParse(id.Substring(12),out int col) || (uint)col>=H.Columns) return;
                 if(H.Helps(col)) { peakGood=col; goodAt=Clock; }

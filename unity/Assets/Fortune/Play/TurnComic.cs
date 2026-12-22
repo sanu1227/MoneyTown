@@ -15,12 +15,13 @@ namespace Sillyeok
             game.Turn.CutCount>0 && (game.Picking || game.Phase==Phase.Result || SampleFinished);
         static readonly string[] Reactions={"원래 대사","정적","억울","자축"};
 
-        void CloseComic()
+        void CloseComic(bool fromButton=false)
         {
             comic=null;
             comicFile=printError=null;
             buffered=0; focus=0;
-            ClearChoices(options);
+            if(fromButton && game?.Phase==Phase.Result) ReturnToResult("turnCut");
+            else ClearChoices(options);
             pickingAt=Clock;
         }
 
@@ -46,7 +47,7 @@ namespace Sillyeok
                 return;
             }
             if(!ComicOpen) return;
-            if(id=="turnCutBack") CloseComic();
+            if(id=="turnCutBack") CloseComic(true);
             else if(id=="turnCutNext") BeginStrip((comicIndex+1)%comic.Length,0);
             else if(id=="turnCutAgain") BeginStrip(comicIndex,endingGag);
             else if(id=="turnCutEnd") BeginStrip(comicIndex,(endingGag+1)%Reactions.Length);

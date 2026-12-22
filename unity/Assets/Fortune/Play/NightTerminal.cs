@@ -171,7 +171,7 @@ namespace Sillyeok
             if(n.Carries) ResultLink("nightCarry","F10","인계품 "+n.OpenedCases+"/5",909,260,168,54,inset:true);
             for(int j=0;j<H.Columns;j++) {
                 int col=PeakOrder[j];
-                ui.Words(PeakLabels[col],1086+j*105,263,103,52,21,H.Helps(col)?Aqua:Coral);
+                ui.Words(ScoreLabel(col),1086+j*105,263,103,52,21,H.Helps(col)?Aqua:Coral);
             }
             Dashes(722,328,786,Slate);
             float row=355f/s.Count,height=Mathf.Min(144,row-5);
@@ -208,7 +208,7 @@ namespace Sillyeok
                 for(int j=0;j<H.Columns;j++) {
                     int col=PeakOrder[j];
                     int value=p.Stat(col);
-                    ui.Words(value.ToString(),1086+j*105,mid-28,103,55,28+(int)(air*.6f),peek?Ink:value==0?Slate:H.Helps(col)?Aqua:Coral);
+                    ui.Words(value.ToString(),1086+j*105,mid-28,103,55,28+(int)(air*.6f),peek?Ink:value==0?Slate:Milk);
 #if FESTIVAL_PROBE
                     scores[i,j]=ui.LastDropText;
 #endif
