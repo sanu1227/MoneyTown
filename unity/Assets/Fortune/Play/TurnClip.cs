@@ -8,6 +8,69 @@ namespace Sillyeok
     {
         bool recordingTurns;
 
+        // Same 120 consecutive ticks from an unedited first match. Each
+        // pass uses the real pace, renderer and mixer. Never speed up audio.
+        IEnumerator RecordPace()
+        {
+            var end=new WaitForEndOfFrame();
+            const int span=120,frames=360+240+180;
+            int paid=Notes.Shifts,frame=0,total=0;
+            selected=shiftLevel=0;
+            recordingTurns=true;
+            automatic=nightMode=false;
+            BeginRecording(frames,out var melody,out var rhythm);
+            cueCounts=new int[tones.Length];
+            int[] ticks={17,49,67,82,97,107};
+            for(int speed=0;speed<3;speed++) {
+                soloSpeed=speed;
+                Practice(14);
+                for(int step=0;step<276;step++) StepPractice(local);
+                turnJournal.Reset();
+                int start=game.Now;
+                int heard=0,held=0,duets=0,heavy=0;
+                CheckThat(start==258 && game.Stage==0,"pace start");
+                // Sixth-ticks represent all three speeds exactly at 60 Hz.
+                for(int t=0;t<span*6;t+=speed+2) {
+                    movieFrame=frame++;
+                    while(game.Now<start+t/6) StepPractice(local);
+                    CheckThat(page==Page.Game && !turnGuide && !menu && !network && !game.Picking &&
+                        TurnPace.Rate(game,speed)*2==speed+2,"ordinary turn at "+t);
+                    turnJournal.Observe(game);
+                    displayAt=Clock-(t%6)/(6f*Frame.Rate);
+                    var beat=new HitBeat(game,game.Now+(t%6)/6f);
+                    bool touch=heard<ticks.Length && t>=ticks[heard]*6;
+                    int cue=touch?ImpactCue(beat):0,prior=cueCounts[cue];
+                    yield return end;
+                    if(touch) {
+                        var h=beat.Hit;
+                        CheckThat(h!=null && h.Delta<0 && h.At+HitBeat.Flight==start+ticks[heard] &&
+                            renderBeat.Hit==h && renderBeat.Motion==0 && headlineShown==h &&
+                            cueCounts[cue]==prior+1,"on-frame hit "+speed+"/"+heard);
+                        if(h.Partner>=0) duets++;
+                        if(renderBeat.Heavy) heavy++;
+                        Debug.Log("FESTIVAL_PACECLIP_HIT frame="+movieFrame+" pace="+speed+
+                            " tick="+ticks[heard]+" by="+h.From+" to="+h.To+" change="+h.Delta);
+                        heard++;
+                    }
+                    if(renderBeat.Landed && renderBeat.ContactAge<renderBeat.Freeze) held++;
+                    Shot("shot"+movieFrame.ToString("D4"));
+                    WriteBed(melody,rhythm);
+                }
+                Debug.Log("FESTIVAL_PACECLIP_PASS speed="+speed+" held="+held+" hits="+heard+
+                    " heavy="+heavy+" pairs="+duets+" hp="+game.Team+"/"+game.Enemy);
+                CheckThat(heard==6 && duets==1 && heavy>0 && held>=3*(heard-heavy)+5*heavy &&
+                    held<=3*(heard-heavy)+6*heavy && game.Team==66 && game.Enemy==4,"matching pace pass "+speed);
+                total+=heard;
+            }
+            movieFrame=-1;
+            cueCounts=null;
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(frame==frames && peak>.02f && peak<1 && Notes.Shifts==paid,"three clean pace passes");
+            SaveMix();
+            Debug.Log("FESTIVAL_PACECLIP_OK frames="+frame+" speeds=3 hits="+total+" duet=3 hp=66/4 peak="+peak.ToString("F4"));
+        }
+
         // Follow the last two turns of a real final. The roll, recovery,
         // return strike and the slow replay all belong to this run.
         IEnumerator RecordComeback()

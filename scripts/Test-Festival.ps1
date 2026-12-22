@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -867,6 +867,7 @@ try {
         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
             'FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
+            'FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6',
             'FESTIVAL_SPRING_OK crew=4 pairs=[1-9]\d* feet=[1-9]\d* quiet=[1-9]\d* cues=[1-9]\d*',
             'FESTIVAL_PINBALL_OK cases=6 quiet=24 mesh=201 peak=\d+',
             'FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4','FESTIVAL_CREW_END_OK live=6 recap=2') {
@@ -1498,8 +1499,8 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
-        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'RivalClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'RivalClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
@@ -1536,6 +1537,11 @@ try {
         if ($Mode -eq 'ComebackClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_COMEBACK_OK frames=$expected hits=21 candy=1 wrong=1 hp=1 counter=1 skids=[1-9]\d* peak="
             if (!$evidence) { throw 'Missing two-turn counter, recovery or shoe cue' }
+            Write-Output $evidence.Line
+        }
+        if ($Mode -eq 'PaceClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_PACECLIP_OK frames=$expected speeds=3 hits=18 duet=3 hp=66/4 peak="
+            if (!$evidence) { throw 'Missing matched contact and sound at three speeds' }
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'CrewClip') {

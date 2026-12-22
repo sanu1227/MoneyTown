@@ -183,6 +183,86 @@ static class FortuneChecks
         Must(room.Delay(s,landing+2,2)==0,"solo unchanged");
     }
 
+    static void FastContactTiming()
+    {
+        var s=new Match(77,0,1,2,3).WithTurns(false).State;
+        s.Phase=Phase.Fight;
+        s.Turn.Step=TurnStep.Acting;
+        var h=new Impact { From=0,To=1,At=24,Root=2 };
+        s.Hits.Add(h);
+        s.Team=76;
+        const int offsets=120;
+        int samples=0,missed=0;
+        float start=h.At+HitBeat.Flight;
+        // Sweep every phase of a render frame. At 30 Hz, 2x used to hide
+        // an entire ordinary contact in 30 of the 120 timing offsets.
+        foreach(int fps in new[]{24,30,60,120})
+        foreach(float speed in new[]{1,1.5f,2})
+        foreach(int damage in new[]{2,4}) {
+            h.Delta=-damage;
+            float dt=Frame.Rate*speed/fps;
+            int rawMiss=0,held=0;
+            for(int step=0;step<offsets;step++) {
+                float first=(step+.5f)*dt/offsets;
+                var motion=new ContactPace();
+                Must(motion.Delay(s,start-.1f,speed)==0,"no pose before impact");
+                bool rawHeld=false,seen=false;
+                float prior=-1,pose=-1;
+                for(float age=first;age<10;age+=dt) {
+                    float time=start+age;
+                    var raw=new HitBeat(s,time);
+                    float pause=motion.Delay(s,time,speed);
+                    var view=new HitBeat(s,time,pause);
+                    Must(view.Age==raw.Age && view.Receipt==raw.Receipt && view.Team==raw.Team &&
+                        view.Enemy==raw.Enemy && view.Charge==raw.Charge && view.VisibleCount==raw.VisibleCount &&
+                        view.Landed==raw.Landed && view.Caption==raw.Caption,"pace leaves the outcome clock alone");
+                    Must(view.ContactAge>=prior && view.PoseTick(time)>=pose &&
+                        pause>=0 && pause<=1.8f,"monotone quick recoil");
+                    if(age>=8 || speed==1) Must(pause==0,"no remaining hold or change to normal speed");
+                    prior=view.ContactAge; pose=view.PoseTick(time);
+                    if(raw.ContactAge<raw.Freeze) rawHeld=true;
+                    if(view.ContactAge<view.Freeze) { held++; seen=true; }
+                }
+                Must(seen,"visible ordinary and heavy pose at every render offset");
+                if(!rawHeld) rawMiss++;
+                samples++;
+            }
+            double meanMs=1000.0*held/(offsets*fps);
+            Must(Math.Abs(meanMs-(damage==2?50:90))<.2,"constant average contact exposure");
+            if(speed==2 && damage==2 && fps==30) Must(rawMiss==30,"reproduce skipped ordinary hits");
+            missed+=rawMiss;
+        }
+        var pace=new ContactPace();
+        h.Delta=-2;
+        Must(pace.Delay(s,start+1,2)==.5f && pace.Delay(s,start+2,1)==1,"speed switch keeps the current contact");
+        h.At+=12; start+=12;
+        Must(pace.Delay(s,start+1,1)==0 && pace.Delay(s,start+2,2)==0,"new strike takes the selected speed");
+        h.At+=12; start+=12;
+        Must(pace.Delay(s,start+3,2)==0,"late report does not replay a pose");
+        foreach(int delta in new[]{0,2}) {
+            h.Delta=delta;
+            Must(new ContactPace().Delay(s,start+1,2)==0,"no delay on block or recovery");
+        }
+        h.Delta=-2;
+        s.Turn.Online=true;
+        foreach(float speed in new[]{1.5f,2})
+        foreach(float first in new[]{.125f,.625f,1.5f,2.25f,3,4.25f,5}) {
+            var reports=new RoomContact();
+            var quick=new ContactPace();
+            float previous=-1;
+            for(float age=first;age<=9;age+=.0625f) {
+                float time=start+age;
+                float delay=Math.Max(reports.Delay(s,time,speed),quick.Delay(s,time,speed));
+                var view=new HitBeat(s,time,delay);
+                Must(view.ContactAge>=previous && delay<=4 && (age<8 || delay==0),"room and speed holds never stack");
+                previous=view.ContactAge;
+            }
+        }
+        s.Phase=Phase.Replay;
+        Must(new ContactPace().Delay(s,start+1,2)==0,"leave the final replay alone");
+        Console.WriteLine("Paced contact | "+samples+" render offsets, skipped "+missed+" -> 0, holds 50/90 ms");
+    }
+
     static void RecoilTiming()
     {
         var s=new Match(11,0,1,2,3).WithTurns(true).State;
@@ -317,6 +397,7 @@ static class FortuneChecks
         RecapTiming();
         RoomFlightTiming();
         RoomImpactTiming();
+        FastContactTiming();
         RecoilTiming();
         CheckMeterTiming();
         var s=new Match(9,0,1,2,3).State;

@@ -218,17 +218,24 @@ namespace Sillyeok
         }
 
         RoomContact roomContact;
-        // Both arenas must use the same contact clock. Only drawing adjusts
-        // to a late report, never the match or its health and turn order.
+        ContactPace contactPace;
+        // A late report and a fast turn can describe the same missed
+        // pose. Use the longer hold only, never add two delays together.
         HitBeat DrawArenaAction(float tick,out float wind)
         {
             var s=game;
-            float delay=network && feedback>0 && !ShowingHistory && screenView==null?roomContact.Delay(s,tick,DisplayRate):0;
+            float delay=0;
+            if(feedback>0 && !ShowingHistory && screenView==null && s.Turn!=null) {
+                float speed=network?DisplayRate:TurnPace.Rate(s,sample==null?soloSpeed:0);
+                delay=contactPace.Delay(s,tick,speed);
+                if(network) delay=Mathf.Max(delay,roomContact.Delay(s,tick,speed));
+            }
             var beat=new HitBeat(s,tick,delay);
             if(screenView!=null) film.Place(s,beat.Index);
             wind=s.Between?200:Replay?0:s.TargetAt-s.PhaseTicks-(tick-s.Now);
             DrawExchange(beat,tick,wind);
 #if FESTIVAL_PROBE
+            renderBeat=beat;
             arenaMotion=ui.ArenaOffset;
             ReadRoomImpact(beat);
 #endif

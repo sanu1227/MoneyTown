@@ -307,8 +307,6 @@ namespace Sillyeok
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
         }
 
-        // Two tears of a perforated stub. Leave the weapon crack and the first
-        // low pulse alone, then raise the pitch as the second corner gives way.
         // Two teeth engage, then the spring sings briefly. Leave the final
         // swing and contact to the character's own prop.
         const int SpringMs=220;
@@ -335,6 +333,8 @@ namespace Sillyeok
             return seconds>=SpringMs*.001f/pitch ? pitch : 0;
         }
 
+        // Two tears of a perforated stub. Leave the weapon crack and the first
+        // low pulse alone, then raise the pitch as the second corner gives way.
         static AudioClip TearSound()
         {
             var pcm=new float[Hz*18/100];

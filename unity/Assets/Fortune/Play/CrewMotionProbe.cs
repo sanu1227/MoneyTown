@@ -632,9 +632,73 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SPRING_OK crew=4 pairs="+partners+" feet="+samples+" quiet="+quiet+" cues="+springs);
         }
 
+        HitBeat renderBeat;
+
+        // Sample actual draws either side of the normal freeze. Even if the
+        // first frame lands a tick late at 2x, flash, headline and sound agree.
+        IEnumerator CheckPacedContacts()
+        {
+            var end=new WaitForEndOfFrame();
+            int prior=soloSpeed;
+            selected=shiftLevel=0;
+            nightMode=bossTrial=false;
+            feedback=2;
+            for(int speed=0;speed<=2;speed++) {
+                soloSpeed=speed;
+                float rate=1+.5f*speed;
+                int seen=0;
+                for(uint seed=1;seed<=24 && seen!=3;seed++) {
+                    Practice(seed);
+                    displayAt=Clock+90;
+                    int guard=15000;
+                    while(game.Phase!=Phase.Result && --guard>0 && seen!=3) {
+                        StepPractice(local);
+                        var h=game.Latest;
+                        if(!InFight || h==null || h.At!=game.Now || h.From<0 || h.To>=0 || h.Partner>=0 ||
+                            h.Delta>=0 || h.Order!=0 || TurnPace.Rate(game,speed)!=rate) continue;
+                        var landing=new HitBeat(game,h.At+HitBeat.Flight);
+                        int edge=landing.Heavy?2:1;
+                        if((seen&edge)!=0) continue;
+                        int cue=ImpactCue(landing),before=cueCounts[cue];
+                        yield return end;
+                        CheckThat(headlineShown!=h && visibleTurn.Receiver< -1 && cueCounts[cue]==before,
+                            "no preview at pace "+speed);
+                        StepPractice(local); StepPractice(local);
+                        if(!InFight || game.Latest!=h || TurnPace.Rate(game,speed)!=rate) continue;
+                        int now=game.Now;
+                        if(speed==2) StepPractice(local);
+                        yield return end;
+                        CheckThat(game.Latest==h && renderBeat.Hit==h && renderBeat.Landed && renderBeat.Motion==0 &&
+                            headlineShown==h && cueCounts[cue]==before+1,"one landing "+speed+"/"+edge);
+                        while(game.Now-now<edge) StepPractice(local);
+                        yield return end;
+                        int tint=landing.Heavy?0xff9571:0xffbc96;
+                        CheckThat(Mathf.Abs(renderBeat.ContactAge-edge/rate)<.001f &&
+                            (cast[BossSlot].Tint==tint)==(speed>0),"pose edge "+speed+"/"+edge+" age="+renderBeat.ContactAge);
+                        Shot("pace-contact-"+speed+"-"+edge);
+                        feedback=0;
+                        yield return end;
+                        CheckThat(renderBeat.ContactAge==edge && cast[BossSlot].Tint!=tint,"motion off at "+speed);
+                        feedback=2;
+                        while(game.Now-now<RoomContact.CatchUp && game.Latest==h && InFight && !game.Picking)
+                            StepPractice(local);
+                        if(!InFight || game.Latest!=h || game.Picking) continue;
+                        yield return end;
+                        CheckThat(renderBeat.ContactAge==RoomContact.CatchUp && cueCounts[cue]==before+1,
+                            "caught up before next strike "+speed+"/"+edge);
+                        seen|=edge;
+                    }
+                }
+                CheckThat(seen==3,"both hit weights at "+speed);
+            }
+            soloSpeed=prior;
+            Debug.Log("FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6");
+        }
+
         IEnumerator CheckCrewMotion()
         {
             CheckPoseMap();
+            yield return CheckPacedContacts();
             yield return CheckSpringStance();
             yield return CheckHandoff();
             var end=new WaitForEndOfFrame();

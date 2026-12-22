@@ -45,6 +45,35 @@ namespace Sillyeok
         }
     }
 
+    // Hold the first damage pose in real time while a quick turn runs at
+    // 1.5x or 2x. Repay the difference during recoil, before the next flight.
+    // A speed change in the middle of the same hit must never rewind it.
+    internal struct ContactPace
+    {
+        int count,at;
+        float rate;
+
+        internal float Delay(Frame frame,float now,float speed)
+        {
+            var h=frame.Latest;
+            if(frame.Phase!=Phase.Fight || frame.Turn==null || frame.Picking ||
+                h==null || h.Delta>=0 || h.Cause==Technique.Overtime) return 0;
+            float age=now-h.At-HitBeat.Flight;
+            if(age<0 || age>=RoomContact.CatchUp) return 0;
+            if(count!=frame.Hits.Count || at!=h.At) {
+                count=frame.Hits.Count;
+                at=h.At;
+                // Leave a late arrival to the room's own presentation clock.
+                rate=age<=HitBeat.HeavyHold?speed:1;
+            }
+            if(rate<=1) return 0;
+            float end=HitBeat.HeavyHold*rate;
+            float extra=Math.Min(age/rate,HitBeat.HeavyHold)*(rate-1);
+            float t=Math.Max(0,(age-end)/(RoomContact.CatchUp-end));
+            return extra*(1-t*t*(3-2*t));
+        }
+    }
+
     // Read-only presentation in match ticks. A hit travels for two ticks before contact.
     // Only these poses hold. Input, RNG, the room clock and the player's menus never stop.
     internal readonly struct HitBeat
@@ -108,7 +137,8 @@ namespace Sillyeok
         public bool Landed => Age>=0 && Hit!=null;
         public const int CaptionTicks=13;
         public bool Caption => Landed && Age<CaptionTicks;
-        public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?1.8f:1f;
+        internal const float HeavyHold=1.8f;
+        public float Freeze => !Damaging?0:Finisher?2.4f:Heavy?HeavyHold:1f;
         public float Motion => Age<0 ? Age : Math.Max(0,ContactAge-Freeze);
         public float FlightProgress {
             get {
