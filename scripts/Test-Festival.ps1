@@ -98,6 +98,13 @@ if ($PreviousHost) {
         throw 'The older host must include its own Relay\FortuneRelay.exe. Use the complete FestivalQA build for that version.'
     }
 }
+# Fail before creating a Checks directory or running a long match. Keep
+# the in-player version check for older builds without a marker.
+Assert-FestivalPlayerVersion $base $currentBuild
+if($PreviousQA) {
+    $prior=if($Expedition){$priorNightBuilds}else{$priorBuilds}
+    Assert-FestivalPlayerVersion $PreviousQA $prior
+}
 $peerJunction=$null
 if ($MovieName) {
     if ($Mode -notmatch '^([a-z]*Clip|Story|Court|Combat)$') {throw 'MovieName needs a video capture mode'}
@@ -193,12 +200,30 @@ function Confirm-FestivalFinishes($Frame) {
         throw "Wrong route length $index or turn count $rounds"
     }
 }
+function Assert-FestivalDeal($Night,[string]$Kind,[bool]$Previous,[int]$CommonMinor,[bool]$OlderHost) {
+    if($Previous -and $CommonMinor -lt 66) {
+        if($Night.Contains('SpreadRewards')) {throw "Unexpected reward flag in $Kind"}
+        return
+    }
+    # The relay decides the deal. From 0.66 it varies rewards only when
+    # all clients support scratch tickets (0.60 onward).
+    $spread=$CommonMinor -ge 60 -and (!$OlderHost -or $CommonMinor -ge 66)
+    if($Night.SpreadRewards -isnot [bool] -or $Night.SpreadRewards -ne $spread) {
+        throw "Wrong reward flag in $Kind"
+    }
+}
 function Get-FestivalLegacyNightResult([IO.FileInfo]$File) {
     $frame=ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($File.FullName)) -AsHashtable
     $kind=$File.BaseName -creplace '-final$',''
     if($frame.Expeditions.Length -ne 1 -or $frame.Turns.Length -ne 1){throw "Missing expedition in $kind"}
-    if(!(Test-FestivalPrevious $kind)) {
-        $night=$frame.Expeditions[0]
+    $previous=Test-FestivalPrevious $kind
+    $night=$frame.Expeditions[0]
+    # A previous guest may receive the new server's finished rewards,
+    # but its Unity serializer cannot write the new forecast flag.
+    Assert-FestivalDeal $night $kind $previous $commonMinor $PreviousHost
+    if(!$previous) {
+        [void]$night.Remove('SpreadRewards')
+        if($hasScratches) { return ConvertTo-Json -InputObject $frame -Depth 40 -Compress }
         $turn=$frame.Turns[0]
         $priorLog=if($PreviousHost){'host.log'}else{'guest.log'}
         if($night.Scratches -isnot [bool] -or $night.Scratches -or
@@ -1656,13 +1681,16 @@ try {
             $hasParades=$commonMinor -ge 50
             $hasBills=$commonMinor -ge 49
             $fullHistory=$commonMinor -ge 47
-            $hashes=if (!$hasScratches) {
+            $hashes=if ($commonMinor -lt 66) {
                 $results | ForEach-Object {Get-FestivalLegacyNightResult $_} | Select-Object -Unique
             } else { $results | Get-FileHash | Select-Object -ExpandProperty Hash -Unique }
             if ($results.Count -ne $Players -or @($hashes).Count -ne 1) { throw 'Inconsistent expedition results' }
             if($fullHistory) {
                 $finalFrame=Get-Content -LiteralPath $results[0].FullName -Raw | ConvertFrom-Json -Depth 40
                 $expeditionState=$finalFrame.Expeditions[0]
+                if($commonMinor -ge 66) {
+                    Assert-FestivalDeal $expeditionState 'all players' $false $commonMinor $PreviousHost
+                }
                 if($hasScratches) {
                     $slip=$expeditionState.ScratchLog
                     if(!$expeditionState.Scratches -or $expeditionState.ScratchRoll -ne 0 -or
