@@ -90,6 +90,65 @@ namespace Sillyeok
             focusMouse=mouse; previousMouse=previous; focus=position;
         }
 
+        int seatReviews,portraitChecks;
+        IEnumerator CheckSeatResults(string part)
+        {
+            var end=new WaitForEndOfFrame();
+            var t=game.Turn;
+            var book=turnJournal;
+            int now=game.Now,ready=t.Ready,team=game.Team,enemy=game.Enemy;
+            for(int i=0;i<game.Count;i++) {
+                string id=SeatResultIds[i];
+                int hits=t.Hits[i+1];
+                if(hits==0) {
+                    CheckThat(!options.Exists(c=>c.Id==id) && !ReviewAction(id),"no guessed seat "+part);
+                    continue;
+                }
+                var button=options.Find(c=>c.Id==id && c.Active);
+                CheckThat(button!=null,"seat link "+part+"/"+i);
+                var bounds=button.Bounds;
+                if(OnNight) {
+                    var portrait=options.Find(c=>c.Id=="nightSeat"+i && c.Active);
+                    CheckThat(portrait!=null && !portrait.Bounds.Overlaps(bounds),"separate portrait and result");
+                    ticketPointer=portrait.Bounds.center;
+                    yield return end;
+                    CheckThat(shownHand==i && !book.Pinned,"portrait still shows hand");
+                    portraitChecks++;
+                }
+                var point=new Vector2(bounds.center.x,858);
+                ticketPointer=point;
+                yield return end;
+                CheckThat(!book.Pinned && (!OnNight || shownHand<0),"number does not open hand or photo");
+                if(i==0 && (part=="full" || part=="quick")) Shot("seat-order-"+part);
+                CheckThat(ClickOption(point),"seat catches click");
+                yield return end;
+                int first=book.StartOf(game,i,hits);
+                CheckThat(PinnedReview && book.ChainOnly && book.ChainOwner==i && book.ChainCount==hits &&
+                    first>=0 && book.Selected==first && !ReviewAction(id),"open same actor's chain "+part+"/"+i);
+                CheckPictureButtons();
+                if(i==0 && part=="full") Shot("seat-order-chain");
+                seatReviews++;
+                CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close seat result");
+                yield return end;
+                CheckThat(!book.Pinned && !book.ChainOnly && game.Now==now && t.Ready==ready &&
+                    game.Team==team && game.Enemy==enemy,"review has no cost");
+            }
+            ticketPointer=null;
+            if(OnNight) {
+                testHoldHands=true;
+                CheckThat(!ReviewAction(SeatResultIds[0]),"Shift wins before redraw");
+                yield return end;
+                CheckThat(revealHands && seatLinks==0,"Shift hides receipt buttons");
+                testHoldHands=null;
+            }
+            showHands=false;
+            yield return end;
+            CheckThat(seatLinks==0 && !options.Exists(c=>System.Array.IndexOf(SeatResultIds,c.Id)>=0) &&
+                !ReviewAction(SeatResultIds[0]),"respect hidden receipts");
+            showHands=true;
+            yield return end;
+        }
+
         IEnumerator CheckShareNavigation(string part)
         {
             var book=turnJournal;
@@ -98,11 +157,21 @@ namespace Sillyeok
             int now=game.Now,ready=t.Ready;
             bool late=part=="late";
             CheckThat(CanReview && book.HasLineup(game)!=late && !book.Pinned,"share entry "+part);
-            if(!late) CheckShareHover();
-            if(late) CheckThat(ReviewKeys(k=>k==KeyCode.Home),"open shares by key");
-            else Select("turnShares");
+            if(late) {
+                // A newly joined client has no owner links. Inspect that
+                // frame directly, before pressing Home on the same screen.
+                foreach(string id in SeatResultIds)
+                    CheckThat(!options.Exists(c=>c.Id==id) && !ReviewAction(id),"no guessed seat "+part);
+                CheckThat(ReviewKeys(k=>k==KeyCode.Home),"open shares by key");
+            } else {
+                yield return CheckSeatResults(part);
+                CheckShareHover();
+                Select("turnShares");
+            }
+            CheckThat(book.Pinned && book.Shares,"share requested "+part);
             yield return end;
-            CheckThat(book.Pinned && book.Shares && !PreviewHandOpen && sharesPreview,"pinned share");
+            CheckThat(book.Pinned && book.Shares && !PreviewHandOpen && sharesPreview,
+                "pinned share "+part+" "+book.Pinned+"/"+book.Shares+"/"+PreviewHandOpen+"/"+sharesPreview);
             CheckPictureButtons();
             Shot("share-"+part);
             if(t.TeamChange!=0 || t.FoeChange!=0 || t.PowerChange!=0) {

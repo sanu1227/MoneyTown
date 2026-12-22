@@ -7,6 +7,8 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool revealHands;
+        static readonly string[] SeatResultIds={"turnSeatResult0","turnSeatResult1","turnSeatResult2","turnSeatResult3"};
+        int resultTurn=-1,seatLinks;
 
         // A player's strip stays put when the acting order is shuffled.
         // Only the rail above it follows the current chain.
@@ -20,12 +22,23 @@ namespace Sillyeok
                 PictureSeat(i,hero,x,step);
                 return;
             }
-            bool hot=OnNight && Area("nightSeat"+i,x,805,step-6,91);
-            if(hot && t.Picking) hoveredHand=i;
+            bool receipt=count>0 && (!t.Picking || showHands && !revealHands);
+            // A portrait still opens the pass. Only link a total when the
+            // journal can show every hit in that person's own action.
+            bool linkResult=t.Picking && receipt && CanReview && count==t.Hits[i+1] &&
+                turnJournal.StartOf(game,i,count)>=0;
+            bool passHot=OnNight && Area("nightSeat"+i,x,805,linkResult?91:step-6,91);
+            if(passHot && t.Picking) hoveredHand=i;
+            bool resultHot=false;
+            if(linkResult) {
+                seatLinks|=1<<i;
+                float inset=OnNight?91:0;
+                resultHot=Area(SeatResultIds[i],x+inset,805,step-inset-6,91) && focusMouse;
+            }
+            bool hot=passHot || resultHot;
             bool live=readout.Owner==i;
             bool assist=!live && readout.Position>=0 && beat.Caption && beat.Hit.At>=t.At &&
                 readout.Active(i);
-            bool receipt=count>0 && (!t.Picking || showHands && !revealHands);
             bool hand=t.Picking && OnNight && !receipt;
             int accent=Colors[hero],paper=hot?Milk:live?Indigo:Ink;
             bool teach=i==me && receiptTip && receipt && t.Picking;
@@ -67,6 +80,10 @@ namespace Sillyeok
             // only the visible owner speaks, never the next queued seat.
             bool waiting=!receipt && !live && !assist && (t.Step==TurnStep.Acting || t.Step==TurnStep.Landing);
             string tag=SeatRole(i,assist,beat,receipt);
+            if(resultHot) {
+                if(tag=="") tag="한 타씩 ›";
+                else status="한 타씩 보기 ›";
+            }
             string who=NameOf(i);
             float tagWidth=tag.Length==0?0:Mathf.Min(width*.51f,Mathf.Max(54,tag.Length*17+8));
             float nameWidth=width-tagWidth-5;

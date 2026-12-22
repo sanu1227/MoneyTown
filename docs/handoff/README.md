@@ -138,6 +138,8 @@
 
 - 처음 세 번 중 두 번째 조작 안내가 직전 결과를 숨긴 사람에게 [기록 키](../art-concepts/play/lesson-log-key.png)를, 원정에서 [손패를 펼친 사람](../art-concepts/play/lesson-hand-key.png)에게 Shift를 놓는 방법을 알려 준다. `-Mode Actions`에서 키 변경과 누르는 방법을 확인한다.
 
+- 지난 턴의 [이름표 숫자](../art-concepts/play/friend-turn-total.png)를 누르면 [그 자리의 한 타씩 보기](../art-concepts/play/friend-turn-chain.png)가 열린다. `-Mode Pictures`에서 인원별 클릭과 재접속, `-Mode Hands`에서 초상화의 손패와 직원증을 확인한다.
+
 ## 다음 작업
 
-지난 턴에 친구가 무슨 일을 했는지 아래 이름표의 숫자에서 바로 한 타씩 확인할 수 있게 한다. 사진이 모자란 재접속은 추측하지 않는다.
+적이 자신을 공격하거나 회복할 때 맞는 순간 위치가 튀는지 실제 전투에서 잰다. 연출을 끄면 대기 중에도 상대 몸이 들썩이지 않게 한다.

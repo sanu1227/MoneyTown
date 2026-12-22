@@ -1308,6 +1308,9 @@ try {
         $shares=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SHARE_OK turns=[1-9]\d* extra=[1-9]\d* owners=[1-9]\d* links=[1-9]\d* late=1'
         if(!$shares) { throw 'Missing before and after health by turn owner' }
         Write-Output $shares.Line
+        $seatReview=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SEAT_REVIEW_OK links=[1-9]\d* portraits=[1-9]\d* hidden=1 late=1$'
+        if(!$seatReview) { throw 'Missing seat result clicks and portrait inspection' }
+        Write-Output $seatReview.Line
         $links=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CHAIN_PICTURES_OK chains=[1-9]\d* frames=[1-9]\d* full=4 late=1'
         if(!$links) { throw 'Missing bounded chain navigation' }
         Write-Output $links.Line

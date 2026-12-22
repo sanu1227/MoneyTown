@@ -304,6 +304,8 @@ namespace Sillyeok
             }
             else ui.Words(beat.Charge+" / "+s.Capacity,248,853,94,40,21,beat.Charge==s.Capacity?Sun:Slate);
             hoveredHand=-1;
+            resultTurn=t.Id;
+            seatLinks=0;
             for(int i=0;i<s.Count;i++) TurnFriend(beat,readout,i,pairing && readout.Active(i));
 #if FESTIVAL_PROBE
             ReadRoomMeter(beat,pairing);
