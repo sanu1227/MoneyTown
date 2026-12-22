@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.76.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.77.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,10 +8,12 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
-**0.76에서 바뀐 점** · [친구 얼굴 옆 숫자](docs/art-concepts/play/friend-turn-total.png)를 누르면 [그 친구가 때린 순서](docs/art-concepts/play/friend-turn-chain.png)가 펼쳐진다. 지난 결과를 숨겼다면 [기록을 여는 키](docs/art-concepts/play/lesson-log-key.png)를 안내한다. [자기 공격에 맞은 적](docs/art-concepts/play/rival-self-hit.png)은 제자리에서 휘청인다. [결산](docs/art-concepts/play/finish-self.png)에는 자폭 직전 체력이 남고, [이번 경기 승률](docs/art-concepts/play/finish-odds.png)과 우승 확률을 구분했다.
+**0.77에서 바뀐 점** · [지난 턴 ›](docs/art-concepts/play/past-shortcut.png)를 누르면 [누가 얼마나 때렸는지](docs/art-concepts/play/past-open-full.png) 한눈에 보인다. 적이 자기 공격에 맞으면 타격음 뒤에 고무줄 소리가 따라온다. [적의 자폭](docs/art-concepts/play/rival-return-health.png)과 [우리 팀의 자폭](docs/art-concepts/play/crew-return-health.png)에는 체력이 얼마에서 얼마로 바뀌었는지도 뜬다. 빠른 한판 결산에는 경기마다 바뀐 우승 확률이 남는다.
 
 <details>
-<summary>0.69부터 0.75까지 바뀐 점</summary>
+<summary>0.69부터 0.76까지 바뀐 점</summary>
+
+**0.76에서 바뀐 점** · [친구 얼굴 옆 숫자](docs/art-concepts/play/friend-turn-total.png)를 누르면 [그 친구가 때린 순서](docs/art-concepts/play/friend-turn-chain.png)가 펼쳐진다. 지난 결과를 숨겼다면 [기록을 여는 키](docs/art-concepts/play/lesson-log-key.png)를 안내한다. [자기 공격에 맞은 적](docs/art-concepts/play/rival-self-hit.png)은 제자리에서 휘청인다. [결산](docs/art-concepts/play/finish-self.png)에는 자폭 직전 체력이 남고, [이번 경기 승률](docs/art-concepts/play/finish-odds.png)과 우승 확률을 구분했다.
 
 **0.75에서 바뀐 점** · [반격 손패](docs/art-concepts/play/hand-record-friend.png)를 펴면 누구에게 얼마나 맞았는지 보인다. [전부 막은 직원](docs/art-concepts/play/guard-press.png)은 발을 디뎌 버티고, [회복을 받은 인형](docs/art-concepts/play/medicine-tiger.png)은 기뻐서 뛴다. [설정에서 남은 초](docs/art-concepts/play/settings-live.png)를 보거나 [나가기](docs/art-concepts/play/settings-guest-leave.png)를 취소해도 온라인 경기는 계속된다. 사건 시연에서는 [10억 분의 1](docs/art-concepts/play/cinema-find-repair-rate.png) 같은 확률도 검색할 수 있다.
 
@@ -31,7 +33,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.76.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.77.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|

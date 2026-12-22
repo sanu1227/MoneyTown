@@ -25,8 +25,8 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.76.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.76.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
-- 0.76 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 89건과 공개 259건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
+- `v0.77.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.77.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 0.77 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 114건과 공개 348건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
 
@@ -150,7 +150,7 @@
 
 앞선 실행판의 기준 커밋은 `4294267`이다. 이번 ZIP의 SHA256은 `A4D9523DE68FC7EFE8950A7AA5722D51900C150907487318810203E28F595457`다. `-Mode Pictures`, `-Mode Highlights`, `-Mode Actions`를 각각 1024×768에서 실행해 친구별 기록과 결산, 적의 자폭과 첫 조작 안내를 확인했다.
 
-## 0.76 이후 작업
+## 0.77에 포함한 작업
 
 [지난 턴 ›](../art-concepts/play/past-shortcut.png)를 누르면 [차례별 합계](../art-concepts/play/past-open-full.png)가 열린다. 재접속해 순서를 받지 못하면 [자리별 합계](../art-concepts/play/past-open-late.png)가 나온다. `-Mode Pictures`로 단추와 친구 기록, `-Mode Actions`로 첫 조작 안내를 확인한다.
 
@@ -160,6 +160,10 @@
 
 결산의 [우승 확률 변화](../art-concepts/play/finish-odds-path.png)는 각 경기 시작 직전의 전망이다. [예선 한 경기](../art-concepts/play/finish-odds-first.png)와 [한 장면에 마우스를 올린 경우](../art-concepts/play/finish-odds.png)는 경기 이름이 앞에 나온다. `-Mode Highlights`에서 계산 중인 칸과 명장면 선택을 확인한다.
 
+## 0.77의 확인 지점
+
+앞선 실행판의 기준 커밋은 `6f89885`이다. 이번 ZIP의 SHA256은 `E28F0F05A2F4BA1D5930D46E4DA229FEBA40E4931E9F76BA905EEA868525570E`다. `-Mode Pictures`, `-Mode Highlights`, `-Mode Actions`를 각각 1024×768에서 실행해 지난 턴 단추와 친구별 기록, 우승 확률 변화, 적의 자폭과 완장 효과에 붙는 총 피해를 확인했다.
+
 ## 다음 작업
 
-지난 턴 단추, 자폭 효과음, 적 한 마리의 체력 변화와 우승 확률 표시를 0.77 Windows 개발판에 담아 검증한다.
+온라인에서 F3 자동 선택을 켜고 확률표나 메뉴를 열었을 때 남은 시간과 실제 선택 상태가 일치하는지 확인한다. 혼자 볼 때는 닫은 뒤 수동으로 고를 여유를 유지한다.
