@@ -1,6 +1,6 @@
 # 실력겜 개발 이어서 하기
 
-2026-12-22 KST. [14시 26분의 인수인계](2026-12-22/README.md)는 재개 전 기록이다. 그 문서의 세 항목을 이미 마쳤다. `crew-spring.patch`를 다시 적용하거나 `gear-preview.tsv`를 게임 파일 위에 덮지 않는다.
+2026-12-23 KST. [12월 22일 14시 26분의 인수인계](2026-12-22/README.md)는 재개 전 기록이다. 그 문서의 세 항목을 이미 마쳤다. `crew-spring.patch`를 다시 적용하거나 `gear-preview.tsv`를 게임 파일 위에 덮지 않는다.
 
 ## 이번에 마친 작업
 
@@ -25,8 +25,8 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.73.0-preview` · `36073fa` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.73.0-preview.zip`. ZIP의 490개 파일을 대조하고 실행했다. 원격에는 커밋과 태그가 있다. GitHub Releases에 파일을 올리지 않았다.
-- 같은 PC에서 중계소를 통한 4인 실전, 동시 3개 방의 9개 접속을 확인했다. 별도 PC와 가정용 공유기를 거치는 접속은 미확인이다.
+- `v0.74.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.74.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 0.74 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방에서 선택, 재접속, 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
 
@@ -100,7 +100,7 @@
 
 ## 2026-12-22 KST 중단 위치
 
-요청에 따라 여기서 멈췄다. `main`의 0.73 이후 변경은 검사용 `dist/FestivalQA`에 있다. 일반 실행판과 배포 ZIP은 **0.73.0**이다. 영상과 오프라인 완료 목록은 이 PC의 `dist`에 보관한다. 새로 받은 저장소에서는 위 명령으로 영상을 다시 녹화하고 [한국어 자막](../preview/Sillyeok-Splash.ko.srt)을 같이 쓸 수 있다.
+중단 당시에는 검사용 `dist/FestivalQA`에만 0.73 이후 변경이 있었다. 일반 실행판과 배포 ZIP에 반영한 버전은 **0.74.0**이다. 영상과 오프라인 완료 목록은 이 PC의 `dist`에 보관한다. 새로 받은 저장소에서는 위 명령으로 영상을 다시 녹화하고 [한국어 자막](../preview/Sillyeok-Splash.ko.srt)을 같이 쓸 수 있다.
 
 ## 2026-12-23 KST 재개
 
@@ -110,6 +110,10 @@
 
 [직격 피해](../art-concepts/play/street-fan-guard.png)는 짙은 바탕에 큰 숫자, 주변 피해는 노란 표에 작은 숫자로 표시한다. `-Mode Actions -SavePrefixes signs3,signs4`와 `FESTIVAL_DIRECT_PLATE_OK`를 확인한다.
 
+## 0.74의 확인 지점
+
+묶음의 SHA256은 `9C45373A29F9E5F2CB912618AFE11F4B570CCFCA0392938B7794F3B616441343`이다. 0.73의 기준 커밋은 `36073fa`다. 새 실행판에서는 `-Mode Entrance`, `-Mode Actions`, `-Mode Sound`로 초대, 직격과 추가 피해, 효과음을 확인했다. 개발 작업의 CPU를 제한할 때 `-ProbeTimeoutMultiplier 5`로 검사용 대기 시간만 늘릴 수 있다.
+
 ## 다음 작업
 
-다음 실행판을 만들 때는 0.73 이후 변경을 포함해 UI와 소리, 같은 PC의 2~4인 동시 선택·재접속을 다시 검사한다. 새 ZIP과 태그는 아직 만들지 않았다.
+사건 검색에서 `1%`로 찾으면 다른 확률이 86편 나온다. 실제 표기와 정확히 맞는 것만 찾도록 고치고, `1억 분의 1`처럼 읽는 방식으로도 검색할 수 있게 한다.

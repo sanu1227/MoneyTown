@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.73.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.74.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,10 +8,12 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
-**0.73에서 바뀐 점** · [동작을 골라 보자](docs/art-concepts/play/turn-first-choice.png). 마우스를 올리면 내 캐릭터가 [한 번 시범을 보인다](docs/art-concepts/play/ticket-try-jump.png). 싸움이 시작되면 [행동하는 친구와 체력 변화](docs/art-concepts/play/turn-friend-focus.png)에 집중할 수 있다. 칼퇴 승인, 단체 해고, 시간 초과마다 다른 소리가 난다.
+**0.74에서 바뀐 점** · [한 명이 네 번 때렸다면](docs/art-concepts/play/turn-four-punches.png) 순서표에 4타가 남는다. [내가 나를 때리면](docs/art-concepts/play/turn-bori-self-three.png) 피해 숫자가 내 쪽에 뜬다. [주 표적이 7, 옆의 셋이 1씩](docs/art-concepts/play/street-fan-guard.png) 잃으면 순서표에는 적 피해 10이 찍힌다. [방 코드의 오타](docs/art-concepts/play/letter-typo.png)는 표시된 버튼으로 바로 고칠 수 있다.
 
 <details>
-<summary>0.69부터 0.72까지 바뀐 점</summary>
+<summary>0.69부터 0.73까지 바뀐 점</summary>
+
+**0.73에서 바뀐 점** · [동작을 골라 보자](docs/art-concepts/play/turn-first-choice.png). 마우스를 올리면 내 캐릭터가 [한 번 시범을 보인다](docs/art-concepts/play/ticket-try-jump.png). 싸움이 시작되면 [행동하는 친구와 체력 변화](docs/art-concepts/play/turn-friend-focus.png)에 집중할 수 있다. 칼퇴 승인, 단체 해고, 시간 초과마다 다른 소리가 난다.
 
 **0.69에서 바뀐 점** · [용수철이 감기면](docs/art-concepts/play/turn-spring-duet.png) 직원이 몸을 낮춘다. [별 공이 닿을 때](docs/art-concepts/play/turn-pinball-land.png) 누가 맞았는지 드러난다. [2배속 강타](docs/art-concepts/play/turn-fast-pop.png)도 맞은 자세를 잠깐 보여 준다. [첫 원정 장비](docs/art-concepts/play/opening-hand-tips.png)는 두 줄만 먼저 읽고 궁금한 카드에 마우스를 올려 보자.
 
@@ -25,7 +27,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.73.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.74.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
