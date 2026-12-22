@@ -30,6 +30,7 @@ namespace Sillyeok
             sample=null;
             comic=null;
             turnJournal.Reset();
+            handRecall.Reset();
             ResetPeek();
             suppressRecap=false;
             turnGuide=autoHeld=false;

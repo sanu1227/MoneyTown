@@ -33,7 +33,14 @@ internal static partial class NightChecks
                 shown.At(-1)==null && shown.At(3)==null,"newest first, without a block or heal "+n);
         }
         Check(before==Wire.Encode(frame),"looking at history changes no option or input");
+        var recall=new HandRecall();
+        recall.Observe(frame);
+        recall.Observe(frame);
         frame.Hits.RemoveRange(0,2);
+        recall.Observe(frame);
+        var retained=new HandHistory(frame,2,3,recall);
+        Check(retained.Known==3 && retained.At(1)==self && retained.At(2)==prior,
+            "hold a witnessed contact after the shared list rolls over");
         var shortView=new HandHistory(frame,2,3);
         Check(shortView.Known==1 && shortView.At(0)==friend && shortView.Missing==2 &&
             shortView.At(1)==null,"older contacts unknown");
@@ -44,15 +51,58 @@ internal static partial class NightChecks
         frame.Hits.Clear();
         Check(new HandHistory(frame,2,1).Missing==1,"missing history differs from no damage");
         frame.Hits.Add(friend);
+        status.Hits+=2;
+        recall.Observe(frame);
+        var gap=new HandHistory(frame,2,3,recall);
+        Check(gap.Known==1 && gap.Missing==2,"never promote an older attack past a missing one");
+        frame.Hits.Clear();
+        recall.Reset();
+        Check(new HandHistory(frame,2,3,recall).Known==0,"new room cannot inherit the same seats");
+        frame.Hits.Add(friend);
         frame.Turn.Step=TurnStep.Spinning;
         Check(new HandHistory(frame,2,3).Known==0,"no preview during reveal or flight");
         Console.WriteLine("HISTORY_OK cards=9 depth=3 self=1 partial=1 blocked=0 healed=0 rejoin=1");
+    }
+
+    static void CheckRecallRounds()
+    {
+        int reads=0,retained=0;
+        var recall=new HandRecall();
+        for(int size=2;size<=4;size++) for(int run=0;run<6;run++) {
+            uint seed=Seed(253000+run);
+            var match=Match.ForNight(seed,Heroes(size),new NightRoutes(seed).Next()).WithTurns(true,run);
+            var frame=match.State;
+            recall.Reset();
+            int key=-1;
+            var log=new List<Impact>();
+            while(frame.Phase!=Phase.Result) {
+                if(frame.RoundKey!=key) { key=frame.RoundKey; log.Clear(); }
+                if(frame.Latest!=null && frame.Now==frame.Latest.At && frame.Latest.Delta<0) log.Add(frame.Latest);
+                recall.Observe(frame);
+                if(frame.Picking) for(int seat=0;seat<size;seat++) {
+                    var recent=new HandHistory(frame,seat,3,recall);
+                    int expected=0;
+                    for(int j=log.Count-1;j>=0 && expected<3;j--) if(log[j].To==seat) {
+                        Check(recent.At(expected)==log[j],"same attacker and amount as full contact log");
+                        expected++;
+                    }
+                    Check(recent.Known==expected && recent.Missing==0,"all witnessed injuries stay in this fight");
+                    retained+=expected-new HandHistory(frame,seat,3).Known;
+                    reads++;
+                    match.Stamp(seat,frame.Turn.Id,5+seat);
+                }
+                match.Tick();
+            }
+        }
+        Check(retained>0,"covers the short room window");
+        Console.WriteLine("RECALL_OK runs=18 reads="+reads+" retained="+retained);
     }
 
     static void CheckHandCards(int runs)
     {
         Check(runs>0 && runs<=5000,"card run count");
         CheckHandHistory();
+        CheckRecallRounds();
         int older=0,bound=0;
         var followUps=new int[4];
         var counts=new int[4];

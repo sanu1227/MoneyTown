@@ -7,6 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        readonly HandRecall handRecall=new HandRecall();
         int hoveredHand=-1;
         bool ShiftFree => keys.Owner(KeyCode.LeftShift)<0;
         bool PreviewHandOpen => OnNight && game.Picking && !menu && !turnGuide && !ReadingNight &&
@@ -232,7 +233,7 @@ namespace Sillyeok
             bool transfer=!ultimate && Trip.CanTransfer(seat);
             if(tape) note="테이프 개조   ·   보통 표의 첫 개인 스킬에 구간당 한 번";
             if(transfer) note=(tape?(count==1?"테이프 1회":"첫 보통 스킬에 테이프 1회")+"   ·   ":"")+"환승   /   "+TramOrder(k);
-            var history=new HandHistory(game,seat,depth);
+            var history=new HandHistory(game,seat,depth,handRecall);
             int cells=history.Known+(history.Missing>0?1:0);
             float width=depth==0?289:cells==3?526:cells==2?420:306;
             if(cells==3) note="궁극기 1회  ·  두 배면 일반 패";

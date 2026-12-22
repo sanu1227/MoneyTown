@@ -355,7 +355,14 @@ namespace Sillyeok
                                 CheckHandRow(recordLabels[0],smallName[1]+"  -8");
                                 name="friend";
                             } else {
+                                CheckThat(new HandHistory(game,seat,1).Missing==1,
+                                    "the public list alone no longer includes this injury");
+                                CheckHandRow(recordLabels[0],smallName[0]+"  -6");
+                                Shot("palm-history-recalled");
+                                handRecall.Reset(); // same public snapshot on a fresh connection
+                                yield return end;
                                 CheckHandRow(recordLabels[0],"이전 1건 미상");
+                                CheckThat(game.Now==now && game.Turn.Ready==ready,"no draw on a fresh connection");
                                 name="older";
                             }
                             Shot("palm-history-"+name);
@@ -365,10 +372,11 @@ namespace Sillyeok
                     }
                     StepPractice(local);
                     turnJournal.Observe(game);
+                    handRecall.Observe(game);
                 }
             }
             CheckThat(covered==6,"six live counter hands "+covered);
-            Debug.Log("FESTIVAL_HAND_HISTORY_OK empty=1 friend=1 double=1 enemy=1 older=1 pair=1");
+            Debug.Log("FESTIVAL_HAND_HISTORY_OK empty=1 friend=1 double=1 enemy=1 older=1 pair=1 recalled=1");
         }
 
         IEnumerator CheckHands()

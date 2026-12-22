@@ -126,6 +126,8 @@
 
 온라인 설정에서 [방 닫기](../art-concepts/play/settings-host-close.png)나 [경기 나가기](../art-concepts/play/settings-guest-leave.png)를 누르면 계속하기가 기본인 확인창이 뜬다. `-Mode Actions -SavePrefixes settings-host,settings-guest`에서 `FESTIVAL_ROOM_EXIT_OK`를 확인한다.
 
+각 직원이 받은 피해를 전투당 최근 세 번까지 기억한다. `-Mode Hands -SavePrefixes palm-history`에서 같은 턴의 [직접 봤을 때](../art-concepts/play/hand-record-kept.png)와 [새로 접속했을 때](../art-concepts/play/hand-record-missing.png)를 대조한다. 네트워크 자료와 저장 형식은 유지했다.
+
 ## 다음 작업
 
-이미 본 반격 기록을 전투가 끝날 때까지 남겨, 다른 직원의 연쇄가 길어져도 마지막 공격자를 읽을 수 있도록 한다. 접속 전에 지나간 기록은 추측하지 않는다.
+적이 회복할 때의 동작을 확인한다. 직원들이 선물한 회복을 적이 받을 때 전투 연출 설정과 바닥 위치가 지켜지도록 하고 실행판에서 함께 검증한다.
