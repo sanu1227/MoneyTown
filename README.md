@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.69.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.70.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -10,9 +10,11 @@
 
 **0.69에서 바뀐 점** · [용수철이 감기면](docs/art-concepts/play/turn-spring-duet.png) 직원이 몸을 낮춘다. [별 공이 닿을 때](docs/art-concepts/play/turn-pinball-land.png) 누가 맞았는지 드러난다. [2배속 강타](docs/art-concepts/play/turn-fast-pop.png)도 맞은 자세를 잠깐 보여 준다. [첫 원정 장비](docs/art-concepts/play/opening-hand-tips.png)는 두 줄만 먼저 읽고 궁금한 카드에 마우스를 올려 보자.
 
+**0.70에서 바뀐 점** · [점프](docs/art-concepts/play/turn-gesture-jump.png)로 때리면 위로 솟고, [내려찍기](docs/art-concepts/play/turn-gesture-press.png)는 바닥을 울린다. 동작마다 모양은 달라도 확률은 같다. 원정에선 직원증의 [다음 빈칸](docs/art-concepts/play/next-gear-link.png)을 누르면 뽑힐 장비와 [내 조합에 생길 변화](docs/art-concepts/play/next-gear-skill.png)를 볼 수 있다.
+
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.69.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.70.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
