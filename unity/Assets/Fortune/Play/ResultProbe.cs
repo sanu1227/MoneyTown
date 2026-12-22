@@ -217,6 +217,25 @@ namespace Sillyeok
             Select("repeat");
             yield return end;
             CheckThat(PlayingFinish && markedHit==count-1 && pausedAt<0,"repeat last play");
+            if(last.Cause==Technique.Overtime && !network) {
+                int cue=VerdictCue(clip.Verdict);
+                int[] counts=cueCounts;
+                int level=effectsLevel;
+                bool muted=silent;
+                cueCounts=new int[tones.Length];
+                silent=false; effectsLevel=7;
+                float until=Clock+4;
+                while(FilmProgress<.36f && Clock<until) {
+                    yield return end;
+                    var beat=new HitBeat(review,FilmTick);
+                    CheckThat(cueCounts[cue]==(beat.Landed?1:0),"sync ruling to replay "+label);
+                }
+                CheckThat(cueCounts[cue]==1 && lastSwing==-1,"no employee swing at the draw "+label);
+                for(int k=Rush;k<FinishSound;k++) CheckThat(cueCounts[k]==0,"no weapon sound at the draw");
+                Debug.Log("FESTIVAL_RULING_PLAY verdict="+clip.Verdict+" swing=0 contact=1");
+                cueCounts=counts;
+                silent=muted; effectsLevel=level;
+            }
             Select("return");
             yield return end;
             CheckThat(film==null && !bingoOpen,"back to scoreboard");

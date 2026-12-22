@@ -101,6 +101,7 @@ namespace Sillyeok
 
         int ImpactCue(HitBeat beat)
         {
+            if(beat.Hit.Cause==Technique.Overtime) return VerdictCue(VerdictOf(beat.Hit));
             if(SealHit(beat.Hit)) return FirstSealCue+beat.Hit.Cause;
             int code=beat.Damaging?ActivePart(beat.Hit):-1;
             if(code>=0) return FirstPartCue+PartImpact.Family(code);

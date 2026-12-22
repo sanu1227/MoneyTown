@@ -182,7 +182,7 @@ namespace Sillyeok
             float speed=gesture?(network?DisplayRate:TurnPace.Rate(game,sample==null?soloSpeed:0)):1;
             bool upcoming=!Replay && wind<=AirLead(speed) && game.Cause!=Technique.Overtime;
             float remaining=beat.Recap && !beat.Landed?beat.UntilRecapHit(game.Hits.Count,ReplayLength):0;
-            if(upcoming || remaining>0 && remaining<=AirTicks) {
+            if(upcoming || remaining>0 && remaining<=AirTicks && h.Cause!=Technique.Overtime) {
                 int actor=upcoming?game.Actor:h.From;
                 int id=upcoming?(game.Roll*8+game.Streak)*2:(h.Root*8+h.Order)*2+1;
                 if(lastSwing!=id) {
@@ -193,7 +193,7 @@ namespace Sillyeok
                         (actor!=me || !IsSwing(localVerb) || Clock-lastInput>.25f)) {
                         int style=SwingStyle(actor,beat,upcoming);
                         int verb=upcoming?game.Verb:h.Verb;
-                        bool useTicket=upcoming?gesture:TicketGesture(actor,h.Order,verb) && h.Cause!=Technique.Overtime;
+                        bool useTicket=upcoming?gesture:TicketGesture(actor,h.Order,verb);
                         if(useTicket) {
                             float breathPitch=upcoming?AirPitch(wind,speed):AirPitch(remaining);
                             // When a long chain leaves less than 120 ms, keep
@@ -297,17 +297,48 @@ namespace Sillyeok
             if(h.Cause==Technique.Drum) pitch*=1.24f;
             if(h.Cause==Technique.Echo) pitch*=.79f;
             float attack=h.Partner>=0?.65f:beat.Heavy?.82f:.70f+.037f*Mathf.Min(3,-h.Delta);
-            Tone(ImpactCue(beat),attack,pitch,pan);
+            Tone(ImpactCue(beat),attack,h.Cause==Technique.Overtime?1:pitch,pan);
             if(h.Partner>=0 && !HasPair(h)) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
             // A broken guard retains the weapon's crack. Substitute the
             // rubber ping for the secondary thump, leaving finishers alone.
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
             else if(beat.Heavy) Tone(BodyCue(beat),beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(Splitting(beat)) Tone(SplitCue,h.Blunder?.34f:.47f,beat.Recap?.94f:1,pan);
-            if(h.Blunder) {
+            if(h.Blunder && h.Cause!=Technique.Overtime) {
                 if(h.From==h.To && PlainGesture(h)) Tone(LoopCue,.73f,pitch,pan);
                 else Tone(Mistake,.79f,pitch,pan);
             }
+        }
+
+        // The coin rebounds with smaller and closer taps. A black ticket
+        // snaps shut once, then the clock answers up or down. A saved ruling
+        // without a reason has only the short, unpitched punch.
+        static int VerdictCue(int verdict) => verdict==BlackTicket.Finish?ClockOutCue:
+            verdict==BlackTicket.Fired?DismissalCue:verdict==Moment.Timeout?CoinDropCue:VerdictPunchCue;
+
+        static AudioClip VerdictSound(int cue)
+        {
+            var pcm=new float[Hz/2];
+            if(cue==CoinDropCue) {
+                for(int i=0;i<3;i++) {
+                    float at=i==0?0:i==1?.119f:.196f;
+                    float gain=i==0?1:i==1?.67f:.41f;
+                    Note(pcm,at,680,.048f,.33f*gain,3);
+                    Note(pcm,at,1490+38*i,.243f,.42f*gain,2);
+                    Note(pcm,at+.003f,2287,.144f,.22f*gain,2);
+                }
+                return Clip("끝장 추첨 · 동전",pcm);
+            }
+            Note(pcm,0,363,.066f,.54f,3);
+            Note(pcm,.004f,159,.116f,.35f,1);
+            Note(pcm,.039f,683,.041f,.32f,3);
+            if(cue==VerdictPunchCue) return Clip("최종 판정",pcm);
+            bool approved=cue==ClockOutCue;
+            Note(pcm,.080f,approved?659:523,.172f,.33f,2);
+            Note(pcm,.168f,approved?988:262,.313f,.39f,approved?0:1);
+            if(approved) Note(pcm,.177f,1480,.228f,.18f,2);
+            else Note(pcm,.173f,131,.251f,.21f);
+            return Clip(approved?"칼퇴 승인":"단체 해고",pcm);
         }
 
         // Keep the attack transient. The band first tightens and then

@@ -98,6 +98,11 @@ namespace Sillyeok
             CheckThat(called && paused && chain && pending && won>0 && lost>0,"clock coverage");
             feedback=original;
             int certain=0;
+            var priorCounts=cueCounts;
+            int priorLevel=effectsLevel;
+            bool priorMute=silent;
+            silent=false; effectsLevel=7;
+            cueCounts=new int[tones.Length];
             foreach(int ticket in new[]{BlackTicket.Finish,BlackTicket.Fired}) {
                 var clip=new TurnSample(TurnSample.BlackStart+ticket-BlackTicket.First,me);
                 game=clip.State;
@@ -115,6 +120,7 @@ namespace Sillyeok
                 while(!Replay && --guard>0) StepPractice(clip.Round);
                 CheckThat(guard>0 && game.Latest?.Cause==Technique.Overtime,"instant ruling lands");
                 int at=game.Latest.At;
+                int cue=VerdictCue(ticket),hits=cueCounts[cue];
                 for(int age=0;age<=13;age++) {
                     while(game.Now<at+age) clip.Round.Tick();
                     if(age!=0 && age!=1 && age!=3 && age!=6 && age!=13) continue;
@@ -122,6 +128,8 @@ namespace Sillyeok
                     for(int level=2;level>=(age==3?0:2);level--) {
                         feedback=level;
                         yield return end;
+                        CheckThat(cueCounts[cue]==hits+(age>=HitBeat.Flight?1:0),
+                            "one verdict at contact "+ticket+"/"+age);
                         bool visible=age>=1 && age<13 && level>0;
                         CheckThat(shownRuling==(visible?ticket:int.MinValue) && before==Wire.Encode(game),
                             "same instant ticket and clock "+ticket+"/"+age+"/"+level);
@@ -133,6 +141,9 @@ namespace Sillyeok
                 feedback=original;
                 certain++;
             }
+            CheckThat(cueCounts[CoinDropCue]==0 && cueCounts[VerdictPunchCue]==0,"never toss for an instant win");
+            cueCounts=priorCounts;
+            silent=priorMute; effectsLevel=priorLevel;
             Debug.Log("FESTIVAL_LAST_CALL_OK stop=1 pending=1 follow=1 tickets="+certain+" wins="+won+" losses="+lost+" views="+frames);
         }
     }

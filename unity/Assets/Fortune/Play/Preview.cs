@@ -245,6 +245,18 @@ namespace Sillyeok
                 CheckThat(power>.017 && power<.033,"pinball tooth "+start);
             }
             Debug.Log("FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms");
+            var yes=sounds[ClockOutCue];
+            var no=sounds[DismissalCue];
+            var coin=sounds[CoinDropCue];
+            var plain=sounds[VerdictPunchCue];
+            foreach(var pcm in new[]{yes,no,coin,plain})
+                CheckThat(pcm.Length==Hz/2 && Power(pcm,0,12)>.014 && Power(pcm,481,500)==0,
+                    "ruling contact first and clean release");
+            CheckThat(FinalTone(yes,988)>FinalTone(yes,262)*16 && FinalTone(no,262)>FinalTone(no,988)*16 &&
+                Power(yes,207,277)>.0006 && Power(no,207,277)>.0006 && Power(plain,125,500)==0,
+                "the card answers only when the ruling was recorded");
+            CheckThat(Power(coin,0,14)>Power(coin,120,134) && Power(coin,120,134)>Power(coin,196,210) &&
+                Power(coin,196,210)>Power(coin,180,194)*2,"three diminishing coin bounces");
             var loop=sounds[LoopCue];
             double relative=Power(loop,0,370)*370*.73*.73/(Power(sounds[Mistake],0,666)*666*.79*.79);
             CheckThat(loop.Length==Hz*37/100 && Power(loop,0,66)==0 && Power(loop,78,122)>.05 &&
@@ -257,13 +269,16 @@ namespace Sillyeok
             try {
                 silent=true; effectsLevel=10;
                 Tone(LoopCue);
+                for(int i=VerdictPunchCue;i<=CoinDropCue;i++) Tone(i);
                 silent=false; effectsLevel=0;
                 Tone(LoopCue);
+                for(int i=VerdictPunchCue;i<=CoinDropCue;i++) Tone(i);
                 CheckThat(channel==voice && duck==initialDuck,"muted return must not use a voice or lower music");
             } finally {
                 silent=initialMute;
                 effectsLevel=initialLevel;
             }
+            Debug.Log("FESTIVAL_RULING_AUDIO_OK approved=988 fired=262 bounces=3 unknown=1 muted=8");
             Debug.Log("FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2");
             var tear=sounds[SplitCue];
             double firstTear=Power(tear,35,61),lastTear=Power(tear,97,139);
