@@ -25,8 +25,8 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.77.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.77.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
-- 0.77 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 114건과 공개 348건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
+- `v0.78.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.78.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 0.78 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 81건과 공개 267건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
 
@@ -164,7 +164,7 @@
 
 앞선 실행판의 기준 커밋은 `6f89885`이다. 이번 ZIP의 SHA256은 `E28F0F05A2F4BA1D5930D46E4DA229FEBA40E4931E9F76BA905EEA868525570E`다. `-Mode Pictures`, `-Mode Highlights`, `-Mode Actions`를 각각 1024×768에서 실행해 지난 턴 단추와 친구별 기록, 우승 확률 변화, 적의 자폭과 완장 효과에 붙는 총 피해를 확인했다.
 
-## 0.77 이후 작업
+## 0.78에 포함한 작업
 
 자동 선택을 켠 채 혼자 원정할 때 [Shift를 누르면 자동 선택을 잠시 멈춘다](../art-concepts/play/hand-auto-paused.png). 온라인에서는 보낸 뒤 [방에서 응답하기 전](../art-concepts/play/settings-auto-sent.png)과 도착 후를 구분한다. F5에는 선택 상태와 남은 시간이 표시된다. `-Mode Actions`의 두 자리 모의 전송, `-Mode Hands`의 여섯 원정과 `-Mode Pictures`의 지난 턴을 확인한다.
 
@@ -174,6 +174,10 @@
 
 원정 첫 화면에서 카드를 가리키면 [무기와 변형 전 스킬](../art-concepts/play/opening-skill-source.png)이 나온다. `-Mode Night`에서 실제 네 자리와 가능한 첫 장비 1,536쌍의 문구를 확인한다.
 
+## 0.78의 확인 지점
+
+앞선 실행판의 기준 커밋은 `59f6d1f`이다. 이번 ZIP의 SHA256은 `7C22FEF31494D3A78D85A9BBBC559D235D491D49C2BA09B0AA7E755A7F4C6D44`다. `-Mode Actions`와 `-Mode Sound`에서 오발 상대와 두 음의 위치, `-Mode Night`에서 첫 장비 1,536쌍, `-Mode Hands`, `-Mode Pictures`, `-Mode Highlights`에서 자동 선택과 다시보기를 확인했다.
+
 ## 다음 작업
 
-첫 장비와 합동기 반응, 자동 선택을 함께 검증하고 Windows 개발판과 안내문을 0.78.0으로 맞춘다.
+합동기 준비선에서 실제 타격으로 넘어갈 때 두 사람의 도구가 어느 시점에 사라지는지 확인한다. 화면 효과 단계를 바꿔도 무기와 착지 지점이 끊기지 않도록 다듬는다.
