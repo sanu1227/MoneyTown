@@ -127,6 +127,86 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_RIVAL_HEAL_OK quick=3 street=2 boss=1 levels=3 sounds=6 samples="+curves);
         }
 
+        // Repaint real enemy turns, including the last blow and a failed
+        // heal. No injected target or outcome, no extra random draws.
+        IEnumerator CheckRivalMisfires()
+        {
+            var end=new WaitForEndOfFrame();
+            int mask=0,samples=0;
+            float jump=0,reach=0;
+            selected=me=0;
+            local=null;
+            uint[] seeds={201,202,203,205,208,201};
+            for(int run=0;run<seeds.Length;run++) {
+                uint seed=seeds[run];
+                nightMode=run==seeds.Length-1;
+                var match=new PracticeRound(seed,me,nightMode?new NightRoutes(seed).Next():null,31,true,1);
+                game=match.State;
+                Go(Page.Game);
+                displayAt=Clock+120;
+                int guard=90000;
+                while(game.Phase!=Phase.Result && --guard>0 && mask!=255) {
+                    StepPractice(match);
+                    var h=game.Latest;
+                    if(h==null || h.At!=game.Now || h.From>=0 || h.To>=0 ||
+                        h.Cause!=Technique.Basic || h.Order!=0 || h.Source!=0) continue;
+                    int kind=h.Delta>0?5:h.Delta==0?6:game.Phase==Phase.Replay?7:
+                        !nightMode?game.Stage:Street?3:4;
+                    if((mask&(1<<kind))!=0) continue;
+                    int enemy=game.Enemy,team=game.Team,now=game.Now;
+                    float peak=0;
+                    for(int level=2;level>=0;level--) {
+                        feedback=level;
+                        var last=Vector2.zero;
+                        float lean=0;
+                        for(int step=0;step<=40;step++) {
+                            float tick=h.At+step*.05f;
+                            var beat=new HitBeat(game,tick);
+                            PoseExchange(beat,tick,200,out _,out _,out var foot);
+                            var body=Body(-1);
+                            if(step<40) {
+                                reach=Mathf.Max(reach,Vector2.Distance(foot,body.Ground));
+                                lean=Mathf.Max(lean,Mathf.Abs(body.ResponseLean));
+                                last=body.Chest;
+                                if(level==0 && !Street) CheckThat(body.Lift==0 && body.Ground==foot,
+                                    "no bob or rush with effects off "+kind);
+                            } else jump=Mathf.Max(jump,Vector2.Distance(last,body.Chest));
+                            samples++;
+                        }
+                        if(level==2) peak=lean;
+                        CheckThat(peak>5 && Mathf.Abs(peak*StyleAmount-lean)<.002f,
+                            "same self-target wind-up across effect levels "+kind);
+                    }
+                    CheckThat(game.Now==now && game.Enemy==enemy && game.Team==team,"poses preserve game");
+                    feedback=2;
+                    StepPractice(match);
+                    yield return end;
+                    CheckThat(loopHero<0,"return hidden in flight");
+                    if(kind==0 || kind==2 || kind==3) Shot("rival-return-"+kind+"-wind");
+                    StepPractice(match);
+                    for(int level=2;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(game.Latest==h && game.Now==now+2 && game.Enemy==enemy && game.Team==team,
+                            "same rival impact after repaint "+kind);
+                        bool arrow=h.Delta<0 && level>0;
+                        CheckThat(arrow?loopHero==Weapon(-1) && loopTravel==1:loopHero<0,
+                            "own damage only, on contact "+kind+"/"+level+" arrow "+loopHero);
+                        if(kind==0 || kind==2) CheckStripLabel(hitText[1],"자폭");
+                        if(level==2) Shot("rival-return-"+kind+"-hit");
+                    }
+                    feedback=2;
+                    mask|=1<<kind;
+                }
+                CheckThat(guard>0,"rival practice guard");
+            }
+            nightMode=false;
+            Debug.Log("FESTIVAL_RIVAL_PATH mask="+mask+" samples="+samples+" jump="+jump+" reach="+reach);
+            CheckThat(mask==255,"self impacts in quick, street and boss "+mask);
+            CheckThat(samples==984 && reach<=19.01f && jump<9,"bounded rival return");
+            Debug.Log("FESTIVAL_RIVAL_RETURN_OK damage=6 heal=1 full=1 levels=3 samples="+samples);
+        }
+
         IEnumerator CheckRivalResponse()
         {
             int all=(1<<RivalResponse.Profiles.Length)-1;

@@ -1879,6 +1879,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1");
             yield return CheckRivalResponse();
             yield return CheckRivalHealing();
+            yield return CheckRivalMisfires();
             yield return CheckCrewMotion();
             yield return CheckGestureContacts();
             yield return CheckTurnSteps();

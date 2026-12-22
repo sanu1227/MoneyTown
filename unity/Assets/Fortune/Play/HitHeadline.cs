@@ -52,6 +52,7 @@ namespace Sillyeok
             if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
             if(h.Delta==0 && ContactSignal(h)==FloorSignal.Full) return h.To<0?"상대 회복 시도":"팀 회복 시도";
             if(h.Delta>0) return h.To<0?"적 회복!":h.From==h.To?"자가 회복":"회복";
+            if(h.From<0 && h.To<0 && h.Delta<0 && h.Order==0) return "자폭";
             if(h.Order==0 && h.Verb>=5 && h.Verb<5+Gestures.Length) return Gestures[h.Verb-5];
             return "일격";
         }

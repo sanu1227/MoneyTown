@@ -11,12 +11,14 @@ namespace Sillyeok
         static readonly string[] Letter={ "쿵!", "쨍!", "팝!", "퍽!", "짤랑!", "쿵!", "푹!" };
         int Weapon(int seat) => seat<0 ? 4+game.Stage : game.Players[seat].Hero;
 
-        void Slash(Vector2 a,Vector2 c,Vector2 b,float width,int style,float alpha)
+        void Slash(Vector2 a,Vector2 c,Vector2 b,float width,int style,float alpha,MaterialHit surface=MaterialHit.None)
         {
             width*=.70f;
             ui.Stroke(a,c,b,width+4,Ink,alpha);
-            ui.Stroke(a,c,b,width,Stain[style],alpha);
-            ui.Stroke(a,c,b,width*.63f,Spark[style],alpha);
+            int stain=surface==MaterialHit.None?Stain[style]:RivalImpact.Paint[(int)surface];
+            int spark=surface==MaterialHit.None?Spark[style]:RivalImpact.Light[(int)surface];
+            ui.Stroke(a,c,b,width,stain,alpha);
+            ui.Stroke(a,c,b,width*.63f,spark,alpha);
             ui.Stroke(a,c,b,width*.23f,White,alpha);
         }
 
@@ -144,8 +146,12 @@ namespace Sillyeok
             if(h.Delta>0) CandyTrail(beat,from,point,origin==h.To);
             else if(h.Delta==0) {
                 if(origin!=h.To) NeutralPath(beat,from,point);
-            } else if(h.From==h.To && beat.Motion<4 && beat.FlightProgress>0 && ContactGesture(h,style)!=0) {
-                LoopStrike(beat,style,point,push);
+            } else if(h.From==h.To && beat.Motion<4 && beat.FlightProgress>0) {
+                // A rival's own goal is a reveal. Don't show a return
+                // arrow before the damage is public, even during a replay.
+                bool own=h.From<0 && h.Cause==Technique.Basic && h.Order==0 && h.Source==0 &&
+                    beat.Landed && feedback>0 && !ShowingHistory;
+                if(own || ContactGesture(h,style)!=0) LoopStrike(beat,style,point,push);
             } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
                 h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) {
                 if(OnNight && h.From<0) RivalFlight(beat,NightMaterial(beat),from,point);
@@ -166,8 +172,12 @@ namespace Sillyeok
         {
             float sweep=Mathf.Clamp01(1+beat.Age/HitBeat.Flight);
             float fade=1-Smooth(beat.Motion/4);
-            float width=Mathf.Clamp(Body(beat.Hit.From).Size*1.07f,130,178);
+            bool rival=beat.Hit.From<0;
+            var surface=rival?NightMaterial(beat):MaterialHit.None;
+            float size=Body(beat.Hit.From).Size;
+            float width=rival?Mathf.Clamp(size*.91f,113,223):Mathf.Clamp(size*1.07f,130,178);
             var away=push.x>0?Vector2.left:Vector2.right;
+            if(rival && (point.x+width*away.x<26 || point.x+width*away.x>1574)) away=-away;
             var far=point+width*away;
             var bend=far+Vector2.down*(width*.22f);
             var start=point+width*(away*.21f+Vector2.down*.43f);
@@ -203,7 +213,7 @@ namespace Sillyeok
                 var right=Vector2.Lerp(c,b,lo);
                 var head=Vector2.Lerp(left,right,lo);
                 var tail=Vector2.Lerp(Vector2.Lerp(a,c,hi),Vector2.Lerp(c,b,hi),hi);
-                Slash(head,head+(right-left)*(hi-lo),tail,feedback==1?16:24,style,fade);
+                Slash(head,head+(right-left)*(hi-lo),tail,feedback==1?16:24,style,fade,surface);
             }
         }
 

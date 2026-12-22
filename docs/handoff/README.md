@@ -140,6 +140,8 @@
 
 - 지난 턴의 [이름표 숫자](../art-concepts/play/friend-turn-total.png)를 누르면 [그 자리의 한 타씩 보기](../art-concepts/play/friend-turn-chain.png)가 열린다. `-Mode Pictures`에서 인원별 클릭과 재접속, `-Mode Hands`에서 초상화의 손패와 직원증을 확인한다.
 
+- [적의 준비 동작](../art-concepts/play/rival-self-wind.png)이 [스스로 맞는 순간](../art-concepts/play/rival-self-hit.png)으로 이어진다. `-Mode Actions -SavePrefixes rival-return`에서 8건의 전투, 세 가지 화면 효과, 984개 자세를 대조한다. [전기 속성 적이 맞을 때](../art-concepts/play/rival-self-electric.png)도 화살표가 적의 몸 쪽을 가리킨다. 상세 수치는 turns.log의 `FESTIVAL_RIVAL_PATH`에 있다.
+
 ## 다음 작업
 
-적이 자신을 공격하거나 회복할 때 맞는 순간 위치가 튀는지 실제 전투에서 잰다. 연출을 끄면 대기 중에도 상대 몸이 들썩이지 않게 한다.
+빠른 한판 결산에서 스스로 때린 결정타에 같은 이름이 두 번 반복된다. 실제로 체력이 얼마에서 0이 됐는지 보여 주고 합동기, 자동 판정, 별명이 긴 방은 따로 확인한다.

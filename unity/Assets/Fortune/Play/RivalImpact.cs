@@ -99,6 +99,26 @@ namespace Sillyeok
 
         static bool IsFareOrScratch(Impact h) => h.From<0 && (h.Source==C.Fare+1 || NightScratch.Is(h.Source-1));
 
+        void WindRival(ref Figure body,float part)
+        {
+            float load=part*StyleAmount,side=body.Left?1:-1;
+            body.Ground.x+=side*load*19;
+            body.Tilt-=side*5*load;
+            body.Lift-=12*load;
+        }
+
+        // A self-targeting rival starts in its usual wind-up. Roll over
+        // the planted feet and meet the contact on the idle mark. Use
+        // the same motion whether this roll will hurt, heal or do nothing.
+        void RivalMisfire(ref Figure body,HitBeat beat)
+        {
+            float progress=Mathf.Clamp01(1+beat.Age/HitBeat.Flight);
+            WindRival(ref body,1-Smooth(progress));
+            int style=LandingStyle(beat);
+            float spring=style<0?1:RivalResponse.Profiles[style].Lift;
+            body.ResponseLean=(body.Left?1:-1)*9*spring*Hop(progress)*StyleAmount;
+        }
+
         // A mouthful, a buoyant hop, then a nod. The response rides
         // on the existing bob so the first and last frames meet the idle.
         static void HealReaction(float spring,float age,out float rise,out float lean)

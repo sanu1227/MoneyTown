@@ -39,7 +39,7 @@ namespace Sillyeok
             if(Street) PlacePack(beat,tick);
             else cast[BossSlot]=new Figure {
                 Ground=new Vector2(OpponentX,OpponentY),Size=s.Stage==2?318:s.Stage==1?222:214,
-                Lift=3*Mathf.Sin((foeInvolved?poseAt:tick)*.21f),Left=true,Tint=White
+                Lift=3*StyleAmount*Mathf.Sin((foeInvolved?poseAt:tick)*.21f),Left=true,Tint=White
             };
             for(int i=0;i<s.Count;i++) {
                 var f=s.Players[i];
@@ -111,9 +111,7 @@ namespace Sillyeok
         {
             ref var actor=ref WindingUp(seat);
             if(seat<0) {
-                actor.Ground.x+=(actor.Left?1:-1)*t*19;
-                actor.Tilt=(actor.Left?-1:1)*5*t;
-                actor.Lift-=12*t;
+                WindRival(ref actor,t);
                 return;
             }
             Brace(ref actor,game.Players[seat].Hero,verb,t);
@@ -395,9 +393,12 @@ namespace Sillyeok
                         if(h.Partner>=0) Swing(h.Partner,beat,point,true);
                     } else if(!(same && beat.Landed) && !(OnNight && IsFareOrScratch(h))) {
                         a.Pose=1;
-                        a.Left=push.x<0;
-                        a.Ground+=new Vector2(push.x*98,push.y*58)*beat.Thrust;
-                        a.Lift=Hop(beat.FlightProgress)*(game.Stage==1?45:22);
+                        if(same) RivalMisfire(ref a,beat);
+                        else {
+                            a.Left=push.x<0;
+                            a.Ground+=new Vector2(push.x*98,push.y*58)*beat.Thrust;
+                            a.Lift=Hop(beat.FlightProgress)*(game.Stage==1?45:22);
+                        }
                     }
                 } else if(regret!=0) RecoverFromMiss(h,regret);
                 if(beat.Thrown) ThrowBody(beat,push);
