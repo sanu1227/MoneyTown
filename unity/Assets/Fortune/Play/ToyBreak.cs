@@ -7,6 +7,43 @@ namespace Sillyeok
     // the hit pose. Place all the pieces with one pooled UI mesh.
     internal readonly partial struct DuoArt
     {
+        // A single notch at either end. The printed value stays on the
+        // baseline while the edge of the paper bends and springs back.
+        internal void SplashStub(float press)
+        {
+            Vector2 u=Vector2.right;
+            float h=24-2*press;
+            Box(new Vector2(0,1),u,32,h,Ink);
+            Box(new Vector2(0,-1),u,28,h-4,Gold);
+            Box(new Vector2(0,-3),u,28,h-6,Sun);
+            Box(new Vector2(-2,4-h),u,24,1.25f,Milk);
+            for(int side=-1;side<=1;side+=2)
+                Disk(new Vector2(28*side,-1),4.25f,Ink,3);
+        }
+
+        // A short fan flies away from the direct hit. Its outline belongs
+        // behind the toy, leaving the face and the primary value clear.
+        internal void SplashFan(float t)
+        {
+            float fly=Outward(t),tail=1-t;
+            for(int i=-2;i<=2;i++) {
+                var dir=UnitTurn(Vector2.right,i*.77f);
+                float first=31+37*fly;
+                float reach=(i==0?58:(i&1)==0?43:34)*tail;
+                float w=(i==0?19:13)*tail;
+                PaperRay(dir*first,dir,reach,w,Ink);
+                PaperRay(dir*(first+3*tail),dir,reach*.84f,w*.74f,Gold);
+                PaperRay(dir*(first+6*tail),dir,reach*.66f,w*.49f,Milk);
+            }
+            for(int side=-1;side<=1;side+=2) {
+                var dir=UnitTurn(Vector2.right,side*.42f);
+                var p=dir*(62+29*fly);
+                var axis=UnitTurn(dir,side*(.32f+1.9f*t));
+                Box(p,axis,10*tail,7*tail,Ink);
+                Box(p,axis,7*tail,4*tail,Sun);
+            }
+        }
+
         void FragmentTrail(MaterialHit kind,Vector2 p,float side,float t)
         {
             int ink=RivalImpact.Paint[(int)kind],glow=RivalImpact.Light[(int)kind];
@@ -127,6 +164,31 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
         int toyPrints;
 #endif
+        // All losses happen on the same beat. The fan sits under the cast,
+        // so it cannot print a star over a face, a key or the main amount.
+        void ScatterSplash(HitBeat beat)
+        {
+#if FESTIVAL_PROBE
+            splashFans=splashStubs=0;
+#endif
+            if(!Street || feedback!=2 || !beat.Landed || beat.Hit==null || beat.Motion>=6 || ShowingHistory) return;
+            var pack=Trip.Pack;
+            var c=pack.Trail[beat.Index];
+            if(c.Spill==0 || c.To<0) return;
+            var source=cast[BossSlot+c.To].Chest;
+            float t=Mathf.Clamp01(beat.Motion/6);
+            for(int i=0;i<pack.Count;i++) {
+                if((c.Spill&visibleUnits&(1<<i))==0 || unitOpacity[i]<=.08f) continue;
+                var target=cast[BossSlot+i];
+                var away=target.Chest-source;
+                if(away.sqrMagnitude<1) away=Vector2.right;
+                ui.SplashFan(target.Chest,away,target.Size,t,unitOpacity[i]*(1-t*t));
+#if FESTIVAL_PROBE
+                splashFans|=1<<i;
+#endif
+            }
+        }
+
         void ScatterToys(HitBeat beat,float tick)
         {
 #if FESTIVAL_PROBE

@@ -61,7 +61,7 @@ namespace Sillyeok
         static string BandEffectText(int level,BandNote b)
         {
             if(!b.Used) return B.Rules[level];
-            if(level==B.Late) return "피해 "+b.Power+" 중 "+b.Change+" 방어";
+            if(level==B.Late) return "직격 "+b.Power+" 중 "+b.Change+" 방어";
             if(level==B.Overnight) return "체력 "+b.Before+"에서 1로 버팀";
             if(level==B.Stroll) return "합동기 "+b.Before+" → "+(b.Before+b.Change);
             if(level==B.Inferno && b.Face>B.Blast && b.Face<B.Cake) return "꽃가루만 터졌다!";

@@ -377,6 +377,17 @@ namespace Sillyeok
                 .ToyBreak(kind,side,t,splash);
         }
 
+        internal void SplashFan(Vector2 point,Vector2 away,float size,float age,float alpha)
+        {
+            float r=Mathf.Min(134,size);
+            float angle=-Mathf.Atan2(away.y,away.x)*Mathf.Rad2Deg;
+            Take(active.Plates,ref active.ShapeCount,point.x-r,point.y-r,2*r,2*r,White,alpha,angle).Set(55,age);
+        }
+
+        internal void SplashStub(Vector2 point,float press,float fade) =>
+            Take(active.Plates,ref active.ShapeCount,point.x-32.5f,point.y-26,65,52,White,fade,0)
+                .Set(56,press);
+
         internal void Plunger(float phase) =>
             Take(active.Plates,ref active.ShapeCount,881,92,DuoArt.PlungerWidth,DuoArt.PlungerHeight,White,1,0)
                 .Set(52,phase);

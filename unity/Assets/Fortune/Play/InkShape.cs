@@ -619,6 +619,14 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==56) {
+                new DuoArt(mesh,r,((Color32)color).a,65,52).SplashStub(amount);
+                return;
+            }
+            if(mode==55) {
+                new DuoArt(mesh,r,((Color32)color).a,200,200).SplashFan(amount);
+                return;
+            }
             if(mode==54) {
                 new MidwayInk(mesh,default).Ruling(contactStyle,tip.x,amount,tip.y);
                 return;

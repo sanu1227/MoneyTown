@@ -971,10 +971,35 @@ namespace Sillyeok
             throw new System.InvalidOperationException("Missing two-key splash for level "+level);
         }
 
+        int splashFans,splashStubs;
+        readonly UnityEngine.UI.Text[] splashText=new UnityEngine.UI.Text[6];
+
+        void CheckSplashArt()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var v=new UIVertex();
+            for(int kind=0;kind<2;kind++) for(int i=0;i<=16;i++) {
+                bool stub=kind==0;
+                float w=stub?65:200,h=stub?52:200;
+                mesh.Clear();
+                var stamp=new DuoArt(mesh,new Rect(-w*.5f,-h*.5f,w,h),255,w,h);
+                if(stub) stamp.SplashStub(i/16f);
+                else stamp.SplashFan(i/16f);
+                CheckThat(mesh.currentVertCount>0 && mesh.currentVertCount<128 && mesh.currentIndexCount%3==0,"splash mesh");
+                for(int j=0;j<mesh.currentVertCount;j++) {
+                    mesh.PopulateUIVertex(ref v,j);
+                    var p=v.position;
+                    CheckThat(stub?Mathf.Abs(p.x)<=w*.5f && Mathf.Abs(p.y)<=h*.5f:
+                        p.sqrMagnitude<100*100,"splash art inside slot "+kind+" "+p);
+                }
+            }
+        }
+
         IEnumerator CheckManySigns()
         {
             var end=new WaitForEndOfFrame();
-            int peak=0,frames=0;
+            int peak=0,frames=0,stubs=0,fans=0,flights=0;
+            CheckSplashArt();
             // Two surviving keys, a uniform badge and its moving effect,
             // plus splash damage on all three secondary targets.
             nightMode=true;
@@ -1002,10 +1027,31 @@ namespace Sillyeok
                             feedback=amount;
                             yield return end;
                             CheckStreetSigns(Trip.Key);
+                            if(i<HitBeat.Flight) {
+                                CheckThat(splashFans==0 && splashStubs==0,"splash before contact");
+                                flights++;
+                            }
                             if(i==3) {
+                                var pack=Trip.Pack;
+                                var hit=pack.Trail[pack.Trail.Count-1];
+                                var band=Trip.Band;
+                                int mask=hit.Spill;
+                                int direct=Mathf.Max(-band.Before,band.Change-band.Power);
+                                CheckThat(band.Matches(game.Latest) && hit.To==band.To &&
+                                    direct-3==game.Latest.Delta && hit.MainChange(game.Latest.Delta)==direct,
+                                    "guard and three additional losses");
+                                CheckThat(splashStubs==mask && splashFans==(amount==2?mask:0),"splash recipients");
+                                for(int j=0;j<pack.Count;j++) if((mask&(1<<j))!=0) {
+                                    var value=splashText[j];
+                                    CheckStripLabel(value,"−1");
+                                    CheckThat(value.cachedTextGenerator.fontSizeUsedForBestFit>=31,"small splash value");
+                                    stubs++;
+                                    if(amount==2) fans++;
+                                }
                                 CheckThat(roadSignCount>=7 && keyCount==2,"keep all simultaneous signs");
                                 if(amount==2 && path==0) Shot("signs"+level);
                             }
+                            if(level==4 && path==0 && i==3 && amount<2) Shot("signs-low-"+amount);
                             peak=Mathf.Max(peak,roadSignCount);
                             frames++;
                         }
@@ -1013,6 +1059,8 @@ namespace Sillyeok
                 }
             }
             CheckThat(peak>=7,"previous sign buffer limit");
+            CheckThat(stubs==72 && fans==24 && flights==48,"three-way splash");
+            Debug.Log("FESTIVAL_SPLASH_OK stubs="+stubs+" fans="+fans+" flights="+flights+" meshes=34");
             Debug.Log("FESTIVAL_SIGN_OK frames="+frames+" peak="+peak);
         }
 

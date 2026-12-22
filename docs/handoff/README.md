@@ -90,6 +90,8 @@
 
 [해저 터널의 보리](../art-concepts/play/turn-bori-self-three.png)를 본다. 위에서 보리가 자신을 맞힌 사실과 팀 피해 2가 보이고, 아래에서는 보리 발밑에 −2가 뜬다. `-Mode Gauges -GaugeSets 6`으로 모든 일반전 조합을 검사한다. `FESTIVAL_GAUGE_TARGET`의 closer는 다른 인물의 몸이 숫자에 더 가까운 표본 수다.
 
+[유령의 집](../art-concepts/play/street-fan-guard.png)에서 직격 10 중 3을 막았다. 주 표적은 −7, 노란 표 셋은 각 −1, 순서표의 적 피해는 −10이다. `-Mode Actions -SavePrefixes signs`에서 야근과 철야를 비교한다.
+
 ## 다음 작업
 
-두 열쇠가 남은 유령의 집에서 주 표적과 나머지 세 마리가 한꺼번에 맞는 장면을 다듬는다. `-Mode Actions -SavePrefixes signs`로 같은 장면을 비교한다. 체력과 확률은 유지한다.
+완장이 발동하는 순간 안전모와 하트가 적을 가린다. 다른 인물, 열쇠, 피해 숫자와 겹치지 않게 띄운 뒤 일반전 전체 조합을 확인한다.

@@ -351,10 +351,6 @@ namespace Sillyeok
                 for(int i=0;i<p.Count;i++) if((c.Spill&(1<<i))!=0) {
                     var target=cast[BossSlot+i];
                     var at=target.Chest;
-                    if(feedback>0) {
-                        ui.Star(at,73-48*t,t*45,1-t);
-                        ui.Oval(at.x,at.y,43+144*t,43+144*t,Sun,5*(1-t),1-t);
-                    }
                     float fade=p.Down[i]==beat.Hit.At?1-Smooth((beat.Age-3)/3):1-Smooth((beat.Age-5)/5);
                     if(fade<=0) continue;
                     // Keep the gold key in place. Its splash number goes on
@@ -364,10 +360,15 @@ namespace Sillyeok
                     float dx=marked || alert?(at.x<102?66:-66):0;
                     float x=Mathf.Clamp(at.x+dx,36,1564);
                     float crown=target.Ground.y-target.Lift-target.Size;
-                    float y=Mathf.Max(183,Mathf.Min(at.y-65,crown-25)-24*t);
+                    float y=Mathf.Max(183,Mathf.Min(at.y-65,crown-25)-(feedback>0?24*t:0));
                     var pos=PlaceSmallSign(new Vector2(x,y),new Vector2(at.x,crown),65,52);
-                    x=pos.x; y=pos.y;
-                    ui.Words("−1",x-46,y-31,92,62,39,Sun,border:3,opacity:fade);
+                    float press=feedback==2?1-Smooth(beat.Motion/3.6f):0;
+                    ui.SplashStub(pos,press,fade);
+                    ui.Words("−1",pos.x-32,pos.y-26,64,50,38,Ink,opacity:fade);
+#if FESTIVAL_PROBE
+                    splashStubs|=1<<i;
+                    splashText[i]=ui.LastDropText;
+#endif
                 }
             }
             if(feedback==0) return;
