@@ -741,6 +741,8 @@ node docs/fortune-guide/check.cjs
 
 ## 실행 검사
 
+CPU 사용량을 따로 제한해 검사할 때는 `-ProbeTimeoutMultiplier 4`처럼 실행판이 종료되기를 기다리는 시간만 늘릴 수 있다. 기본값은 1이며 6까지 지정할 수 있다. 이 옵션은 CPU를 제한하지 않는다. 턴 시간과 연결 제한 시간, 검사 기준도 그대로다.
+
 ```powershell
 .\Build-Unity.ps1 -Target FestivalQA
 # 첫 도장 발동·효과음과 반격, 팀 체력·합동기·경기별 승률, 4인 말풍선과 이름표 위치

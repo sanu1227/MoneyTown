@@ -22,7 +22,8 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+(,[A-Za-z0-9_-]+)*$')][string]$SavePrefixes,
     [ValidateRange(1,10)][int]$GaugeSets=1,
     [string[]]$GuestSizes,
-    [string]$MovieName
+    [string]$MovieName,
+    [ValidateRange(1,6)][int]$ProbeTimeoutMultiplier=1
 )
 $ErrorActionPreference='Stop'
 if($ResultGap -and (!$Internet -or !$FullMatch -or $Mode -ne 'Network' -or $PreviousQA -or $Regroup)) {
@@ -645,7 +646,10 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
 }
 function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     $log=Join-Path $out "$Kind.log"
-    if (-not $Child.WaitForExit(1000*$Seconds)) { throw "Timeout in $Kind. See $log" }
+    # A CPU-limited run may take longer. Do not stretch gameplay, network
+    # deadlines, expected frame counts or the conditions for passing a test.
+    $wait=$Seconds*$ProbeTimeoutMultiplier
+    if (-not $Child.WaitForExit(1000*$wait)) { throw "Timeout in $Kind after $wait seconds. See $log" }
     $finished=Select-String -LiteralPath $log -Pattern "^FESTIVAL_PROBE_OK $Kind ([0-9]+x[0-9]+)$" | Select-Object -Last 1
     if ($Child.ExitCode -ne 0 -or !$finished -or
         (Select-String -LiteralPath $log -Pattern 'FESTIVAL_PROBE_FAIL|\w+Exception\:' -Quiet)) {
