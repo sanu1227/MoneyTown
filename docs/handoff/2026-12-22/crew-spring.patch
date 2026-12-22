@@ -1,0 +1,246 @@
+--- a/unity/Assets/Fortune/Play/Sound.cs
++++ b/unity/Assets/Fortune/Play/Sound.cs
+@@ -36,7 +36,8 @@
+         static readonly int FirstPartCue=FirstMaterialCue+(int)MaterialHit.Count;
+         static readonly int FirstBodyCue=FirstPartCue+NightCatalog.Families;
+         static readonly int SplitCue=FirstBodyCue+RivalResponse.Profiles.Length;
+-        readonly AudioClip[] tones=new AudioClip[SplitCue+1];
++        static readonly int SpringCue=SplitCue+1;
++        readonly AudioClip[] tones=new AudioClip[SpringCue+1];
+         int voice;
+         float duck,drums;
+         readonly System.Random variation=new System.Random(1921);
+@@ -111,6 +112,7 @@
+
+         static AudioClip MakeCue(int k)
+         {
++            if(k==SpringCue) return SpringSound();
+             if(k==SplitCue) return TearSound();
+             if(k>=FirstBodyCue) return CombatClip(2,k-FirstBodyCue);
+             if(k>=FirstPartCue) return PartTap(k-FirstPartCue);
+@@ -203,7 +205,7 @@
+             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
+             WriteCue(speaker,index);
+ #endif
+-            if(index==SkidCue || index==SplitCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
++            if(index==SkidCue || index==SplitCue || index==SpringCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
+             if(index>=FirstBodyCue) duck=Mathf.Max(duck,.42f);
+             else if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
+             else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
+--- a/unity/Assets/Fortune/Play/CombatSound.cs
++++ b/unity/Assets/Fortune/Play/CombatSound.cs
+@@ -6,7 +6,7 @@
+     public sealed partial class FestivalGame
+     {
+         int lastHorn=-1,lastCase=-1,lastBoarding=-1,lastBoot=-1,lastSwing=-1,lastCall=-1,lastFall=-1;
+-        int armedSkid=-1;
++        int armedSkid=-1,lastSpring=-1;
+         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
+         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
+         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
+@@ -150,6 +150,14 @@
+                 wind<=NightStunt.Windup-4 && wind>=NightStunt.Windup-11) {
+                 lastBoarding=game.Roll;
+                 Tone(FirstRideCue+Trip.Leg,.81f,1,StagePan(Trip.StuntBy));
++            }
++            if(lastSpring!=game.Roll && feedback==2 && !ShowingHistory && WindingSpring &&
++                game.Cause==Technique.Basic && visibleTurn.Preparing && wind<=11 && wind>=7 &&
++                (!Street || !Trip.Mounted(game) && !Trip.Approaching)) {
++                lastSpring=game.Roll;
++                float rate=network?DisplayRate:TurnPace.Rate(game,sample==null?soloSpeed:0);
++                float coilPitch=Mathf.Clamp(1+.28f*(rate-1),.95f,1.32f);
++                Tone(SpringCue,.56f,coilPitch,PanAt(WindingUp(game.Actor).Ground.x));
+             }
+             if(!Replay && game.Spotlight && lastCall!=game.Roll && wind>=12 &&
+                 (game.Cause!=Technique.Overtime || new TurnLimit(game,beat).Drawing) &&
+@@ -299,6 +307,21 @@
+
+         // Two tears of a perforated stub. Leave the weapon crack and the first
+         // low pulse alone, then raise the pitch as the second corner gives way.
++        // Two teeth engage, then the spring sings briefly. Leave the final
++        // swing and contact to the character's own prop.
++        static AudioClip SpringSound()
++        {
++            var pcm=new float[Hz*22/100];
++            for(int i=0;i<3;i++) {
++                float start=i==0?0:i==1?.084f:.144f;
++                float pitch=i==0?558:i==1?716:964;
++                Note(pcm,start,pitch,.034f,.48f,3);
++                Note(pcm,start+.003f,pitch*.46f,.055f,.29f,1);
++                Note(pcm,start+.005f,pitch*1.61f,.060f,.21f,2);
++            }
++            return Clip("핀볼 용수철",pcm);
++        }
++
+         static AudioClip TearSound()
+         {
+             var pcm=new float[Hz*18/100];
+--- a/unity/Assets/Fortune/Play/FestivalGame.cs
++++ b/unity/Assets/Fortune/Play/FestivalGame.cs
+@@ -134,7 +134,7 @@
+             buffered=0;
+             if(next==Page.Game) {
+                 roomContact=default;
+-                lastShot=lastHorn=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastFall=lastBreak=numberAt=-1;
++                lastShot=lastHorn=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastSpring=lastFall=lastBreak=numberAt=-1;
+             }
+         }
+
+--- a/unity/Assets/Fortune/Play/CombatStage.cs
++++ b/unity/Assets/Fortune/Play/CombatStage.cs
+@@ -94,6 +94,7 @@
+
+             if(Street) for(int i=0;i<s.Count;i++) RoadFooting(ref cast[i],i);
+             if(TurnFight) { MakeRoom(); RehearseTickets(); RespondToTicket(tick); }
++            if(TurnFight) SettleSpring(beat,wind);
+             if(!Replay && StreetWindup && s.Phase==Phase.Fight && wind<=4.5f && s.Cause!=Technique.Overtime) {
+                 float t=Smooth((4.5f-wind)/3);
+                 LeanBack(s.Actor,s.Verb,t);
+--- a/unity/Assets/Fortune/Play/CrewMotion.cs
++++ b/unity/Assets/Fortune/Play/CrewMotion.cs
+@@ -251,6 +251,37 @@
+             }
+         }
+
++        // On a long call the spring is still drawing back. The second
++        // performer follows the first by a step, then both launch together.
++        // Leave short gaps to the existing swing, never steal a previous hit.
++        void SettleSpring(HitBeat beat,float wind)
++        {
++            if(feedback!=2 || !visibleTurn.Preparing || !WindingSpring || game.Actor<0 || ShowingHistory ||
++                wind<=4.5f || wind>=20 || (Street && Trip.Mounted(game))) return;
++            float start=20;
++            if(beat.Hit!=null && beat.Hit.At>=game.Turn.At)
++                start=Mathf.Min(start,wind+beat.Age-HitBeat.CaptionTicks);
++            if(start<12 || wind>=start) return;
++            SetFeet(game.Actor,wind,start);
++            if(game.Partner>=0) SetFeet(game.Partner,wind,start-1.6f);
++        }
++
++        void SetFeet(int seat,float wind,float start)
++        {
++            ref var f=ref cast[seat];
++            if(f.Pose!=0 || wind>=start) return;
++            int hero=game.Players[seat].Hero;
++            float side=f.Left?-1:1;
++            float t=(start-wind)/(start-4.5f);
++            // An intake, low hold, then back onto the striking foot.
++            float compress=Smooth(t/.42f)*(1-Smooth((t-.62f)/.38f));
++            f.Pose=t<.22f?0:t<.79f?PoseFrame.Brace:4;
++            f.Tilt+=side*((hero==0?-5:hero==1?6:hero==2?-7:4)*compress+
++                (hero==3?-6:3)*Hop(t/.32f));
++            f.Ground.x+=side*(hero==3?13:hero==1?6:-8)*compress;
++            PlantFoot(ref f,hero);
++        }
++
+         void Brace(ref Figure f,int hero,int verb,float t)
+         {
+             float side=f.Left?-1:1;
+--- a/unity/Assets/Fortune/Play/CrewMotionProbe.cs
++++ b/unity/Assets/Fortune/Play/CrewMotionProbe.cs
+@@ -556,9 +556,68 @@
+                 " supports="+pairs+" self="+self+" closing="+closing+" flipped="+flips+" shifted="+broken+" worst="+farthest);
+         }
+
++        IEnumerator CheckSpringStance()
++        {
++            var end=new WaitForEndOfFrame();
++            int seen=0,partners=0,samples=0,quiet=0,springs=0;
++            selected=shiftLevel=0;
++            nightMode=bossTrial=false;
++            feedback=2;
++            for(uint seed=1;seed<=15 && (seen!=15 || partners==0 || springs==0);seed++) {
++                Practice(seed);
++                displayAt=Clock+90;
++                int guard=15000;
++                while(game.Phase!=Phase.Result && --guard>0 && (seen!=15 || partners==0 || springs==0)) {
++                    StepPractice(local);
++                    if(!InFight || !WindingSpring || game.Actor<0 || game.TargetAt-game.PhaseTicks!=12) continue;
++                    int seat=game.Actor,hero=game.Players[seat].Hero,bit=1<<hero,mate=game.Partner;
++                    if((seen&bit)!=0 && (mate<0?springs>0:partners>0)) continue;
++                    yield return end;
++                    CheckThat(plungerOwner!=null && cast[seat].Pose==PoseFrame.Brace &&
++                        (mate<0 || cast[mate].Pose==PoseFrame.Brace),"crouch before firing "+hero);
++                    if((seen&bit)==0) Shot("spring-"+hero);
++                    if(mate>=0 && partners++==0) Shot("spring-duet");
++                    seen|=bit;
++                    for(int level=0;level<2;level++) {
++                        feedback=level;
++                        yield return end;
++                        CheckThat(cast[seat].Pose==0 && cast[seat].Tilt==0 &&
++                            plungerTime==.45f,"still before short swing "+hero+"/"+level);
++                        quiet++;
++                    }
++                    feedback=2;
++                    float x=cast[seat].Ground.x;
++                    for(int t=0;t<=45;t++) {
++                        float tick=game.Now+t/6f,wind=12-t/6f;
++                        var beat=new HitBeat(game,tick);
++                        PoseExchange(beat,tick,wind,out _,out _,out _);
++                        var body=cast[seat];
++                        var map=new PoseMap(body,hero);
++                        var marks=Marks(hero,body.Pose);
++                        float shoe=Mathf.Max(map.Offset(marks.Back).y,map.Offset(marks.Front).y)-body.Lift;
++                        CheckThat(Mathf.Abs(shoe)<2.2f && Mathf.Abs(body.Ground.x-x)<16,
++                            "spring planted "+hero+"/"+t);
++                        x=body.Ground.x;
++                        samples++;
++                    }
++                    CheckThat(cast[seat].Pose==4,"spring hands off to swing");
++                    int before=cueCounts[SpringCue];
++                    StepPractice(local);
++                    yield return end;
++                    yield return end;
++                    int expected=mate>=0?0:1;
++                    CheckThat(cueCounts[SpringCue]==before+expected,"one spring for a long basic move only");
++                    springs+=expected;
++                }
++            }
++            CheckThat(seen==15 && partners>0 && springs>0,"spring cast "+seen);
++            Debug.Log("FESTIVAL_SPRING_OK crew=4 pairs="+partners+" feet="+samples+" quiet="+quiet+" cues="+springs);
++        }
++
+         IEnumerator CheckCrewMotion()
+         {
+             CheckPoseMap();
++            yield return CheckSpringStance();
+             yield return CheckHandoff();
+             var end=new WaitForEndOfFrame();
+             int seen=0;
+--- a/unity/Assets/Fortune/Play/Preview.cs
++++ b/unity/Assets/Fortune/Play/Preview.cs
+@@ -236,6 +236,14 @@
+             }
+             Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(FirstBodyCue-FirstPartCue)+
+                 " minPower="+lowPower.ToString("F4")+" maxPower="+highPower.ToString("F4"));
++            var spring=sounds[SpringCue];
++            CheckThat(spring.Length==Hz*22/100 && Power(spring,65,84)==0 && Power(spring,209,220)==0,
++                "pinball load pause and clean release");
++            foreach(int start in new[]{0,84,144}) {
++                double power=Power(spring,start,start+20);
++                CheckThat(power>.017 && power<.033,"pinball tooth "+start);
++            }
++            Debug.Log("FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms");
+             var tear=sounds[SplitCue];
+             double firstTear=Power(tear,35,61),lastTear=Power(tear,97,139);
+             CheckThat(tear.Length==Hz*18/100 && Power(tear,0,35)==0 && Power(tear,82,97)==0 &&
+--- a/scripts/Test-Festival.ps1
++++ b/scripts/Test-Festival.ps1
+@@ -867,6 +867,7 @@
+         foreach($expectedInk in 'FESTIVAL_RECOIL_OK hits=15 landings=15','FESTIVAL_IMPRINTS_OK weapons=7 recovery=2',
+             'FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2',
+             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
++            'FESTIVAL_SPRING_OK crew=4 pairs=[1-9]\d* feet=[1-9]\d* quiet=[1-9]\d* cues=[1-9]\d*',
+             'FESTIVAL_PINBALL_OK cases=6 quiet=24 mesh=201 peak=\d+',
+             'FESTIVAL_FINAL_PRINT_OK wins=1 losses=1 reduced=4','FESTIVAL_CREW_END_OK live=6 recap=2') {
+             $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^$expectedInk$"
+@@ -1435,6 +1436,9 @@
+         $tears=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_AUDIO_OK delay=35ms next=97ms duration=180ms$'
+         $paperLive=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_LIVE_OK count=[1-9]\d*$'
+         if(!$tears -or !$paperLive) {throw 'Missing double hit sound envelope or live ticket'}
++        $spring=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SPRING_AUDIO_OK ticks=3 duration=220ms$'
++        if(!$spring) {throw 'Missing spring cue timing and energy'}
++        Write-Output $spring.Line
+         Write-Output $tears.Line,$paperLive.Line
+         $motions=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_GESTURE_AUDIO_OK motions=12 minPower='
+         if(!$motions) {throw 'Missing motion sound envelope checks'}
