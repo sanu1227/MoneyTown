@@ -293,6 +293,21 @@ namespace Sillyeok
         }
 
 
+        bool ShowMenuClock => network && page==Page.Game && game?.Picking==true;
+
+        void MenuClock(float x,float y)
+        {
+            string state=PanelClock(out bool due);
+            var turn=game.Turn;
+            int color=due?(turn.Seconds<=3?Coral:Sun):Aqua;
+            ui.Words("온라인   ·   "+turn.Number+"턴",x,y,225,62,26,Milk,Left);
+            ui.Words(state,x+232,y,391,62,30,color,Left);
+#if FESTIVAL_PROBE
+            menuClockText=ui.LastDropText;
+            menuClockColor=color;
+#endif
+        }
+
         void Overlay()
         {
             ui.Box(0,0,1600,900,Ink,0,.79f);
@@ -312,7 +327,8 @@ namespace Sillyeok
             ui.Badge(157,121,238,58,Sun);
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
             bool cards=TurnControls;
-            ui.Words(home?"어떤 동작을 골라도 확률은 같아.":network?"온라인 경기는 계속 진행 중이야.":
+            if(ShowMenuClock) MenuClock(426,116);
+            else ui.Words(home?"어떤 동작을 골라도 확률은 같아.":network?"온라인 경기는 계속 진행 중이야.":
                 cards?"잠시 멈춤  ·  어떤 동작이든 확률은 같아.":"경기를 잠시 멈췄어.",
                 426,112,686,70,31,White,Left);
             ui.Box(152,211,1292,4,Indigo);

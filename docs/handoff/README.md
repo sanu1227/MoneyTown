@@ -120,6 +120,8 @@
 
 [완전 방어](../art-concepts/play/guard-press.png) 때 자세를 낮춘 직원이 [다음 걸음](../art-concepts/play/guard-step.png)으로 이어 간다. `-Mode Actions -SavePrefixes bumper0,bumper4,bumper5`로 살핀다. `FESTIVAL_DEFLECT_OK`는 완전 방어 4건, 부분 방어 4건, 적의 발판 48종과 연출 세 단계를 검사한다.
 
+[온라인 설정](../art-concepts/play/settings-live.png)과 [키 변경](../art-concepts/play/settings-listen.png)에서도 내 남은 시간과 확정 여부를 확인한다. `FESTIVAL_MENU_CLOCK_OK`는 Unity 검사판 안에 2인 방 상태를 만들어 확인한다. 실제 연결 검사는 별도다.
+
 ## 다음 작업
 
-온라인에서 설정과 키 변경 창을 확인하는 동안 내 선택 시간이 얼마나 남았는지, 서버가 이미 받았는지 표시한다.
+반격에 쓰는 피격 기록을 손패를 읽는 자리에서 확인할 수 있게 한다. 나를 마지막으로 친 사람, 막힌 피해와 기록 누락을 구분하고 다음 동작과 추첨 결과를 미리 보여 주지 않는다.

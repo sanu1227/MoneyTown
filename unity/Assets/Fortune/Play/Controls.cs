@@ -210,7 +210,10 @@ namespace Sillyeok
             ui.Box(98,50,1404,796,Ink,22);
             ui.Badge(158,83,245,60,Sun);
             ui.Words("전투 키 바꾸기",159,81,245,61,29,Ink);
-            ui.Words(network && page==Page.Game?"온라인 경기 진행 중   ·   저장하면 바로 적용돼.":
+            if(ShowMenuClock && listening<0) {
+                MenuClock(438,80);
+                ui.Words("저장하면 바로 적용돼.",1068,80,363,62,25,Milk,TextAnchor.MiddleRight);
+            } else ui.Words(network && page==Page.Game?"온라인 경기 진행 중   ·   저장하면 바로 적용돼.":
                 "바꿀 동작을 고르고 새 키를 눌러 줘.",438,74,1011,74,28,White,TextAnchor.MiddleLeft);
             ui.Box(153,165,1294,3,Indigo);
             ui.Box(798,186,3,331,Indigo);
@@ -242,6 +245,10 @@ namespace Sillyeok
 
             ClearChoices(pending);
             ui.Box(0,0,1600,900,Ink,0,.81f);
+            if(ShowMenuClock) {
+                ui.Box(492,165,616,68,Ink,10);
+                MenuClock(516,168);
+            }
             ui.Badge(313,248,974,400,Milk,24);
             string title=ControlName(listening);
             if(contested==KeyCode.None) {

@@ -30,6 +30,19 @@ namespace Sillyeok
             return (due?"자동 선택까지  ":"선택 완료   ·   ")+turn.Seconds+"초";
         }
 
+        // Only the room can confirm a pick. A local stamp in transit is
+        // distinct from both a pending input and an acknowledged choice.
+        string PanelClock(out bool due)
+        {
+            var t=game.Turn;
+            bool sending=Mailing(t);
+            if(!t.Chosen(me) && (sending || automatic)) {
+                due=false;
+                return (sending?"보내는 중   ·   ":"자동 선택 중   ·   ")+t.Seconds+"초";
+            }
+            return ChoiceClock(t,me,out due);
+        }
+
         static readonly KeyCode[] SheetShortcuts={
             KeyCode.F6,KeyCode.F7,KeyCode.F8,KeyCode.F10,KeyCode.H,KeyCode.K
         };
@@ -260,7 +273,7 @@ namespace Sillyeok
             NightTop(n.IsRehearsal?"연습 직원증":"원정 직원증",
                 C.Zone[n.Zone]+"   /   "+(Street?n.Mission:C.Stage[n.Enemy]),592);
             bool timed=network && game.Picking, due=false;
-            string status=timed?ChoiceClock(game.Turn,me,out due):game.Phase==Phase.Result?"이번 원정":
+            string status=timed?PanelClock(out due):game.Phase==Phase.Result?"이번 원정":
                 network?"온라인 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중";
             bool urgent=due && game.Turn.Seconds<=3;
             if(timed) {

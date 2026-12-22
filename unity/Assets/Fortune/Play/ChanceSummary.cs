@@ -22,7 +22,7 @@ namespace Sillyeok
             var t=game.Turn;
             bool timed=network && game.Picking,due=false;
             string label=game.Phase==Phase.Result?"결산":!network?"잠시 멈춤":
-                timed?ChoiceClock(t,me,out due):"온라인 진행 중";
+                timed?PanelClock(out due):"온라인 진행 중";
             int color=due && t.Seconds<=3?Coral:due?Sun:Aqua;
             if(brief) ui.Words(label,945,36,353,56,25,color,Right);
             else ui.Words(label,1264,88,257,42,21,color,Right);

@@ -64,6 +64,7 @@ namespace Sillyeok
                         samples++;
                     }
                 }
+                if(count==2) CheckSettingsClock(match);
             }
             network=false;
             me=selected;
@@ -208,6 +209,64 @@ namespace Sillyeok
         readonly UnityEngine.UI.Text[] sharesRead=new UnityEngine.UI.Text[3];
         UnityEngine.UI.Text summaryWin,summaryNote,summaryClock,summaryScope;
         int summaryIndex;
+
+        UnityEngine.UI.Text menuClockText;
+        int menuClockColor;
+        void CheckSettingsClock(Match match)
+        {
+            // Use a local two-seat match with the real room timer. Paint
+            // synchronously so no live socket or second player is needed.
+            var previous=page;
+            bool wasAuto=automatic;
+            int before=sentTurn;
+            float last=sentAt;
+            page=Page.Game; menu=true; automatic=false; sentTurn=-1;
+            me=room.Self=1;
+            var turn=game.Turn;
+            void Draw(string state,int color,string shot=null) {
+                menuClockText=null;
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+                if(state==null) CheckThat(menuClockText==null,"no stale menu timer");
+                else {
+                    CheckStripLabel(menuClockText,state);
+                    CheckThat(menuClockColor==color && menuClockText.cachedTextGenerator.fontSizeUsedForBestFit>=25,
+                        "visible menu clock "+state);
+                }
+                if(shot!=null) Shot(shot);
+            }
+            Draw("자동 선택까지  8초",Board.Sun);
+            for(int i=0;i<Frame.Rate*5;i++) match.Tick();
+            Draw("자동 선택까지  3초",Coral,"settings-clock");
+            CheckMenuTargets();
+            KeyAction("keyEdit");
+            Draw("자동 선택까지  3초",Coral,"settings-keys");
+            KeyAction(KeyIds[KeyOrder[0]]);
+            for(int i=0;i<Frame.Rate;i++) match.Tick();
+            Draw("자동 선택까지  2초",Coral,"settings-key-input");
+            ListenForKey(pendingKeys[KeyOrder[1]]);
+            CheckThat(contested!=KeyCode.None,"exercise replacement dialog");
+            Draw("자동 선택까지  2초",Coral,"settings-key-swap");
+            KeyAction("keyKeep");
+            KeyAction("keyDiscard");
+            CheckThat(!turn.Chosen(me) && turn.Seconds==2,"reading settings cannot select");
+            automatic=true;
+            Draw("자동 선택 중   ·   2초",Board.Aqua);
+            automatic=false;
+            sentTurn=turn.Id; sentAt=Clock;
+            Draw("보내는 중   ·   2초",Board.Aqua);
+            CheckThat(match.Stamp(me,turn.Id,7),"room accepts the first stamp");
+            Draw("선택 완료   ·   2초",Board.Aqua,"settings-locked");
+            CheckThat(match.Stamp(0,turn.Id,5),"second seat ready");
+            match.Tick();
+            CheckThat(!game.Picking && turn.Picks[me]==7,"reveal keeps the chosen gesture");
+            Draw(null,0);
+            sentTurn=before; sentAt=last; automatic=wasAuto;
+            page=previous; menu=false; focus=0;
+            ClearChoices(options);
+            Debug.Log("FESTIVAL_MENU_CLOCK_OK seconds=8,3,2 keys=3 auto=1 pending=1 locked=1 reveal=1");
+        }
 
         void CheckMenuTargets()
         {

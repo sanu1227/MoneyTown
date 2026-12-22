@@ -814,6 +814,9 @@ try {
         $settings=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0 camera=2$'
         if(!$settings) {throw 'Missing presentation or leave checks'}
         Write-Output $settings.Line
+        $clock=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MENU_CLOCK_OK seconds=8,3,2 keys=3 auto=1 pending=1 locked=1 reveal=1$'
+        if(!$clock) {throw 'Missing live turn clock in settings and keyboard editor'}
+        Write-Output $clock.Line
         $locked=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CAMERA_OK locked=4 bursts=2 slams=2$'
         if(!$locked) {throw 'Missing locked steps during final hit and landing'}
         Write-Output $locked.Line
