@@ -365,14 +365,20 @@ namespace Sillyeok
 
         UnityEngine.UI.Text firstKitWeight,firstKitOwner,firstKitClock;
         readonly UnityEngine.UI.Text[] firstKitNames=new UnityEngine.UI.Text[2],firstKitEffects=new UnityEngine.UI.Text[2];
+        readonly UnityEngine.UI.Text[] firstKitNext=new UnityEngine.UI.Text[2];
 
         void CheckKitLabels()
         {
-            var body=firstKitEffects[1];
+            // The left card is focused, the right card still shows its short copy.
+            var body=firstKitEffects[0];
+            var first=firstKitEffects[1];
+            var next=firstKitNext[1];
             var name=firstKitNames[1];
             var style=body.GetGenerationSettings(body.rectTransform.rect.size);
             var heading=name.GetGenerationSettings(name.rectTransform.rect.size);
-            int count=0,small=99;
+            var lead=first.GetGenerationSettings(first.rectTransform.rect.size);
+            var follow=next.GetGenerationSettings(next.rectTransform.rect.size);
+            int count=0,small=99,shortSize=99;
             using(var measure=new TextGenerator()) {
                 var owner=firstKitOwner.GetGenerationSettings(firstKitOwner.rectTransform.rect.size);
                 const string longest="파도랜드야간마감직원의 장비";
@@ -388,11 +394,22 @@ namespace Sillyeok
                     int size=measure.fontSizeUsedForBestFit;
                     CheckThat(size>=18,"opening item size "+code+" "+size);
                     small=Math.Min(small,size);
+                    var tip=GearTip.For(code);
+                    void CheckLine(string line,TextGenerationSettings setup)
+                    {
+                        CheckThat(!string.IsNullOrWhiteSpace(line) && measure.Populate(line,setup) &&
+                            measure.characterCountVisible>=line.Length && measure.lineCount==1 &&
+                            measure.fontSizeUsedForBestFit>=22,"opening tip "+code+" "+line);
+                        shortSize=Math.Min(shortSize,measure.fontSizeUsedForBestFit);
+                    }
+                    CheckLine(tip.First,lead);
+                    CheckLine(tip.Second,follow);
                     count++;
                 }
             }
             CheckThat(count==112,"all weapons, skills and forms");
             Debug.Log("FESTIVAL_FIRST_GEAR_LABELS_OK items="+count+" min="+small);
+            Debug.Log("FESTIVAL_GEAR_TIPS_OK lines="+(count*2)+" min="+shortSize);
         }
 
         IEnumerator CheckFirstGear()
@@ -409,7 +426,6 @@ namespace Sillyeok
             PracticeRate=0;
             CheckThat(studyOdds && game.Now==start && game.Roll==roll,"first trip waits for the reader");
             CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="시간 제한 없음","ready on your own time");
-            CheckKitLabels();
             Shot("first-kit");
             for(int i=0;i<game.Count;i++) {
                 int seat=PreviewSeat(i);
@@ -423,13 +439,33 @@ namespace Sillyeok
                     "show correct opening owner "+seat);
                 for(int slot=1;slot<=2;slot++) {
                     int code=k.CardCode(slot,Trip.Recipes);
-                    CheckThat(firstKitNames[slot-1].text==C.Label(code) &&
-                        firstKitEffects[slot-1].text==C.Info(code),"displayed first choice "+seat+"/"+slot);
-                    Select(slot==1?"nightGearWeapon":"nightGearSkill"); yield return end;
+                    int pos=slot-1;
+                    var tip=GearTip.For(code);
+                    CheckThat(firstKitNames[pos].text==C.Label(code) && firstKitEffects[pos].text==tip.First &&
+                        firstKitNext[pos].text==tip.Second,"displayed first choice "+seat+"/"+slot);
+                    string id=slot==1?"nightGearWeapon":"nightGearSkill";
+                    int index=options.FindIndex(c=>c.Id==id && c.Active);
+                    CheckThat(index>=0,"card hover target "+slot);
+                    focusMouse=true;
+                    previousMouse=options[index].Bounds.center;
+                    ui.Begin(); PaintPage();
+                    CheckThat(firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] && firstKitNext[1-pos] &&
+                        OwnGear && !ReadingNight && game.Roll==roll,"only one card under pointer "+slot);
+                    previousMouse=ui.Pointer();
+                    focusMouse=false;
+                    focus=index;
+                    yield return end;
+                    CheckThat(firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] && firstKitNext[1-pos] &&
+                        game.Now==start && game.Roll==roll,"focus reads without starting or rerolling "+slot);
+                    if(i==0 && slot==1) { CheckKitLabels(); Shot("first-kit-detail"); }
+                    Confirm(options[focus].Id); yield return end;
                     CheckThat(ReadingNight && nightSheet && nightSeat==seat && nightSlot==slot,"gear inspection "+seat);
                     Select("nightClose"); yield return end;
-                    CheckThat(gearSeat==seat && firstKitOwner.text==owner && OwnGear && studyOdds && game.Now==start && game.Roll==roll,
-                        "restore same two choices "+seat);
+                    CheckThat(gearSeat==seat && firstKitOwner.text==owner && OwnGear && studyOdds &&
+                        options[focus].Id==id && firstKitEffects[pos].text==C.Info(code) && game.Now==start &&
+                        game.Roll==roll,"return to the same opening card "+seat+"/"+slot);
+                    focus=options.FindIndex(c=>c.Id=="nightSeat"+seat);
+                    yield return end;
                 }
                 if(i==1 || k.FormSlot==2) Shot("first-kit-seat"+seat);
                 focus=options.FindIndex(c=>c.Id=="nightGearOdds" && c.Active);
@@ -468,6 +504,7 @@ namespace Sillyeok
             Select("nightTeamGear"); yield return end;
             focusMouse=mouse;
             Debug.Log("FESTIVAL_FIRST_GEAR_OK seats="+game.Count+" slots="+(game.Count*2));
+            Debug.Log("FESTIVAL_GEAR_FOCUS_OK hover="+(game.Count*2)+" keyboard="+(game.Count*2));
         }
 
         void CheckDropLinks()
@@ -1378,6 +1415,19 @@ namespace Sillyeok
                     CheckThat(OwnGear && !studyOdds && options[0].Id=="readReady" && gearSeat==me,
                         "first online gear follows the shared timer");
                     Shot("entry");
+                    int slot=me%2+1;
+                    int code=Trip.Kits[me].CardCode(slot,Trip.Recipes);
+                    var tip=GearTip.For(code);
+                    int pos=slot-1;
+                    CheckThat(firstKitEffects[pos].text==tip.First && firstKitNext[pos].text==tip.Second,
+                        "each client starts on the short card");
+                    focusMouse=false;
+                    focus=options.FindIndex(c=>c.Id==(slot==1?"nightGearWeapon":"nightGearSkill"));
+                    yield return end;
+                    CheckThat(OwnGear && !Readers.Ready(me) && !studyOdds && gearSeat==me &&
+                        firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] &&
+                        firstKitNext[1-pos],"live preview does not vote or replace the other card");
+                    focus=0;
                     if(creator && IncidentLeft && CurrentIncident!=Incident.None) {
                         int age=game.Age;
                         Select("nightMore"); yield return end;

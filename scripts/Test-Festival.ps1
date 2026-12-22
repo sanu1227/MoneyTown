@@ -1378,7 +1378,8 @@ try {
         $receipt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECEIPTS_OK labels=48 stars=[1-9]\d*$'
         if (!$receipt) {throw 'Missing item probabilities and player cards'}
         Write-Output $receipt.Line
-        foreach($expected in '^FESTIVAL_PREVIEW_NAV_OK links=4 held=6 resumed=1$','^FESTIVAL_FIRST_GEAR_LABELS_OK items=112 min=\d+$','^FESTIVAL_FIRST_GEAR_OK seats=4 slots=8$','^FESTIVAL_DROP_LINKS_OK cases=176$') {
+        foreach($expected in '^FESTIVAL_PREVIEW_NAV_OK links=4 held=6 resumed=1$','^FESTIVAL_FIRST_GEAR_LABELS_OK items=112 min=\d+$','^FESTIVAL_FIRST_GEAR_OK seats=4 slots=8$',
+            '^FESTIVAL_GEAR_TIPS_OK lines=224 min=\d+$','^FESTIVAL_GEAR_FOCUS_OK hover=8 keyboard=8$','^FESTIVAL_DROP_LINKS_OK cases=176$') {
             $match=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern $expected
             if(!$match) { throw "Missing opening equipment or combinations $expected" }
             Write-Output $match.Line

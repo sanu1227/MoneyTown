@@ -31,11 +31,13 @@
 | 각자 집에서 모이기 | 막차 원정 → 친구랑 출발하기 | 모두 같은 버전을 쓴다. 한 명이 원정 방을 만들고 [위쪽 코드](art-concepts/play/lobby-code.png)를 클릭하거나 Ctrl+C로 복사한다. 친구들은 Ctrl+V → Enter로 참가한다. 2~4명이 모여 준비 완료를 누른다. |
 | 짧게 경품 타기 | 빠른 한판 또는 친구랑 한판 | 세 경기짜리 기존 모드다. 도장, 빙고, 영수증과 명장면 보관함은 여기서 사용한다. |
 
-**첫 원정**에서는 [무기와 첫 스킬](art-concepts/play/opening-hand.png)을 한 장씩 받는다. 첫 장은 각각 50% 확률로 자동 추첨한다. 다음은 남은 한 장이다. **예상 승률**을 누르거나 **P**로 계산 근거를 볼 수 있다.
+**첫 원정**에서는 [무기와 첫 스킬](art-concepts/play/opening-hand-tips.png)을 한 장씩 받는다. **먼저 50%**는 둘 중 어느 쪽을 먼저 쓸지 정하는 확률이다. 내 개인 행동에 무기가 먼저 나왔다면 다음 개인 행동에는 스킬이 나온다. 합동기는 두 장을 그대로 둔다. **예상 승률**을 누르거나 **P**로 계산 근거를 볼 수 있다.
+
+두 줄 요약에서 조건이 궁금하면 카드에 마우스를 올리거나 방향키로 옮긴다. [가리킨 카드만 설명이 펼쳐진다](art-concepts/play/opening-hand-detail.png). 클릭하거나 **Enter**를 누르면 그 장비가 든 직원증을 연다. **Esc**로 닫아도 추첨 순서는 그대로다.
 
 혼자 처음 출발하면 **시간 제한 없음**이 뜬다. 다 읽었으면 **Space**로 전투를 시작한다. **R**로 자동 시작을 켜거나 멈출 수 있다. 친구 방에서는 다 읽은 인원과 자동 시작 시간을 표시한다.
 
-[친구 이름](art-concepts/play/opening-hand-friend.png)에 마우스를 올리거나 방향키로 옮기면 카드 위에 주인 이름이 뜬다. 장비를 누르면 해당 직원증으로, 기질 옆의 **조합 확률**을 누르면 [그 친구의 다음 특성·세트 확률](art-concepts/play/opening-hand-chances.png)로 간다. **V**로 [팀 장비 전체](art-concepts/play/opening-hand-all.png)를 보거나 내 패로 돌아온다.
+[친구 이름](art-concepts/play/opening-hand-peek.png)에 마우스를 올리거나 방향키로 옮기면 카드 위에 주인 이름이 뜬다. 장비를 누르면 해당 직원증으로, 기질 옆의 **조합 확률**을 누르면 [그 친구의 다음 특성·세트 확률](art-concepts/play/opening-hand-chances.png)로 간다. **V**로 [팀 장비 전체](art-concepts/play/opening-hand-all.png)를 보거나 내 패로 돌아온다.
 
 **전투 전**에는 [이번 경기 예상 승률과 네 가지 행동 확률](art-concepts/play/expedition-ready.png)을 먼저 본다. **F2**는 사건 확률, **Tab**은 직원증이다. **P 더 보기**를 누르면 [계산 근거와 추가 버튼](art-concepts/play/expedition-details.png)이 나타난다. 여기서 조합 확률, 이번 구간의 사고, 부업을 확인할 수 있다. 무기와 첫 스킬을 보는 동안에는 승률 칸에 **P**가 있다.
 

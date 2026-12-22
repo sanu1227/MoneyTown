@@ -39,11 +39,11 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             firstKitOwner=ui.LastDropText;
 #endif
-            ui.Words("첫 장은 자동 추첨, 다음은 남은 한 장",795,377,483,56,24,Milk,Right);
+            ui.Words("한 장씩 자동 발동, 다음엔 남은 한 장",795,377,483,56,24,Milk,Right);
             Button("nightTeamGear","V   모두 보기",1317,380,228,49,Indigo,22);
 
-            GearOption(k,1,443);
-            GearOption(k,2,829);
+            bool detail=GearOption(k,1,443);
+            detail|=GearOption(k,2,829);
             for(int i=0;i<count;i++) {
                 int seat=PreviewSeat(i),hero=game.Players[seat].Hero;
                 bool active=seat==gearSeat,ready=network && Readers.Ready(seat);
@@ -71,10 +71,11 @@ namespace Sillyeok
             firstKitWeight=ui.LastDropText;
 #endif
             ui.Words("조합 확률   ›",1012,739,166,42,22,study?Ink:Aqua,Right);
-            ui.Words("장비나 이름을 눌러 자세히 봐",1217,742,332,38,20,Milk,Right,2);
+            string hint=detail?(focusMouse?"클릭   직원증 열기":"Enter   직원증 열기"):"장비를 가리키면 전체 설명";
+            ui.Words(hint,1217,742,332,38,21,detail?Sun:Milk,Right,2);
         }
 
-        void GearOption(NightKit kit,int slot,float x)
+        bool GearOption(NightKit kit,int slot,float x)
         {
             int code=kit.CardCode(slot,Trip.Recipes);
             bool form=code>=C.FormBase;
@@ -83,8 +84,9 @@ namespace Sillyeok
             bool hot=Area(slot==1?"nightGearWeapon":"nightGearSkill",x,442,375,288);
             Paper(x,442,375,288,hot?Sun:Milk,8);
             ui.Box(x+10,451,355,51,Ink,7);
-            ui.Words(slot==1?"무기":form?"변형 스킬":"스킬",x+24,451,204,49,26,form?Sun:Milk,Left);
-            ui.Words("50%",x+234,450,112,50,32,Aqua,Right);
+            ui.Words(slot==1?"무기":form?"변형 스킬":"스킬",x+24,451,154,49,26,form?Sun:Milk,Left);
+            ui.Words("먼저",x+198,452,60,48,21,Milk,Right);
+            ui.Words("50%",x+246,450,100,50,31,Aqua,Right);
             ui.Box(x+12,508,351,82,color,6,.21f);
             float hop=feedback==0?0:Hop((game.Age-slot*2)/13f);
             ItemIcon(code,x+56,548-3*hop,76+4*hop,false,-4-5*hop);
@@ -92,10 +94,24 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             firstKitNames[slot-1]=ui.LastDropText;
 #endif
-            ui.Words(C.Info(code),x+22,592,331,127,24,Indigo,Left);
+            var tip=GearTip.For(code);
+            if(hot || tip.First==null) {
+                ui.Words(C.Info(code),x+22,592,331,127,24,Ink,Left);
 #if FESTIVAL_PROBE
-            firstKitEffects[slot-1]=ui.LastDropText;
+                firstKitEffects[slot-1]=ui.LastDropText;
+                firstKitNext[slot-1]=null;
 #endif
+            } else {
+                ui.Words(tip.First,x+22,602,331,52,27,Ink,Left);
+#if FESTIVAL_PROBE
+                firstKitEffects[slot-1]=ui.LastDropText;
+#endif
+                ui.Words(tip.Second,x+22,653,331,49,25,Indigo,Left);
+#if FESTIVAL_PROBE
+                firstKitNext[slot-1]=ui.LastDropText;
+#endif
+            }
+            return hot;
         }
 
         void InspectGear(int slot)
