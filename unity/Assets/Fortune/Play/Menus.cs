@@ -227,8 +227,9 @@ namespace Sillyeok
             feedback==1?"화면 흔들림 약하게  ·  섬광 약하게":"화면 흔들림 기본  ·  섬광 기본";
 
         bool leavingRun;
-        bool CanRetire => menu && !network && OnNight && !Trip.IsRehearsal &&
-            game.Phase!=Phase.Result && sample==null;
+        bool CanRetire => menu && (network
+            ? page==Page.Game && room!=null && game!=null
+            : OnNight && !Trip.IsRehearsal && game.Phase!=Phase.Result && sample==null);
 
         void SetFeedback(int value)
         {
@@ -241,13 +242,25 @@ namespace Sillyeok
         {
             ui.Badge(313,232,974,448,Ink,36);
             ui.Badge(314,221,969,440,Milk,36);
-            ui.Box(376,262,217,52,Indigo,11);
-            ui.Words("막차 원정   "+(Trip.Leg+1)+" / 6",380,263,207,48,25,White);
-            ui.Words("여기서 원정을 끝낼까?",376,324,777,90,49,Ink,Left);
-            ui.Words("지금 나가면 이번 원정은 이어서 할 수 없어.",376,414,822,56,30,Indigo,Left);
+            if(ShowMenuClock) {
+                ui.Box(376,248,651,66,Indigo,11);
+                MenuClock(396,250);
+            } else {
+                ui.Box(376,262,217,52,Indigo,11);
+                string tag=network?(Hosting?"인터넷 방장":"친구와 함께"):"막차 원정   "+(Trip.Leg+1)+" / 6";
+                ui.Words(tag,380,263,207,48,25,White);
+            }
+            string title=!network?"여기서 원정을 끝낼까?":Hosting?"방을 닫을까?":"경기에서 나갈까?";
+            string message=!network?"지금 나가면 이번 원정은 이어서 할 수 없어.":
+                Hosting?"친구들도 모두 나가고 방 코드가 만료돼.":"지금 나가면 이 경기로 돌아올 수 없어.";
+            ui.Words(title,376,324,777,90,49,Ink,Left);
+            ui.Words(message,376,414,822,56,30,Indigo,Left);
+#if FESTIVAL_PROBE
+            leaveMessage=ui.LastDropText;
+#endif
             ui.Portrait(false,game.Players[me].Hero,1044,258,150,false);
             Button("pause","Esc    계속하기",412,526,411,86,Sun,31);
-            Button("retireRun","원정 끝내기",876,526,302,86,Chili,28);
+            Button("retireRun",!network?"원정 끝내기":Hosting?"방 닫기":"경기 나가기",876,526,302,86,Chili,28);
         }
 
         void SettingKey(int x,int y,string key,string action)
@@ -346,7 +359,7 @@ namespace Sillyeok
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.
             Button("pause",home?"Esc    돌아가기":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
-            if(!home) Button("exit",Hosting?ExitLabel:CanRetire?"원정 나가기":"경기 나가기",1117,674,300,76,Chili,26);
+            if(!home) Button("exit",Hosting?"방 닫기":!network && CanRetire?"원정 나가기":"경기 나가기",1117,674,300,76,Chili,26);
             Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
             VolumeRow(0,"music","배경 음악",musicLevel);
             VolumeRow(1,"effects","효과음",effectsLevel);

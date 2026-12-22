@@ -124,6 +124,8 @@
 
 [반격 손패](../art-concepts/play/hand-record-friend.png)를 열면 필요한 수만큼 이전 공격을 최신순으로 읽는다. `-Mode Hands -SavePrefixes palm-history`의 `FESTIVAL_HAND_HISTORY_OK`로 무피격, 동료, [연속 자해](../art-concepts/play/hand-record-double.png), 적, 두 공격자, 오래된 기록을 확인한다.
 
+온라인 설정에서 [방 닫기](../art-concepts/play/settings-host-close.png)나 [경기 나가기](../art-concepts/play/settings-guest-leave.png)를 누르면 계속하기가 기본인 확인창이 뜬다. `-Mode Actions -SavePrefixes settings-host,settings-guest`에서 `FESTIVAL_ROOM_EXIT_OK`를 확인한다.
+
 ## 다음 작업
 
-온라인 경기 설정에서 방장이 닫기를 취소하고 다시 들어왔을 때 확인 상태가 남는지, 친구가 잘못 눌러 복귀할 자리를 잃는지 검증한다.
+이미 본 반격 기록을 전투가 끝날 때까지 남겨, 다른 직원의 연쇄가 길어져도 마지막 공격자를 읽을 수 있도록 한다. 접속 전에 지나간 기록은 추측하지 않는다.

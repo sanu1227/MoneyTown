@@ -817,6 +817,9 @@ try {
         $clock=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_MENU_CLOCK_OK seconds=8,3,2 keys=3 auto=1 pending=1 locked=1 reveal=1$'
         if(!$clock) {throw 'Missing live turn clock in settings and keyboard editor'}
         Write-Output $clock.Line
+        $leaving=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ROOM_EXIT_OK host=1 guest=1 lan=1 resume=3 confirm=3$'
+        if(!$leaving) {throw 'Missing deliberate room exit and cancellation checks'}
+        Write-Output $leaving.Line
         $locked=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CAMERA_OK locked=4 bursts=2 slams=2$'
         if(!$locked) {throw 'Missing locked steps during final hit and landing'}
         Write-Output $locked.Line

@@ -66,10 +66,8 @@ namespace Sillyeok
                 }
                 if(count==2) CheckSettingsClock(match);
             }
-            network=false;
+            CheckRoomExit();
             me=selected;
-            game=null;
-            room=null;
             CheckThat(samples==27,"all order widths");
             Debug.Log("FESTIVAL_TURN_NAMES_OK views="+samples);
             Debug.Log("FESTIVAL_ORDER_FACES_OK views="+samples);
@@ -212,6 +210,65 @@ namespace Sillyeok
 
         UnityEngine.UI.Text menuClockText;
         int menuClockColor;
+        UnityEngine.UI.Text leaveMessage;
+
+        // Exercise the actual button bounds without opening or dropping a
+        // live connection. Reuse the four-player opening from CheckTicketNames.
+        void CheckRoomExit()
+        {
+            CheckThat(link==null && game.Picking,"offline copy of a room for exit tests");
+            var previous=page;
+            var session=room;
+            bool wasInternet=internet;
+            int before=game.Now,ready=game.Turn.Ready;
+            void Draw() {
+                menuClockText=leaveMessage=null;
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+                CheckMenuTargets();
+                CheckStripLabel(menuClockText,"자동 선택까지  8초");
+            }
+            for(int test=0;test<3;test++) {
+                bool host=test==0;
+                internet=test!=2;
+                network=true;
+                room=session;
+                game=room.State;
+                me=room.Self=test==1?1:0;
+                page=Page.Game;
+                if(host) {
+                    RequestExit();
+                    CheckThat(Clock<closeUntil,"closing the host room needs confirmation");
+                }
+                Toggle();
+                CheckThat(closeUntil==0 && !leavingRun,"clear old confirmation");
+                Draw();
+                var exit=options.Find(c=>c.Id=="exit").Bounds;
+                CheckThat(ClickOption(exit.center),"first click on room exit");
+                Draw();
+                CheckThat(leavingRun && CanRetire && options.Count==2 && options[focus].Id=="pause" &&
+                    !ClickOption(exit.center) && !StartVolume(VolumeTrack(1).center),"double click cannot leave room");
+                CheckStripLabel(leaveMessage,host?"친구들도 모두 나가고 방 코드가 만료돼.":"지금 나가면 이 경기로 돌아올 수 없어.");
+                if(test<2) Shot(host?"settings-host-close":"settings-guest-leave");
+                Confirm(options[focus].Id);
+                Activate("retireRun");
+                CheckThat(!menu && !leavingRun && room==session && game.Now==before &&
+                    game.Turn.Ready==ready,"resume the same room on default confirm");
+                Toggle();
+                Draw();
+                ClickOption(exit.center);
+                Draw();
+                MoveChoice(1);
+                CheckThat(options[focus].Id=="retireRun","deliberate exit requires moving focus");
+                Confirm(options[focus].Id);
+                CheckThat(page==Page.Home && !menu && game==null && room==null && !network,"deliberate room exit");
+            }
+            internet=wasInternet;
+            page=previous;
+            Debug.Log("FESTIVAL_ROOM_EXIT_OK host=1 guest=1 lan=1 resume=3 confirm=3");
+        }
+
         void CheckSettingsClock(Match match)
         {
             // Use a local two-seat match with the real room timer. Paint

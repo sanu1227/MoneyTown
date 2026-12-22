@@ -550,6 +550,10 @@ namespace Sillyeok
             buffered=0;
             keyEditor=false;
             historyOpen=false;
+            // A second press belongs to the screen where it was requested.
+            // Opening settings must disarm any outstanding lobby/result exit.
+            if(Clock<closeUntil) noticeUntil=0;
+            closeUntil=0;
             menu=!menu;
             volumeDrag=-1;
             leavingRun=false;
