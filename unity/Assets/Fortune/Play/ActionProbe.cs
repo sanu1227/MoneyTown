@@ -92,6 +92,8 @@ namespace Sillyeok
         }
         readonly int[] chainActors=new int[4],chainPartners=new int[4];
         float chainRight;
+        readonly UnityEngine.UI.Text[] chainRuns=new UnityEngine.UI.Text[4];
+        int chainPunches,chainSamples;
         int chainIcons,railMerged;
         int chainStart,chainLength,railFrames,railSwitch,railMax,railPairs,railHidden;
 
@@ -130,6 +132,17 @@ namespace Sillyeok
                 CheckThat(face==chainActors[i] && chainPartners[i]==mate && h.Order==i &&
                     h.At+HitBeat.Flight<=Present,"public chain actor "+i);
                 pair|=mate>=0;
+            }
+            int expected=chainIcons==1 && !trail.HandedOff && owner>=0?chainLength:0;
+            CheckThat(chainPunches==expected,"ticket follows landed contacts of one employee");
+            for(int i=0;i<chainLength;i+=trail.RunLength(game,i)) {
+                int run=trail.RunLength(game,i);
+                if(run>1) CheckStripLabel(chainRuns[i],run+"타");
+                else CheckThat(chainRuns[i]==null,"single contact has no multiplier");
+            }
+            if(!flight && expected>0 && (chainSamples&(1<<expected))==0) {
+                chainSamples|=1<<expected;
+                Shot("repeat-"+expected);
             }
             if(!flight && chainIcons<chainLength && railMerged++==0) Shot("links-merged");
             if(!flight && railMax<chainLength) { railMax=chainLength; Shot("links-"+railMax); }
@@ -1371,6 +1384,7 @@ namespace Sillyeok
             trialRoutes=new NightRoutes(17021);
             int stamps=0,arrivals=0,visible=0,status=0,captured=0,planted=0;
             silent=false; effectsLevel=7; cueCounts=new int[tones.Length];
+            chainSamples=0;
             railMerged=railFrames=railSwitch=railMax=railHidden=railPairs=0;
             CheckTicketNames();
             seenOrder=0;
@@ -1531,6 +1545,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_RECOIL_OK hits="+captured+" landings="+planted);
             CheckThat(captured==15 && planted==15,"ally and opponent, heavy and light landing");
             watchQuick=false;
+            CheckThat(chainSamples==((1<<2)|(1<<3)|(1<<4)),"two, three and four-hit tickets");
+            Debug.Log("FESTIVAL_CHAIN_TICKETS_OK sizes=2,3,4");
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
             CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");

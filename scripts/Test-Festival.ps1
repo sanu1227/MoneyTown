@@ -843,6 +843,9 @@ try {
         $trail=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TRAIL_OK points=26136 worst='
         if(!$trail) { throw 'Missing curved flight and recoil checks' }
         Write-Output $trail.Line
+        $repeat=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAIN_TICKETS_OK sizes=2,3,4$'
+        if(!$repeat){throw 'Missing landed single-actor chain counts'}
+        Write-Output $repeat.Line
         $chain=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CHAINS_OK total=[1-9]\d* different=[1-9]\d* max=4 pairs=[1-9]\d* flight=[1-9]\d* merged=[1-9]\d*$'
         if(!$chain) { throw 'Missing live chain and handoff checks' }
         $portraits=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_QUICK_FACES_OK rivals=3 directions=2$'

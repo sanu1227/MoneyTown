@@ -20,6 +20,8 @@ namespace Sillyeok
             chainStart=trail.First;
             chainIcons=0;
             chainRight=0;
+            chainPunches=0;
+            System.Array.Clear(chainRuns,0,chainRuns.Length);
 #endif
             float x=226;
             for(int i=0;i<trail.Count;) {
@@ -49,15 +51,36 @@ namespace Sillyeok
                     ChainHead(face,x-8,757-pop,30,ring);
                     ChainHead(partner,x+8,771-pop,30,ring);
                 } else ChainHead(face,x,764-pop,live?44:39,ring);
-                if(solo && !together) {
+                // The yellow order tile already names this employee. Keep
+                // the name when a substitute or a street unit acts instead.
+                bool repeating=solo && !trail.HandedOff && h.From>=0 && run>1;
+                if(solo && !together && !repeating) {
                     string name=h.From>=0?smallName[h.From]:SideName(h,true);
                     ui.Words(name,x+27,741,128,45,21,Milk,Left);
                     x+=126;
                 }
                 if(run>1) {
-                    ui.Box(x+25,748,43,32,live?Sun:Indigo,6);
-                    ui.Words("×"+run,x+26,746,41,34,21,live?Ink:Milk);
-                    x+=46;
+                    if(repeating) {
+                        float width=67+run*23;
+                        ui.Box(x+31,744,width,41,Sun,6);
+                        ui.Words(run+"타",x+33,742,59,44,26,Ink);
+                        for(int stamp=0;stamp<run;stamp++) {
+                            float column=x+103+23*stamp;
+                            float r=stamp==run-1?16+pop*1.6f:16;
+                            ui.Oval(column,764,r,r,Ink);
+                        }
+                        x+=width+8;
+#if FESTIVAL_PROBE
+                        chainPunches=run;
+#endif
+                    } else {
+                        ui.Box(x+25,748,43,32,live?Sun:Indigo,6);
+                        ui.Words(run+"타",x+26,746,41,34,21,live?Ink:Milk);
+                        x+=46;
+                    }
+#if FESTIVAL_PROBE
+                    chainRuns[i]=ui.LastDropText;
+#endif
                 }
 #if FESTIVAL_PROBE
                 chainIcons++;
