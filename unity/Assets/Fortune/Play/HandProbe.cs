@@ -11,6 +11,7 @@ namespace Sillyeok
     {
         int shownHand=-1,shownMask;
         readonly int[] shownCards=new int[3];
+        readonly Text[] handSources=new Text[3],handKinds=new Text[3],handTitles=new Text[3];
         readonly UnityEngine.UI.Text[] shownDetails=new UnityEngine.UI.Text[3];
 
         int shownTapeMask,handTapeRows;
@@ -48,6 +49,41 @@ namespace Sillyeok
                 handHint.text.Contains("테이프")==(cards!=0),"one strip per eligible attachment");
             CheckHandRow(handHint,handHint.text);
             return seen;
+        }
+
+        void CheckIngredientLabels(Text source,Text title)
+        {
+            var details=source.GetGenerationSettings(new Vector2(333,35));
+            var heading=title.GetGenerationSettings(new Vector2(248,43));
+            heading.fontSize=heading.resizeTextMaxSize=27;
+            using var measure=new TextGenerator();
+            int count=0,low=99;
+            for(int team=0;team<C.Families;team++) {
+                int start=team*C.PerFamily;
+                for(int variant=1;variant<=5;variant++) {
+                    int first=start+variant;
+                    for(int pair=0;pair<=(variant<=2?1:0);pair++) {
+                        int family=pair==0?team:C.Partners[team];
+                        for(int part=3;part<=5;part++) {
+                            int second=family*C.PerFamily+part;
+                            if(first==second) continue;
+                            int result=variant<=2?C.FormBase+team*2+pair:
+                                NightRecipe.Start+NightRecipe.Pair(first,second);
+                            string item=C.Label(result);
+                            string origin=C.Label(first)+" + "+C.Label(second);
+                            CheckThat(measure.Populate(item,heading) && measure.lineCount==1 &&
+                                measure.characterCountVisible>=item.Length && measure.fontSizeUsedForBestFit>=21,
+                                "special title "+item+" size="+measure.fontSizeUsedForBestFit);
+                            CheckThat(measure.Populate(origin,details) && measure.lineCount==1 &&
+                                measure.characterCountVisible>=origin.Length,"ingredient row "+origin);
+                            low=Mathf.Min(low,measure.fontSizeUsedForBestFit);
+                            count++;
+                        }
+                    }
+                }
+            }
+            CheckThat(count==288 && low>=18,"combo sources "+count+" smallest="+low);
+            Debug.Log("FESTIVAL_HAND_SOURCES_OK combinations="+count+" minimum="+low);
         }
 
         void CheckCardLabels(UnityEngine.UI.Text label)
@@ -343,6 +379,13 @@ namespace Sillyeok
                                 int code=k.CardCode(slot,Trip.Recipes);
                                 CheckThat(shownCards[col]==code && shownDetails[col].isActiveAndEnabled &&
                                     shownDetails[col].text==C.Info(code),"visible card "+code);
+                                CheckHandRow(handTitles[col],C.Label(code));
+                                if(code>=C.FormBase) {
+                                    bool recipe=NightRecipe.Is(code);
+                                    int source=recipe?k.Items[2]:k.Items[1];
+                                    CheckHandRow(handKinds[col],recipe?"비밀 메뉴":C.SlotName[slot]+" 변형");
+                                    CheckHandRow(handSources[col],C.Label(source)+" + "+C.Label(k.Items[slot]));
+                                } else CheckHandRow(handSources[col],C.SlotName[slot]+"   /   "+C.Family[PartImpact.Family(code)]);
                                 dish|=NightRecipe.Is(code);
                                 form|=code>=C.FormBase && code<C.SuitBase;
                                 col++;
@@ -351,7 +394,10 @@ namespace Sillyeok
                             // The employee pass takes focus from the hand. Photograph
                             // each popup while its own labels are still on the canvas.
                             if((shapes&(1<<count))==0) {
-                                if(count==3) CheckCardLabels(shownDetails[0]);
+                                if(count==3) {
+                                    CheckCardLabels(shownDetails[0]);
+                                    CheckIngredientLabels(handSources[0],handTitles[0]);
+                                }
                                 Shot("palm-"+count);
                                 shapes|=1<<count;
                             }

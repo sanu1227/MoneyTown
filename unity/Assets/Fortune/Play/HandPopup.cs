@@ -88,6 +88,24 @@ namespace Sillyeok
             }
         }
 
+        // Describe the ingredients that actually produced this card. A skill
+        // used earlier this round can still be part of a secret recipe.
+        readonly int[] originKeys=new int[3];
+        readonly string[] originLines=new string[3];
+        string CardOrigin(int column,NightKit kit,int slot,int code,int family)
+        {
+            bool combo=code>=C.FormBase;
+            int a=combo?kit.Items[NightRecipe.Is(code)?2:1]:slot;
+            int b=combo?kit.Items[slot]:family;
+            int key=(combo?1<<16:0)|(a<<8)|b;
+            if(originKeys[column]!=key || originLines[column]==null) {
+                originKeys[column]=key;
+                originLines[column]=combo?C.Label(a)+" + "+C.Label(b):
+                    C.SlotName[slot]+"   /   "+C.Family[family];
+            }
+            return originLines[column];
+        }
+
         void HandPopup(HitBeat beat,bool held)
         {
 #if FESTIVAL_PROBE
@@ -131,22 +149,35 @@ namespace Sillyeok
                 float y=top+64;
                 ui.Box(x+5,y,w,foot-y-7,Milk,8);
                 ui.Box(x+5,y,w,7,Tints[family],2);
-                float cy=y+(tape?44:67);
-                float diameter=tape?75:97;
-                ui.Oval(x+76,cy,diameter,diameter,Ink);
-                ui.Oval(x+76,cy,diameter-10,diameter-10,Tints[family]);
-                ui.Item(code,x+76,cy,diameter-1,1,-6);
-                float title=y+(tape?5:17);
-                float rule=y+(tape?85:122);
-                ui.Words(NightRecipe.Is(code)?"비밀 메뉴   /   "+C.Family[family]:form?"변형   /   "+C.SlotName[slot]:C.SlotName[slot]+"   /   "+C.Family[family],
-                    x+146,title,w-248,40,19,Indigo,Left);
-                ui.Box(x+w-91,title+2,78,38,form?Sun:Indigo,7);
-                ui.Words(DrawRate(count),x+w-88,title,72,40,21,form?Ink:Milk);
+                float cy=y+(tape?45:66),diameter=tape?69:94;
+                float cx=x+60;
+                ui.Oval(cx,cy,diameter,diameter,Ink);
+                ui.Oval(cx,cy,diameter-9,diameter-9,Tints[family]);
+                ui.Item(code,cx,cy,diameter-1,1,-6);
+                float title=y+(tape?6:16),rule=y+(tape?85:122);
+                if(form) {
+                    float tag=cy+(tape?12:22);
+                    ui.Box(cx-48,tag,96,26,Indigo,4);
+                    ui.Words(NightRecipe.Is(code)?"비밀 메뉴":slot==2?"스킬 1 변형":"스킬 2 변형",cx-46,tag-2,92,30,18,Sun);
+#if FESTIVAL_PROBE
+                    handKinds[col-1]=ui.LastDropText;
+#endif
+                }
+                ui.Words(C.Label(code),x+118,title,w-218,tape?43:54,tape?27:30,Ink,Left);
+#if FESTIVAL_PROBE
+                handTitles[col-1]=ui.LastDropText;
+#endif
+                ui.Box(x+w-91,title+(tape?3:8),78,38,form?Sun:Indigo,7);
+                ui.Words(DrawRate(count),x+w-88,title+(tape?2:7),72,40,21,form?Ink:Milk);
 #if FESTIVAL_PROBE
                 handDrawRate[col-1]=ui.LastDropText;
 #endif
-                ui.Words(C.Label(code),x+144,title+(tape?32:43),w-157,tape?45:55,tape?27:30,Ink,Left);
-                ui.Box(x+150,rule,w-166,2,Indigo);
+                ui.Words(CardOrigin(col-1,k,slot,code,family),x+119,title+(tape?41:56),w-133,
+                    tape?35:43,20,Indigo,Left);
+#if FESTIVAL_PROBE
+                handSources[col-1]=ui.LastDropText;
+#endif
+                ui.Box(x+119,rule,w-135,2,Indigo);
                 ui.Words(C.Info(code),x+27,rule+6,w-45,recipe>=0?92:tape?165:101,21,Indigo,Left);
 #if FESTIVAL_PROBE
                 shownCards[col-1]=code;
