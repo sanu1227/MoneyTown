@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.67.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.68.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [조작과 초대](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,11 +8,11 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
-**0.67에서 바뀐 점** · [원정 준비 화면](docs/art-concepts/play/expedition-ready.png)에서 승률과 행동 확률을 보고 **P**로 자세히 비교한다. [동작을 고를 때](docs/art-concepts/play/turn-picking-order.png)는 내 순번과 친구 얼굴이 이어진다. [두 배로 맞으면](docs/art-concepts/play/turn-double-ticket.png) 입장권이 둘로 찢어진다. 온라인 2배속에서 친구의 공격 준비와 타격 자세도 더 잘 보인다.
+**0.68에서 바뀐 점** · [직원](docs/art-concepts/play/crew-choose.png)을 방향키나 숫자패드로 고르고 [방 코드](docs/art-concepts/play/lobby-code.png)를 눌러 복사한다. [강타](docs/art-concepts/play/crew-hit-popcorn.png)에는 소품이 튀고, 체력이 꽉 차면 [하트가 튕겨 돌아온다](docs/art-concepts/play/candy-full-rival.png). 여러 명이 겹쳐 달려도 [피해 숫자](docs/art-concepts/play/street-damage-pass.png)는 맞은 사람을 따라간다. 결산에서 [친구 이름](docs/art-concepts/play/result-row.png)을 누르면 마지막 경기 기록이 펼쳐진다.
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.67.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.68.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
