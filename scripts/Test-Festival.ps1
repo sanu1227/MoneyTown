@@ -1261,7 +1261,7 @@ try {
         $gaps=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LEDGER_GAPS_OK lengths=8'
         if(!$gaps){throw 'Missing end-to-end HP checks on rejoin'}
         Write-Output $gaps.Line
-        $banter=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BANTER_OK hands=15 lines=45 groups=12 answers=12'
+        $banter=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BANTER_OK hands=15 lines=45 groups=12 answers=12 quiet=[1-9]\d* speakers=[1-9]\d* rivals=[1-9]\d*'
         if(!$banter) { throw 'Missing group claims and replies' }
         Write-Output $banter.Line
         $shares=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SHARE_OK turns=[1-9]\d* extra=[1-9]\d* owners=[1-9]\d* links=[1-9]\d* late=1'

@@ -59,18 +59,29 @@ namespace Sillyeok
             // is who has locked in. Their gestures are still secret.
             bool first=IntroQuickPick(t) && !receipt;
             bool preview=first && i==me && t.Expanded && raisedTurn==t.Id && (uint)raisedCard<4;
+            var card=OnNight && !t.Picking && readout.Position>=0 && receipt?LastCard(i,beat):null;
+            bool duet=false;
+            bool narrow=hand && game.Count==4 && C.Bits(Trip.Kits[i].Cards(Trip.Boss))==1;
+            string status=OnNight && !first?SeatStatus(i,hot,live,card,narrow,ref duet):"";
+            // Reveal everyone's replies together. Once the action starts,
+            // only the visible owner speaks, never the next queued seat.
+            bool waiting=!receipt && !live && !assist && (t.Step==TurnStep.Acting || t.Step==TurnStep.Landing);
             string tag=SeatRole(i,assist,beat,receipt);
             string who=NameOf(i);
             float tagWidth=tag.Length==0?0:Mathf.Min(width*.51f,Mathf.Max(54,tag.Length*17+8));
             float nameWidth=width-tagWidth-5;
             if(who.Length*18>nameWidth) who=smallName[i];
-            float row=first && !preview?834:807;
+            bool singleLine=first && !preview || waiting && status=="";
+            float row=singleLine?834:807;
             ui.Words(who,left,row,nameWidth,34,first?25:22,hot?Ink:i==me?Sun:White,Left);
             if(tagWidth>0) {
                 bool ready=t.Picking && t.Chosen(i);
                 int ink=hot?Indigo:ready?Ink:assist?Aqua:Slate;
                 if(ready) ui.Box(left+width-tagWidth,row+4,tagWidth,26,hot?Sun:Aqua,5);
                 ui.Words(tag,left+width-tagWidth,row+1,tagWidth,32,18,ink,ready?TextAnchor.MiddleCenter:Right);
+#if FESTIVAL_PROBE
+                seatRoles[i]=ui.LastDropText;
+#endif
             }
 
             if(first) {
@@ -87,11 +98,7 @@ namespace Sillyeok
                 return;
             }
 
-            var card=OnNight && !t.Picking && readout.Position>=0 && receipt?LastCard(i,beat):null;
             if(card!=null) HandPin(card,x,beat,live);
-            bool duet=false;
-            bool narrow=hand && game.Count==4 && C.Bits(Trip.Kits[i].Cards(Trip.Boss))==1;
-            string status=OnNight?SeatStatus(i,hot,live,card,narrow,ref duet):"";
             // An assist belongs to the initiator's total. Point back to that
             // seat instead of printing the same HP change on two portraits.
             string owner=assist?(readout.Owner<0?Street?"적 무리":"상대":smallName[readout.Owner])+" 차례":null;
@@ -101,7 +108,7 @@ namespace Sillyeok
                 return;
             }
             if(receipt) SeatTotals(left,width,i,ally,foe,count,hot,status!="");
-            else {
+            else if(!waiting) {
                 var boast=assist?null:TurnBanter.Line(t,i);
                 string line=assist?owner+"에 합류":t.Picking?Roster.Seals[game.Players[i].LastSeal]:
                     boast!=null?"“"+boast+"”":live?"공개 중":"순서 대기";

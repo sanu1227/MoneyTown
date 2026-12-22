@@ -213,7 +213,7 @@ namespace Sillyeok
         IEnumerator CheckBanter()
         {
             var end=new WaitForEndOfFrame();
-            int lines=0,answers=0,groups=0;
+            int lines=0,answers=0,groups=0,quiet=0,speakers=0,rivals=0;
             var guide=new NightRoutes(9090);
             for(int count=2;count<=4;count++) for(int pick=5;pick<=9;pick++) {
                 var seats=count==2?new[]{0,1}:count==3?new[]{1,2,3}:new[]{0,1,2,3};
@@ -246,9 +246,32 @@ namespace Sillyeok
                 }
                 CheckThat(groupResult==null && book.Reply==null,"wait for actual contacts");
                 if(count==4) Shot("banter-pick"+pick);
+                int last=-1;
                 while(!game.Picking && game.Phase==Phase.Fight && --guard>0) {
                     match.Tick();
                     book.Observe(game);
+                    if(turn.Step!=TurnStep.Acting || turn.Position<=last || game.Now-turn.At<2) continue;
+                    yield return end;
+                    var flow=visibleTurn;
+                    if(!flow.Preparing || flow.Position!=turn.Position) continue;
+                    last=flow.Position;
+                    CheckTurnStrip();
+                    for(int i=0;i<count;i++) {
+                        if(flow.Owner==i && flow.Hits(i)==0) {
+                            CheckStripLabel(seatBoasts[i],"“"+TurnBanter.Line(turn,i)+"”");
+                            speakers++;
+                        } else {
+                            CheckThat(seatBoasts[i]==null,"only the acting seat speaks");
+                            if(flow.Hits(i)==0) {
+                                CheckThat(seatRoles[i]!=null,"waiting gesture or role remains visible");
+                                bool special=turn.Star==i || turn.StandIn==i+1;
+                                CheckStripLabel(seatRoles[i],special?seatRoles[i].text:Gestures[turn.Picks[i]-5]);
+                                quiet++;
+                            }
+                        }
+                    }
+                    if(flow.Owner<0) rivals++;
+                    if(count==4 && last==0 && pick==9) Shot("banter-focus");
                 }
                 CheckThat(guard>0 && game.Picking && book.Known==book.Count,"complete first hand "+count+"/"+pick);
                 yield return end;
@@ -269,7 +292,9 @@ namespace Sillyeok
                 CheckThat(groupResult!=null && turn.Ready==0,"answer returns without stamping");
                 answers++;
             }
-            Debug.Log("FESTIVAL_BANTER_OK hands=15 lines="+lines+" groups="+groups+" answers="+answers);
+            CheckThat(quiet>0 && speakers>0 && rivals>0,"waiting, crew and rival turns covered");
+            Debug.Log("FESTIVAL_BANTER_OK hands=15 lines="+lines+" groups="+groups+" answers="+answers+
+                " quiet="+quiet+" speakers="+speakers+" rivals="+rivals);
         }
 
         IEnumerator CheckNeutralStrip()
