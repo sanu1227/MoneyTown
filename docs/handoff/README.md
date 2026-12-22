@@ -25,8 +25,8 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.78.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.78.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
-- 0.78 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 81건과 공개 267건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
+- `v0.79.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.79.0-preview.zip`. ZIP의 490개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 0.79 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 한 방씩 열어 선택 83건과 공개 261건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이번 판의 Unity 앱 여러 개 동시 실행과 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
 
@@ -178,7 +178,7 @@
 
 앞선 실행판의 기준 커밋은 `59f6d1f`이다. 이번 ZIP의 SHA256은 `7C22FEF31494D3A78D85A9BBBC559D235D491D49C2BA09B0AA7E755A7F4C6D44`다. `-Mode Actions`와 `-Mode Sound`에서 오발 상대와 두 음의 위치, `-Mode Night`에서 첫 장비 1,536쌍, `-Mode Hands`, `-Mode Pictures`, `-Mode Highlights`에서 자동 선택과 다시보기를 확인했다.
 
-## 0.78 이후 작업
+## 0.79에 포함한 작업
 
 [합동기 발사](../art-concepts/play/duet-cord-break.png) 직전에는 준비선이 가운데에서 양쪽으로 걷힌다. 무기를 휘두른 자국은 모든 인물 뒤로 간다. `-Mode Actions`에서 같은 합동기의 발사, 중간, 명중과 약하게·끄기를 검사한다.
 
@@ -194,6 +194,10 @@
 
 원정에서 [방금 뽑은 카드](../art-concepts/play/draw-live-third.png)는 첫 타가 맞을 때 당시 확률을 표시한다. `-Mode Hands`는 마지막 한 장, 궁극기, 친구의 손패와 명중 전 노출을 검사한다. 재접속 기록은 `DrawPhotoChecks`에서 확인한다.
 
+## 0.79의 확인 지점
+
+앞선 실행판의 기준 커밋은 `e6a70ba`이다. 이번 ZIP의 SHA256은 `6709C9C64313B39ED1D76F1BA4E6AC8ACBCCCD9D05640536940B23C7C6EDCA7F`다. Windows에서 `-Mode Hands`를 800×450과 1024×768로 확인하고 1024×768에서 Pictures, Finishes, Sound, Actions, Signatures를 검사했다. 패키지의 실제 중계소에서 2·3·4인 방을 각각 8·13·7턴씩 진행했다.
+
 ## 다음 작업
 
-이전 작업과 합쳐 Windows 개발판에서 전투, 장비 조합과 착지 연출을 다시 확인하고 배포 ZIP과 그 안의 중계소를 검증한다.
+빠른 한판 F2에서 보통 표의 팀 오발과 회복 확률을 2~4인 각자의 확률과 함께 보여 준다. 한 사람에게 몰리는 ‘인기 폭발’은 고르게 나누지 않는다.
