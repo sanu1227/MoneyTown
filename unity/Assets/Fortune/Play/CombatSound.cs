@@ -292,8 +292,15 @@ namespace Sillyeok
             // A broken guard retains the weapon's crack. Substitute the
             // rubber ping for the secondary thump, leaving finishers alone.
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
-            else if(beat.Heavy) Tone(beat.Finisher?FinishSound:2,beat.Finisher?.78f:.63f,pitch,pan*.47f);
+            else if(beat.Heavy) Tone(BodyCue(beat),beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
+        }
+
+        int BodyCue(HitBeat beat)
+        {
+            if(beat.Finisher) return FinishSound;
+            int style=LandingStyle(beat);
+            return style<0?2:FirstBodyCue+style;
         }
 
         static AudioClip LandingSound(int style)
@@ -573,7 +580,40 @@ namespace Sillyeok
         }
 
         // Synthesize once at startup. Separate the rush of air, the material of the hit and its weight.
-        static AudioClip CombatClip(int k)
+        // Add the resonating casing to the low hit itself. Keep the very
+        // first transient for the attacker's tool, even in a four-way chain.
+        static void TargetRing(float[] samples,int style)
+        {
+            switch(style) {
+                case 0:
+                    Note(samples,.018f,566,.13f,.32f,2);
+                    Note(samples,.037f,1475,.18f,.41f,2);
+                    Note(samples,.073f,1923,.13f,.31f,2);
+                    break;
+                case 1:
+                    Note(samples,.023f,116,.255f,.39f,1);
+                    VinylBrake(samples,.041f,.129f,.32f);
+                    break;
+                case 2:
+                    Pop(samples,.047f,260,.37f);
+                    Note(samples,.020f,148,.135f,.44f,3);
+                    Note(samples,.095f,385,.109f,.24f);
+                    break;
+                default:
+                    // Let just the decay through. A second attack would
+                    // sound like a second hit and fight the first weapon.
+                    var kind=(MaterialHit)(style-3);
+                    var texture=MaterialSamples(kind);
+                    int first=Hz*16/1000;
+                    for(int i=first;i<texture.Length;i++) {
+                        float fade=Mathf.Clamp01((i-first)/(Hz*.012f))*Mathf.Clamp01((Hz*.28f-i)/(Hz*.11f));
+                        samples[i]+=texture[i]*.67f*fade;
+                    }
+                    break;
+            }
+        }
+
+        static AudioClip CombatClip(int k,int surface=-1)
         {
             bool air=k>=Rush && k<Smack;
             bool body=k==2 || k==FinishSound;
@@ -581,6 +621,7 @@ namespace Sillyeok
             float length=air?.21f:k==FinishSound?.72f:.48f;
             float[] s=new float[(int)(Hz*length)];
             double lp=0,bass=0,phase=0;
+            double low=k==FinishSound?51:surface>=0?RivalResponse.Profiles[surface].Pitch:69;
             uint seed=(uint)(7833+k*33);
             double tone=style==1?186:style==2?245:style==3?126:style==4?119:style==5?90:style==6?87:103;
             for(int i=0;i<s.Length;i++) {
@@ -602,7 +643,6 @@ namespace Sillyeok
                     // Leave the first 8 ms to the weapon. The second and
                     // third partials still read through small laptop speakers.
                     double age=t-.008;
-                    double low=k==FinishSound?51:69;
                     if(age<=0) sample=0;
                     else {
                         phase+=Math.PI*2*(low+157*Math.Exp(-age*54))/Hz;
@@ -627,6 +667,7 @@ namespace Sillyeok
                 }
                 s[i]=(float)(sample*Math.Min(1,t*2600)*Math.Min(1,(s.Length-i)/125.0));
             }
+            if(surface>=0) TargetRing(s,surface);
             if(!air && !body) switch(style) {
                 case 0: Note(s,.012f,287,.17f,.65f,3); Note(s,.033f,155,.24f,.49f,1); break;
                 case 1: Tambourine(s,.006f,650,.81f); break;
@@ -637,7 +678,7 @@ namespace Sillyeok
                 case 6: Note(s,.031f,182,.16f,.35f,3); Note(s,.064f,126,.21f,.41f,3); break;
             }
             for(int i=0;i<s.Length;i++) s[i]=(float)(.92*Math.Tanh(s[i]*1.42));
-            return Clip("타격 "+k,s);
+            return Clip(surface<0?"타격 "+k:"강타 울림 "+surface,s);
         }
     }
 }

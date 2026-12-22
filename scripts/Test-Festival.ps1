@@ -760,6 +760,9 @@ try {
         $handoff=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HANDOFF_OK levels=3 seen=15 gestures=65535 .* flipped=0 shifted=0 '
         if(!$props -or !$handoff) { throw 'Missing ready props or continuous pose checks' }
         Write-Output $props.Line,$handoff.Line
+        $response=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BODY_MOTION_OK quick=3 materials=8 single=11 flight=11 streets=[1-9]\d*$'
+        if(!$response) {throw 'Missing recoil and live body sound synchronization'}
+        Write-Output $response.Line
         $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
         if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
         Write-Output $reaction.Line
@@ -1372,6 +1375,10 @@ try {
         Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}
+        $bodies=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_BODY_AUDIO_OK quick=3 materials=8 delay=8ms '
+        $rivals=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_BODY_LIVE_OK rivals=[23] hits=[1-9]\d*$'
+        if(!$bodies -or !$rivals) {throw 'Missing heavy strike resonance or quick match coverage'}
+        Write-Output $bodies.Line,$rivals.Line
         $motions=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_GESTURE_AUDIO_OK motions=12 minPower='
         if(!$motions) {throw 'Missing motion sound envelope checks'}
         Write-Output $motions.Line

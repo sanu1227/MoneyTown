@@ -56,6 +56,69 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SKID_MESH frames="+marks+" peak="+maxPoints);
         }
 
+        IEnumerator CheckRivalResponse()
+        {
+            int all=(1<<RivalResponse.Profiles.Length)-1;
+            foreach(var response in RivalResponse.Profiles) {
+                CheckThat(response.Twist(0)==0 && response.Twist(6)==0 && response.Lift>0,"resting rival");
+                float peak=0;
+                for(int i=0;i<120;i++) peak=Mathf.Max(peak,Mathf.Abs(response.Twist(i*.05f)));
+                CheckThat(peak>3 && peak<12,"bounded torsion "+peak);
+            }
+            var end=new WaitForEndOfFrame();
+            int seen=0,stages=0;
+            var routes=new NightRoutes(3705);
+            local=null;
+            feedback=2; me=0; selected=0; bossTrial=false;
+            for(int run=0;run<72 && seen!=all;run++) {
+                nightMode=(seen&7)==7;
+                uint seed=(uint)(239+43*run);
+                var match=new PracticeRound(seed,me,nightMode?routes.Next():null,31,true,run%3);
+                game=match.State;
+                Go(Page.Game);
+                displayAt=Clock+120;
+                int guard=90000;
+                while(game.Phase!=Phase.Result && --guard>0 && seen!=all) {
+                    StepPractice(match);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.To>=0 || h.From<0 || h.Blocked>0 ||
+                        h.At+1!=game.Now || h.Cause==Technique.Overtime) continue;
+                    var air=new HitBeat(game,game.Now);
+                    if(air.Hit!=h || !air.Heavy || air.Finisher) continue;
+                    int slot=Street?Trip.Pack.Trail[air.Index].To:-1;
+                    if(Street && (slot<0 || Trip.Pack.Life[slot]<=0)) continue;
+                    int style=nightMode?3+(int)RivalImpact.Agent(Street?Trip.UnitArt(slot):Trip.Enemy):game.Stage;
+                    int flag=1<<style;
+                    if((seen&flag)!=0) continue;
+                    int cue=FirstBodyCue+style,count=cueCounts[cue];
+                    yield return end;
+                    CheckThat(BodyCue(air)==cue && count==cueCounts[cue],"quiet until contact "+style);
+                    StepPractice(match);
+                    yield return end;
+                    var hit=new HitBeat(game,game.Now);
+                    var first=Body(-1);
+                    CheckThat(hit.Hit==h && hit.Motion==0 && first.Pose==3 && cueCounts[cue]==count+1,
+                        "resonance on contact "+style);
+                    yield return end;
+                    CheckThat(cueCounts[cue]==count+1,"one body cue per contact "+style);
+                    Shot("surface-"+style+"-stop");
+                    for(int i=0;i<3;i++) StepPractice(match);
+                    yield return end;
+                    var recoil=new HitBeat(game,game.Now);
+                    var body=Body(-1);
+                    CheckThat(recoil.Hit==h && recoil.Motion>0 && cueCounts[cue]==count+1 &&
+                        body.Lift>first.Lift && Mathf.Abs(body.Tilt-first.Tilt)>.1f,"lift and release "+style);
+                    Shot("surface-"+style+"-lift");
+                    seen|=flag;
+                    if(Street) stages++;
+                }
+                CheckThat(guard>0,"resonance playthrough");
+            }
+            nightMode=false;
+            CheckThat(seen==all && stages>0,"all 11 surfaces "+seen+" roads="+stages);
+            Debug.Log("FESTIVAL_BODY_MOTION_OK quick=3 materials=8 single=11 flight=11 streets="+stages);
+        }
+
         IEnumerator CheckLandingSpace()
         {
             var end=new WaitForEndOfFrame();

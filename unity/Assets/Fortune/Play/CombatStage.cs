@@ -292,8 +292,16 @@ namespace Sillyeok
             // The feet touch down before the body recovers. The hit pose
             // holds for the contact and a small counter-tilt brakes the skid.
             float lift=large?game.Stage==2?15:24:rival?32:48;
-            b.Lift=(rival?b.Lift:0)+energy*lift*beat.RecoilLift;
             float lean=hold*6+(large?8:rival?13:18)*kick-(large?5:10)*land;
+            if(rival && feedback>0) {
+                int style=LandingStyle(beat);
+                if(style>=0) {
+                    var response=RivalResponse.Profiles[style];
+                    lift*=Mathf.Lerp(1,response.Lift,StyleAmount);
+                    lean+=response.Twist(beat.Motion)*StyleAmount;
+                }
+            }
+            b.Lift=(rival?b.Lift:0)+energy*lift*beat.RecoilLift;
             b.Tilt=(Street && rival?b.Tilt:0)-side*energy*lean;
             if(!rival && beat.Motion>=beat.Footfall) {
                 // Once the shoes touch down, never flash the airborne

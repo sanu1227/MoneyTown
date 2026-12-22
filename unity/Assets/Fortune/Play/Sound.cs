@@ -34,7 +34,8 @@ namespace Sillyeok
         static readonly int FirstSealCue=FirstGestureCue+12;
         static readonly int FirstMaterialCue=FirstSealCue+Roster.Seals.Length;
         static readonly int FirstPartCue=FirstMaterialCue+(int)MaterialHit.Count;
-        readonly AudioClip[] tones=new AudioClip[FirstPartCue+NightCatalog.Families];
+        static readonly int FirstBodyCue=FirstPartCue+NightCatalog.Families;
+        readonly AudioClip[] tones=new AudioClip[FirstBodyCue+RivalResponse.Profiles.Length];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -109,6 +110,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k>=FirstBodyCue) return CombatClip(2,k-FirstBodyCue);
             if(k>=FirstPartCue) return PartTap(k-FirstPartCue);
             if(k>=FirstMaterialCue) return MaterialCue((MaterialHit)(k-FirstMaterialCue));
             if(k>=FirstSealCue) return SealSound(k-FirstSealCue);
@@ -200,7 +202,8 @@ namespace Sillyeok
             WriteCue(speaker,index);
 #endif
             if(index==SkidCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
-            if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
+            if(index>=FirstBodyCue) duck=Mathf.Max(duck,.42f);
+            else if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
             else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);
             else if(index>RevealCue) duck=Mathf.Max(duck,index==RevealCue+(int)Surprise.Clause?2.8f:index==RevealCue+(int)Surprise.Signal?2.6f:index==RevealCue+(int)Surprise.Gold?2.35f:index==RevealCue+(int)Surprise.Ride?.35f:.86f);
             else if(index==6 || index==7) duck=1.15f;

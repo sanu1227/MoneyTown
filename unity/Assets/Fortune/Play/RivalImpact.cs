@@ -1,3 +1,4 @@
+using UnityEngine;
 using C=Sillyeok.NightCatalog;
 
 namespace Sillyeok
@@ -5,6 +6,46 @@ namespace Sillyeok
     // Cosmetic only. Each row follows the four actors in NightCatalog.Stage,
     // not the ordinal of the current street or boss fight.
     internal enum MaterialHit { Felt, Steel, Water, Ice, Electric, Fire, Ticket, Wind, Count, None=-1 }
+
+    // The same surface determines the pitch under a heavy hit and how the
+    // object flexes after impact. One time unit is a 20 Hz simulation tick.
+    internal readonly struct RivalResponse
+    {
+        public readonly float Pitch,Lift;
+        readonly float torque,frequency,drag;
+
+        RivalResponse(float pitch,float lift,float torque,float frequency,float drag)
+        {
+            Pitch=pitch;
+            Lift=lift;
+            this.torque=torque;
+            this.frequency=frequency;
+            this.drag=drag;
+        }
+
+        public float Twist(float motion)
+        {
+            if(motion<=0 || motion>=6) return 0;
+            float ring=Mathf.Sin(frequency*motion)*Mathf.Exp(-drag*motion);
+            return torque*ring*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((motion-4)*.5f)));
+        }
+
+        // Same order as the floor sounds. Three quick opponents, then
+        // the eight MaterialHit values. A heavy cabinet barely lifts.
+        public static readonly RivalResponse[] Profiles={
+            new RivalResponse(68,.91f, 9,1.95f,.54f), // Capsule drum
+            new RivalResponse(58,.80f, 7,2.65f,.49f), // Speaker
+            new RivalResponse(64,1.32f,13,1.28f,.34f), // Plush tiger
+            new RivalResponse(79,1.24f,12,1.36f,.33f), // Felt
+            new RivalResponse(61,.72f, 7,2.72f,.66f), // Steel
+            new RivalResponse(76,1.06f,10,1.62f,.42f), // Water
+            new RivalResponse(80,.92f, 6,2.95f,.54f), // Ice
+            new RivalResponse(73,.95f, 9,2.55f,.51f), // Electric
+            new RivalResponse(57,1.11f, 8,1.89f,.55f), // Fire
+            new RivalResponse(83,1.21f,11,2.03f,.41f), // Ticket
+            new RivalResponse(72,1.27f,10,1.12f,.32f) // Wind
+        };
+    }
 
     internal static class RivalImpact
     {

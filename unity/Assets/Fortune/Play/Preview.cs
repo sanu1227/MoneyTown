@@ -218,7 +218,7 @@ namespace Sillyeok
                     "material transient "+k+" power="+Power(hit,0,10));
             }
             double lowPower=double.PositiveInfinity,highPower=0;
-            for(int k=FirstPartCue;k<tones.Length;k++) {
+            for(int k=FirstPartCue;k<FirstBodyCue;k++) {
                 var hit=sounds[k];
                 double energy=Power(hit,10,125);
                 lowPower=Math.Min(lowPower,energy);
@@ -234,8 +234,29 @@ namespace Sillyeok
                     CheckThat(delta>1,"distinct equipment sounds "+k+" and "+prior);
                 }
             }
-            Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(tones.Length-FirstPartCue)+
+            Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(FirstBodyCue-FirstPartCue)+
                 " minPower="+lowPower.ToString("F4")+" maxPower="+highPower.ToString("F4"));
+            CheckThat(tones.Length-FirstBodyCue==3+(int)MaterialHit.Count,"body surfaces");
+            double least=double.PositiveInfinity,most=0;
+            for(int k=FirstBodyCue;k<tones.Length;k++) {
+                var pulse=sounds[k];
+                double onset=Power(pulse,10,48);
+                least=Math.Min(onset,least);
+                most=Math.Max(onset,most);
+                CheckThat(pulse.Length==sounds[2].Length && Power(pulse,0,8)==0 &&
+                    onset>.02 && Power(pulse,320,470)<.0006,"resonant hit attack and decay "+k);
+                for(int prior=FirstBodyCue-1;prior<k;prior++) {
+                    var other=sounds[prior<FirstBodyCue?2:prior];
+                    double delta=0;
+                    for(int i=Hz/30;i<Hz/5;i++) {
+                        double d=pulse[i]-other[i];
+                        delta+=d*d;
+                    }
+                    CheckThat(delta>1,"distinct body response "+k+"/"+prior);
+                }
+            }
+            Debug.Log("FESTIVAL_BODY_AUDIO_OK quick=3 materials=8 delay=8ms min="+least.ToString("F4")+
+                " max="+most.ToString("F4"));
             var shoe=sounds[SkidCue];
             CheckThat(shoe.Length==Hz*14/100 && Power(shoe,0,14)>.02 && Power(shoe,35,67)>.006 &&
                 Power(shoe,116,139)<.0004,"short heel and rubber grip");
@@ -336,6 +357,14 @@ namespace Sillyeok
             }
             SaveMix();
             CheckThat(stages==7 && contacts>50 && peak>.02f && !float.IsNaN(peak),"missing match audio");
+            int resonant=0,covered=0;
+            for(int i=0;i<3;i++) {
+                int count=played[FirstBodyCue+i];
+                if(count>0) covered++;
+                resonant+=count;
+            }
+            CheckThat(resonant>0 && covered>=2,"heavy blows in live audio "+resonant+"/"+covered);
+            Debug.Log("FESTIVAL_BODY_LIVE_OK rivals="+covered+" hits="+resonant);
             int paired=0;
             for(int i=0;i<Duo.Count;i++) paired+=played[DuetCall+i];
             CheckThat(paired>0,"live duet call coverage");
