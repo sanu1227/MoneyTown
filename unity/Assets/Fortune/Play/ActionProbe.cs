@@ -995,6 +995,19 @@ namespace Sillyeok
             }
         }
 
+        Rect directPlate;
+        UnityEngine.UI.Text directDigits;
+
+        void CheckPrimaryLoss(int main)
+        {
+            CheckStripLabel(directDigits,Plus(main));
+            CheckThat(directDigits.cachedTextGenerator.fontSizeUsedForBestFit>=42 &&
+                directPlate.width>=75 && directPlate.height>=50 &&
+                directPlate.xMin>=numberRect.xMin && directPlate.xMax<=numberRect.xMax &&
+                directPlate.yMin>=numberRect.yMin && directPlate.yMax<=numberRect.yMax,
+                "main splash loss in its reserved space");
+        }
+
         IEnumerator CheckPaperSounds()
         {
             var end=new WaitForEndOfFrame();
@@ -1025,7 +1038,10 @@ namespace Sillyeok
                 var before=(int[])cueCounts.Clone();
                 for(int i=0;i<=5;i++) {
                     if(i>0) local.Tick();
+                    directDigits=null;
                     yield return end;
+                    if(i<HitBeat.Flight) CheckThat(directDigits==null,"early main loss");
+                    else CheckPrimaryLoss(game.Latest.Delta+(fall?1:row+1));
                     for(int k=0;k<3;k++) {
                         int cue=FirstStubCue+k;
                         int delta=i>=HitBeat.Flight && k==row?1:0;
@@ -1073,6 +1089,8 @@ namespace Sillyeok
                         if(i>0) local.Tick();
                         foreach(int amount in new[]{0,1,2}) {
                             feedback=amount;
+                            directDigits=null;
+                            directPlate=default;
                             yield return end;
                             CheckStreetSigns(Trip.Key);
                             CheckGuardStamp();
@@ -1085,7 +1103,7 @@ namespace Sillyeok
                                 correction[amount]=guardCorrection;
                             }
                             if(i<HitBeat.Flight) {
-                                CheckThat(splashFans==0 && splashStubs==0,"splash before contact");
+                                CheckThat(splashFans==0 && splashStubs==0 && directDigits==null,"splash before contact");
                                 CheckThat(PaperSounds()==beforePunch,"paper sound before contact");
                                 flights++;
                             }
@@ -1103,6 +1121,7 @@ namespace Sillyeok
                                 CheckThat(PaperSounds()==beforePunch+audible && cueCounts[FirstStubCue+2]==beforeThree+audible,
                                     "one voice at contact across three settings "+level+"/"+path);
                                 if(amount==2) punches+=audible;
+                                CheckPrimaryLoss(direct);
                                 CheckThat(splashStubs==mask && splashFans==(amount==2?mask:0),"splash recipients");
                                 for(int j=0;j<pack.Count;j++) if((mask&(1<<j))!=0) {
                                     var value=splashText[j];
@@ -1126,6 +1145,7 @@ namespace Sillyeok
             CheckThat(peak>=7,"previous sign buffer limit");
             CheckThat(stubs==72 && fans==24 && flights==48,"three-way splash");
             CheckThat(punches>0,"three audible chips");
+            Debug.Log("FESTIVAL_DIRECT_PLATE_OK guards=24 others=16 early=56");
             Debug.Log("FESTIVAL_STUB_HITS_OK full="+punches+" other="+(8-punches)+" settings=3");
             CheckThat(guardSamples==264 && jump<96,"guard contact samples "+guardSamples+" jump "+jump);
             Debug.Log("FESTIVAL_GUARD_OK frames="+guardSamples+" maxShift="+maxGuardShift+" jump="+jump);

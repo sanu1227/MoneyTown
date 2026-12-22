@@ -108,7 +108,8 @@
 
 [친구 방 참가](../art-concepts/play/letter-ready.png) 버튼은 입력이 끝나야 보인다. 남은 칸과 바꿀 글자의 번호는 같은 자리에서 안내한다. `-Mode Entrance -SavePrefixes partial,correct,filled`로 확인한다.
 
+[직격 피해](../art-concepts/play/street-fan-guard.png)는 짙은 바탕에 큰 숫자, 주변 피해는 노란 표에 작은 숫자로 표시한다. `-Mode Actions -SavePrefixes signs3,signs4`와 `FESTIVAL_DIRECT_PLATE_OK`를 확인한다.
+
 ## 다음 작업
 
-1. 유령의 집에서 공격 궤적에 묻히는 직격 숫자를 노란 표 세 장과 구분한다.
-2. 다음 실행판을 만들 때는 0.73 이후 변경을 포함해 UI와 소리, 같은 PC의 2~4인 동시 선택·재접속을 다시 검사한다. 새 ZIP과 태그는 아직 만들지 않았다.
+다음 실행판을 만들 때는 0.73 이후 변경을 포함해 UI와 소리, 같은 PC의 2~4인 동시 선택·재접속을 다시 검사한다. 새 ZIP과 태그는 아직 만들지 않았다.

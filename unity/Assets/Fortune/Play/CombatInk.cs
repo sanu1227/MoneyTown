@@ -595,7 +595,8 @@ namespace Sillyeok
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
             }
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
-            if(Street && Trip.Pack.Trail[beat.Index].Spill!=0)
+            bool spread=Street && Trip.Pack.Trail[beat.Index].Spill!=0;
+            if(spread)
                 text=Plus(Trip.Pack.Trail[beat.Index].MainChange(h.Delta));
             if(h.Delta==0) {
                 var sign=ContactSignal(h);
@@ -607,7 +608,17 @@ namespace Sillyeok
                     ui.Oval(x,y,Mathf.Min(132,size*1.84f),size*1.21f,Ink,0,.88f*fade);
                 float half=compact?57:77;
                 bool part=PartSource(h)>=0;
-                if(part || boss && beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
+                if(spread) {
+                    // A yellow minus can disappear in the yellow stroke of a
+                    // swing. Keep the main hit dark behind the digits, inverse
+                    // to the small gold tickets. Stay inside the reserved slot.
+                    float width=Mathf.Min(compact?110:132,size*(.57f*text.Length+.66f));
+                    float height=Mathf.Min(76,size*1.16f);
+                    ui.Box(x-width*.5f,y-height*.5f,width,height,Ink,7,fade);
+#if FESTIVAL_PROBE
+                    directPlate=new Rect(x-width*.5f,y-height*.5f,width,height);
+#endif
+                } else if(part || boss && beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
                     // Keep signed values readable against the moving parts and
                     // flying tokens. Reuse the space reserved for the number.
                     float width=Mathf.Min(compact?110:132,size*(.57f*text.Length+.64f));
@@ -616,6 +627,9 @@ namespace Sillyeok
                 }
                 ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?DuoArt.RivalCandy:0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
+#if FESTIVAL_PROBE
+                if(spread) directDigits=ui.LastDropText;
+#endif
             }
             float halfWidth=detail?89:h.Delta==0?72:68;
             numberRect=compact && h.Delta!=0?new Rect(x-57,y-39,114,78):

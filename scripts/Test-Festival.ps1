@@ -887,6 +887,7 @@ try {
             'FESTIVAL_SPLASH_OK stubs=72 fans=24 flights=48 meshes=34',
             'FESTIVAL_STUB_HITS_OK full=[1-8] other=[0-7] settings=3',
             'FESTIVAL_STUB_CASES_OK counts=1,2,3 fall=1',
+            'FESTIVAL_DIRECT_PLATE_OK guards=24 others=16 early=56',
             'FESTIVAL_GUARD_OK frames=264 maxShift=[0-9.]+ jump=[0-9.]+',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
             'FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6',
