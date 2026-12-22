@@ -143,7 +143,7 @@ Windows 64비트용 **Sillyeok-PC-0.67.0-preview.zip**을 한 폴더에 모두 �
 
 빌드에는 Unity 6.3 LTS, .NET 10 SDK와 Rust MSVC x64가 필요하다. Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행하면 `dist/Festival/Sillyeok.exe`가 나온다. 도감을 넣어 압축할 때는 Node.js도 쓴다. [빌드와 검사 방법](docs/fortune-play.md#로컬-빌드) · [이전 버전 기록](https://github.com/sanu1227/MoneyTown/blob/02129e8/README.md)
 
-개발 기록은 `node scripts/Build-FestivalHistory.cjs`로 묶는다. `origin/main`에 저장한 첫 기획부터 각 커밋의 변경·검증과 게임 화면을 `dist/실력겜-완료작업.html`에서 검색할 수 있다. 화면은 저장소 안의 원본을 열기 때문에 HTML을 그 자리에 두고 본다.
+개발 기록은 `node scripts/Build-FestivalHistory.cjs`로 묶는다. `origin/main`에 저장한 첫 기획부터 각 커밋의 변경·검증과 게임 화면을 `dist/실력겜-완료작업.html`에서 검색할 수 있다. 기존 플레이 영상이 있으면 버전별로 골라 본다. 게임 화면과 영상은 로컬 원본을 열기 때문에 HTML을 그 자리에 두고 본다.
 
 ---
 

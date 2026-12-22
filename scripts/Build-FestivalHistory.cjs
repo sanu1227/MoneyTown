@@ -162,6 +162,32 @@ const items = history.map(({sha,date,version,label,title,tag}) => {
 }).join('\n');
 const opts=(map,show=k=>k)=>[...map].map(([k,v])=>'<option value="'+esc(k)+'">'+esc(show(k))+' ('+v+')</option>').join('');
 const day=history[0].date.slice(0,10);
+
+// Existing local gameplay clips only. The output stays in dist alongside
+// them, and the browser opens a single file after the user picks a video.
+const clipTitles = {
+    Gameplay:'플레이', Play:'플레이', Combat:'전투', Court:'경기장', Story:'도입부',
+    Expedition:'막차 원정', Streets:'일반전', Turns:'턴제 전투', Gold:'금박표',
+    Rides:'구역 장치', Signals:'특집 방송', Clauses:'약관', Final:'최종 촬영본',
+    Opening:'첫 경기', Comeback:'역전 한 방'
+};
+const clips = [];
+if (fs.existsSync('dist')) {
+    for (const file of fs.readdirSync('dist',{withFileTypes:true})) {
+        if (!file.isFile()) continue;
+        if (file.name === '실력겜-금박표-0.20.0.mp4') {
+            clips.push({file:file.name, version:'0.20.0', name:'금박표 · 한글 파일명'});
+            continue;
+        }
+        const match = file.name.match(/^Sillyeok-PC-(?:(\d+\.\d+\.\d+)-)?([A-Za-z0-9-]+)\.mp4$/);
+        if (!match) continue;
+        const name = Object.hasOwn(clipTitles,match[2]) ? clipTitles[match[2]] : match[2];
+        clips.push({file:file.name, version:match[1] || '', name});
+    }
+}
+clips.sort((a,b) => b.version.localeCompare(a.version,'en',{numeric:true}) || a.file.localeCompare(b.file,'en'));
+const movies = clips.map(({file,version,name}) =>
+    '<option value="'+encodeURIComponent(file)+'">'+(version?'v'+version:'버전 미표기')+' · '+esc(name)+'</option>').join('');
 const html=`<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- ${mark} --><title>실력겜 · 완료한 작업</title>
@@ -228,12 +254,28 @@ summary:hover,details[open] summary{background:#194759;color:#fff}summary:focus-
 #shots{flex:none;width:18px;height:18px;min-height:0;margin:0;accent-color:#15665f}
 @media(max-width:835px){details{grid-column:1/-1}}
 @media(max-width:640px){details{padding-top:2px}summary{padding:6px 9px}.gallery{gap:8px;margin-top:8px}}
-@media print{nav,.four,#top{display:none}li{break-inside:avoid}.labels{position:static}a{color:inherit}}
+.shortcuts{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#watch{background:#00665d;border-color:#00665d;display:flex;gap:8px;align-items:center;font-weight:bold}
+#watch:before{content:"";border:6px solid transparent;border-left:10px solid currentColor;border-right:none}
+#watch:hover{background:#004b45}
+dialog{border:0;background:#19193c;color:#fff;max-width:94vw;width:min(1024px,94vw);max-height:94vh;padding:18px;border-radius:10px}
+dialog::backdrop{background:#0d0e27bd}
+dialog header,dialog footer{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0;color:#eef;border:none}
+dialog h2{margin:0;font:23px Park,"Malgun Gothic",sans-serif}
+dialog button{color:#161634;background:#ffdb36;border-color:#ffdb36}dialog button:hover{background:#fbefae}
+dialog select{background:white;color:#20224b;max-width:100%;min-width:0;flex:auto;padding:7px}
+dialog video{display:block;width:100%;aspect-ratio:16/9;max-height:min(62vh,555px);margin:14px 0;background:#080815}
+dialog a{color:#7ef3e4;font-weight:bold}
+@media(max-width:640px){.shortcuts{width:100%;justify-content:space-between;gap:6px;font-size:14px}
+#watch{font-size:14px;padding-inline:9px}dialog{padding:12px}dialog h2{font-size:20px}dialog select{order:3;width:100%}}
+@media print{nav,.four,#top,#watch,dialog{display:none}li{break-inside:avoid}.labels{position:static}a{color:inherit}}
 </style></head>
 <body><header id="start"><div class="inside"><div class="lead"><span class="brand">실력겜</span>
 <h1>완료한 작업 ${history.length}건</h1><p>${history.at(-1).date.slice(0,4)}년 ${fmt(history.at(-1).date)} 첫 기획부터 ${fmt(day)} ${history[0].date.slice(11)}까지 · 한국 시간</p></div>
 <div class="four" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div></header><main><section>
-<div class="overview"><p><strong>최근 빌드 ${short(latest)}</strong> ${releases.has('다음 빌드') ? '이후 저장한 작업 '+releases.get('다음 빌드')+'건은 ‘다음 빌드’에서 볼 수 있어.' : '까지의 작업을 모두 담았어.'}</p><a target="_blank" rel="noreferrer" href="${codebase}/tree/${head}">GitHub에서 코드 보기</a></div>
+<div class="overview"><p><strong>최근 빌드 ${short(latest)}</strong> ${releases.has('다음 빌드') ? '이후 저장한 작업 '+releases.get('다음 빌드')+'건은 ‘다음 빌드’에서 볼 수 있어.' : '까지의 작업을 모두 담았어.'}</p>
+<div class="shortcuts"><button id="watch" aria-haspopup="dialog" ${clips.length?"":"hidden"}>플레이 영상 ${clips.length}편</button>
+<a target="_blank" rel="noreferrer" href="${codebase}/tree/${head}">GitHub에서 코드 보기</a></div></div>
 <nav aria-label="완료한 작업 찾기">
 <input type="search" id="search" placeholder="작업명, 상세 기록, 버전 검색" aria-label="작업 검색">
 <select id="date" aria-label="날짜"><option value="">날짜 전체</option>${opts(dates,fmt)}</select>
@@ -244,9 +286,43 @@ summary:hover,details[open] summary{background:#194759;color:#fff}summary:focus-
 <div class="labels"><span>저장 시각</span><span>분류</span><span>완료한 작업</span><span>첫 버전</span><span>커밋</span></div>
 <ul id="tasks">${items}</ul><p id="empty" hidden>조건에 맞는 작업이 없어. 검색어를 줄이거나 초기화를 눌러 봐.</p>
 <footer>처음 기획한 날부터 문서 정리와 검증까지 담았어. 각 작업에서 당시의 다음 계획은 뺐어. 게임 화면 ${images.size}장은 각 파일이 마지막으로 바뀐 작업에 연결했어. 사진을 누르면 원본 크기로 열려. 버전은 각 커밋을 처음 포함한 태그 기준이야. 과거 설정은 이후 바뀌었을 수 있어. 커밋 번호를 누르면 GitHub에서 변경 내용을 볼 수 있어.</footer></section></main>
+<dialog id="theatre" aria-labelledby="filmTitle">
+    <header><h2 id="filmTitle">플레이 영상</h2>
+        <select id="movie" aria-label="버전과 영상 선택" autofocus>${movies}</select>
+        <button type="button" id="closeMovie">닫기</button>
+    </header>
+    <video id="screen" controls preload="metadata" playsinline aria-label="선택한 게임 영상"></video>
+    <footer><span id="duration" role="status"></span><a id="source" target="_blank" rel="noreferrer">원본 영상 열기</a></footer>
+</dialog>
 <button id="top" hidden>맨 위로</button>
 <script>
 const by = id => document.getElementById(id);
+const theatre = by('theatre'), movie = by('movie'), video = by('screen'), duration = by('duration');
+function openMovie() {
+    video.pause();
+    duration.textContent = '영상을 여는 중';
+    video.src = by('source').href = movie.value;
+}
+by('watch').onclick = () => {
+    theatre.showModal();
+    openMovie();
+};
+movie.onchange = openMovie;
+video.onloadedmetadata = () => {
+    const secs = Math.round(video.duration);
+    duration.textContent = (secs<60 ? '' : Math.floor(secs/60)+'분 ') + (secs%60)+'초    ·    ' +
+        video.videoWidth+' × '+video.videoHeight;
+};
+video.onerror = () => {
+    if (theatre.open) duration.textContent = '영상이 재생되지 않으면 원본을 열어 봐.';
+};
+by('closeMovie').onclick = () => theatre.close();
+theatre.addEventListener('close',() => {
+    if (theatre.open) return;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+});
 const search = by('search'), date = by('date'), build = by('build'), kind = by('kind'), shots = by('shots');
 const rows = Array.from(by('tasks').children, li => {
     const data = li.dataset, hash = li.querySelector('a').href.split('/').pop();
@@ -311,6 +387,6 @@ filter();
 </script></body></html>`;
 fs.mkdirSync(path.dirname(out), {recursive:true});
 fs.writeFileSync(out,html,'utf8');
-console.log({out, rows:history.length, sections, screenshots:images.size, withScreens:spots.size,
+console.log({out, rows:history.length, sections, screenshots:images.size, withScreens:spots.size, clips:clips.length,
     first:history.at(-1).sha.slice(0,7), last:head.slice(0,7), builds:tags.length,
     newSinceTag:releases.get(next) || 0, bytes:fs.statSync(out).size});
