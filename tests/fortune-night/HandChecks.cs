@@ -9,6 +9,7 @@ internal static partial class NightChecks
     {
         Check(runs>0 && runs<=5000,"card run count");
         int older=0,bound=0;
+        var followUps=new int[4];
         var counts=new int[4];
         int dealt=0,forms=0,menus=0,openers=0,doubles=0,allies=0,snapshots=0,untouched=0;
         var seen=new HashSet<int>();
@@ -72,11 +73,19 @@ internal static partial class NightChecks
                 if(h.To>=0) allies++;
                 counts[C.Bits(mask)]++;
                 seen.Add(code);
-                bool receipt=n.Transferred(h) || n.BonusRoll==h.Root;
+                // These pending actions validate the opening hit's card
+                // before the follow-up is visible. A receipt must survive
+                // reconnect even if the second contact has not landed yet.
+                int pending=n.RescueRoll==h.Root?0:n.FizzRoll==h.Root?1:
+                    n.DodgeRoll==h.Root?2:n.KickRoll==h.Root?3:-1;
+                if(pending>=0) followUps[pending]++;
+                bool receipt=n.Transferred(h) || n.BonusRoll==h.Root || pending>=0;
                 if(receipt || legacy || dealt%241==0) {
                     int played=h.Drawn;
                     h.Drawn=0;
-                    Check(n.Valid(s)!=receipt,$"card receipt key={key} actor={owner} seed={i} legacy={legacy}");
+                    bool accepted=n.Valid(s);
+                    Check(accepted==!receipt,$"card receipt key={key} actor={owner} seed={i} legacy={legacy} "+
+                        $"draw={played} root={h.Root} receipt={receipt} accepted={accepted}");
                     if(legacy) older++; else if(receipt) bound++;
                     h.Drawn=played;
                 }
@@ -95,6 +104,8 @@ internal static partial class NightChecks
         }
         Check(counts[1]>0 && counts[2]>0 && counts[3]>0 && forms>0 && openers>0 && allies>0,"draw coverage");
         Check(older>0 && (runs<100 || bound>0),"old host and weapon receipt coverage");
-        Console.WriteLine($"HAND_OK runs={3*runs} prior=18 cards={dealt} names={seen.Count} chances={counts[1]}/{counts[2]}/{counts[3]} forms={forms} recipes={menus} ults={openers} doubles={doubles} allies={allies} other={untouched} wire={snapshots} legacy={older} bound={bound}");
+        if(runs>=100) Check(Array.TrueForAll(followUps,v=>v>0),
+            "rescue, refill, dodge and kick coverage "+string.Join("/",followUps));
+        Console.WriteLine($"HAND_OK runs={3*runs} prior=18 cards={dealt} names={seen.Count} chances={counts[1]}/{counts[2]}/{counts[3]} forms={forms} recipes={menus} ults={openers} doubles={doubles} allies={allies} other={untouched} wire={snapshots} legacy={older} bound={bound} followUps={string.Join("/",followUps)}");
     }
 }
