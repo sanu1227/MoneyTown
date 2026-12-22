@@ -81,7 +81,8 @@ namespace Sillyeok
                     ui.Portrait(n%2==0,who,x-98,y-98,196,true);
                     break;
             }
-            string odds=card.Odds(index);
+            string odds=finder.Odds(index);
+            string frequency=finder.OneIn(index);
             if(odds=="") odds="시연 "+(n+1)+" / "+part.Count;
             string note=PosterNote(group,n,card);
             if(single) {
@@ -97,8 +98,17 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             posterLine=ui.LastDropText;
 #endif
-            if(single) ui.Words(odds,853,557,629,63,31,Aqua,Left);
-            else ui.Words(odds,843,710,352,69,25,Aqua,Left);
+            if(frequency.Length!=0) {
+                if(single) {
+                    ui.Box(1246,560,234,54,Indigo,8);
+                    ui.Words(frequency,1255,558,216,56,26,Sun);
+                } else ui.Words(frequency,843,744,352,35,23,Sun,Left);
+            }
+#if FESTIVAL_PROBE
+            posterFrequency=frequency.Length==0?null:ui.LastDropText;
+#endif
+            if(single) ui.Words(odds,853,557,frequency.Length==0?629:381,63,31,Aqua,Left);
+            else ui.Words(odds,843,710,352,frequency.Length==0?69:34,25,Aqua,Left);
 #if FESTIVAL_PROBE
             posterOdds=ui.LastDropText;
 #endif

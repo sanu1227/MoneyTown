@@ -35,6 +35,49 @@ internal static partial class NightChecks
             Includes(string.Concat(card.Title.Select(SceneSearch.Initial)),i);
             Check(search.Select(search.Position(i)) && search.Selected==i,"select exact clip");
         }
+        void ExactRate(string query,int count)
+        {
+            search.Find(query);
+            Check(search.FilteredByRate && search.Count==count,"rate "+query+" expected "+count+" got "+search.Count);
+        }
+        ExactRate("1%",0);
+        ExactRate("0.010%",4);
+        ExactRate("만 분의 1",4);
+        ExactRate("0.00998%",30);
+        for(int i=0;i<search.Count;i++)
+            Check(search.OneIn(search.Index(i))=="","no rounded reciprocals");
+        ExactRate("1/128",2);
+        ExactRate("1/10000000",68);
+        ExactRate("1,000만 분의 1",68);
+        ExactRate("키링 천만분의1",2);
+        ExactRate("퇴근 슛 1억 분의 1",2);
+        ExactRate("야매 수리 10억분의1",2);
+        ExactRate("억 분의 1",14);
+        ExactRate("0.000001%",14);
+        ExactRate("10억 분의 1",14);
+        ExactRate("십억분의1",14);
+        ExactRate("1/1억 0.000001%",14);
+        ExactRate("1/1억 1/10억",0);
+        int ratios=0;
+        for(int i=0;i<total;i++) {
+            string ratio=search.OneIn(i);
+            if(ratio=="") continue;
+            Includes(ratio,i);
+            Check(search.FilteredByRate && search.Odds(i)==search.Caption(i).Odds(i),"round trip on "+i);
+            ratios++;
+        }
+        Check(ratios==116,"exact rare probabilities "+ratios);
+        Includes("1/100000000",TurnSample.SignalStart);
+        Check(search.Odds(TurnSample.SignalStart)=="정규 원정 턴당   0.000001%","broadcast rate per regular turn");
+        Includes("10억 분의 1",TurnSample.ClauseStart);
+        Check(search.Odds(TurnSample.ClauseStart)=="정규 원정 턴당   0.0000001%","clause rate per regular turn");
+        foreach(string invalid in new[]{"1/0","1/2147483648","20억 분의 1","99999999999999999999%","0%"}) {
+            search.Find(invalid);
+            Check(search.Count==0,"invalid rate "+invalid);
+        }
+        Includes("보스 퇴근",TurnSample.CharmStart+30);
+        Check(!search.FilteredByRate,"clear stale filter");
+
         int dismissal=TurnSample.CharmStart+30;
         foreach(string text in new[]{"보스 퇴근","ㅂㅅㅌㄱ","보스 ㅋㄹ ㅌㄱ","퇴근   키링","ㅂㅅㅋㄹ 99","\u1107\u1109 퇴근"})
             Includes(text,dismissal);

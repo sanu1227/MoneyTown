@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using System.Globalization;
 
 namespace Sillyeok
 {
@@ -10,6 +11,8 @@ namespace Sillyeok
         internal const int PageSize=8;
         readonly SceneCaption[] captions=new SceneCaption[TurnSample.Total];
         readonly string[] titles=new string[TurnSample.Total],labels=new string[TurnSample.Total];
+        readonly decimal[] rates=new decimal[TurnSample.Total];
+        readonly string[] odds=new string[TurnSample.Total],frequencies=new string[TurnSample.Total];
         readonly int[] hits=new int[TurnSample.Total],scores=new int[TurnSample.Total];
         internal int Count { get; private set; }
         internal int Cursor { get; private set; }
@@ -18,7 +21,10 @@ namespace Sillyeok
         internal int Selected => Count>0?hits[Cursor]:-1;
         internal int Index(int row) => (uint)row<Count?hits[row]:-1;
         internal SceneCaption Caption(int index) => captions[index];
+        internal string Odds(int index) => odds[index];
+        internal string OneIn(int index) => frequencies[index];
         internal string Query { get; private set; }
+        internal bool FilteredByRate { get; private set; }
 
         internal SceneSearch()
         {
@@ -27,9 +33,13 @@ namespace Sillyeok
                 var card=captions[i]=SceneCaption.At(i);
                 int zone=TurnSample.Venue(i),who=TurnSample.Performer(i);
                 string worker=who>=0?Roster.Names[who]:"";
+                string oddsLine=odds[i]=card.Odds(i);
+                string rate=oddsLine.Substring(oddsLine.LastIndexOf(' ')+1);
+                rates[i]=ReadRate(rate,out decimal percent)?percent:-1;
+                frequencies[i]=Frequency(rates[i]);
                 titles[i]=Fold(card.Title);
                 labels[i]=Fold(string.Join("|",card.Title,card.Line,card.Words,part.Title,SceneRack.Titles[part.Section],
-                    NightCatalog.Zone[zone],NightCatalog.Section[zone/5],worker,card.Odds(i)));
+                    NightCatalog.Zone[zone],NightCatalog.Section[zone/5],worker,oddsLine));
             }
             Find("");
         }
@@ -82,11 +92,50 @@ namespace Sillyeok
         }
         static readonly char[] InitialChars=Initials.ToCharArray();
 
+        // Compare the probability printed on this card, not the last few
+        // digits of a different percentage in its title or explanation.
+        static bool ReadRate(string text,out decimal percent)
+        {
+            percent=-1;
+            if(text.EndsWith("%",StringComparison.Ordinal))
+                return decimal.TryParse(text.Substring(0,text.Length-1),NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture,out percent);
+            string n;
+            if(text.StartsWith("1/",StringComparison.Ordinal)) n=text.Substring(2);
+            else if(text.EndsWith("분의1",StringComparison.Ordinal)) n=text.Substring(0,text.Length-3);
+            else return false;
+            int scale=1;
+            if(n.EndsWith("만",StringComparison.Ordinal) || n.EndsWith("억",StringComparison.Ordinal)) {
+                scale=n[n.Length-1]=='만'?10000:100000000;
+                n=n.Substring(0,n.Length-1) switch {
+                    "" or "일"=>"1", "십"=>"10", "백"=>"100", "천" or "1천"=>"1000",
+                    var head=>head
+                };
+            }
+            if(!int.TryParse(n,NumberStyles.None,CultureInfo.InvariantCulture,out int value) ||
+                value<=0 || value>1000000000/scale) return false;
+            percent=100m/(scale*value);
+            return true;
+        }
+
+        // Only print a reciprocal when exact. 0.00998% must never be
+        // rounded into a one-in-ten-thousand event.
+        static string Frequency(decimal percent)
+        {
+            if(percent<=0 || percent>.01m || 100m%percent!=0) return "";
+            decimal count=100m/percent;
+            string suffix="";
+            if(count%100000000==0) { count/=100000000; suffix="억"; }
+            else if(count%10000==0) { count/=10000; suffix="만"; }
+            return count.ToString("N0",CultureInfo.InvariantCulture)+suffix+" 분의 1";
+        }
+
         internal void Find(string input)
         {
             string clean=Clean(input);
             if(Query==clean) return;
             Query=clean;
+            FilteredByRate=false;
             Cursor=Count=0;
             string line=clean.Trim();
             if(line.StartsWith("#",StringComparison.Ordinal)) {
@@ -95,11 +144,21 @@ namespace Sillyeok
                 return;
             }
             string exact=Fold(line);
-            var tokens=Array.ConvertAll(line.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries),Fold);
+            string normalized=line.Replace(" 분의","분의").Replace("분의 1","분의1");
+            var tokens=Array.ConvertAll(normalized.Split(new[]{' '},StringSplitOptions.RemoveEmptyEntries),Fold);
+            decimal filter=-1;
+            for(int i=0;i<tokens.Length;i++) {
+                if(!ReadRate(tokens[i],out decimal target)) continue;
+                FilteredByRate=true;
+                if(filter>=0 && filter!=target) return;
+                filter=target;
+                tokens[i]="";
+            }
             bool titleOnly=exact.Length>=3;
             foreach(char c in exact) if(Initials.IndexOf(c)<0) { titleOnly=false; break; }
             int exactInitials=0;
             for(int i=0;i<titles.Length;i++) {
+                if(filter>=0 && rates[i]!=filter) continue;
                 int rank=0;
                 if(exact.Length!=0 && titles[i]!=exact) {
                     rank=Contains(titles[i],exact)?1:2;

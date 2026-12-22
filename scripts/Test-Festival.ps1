@@ -771,6 +771,8 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-search','yes')) 'turns' 150
         $find=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SEARCH_OK cards=[1-9]\d* pages=[1-9]\d* initial=1 sample=2 resume=1 posters=[1-9]\d*'
         if(!$find) { throw 'Missing search preview and practice checks' }
+        $frequency=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FREQUENCY_OK posters=116 pairs=2 suffix=0$'
+        if(!$frequency) { throw 'Missing exact probability lookup and conditional labels' }
         Write-Output $find.Line
         return
     }

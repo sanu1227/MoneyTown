@@ -20,7 +20,7 @@ namespace Sillyeok
             string query=finder.Query;
             bool empty=query.Length==0;
             if(!empty && replaceQuery && composing.Length==0) ui.Box(368,41,650,53,0xb6f3ec,4);
-            ui.Words(empty?"사건 이름, 초성, 구역 또는 #번호":query,377,33,639,66,30,empty?0x595877:Ink,Left);
+            ui.Words(empty?"사건 이름, 초성, 구역, #번호, 1억 분의 1":query,377,33,639,66,30,empty?0x595877:Ink,Left);
 #if FESTIVAL_PROBE
             searchPreview=ui.LastDropText;
 #endif
@@ -41,8 +41,13 @@ namespace Sillyeok
                 ui.Box(274,305,1052,391,Ink,16,.97f);
                 ui.Crew(2,3,477,624,274,false,0,-8,White,1,rim:4);
                 ui.Words("일치하는 시연이 없어",661,355,590,98,44,Sun,Left);
-                ui.Words("검색어를 줄이거나 초성으로 찾아봐.",664,451,601,69,27,Milk,Left);
-                ui.Words("보스 키링    →    ㅂㅅㅋㄹ",663,534,556,67,28,Aqua,Left);
+                if(finder.FilteredByRate) {
+                    ui.Words("표시된 확률이 같은 사건만 찾아.",664,451,601,69,27,Milk,Left);
+                    ui.Words("키링 0.00001%   또는   수리 10억 분의 1",663,534,573,67,26,Aqua,Left);
+                } else {
+                    ui.Words("검색어를 줄이거나 초성으로 찾아봐.",664,451,601,69,27,Milk,Left);
+                    ui.Words("보스 키링    →    ㅂㅅㅋㄹ",663,534,556,67,28,Aqua,Left);
+                }
             } else {
                 int row=finder.Page*SceneSearch.PageSize;
                 if(PosterReady) DrawScenePoster();
@@ -50,7 +55,13 @@ namespace Sillyeok
                     for(int i=0;i<SceneSearch.PageSize && row+i<finder.Count;i++) FindCard(i,row+i);
             }
             ui.Box(0,829,1600,71,Ink);
-            ui.Words("방향키   이동     Enter   재생     Ctrl+A   전체 선택",49,835,543,56,21,Milk,Left);
+            if(finder.FilteredByRate && finder.Count>0 && !PosterReady) {
+                ui.Words(finder.Odds(finder.Selected),48,835,376,56,24,Aqua,Left);
+#if FESTIVAL_PROBE
+                selectedRate=ui.LastDropText;
+#endif
+                ui.Words("Enter   재생",429,835,152,56,21,Milk,Right);
+            } else ui.Words("방향키   이동     Enter   재생     Ctrl+A   전체 선택",49,835,543,56,21,Milk,Left);
             if(finder.Count>0) {
                 bool copied=copiedFilm==finder.Selected && Clock<copiedFilmUntil;
                 Button("turnFilmCopy",copied?FilmNumber+" 복사됨":"F6   "+FilmNumber+" 복사",615,840,227,48,copied?Sun:Aqua,21);

@@ -8,7 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         string testFilmClipboard;
-        Text searchPreview,posterOdds,posterLine;
+        Text searchPreview,posterOdds,posterLine,posterFrequency,selectedRate;
         readonly Text[] searchTitles=new Text[SceneSearch.PageSize],searchLines=new Text[SceneSearch.PageSize];
 
         IEnumerator CheckCinemaSearch()
@@ -47,7 +47,7 @@ namespace Sillyeok
                 yield return end;
             }
             CheckThat(cards==TurnSample.Total && finder.Page==0 && scenes.Remaining==pool,"search without drawing");
-            int posters=0;
+            int posters=0,ratios=0;
             for(int i=0;i<cards;i++) {
                 SetQuery("#"+(i+1));
                 yield return end;
@@ -57,6 +57,15 @@ namespace Sillyeok
                 CheckThat(finder.Selected==i && options.Exists(c=>c.Id=="turnFilmPoster"),"poster "+i);
                 string rate=card.Odds(i);
                 CheckStripLabel(posterOdds,rate!=""?rate:"시연 "+(i-part.Start+1)+" / "+part.Count);
+                string oneIn=finder.OneIn(i);
+                if(oneIn.Length!=0) {
+                    CheckStripLabel(posterFrequency,oneIn);
+                    CheckThat(posterFrequency.cachedTextGenerator.fontSizeUsedForBestFit>=21 &&
+                        posterOdds.cachedTextGenerator.fontSizeUsedForBestFit>=21,"frequency size "+i);
+                    ratios++;
+                } else CheckThat(posterFrequency==null,"stale frequency "+i);
+                if(i==TurnSample.TuneStart+87) Shot("find-billion");
+                if(i==TurnSample.SignalStart) Shot("find-broadcast-rate");
                 string note=PosterNote(section,i-part.Start,card);
                 var print=posterLine.cachedTextGenerator;
                 CheckThat(posterLine.text==note && posterLine.isActiveAndEnabled && print.lineCount<=2 &&
@@ -65,6 +74,34 @@ namespace Sillyeok
                 if(i==part.Start) Shot("find-cover-"+section);
                 posters++;
             }
+            SetQuery("10억 분의 1");
+            yield return end;
+            CheckThat(finder.Count==14 && finder.Selected==TurnSample.ClauseStart,"rare card list");
+            CheckStripLabel(selectedRate,"정규 원정 턴당   0.0000001%");
+            Shot("find-rate-list");
+            Press(KeyCode.PageDown); yield return end;
+            for(int n=0;n<4;n++) Press(KeyCode.RightArrow);
+            yield return end;
+            CheckThat(finder.Selected==TurnSample.TuneStart+86,"reach last rare pair");
+            CheckStripLabel(selectedRate,"수리 한 번에   0.0000001%");
+            SetQuery("야매 수리 10억 분의 1");
+            yield return end;
+            CheckThat(finder.Count==2 && finder.FilteredByRate && finder.Selected==TurnSample.TuneStart+86,
+                "two rare workshop results");
+            CheckStripLabel(posterFrequency,"10억 분의 1");
+            CheckStripLabel(posterOdds,"수리 한 번에   0.0000001%");
+            Shot("find-rate-pair");
+            SetQuery("1%");
+            yield return end;
+            CheckThat(finder.Count==0 && finder.FilteredByRate && !options.Exists(c=>c.Id=="turnFilmPoster"),
+                "one percent is not a suffix");
+            Shot("find-rate-empty");
+            SetQuery("퇴근 슛 1/100000000");
+            yield return end;
+            CheckThat(finder.Count==2 && finder.Selected==TurnSample.KickStart+78,"exact kick ratio");
+            CheckStripLabel(posterFrequency,"1억 분의 1");
+            CheckThat(ratios>0 && scenes.Remaining==pool,"lookup does not start a turn");
+            Debug.Log("FESTIVAL_FREQUENCY_OK posters="+ratios+" pairs=2 suffix=0");
             SetQuery("");
             Press(KeyCode.None,"","보");
             CheckThat(finder.Query=="보" && searchText=="","input in progress");
