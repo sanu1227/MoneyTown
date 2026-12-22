@@ -198,10 +198,10 @@ namespace Sillyeok
                 int draw=beat.ActionColumn(s);
                 if(draw>=0) QuickDrawLabel(draw);
                 else {
-                    ui.Badge(25,82,expedition?283:369,44,Ink,9);
+                    ui.Badge(25,82,expedition?283:314,44,Ink,9);
                     string note=expedition?"보스   ·   승차권 "+TicketDisplay+"장":
                         Shift.Names[t.Level]+"   ·   "+Roster.Rules[s.Rule]+(s.Frenzy?" 발동":"");
-                    ui.Words(note,43,82,expedition?249:333,43,21,Aqua,Left);
+                    ui.Words(note,43,82,expedition?249:278,43,21,Aqua,Left);
 #if FESTIVAL_PROBE
                     sightObjective=ui.LastDropText;
 #endif
@@ -308,6 +308,7 @@ namespace Sillyeok
         void QuickCallout(HitBeat beat,float wind)
         {
             if(beat.Caption) { HitHeadline(beat); return; }
+            if(ShowPlunger(beat,wind)) return;
             if(beat.Hit!=null && !beat.Landed || !game.Spotlight || wind<2 || game.Cause==Technique.Overtime) return;
             ui.Badge(445,90,710,56,Ink,10);
             string line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":

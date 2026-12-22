@@ -598,6 +598,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==52) {
+                new DuoArt(mesh,r,((Color32)color).a,DuoArt.PlungerWidth,DuoArt.PlungerHeight).Pinball(amount);
+                return;
+            }
             if(mode==51) {
                 new DuoArt(mesh,r,((Color32)color).a).LooseArt(contactStyle,tip.x,amount);
                 return;

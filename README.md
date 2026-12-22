@@ -41,6 +41,8 @@ Windows 64비트용 **Sillyeok-PC-0.68.0-preview.zip**을 한 폴더에 모두 �
 
 ## 누가 누구를 때렸지?
 
+[별 공이 물음표 쪽으로 날아갈 때](docs/art-concepts/play/turn-pinball.png)는 왼쪽에 있는 친구가 행동하는 중이다. 공이 닿으면 그 자리에 대상과 숫자가 뜬다. 타이밍에 맞춰 누를 키는 없다.
+
 건우가 시후를 때리면 시후는 밀려나고 [건우는 식은땀을 흘린다](docs/art-concepts/play/turn-misfire.png). 보리의 팝콘과 해나의 음표를 따라가면 누가 맞았는지 보인다. [보스의 마지막 한 방](docs/art-concepts/play/turn-finisher-dj.png)과 [해나의 결정타](docs/art-concepts/play/turn-finisher-haena.png)는 소리와 반동이 다르다. [감전](docs/art-concepts/play/turn-kit-zap.png)과 [서리](docs/art-concepts/play/turn-kit-frost.png)처럼 장비가 발동하면 16계열마다 다른 흔적과 타격음이 난다.
 
 **전투 중 F2**로 [우리 팀 행동과 사건이 뽑힐 확률](docs/art-concepts/play/chance-quick.png)을 확인한다. 원정에서는 [직원증의 다음 패와 원래 스킬](docs/art-concepts/play/gear-transform.png)와 [추가타를 일으킨 부품](docs/art-concepts/play/turn-part-skill.png)을 구분해 볼 수 있다. [첫 보스의 반쪽 복권](docs/fortune-expedition.md#반쪽-복권)은 동료의 첫 특성과 내 무기를 함께 쓴다.

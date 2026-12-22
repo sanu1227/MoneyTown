@@ -14,7 +14,7 @@ namespace Sillyeok
             if(!Replay && StreetWindup && (!TurnFight || visibleTurn.Preparing) && (beat.Hit==null || beat.Landed)) {
                 var s=game;
                 var lead=WindingUp(s.Actor);
-                int hue=s.Double?Sun:s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
+                int hue=s.Double?Sun:!TurnFight && s.Healing?0x75ff88:s.Actor<0?0xff6530:Colors[s.Players[s.Actor].Hero];
                 float t=1-Mathf.Clamp01(wind/Technique.Windup(s.Cause,s.Spotlight,s.Cue));
                 float r=lead.Size*(1.25f-.25f*t);
                 var at=lead.Ground;
@@ -39,7 +39,10 @@ namespace Sillyeok
                         ui.Stroke(p,p+new Vector2(6,-high*.65f),p+new Vector2(0,-high),9,Sun,.84f);
                     }
                 }
-                if(s.Actor<0 && s.Cause!=6 && !s.Healing && feedback>0) {
+                // Keep the same warning on a rival's regular turn, whether
+                // the hidden draw will hurt someone or heal them.
+                if(s.Actor<0 && s.Cause!=Technique.Overtime && feedback>0 &&
+                    ((TurnFight && (s.Cause==Technique.Basic || s.Cause==Technique.Opener)) || !s.Healing)) {
                     float charge=Smooth(1-wind/Technique.Windup(s.Cause,s.Spotlight));
                     if(charge>0) ChargeBoss(at,charge);
                 }

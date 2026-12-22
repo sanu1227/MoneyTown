@@ -431,6 +431,7 @@ namespace Sillyeok
         {
 #if FESTIVAL_PROBE
             headlineShown=null;
+            plungerOwner=plungerAction=null;
             printedSeal=headlineSeal=-1;
 #endif
             contactPrint=slashPrint=default;

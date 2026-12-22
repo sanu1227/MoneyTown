@@ -166,6 +166,7 @@ namespace Sillyeok
             int accent=Sun;
             if(game.Turn!=null && !beat.Recap) {
                 if(beat.Caption) { HitHeadline(beat); return; }
+                if(ShowPlunger(beat,wind)) return;
                 if(h!=null && !beat.Landed) return;
             }
             if(beat.Recap) {

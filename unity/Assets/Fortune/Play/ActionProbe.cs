@@ -1093,6 +1093,93 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2");
         }
 
+        UnityEngine.UI.Text plungerOwner,plungerAction;
+        float plungerTime;
+
+        IEnumerator CheckPlunger()
+        {
+            const float w=DuoArt.PlungerWidth,h=DuoArt.PlungerHeight;
+            int peak=0;
+            using(var mesh=new UnityEngine.UI.VertexHelper()) {
+                var vertex=new UIVertex();
+                var art=new DuoArt(mesh,new Rect(-w/2,-h/2,w,h),255,w,h);
+                for(int i=0;i<=200;i++) {
+                    mesh.Clear();
+                    art.Pinball(i*.01f);
+                    peak=Mathf.Max(peak,mesh.currentVertCount);
+                    CheckThat(mesh.currentVertCount>0 && mesh.currentIndexCount%3==0,"plunger triangles");
+                    for(int j=0;j<mesh.currentVertCount;j++) {
+                        mesh.PopulateUIVertex(ref vertex,j);
+                        var p=vertex.position;
+                        CheckThat(Mathf.Abs(p.x)<w/2 && Mathf.Abs(p.y)<h/2,"plunger outside result");
+                    }
+                }
+            }
+            CheckThat(peak<500 && DuoArt.PinballPhase(34,false)==0 && DuoArt.PinballPhase(23,true)==0 &&
+                DuoArt.PinballPhase(6,true)==1 && DuoArt.PinballPhase(0,false)==2,"plunger timing");
+
+            var end=new WaitForEndOfFrame();
+            int saved=feedback,mask=0,quiet=0;
+            selected=2;
+            shiftLevel=0;
+            feedback=2;
+            for(int scene=0;scene<3;scene++) {
+                nightMode=scene!=0; trialZone=scene==1?6:-1; bossTrial=scene==2;
+                int need=scene==0?15:scene==1?16:32;
+                for(uint seed=1;seed<=12 && (mask&need)!=need;seed++) {
+                    Practice(seed);
+                    displayAt=Clock+120;
+                    int guard=15000;
+                    while(game.Phase!=Phase.Result && --guard>0 && (mask&need)!=need) {
+                        StepPractice(local);
+                        if(!InFight || Replay || game.Turn.Step!=TurnStep.Acting || !game.Spotlight || game.Between ||
+                            game.Streak!=0 || game.TargetAt-game.PhaseTicks!=6 || ClauseTicket.Is(game.Turn.Stub) ||
+                            game.Cause!=Technique.Basic && game.Cause!=Technique.Duet) continue;
+                        int flag=scene>0?need:game.Actor<0?8:game.Partner>=0?4:game.Double?2:1;
+                        if((flag&mask)!=0) continue;
+                        yield return end;
+                        // A previous contact or an expedition hazard can still own the banner.
+                        if(plungerOwner==null) continue;
+                        int issuer=game.Actor;
+                        string name=plungerOwner.text,action=plungerAction.text;
+                        float last=-1;
+                        for(int t=0;t<=8;t++) {
+                            if(t>0) { StepPractice(local); yield return end; }
+                            if(t==8) {
+                                CheckThat(headlineShown==game.Latest && headlineShown.From==issuer &&
+                                    plungerOwner==null && hitLabels[0]==name,"result replaces the spring "+flag);
+                                if(flag==2) Shot("pinball-land");
+                                break;
+                            }
+                            CheckThat(headlineShown==null && plungerTime>last && plungerTime<2 &&
+                                visibleTurn.Receiver< -1,"no outcome on plunger "+flag+"/"+t);
+                            CheckStripLabel(plungerOwner,name);
+                            CheckStripLabel(plungerAction,action);
+                            last=plungerTime;
+                            if(t==2 && flag==2) Shot("pinball-pull");
+                            if(t==7 && flag==2) Shot("pinball-fire");
+                            if(t==4 && flag>=4) Shot("pinball-"+flag);
+                            if(t!=1 && t!=6) continue;
+                            for(int level=0;level<2;level++) {
+                                feedback=level;
+                                yield return end;
+                                CheckThat(plungerOwner!=null && plungerOwner.text==name && plungerTime==.45f &&
+                                    headlineShown==null,"stationary preview "+level);
+                                quiet++;
+                            }
+                            feedback=2;
+                        }
+                        mask|=flag;
+                    }
+                }
+            }
+            feedback=saved;
+            trialZone=-1;
+            nightMode=bossTrial=false;
+            CheckThat(mask==63 && quiet==24,"plunger coverage "+mask);
+            Debug.Log("FESTIVAL_PINBALL_OK cases=6 quiet="+quiet+" mesh=201 peak="+peak);
+        }
+
         IEnumerator CheckDoublePrint()
         {
             CheckSplitMesh();
@@ -1481,6 +1568,7 @@ namespace Sillyeok
             yield return CheckCrewReactions();
             yield return CheckFinalPrint();
             yield return CheckDoublePrint();
+            yield return CheckPlunger();
             yield return CheckEventPriority();
             cueCounts=null;
             yield return CheckMeters();

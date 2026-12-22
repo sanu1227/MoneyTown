@@ -371,6 +371,10 @@ namespace Sillyeok
                 .ToyBreak(kind,side,t,splash);
         }
 
+        internal void Plunger(float phase) =>
+            Take(active.Plates,ref active.ShapeCount,881,92,DuoArt.PlungerWidth,DuoArt.PlungerHeight,White,1,0)
+                .Set(52,phase);
+
         internal void PropCue(Vector2 point,float scale,int hero,float side,float tilt,float t,float alpha,bool loose=false)
         {
             float r=80*scale;

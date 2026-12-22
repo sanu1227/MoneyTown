@@ -133,6 +133,72 @@ namespace Sillyeok
             ItemIcon(code,cx,cy,d,false,-7*pop);
         }
 
+        void StrikeOwner(int from,int partner,string actor,bool happy,float pop)
+        {
+            bool duo=partner>=0;
+            ui.Badge(350,88,834,62,Ink,11);
+            ui.Box(358,94,252,50,Sun,8);
+            HitFace(from,393,duo?44:49,true,happy,2*pop);
+            if(duo) HitFace(partner,427,44,true,happy,2*pop);
+            int left=duo?450:from>=0?422:372;
+            ui.Words(actor,left,93,599-left,49,24,Ink);
+        }
+
+        void StrikeArrow(int tone,float pop)
+        {
+            for(int i=0;i<2;i++) {
+                var p=new Vector2(853+13*i+4*pop,119);
+                ui.Line(p+new Vector2(-9,-11),p,6,tone);
+                ui.Line(p,p+new Vector2(-9,11),6,tone);
+            }
+        }
+
+        static bool PinballMove(int cause) => cause==Technique.Basic || cause==Technique.Duet;
+
+        bool WindingSpring => !Replay && game.Turn!=null && game.Spotlight && !game.Between &&
+            game.Streak==0 && game.Turn.Step==TurnStep.Acting && PinballMove(game.Cause) &&
+            !ClauseTicket.Is(game.Turn.Stub);
+
+        // Keep the issuer in place until contact. The two flight ticks
+        // belong to the last committed hit even if the next draw is ready.
+        bool ShowPlunger(HitBeat beat,float wind)
+        {
+            var turn=game.Turn;
+            if(turn==null || beat.Recap || ShowingHistory) return false;
+            var h=beat.Hit;
+            bool flying=h!=null && !beat.Landed;
+            if(flying) {
+                if(h.Focus!=1 || h.Order!=0 || !PinballMove(h.Cause) || ClauseTicket.Is(turn.Stub)) return false;
+            } else if(!WindingSpring) return false;
+            int cause=flying?h.Cause:game.Cause;
+
+            int seat=flying?h.From:game.Actor;
+            int mate=flying?h.Partner:game.Partner;
+            int verb=flying?h.Verb:game.Verb;
+            int unit=Street && seat<0?(flying?Trip.Pack.Trail[beat.Index].By:Trip.Pack.Acting):-1;
+            int from=HitPortrait(seat,unit),partner=mate<0?-1:HitPortrait(mate,-1);
+            string name=Street && seat<0?(unit>=0?StreetTarget(unit):"적 무리"):NameOf(seat);
+            string actor=HitName(seat,name,mate>=0);
+            if(mate>=0) actor+=" + "+HitName(mate,NameOf(mate),true);
+            string move=mate>=0?"합동기!":(flying?h.Double:game.Double)?DoubleLabel(seat,turn.Stub):
+                seat>=0 && verb>=5 && verb<5+Gestures.Length?Gestures[verb-5]:Technique.Name(cause);
+            float left=flying?-beat.Age:Mathf.Max(0,wind)+HitBeat.Flight;
+            float phase=feedback==2?DuoArt.PinballPhase(left,Street):.45f;
+            StrikeOwner(from,partner,actor,true,0);
+#if FESTIVAL_PROBE
+            plungerOwner=ui.LastDropText;
+            plungerTime=phase;
+#endif
+            ui.Words(move,613,93,228,49,24,Milk);
+#if FESTIVAL_PROBE
+            plungerAction=ui.LastDropText;
+#endif
+            StrikeArrow(Slate,0);
+            ui.Plunger(phase);
+            ui.Words("?",1121,92,34,51,33,Ink);
+            return true;
+        }
+
         void HitHeadline(HitBeat beat)
         {
             var h=beat.Hit;
@@ -160,12 +226,7 @@ namespace Sillyeok
             if(h.Aid>0) note=(warning!=null?warning+"  ":h.Order>0?(h.Order+1)+"연쇄  ":"")+"선회복 +"+h.Aid;
             int tone=ResultInk(h);
             float pop=feedback==2?Hop((beat.Age-HitBeat.Flight)/6f):0;
-            ui.Badge(350,88,834,62,Ink,11);
-            ui.Box(358,94,252,50,Sun,8);
-            HitFace(from,393,duo?44:49,true,!h.Blunder,2*pop);
-            if(duo) HitFace(partner,427,44,true,!h.Blunder,2*pop);
-            int left=duo?450:from>=0?422:372;
-            ui.Words(actor,left,93,599-left,49,24,Ink);
+            StrikeOwner(from,partner,actor,!h.Blunder,pop);
 #if FESTIVAL_PROBE
             WatchHit(0,actor);
 #endif
@@ -192,11 +253,7 @@ namespace Sillyeok
                 WatchHit(2,note);
 #endif
             }
-            for(int i=0;i<2;i++) {
-                var p=new Vector2(853+13*i+4*pop,119);
-                ui.Line(p+new Vector2(-9,-11),p,6,tone);
-                ui.Line(p,p+new Vector2(-9,11),6,tone);
-            }
+            StrikeArrow(tone,pop);
             ui.Box(881,94,295,50,tone,9);
             HitFace(target,915,49,false,h.Delta>=0,4*pop);
             int digits=full?108:value.Length>=4?81:62;
