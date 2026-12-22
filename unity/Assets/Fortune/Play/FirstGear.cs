@@ -23,6 +23,26 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
+        // Explain the two visible cards. Even in a live room this reads
+        // only the public family weights, never a future reward.
+        static string OpeningLink(NightKit k,int slot,bool recipes,out string order)
+        {
+            order="한 장씩 자동 발동, 다음엔 남은 한 장";
+            if(slot==0) return "기질   "+C.Part[k.Items[0]]+"      ·      주력   "+C.Family[k.Main];
+            if(k.FormSlot==2) {
+                string original=C.Part[k.Items[2]];
+                order="매 경기 첫 발동 뒤엔   "+original;
+                return C.Part[k.Items[1]]+" + "+original+"  →  "+C.Form[k.Form];
+            }
+            if(slot==2 && recipes) {
+                int family=k.Items[2]/C.PerFamily;
+                return "비밀 메뉴 "+Pct(k.Weight(family),NightOutlook.Tickets)+"   ·   두 번째 스킬도 "+C.Family[family]+"일 때";
+            }
+            int other=C.Partners[k.Weapon];
+            return "스킬 변형 "+Pct(new NightOutlook(k).Form,NightOutlook.Tickets)+
+                "   ·   두 번째 스킬이 "+C.Family[k.Weapon]+" 또는 "+C.Family[other]+"일 때";
+        }
+
         void FirstGear()
         {
             int count=game.Count;
@@ -39,11 +59,16 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             firstKitOwner=ui.LastDropText;
 #endif
-            ui.Words("한 장씩 자동 발동, 다음엔 남은 한 장",795,377,483,56,24,Milk,Right);
             Button("nightTeamGear","V   모두 보기",1317,380,228,49,Indigo,22);
 
-            bool detail=GearOption(k,1,443);
-            detail|=GearOption(k,2,829);
+            int slot=GearOption(k,1,443)?1:0;
+            if(GearOption(k,2,829)) slot=2;
+            bool detail=slot!=0;
+            string pairing=OpeningLink(k,slot,Trip.Recipes,out string order);
+            ui.Words(order,795,377,483,56,24,Milk,Right);
+#if FESTIVAL_PROBE
+            firstKitOrder=ui.LastDropText;
+#endif
             for(int i=0;i<count;i++) {
                 int seat=PreviewSeat(i),hero=game.Players[seat].Hero;
                 bool active=seat==gearSeat,ready=network && Readers.Ready(seat);
@@ -64,9 +89,8 @@ namespace Sillyeok
             ui.Box(444,739,759,43,study?Sun:Ink,6,.96f);
             string weights=study?"다음 특성    "+C.Family[k.Main]+" "+FamilyOdds(k.Weight(k.Main))+
                 "    "+C.Family[k.Support]+" "+FamilyOdds(k.Weight(k.Support))+
-                "    기타 "+FamilyOdds(70-k.Weight(k.Main)-k.Weight(k.Support)):"기질   "+C.Part[k.Items[0]]+
-                "      ·      주력   "+C.Family[k.Main];
-            ui.Words(weights,462,739,547,42,22,study?Ink:Milk,Left);
+                "    기타 "+FamilyOdds(70-k.Weight(k.Main)-k.Weight(k.Support)):pairing;
+            ui.Words(weights,462,739,547,42,22,study?Ink:detail?Sun:Milk,Left);
 #if FESTIVAL_PROBE
             firstKitWeight=ui.LastDropText;
 #endif

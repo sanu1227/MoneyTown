@@ -1475,6 +1475,7 @@ try {
         Write-Output $receipt.Line
         foreach($expected in '^FESTIVAL_PREVIEW_NAV_OK links=4 held=6 resumed=1$','^FESTIVAL_FIRST_GEAR_LABELS_OK items=112 min=\d+$','^FESTIVAL_FIRST_GEAR_OK seats=4 slots=8$',
             '^FESTIVAL_NEXT_GEAR_OK slots=8 actual=32 views=[1-9]\d* all=1008 min=\d+$',
+            '^FESTIVAL_OPENING_LINKS_OK hands=1536 forms=192 min=\d+$',
             '^FESTIVAL_GEAR_TIPS_OK lines=224 min=\d+$','^FESTIVAL_GEAR_FOCUS_OK hover=8 keyboard=8$','^FESTIVAL_DROP_LINKS_OK cases=176$') {
             $match=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern $expected
             if(!$match) { throw "Missing opening equipment or combinations $expected" }

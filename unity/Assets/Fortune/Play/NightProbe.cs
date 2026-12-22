@@ -516,9 +516,63 @@ namespace Sillyeok
             futureSlot=-1;
         }
 
-        UnityEngine.UI.Text firstKitWeight,firstKitOwner,firstKitClock;
+        UnityEngine.UI.Text firstKitWeight,firstKitOwner,firstKitClock,firstKitOrder;
         readonly UnityEngine.UI.Text[] firstKitNames=new UnityEngine.UI.Text[2],firstKitEffects=new UnityEngine.UI.Text[2];
         readonly UnityEngine.UI.Text[] firstKitNext=new UnityEngine.UI.Text[2];
+
+        void CheckOpeningLinks()
+        {
+            var k=new NightKit();
+            Array.Fill(k.Items,-1);
+            var text=firstKitWeight.GetGenerationSettings(firstKitWeight.rectTransform.rect.size);
+            var note=firstKitOrder.GetGenerationSettings(firstKitOrder.rectTransform.rect.size);
+            int hands=0,forms=0,min=99;
+            using(var measure=new TextGenerator()) {
+                void Fits(string s,TextGenerationSettings style)
+                {
+                    CheckThat(measure.Populate(s,style) && measure.lineCount==1 &&
+                        measure.characterCountVisible>=s.Length && measure.fontSizeUsedForBestFit>=20,
+                        "opening combination line "+s+" size="+measure.fontSizeUsedForBestFit);
+                    min=Math.Min(min,measure.fontSizeUsedForBestFit);
+                }
+                for(int item=0;item<C.FormBase;item++) {
+                    if(!C.Fits(1,item)) continue;
+                    k.Items[1]=item;
+                    int other=C.Partners[k.Weapon];
+                    for(int skill=0;skill<C.FormBase;skill++) {
+                        if(!C.Fits(2,skill)) continue;
+                        k.Items[2]=skill;
+                        int family=skill/C.PerFamily;
+                        // Vary the public family bias independently of the weapon.
+                        int bias=(skill%C.PerFamily)==3?other:(k.Weapon+2)%C.Families;
+                        k.Items[0]=(item%C.PerFamily==1?k.Weapon:bias)*C.PerFamily;
+                        k.Support=k.Main==k.Weapon?bias:k.Weapon;
+                        int saved=k.CardCode(2,true);
+                        var left=OpeningLink(k,1,true,out string order);
+                        var right=OpeningLink(k,2,true,out string rightOrder);
+                        var basic=OpeningLink(k,2,false,out _);
+                        CheckThat(left==basic && order==rightOrder && k.CardCode(2,true)==saved,
+                            "both cards explain the same form with recipes off");
+                        Fits(left,text);
+                        Fits(order,note);
+                        if(family==k.Weapon || family==other) {
+                            CheckThat(left==right && left.Contains(C.Part[item]) && left.Contains(C.Part[skill]) &&
+                                left.EndsWith(C.Label(saved)) && order.EndsWith(C.Part[skill]),"both form ingredients");
+                            forms++;
+                        } else {
+                            int hits=k.Weight(k.Weapon)+k.Weight(other);
+                            CheckThat(left.Contains(Pct(hits,70)) && left.Contains(C.Family[k.Weapon]) &&
+                                left.Contains(C.Family[other]) && right.Contains(Pct(k.Weight(family),70)) &&
+                                right.Contains(C.Family[family]) && right.Contains("비밀 메뉴"),"reachable second skill");
+                            Fits(right,text);
+                        }
+                        hands++;
+                    }
+                }
+            }
+            CheckThat(hands==1536 && forms==192,"every opening hand");
+            Debug.Log("FESTIVAL_OPENING_LINKS_OK hands="+hands+" forms="+forms+" min="+min);
+        }
 
         void CheckKitLabels()
         {
@@ -580,6 +634,7 @@ namespace Sillyeok
             CheckThat(studyOdds && game.Now==start && game.Roll==roll,"first trip waits for the reader");
             CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="시간 제한 없음","ready on your own time");
             Shot("first-kit");
+            CheckOpeningLinks();
             for(int i=0;i<game.Count;i++) {
                 int seat=PreviewSeat(i);
                 focus=options.FindIndex(c=>c.Id=="nightSeat"+seat && c.Active);
@@ -602,15 +657,19 @@ namespace Sillyeok
                     focusMouse=true;
                     previousMouse=options[index].Bounds.center;
                     ui.Begin(); PaintPage();
-                    CheckThat(firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] && firstKitNext[1-pos] &&
+                    string linkText=OpeningLink(k,slot,Trip.Recipes,out string orderText);
+                    CheckThat(firstKitWeight.text==linkText && firstKitOrder.text==orderText &&
+                        firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] && firstKitNext[1-pos] &&
                         OwnGear && !ReadingNight && game.Roll==roll,"only one card under pointer "+slot);
                     previousMouse=ui.Pointer();
                     focusMouse=false;
                     focus=index;
                     yield return end;
-                    CheckThat(firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] && firstKitNext[1-pos] &&
+                    CheckThat(firstKitWeight.text==linkText && firstKitOrder.text==orderText &&
+                        firstKitEffects[pos].text==C.Info(code) && !firstKitNext[pos] && firstKitNext[1-pos] &&
                         game.Now==start && game.Roll==roll,"focus reads without starting or rerolling "+slot);
                     if(i==0 && slot==1) { CheckKitLabels(); Shot("first-kit-detail"); }
+                    if(slot==2 || k.FormSlot<0) Shot("kit-link-"+seat+"-"+slot);
                     Confirm(options[focus].Id); yield return end;
                     CheckThat(ReadingNight && nightSheet && nightSeat==seat && nightSlot==slot,"gear inspection "+seat);
                     Select("nightClose"); yield return end;
@@ -619,6 +678,8 @@ namespace Sillyeok
                         game.Roll==roll,"return to the same opening card "+seat+"/"+slot);
                     focus=options.FindIndex(c=>c.Id=="nightSeat"+seat);
                     yield return end;
+                    CheckThat(firstKitWeight.text.StartsWith("기질") && firstKitOrder.text.StartsWith("한 장씩"),
+                        "leaving a card restores both opening lines");
                 }
                 if(i==1 || k.FormSlot==2) Shot("first-kit-seat"+seat);
                 focus=options.FindIndex(c=>c.Id=="nightGearOdds" && c.Active);
