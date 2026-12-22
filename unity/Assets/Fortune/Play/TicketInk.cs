@@ -3,11 +3,56 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
+    // Times in seconds from the start of the six-note ticket roll.
+    internal static class TicketPress
+    {
+        internal const int Count=6;
+        internal static float Beat(int i) => i*(.026f+.006f*i);
+        internal static int Holes(float seconds)
+        {
+            int n=0;
+            while(n<Count && seconds>=Beat(n)) n++;
+            return n;
+        }
+    }
+
     // One pair of wings printed behind the cast. Time is the visible ticket's
     // age in game ticks, so the printer never reveals a draw during the spin.
     internal readonly partial struct DuoArt
     {
         static float StampPhase(float age,float start,float span) => Mathf.Clamp01((age-start)/span);
+
+        // Each beat cuts a notch in the lower edge of the same strip. There
+        // is no draw id, random seed or information about the next actor here.
+        internal const int PressWidth=208, PressHeight=100;
+        internal void PressStrip(int holes,float seconds,bool scatter)
+        {
+            var u=Vector2.right;
+            var p=new Vector2(0,-1);
+            Box(p,u,98,22,Gold);
+            Box(p+Vector2.up*2,u,98,19,Sun);
+            Box(p+Vector2.up*19,u,98,1.5f,Milk);
+            for(int edge=-1;edge<=1;edge+=2)
+                for(int j=-2;j<=2;j++) Disk(new Vector2(99*edge,9*j),4,Ink,4);
+            for(int i=0;i<TicketPress.Count;i++) {
+                var at=new Vector2(i*30-75,21);
+                if(i<holes) {
+                    Disk(at+Vector2.up*2,8,Milk,2);
+                    Disk(at,8,Ink,2);
+                } else Box(at+Vector2.up*3,u,4,1.5f,Orange);
+            }
+            if(!scatter) return;
+            for(int i=0;i<holes;i++) {
+                float t=(seconds-TicketPress.Beat(i))/.106f;
+                if(t<0 || t>=1) continue;
+                float drift=t*(2-t);
+                var at=new Vector2(i*30-75+(i%2==0?-12:12)*drift,22+18*drift);
+                float size=(1-t*t)*13;
+                Emblem(at,size,Ink);
+                Emblem(at,.77f*size,Sun);
+                Glint(at-Vector2.one*size*.08f,size*.44f);
+            }
+        }
 
         // A clipped pass with a colored stub, punch holes and tear line.
         void FlyTicket(Vector2 p,Vector2 u,float size,int paper,int mark,bool night=false)

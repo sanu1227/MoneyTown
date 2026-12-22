@@ -104,15 +104,26 @@ namespace Sillyeok
             ui.Line(elbow,center+new Vector2(.215f,-.205f)*r,r*.115f,Ink);
         }
 
-        void PunchedStub(TurnState t,float age,float y,string label)
+        void PunchedStub(TurnState t,float age)
         {
+            float y=92+(feedback==2?9*Mathf.Pow(1-Smooth(age/5),2):0);
             int pick=t.Picks[me]-5;
             ui.Badge(579,y,441,61,Ink,12);
             ui.Box(587,y+5,205,51,Milk,9);
             ui.Oval(791,y+6,17,17,Ink);
             ui.Oval(791,y+55,17,17,Ink);
             ui.Words((t.TimedOut&(1<<me))!=0?"자동 선택":Gestures[pick],647,y+3,134,52,25,Ink);
-            ui.Words(label,803,y+2,202,54,27,Milk);
+            float seconds=age/Frame.Rate;
+            int holes=TicketPress.Holes(seconds);
+            if(feedback==0) ui.Words("추첨 중",803,y+2,202,54,27,Milk);
+            else {
+                ui.PressStrip(904,y+30,holes,feedback==2?seconds:-1);
+                ui.Words("추첨 중",810,y+7,188,38,26,Ink);
+            }
+#if FESTIVAL_PROBE
+            printedHoles=feedback>0?holes:0;
+            pressCaption=ui.LastDropText;
+#endif
             PunchSeal(619,y+30,39,age);
         }
     }

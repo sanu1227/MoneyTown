@@ -491,6 +491,15 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void PressStrip(int holes,float seconds)
+        {
+            if(mode==53 && contactStyle==holes && seconds==amount) return;
+            mode=53;
+            contactStyle=holes;
+            amount=seconds;
+            SetVerticesDirty();
+        }
+
         internal void TicketBorder(int stub,float age,int tint)
         {
             if(mode==39 && contactStyle==stub && amount==age && paper==tint) return;
@@ -600,6 +609,11 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==53) {
+                new DuoArt(mesh,r,((Color32)color).a,DuoArt.PressWidth,DuoArt.PressHeight)
+                    .PressStrip(contactStyle,amount,amount>=0);
+                return;
+            }
             if(mode==52) {
                 new DuoArt(mesh,r,((Color32)color).a,DuoArt.PlungerWidth,DuoArt.PlungerHeight).Pinball(amount);
                 return;

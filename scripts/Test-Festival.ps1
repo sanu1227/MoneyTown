@@ -862,6 +862,8 @@ try {
         $stubs=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SCRATCH_OK sealed=6 revealed=6 reduced=6$'
         if(!$stubs) {throw 'Missing first boss ticket checks'}
         Write-Output $stubs.Line
+        $press=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PUNCH_STRIP_OK taps=6 samples=700 peak=[1-9]\d*$'
+        if(!$press) {throw 'Missing six ticket punches at the sound onsets'}
         $paper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_INK_OK sealed=24 views=72 quiet=48 vertices=\d+$'
         if(!$paper) { throw 'Missing ticket art checks' }
         Write-Output $paper.Line
@@ -1584,6 +1586,9 @@ try {
             Write-Output $evidence.Line
             $mix=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_TURN_MIX_OK motions=3 cues=[1-9]\d* peak='
             if (!$mix) { throw 'Missing live turn gestures and stereo mix' }
+            $punches=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_PRESS_CLIP_OK spins=4 frames=84 punches=24$'
+            if (!$punches) { throw 'Missing ticket roll, timing or punch order' }
+            Write-Output $punches.Line
             Write-Output $mix.Line
         }
         if ($Mode -eq 'NightClip') {

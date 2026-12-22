@@ -75,28 +75,24 @@ namespace Sillyeok
 
         void RevealStub(TurnState t)
         {
-            bool rolling=t.Step==TurnStep.Spinning;
             float age=Mathf.Max(0,Present-t.At);
+            if(t.Step==TurnStep.Spinning) { PunchedStub(t,age); return; }
             if(t.Kind==Surprise.Mask) { MaskScene(t,age); return; }
             if(t.Kind==Surprise.Visitor) { VisitorScene(t,age); return; }
             if(t.Kind==Surprise.Clause) { ClauseScene(t,age); return; }
             if(t.Kind==Surprise.Signal) { BroadcastScene(t,age); return; }
             if(t.Kind==Surprise.Gold) { GoldScene(t,age); return; }
             bool ride=t.Kind==Surprise.Ride;
-            if(!rolling && GoldTicket.Applies(t)) {
+            if(GoldTicket.Applies(t)) {
                 ui.Badge(345,106,908,80,Ink);
                 ui.Words("금박 유지   /   "+TurnTable.Name(game,t.Gilded),358,110,876,35,22,Sun);
                 ui.Words(GoldTicket.Repeat[t.Gilded-GoldTicket.First],362,145,867,35,21,Milk);
                 return;
             }
-            if(rolling || t.Kind==Surprise.Normal) {
-                float y=92+(feedback>0 && rolling?Mathf.Pow(1-Smooth(age/5),2)*9:0);
-                int blanks=feedback>0?(int)(age*2)%3:0;
-                string label=rolling?"추첨 중"+(blanks==0?"  ·":blanks==1?"  · ·":"  · · ·"):
-                    (t.Order[0]<0?Street?"적 무리":"상대":smallName[t.Order[0]])+" 먼저!";
-                if(rolling) { PunchedStub(t,age,y,label); return; }
-                ui.Badge(637,y,326,58,Sun,14);
-                ui.Words(label,660,y+1,280,52,28,Ink);
+            if(t.Kind==Surprise.Normal) {
+                string label=(t.Order[0]<0?Street?"적 무리":"상대":smallName[t.Order[0]])+" 먼저!";
+                ui.Badge(637,92,326,58,Sun,14);
+                ui.Words(label,660,93,280,52,28,Ink);
                 return;
             }
             if(ride) {

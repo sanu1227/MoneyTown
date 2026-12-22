@@ -295,6 +295,8 @@ namespace Sillyeok
             CheckThat(openingWins>=0 && game.Turn!=null && game.Now==0,"turn film forecast");
             int[] cards={0,3,1,2};
             int hand=0,shots=0,inputs=0,crew=0,gifts=0,duets=0,misfires=0;
+            int rollFrames=0,punches=0,rollStart=-1;
+            int[] punchAt={0,2,5,8,12,17};
             bool black=false,started=false;
             int step=MovieFps/Frame.Rate;
             cueCounts=new int[tones.Length];
@@ -335,12 +337,26 @@ namespace Sillyeok
                 displayAt=Clock-(movieFrame%step)/(float)MovieFps;
                 yield return end;
                 CheckThat(!menu && !turnGuide && !network && game.Stage==0,"uninterrupted first match");
+                if(game.Turn.Step==TurnStep.Spinning) {
+                    if(game.Turn.At!=rollStart) {
+                        rollStart=game.Turn.At;
+                        CheckThat(rollFrames%21==0,"start of roll");
+                        Debug.Log("FESTIVAL_FILM_ROLL frame="+movieFrame+" turn="+game.Turn.Number);
+                    }
+                    int offset=rollFrames++%21;
+                    if(punches<24 && offset==punchAt[punches%6]) punches++;
+                    CheckThat(game.Turn.Stub==0 && drawnTicket==0 && printedHoles==1+(punches-1)%6 &&
+                        cueCounts[SpinCue]==game.Turn.Number,"punches and sound frame "+movieFrame+
+                        " at "+offset+" holes "+printedHoles+" hits "+punches+" cue "+cueCounts[SpinCue]);
+                }
                 Shot("shot"+movieFrame.ToString("D4"));
                 WriteBed(melody,rhythm);
             }
             movieFrame=-1;
             CheckThat(started && inputs==4 && crew==15 && black && gifts==2 && duets==3 && misfires==5 &&
                 game.Team==1 && game.Enemy==0 && Replay && !coaching,"full match to last hit");
+            CheckThat(rollFrames==84 && punches==24 && cueCounts[SpinCue]==4,"four ticket rolls");
+            Debug.Log("FESTIVAL_PRESS_CLIP_OK spins=4 frames="+rollFrames+" punches="+punches);
             int accents=0,motions=0;
             for(int i=FirstGestureCue;i<FirstSealCue;i++) {
                 int n=cueCounts[i];

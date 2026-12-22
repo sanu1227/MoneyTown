@@ -132,8 +132,8 @@ namespace Sillyeok
                 for(int i=0;i<4;i++) Note(samples,i*.029f,888+i*144,.076f,.19f,3);
                 Note(samples,.12f,659,.19f,.20f);
             } else if(id==SpinCue) {
-                for(int i=0;i<6;i++) {
-                    float time=i*(.026f+.006f*i);
+                for(int i=0;i<TicketPress.Count;i++) {
+                    float time=TicketPress.Beat(i);
                     Note(samples,time,1060-78*i,.051f,.26f,2);
                     Note(samples,time,169+32*i,.057f,.24f,1);
                 }

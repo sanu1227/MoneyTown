@@ -183,6 +183,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             ClearStripSamples();
             printedDraw=printedRate=null;
+            printedHoles=-1;
 #endif
             bool expedition=OnNight, reviewing=PinnedReview;
             if(reviewing) ReviewCurtain();
@@ -584,6 +585,8 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                 if(teaching) lessonText=ui.LastDropText;
 #endif
+            } else if(t.Step==TurnStep.Spinning) {
+                ui.Words("이번 턴 순서    →",137,740,299,49,22,Milk,Left);
             } else if(t.Kind==Surprise.Mask) {
                 MaskRail(t);
             } else if(t.Kind==Surprise.Visitor) {

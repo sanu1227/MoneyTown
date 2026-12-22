@@ -425,6 +425,12 @@ namespace Sillyeok
                 .Missile((int)material,heading,age);
         }
 
+        internal void PressStrip(float x,float y,int holes,float seconds)
+        {
+            const float w=DuoArt.PressWidth,h=DuoArt.PressHeight;
+            Take(active.Plates,ref active.ShapeCount,x-w/2,y-h/2,w,h,White,1,0).PressStrip(holes,seconds);
+        }
+
         internal void TicketBorder(int stub,float age,int tint,float alpha)
         {
             if(alpha<=0) return;
