@@ -22,7 +22,13 @@ namespace Sillyeok
         {
             get {
 #if FESTIVAL_PROBE
-                if(!string.IsNullOrEmpty(folder)) return Path.Combine(folder,kind,"FrontPages");
+                if(!string.IsNullOrEmpty(folder)) {
+                    // Export checks use the real encoder in a capture directory,
+                    // separate from both real souvenirs and old QA profiles.
+                    if(kind=="night" || kind=="turns" || kind=="press")
+                        return Path.Combine(folder,kind+"-prints");
+                    return Path.Combine(folder,kind,"FrontPages");
+                }
 #endif
                 return Path.Combine(Application.persistentDataPath,"FrontPages");
             }

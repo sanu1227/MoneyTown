@@ -199,9 +199,8 @@ namespace Sillyeok
         void CheckPeakPrint(string id)
         {
             CheckThat(PeakPrinted && !string.IsNullOrEmpty(folder),"card saved "+id);
-            // Keep evidence in the ordinary managed camera set for this probe only.
-            // No other file in FrontPages is opened or moved.
-            string dir=Path.GetFullPath(Path.Combine(folder,"night","FrontPages"));
+            // Peak cards already have a stable name in the camera checks.
+            string dir=Path.GetFullPath(Path.Combine(folder,"night-prints"));
             var names=Directory.GetFiles(dir,"실력겜_오늘의한방_*.png");
             CheckThat(Path.GetFullPath(PrintDirectory)==dir && names.Length==1 &&
                 Directory.GetFiles(dir,"*.tmp").Length==0,"one file per card "+id);

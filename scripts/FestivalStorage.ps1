@@ -62,6 +62,26 @@ function Get-FestivalCameraFiles([IO.DirectoryInfo]$Dir) {
             if ($file.Name -cmatch $pattern -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {$file}
         }
     }
+    # Exports made by the QA player live in dedicated, flat directories.
+    # Never visit FrontPages, including old QA profiles. Ignore failed probes
+    # and files not named by NewsPrint.Save, even within a marked run.
+    foreach ($probe in 'night','turns','press') {
+        $from=[IO.DirectoryInfo]::new((Join-Path $Dir.FullName ($probe+'-prints')))
+        if (!$from.Exists -or ($from.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            (Test-Path -LiteralPath (Join-Path $from.FullName '.keep'))) {continue}
+        $log=[IO.FileInfo]::new((Join-Path $Dir.FullName ($probe+'.log')))
+        if (!$log.Exists -or ($log.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            !(Select-String -LiteralPath $log.FullName -CaseSensitive -Pattern "^FESTIVAL_PROBE_OK $probe [0-9]+x[0-9]+$" -Quiet)) {continue}
+        $prefix=switch ($probe) {
+            night {'파도랜드_(?:사원증|사고첩)'}
+            turns {'실력겜_블랙박스'}
+            press {'(?:파도일보|파도랜드_기념사진)'}
+        }
+        $pattern='^'+$prefix+'_[0-9]{8}_[0-9]{6}_[0-9]{3}_[a-f0-9]{6}\.png$'
+        foreach ($file in $from.EnumerateFiles('*.png')) {
+            if ($file.Name -cmatch $pattern -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {$file}
+        }
+    }
 }
 
 function Get-FestivalOutputKey([IO.FileInfo[]]$Files) {

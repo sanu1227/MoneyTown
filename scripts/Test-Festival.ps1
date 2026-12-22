@@ -1052,7 +1052,7 @@ try {
         if((Get-FileHash -LiteralPath $fixture2).Hash -ne (Get-FileHash -LiteralPath ($journal+'.v2.bak')).Hash) {
             throw 'Lost original v2 journal'
         }
-        $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night/FrontPages') -Filter '*.png'
+        $cards=Get-ChildItem -LiteralPath (Join-Path $out 'night-prints') -Filter '*.png'
         if($cards.Count -ne 25 -or @($cards | Where-Object Name -like '파도랜드_사고첩_*.png').Count -ne 10) {
             throw 'Expected fifteen staff passes and ten unique journal comics'
         }

@@ -19,12 +19,22 @@ function Set-StorageFixture([string]$Folder,[string]$Name,[string]$Text='test') 
 function Assert-StorageFixture([string]$Folder,[string]$Name,[bool]$Expected) {
     if ((Test-Path -LiteralPath (Join-Path $Folder $Name)) -ne $Expected) {throw "Unexpected retention of $Folder\$Name"}
 }
+$printNames=@('turns-prints\실력겜_블랙박스_20261222_154713_615_fad621.png',
+    'night-prints\파도랜드_사원증_20261222_154713_615_fad621.png','night-prints\파도랜드_사고첩_20261222_154715_625_fad621.png',
+    'press-prints\파도일보_20261222_154713_615_fad621.png','press-prints\파도랜드_기념사진_20261222_154715_625_fad621.png')
+$otherPrints=@('turns\FrontPages\실력겜_블랙박스_20261222_154713_615_fad621.png','turns-prints\other.png',
+    'turns-prints\실력겜_블랙박스_가족.png','night-prints\파도일보_20261222_154713_615_fad621.png',
+    'press-prints\파도일보_20261222_154713_615_fad621.png.tmp')
 function New-CaptureFixture([int]$Number,[string]$Mode='Turns',[switch]$Pin) {
     $id=$Number.ToString('x10')
     $path=Join-Path $probes $id
     foreach ($name in 'turns-result0.png','frames\shot0020.jpg','strips\20.jpg','guide\001.jpg',
         'turns.log','other.png','save.bak','turns\FrontPages\comic.png','movie.mp4','clip.wav') {
         Set-StorageFixture $path $name
+    }
+    foreach ($name in $printNames+$otherPrints) {Set-StorageFixture $path $name}
+    foreach ($kind in 'night','turns','press') {
+        Set-StorageFixture $path ($kind+'.log') "FESTIVAL_PROBE_OK $kind 800x450"
     }
     Complete-FestivalCaptures $id $Mode -KeepCaptures:$Pin | Out-Null
     $mark=Join-Path $path '.festival-captures.json'
@@ -74,6 +84,11 @@ try {
         Assert-StorageFixture $second $name $true
         Assert-StorageFixture $third $name $true
     }
+    foreach ($name in $printNames) {
+        Assert-StorageFixture $first $name $false
+        Assert-StorageFixture $second $name $true
+    }
+    foreach ($name in $otherPrints) {Assert-StorageFixture $first $name $true}
     foreach ($name in 'turns.log','other.png','save.bak','turns\FrontPages\comic.png','movie.mp4','clip.wav') {
         Assert-StorageFixture $first $name $true
     }
@@ -84,6 +99,18 @@ try {
     [void](New-CaptureFixture 7)
     Assert-StorageFixture $second 'turns-result0.png' $false
     foreach ($folder in $pin,$unmarked,$third,$night) {Assert-StorageFixture $folder 'turns-result0.png' $true}
+    foreach ($name in $printNames) {
+        Assert-StorageFixture $pin $name $true
+        Assert-StorageFixture $third $name $true
+    }
+    $failed=Join-Path $probes 'deadbeef02'
+    Set-StorageFixture $failed 'turns.log' 'FESTIVAL_PROBE_FAIL turns'
+    Set-StorageFixture $failed $printNames[0]
+    $trial=[IO.DirectoryInfo]::new($failed)
+    if (@(Get-FestivalCameraFiles $trial).Count) {throw 'Failed prints must be left intact'}
+    Set-StorageFixture $failed 'turns.log' 'FESTIVAL_PROBE_OK turns 960x540'
+    Set-StorageFixture $failed 'turns-prints\.keep'
+    if (@(Get-FestivalCameraFiles $trial).Count) {throw 'Pinned print folder was included'}
     # Simulate a full budget without reserving gigabytes on disk.
     $huge=New-CaptureFixture 8 'Streets'
     $report=Join-Path $huge '.festival-captures.json'
@@ -201,7 +228,7 @@ try {
     Reset-FestivalFailedBuild $e $start ([datetime]::UtcNow) | Out-Null
     Assert-StorageFixture $e $lockName $false
     Assert-StorageFixture $e 'Library\example' $true
-    Write-Output 'Storage PASS | recent runs, budget, pinned and modified files, exports, unknowns, links, cache identity, live Unity, compile retry'
+    Write-Output 'Storage PASS | recent runs, verified print files, protected FrontPages, budget, pinned and modified files, exports, unknowns, links, cache identity, live Unity, compile retry'
 } finally {
     $here=(Resolve-Path -LiteralPath $work).Path
     if ($here -ne [IO.Path]::GetFullPath((Join-Path $workRoot $caseName)) -or
