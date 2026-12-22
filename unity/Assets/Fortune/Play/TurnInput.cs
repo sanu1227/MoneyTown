@@ -96,6 +96,7 @@ namespace Sillyeok
         {
             if(!turnGuide && !CanGuide) return;
             turnGuide=!turnGuide;
+            if(!turnGuide && CanRead && OnNight) readingFocus="turnGuide";
             guidePage=turnGuide && game.Phase!=Phase.Result?GuidePage.Summary:GuidePage.Main;
             focus=0;
             buffered=0;

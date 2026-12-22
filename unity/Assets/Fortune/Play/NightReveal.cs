@@ -106,8 +106,9 @@ namespace Sillyeok
             int left=game.DrawTicks-game.Age+votes.Remaining;
             int sec=(left+Frame.Rate-1)/Frame.Rate;
 
-            ui.Box(0,782,1600,120,Ink);
-            ui.Box(0,782,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
+            int top=ReadingExtras?790:782;
+            ui.Box(0,top,1600,900-top,Ink);
+            ui.Box(0,top,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
             if(network) {
                 bool ready=votes.Ready(me);
                 Button("readReady",ReadingAction(votes),
@@ -130,21 +131,7 @@ namespace Sillyeok
 #endif
             }
             else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
-            if(OwnGear) {
-                ui.Box(269,805,3,73,Indigo);
-                ReadingLink("nightSheet","Tab   직원증",286,808,198,65);
-                ReadingLink("turnGuide","F2   사건 확률",500,808,211,65);
-                return;
-            }
             ReadingButtons();
-            if(nightMore || comparing) TurnNotice(744);
-            else if(game.Turn!=null) {
-                // Exact event odds remain one click away. Let the cards
-                // breathe instead of repeating a long line of tiny percentages.
-                ui.Box(0,744,1600,38,Ink,0,.94f);
-                ReadingLink("turnGuide","F2   사건 확률  ›",38,745,225,36);
-                if(HasWork) ReadingLink("nightWork","F6   "+JobStatus()+"  ›",988,745,560,36);
-            }
         }
         const string SeeDrop="직원증 열기   ›";
         static string PieceType(int slot) => slot==7?"머리 장비":C.SlotName[slot];

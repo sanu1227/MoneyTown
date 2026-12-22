@@ -30,19 +30,66 @@ namespace Sillyeok
         {
             bool hot=Area(id,x,y,w,h);
             if(hot) ui.Box(x,y,w,h,Sun,7);
-            ui.Words(title,x+6,y-1,w-12,h,h<40?19:22,hot?Ink:h<40?Aqua:Milk);
+            ui.Words(title,x+6,y-1,w-12,h,22,hot?Ink:Milk);
         }
+
+        void ReadingKey(string id,string key,string title,int x,int w)
+        {
+            bool hot=Area(id,x,808,w,65);
+            if(hot) ui.Box(x,808,w,65,Sun,7);
+            int cap=key.Length==1?37:key.Length==2?48:59;
+            ui.Box(x+14,822,cap,37,hot?Ink:Indigo,4);
+            ui.Words(key,x+16,820,cap-4,39,22,hot?Sun:Aqua);
+            ui.Words(title,x+cap+25,807,w-cap-30,65,23,hot?Ink:Milk,Left);
+        }
+
+        // Keep one row on the ordinary preview. Comparison and team details
+        // reuse the space below the notes, leaving the action odds in place.
+        bool ReadingExtras => nightMore || comparing || (OpeningHand && teamGear);
 
         void ReadingButtons()
         {
-            var kind=CurrentIncident;
             ui.Box(269,805,3,73,Indigo);
-            bool hasIncident=kind!=Incident.None;
-            ReadingLink("nightSheet","Tab   직원증",278,808,hasIncident?167:195,65);
-            ReadingLink("nightMore",nightMore?"P   닫기":"P   상세",hasIncident?445:482,808,hasIncident?122:185,65);
-            ReadingLink("nightChances","조합 확률",hasIncident?573:679,808,hasIncident?129:189,65);
-            if(hasIncident) ReadingLink("nightCompare","N   "+(comparing?"돌아가기":IncidentLeft?IncidentTitle(kind):"사고 기록"),
-                709,808,167,65);
+            ReadingKey("nightSheet","Tab","직원증",282,184);
+            if(game.Turn!=null) ReadingKey("turnGuide","F2","사건 확률",476,197);
+            else ReadingLink("nightChances","조합 확률",476,808,197,65);
+            if(OwnGear) return;
+            ReadingKey("nightMore","P",nightMore?"돌아가기":"더 보기",683,194);
+            if(!ReadingExtras || game.Turn==null) return;
+            var kind=CurrentIncident;
+            ui.Box(0,744,1600,46,Ink,0,.96f);
+            if(kind!=Incident.None)
+                ReadingLink("nightCompare","N   "+(comparing?"돌아가기":IncidentLeft?IncidentTitle(kind):"사고 기록"),
+                    47,744,345,45);
+            ReadingLink("nightChances","조합 확률   ›",432,744,255,45);
+            if(HasWork) ReadingLink("nightWork","F6   "+JobStatus()+"   ›",812,744,724,45);
+        }
+
+        bool compareFromDetails;
+        string readingFocus, sheetCaller;
+        void ChangePreview(bool inspect,string control)
+        {
+            // Hold a human's local draw at its exact frame. The online
+            // countdown and everyone's existing ready votes remain live.
+            if(inspect && !network) {
+                studyOdds=true;
+                carry=0;
+            }
+            readingFocus=control;
+            focus=0;
+            ClearChoices(options);
+        }
+
+        void RestorePreviewFocus()
+        {
+            string control=readingFocus;
+            readingFocus=null;
+            if(focusMouse || !CanRead || !OnNight || ReadingNight || turnGuide) return;
+            for(int i=0;i<pending.Count;i++) {
+                if(!pending[i].Active) continue;
+                if(pending[i].Id==control) { focus=i; return; }
+                if(pending[i].Id=="nightMore") focus=i;
+            }
         }
 
         void ToggleCompare()
@@ -55,9 +102,10 @@ namespace Sillyeok
                 else if(kickPanel) KickFocus();
                 return;
             }
-            comparing=!comparing; nightMore=false;
-            focus=0;
-            ClearChoices(options);
+            if(!comparing) compareFromDetails=nightMore;
+            comparing=!comparing;
+            nightMore=!comparing && compareFromDetails;
+            ChangePreview(comparing,ReadingExtras?"nightCompare":"nightMore");
         }
 
         void InspectComparison(string value)

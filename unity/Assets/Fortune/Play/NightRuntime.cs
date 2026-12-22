@@ -38,6 +38,7 @@ namespace Sillyeok
         }
         void LeaveNightPanel(Page next)
         {
+            readingFocus=sheetCaller=null;
             sheetDirectory=nightSheet=comparing=nightMore=false; streetInfo=0;
             if(next==Page.Home) nightMode=false;
             if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialParade=trialBooth=trialSign=0; }
@@ -71,6 +72,7 @@ namespace Sillyeok
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 SetChances(game.Rule);
                 nightTask=null; prediction=default; comparing=nightMore=false; streetInfo=0;
+                readingFocus=sheetCaller=null;
                 gearSeat=me; teamGear=false;
                 // The first real trip may follow the short match, where the
                 // three-step coach has already finished. A local reader can
@@ -126,6 +128,15 @@ namespace Sillyeok
 
         void NightSheet(bool show)
         {
+            if(CanRead && !focusMouse) {
+                if(show && !nightSheet)
+                    sheetCaller=(uint)focus<options.Count?options[focus].Id:null;
+                if(!show && nightSheet) {
+                    readingFocus=sheetCaller;
+                    if(string.IsNullOrEmpty(readingFocus) || readingFocus=="skip" || readingFocus=="readReady")
+                        readingFocus=comparing?"nightCompare":"nightSheet";
+                }
+            }
             tunePanel=false; tuneLeg=tuneMate=-1;
             kickPanel=show && ShoeStreet;
             kickLeg=-1;
@@ -374,14 +385,7 @@ namespace Sillyeok
             if(id=="nightMore") {
                 comparing=false;
                 nightMore=!nightMore;
-                if(nightMore && !network) {
-                    // Inspect the actual deal without ticking the reel, including
-                    // a pause on the very first frame of a street.
-                    studyOdds=true;
-                    carry=0;
-                }
-                focus=0;
-                ClearChoices(options);
+                ChangePreview(nightMore,"nightMore");
                 return;
             }
             if(id.StartsWith("nightSeat",StringComparison.Ordinal)) {

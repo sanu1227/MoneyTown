@@ -213,6 +213,7 @@ namespace Sillyeok
                 ui.Badge(420,800,760,62,Sun,15);
                 ui.Words(notice,440,801,720,58,25,Ink);
             }
+            if(readingFocus!=null) RestorePreviewFocus();
             if(focus>=pending.Count) focus=0;
             ClearChoices(options);
             options.AddRange(pending);
@@ -645,7 +646,8 @@ namespace Sillyeok
             choice.Bounds=new Rect(x,y,w,h);
             choice.Id=id;
             choice.Active=active;
-            bool hover=active && (focusMouse?choice.Bounds.Contains(previousMouse):focus==pending.Count);
+            bool hover=active && (focusMouse?choice.Bounds.Contains(previousMouse):
+                readingFocus!=null?id==readingFocus:focus==pending.Count);
             if(hover && focusMouse && !menu) focus=pending.Count;
             pending.Add(choice);
             return hover;

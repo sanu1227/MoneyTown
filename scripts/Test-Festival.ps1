@@ -682,6 +682,10 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
     if ($Expedition -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_NIGHT_ROOM_OK ' -Quiet)) {
         throw "Missing expedition room confirmation in $Kind"
     }
+    if($Expedition -and !$PreviousQA -and $Kind -eq 'host' -and
+        !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_PREVIEW_LIVE_OK players=$Players ready=$($Players-1)$" -Quiet)) {
+        throw 'Missing online preview time and ready vote check'
+    }
     if ($Kind -eq 'solo' -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LANDINGS_OK ' -Quiet)) {
         throw 'Missing finisher landing check'
     }
@@ -1358,7 +1362,7 @@ try {
         $receipt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECEIPTS_OK labels=48 stars=[1-9]\d*$'
         if (!$receipt) {throw 'Missing item probabilities and player cards'}
         Write-Output $receipt.Line
-        foreach($expected in '^FESTIVAL_FIRST_GEAR_LABELS_OK items=112 min=\d+$','^FESTIVAL_FIRST_GEAR_OK seats=4 slots=8$','^FESTIVAL_DROP_LINKS_OK cases=176$') {
+        foreach($expected in '^FESTIVAL_PREVIEW_NAV_OK links=4 held=6 resumed=1$','^FESTIVAL_FIRST_GEAR_LABELS_OK items=112 min=\d+$','^FESTIVAL_FIRST_GEAR_OK seats=4 slots=8$','^FESTIVAL_DROP_LINKS_OK cases=176$') {
             $match=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern $expected
             if(!$match) { throw "Missing opening equipment or combinations $expected" }
             Write-Output $match.Line

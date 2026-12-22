@@ -611,13 +611,76 @@ namespace Sillyeok
             CheckThat(prediction.Battles>0 && WinGuess()!="…" && WinGuess(true)!="—","expedition estimates ready");
         }
 
+        IEnumerator SetPreviewDetails(bool show)
+        {
+            var end=new WaitForEndOfFrame();
+            // Even an already expanded first hand must leave the caller at
+            // the end of a rendered frame, before it presses the next link.
+            if(show?ReadingExtras:!nightMore) { yield return end; yield break; }
+            int frame=Time.frameCount;
+            Select("nightMore");
+            yield return end;
+            if(Time.frameCount==frame) yield return end;
+            CheckThat(nightMore==show && !comparing && !ReadingNight,"switch preview details");
+        }
+
+        IEnumerator CheckPreviewControls()
+        {
+            var end=new WaitForEndOfFrame();
+            int time=game.Now,roll=game.Roll;
+            bool mouse=focusMouse;
+            focusMouse=false;
+            CheckThat(!studyOdds && IncidentLeft,"running draw before direct comparison");
+            Activate("nightCompare");
+            PracticeRate=48;
+            for(int i=0;i<6;i++) yield return end;
+            PracticeRate=0;
+            CheckThat(comparing && studyOdds && options[focus].Id=="nightCompare" &&
+                game.Now==time && game.Roll==roll,"local draw held on direct comparison");
+            Shot("brief-hold4");
+            Select("nightCompare"); yield return end;
+            CheckThat(!ReadingExtras && options[focus].Id=="nightMore","return to visible details button");
+            Select("readMore"); yield return end;
+            CheckThat(!studyOdds,"resume after direct comparison");
+            var button=options.Find(c=>c.Id=="nightMore" && c.Active);
+            CheckThat(button!=null && ClickOption(button.Bounds.center),"mouse opens odds");
+            yield return end;
+            CheckThat(nightMore && studyOdds && options[focus].Id=="nightMore","details restores focus");
+            Shot("brief-more4");
+            foreach(string id in new[]{"nightWork","nightChances","nightSheet","turnGuide"}) {
+                focus=options.FindIndex(c=>c.Id==id && c.Active);
+                CheckThat(focus>=0,"preview link "+id);
+                Confirm(id); yield return end;
+                bool guide=id=="turnGuide";
+                CheckThat(guide?turnGuide:ReadingNight,"opens "+id);
+                if(guide) ToggleTurnGuide();
+                else Select("nightClose");
+                yield return end;
+                CheckThat(nightMore && !ReadingNight && !turnGuide && options[focus].Id==id &&
+                    game.Now==time && game.Roll==roll,"return to "+id);
+            }
+            Select("nightMore"); yield return end;
+            CheckThat(!ReadingExtras && options[focus].Id=="nightMore","keyboard back from details");
+            focusMouse=mouse;
+            Debug.Log("FESTIVAL_PREVIEW_NAV_OK links=4 held=6 resumed=1");
+        }
+
         IEnumerator CheckIncidentPreview()
         {
             var end=new WaitForEndOfFrame();
             int step=Trip.Key,now=game.Now,roll=game.Roll,wish=Trip.Kits[me].Wish;
             bool available=Trip.HasCup || Trip.HasBall || Trip.HasKick || Trip.HasCharm;
-            CheckThat(!comparing && options.Exists(c=>c.Id=="nightCompare")==(step!=3),"incident availability "+step);
-            if(step==3) { yield return end; yield break; }
+            if(!ReadingExtras) {
+                CheckThat(options.Exists(c=>c.Id=="nightMore") && options.Exists(c=>c.Id=="nightSheet") &&
+                    options.Exists(c=>c.Id=="turnGuide") &&
+                    !options.Exists(c=>c.Id=="nightCompare" || c.Id=="nightWork" || c.Id=="nightChances"),
+                    "compact preview "+step);
+            }
+            if(step==4 && game.Count==4) yield return CheckPreviewControls();
+            yield return SetPreviewDetails(true);
+            CheckThat(options.Exists(c=>c.Id=="nightChances") && options.Exists(c=>c.Id=="nightWork") &&
+                !comparing && options.Exists(c=>c.Id=="nightCompare")==(step!=3),"incident availability "+step);
+            if(step==3) { yield return SetPreviewDetails(false); yield break; }
             Select("nightCompare"); yield return end;
             if(!available) {
                 int expected=Trip.Leg<2?OpenDrink(Trip.Leg).Owner:Trip.Leg<4?OpenDodgeNote(Trip.Leg).Owner:
@@ -630,7 +693,8 @@ namespace Sillyeok
                 bool pairs=Trip.HasBall;
                 int expected=pairs?count*(count-1):count;
                 CheckThat(comparing && !nightMore && !nightSheet &&
-                    options.FindAll(c=>c.Active && c.Id.StartsWith("nightPair")).Count==expected,"incident cells "+step);
+                    options.FindAll(c=>c.Active && c.Id.StartsWith("nightPair")).Count==expected,
+                    "incident cells "+step+" compare="+comparing+" visible="+options.Count+" expected="+expected);
                 CheckExpeditionOdds();
                 if(count==4) Shot("compare-"+step);
                 if(HaveTools && Trip.Boss) {
@@ -661,7 +725,9 @@ namespace Sillyeok
                 Select("nightCompare"); yield return end;
                 CheckThat(comparing && !nightMore,"comparison replaces estimate");
                 Select("nightCompare"); yield return end;
+                CheckThat(!comparing && nightMore,"return to previous details after comparison");
             }
+            yield return SetPreviewDetails(false);
             CheckThat(!comparing && !nightMore && !ReadingNight && game.Now==now && game.Roll==roll &&
                 Trip.Kits[me].Wish==wish && Trip.Key==step,"preview leaves simulation intact "+step);
         }
@@ -702,9 +768,11 @@ namespace Sillyeok
                             Select("nightTeamGear"); yield return end;
                         }
                         yield return CheckIncidentPreview();
+                        yield return SetPreviewDetails(true);
                         Select("nightCompare"); yield return end;
                         Shot("pair-"+count+"-"+key);
                         Select("nightCompare"); yield return end;
+                        yield return SetPreviewDetails(false);
                         opened++;
                     }
                     game=null; Go(Page.NightHome); yield return end;
@@ -913,6 +981,7 @@ namespace Sillyeok
                     Select("nightClose"); yield return end;
                 }
                 if(step==0 || step==15) {
+                    yield return SetPreviewDetails(true);
                     Select("nightChances"); yield return end;
                     Select("nightMix"); yield return end;
                     CheckThat(HasMix && nightTab==6 && nightSeat==me && SheetCount==10 && HasCarry && HasTraffic,"three-outcome forecast");
@@ -925,15 +994,18 @@ namespace Sillyeok
                         Shot("gear-mixed");
                     }
                     Select("nightClose"); yield return end;
+                    yield return SetPreviewDetails(false);
                 }
                 if(n.NewReward && DropSlot(step)>=0 && !n.GiftRound) yield return CheckDropCards();
                 if(step==0 || step==3 || step==15 || step==23) {
+                    yield return SetPreviewDetails(true);
                     Select("nightWork"); yield return end;
                     CheckThat(nightSheet && nightTab==4 && n.Earned(n.Leg)==n.PunchesLeft,"work sheet at "+step);
                     Shot("work"+step);
                     Select("nightSeat"+((me+1)%4)); yield return end;
                     CheckThat(nightTab==4 && nightSeat!=me,"coworker contract");
                     Select("nightClose"); yield return end;
+                    yield return SetPreviewDetails(false);
                 }
                 if(step==0) {
                     Shot("reveal");
@@ -953,6 +1025,7 @@ namespace Sillyeok
                     Select("nightClose"); yield return end;
                 }
                 if(step==0 || step==4 || step==8 || step==12 || step==16 || step==19 || step==20) {
+                    yield return SetPreviewDetails(true);
                     Select("nightChances"); yield return end;
                     CheckThat(nightSheet && nightTab==3 && nightSeat==me,"build odds "+step);
                     Shot("chances"+step);
@@ -960,6 +1033,7 @@ namespace Sillyeok
                     CheckThat(nightTab==3 && nightSeat!=me,"friend odds "+step);
                     if(step==8) Shot("friend-odds");
                     Select("nightClose"); yield return end;
+                    yield return SetPreviewDetails(false);
                 }
                 if(n.GiftRound) {
                     for(int tick=0;tick<80;tick++) StepPractice(local);
@@ -1304,6 +1378,20 @@ namespace Sillyeok
                     CheckThat(OwnGear && !studyOdds && options[0].Id=="readReady" && gearSeat==me,
                         "first online gear follows the shared timer");
                     Shot("entry");
+                    if(creator && IncidentLeft && CurrentIncident!=Incident.None) {
+                        int age=game.Age;
+                        Select("nightMore"); yield return end;
+                        Select("nightCompare"); yield return end;
+                        while(game.Age==age && CanRead && Clock<until) yield return end;
+                        CheckThat(CanRead && comparing && !studyOdds && game.Age>age && Readers.Used &&
+                            !Readers.Ready(me) && Readers.Count==people-1,"comparison keeps live countdown and votes");
+                        Shot("live-compare");
+                        Select("nightCompare"); yield return end;
+                        CheckThat(nightMore,"back to online details");
+                        Select("nightMore"); yield return end;
+                        CheckThat(OwnGear && !studyOdds && !Readers.Ready(me),"back to online gear");
+                        Debug.Log("FESTIVAL_PREVIEW_LIVE_OK players="+people+" ready="+Readers.Count);
+                    }
                     Select("readReady"); voted=true;
                 }
                 yield return end;
