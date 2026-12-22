@@ -108,6 +108,56 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TICKET_OK routes=3 levels=6 buttons="+options.Count);
         }
 
+        UnityEngine.UI.Text homeTourName;
+        readonly UnityEngine.UI.Text[] homeCaptions=new UnityEngine.UI.Text[3],
+            homeDurations=new UnityEngine.UI.Text[3];
+
+        IEnumerator CheckHomeTimes()
+        {
+            int initial=shiftLevel,speed=soloSpeed;
+            bool wasSpecial=specialShow,wasWaiver=waiverTour;
+            int labels=0,minimum=99;
+            var end=new WaitForEndOfFrame();
+            try {
+                foreach(var route in new[]{SurveyRoute.Regular,SurveyRoute.Broadcast,SurveyRoute.Contract}) {
+                    specialShow=route==SurveyRoute.Broadcast;
+                    waiverTour=route==SurveyRoute.Contract;
+                    foreach(int level in Shift.Order) {
+                        shiftLevel=level;
+                        soloSpeed=level==0?0:1+level%2;
+                        yield return end;
+                        string mode=route==SurveyRoute.Regular?"장비 모으기":route==SurveyRoute.Broadcast?"특집 방송":"약관 체험";
+                        CheckThat(homeTourName.text==mode && homeTourName.cachedTextGenerator.lineCount==1 &&
+                            homeTourName.cachedTextGenerator.fontSizeUsedForBestFit>=18,"tour preview "+mode);
+                        int Minutes(SurveyRoute mode,int seats) => (new ShiftSurvey(mode,seats,level).Seconds+30)/60;
+                        string Expected(SurveyRoute mode) {
+                            int a=Minutes(mode,2),b=Minutes(mode,4);
+                            return "약 "+a+(a==b?"":"~"+b)+"분";
+                        }
+                        string[] expected={Expected(route),"약 "+Minutes(SurveyRoute.Quick,4)+"분",Expected(SurveyRoute.Quick)};
+                        for(int row=0;row<3;row++) {
+                            CheckThat(homeDurations[row].text==expected[row],"home time "+level+" "+row);
+                            foreach(var label in new[]{homeCaptions[row],homeDurations[row]}) {
+                                var generator=label.cachedTextGenerator;
+                                int size=generator.fontSizeUsedForBestFit;
+                                CheckThat(label.isActiveAndEnabled && generator.lineCount==1 &&
+                                    generator.characterCountVisible>=label.text.Length && size>=18,
+                                    "home caption "+label.text+" size="+size);
+                                minimum=Mathf.Min(minimum,size);
+                                labels++;
+                            }
+                        }
+                        if(route==SurveyRoute.Regular && level==0) Shot("poster-clock");
+                        if(route==SurveyRoute.Broadcast && level==2) Shot("poster-fast");
+                    }
+                }
+            } finally {
+                shiftLevel=initial; specialShow=wasSpecial; waiverTour=wasWaiver; soloSpeed=speed;
+            }
+            yield return end;
+            Debug.Log("FESTIVAL_HOME_CLOCK_OK labels="+labels+" minimum="+minimum);
+        }
+
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
@@ -120,6 +170,7 @@ namespace Sillyeok
                 for(int j=0;j<i;j++) CheckThat(!bounds.Overlaps(options[j].Bounds),"home overlap "+options[i].Id);
             }
             Shot("home");
+            yield return CheckHomeTimes();
             yield return CheckLobbyTickets();
             Select("settings"); yield return end;
             CheckThat(menu && !HomeNumber(k=>true),"no shortcuts under settings");

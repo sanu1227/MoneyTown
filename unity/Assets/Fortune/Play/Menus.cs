@@ -11,9 +11,10 @@ namespace Sillyeok
             ui.TitleLights(Clock,feedback);
             // Keep the same three actions under the logo for every visit.
             // Only the initial keyboard focus changes for a new crew member.
-            MainEntry("nightHome","막차 원정","N","장비를 모으며 여섯 구역",63,407,392);
-            MainEntry("solo","혼자 빠른 한판","1",FirstShift?"처음이라면 여기부터":"동료 셋과 최대 세 경기",43,502,370);
-            MainEntry("multi","친구랑 빠른 한판","2","방 코드로 초대   ·   2~4인",23,597,350);
+            RefreshHomeTimes();
+            MainEntry("nightHome","막차 원정","N","혼자 · 2~4인 협동",tourMinutes,63,407,392);
+            MainEntry("solo","혼자 빠른 한판","1",FirstShift?"처음엔 여기!":"동료 셋과 출발",soloMinutes,43,502,370);
+            MainEntry("multi","친구랑 빠른 한판","2","방 코드 · 2~4인",roomMinutes,23,597,350);
 
             // Collection and controls never compete with the selected ticket.
             Button("book","3    수첩",18,703,144,61,Indigo,23);
@@ -27,7 +28,23 @@ namespace Sillyeok
 
         bool FirstShift => coaching && !readStory && Notes.Shifts==0;
 
-        void MainEntry(string id,string title,string key,string line,float x,float y,float width)
+        int homeLevel=-1;
+        SurveyRoute homeTour;
+        string tourMinutes,soloMinutes,roomMinutes;
+
+        // F4 uses base-speed samples. Solo always fills three companion seats.
+        void RefreshHomeTimes()
+        {
+            if(shiftLevel==homeLevel && ChosenTour==homeTour) return;
+            homeLevel=shiftLevel;
+            homeTour=ChosenTour;
+            tourMinutes=TravelRange(true);
+            roomMinutes=TravelRange(false);
+            int seconds=new ShiftSurvey(SurveyRoute.Quick,4,shiftLevel).Seconds;
+            soloMinutes="약 "+((seconds+30)/60)+"분";
+        }
+
+        void MainEntry(string id,string title,string key,string line,string duration,float x,float y,float width)
         {
             const float h=81;
             bool hot=Area(id,x,y,width,h);
@@ -38,9 +55,30 @@ namespace Sillyeok
             ui.Badge(x,y,width,h,hot?Sun:Milk,16);
             ui.Box(x+9,y+5,57,h-10,Ink,13);
             ui.Words(key,x+10,y,53,h-2,25,hot?Sun:White);
-            ui.Words(title,x+78,y+2,width-103,45,30,Ink,TextAnchor.MiddleLeft);
-            ui.Words(line,x+77,y+43,width-111,33,19,Indigo,TextAnchor.MiddleLeft);
-            ui.Words("›",x+width-44,y-3,34,h,37,Ink);
+            bool tour=id=="nightHome";
+            ui.Words(title,x+78,y+2,tour?147:width-120,45,30,Ink,TextAnchor.MiddleLeft);
+            if(tour) {
+                string mode=homeTour==SurveyRoute.Contract?"약관 체험":homeTour==SurveyRoute.Broadcast?"특집 방송":"장비 모으기";
+                ui.Words(mode,x+width-162,y+7,113,36,20,Indigo,Right);
+#if FESTIVAL_PROBE
+                homeTourName=ui.LastDropText;
+#endif
+            }
+            float durationWidth=duration.IndexOf('~')>=0?(tour?98:77):59;
+            float clock=x+width-47-durationWidth;
+            bool accelerated=soloSpeed>0 && id!="multi";
+            ui.Words(line,x+77,y+43,clock-x-(accelerated?104:95),33,20,Indigo,TextAnchor.MiddleLeft);
+#if FESTIVAL_PROBE
+            int entry=tour?0:id=="solo"?1:2;
+            homeCaptions[entry]=ui.LastDropText;
+#endif
+            if(accelerated) ui.Words("1배",clock-22,y+43,33,33,18,Indigo);
+            else SurveyClock(clock,y+60,.76f,Indigo);
+            ui.Words(duration,clock+14,y+43,durationWidth,33,20,Indigo,Right);
+#if FESTIVAL_PROBE
+            homeDurations[entry]=ui.LastDropText;
+#endif
+            ui.Words("›",x+width-44,y-1,34,47,34,Ink);
         }
 
         void Title(string tag,string title,string sub)
