@@ -134,7 +134,12 @@ namespace Sillyeok
                 if(boast!=null) seatBoasts[i]=ui.LastDropText;
 #endif
             }
-            if(status!="") ui.Words(status,left,867,width,27,18,hot?Indigo:duet?Sun:Slate,Left);
+            if(status!="") {
+                ui.Words(status,left,867,width+(card==null?0:9),27,18,hot?Indigo:duet?Sun:card!=null?Milk:Slate,Left);
+#if FESTIVAL_PROBE
+                if(card!=null) seatCardNotes[i]=ui.LastDropText;
+#endif
+            }
         }
 
         string SeatRole(int i,bool assist,HitBeat beat,bool receipt)
@@ -155,6 +160,9 @@ namespace Sillyeok
             return (t.TimedOut&(1<<i))!=0?"자동":receipt?"":Gestures[t.Picks[i]-5];
         }
 
+        static string DrawNote(int code,int size) =>
+            size>0?"뽑음 "+C.Label(code)+" "+DrawRate(size):"뽑음  "+C.Label(code);
+
         string SeatStatus(int i,bool hot,bool live,Impact card,bool narrow,ref bool duet)
         {
             var t=game.Turn;
@@ -168,7 +176,7 @@ namespace Sillyeok
             if(!live && !hot && !t.Picking) return "";
             if(card!=null) {
                 if(Trip.Transferred(card)) return "환승 · "+NightTransfer.Names[Trip.Transfer(i).Result];
-                return "뽑음  "+C.Label(card.Drawn-1);
+                return DrawNote(card.Drawn-1,TurnJournal.OriginalOffer(game,card));
             }
             var line=StatLine(Trip.On(i));
             if(line.Length<=(narrow?6:game.Count==4?11:game.Count==3?17:28)) return line;

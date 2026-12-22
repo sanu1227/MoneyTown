@@ -101,7 +101,9 @@ namespace Sillyeok
             var options=label.GetGenerationSettings(label.rectTransform.rect.size);
             var single=label.GetGenerationSettings(new Vector2(145,28));
             single.fontSize=single.resizeTextMaxSize=19;
-            int low=99,count=0;
+            var strip=label.GetGenerationSettings(new Vector2(1230f/4-104,27));
+            strip.fontSize=strip.resizeTextMaxSize=18;
+            int low=99,count=0,smallest=99;
             using(var measure=new TextGenerator()) {
                 for(int code=0;code<=NightRecipe.End;code++) {
                     if(code>=C.SuitBase && !NightRecipe.Is(code)) continue;
@@ -113,10 +115,18 @@ namespace Sillyeok
                     string name=C.Label(code);
                     CheckThat(measure.Populate(name,single) && measure.lineCount==1 && measure.characterCountVisible>=name.Length &&
                         measure.fontSizeUsedForBestFit>=16,"strip name "+code+" "+name+" at "+measure.fontSizeUsedForBestFit);
+                    for(int size=1;size<=3;size++) {
+                        string note=DrawNote(code,size);
+                        CheckThat(measure.Populate(note,strip) && measure.lineCount==1 &&
+                            measure.characterCountVisible>=note.Length && measure.fontSizeUsedForBestFit>=17,
+                            "live draw "+note+" at "+measure.fontSizeUsedForBestFit);
+                        smallest=Mathf.Min(smallest,measure.fontSizeUsedForBestFit);
+                    }
                     count++;
                 }
             }
             Debug.Log("FESTIVAL_HAND_TEXT_OK descriptions="+count+" minimum="+low);
+            Debug.Log("FESTIVAL_DRAW_LABELS_OK combinations="+count*3+" min="+smallest);
             CheckThat(count==128+NightRecipe.Count && low>=17,"all possible hand cards "+count+"/"+low);
         }
 
@@ -388,6 +398,7 @@ namespace Sillyeok
             selected=2; shiftLevel=0; trialRoutes=new NightRoutes(17021);
             shownForms=shownMenus=0;
             int menuViews=0,grid=0,afterTape=0;
+            int liveDraws=0,liveFriends=0,openers=0;
             int shapes=0,previews=0,labels=0,impacts=0,reviews=0,held=0;
             bool forms=false,opener=false,earlier=false,landing=false,two=false;
             for(int run=0;run<6;run++) {
@@ -577,10 +588,34 @@ namespace Sillyeok
                     displayAt=Clock+135;
                     var flight=new HitBeat(game,Present);
                     CheckThat(!flight.Landed && LastCard(h.From,flight)!=h,"no card leak "+h.At);
+                    int offered=TurnJournal.OriginalOffer(game,h);
+                    int flag=1<<offered;
+                    bool ultimate=h.Drawn-1==Trip.Kits[h.From].Items[10];
+                    bool test=offered>0 && !Trip.Transferred(h) && (ultimate?openers==0:
+                        (liveDraws&flag)==0 || liveFriends==0 && h.From!=me);
+                    if(test) {
+                        yield return end;
+                        CheckThat(!seatCardNotes[h.From],"no odds before the visible hit");
+                    }
                     for(int i=0;i<HitBeat.Flight && InFight;i++) StepPractice(local);
                     if(!InFight) continue;
                     var impact=new HitBeat(game,Present);
                     CheckThat(impact.Landed && LastCard(h.From,impact)==h,"announcement on impact");
+                    if(test && !game.Picking && game.Phase==Phase.Fight) {
+                        yield return end;
+                        string cardName=C.Label(h.Drawn-1);
+                        string expected=offered==3?"1/3":offered==2?"50%":"100%";
+                        CheckStripLabel(seatCardNotes[h.From],"뽑음 "+cardName+" "+expected);
+                        if(h.From!=me) liveFriends++;
+                        if(ultimate) {
+                            CheckThat(offered==1,"boss opener");
+                            openers++;
+                            Shot("palm-draw-ultimate");
+                        } else {
+                            if((liveDraws&flag)==0) Shot("palm-draw-"+offered);
+                            liveDraws|=flag;
+                        }
+                    }
                     if(!landing || h.Drawn>C.FormBase && impacts<8) {
                         yield return end;
                         Shot("palm-impact"+impacts); landing=true;
@@ -591,6 +626,8 @@ namespace Sillyeok
             }
             CheckThat(held>0,"at least one hand held for reading");
             Debug.Log("FESTIVAL_HAND_AUTO_OK held="+held+" early=0");
+            CheckThat(liveDraws==14 && openers>0 && liveFriends>0,"visible odds "+liveDraws+"/"+openers+"/"+liveFriends);
+            Debug.Log("FESTIVAL_DRAW_SEAT_OK rates=3 friend=1 ultimate=1 early=0");
             CheckThat(afterTape>0,"last landed improvisation on a later hand");
             Debug.Log("FESTIVAL_HAND_TAPED previous="+afterTape);
             yield return CheckHandRecords();

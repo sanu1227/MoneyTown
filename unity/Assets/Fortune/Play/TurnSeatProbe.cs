@@ -12,7 +12,7 @@ namespace Sillyeok
         readonly Text[,] seatAmounts=new Text[4,2];
         readonly int[,] seatDraws=new int[4,3];
         readonly Text[] seatBoasts=new Text[4],seatReason=new Text[4];
-        readonly Text[] seatRoles=new Text[4];
+        readonly Text[] seatRoles=new Text[4],seatCardNotes=new Text[4];
         readonly Text[,] seatOpposites=new Text[4,2];
         Text groupResult;
         int stripChecks,stripHands,stripSides,stripBoth,stripRateMask;
@@ -25,6 +25,7 @@ namespace Sillyeok
             System.Array.Clear(seatOpposites,0,seatOpposites.Length);
             System.Array.Clear(seatBoasts,0,seatBoasts.Length);
             System.Array.Clear(seatRoles,0,seatRoles.Length);
+            System.Array.Clear(seatCardNotes,0,seatCardNotes.Length);
             System.Array.Clear(seatNames,0,seatNames.Length);
             System.Array.Clear(seatRates,0,seatRates.Length);
             System.Array.Clear(seatAmounts,0,seatAmounts.Length);

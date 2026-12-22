@@ -1380,6 +1380,10 @@ try {
         if(!$history) {throw 'Missing hand history checks'}
         $held=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_AUTO_OK held=[1-9]\d* early=0$'
         if(!$held) {throw 'Missing solo hand preview auto-pause checks'}
+        $rates=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DRAW_SEAT_OK rates=3 friend=1 ultimate=1 early=0$'
+        $tags=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DRAW_LABELS_OK combinations=528 min=1[78]$'
+        if(!$rates -or !$tags){throw 'Missing card odds or clipped labels on the live strip'}
+        Write-Output $rates.Line,$tags.Line
         Write-Output $held.Line
         Write-Output $history.Line
         $tape=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HAND_TAPE recipes=16 dual=[1-9]\d* shared=[1-9]\d*$'

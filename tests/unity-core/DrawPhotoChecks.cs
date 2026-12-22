@@ -17,6 +17,7 @@ static class DrawPhotoChecks
         var live=new TurnJournal();
         var late=new TurnJournal();
         var draws=new int[4];
+        int instant=0,seatsChecked=0;
         int finals=0,forms=0,recipes=0,bypassed=0,missing=0,retained=0;
         for(int run=0;run<144;run++) {
             int[] seats=run%3==0?new[]{0,1}:run%3==1?new[]{3,1,2}:new[]{2,0,1,3};
@@ -69,17 +70,26 @@ static class DrawPhotoChecks
                 var previous=s.Latest;
                 match.Tick();
                 var hit=s.Latest;
-                if(hit==null || hit==previous || hit.Drawn==0) continue;
+                if(hit==null || hit==previous) continue;
+                if(hit.Drawn==0) {
+                    Require(TurnJournal.OriginalOffer(s,hit)==0,"no odds without a card");
+                    continue;
+                }
                 Require(actor==hit.From && actor>=0 && hit.Order==0,"primary move");
                 Require(offers[actor]==0,"one draw per seat");
                 Require(options!=0,"pre-draw hand");
                 offers[actor]=C.Bits(options);
+                Require(TurnJournal.OriginalOffer(s,hit)==offers[actor],"live offer including the final draw");
+                instant++;
+                seatsChecked|=1<<seats.Length;
                 bypass[actor]=skipsUltimate;
             }
             Require(guard>0,"match ended");
         }
         Require(draws[1]>0 && draws[2]>0 && draws[3]>0 && finals>0 && forms>0 && recipes>0 &&
             bypassed>0 && missing>0 && retained>0,"all hand and rejoin cases");
+        Require(instant>0 && seatsChecked==28,"live draws in 2-4 seat rooms");
+        Console.WriteLine($"Live card offers {instant} checked for 2, 3 and 4 seats");
         Console.WriteLine($"Card photos: sizes={draws[1]}/{draws[2]}/{draws[3]} ultimates={finals} " +
             $"forms={forms} recipes={recipes} bypassed={bypassed} missing={missing} retained={retained}");
     }

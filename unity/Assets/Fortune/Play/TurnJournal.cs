@@ -156,9 +156,15 @@ namespace Sillyeok
         // takes priority over that bag and leaves every ordinary card intact.
         internal int DrawOptions(Frame frame,int index)
         {
-            if(!Ready(frame) || frame.Night==null || (uint)index>=Count) return 0;
-            var hit=contacts[index];
-            if(hit==null || hit.Drawn<=0 || hit.Order!=0 || (uint)hit.From>=frame.Count) return 0;
+            if(!Ready(frame) || (uint)index>=Count) return 0;
+            return OriginalOffer(frame,contacts[index]);
+        }
+
+        // The live strip and the photo must reconstruct the same offer.
+        // The caller controls when a hit is public.
+        internal static int OriginalOffer(Frame frame,Impact hit)
+        {
+            if(frame.Night==null || hit==null || hit.Drawn<=0 || hit.Order!=0 || (uint)hit.From>=frame.Count) return 0;
             var kit=frame.Night.Kits[hit.From];
             int code=hit.Drawn-1;
             if(!kit.HasPlayed(code,frame.Night.Boss,hit.Double)) return 0;
