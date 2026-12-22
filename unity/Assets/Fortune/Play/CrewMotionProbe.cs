@@ -102,6 +102,71 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still="+alone+" turns="+returns+" held="+held);
         }
 
+        // Exercise actual duets that hit a third player, either participant,
+        // or heal the rival. Inspect the interval before the next wind-up.
+        IEnumerator CheckDuetMiss()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,stagger=0,early=0,states=0;
+            nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
+            bool Flubs(int seat) => cast[seat].Pose==PoseFrame.Flub || cast[seat].Pose==PoseFrame.Dismay;
+            for(uint seed=1;seed<=48 && seen!=15;seed++) {
+                Practice(seed);
+                displayAt=Clock+120;
+                int limit=18000;
+                while(game.Phase!=Phase.Result && --limit>0 && seen!=15) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || game.Picking || h==null || h.Partner<0 || !h.Blunder ||
+                        h.Cause!=Technique.Duet || h.Order>0 || game.Turn.Kind!=Surprise.Normal) continue;
+                    int who=h.To<0?3:h.To==h.From?1:h.To==h.Partner?2:0;
+                    int flag=1<<who;
+                    if((seen&flag)!=0) continue;
+                    int at=game.Now-h.At;
+                    if(at==1 || at==2) {
+                        yield return end;
+                        CheckThat(!Flubs(h.From) && !Flubs(h.Partner) && comicSpace.width==0,
+                            "no duet regret before the contact pause "+who);
+                        early|=flag;
+                        continue;
+                    }
+                    if(at!=10 && !(who==0 && at==8)) continue;
+                    float wind=game.Between?200:game.TargetAt-game.PhaseTicks;
+                    var beat=new HitBeat(game,game.Now);
+                    if(!ShowSlip(beat,wind,h.From) || !ShowSlip(beat,wind,h.Partner)) continue;
+                    if(at==8) {
+                        yield return end;
+                        CheckThat(Flubs(h.From) && !Flubs(h.Partner),"opener reacts first");
+                        if(stagger++==0) Shot("duet-flinch-first");
+                        continue;
+                    }
+                    int team=game.Team,enemy=game.Enemy;
+                    for(int level=2;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(game.Latest==h && team==game.Team && enemy==game.Enemy &&
+                            Flubs(h.From)==(level>0 && h.To!=h.From) &&
+                            Flubs(h.Partner)==(level>0 && h.To!=h.Partner),
+                            "each unhurt partner reacts "+who+"/"+level);
+                        if(h.To>=0) {
+                            CheckThat(!Flubs(h.To) && SlipType(h)==Slip.Friendly,"victim keeps their pose");
+                            CheckStripLabel(hitText[2],"오발!");
+                        } else if(level>0)
+                            CheckThat(cast[h.From].Pose==PoseFrame.Dismay && cast[h.Partner].Pose==PoseFrame.Dismay,
+                                "both regret a rival heal");
+                        if(level<2) CheckThat(comicSpace.width==0,"quiet duet");
+                        if(level==2) Shot("duet-flinch-"+who);
+                        states++;
+                    }
+                    seen|=flag;
+                    feedback=2;
+                }
+            }
+            CheckThat(seen==15 && early==15 && stagger>0 && states==12,
+                "all four duet misses seen="+seen+" early="+early+" stagger="+stagger);
+            Debug.Log("FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1");
+        }
+
         // At eleven ticks the active hand is down and the back row has
         // reacted. The struck player must still be the only one falling.
         void CheckEndCast(bool won,bool slowMotion)

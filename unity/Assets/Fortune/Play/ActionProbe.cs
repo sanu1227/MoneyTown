@@ -375,7 +375,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_MENU_CLOCK_OK seconds=8,3,2 keys=3 auto=1 pending=1 locked=1 reveal=1");
         }
 
-        UnityEngine.UI.Text comicClock;
+        UnityEngine.UI.Text comicClock,comicLead;
         void CheckComicClock(Match match)
         {
             // Keep the two actual hands from the settings check. Find their
@@ -404,6 +404,11 @@ namespace Sillyeok
                 PaintPage();
                 Canvas.ForceUpdateCanvases();
                 CheckStripLabel(comicClock,clock+"    /    모두 고르면 닫혀");
+                var c=comic[comicIndex];
+                CheckThat(c.Mate==0 && c.From==1 && c.To==c.From,"paired hit on the opener");
+                CheckStripLabel(comicLead,"2P 상대 + 1P 나   /   합동기 오발");
+                CheckThat(CutName(c,1,true)==Roster.Names[1] && CutName(c,0,true)==Roster.Names[0],
+                    "printed strip uses character names");
                 CheckThat(comicClock.cachedTextGenerator.fontSizeUsedForBestFit>=20,"readable comic timer");
                 if(shot!=null) Shot(shot);
             }
@@ -1992,6 +1997,7 @@ namespace Sillyeok
             yield return CheckShortReturns();
             yield return CheckSealEffects();
             yield return CheckCrewReactions();
+            yield return CheckDuetMiss();
             yield return CheckFinalPrint();
             yield return CheckDoublePrint();
             yield return CheckPlunger();

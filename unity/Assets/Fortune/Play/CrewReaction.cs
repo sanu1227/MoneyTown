@@ -193,43 +193,47 @@ namespace Sillyeok
             }
         }
 
-        static Slip SlipType(Impact h) => h.To<0?Slip.WrongHeal:h.From==h.To?Slip.Self:Slip.Friendly;
+        static Slip SlipType(Impact h) => h.To<0?Slip.WrongHeal:
+            h.From==h.To && h.Partner<0?Slip.Self:Slip.Friendly;
 
-        // A bad roll is private until the same frame the HP change appears.
-        // Never overwrite the victim's knockback or the next wind-up.
-        bool ShowSlip(HitBeat beat,float wind)
+        // A bad roll stays private until contact. Each performer yields to
+        // their own next wind-up, even if the other can still react.
+        bool ShowSlip(HitBeat beat,float wind,int seat=-1)
         {
             var h=beat.Hit;
-            return TurnFight && !ShowingHistory && !game.Picking && feedback>0 && beat.Landed &&
-                !beat.Finisher && h.Blunder && beat.Motion>2 && beat.Age<10 &&
-                (wind>4.5f || game.Actor!=h.From && game.Partner!=h.From);
+            if(!TurnFight || ShowingHistory || game.Picking || feedback==0 || !beat.Landed ||
+                beat.Finisher || !h.Blunder || beat.Motion<=2 || beat.Age>=10) return false;
+            if(seat<0) seat=h.From;
+            return wind>4.5f || game.Actor!=seat && game.Partner!=seat;
         }
 
-        static float MissPulse(HitBeat beat) =>
-            Smooth((beat.Motion-2)/2.7f)*(1-Smooth((beat.Age-7.2f)/2.8f));
+        // Let the second hand finish its swing before the double take.
+        // If one of them was struck, only the other gets the first reaction.
+        static float MissDelay(Impact h,int seat) => seat==h.Partner && h.From!=h.To?1.35f:0;
+        static float MissPulse(HitBeat beat,float delay=0) =>
+            Smooth((beat.Motion-2-delay)/2.7f)*(1-Smooth((beat.Age-7.2f)/2.8f));
 
-        // The attacker leans away from a teammate, or slumps toward the
-        // accidentally healed rival. Both poses pivot around a real heel.
-        float RegretLean(HitBeat beat,float wind)
+        // Both poses pivot around a real heel. Never replace the victim's
+        // knockback with an attacker's expression.
+        float RegretLean(HitBeat beat,float wind,int seat)
         {
-            if(!ShowSlip(beat,wind)) return 0;
             var h=beat.Hit;
-            if(h.From==h.To) return 0;
-            int hero=game.Players[h.From].Hero;
+            if(seat<0 || seat==h.To || !ShowSlip(beat,wind,seat)) return 0;
+            int hero=game.Players[seat].Hero;
             float angle=h.To<0?-11:hero==0?9:hero==1?14:hero==2?18:12;
-            return angle*StyleAmount*MissPulse(beat);
+            return angle*StyleAmount*MissPulse(beat,MissDelay(h,seat));
         }
 
-        void RecoverFromMiss(Impact h,float lean)
+        void RecoverFromMiss(Impact h,int seat,float lean)
         {
-            ref var f=ref cast[h.From];
+            ref var f=ref cast[seat];
             f.Left=Body(h.To).Chest.x<f.Chest.x;
             f.Step=0;
             f.Pose=h.To<0?PoseFrame.Dismay:PoseFrame.Flub;
             f.Lift=0;
-            strokes[h.From]=-1;
+            strokes[seat]=-1;
             f.Tilt=(f.Left?-1:1)*lean*.64f;
-            PlantFoot(ref f,game.Players[h.From].Hero);
+            PlantFoot(ref f,game.Players[seat].Hero);
         }
 
         // A short response fits before even the next fast wind-up. Don't
@@ -279,9 +283,10 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             comicSpace=default;
 #endif
-            if(feedback!=2 || !ShowSlip(beat,wind)) { slipAt=-1; return; }
             var h=beat.Hit;
-            int seat=h.From;
+            if(feedback!=2 || h==null) { slipAt=-1; return; }
+            int seat=h.Partner>=0 && h.From==h.To?h.Partner:h.From;
+            if(!ShowSlip(beat,wind,seat)) { slipAt=-1; return; }
             if(balloons[seat].width>0) return;
             float t=(beat.Motion-2)/8;
             float alpha=MissPulse(beat);

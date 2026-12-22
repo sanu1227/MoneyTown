@@ -105,7 +105,7 @@ namespace Sillyeok
         string HitName(int seat,string name,bool pair)
         {
             if(seat<0) return name;
-            string label=name.Length>(pair?4:6)?smallName[seat]:name;
+            string label=name.Length>(pair?4:6) || network && RoleName(name)?smallName[seat]:name;
             return pair && label.Length>4?(seat+1)+"P "+name[0]:label;
         }
 
@@ -231,7 +231,7 @@ namespace Sillyeok
             bool full=h.Delta==0 && ContactSignal(h)==FloorSignal.Full;
             string value=full?"체력 가득":Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
             if(multi) value="총 "+value;
-            string warning=h.To<0 && h.Delta>0?"적 회복":h.Blunder?h.From==h.To?"자폭":"오발":null;
+            string warning=h.To<0 && h.Delta>0?"적 회복":h.Blunder?h.From==h.To && h.Partner<0?"자폭":"오발":null;
             int item=HitItem(h);
             string note=h.Order>0?(h.Order+1)+"연쇄":"";
             if(item>=0 && h.Order>0 && warning==null) note+="  ·  "+ItemKind(item);

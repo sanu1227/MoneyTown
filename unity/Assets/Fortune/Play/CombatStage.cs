@@ -172,7 +172,8 @@ namespace Sillyeok
             if(verb==6) f.Ground.x-=direction.x*33*beat.Thrust;
             // Finish the same lunge rather than snapping the culprit back
             // to their start mark when their expression changes.
-            if(regret!=0 && beat.Age>5 && beat.Motion>=4.1f) RecoverFromMiss(beat.Hit,regret);
+            if(regret!=0 && beat.Age>5 && beat.Motion>=4.1f+MissDelay(beat.Hit,seat))
+                RecoverFromMiss(beat.Hit,seat,regret);
             else StrikePose(ref f,hero,verb,beat,support,regret);
             if(seat!=beat.Hit.To) {
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
@@ -386,11 +387,12 @@ namespace Sillyeok
                 if(OnNight && IsFareOrScratch(h)) push=Vector2.up;
                 point=StrikePoint(beat,push);
                 if(h.Cause==Technique.Overtime && feedback>0 && beat.Motion<8) PlaceRuling(beat,point);
-                float regret=RegretLean(beat,wind);
+                float regret=RegretLean(beat,wind,h.From);
+                float assist=RegretLean(beat,wind,h.Partner);
                 if(beat.Age>=-2 && beat.Motion<6.1f && h.Cause!=Technique.Overtime) {
                     if(h.From>=0) {
                         Swing(h.From,beat,point,false,regret);
-                        if(h.Partner>=0) Swing(h.Partner,beat,point,true);
+                        if(h.Partner>=0) Swing(h.Partner,beat,point,true,assist);
                     } else if(!(same && beat.Landed) && !(OnNight && IsFareOrScratch(h))) {
                         a.Pose=1;
                         if(same) RivalMisfire(ref a,beat);
@@ -400,7 +402,10 @@ namespace Sillyeok
                             a.Lift=Hop(beat.FlightProgress)*(game.Stage==1?45:22);
                         }
                     }
-                } else if(regret!=0) RecoverFromMiss(h,regret);
+                } else {
+                    if(regret!=0) RecoverFromMiss(h,h.From,regret);
+                    if(assist!=0) RecoverFromMiss(h,h.Partner,assist);
+                }
                 if(beat.Thrown) ThrowBody(beat,push);
                 else if(beat.Landed && !beat.Lifted && beat.Motion<8.2f) {
                     if(beat.Damaging) {

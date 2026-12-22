@@ -168,6 +168,8 @@
 
 자동 선택을 켠 채 혼자 원정할 때 [Shift를 누르면 자동 선택을 잠시 멈춘다](../art-concepts/play/hand-auto-paused.png). 온라인에서는 보낸 뒤 [방에서 응답하기 전](../art-concepts/play/settings-auto-sent.png)과 도착 후를 구분한다. F5에는 선택 상태와 남은 시간이 표시된다. `-Mode Actions`의 두 자리 모의 전송, `-Mode Hands`의 여섯 원정과 `-Mode Pictures`의 지난 턴을 확인한다.
 
+[합동기 오발](../art-concepts/play/duet-miss-friend.png)은 맞은 사람의 피격 동작을 유지하고 두 사람이 순서대로 놀란다. [F5 만화](../art-concepts/play/comic-pick-time.png)에서 공격자 중 한 명이 맞아도 두 사람이 한 번씩 등장한다. `-Mode Actions`에서 합동기 결과 네 가지와 화면 효과 세 단계를 검사한다.
+
 ## 다음 작업
 
-합동기 오발에서 맞은 사람은 넘어지게 두고, 함께 공격한 사람도 놀라도록 동작을 잇는다. F5에서 두 사람이 나왔는데 스스로라고 쓰이거나 같은 직원이 두 번 그려지는 장면도 바로잡는다.
+합동기가 친구에게 맞았을 때 타격음은 맞은 자리에 두고, 뒤따르는 나무 소리 두 번을 공격한 두 사람의 위치로 나눠 본다. 음소거와 한 명만 놀라는 경우도 확인한다.

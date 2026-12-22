@@ -826,6 +826,9 @@ try {
         $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
         if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
         Write-Output $reaction.Line
+        $duetMiss=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1$'
+        if(!$duetMiss) {throw 'Missing duet reactions or impact order'}
+        Write-Output $duetMiss.Line
         $settings=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0 camera=2$'
         if(!$settings) {throw 'Missing presentation or leave checks'}
         Write-Output $settings.Line

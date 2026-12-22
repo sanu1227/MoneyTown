@@ -99,8 +99,11 @@ namespace Sillyeok
 
         string CutName(Outtake c,int who,bool print)
         {
-            if(who>=0) return print?Roster.Names[game.Players[who].Hero]:NameOf(who);
-            return OnNight?C.Stage[CutRival(c)]:Roster.Beasts[c.Round];
+            if(who<0) return OnNight?C.Stage[CutRival(c)]:Roster.Beasts[c.Round];
+            if(print) return Roster.Names[game.Players[who].Hero];
+            string name=NameOf(who);
+            return network && (RoleName(name) || OnNight && name==C.Stage[CutRival(c)])?
+                (who+1)+"P "+name:name;
         }
 
         string CutImpact(Outtake c,bool print,bool compact=false)
@@ -225,11 +228,18 @@ namespace Sillyeok
 
             if(age>=.47f) {
                 b.Star(new Vector2(835,399),319+impact*70,16+impact*9,.91f);
-                bool self=c.From==c.To && vehicle<0;
+                bool duet=c.Mate>=0;
+                bool self=c.From==c.To && !duet && vehicle<0;
+                bool backfire=duet && hurt && c.To>=0;
                 int scale=self?353:299;
                 if(vehicle>=0) {
                     b.Oval(654,540,259,45,Ink,0,.32f);
                     b.Midway(new RideMotion(new RoadMotion(vehicle,648+58*impact,544-23*impact,1.54f,age*motion)));
+                } else if(duet && (c.From==c.To || c.Mate==c.To)) {
+                    // The victim is already in the pair. Show each person once.
+                    int other=c.From==c.To?c.Mate:c.From;
+                    CutActor(b,c,other,backfire && age>=.79f?PoseFrame.Flub:5,
+                        646+24*impact,576,271,false,6*impact,-8);
                 } else if(!self) {
                     if(c.Mate>=0) CutActor(b,c,c.Mate,2,590,460,201,false,12*impact,13);
                     CutActor(b,c,c.From,5,665+45*impact,581,c.Mate>=0?259:scale,false,6*impact,-8);
@@ -237,7 +247,12 @@ namespace Sillyeok
                 CutActor(b,c,c.To,hurt?3:2,self?855:951+28*impact,576,scale,!self,37*impact,hurt?-12-impact*15:8);
                 string from=CutName(c,c.From,print)+(c.Mate>=0?" + "+CutName(c,c.Mate,print):"");
                 b.Box(499,145,600,62,Ink,9);
-                b.Words(vehicle>=0?from+"   /   "+NightRoad.Reactions[NightRoad.Effect(vehicle,c.Round%4)]:from+(self?"   /   스스로":"   /   "+(c.Delta==0?"접촉":c.Delta>0?"치료":"공격")),511,146,576,56,25,White);
+                string what=vehicle>=0?NightRoad.Reactions[NightRoad.Effect(vehicle,c.Round%4)]:
+                    backfire?"합동기 오발":self?"스스로":c.Delta==0?"접촉":c.Delta>0?"치료":"공격";
+                b.Words(from+"   /   "+what,511,146,576,56,25,White);
+#if FESTIVAL_PROBE
+                if(!print) comicLead=b.LastDropText;
+#endif
                 b.Words(c.Delta==0?"0":Plus(c.Delta),self?500:581,self?252:199,self?218:437,139,self?96:112,hurt?Sun:White,
                     border:4,lettering:lettering,rotation:7);
                 b.Box(492,594,613,65,Ink,10);

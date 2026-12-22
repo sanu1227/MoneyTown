@@ -34,11 +34,14 @@ namespace Sillyeok
             CompactNames(fullName,smallName,handCount);
         }
 
+        static bool RoleName(string name) =>
+            name=="나" || name=="자기" || name=="상대" || System.Array.IndexOf(Roster.Beasts,name)>=0;
+
         static void CompactNames(string[] names,string[] labels,int count)
         {
             for(int i=0;i<count;i++) {
                 var name=names[i];
-                if(name=="나" || name=="자기" || name=="상대" || System.Array.IndexOf(Roster.Beasts,name)>=0)
+                if(RoleName(name))
                     labels[i]=(i+1)+"P "+name[0];
                 else if(count==2)
                     labels[i]=name.Length<=6?name:name.Substring(0,3)+"…"+name.Substring(name.Length-2);
