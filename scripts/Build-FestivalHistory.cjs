@@ -173,6 +173,13 @@ const clipTitles = {
     Pace:'배속별 타격 비교', 'Pace-KO':'배속별 타격 비교 · 한국어 자막',
     Gesture:'네 직원의 네 가지 타격', 'Gesture-KO':'네 직원의 네 가지 타격 · 한국어 자막'
 };
+// Standalone comparisons have no release number. Only list the finished
+// comparisons, not arbitrary renders dropped into the same directory.
+const comparisons = new Map([
+    ['Splash','한 번에 여러 마리 맞히기'],
+    ['Rulings','칼퇴 승인 · 단체 해고 · 시간 초과'],
+    ['Return-Compare','상대 · 동료 · 자신에게 돌아온 공격']
+]);
 const clips = [];
 if (fs.existsSync('dist')) {
     for (const file of fs.readdirSync('dist',{withFileTypes:true})) {
@@ -181,15 +188,35 @@ if (fs.existsSync('dist')) {
             clips.push({file:file.name, version:'0.20.0', name:'금박표 · 한글 파일명'});
             continue;
         }
+        const demo = /^Sillyeok-(.+?)(-KO)?\.mp4$/.exec(file.name);
+        if (demo && comparisons.has(demo[1])) {
+            const caption = demo[2] ? ' · 한국어 자막' : '';
+            clips.push({file:file.name, version:'', compare:demo[1], name:comparisons.get(demo[1])+caption});
+            continue;
+        }
         const match = file.name.match(/^Sillyeok-PC-(?:(\d+\.\d+\.\d+)-)?([A-Za-z0-9-]+)\.mp4$/);
         if (!match) continue;
         const name = Object.hasOwn(clipTitles,match[2]) ? clipTitles[match[2]] : match[2];
         clips.push({file:file.name, version:match[1] || '', name});
     }
 }
-clips.sort((a,b) => b.version.localeCompare(a.version,'en',{numeric:true}) || a.file.localeCompare(b.file,'en'));
-const movies = clips.map(({file,version,name}) =>
-    '<option value="'+encodeURIComponent(file)+'">'+(version?'v'+version:'버전 미표기')+' · '+esc(name)+'</option>').join('');
+const recent = [...comparisons.keys()];
+const order = c => c.compare ? recent.indexOf(c.compare) : recent.length;
+const captioned = c => Number(c.file.endsWith('-KO.mp4'));
+clips.sort((a,b) => order(a)-order(b) || b.version.localeCompare(a.version,'en',{numeric:true}) ||
+    captioned(b)-captioned(a) || a.file.localeCompare(b.file,'en'));
+// Keep captions local. Some browsers can play H.264 but cannot display
+// the subtitle stream inside an MP4. Our SRT files use plain-text cues.
+function movieCaptions(file) {
+    if (!file.endsWith('-KO.mp4')) return '';
+    const srt = path.join('docs','preview',file.replace(/-KO\.mp4$/,'.ko.srt'));
+    if (!fs.existsSync(srt)) return '';
+    const cues = fs.readFileSync(srt,'utf8').trim().replace(/\r\n?/g,'\n')
+        .replace(/^(\d\d:\d\d:\d\d),(\d{3} --> \d\d:\d\d:\d\d),(\d{3})$/gm,'$1.$2.$3');
+    return ' data-captions="data:text/vtt;charset=utf-8,'+encodeURIComponent('WEBVTT\n\n'+cues+'\n\n')+'"';
+}
+const movies = clips.map(({file,version,name,compare}) =>
+    '<option value="'+encodeURIComponent(file)+'"'+movieCaptions(file)+'>'+(compare?'전투 비교':version?'v'+version:'버전 미표기')+' · '+esc(name)+'</option>').join('');
 const html=`<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- ${mark} --><title>실력겜 · 완료한 작업</title>
@@ -302,8 +329,15 @@ const by = id => document.getElementById(id);
 const theatre = by('theatre'), movie = by('movie'), video = by('screen'), duration = by('duration');
 function openMovie() {
     video.pause();
+    video.replaceChildren();
     duration.textContent = '영상을 여는 중';
     video.src = by('source').href = movie.value;
+    const src = movie.selectedOptions[0].dataset.captions;
+    if (src) {
+        const track = document.createElement('track');
+        Object.assign(track,{kind:'subtitles',label:'한국어',srclang:'ko',default:true,src});
+        video.append(track);
+    }
 }
 by('watch').onclick = () => {
     theatre.showModal();
@@ -322,6 +356,7 @@ by('closeMovie').onclick = () => theatre.close();
 theatre.addEventListener('close',() => {
     if (theatre.open) return;
     video.pause();
+    video.replaceChildren();
     video.removeAttribute('src');
     video.load();
 });
