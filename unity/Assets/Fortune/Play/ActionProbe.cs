@@ -1298,7 +1298,7 @@ namespace Sillyeok
                     "paper punch setup "+row);
                 int unit=FallenUnit(beat);
                 CheckThat((unit>=0)==fall,"paper punch fall "+row);
-                int exit=fall?FloorSound+4+(int)RivalImpact.Agent(Trip.UnitArt(unit)):0;
+                int exit=fall?FirstToyFloor+(int)RivalImpact.Agent(Trip.UnitArt(unit)):0;
                 var before=(int[])cueCounts.Clone();
                 for(int i=0;i<=5;i++) {
                     if(i>0) local.Tick();

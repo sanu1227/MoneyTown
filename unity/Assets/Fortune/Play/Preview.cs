@@ -337,12 +337,29 @@ namespace Sillyeok
             var shoe=sounds[SkidCue];
             CheckThat(shoe.Length==Hz*14/100 && Power(shoe,0,14)>.02 && Power(shoe,35,67)>.006 &&
                 Power(shoe,116,139)<.0004,"short heel and rubber grip");
-            for(int k=FloorSound;k<CapsuleCue;k++) {
+            for(int k=FirstShoe;k<CapsuleCue;k++) {
                 var floor=sounds[k];
                 CheckThat(Power(floor,0,45)>.02 && Power(floor,98,150)>.002 &&
                     Power(floor,0,45)>Power(floor,345,476)*6,"landing thump and bounce "+k);
             }
-            Debug.Log("FESTIVAL_FLOOR_AUDIO_OK shoes=1 quick=3 materials="+(CapsuleCue-FloorSound-4));
+            double minDifference=double.MaxValue;
+            for(int hero=0;hero<4;hero++) {
+                var a=sounds[FirstShoe+hero];
+                for(int j=0;j<hero;j++) {
+                    var b=sounds[FirstShoe+j];
+                    double delta=0,first=0;
+                    for(int i=0;i<Hz*18/100;i++) {
+                        float d=a[i]-b[i];
+                        if(i<Hz*18/1000) first=Math.Max(first,Math.Abs(d));
+                        else delta+=d*d;
+                    }
+                    CheckThat(first<.00001,"preserve common heel "+hero+" "+first);
+                    minDifference=Math.Min(minDifference,Math.Sqrt(delta/(Hz*.162)));
+                }
+            }
+            CheckThat(minDifference>.016,"distinct crew landing accents "+minDifference);
+            Debug.Log("FESTIVAL_FLOOR_CREW_OK voices=4 start=18ms min="+minDifference.ToString("F4"));
+            Debug.Log("FESTIVAL_FLOOR_AUDIO_OK shoes=1 quick=3 materials="+(CapsuleCue-FirstToyFloor));
             foreach(int k in new[]{2,FinishSound}) {
                 var low=sounds[k];
                 CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&
@@ -448,14 +465,16 @@ namespace Sillyeok
             for(int i=0;i<Duo.Count;i++) paired+=played[DuetCall+i];
             CheckThat(paired>0,"live duet call coverage");
             int falls=0;
-            for(int k=FloorSound;k<CapsuleCue;k++) falls+=played[k];
+            int staff=0;
+            for(int k=FirstShoe;k<NeutralFloor;k++) staff+=played[k];
+            for(int k=FirstShoe;k<CapsuleCue;k++) falls+=played[k];
             Debug.Log("FESTIVAL_SOUND_OK samples="+mix.Length+" hz="+Hz+" contacts="+contacts+
                 " peak="+peak.ToString("F4")+" clipped="+clipped+" stereo=2 parts="+instruments+
                 " misfires="+played[Mistake]+" wrongHeals="+played[WrongMedicine]+" landings="+falls+" skids="+played[SkidCue]+
                 " laughter="+played[FirstChime]+" praise="+played[FirstChime+2]+" duos="+paired+" bank="+Duo.Count);
             CheckThat(played[FirstChime]>=6 && played[FirstChime+2]>=6,"chime coverage");
-            CheckThat(falls>=8 && falls<=12 && played[FloorSound]>0 && played[FloorSound+1]>0 &&
-                played[FloorSound+2]>0 && played[FloorSound+3]>0,"finishing falls in mix");
+            CheckThat(falls>=8 && falls<=12 && staff>0 && played[FirstRivalFloor]>0 &&
+                played[FirstRivalFloor+1]>0 && played[FirstRivalFloor+2]>0,"finishing falls in mix");
             CheckThat(instruments==15 && played[Mistake]>0 && played[WrongMedicine]>0,"instrument and cue coverage");
             CheckThat(clipped==0 && peak<.89f && stereo>=Hz,"headroom and directional contact");
         }

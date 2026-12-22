@@ -209,9 +209,9 @@ namespace Sillyeok
             if(beat.Thrown && beat.FloorAge>=0 && lastFall!=stamp) {
                 lastFall=stamp;
                 if(beat.FloorAge<2 && (film==null || pausedAt<0)) {
-                    int style=LandingStyle(beat);
-                    float pitchAtFloor=h.To>=0?1.22f:OnNight?1:1.06f-game.Stage*.05f;
-                    Tone(FloorSound+style+1,.71f,(beat.Recap?.91f:1)*pitchAtFloor,StagePan(h.To));
+                    if(h.To>=0) Tone(FirstShoe+game.Players[h.To].Hero,.71f,1,StagePan(h.To));
+                    else Tone(FirstRivalFloor+LandingStyle(beat),.71f,
+                        (beat.Recap?.91f:1)*(OnNight?1:1.06f-game.Stage*.05f),StagePan(h.To));
                 }
             }
             BreakSound(beat,stamp);
@@ -443,7 +443,35 @@ namespace Sillyeok
             return style<0?2:FirstBodyCue+style;
         }
 
-        static AudioClip LandingSound(int style)
+        // Preserve the first 18 ms of the heel. The short answer belongs
+        // to the person who landed, even when the shot came from a friend.
+        static string CrewFoley(float[] pcm,int hero,float bounce)
+        {
+            switch(hero) {
+                case 0:
+                    Note(pcm,.018f,174,.18f,.25f,1);
+                    Note(pcm,.049f,698,.23f,.21f,2);
+                    Note(pcm,bounce,932,.21f,.12f,2);
+                    return "힘자랑 종";
+                case 1:
+                    Tambourine(pcm,.018f,1008,.26f);
+                    Note(pcm,bounce,1568,.18f,.15f,2);
+                    return "탬버린";
+                case 2:
+                    // Leave the heel's second peak intact before the first pop.
+                    Pop(pcm,.024f,352,.32f);
+                    Pop(pcm,.062f,428,.31f);
+                    Pop(pcm,bounce+.012f,271,.28f);
+                    return "팝콘";
+                default:
+                    Note(pcm,.018f,285,.08f,.17f,3);
+                    Whistle(pcm,.032f,1138,.079f,.12f);
+                    Note(pcm,bounce,151,.11f,.13f,1);
+                    return "안전 호각";
+            }
+        }
+
+        static AudioClip LandingSound(int style,int hero=-1)
         {
             // One voice per fall, with the rebound after 5.6 * .36 ticks.
             // Leave the very first transient to the collision with the floor.
@@ -455,8 +483,11 @@ namespace Sillyeok
             string label="운동화";
             switch(style) {
                 case -1:
-                    Note(samples,.014f,218,.19f,.23f,3);
-                    Note(samples,.048f,432,.17f,.12f,3);
+                    if(hero>=0) label=CrewFoley(samples,hero,bounce);
+                    else {
+                        Note(samples,.014f,218,.19f,.23f,3);
+                        Note(samples,.048f,432,.17f,.12f,3);
+                    }
                     break;
                 case 0:
                     // Glazed shell, then the rim and three falling coins.

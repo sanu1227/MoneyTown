@@ -538,7 +538,6 @@ namespace Sillyeok
             PaintCast(h,beat);
             if(open) ui.Midway(park,true);
             ui.NextGroup();
-            LandingBurst(beat);
             numberRect=default;
             if(strike && beat.Landed) {
                 PendantBurst(beat,point);

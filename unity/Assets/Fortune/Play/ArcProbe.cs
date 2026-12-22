@@ -21,7 +21,7 @@ namespace Sillyeok
             var vertex=new UIVertex();
             var art=new DuoArt(mesh,new Rect(-380,-380,760,760),255,760,760);
             int peak=0,frames=0;
-            int styles=3+(int)MaterialHit.Count;
+            int styles=DuoArt.CrewFloor+4;
             for(int style=0;style<styles;style++)
                 for(int t=0;t<24;t++) {
                     mesh.Clear();
@@ -314,11 +314,20 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BODY_MOTION_OK quick=3 materials=8 single=11 flight=11 streets="+stages);
         }
 
+        Impact floorDigits;
         IEnumerator CheckLandingSpace()
         {
             var end=new WaitForEndOfFrame();
             CheckLandingInk();
             int checkedLandings=0,recapLandings=0,reduced=0;
+            int staff=0,encore=0,quietStaff=0;
+            int liveShoe=0,replayShoe=0,muteShoe=0;
+            var counters=cueCounts;
+            cueCounts=new int[tones.Length];
+            bool quiet=silent;
+            int oldEffects=effectsLevel;
+            silent=false; effectsLevel=8;
+            int Shoes() => cueCounts[FirstShoe]+cueCounts[FirstShoe+1]+cueCounts[FirstShoe+2]+cueCounts[FirstShoe+3];
             PracticeRate=0; local=null; network=false; showHands=true;
             int contacts=0,frames=0,friends=0,rivals=0,recaps=0,deep=0,overlap=0,pics=0;
             float worst=0;
@@ -342,6 +351,48 @@ namespace Sillyeok
                     int to=beat.Hit.To;
                     if(!beat.Recap && beat.Age==0) contacts++;
                     if(beat.Recap) recaps++;
+                    if(to>=0 && beat.FloorAge>=0 && beat.FloorAge<1.9f) {
+                        int hero=game.Players[to].Hero,bit=1<<hero;
+                        if(((beat.Recap?replayShoe:liveShoe)&bit)==0) {
+                            int cue=FirstShoe+hero,prior=cueCounts[cue],sum=Shoes();
+                            int stamp=beat.Hit.At*2+(beat.Recap?1:0);
+                            yield return end;
+                            CheckThat(lastFall==stamp && cueCounts[cue]==prior+1 && Shoes()==sum+1,
+                                "one crew landing sound "+hero+" "+beat.Recap+" "+beat.FloorAge);
+                            yield return end;
+                            CheckThat(Shoes()==sum+1,"no repeated bounce "+hero);
+                            if(beat.Recap) replayShoe|=bit;
+                            else liveShoe|=bit;
+                        } else if(!beat.Recap && (muteShoe&bit)==0 && lastFall!=beat.Hit.At*2) {
+                            int sum=Shoes();
+                            silent=true;
+                            yield return end;
+                            silent=false;
+                            yield return end;
+                            CheckThat(lastFall==beat.Hit.At*2 && Shoes()==sum,"muted floor stays quiet on resume "+hero);
+                            muteShoe|=bit;
+                        }
+                    }
+                    if(to>=0 && beat.FloorAge>=1.82f && beat.FloorAge<3.5f) {
+                        int hero=game.Players[to].Hero,bit=1<<hero;
+                        if(((beat.Recap?encore:staff)&bit)==0) {
+                            if(beat.Recap) encore|=bit;
+                            else staff|=bit;
+                            for(feedback=2;feedback>=0;feedback--) {
+                                floorDigits=null;
+                                yield return end;
+                                if(feedback==2) CheckThat(floorDigits==beat.Hit,"visible damage on landing "+hero);
+                                CheckThat(shownLanding==(feedback==2?DuoArt.CrewFloor+hero:-1) &&
+                                    LandingStyle(beat)<0,"one crew print on the right fall "+hero+" "+feedback);
+                                if(feedback==2) Shot("arc-crew-"+(beat.Recap?"replay-":"live-")+hero);
+                                else {
+                                    quietStaff++;
+                                    if(!beat.Recap && hero==2) Shot("arc-crew-quiet-"+feedback);
+                                }
+                            }
+                            feedback=2;
+                        }
+                    }
                     if(to<0 && beat.FloorAge>=1.82f && beat.FloorAge<3.5f) {
                         int style=LandingStyle(beat);
                         int bit=1<<style;
@@ -406,6 +457,12 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_LANDING_INK quick="+(checkedLandings&7)+" materials="+NightCatalog.Bits(checkedLandings>>3)+
                 " replay="+NightCatalog.Bits(recapLandings)+" reduced="+reduced);
             CheckThat((checkedLandings&recapLandings&7)==7 && reduced>=12,"three finish effects live and replay");
+            CheckThat(staff==15 && encore==15 && quietStaff==16,"four distinct crew landings "+staff+"/"+encore);
+            Debug.Log("FESTIVAL_CREW_FALL_OK live=4 replay=4 reduced="+quietStaff);
+            CheckThat(liveShoe==15 && replayShoe==15 && muteShoe==15,"crew shoe coverage "+liveShoe+"/"+replayShoe+"/"+muteShoe);
+            Debug.Log("FESTIVAL_SHOE_CUES_OK live=4 replay=4 muted=4 repeat=0");
+            silent=quiet; effectsLevel=oldEffects;
+            cueCounts=counters;
             Debug.Log("FESTIVAL_ARC_CHECK games=192 contacts="+contacts+" frames="+frames+" replay="+recaps+
                 " friends="+friends+" rivals="+rivals+" overlaps="+overlap+" deep="+deep+" worst="+worst+
                 " before="+hidden+" steps="+stepped+" longest="+longest+" fastest="+fastest);

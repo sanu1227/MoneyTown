@@ -75,7 +75,7 @@ namespace Sillyeok
                         tag=flag;
                         flags=mask;
                         shot=group && checkedGroup==0?"group":side && checkedSide==0?"side":kind.ToString();
-                        index=FloorSound+4+(int)kind;
+                        index=FirstToyFloor+(int)kind;
                         count=cueCounts[index];
                         yield return end;
                         CheckThat((toyPrints&mask)==0 && cueCounts[index]==count,"pause before toy pieces "+shot);

@@ -629,12 +629,15 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                     directPlate=new Rect(x-width*.5f,y-height*.5f,width,height);
 #endif
-                } else if(part || boss && beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
+                } else if(part || beat.Thrown && feedback==2 && beat.FloorAge> -1.5f) {
                     // Keep signed values readable against the moving parts and
                     // flying tokens. Reuse the space reserved for the number.
                     float width=Mathf.Min(compact?110:132,size*(.57f*text.Length+.64f));
                     float opacity=fade*(part?.87f:Smooth((beat.FloorAge+1.5f)/1.5f)*.92f);
                     ui.Box(x-width*.5f,y-.545f*size,width,1.09f*size,Ink,9,opacity,angle);
+#if FESTIVAL_PROBE
+                    if(beat.Thrown && !boss && opacity>.5f) floorDigits=h;
+#endif
                 }
                 ui.Words(text,x-half,y-48,2*half,96,size,h.Delta<0?(boss?Sun:0xff866e):boss?DuoArt.RivalCandy:0xafff55,
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);

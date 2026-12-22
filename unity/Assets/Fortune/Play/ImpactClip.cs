@@ -29,7 +29,7 @@ namespace Sillyeok
             for(int i=0;i<pack.Count;i++)
                 if(pack.Down[i]==beat.Hit.At && pack.Lane[i]>=0) fallen|=1<<i;
             CheckThat(group?C.Bits(fallen)>1:unit!=pack.Trail[beat.Index].To,"wrong break target");
-            return FloorSound+4+(int)RivalImpact.Agent(Trip.UnitArt(unit));
+            return FirstToyFloor+(int)RivalImpact.Agent(Trip.UnitArt(unit));
         }
 
         IEnumerator RecordImpacts()
@@ -90,7 +90,7 @@ namespace Sillyeok
                             delay+=beat.Freeze;
                         } else {
                             CheckThat(Replay && beat.Finisher && game.Stage==stage && game.Enemy==0,"boss "+stage);
-                            cue=FloorSound+stage+1;
+                            cue=FirstRivalFloor+stage;
                             delay+=beat.Freeze+HitBeat.ToFloor;
                         }
                         prior=cueCounts[cue];

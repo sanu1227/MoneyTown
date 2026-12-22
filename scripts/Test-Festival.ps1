@@ -1226,8 +1226,14 @@ try {
         if(!$marker) {throw 'Missing route finish coverage'}
         $arcs=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ARC_CHECK games=192 .* overlaps=0 deep=0 .* steps=[1-9]'
         if(!$arcs) {throw 'Missing flight and spectator clearance checks'}
+        $crewFalls=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_FALL_OK live=4 replay=4 reduced=16$'
+        if(!$crewFalls) {throw 'Missing four crew launch and landing checks'}
+        Write-Output $crewFalls.Line
+        $crewCues=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SHOE_CUES_OK live=4 replay=4 muted=4 repeat=0$'
+        if(!$crewCues) {throw 'Missing crew landing audio timing checks'}
+        Write-Output $crewCues.Line
         Write-Output $arcs.Line
-        $mesh=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LANDING_MESH styles=11 frames=264 peak='
+        $mesh=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LANDING_MESH styles=15 frames=360 peak='
         $ink=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_LANDING_INK quick=7 materials=[1-8] replay=[1-9]\d* reduced=[1-9]'
         if(!$mesh -or !$ink) {throw 'Missing landing mesh, replay or reduced effects'}
         Write-Output $mesh.Line
@@ -1538,6 +1544,9 @@ try {
         Confirm-FestivalProbe $run 'sound' 480
         $falls=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_FLOOR_AUDIO_OK shoes=1 quick=3 materials=8$'
         if(!$falls) { throw 'Missing landing sound tests' }
+        $accents=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_FLOOR_CREW_OK voices=4 start=18ms min='
+        if(!$accents) {throw 'Missing crew heel and prop measurements'}
+        Write-Output $accents.Line
         Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}

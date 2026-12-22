@@ -145,7 +145,7 @@ namespace Sillyeok
             var kind=RivalImpact.Agent(Trip.UnitArt(i));
             if(kind==MaterialHit.None) return;
             float pitch=kind==MaterialHit.Steel?1.14f:kind==MaterialHit.Felt?1.26f:1.44f;
-            Tone(FloorSound+4+(int)kind,.42f,pitch,PanAt(cast[BossSlot+i].Ground.x));
+            Tone(FirstToyFloor+(int)kind,.42f,pitch,PanAt(cast[BossSlot+i].Ground.x));
         }
 
         static float TumbleTime(HitBeat beat,int down,float age)

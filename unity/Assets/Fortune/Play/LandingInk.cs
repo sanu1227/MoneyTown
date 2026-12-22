@@ -265,8 +265,104 @@ namespace Sillyeok
             }
         }
 
+        internal const int CrewFloor=3+(int)MaterialHit.Count;
+
+        // Fragments belong to the person who hit the floor. Keep this mesh
+        // behind every face, on the same plane as the first footprint.
+        void CrewPiece(int hero,Vector2 p,Vector2 u,float r,int piece)
+        {
+            var v=new Vector2(-u.y,u.x);
+            switch(hero) {
+                case 0: // The spring and star cap from the strength tester.
+                    if(piece==0) {
+                        Disk(p,r,Ink);
+                        Disk(p,r*.84f,Ruby);
+                        Emblem(p,r*.8f,Ink);
+                        Emblem(p,r*.61f,Sun);
+                        Glint(p-.58f*r*(u+v),r*.33f);
+                    } else {
+                        for(int j=-1;j<=1;j++) {
+                            var q=p+j*.57f*r*u;
+                            Box(q,v,.77f*r,.25f*r,Ink);
+                            Box(q,v,.63f*r,.12f*r,j==0?Ruby:Gold);
+                            if(j<1) Box(q+u*.28f*r,v*.84f-u*.54f,.55f*r,.1f*r,Ink);
+                        }
+                    }
+                    break;
+                case 1: // One note and two brass jingles.
+                    if(piece==0) {
+                        for(int layer=0;layer<2;layer++) {
+                            int ink=layer==0?Ink:Sky;
+                            float edge=layer==0?4:0;
+                            Disk(p+v*r*.42f,r*.48f+edge,ink);
+                            Box(p+u*r*.37f-v*r*.22f,v,.78f*r+edge,.11f*r+edge,ink);
+                            Box(p+u*r*.69f-v*r*.82f,u*.96f+v*.28f,.41f*r+edge,.16f*r+edge,ink);
+                        }
+                        Glint(p+v*r*.34f,8);
+                    } else {
+                        Disk(p,r,Ink);
+                        Disk(p,.82f*r,Gold);
+                        Box(p,u,.84f*r,3,Ink);
+                        Glint(p-v*.41f*r,.4f*r);
+                    }
+                    break;
+                case 2: // Air-popped kernels and strips of the carton.
+                    if(piece==0) {
+                        Box(p,u,.81f*r,.68f*r,Ink);
+                        Box(p,u,.68f*r,.56f*r,Ruby);
+                        for(int j=-1;j<=1;j+=2) Box(p+u*j*.35f*r,v,.56f*r,.16f*r,Milk);
+                        Kernel(p-v*.72f*r,.72f*r);
+                    } else Kernel(p,r);
+                    break;
+                default: // A chequered pennant and two bumper wheels.
+                    if(piece==0) {
+                        Box(p-u*r*.75f,v,r*1.15f,5,Ink);
+                        Box(p-u*r*.75f,v,r*1.05f,2,Milk);
+                        Box(p-v*r*.43f,u,r*.91f,r*.68f,Ink);
+                        for(int j=0;j<3;j++) for(int k=0;k<2;k++)
+                            Box(p+u*((j-1)*.52f*r)+v*((k-.5f)*.52f-.43f)*r,u,
+                                .265f*r,.265f*r,(j+k)%2==0?Milk:Grape);
+                    } else {
+                        Disk(p,r,Ink);
+                        Disk(p,.72f*r,Colors[3]);
+                        Disk(p,.43f*r,Ink);
+                        Box(p,u,.35f*r,2,Milk);
+                    }
+                    break;
+            }
+        }
+
+        void CrewScatter(int hero,float t)
+        {
+            float swell=Outward(t);
+            for(int side=-1;side<=1;side+=2) {
+                float start=side<0?1.47f:-1.67f;
+                float rx=85+141*swell,ry=17+28*swell;
+                InkArc(Vector2.zero,Vector2.right,rx,ry,start,2.98f,13,Ink);
+                InkArc(Vector2.zero,Vector2.right,rx,ry,start,2.98f,8,Colors[hero]);
+                // The damage value follows the shoulder. Send one prop
+                // high over it and skip the small piece along the floor.
+                for(int i=1;i>=0;i--) {
+                    float age=Mathf.Min(1,t*(1+i*.22f+(side>0?.04f:0)));
+                    float lift=LiftOff(age);
+                    float rise=(i==0?157:45)+(side>0?9:0);
+                    float run=side*(i==0?102:191);
+                    var p=new Vector2(side*(i==0?87:153)+age*run,-8-lift*rise);
+                    if(age>0 && age<.47f) {
+                        var velocity=new Vector2(run,-4*(1-2*age)*rise).normalized;
+                        float length=53*lift;
+                        PaperRay(p-velocity*length,velocity,length,7,Ink);
+                        PaperRay(p-velocity*length,velocity,length,4,Colors[hero]);
+                    }
+                    var axis=UnitTurn(Vector2.right,side*(age*(1.7f+3*i)-.33f));
+                    CrewPiece(hero,p,axis,(i==0?34:20)*(.58f+.42f*lift),i);
+                }
+            }
+        }
+
         public void LandingArt(int style,float t)
         {
+            if(style>=CrewFloor) { CrewScatter(style-CrewFloor,t); return; }
             switch(style) {
                 case 0: CashOut(t); break;
                 case 1: NeedleSkip(t); break;

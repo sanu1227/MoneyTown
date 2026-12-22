@@ -188,6 +188,8 @@
 
 한 타씩에서 [변형](../art-concepts/play/turn-mix-cross.png)과 [비밀 메뉴](../art-concepts/play/turn-mix-menu.png)의 재료, [세트](../art-concepts/play/turn-mix-outfit.png)를 만든 장비를 본다. `-Mode Pictures`에서 해당 타격에 조합이 없어야 하는 경우도 확인한다.
 
+[직원의 착지](../art-concepts/play/landing-bori.png)에는 네 사람의 소품과 소리를 맞췄다. `-Mode Finishes`에서 실제 경기, 다시보기, 연출 약하게·끄기와 음소거를 검사한다. `-Mode Sound`는 첫 18밀리초의 발소리와 그 뒤의 소품 소리를 각각 확인한다.
+
 ## 다음 작업
 
-마지막 타격으로 날아간 직원이 바닥에 닿는 순간을 네 사람의 소품으로 구분한다. 얼굴을 가리지 않게 바닥에서 그리고 약하게·끄기는 유지한다.
+전투에서 나온 합동기 두 장면과 직원별 착지 네 장면을 짧게 녹화한다. 소리와 그림이 붙어 있는지 확인하고 중간 프레임을 정리한다.

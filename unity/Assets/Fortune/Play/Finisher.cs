@@ -121,10 +121,12 @@ namespace Sillyeok
             float t=beat.FloorAge/5.6f;
             if(!beat.Thrown || t<0 || t>=1 || feedback==0 || ShowingHistory) return;
             float size=Body(beat.Hit.To).Size;
-            if(feedback==2 && beat.Hit.To<0) {
-                int style=LandingStyle(beat);
+            if(feedback==2) {
+                int seat=beat.Hit.To;
+                int style=seat>=0?DuoArt.CrewFloor+game.Players[seat].Hero:LandingStyle(beat);
                 if(style>=0) {
-                    float scale=Street?Mathf.Clamp(size/242,.53f,.78f):1;
+                    float scale=seat>=0?Mathf.Clamp(size/164,.70f,1.05f):
+                        Street?Mathf.Clamp(size/242,.53f,.78f):1;
                     ui.LandingPrint(style,floorContact,scale,t,1-Smooth((t-.47f)/.53f));
 #if FESTIVAL_PROBE
                     shownLanding=style;
@@ -142,23 +144,6 @@ namespace Sillyeok
                 float h=(51+35*Hop(t))*fade;
                 ui.Dust(x+side*(r*.53f),y+10,side,79+92*t,h,fade);
                 ui.Dust(x+side*(r*.82f),y-4,side,57+85*t,h*.61f,.92f*fade);
-            }
-        }
-
-        void LandingBurst(HitBeat beat)
-        {
-            if(!beat.Thrown || beat.Hit.To<0 || beat.FloorAge<0 || feedback!=2 || ShowingHistory) return;
-            float t=beat.FloorAge/5.6f;
-            if(t>=1) return;
-            float fade=1-Smooth((t-.38f)/.62f);
-            float size=Body(beat.Hit.To).Size;
-            for(int i=0;i<8;i++) {
-                float side=(i&1)==0?-1:1;
-                float flight=t*(1+.065f*(i%4));
-                float x=side*(size*(.22f+.04f*i)+(136+(i*47%87))*flight);
-                float y=-9-(73+(i*69%101))*Hop(flight)+53*flight*flight;
-                var p=floorContact+new Vector2(x,y);
-                ui.Star(p,34+(i%3)*4,side*(36*i+180*t),fade);
             }
         }
     }
