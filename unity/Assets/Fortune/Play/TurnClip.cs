@@ -72,6 +72,88 @@ namespace Sillyeok
                 " hp=1 counter=1 skids="+slips+" peak="+peak.ToString("F4"));
         }
 
+        // An uncut final from a real three-stage practice match. Start nine
+        // ticks into the forecast and stop on the last frame of the replay.
+        IEnumerator RecordCrew()
+        {
+            var end=new WaitForEndOfFrame();
+            const int frames=39*MovieFps,step=MovieFps/Frame.Rate;
+            selected=2; shiftLevel=soloSpeed=0;
+            int paid=Notes.Shifts,hand=0,picks=0;
+            automatic=false;
+            recordingTurns=true;
+            BeginRecording(frames,out var melody,out var rhythm);
+            Practice(11533);
+            for(int i=0;i<2316;i++) StepPractice(local);
+            float until=Clock+15;
+            yield return end;
+            while(openingWins<0 && Clock<until) yield return end;
+            CheckThat(openingWins>=0 && game.Stage==2 && game.Phase==Phase.Draw &&
+                game.Team==14 && game.Enemy==48,"crew forecast");
+            cueCounts=new int[tones.Length];
+            int actors=0,seen=0,full=0,split=0,contacts=0,stubs=0;
+            int returnCue=FirstNeutralCue+NeutralIndex(FloorSignal.Full);
+            for(movieFrame=0;movieFrame<frames;movieFrame++) {
+                if(movieFrame>0 && movieFrame%step==0) {
+                    if(game.Picking) {
+                        int card=game.Turn.Number%4;
+                        // Keep the live hand open long enough to see the
+                        // preview. These inputs select poses, never outcomes.
+                        hand++;
+                        if(hand>=5 && hand<=5+3*card && (hand-5)%3==0)
+                            CheckThat(BrowseTickets(key=>key==KeyCode.RightArrow),"preview crew pose");
+                        if(hand==29) {
+                            CheckThat(BrowseTickets(key=>key==KeyCode.Return) &&
+                                game.Turn.Picks[me]==card+5,"punch previewed crew ticket");
+                            picks++;
+                        }
+                    } else hand=0;
+                    local.Tick();
+                }
+                turnJournal.Observe(game);
+                displayAt=Clock-(movieFrame%step)/(float)MovieFps;
+                var beat=new HitBeat(game,game.Now+(movieFrame%step)/(float)step);
+                bool touch=beat.Hit!=null && !beat.Recap && beat.Age==0;
+                int before=cueCounts[returnCue],tears=cueCounts[SplitCue];
+                if(game.Turn.Step==TurnStep.Showing && game.Turn.Stub==1) stubs=1;
+                yield return end;
+                if(touch) {
+                    var h=beat.Hit;
+                    contacts++;
+                    if(h.Delta==0) {
+                        CheckThat(heartHop>=0 && cueCounts[returnCue]==before+1,"capped heart at contact");
+                        full++;
+                    }
+                    if(h.Double && beat.Damaging) {
+                        CheckThat(splitTicket && cueCounts[SplitCue]==tears+1,"ticket and tear together");
+                        split++;
+                    }
+                    if(beat.Heavy && !beat.Finisher && h.To>=0) actors|=1<<game.Players[h.To].Hero;
+                    Debug.Log("FESTIVAL_CREWCLIP_HIT frame="+movieFrame+" turn="+game.Turn.Number+
+                        " by="+h.From+" to="+h.To+" change="+h.Delta+" hp="+game.Team+"/"+game.Enemy);
+                }
+                if(looseHero>=0 && !beat.Recap && beat.Landed && beat.Damaging && beat.Hit.To>=0)
+                    seen|=1<<looseHero;
+                CheckThat(!network && page==Page.Game && game.Stage==2 && !menu &&
+                    !turnGuide && game.Phase!=Phase.Result,"uncut crew final");
+                Shot("shot"+movieFrame.ToString("D4"));
+                WriteBed(melody,rhythm);
+            }
+            movieFrame=-1;
+            cueCounts=null;
+            float peak=0;
+            foreach(float sample in mix) peak=Mathf.Max(peak,Mathf.Abs(sample));
+            Debug.Log("FESTIVAL_CREWCLIP_STATS hits="+contacts+" mask="+actors+" ink="+seen+
+                " hearts="+full+" doubles="+split+" jackpot="+stubs+" peak="+peak.ToString("F4"));
+            CheckThat(picks==3 && contacts==26 && actors==15 && seen==15 && full==2 && split==1 && stubs==1 &&
+                peak>.02f && peak<1 && Replay && game.Team==13 && game.Enemy==0 && Notes.Shifts==paid,
+                "crew film coverage");
+            SaveMix();
+            Debug.Log("FESTIVAL_CREWCLIP_OK frames="+frames+" hits="+contacts+" picks="+picks+" employees=4 hearts="+full+
+                " doubles="+split+" jackpot="+stubs+" hp="+game.Team+" peak="+peak.ToString("F4"));
+        }
+
+
         // One uncut ticket-booth fight at normal speed. This is a real seed
         // with a gift, friendly fire and a fourth-turn black ticket at the brink.
         IEnumerator RecordTurns()

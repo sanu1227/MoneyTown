@@ -169,7 +169,7 @@ const clipTitles = {
     Gameplay:'플레이', Play:'플레이', Combat:'전투', Court:'경기장', Story:'도입부',
     Expedition:'막차 원정', Streets:'일반전', Turns:'턴제 전투', Gold:'금박표',
     Rides:'구역 장치', Signals:'특집 방송', Clauses:'약관', Final:'최종 촬영본',
-    Opening:'첫 경기', Comeback:'역전 한 방'
+    Opening:'첫 경기', Comeback:'역전 한 방', Crew:'폐장조의 결승전'
 };
 const clips = [];
 if (fs.existsSync('dist')) {
