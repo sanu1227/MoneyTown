@@ -378,6 +378,7 @@ namespace Sillyeok
             headlineShown=null;
             printedSeal=headlineSeal=-1;
 #endif
+            contactPrint=slashPrint=default;
             var h=beat.Hit;
             PoseExchange(beat,tick,wind,out var push,out var point,out var origin);
             var stunt=Street?RideEmployee(wind):default;

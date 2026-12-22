@@ -307,6 +307,16 @@ namespace Sillyeok
                 healSymbol=new Rect(point.x-radius,point.y-radius,radius*2,radius*2);
             }
 #endif
+            // Name tags draw after the camera is reset. Reserve only the
+            // bright print and, for a kick or a claw, the long centre cut.
+            if(fade>.2f) {
+                var center=point+ui.ArenaOffset;
+                if(front) {
+                    float r=(heal?42:79)*size+3;
+                    contactPrint=new Rect(center.x-r,center.y-r,2*r,2*r);
+                } else if(style==3 || style==6)
+                    slashPrint=DuoArt.CutBounds(center,push,style==6,life*(2-life),size);
+            }
             ui.Contact(style,point,push,size,life,fade,front,edge);
         }
 
@@ -361,7 +371,7 @@ namespace Sillyeok
             }
         }
 
-        Rect numberRect;
+        Rect numberRect,contactPrint,slashPrint;
         int numberAt=-1;
         float numberSide,numberRise;
 

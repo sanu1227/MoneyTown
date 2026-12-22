@@ -144,7 +144,7 @@ namespace Sillyeok
             ui.NextGroup();
             PaintCast(null,beat);
             ui.NextGroup();
-            numberRect=default;
+            numberRect=contactPrint=slashPrint=default;
             PlayerLabels(true,Present);
             ui.NextGroup();
             ui.Box(0,0,1600,128,Ink,0,.96f);

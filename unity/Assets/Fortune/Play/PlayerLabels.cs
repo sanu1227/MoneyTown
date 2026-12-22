@@ -126,8 +126,8 @@ namespace Sillyeok
                     // Follow the speaker, even if their name has to move.
                     // Find the closest safe spot before swapping sides. Reject
                     // a long tail or a bubble pointing across the arena.
-                    if(prior.width==width && prior.height==height) {
-                        Offer(prior.x,prior.y,side,0,reach:1);
+                    if(prior.width>0) {
+                        Offer(prior.center.x-width*.5f,prior.center.y-height*.5f,side,0,reach:1);
                         if(Cost>1) Nearest(prior.center,805);
                         if(Cost<=80*80) {
                             Vector2 delta=Best.center-tag.center;
@@ -157,15 +157,28 @@ namespace Sillyeok
                     }
                     // Near the broadcast at the back of the arena a wide
                     // warning may squeeze the speaker diagonally downwards.
-                    if(pass==0 && Cost<float.MaxValue && (Best.center-tag.center).sqrMagnitude>240*240) continue;
+                    if(pass==0 && Cost<float.MaxValue && ((Best.center-tag.center).sqrMagnitude>240*240 ||
+                        prior.width>0 && (Best.center-prior.center).sqrMagnitude>160*160)) continue;
                     if(Cost<float.MaxValue) break;
                 }
                 if(Cost==float.MaxValue) {
                     Nearby(tag,144);
                     if(Cost==float.MaxValue) {
-                        Start(echo?48:96,48,137);
                         Nearby(tag,174);
-                        if(Cost==float.MaxValue) Nearby(tag,174,true);
+                        // A corner can leave a slot just beyond the stepped
+                        // search. Try its exact edges before covering a body.
+                        if(Cost==float.MaxValue) {
+                            Nearest(tag.center,805);
+                            if(Cost>174*174) {
+                                Cost=float.MaxValue;
+                                Nearby(tag,174,true);
+                            }
+                        }
+                        if(Cost==float.MaxValue && !echo) {
+                            Start(80,44,137);
+                            Nearby(tag,174);
+                            if(Cost==float.MaxValue) Nearby(tag,174,true);
+                        }
                     }
                 }
                 return Take(tag.center.x,tag.y);
@@ -268,6 +281,8 @@ namespace Sillyeok
             labelSpace.Block(new Rect(1380,0,220,189));
             if(chainVisible || Replay) labelSpace.Block(new Rect(430,0,732,151));
             if(numberRect.width>0) labelSpace.Block(numberRect);
+            if(contactPrint.width>0) labelSpace.Block(contactPrint);
+            if(slashPrint.width>0) labelSpace.Block(slashPrint);
             if(game.Phase!=Phase.Draw && leftSignal.width>0) {
                 labelSpace.Block(leftSignal);
                 labelSpace.Block(rightSignal);
@@ -290,6 +305,7 @@ namespace Sillyeok
             var p=spots[i];
             var speaker=game.Players[i];
             ref var cue=ref cueAnchors[i];
+            bool wasAbove=cue.Above;
             if(Replay || speaker.Cheer==0 || cue.At!=speaker.CheerAt ||
                 tick<cue.At || tick-cue.At>=Frame.CheerTicks) cue=default;
             int shade=Colors[game.Players[i].Hero];
@@ -313,11 +329,14 @@ namespace Sillyeok
                 labelSpace.Offer(left+dx,edge,3,0,reach:16);
                 if(labelSpace.Cost>0) labelSpace.Offer(left-dx,edge,3,0,reach:16);
             }
-            // If a hit forced the name above the head, opening a gap
-            // near the feet shouldn't carry a half-read line across the actor.
-            if(!TicketPanel && cue.Relative.width>0) {
-                labelSpace.Offer(left,cue.Above?above:below,cue.Above?1:2,0,reach:62);
-                if(cue.Above && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
+            // A short hop near the front rail can expose just enough
+            // room below the feet for a frame. Keep the upper position
+            // until the speaker moves out of the front row.
+            bool keepHigh=wasAbove && TurnFight && !Replay && !game.Picking && p.y>=570;
+            if(!TicketPanel && (cue.Relative.width>0 || keepHigh)) {
+                bool high=keepHigh || cue.Above;
+                labelSpace.Offer(left,high?above:below,high?1:2,0,reach:62);
+                if(high && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
             }
             if(labelSpace.Cost>62)
                 labelSpace.Name(left,TicketPanel?Mathf.Max(TicketBottom,above):above,below);

@@ -408,6 +408,49 @@ namespace Sillyeok
 
         // Tick real attacks through lift, touchdown and recovery. Re-render
         // the same step at all three feedback levels to catch double audio.
+        IEnumerator CheckClawLabels()
+        {
+            var end=new WaitForEndOfFrame();
+            selected=shiftLevel=soloSpeed=0;
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            feedback=2;
+            Practice(1912);
+            displayAt=Clock+90;
+            for(int i=0;i<3337;i++) StepPractice(local);
+            int claws=0,flashes=0;
+            for(int i=0;i<13;i++) {
+                yield return end;
+                if(i==3) {
+                    var h=game.Latest;
+                    CheckThat(h!=null && h.At==3203 && game.Now==h.At+HitBeat.Flight && h.To==1 && game.Team==1 &&
+                        contactPrint.width>0 && slashPrint.width>0,"last claw and recovery target "+game.Now+" "+contactPrint+" "+slashPrint);
+                    Shot("clear-name-contact");
+                    for(int level=1;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(contactPrint.width>0 && slashPrint.width==0,"no hidden claw reservation "+level);
+                    }
+                    feedback=2;
+                    yield return end;
+                }
+                if(i==2 || i==5 || i==8 || i==12) Shot("clear-name-"+i);
+                if(i>=3 && i<=8) CheckThat(nameplates[2].center.y<spots[2].y-sizes[2]*.46f,
+                    "front rail name stays above the hop "+i);
+                if(slashPrint.width>0) claws++;
+                if(contactPrint.width>0) flashes++;
+                for(int j=0;j<game.Count;j++) {
+                    var tag=nameplates[j];
+                    CheckThat(!tag.Overlaps(contactPrint) && !tag.Overlaps(slashPrint) &&
+                        !tag.Overlaps(numberRect),"claw label "+j+" sample "+i);
+                }
+                StepPractice(local);
+            }
+            CheckThat(claws>flashes && flashes>0 && slashPrint.width==0 && contactPrint.width==0,
+                "claw clears after flash "+claws+"/"+flashes);
+            Debug.Log("FESTIVAL_CLAW_LABELS_OK cuts="+claws+" flashes="+flashes+" frames=13");
+        }
+
         IEnumerator CheckSkids()
         {
             var end=new WaitForEndOfFrame();
@@ -1177,6 +1220,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
             CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");
+            yield return CheckClawLabels();
             yield return CheckSkids();
             yield return CheckCandy();
             yield return CheckBumpers();

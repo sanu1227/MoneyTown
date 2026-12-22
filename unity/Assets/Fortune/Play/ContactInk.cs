@@ -106,13 +106,30 @@ namespace Sillyeok
             }
         }
 
+        // The label rail and the printed slash share this centre line.
+        static Vector2 CutAxis(Vector2 u,bool claws) => UnitTurn(u,claws?.76f:1.05f);
+        static float CutReach(float travel) => 84+48*travel;
+        static Vector2 CutStart(Vector2 u,Vector2 cut,float travel) =>
+            u*(travel*42)-cut*(CutReach(travel)*1.11f);
+
+        internal static Rect CutBounds(Vector2 center,Vector2 u,bool claws,float travel,float size)
+        {
+            var cut=CutAxis(u,claws);
+            var start=center+CutStart(u,cut,travel)*size;
+            var end=start+cut*(CutReach(travel)*size*1.72f*1.35f);
+            float margin=(19*(1-.63f*travel)+5)*size;
+            return Rect.MinMaxRect(Mathf.Min(start.x,end.x)-margin,Mathf.Min(start.y,end.y)-margin,
+                Mathf.Max(start.x,end.x)+margin,Mathf.Max(start.y,end.y)+margin);
+        }
+
         void WhistleKick(Vector2 u,Vector2 v,float t,bool claws)
         {
             int hue=claws?0xff5418:0xc770ff;
-            float reach=84+48*t;
+            float reach=CutReach(t);
+            var cut=CutAxis(u,claws);
+            var start=CutStart(u,cut,t);
             for(int j=-1;j<=1;j++) {
-                var cut=UnitTurn(u,claws?.76f:1.05f);
-                var offset=u*(j*28)+v*(j*14)-cut*(reach*1.11f)+u*(t*42);
+                var offset=u*(j*28)+v*(j*14)+start;
                 float r=reach*(j==0?1.72f:1.27f);
                 float w=(j==0?19:11)*(1-.63f*t);
                 PaperRay(offset,cut,r*1.35f,w+5,Ink);
