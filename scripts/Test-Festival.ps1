@@ -907,6 +907,9 @@ try {
         $roomCheck=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ROOM_CODE_OK views=14 chord=2 protected=3 roundtrip=1 poses=3$'
         if(!$roomCheck) {throw 'Missing lobby readiness and invitation checks'}
         Write-Output $roomCheck.Line
+        $inviteButton=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_INVITE_BUTTON_OK missing=12 typos=12 typed=1 corrected=1$'
+        if(!$inviteButton) {throw 'Missing invitation button and correction focus checks'}
+        Write-Output $inviteButton.Line
         $ticket=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_OK routes=3 levels=6 buttons=11'
         if(!$ticket) {throw 'Missing departure chance and time checks'}
         Write-Output $ticket.Line

@@ -19,8 +19,6 @@ namespace Sillyeok
 
             ui.Words("코드로 참가",856,292,362,62,35,Aqua,Left);
             InviteField();
-            Button("paste","붙여넣기",1263,294,205,61,Milk,22);
-            Button("join","친구 방 참가하기",853,597,618,81,Aqua,30);
         }
 
         void InvitePanel(float x,int color)
@@ -153,15 +151,22 @@ namespace Sillyeok
                 }
                 if(group<2) ui.Box(x+197,433,13,5,Slate);
             }
-            string hint=invalid>=0?(invalid+1)+"번째 글자를 바꿔 줘. 0, 1, I, O는 못 써.":
+            string hint=invalid>=0?"0, 1, I, O는 방 코드에 쓰지 않아.":
                 writing && replace?"전체 선택   ·   새 코드 입력":
                 valid && writing && inviteSelected?"← → 이동   ·   글자 바꾸기   ·   Enter 참가":
                 valid?"Enter로 참가   ·   글자를 눌러 수정":
-                text.Length==0?"영문과 숫자 12자리   ·   Ctrl+V로 붙여넣기":
                 writing && inviteSelected?"선택한 글자 바꾸기   ·   ← → 이동":
-                (Wire.InviteLength-text.Length)+"자리 더 입력해 줘.";
+                "영문과 숫자 12자리   ·   Ctrl+V로 붙여넣기";
             ui.Words(hint,857,505,501,52,22,invalid>=0?Coral:valid?Aqua:Milk,Left);
-            ui.Words(text.Length+" / 12",1362,505,101,52,22,valid?Aqua:Slate,Right);
+            ui.Words(text.Length+" / "+Wire.InviteLength,1362,505,101,52,22,valid?Aqua:Slate,Right);
+
+            Button("paste","붙여넣기",1263,294,205,61,Milk,22);
+            // Incomplete entries move focus to the missing or mistyped cell.
+            // Keep the same button and tab stop, but name its actual action.
+            string action=valid?"친구 방 참가하기":
+                invalid>=0?(invalid+1)+"번째 글자 고치기":
+                text.Length==0?"방 코드 입력하기":(Wire.InviteLength-text.Length)+"자리 더 입력하기";
+            Button("join",action,853,597,618,81,valid?Aqua:invalid>=0?Coral:Indigo,30);
         }
     }
 }

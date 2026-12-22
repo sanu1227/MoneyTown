@@ -6,6 +6,53 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        void CheckInviteButton(string expected)
+        {
+            var texts=GetComponentsInChildren<UnityEngine.UI.Text>();
+            var label=System.Array.Find(texts,c=>c.isActiveAndEnabled && c.text==expected);
+            CheckThat(label!=null && label.cachedTextGenerator.lineCount==1 &&
+                label.cachedTextGenerator.characterCountVisible>=expected.Length &&
+                label.cachedTextGenerator.fontSizeUsedForBestFit>=28,"invitation action "+expected);
+            if(!Wire.IsInvite(code))
+                CheckThat(!System.Array.Exists(texts,c=>c.isActiveAndEnabled && c.text=="친구 방 참가하기"),
+                    "no early join prompt");
+        }
+
+        IEnumerator CheckInviteButtons()
+        {
+            const string sample="ABCD2345WXYZ";
+            var end=new WaitForEndOfFrame();
+            var button=options.Find(c=>c.Id=="join" && c.Active).Bounds.center;
+            CheckThat(code.Length==0,"blank invitation");
+            for(int i=0;i<sample.Length;i++) {
+                CheckInviteButton(i==0?"방 코드 입력하기":(sample.Length-i)+"자리 더 입력하기");
+                CheckThat(ClickOption(button) && edit=="code" && inviteCursor==i && !inviteSelected &&
+                    link==null && page==Page.Connect,"focus first blank "+i);
+                if(i==6) Shot("partial");
+                WriteInvite(sample.Substring(i,1));
+                yield return end;
+            }
+            CheckInviteButton("친구 방 참가하기");
+            for(int i=0;i<sample.Length;i++) {
+                SelectInvite(i);
+                WriteInvite("01IO".Substring(i%4,1));
+                yield return end;
+                CheckInviteButton((i+1)+"번째 글자 고치기");
+                if(i==6) Shot("invalid");
+                if(i%2==0) Select("join");
+                else CheckThat(ClickOption(button),"click correction");
+                yield return end;
+                CheckThat(edit=="code" && inviteCursor==i && inviteSelected && InvalidDigit(code)==i &&
+                    link==null && page==Page.Connect,"focus mistyped cell "+i);
+                if(i==6) Shot("correct");
+                WriteInvite(sample.Substring(i,1));
+                CheckThat(code==sample,"restore single digit "+i);
+            }
+            yield return end;
+            CheckInviteButton("친구 방 참가하기");
+            Debug.Log("FESTIVAL_INVITE_BUTTON_OK missing=12 typos=12 typed=1 corrected=1");
+        }
+
         void CheckSurveyText()
         {
             CheckThat(CanSurvey && shiftOpen,"survey visible");
@@ -250,21 +297,12 @@ namespace Sillyeok
                         Select("shiftMenu"); yield return end;
                         Select("shiftBroadcast"); yield return end;
                         Select("shiftMenu"); yield return end;
-                        Select("code"); yield return end;
-                        code="ABCD23";
-                        yield return end;
-                        CheckThat(edit=="code" && !Wire.IsInvite(code),"partial invite editing");
-                        Shot("partial");
-                        code="ABCD23O5WXYZ";
-                        yield return end;
-                        CheckThat(InvalidDigit(code)==6 && !Wire.IsInvite(code),"invalid character position");
-                        Shot("invalid");
-                        Select("join"); yield return end;
-                        CheckThat(page==Page.Connect && link==null,"invalid code stays here");
+                        yield return CheckInviteButtons();
                         PasteInternet("abcd 2345-wxyz");
                         yield return end;
                         CheckThat(code=="ABCD2345WXYZ" && InvalidDigit(code)<0 && focus>=0 &&
                             options[focus].Id=="join" && link==null,"paste regrouping with explicit join");
+                        CheckInviteButton("친구 방 참가하기");
                         Shot("filled");
                         Select("nightSwitch"); yield return end;
                         CheckThat(code=="ABCD2345WXYZ" && !nightMode,"selection leaves code alone");
