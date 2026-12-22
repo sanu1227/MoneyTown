@@ -8,24 +8,29 @@ namespace Sillyeok
     {
         bool recordingTurns;
 
-        // The first strike goes to a different employee in each seed.
-        // Within their four takes only the stamped verb changes.
-        IEnumerator RecordGestures()
+        // Use the first contact at tick 136 for both comparisons. Either
+        // stamp four different actions in the same match, or hold the action
+        // and find a naturally rolled strike on the foe, a friend and oneself.
+        IEnumerator RecordGestures(bool compareTargets=false)
         {
             var end=new WaitForEndOfFrame();
-            const int span=30,step=MovieFps/Frame.Rate,take=span*step,frames=take*16;
+            const int span=30,step=MovieFps/Frame.Rate,take=span*step;
+            int takes=compareTargets?3:4,frames=take*4*takes;
             const int start=116,touch=136;
             int shifts=Notes.Shifts,frame=0,seen=0;
-            var deals=new uint[]{28,11,1,3};
+            var deals=compareTargets?new uint[]{28,16,644,11,12,1513,1,35,1032,3,127,860}:new uint[]{28,11,1,3};
+            var friends=new int[]{3,0,1,0};
             shiftLevel=soloSpeed=0;
             recordingTurns=true;
             automatic=nightMode=bossTrial=false;
             BeginRecording(frames,out var melody,out var rhythm);
             cueCounts=new int[tones.Length];
             for(int hero=0;hero<4;hero++)
-                for(int verb=5;verb<=8;verb++) {
+                for(int sample=0;sample<takes;sample++) {
                     selected=hero;
-                    Practice(deals[hero]);
+                    int verb=5+(compareTargets?hero:sample);
+                    int goal=!compareTargets || sample==0?-1:sample==1?friends[hero]:hero;
+                    Practice(deals[compareTargets?3*hero+sample:hero]);
                     turnJournal.Reset();
                     bool stamped=false;
                     int guard=300;
@@ -36,6 +41,7 @@ namespace Sillyeok
                     CheckThat(stamped && game.Now==start && !game.Picking && game.Turn.Picks[hero]==verb,
                         "record real ticket "+hero+"/"+verb);
                     int mark=Smack+hero,heard=cueCounts[mark];
+                    int errors=cueCounts[Mistake],returns=cueCounts[LoopCue];
                     for(int i=0;i<take;i++) {
                         movieFrame=frame++;
                         while(game.Now<start+i/step) local.Tick();
@@ -43,30 +49,38 @@ namespace Sillyeok
                         displayAt=Clock-(i%step)/(float)(step*Frame.Rate);
                         yield return end;
                         if(i<(touch-start)*step)
-                            CheckThat(visibleTurn.Receiver< -1 && cueCounts[mark]==heard,"no early gesture "+frame);
+                            CheckThat(visibleTurn.Receiver< -1 && cueCounts[mark]==heard &&
+                                cueCounts[Mistake]==errors && cueCounts[LoopCue]==returns,"no early gesture "+frame);
                         if(i==(touch-start)*step) {
                             var h=game.Latest;
-                            CheckThat(h!=null && h.From==hero && h.Verb==verb && h.To<0 && h.Delta==-4 &&
+                            CheckThat(h!=null && h.From==hero && h.Verb==verb && h.To==goal && h.Delta==-4 &&
                                 h.At+HitBeat.Flight==touch && renderBeat.Landed && renderBeat.Motion==0 &&
                                 headlineShown==h && sparkSample.verb==verb && cueCounts[mark]==heard+1,
                                 "gesture art, damage and sound on frame "+movieFrame);
                             seen++;
-                            Debug.Log("FESTIVAL_GESTURECLIP_HIT frame="+movieFrame+" hero="+hero+
+                            if(compareTargets) {
+                                CheckThat((loopHero==hero)==(hero==goal) && game.Rule==0 &&
+                                    game.Turn.Kind==Surprise.Normal,"same rules and self-hit path");
+                                Debug.Log("FESTIVAL_RETURNCLIP_HIT frame="+movieFrame+" hero="+hero+
+                                    " verb="+verb+" target="+goal+" change="+h.Delta);
+                            } else Debug.Log("FESTIVAL_GESTURECLIP_HIT frame="+movieFrame+" hero="+hero+
                                 " verb="+verb+" change="+h.Delta);
                         }
                         Shot("shot"+movieFrame.ToString("D4"));
                         WriteBed(melody,rhythm);
                     }
-                    CheckThat(cueCounts[mark]==heard+1 && game.Team==80 && game.Enemy==24 && game.Roll==2,
-                        "same outcome across tickets");
+                    CheckThat(cueCounts[mark]==heard+1 && cueCounts[Mistake]==errors+(goal>=0 && goal!=hero?1:0) &&
+                        cueCounts[LoopCue]==returns+(goal==hero?1:0) && game.Team==(goal<0?80:76) &&
+                        game.Enemy==(goal<0?24:28) && game.Roll==(goal<0?2:1),"single hit on the recorded target");
                 }
             movieFrame=-1;
             cueCounts=null;
             float peak=0;
             foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
-            CheckThat(frame==frames && seen==16 && peak>.02f && peak<1 && Notes.Shifts==shifts,"clean gesture reel");
+            CheckThat(frame==frames && seen==4*takes && peak>.02f && peak<1 && Notes.Shifts==shifts,"clean gesture reel");
             SaveMix();
-            Debug.Log("FESTIVAL_GESTURECLIP_OK frames="+frame+" hits="+seen+" crew=4 verbs=4 hp=80/24 peak="+peak.ToString("F4"));
+            if(compareTargets) Debug.Log("FESTIVAL_RETURNCLIP_OK frames="+frame+" hits="+seen+" crew=4 enemy=4 ally=4 self=4 peak="+peak.ToString("F4"));
+            else Debug.Log("FESTIVAL_GESTURECLIP_OK frames="+frame+" hits="+seen+" crew=4 verbs=4 hp=80/24 peak="+peak.ToString("F4"));
         }
 
         // Same 120 consecutive ticks from an unedited first match. Each

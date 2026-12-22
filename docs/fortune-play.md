@@ -796,6 +796,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode ImpactClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode PaceClip -Width 1280 -Height 720 -MovieName Sillyeok-Pace
 .\scripts\Test-Festival.ps1 -Mode GestureClip -Width 1280 -Height 720 -MovieName Sillyeok-Gesture
+.\scripts\Test-Festival.ps1 -Mode ReturnClip -Width 1280 -Height 720 -MovieName Sillyeok-Return-Compare
 .\scripts\Test-Festival.ps1 -Mode ComebackClip -Width 1440 -Height 810 -MovieName Sillyeok-Comeback
 .\scripts\Test-Festival.ps1 -Mode RivalClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode NightClip -Width 1600 -Height 900
@@ -981,6 +982,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | ComebackClip | 28초 | 결승 5~6턴과 반격 다시 보기. 시드 1912에서 적 회복, 아군 회복, 착지와 남은 체력 1에서의 역전을 확인한다. |
 | ImpactClip | 28초 | 장비로 때리는 여섯 장면과 두 가지 연쇄 처치, 보스 셋의 착지. 소리 시작 시점 11개를 확인한다. |
 | GestureClip | 24초 | 네 직원이 네 동작을 하나씩 고른다. 같은 직원은 같은 시드로 시작한다. 16번의 타격에서 그림과 소리, 체력 표시를 비교한다. |
+| ReturnClip | 18초 | 같은 동작으로 상대, 동료, 자신을 한 번씩 맞힌다. 네 명 모두 피해 4인 장면만 골랐다. [한국어 자막](preview/Sillyeok-Return-Compare.ko.srt)에서 맞는 대상을 확인할 수 있다. |
 | PaceClip | 13초 | 같은 턴을 1배, 1.5배, 2배로 재생한다. 매번 여섯 타격의 대상·수치 공개와 효과음이 같은 프레임인지 확인한다. |
 | RivalClip | 18초 | 적 몸체 재질 여덟 가지와 야간 할증의 타격음·움직임을 확인한다. |
 | NightClip | 43초 | 턴제 시연 6편의 추첨과 체력 압류·평생 이용권·몸값 교환, 해저 터널·시계탑·순환열차와 시연 목록을 2,580장에 담는다. |
