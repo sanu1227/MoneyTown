@@ -11,6 +11,7 @@ namespace Sillyeok
         readonly int[] OddsFaces=new int[4],oddsShift=new int[4];
         readonly string[] OddsValues=new string[4];
         bool changedOdds;
+        int weightsRule=int.MinValue;
         static readonly int[] OddsColors=DuoArt.ChanceColors;
         static readonly string SampleSize=Match.RoundOdds.Trials.ToString("N0",CultureInfo.InvariantCulture);
         readonly Task<Match.RoundOdds.Forecast>[] pendingOdds=new Task<Match.RoundOdds.Forecast>[3];
@@ -30,6 +31,8 @@ namespace Sillyeok
 
         void SetChances(int rule)
         {
+            if(weightsRule==rule) return;
+            weightsRule=rule;
             var current=ActionOdds.ForTeam(rule);
             var normal=ActionOdds.Standard;
             changedOdds=false;

@@ -6,6 +6,59 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        UnityEngine.UI.Text printedDraw,printedRate;
+
+        IEnumerator CheckDrawLabels()
+        {
+            var end=new WaitForEndOfFrame();
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            shiftLevel=0;
+            int seen=0,masked=0,flights=0,full=0,pair=0;
+            for(uint seed=1;seed<=60 && (seen!=4095 || full==0 || pair==0 || masked!=7);seed++) {
+                feedback=(int)(seed%3);
+                selected=(int)seed%4;
+                Practice(seed);
+                displayAt=Clock+180;
+                int limit=20000;
+                while(game.Phase!=Phase.Result && --limit>0) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || game.Now-h.At!=HitBeat.Flight-1) continue;
+                    var t=game.Turn;
+                    int skip=t.Kind!=Surprise.Normal || t.Gilded!=0?1:h.Order!=0?2:h.From<0?4:0;
+                    if(skip!=0) {
+                        if((masked&skip)!=0) continue;
+                        StepPractice(local); yield return end;
+                        CheckThat(!printedDraw && !printedRate,"no basic rate on event, follow-up or rival "+skip);
+                        masked|=skip;
+                        continue;
+                    }
+                    int kind=h.To<0?h.Delta<0?0:3:h.Delta<0?1:2;
+                    int table=game.Rule==MarketRule.Knot?1:game.Rule==MarketRule.Tonic?2:0;
+                    int bit=1<<(table*4+kind);
+                    if((seen&bit)!=0 && (full!=0 || h.Delta!=0) && (pair!=0 || h.Partner<0)) continue;
+                    yield return end;
+                    CheckThat(!printedDraw && !printedRate,"do not show category before arrival");
+                    flights++;
+                    StepPractice(local); yield return end;
+                    int percent=(table==0?"6211":table==1?"4411":"5122")[kind]-'0';
+                    CheckStripLabel(printedDraw,OddsLabels[kind]);
+                    CheckStripLabel(printedRate,percent*10+"%");
+                    CheckThat(h==headlineShown && printedRate.cachedTextGenerator.fontSizeUsedForBestFit>=24 &&
+                        printedDraw.cachedTextGenerator.fontSizeUsedForBestFit>=22,"legible draw on contact");
+                    if((seen&bit)==0) Shot("draw-"+table+"-"+kind);
+                    if(h.Delta==0 && full++==0) Shot("draw-full");
+                    if(h.Partner>=0 && pair++==0) Shot("draw-pair");
+                    seen|=bit;
+                }
+                CheckThat(limit>0,"draw label sample ends");
+            }
+            feedback=2;
+            CheckThat(seen==4095 && full>0 && pair>0 && masked==7,"draw label coverage "+seen+"/"+masked);
+            Debug.Log("FESTIVAL_DRAW_LABELS_OK tables=3 outcomes=12 hidden=3 full="+full+" pairs="+pair+" flights="+flights);
+        }
+
         int lessonFrame,introSeats,readySeats;
         UnityEngine.UI.Text pickPrompt,pastLabel,trayClock;
         int entryFlags;

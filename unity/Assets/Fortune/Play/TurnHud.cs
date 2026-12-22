@@ -156,6 +156,24 @@ namespace Sillyeok
 #endif
         }
 
+        // The same corner shows the rule at rest and its actual draw
+        // only once the hit arrives. The action order stays in place.
+        void QuickDrawLabel(int column)
+        {
+            SetChances(game.Rule);
+            ui.Badge(25,82,314,54,Ink,9);
+            ui.ChanceIcon(column,57,109,40);
+            ui.Words(OddsLabels[column],82,84,138,49,25,Milk);
+#if FESTIVAL_PROBE
+            printedDraw=ui.LastDropText;
+#endif
+            ui.Box(226,89,99,40,OddsColors[column],6);
+            ui.Words(OddsValues[column],230,86,91,43,27,Ink);
+#if FESTIVAL_PROBE
+            printedRate=ui.LastDropText;
+#endif
+        }
+
         void TurnBattle(HitBeat beat,float wind)
         {
             var s=game;
@@ -164,6 +182,7 @@ namespace Sillyeok
             ShortNames();
 #if FESTIVAL_PROBE
             ClearStripSamples();
+            printedDraw=printedRate=null;
 #endif
             bool expedition=OnNight, reviewing=PinnedReview;
             if(reviewing) ReviewCurtain();
@@ -176,13 +195,17 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                 sightVenue=ui.LastDropText;
 #endif
-                ui.Badge(25,82,expedition?283:369,44,Ink,9);
-                string note=expedition?"보스   ·   승차권 "+TicketDisplay+"장":
-                    Shift.Names[t.Level]+"   ·   "+Roster.Rules[s.Rule]+(s.Frenzy?" 발동":"");
-                ui.Words(note,43,82,expedition?249:333,43,21,Aqua,Left);
+                int draw=beat.ActionColumn(s);
+                if(draw>=0) QuickDrawLabel(draw);
+                else {
+                    ui.Badge(25,82,expedition?283:369,44,Ink,9);
+                    string note=expedition?"보스   ·   승차권 "+TicketDisplay+"장":
+                        Shift.Names[t.Level]+"   ·   "+Roster.Rules[s.Rule]+(s.Frenzy?" 발동":"");
+                    ui.Words(note,43,82,expedition?249:333,43,21,Aqua,Left);
 #if FESTIVAL_PROBE
-                sightObjective=ui.LastDropText;
+                    sightObjective=ui.LastDropText;
 #endif
+                }
                 NightBar(426,22,742,58,true,beat);
             }
             Button("turnGuide","F2  확률표",1182,19,156,56,Indigo,21);

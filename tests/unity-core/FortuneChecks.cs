@@ -715,6 +715,48 @@ static class FortuneChecks
         Console.WriteLine("Bingo passed | 512 boards, first witness, two beats and simultaneous lines");
     }
 
+    // Read the announced heal flag before the game advances the queue.
+    // A capped heal still came from a healing face on the original die.
+    static void CheckContactOdds()
+    {
+        int columns=0,rules=0,visible=0,capped=0,pairs=0,changed=0;
+        for(uint seed=1;seed<=96;seed++) {
+            var practice=new PracticeRound(seed,(int)seed%4,turns:true,level:(int)seed%Shift.Count);
+            var s=practice.State;
+            int remaining=25000;
+            while(s.Phase!=Phase.Result && --remaining>0) {
+                if(s.Picking) practice.Stamp(s.Turn.Id,5+s.Turn.Number%4);
+                bool healing=s.Healing;
+                var prior=s.Latest;
+                practice.Tick();
+                var h=s.Latest;
+                if(h==null || h==prior) continue;
+                float at=h.At+HitBeat.Flight;
+                int Column(float time) => new HitBeat(s,time).ActionColumn(s);
+                Must(Column(at-.05f)<0 && Column(at+HitBeat.CaptionTicks)<0,"draw stays inside impact caption");
+                int column=Column(at);
+                if(s.Phase!=Phase.Fight || h.Order!=0 || h.From<0 ||
+                    (h.Cause!=Technique.Basic && h.Cause!=Technique.Duet) ||
+                    s.Turn.Kind!=Surprise.Normal || s.Turn.Gilded!=0) {
+                    Must(column<0,"no team percentage for a special, enemy, replay or chain");
+                    if(s.Turn.Kind!=Surprise.Normal) changed++;
+                    continue;
+                }
+                int expected=healing?(h.To<0?3:2):(h.To<0?0:1);
+                Must(column==expected && Column(at+4)==expected,"opening odds column at contact");
+                columns|=1<<column;
+                rules|=1<<s.Rule;
+                visible++;
+                if(h.Delta==0) { Must(healing,"zero primary is a capped heal"); capped++; }
+                if(h.Partner>=0) pairs++;
+            }
+            Must(remaining>0,"quick odds sample completed");
+        }
+        Must(columns==15 && rules==(1<<Roster.Rules.Length)-1 && capped>0 && pairs>0 && changed>0,
+             "all quick tables, duets, capped heals and changed draws "+columns+"/"+rules);
+        Console.WriteLine($"Draw labels: {visible} contacts, {capped} full health, {pairs} duets, {changed} event contacts skipped");
+    }
+
     static void CheckOpeningOdds()
     {
         void Reject(Frame frame)
@@ -886,6 +928,7 @@ static class FortuneChecks
     {
         CheckBingo();
         CheckOpeningOdds();
+        CheckContactOdds();
         HitTiming();
         PierLights();
         FriendStrip();

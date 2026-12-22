@@ -35,12 +35,15 @@ namespace Sillyeok
         internal static bool Listed(Impact hit) => hit.From>=0 && hit.Order==0 &&
             (hit.Cause==Technique.Basic || hit.Cause==Technique.Duet);
 
-        // The same four categories as the opening table, plus duet and double.
-        // A heal at full health is still a healing roll.
+        // Column order matches the opening table. A healing roll at
+        // full health still belongs to a healing column.
+        internal static int Column(Impact hit,bool healing) =>
+            !Listed(hit)?-1:hit.To<0?(healing?3:0):(healing?2:1);
+
         internal static int Flags(Impact hit,bool healing)
         {
-            if(!Listed(hit)) return 0;
-            int kind=hit.To<0?(healing?3:0):(healing?2:1);
+            int kind=Column(hit,healing);
+            if(kind<0) return 0;
             return (1<<kind) | (hit.Partner>=0?1<<4:0) | (hit.Double?1<<5:0);
         }
 

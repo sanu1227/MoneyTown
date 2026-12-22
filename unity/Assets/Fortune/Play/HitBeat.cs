@@ -59,6 +59,18 @@ namespace Sillyeok
         public readonly float Age,ContactAge;
         public int VisibleCount => Index<0?0:Index+(Landed?1:0);
 
+        // Quick matches have no shields: a zero on a normal primary
+        // contact is a capped heal. Altered tickets and expedition
+        // equipment can rewrite the draw, so never infer odds there.
+        internal int ActionColumn(Frame frame)
+        {
+            var turn=frame.Turn;
+            if(!Caption || frame.Night!=null || frame.Phase!=Phase.Fight || turn==null ||
+                (turn.Step!=TurnStep.Acting && turn.Step!=TurnStep.Landing) ||
+                Hit.At<turn.At || turn.Kind!=Surprise.Normal || GoldTicket.Applies(turn)) return -1;
+            return RoundReceipt.Column(Hit,Hit.Delta>=0);
+        }
+
         // Age advances by one ReplaySpan per contact. The last chain, a
         // solo highlight and a shared screening use different wall clocks.
         public float UntilRecapHit(int totalHits,float durationTicks) =>

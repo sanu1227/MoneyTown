@@ -1265,6 +1265,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_CHAINS_OK total="+railFrames+" different="+railSwitch+" max="+railMax+
                 " pairs="+railPairs+" flight="+railHidden+" merged="+railMerged);
             CheckThat(railFrames>0 && railMax==4 && railHidden>0 && railSwitch>0 && railMerged>0 && railPairs>0,"live chain coverage");
+            yield return CheckDrawLabels();
             yield return CheckClawLabels();
             yield return CheckSkids();
             yield return CheckCandy();
