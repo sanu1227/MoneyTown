@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using UnityEngine;
 using static Sillyeok.Board;
 using C=Sillyeok.NightCatalog;
@@ -179,9 +178,7 @@ namespace Sillyeok
             string what=column==1?"오발":"회복";
             if(turnJournal.QuickRule==MarketRule.Popular)
                 return "인기 폭발   ·   "+name+"에게만 "+what+"   "+OddsValues[column];
-            int percent=ActionOdds.Percent(OddsFaces[column]),count=game.Count;
-            string share=(percent*100%count==0?"":"약 ")+((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
-            return count+"명 중 "+name+"에게 "+what+"   "+share;
+            return game.Count+"명 중 "+name+"에게 "+what+"   "+PerPersonChance(OddsFaces[column],game.Count);
         }
 
         // Read the saved street entry alongside the hit. The object inside

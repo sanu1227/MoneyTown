@@ -1328,6 +1328,9 @@ try {
         $photoDuet=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min=\d+$'
         if(!$photoDuet){throw 'Missing duet victim name or position checks'}
         Write-Output $photoDuet.Line
+        $individual=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PERSONAL_CHANCE_OK seats=2,3,4 tables=3 popular=1$'
+        if(!$individual){throw 'Missing personal chances in the quick match F2 guide'}
+        Write-Output $individual.Line
         $partNames=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_PARTS_OK recipes=560 ignored=544$'
         $mixedPhotos=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_MIX_OK types=4 frames=[1-9]\d* min=\d+$'
         if(!$partNames -or !$mixedPhotos){throw 'Missing combination ingredients in a replay'}

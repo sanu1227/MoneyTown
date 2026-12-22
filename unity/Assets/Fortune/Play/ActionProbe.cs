@@ -206,6 +206,7 @@ namespace Sillyeok
 
         readonly UnityEngine.UI.Text[] sharesRead=new UnityEngine.UI.Text[3];
         UnityEngine.UI.Text summaryWin,summaryNote,summaryClock,summaryScope;
+        UnityEngine.UI.Text summaryWho,summaryMisfire,summaryHeal;
         int summaryIndex;
 
         UnityEngine.UI.Text menuClockText;
@@ -634,6 +635,29 @@ namespace Sillyeok
             automatic=prior;
         }
 
+        void CheckPersonalChances()
+        {
+            CheckThat(turnGuide && guidePage==GuidePage.Summary,"open F2 for this turn");
+            if(OnNight) {
+                CheckThat(summaryWho==null && summaryMisfire==null && summaryHeal==null,"equipment can redirect an action");
+                return;
+            }
+            if(game.Rule==MarketRule.Popular) {
+                CheckStripLabel(summaryWho,"보통 표   ·   오발과 회복은 ‘인기 폭발’이 붙은 한 사람에게만 가");
+                CheckThat(summaryMisfire==null && summaryHeal==null,"no evenly split chance with a marked player");
+                return;
+            }
+            var odds=ActionOdds.ForTeam(game.Rule);
+            string Expected(int faces) {
+                decimal value=100m*faces/(ActionOdds.Faces*game.Count);
+                return (decimal.Round(value,2)==value?"":"약 ")+
+                    value.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
+            }
+            CheckStripLabel(summaryWho,game.Count+"명 중 나에게");
+            CheckStripLabel(summaryMisfire,"오발 "+Expected(odds.Misfire));
+            CheckStripLabel(summaryHeal,"회복 "+Expected(odds.Heal));
+        }
+
         IEnumerator CheckGuideTabs()
         {
             var end=new WaitForEndOfFrame();
@@ -646,6 +670,7 @@ namespace Sillyeok
             CheckStripLabel(summaryWin,expedition?WinGuess():estimate);
             CheckStripLabel(summaryScope,(expedition?"이번 전투":Roster.Rounds[game.Stage])+" 시작 전 승률");
             CheckStripLabel(summaryClock,"잠시 멈춤");
+            CheckPersonalChances();
             CheckStripLabel(sharesRead[0],expedition?"약 67.5%":"약 73.5%");
             CheckStripLabel(sharesRead[1],"20%");
             CheckStripLabel(sharesRead[2],expedition?"약 12.5%":"약 6.5%");

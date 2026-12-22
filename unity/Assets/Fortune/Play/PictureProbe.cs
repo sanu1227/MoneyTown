@@ -496,7 +496,7 @@ namespace Sillyeok
             int rules=0,columns=0,labels=0,rejoined=0,excluded=0,turns=0;
             var required=new[]{"pair","third","four","popular","full","duo","self","event","chain","foe","gift","attack"};
             int gestures=0,quiet=0;
-            int members=0,smallest=99;
+            int members=0,smallest=99,summaries=0;
             feedback=2;
             nightMode=false;
             for(int run=0;run<60;run++) {
@@ -509,6 +509,9 @@ namespace Sillyeok
                 network=run%2!=0;
                 room=new Report {Playing=true,State=game,Seats=new Seat[n],Self=me};
                 for(int i=0;i<n;i++) room.Seats[i]=new Seat {Hero=i,Name=names[i],Online=true};
+                // Synthetic rooms do not pass through Practice or Online.
+                // Reset their forecasts just as a new tournament would.
+                ClearOdds();
                 Go(Page.Game);
                 book.Reset();
                 int guard=27500;
@@ -520,6 +523,26 @@ namespace Sillyeok
                         if(turn.Step==TurnStep.Acting) plain=turn.Kind==Surprise.Normal && turn.Gilded==0;
                         match.Tick();
                         continue;
+                    }
+                    // Use actual room sizes and rules. The photo tests below
+                    // can leave the previous rule's percentages on the board.
+                    int kind=game.Rule==MarketRule.Popular?3:game.Rule==MarketRule.Knot?2:
+                        game.Rule==MarketRule.Tonic?1:0;
+                    int example=1<<(kind==3?9:3*kind+n-2);
+                    if((summaries&example)==0) {
+                        int now=game.Now;
+                        ToggleTurnGuide();
+                        float until=Clock+16;
+                        do { yield return end; }
+                        while(openingWins<0 && Clock<until);
+                        CheckThat(openingWins>=0,"new room forecast ready "+kind+"/"+n);
+                        CheckOdds();
+                        CheckStripLabel(summaryWin,Match.RoundOdds.Estimate(openingWins));
+                        CheckPersonalChances();
+                        Shot("personal-"+kind+"-"+n);
+                        ToggleTurnGuide();
+                        CheckThat(!turnGuide && now==game.Now && game.Picking,"inspect a public chance without acting");
+                        summaries|=example;
                     }
                     if(turn.Number>1) {
                         turns++;
@@ -639,6 +662,8 @@ namespace Sillyeok
             CheckThat(gestures==65535 && quiet==32 && shown.Contains("team-full") && shown.Contains("self-hit"),
                 "photographed gestures "+gestures+" simplified "+quiet);
             CheckThat(members==3,"both duet members named "+members);
+            CheckThat(summaries==1023,"per-person guide examples "+summaries);
+            Debug.Log("FESTIVAL_PERSONAL_CHANCE_OK seats=2,3,4 tables=3 popular=1");
             Debug.Log("FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min="+smallest);
             Debug.Log("FESTIVAL_PHOTO_INK_OK gestures=16 reduced=32 self=1 full=1");
             Debug.Log("FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 turns="+turns+

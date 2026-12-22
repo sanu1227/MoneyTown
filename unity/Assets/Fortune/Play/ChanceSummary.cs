@@ -41,6 +41,48 @@ namespace Sillyeok
 #endif
         }
 
+        // One basic action first picks a side, then one of its players.
+        // Keep the same rounding on the pre-fight guide and the hit photo.
+        static string PerPersonChance(int faces,int count)
+        {
+            int percent=ActionOdds.Percent(faces);
+            return (percent*100%count==0?"":"약 ")+
+                ((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
+        }
+
+        (int count,int rule,string who,string misfire,string heal) seatChances;
+        void PersonalChances()
+        {
+#if FESTIVAL_PROBE
+            summaryWho=summaryMisfire=summaryHeal=null;
+#endif
+            if(OnNight) return;
+            if(game.Rule==MarketRule.Popular) {
+                ui.Words("보통 표   ·   오발과 회복은 ‘인기 폭발’이 붙은 한 사람에게만 가",530,325,999,49,24,Milk);
+#if FESTIVAL_PROBE
+                summaryWho=ui.LastDropText;
+#endif
+                return;
+            }
+            int count=game.Count;
+            if(seatChances.count!=count || seatChances.rule!=game.Rule)
+                seatChances=(count,game.Rule,count+"명 중 나에게",
+                    "오발 "+PerPersonChance(OddsFaces[1],count),"회복 "+PerPersonChance(OddsFaces[2],count));
+            ui.Words(seatChances.who,530,325,250,49,24,Milk);
+#if FESTIVAL_PROBE
+            summaryWho=ui.LastDropText;
+#endif
+            ui.Words(seatChances.misfire,780,325,250,49,26,OddsColors[1]);
+#if FESTIVAL_PROBE
+            summaryMisfire=ui.LastDropText;
+#endif
+            ui.Words(seatChances.heal,1030,325,250,49,26,OddsColors[2]);
+#if FESTIVAL_PROBE
+            summaryHeal=ui.LastDropText;
+#endif
+            ui.Words("보통 표 기준",1280,325,249,49,23,Slate);
+        }
+
         void SummarySheet()
         {
             var t=game.Turn;
@@ -66,7 +108,9 @@ namespace Sillyeok
             ui.Words(basis,104,288,368,44,23,Slate);
             ui.Words(Signing || Scheduled?"둘째 턴부터 기본 행동":"우리 팀 기본 행동",552,124,472,63,33,Milk,Left);
             ui.Words("어떤 동작을 골라도 같아",1024,135,473,47,24,Aqua,Right);
+            SetChances(game.Rule);
             ChanceColumns(530,204,999,showChanges:false);
+            PersonalChances();
 
             var rate=SpecialShare(t.Expanded,t.Gold,HasSignals,HasClauses,HasVisitors,HasMasks);
             double normal=1-DeviceShare-rate;
