@@ -789,6 +789,9 @@ dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --friends dist/Fe
 .\scripts\Test-Festival.ps1 -Mode Network -Players 2 -FullMatch -LateReturn -Width 960 -Height 540
 # 2명으로 결산 후 선택을 갈랐다가 대기실로 돌아간다. 선수 교환, 3번째 친구 입장, 새 출전까지 본다.
 .\scripts\Test-Festival.ps1 -Mode Network -Players 2 -Internet -FullMatch -Regroup -Width 1280 -Height 720
+# 새 중계소에 두 명이 들어가 같은 결정타를 본 뒤 결과를 비교한다.
+dotnet run --project tests/fortune-relay/RelayChecks.csproj -- --screening current dist/Festival/Relay/FortuneRelay.exe
+# 0.71 중계소로 확인할 때는 current 대신 legacy와 해당 실행 파일 경로를 준다.
 # 로컬 검사
 # 실제 시간으로 2·3·4인 방을 동시에 돌린다. 분 단위이며 마지막 판은 끝까지 본다.
 dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak 120

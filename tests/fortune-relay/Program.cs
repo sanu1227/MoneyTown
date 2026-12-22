@@ -348,6 +348,61 @@ static async Task<Report> Until(IRoomLink link,Func<Report,bool> predicate)
     throw new Exception("No matching snapshot");
 }
 
+static async Task VerifyScreening(Uri endpoint,bool sharedFinish)
+{
+    // Exercise the actual shipped relay, including older builds that ignore
+    // SupportsFinish. Never send a private recording or change the result.
+    using var host=new RoomLink(endpoint,Request.Opening("create",null,null,"매표소",0));
+    var lobby=await Until(host,r=>r.Seats?.Length==1);
+    using var guest=new RoomLink(endpoint,Request.Opening("join",lobby.Code,null,"분실물",1));
+    await Until(host,r=>r.Seats?.Length==2);
+    await Until(guest,r=>r.Seats?.Length==2);
+    await host.Command("pace",2);
+    await Until(host,r=>r.Pace==2);
+    await Until(guest,r=>r.Pace==2);
+    int fast=Shift.Confirmation(0,false,false,2);
+    await host.Command("ready",1,0,fast);
+    await guest.Command("ready",1,0,fast);
+    var timer=Stopwatch.StartNew();
+    int last=-1,turns=0;
+    Report final=null,other=null;
+    while(timer.Elapsed<TimeSpan.FromMinutes(4)) {
+        Check(!guest.Closed && !host.Closed,"two consecutive connections");
+        for(int slot=0;slot<2;slot++) {
+            var data=(slot==0?host:guest).Take();
+            if(data==null) continue;
+            var r=Wire.Decode<Report>(data);
+            Check(r.IsValid() && string.IsNullOrEmpty(r.Error),"compatible turn snapshots");
+            if(r.State?.Phase==Phase.Result) {
+                if(slot==0) final=r; else other=r;
+            } else if(slot==0 && r.State?.Picking==true && last!=r.State.Turn.Id) {
+                last=r.State.Turn.Id;
+                turns++;
+                await host.Command("stamp",5,r.Run,last);
+                await guest.Command("stamp",6,r.Run,last);
+            }
+        }
+        if(final!=null && other!=null) break;
+        await Task.Delay(15);
+    }
+    Check(final!=null && other!=null && turns>0 && final.CanShareFinish==sharedFinish &&
+        other.CanShareFinish==sharedFinish,"both saw the expected invitation options");
+    var before=Wire.Encode(final.State);
+    Check(before==Wire.Encode(other.State),"final result reaches both clients");
+    int pick=sharedFinish?Screening.Select(final.State.Stage,Screening.FinishCell,final.State.Latest.Order):1;
+    await host.Command("inviteFilm",pick,final.Run);
+    var offer=await Until(guest,r=>r.Show?.Pick==pick);
+    await guest.Command("joinFilm",0,offer.Run,offer.Show.Id);
+    var play=await Until(host,r=>r.Show?.Started==true);
+    var peer=await Until(guest,r=>r.Show?.Started==true);
+    Check(play.Show.Count==2 && peer.Show.Count==2 && play.Show.Pick==pick && peer.Show.Pick==pick &&
+        peer.Show.Start==play.Show.Start && peer.Show.Duration==play.Show.Duration,"same screening start and duration");
+    var end=await Until(host,r=>r.Show==null && r.State?.Phase==Phase.Result);
+    var returned=await Until(guest,r=>r.Show==null && r.State?.Phase==Phase.Result);
+    Check(before==Wire.Encode(end.State) && before==Wire.Encode(returned.State),"result after screening");
+    Console.WriteLine($"SCREENING PASS | sharedFinish={sharedFinish} turns={turns} pick={pick} viewers=2");
+}
+
 static async Task VerifyInternet(string path,string guestPath=null)
 {
     string exe=Path.GetFullPath(path);
@@ -464,10 +519,11 @@ if(args.Length is 2 or 3 && args[0]=="--friends") {
     return;
 }
 bool soak=args.Length>0 && args[0]=="--soak";
-Check(args.Length==0 || (soak && args.Length is 2 or 3),
-    "Usage: RelayChecks [--friends path [alternate guest path] | --stream | --soak minutes [path to packaged FortuneRelay.exe]]");
+bool screening=args.Length is 2 or 3 && args[0]=="--screening" && args[1] is "current" or "legacy";
+Check(args.Length==0 || screening || (soak && args.Length is 2 or 3),
+    "Usage: RelayChecks [--friends path [alternate guest path] | --stream | --screening current|legacy [path to FortuneRelay.exe] | --soak minutes [path to packaged FortuneRelay.exe]]");
 string packaged=null;
-if(soak && args.Length==3) {
+if((soak || screening) && args.Length==3) {
     packaged=Path.GetFullPath(args[2]);
     Check(File.Exists(packaged) && string.Equals(Path.GetFileName(packaged),"FortuneRelay.exe",StringComparison.OrdinalIgnoreCase),
         "Expected the Windows package's Relay/FortuneRelay.exe");
@@ -516,10 +572,11 @@ try {
         await Task.Delay(120);
     }
     Check(healthy,"server available");
-    if(soak) {
+    if(soak || screening) {
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
-        await Endurance.Run(endpoint,proc,args[1]);
+        if(screening) await VerifyScreening(endpoint,args[1]=="current");
+        else await Endurance.Run(endpoint,proc,args[1]);
         return;
     }
     // Read from both sides for at least two 1.5 s heartbeat periods.
