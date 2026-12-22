@@ -12,7 +12,7 @@ namespace Sillyeok
         struct Figure
         {
             public Vector2 Ground,Stride;
-            public float Size,Lift,Tilt,StepAge,HeelShift;
+            public float Size,Lift,Tilt,StepAge,HeelShift,GuardLean;
             public int Pose,Tint,Step;
             public bool Left;
             public Vector2 Chest => Ground-new Vector2(0,Size*.43f+Lift);
@@ -411,6 +411,8 @@ namespace Sillyeok
                         Flinch(ref b,beat,push);
                         if(h.To>=0 && feedback>0) ClearRecoil(beat,b);
                         RecoverStance(ref b,ready,beat);
+                    } else if(OnNight && h.Delta==0 && h.Blocked>0) {
+                        HoldShield(ref b,beat,push);
                     } else if(h.To>=0 && h.Delta>0) {
                         ReceiveCandy(ref b,beat);
                     } else if(h.To<0 && h.Delta>0) {
@@ -650,7 +652,7 @@ namespace Sillyeok
             if(game.Night!=null) {
                 ui.Oval(x,y,f.Size*.83f,f.Size*.117f,Ink,0,.22f);
                 float scale=f.Pose==3?.96f:f.Pose==1?1.06f:1;
-                ui.Rival(game.Night.Enemy,x,y-f.Lift,f.Size*1.16f,f.Size*scale,!f.Left,1,f.Tilt,f.Tint);
+                ui.Rival(game.Night.Enemy,x,y-f.Lift,f.Size*1.16f,f.Size*scale,!f.Left,1,f.Tilt,f.Tint,guard:f.GuardLean);
                 return;
             }
             int stage=game.Stage;

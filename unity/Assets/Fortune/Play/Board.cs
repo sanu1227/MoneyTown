@@ -620,13 +620,27 @@ namespace Sillyeok
             material.SetColor(StrokeColor,mine?new Color32(255,222,62,255):new Color32(255,250,225,239));
         }
 
+        // Preserve the already animated base of a toy when it braces.
+        internal static Vector2 BaseOffset(float height,float rotation,float guard)
+        {
+            float before=rotation*Mathf.Deg2Rad,after=(rotation+guard)*Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(before)-Mathf.Sin(after),
+                Mathf.Cos(before)-Mathf.Cos(after))*(height*.5f);
+        }
+
         public void Rival(int id,float centerX,float bottom,float width,float height,
-            bool flip=false,float opacity=1,float rotation=0,int tint=White,float rim=0)
+            bool flip=false,float opacity=1,float rotation=0,int tint=White,float rim=0,float guard=0)
         {
             var atlas=textures[NightCast.Sheets[id/20]];
             var bounds=NightCast.Pixels(id);
             float scale=Mathf.Min(width/bounds.width,height/bounds.height);
             float w=bounds.width*scale,h=bounds.height*scale;
+            if(guard!=0) {
+                var shift=BaseOffset(h,rotation,guard);
+                centerX+=shift.x;
+                bottom+=shift.y;
+                rotation+=guard;
+            }
             var uv=new Rect((flip?bounds.xMax:bounds.x)/atlas.width,
                 1-bounds.yMax/atlas.height,(flip?-1:1)*bounds.width/atlas.width,bounds.height/atlas.height);
             Print(atlas,uv,centerX-w*.5f,bottom-h,w,h,tint,opacity,rotation,rim);

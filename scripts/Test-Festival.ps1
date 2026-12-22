@@ -837,6 +837,9 @@ try {
         $bumper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BUMPER_OK guards=4 splits=4 settings=3$'
         if(!$bumper) { throw 'Missing blocked and partial hit checks' }
         Write-Output $bumper.Line
+        $deflect=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DEFLECT_OK guards=4 pivots=48 splits=4 settings=3$'
+        if(!$deflect) { throw 'Missing full guard pose and rebound checks' }
+        Write-Output $deflect.Line
         $skid=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SKID_OK crew=4 levels=3 early=0 repeats=0$'
         if(!$skid) { throw 'Missing shoe contact and skid timing checks' }
         Write-Output $skid.Line

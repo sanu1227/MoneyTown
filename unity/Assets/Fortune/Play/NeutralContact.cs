@@ -67,16 +67,53 @@ namespace Sillyeok
         float bumperGap,bumperBounce;
         float heartHop;
 #endif
+        static float ShieldSide(Vector2 push,bool left) =>
+            Mathf.Abs(push.x)>.22f?-Mathf.Sign(push.x):left?-1:1;
+
+        // The rim compresses and the recipient gives way on the same frame.
+        // The two springs reverse together. The body settles more slowly.
+        static float GuardSpring(float age,float damping) =>
+            Mathf.Cos(1.5f*age)*Mathf.Exp(-damping*age);
+
+        void HoldShield(ref Figure body,HitBeat beat,Vector2 push)
+        {
+            var hit=beat.Hit;
+            float age=beat.Motion;
+            if(feedback==0 || age>=4 || ShowingHistory || Cancelled(hit)) return;
+            float side=ShieldSide(push,body.Left);
+            float load=GuardSpring(age,.46f)*(1-Smooth((age-2)/2));
+            float force=(hit.Blocked>=2?9:6.5f)*StyleAmount;
+            if(hit.To<0) {
+                // Rotate the drawing around its base. The cart, key, shadow
+                // and health gauge stay on their own track.
+                body.GuardLean=side*force*load*(Street?1:.64f);
+                return;
+            }
+            // A blocked runner can take a step during the rebound. Carry the
+            // shoulder turn into the stride without planting a moving shoe.
+            bool planted=body.Pose==0 && Mathf.Abs(body.Tilt)<=.01f;
+            if(!planted && body.Pose!=1) return;
+            if(planted && feedback==2 && age<3.2f) {
+                body.Pose=PoseFrame.Brace;
+                body.Left=side<0;
+                body.Step=0;
+                strokes[hit.To]=-1;
+            }
+            body.GuardLean=side*force*load;
+            body.Tilt+=body.GuardLean;
+            if(planted) PlantFoot(ref body,game.Players[hit.To].Hero);
+        }
+
         void DrawBumper(HitBeat beat,Vector2 push)
         {
             var h=beat.Hit;
             if(!beat.Landed || h.Blocked<=0 || h.Delta>0 || beat.Motion>=6 ||
                 ShowingHistory || Cancelled(h)) return;
             var body=Body(h.To);
-            float side=Mathf.Abs(push.x)>.22f?-Mathf.Sign(push.x):body.Left?-1:1;
+            float side=ShieldSide(push,body.Left);
             float t=beat.Motion/6;
             float strength=feedback==2?1:feedback==1?.45f:0;
-            float bounce=-14*strength*Mathf.Cos(9*t)*Mathf.Exp(-5*t);
+            float bounce=-14*strength*GuardSpring(beat.Motion,5f/6);
             float gap=beat.Damaging?5+strength*13*Smooth(t*1.6f):0;
             // Let the two halves clear both the silhouette and the contact
             // ink. Street sprites are often almost as wide as they are tall.

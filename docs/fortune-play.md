@@ -285,7 +285,7 @@
 
 ### 친구의 최근 행동
 
-원정에서 [파란 범퍼가 튕기면](art-concepts/play/bumper-stop.png) 방어막이 남은 피해를 모두 막은 것이다. ‘방어 2’는 막은 양이다. [범퍼가 두 조각으로 벌어지면](art-concepts/play/bumper-split.png) 방어막을 넘긴 피해만 체력에서 빠진다. 연출을 끄면 붙은 모양과 벌어진 모양으로 구별한다.
+원정에서 [파란 범퍼가 튕기면](art-concepts/play/bumper-stop.png) 방어막이 피해를 모두 막은 것이다. ‘방어 2’는 막은 양이다. [건우가 몸을 낮춰 버틴 뒤](art-concepts/play/guard-press.png) [첫발을 뗄 때](art-concepts/play/guard-step.png) 범퍼가 다시 펴진다. [범퍼가 두 조각으로 벌어지면](art-concepts/play/bumper-split.png) 방어막을 넘긴 피해만 체력에서 빠진다. 연출을 끄면 붙은 모양과 벌어진 모양으로 구별한다.
 
 **F5**로 다음 카드 선택 또는 결과 화면에서 블랙박스를 연다. 큰소리와 엇갈린 실제 사건이 세 컷으로 나온다. N으로 다음 만화를 보고 R로 마지막 대사를 바꾼다. P로 1600×900 PNG를 저장하고 다시 누르면 폴더를 연다. [사건별 확률과 조작](fortune-turns.md#입을-잘못-놀렸다면).
 

@@ -118,6 +118,8 @@
 
 첫 화면에서 F2, /를 누른 뒤 [야매 수리 10억 분의 1](../art-concepts/play/cinema-find-repair-rate.png)로 두 결말을 비교한다. `1%`는 0편, `1억 분의 1`과 `10억 분의 1`은 각각 14편이다. `-Mode Search`에서 1,413편과 정확히 환산되는 희귀 확률 116개를 확인한다. 소스와 검사판에 반영했고 0.74 묶음에는 없다.
 
+[완전 방어](../art-concepts/play/guard-press.png) 때 자세를 낮춘 직원이 [다음 걸음](../art-concepts/play/guard-step.png)으로 이어 간다. `-Mode Actions -SavePrefixes bumper0,bumper4,bumper5`로 살핀다. `FESTIVAL_DEFLECT_OK`는 완전 방어 4건, 부분 방어 4건, 적의 발판 48종과 연출 세 단계를 검사한다.
+
 ## 다음 작업
 
-공격을 전부 막았을 때 방패와 받는 쪽의 몸이 함께 반응하는지 본다. 일부만 막은 경우에는 기존 피격 자세와 실제 피해량을 유지한다.
+온라인에서 설정과 키 변경 창을 확인하는 동안 내 선택 시간이 얼마나 남았는지, 서버가 이미 받았는지 표시한다.
