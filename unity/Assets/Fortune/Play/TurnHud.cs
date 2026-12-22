@@ -49,7 +49,9 @@ namespace Sillyeok
                     f.Ground.x+=amount*(center+sign*(front?41:-26));
                     if(!front) f.Ground.y+=15*amount;
                 }
-                if(amount>.8f && feedback>0 && !menu && !turnGuide) {
+                // Waiting employees already shift their weight on planted
+                // shoes. A second bob would lift every sole during a preview.
+                if(amount>.8f && feedback>0 && !menu && !turnGuide && (!game.Picking || i>=game.Count)) {
                     float phase=Clock*3.9f+slot*1.76f;
                     f.Lift+=amount*(1+Mathf.Sin(phase))*2.2f;
                     f.Tilt+=amount*Mathf.Sin(phase*.9f)*2.4f;

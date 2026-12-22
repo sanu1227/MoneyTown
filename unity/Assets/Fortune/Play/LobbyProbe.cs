@@ -239,6 +239,8 @@ namespace Sillyeok
                 CheckStripLabel(mine?trayNote:pickQueueText,readyText);
                 if(!mine) CheckStripLabel(trayNote,"네 장 모두 확률은 같아");
                 CheckPrivateTicket(mine?3:-1);
+                CheckThat(mine?raisedCard==3:raisedCard<0 && cast[0].Pose==0,
+                    "host rehearses privately before shared reveal");
                 Shot("first-lock");
                 Debug.Log("FESTIVAL_FIRST_LOCK_OK mine="+mine+" people="+game.Count);
                 coaching=wasCoaching;

@@ -74,6 +74,8 @@
 
 [적 차례](../art-concepts/play/turn-rival-focus.png)와 [동료 합동기](../art-concepts/play/turn-friend-focus.png)를 비교한다. 공개 때만 대사를 전부 보여 주고 전투로 넘어가면 대기 중인 사람의 대사를 접는다. 결과는 해당 차례 한 곳에 기록한다.
 
+[점프](../art-concepts/play/ticket-try-jump.png)에서 [착지](../art-concepts/play/ticket-try-land.png)까지 확인한다. 동작을 미리 볼 때 준비와 복귀는 이 컴퓨터에서만 재생한다. 네 명이 표를 다 찍은 뒤부터 함께 보인다. 동작이 끝나도 초점이 같은 카드에 있으면 반복하지 않는다.
+
 ## 다음 작업
 
-동작을 미리 볼 때 오래 누르고 있어도 공중에 멈춰 있지 않도록 점프와 착지, 휘두르기, 돌진, 내려찍기를 다듬는다.
+첫 선택 안내, 결승 효과음, 전투 하단 정리와 동작 미리 보기를 Windows 0.73에서 함께 확인한다.

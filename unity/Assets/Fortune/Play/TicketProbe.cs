@@ -60,6 +60,71 @@ namespace Sillyeok
         }
 
         Vector2? ticketPointer;
+        float? previewAge;
+        static float CardPoseAt(int card) => card==0?4:card==1?5:card==2?6:7;
+
+        void CheckPreviewFeet()
+        {
+            int samples=0,soles=0;
+            for(int hero=0;hero<4;hero++) for(int card=0;card<4;card++)
+            foreach(bool left in new[]{true,false}) foreach(float size in new[]{98f,160f}) {
+                for(int n=0;n<=48;n++) {
+                    float tick=n*.25f;
+                    var f=new Figure { Left=left, Size=size, Ground=new Vector2(800,500) };
+                    PreviewGesture(ref f,hero,card,tick);
+                    float reach=(left?-1:1)*(f.Ground.x-800)/size;
+                    CheckThat(Mathf.Abs(reach)<.23f && f.Lift<size*.36f,"short rehearsal");
+                    if(tick==CardPoseAt(card)) CheckThat(f.Pose==StubPoses[card],"ticket pose "+card);
+                    if(card==2 && tick==5) CheckThat(reach>.12f,"run towards centre");
+                    if(card==1 && tick==5) CheckThat(f.Lift>=.22f*size,"jump off ground");
+                    if(tick>=12) CheckThat(f.Pose==0 && reach==0 && f.Lift==0 && f.Tilt==0,"return home");
+                    if(f.Pose!=1 && Mathf.Abs(f.Tilt)>.001f) {
+                        var map=new PoseMap(f,hero);
+                        var points=Marks(hero,f.Pose);
+                        float shoe=Mathf.Max(map.Offset(points.Back).y,map.Offset(points.Front).y)-f.Lift;
+                        bool air=card==3 && tick>2 && tick<6;
+                        CheckThat(air?shoe<0:Mathf.Abs(shoe)<.01f,"rehearsal sole "+hero+"/"+card+" at "+tick);
+                        if(!air) soles++;
+                    }
+                    samples++;
+                }
+            }
+            Debug.Log("FESTIVAL_PREVIEW_FEET_OK samples="+samples+" planted="+soles);
+        }
+
+        IEnumerator CheckPreviewReturn(int scene,int card)
+        {
+            var end=new WaitForEndOfFrame();
+            previewAge=1;
+            yield return end;
+            CheckThat(cast[me].Pose==4,"prepare before gesture");
+            previewAge=CardPoseAt(card);
+            yield return end;
+            CheckThat(cast[me].Pose==StubPoses[card],"peak pose");
+            if(scene==0) Shot("try-"+card);
+            if(card==1) {
+                CheckThat(cast[me].Lift>20,"visible jump");
+                previewAge=9;
+                yield return end;
+                CheckThat(cast[me].Pose==4 && cast[me].Lift<10,"jump landing");
+                if(scene==0) Shot("try-land");
+            }
+            previewAge=200;
+            yield return end;
+            CheckThat(cast[me].Pose==0 && cast[me].Tilt==0 && cast[me].Lift==0 && raisedCard==card &&
+                !visibleTurn.Active(me) && litReceiver<0,"idle after local gesture "+scene+"/"+card+
+                " pose="+cast[me].Pose+" tilt="+cast[me].Tilt+" lift="+cast[me].Lift);
+            feedback=1;
+            previewAge=3;
+            yield return end;
+            CheckThat(cast[me].Pose==StubPoses[card] && cast[me].Tilt==0 && cast[me].Lift==0,"reduced key pose");
+            previewAge=12;
+            yield return end;
+            CheckThat(cast[me].Pose==0 && cast[me].Tilt==0 && cast[me].Lift==0,"reduced recovery");
+            feedback=2;
+            previewAge=null;
+        }
+
         int lessonFrame,introSeats,readySeats;
         UnityEngine.UI.Text pickPrompt,pastLabel,trayClock,trayNote,trayTask;
         int entryFlags;
@@ -89,6 +154,7 @@ namespace Sillyeok
                 focusMouse=false;
                 for(int card=0;card<4;card++) {
                     CheckThat(BrowseTickets(k=>k==KeyCode.RightArrow),"first preview keys");
+                    previewAge=CardPoseAt(card);
                     yield return end;
                     CheckOpeningLabels();
                     CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기","네 장 모두 확률은 같아");
@@ -98,6 +164,7 @@ namespace Sillyeok
                     if(preset==0 && card==3) Shot("lesson-preview");
                 }
             }
+            previewAge=null;
             keys.CopyFrom(original);
             browseTurn=-1;
             focusMouse=true;
@@ -440,6 +507,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             var t=game.Turn;
+            if(scene==0) CheckPreviewFeet();
             CheckPaceKeys(scene);
             int inputs=game.Players[me].Inputs,now=game.Now,ready=t.Ready;
             var before=new FightKeys();
@@ -460,10 +528,12 @@ namespace Sillyeok
             for(int card=0;card<4;card++) {
                 focusMouse=true;
                 ticketPointer=options.Find(c=>c.Id==TurnButtons[card]).Bounds.center;
+                previewAge=CardPoseAt(card);
                 yield return end;
                 CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기",Gestures[card]+" 미리 보기");
                 if(card==2) Shot("prompt-hover-"+scene);
                 CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && !visibleTurn.Active(me),"my own ticket "+card);
+                yield return CheckPreviewReturn(scene,card);
                 for(int i=0;i<game.Count;i++)
                     if(i!=me) CheckThat(cast[i].Pose==originals[i],"no advance peek "+i);
                 CheckThat(t.Ready==ready && game.Now==now && inputs==game.Players[me].Inputs &&
@@ -479,6 +549,7 @@ namespace Sillyeok
             CheckThat(Press(KeyCode.LeftArrow) && browseCard==3 && !focusMouse,"left starts at far end");
             for(int j=0;j<4;j++) {
                 CheckThat(Press(KeyCode.RightArrow) && browseCard==j,"browse including wrap");
+                previewAge=CardPoseAt(j);
                 yield return end;
                 CheckThat(raisedCard==j && t.Ready==ready && !t.Chosen(me) && cast[me].Pose==StubPoses[j],"key pose "+j);
                 CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기",Gestures[j]+" 미리 보기");
@@ -488,6 +559,7 @@ namespace Sillyeok
             feedback=0;
             yield return end;
             CheckThat(cast[me].Pose==StubPoses[3] && cast[me].Tilt==0 && cast[me].Lift==0,"static preview");
+            previewAge=null;
             feedback=2;
             if(scene==1) {
                 testHoldHands=true;

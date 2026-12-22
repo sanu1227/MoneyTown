@@ -54,6 +54,44 @@ namespace Sillyeok
             return -1;
         }
 
+        // A single rehearsal on the local clock. The real draw can start at
+        // any point and always owns the public pose from then on.
+        static void PreviewGesture(ref Figure f,int hero,int card,float age)
+        {
+            if(age>=12) return;
+            float side=f.Left?-1:1;
+            float load=Hop(age/2);
+            float tilt,step=0,air=0;
+            int pose;
+            switch(card) {
+                case 0: // Wind up, swing through, then take the weight back.
+                    pose=age<2?4:age<5.5f?2:age<9?5:0;
+                    tilt=7*load-8*Hop((age-2)/4)+3*Hop((age-6)/5);
+                    break;
+                case 1: // Pull the feet up together. The shadow stays below.
+                    pose=age<2?4:age<8?1:age<10?4:0;
+                    air=Hop((age-2)/6)*(hero==0?.23f:hero==3?.33f:.29f);
+                    tilt=-6*load-12*Hop((age-2)/4)+6*Hop((age-6)/2)-5*Hop((age-8)/3);
+                    break;
+                case 2: // A short run out and back, with the lead foot braced.
+                    pose=age<2?4:age<5?1:age<9?4:0;
+                    step=-.035f*load+.13f*(Smooth((age-2)/3)-Smooth((age-6)/5));
+                    air=.07f*Hop((age-2)/3);
+                    tilt=5*load-13*Hop((age-2)/3)-6*Hop((age-5)/4);
+                    break;
+                default: // Raise the prop, hit the low pose, recover.
+                    pose=age<2?4:age<6?2:age<10?5:0;
+                    air=.17f*Hop((age-2)/4);
+                    tilt=5*load+9*Hop((age-2)/4)-8*Hop((age-6)/3)+2*Hop((age-9)/3);
+                    break;
+            }
+            f.Pose=pose;
+            f.Ground.x+=side*step*f.Size;
+            f.Tilt+=side*tilt;
+            f.Lift+=air*f.Size;
+            if(pose!=1) PlantFoot(ref f,hero);
+        }
+
         void RehearseTickets()
         {
             var t=game.Turn;
@@ -68,22 +106,28 @@ namespace Sillyeok
                 if(feedback==2 && !menu && !turnGuide && !ReadingNight && !ShowingHistory && !PinnedReview)
                     RestingCrew(card);
                 if(card<0) return;
+                ref var actor=ref cast[me];
+                float elapsed=(Clock-raisedAt)*Frame.Rate;
+#if FESTIVAL_PROBE
+                elapsed=previewAge??elapsed;
+#endif
+                if(feedback==2) PreviewGesture(ref actor,game.Players[me].Hero,card,elapsed);
+                else if(feedback==0 || elapsed<7) actor.Pose=StubPoses[card];
+                return;
             }
-            float age=t.Picking?(Clock-raisedAt)*Frame.Rate:Mathf.Max(0,Present-t.At);
+
             float level=feedback==2?1:feedback==1?.35f:0;
-            float amount=t.Picking?Smooth(age/2.4f):Hop(age/TurnTable.Spin);
+            float amount=Hop((Present-t.At)/TurnTable.Spin);
             for(int i=0;i<game.Count;i++) {
-                if(t.Picking && i!=me) continue;
-                int choice=t.Picking?card:t.Picks[i]-5;
+                int choice=t.Picks[i]-5;
                 if((uint)choice>=4) continue;
                 ref var f=ref cast[i];
                 f.Pose=StubPoses[choice];
                 if(level==0) continue;
                 float side=f.Left?-1:1;
-                float hop=t.Picking?Hop(age/5):amount;
                 float lift=choice==1?17:choice==3?9:3;
                 float tilt=choice==1?-11:choice==2?10:choice==3?-7:4;
-                f.Lift+=level*(lift*hop+(choice==1?7:1)*amount);
+                f.Lift+=level*(lift+(choice==1?7:1))*amount;
                 f.Tilt+=side*level*tilt*amount;
                 if(f.Pose!=1) PlantFoot(ref f,game.Players[i].Hero);
             }
