@@ -500,7 +500,8 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             // Older fixed-time quick match reels exercise the supported legacy
             // room rhythm. The turns and expedition probes run the shipping path.
-            if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns" && !recordingTurns) turns=false;
+            if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns" && !recordingTurns && !marathonTurns) turns=false;
+            if(marathonTurns) start=turnRunSeed;
 #endif
             var next=!nightMode?new PracticeRound(start,me,turns:turns,level:shiftLevel):trialZone>=0?
                 trialParade>0?PracticeRound.ParadeTrial(start,me,trialZone,trialParade,Notes.Shelf,shiftLevel):

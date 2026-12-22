@@ -14,6 +14,7 @@ namespace Sillyeok
         sealed class RunStats
         {
             public int Runs,Wins,Inputs,Contacts,Endings,MaxAudioGap,Portraits;
+            public int ReviewedTurns,ManualTurns,AutomaticTurns,DuetHits,StoppedRuns,Rematches;
             int frames,longFrames;
             readonly int[] ms=new int[1001];
             readonly double start=Time.realtimeSinceStartupAsDouble;
@@ -57,6 +58,133 @@ namespace Sillyeok
                 stats.MaxAudioGap=Math.Max(stats.MaxAudioGap,Math.Min(d,length-d));
             }
         }
+
+        // Run the normal solo loop, alternating manual stamps and F3. A
+        // second practice round makes other choices and never opens a menu.
+        // Its dice, HP, target and winning moment must remain identical.
+        bool marathonTurns;
+        uint turnRunSeed;
+        static uint TournamentSeed(int run) => unchecked(0x31415927u+(uint)run*2654435761u);
+
+        void CompareTurnRun(PracticeRound reference)
+        {
+            var other=reference.State;
+            int ticks=0;
+            // Entering the spinner clears the previous receipts without
+            // advancing Now. The last person may take as long as they need.
+            while(other.Now<game.Now || other.Picking && !game.Picking && other.Now==game.Now) {
+                if(++ticks>1000) { CheckThat(false,"reference catch-up"); return; }
+                if(other.Picking && !other.Turn.Chosen(me)) {
+                    // By the time the real clock moves we know the actual
+                    // stamp. Always use a different one in the comparison.
+                    int choice=game.Turn.Picks[me];
+                    CheckThat(other.Turn.Id==game.Turn.Id && choice>=5 && choice<=8,"actual stamp before clock advances");
+                    int pick=choice==8?5:choice+1;
+                    CheckThat(reference.Stamp(other.Turn.Id,pick),"independent stamp");
+                }
+                reference.Tick();
+            }
+            CheckThat(other.Now==game.Now && other.Team==game.Team && other.Enemy==game.Enemy &&
+                other.Phase==game.Phase && other.Stage==game.Stage && other.Rule==game.Rule &&
+                other.Turn.Id==game.Turn.Id && other.Turn.Step==game.Turn.Step &&
+                other.Turn.Stub==game.Turn.Stub && other.Charge==game.Charge &&
+                other.Roll==game.Roll && SameContact(other.Latest,game.Latest),"turn reference disagrees");
+        }
+
+        IEnumerator WatchTurnTournament(RunStats stats)
+        {
+            var end=new WaitForEndOfFrame();
+            var reference=new PracticeRound(turnRunSeed,me,turns:true,level:shiftLevel);
+            int turns=0,handled=-1,studied=-1,at=-1;
+            bool paused=false;
+            double started=stats.Elapsed;
+            Debug.Log("FESTIVAL_TURN_RUN_START game="+(stats.Runs+1)+" seed="+turnRunSeed+
+                " seat="+me+" speed="+soloSpeed+" effects="+feedback);
+            while(true) {
+                yield return end;
+                stats.FrameSample();
+                CheckThat(stats.Elapsed-started<420 && !network && page==Page.Game && game.Turn!=null,"turn tournament stalled");
+                CompareTurnRun(reference);
+                var h=game.Latest;
+                if(h!=null && h.At!=at) {
+                    stats.Contacts++;
+                    if(h.Partner>=0) stats.DuetHits++;
+                    at=h.At;
+                }
+                if(game.Phase==Phase.Result) break;
+                if(CanRead && game.Stage!=studied && game.Age>=Reading.Settled) {
+                    studied=game.Stage;
+                    int frozen=game.Now;
+                    Select("readMore");
+                    for(int f=0;f<8;f++) yield return end;
+                    CheckThat((studyOdds || FirstPreview && allFirstStamps) && game.Now==frozen,"reading the opening");
+                    if(FirstPreview || (stats.Runs+studied)%2==0) Select("skip");
+                    else Select("readMore");
+                    continue;
+                }
+                if(!InFight) continue;
+                if(!paused && !game.Between && game.Age>=50) {
+                    int frozen=game.Now;
+                    Toggle();
+                    for(int f=0;f<17;f++) yield return end;
+                    CheckThat(menu && game.Now==frozen,"turn menu holds time");
+                    Toggle();
+                    paused=true;
+                    stats.StoppedRuns++;
+                    continue;
+                }
+                var t=game.Turn;
+                if(!game.Picking || handled==t.Id) continue;
+                handled=t.Id; turns++;
+                CheckThat(!t.Chosen(me) && !turnJournal.Pinned && !turnGuide,"fresh choice");
+                if(turns==1) {
+                    Select("turnGuide");
+                    float until=Clock+.51f;
+                    while(Clock<until) yield return end;
+                    CheckThat(turnGuide && game.Picking && !t.Chosen(me),"F2 keeps a fresh choice");
+                    Select("turnGuide"); yield return end;
+                }
+                bool autoPick=turns%2==0;
+                if(automatic!=autoPick) { Select("turnAuto"); yield return end; }
+                if(t.Number>1 && autoPick && turnJournal.Known>0) {
+                    int frozen=game.Now;
+                    CheckThat(turnJournal.Ready(game),"previous turn ready");
+                    Select("turnRecap"); yield return end;
+                    Select("turnPhoto"); yield return end;
+                    CheckThat(PinnedReview && turnJournal.Selected>=0,"turn photo opens");
+                    CheckPhotoLife(turnJournal.Selected);
+                    int last=turnJournal.Selected;
+                    if(turnJournal.Known>1) {
+                        Select("turnPhotoNext"); yield return end;
+                        CheckThat(last!=turnJournal.Selected,"advance one hit");
+                        CheckPhotoLife(turnJournal.Selected);
+                    }
+                    float until=Clock+.54f;
+                    while(Clock<until) yield return end;
+                    CheckThat(PinnedReview && game.Picking && !t.Chosen(me) && frozen==game.Now,
+                        "no automatic choice during review");
+                    Select("turnPhotoClose"); yield return end;
+                    CheckThat(!PinnedReview && !t.Chosen(me),"closing photo preserves input window");
+                    stats.ReviewedTurns++;
+                }
+                if(autoPick) {
+                    float until=Clock+2;
+                    while(game.Picking && !t.Chosen(me) && Clock<until) yield return end;
+                    CheckThat(t.Picks[me]==5+((handled+me)%4),"automatic choice after reading");
+                    stats.AutomaticTurns++;
+                } else {
+                    int card=(stats.Runs+turns/2)%4;
+                    Select(TurnButtons[card]);
+                    CheckThat(t.Picks[me]==5+card && !StampTurn(5+(card+1)%4),"one manual stamp");
+                    stats.ManualTurns++;
+                }
+            }
+            CheckThat(turns>0 && game.Players[me].Inputs==turns && game.Turn.Draws==turns,"one input per completed draw");
+            Debug.Log("FESTIVAL_TURN_RUN_FINISH game="+(stats.Runs+1)+" turns="+turns+
+                " seconds="+(stats.Elapsed-started).ToString("0.00",CultureInfo.InvariantCulture));
+            yield return CheckTournamentResult(reference.State,stats);
+        }
+
 
         IEnumerator WatchTournament(uint seed,RunStats stats)
         {
@@ -125,20 +253,27 @@ namespace Sillyeok
                 inspecting=record;
                 lastRecord=record;
             }
-            CheckThat(paused && game.Players[me].Inputs>0 && game.Won==idle.State.Won &&
-                game.Prize==idle.State.Prize && game.Star==idle.State.Star &&
-                game.Moments.Count==game.Stage+1,"end of unassisted match");
-            for(int i=0;i<Bingo.Count;i++) CheckThat(game.Bingo[i].Equals(idle.State.Bingo[i]),"bingo changed with input");
+            CheckThat(paused && game.Players[me].Inputs>0,"manual input and pause");
+            yield return CheckTournamentResult(idle.State,stats);
+        }
+
+        IEnumerator CheckTournamentResult(Frame expected,RunStats stats)
+        {
+            var end=new WaitForEndOfFrame();
+            CheckThat(game.Won==expected.Won &&
+                game.Prize==expected.Prize && game.Star==expected.Star &&
+                game.Moments.Count==game.Stage+1,"end of comparison match");
+            for(int i=0;i<Bingo.Count;i++) CheckThat(game.Bingo[i].Equals(expected.Bingo[i]),"bingo changed with input");
             for(int i=0;i<=game.Stage;i++) {
                 var a=game.Moments[i].Hits;
-                var b=idle.State.Moments[i].Hits;
+                var b=expected.Moments[i].Hits;
                 CheckThat(a.Count==b.Count && roundForecasts[i]!=null && titleForecasts[i]!=null,"results and forecasts");
                 for(int j=0;j<a.Count;j++) CheckThat(SameContact(a[j],b[j]),"highlight changed with input");
             }
             var baseline=Wire.Encode(game);
             CheckThat(RoundReceipt.Available(game) && RoundReceipt.Valid(game),"complete receipt");
             for(int j=0;j<game.Receipts.Length;j++)
-                CheckThat(Wire.Encode(game.Receipts[j])==Wire.Encode(idle.State.Receipts[j]),"receipt changed with input");
+                CheckThat(Wire.Encode(game.Receipts[j])==Wire.Encode(expected.Receipts[j]),"receipt changed with input");
             var stickers=collected;
             Select("ending");
             do { yield return end; } while(Clock-endingAt<1.65f);
@@ -188,6 +323,19 @@ namespace Sillyeok
             Select("return");
             yield return end;
             CheckThat(Wire.Encode(game)==baseline,"recording changed a tournament");
+            if(marathonTurns && stats.Runs%2==0) {
+                var previous=game;
+                turnRunSeed=TournamentSeed(stats.Runs+1);
+                Select("again");
+                yield return end;
+                CheckThat(game!=previous && page==Page.Game && game?.Turn!=null && game.Phase==Phase.Draw &&
+                    !automatic && !turnJournal.Pinned && !turnGuide && film==null && !menu && game.Turn.Draws==0 &&
+                    game.Players[me].Inputs==0,"fresh match after replay");
+                stats.Rematches++;
+                stats.Runs++;
+                stats.Log("");
+                yield break;
+            }
             Select("exit");
             yield return end;
             Select("shelf");
@@ -209,13 +357,35 @@ namespace Sillyeok
             CheckThat(int.TryParse(Arg("minutes"),out int minutes) && minutes>=1 && minutes<=360,"marathon duration");
             Application.targetFrameRate=60;
             PracticeRate=1;
-            coaching=false;
+            marathonTurns=Arg("turnmarathon")=="yes";
+            coaching=marathonTurns;
             var stats=new RunStats();
             do {
-                uint seed=unchecked(0x31415927u+(uint)stats.Runs*2654435761u);
-                yield return WatchTournament(seed,stats);
+                uint seed=TournamentSeed(stats.Runs);
+                if(!marathonTurns) {
+                    yield return WatchTournament(seed,stats);
+                    continue;
+                }
+                soloSpeed=2-stats.Runs%3;
+                feedback=2-(stats.Runs/2)%3;
+                showHands=true;
+                if(page!=Page.Game || game==null) {
+                    selected=(stats.Runs/2)%4;
+                    nightMode=bossTrial=false;
+                    shiftLevel=0;
+                    turnRunSeed=seed;
+                    Practice(seed);
+                }
+                yield return WatchTurnTournament(stats);
             } while(stats.Elapsed<60*minutes);
             CheckThat(stats.Endings==stats.Runs && stats.Portraits==stats.Runs,"comic and photo for every finish");
+            if(marathonTurns) {
+                CheckThat(stats.Inputs==stats.ManualTurns+stats.AutomaticTurns && stats.ManualTurns>=stats.Runs &&
+                    stats.Rematches==(stats.Runs+1)/2,"match input and restart totals");
+                Debug.Log("FESTIVAL_TURN_MARATHON_OK games="+stats.Runs+" manual="+stats.ManualTurns+
+                    " auto="+stats.AutomaticTurns+" reviewed="+stats.ReviewedTurns+" duets="+stats.DuetHits+
+                    " paused="+stats.StoppedRuns+" rematches="+stats.Rematches);
+            }
             stats.Log("_OK");
         }
     }

@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','GestureClip','Story','Profile','TurnProfile','Marathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','GestureClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -1480,14 +1480,19 @@ try {
         Write-Output $report.Line
         return
     }
-    if ($Mode -eq 'Marathon') {
-        $run=Start-FestivalProbe 'marathon' @('--festival-minutes',$Minutes)
+    if ($Mode -in 'Marathon','TurnMarathon') {
+        $marathonArgs=@('--festival-minutes',$Minutes)
+        if ($Mode -eq 'TurnMarathon') { $marathonArgs+=@('--festival-turnmarathon','yes') }
+        $run=Start-FestivalProbe 'marathon' $marathonArgs
         Confirm-FestivalProbe $run 'marathon' ($Minutes*60+510)
         $log=Join-Path $out 'marathon.log'
         if (!(Select-String -LiteralPath $log -SimpleMatch 'FESTIVAL_MARATHON_OK ' -Quiet)) {
-            throw "Missing comparison across real-time matches. See $log"
+            throw "Missing match comparison. See $log"
         }
-        Write-Output (Select-String -LiteralPath $log -Pattern '^FESTIVAL_MARATHON').Line
+        if ($Mode -eq 'TurnMarathon' -and !(Select-String -LiteralPath $log -SimpleMatch 'FESTIVAL_TURN_MARATHON_OK ' -Quiet)) {
+            throw "Missing turn-by-turn comparison. See $log"
+        }
+        Write-Output (Select-String -LiteralPath $log -Pattern '^FESTIVAL_(?:TURN_)?MARATHON').Line
         return
     }
     if ($Mode -in 'Profile','TurnProfile') {
