@@ -156,6 +156,8 @@
 
 [적의 자폭](../art-concepts/play/rival-return-health.png)과 [우리 팀의 자폭](../art-concepts/play/crew-return-health.png)에 한 타 전후의 체력을 표시했다. 로컬 `dist/실력겜-자폭-효과음.html`에서 1, 2, 3으로 소리를 비교한다. `-Mode Actions -SavePrefixes rival-return-audio,rival-return-0-hit`를 쓰면 검사 폴더의 `sound.wav` 첫 1초에 원래 타격음, 다음 1초에 같은 타격과 새 소리가 담긴다. 같은 무기, 음량과 좌우 위치를 재사용한다. `-Mode Sound`는 두 경기의 전체 소리를 검사한다.
 
+[한 마리 자폭](../art-concepts/play/street-return-health.png)은 해당 적의 체력만, [여러 마리](../art-concepts/play/street-return-spread.png)는 완장의 방어 결과 옆에 대상 수와 합산 피해를 보여 준다. `-Mode Actions -SavePrefixes rival-return-3-hit,signs4`에서 비교할 수 있다.
+
 ## 다음 작업
 
-일반전에서 적 하나가 자기 공격으로 피해를 받으면 그 적의 체력을 표시한다. 여럿이 한꺼번에 맞을 때는 인원수와 총 피해를 보존한다.
+결산에서 예선 한 판의 우승 전망과 여러 경기 사이의 우승 확률 변화를 구분한다. 늦게 계산되는 수치가 이미 나온 수치를 덮지 않게 한다.

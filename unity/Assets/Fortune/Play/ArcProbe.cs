@@ -210,6 +210,8 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(loopHero<0 && cueCounts[LoopCue]==loops,"no early return sign or cue");
                     if(kind==0 || kind==2 || kind==3) Shot("rival-return-"+kind+"-wind");
+                    int unit=kind==3?Trip.Pack.Trail[game.Hits.Count-1].To:-1;
+                    int before=unit<0?0:streetHP[unit];
                     int firstVoice=voice;
                     StepPractice(match);
                     for(int level=2;level>=0;level--) {
@@ -223,6 +225,12 @@ namespace Sillyeok
                         bool arrow=h.Delta<0 && level>0;
                         CheckThat(arrow?loopHero==Weapon(-1) && loopTravel==1:loopHero<0,
                             "own damage only, on contact "+kind+"/"+level+" arrow "+loopHero);
+                        if(kind==3) {
+                            CheckThat(unit>=0 && streetHP[unit]==before+h.Delta && before>0,
+                                "street health follows this unit "+level);
+                            CheckStripLabel(hitText[3],"체력 "+before+" → "+streetHP[unit]);
+                            CheckThat(hitText[3].cachedTextGenerator.fontSizeUsedForBestFit>=19,"street self-hit size");
+                        }
                         if(kind==0 || kind==2) {
                             CheckStripLabel(hitText[1],"자폭");
                             CheckStripLabel(hitText[3],"적 "+(enemy-h.Delta)+" → "+enemy);

@@ -1152,7 +1152,7 @@ namespace Sillyeok
         }
 
         Rect directPlate;
-        UnityEngine.UI.Text directDigits;
+        UnityEngine.UI.Text directDigits,bandSpread;
 
         void CheckPrimaryLoss(int main)
         {
@@ -1245,7 +1245,7 @@ namespace Sillyeok
                         if(i>0) local.Tick();
                         foreach(int amount in new[]{0,1,2}) {
                             feedback=amount;
-                            directDigits=null;
+                            directDigits=bandSpread=null;
                             directPlate=default;
                             yield return end;
                             CheckStreetSigns(Trip.Key);
@@ -1272,6 +1272,9 @@ namespace Sillyeok
                                 CheckThat(band.Matches(game.Latest) && hit.To==band.To &&
                                     direct-3==game.Latest.Delta && hit.MainChange(game.Latest.Delta)==direct,
                                     "guard and three additional losses");
+                                CheckStripLabel(bandSpread,"4마리   총 "+Plus(game.Latest.Delta));
+                                CheckThat(bandSpread.cachedTextGenerator.fontSizeUsedForBestFit>=22,
+                                    "readable spread beside the guard");
                                 var beat=new HitBeat(game,Present);
                                 int audible=beat.Finisher || FallenUnit(beat)>=0 || beat.Hit.Cause==Technique.Pouch?0:1;
                                 CheckThat(PaperSounds()==beforePunch+audible && cueCounts[FirstStubCue+2]==beforeThree+audible,

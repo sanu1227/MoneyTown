@@ -272,6 +272,8 @@
 
 사진에선 그때의 [휘두르기 궤적](art-concepts/play/turn-photo-arc.png)이나 [두 사람이 낸 동작](art-concepts/play/turn-photo-pair.png)을 다시 볼 수 있다. 체력 막대는 그 순간 바뀐 쪽만 나온다. [체력이 이미 가득 찼을 때](art-concepts/play/turn-odds-capped.png)도 누가 회복을 받았는지는 남는다.
 
+[두더지 형제의 자폭](art-concepts/play/street-return-health.png)에서 **체력 8 → 4**는 그 적 한 마리의 수치다. [불사 반장이 버틴 장면](art-concepts/play/street-return-spread.png)에서 직격으로 체력 6이 1이 됐다. 옆의 세 마리도 1씩 맞았으니 위에 **4마리 총 -8**이 뜬다.
+
 [적의 자폭인데 왜 우리 체력도 줄었지?](art-concepts/play/turn-photo-bomb.png) 퍽이 자기를 때려서 2, 다른 세 마리가 1씩 맞았다. 그중 폭탄 당번이 쓰러지면서 우리 팀이 20을 잃었다. 한 타에 양쪽 체력이 바뀌면 막대도 두 개가 나온다.
 
 **원정에서는 무슨 카드를 뽑았지?** 사진 왼쪽 아래의 **뽑은 카드** 옆에서 당시 확률을 본다. [보리의 풍선 강아지](art-concepts/play/turn-card-third.png)는 세 장 중 한 장이라 1/3이다. 두 장이면 각각 50%, [해나의 마지막 한 장](art-concepts/play/turn-card-last.png)은 100%다. 보스전에서 먼저 쓰는 궁극기도 100%다. 두 배 공격은 궁극기를 남겨 두고 일반 패에서 뽑는다.

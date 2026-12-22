@@ -187,7 +187,17 @@ namespace Sillyeok
             ui.Badge(410,88,777,68,Ink,10);
             ui.Box(420,94,243,55,color,7);
             ui.Words(B.Outcome(level,b.Face),426,92,232,56,25,Ink);
-            ui.Words(BandEffectText(level,b),674,91,481,57,27,White);
+            // The shift badge replaces HitHeadline. Keep its guard result
+            // and the total from the other targets in the same banner.
+            int spill=B.Guards(level) && beat.Hit.To<0?Trip.Pack.Trail[beat.Index].Spill:0;
+            ui.Words(BandEffectText(level,b),674,91,spill==0?481:288,57,27,White);
+            if(spill!=0) {
+                string total=(NightCatalog.Bits(spill)+1)+"마리   총 "+Plus(beat.Hit.Delta);
+                ui.Words(total,966,91,200,57,25,Sun);
+#if FESTIVAL_PROBE
+                bandSpread=ui.LastDropText;
+#endif
+            }
             return true;
         }
     }
