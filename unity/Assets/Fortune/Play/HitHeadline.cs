@@ -218,7 +218,14 @@ namespace Sillyeok
             if(duo) actor+=" + "+HitName(mate,NameOf(mate),true);
             string action=PlayName(h);
             bool multi=Street && trail.Spill!=0;
-            string to=HitName(h.To,StrikeTarget(h),false);
+            // Preserve a crowd's individual target or a special move's
+            // named partner. A plain self-hit already names its only actor.
+            bool enemy=h.To<0;
+            bool self=h.From==h.To && !duo && h.Delta<0 && h.Cause==Technique.Basic &&
+                h.Order==0 && h.Source==0 && h.Combo==0 && h.Tape==0 && h.Aid==0 &&
+                (enemy?!Street:HitBeat.TeamDelta(game,h)==h.Delta);
+            int after=enemy?beat.Enemy:beat.Team;
+            string to=self?(enemy?"적 ":"팀 ")+(after-h.Delta)+" → "+after:HitName(h.To,StrikeTarget(h),false);
             bool full=h.Delta==0 && ContactSignal(h)==FloorSignal.Full;
             string value=full?"체력 가득":Cancelled(h) && h.Delta==0?"0":OnNight?StrikeValue(h):Roster.Change(h);
             if(multi) value="총 "+value;

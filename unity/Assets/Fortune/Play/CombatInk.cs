@@ -149,8 +149,7 @@ namespace Sillyeok
             } else if(h.From==h.To && beat.Motion<4 && beat.FlightProgress>0) {
                 // A rival's own goal is a reveal. Don't show a return
                 // arrow before the damage is public, even during a replay.
-                bool own=h.From<0 && h.Cause==Technique.Basic && h.Order==0 && h.Source==0 &&
-                    beat.Landed && feedback>0 && !ShowingHistory;
+                bool own=beat.RivalBackfire && beat.Landed && feedback>0 && !ShowingHistory;
                 if(own || ContactGesture(h,style)!=0) LoopStrike(beat,style,point,push);
             } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
                 h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) {

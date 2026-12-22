@@ -138,6 +138,15 @@ try {
         }
     }
     Assert-StorageFixture $untouched 'turns-result0.png' $true
+    $dry=New-TestMixFixture 61 'Actions' -Incomplete
+    $pair1=New-TestMixFixture 62 'Actions'
+    $pair2=New-TestMixFixture 63 'Actions'
+    $pair3=New-TestMixFixture 64 'Actions'
+    Assert-StorageFixture $dry 'sound.wav' $true
+    Assert-StorageFixture $pair1 'sound.wav' $false
+    Assert-StorageFixture $pair1 'clip.wav' $true
+    Assert-StorageFixture $pair2 'sound.wav' $true
+    Assert-StorageFixture $pair3 'sound.wav' $true
     $wave1=New-TestMixFixture 31
     $wave2=New-TestMixFixture 32
     $wave3=New-TestMixFixture 33

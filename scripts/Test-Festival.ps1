@@ -814,9 +814,15 @@ try {
         $medicine=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIVAL_HEAL_OK quick=3 street=2 boss=1 levels=3 sounds=6 samples=1595$'
         if(!$medicine) {throw 'Missing enemy healing and accessibility checks'}
         Write-Output $medicine.Line
-        $rivalReturn=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIVAL_RETURN_OK damage=6 heal=1 full=1 levels=3 samples=984$'
+        $rivalReturn=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIVAL_RETURN_OK damage=6 heal=1 full=1 levels=3 samples=984 cues=6$'
         if(!$rivalReturn) {throw 'Missing rival self-hit and no-early-loop checks'}
-        Write-Output $rivalReturn.Line
+        $rivalMix=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_RIVAL_MIX_OK first=(\d+) hz=24000 peak=\S+ change=\S+$'
+        if(!$rivalMix) {throw 'Missing rival impact comparison'}
+        if(($SavePrefixes -split ',') -ccontains 'rival-return-audio') {
+            if((Get-Item -LiteralPath (Join-Path $out 'sound.wav')).Length -ne 192044) {throw 'Missing two-second comparison'}
+            $verifiedMix=$true
+        }
+        Write-Output $rivalReturn.Line,$rivalMix.Line
         $reaction=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still=[1-9]\d* turns=8 held=[1-9]\d*$'
         if(!$reaction) {throw 'Missing reactions or feet moving during regroup'}
         Write-Output $reaction.Line

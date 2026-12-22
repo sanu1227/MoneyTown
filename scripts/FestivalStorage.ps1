@@ -28,7 +28,7 @@ function Get-FestivalManagedRuns([string]$Root,[string]$Pattern,[string]$Marker)
         $mix=''
         if ($meta.PSObject.Properties['mix']) {
             if ($meta.mix -isnot [string] -or $meta.mix -cnotmatch '^[A-F0-9]{64}$' -or
-                $Marker -ne '.festival-captures.json' -or $meta.mode -notmatch '^([a-z]*Clip|Sound|Story|Court|Combat)$') {continue}
+                $Marker -ne '.festival-captures.json' -or $meta.mode -notmatch '^([a-z]*Clip|Sound|Story|Court|Combat|Actions)$') {continue}
             $mix=$meta.mix
         }
         [pscustomobject]@{Dir=$dir; Marker=$file; Ended=$file.LastWriteTimeUtc; Mode=$meta.mode; Key=$meta.key; Bytes=[long]$meta.bytes; Mix=$mix}
@@ -126,7 +126,7 @@ function Complete-FestivalCaptures([string]$Id,[string]$Mode,[switch]$KeepCaptur
     } else {
         $frames=@(Get-FestivalCameraFiles $dir)
         $mix=''
-        if ($VerifiedMix -and $Mode -match '^([a-z]*Clip|Sound|Story|Court|Combat)$') {
+        if ($VerifiedMix -and $Mode -match '^([a-z]*Clip|Sound|Story|Court|Combat|Actions)$') {
             $wave=Get-FestivalTestMix $dir
             if ($wave) {
                 $mix=(Get-FileHash -Algorithm SHA256 -LiteralPath $wave.FullName).Hash

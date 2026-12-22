@@ -23,8 +23,10 @@ namespace Sillyeok
             if(cueCounts!=null) cueCounts[index]++;
             if(index==SpringCue) ReadRoomSpring();
             if(movieFrame<0) return;
-            var samples=sounds[index];
-            int offset=movieFrame*Hz/MovieFps;
+            MixCue(player,sounds[index],mix,movieFrame*Hz/MovieFps);
+        }
+        static void MixCue(AudioSource player,float[] samples,float[] mix,int offset)
+        {
             float pitch=player.pitch,pan=player.panStereo,gain=player.volume;
             float left=gain*Mathf.Sqrt(.5f*(1-pan)),right=gain*Mathf.Sqrt(.5f*(1+pan));
             for(int j=0;offset+j<mix.Length/2;j++) {
@@ -62,7 +64,8 @@ namespace Sillyeok
                 }
             }
         }
-        void SaveMix()
+        void SaveMix() => SaveMix(mix);
+        void SaveMix(float[] mix)
         {
             using var w=new BinaryWriter(File.Create(Path.Combine(folder,"sound.wav")));
             w.Write(Encoding.ASCII.GetBytes("RIFF"));

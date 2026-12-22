@@ -305,7 +305,10 @@ namespace Sillyeok
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
             else if(beat.Heavy) Tone(BodyCue(beat),beat.Finisher?.78f:.63f,pitch,pan*.47f);
             if(Splitting(beat)) Tone(SplitCue,h.Blunder?.34f:.47f,beat.Recap?.94f:1,pan);
-            if(h.Blunder && h.Cause!=Technique.Overtime) {
+            // The same elastic return as a player, shorter and higher. The
+            // first 50 ms still belong to the rival's own material and body.
+            if(beat.RivalBackfire) Tone(LoopCue,beat.Heavy?.48f:.55f,beat.Recap?1.14f:1.24f,pan);
+            else if(h.Blunder && h.Cause!=Technique.Overtime) {
                 if(h.From==h.To && PlainGesture(h)) Tone(LoopCue,.73f,pitch,pan);
                 else Tone(Mistake,.79f,pitch,pan);
             }

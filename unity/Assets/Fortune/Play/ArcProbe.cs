@@ -127,6 +127,32 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_RIVAL_HEAL_OK quick=3 street=2 boss=1 levels=3 sounds=6 samples="+curves);
         }
 
+        // Compare the exact same voices, pitch variation and pan twice.
+        // The elastic return enters on the second play.
+        void CheckRivalMix(int first)
+        {
+            CheckThat(voice>first+1 && voice-first<=Voices,"rival mix voices");
+            var pair=new float[4*Hz];
+            for(int i=first;i<voice;i++) {
+                var player=cues[i%Voices];
+                var pcm=ReadMono(player.clip);
+                if(player.clip!=tones[LoopCue]) MixCue(player,pcm,pair,0);
+                MixCue(player,pcm,pair,Hz);
+            }
+            int start=-1;
+            float peak=0,change=0;
+            for(int i=0;i<2*Hz;i++) {
+                float diff=Mathf.Abs(pair[i]-pair[i+2*Hz]);
+                if(start<0 && diff>1f/32767) start=i/2;
+                change=Mathf.Max(change,diff);
+                peak=Mathf.Max(peak,Mathf.Max(Mathf.Abs(pair[i]),Mathf.Abs(pair[i+2*Hz])));
+            }
+            CheckThat(start>=Hz/20 && start<Hz*58/1000 && peak<1 && change>.005f && change<peak,
+                "elastic return behind impact "+start+"/"+peak+"/"+change);
+            Debug.Log("FESTIVAL_RIVAL_MIX_OK first="+start+" hz="+Hz+" peak="+peak+" change="+change);
+            if(savePrefixes!=null && System.Array.IndexOf(savePrefixes,"rival-return-audio")>=0) SaveMix(pair);
+        }
+
         // Repaint real enemy turns, including the last blow and a failed
         // heal. No injected target or outcome, no extra random draws.
         IEnumerator CheckRivalMisfires()
@@ -178,21 +204,31 @@ namespace Sillyeok
                             "same self-target wind-up across effect levels "+kind);
                     }
                     CheckThat(game.Now==now && game.Enemy==enemy && game.Team==team,"poses preserve game");
+                    int loops=cueCounts[LoopCue],mistakes=cueCounts[Mistake];
                     feedback=2;
                     StepPractice(match);
                     yield return end;
-                    CheckThat(loopHero<0,"return hidden in flight");
+                    CheckThat(loopHero<0 && cueCounts[LoopCue]==loops,"no early return sign or cue");
                     if(kind==0 || kind==2 || kind==3) Shot("rival-return-"+kind+"-wind");
+                    int firstVoice=voice;
                     StepPractice(match);
                     for(int level=2;level>=0;level--) {
                         feedback=level;
                         yield return end;
+                        if(kind==0 && level==2) CheckRivalMix(firstVoice);
                         CheckThat(game.Latest==h && game.Now==now+2 && game.Enemy==enemy && game.Team==team,
                             "same rival impact after repaint "+kind);
+                        CheckThat(cueCounts[LoopCue]==loops+(h.Delta<0?1:0) && cueCounts[Mistake]==mistakes,
+                            "single return on damage only "+kind+"/"+level);
                         bool arrow=h.Delta<0 && level>0;
                         CheckThat(arrow?loopHero==Weapon(-1) && loopTravel==1:loopHero<0,
                             "own damage only, on contact "+kind+"/"+level+" arrow "+loopHero);
-                        if(kind==0 || kind==2) CheckStripLabel(hitText[1],"자폭");
+                        if(kind==0 || kind==2) {
+                            CheckStripLabel(hitText[1],"자폭");
+                            CheckStripLabel(hitText[3],"적 "+(enemy-h.Delta)+" → "+enemy);
+                            CheckThat(hitText[3].cachedTextGenerator.fontSizeUsedForBestFit>=19,
+                                "readable rival HP "+kind);
+                        }
                         if(level==2) Shot("rival-return-"+kind+"-hit");
                     }
                     feedback=2;
@@ -204,7 +240,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_RIVAL_PATH mask="+mask+" samples="+samples+" jump="+jump+" reach="+reach);
             CheckThat(mask==255,"self impacts in quick, street and boss "+mask);
             CheckThat(samples==984 && reach<=19.01f && jump<9,"bounded rival return");
-            Debug.Log("FESTIVAL_RIVAL_RETURN_OK damage=6 heal=1 full=1 levels=3 samples="+samples);
+            Debug.Log("FESTIVAL_RIVAL_RETURN_OK damage=6 heal=1 full=1 levels=3 samples="+samples+" cues=6");
         }
 
         IEnumerator CheckRivalResponse()

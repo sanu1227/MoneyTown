@@ -508,7 +508,12 @@ namespace Sillyeok
                     CheckThat(cueCounts[LoopCue]==loops+(self?1:0) && cueCounts[Mistake]==errors,
                         "one return sound instead of two alerts");
                     Shot((self?"rebound-":"gesture-")+hero+"-"+verb);
-                    if(self) returned++;
+                    if(self) {
+                        CheckStripLabel(hitText[3],"팀 "+(game.Team-h.Delta)+" → "+game.Team);
+                        CheckThat(hitText[3].cachedTextGenerator.fontSizeUsedForBestFit>=19,
+                            "readable team HP "+hero+"/"+verb);
+                        returned++;
+                    }
                     seen++;
                     for(int level=1;level>=0;level--) {
                         feedback=level;

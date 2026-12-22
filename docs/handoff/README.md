@@ -154,6 +154,8 @@
 
 [지난 턴 ›](../art-concepts/play/past-shortcut.png)를 누르면 [차례별 합계](../art-concepts/play/past-open-full.png)가 열린다. 재접속해 순서를 받지 못하면 [자리별 합계](../art-concepts/play/past-open-late.png)가 나온다. `-Mode Pictures`로 단추와 친구 기록, `-Mode Actions`로 첫 조작 안내를 확인한다.
 
+[적의 자폭](../art-concepts/play/rival-return-health.png)과 [우리 팀의 자폭](../art-concepts/play/crew-return-health.png)에 한 타 전후의 체력을 표시했다. 로컬 `dist/실력겜-자폭-효과음.html`에서 1, 2, 3으로 소리를 비교한다. `-Mode Actions -SavePrefixes rival-return-audio,rival-return-0-hit`를 쓰면 검사 폴더의 `sound.wav` 첫 1초에 원래 타격음, 다음 1초에 같은 타격과 새 소리가 담긴다. 같은 무기, 음량과 좌우 위치를 재사용한다. `-Mode Sound`는 두 경기의 전체 소리를 검사한다.
+
 ## 다음 작업
 
-적이 자기 기본 공격에 맞으면 첫 타격음은 그대로 두고 살짝 높은 고무줄 소리로 되받는 느낌을 준다. 회복과 무효, 중복 재생, 효과음 끄기를 함께 확인한다.
+일반전에서 적 하나가 자기 공격으로 피해를 받으면 그 적의 체력을 표시한다. 여럿이 한꺼번에 맞을 때는 인원수와 총 피해를 보존한다.

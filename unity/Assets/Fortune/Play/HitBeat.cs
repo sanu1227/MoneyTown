@@ -139,6 +139,9 @@ namespace Sillyeok
         }
 
         public bool Damaging => Hit!=null && Hit.Delta<0;
+        // A basic self-hit is resolved by the turn, not by a trap, item or timeout.
+        internal bool RivalBackfire => Damaging && Hit.From<0 && Hit.To<0 &&
+            Hit.Cause==Technique.Basic && Hit.Order==0 && Hit.Source==0;
         public bool Landed => Age>=0 && Hit!=null;
         public const int CaptionTicks=13;
         public bool Caption => Landed && Age<CaptionTicks;
