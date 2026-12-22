@@ -15,7 +15,7 @@ namespace Sillyeok
         public bool SupportsLobby, SupportsPayback, SupportsStreets, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems, SupportsBonuses, SupportsParades, SupportsRescues, SupportsDrinks, SupportsCharms, SupportsDodges, SupportsKicks, SupportsTunes, SupportsScratches, Party, Waiver, Expedition;
         public int Level;
         public int Shelf, Pin;
-        public bool Veteran;
+        public bool Veteran, SupportsFinish;
 #if !UNITY_5_3_OR_NEWER
         // Only a relay that knows how to reconstruct reports can opt in.
         [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -26,7 +26,7 @@ namespace Sillyeok
         // SupportsPatches belongs to the relay, not the Unity player.
         public static Request Opening(string operation,string code,string ticket,string name,int hero) => new Request {
             Protocol=Wire.Protocol,Op=operation,Code=code,Ticket=ticket,Name=name,Hero=hero,
-            SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,SupportsBlack=true,
+            SupportsLobby=true,SupportsPayback=true,SupportsTurns=true,SupportsBlack=true,SupportsFinish=true,
             SupportsGold=true,SupportsStunts=true,SupportsMix=true,SupportsSignals=true,
             SupportsCarry=true,SupportsTraffic=true,SupportsClauses=true,SupportsBands=true,
             SupportsTape=true,SupportsVisitors=true,SupportsHabits=true,SupportsPace=true,
@@ -69,7 +69,7 @@ namespace Sillyeok
     {
         public string Code, Ticket, Error;
         public int Self, Run, Protocol, ReturnSeconds;
-        public bool Playing, Retry, CanRegroup, Expedition;
+        public bool Playing, Retry, CanRegroup, Expedition, CanShareFinish;
         public int Shelf, Level, Pace;
         public bool PaceRules;
         public bool NewRules, GoldRules, StuntRules, MixRules, SignalRules, CarryRules, TrafficRules, ClauseRules, BandRules, TapeRules, VisitorRules, HabitRules, DetourRules, RecipeRules, MaskRules, RibbonRules, BoothRules, TransferRules, TandemRules, BonusRules, ParadeRules, RescueRules, DrinkRules, CharmRules, DodgeRules, KickRules, TuneRules, ScratchRules, Party, Waiver;
@@ -213,6 +213,8 @@ namespace Sillyeok
                 Seats==null || Seats.Length<1 || Seats.Length>4 ||
                 Self<0 || Self>=Seats.Length) return false;
             if(CanRegroup && (!Playing || State?.Phase!=Phase.Result || Run<1)) return false;
+            if(CanShareFinish && (!Playing || Expedition || State?.Phase!=Phase.Result || State.Turn==null)) return false;
+            if(!CanShareFinish && Show!=null && Screening.IsFinish(Show.Pick)) return false;
             if(Expedition && ((uint)Shelf>31 || (Shelf&1)==0 || Show!=null)) return false;
             bool absent=false;
             int occupied=0;

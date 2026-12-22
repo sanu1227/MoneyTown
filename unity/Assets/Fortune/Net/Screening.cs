@@ -27,21 +27,30 @@ namespace Sillyeok
         public static int Length(Moment clip) => clip.Hits.Count==1?50:32*clip.Hits.Count;
 
         // One-based. The first three scenes belong to the rounds, followed by the
-        // nine bingo cells. Each scene has up to four selectable contacts.
+        // nine bingo cells. The final four ids are optional and address the
+        // last chain in the shared result, never a private recording.
+        public const int FinishCell=-2;
+        const int FinishSlot=3+Bingo.Count;
+        public static bool IsFinish(int pick) => pick>4*FinishSlot && pick<=4*(FinishSlot+1);
+
         public static int Select(int stage,int square,int contact)
         {
-            if((uint)stage>=3 || square< -1 || square>=Bingo.Count || (uint)contact>=4) return 0;
-            return 1+(square<0?stage:3+square)*4+contact;
+            if((uint)stage>=3 || square<FinishCell || square>=Bingo.Count || (uint)contact>=4) return 0;
+            int slot=square==FinishCell?FinishSlot:square<0?stage:3+square;
+            return 1+slot*4+contact;
         }
 
         public static Moment Resolve(Frame frame,int pick,out int square,out int contact)
         {
             square=contact=-1;
-            if(frame==null || frame.Phase!=Phase.Result || pick<1 || pick>4*(3+Bingo.Count)) return null;
+            if(frame==null || frame.Phase!=Phase.Result || pick<1 || pick>4*(FinishSlot+1)) return null;
             int slot=(pick-1)/4;
             contact=(pick-1)%4;
             Moment clip;
-            if(slot<3) {
+            if(slot==FinishSlot) {
+                square=FinishCell;
+                clip=Moment.Finish(frame);
+            } else if(slot<3) {
                 if(frame.Moments==null || slot>=frame.Moments.Count) return null;
                 clip=frame.Moments[slot];
             } else {

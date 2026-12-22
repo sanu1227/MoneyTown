@@ -17,8 +17,84 @@ internal static class ScreeningChecks
                 pass.Ticket==null && pass.Code==null && pass.Name==null,"guest command fields");
         }
         Check(new Request{Op="resume"}.GuestCommand()==null,"no repeat identity");
-        for(int n=2;n<=4;n++) Verify(n);
+        for(int n=2;n<=4;n++) { Verify(n); VerifyFinish(n); }
+        Console.WriteLine("SHARED FINISH PASS | 2-4 viewers, mixed versions, resumed seats, original ids, stable result");
         Console.WriteLine("SCREENING PASS | 2-4 opt-in, countdown, cheer lock, stale commands, timeout, independent exits, rematch");
+    }
+
+    static void VerifyFinish(int n)
+    {
+        var hub=new Rooms(()=>1703u);
+        var clients=new Rooms.Client[n];
+        var ids=new long[n];
+        void Enter(int seat,bool compatible)
+        {
+            var fresh=clients[seat]==null;
+            var request=Request.Opening(fresh?seat==0?"create":"join":"resume",
+                clients[0]?.Code,clients[seat]?.Ticket,Roster.Names[seat],seat);
+            Check(request.SupportsFinish,"new clients advertise finish playback");
+            request.SupportsFinish=compatible;
+            var open=hub.Enter(Wire.Decode<Request>(Wire.Encode(request)));
+            Check(open.error==null,"finish seat or resume");
+            clients[seat]=open.player;
+            ids[seat]=open.id;
+        }
+        Report Read(int seat=0)
+        {
+            var report=Wire.Decode<Report>(hub.Snapshot(clients[seat],ids[seat]));
+            Check(report.IsValid(),"valid optional screening report");
+            return report;
+        }
+        void Send(int seat,string op,int value,int show=0) =>
+            Check(hub.Receive(clients[seat],ids[seat],new Request {Op=op,Value=value,
+                Screen=op=="ready"?Shift.Confirmation(0,false,false,0):show,Run=op=="ready"?0:1}),op);
+        void Step(int count) { for(int i=0;i<count;i++) hub.Tick(); }
+
+        for(int i=0;i<n;i++) Enter(i,i!=n-1);
+        Check(!Read().CanShareFinish,"no finish before result");
+        for(int i=0;i<n;i++) Send(i,"ready",1);
+        Step(35000);
+        var old=Read();
+        Check(old.State?.Phase==Phase.Result && old.State.Turn!=null && !old.CanShareFinish,
+            "legacy participant keeps normal screenings");
+        var before=Wire.Encode(old.State);
+        var last=old.State.Latest;
+        int pick=Screening.Select(old.State.Stage,Screening.FinishCell,last.Order);
+        Check(Screening.IsFinish(pick) && !Screening.IsFinish(48) && !Screening.IsFinish(53),
+            "existing ids do not move");
+        Send(0,"inviteFilm",pick);
+        Check(Read().Show==null,"cannot force finish on legacy viewer");
+        Enter(n-1,true);
+        Check(Read().CanShareFinish,"modern resume enables final chain");
+        for(int beat=0;beat<4;beat++) {
+            int candidate=Screening.Select(old.State.Stage,Screening.FinishCell,beat);
+            var movie=Screening.Resolve(old.State,candidate,out int from,out int at);
+            Check((movie!=null)==(beat<=last.Order) && from==Screening.FinishCell && at==beat,
+                "only existing contacts can be marked");
+        }
+        Send(0,"inviteFilm",pick);
+        var offer=Read(1);
+        Check(offer.Show?.Pick==pick && offer.Show.Count==1,"invitation is opt-in");
+        offer.CanShareFinish=false;
+        Check(!offer.IsValid(),"report cannot expose unsupported screening");
+        Send(1,"joinFilm",0,offer.Show.Id);
+        Step(Screening.CountIn+1);
+        for(int i=0;i<n;i++) {
+            var message=Read(i);
+            var movie=Screening.Resolve(message.State,message.Show.Pick,out int from,out int at);
+            Check(message.Show.Started && message.Show.Contains(i)==(i<2) &&
+                movie.Hits[at].At==last.At && movie.Hits[at].Delta==last.Delta &&
+                from==Screening.FinishCell && message.Show.Duration==Screening.Length(movie),
+                "all viewers resolve identical finish");
+        }
+        Enter(n-1,false);
+        Check(Read().Show==null && !Read(n-1).CanShareFinish,"older resume safely ends optional screening");
+        Step(Screening.OfferGap);
+        Send(0,"inviteFilm",1);
+        Check(Read(n-1).Show?.Pick==1,"normal highlights stay available");
+        Enter(n-1,false);
+        Check(Read().Show?.Pick==1 && before==Wire.Encode(Read(n-1).State),
+            "resume keeps ordinary screening and match result");
     }
 
     static void Verify(int n)

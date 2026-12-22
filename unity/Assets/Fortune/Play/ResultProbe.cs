@@ -184,7 +184,7 @@ namespace Sillyeok
             CheckThat(button!=null && button.Active && ClickOption(button.Bounds.center),"open deciding play");
             yield return end;
             CheckThat(PlayingFinish && film.Hits.Count==count && markedHit==count-1 &&
-                pausedAt<0 && !options.Exists(o=>o.Id=="offerShow") &&
+                pausedAt<0 && options.Exists(o=>o.Id=="offerShow")==(network && room.CanShareFinish) &&
                 options.Exists(o=>o.Id=="storeFilm"),"replay final chain locally "+label);
             var clip=SavedPlay.Take(game,me,film,markedHit);
             CheckThat(clip!=null && clip.Valid() && clip.Scene.Hits[clip.Mark].At==last.At,

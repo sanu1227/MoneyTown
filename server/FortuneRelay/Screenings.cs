@@ -39,6 +39,7 @@ public sealed partial class Rooms
         if(cmd.Op=="inviteFilm") {
             if(show!=null || cmd.Screen!=0 || clock<player.NextInvite ||
                 room.Clients.Count(c=>c.Public.Online)<2) return;
+            if(Screening.IsFinish(cmd.Value) && !room.CanShareFinish) return;
             var clip=Screening.Resolve(room.Session.State,cmd.Value,out _,out _);
             if(clip==null) return;
             player.NextInvite=clock+Screening.OfferGap;

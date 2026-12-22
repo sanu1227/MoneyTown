@@ -15,7 +15,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
-        internal bool HasName, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems, SupportsBonuses, SupportsParades, SupportsRescues, SupportsDrinks, SupportsCharms, SupportsDodges, SupportsKicks, SupportsTunes, SupportsScratches;
+        internal bool HasName, SupportsFinish, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems, SupportsBonuses, SupportsParades, SupportsRescues, SupportsDrinks, SupportsCharms, SupportsDodges, SupportsKicks, SupportsTunes, SupportsScratches;
         public string Code => Room.Code;
     }
 
@@ -65,6 +65,8 @@ public sealed partial class Rooms
         internal readonly List<Client> Clients = new();
         internal bool Finished => Session?.State.Phase==Phase.Result;
         internal bool CanRegroup => Finished && Clients.All(c=>c.SupportsLobby);
+        internal bool CanShareFinish => Finished && !Expedition && Session.State.Turn!=null &&
+            Clients.All(c=>c.SupportsFinish);
         internal bool Empty => Clients.All(c=>!c.Public.Online);
     }
 
@@ -240,6 +242,11 @@ public sealed partial class Rooms
                         return (null,0,Wire.VersionError);
                     if(room.Session?.State.Turn!=null && !packet.SupportsTurns)
                         return (null,0,Wire.VersionError);
+                    // An older player can resume a seat. Retire only the
+                    // optional screening before that player sees a new id.
+                    seat.SupportsFinish=packet.SupportsFinish;
+                    if(!seat.SupportsFinish && room.Show!=null && Screening.IsFinish(room.Show.Pick))
+                        room.Show=null;
                     seat.SupportsTurns=packet.SupportsTurns;
                     seat.SupportsBlack=packet.SupportsBlack;
                     seat.SupportsGold=packet.SupportsGold;
@@ -287,6 +294,7 @@ public sealed partial class Rooms
             int hero=packet.Hero;
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
             var client=new Client { Room=room,Connection=++serial,Launch=launch };
+            client.SupportsFinish=packet.SupportsFinish;
             client.SupportsLobby=packet.SupportsLobby;
             client.SupportsTurns=packet.SupportsTurns;
             client.SupportsBlack=packet.SupportsBlack;
@@ -554,6 +562,7 @@ public sealed partial class Rooms
                 Expedition=room.Expedition,Shelf=room.Shelf,Level=room.Level,Pace=room.Pace,PaceRules=room.PaceRules,NewRules=room.NewRules,GoldRules=room.GoldRules,StuntRules=room.StuntRules,MixRules=room.MixRules,SignalRules=room.SignalRules,CarryRules=room.CarryRules,TrafficRules=room.TrafficRules,ClauseRules=room.ClauseRules,BandRules=room.BandRules,TapeRules=room.TapeRules,VisitorRules=room.VisitorRules,HabitRules=room.HabitRules,DetourRules=room.DetourRules,RecipeRules=room.RecipeRules,MaskRules=room.MaskRules,RibbonRules=room.RibbonRules,BoothRules=room.BoothRules,TransferRules=room.TransferRules,TandemRules=room.TandemRules,BonusRules=room.BonusRules,ParadeRules=room.ParadeRules,RescueRules=room.RescueRules,DrinkRules=room.DrinkRules,CharmRules=room.CharmRules,DodgeRules=room.DodgeRules,KickRules=room.KickRules,TuneRules=room.TuneRules,ScratchRules=room.ScratchRules,Party=room.Party,Waiver=room.Waiver,
                 Seats=room.Clients.Select(p=>p.Public).ToArray(), Playing=room.Session!=null,
                 State=room.Session?.State, Readers=room.Readers, CanRegroup=room.CanRegroup,
+                CanShareFinish=room.CanShareFinish,
                 ReturnSeconds=ReturnSeconds(room),
                 Screenings=room.Show==null?Array.Empty<Screening>():new[]{room.Show}
             });

@@ -51,17 +51,14 @@ namespace Sillyeok
             "한 번만 더 찍으면 뭐 주나요?"
         };
 
-        // Only stage highlights and bingo clips have an address on older
-        // relays. Keep this view local so G cannot send a different clip.
-        const int FinishCell=-2;
-        bool PlayingFinish => film!=null && filmCell==FinishCell;
+        bool PlayingFinish => film!=null && filmCell==Screening.FinishCell;
 
         void PlayFinish()
         {
             if(page!=Page.Game || OnNight || Invited || bingoOpen || Watching || receiptOpen ||
                 endingOpen || turnGuide || ComicOpen || film!=null) return;
             var scene=Moment.Finish(game);
-            if(scene!=null) StartFilm(scene,FinishCell,scene.Hits.Count-1);
+            if(scene!=null) StartFilm(scene,Screening.FinishCell,scene.Hits.Count-1);
         }
 
         void PlayFilm(int stage)
@@ -498,7 +495,7 @@ namespace Sillyeok
             ScoreCard(winner,trophy,hover);
             if(Invited) Invitation(false);
             else if(Show!=null && Show.Started) ui.Words(Show.Count+"명이 함께 보는 중",434,737,732,35,20,Milk,TextAnchor.MiddleCenter,2);
-            else if(CanOffer) ui.Words("명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
+            else if(CanOffer) ui.Words(room.CanShareFinish?"결정타나 명장면을 열고 G로 초대":"명장면을 연 뒤 G로 친구 초대",434,737,732,35,20,White,TextAnchor.MiddleCenter,2);
         }
 
         bool FilmCard(Moment clip,int index)

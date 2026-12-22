@@ -13,7 +13,8 @@ namespace Sillyeok
         bool Watching => watchingId!=0;
         bool CanOffer {
             get {
-                if(PlayingFinish || !network || room==null || page!=Page.Game || session?.Phase!=Phase.Result || Show!=null) return false;
+                if(!network || room==null || page!=Page.Game || session?.Phase!=Phase.Result || Show!=null) return false;
+                if(PlayingFinish && !room.CanShareFinish) return false;
                 for(int i=0;i<room.Seats.Length;i++) if(i!=me && room.Seats[i].Online) return true;
                 return false;
             }
@@ -84,7 +85,7 @@ namespace Sillyeok
         void OfferFilm()
         {
             if(!CanOffer || film==null || Watching || menu || albumOpen || Clock<nextOffer) return;
-            int mark=filmCell<0?FilmIndex:markedHit;
+            int mark=filmCell==-1 || PlayingFinish && pausedAt>=0?FilmIndex:markedHit;
             int pick=Screening.Select(film.Stage,filmCell,mark);
             if(pick>0) _=link.Command("inviteFilm",pick,room.Run);
         }
@@ -117,8 +118,16 @@ namespace Sillyeok
 
         string InviteCaption()
         {
-            var scene=Screening.Resolve(session,Show.Pick,out int square,out int beat);
-            string label=square>=0?Bingo.Names[session.Bingo[square].Kind]:Roster.Rounds[scene.Stage]+" 명장면";
+            int beat;
+            string label;
+            if(Screening.IsFinish(Show.Pick)) {
+                beat=(Show.Pick-1)%4;
+                label=Roster.Rounds[session.Stage]+
+                    (session.Latest.Cause==Technique.Overtime?" 최종 판정":" 결정타");
+            } else {
+                var scene=Screening.Resolve(session,Show.Pick,out int square,out beat);
+                label=square>=0?Bingo.Names[session.Bingo[square].Kind]:Roster.Rounds[scene.Stage]+" 명장면";
+            }
             return room.Seats[Show.Owner].Name+"의 초대   /   "+label+"   "+(beat+1)+"타";
         }
 

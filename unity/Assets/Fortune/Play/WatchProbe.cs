@@ -15,7 +15,14 @@ namespace Sillyeok
             bool inComic=kind=="guest" && people==3;
             bool inPhoto=kind=="guest" && people==2;
             int square=-1,longest=0;
-            if(host) {
+            bool finish=room.CanShareFinish && people==4;
+            if(host && finish) {
+                Select("lastPlay");
+                yield return end;
+                CheckThat(PlayingFinish && CanOffer,"deciding play is shareable");
+                Select("beat"+(film.Hits.Count-1));
+                yield return end;
+            } else if(host) {
                 for(int i=0;i<game.Bingo.Length;i++) {
                     var clip=Bingo.Replay(game,i,out _);
                     if(clip!=null && clip.Hits.Count>longest) {
@@ -111,6 +118,12 @@ namespace Sillyeok
                 "only viewers who accepted are seated");
             var original=Screening.Resolve(game,Show.Pick,out int cell,out int mark);
             CheckThat(original!=null,"source exists");
+            if(finish) {
+                CheckThat(cell==Screening.FinishCell && mark==game.Latest.Order &&
+                    original.Hits[mark].At==game.Latest.At && original.Hits[mark].Root==game.Latest.Root &&
+                    original.Hits[mark].Delta==game.Latest.Delta,"invitation resolves to deciding blow");
+                Debug.Log("FESTIVAL_SHARED_FINISH hits="+original.Hits.Count+" at="+game.Latest.At);
+            }
             if(!skip) {
                 CheckThat(filmCell==cell && markedHit==mark && film.Hits[markedHit].At==original.Hits[mark].At,
                     "same recorded contact on every screen");
@@ -119,7 +132,7 @@ namespace Sillyeok
             string signature=Show.Pick+","+Show.Start+","+Show.Duration+","+original.Hits[mark].At+","+viewers;
             File.WriteAllText(Path.Combine(folder,kind+"-screen.txt"),signature);
             int last=-1;
-            bool captured=false;
+            bool captured=false,decided=false;
             while(Show!=null) {
                 CheckThat(page==Page.Game && Clock<until && Show.Age>=last,"uninterrupted room clock");
                 last=Show.Age;
@@ -134,9 +147,14 @@ namespace Sillyeok
                     Shot(skip?"browsing":"cinema");
                     captured=true;
                 }
+                if(finish && !skip && !decided && FilmProgress>=HitBeat.Inspect(mark,original.Hits.Count)) {
+                    CheckThat(FilmIndex==mark,"shared deciding hit appears on screen");
+                    Shot("finale");
+                    decided=true;
+                }
                 yield return end;
             }
-            CheckThat(captured && !Watching && previous==film && bingoOpen==skip && before==Wire.Encode(game),
+            CheckThat((skip || !finish || decided) && captured && !Watching && previous==film && bingoOpen==skip && before==Wire.Encode(game),
                 "return to previous view without changing the result");
             if(inPhoto) {
                 CheckThat(ShowingPrint && PrintingPhoto && previousPhoto && previousPhoto==news &&

@@ -2082,6 +2082,13 @@ try {
             $group=@($films | Get-Content | Select-Object -Unique)
             if ($films.Count -ne $Players -or $group.Count -ne 1) { throw 'Inconsistent screening markers' }
             Write-Output "Matched screening time, contact and audience across $Players clients."
+            if ($Players -eq 4 -and !$PreviousQA) {
+                $last=@(Select-String -Path (Join-Path $out '*.log') -Pattern '^FESTIVAL_SHARED_FINISH hits=[1-4] at=\d+$')
+                if ($last.Count -ne $Players -or @($last.Line | Select-Object -Unique).Count -ne 1) {
+                    throw 'Not all clients reached the same deciding contact'
+                }
+                Write-Output $last[0].Line
+            }
             $results=@(Get-ChildItem -LiteralPath $out -Filter '*-final.json')
             $states=if ($PreviousQA) {
                 $results | ForEach-Object { Get-FestivalQuickResult $_ }
