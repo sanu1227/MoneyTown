@@ -437,9 +437,84 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_TURN_STEPS_OK heroes=4 tickets=4 levels=3 duos="+duos);
         }
 
+        // Compare the two drawings at the same instant on either side of
+        // the server posting a hit. Neither the target nor the outcome
+        // should move a planted foot or flip the raised weapon in place.
+        IEnumerator CheckHandoff()
+        {
+            var end=new WaitForEndOfFrame();
+            int seen=0,verbs=0,heals=0,pairs=0,self=0,tests=0,flips=0,broken=0,closing=0;
+            float farthest=0;
+            nightMode=bossTrial=false;
+            selected=0;
+            shiftLevel=0;
+            var start=new Figure[4*3];
+            for(uint seed=1;seed<=6;seed++) {
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=20000;
+                while(game.Phase!=Phase.Result && --guard>0) {
+                    StepPractice(local);
+                    if(!InFight || game.Turn.Step!=TurnStep.Acting || game.Actor<0 ||
+                        game.Streak!=0 || game.Between || game.TargetAt-game.PhaseTicks!=1 ||
+                        game.Verb<5 || game.Verb>8 || game.Cause==Technique.Overtime) continue;
+                    int seat=game.Actor,hero=game.Players[seat].Hero,bit=1<<hero;
+                    feedback=2;
+                    if((seen&bit)==0 && game.Partner<0) {
+                        yield return end;
+                        Shot("prime-"+hero);
+                        seen|=bit;
+                    }
+                    float at=game.Now+1;
+                    var pending=new HitBeat(game,at);
+                    for(int level=0;level<3;level++) {
+                        feedback=level;
+                        PoseExchange(pending,at,0,out _,out _,out _);
+                        KeepInside();
+                        System.Array.Copy(cast,0,start,4*level,game.Count);
+                    }
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.At!=at || h.From!=seat || h.Order!=0) continue;
+                    if(game.Turn.Step==TurnStep.Landing) closing++;
+                    var beat=new HitBeat(game,at);
+                    for(int level=0;level<3;level++) {
+                        feedback=level;
+                        PoseExchange(beat,at,game.Between?200:game.TargetAt-game.PhaseTicks,out _,out _,out _);
+                        KeepInside();
+                        for(int i=0;i<game.Count;i++) {
+                            if(i!=seat && i!=h.Partner) continue;
+                            var a=start[4*level+i];
+                            var b=cast[i];
+                            int who=game.Players[i].Hero;
+                            float error=Vector2.Distance(WeaponPoint(a,who),WeaponPoint(b,who));
+                            error=Mathf.Max(error,Vector2.Distance(a.Ground,b.Ground));
+                            if(error>.01f || a.Pose!=4 || b.Pose!=4 ||
+                                Mathf.Abs(a.Tilt-b.Tilt)>.01f || Mathf.Abs(a.Lift-b.Lift)>.01f) {
+                                if(broken++<3) Debug.Log("FESTIVAL_MOVED hero="+who+" time="+at+" delta="+error+
+                                    " ground="+a.Ground+"/"+b.Ground+" tilt="+a.Tilt+"/"+b.Tilt+" pose="+a.Pose+"/"+b.Pose);
+                            }
+                            if(a.Left!=b.Left) flips++;
+                            farthest=Mathf.Max(farthest,error);
+                            verbs|=1<<(4*hero+h.Verb-5);
+                            if(h.Delta>=0) heals++;
+                            if(h.To==i) self++;
+                            if(i==h.Partner) pairs++;
+                            tests++;
+                        }
+                    }
+                }
+            }
+            CheckThat(seen==15 && verbs==65535 && tests>=300 && heals>0 && pairs>0 && self>0 &&
+                closing>0 && flips==0 && broken==0,"prop handoff shifts="+broken+" flips="+flips+" largest="+farthest);
+            Debug.Log("FESTIVAL_HANDOFF_OK levels=3 seen="+seen+" gestures="+verbs+" shots="+tests+" recovery="+heals+
+                " supports="+pairs+" self="+self+" closing="+closing+" flipped="+flips+" shifted="+broken+" worst="+farthest);
+        }
+
         IEnumerator CheckCrewMotion()
         {
             CheckPoseMap();
+            yield return CheckHandoff();
             var end=new WaitForEndOfFrame();
             int seen=0;
             nightMode=bossTrial=false;

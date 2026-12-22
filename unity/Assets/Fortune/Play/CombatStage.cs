@@ -154,8 +154,11 @@ namespace Sillyeok
             int verb=support?beat.Hit.PartnerVerb:beat.Hit.Verb;
             Vector2 path=point-f.Chest;
             var direction=path.normalized;
-            if(Mathf.Abs(direction.x)>.23f && seat!=beat.Hit.To) f.Left=direction.x<0;
+            // Keep the raised prop on the same side of the body at launch.
+            // Turn toward a cross-up with the striking pose, on the way out.
+            float planted=f.Left?-1:1;
             f.Pose=beat.Age<-.9f?4:beat.Motion<2.4f?2:5;
+            if(f.Pose!=4 && Mathf.Abs(direction.x)>.23f && seat!=beat.Hit.To) f.Left=direction.x<0;
             f.Step=0;
             strokes[seat]=(beat.Motion+1.5f)/5.6f;
             f.Tilt=0;
@@ -175,8 +178,9 @@ namespace Sillyeok
                 Vector2 move=new Vector2(direction.x*distance,Mathf.Clamp(direction.y*distance*.49f,-82,64));
                 f.Stride=ClearLunge(seat,move);
                 f.Ground+=f.Stride*beat.Thrust;
-                f.Ground.x-=(f.Left?-1:1)*BraceStep(hero,verb)*(1-beat.FlightProgress);
             }
+            // Even a self-hit begins on the rear foot.
+            f.Ground.x-=planted*BraceStep(hero,verb)*(1-beat.FlightProgress);
         }
 
         // A passer-by dips out of the arc and plants one foot to the side.

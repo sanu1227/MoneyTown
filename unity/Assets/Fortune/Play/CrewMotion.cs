@@ -128,7 +128,9 @@ namespace Sillyeok
         // Farther actors leave first. A tiny correction is just a weight shift.
         float HomeTravel(Fighter f,float elapsed)
         {
-            if(feedback==0) return 1;
+            // With motion off, cut to the new formation when the hand opens,
+            // never while the last attack is still in flight.
+            if(feedback==0) return 0;
             float dx=f.X-f.StartX,dy=f.Y-f.StartY;
             float stride=Mathf.Sqrt(dx*dx+dy*dy);
             float leave=HitBeat.Flight+.25f+.26f*f.Hero+1.35f*(1-Mathf.Clamp01(stride/191));
@@ -203,7 +205,7 @@ namespace Sillyeok
             float follow=Hop((m-1.4f)/4.7f);
             float flight=HitBeat.Flight+m;
             float strength=StyleAmount*(beat.Damaging?1:.59f)*(support?.77f:1);
-            float angle=BraceAngle(hero,verb)*(1-p);
+            float angle=0;
             float air=0;
             switch(hero) {
                 case 0: // Both feet plant as the mallet comes down.
@@ -233,7 +235,10 @@ namespace Sillyeok
                 angle+=5*hit;
             } else f.Lift=0;
             f.Lift+=air*strength;
-            f.Tilt=side*(angle*strength+regret);
+            // The wind-up cannot know who will get hurt. Ease down from the
+            // same starting angle on an assist, a heal and a full strike.
+            float held=BraceAngle(hero,verb)*(1-p)*StyleAmount;
+            f.Tilt=side*(held+angle*strength+regret);
             PlantFoot(ref f,hero);
         }
     }
