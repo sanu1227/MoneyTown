@@ -424,6 +424,93 @@ namespace Sillyeok
             return 1<<seat;
         }
 
+        void CheckGestureInk()
+        {
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var art=new DuoArt(mesh,new Rect(0,0,440,440),255,440,440);
+            UIVertex vertex=default;
+            int samples=0,peak=0;
+            for(int hero=0;hero<4;hero++)
+                for(int verb=5;verb<=8;verb++)
+                    for(int dir=0;dir<8;dir++)
+                        for(int frame=0;frame<=16;frame++)
+                            for(int layer=0;layer<2;layer++) {
+                                var u=new Vector2(Mathf.Cos(dir*Mathf.PI/4),Mathf.Sin(dir*Mathf.PI/4));
+                                mesh.Clear();
+                                bool front=layer==1;
+                                art.ContactArt(hero,u,frame/17f,front,default,verb);
+                                peak=Mathf.Max(peak,mesh.currentVertCount);
+                                CheckThat(mesh.currentIndexCount>0 && mesh.currentIndexCount%3==0,"gesture triangles");
+                                for(int j=0;j<mesh.currentVertCount;j++) {
+                                    mesh.PopulateUIVertex(ref vertex,j);
+                                    var p=vertex.position;
+                                    if(!(front?p.sqrMagnitude<=79*79+.1f:Mathf.Abs(p.x)<=220 && Mathf.Abs(p.y)<=220))
+                                        CheckThat(false,"gesture bounds "+hero+"/"+verb+" layer="+layer+" "+p);
+                                }
+                                samples++;
+                            }
+            CheckThat(samples==4352 && peak<=640,"compact gesture meshes "+peak);
+            Debug.Log("FESTIVAL_GESTURE_INK_OK samples="+samples+" peak="+peak);
+        }
+
+        // Replay the same first hit with each ticket. Stamp the real
+        // choice, never edit a stored hit, target, turn, or random state.
+        IEnumerator CheckGestureContacts()
+        {
+            var end=new WaitForEndOfFrame();
+            int prior=soloSpeed;
+            soloSpeed=0;
+            nightMode=bossTrial=false;
+            shiftLevel=0;
+            CheckGestureInk();
+            var seeds=new uint[]{3,4,1,3};
+            int seen=0,quiet=0;
+            for(int hero=0;hero<4;hero++) {
+                selected=hero;
+                var first=(0,0,0,0,0,0,0);
+                for(int verb=5;verb<=8;verb++) {
+                    feedback=2;
+                    Practice(seeds[hero]);
+                    displayAt=Clock+90;
+                    int guard=500;
+                    while(--guard>0) {
+                        if(game.Picking) local.Stamp(game.Turn.Id,verb);
+                        local.Tick();
+                        var shot=game.Latest;
+                        if(shot!=null && shot.From==hero && shot.Order==0) break;
+                    }
+                    var h=game.Latest;
+                    CheckThat(guard>0 && h.From==hero && h.Verb==verb && h.Partner<0 && h.Cause==Technique.Basic &&
+                        h.To<0 && h.Delta<0 && h.At==game.Now,"ordinary gesture "+hero+"/"+verb);
+                    int cue=ImpactCue(new HitBeat(game,h.At+HitBeat.Flight)),before=cueCounts[cue];
+                    yield return end;
+                    CheckThat(renderBeat.Hit==h && !renderBeat.Landed && visibleTurn.Receiver< -1 &&
+                        cueCounts[cue]==before,"hidden before contact "+hero+"/"+verb);
+                    StepPractice(local);
+                    StepPractice(local);
+                    yield return end;
+                    var observed=(h.At,h.To,h.Delta,game.Team,game.Enemy,game.Roll,game.Turn.Number);
+                    if(verb==5) first=observed;
+                    CheckThat(first==observed && game.Latest==h && renderBeat.Landed && renderBeat.Motion==0 &&
+                        sparkSample.verb==verb && headlineShown==h && cueCounts[cue]==before+1,"one matching impact "+hero+"/"+verb);
+                    Shot("gesture-"+hero+"-"+verb);
+                    seen++;
+                    for(int level=1;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(headlineShown==h && game.Roll==first.Item6 && cueCounts[cue]==before+1 &&
+                            sparkSample.verb==(level==0?0:verb),
+                            "gesture respects feedback "+level);
+                        if(hero==0 && verb==8) Shot("gesture-quiet-"+level);
+                        quiet++;
+                    }
+                }
+            }
+            soloSpeed=prior;
+            feedback=2;
+            Debug.Log("FESTIVAL_GESTURE_HITS_OK hits="+seen+" quiet="+quiet);
+        }
+
         IEnumerator CheckTurnSteps()
         {
             var end=new WaitForEndOfFrame();

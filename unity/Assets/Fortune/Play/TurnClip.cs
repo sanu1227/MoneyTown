@@ -8,6 +8,67 @@ namespace Sillyeok
     {
         bool recordingTurns;
 
+        // The first strike goes to a different employee in each seed.
+        // Within their four takes only the stamped verb changes.
+        IEnumerator RecordGestures()
+        {
+            var end=new WaitForEndOfFrame();
+            const int span=30,step=MovieFps/Frame.Rate,take=span*step,frames=take*16;
+            const int start=116,touch=136;
+            int shifts=Notes.Shifts,frame=0,seen=0;
+            var deals=new uint[]{28,11,1,3};
+            shiftLevel=soloSpeed=0;
+            recordingTurns=true;
+            automatic=nightMode=bossTrial=false;
+            BeginRecording(frames,out var melody,out var rhythm);
+            cueCounts=new int[tones.Length];
+            for(int hero=0;hero<4;hero++)
+                for(int verb=5;verb<=8;verb++) {
+                    selected=hero;
+                    Practice(deals[hero]);
+                    turnJournal.Reset();
+                    bool stamped=false;
+                    int guard=300;
+                    while(game.Now<start && guard-->0) {
+                        if(game.Picking && !stamped) stamped=local.Stamp(game.Turn.Id,verb);
+                        local.Tick();
+                    }
+                    CheckThat(stamped && game.Now==start && !game.Picking && game.Turn.Picks[hero]==verb,
+                        "record real ticket "+hero+"/"+verb);
+                    int mark=Smack+hero,heard=cueCounts[mark];
+                    for(int i=0;i<take;i++) {
+                        movieFrame=frame++;
+                        while(game.Now<start+i/step) local.Tick();
+                        turnJournal.Observe(game);
+                        displayAt=Clock-(i%step)/(float)(step*Frame.Rate);
+                        yield return end;
+                        if(i<(touch-start)*step)
+                            CheckThat(visibleTurn.Receiver< -1 && cueCounts[mark]==heard,"no early gesture "+frame);
+                        if(i==(touch-start)*step) {
+                            var h=game.Latest;
+                            CheckThat(h!=null && h.From==hero && h.Verb==verb && h.To<0 && h.Delta==-4 &&
+                                h.At+HitBeat.Flight==touch && renderBeat.Landed && renderBeat.Motion==0 &&
+                                headlineShown==h && sparkSample.verb==verb && cueCounts[mark]==heard+1,
+                                "gesture art, damage and sound on frame "+movieFrame);
+                            seen++;
+                            Debug.Log("FESTIVAL_GESTURECLIP_HIT frame="+movieFrame+" hero="+hero+
+                                " verb="+verb+" change="+h.Delta);
+                        }
+                        Shot("shot"+movieFrame.ToString("D4"));
+                        WriteBed(melody,rhythm);
+                    }
+                    CheckThat(cueCounts[mark]==heard+1 && game.Team==80 && game.Enemy==24 && game.Roll==2,
+                        "same outcome across tickets");
+                }
+            movieFrame=-1;
+            cueCounts=null;
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(frame==frames && seen==16 && peak>.02f && peak<1 && Notes.Shifts==shifts,"clean gesture reel");
+            SaveMix();
+            Debug.Log("FESTIVAL_GESTURECLIP_OK frames="+frame+" hits="+seen+" crew=4 verbs=4 hp=80/24 peak="+peak.ToString("F4"));
+        }
+
         // Same 120 consecutive ticks from an unedited first match. Each
         // pass uses the real pace, renderer and mixer. Never speed up audio.
         IEnumerator RecordPace()

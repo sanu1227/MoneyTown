@@ -292,10 +292,18 @@ namespace Sillyeok
             }
         }
 
-        public void ContactArt(int style,Vector2 u,float t,bool front,Vector2 faceEdge=default)
+        public void ContactArt(int style,Vector2 u,float t,bool front,Vector2 faceEdge=default,int verb=0)
         {
             if(style>=FirstSeal) { SealBurst(style-FirstSeal,u,t); return; }
             if(style>=PartImpact.First) { PartBurst(style-PartImpact.First,u,t); return; }
+            if(style<4 && (uint)(verb-5)<4) {
+                if(!front) GestureWake(verb,style,u,t);
+                else {
+                    GestureFlash(verb,style,u,t);
+                    SpareFace(faceEdge);
+                }
+                return;
+            }
             if(style>=RivalImpact.First || front) {
                 if(style>=RivalImpact.First) RivalBurst(style-RivalImpact.First,u,t,front);
                 else ContactFlash(style,u,t);

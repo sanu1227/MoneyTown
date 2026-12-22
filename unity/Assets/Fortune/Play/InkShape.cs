@@ -502,11 +502,13 @@ namespace Sillyeok
         }
 
         Vector2 faceEdge;
-        public void Contact(int style,Vector2 direction,float life,bool front,Vector2 edge)
+        int contactVerb;
+        public void Contact(int style,Vector2 direction,float life,bool front,Vector2 edge,int verb)
         {
             int next=front?37:36;
-            if(mode==next && contactStyle==style && tip==direction && amount==life && faceEdge==edge) return;
+            if(mode==next && contactStyle==style && tip==direction && amount==life && faceEdge==edge && contactVerb==verb) return;
             faceEdge=edge;
+            contactVerb=verb;
             mode=next;
             contactStyle=style;
             tip=direction;
@@ -650,7 +652,7 @@ namespace Sillyeok
             }
             if(mode==38) { PrintBorder(mesh,r); return; }
             if(mode==36 || mode==37) {
-                new DuoArt(mesh,r,((Color32)color).a,440,440).ContactArt(contactStyle,tip,amount,mode==37,faceEdge);
+                new DuoArt(mesh,r,((Color32)color).a,440,440).ContactArt(contactStyle,tip,amount,mode==37,faceEdge,contactVerb);
                 return;
             }
             if(mode==35) {

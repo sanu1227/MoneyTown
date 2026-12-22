@@ -24,7 +24,7 @@ namespace Sillyeok
         }
 
         bool measuringSpark;
-        (int style,Vector2 origin,Vector2 direction,float size,float progress,Vector2 edge) sparkSample;
+        (int style,Vector2 origin,Vector2 direction,float size,float progress,Vector2 edge,int verb) sparkSample;
 
         // Rebuild the actual foreground triangles, including the unique
         // material effects. One narrow spike should not count as a full disk.
@@ -35,7 +35,7 @@ namespace Sillyeok
             if(original.HasValue) { s.origin=original.Value; s.edge=default; }
             float span=s.size*440;
             mesh.Clear();
-            new DuoArt(mesh,new Rect(0,0,span,span),255,440,440).ContactArt(s.style,s.direction,s.progress,true,s.edge);
+            new DuoArt(mesh,new Rect(0,0,span,span),255,440,440).ContactArt(s.style,s.direction,s.progress,true,s.edge,s.verb);
             vertices.Clear();
             mesh.GetUIVertexStream(vertices);
             float Side(Vector2 a,Vector2 b) => a.x*b.y-a.y*b.x;

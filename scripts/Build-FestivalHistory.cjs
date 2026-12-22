@@ -170,7 +170,8 @@ const clipTitles = {
     Expedition:'막차 원정', Streets:'일반전', Turns:'턴제 전투', Gold:'금박표',
     Rides:'구역 장치', Signals:'특집 방송', Clauses:'약관', Final:'최종 촬영본',
     Opening:'첫 경기', Comeback:'역전 한 방', Crew:'폐장조의 결승전',
-    Pace:'배속별 타격 비교', 'Pace-KO':'배속별 타격 비교 · 한국어 자막'
+    Pace:'배속별 타격 비교', 'Pace-KO':'배속별 타격 비교 · 한국어 자막',
+    Gesture:'네 직원의 네 가지 타격', 'Gesture-KO':'네 직원의 네 가지 타격 · 한국어 자막'
 };
 const clips = [];
 if (fs.existsSync('dist')) {

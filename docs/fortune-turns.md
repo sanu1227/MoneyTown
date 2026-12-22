@@ -160,6 +160,8 @@
 
 친구가 어떤 표를 냈는지 발밑에서도 볼 수 있다. [점프](art-concepts/play/ticket-hop.png)는 운동화 아래로 짧게 휘고, [돌진](art-concepts/play/ticket-dash.png)은 이동한 길에 줄이 남는다. [내려찍기](art-concepts/play/ticket-land.png)는 신발이 바닥에 닿을 때 먼지가 양쪽으로 퍼진다. F1에서 화면 효과를 끄면 발자국은 사라지고 금색 화살표는 남는다.
 
+건우가 꿀꺽통에게 **똑같이 4만큼 피해**를 입혀도 고른 동작에 따라 모양이 다르다. [휘두르기](art-concepts/play/turn-gesture-swing.png)는 둥글게 휘고, [점프](art-concepts/play/turn-gesture-jump.png)는 위로 솟는다. [돌진](art-concepts/play/turn-gesture-dash.png)은 달려온 방향으로 뻗고, [내려찍기](art-concepts/play/turn-gesture-press.png)는 바닥에 고리가 퍼진다. **V**로 효과를 약하게 해도 이 구분은 남는다. 끔으로 바꾸면 동작은 위쪽 이름 옆에 글자로 나온다.
+
 점프할 땐 소리가 위로 튀고, 돌진하면 바람을 짧게 두 번 가른다. 내려찍을 땐 낮은 소리로 떨어진다. 준비음은 움직이는 직원 쪽에서, 맞는 소리는 실제로 맞은 쪽에서 난다. 돌진 소리가 두 번 들려도 추가 타격이 생기지는 않는다.
 
 ![건우가 뛰어올라 소켓 해파리에 피해 2. 보리 뒤로 지나가는 공격선](art-concepts/play/strike-light.png)

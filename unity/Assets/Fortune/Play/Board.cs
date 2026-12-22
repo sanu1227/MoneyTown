@@ -356,12 +356,12 @@ namespace Sillyeok
             if(width<4 || height<4 || opacity<=0) return;
             Take(active.Plates,ref active.ShapeCount,side<0?tail-width:tail,ground-height,width,height,Ink,opacity,0).Set(7,side);
         }
-        internal void Contact(int style,Vector2 origin,Vector2 direction,float scale,float t,float alpha,bool front,Vector2 faceEdge)
+        internal void Contact(int style,Vector2 origin,Vector2 direction,float scale,float t,float alpha,bool front,Vector2 faceEdge,int verb)
         {
             if(t>=1 || scale<=0 || alpha<=0) return;
             float r=scale*220;
             Take(active.Plates,ref active.ShapeCount,origin.x-r,origin.y-r,2*r,2*r,White,alpha,0)
-                .Contact(style,direction,t,front,faceEdge);
+                .Contact(style,direction,t,front,faceEdge,verb);
         }
 
         internal void ToyBreak(MaterialHit kind,Vector2 p,float side,float t,bool splash,float alpha)

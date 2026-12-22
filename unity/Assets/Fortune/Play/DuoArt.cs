@@ -203,15 +203,15 @@ namespace Sillyeok
             }
         }
 
-        void Kernel(Vector2 p,float r)
+        void Kernel(Vector2 p,float r,int stride=2)
         {
             for(int layer=0;layer<2;layer++) {
                 float lobe=(layer==0?.55f:.41f)*r;
                 int tint=layer==0?Ink:Milk;
-                Disk(p+r*new Vector2(-.06f,-.41f),lobe,tint,2);
-                Disk(p+r*new Vector2(-.43f,.16f),lobe,tint,2);
-                Disk(p+r*new Vector2(.43f,.08f),lobe,tint,2);
-                Disk(p+r*new Vector2(.12f,.38f),lobe,tint,2);
+                Disk(p+r*new Vector2(-.06f,-.41f),lobe,tint,stride);
+                Disk(p+r*new Vector2(-.43f,.16f),lobe,tint,stride);
+                Disk(p+r*new Vector2(.43f,.08f),lobe,tint,stride);
+                Disk(p+r*new Vector2(.12f,.38f),lobe,tint,stride);
             }
             Disk(p+new Vector2(.09f,.23f)*r,.28f*r,Gold,3);
             Disk(p,.23f*r,Sun,3);

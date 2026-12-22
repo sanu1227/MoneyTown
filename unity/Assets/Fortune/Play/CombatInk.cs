@@ -298,9 +298,13 @@ namespace Sillyeok
                 if(feedback==0) life=0;
             }
             if(push.sqrMagnitude<.01f) push=Vector2.right;
+            // Give a solo, ordinary hit the ticket's silhouette. Special
+            // cards and team attacks keep their own ink on both layers.
+            int verb=feedback>0 && style<4 && h.From>=0 && h.Cause==Technique.Basic && h.Order==0 &&
+                h.Partner<0 && (uint)(h.Verb-5)<4 && ActivePart(h)<0?h.Verb:0;
             var edge=front && !heal && h.To>=0?FaceEdge(h.To,size,ref point):default;
 #if FESTIVAL_PROBE
-            if(front && !heal && fade>.2f) sparkSample=(style,point,push,size,life,edge);
+            if(front && !heal && fade>.2f) sparkSample=(style,point,push,size,life,edge,verb);
             if(measuringSpark) return;
             if(front && heal) {
                 float radius=42*size*(1-life*life);
@@ -314,10 +318,10 @@ namespace Sillyeok
                 if(front) {
                     float r=(heal?42:79)*size+3;
                     contactPrint=new Rect(center.x-r,center.y-r,2*r,2*r);
-                } else if(style==3 || style==6)
+                } else if(verb==0 && (style==3 || style==6))
                     slashPrint=DuoArt.CutBounds(center,push,style==6,life*(2-life),size);
             }
-            ui.Contact(style,point,push,size,life,fade,front,edge);
+            ui.Contact(style,point,push,size,life,fade,front,edge,verb);
         }
 
         // Pull the ribbon into the receiver. Keep the same curve as it

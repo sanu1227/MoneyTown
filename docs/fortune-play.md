@@ -787,6 +787,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode TurnClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode ImpactClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode PaceClip -Width 1280 -Height 720 -MovieName Sillyeok-Pace
+.\scripts\Test-Festival.ps1 -Mode GestureClip -Width 1280 -Height 720 -MovieName Sillyeok-Gesture
 .\scripts\Test-Festival.ps1 -Mode ComebackClip -Width 1440 -Height 810 -MovieName Sillyeok-Comeback
 .\scripts\Test-Festival.ps1 -Mode RivalClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode NightClip -Width 1600 -Height 900
@@ -968,6 +969,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | TurnClip | 43초 | 연습 매표소 한 경기 전체. 시드 34616으로 시작해 보통 속도에서 네 턴을 진행하며 아군 공격, 적 회복, 검은 표를 확인한다. |
 | ComebackClip | 28초 | 결승 5~6턴과 반격 다시 보기. 시드 1912에서 적 회복, 아군 회복, 착지와 남은 체력 1에서의 역전을 확인한다. |
 | ImpactClip | 28초 | 장비로 때리는 여섯 장면과 두 가지 연쇄 처치, 보스 셋의 착지. 소리 시작 시점 11개를 확인한다. |
+| GestureClip | 24초 | 네 직원이 네 동작을 하나씩 고른다. 같은 직원은 같은 시드로 시작한다. 16번의 타격에서 그림과 소리, 체력 표시를 비교한다. |
 | PaceClip | 13초 | 같은 턴을 1배, 1.5배, 2배로 재생한다. 매번 여섯 타격의 대상·수치 공개와 효과음이 같은 프레임인지 확인한다. |
 | RivalClip | 18초 | 적 몸체 재질 여덟 가지와 야간 할증의 타격음·움직임을 확인한다. |
 | NightClip | 43초 | 턴제 시연 6편의 추첨과 체력 압류·평생 이용권·몸값 교환, 해저 터널·시계탑·순환열차와 시연 목록을 2,580장에 담는다. |
@@ -977,6 +979,8 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | Combat | 25초 | 한 연습 경기에서 토큰 뒤집기, 더블 비트, 합동기와 사탕 뺏기를 포함한 여섯 장면 |
 
 0.65.0 영상 `Sillyeok-PC-0.65.0-Comeback.mp4`는 결승 마지막 두 턴을 담았다. 24초쯤 해나가 맞고 팀 체력이 1 남는다. 바로 이어지는 반격이 승부를 가른다. 1440×810, 초당 60장, 28초다.
+
+0.70.0 영상 `Sillyeok-PC-0.70.0-Gesture-KO.mp4`에서는 **건우(0초), 해나(6초), 보리(12초), 시후(18초)** 순서로 휘두르기, 점프, 돌진, 내려찍기를 보여 준다. 동작마다 1.5초다. 타격 직전까지 대상을 숨기고, 맞는 순간 꿀꺽통의 체력이 28에서 24로 줄어든다. 1280×720, 초당 60장에 [한국어 자막 16개](preview/Sillyeok-PC-0.70.0-Gesture.ko.srt)가 들어 있다. 게임 압축본과 별개로 만든 영상이다.
 
 0.69.0 비교 영상 `Sillyeok-PC-0.69.0-Pace-KO.mp4`에서는 시후가 꿀꺽통을 치자 건우와 보리가 합동기로 시후를 친다. 0초부터 1배, 6초부터 1.5배, 10초부터 2배다. 같은 턴의 120틱을 게임에서 세 번 재생했다. 각 구간이 끝나면 팀 체력은 66, 꿀꺽통은 4다. [한국어 자막](preview/Sillyeok-PC-0.69.0-Pace.ko.srt)은 재생기에서 켤 수 있다. 위 명령은 자막을 넣기 전 영상을 만든다.
 
