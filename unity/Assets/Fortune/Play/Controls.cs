@@ -31,6 +31,7 @@ namespace Sillyeok
             keys.Load(PlayerPrefs.GetString(BindingId,""));
             ControlHints();
         }
+        string quickLogHint,nightLogHint;
         void ControlHints()
         {
             moveKey=keys.Four(0);
@@ -40,7 +41,11 @@ namespace Sillyeok
             slamKey=keys.Key(FightKeys.Slam);
             cheerKeys=keys.Four(FightKeys.Cheer);
             historyKey=keys.Key(FightKeys.History);
-            historyHint=historyKey+(keys.ToggleHistory?" 한 번":" 꾹");
+            string mode=keys.ToggleHistory?" 한 번":" 꾹";
+            historyHint=historyKey+mode;
+            string how=FightKeys.Display(keys[FightKeys.History])+mode+"  ·  ";
+            quickLogHint=how+"전투 기록";
+            nightLogHint=how+"직원증";
             historyClose=keys.ToggleHistory?historyKey+" 다시 눌러 닫기":historyKey+" 놓으면 닫기";
             queuedInput=InputLabels(" 대기");
             lastGesture=InputLabels(" 시도");

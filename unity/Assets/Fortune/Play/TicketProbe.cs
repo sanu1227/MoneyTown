@@ -334,6 +334,78 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_FIRST_TOTALS_OK both=3 capped=1 cancelled=1 incomplete=1");
         }
 
+        // The second tip should still lead somewhere when receipts are
+        // hidden. Check both the input mode and the chosen key on screen.
+        IEnumerator CheckHiddenTip()
+        {
+            var end=new WaitForEndOfFrame();
+            var oldKeys=new FightKeys();
+            oldKeys.CopyFrom(keys);
+            int now=game.Now,ready=game.Turn.Ready;
+            bool oldHands=showHands;
+            try {
+                showHands=false;
+                var choices=new[]{KeyCode.Tab,KeyCode.RightControl,KeyCode.Mouse4};
+                var captions=new[]{"Tab 꾹","오른쪽 Ctrl 한 번","마우스 5 꾹"};
+                for(int i=0;i<choices.Length;i++) {
+                    keys.Reset(false);
+                    keys.ToggleHistory=i==1;
+                    CheckThat(keys.Assign(FightKeys.History,choices[i]),"accessible history binding");
+                    ControlHints();
+                    yield return end;
+                    CheckThat(logTip && !receiptTip && !pastLabel && lessonFrame==-1 && !oddsTip &&
+                        game.Now==now && game.Turn.Ready==ready && turnTip==1,"no hidden result or new action");
+                    CheckStripLabel(lessonText,captions[i]+(OnNight?"  ·  직원증":"  ·  전투 기록"));
+                    CheckThat(lessonText.cachedTextGenerator.fontSizeUsedForBestFit>=19,"readable log shortcut");
+                    if(i==1) Shot(OnNight?"lesson-pass-key":"lesson-log-key");
+                }
+            } finally {
+                keys.CopyFrom(oldKeys);
+                ControlHints();
+                showHands=oldHands;
+            }
+            yield return end;
+        }
+
+        IEnumerator CheckShiftTip()
+        {
+            var end=new WaitForEndOfFrame();
+            int priorLevel=shiftLevel,priorZone=trialZone,priorSign=trialSign;
+            bool priorBoss=bossTrial;
+            nightMode=true; bossTrial=false; trialZone=16; trialSign=0; selected=2; shiftLevel=0;
+            Practice(50);
+            displayAt=Clock+135;
+            yield return end;
+            Select("skip"); yield return end;
+            CheckThat(turnTip==0 && game.Picking,"fresh street advice");
+            Select(TurnButtons[0]);
+            yield return end;
+            int guard=4000;
+            while((!game.Picking || game.Turn.Number==1) && --guard>0) {
+                StepPractice(local);
+                turnJournal.Observe(game);
+                handRecall.Observe(game);
+            }
+            yield return end;
+            CheckThat(guard>0 && receiptTip && turnTip==1,"ordinary street result");
+            yield return CheckHiddenTip();
+            int before=game.Now,ready=game.Turn.Ready;
+            testHoldHands=true;
+            yield return end;
+            CheckThat(revealHands && logTip && !receiptTip && !pastLabel && lessonFrame==-1,
+                "held hand explains how to see the previous result");
+            CheckStripLabel(lessonText,"Shift 놓으면 지난 턴");
+            Shot("lesson-hand-key");
+            testHoldHands=null;
+            yield return end;
+            CheckThat(!revealHands && receiptTip && !logTip && lessonFrame==me &&
+                game.Now==before && game.Turn.Ready==ready && turnTip==1,"release returns to same lesson");
+            ToggleCoach();
+            ToggleCoach();
+            nightMode=false; bossTrial=priorBoss; trialZone=priorZone; trialSign=priorSign; shiftLevel=priorLevel;
+            Debug.Log("FESTIVAL_LOG_TIPS_OK quick=3 night=3 shift=1 resume=1");
+        }
+
         IEnumerator CheckTurnLesson()
         {
             var end=new WaitForEndOfFrame();
@@ -345,6 +417,7 @@ namespace Sillyeok
             if(coaching) ToggleCoach();
             ToggleCoach();
             yield return CheckFirstTotals();
+            yield return CheckShiftTip();
             yield return CheckSealSeats();
             selected=2;
             Practice(188);
@@ -398,11 +471,8 @@ namespace Sillyeok
                     Select("turnRecap"); yield return end;
                     CheckThat(!PinnedReview && !automatic && !t.Chosen(me) && turnTip==1 &&
                         game.Now==now,"read without advancing the hand or lesson");
-                    showHands=false;
-                    yield return end;
-                    CheckThat(!receiptTip && !pastLabel && lessonFrame==-1,"respect hidden totals");
-                    showHands=true;
-                    yield return end;
+                    yield return CheckHiddenTip();
+                    CheckThat(receiptTip && !logTip && game.Now==now && !t.Chosen(me),"restore visible tip");
                     signals++;
                 }
                 if(pass==3) {

@@ -794,6 +794,9 @@ try {
         $tips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1 cues=2$'
         if(!$tips) { throw 'Missing first manual turns and guide replay' }
         Write-Output $tips.Line
+        $logTips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LOG_TIPS_OK quick=3 night=3 shift=1 resume=1$'
+        if(!$logTips) { throw 'Missing shortcut for hidden or temporarily replaced results' }
+        Write-Output $logTips.Line
         $totals=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_TOTALS_OK both=3 capped=1 cancelled=1 incomplete=1$'
         if(!$totals) { throw 'Missing first turn totals, cancelled hits or incomplete history' }
         Write-Output $totals.Line

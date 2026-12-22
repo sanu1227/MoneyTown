@@ -268,7 +268,7 @@ namespace Sillyeok
             if(!reviewing && HasWork) ShowWork(beat);
             if(!reviewing && HasStunts) BoardingNotice();
             if(t.Picking) TicketTray(t);
-            receiptTip=oddsTip=false;
+            receiptTip=oddsTip=logTip=false;
             revealHands=expedition && t.Picking && PreviewHandOpen && ShiftFree && HoldHands();
 #if FESTIVAL_PROBE
             lessonFrame=-1;
@@ -587,7 +587,7 @@ namespace Sillyeok
             } else if(t.Picking) {
                 string cue=t.Gilded!=0?"금박 유지   ·   "+TurnTable.Name(game,t.Gilded):
                     sample!=null?"한 턴 시연   ·   저장 안 함":TurnTip(t);
-                bool teaching=receiptTip || oddsTip;
+                bool teaching=receiptTip || oddsTip || logTip;
                 ui.Words(cue,137,740,299,49,22,teaching?Sun:Milk,Left);
 #if FESTIVAL_PROBE
                 pickQueueText=ui.LastDropText;

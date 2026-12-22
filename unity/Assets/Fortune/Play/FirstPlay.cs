@@ -32,7 +32,7 @@ namespace Sillyeok
         int turnTip,shownTipTurn=-1,manualTipTurn=-1;
         bool TeachingTurn => coaching && sample==null && !automatic && !PinnedReview;
 
-        bool receiptTip,oddsTip;
+        bool receiptTip,oddsTip,logTip;
 
         bool CanPoint(TurnState t) => t.Picking && TeachingTurn && !t.Chosen(me) && !Mailing(t) &&
             !menu && !ReadingNight && !turnGuide && !ComicOpen && !ShowingHistory;
@@ -67,8 +67,17 @@ namespace Sillyeok
             // for the people in the queue and the shared ready count.
             if(turnTip==0) return network?ReadyCount(t):"왼쪽부터 차례로 행동해";
             if(turnTip==1) {
-                if(!showHands || revealHands || t.Number<=1 || visibleTurn.Hits(me)<=0)
-                    return "왼쪽부터 차례로 행동해";
+                // The portrait is deliberately showing a hand or a trait.
+                // Point at the available shortcut without revealing totals.
+                if(!showHands) {
+                    logTip=true;
+                    return OnNight?nightLogHint:quickLogHint;
+                }
+                if(t.Number<=1 || visibleTurn.Hits(me)<=0) return "왼쪽부터 차례로 행동해";
+                if(revealHands) {
+                    logTip=true;
+                    return "Shift 놓으면 지난 턴";
+                }
                 receiptTip=true;
                 return ResultTip(visibleTurn.Team(me),visibleTurn.Foe(me));
             }
