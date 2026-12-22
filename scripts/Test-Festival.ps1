@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -1463,6 +1463,9 @@ try {
         $tears=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_AUDIO_OK delay=35ms next=97ms duration=180ms$'
         $paperLive=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_TEAR_LIVE_OK count=[1-9]\d*$'
         if(!$tears -or !$paperLive) {throw 'Missing double hit sound envelope or live ticket'}
+        $verdict=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_RULING_AUDIO_OK approved=988 fired=262 bounces=3 unknown=1 muted=8$'
+        if(!$verdict) {throw 'Missing instant ruling, coin or silent sound tests'}
+        Write-Output $verdict.Line
         $loopCue=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_LOOP_AUDIO_OK delay=66ms duration=370ms muted=2$'
         if (!$loopCue) {throw 'Missing return stroke audio checks'}
         Write-Output $loopCue.Line
@@ -1532,8 +1535,8 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
-        $expected=if ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+        $expected=if ($Mode -eq 'RulingClip') {900} elseif ($Mode -eq 'Court') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
@@ -1570,6 +1573,18 @@ try {
         if ($Mode -eq 'ComebackClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_COMEBACK_OK frames=$expected hits=21 candy=1 wrong=1 hp=1 counter=1 skids=[1-9]\d* peak="
             if (!$evidence) { throw 'Missing two-turn counter, recovery or shoe cue' }
+            Write-Output $evidence.Line
+        }
+        if ($Mode -eq 'RulingClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_RULINGCLIP_OK frames=$expected verdicts=3 contacts=6 peak="
+            $hits=@(Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_RULINGCLIP_HIT ')
+            if(!$evidence -or $hits.Count -ne 6) {throw 'Missing recorded ticket verdicts'}
+            for($i=0;$i -lt 6;$i++) {
+                $take=[int][Math]::Floor($i/2)
+                $at=$take*300+102+($i%2)*72
+                $line="FESTIVAL_RULINGCLIP_HIT frame=$at code=$(@(211,212,-1)[$take]) delta=$(@(-32,-80,-14)[$take]) replay=$($i%2 -eq 1)"
+                if($hits[$i].Line -ne $line){throw "Mismatched ruling $i"}
+            }
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'ReturnClip') {

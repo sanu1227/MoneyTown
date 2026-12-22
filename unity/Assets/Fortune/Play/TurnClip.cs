@@ -83,6 +83,60 @@ namespace Sillyeok
             else Debug.Log("FESTIVAL_GESTURECLIP_OK frames="+frame+" hits="+seen+" crew=4 verbs=4 hp=80/24 peak="+peak.ToString("F4"));
         }
 
+        // Start each take at the natural final draw. The timeout seed
+        // finishes its previous hit in this same window. No frame is patched.
+        IEnumerator RecordRulings()
+        {
+            var end=new WaitForEndOfFrame();
+            const int step=MovieFps/Frame.Rate,span=5*MovieFps,frames=span*3;
+            uint[] seeds={3571,10300,177};
+            int[] verdicts={BlackTicket.Finish,BlackTicket.Fired,Moment.Timeout};
+            int shifts=Notes.Shifts,frame=0;
+            selected=shiftLevel=soloSpeed=0;
+            recordingTurns=true;
+            automatic=nightMode=bossTrial=false;
+            BeginRecording(frames,out var melody,out var rhythm);
+            cueCounts=new int[tones.Length];
+            for(int take=0;take<seeds.Length;take++) {
+                Practice(seeds[take]);
+                turnJournal.Reset();
+                int guard=15000;
+                while(--guard>0 && !(game.Phase==Phase.Fight && game.Cause==Technique.Overtime &&
+                    game.Turn.Step==TurnStep.Acting)) {
+                    if(game.Picking && !game.Turn.Chosen(me)) local.Stamp(game.Turn.Id,5);
+                    local.Tick();
+                }
+                int start=game.Now,lead=game.TargetAt-game.PhaseTicks;
+                int verdict=verdicts[take],cue=VerdictCue(verdict);
+                CheckThat(guard>0 && game.Stage==2 && lead==32 && cueCounts[cue]==0,"natural deciding draw");
+                for(int i=0;i<span;i++) {
+                    movieFrame=frame++;
+                    while(game.Now<start+i/step) local.Tick();
+                    turnJournal.Observe(game);
+                    displayAt=Clock-(i%step)/(float)MovieFps;
+                    yield return end;
+                    bool hit=i==34*step,again=i==58*step;
+                    CheckThat(cueCounts[cue]==(i<34*step?0:i<58*step?1:2),"verdict beat "+movieFrame);
+                    if(hit || again) {
+                        CheckThat(Replay && game.Latest.At==start+lead && renderBeat.Hit==game.Latest &&
+                            renderBeat.Landed && renderBeat.Recap==again && shownRuling==verdict &&
+                            Moment.Verdict(game,game.Latest)==verdict,"verdict stamp "+movieFrame);
+                        Debug.Log("FESTIVAL_RULINGCLIP_HIT frame="+movieFrame+" code="+verdict+
+                            " delta="+game.Latest.Delta+" replay="+again);
+                    }
+                    Shot("shot"+movieFrame.ToString("D4"));
+                    WriteBed(melody,rhythm);
+                }
+            }
+            movieFrame=-1;
+            cueCounts=null;
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(frame==frames && peak>.02f && peak<1 && Notes.Shifts==shifts,"unclipped verdict reel");
+            SaveMix();
+            Debug.Log("FESTIVAL_RULINGCLIP_OK frames="+frame+" verdicts=3 contacts=6 peak="+peak.ToString("F4"));
+        }
+
         // Same 120 consecutive ticks from an unedited first match. Each
         // pass uses the real pace, renderer and mixer. Never speed up audio.
         IEnumerator RecordPace()
