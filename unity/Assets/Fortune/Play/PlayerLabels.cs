@@ -104,6 +104,24 @@ namespace Sillyeok
                 Offer(x,above-row,1,rise+rival+row,skipRival:true);
             }
 
+            // The steps in Name can skip a slot that's only a few pixels
+            // taller than the plate. Test the actual edges around its owner.
+            public void FitName(float x,float above,float below,float shoulder)
+            {
+                for(int i=0;i<count;i++) {
+                    var other=occupied[i];
+                    if(other.xMax<x-132 || other.xMin>x+width+132) continue;
+                    for(int j=0;j<2;j++) {
+                        float row=j==0?other.yMax+2:other.yMin-height-2;
+                        bool high=row<shoulder;
+                        float dy=Mathf.Abs(row-(high?above:below));
+                        if(dy>108) continue;
+                        bool beside=Mathf.Abs(shoulder-row)<34;
+                        Offer(x,row,beside?3:high?1:2,beside?12+Mathf.Abs(row-shoulder):dy+14,reach:184);
+                    }
+                }
+            }
+
             // When both sides are full, search nearby rows before covering
             // another speaker. Restrict the tail as well as the center gap.
             void Nearby(Rect tag,int range,bool allowRival=false)
@@ -127,18 +145,30 @@ namespace Sillyeok
                     // Find the closest safe spot before swapping sides. Reject
                     // a long tail or a bubble pointing across the arena.
                     if(prior.width>0) {
-                        Offer(prior.center.x-width*.5f,prior.center.y-height*.5f,side,0,reach:1);
-                        if(Cost>1) Nearest(prior.center,805);
-                        if(Cost<=80*80) {
-                            Vector2 delta=Best.center-tag.center;
-                            float gapX=Mathf.Max(0,Mathf.Abs(delta.x)-(tag.width+width)*.5f);
-                            float gapY=Mathf.Max(0,Mathf.Abs(delta.y)-(tag.height+height)*.5f);
-                            if(delta.sqrMagnitude<=219*219 && gapX*gapX+gapY*gapY<=48*48) {
-                                Kind=delta.x>20?1:delta.x< -20?-1:0;
-                                return Take(tag.center.x,tag.y);
+                        var half=new Vector2((tag.width+width)*.5f,(tag.height+height)*.5f);
+                        for(int step=0;step<2;step++) {
+                            Vector2 aim=prior.center;
+                            if(step==1) {
+                                // The old spot may still be free, but too far from a
+                                // label that just moved. Slide toward its new edge.
+                                Vector2 d=aim-tag.center;
+                                if(d.sqrMagnitude>380*380) break;
+                                aim=tag.center+new Vector2(Mathf.Clamp(d.x,-half.x-20,half.x+20),
+                                    Mathf.Clamp(d.y,-half.y-20,half.y+20));
                             }
+                            Offer(aim.x-width*.5f,aim.y-height*.5f,side,0,reach:1);
+                            if(Cost>1) Nearest(aim,805);
+                            if(Cost<float.MaxValue && (Best.center-prior.center).sqrMagnitude<=148*148) {
+                                Vector2 delta=Best.center-tag.center;
+                                float gapX=Mathf.Max(0,Mathf.Abs(delta.x)-half.x);
+                                float gapY=Mathf.Max(0,Mathf.Abs(delta.y)-half.y);
+                                if(delta.sqrMagnitude<=219*219 && gapX*gapX+gapY*gapY<=48*48) {
+                                    Kind=delta.x>20?1:delta.x< -20?-1:0;
+                                    return Take(tag.center.x,tag.y);
+                                }
+                            }
+                            Cost=float.MaxValue;
                         }
-                        Cost=float.MaxValue;
                     }
                     float right=tag.xMax+6,left=tag.xMin-width-6;
                     float top=Mathf.Clamp(tag.center.y-height*.5f,143,805-height);
@@ -283,6 +313,8 @@ namespace Sillyeok
             if(numberRect.width>0) labelSpace.Block(numberRect);
             if(contactPrint.width>0) labelSpace.Block(contactPrint);
             if(slashPrint.width>0) labelSpace.Block(slashPrint);
+            if(TurnFight) for(int i=0;i<game.Count;i++)
+                if(crewSignals[i].width>0) labelSpace.Block(crewSignals[i]);
             if(game.Phase!=Phase.Draw && leftSignal.width>0) {
                 labelSpace.Block(leftSignal);
                 labelSpace.Block(rightSignal);
@@ -318,7 +350,8 @@ namespace Sillyeok
             float pad=warning?13:4;
             float crown=p.y-sizes[i]*.92f-lifts[i];
             float above=crown-46-pad;
-            float below=Mathf.Min(p.y+6,805-(pad+48));
+            float underMark=TurnFight && crewSignals[i].width>0?crewSignals[i].yMax:0;
+            float below=Mathf.Min(Mathf.Max(p.y+6,underMark),805-(pad+48));
             labelSpace.Start(w+(warning?44:10),pad+48);
             // A leaping back row shares the front row's feet on screen.
             // Pin its labels beside the shoulders instead of below the shadow.
@@ -332,14 +365,24 @@ namespace Sillyeok
             // A short hop near the front rail can expose just enough
             // room below the feet for a frame. Keep the upper position
             // until the speaker moves out of the front row.
-            bool keepHigh=wasAbove && TurnFight && !Replay && !game.Picking && p.y>=570;
+            bool keepHigh=wasAbove && TurnFight && !Replay && !game.Picking && p.y>=480;
             if(!TicketPanel && (cue.Relative.width>0 || keepHigh)) {
                 bool high=keepHigh || cue.Above;
-                labelSpace.Offer(left,high?above:below,high?1:2,0,reach:62);
-                if(high && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
+                labelSpace.Offer(left,high?above:below,high?1:2,0,reach:TurnFight?78:62);
+                // A passing mark can cover a single edge of the name. Try a
+                // small step on the same side before moving the whole bubble.
+                if(TurnFight) {
+                    for(int d=14;d<=56 && labelSpace.Cost>d;d+=14)
+                        labelSpace.Offer(left,high?above-d:below+d,high?1:2,d,reach:42);
+                } else if(high && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
             }
-            if(labelSpace.Cost>62)
+            if(labelSpace.Cost>(TurnFight?78:62))
                 labelSpace.Name(left,TicketPanel?Mathf.Max(TicketBottom,above):above,below);
+            if(TurnFight && labelSpace.Cost>78) {
+                float shoulderY=p.y-lifts[i]-.52f*sizes[i]-18;
+                labelSpace.Offer(left,shoulderY,3,8,reach:184);
+                if(labelSpace.Cost>78) labelSpace.FitName(left,above,below,shoulderY);
+            }
             var plate=nameplates[i]=labelSpace.Take(p.x,above);
             cue.Above=labelSpace.Kind==1;
             bool under=labelSpace.Kind==2;

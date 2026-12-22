@@ -466,6 +466,7 @@ namespace Sillyeok
             if(Street && Trip.Booth!=0) BoothFloor(beat);
             DrawTurnSteps(beat);
             leftSignal=rightSignal=default;
+            for(int i=0;i<game.Count;i++) crewSignals[i]=default;
             DrawSkid(beat,push);
             DrawFloor(beat,wind);
 #if FESTIVAL_PROBE

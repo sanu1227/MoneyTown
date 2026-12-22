@@ -11,15 +11,15 @@ namespace Sillyeok
             var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
             int smallest=int.MaxValue;
             for(int i=0;i<game.Count;i++) {
-                string name=(me==i?(result?"나  ":"나  /  "):"")+NameOf(i);
+                string name=(me==i?(result?"나 · ":"나  /  "):"")+NameOf(i);
                 bool found=false;
                 foreach(var label in labels) {
                     if(!label.enabled || label.text!=name) continue;
                     var rect=label.rectTransform.anchoredPosition;
-                    if(result && (rect.x<650 || rect.x>820)) continue;
+                    if(result && (label!=scoreNames[i] || rect.x<650 || rect.x>820)) continue;
                     var printed=label.cachedTextGenerator;
                     int size=printed.fontSizeUsedForBestFit;
-                    CheckThat(printed.lineCount==1 && size>=20,
+                    CheckThat(printed.lineCount==1 && printed.characterCountVisible>=name.Length && size>=20,
                         "full nickname on one line "+i+" size="+size+" lines="+printed.lineCount);
                     smallest=Mathf.Min(smallest,size);
                     found=true;
@@ -28,7 +28,7 @@ namespace Sillyeok
                 CheckThat(found,"full player name "+i);
                 if(!result) continue;
                 var area=options.Find(c=>c.Id=="slipWho"+(i+1)).Bounds;
-                CheckThat(area.xMin<=593 && area.xMax>=916 && area.yMin>=244 && area.yMax<534,
+                CheckThat(area.xMin<=593 && area.xMax>=1500 && area.yMin>=244 && area.yMax<534,
                     "the face and arrow open the same receipt");
                 for(int seat=0;seat<i;seat++)
                     CheckThat(!area.Overlaps(options.Find(c=>c.Id=="slipWho"+(seat+1)).Bounds),"distinct rows");
@@ -64,11 +64,11 @@ namespace Sillyeok
             Application.targetFrameRate=120;
             var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
             int frames=0,visible=0,overTags=0,overTalk=0,overHit=0,outside=0,tagTag=0,tagHit=0;
-            int flashes=0,cuts=0,coveredInk=0;
+            int flashes=0,cuts=0,coveredInk=0,marks=0,coveredMarks=0;
             int shown=0,distant=0,compact=0,drums=0,covered=0;
             int picking=0,road=0,quick=0,cards=0,hidden=0;
             string prefix=turns?"turn-":"";
-            int nearBody=0,talkBody=0,displaced=0,switched=0,priorStage=-1;
+            int nearBody=0,talkBody=0,displaced=0,switched=0,priorStage=-1,farNames=0;
             var below=new bool[4];
             var speakers=new int[4];
             var positions=new Vector2[4];
@@ -149,6 +149,7 @@ namespace Sillyeok
                         float tail=Mathf.Sqrt(dx*dx+dy*dy);
                         float offset=Mathf.Abs(spots[i].x-tag.center.x);
                         if(offset>90) displaced++;
+                        if(offset>212 && ++farNames==1) Shot(prefix+"wide-name");
                         bool low=tag.center.y>spots[i].y-sizes[i]*.46f-lifts[i]*.5f;
                         if(priorStage==game.Stage && below[i]!=low) switched++;
                         if(priorStage==game.Stage && speakers[i]==game.Players[i].CheerAt) {
@@ -186,6 +187,13 @@ namespace Sillyeok
                             coveredInk++; flags|=1024;
                         }
                         for(int j=0;j<count;j++) {
+                            if(turns && TurnFight && crewSignals[j].width>0) {
+                                if(i==0) marks++;
+                                if(tag.Overlaps(crewSignals[j]) || box.Overlaps(crewSignals[j])) {
+                                    coveredMarks++;
+                                    flags|=1024;
+                                }
+                            }
                             var body=PlayerBounds(j);
                             if(tag.Overlaps(body)) { nearBody++; flags|=128; }
                             if(box.Overlaps(body)) { talkBody++; flags|=256; }
@@ -234,9 +242,13 @@ namespace Sillyeok
                 " far="+distant+" centerGap="+longest.ToString("F1")+" compact="+compact+
                 " tail="+maxTail.ToString("F1")+" offset="+maxOffset.ToString("F1")+
                 " continuous="+continued+" flips="+flips+" jumps="+jumps+
-                " displaced="+displaced+" switched="+switched+" tagBody="+nearBody+" speechBody="+talkBody;
+                " displaced="+displaced+" wide="+farNames+" switched="+switched+" tagBody="+nearBody+" speechBody="+talkBody;
             CheckThat(frames>0 && visible>2*frames,"varied exercise");
-            if(turns) CheckThat(picking>0 && road>0 && quick>0,"turn coverage "+stats);
+            if(turns) {
+                CheckThat(picking>0 && road>0 && quick>0,"turn coverage "+stats);
+                CheckThat(marks>0 && coveredMarks==0,"crew marks "+marks+" covered="+coveredMarks);
+                Debug.Log("FESTIVAL_CREW_MARKS_OK count="+marks+" covered="+coveredMarks);
+            }
             CheckThat(coveredInk+hidden+overTags+overTalk+overHit+outside+tagTag+tagHit+distant+covered+nearBody+talkBody==0,stats);
             Debug.Log((turns?"FESTIVAL_TURN_CROWD_OK ":"FESTIVAL_CROWD_OK ")+stats);
         }

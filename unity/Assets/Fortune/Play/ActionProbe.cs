@@ -1148,7 +1148,12 @@ namespace Sillyeok
                             if(t==8) {
                                 CheckThat(headlineShown==game.Latest && headlineShown.From==issuer &&
                                     plungerOwner==null && hitLabels[0]==name,"result replaces the spring "+flag);
-                                if(flag==2) Shot("pinball-land");
+                                if(flag==2) {
+                                    CheckThat(crewSignals[issuer].width>0,"turn mark moves with the striker");
+                                    for(int i=0;i<game.Count;i++)
+                                        CheckThat(!nameplates[i].Overlaps(crewSignals[issuer]),"name on the striker's ring "+i);
+                                    Shot("pinball-land");
+                                }
                                 break;
                             }
                             CheckThat(headlineShown==null && plungerTime>last && plungerTime<2 &&

@@ -108,13 +108,21 @@ namespace Sillyeok
 
         static float MarkWidth(float size,bool opponent) => Mathf.Clamp(size*1.42f,139,opponent?345:245);
 
+        readonly Rect[] crewSignals=new Rect[4];
         Rect leftSignal,rightSignal;
         void Accent(int slot,FloorSignal sign)
         {
             var f=cast[slot];
             float w=MarkWidth(f.Size,slot>=BossSlot);
             ui.FloorMark(sign,f.Ground.x,f.Ground.y+3,w);
-            if(slot<BossSlot || sign==FloorSignal.Turn) return;
+            if(slot<BossSlot) {
+                // Shadows scroll with the stage. The nameplates stay in screen space.
+                var center=f.Ground+ui.ArenaOffset+Vector2.up*3;
+                float k=w/160;
+                crewSignals[slot]=new Rect(center.x-w*.5f,center.y-22*k,w,37*k);
+                return;
+            }
+            if(sign==FloorSignal.Turn) return;
             // Only reserve the two small symbols, leaving the centre of
             // the shadow free for a nearby name tag in a crowded arena.
             float unit=w/160,half=(sign==FloorSignal.RivalRecover?17:14)*unit+2;
