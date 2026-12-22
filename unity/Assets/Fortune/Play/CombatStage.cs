@@ -7,7 +7,7 @@ namespace Sillyeok
     {
         const int BossSlot=4;
 #if FESTIVAL_PROBE
-        bool finalBorder;
+        bool finalBorder,splitTicket;
 #endif
         struct Figure
         {
@@ -410,6 +410,11 @@ namespace Sillyeok
             if(Street) TumbleToys(beat,tick);
         }
 
+        bool Splitting(HitBeat beat) => feedback==2 && !ShowingHistory && beat.Burst && beat.Motion<7.2f &&
+            beat.Hit.Double && !beat.Finisher && !game.Picking &&
+            EventOverDouble(beat.Hit.From,game.Turn?.Stub??0,game.Turn?.Gilded??0)==0 &&
+            beat.Hit.Combo==0 && beat.Hit.Tape==0 && !(OnNight && Trip.Mounted(beat.Hit));
+
         void DrawExchange(HitBeat beat,float tick,float wind)
         {
 #if FESTIVAL_PROBE
@@ -459,12 +464,18 @@ namespace Sillyeok
             if(beat.Recap) ui.Box(-16,-16,1632,932,Ink,0,.14f);
             if(beat.Finisher && beat.Shock>0) ui.Box(-16,-16,1632,932,Ink,0,.18f*beat.Shock*feedback*.5f);
 #if FESTIVAL_PROBE
-            finalBorder=false;
+            finalBorder=splitTicket=false;
 #endif
+            InkShape ticket=null;
             if(feedback==2 && !ShowingHistory && beat.Thrown && !beat.Recap && beat.Motion<5.4f) {
                 ui.LastStrike(point,Smooth(beat.Motion/5.4f),h.To>=0?0:h.From<0?2:Weapon(h.From));
 #if FESTIVAL_PROBE
                 finalBorder=true;
+#endif
+            } else if(Splitting(beat)) {
+                ticket=ui.ReserveTicket(point,beat.Motion/7.2f);
+#if FESTIVAL_PROBE
+                splitTicket=true;
 #endif
             } else if(feedback==2 && !ShowingHistory && beat.Burst) {
                 float progress=Smooth(beat.Motion/(beat.Finisher?8:5));
@@ -502,6 +513,11 @@ namespace Sillyeok
                 PendantBurst(beat,point);
                 StrikeContact(beat,point,push);
                 if(beat.Age<13 && NightTune.Is(h.Source-1)) ReturnParcel(beat,point);
+            }
+            if(ticket!=null) {
+                var edge=numberRect.width>0?new Vector2(Mathf.Sign(numberRect.center.x-point.x),
+                    splitBelow?numberRect.yMax:-numberRect.yMin):default;
+                ticket.DoubleTicket(point,edge,Weapon(h.From),beat.Motion/7.2f);
             }
             if(strike && beat.Landed && beat.Age<11 && NightKick.Is(h.Source-1)) ShoeBurst(beat,point);
             else if(strike && beat.Landed && beat.Age<11 && NightDodge.Is(h.Source-1)) CourtBurst(beat,point);

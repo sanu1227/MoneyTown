@@ -14,6 +14,32 @@ namespace Sillyeok
             return (h.To<0)==(h.Delta<0)?Aqua:Coral;
         }
 
+        // The double roll precedes the event. A fixed or scripted card can
+        // take over that slot (including inherited gold on ordinary turns).
+        // The rival keeps its own draw except when signing a clause.
+        static int EventOverDouble(int actor,int ticket,int gold)
+        {
+            if(ticket<=0) return 0;
+            if(ClauseTicket.Is(ticket)) return ticket;
+            if(actor<0) return 0;
+            switch(TurnTable.Kind(ticket)) {
+                case Surprise.Normal: return GoldTicket.Is(gold)?gold:0;
+                case Surprise.Lucky: case Surprise.Unlucky: case Surprise.Odd:
+                    return ticket==3 || ticket==7 || ticket==11?ticket:0;
+                case Surprise.Ride: return 0;
+                case Surprise.Black: return ticket==203 || ticket==208 || BlackTicket.Ends(ticket)?0:ticket;
+                default: return ticket;
+            }
+        }
+
+        string DoubleLabel(int actor,int ticket)
+        {
+            int card=EventOverDouble(actor,ticket,game.Turn?.Gilded??0);
+            return card>0?TurnTable.Name(game,card):"두 배!";
+        }
+
+        string SpotlightMove() => game.Double?DoubleLabel(game.Actor,game.Turn?.Stub??0):Technique.Name(game.Cause);
+
         string PlayName(Impact h)
         {
             if(ClauseHit(h)) return ClauseTicket.Names[game.Turn.Stub-ClauseTicket.First];
@@ -22,7 +48,7 @@ namespace Sillyeok
             if(h.Partner>=0) return DamageLabel(h);
             if(h.Cause==Technique.Coin) return h.To<0?"뒷면!":"앞면!";
             if(h.Cause==Technique.Overtime) return "마지막 한 방";
-            if(h.Double) return "두 배!";
+            if(h.Double) return DoubleLabel(h.From,game.Turn?.Stub??0);
             if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
             if(h.Delta==0 && ContactSignal(h)==FloorSignal.Full) return h.To<0?"상대 회복 시도":"팀 회복 시도";
             if(h.Delta>0) return h.To<0?"적 회복!":h.From==h.To?"자가 회복":"회복";
@@ -129,7 +155,8 @@ namespace Sillyeok
             int item=HitItem(h);
             string note=h.Order>0?(h.Order+1)+"연쇄":"";
             if(item>=0 && h.Order>0 && warning==null) note+="  ·  "+ItemKind(item);
-            if(warning!=null && action!="적 회복!") note+=(note==""?"":"   ")+warning+"!";
+            if(warning!=null && action!="적 회복!" && !action.EndsWith(warning,System.StringComparison.Ordinal))
+                note+=(note==""?"":"   ")+warning+"!";
             if(h.Aid>0) note=(warning!=null?warning+"  ":h.Order>0?(h.Order+1)+"연쇄  ":"")+"선회복 +"+h.Aid;
             int tone=ResultInk(h);
             float pop=feedback==2?Hop((beat.Age-HitBeat.Flight)/6f):0;

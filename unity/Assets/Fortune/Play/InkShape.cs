@@ -534,6 +534,17 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void DoubleTicket(Vector2 origin,Vector2 edge,int style,float time)
+        {
+            if(mode==49 && tip==edge && bend==origin && contactStyle==style && amount==time) return;
+            mode=49;
+            tip=edge;
+            bend=origin;
+            contactStyle=style;
+            amount=time;
+            SetVerticesDirty();
+        }
+
         internal void ReadyProp(int hero,float side,float time)
         {
             if(mode==48 && contactStyle==hero && tip.x==side && amount==time) return;
@@ -586,6 +597,11 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==49) {
+                new DuoArt(mesh,r,((Color32)color).a,DuoArt.SplitSize,DuoArt.SplitSize)
+                    .DoubleArt(bend,tip,contactStyle,amount);
+                return;
+            }
             if(mode==48) {
                 new DuoArt(mesh,r,((Color32)color).a).ReadyArt(contactStyle,tip.x,amount);
                 return;

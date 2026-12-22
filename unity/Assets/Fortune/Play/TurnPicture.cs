@@ -110,6 +110,10 @@ namespace Sillyeok
         string PhotoNote(Impact h,StreetContact unit,TurnJournal.ContactHealth hp)
         {
             if(!OnNight) {
+                if(h.Double) {
+                    int card=EventOverDouble(h.From,turnJournal.Ticket,game.Turn?.Gilded??0);
+                    if(card>0) return TurnTable.Rule(game,card);
+                }
                 if(h.Delta==0) return "이미 체력이 가득 찼어.";
                 if(h.From==h.To) return h.Delta<0?"자기가 던진 걸 자기가 맞았어.":"직접 챙긴 회복";
                 if(h.From>=0 && h.To<0 && h.Delta>0) return "상대 체력을 채워 줬어.";

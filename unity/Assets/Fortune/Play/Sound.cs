@@ -35,7 +35,8 @@ namespace Sillyeok
         static readonly int FirstMaterialCue=FirstSealCue+Roster.Seals.Length;
         static readonly int FirstPartCue=FirstMaterialCue+(int)MaterialHit.Count;
         static readonly int FirstBodyCue=FirstPartCue+NightCatalog.Families;
-        readonly AudioClip[] tones=new AudioClip[FirstBodyCue+RivalResponse.Profiles.Length];
+        static readonly int SplitCue=FirstBodyCue+RivalResponse.Profiles.Length;
+        readonly AudioClip[] tones=new AudioClip[SplitCue+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -110,6 +111,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k==SplitCue) return TearSound();
             if(k>=FirstBodyCue) return CombatClip(2,k-FirstBodyCue);
             if(k>=FirstPartCue) return PartTap(k-FirstPartCue);
             if(k>=FirstMaterialCue) return MaterialCue((MaterialHit)(k-FirstMaterialCue));
@@ -192,7 +194,7 @@ namespace Sillyeok
             var speaker=cues[channel];
             cueGain[channel]=gain;
             speaker.panStereo=pan;
-            bool vary=index<=2 || (index>=Rush && index<FirstChime && index!=CareCue && index!=WrongMedicine) || index>=FirstMaterialCue;
+            bool vary=index<=2 || (index>=Rush && index<FirstChime && index!=CareCue && index!=WrongMedicine) || (index>=FirstMaterialCue && index<SplitCue);
             speaker.pitch=pitch*(vary?.955f+.09f*(float)variation.NextDouble():1);
             speaker.volume=EffectVolume*gain;
             speaker.clip=tones[index];
@@ -201,7 +203,7 @@ namespace Sillyeok
             if(index>=FirstChime && index<PunchCue) chimesPlayed++;
             WriteCue(speaker,index);
 #endif
-            if(index==SkidCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
+            if(index==SkidCue || index==SplitCue || (index>=FirstGestureCue && index<FirstSealCue)) return; // Quiet motion cues leave music alone.
             if(index>=FirstBodyCue) duck=Mathf.Max(duck,.42f);
             else if(index>=FirstNeutralCue) duck=Mathf.Max(duck,.16f);
             else if(index>=FirstRideCue) duck=Mathf.Max(duck,.57f);

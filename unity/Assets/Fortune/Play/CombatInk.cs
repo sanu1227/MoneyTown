@@ -373,6 +373,7 @@ namespace Sillyeok
 
         Rect numberRect,contactPrint,slashPrint;
         int numberAt=-1;
+        bool splitBelow;
         float numberSide,numberRise;
 
         // Leave the victim and nearby players' faces visible. Pick a side once at
@@ -486,6 +487,10 @@ namespace Sillyeok
             float halfWidth=detail?89:h.Delta==0?72:68;
             numberRect=compact && h.Delta!=0?new Rect(x-57,y-39,114,78):
                 Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?69:40));
+            if(fresh && h.Double) {
+                // Do not swap sides as the number rises with the recoil.
+                splitBelow=numberRect.yMax<566 && (numberRect.yMin<320 || numberRect.center.y<=point.y+35);
+            }
             if(beat.Damaging) {
                 // Reserve the printed digits, not the whole layout slot,
                 // so a short strike still reaches the character's shoulder.

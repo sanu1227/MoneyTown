@@ -973,6 +973,150 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SIGN_OK frames="+frames+" peak="+peak);
         }
 
+        void CheckSplitMesh()
+        {
+            const int span=DuoArt.SplitSize;
+            using var mesh=new UnityEngine.UI.VertexHelper();
+            var vertex=new UIVertex();
+            var art=new DuoArt(mesh,new Rect(-span/2,-span/2,span,span),255,span,span);
+            int peak=0,frames=0;
+            var spots=new[] {new Vector2(140,216),new Vector2(140,666),
+                new Vector2(1460,216),new Vector2(1460,666),new Vector2(800,405)};
+            foreach(var p in spots) for(int style=0;style<7;style++)
+                for(int dir=-1;dir<=1;dir+=2) for(int t=0;t<24;t++) {
+                    mesh.Clear();
+                    bool below=p.y<=445;
+                    float limit=below?p.y+46:p.y-96;
+                    art.DoubleArt(p,new Vector2(dir,below?limit:-limit),style,t/24f);
+                    CheckThat(mesh.currentVertCount>0 && mesh.currentIndexCount%3==0,"filled ticket");
+                    for(int i=0;i<mesh.currentVertCount;i++) {
+                        mesh.PopulateUIVertex(ref vertex,i);
+                        Vector3 v=vertex.position;
+                        if(v.x*dir>58 && !(below?p.y-v.y>limit:p.y-v.y<limit))
+                            CheckThat(false,"ticket over the damage call "+p+" "+v);
+                        if(!(Mathf.Abs(v.x)<span/2 && Mathf.Abs(v.y)<span/2 &&
+                            p.x+v.x>0 && p.x+v.x<1600 && p.y-v.y>140 && p.y-v.y<735))
+                            CheckThat(false,"ticket edge "+p+" "+t+" "+dir+" "+v);
+                    }
+                    peak=Mathf.Max(peak,mesh.currentVertCount);
+                    frames++;
+                }
+            CheckThat(peak<700,"bounded split ticket");
+            Debug.Log("FESTIVAL_SPLIT_MESH frames="+frames+" peak="+peak);
+        }
+
+        IEnumerator CheckEventPriority()
+        {
+            CheckThat(EventOverDouble(0,55,GoldTicket.Owner)==GoldTicket.Owner &&
+                EventOverDouble(0,4,GoldTicket.Button)==0 && EventOverDouble(-1,55,GoldTicket.Button)==0,
+                "gold only follows ordinary friendly cards");
+            CheckThat(EventOverDouble(0,MaskTicket.First,0)==MaskTicket.First &&
+                EventOverDouble(0,VisitorTicket.First,0)==VisitorTicket.First &&
+                EventOverDouble(-1,ClauseTicket.First,0)==ClauseTicket.First &&
+                EventOverDouble(-1,SignalTicket.First,0)==0 && EventOverDouble(0,SignalTicket.First,0)==SignalTicket.First &&
+                EventOverDouble(0,201,0)==201 && EventOverDouble(0,208,0)==0,
+                "scripted turns, unaffected rivals and a multiplying card");
+            int mask=0,saved=feedback;
+            var end=new WaitForEndOfFrame();
+            feedback=2;
+            // Start from real draws. Neither alter the slip nor force a double.
+            foreach(uint seed in new uint[]{1,13,443,908,2854}) {
+                var probe=new PracticeRound(seed,0,turns:true);
+                var s=probe.State;
+                int guard=1100;
+                while(s.Stage==0 && s.Phase!=Phase.Result && s.Turn.Number<=2 && --guard>0) {
+                    StepPractice(probe);
+                    if(s.Phase!=Phase.Fight || s.TargetAt-s.PhaseTicks!=6) continue;
+                    if(seed<=13) {
+                        if(s.Double || !s.Spotlight || s.Cause!=Technique.Basic || (seed==1)!=(s.Actor>=0)) continue;
+                        game=s;
+                        CheckThat(SpotlightMove()=="기본 행동","regular spotlight "+seed);
+                        mask|=seed==1?8:16;
+                        break;
+                    }
+                    if(!s.Double || s.Actor<0) continue;
+                    int id=s.Turn.Stub,bit=id==3?1:id==7?2:id==11?4:0;
+                    if(bit==0 || (mask&bit)!=0) break;
+                    local=probe; game=s;
+                    Go(Page.Game);
+                    displayAt=Clock+90;
+                    turnJournal.Reset();
+                    turnJournal.Observe(game);
+                    yield return end;
+                    var title=TurnTable.Names[id];
+                    CheckThat(SpotlightMove()==title,"fixed-value preview "+id);
+                    int before=cueCounts[SplitCue];
+                    for(int i=0;i<8;i++) StepPractice(local);
+                    var h=s.Latest;
+                    if(!InFight || h==null || !h.Double || h.At+2!=s.Now || h.Delta>=0) break;
+                    turnJournal.Observe(game);
+                    yield return end;
+                    CheckThat(!splitTicket && cueCounts[SplitCue]==before && headlineShown==h &&
+                        hitLabels[1]==title && DetailMove(h)==title && PhotoMove(h)==title &&
+                        PhotoNote(h,default,default)==TurnTable.Rule(game,id),"fixed-value headline and record "+id);
+                    Shot("split-card"+id);
+                    Debug.Log("FESTIVAL_DOUBLE_CARD stub="+id+" seed="+seed+" delta="+h.Delta);
+                    mask|=bit;
+                    break;
+                }
+            }
+            feedback=saved;
+            CheckThat(mask==31,"natural double and fixed cards "+mask);
+            Debug.Log("FESTIVAL_CARD_SOURCE_OK overrides=3 boundaries=10 regular=2");
+        }
+
+        IEnumerator CheckDoublePrint()
+        {
+            CheckSplitMesh();
+            cueCounts??=new int[tones.Length];
+            var end=new WaitForEndOfFrame();
+            int saved=feedback,seen=0,reduced=0;
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            selected=shiftLevel=0;
+            for(uint seed=1;seed<=64 && seen!=15;seed++) {
+                Practice(seed);
+                displayAt=Clock+90;
+                int guard=20000;
+                while(game.Phase!=Phase.Result && seen!=15 && guard-->0) {
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || h==null || h.At!=game.Now || !h.Double || h.Delta==0 ||
+                        EventOverDouble(h.From,game.Turn.Stub,game.Turn.Gilded)!=0) continue;
+                    int flag=h.Delta>0?8:h.From<0?4:h.To>=0?2:1;
+                    if((seen&flag)!=0) continue;
+                    string tag=flag==1?"hit":flag==2?"oops":flag==4?"rival":"heal";
+                    feedback=2;
+                    int tears=cueCounts[SplitCue];
+                    for(int age=0;age<=12;age++) {
+                        if(age>0) StepPractice(local);
+                        if(game.Latest!=h || !InFight) break;
+                        if(age!=0 && age!=2 && age!=3 && age!=6 && age!=8 && age!=12) continue;
+                        yield return end;
+                        bool show=flag!=8 && age>=2 && age<11;
+                        CheckThat(splitTicket==show && !finalBorder,"two halves "+tag+" "+age);
+                        int heard=tears+(age>=2 && flag!=8?1:0);
+                        CheckThat(cueCounts[SplitCue]==heard,"one tear on contact "+tag+" "+age);
+                        if(age!=3) Shot("split-"+tag+age);
+                        if(age!=3) continue;
+                        int team=game.Team,enemy=game.Enemy,now=game.Now;
+                        for(int level=0;level<=1;level++) {
+                            feedback=level;
+                            yield return end;
+                            CheckThat(!splitTicket && !finalBorder && cueCounts[SplitCue]==heard && game.Team==team &&
+                                game.Enemy==enemy && game.Now==now,"quiet ticket "+level);
+                            reduced++;
+                        }
+                        feedback=2;
+                        seen|=flag;
+                    }
+                }
+            }
+            feedback=saved;
+            CheckThat(seen==15 && reduced==8,"both targets, rival and healing "+seen);
+            Debug.Log("FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced="+reduced);
+        }
+
         IEnumerator CheckFinalPrint()
         {
             var end=new WaitForEndOfFrame();
@@ -1308,6 +1452,8 @@ namespace Sillyeok
             yield return CheckSealEffects();
             yield return CheckCrewReactions();
             yield return CheckFinalPrint();
+            yield return CheckDoublePrint();
+            yield return CheckEventPriority();
             cueCounts=null;
             yield return CheckMeters();
             yield return CheckTurnLesson();

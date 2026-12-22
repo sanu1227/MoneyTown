@@ -293,7 +293,36 @@ namespace Sillyeok
             // rubber ping for the secondary thump, leaving finishers alone.
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
             else if(beat.Heavy) Tone(BodyCue(beat),beat.Finisher?.78f:.63f,pitch,pan*.47f);
+            if(Splitting(beat)) Tone(SplitCue,h.Blunder?.34f:.47f,beat.Recap?.94f:1,pan);
             if(h.Blunder) Tone(Mistake,.79f,pitch,pan);
+        }
+
+        // Two tears of a perforated stub. Leave the weapon crack and the first
+        // low pulse alone, then raise the pitch as the second corner gives way.
+        static AudioClip TearSound()
+        {
+            var pcm=new float[Hz*18/100];
+            uint seed=83077;
+            for(int part=0;part<2;part++) {
+                int first=Hz*(part==0?35:97)/1000;
+                int width=Hz*(part==0?47:66)/1000;
+                double edge=0,low=0,phase=0;
+                for(int i=0;i<width;i++) {
+                    seed=unchecked(1664525u*seed+1013904223u);
+                    double noise=2.0*seed/uint.MaxValue-1;
+                    double t=i/(double)width;
+                    edge+=(noise-edge)*.63;
+                    low+=(edge-low)*(.11+.12*t);
+                    // A row of tiny paper fibres breaks faster near the edge.
+                    double tooth=.5+.5*Math.Cos(2*Math.PI*(t*3+t*t*3.5));
+                    double snap=Math.Min(1,t*31)*Math.Pow(1-t,1.65);
+                    double grain=(edge-low)*(.68+.64*tooth*tooth);
+                    phase+=2*Math.PI*(part==0?870:1320)*(1+.49*t)/Hz;
+                    double paper=.28*Math.Sin(phase)+.12*Math.Sin(phase*2.41);
+                    pcm[first+i]=(float)((grain+paper)*snap);
+                }
+            }
+            return Clip("두 배 입장권",pcm);
         }
 
         int BodyCue(HitBeat beat)

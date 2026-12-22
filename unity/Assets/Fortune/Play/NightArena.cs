@@ -201,7 +201,8 @@ namespace Sillyeok
                 if(game.Cause==Technique.NightSpecial) { MoveWindup(wind); return; }
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
                     game.Cause==Technique.Overtime?"끝장 추첨    승리 50% · 패배 50%":
-                    Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting)+"    두 배!":NameOf(game.Actor)+"    두 배!";
+                    (Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting):NameOf(game.Actor))+
+                    "    "+SpotlightMove();
             } else if(!Replay && n.LastCode>=0 && Present-n.LastAt>=2 && Present-n.LastAt<16 && n.LastOwner>=0) {
                 line=NameOf(n.LastOwner)+"    "+C.Label(n.LastCode)+" 발동";
                 accent=Aqua;

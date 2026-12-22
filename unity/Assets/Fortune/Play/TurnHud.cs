@@ -311,7 +311,7 @@ namespace Sillyeok
             if(beat.Hit!=null && !beat.Landed || !game.Spotlight || wind<2 || game.Cause==Technique.Overtime) return;
             ui.Badge(445,90,710,56,Ink,10);
             string line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
-                NameOf(game.Actor)+"   "+(game.Double?"두 배!":Technique.Name(game.Cause));
+                NameOf(game.Actor)+"   "+SpotlightMove();
             ui.Words(line,465,91,670,50,23,Sun);
         }
 

@@ -423,6 +423,15 @@ namespace Sillyeok
                 .TicketBorder(stub,age,tint);
         }
 
+        // Reserve the layer behind the actors now. Set its paths after the
+        // damage number has found a free spot between the moving shoulders.
+        internal InkShape ReserveTicket(Vector2 focus,float time)
+        {
+            const float span=DuoArt.SplitSize;
+            float fade=1-Mathf.SmoothStep(0,1,(time-.54f)/.46f);
+            return Take(active.Plates,ref active.ShapeCount,focus.x-span*.5f,focus.y-span*.5f,span,span,White,fade,0);
+        }
+
         internal void LastStrike(Vector2 focus,float progress,int style)
         {
             if(progress>=1) return;

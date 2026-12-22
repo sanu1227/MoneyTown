@@ -81,13 +81,13 @@ namespace Sillyeok
         string DetailMove(Impact h)
         {
             int stub=turnJournal.Ticket;
-            if(h.Order==0 && (ClauseTicket.Is(stub) || SignalTicket.Is(stub))) return TurnTable.Name(game,stub);
+            if(h.Order==0 && (ClauseTicket.Is(stub) || h.From>=0 && SignalTicket.Is(stub)))
+                return TurnTable.Name(game,stub);
             if(HasRibbon(h)) return RibbonHitName(h);
             if(HasPair(h)) return DamageLabel(h);
             if(HasTram(h)) return "환승  "+NightTransfer.Names[Trip.Transfer(h.From).Result];
-            if(h.Tape>0) return DamageLabel(h);
-            if(h.Double) return "두 배!";
-            if(h.Source>0 || h.Combo>0) return DamageLabel(h);
+            if(h.Tape>0 || h.Source>0 || h.Combo>0) return DamageLabel(h);
+            if(h.Double) return DoubleLabel(h.From,stub);
             if(h.Cause==Technique.Basic && h.Verb>=5 && h.Verb<=8) return Gestures[h.Verb-5];
             return Technique.Name(h.Cause);
         }

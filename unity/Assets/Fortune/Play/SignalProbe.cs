@@ -119,7 +119,7 @@ namespace Sillyeok
             CheckThat(ShowEnabled,"show in draft");
             Select("start"); yield return end;
             CheckThat(OnNight && Trip.Party && HasSignals && Scheduled && !Trip.Scored,"show started");
-            int observed=0,hand=0,guard=78000,at=-1;
+            int observed=0,hand=0,guard=78000,at=-1,speakers=0;
             while(game.Phase!=Phase.Result && --guard>0) {
                 if(game.Phase==Phase.Draw && at!=Trip.Key) {
                     at=Trip.Key;
@@ -148,6 +148,14 @@ namespace Sillyeok
                         Select("turnGuide"); yield return end;
                     }
                 }
+                var hit=game.Latest;
+                if(game.Phase==Phase.Fight && game.Turn.Kind==Surprise.Signal && hit!=null &&
+                    hit.Order==0 && hit.At==game.Now) {
+                    turnJournal.Observe(game);
+                    string title=TurnTable.Name(game,game.Turn.Stub);
+                    CheckThat((DetailMove(hit)==title)==(hit.From>=0),"broadcast only rewrites employee cards");
+                    speakers|=hit.From>=0?1:2;
+                }
                 if(game.Turn.Step==TurnStep.Showing && game.Now==game.Turn.At && Trip.ShowSlot && game.Turn.Number==1) {
                     CheckThat(game.Turn.Kind==Surprise.Signal && Trip.Valid(game),"scheduled show");
                     observed++;
@@ -171,6 +179,7 @@ namespace Sillyeok
             Select("turnCutBack"); yield return end;
             Select("again"); yield return end;
             CheckThat(Trip.Party && Trip.StreetShows==0 && Notes.Shifts==0,"fresh special");
+            CheckThat(speakers==3,"both sides of a broadcast "+speakers);
             Debug.Log("FESTIVAL_BROADCAST_OK street=6 boss=6 recording=0 hands="+hand);
         }
     }

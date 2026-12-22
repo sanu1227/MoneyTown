@@ -236,9 +236,15 @@ namespace Sillyeok
             }
             Debug.Log("FESTIVAL_PART_AUDIO_OK families="+(FirstBodyCue-FirstPartCue)+
                 " minPower="+lowPower.ToString("F4")+" maxPower="+highPower.ToString("F4"));
-            CheckThat(tones.Length-FirstBodyCue==3+(int)MaterialHit.Count,"body surfaces");
+            var tear=sounds[SplitCue];
+            double firstTear=Power(tear,35,61),lastTear=Power(tear,97,139);
+            CheckThat(tear.Length==Hz*18/100 && Power(tear,0,35)==0 && Power(tear,82,97)==0 &&
+                firstTear>.026 && firstTear<.08 && lastTear>.026 && lastTear<.08 &&
+                Power(tear,152,180)<.0002,"clear first impulse, two short tears");
+            Debug.Log("FESTIVAL_TEAR_AUDIO_OK delay=35ms next=97ms duration=180ms");
+            CheckThat(SplitCue-FirstBodyCue==3+(int)MaterialHit.Count,"body surfaces");
             double least=double.PositiveInfinity,most=0;
-            for(int k=FirstBodyCue;k<tones.Length;k++) {
+            for(int k=FirstBodyCue;k<SplitCue;k++) {
                 var pulse=sounds[k];
                 double onset=Power(pulse,10,48);
                 least=Math.Min(onset,least);
@@ -365,6 +371,8 @@ namespace Sillyeok
             }
             CheckThat(resonant>0 && covered>=2,"heavy blows in live audio "+resonant+"/"+covered);
             Debug.Log("FESTIVAL_BODY_LIVE_OK rivals="+covered+" hits="+resonant);
+            CheckThat(played[SplitCue]>0,"paper tears in the live mix");
+            Debug.Log("FESTIVAL_TEAR_LIVE_OK count="+played[SplitCue]);
             int paired=0;
             for(int i=0;i<Duo.Count;i++) paired+=played[DuetCall+i];
             CheckThat(paired>0,"live duet call coverage");
