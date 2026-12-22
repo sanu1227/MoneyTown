@@ -8,6 +8,72 @@ namespace Sillyeok
     {
         bool recordingTurns;
 
+        // Four live contacts, slowed evenly to read the additional losses.
+        // The sound mix runs at normal speed to preserve the punch spacing.
+        IEnumerator RecordSplash()
+        {
+            var end=new WaitForEndOfFrame();
+            const int step=MovieFps*2/Frame.Rate,take=MovieFps*3,frames=take*4,lead=18;
+            var zones=new[]{1,8,16,16};
+            var levels=new[]{0,0,NightBand.Late,NightBand.Overnight};
+            var seats=new[]{1,2,0,0};
+            var seeds=new uint[]{24,10,188,8};
+            var hits=new[]{619,3687,10493,10435};
+            var losses=new[]{3,3,7,4};
+            int shifts=Notes.Shifts,frame=0,seen=0;
+            recordingTurns=nightMode=true;
+            bossTrial=automatic=false;
+            soloSpeed=0;
+            BeginRecording(frames,out var melody,out var rhythm);
+            cueCounts=new int[tones.Length];
+            for(int shot=0;shot<4;shot++) {
+                int touch=hits[shot],start=touch-lead,extra=Mathf.Min(3,shot+1);
+                trialZone=zones[shot]; shiftLevel=levels[shot]; selected=seats[shot];
+                Practice(seeds[shot]);
+                turnJournal.Reset();
+                while(game.Now<start && game.Phase!=Phase.Result) {
+                    if(game.Picking) local.Stamp(game.Turn.Id,5);
+                    local.Tick();
+                }
+                CheckThat(game.Now==start && Street && !game.Picking,"splash reel start "+shot);
+                int cue=FirstStubCue+extra-1,heard=cueCounts[cue];
+                for(int i=0;i<take;i++) {
+                    movieFrame=frame++;
+                    while(game.Now<start+i/step && game.Phase!=Phase.Result) local.Tick();
+                    turnJournal.Observe(game);
+                    displayAt=Clock-(i%step)/(float)(step*Frame.Rate);
+                    yield return end;
+                    if(i<lead*step) CheckThat(splashStubs==0 && cueCounts[cue]==heard,"early secondary loss");
+                    if(i==lead*step) {
+                        var h=game.Latest;
+                        var c=Trip.Pack.Trail[renderBeat.Index];
+                        int main=c.MainChange(h.Delta);
+                        CheckThat(h.At+HitBeat.Flight==touch && renderBeat.Landed && renderBeat.Motion==0 &&
+                            splashStubs==c.Spill && splashFans==c.Spill && NightCatalog.Bits(c.Spill)==extra &&
+                            main==-losses[shot] && h.Delta==main-extra && cueCounts[cue]==heard+1,
+                            "visible splash and sound at "+movieFrame);
+                        if(shot>=2) {
+                            var b=Trip.Band;
+                            CheckThat(b.Matches(h) && (shot==2?b.Power==10 && b.Change==3:
+                                b.Unit==b.To && b.Before+main==1),"recorded guard "+shot);
+                        }
+                        seen++;
+                        Debug.Log("FESTIVAL_SPLASHCLIP_HIT frame="+movieFrame+" main="+main+" extra="+extra+" total="+h.Delta);
+                    }
+                    Shot("shot"+movieFrame.ToString("D4"));
+                    WriteBed(melody,rhythm);
+                }
+                CheckThat(cueCounts[cue]==heard+1,"one stub sound per contact");
+            }
+            movieFrame=-1;
+            cueCounts=null;
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(frame==frames && seen==4 && peak>.02f && peak<1 && Notes.Shifts==shifts,"clean splash reel");
+            SaveMix();
+            Debug.Log("FESTIVAL_SPLASHCLIP_OK frames="+frame+" hits="+seen+" guards=2 peak="+peak.ToString("F4"));
+        }
+
         // Use the first contact at tick 136 for both comparisons. Either
         // stamp four different actions in the same match, or hold the action
         // and find a naturally rolled strike on the foe, a friend and oneself.

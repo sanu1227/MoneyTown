@@ -1249,6 +1249,7 @@ namespace Sillyeok
                 else if(Arg("paceclip")=="yes") yield return RecordPace();
                 else if(Arg("gestureclip")=="yes") yield return RecordGestures();
                 else if(Arg("returnclip")=="yes") yield return RecordGestures(true);
+                else if(Arg("splashclip")=="yes") yield return RecordSplash();
                 else if(Arg("rulingclip")=="yes") yield return RecordRulings();
                 else if(Arg("clauseclip")=="yes") yield return RecordSignals(true);
                 else if(Arg("signalclip")=="yes") yield return RecordSignals();
