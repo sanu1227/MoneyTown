@@ -1316,6 +1316,9 @@ try {
         Write-Output $odds.Line
         $ink=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_INK_OK gestures=16 reduced=32 self=1 full=1'
         if(!$ink){throw 'Missing pictured gestures and simplified effects'}
+        $photoDuet=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min=\d+$'
+        if(!$photoDuet){throw 'Missing duet victim name or position checks'}
+        Write-Output $photoDuet.Line
         $border=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_BORDER_OK layers=672 '
         if(!$border){throw 'Missing pictured gesture border check'}
         Write-Output $border.Line

@@ -8,7 +8,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         UnityEngine.UI.Text pictureCard,pictureRate,pictureTitle,pictureCaption,pictureOdds,pictureNote;
-        UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation;
+        UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation,photoFrom,photoTo;
         int photoGesture;
         // Navigate checks controls in reverse draw order, including disabled
         // covers. Check that a visible button really has the top mouse hit.
@@ -443,6 +443,7 @@ namespace Sillyeok
             int rules=0,columns=0,labels=0,rejoined=0,excluded=0,turns=0;
             var required=new[]{"pair","third","four","popular","full","duo","self","event","chain","foe","gift","attack"};
             int gestures=0,quiet=0;
+            int members=0,smallest=99;
             feedback=2;
             nightMode=false;
             for(int run=0;run<60;run++) {
@@ -491,9 +492,12 @@ namespace Sillyeok
                             int flag=verb==0?0:1<<(verb-5+4*hit.From);
                             bool stamp=(gestures&flag)!=flag;
                             if(hit.Delta==0 && column==2) key="team-full";
-                            if(hit.From==hit.To && column==1) key="self-hit";
+                            if(hit.From==hit.To && hit.Partner<0 && column==1) key="self-hit";
                             bool sample=key!=null && shown.Add(key);
-                            if(!sample && !stamp) continue;
+                            int member=network && hit.Partner>=0 && column==1?
+                                hit.From==hit.To?1:hit.Partner==hit.To?2:0:0;
+                            bool pairSample=member>0 && (members&member)==0;
+                            if(!pairSample && !sample && !stamp) continue;
                             displayAt=Clock+115;
                             CheckThat(book.Select(i),"photo odds selection");
                             yield return end;
@@ -514,11 +518,47 @@ namespace Sillyeok
                                         exact.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
                                     string note=pictureNote.text;
                                     CheckStripLabel(pictureNote,note);
-                                    CheckThat(note.EndsWith("   "+amount) && note.Contains((hit.From==hit.To?"자기":NameOf(hit.To))+"에게") &&
+                                    string selectedName=hit.From==hit.To && hit.Partner<0?"자기":NameOf(hit.To);
+                                    CheckThat(note.EndsWith("   "+amount) && note.Contains(selectedName+"에게") &&
                                         (fixedTarget?note.StartsWith("인기 폭발"):note.StartsWith(n+"명 중")),"individual odds "+note);
                                 }
                             }
                             if(sample) Shot("photo-odds-"+key);
+                            if(pairSample) {
+                                CheckStripLabel(photoFrom,names[hit.From]+" + "+names[hit.Partner]);
+                                CheckStripLabel(photoTo,names[hit.To]);
+                                int size=photoFrom.cachedTextGenerator.fontSizeUsedForBestFit;
+                                smallest=Mathf.Min(smallest,size);
+                                CheckThat(size>=20 && photoFrom.cachedTextGenerator.lineCount==1 &&
+                                    pictureTitle.text.Contains("합동기 오발") && !pictureNote.text.Contains("자기에게"),
+                                    "two long nicknames in one row "+member+" size "+size);
+                                Shot("photo-duet-"+member);
+                                book.BackToList();
+                                yield return end;
+                                CheckStripLabel(rowText[i,2],names[hit.To]);
+                                CheckStripLabel(rowText[i,0],rowText[i,0].text);
+                                CheckThat(rowText[i,0].text.Contains((hit.From+1)+"P") &&
+                                    rowText[i,0].text.Contains((hit.Partner+1)+"P") &&
+                                    rowText[i,0].cachedTextGenerator.fontSizeUsedForBestFit>=16,
+                                    "both long nicknames keep seat numbers on the ledger");
+                                if(members==0) {
+                                    Shot("photo-duet-rows");
+                                    CheckThat(book.Select(i),"reopen tagged example");
+                                    room.Seats[hit.From].Name="나";
+                                    room.Seats[hit.Partner].Name="상대";
+                                    yield return end;
+                                    string lead=(hit.From+1)+"P 나",mate=(hit.Partner+1)+"P 상대";
+                                    string target=hit.To==hit.From?lead:mate;
+                                    CheckStripLabel(photoFrom,lead+" + "+mate);
+                                    CheckStripLabel(photoTo,target);
+                                    CheckThat(pictureNote.text.Contains(target+"에게"),"tagged victim odds");
+                                    CheckPhotoLife(i);
+                                    Shot("photo-duet-tagged");
+                                    room.Seats[hit.From].Name=names[hit.From];
+                                    room.Seats[hit.Partner].Name=names[hit.Partner];
+                                }
+                                members|=member;
+                            }
                             if(stamp) {
                                 gestures|=flag;
                                 Shot("photo-stamp-"+hit.From+"-"+verb);
@@ -545,6 +585,8 @@ namespace Sillyeok
                 "photo odds cases "+string.Join(",",shown)+" rules "+rules);
             CheckThat(gestures==65535 && quiet==32 && shown.Contains("team-full") && shown.Contains("self-hit"),
                 "photographed gestures "+gestures+" simplified "+quiet);
+            CheckThat(members==3,"both duet members named "+members);
+            Debug.Log("FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min="+smallest);
             Debug.Log("FESTIVAL_PHOTO_INK_OK gestures=16 reduced=32 self=1 full=1");
             Debug.Log("FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 turns="+turns+
                 " labels="+labels+" excluded="+excluded+" rejoined="+rejoined+" examples="+shown.Count);

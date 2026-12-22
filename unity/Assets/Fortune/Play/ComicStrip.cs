@@ -101,9 +101,7 @@ namespace Sillyeok
         {
             if(who<0) return OnNight?C.Stage[CutRival(c)]:Roster.Beasts[c.Round];
             if(print) return Roster.Names[game.Players[who].Hero];
-            string name=NameOf(who);
-            return network && (RoleName(name) || OnNight && name==C.Stage[CutRival(c)])?
-                (who+1)+"P "+name:name;
+            return SeatCaption(who,OnNight?C.Stage[CutRival(c)]:null);
         }
 
         string CutImpact(Outtake c,bool print,bool compact=false)

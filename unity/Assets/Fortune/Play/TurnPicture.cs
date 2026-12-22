@@ -108,7 +108,8 @@ namespace Sillyeok
             return true;
         }
 
-        string PhotoActor(int who,int unit) => !Street || who>=0?NameOf(who):
+        string PhotoPlayer(int seat) => SeatCaption(seat,OnNight?NameOf(-1):null);
+        string PhotoActor(int who,int unit) => who>=0?PhotoPlayer(who):!Street?NameOf(who):
             (uint)unit<Trip.Units?StreetTarget(unit):"적 무리";
         string PhotoMove(Impact h)
         {
@@ -120,7 +121,7 @@ namespace Sillyeok
         // makes a second draw for a particular person, including oneself.
         string PhotoTargetOdds(Impact h,int column)
         {
-            string name=h.To==h.From?"자기":Shorten(NameOf(h.To),6);
+            string name=h.To==h.From && h.Partner<0?"자기":PhotoPlayer(h.To);
             string what=column==1?"오발":"회복";
             if(turnJournal.QuickRule==MarketRule.Popular)
                 return "인기 폭발   ·   "+name+"에게만 "+what+"   "+OddsValues[column];
@@ -140,6 +141,8 @@ namespace Sillyeok
                 }
                 if(column==1 || column==2) return PhotoTargetOdds(h,column);
                 if(h.Delta==0) return "이미 체력이 가득 찼어.";
+                if(h.Partner>=0 && h.To>=0 && (h.To==h.From || h.To==h.Partner))
+                    return h.Delta<0?"함께 휘두르다 둘 중 한 명이 맞았어.":"둘 중 한 명이 회복했어.";
                 if(h.From==h.To) return h.Delta<0?"자기가 던진 걸 자기가 맞았어.":"직접 챙긴 회복";
                 if(h.From>=0 && h.To<0 && h.Delta>0) return "상대 체력을 채워 줬어.";
                 if(h.Blunder) return "옆 사람까지 같은 팀이야!";
@@ -207,19 +210,21 @@ namespace Sillyeok
                 string last=PhotoMove(prior);
                 return last==PhotoMove(h)?"같은 효과가 한 번 더 터졌어.":last+" 다음에 발동";
             }
-            if(h.Blunder) return h.To<0?"상대 체력을 채워 줬어.":h.From==h.To?"던진 사람도 맞은 사람도 나.":"같은 팀이 맞았어.";
+            if(h.Blunder) return h.To<0?"상대 체력을 채워 줬어.":h.Partner>=0?"함께 휘두르다 우리 편이 맞았어.":
+                h.From==h.To?"던진 사람도 맞은 사람도 나.":"같은 팀이 맞았어.";
             if(h.Order>0) return "앞선 타격에 이어진 효과";
             if(h.From<0) return "상대가 뽑은 행동";
             if(h.Drawn>0) return "기본 행동 다음에 카드를 한 장 뽑았어.";
             return h.Verb>=5 && h.Verb<9?"고른 몸짓    "+Gestures[h.Verb-5]:"자동 행동";
         }
 
-        Figure PhotoFighter(int seat,int unit,float x,float feet,float size,bool acting,bool hurt,float pop)
+        Figure PhotoFighter(int seat,int unit,float x,float feet,float size,bool acting,bool hurt,float pop,int reaction=0)
         {
             float lift=hurt?pop*15:0;
             ui.Oval(x,feet,size*.78f,size*.12f,Ink,opacity:.45f);
             float tilt=hurt?-7-6*pop:acting?3*pop:0;
-            var pose=new Figure {Ground=new Vector2(x,feet),Lift=lift,Tilt=tilt,Left=!acting,Size=size,Pose=hurt?3:acting?2:1};
+            int frame=hurt?3:reaction!=0 && feedback>0?reaction:acting?2:1;
+            var pose=new Figure {Ground=new Vector2(x,feet),Lift=lift,Tilt=tilt,Left=!acting,Size=size,Pose=frame};
             if(seat>=0) {
                 int hero=game.Players[seat].Hero;
                 ui.Oval(x,feet,size*.79f,size*.13f,Colors[hero],4);
@@ -246,7 +251,7 @@ namespace Sillyeok
             if(Street) ui.Panorama(Roads[Trip.Zone],Trip.Round*.5f,left,top,width,height);
             else ui.Art(Venue,-1,left,top,width,height);
             ui.Box(left,top,width,height,Ink,0,.21f);
-            bool self=h.From==h.To && (!Street || h.From>=0 || mark.By==mark.To);
+            bool self=h.From==h.To && h.Partner<0 && (!Street || h.From>=0 || mark.By==mark.To);
             bool hurt=h.Delta<0,couple=partner>=0;
             float to=self?514:642+pop*8,from=couple?403:350;
             int style=h.From>=0?Weapon(h.From):-1;
@@ -263,9 +268,15 @@ namespace Sillyeok
                 ui.Oval(to,366,221,211,Aqua,opacity:.35f);
                 ui.Oval(to,366,221,211,Aqua,7,.9f);
             }
-            if(couple && partner!=h.To)
-                PhotoFighter(partner,-1,316,403,148,true,false,pop);
-            if(!self) PhotoFighter(h.From,mark.By,from+pop*14,feet,couple?176:209,true,false,pop);
+            // If the victim is in the duet, show the other hand at full size
+            // opposite them. Repair crews use a separate saved technician.
+            int flub=h.Partner>=0 && h.Blunder?(h.To<0?PoseFrame.Dismay:PoseFrame.Flub):0;
+            if(h.Partner>=0 && (h.From==h.To || partner==h.To))
+                PhotoFighter(h.From==h.To?partner:h.From,-1,350+pop*14,feet,209,true,false,pop,flub);
+            else {
+                if(couple && partner!=h.To) PhotoFighter(partner,-1,316,403,148,true,false,pop,flub);
+                if(!self) PhotoFighter(h.From,mark.By,from+pop*14,feet,couple?176:209,true,false,pop,flub);
+            }
             var pose=PhotoFighter(h.To,mark.To,to,feet,211,false,hurt,pop);
             if(verb!=0) {
                 float scale=feedback==1?.45f:PhotoFlash;
@@ -384,7 +395,7 @@ namespace Sillyeok
             float pop=feedback>1?Hop(Mathf.Clamp01((Clock-reviewAt)/.25f)):0;
             int partner=book.PartnerAt(index);
             string actor=partner<0?PhotoActor(h.From,mark.By):NightTune.Is(h.Source-1)?
-                RepairPair(h.From,partner):Pair(h.From,partner);
+                RepairPair(h.From,partner):PhotoPlayer(h.From)+" + "+PhotoPlayer(partner);
             string target=PhotoActor(h.To,mark.To);
             int missing=book.Count-book.Known;
             string headline=missing>0?"사진 "+missing+"장 없음":
@@ -403,12 +414,20 @@ namespace Sillyeok
             PictureStill(h,partner,mark,pop,column);
             ui.Box(788,201,587,307,Indigo,5);
             ui.Box(796,208,571,48,tone,6);
-            ui.Words(actor,813,208,238,46,24,Ink,Left);
-            ui.Words("›",1051,207,45,44,32,Ink);
-            ui.Words(target,1097,208,251,46,24,Ink,Right);
+            int extra=partner>=0 && actor.Length>10 && target.Length<=8?64:0;
+            ui.Words(actor,813,208,238+extra,46,24,Ink,Left);
+#if FESTIVAL_PROBE
+            photoFrom=ui.LastDropText;
+#endif
+            ui.Words("›",1051+extra,207,45,44,32,Ink);
+            ui.Words(target,1097+extra,208,251-extra,46,24,Ink,Right);
+#if FESTIVAL_PROBE
+            photoTo=ui.LastDropText;
+#endif
             string count=h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
             int starter=book.OwnerOf(game,index);
             if(!book.ChainOnly && starter>=-1 && (h.Order>0 || starter!=h.From)) count=ShareName(starter)+" 차례   "+(h.Order+1)+"타";
+            if(!OnNight && h.Partner>=0 && h.Blunder && h.To>=0) count+="   ·   합동기 오발";
             int source=HitItem(h);
             if(source>=0 && (source<C.SuitBase || source>=C.MachineBase))
                 count+="   ·   "+ItemKind(source);

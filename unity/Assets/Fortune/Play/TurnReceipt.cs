@@ -88,6 +88,7 @@ namespace Sillyeok
             if(HasTram(h)) return "환승  "+NightTransfer.Names[Trip.Transfer(h.From).Result];
             if(h.Tape>0 || h.Source>0 || h.Combo>0) return DamageLabel(h);
             if(h.Double) return DoubleLabel(h.From,stub);
+            if(h.Cause==Technique.Duet && h.Partner>=0 && h.Blunder && h.To>=0) return "합동기 오발";
             if(h.Cause==Technique.Basic && h.Verb>=5 && h.Verb<=8) return Gestures[h.Verb-5];
             return Technique.Name(h.Cause);
         }
@@ -244,6 +245,21 @@ namespace Sillyeok
             ui.Words(Plus(after-before),x+width-71,y-19,60,38,24,ValueInk(after-before,foe),Right);
         }
 
+        // The split ledger is 121 px wide here. Identify both seats even
+        // when two nicknames start with the same letters. The photo keeps
+        // the full names.
+        string RowPair(Impact h,int mate,bool narrow)
+        {
+            string a=PhotoPlayer(h.From),b=PhotoPlayer(mate);
+            string join=h.Partner>=0?"+":"×";
+            if(!network || a.Length+b.Length<=(narrow?5:8)) return a+" "+join+" "+b;
+            string Tag(int seat) {
+                string name=NameOf(seat);
+                return (seat+1)+"P"+(narrow?"":" ")+name.Substring(0,Mathf.Min(name.Length,narrow?1:2));
+            }
+            return Tag(h.From)+join+Tag(mate);
+        }
+
         void ContactRow(int i,float x,float y,float span,float pitch,bool repeat,bool selected)
         {
             var book=turnJournal;
@@ -264,8 +280,8 @@ namespace Sillyeok
                     ui.Oval(x+81,y,size-2,size-2,Colors[face]);
                     ui.Portrait(!h.Blunder,face,x+81-size*.5f,y-size*.5f,size,false);
                 }
-                string by=pair?RepairPair(h.From,mate):
-                    Street && h.From<0 && unit.By>=0?StreetTarget(unit.By):NameOf(h.From);
+                string by=pair?RowPair(h,mate,room==0):
+                    Street && h.From<0 && unit.By>=0?StreetTarget(unit.By):PhotoPlayer(h.From);
                 ui.Words(by,x+111,y-17,start-x-117,34,font,White,Left);
             }
 #if FESTIVAL_PROBE
@@ -280,7 +296,7 @@ namespace Sillyeok
 #endif
             ui.Words("›",arrow,y-19,28,38,26,Aqua);
             string target=Street && h.To<0?unit.Spill!=0?(NightCatalog.Bits(unit.Spill)+1)+"마리":
-                unit.To>=0?StreetTarget(unit.To):"적 무리":NameOf(h.To);
+                unit.To>=0?StreetTarget(unit.To):"적 무리":PhotoPlayer(h.To);
             float value=x+586+room*.8f;
             ui.Words(target,arrow+36,y-17,value-arrow-39,34,font,Milk,Left);
 #if FESTIVAL_PROBE

@@ -37,6 +37,14 @@ namespace Sillyeok
         static bool RoleName(string name) =>
             name=="나" || name=="자기" || name=="상대" || System.Array.IndexOf(Roster.Beasts,name)>=0;
 
+        // A player called "나" or "상대" is a person in the room, not a
+        // pronoun in the recap. Exported comics keep the cast names instead.
+        string SeatCaption(int seat,string rival)
+        {
+            string name=NameOf(seat);
+            return network && seat>=0 && (RoleName(name) || name==rival)?(seat+1)+"P "+name:name;
+        }
+
         static void CompactNames(string[] names,string[] labels,int count)
         {
             for(int i=0;i<count;i++) {
