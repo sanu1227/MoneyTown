@@ -25,7 +25,7 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.72.0-preview` · `e74f2fd` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.72.0-preview.zip`. ZIP의 490개 파일을 대조하고 실행했다. 원격에는 커밋과 태그가 있다. GitHub Releases에 파일을 올리지 않았다.
+- `v0.73.0-preview` · `36073fa` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.73.0-preview.zip`. ZIP의 490개 파일을 대조하고 실행했다. 원격에는 커밋과 태그가 있다. GitHub Releases에 파일을 올리지 않았다.
 - 같은 PC에서 중계소를 통한 4인 실전, 동시 3개 방의 9개 접속을 확인했다. 별도 PC와 가정용 공유기를 거치는 접속은 미확인이다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
@@ -76,6 +76,8 @@
 
 [점프](../art-concepts/play/ticket-try-jump.png)에서 [착지](../art-concepts/play/ticket-try-land.png)까지 확인한다. 동작을 미리 볼 때 준비와 복귀는 이 컴퓨터에서만 재생한다. 네 명이 표를 다 찍은 뒤부터 함께 보인다. 동작이 끝나도 초점이 같은 카드에 있으면 반복하지 않는다.
 
+0.73 묶음의 SHA256은 `7E0A65A95FB12A4AD68273BD290D5A23AED92F91821D9A41D8673D28ABE9EC58`이다. 첫 동작 안내, 결승 판정음, 동료 대사와 착지가 포함된다. 압축본에서 재현하려면 시작하기.txt 첫 네 단계를 따라간다. [배포 커밋](https://github.com/sanu1227/MoneyTown/commit/36073fa)과 태그를 확인했다.
+
 ## 다음 작업
 
-첫 선택 안내, 결승 효과음, 전투 하단 정리와 동작 미리 보기를 Windows 0.73에서 함께 확인한다.
+원정 지난 턴 사진에서 뽑힌 카드 옆에 당시 확률을 표시한다. 2~4인 동시 선택과 재접속에서 확정된 표가 실제 공개와 일치하는지도 확인한다. 기존 실시간 입력 검사의 결과와 구분한다.
