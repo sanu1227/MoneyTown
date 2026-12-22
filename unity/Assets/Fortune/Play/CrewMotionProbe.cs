@@ -102,6 +102,31 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_REACTIONS_OK mistakes=3 quiet=6 still="+alone+" turns="+returns+" held="+held);
         }
 
+        int cordPair;
+        float cordRelease,cordSize;
+
+        // Use both captured endpoints. Reversing the second half must not
+        // flip the bow; all its samples should retrace the prepared string.
+        float CheckReturningCord(Vector2 a,Vector2 b)
+        {
+            float bend=CordBend(a,b,Body(-1).Size);
+            var mid=(a+b)*.5f+Vector2.up*bend;
+            float worst=0;
+            for(int frame=0;frame<=16;frame++) {
+                float t=frame/16f;
+                var first=ReturningCord(a,b,bend,t);
+                var second=ReturningCord(b,a,bend,t);
+                for(int k=0;k<=4;k++) {
+                    float u=k*.25f;
+                    float s=.5f*u*(1-Smooth(t));
+                    Vector2 Sample(float q) => Vector2.Lerp(Vector2.Lerp(a,mid,q),Vector2.Lerp(mid,b,q),q);
+                    worst=Mathf.Max(worst,Vector2.Distance(first.At(u),Sample(s)));
+                    worst=Mathf.Max(worst,Vector2.Distance(second.At(u),Sample(1-s)));
+                }
+            }
+            return worst;
+        }
+
         float CheckDuetVoices(Impact h,int first)
         {
             CheckThat(voice>first && voice-first<=Voices,"duet used available voices");
@@ -139,6 +164,8 @@ namespace Sillyeok
             int played=0;
             float spread=0;
             Impact firstFlinch=null;
+            Impact line=null;
+            int knots=0;
             int Answers() => cueCounts[MissLeadCue]+cueCounts[MissReplyCue]+cueCounts[Mistake]+cueCounts[WrongMedicine];
             nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
             bool Flubs(int seat) => cast[seat].Pose==PoseFrame.Flub || cast[seat].Pose==PoseFrame.Dismay;
@@ -155,9 +182,36 @@ namespace Sillyeok
                     int flag=1<<who;
                     if((seen&flag)!=0) continue;
                     int at=game.Now-h.At;
+                    if(at==0 && line==null && who==0) {
+                        line=h;
+                        int notes=Answers();
+                        yield return end;
+                        CheckThat(cordPair==DuoId(h.From,h.Partner) && cordRelease==0 && cordSize==94 &&
+                            Answers()==notes && visibleTurn.Receiver< -1,"launch keeps the same badge");
+                        Shot("release-pair");
+                    }
                     if(at==1 || at==2) {
                         int first=voice,prior=Answers();
                         yield return end;
+                        if(line==h) {
+                            if(at==1) {
+                                CheckThat(cordPair==DuoId(h.From,h.Partner) && Mathf.Abs(cordRelease-.5f)<.01f &&
+                                    cordSize>0 && cordSize<94 && visibleTurn.Receiver< -1,"badge releases before contact");
+                                Shot("release-mid");
+                                for(int setting=1;setting>=0;setting--) {
+                                    feedback=setting;
+                                    yield return end;
+                                    CheckThat(setting==1?cordSize==94 && cordPair>=0:cordSize==0 && cordPair<0,
+                                        "quiet pair launch "+setting);
+                                    Shot("release-quiet-"+setting);
+                                }
+                                feedback=2;
+                            } else {
+                                CheckThat(cordRelease<0 && cordSize==0 && cordPair<0,"launch clears before strike");
+                                Shot("release-contact");
+                            }
+                            knots++;
+                        }
                         if(at==2) {
                             spread=Mathf.Max(spread,CheckDuetVoices(h,first));
                             CheckThat(Answers()-prior==(who==0?2:1),"one answer per performer "+who);
@@ -206,6 +260,8 @@ namespace Sillyeok
             CheckThat(seen==15 && early==15 && stagger>0 && states==12,
                 "all four duet misses seen="+seen+" early="+early+" stagger="+stagger);
             Debug.Log("FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1");
+            CheckThat(knots==2,"both frames of the same pair");
+            Debug.Log("FESTIVAL_CORD_RELEASE_OK start=1 middle=1 contact=1 quiet=2 early=0");
             CheckThat(spread>.01f,"distinct performer positions "+spread);
             Debug.Log("FESTIVAL_DUET_PAN_OK roles=4 early=0 repeat=0 spread="+spread);
         }
@@ -708,6 +764,8 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             int seen=0,verbs=0,heals=0,pairs=0,self=0,tests=0,flips=0,broken=0,closing=0;
             float farthest=0;
+            float worstCord=0;
+            int ropes=0;
             nightMode=bossTrial=false;
             selected=0;
             shiftLevel=0;
@@ -753,6 +811,10 @@ namespace Sillyeok
                         feedback=level;
                         PoseExchange(beat,at,game.Between?200:game.TargetAt-game.PhaseTicks,out _,out _,out _);
                         KeepInside();
+                        if(level==2 && h.Partner>=0 && h.Cause==Technique.Duet) {
+                            worstCord=Mathf.Max(worstCord,CheckReturningCord(cast[seat].Ground,cast[h.Partner].Ground));
+                            ropes++;
+                        }
                         for(int i=0;i<game.Count;i++) {
                             if(i!=seat && i!=h.Partner) continue;
                             var a=start[4*level+i];
@@ -778,6 +840,8 @@ namespace Sillyeok
             }
             CheckThat(seen==15 && verbs==65535 && tests>=300 && heals>0 && pairs>0 && self>0 &&
                 closing>0 && flips==0 && broken==0,"prop handoff shifts="+broken+" flips="+flips+" largest="+farthest);
+            CheckThat(ropes>0 && worstCord<.002f,"two arcs retrace prepared curve "+ropes+"/"+worstCord);
+            Debug.Log("FESTIVAL_CORD_PATH_OK pairs="+ropes+" samples="+(ropes*170)+" error="+worstCord);
             Debug.Log("FESTIVAL_HANDOFF_OK levels=3 seen="+seen+" gestures="+verbs+" shots="+tests+" recovery="+heals+
                 " supports="+pairs+" self="+self+" closing="+closing+" flipped="+flips+" shifted="+broken+" worst="+farthest);
         }

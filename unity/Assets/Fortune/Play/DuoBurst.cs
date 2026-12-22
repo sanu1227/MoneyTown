@@ -30,6 +30,56 @@ namespace Sillyeok
             ui.Crest(center,size,id,-13+11*Mathf.Sin(7*t),Mathf.Min(1,tug*2));
         }
 
+        void DrawCord(Vector2 a,Vector2 mid,Vector2 b,float alpha)
+        {
+            ui.Stroke(a,mid,b,12,Ink,alpha);
+            ui.Stroke(a,mid,b,7,Sun,alpha);
+            ui.Stroke(a,mid,b,2,Milk,alpha);
+        }
+
+        // The same curve as BindPair, clipped from the crest back to each shoe.
+        // FlightTrail bends downward for a positive bow, the cord bends up.
+        static FlightTrail ReturningCord(Vector2 a,Vector2 b,float bend,float t) =>
+            new FlightTrail(a,b,-bend,.5f*(1-Smooth(t)),1);
+
+        void UnbindPair(HitBeat beat)
+        {
+            var h=beat.Hit;
+            if(feedback==0 || h==null || h.From<0 || h.Partner<0 || h.Order!=0 ||
+                h.Cause!=Technique.Duet || beat.Age< -HitBeat.Flight || beat.Landed) return;
+            float t=Mathf.Clamp01(1+beat.Age/HitBeat.Flight);
+            var a=Body(h.From).Ground;
+            var b=Body(h.Partner).Ground;
+            float bend=CordBend(a,b,Body(-1).Size);
+            var middle=(a+b)*.5f;
+            var center=middle+Vector2.up*(bend*.5f);
+            float fade=1-Smooth(t);
+            float scale=94,angle=-13+11*Mathf.Sin(7);
+            if(feedback==1) DrawCord(a,middle+Vector2.up*bend,b,.96f*fade);
+            else {
+                float alpha=.96f*(1-Smooth((t-.45f)/.55f));
+                for(int i=0;i<2;i++) {
+                    var strand=ReturningCord(i==0?a:b,i==0?b:a,bend,t);
+                    DrawCord(strand.Tail,strand.Control,strand.Tip,alpha);
+                    int hero=game.Players[i==0?h.From:h.Partner].Hero;
+                    float r=13*Hop(t);
+                    if(r<=1) continue;
+                    var p=strand.Tip;
+                    ui.Box(p.x-r,p.y-r,2*r,2*r,Ink,0,alpha,45);
+                    ui.Box(p.x-r*.67f,p.y-r*.67f,1.34f*r,1.34f*r,Colors[hero],0,alpha,45);
+                }
+                scale=(94+43*Hop(t))*fade;
+                angle+=29*Smooth(t);
+            }
+            int kind=DuoId(h.From,h.Partner);
+            if(scale>1) ui.Crest(center,scale,kind,angle,fade);
+#if FESTIVAL_PROBE
+            cordRelease=t;
+            cordSize=scale;
+            cordPair=kind;
+#endif
+        }
+
         static Vector2 Spoke(float a) => new Vector2(Mathf.Cos(a),Mathf.Sin(a));
 
         // Live and replay share HitBeat.Motion, including contact freeze. The

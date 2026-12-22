@@ -8,9 +8,15 @@ namespace Sillyeok
         // Draw the rings and dust under the characters. None of these are collision tests.
         void DrawFloor(HitBeat beat,float wind)
         {
+#if FESTIVAL_PROBE
+            cordRelease=-1;
+            cordPair=-1;
+            cordSize=0;
+#endif
             if(ShowingHistory || beat.Recap) return;
             if(Street) StreetTracks();
             ActionLights(beat);
+            UnbindPair(beat);
             if(!Replay && StreetWindup && (!TurnFight || visibleTurn.Preparing) && (beat.Hit==null || beat.Landed)) {
                 var s=game;
                 var lead=WindingUp(s.Actor);
@@ -64,9 +70,7 @@ namespace Sillyeok
             float bend=CordBend(start,end,Body(-1).Size);
             var mid=(start+end)*.5f+Vector2.up*bend;
             float alpha=.45f+.51f*Smooth(t*3);
-            ui.Stroke(start,mid,end,12,Ink,alpha);
-            ui.Stroke(start,mid,end,7,Sun,alpha);
-            ui.Stroke(start,mid,end,2,Milk,alpha);
+            DrawCord(start,mid,end,alpha);
             if(feedback==0) return;
             for(int i=0;i<2;i++) {
                 int color=Colors[game.Players[i==0?game.Actor:game.Partner].Hero];

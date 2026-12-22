@@ -832,6 +832,10 @@ try {
         $duetPan=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_PAN_OK roles=4 early=0 repeat=0 spread=\S+$'
         if(!$duetPan) {throw 'Missing duet stereo placement'}
         Write-Output $duetPan.Line
+        $cordPath=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CORD_PATH_OK pairs=[1-9]\d* samples=[1-9]\d* error=\S+$'
+        $cordRelease=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CORD_RELEASE_OK start=1 middle=1 contact=1 quiet=2 early=0$'
+        if(!$cordPath -or !$cordRelease) {throw 'Missing paired launch or cord motion checks'}
+        Write-Output $cordPath.Line,$cordRelease.Line
         $settings=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SETTINGS_OK effects=3 cycle=1 stay=1 quit=1 shifts=0 camera=2$'
         if(!$settings) {throw 'Missing presentation or leave checks'}
         Write-Output $settings.Line

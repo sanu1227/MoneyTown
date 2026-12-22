@@ -613,6 +613,12 @@ namespace Sillyeok
 
         void PaintCast(Impact h,HitBeat beat)
         {
+            // Paint both performers' follow-through before any body. A
+            // raised popcorn cup can be on the far side of the owner's face.
+            if(feedback>0) for(int i=0;i<game.Count;i++) {
+                float t=strokes[i];
+                if(t>=0 && t<1) WeaponTrail(cast[i],game.Players[i].Hero,t);
+            }
             int count=OrderCast(h,beat);
             LayerCrew(count);
             for(int i=0;i<count;i++) {
@@ -708,7 +714,6 @@ namespace Sillyeok
                 closestInk=Mathf.Min(margin,closestInk);
             }
 #endif
-            if(feedback>0 && strokes[i]>=0 && strokes[i]<1) WeaponTrail(f,hero,strokes[i]);
         }
     }
 }
