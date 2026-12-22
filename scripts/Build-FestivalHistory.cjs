@@ -141,7 +141,8 @@ function rawRecord(sha) {
         if (!points.length) throw Error('기록 내용 없음 '+sha);
         if (items.length > 1) chunks.push('<h3>'+esc(title)+'</h3>');
         for (const point of points) {
-            const match = point.match(/^([^:.—]{1,15})(?::\s| — | · )/);
+            const match = point.match(/^(목표|변경|결정|검증)\.\s+/) ||
+                point.match(/^([^:.—]{1,15})(?::\s| — | · )/);
             const label = match ? match[1] : '기록';
             const body = (match ? point.slice(match[0].length) : point).replace(/\[([^\]]+)\]\([^)\r\n]+\)/g,'$1');
             const note = esc(body).replace(/`([^`]+)`/g,'<code>$1</code>');
@@ -176,6 +177,7 @@ const clipTitles = {
 // Standalone comparisons have no release number. Only list the finished
 // comparisons, not arbitrary renders dropped into the same directory.
 const comparisons = new Map([
+    ['Duet-Landings','합동기 오발과 직원별 착지'],
     ['Splash','한 번에 여러 마리 맞히기'],
     ['Rulings','칼퇴 승인 · 단체 해고 · 시간 초과'],
     ['Return-Compare','상대 · 동료 · 자신에게 돌아온 공격']

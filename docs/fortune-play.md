@@ -827,6 +827,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 .\scripts\Test-Festival.ps1 -Mode ReturnClip -Width 1280 -Height 720 -MovieName Sillyeok-Return-Compare
 .\scripts\Test-Festival.ps1 -Mode RulingClip -Width 1280 -Height 720 -MovieName Sillyeok-Rulings
 .\scripts\Test-Festival.ps1 -Mode SplashClip -Width 1280 -Height 720 -MovieName Sillyeok-Splash
+.\scripts\Test-Festival.ps1 -Mode FallClip -Width 960 -Height 540 -MovieName Sillyeok-Duet-Landings
 .\scripts\Test-Festival.ps1 -Mode ComebackClip -Width 1440 -Height 810 -MovieName Sillyeok-Comeback
 .\scripts\Test-Festival.ps1 -Mode RivalClip -Width 960 -Height 540
 .\scripts\Test-Festival.ps1 -Mode NightClip -Width 1600 -Height 900
@@ -1015,6 +1016,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | ReturnClip | 18초 | 같은 동작으로 상대, 동료, 자신을 한 번씩 맞힌다. 네 명 모두 피해 4인 장면만 골랐다. [한국어 자막](preview/Sillyeok-Return-Compare.ko.srt)에서 맞는 대상을 확인할 수 있다. |
 | RulingClip | 15초 | 결승의 마지막 5초를 칼퇴 승인, 단체 해고, 시간 초과 순으로 이어 본다. [한국어 자막](preview/Sillyeok-Rulings.ko.srt)에 체력 변화와 소리가 나온다. |
 | SplashClip | 12초 | 절반 속도로 네 번의 타격을 본다. 직격 뒤 종이를 찍는 소리와 노란 표 개수가 같다. [한국어 자막](preview/Sillyeok-Splash.ko.srt)에 반장이 막은 피해와 총 피해가 나온다. |
+| FallClip | 14초 | 보리와 해나의 합동기에 건우가 맞는다. 건우가 직접 쏘면 어떻게 될까? 4초부터는 네 직원의 착지 장면이다. [한국어 자막](preview/Sillyeok-Duet-Landings.ko.srt)에서 건우가 맞을 확률도 볼 수 있다. |
 | PaceClip | 13초 | 같은 턴을 1배, 1.5배, 2배로 재생한다. 매번 여섯 타격의 대상·수치 공개와 효과음이 같은 프레임인지 확인한다. |
 | RivalClip | 18초 | 적 몸체 재질 여덟 가지와 야간 할증의 타격음·움직임을 확인한다. |
 | NightClip | 43초 | 턴제 시연 6편의 추첨과 체력 압류·평생 이용권·몸값 교환, 해저 터널·시계탑·순환열차와 시연 목록을 2,580장에 담는다. |

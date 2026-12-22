@@ -6,6 +6,112 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // Two ordinary duet mistakes, then one in-game replay for each
+        // employee. Find moments by playing normally, without editing a roll.
+        void FindCrewCuts(uint[] seeds,int[] times)
+        {
+            int found=0;
+            for(uint seed=1;seed<=240 && found<6;seed++) {
+                var p=new PracticeRound(seed,0,turns:true);
+                var s=p.State;
+                for(int guard=0;guard<16000 && s.Phase!=Phase.Result;guard++) {
+                    StepPractice(p);
+                    var h=s.Latest;
+                    if(h==null || h.At!=s.Now || h.Order!=0 || h.To<0 || h.Delta>=0) continue;
+                    int cut;
+                    if(s.Phase==Phase.Replay && s.Team==0) {
+                        var beat=new HitBeat(s,s.Now+HitBeat.LiveFinish+1);
+                        if(!beat.Recap || beat.Index!=s.Hits.Count-1 || beat.Start!=beat.Index) continue;
+                        cut=2+s.Players[h.To].Hero;
+                    } else {
+                        if(s.Phase!=Phase.Fight || h.Partner<0 || h.Cause!=Technique.Duet ||
+                            !h.Blunder || s.Turn.Kind!=Surprise.Normal) continue;
+                        cut=h.From==h.To || h.Partner==h.To?1:0;
+                    }
+                    if(seeds[cut]!=0) continue;
+                    seeds[cut]=seed;
+                    times[cut]=h.At;
+                    if(++found==6) break;
+                }
+            }
+            CheckThat(found==6,"recorded duets and falls "+found);
+        }
+
+        IEnumerator RecordCrewFalls()
+        {
+            var end=new WaitForEndOfFrame();
+            const int step=MovieFps/Frame.Rate,frames=MovieFps*14;
+            uint[] seeds=new uint[6];
+            int[] times=new int[6];
+            int paid=Notes.Shifts,frame=0,live=0,replayed=0;
+            FindCrewCuts(seeds,times);
+            BeginRecording(frames,out var melody,out var rhythm);
+            recordingTurns=true;
+            selected=me=soloSpeed=shiftLevel=0;
+            local=null;
+            automatic=network=bossTrial=nightMode=false;
+            showHands=true;
+            cueCounts=new int[tones.Length];
+            int DuetCues() => cueCounts[Mistake]+cueCounts[MissLeadCue]+cueCounts[MissReplyCue];
+            for(int cut=0;cut<6;cut++) {
+                bool duet=cut<2;
+                int at=times[cut],hero=cut-2;
+                var practice=new PracticeRound(seeds[cut],me,turns:true);
+                game=practice.State;
+                Go(Page.Game);
+                turnJournal.Reset();
+                int first=duet?at-17:at+(int)HitBeat.LiveFinish+1;
+                int length=duet?MovieFps*2:MovieFps*5/2;
+                int earliest=-1,synced=-1,knots=0;
+                int cue=duet?0:FirstShoe+hero;
+                int before=-1;
+                for(int f=0;f<length;f++,frame++) {
+                    movieFrame=frame;
+                    int target=first+f/step,guard=20000;
+                    while(game.Now<target && --guard>0 && game.Phase!=Phase.Result) StepPractice(practice);
+                    CheckThat(guard>0 && game.Now==target && !menu && !turnGuide,"clip clock "+cut+" "+f);
+                    turnJournal.Observe(game);
+                    float sub=(f%step)/(float)step;
+                    displayAt=Clock-sub/Frame.Rate;
+                    var beat=new HitBeat(game,target+sub);
+                    var h=beat.Hit;
+                    bool selectedHit=h!=null && h.At==at;
+                    if(!duet) CheckThat(selectedHit && beat.Recap && h.To>=0 &&
+                        game.Players[h.To].Hero==hero,"wrong landing replay "+cut);
+                    if(selectedHit && before<0) before=duet?DuetCues():cueCounts[cue];
+                    bool due=selectedHit && beat.Landed && (duet || beat.Thrown && beat.FloorAge>=0);
+                    if(due && earliest<0) earliest=f;
+                    yield return end;
+                    if(selectedHit && duet && cordPair>=0) knots++;
+                    if(selectedHit && synced<0) {
+                        int got=(duet?DuetCues():cueCounts[cue])-before;
+                        if(got>0) {
+                            CheckThat(earliest>=0 && Mathf.Abs(earliest-f)<=1,"first audible frame "+cut+" "+earliest+"/"+f);
+                            if(duet) {
+                                CheckThat(knots>0 && cordPair<0 && got==(cut==0?2:1),"release and double take "+cut);
+                                live++;
+                            } else {
+                                CheckThat(shownLanding==DuoArt.CrewFloor+hero && got==1,"same shoe and drawing "+hero);
+                                replayed++;
+                            }
+                            synced=f;
+                        }
+                    }
+                    Shot("shot"+frame.ToString("D4"));
+                    WriteBed(melody,rhythm);
+                }
+                CheckThat(synced>=0 && (duet || cueCounts[cue]==before+1),"one matching sound per landing "+cut);
+                Debug.Log("FESTIVAL_FALL_CUT id="+cut+" seed="+seeds[cut]+" at="+at+" frame="+(frame-length+synced));
+            }
+            movieFrame=-1; cueCounts=null;
+            float peak=0;
+            foreach(float sample in mix) peak=Mathf.Max(peak,Mathf.Abs(sample));
+            CheckThat(frame==frames && live==2 && replayed==4 && Notes.Shifts==paid && peak>.02f && peak<1,
+                "crew clip timing, levels and save");
+            SaveMix();
+            Debug.Log("FESTIVAL_FALLCLIP_OK frames="+frames+" duets="+live+" shoes="+replayed+" peak="+peak.ToString("F4"));
+        }
+
         bool recordingTurns;
 
         // Four live contacts, slowed evenly to read the additional losses.
