@@ -322,6 +322,63 @@ namespace Sillyeok
 #endif
         }
 
+        // A film preserves the most interesting chain in an arena. The
+        // deciding blow can be somewhere else, even on a teammate.
+        void QuickFinish()
+        {
+            var s=game;
+            var h=s.Latest;
+            bool known=s.Turn!=null && h!=null && h.Delta<0 && (h.To<0)==s.Won;
+            string title=s.Won?"호랑이 베개 획득!":Roster.Beasts[s.Stage]+"에게 졌어";
+            string line=null,rare=null;
+            if(known) {
+                int stub=s.Turn.Stub;
+                bool instant=BlackTicket.Ends(stub);
+                if(BlackTicket.Is(stub) || GoldTicket.Is(stub) || stub>=1 && stub<=TurnTable.Rare)
+                    rare=TurnTable.Name(s,stub)+"   "+TurnTable.Rate(stub);
+                if(h.Cause==Technique.Overtime) {
+                    // An instant ticket also resolves via overtime. No player
+                    // or rival chose its target, so don't attribute a shot.
+                    if(!s.Won) title=instant?"즉시 탈락":"끝장 추첨";
+                    line=(instant?"표 한 장으로":"끝장 추첨으로")+(s.Won?" 상대 체력 0":" 팀 체력 0");
+                } else {
+                    if(!s.Won && h.Blunder)
+                        title=h.Partner>=0?"합동기 오발!":h.Cause==Technique.Pouch?"랜덤 캡슐 폭발!":
+                            Technique.IsSeal(h.Cause)?Technique.Name(h.Cause)+" 발동!":
+                            h.From==h.To?"셀프 오발!":"아군 오발!";
+                    string from=h.Partner>=0?Pair(h.From,h.Partner):NameOf(h.From);
+                    string to=NameOf(h.To);
+                    // Older relays accept names longer than the current six
+                    // characters. Keep all three identities on a single line.
+                    if(network && from.Length+to.Length>(h.Partner>=0?21:18)) {
+                        from=Roster.Actor(h.From,s);
+                        if(h.Partner>=0) from+=" + "+Roster.Actor(h.Partner,s);
+                        to=Roster.Actor(h.To,s);
+                    }
+                    line=from+"  →  "+to+"   "+Roster.Change(h);
+                }
+            }
+            ui.Words(title,327,known?15:23,rare!=null?270:508,known?55:86,known?(rare!=null?36:39):49,White,TextAnchor.MiddleLeft,2);
+#if FESTIVAL_PROBE
+            resultTitle=ui.LastDropText;
+            resultStrike=resultStub=null;
+#endif
+            if(line==null) return;
+            int tint=s.Won?Aqua:Coral;
+            ui.Box(327,72,78,35,tint,8);
+            ui.Words(h.Cause==Technique.Overtime?"판정":"결정타",328,69,76,40,20,Ink);
+            ui.Words(line,417,67,422,45,25,Milk,TextAnchor.MiddleLeft);
+#if FESTIVAL_PROBE
+            resultStrike=ui.LastDropText;
+#endif
+            if(rare==null) return;
+            ui.Box(594,23,238,44,0x3c2f54,9);
+            ui.Words(rare,600,21,226,48,22,Sun);
+#if FESTIVAL_PROBE
+            resultStub=ui.LastDropText;
+#endif
+        }
+
         void Results()
         {
 #if FESTIVAL_PROBE
@@ -336,10 +393,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,8,s.Won?Sun:Chili);
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
             ui.Words(s.Won?"3전 전승!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
-            ui.Words(s.Won?"호랑이 베개 획득!":Roster.Beasts[s.Stage]+"에게 졌어",333,23,387,86,49,White,TextAnchor.MiddleLeft,2);
-#if FESTIVAL_PROBE
-            resultTitle=ui.LastDropText;
-#endif
+            QuickFinish();
             if(!Invited) {
                 ui.Words(s.Won?"경품표 1,000장   ·   팀 체력 "+s.Team:s.Stage+"승 1패   ·   경품표 999장",
                     72,110,361,47,24,Milk,TextAnchor.MiddleLeft);
@@ -443,7 +497,7 @@ namespace Sillyeok
             ui.Box(x+11,y+8,38,37,Ink,4);
             ui.Words((index+1).ToString(),x+12,y+6,36,38,22,Sun);
             string tag=clip.Hits.Count>1?clip.Hits.Count+"연쇄":hit.Double?"더블":hit.Partner>=0?"합동기":"한 방";
-            ui.Words(Roster.Rounds[clip.Stage]+"   ·   "+tag,x+147,y+5,297,38,22,hot?Sun:Slate,TextAnchor.MiddleLeft);
+            ui.Words(Roster.Rounds[clip.Stage]+" 명장면   ·   "+tag,x+147,y+5,297,38,22,hot?Sun:Slate,TextAnchor.MiddleLeft);
             string subject=hit.From<0?Roster.Beasts[clip.Stage]:NameOf(hit.From);
             string target=hit.To<0?Roster.Beasts[clip.Stage]:NameOf(hit.To);
             string caption=Roster.Describe(hit,subject,target,hit.Partner<0?null:NameOf(hit.Partner)).Replace("! ","!\n").Replace("  ›  ","\n");

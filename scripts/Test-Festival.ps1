@@ -1180,6 +1180,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-highlights','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_HIGHLIGHTS_OK groups=3 people=9 columns=36 legacy=1 prints=4 gold=1 .* shoe=1 repair=1 goldSets=3$'
         if(!$marker) {throw 'Missing end-of-shift highlight coverage'}
+        $verdict=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_VERDICT_OK cases=15 rooms=2 instant=2 gold=4 distinct=[1-9][0-9]*$'
+        if (!$verdict) {throw 'Missing quick match final hits, tickets and room labels'}
+        Write-Output $verdict.Line
         $score=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_OK modes=2 sizes=3 states=36 stats=5'
         if(!$score) {throw 'Missing votes and result stats'}
         $links=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0$'

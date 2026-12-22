@@ -7,7 +7,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        Text voteHint,resultTitle,resultTitleOdds;
+        Text voteHint,resultTitle,resultTitleOdds,resultStrike,resultStub;
         Text scoreHint,scorePerson,scoreRound,scoreGo,slipQuote;
         readonly Text[] resultForecast=new Text[3];
         readonly Text[,] scores=new Text[4,5];
@@ -175,6 +175,83 @@ namespace Sillyeok
             yield return end;
         }
 
+        IEnumerator CheckDecidingHits()
+        {
+            // Real quick matches. No replacement of an event, a pick or the
+            // highlight chosen by the game. The first one ends on turn one.
+            var cases=new (uint seed,string title,string label,string ticket)[]{
+                (0x31415927u,"아군 오발!","보리  →  해나   -1","눈치 게임   0.06%"),
+                (1,"DJ 쿵에게 졌어","DJ 쿵  →  건우   -1","체력 압류   0.5%"),
+                (2,"과충전 발동!","해나  →  보리   -4",null),
+                (3,"호랑이 베개 획득!","솜대장  →  솜대장   -3",null),
+                (6,"호랑이 베개 획득!","시후 + 건우  →  솜대장   -3",null),
+                (8,"합동기 오발!","건우 + 시후  →  시후   -6",null),
+                (12,"랜덤 캡슐 폭발!","건우  →  해나   -8",null),
+                (15,"셀프 오발!","보리  →  보리   -1","체력 압류   0.5%"),
+                (177,"끝장 추첨","끝장 추첨으로 팀 체력 0","철벽 서비스   0.5%"),
+                (3571,"호랑이 베개 획득!","표 한 장으로 상대 체력 0","칼퇴 승인   0.001%"),
+                (10300,"즉시 탈락","표 한 장으로 팀 체력 0","단체 해고   0.001%"),
+                (6360062,"호랑이 베개 획득!","시후  →  솜대장   -8","놀이공원 인수   0.00001%"),
+                (1070173,"합동기 오발!","시후 + 건우  →  건우   -12","단체 감봉   0.00001%"),
+                (2929798,"호랑이 베개 획득!","보리  →  솜대장   -20","퇴근 버튼   0.00001%"),
+                (2439804,"아군 오발!","건우  →  보리   -9","보스 대역   0.00001%")
+            };
+            var end=new WaitForEndOfFrame();
+            int separate=0;
+            network=nightMode=bossTrial=false;
+            me=selected=0;
+            local=null;
+            room=null;
+            foreach(var item in cases) {
+                var p=new PracticeRound(item.seed,0,turns:true);
+                game=p.State;
+                int guard=32000;
+                while(game.Phase!=Phase.Result && --guard>0) {
+                    if(game.Picking && !game.Turn.Chosen(0)) p.Stamp(game.Turn.Id,5);
+                    p.Tick();
+                }
+                CheckThat(guard>0 && game.Latest!=null,"completed quick match "+item.seed);
+                if(game.Moments[game.Stage].Headline.At!=game.Latest.At) separate++;
+                string before=Wire.Encode(game);
+                ClearOdds();
+                lastPhase=-1;
+                Go(Page.Game);
+                yield return end;
+                if(item.seed==0x31415927u || item.seed==8 || item.seed==10300 || item.seed==6360062) {
+                    float until=Clock+12;
+                    while((openingWins<0 || System.Array.Exists(pendingOdds,job=>job!=null)) && Clock<until) yield return end;
+                    CheckThat(openingWins>=0,"final predictions settled "+item.seed);
+                    yield return end;
+                }
+                CheckStripLabel(resultTitle,item.title);
+                CheckStripLabel(resultStrike,item.label);
+                if(item.ticket==null) CheckThat(resultStub==null,"no probability on a regular draw");
+                else CheckStripLabel(resultStub,item.ticket);
+                CheckScoreboard();
+                Shot("verdict-"+item.seed);
+                if(item.seed==8) {
+                    network=true;
+                    room=new Report {Playing=true,CanRegroup=true,State=game,Seats=new Seat[4],Self=0};
+                    var names=new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"};
+                    for(int i=0;i<4;i++)
+                        room.Seats[i]=new Seat {Hero=game.Players[i].Hero,Name=names[i],Online=true};
+                    renderedResult=null;
+                    yield return end;
+                    CheckStripLabel(resultStrike,"파도랜드단골 + 사탕먹고도망  →  사탕먹고도망   -6");
+                    CheckScoreboard();
+                    Shot("verdict-duet");
+                    for(int i=0;i<4;i++) room.Seats[i].Name+="야간조원";
+                    renderedResult=null;
+                    yield return end;
+                    CheckStripLabel(resultStrike,item.label);
+                    network=false; room=null;
+                }
+                CheckThat(Wire.Encode(game)==before,"verdict changed the match "+item.seed);
+            }
+            CheckThat(separate>0,"deciding blow differs from the moment");
+            Debug.Log("FESTIVAL_VERDICT_OK cases="+cases.Length+" rooms=2 instant=2 gold=4 distinct="+separate);
+        }
+
         int returnedRows,returnedTools;
 
         // Real finished frames with a local stand-in for the lobby reports.
@@ -328,6 +405,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0");
             Debug.Log("FESTIVAL_SCORE_ODDS_OK films="+compared);
             Debug.Log("FESTIVAL_SCORE_OK modes=2 sizes=3 states="+polls+" stats=5");
+            yield return CheckDecidingHits();
         }
     }
 }
