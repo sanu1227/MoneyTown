@@ -11,6 +11,8 @@ namespace Sillyeok
         UnityEngine.UI.Text pictureCard,pictureRate,pictureTitle,pictureCaption,pictureOdds,pictureNote;
         UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation,photoFrom,photoTo;
         UnityEngine.UI.Text pictureMoment,photoUnitLife,photoUnitTitle;
+        UnityEngine.UI.Text photoScope,photoNet,photoImpact;
+        int totalCaptions,wideHits,differentHits;
         int momentRows;
         int photoGesture;
         int ingredientCount;
@@ -469,6 +471,22 @@ namespace Sillyeok
         void CheckPhotoLife(int i)
         {
             var h=turnJournal[i];
+            var turn=game.Turn;
+            int net=turn.FoeChange;
+            foreach(int value in turn.Foe) net+=value;
+            CheckStripLabel(photoScope,(turn.Number-1)+"턴   합계");
+            CheckStripLabel(photoNet,"적  "+Plus(net));
+            CheckThat(photoScope.cachedTextGenerator.fontSizeUsedForBestFit>=20,"legible turn total");
+            totalCaptions++;
+            int spill=turnJournal.StreetAt(i).Spill;
+            if(spill!=0) {
+                int targets=1;
+                for(int k=0;k<Trip.Units;k++) if((spill&(1<<k))!=0) targets++;
+                CheckStripLabel(photoImpact,targets+"마리 총 "+Plus(h.Delta));
+                CheckThat(photoImpact.cachedTextGenerator.fontSizeUsedForBestFit>=32,"legible group hit");
+                wideHits++;
+                if(h.Delta!=net) differentHits++;
+            }
             var hp=turnJournal.Health(i);
             if(h.To>=0 || hp.TeamBefore!=hp.TeamAfter)
                 CheckStripLabel(photoTeamLife,hp.TeamBefore+"   →   "+hp.TeamAfter);
@@ -709,6 +727,7 @@ namespace Sillyeok
             CheckStripLabel(pictureMoment,label);
             Select("turnPhotoClose"); yield return end;
             CheckThat(game.Now==now && !book.Pinned && book.Selected<0,"close without stamping "+kind);
+            CheckStripLabel(photoScope,(game.Turn.Number-1)+"턴   "+book.Count+"타");
         }
 
         // Capture the pack on both sides of a real tick. This oracle never
@@ -1001,6 +1020,7 @@ namespace Sillyeok
                             Select(PictureIds[19]); yield return end;
                             CheckThat(!options.Exists(c=>c.Id==PictureIds[4] && c.Active),"missing timeline button");
                             CheckStripLabel(pictureCaption,(t.Number-1)+"턴   사진 8장 없음");
+                            CheckStripLabel(photoScope,(t.Number-1)+"턴   합계");
                             Shot("frame-late");
                             changed=true;
                         }
@@ -1058,6 +1078,8 @@ namespace Sillyeok
             CheckThat(ingredientMin>=19 && ingredientFrames>=4,"composition text "+ingredientMin);
             Debug.Log("FESTIVAL_PHOTO_MIX_OK types=4 frames="+ingredientFrames+" min="+ingredientMin);
             audit.Finish();
+            CheckThat(totalCaptions>wideHits && wideHits>0 && differentHits>0,"turn net versus single hit");
+            Debug.Log("FESTIVAL_PHOTO_TOTALS_OK frames="+totalCaptions+" group="+wideHits+" distinct="+differentHits);
             CheckThat(streetEvents>=2 && joinedEvents>0 && streetHits>streetEvents && spillEvents>0,"street photo coverage");
             Debug.Log("FESTIVAL_PHOTO_GOALS_OK types=2 hits="+streetHits+" events="+streetEvents+
                 " rejoined="+joinedEvents+" missing="+missingEvents+" splash="+spillEvents);

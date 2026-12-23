@@ -391,10 +391,11 @@ namespace Sillyeok
             }
             else if(OnNight) PhotoIngredients(h);
             string value=h.Delta==0?(OnNight?StrikeValue(h):"가득!"):Plus(h.Delta);
-            if(mark.Spill!=0) value="총 "+value;
+            if(mark.Spill!=0) value=(1+C.Bits(mark.Spill))+"마리 총 "+value;
             ui.Words(value,self?549:408,220-pop*9,213,92,value.Length>4?46:67,
                 hurt?Sun:h.Delta>0?Mint:White,border:5,rotation:8);
 #if FESTIVAL_PROBE
+            photoImpact=ui.LastDropText;
             pictureOdds=pictureMoment=null;
 #endif
             string moment=turnJournal.StreetMoment(game,turnJournal.Selected);

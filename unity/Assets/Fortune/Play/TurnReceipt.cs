@@ -65,11 +65,17 @@ namespace Sillyeok
             bool close=pinned && !sharesPreview;
             bool current=list || close && !picture;
             ui.Box(420,93,175,37,current?Sun:Indigo,7);
-            string action=list && open?(close?"닫기":"고정"):hits+"타";
+            string action=list && open?(close?"닫기":"고정"):picture?"합계":hits+"타";
             ui.Words((t.Number-1)+"턴   "+action,424,92,166,36,21,current?Ink:Milk);
+#if FESTIVAL_PROBE
+            photoScope=ui.LastDropText;
+#endif
             ui.Words("우리 팀  "+Plus(team),599,89,157,43,23,team==0?Milk:team<0?Coral:Aqua);
             ui.Box(763,101,2,22,Indigo);
             ui.Words("적  "+Plus(foe),766,89,133,43,23,foe==0?Milk:foe>0?Coral:Aqua);
+#if FESTIVAL_PROBE
+            photoNet=ui.LastDropText;
+#endif
             ui.Box(908,93,125,37,shares || sharesPreview?Sun:Indigo,7);
             ui.Words(shares && sharesPreview?pinned?"닫기":"고정":"차례별",911,92,119,36,20,
                 shares || sharesPreview?Ink:ready?Aqua:Slate);

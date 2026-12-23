@@ -301,7 +301,9 @@
 
 빠른 한판 사진 왼쪽은 **행동의 확률**, 오른쪽은 **그 사람이 그 행동을 받을 확률**이다. 보통 표의 우리 첫 타와 합동기에만 붙는다. 피해량이나 합동기 자체가 나올 확률은 따로 곱하지 않는다. 전투 중 계속 적용되는 금박, 사건, 상대 차례의 공격, 연쇄, 원정, 표를 보지 못한 채 돌아온 경우에는 이 숫자를 붙이지 않는다.
 
-사진에선 그때의 [휘두르기 궤적](art-concepts/play/turn-photo-arc.png)이나 [두 사람이 낸 동작](art-concepts/play/turn-photo-pair.png)을 다시 볼 수 있다. 일반전에서 적을 맞혔다면 왼쪽은 그 적의 체력, 오른쪽은 무리 전체의 체력이다. [구명 부표가 쓰러진 사진](art-concepts/play/unit-key.png)에서 왼쪽은 1 → 0, 오른쪽은 20 → 19다. 한 번에 우리 팀과 적의 체력이 함께 바뀌면 [양쪽 합계](art-concepts/play/unit-team.png)를 보여 준다. [체력이 이미 가득 찼을 때](art-concepts/play/turn-odds-capped.png)도 누가 회복을 받았는지는 남는다.
+사진에선 그때의 [휘두르기 궤적](art-concepts/play/turn-photo-arc.png)이나 [두 사람이 낸 동작](art-concepts/play/turn-photo-pair.png)을 다시 볼 수 있다. [시후가 네 마리를 한꺼번에 맞힌 장면](art-concepts/play/photo-turn-scope.png)의 **4마리 총 −7**은 이 한 방에 적들이 잃은 체력이다. 위의 **2턴 합계**에서 적이 −6인 건 같은 턴의 다른 행동까지 더한 결과다. [사진을 넘겨도](art-concepts/play/photo-turn-next.png) 위의 값은 같다.
+
+일반전에서 적을 맞혔다면 왼쪽은 그 적의 체력, 오른쪽은 무리 전체의 체력이다. [구명 부표가 쓰러진 사진](art-concepts/play/unit-key.png)에서 왼쪽은 1 → 0, 오른쪽은 20 → 19다. 한 번에 우리 팀과 적의 체력이 함께 바뀌면 [양쪽 합계](art-concepts/play/unit-team.png)를 보여 준다. [체력이 이미 가득 찼을 때](art-concepts/play/turn-odds-capped.png)도 누가 회복을 받았는지는 남는다.
 
 [두더지 형제의 자폭](art-concepts/play/street-return-health.png)에서 **체력 8 → 4**는 그 적 한 마리의 수치다. [불사 반장이 버틴 장면](art-concepts/play/street-return-spread.png)에서 직격으로 체력 6이 1이 됐다. 옆의 세 마리도 1씩 맞았으니 위에 **4마리 총 -8**이 뜬다.
 

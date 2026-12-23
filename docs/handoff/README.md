@@ -256,6 +256,8 @@
 
 기습전의 [둘째 무리](../art-concepts/play/wave-space.png)가 빈 발판에 착지한다. 해나가 그 위에 있었다면 [새 적이 나타날 때](../art-concepts/play/wave-space-step.png) 자리를 내준다. [화면 효과를 꺼도](../art-concepts/play/wave-space-off.png) 적의 얼굴과 해나를 따로 볼 수 있다. `-Mode Gauges -SavePrefixes wave-step-`에서 `FESTIVAL_WAVE_STEP`과 `FESTIVAL_WAVE_SPACE`를 확인한다.
 
+[시후의 한 방](../art-concepts/play/photo-turn-scope.png)에서 위에는 2턴 합계로 적 −6, 아래에는 네 마리가 한 번에 입은 피해 −7이 나온다. [장면을 넘겨도](../art-concepts/play/photo-turn-next.png) 위쪽의 합계는 유지된다. `-Mode Pictures -SavePrefixes goal-frame-,goal-next-`로 `FESTIVAL_PHOTO_TOTALS_OK`를 확인한다.
+
 ## 다음 작업
 
-지난 턴에서 같은 화면에 나오는 시후의 한 방과 턴 전체 변화량을 구분한다. 실제 피해와 열쇠 획득, 다음 장면으로 넘어간 뒤의 글자 크기를 함께 살핀다.
+0.82.0 개발판에 난입과 착지, 타격별 체력, 기습전의 자리 이동을 묶는다. 같은 PC에서 패키지 중계소에 두 명부터 네 명까지 접속해 다시 합류해도 같은 결산을 보는지 확인한다.

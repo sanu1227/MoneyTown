@@ -1341,6 +1341,9 @@ try {
         $units=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_UNITS_OK hits=[1-9]\d* rejoined=[1-9]\d* absent=[1-9]\d* later=[1-9]\d* '
         if(!$units){throw 'Missing individual enemy health on turn photos'}
         Write-Output $units.Line
+        $totals=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_TOTALS_OK frames=[1-9]\d* group=[1-9]\d* distinct=[1-9]\d*$'
+        if(!$totals){throw 'Missing turn total and single strike values'}
+        Write-Output $totals.Line
         $odds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 '
         if(!$odds){throw 'Missing previous-turn action and individual odds checks'}
         Write-Output $odds.Line
