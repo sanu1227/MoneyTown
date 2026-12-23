@@ -120,6 +120,8 @@
 
 [마우스로 가리키면](art-concepts/play/turn-prompt-click.png) 내 캐릭터가 자세를 잡는다. **클릭으로 확정**이 보이면 가리킨 표를 클릭한다. 원정에서는 카드 그림 밑에 내 대사만 뜬다. **점프**를 가리킨 보리의 “다 피한다!”가 그 예다. 좌우 방향키로 한 장씩 둘러봐도 된다. 오른쪽부터 누르면 첫 번째 표, 왼쪽부터 누르면 마지막 표가 뜬다. [Enter로 확정](art-concepts/play/turn-prompt-enter.png)이 뜨면 Enter로 고른다. 이동 키를 방향키로 바꿔도 카드를 고르는 동안은 미리 볼 수 있다. ← 또는 →를 카드 동작이나 한마디, 기록에 쓰면 좌우 미리 보기가 꺼진다.
 
+일반 스테이지에서는 [표를 찍을 때](art-concepts/play/street-names-pick.png) 뒷줄 이름표를 머리 위에서 찾을 수 있다. [다들 움직이고](art-concepts/play/street-names-ready.png) [제자리로 돌아올 때](art-concepts/play/street-names-rest.png)도 빈 곳이 있으면 같은 쪽에 붙어 있다.
+
 **내 캐릭터 찾기** · 네 명이 움직여도 흰 테두리가 있는 쪽이 나다. 동작을 가리키면 발밑에 카드 색깔이 잠깐 보인다. [휘두르기](art-concepts/play/step-sweep.png)는 반원을 그리고 [점프](art-concepts/play/step-jump.png)는 [착지할 때](art-concepts/play/step-landing.png) 원이 번진다. [돌진](art-concepts/play/step-dash.png)은 뒤로 두 줄이 남고 [내려찍기](art-concepts/play/step-slam.png)는 양옆으로 튄다. 연출을 줄이거나 끄면 동작 자국이 사라진다. 흰 테두리는 그대로다.
 
 카드를 클릭하면 해당 카드가 선택된다. 경기장 바닥을 클릭하면 기본 동작은 휘두르기다. 카드 사이의 틈과 창 여백에서는 확정되지 않는다. F1에서 왼쪽 클릭에 다른 동작을 배정했다면 그 동작을 쓴다. 방향키로 둘러보지 않고 Enter만 누르면 휘두른다.
@@ -234,7 +236,7 @@
 
 둘이 함께 휘두르다 [다른 팀원을 때리면](art-concepts/play/duet-miss-friend.png) 한 명씩 뒤늦게 놀란다. [둘 중 한 명이 맞으면](art-concepts/play/duet-miss-lead.png) 맞은 사람은 충격에 몸을 웅크리고 짝만 놀란다. [적을 치료했다면](art-concepts/play/duet-miss-heal.png) 둘 다 어깨가 처진다. **F5** 만화에서 합동기 오발은 누가 맞았든 두 사람 이름이 같이 뜬다.
 
-[먼저 휘두른 사람](art-concepts/play/duet-return-lead.png)이나 [뒤에서 도운 짝](art-concepts/play/duet-return-partner.png)이 맞을 때는 두 줄이 보인다. 길게 날아온 건 다른 직원의 공격이고, 화살표를 따라 돌아온 건 맞은 사람의 공격이다. 합동기 한 번이므로 피해도 한 번만 들어간다. V로 [연출을 줄이면](art-concepts/play/duet-return-reduced.png) 화살촉이 빠지고 [끄면](art-concepts/play/duet-return-none.png) 되돌아오는 선까지 사라진다.
+[먼저 휘두른 사람](art-concepts/play/duet-return-lead.png)이나 [뒤에서 도운 짝](art-concepts/play/duet-return-partner.png)이 맞을 때는 두 줄이 보인다. 길게 날아온 건 다른 직원의 공격이고, 화살표를 따라 돌아온 건 맞은 사람의 공격이다. [보리가 밀려나는 동안](art-concepts/play/duet-return-rise.png)에도 같은 숫자가 따라간다. 합동기 한 번이므로 피해도 한 번만 들어간다. V로 [연출을 줄이면](art-concepts/play/duet-return-reduced.png) 화살촉이 빠지고 [끄면](art-concepts/play/duet-return-none.png) 되돌아오는 선까지 사라진다.
 
 이어폰을 끼고 합동기 오발을 들어 보자. 타격음은 맞은 사람 쪽에 남는다. 그 뒤에 들리는 높은 나무 소리는 먼저 휘두른 쪽에서, 낮은 소리는 짝이 있는 쪽에서 난다. 둘 중 한 명이 맞았다면 두 소리 모두 다른 한 명의 자리에서 들린다.
 

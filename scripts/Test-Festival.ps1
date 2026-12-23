@@ -795,6 +795,9 @@ try {
         $footprint=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_FOOT_OK stamped=4 sealed=24 quiet=2$'
         if(!$footprint){throw 'Missing gesture marks at the local player'}
         Write-Output $footprint.Line
+        $revealNames=@(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REVEAL_TAGS scene=([0-2]) samples=8 flips=0 peak=')
+        if((($revealNames | ForEach-Object {$_.Matches[0].Groups[1].Value} | Sort-Object -Unique) -join ',') -ne '0,1,2'){throw 'Missing steady names at ticket reveal'}
+        Write-Output $revealNames.Line
         $prompts=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_PROMPT_OK scene=[012] hover=4 keys=4 pending=4 retry=1 auto=1$'
         if((@($prompts.Line | Sort-Object -Unique)).Count -ne 3) { throw 'Missing action prompt, automatic pick or pending ticket' }
         $tips=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_TIPS_OK manual=3 auto=1 replay=1 cues=2$'

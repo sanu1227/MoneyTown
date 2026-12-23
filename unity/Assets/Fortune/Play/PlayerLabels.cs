@@ -484,6 +484,11 @@ namespace Sillyeok
             float underMark=TurnFight && crewSignals[i].width>0?crewSignals[i].yMax:0;
             float below=Mathf.Min(Mathf.Max(p.y+6,underMark),805-(pad+48));
             labelSpace.Start(w+(warning?44:10),pad+48);
+            // Once the tray drops the front row steps into the space below
+            // the rear pair. Prefer the free space overhead from the start.
+            if(Street && TurnFight && !Replay && !InFrontRow(speaker) &&
+                (game.Picking || game.Turn.Step==TurnStep.Spinning))
+                labelSpace.Offer(left,above,1,0,reach:48);
             // A leaping back row shares the front row's feet on screen.
             // Pin its labels beside the shoulders instead of below the shadow.
             if(TicketPanel && p.y<570) {

@@ -721,6 +721,8 @@ namespace Sillyeok
             }
             CheckThat(game.Players[me].Inputs==inputs+1 && t.Picks[me]==6,"one real input through the reveal");
             Debug.Log("FESTIVAL_REVEAL_TAGS scene="+scene+" samples="+samples+" flips="+flips+" peak="+drift);
+            CheckThat(samples==TurnTable.Spin+1 && flips==0 && drift<80,
+                "no side change or jump while opening the tickets "+scene+"/"+drift);
             Debug.Log("FESTIVAL_TICKETS_OK scene="+scene+" hover=4 arrows=4 stamped=1 players="+game.Count);
         }
     }

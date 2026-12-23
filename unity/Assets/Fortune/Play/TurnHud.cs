@@ -29,6 +29,9 @@ namespace Sillyeok
         internal static float DeckAnchor(Frame s,float tray) =>
             s.Phase==Phase.Fight?LaneDepth(OpponentY,tray):OpponentY;
 
+        // Use the assigned row before perspective and jump offsets.
+        static bool InFrontRow(Fighter employee) => employee.Y>575;
+
         void MakeRoom()
         {
             float amount=Tray();
@@ -40,7 +43,7 @@ namespace Sillyeok
                 if(Street && amount>0 && i<game.Count) {
                     // Stagger the rows sideways as the card rail slides up.
                     // This preserves the perspective gap at smaller heights.
-                    bool front=game.Players[i].Y>575;
+                    bool front=InFrontRow(game.Players[i]);
                     float sign=StreetMap.Reversed(Trip)?-1:1;
                     // Wave spawns bracket a gap centered on 759 or 841, not
                     // 800. Recenter the entire party so their spacing survives
