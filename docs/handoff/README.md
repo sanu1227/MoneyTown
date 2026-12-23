@@ -222,6 +222,8 @@
 
 [열쇠 사냥](../art-concepts/play/keys-contact.png)은 피해가 뜨는 순간 적 머리 위 열쇠가 위쪽 자물쇠 칸으로 옮겨간다. 분실물 센터의 [이전](../art-concepts/play/keys-before-float.png)과 [수정 뒤](../art-concepts/play/keys-clear.png)에서 왼쪽 피해 −6을 비교한다. `-Mode Gauges -GaugeSets 1 -SavePrefixes keys-`로 재현할 때는 `night-keys-clear-8313.png`를 본다. `FESTIVAL_STREET_KEYS_OK`는 여섯 가지 배치, 효과 3단계, 획득 전후와 [두 개를 동시에 얻은 타격](../art-concepts/play/keys-together.png)을 확인한다. 발밑 사슬은 `-Mode Decks`에서 함께 점검한다.
 
+[기습전 첫 무리](../art-concepts/play/waves-hold.png)가 쓰러지면 두 번째 쌍 아래에 밑줄이 생기고, 노란 표의 화살표가 실제 등장 방향을 가리킨다. 반품 창구의 [이전](../art-concepts/play/waves-before-return.png)과 [수정 뒤](../art-concepts/play/waves-arrive-left.png), 0번 버스 종점의 [이전](../art-concepts/play/waves-before-bus.png)과 [수정 뒤](../art-concepts/play/waves-arrive-right.png)를 비교한다. `-Mode Gauges -GaugeSets 3 -SavePrefixes waves-`로 확인한다. `FESTIVAL_WAVE_CALLS_OK`에서 두 방향, 세 강도, 타격 결과와 전환 시점을 본다. 핀볼 지하실의 [경품 투하](../art-concepts/play/waves-prize.png)는 별도 결과 창에 피해가 적힌다. 일반 결과 창을 그렸는지만 보지 말고 실제 상단 문구를 검사한다. `-Mode Sight`는 연속 난입에서 같은 자리에 새 적이 들어오는 경우까지 검사한다.
+
 ## 다음 작업
 
-기습전에서 첫 무리를 쓰러뜨린 타격과 다음 무리의 등장이 서로 가리는지 확인한다. 첫 두 마리를 잡고 남은 두 마리가 어디서 나타나는지 새 안내창을 띄우지 않고도 알 수 있게 한다.
+불꽃 선착장과 분실물 센터의 회복 +2, 핀볼 지하실의 피해 −3을 같은 상황에서 다시 본다. 적게 뽑은 화면에서 보였던 숫자 이동이 실제 연속 재생에서도 나타나는지 점검한다.

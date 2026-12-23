@@ -70,17 +70,41 @@ namespace Sillyeok
             if(n.Detour!=0) { DetourProgress(); return; }
             ui.Badge(557,17,486,67,Ink);
             ui.Badge(571,25,198,48,Sun,10);
-            ui.Words(n.Mission,584,22,171,51,25,Ink);
+            bool waves=n.Goal==StreetGoal.Waves;
+            if(waves) WaveHeading(taken);
+            else ui.Words(n.Mission,584,22,171,51,25,Ink);
             if(n.Marks!=0) KeyProgress(taken);
             else {
                 float spacing=116f/need;
                 for(int j=0;j<need;j++) {
-                    float x=782+spacing*(j+.5f);
+                    float x=waves?793+24*(j%2)+65*(j/2):782+spacing*(j+.5f);
                     ui.Oval(x,48,17,17,j<taken?Aqua:Slate,0,j<taken?1:.38f);
                     if(j>=taken) ui.Oval(x,48,10,10,Ink);
                 }
             }
             ui.Words(taken+" / "+need,899,21,112,53,29,White);
+        }
+
+        // Keep the hit headline for the outgoing pair. Both members of a
+        // wave enter from the same side, even on a mirrored street.
+        void WaveHeading(int taken)
+        {
+            var n=Trip;
+            bool next=(clearedUnits&3)==3 && n.Pack.Joined[2]>0;
+            StreetMap.Position(n,next?2:0,out int x,out _);
+            int side=taken==4?0:x<800?-1:1;
+            ui.Words(next && side!=0?"둘째 무리":n.Mission,599-14*side,22,142,51,25,Ink);
+#if FESTIVAL_PROBE
+            waveSide=side;
+            waveLabel=ui.LastDropText;
+#endif
+            if(side==0) return;
+            float age=Present-n.Pack.Joined[2]-HitBeat.Flight;
+            float push=next && feedback>0?Hop(age/10f)*feedback*2:0;
+            float tip=670+side*(77+push);
+            for(int k=-1;k<=1;k+=2)
+                ui.Line(new Vector2(tip-side*13,48+11*k),new Vector2(tip,48),6,Ink);
+            ui.Box(next?849:784,63,42,5,Sun,2);
         }
 
         // Pack.Down already contains future hits during the flight. Read the
@@ -164,11 +188,11 @@ namespace Sillyeok
             float age=Present-n.Pack.LastEntry-HitBeat.Flight;
             // Give the outgoing contact its own headline. A later hit
             // always takes precedence over the reinforcement notice.
-            if(!Replay && (game.Turn==null || game.Turn.Step==TurnStep.Acting || game.Turn.Step==TurnStep.Landing) &&
-                n.Pack.LastEntry>0 && age>=(n.Refill?StreetHandoff:0) && age<14 &&
+            if(n.Refill && !Replay && (game.Turn==null || game.Turn.Step==TurnStep.Acting || game.Turn.Step==TurnStep.Landing) &&
+                n.Pack.LastEntry>0 && age>=StreetHandoff && age<14 &&
                 (!beat.Landed || beat.Hit.At<=n.Pack.LastEntry)) {
                 ui.Badge(606,99,389,53,Sun);
-                ui.Words(n.Goal==StreetGoal.Waves?"두 번째 무리 등장!":n.Goal==StreetGoal.Tail && (visibleUnits&32)!=0?"꼬리표 등장!":"추가 난입!",633,96,338,55,24,Ink);
+                ui.Words(n.Goal==StreetGoal.Tail && (visibleUnits&32)!=0?"꼬리표 등장!":"추가 난입!",633,96,338,55,24,Ink);
                 return true;
             }
             return false;

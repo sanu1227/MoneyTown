@@ -183,6 +183,25 @@ namespace Sillyeok
 
 #if FESTIVAL_PROBE
         internal Text LastDropText => active.Labels[active.TextCount-1];
+        // Only inspect live labels in the strip below the objective. A
+        // matching floating value or a receipt is not a headline.
+        internal bool HasStrikeText(string value)
+        {
+            for(int i=0;i<used;i++) {
+                var group=groups[i];
+                for(int j=0;j<group.TextCount;j++) {
+                    var t=group.Labels[j];
+                    Vector2 p=t.rectTransform.anchoredPosition;
+                    if(p.x<350 || p.x>1195 || p.y> -87 || p.y< -190 || !t.isActiveAndEnabled || t.color.a<.5f) continue;
+                    int index=t.text.IndexOf(value,StringComparison.Ordinal);
+                    if(index<0) continue;
+                    int end=index+value.Length;
+                    if(end<t.text.Length && char.IsDigit(t.text[end])) continue;
+                    if(t.cachedTextGenerator.characterCountVisible>=end) return true;
+                }
+            }
+            return false;
+        }
         internal bool LastActorMatches(string sheet,int cell,bool flip)
         {
             var actual=active.Drawings[active.ImageCount-1];

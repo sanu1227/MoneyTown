@@ -1462,6 +1462,9 @@ try {
         $keys=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREET_KEYS_OK frames=[1-9]\d* pairs=6 states=7 feedback=7 flying=[1-9]\d* contacts=[1-9]\d* both=[1-9]\d*$'
         if(!$keys) {throw 'Missing street key collection on impact'}
         Write-Output $keys.Line
+        $waves=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WAVE_CALLS_OK before=[1-9]\d* contacts=[1-9]\d* sides=3 levels=7 .* proofs=3$'
+        if(!$waves) {throw 'Missing wave directions and hit headlines'}
+        Write-Output $waves.Line
         Write-Output $owner.Line
         Write-Output $marker.Line
         return

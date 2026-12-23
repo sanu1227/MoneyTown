@@ -59,6 +59,58 @@ namespace Sillyeok
             if(feedback==2 && visible==2 && !bothLatches) { Shot("keys-both"); bothLatches=true; }
         }
 
+        UnityEngine.UI.Text waveLabel;
+        int waveSide,waveCalls,waveBefore,waveContacts,waveSides,waveLevels,waveMatched;
+        int waveFont=99,waveProof,wavePreviews;
+        bool quietWave,firstWave,wavePrize;
+        void CheckWaveCall(HitBeat beat)
+        {
+            var n=Trip;
+            bool second=beat.Landed;
+            CheckStripLabel(waveLabel,second?"둘째 무리":n.Mission);
+            waveFont=Mathf.Min(waveFont,waveLabel.cachedTextGenerator.fontSizeUsedForBestFit);
+            CheckThat((visibleUnits&12)==(second?12:0),"visible pair "+n.Zone+"/"+game.Now);
+            int active=visibleUnits&~clearedUnits;
+            CheckThat(active!=0 && waveSide!=0,"wave side left empty");
+            for(int i=0;i<4;i++) if((active&(1<<i))!=0)
+                CheckThat(waveSide==(cast[BossSlot+i].Ground.x<800?-1:1),"wave direction "+n.Zone+"/"+game.Now);
+            if(!second) {
+                waveBefore++;
+                if(!firstWave && n.Zone==12 && game.Now==7166) { Shot("waves-flight"); firstWave=true; }
+                return;
+            }
+            waveCalls++;
+            if(beat.Age==0) {
+                waveContacts++;
+                waveSides|=waveSide<0?1:2;
+                waveLevels|=1<<feedback;
+            }
+            // Stunts, badges and dispatches have their own headline. Read
+            // the actual value it printed, including a badge's team effect.
+            string result=n.OnDuty && n.Band.Used && n.Band.Matches(beat.Hit)?
+                BandEffectText(game.Turn.Level,n.Band):StrikeValue(beat.Hit);
+            if(!ui.HasStrikeText(result)) {
+                // A new effect can start while the old number is still on the
+                // field. Only accept its actual windup after the first hit.
+                bool habit=HasHabits && n.Repeating(game) && Present-beat.Hit.At>=9 &&
+                    ui.HasStrikeText("직업병") && ui.HasStrikeText("첫인상");
+                bool ride=n.Mounted(game) && Present-n.StuntAt>=5 &&
+                    ui.HasStrikeText(n.StuntTitle) && ui.HasStrikeText("위력 "+n.StuntPower);
+                CheckThat(beat.Age>0 && numberRect.width>0 && (habit || ride),
+                    "missing wave result "+result+" at "+n.Zone+"/"+game.Now+" age="+beat.Age);
+                wavePreviews++;
+                if(n.Zone==6 && game.Now==2276) Shot("waves-next");
+            } else if(headlineShown==beat.Hit) waveMatched++;
+            if(n.Zone==4 && game.Now==941 && !wavePrize) { Shot("waves-prize"); wavePrize=true; }
+            if(beat.Age!=2) return;
+            if(feedback==0 && !quietWave) { Shot("waves-still"); quietWave=true; }
+            if(n.Zone==12 && game.Now==7169 || n.Zone==25 && game.Now==16336) {
+                CheckThat(headlineShown==beat.Hit && numberRect.width>0,"visible wave headline "+n.Zone);
+                Shot(n.Zone==12?"waves-left":"waves-right");
+                waveProof|=n.Zone==12?1:2;
+            }
+        }
+
         void CheckAmountOwner(HitBeat beat)
         {
             if(beat.Hit.Delta==0) return;
@@ -251,7 +303,11 @@ namespace Sillyeok
                             for(int i=0;i<n.Units;i++)
                                 mark|=(n.Marks&(1<<i))!=0 && n.Pack.Down[i]==beat.Hit.At;
                         bool gauge=hand || joining || samples<9 && (hit || tray && samples==1 || game.Age==26);
-                        if(mark || gauge) yield return end;
+                        bool wave=n.Goal==StreetGoal.Waves && n.Pack.LastEntry>0 && beat.Hit!=null &&
+                            n.Pack.LastEntry==beat.Hit.At && beat.Age<HitBeat.CaptionTicks && !game.Picking && !Replay;
+                        if(wave) waveLabel=null;
+                        if(mark || gauge || wave) yield return end;
+                        if(wave) CheckWaveCall(beat);
                         if(mark) CheckKeyMeter(beat);
                         if(gauge) {
                             CheckThat(n.Valid(game),"sample "+stages+"/"+game.Now);
@@ -282,6 +338,12 @@ namespace Sillyeok
             CheckThat(keyFlights>0 && keyContacts>0 && keyDoubles>0 && NightCatalog.Bits(keyPairs)==6 &&
                 keyStates==7 && keyLevels==7,
                 "key pickup before and after impact in all effects settings");
+            CheckThat(waveBefore>0 && waveContacts>0 && waveSides==3 && waveLevels==7 &&
+                waveMatched>0 && waveProof==3 && quietWave && firstWave && wavePrize && waveMatched<waveCalls,"incoming waves, both sides and all settings");
+            Debug.Log("FESTIVAL_WAVE_CALLS_OK before="+waveBefore+" contacts="+waveContacts+
+                " sides="+waveSides+" levels="+waveLevels+" frames="+waveCalls+" hits="+waveMatched+" special="+(waveCalls-waveMatched-wavePreviews)+
+                " next="+wavePreviews+
+                " font="+waveFont+" proofs="+waveProof);
             Debug.Log("FESTIVAL_GAUGE_TARGET samples="+signedPoints+" closer="+nearOther+
                 " over24="+wrongSide+" worst="+worstGap+" moves="+sampledMoves+" jumps="+offsetJumps+" screen="+screenJumps+" scenes="+ownerShots);
             CheckThat(ownerShots==14 && signedPoints>550*sets && sampledMoves>300*sets &&

@@ -129,6 +129,8 @@
 
 적 발밑을 보면 다음에 일어날 일도 보인다. 소탕 과녁은 맞은 자리가 꺼지고, 기습전 발판은 두 번째 무리가 튀어나올 때 펼쳐진다. [열쇠 사냥](art-concepts/play/street-track-keys.png)에선 열쇠를 든 적을 쓰러뜨리면 발밑의 사슬이 풀린다. [연속 난입](art-concepts/play/street-track-belt.png)은 빈 벨트에 다음 적이 올라온다. [줄폭죽](art-concepts/play/street-track-burst.png)은 함께 맞은 적 사이로만 불꽃이 달린다. 화면 효과를 끄면 과녁과 발판은 제자리에서 바뀐다.
 
+기습전의 동그라미 네 개는 두 개씩 짝을 이룬다. 밑줄이 지금 상대하는 무리다. [첫 무리와 싸울 때](art-concepts/play/waves-hold.png)는 첫 두 칸에 표시된다. 첫 무리를 끝낸 한 방은 그대로 보이고, 화살표가 둘째 무리가 나타나는 [왼쪽](art-concepts/play/waves-arrive-left.png)이나 [오른쪽](art-concepts/play/waves-arrive-right.png)을 가리킨다. [화면 효과를 껐을 때](art-concepts/play/waves-arrive-still.png)도 같은 방법으로 읽으면 된다.
+
 열쇠 사냥에서는 [공격이 날아가는 동안](art-concepts/play/keys-flight.png) 적 머리 위에 금색 열쇠가 보인다. 그 적을 쓰러뜨리면 [위쪽 자물쇠 한 칸](art-concepts/play/keys-contact.png)이 열쇠로 바뀐다. [두 칸이 다 차면](art-concepts/play/keys-complete.png) 호위가 남아 있어도 길이 열린다. [합동기로 두 개를 한꺼번에](art-concepts/play/keys-together.png) 얻을 수도 있다.
 
 ![폐쇄 실험실의 연속 난입](art-concepts/play/streets-rush.png)
