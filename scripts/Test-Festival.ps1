@@ -631,7 +631,7 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $view=if ($screens.Count) { $screens[$Kind] } else { @($Width,$Height) }
     $options=@('-screen-width',$view[0],'-screen-height',$view[1],'-screen-fullscreen','0',
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
-    if($SavePrefixes -and $Kind -in 'turns','night' -and !(Test-FestivalPrevious $Kind)) {
+    if($SavePrefixes -and $Kind -in 'turns','night','crowd' -and !(Test-FestivalPrevious $Kind)) {
         # The motion assertion reopens these frames for a pixel comparison.
         $prefixes=if($Kind -eq 'turns'){"tray,park,still,$SavePrefixes"}elseif($Mode -eq 'Streets'){
             "street,boss,ride,$SavePrefixes"
