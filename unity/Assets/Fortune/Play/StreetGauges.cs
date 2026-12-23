@@ -69,13 +69,31 @@ namespace Sillyeok
             return labelSpace.Beside(owner,neighbors,count,digits,limit,reach,spark,fresh,compact);
         }
 
+        // A gap beside the recipient may close before a heal finishes rising.
+        // On first contact reserve the moving teammate's remaining stride.
+        // Later frames use the real bodies and the previous sign as usual.
+        void ReserveIncomingCrew(int recipient)
+        {
+            for(int i=0;i<game.Count;i++) {
+                var f=cast[i];
+                if(i==recipient || f.Pose!=1 || f.Step<1 || f.Step>4 || f.StepAge>=7) continue;
+                var p=game.Players[i];
+                var body=GaugeBody(i);
+                float x=p.X,y=TurnFight?LaneDepth(p.Y,Tray()):p.Y;
+                float r=body.width*.5f;
+                labelSpace.Block(Rect.MinMaxRect(Mathf.Min(body.xMin,x-r),Mathf.Min(body.yMin,y-body.height),
+                    Mathf.Max(body.xMax,x+r),Mathf.Max(body.yMax,y+2)));
+            }
+        }
+
         // Clamp at the edge of the arena, then test the whole number and
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
         bool smallAmount;
-        void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,int flyer,
+        void PlaceImpactNumber(int recipient,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,bool launch,
             Rect returnHead,ref float x,ref float y)
         {
+            var target=Body(recipient);
             if(fresh) smallAmount=false;
             float smallW=neutral?144:114,smallH=neutral?87:78,smallTop=neutral?45:39;
             float w=smallAmount?smallW:detail?178:144,top=smallAmount?smallTop:shout?86:45;
@@ -86,15 +104,17 @@ namespace Sillyeok
             float origin=target.Ground.x;
             float prefer=x-.5f*w;
             float row=Mathf.Clamp(y-top,upper,lower);
-            if(Street) KeepStreetClear(false);
-            else {
+            if(Street) {
+                KeepStreetClear(false);
+                if(fresh && !neutral && recipient>=0) ReserveIncomingCrew(recipient);
+            } else {
                 KeepCrewClear();
                 labelSpace.Block(GaugeBody(BossSlot));
                 labelSpace.Block(new Rect(0,limit,1600,310));
                 // Exclude a temporary gap between the flyer and the rope.
                 // The sign must still fit there at the end of the slide.
-                if(fresh && flyer>=0) {
-                    var body=GaugeBody(flyer);
+                if(fresh && launch && recipient>=0) {
+                    var body=GaugeBody(recipient);
                     float clearance=body.width*.5f+w+8;
                     if(slideEndX<clearance && slideEndX<origin)
                         labelSpace.Block(Rect.MinMaxRect(0,body.yMin,body.xMax,body.yMax));

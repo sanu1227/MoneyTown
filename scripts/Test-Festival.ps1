@@ -1465,6 +1465,9 @@ try {
         $waves=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WAVE_CALLS_OK before=[1-9]\d* contacts=[1-9]\d* sides=3 levels=7 .* proofs=3$'
         if(!$waves) {throw 'Missing wave directions and hit headlines'}
         Write-Output $waves.Line
+        $tight=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TIGHT_NUMBERS samples=[1-9]\d* overlaps=0 wrong=0 step='
+        if(!$tight) {throw 'Missing crowded movement checks'}
+        Write-Output $tight.Line
         Write-Output $owner.Line
         Write-Output $marker.Line
         return

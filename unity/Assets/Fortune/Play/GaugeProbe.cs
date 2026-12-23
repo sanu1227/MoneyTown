@@ -255,6 +255,88 @@ namespace Sillyeok
             }
         }
 
+        void BeginGaugeStage(int z,int series,int batch)
+        {
+            selected=(z+batch)%4;
+            feedback=(series+z/5+batch)%3;
+            shiftLevel=(series+z+batch)%Shift.Count;
+            trialZone=z;
+            trialSign=series==2?(z+batch)%NightDetour.Count+1:0;
+            trialBooth=series==1?(z+batch)%NightBooth.Count+1:0;
+            trialParade=series==3?(z+batch)%NightParade.Count+1:0;
+            Practice((uint)(541+z*739+series*41+batch*28573));
+            CheckThat(OnNight && Trip.Zone==z && Trip.Parade==trialParade && Trip.Detour==trialSign && Trip.Booth==trialBooth,"real practice "+series+"/"+z);
+            studyOdds=false;
+            displayAt=Clock+600;
+        }
+
+        // Two heals in a narrow gap and a relay hit beside a running friend.
+        // Exercise both the local 60 Hz clock and a skipped-frame arrival.
+        IEnumerator CheckTightNumbers()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=1;
+            int checks=0,overlaps=0,wrong=0;
+            float worst=0,leap=0;
+            var cases=new (int zone,int series,int batch,int tick,int seat,int delta)[] {
+                (21,1,1,13893,3,2), (11,2,2,7263,2,2), (4,3,2,186,3,-3)
+            };
+            for(int route=0;route<cases.Length;route++) for(int pass=0;pass<2;pass++) {
+                var sample=cases[route];
+                int at=sample.tick,slot=sample.seat;
+                BeginGaugeStage(sample.zone,sample.series,sample.batch);
+                var play=local;
+                local=null;
+                int guard=at+100;
+                while(game.Now<at && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
+                CheckThat(game.Now==at && game.Latest!=null && game.Latest.At==at && game.Latest.To==slot &&
+                    game.Latest.Delta==sample.delta,"gauge contact "+route+" at "+game.Now);
+                Vector2 prior=default,first=default;
+                float jump=0,travel=0;
+                int count=0;
+                while(game.Latest!=null && game.Latest.At==at && game.Now<=at+12 && --guard>0) {
+                    int age=game.Now-at-(int)HitBeat.Flight;
+                    if(pass==0 || age==0 || age==4 || age==7) {
+                        for(int i=0;i<(pass==0?3:1);i++) {
+                            carry=i/(3f*Frame.Rate);
+                            yield return end;
+                            if(age<0) continue;
+                            CheckThat(numberRect.width>0,"missing signed amount "+route+"/"+age);
+                            var target=cast[slot].Chest;
+                            var offset=amountPoint-target;
+                            float step=count==0?0:Vector2.Distance(offset,prior);
+                            if(count==0) first=offset;
+                            travel=Mathf.Max(travel,Vector2.Distance(offset,first));
+                            jump=Mathf.Max(jump,step);
+                            for(int j=0;j<game.Count;j++) {
+                                if(numberRect.Overlaps(GaugeBody(j))) overlaps++;
+                                if(j!=slot && Vector2.Distance(amountPoint,cast[j].Chest)+24<offset.magnitude) wrong++;
+                            }
+                            for(int j=0;j<Trip.Units;j++)
+                                if((visibleUnits&(1<<j))!=0 && unitOpacity[j]>.08f &&
+                                    numberRect.Overlaps(GaugeBody(BossSlot+j))) overlaps++;
+                            if(step>60) Debug.Log("FESTIVAL_NUDGE "+route+"/"+pass+" "+age+"."+i+" step="+step);
+                            if(pass==0 && i==0 && (age==0 || age==4 || age==6))
+                                Shot("steady-"+route+"-"+age);
+                            prior=offset;
+                            count++;
+                        }
+                        carry=0;
+                    }
+                    StepPractice(play);
+                }
+                CheckThat(guard>0 && (pass==0?count>=24:count==3),"gauge play stopped "+route);
+                Debug.Log("FESTIVAL_TIGHT_CASE id="+route+" pace="+pass+" n="+count+" jump="+jump+" travel="+travel);
+                checks+=count;
+                worst=Mathf.Max(worst,jump);
+                leap=Mathf.Max(leap,travel);
+            }
+            PracticeRate=0;
+            Debug.Log("FESTIVAL_TIGHT_NUMBERS samples="+checks+" overlaps="+overlaps+" wrong="+wrong+
+                " step="+worst+" drift="+leap);
+            CheckThat(overlaps==0 && wrong==0 && worst<80 && leap<100,"unstable street numbers");
+        }
+
         IEnumerator CheckGauges()
         {
             var end=new WaitForEndOfFrame();
@@ -262,6 +344,7 @@ namespace Sillyeok
             bossTrial=false;
             PracticeRate=0;
             silent=true;
+            yield return CheckTightNumbers();
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
             using var strokes=new UnityEngine.UI.VertexHelper();
             var points=new System.Collections.Generic.List<UIVertex>();
@@ -271,18 +354,8 @@ namespace Sillyeok
             // the same thirty zones. All 480 variants run in six sets.
             for(int batch=0;batch<sets;batch++)
             for(int series=0;series<4;series++) for(int z=0;z<30;z++) {
-                selected=(z+batch)%4;
-                feedback=(series+z/5+batch)%3;
+                BeginGaugeStage(z,series,batch);
                 renderModes|=1<<feedback;
-                shiftLevel=(series+z+batch)%Shift.Count;
-                trialZone=z;
-                trialSign=series==2?(z+batch)%NightDetour.Count+1:0;
-                trialBooth=series==1?(z+batch)%NightBooth.Count+1:0;
-                trialParade=series==3?(z+batch)%NightParade.Count+1:0;
-                Practice((uint)(541+z*739+series*41+batch*28573));
-                CheckThat(OnNight && Trip.Zone==z && Trip.Parade==trialParade && Trip.Detour==trialSign && Trip.Booth==trialBooth,"real practice "+series+"/"+z);
-                studyOdds=false;
-                displayAt=Clock+600;
                 int street=-1,samples=0;
                 while(game.Phase!=Phase.Result && game.Now<75000) {
                     if(InFight || Replay) {

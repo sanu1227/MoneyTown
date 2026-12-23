@@ -609,7 +609,7 @@ namespace Sillyeok
                     spark.yMin=Mathf.Min(spark.yMin,GaugeBody(BossSlot+contactUnit).yMin-lift);
                 }
             }
-            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,launch?h.To:-1,
+            PlaceImpactNumber(h.To,fresh,shout,detail,h.Delta==0,side,spark,launch,
                 h.Partner>=0?slashPrint:default,ref x,ref y);
             bool compact=smallAmount;
             if(compact) detail=shout=false;

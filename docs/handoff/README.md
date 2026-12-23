@@ -224,6 +224,8 @@
 
 [기습전 첫 무리](../art-concepts/play/waves-hold.png)가 쓰러지면 두 번째 쌍 아래에 밑줄이 생기고, 노란 표의 화살표가 실제 등장 방향을 가리킨다. 반품 창구의 [이전](../art-concepts/play/waves-before-return.png)과 [수정 뒤](../art-concepts/play/waves-arrive-left.png), 0번 버스 종점의 [이전](../art-concepts/play/waves-before-bus.png)과 [수정 뒤](../art-concepts/play/waves-arrive-right.png)를 비교한다. `-Mode Gauges -GaugeSets 3 -SavePrefixes waves-`로 확인한다. `FESTIVAL_WAVE_CALLS_OK`에서 두 방향, 세 강도, 타격 결과와 전환 시점을 본다. 핀볼 지하실의 [경품 투하](../art-concepts/play/waves-prize.png)는 별도 결과 창에 피해가 적힌다. 일반 결과 창을 그렸는지만 보지 말고 실제 상단 문구를 검사한다. `-Mode Sight`는 연속 난입에서 같은 자리에 새 적이 들어오는 경우까지 검사한다.
 
+일반전에서 동료가 달려오면 그쪽에 회복이나 피해 숫자가 끼어들지 않도록 첫 위치를 정한다. 분실물 센터에서 보리가 회복되는 순간을 비교한다. 이전에는 [둘 사이](../art-concepts/play/steady-before-gap.png)의 +2가 [발밑](../art-concepts/play/steady-before-feet.png)으로 떨어졌다. 이제 [처음](../art-concepts/play/steady-bori-early.png)부터 [동료가 도착할 때까지](../art-concepts/play/steady-bori.png) 같은 쪽에 남는다. 핀볼 지하실의 [이전](../art-concepts/play/steady-before-run.png)과 [수정 뒤](../art-concepts/play/steady-run.png)도 본다. `-Mode Gauges -GaugeSets 3 -SavePrefixes steady-`로 `FESTIVAL_TIGHT_NUMBERS`의 세 장면, `FESTIVAL_GAUGE_TARGET`의 전체 이동을 확인한다. `step`은 캐릭터 기준으로 두 표본 사이에서 숫자가 움직인 최대 거리다. 좌표는 1600×900 기준이다. `-Mode Sight`에서는 적과 직원, 타격 표시가 서로 가리지 않는지 검사한다.
+
 ## 다음 작업
 
-불꽃 선착장과 분실물 센터의 회복 +2, 핀볼 지하실의 피해 −3을 같은 상황에서 다시 본다. 적게 뽑은 화면에서 보였던 숫자 이동이 실제 연속 재생에서도 나타나는지 점검한다.
+지난 턴을 ‘한 타씩’으로 열어 열쇠를 얻은 타격과 두 번째 무리를 부른 타격을 찾아본다. 현 시점의 진행 수치가 이전 사진에 소급되지 않도록 실제 쓰러진 적과 등장 시점을 대조한다.
