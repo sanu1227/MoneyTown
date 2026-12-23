@@ -247,7 +247,7 @@
 
 유령의 집 오른쪽 보라색 양초가 [벨트 위로 날아와](../art-concepts/play/belt-air.png) [발을 디디고](../art-concepts/play/belt-contact.png) [발판을 눌렀다가](../art-concepts/play/belt-stop.png) [일어선다](../art-concepts/play/belt-return.png). 효과를 줄이면 뛰는 높이와 반동이 절반으로 줄고, 끄면 다음 적이 제자리에 나타난다. `-Mode Decks -SavePrefixes floor-belt-open,floor-clamp-`의 `FESTIVAL_BELTS_OK`에서 한 번에 둘이 들어와도 각자 발을 딛는지 확인한다.
 
-완료 목록의 첫 영상은 `dist/Sillyeok-Street-Entries-KO.mp4`다. 1280×720, 초당 60장, 절반 속도다. 0초 반품 창구의 둘째 무리, 3초 분실물 센터의 열쇠, 6초 빈 벨트에 난입한 적, 9초 꼬리표, 12초 보리 회복 순서다. [한글 자막](../preview/Sillyeok-Street-Entries.ko.srt)은 켜고 끌 수 있다. `-Mode EntryClip -Width 1280 -Height 720 -MovieName` 뒤에 새 파일 이름을 써서 다시 녹화한다. 4초쯤 건우 발밑에 보이는 체력 막대는 뒤쪽 적의 것이다.
+0.82의 일반전 영상은 `dist/Sillyeok-Street-Entries-KO.mp4`다. 1280×720, 초당 60장, 절반 속도다. 0초 반품 창구의 둘째 무리, 3초 분실물 센터의 열쇠, 6초 빈 벨트에 난입한 적, 9초 꼬리표, 12초 보리 회복 순서다. [한글 자막](../preview/Sillyeok-Street-Entries.ko.srt)은 켜고 끌 수 있다. `-Mode EntryClip -Width 1280 -Height 720 -MovieName` 뒤에 새 파일 이름을 써서 다시 녹화한다. 4초쯤 건우 발밑에 보이는 체력 막대는 뒤쪽 적의 것이다.
 
 지난 턴 [예전 사진](../art-concepts/play/street-photo-key.png)에는 전체 체력 20 → 19만 보였다. 같은 [4타](../art-concepts/play/unit-key.png)에 구명 부표 1 → 0을 함께 표시한다. 폐쇄 실험실에서 [투명 개구리](../art-concepts/play/unit-key-side.png)가 살아남아도 열쇠를 놓친 도망친 도마뱀B의 이름이 나온다. [두더지 형제](../art-concepts/play/unit-splash.png)를 때린 합동기에서는 주 표적과 주변 피해의 합을 비교한다. [우리 팀도 피해를 받으면](../art-concepts/play/unit-team.png) 양쪽 체력을 먼저 보여 준다. `-Mode Pictures -SavePrefixes goal-frame-,frame-split,frame-splash`에서 `FESTIVAL_PHOTO_UNITS_OK`를 본다.
 
@@ -273,6 +273,8 @@
 
 `-Mode Crowd -CrowdSets 4 -SavePrefixes apology-`로 이 대사의 시작부터 다음 패를 받기까지 본다. `FESTIVAL_APOLOGY`는 294장을 따로 검사한다. 꺼짐, 약하게, 기본, 두 틱마다 한 번씩 그린 경우를 포함한다. 1600×900 좌표에서 한 번에 160 넘게 말한 사람과의 상대 위치가 바뀌면 한 건이다. 전체 난전의 이동량은 `FESTIVAL_MOVING_SPEECH`에 따로 남긴다.
 
+완료 목록에서 ‘해나의 옆걸음과 시후의 두 발차기’를 연다. `dist/Sillyeok-Street-Replies-KO.mp4`와 [한국어 자막 일곱 줄](../preview/Sillyeok-Street-Replies.ko.srt)을 함께 확인한다. 2.8초의 말풍선은 시후 옆에 붙어 있다. 5.1초에 건우와 해나가 네 마리를 합쳐 9만큼 때린다. 7.9초와 9.9초에는 시후가 적 넷과 건우를 차고, 11초와 13초에 같은 장면이 사진으로 나온다.
+
 ## 다음 작업
 
-경품 거리의 같은 전투를 다시 녹화한다. ‘미안!’이 시후 쪽에 남는지 확인하고, 일반전의 타격과 지난 턴 사진을 한글 자막과 함께 완료 목록에서 본다.
+동시에 여러 명이 말하는 전투에서 이름이 머리 위와 발밑을 오갈 때를 살핀다. 카드를 공개하거나 턴이 끝날 때와 타격 중을 나눠 어느 때에 같은 말풍선이 멀리 움직이는지 확인한다.

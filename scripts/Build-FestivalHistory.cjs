@@ -177,6 +177,7 @@ const clipTitles = {
 // Standalone comparisons have no release number. Only list the finished
 // comparisons, not arbitrary renders dropped into the same directory.
 const comparisons = new Map([
+    ['Street-Replies','해나의 옆걸음과 시후의 두 발차기'],
     ['Street-Entries','일반전의 열쇠와 난입, 꼬리표와 회복'],
     ['Duet-Landings','합동기 오발과 직원별 착지'],
     ['Splash','한 번에 여러 마리 맞히기'],
