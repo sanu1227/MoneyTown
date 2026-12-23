@@ -1482,6 +1482,11 @@ try {
         if(!$foot -or !$focusBars){throw 'Missing shoe and enemy bar checks'}
         Write-Output $foot.Line
         Write-Output $focusBars.Line
+        $landing=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WAVE_STEP frames=129 before=21 settled=51 blocked=0 '
+        $pair=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WAVE_SPACE views=[1-9]\d* covered=0$'
+        if(!$landing -or !$pair){throw 'Missing clearance for the next wave'}
+        Write-Output $landing.Line
+        Write-Output $pair.Line
         $arrival=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ENTRY_OK arrivals=[1-9]\d* before=[1-9]\d* target=[1-9]\d* headline=[1-9]\d* font=\d+ covered=0 leftover=0$'
         if(!$arrival){throw 'Missing incoming enemy turn checks'}
         Write-Output $arrival.Line

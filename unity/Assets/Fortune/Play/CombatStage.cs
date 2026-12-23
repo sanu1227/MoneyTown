@@ -60,6 +60,8 @@ namespace Sillyeok
                 if(returning) travel=HomeTravel(f,elapsed);
                 var ground=Vector2.Lerp(new Vector2(f.StartX,f.StartY),new Vector2(f.X,f.Y),travel);
                 if(returning) ground+=ReturnBend(i,travel);
+                if(Street && Trip.Goal==StreetGoal.Waves)
+                    ground+=WaveSidestep(i,tick,travel,returning);
                 // Perspective follows the rendered feet, never the next destination.
                 float depth=Mathf.InverseLerp(Ring.Back,Ring.Front,ground.y);
                 float size=Mathf.Lerp(124,166,depth)*(f.Hero==2?.91f:f.Hero==3?1.04f:1);

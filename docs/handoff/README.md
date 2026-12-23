@@ -254,6 +254,8 @@
 
 [경품 거리의 발차기](../art-concepts/play/shoe-kick-before.png)에서도 같은 문제가 있었다. 기습전에는 [해나 발밑의 체력 막대](../art-concepts/play/shoe-wave-before.png)를 [위로 옮겨도](../art-concepts/play/shoe-wave-raised.png) 적이 해나 뒤에 숨는 문제가 따로 남았다.
 
+기습전의 [둘째 무리](../art-concepts/play/wave-space.png)가 빈 발판에 착지한다. 해나가 그 위에 있었다면 [새 적이 나타날 때](../art-concepts/play/wave-space-step.png) 자리를 내준다. [화면 효과를 꺼도](../art-concepts/play/wave-space-off.png) 적의 얼굴과 해나를 따로 볼 수 있다. `-Mode Gauges -SavePrefixes wave-step-`에서 `FESTIVAL_WAVE_STEP`과 `FESTIVAL_WAVE_SPACE`를 확인한다.
+
 ## 다음 작업
 
-경품 거리의 기습전에서 해나와 둘째 무리의 적이 같은 발판을 쓰는 장면을 확인한다. 적이 실제로 나타날 때 자리를 내주고, 효과를 끄거나 화면 갱신이 늦어도 둘이 구별되게 한다.
+지난 턴에서 같은 화면에 나오는 시후의 한 방과 턴 전체 변화량을 구분한다. 실제 피해와 열쇠 획득, 다음 장면으로 넘어간 뒤의 글자 크기를 함께 살핀다.

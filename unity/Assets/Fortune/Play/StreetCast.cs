@@ -169,6 +169,54 @@ namespace Sillyeok
             }
         }
 
+        // Players can be standing on an empty landing pad when the second pair
+        // arrives. Keep the roll, the shared positions and the incoming toys fixed.
+        // Slide only the drawing until the player's next step takes over.
+        Vector2 WaveSidestep(int seat,float tick,float travel,bool returning)
+        {
+            var n=Trip;
+            var p=n.Pack;
+            if(p.Count<4 || p.Joined[2]<=0) return default;
+            int joined=p.Joined[2];
+            float age=tick-joined-HitBeat.Flight;
+            if(age<0) return default;
+            var f=game.Players[seat];
+            bool leaving=returning || f.MoveAt>joined;
+            float weight=(leaving?1-travel:1)*(feedback==0?1:Smooth(age/5));
+            if(weight<=0) return default;
+            int x=leaving?f.StartX:f.X,y=leaving?f.StartY:f.Y;
+            for(int id=2;id<4;id++) {
+                if(p.Down[id]>=0 && f.MoveAt>p.Down[id]) continue;
+                StreetMap.Position(n,id,out int px,out int py);
+                int dx=x-px,dy=y-py;
+                // Same safe footprint as a normal step on a populated street.
+                if(dx*dx+2*dy*dy>=132*132) continue;
+                int inward=px<800?1:-1;
+                var best=Vector2.zero;
+                float cost=float.PositiveInfinity;
+                // The toys fly in from outside. Prefer the centre aisle,
+                // unless a teammate is in the way or the detour is long.
+                for(int lane=0;lane<4;lane++) {
+                    int a=lane<2?px+(lane==0?inward:-inward)*132:x;
+                    int b=lane<2?y:py+(lane==2?-116:116);
+                    if(!StreetMap.Contains(n.Zone,a,b)) continue;
+                    float score=Mathf.Abs(a-x)+Mathf.Abs(b-y)+(lane==0?0:lane==1?74:68);
+                    for(int j=0;j<game.Count;j++) {
+                        if(j==seat) continue;
+                        var mate=game.Players[j];
+                        bool old=returning || mate.MoveAt>joined;
+                        int rx=a-(old?mate.StartX:mate.X),ry=b-(old?mate.StartY:mate.Y);
+                        score+=Mathf.Max(0,132*132-rx*rx-ry*ry)*.04f;
+                    }
+                    if(score>=cost) continue;
+                    cost=score;
+                    best=new Vector2(a-x,b-y);
+                }
+                return best*weight;
+            }
+            return default;
+        }
+
         void RoadFooting(ref Figure f,int seat)
         {
             var n=Trip;

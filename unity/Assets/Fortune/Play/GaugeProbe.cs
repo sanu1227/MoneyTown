@@ -13,7 +13,8 @@ namespace Sillyeok
         int signedPoints,nearOther,wrongSide,crowdedSample;
         float worstGap;
         bool checkedCounter;
-        int testedFootBars,atShoes,closeWaves;
+        int testedFootBars,atShoes;
+        int arrivingViews,arrivingBlocked;
         // Leave the space below a player's shoes free. This is where their
         // name and highlight normally identify the current attacker.
         bool ReadsAsPlayerBar(Rect bar,int seat)
@@ -90,6 +91,17 @@ namespace Sillyeok
                 return;
             }
             waveCalls++;
+            if(beat.Age>=9) for(int i=2;i<4;i++) {
+                var centre=cast[BossSlot+i].Chest;
+                arrivingViews++;
+                for(int seat=0;seat<game.Count;seat++) if(GaugeBody(seat).Contains(centre)) {
+                    if(arrivingBlocked++<3) {
+                        Debug.Log("FESTIVAL_WAVE_OBSCURED zone="+n.Zone+" at="+game.Now+" seat="+seat+" toy="+i);
+                        Shot("wave-crowd-"+arrivingBlocked);
+                    }
+                    break;
+                }
+            }
             if(beat.Age==0) {
                 waveContacts++;
                 waveSides|=waveSide<0?1:2;
@@ -500,6 +512,73 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SHOES_FOCUS frames="+samples+" near="+blocked+" push=3");
         }
 
+        // Employee 1 stands at (381,607) on the left landing pad. Keep
+        // the handoff tied to the hit, even if the client skips the entrance.
+        IEnumerator CheckWaveFooting()
+        {
+            var end=new WaitForEndOfFrame();
+            int samples=0,early=0,settled=0,hidden=0;
+            float nearest=999,step=0;
+            const int at=1299;
+            PracticeRate=1;
+            for(int level=0;level<3;level++) {
+                Vector2 landing=default;
+                for(int pass=0;pass<2;pass++) {
+                    BeginGaugeStage(0,0,0);
+                    feedback=level;
+                    var play=local;
+                    local=null;
+                    int guard=at+100;
+                    while(game.Now<at && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
+                    var pack=Trip.Pack;
+                    CheckThat(guard>0 && Trip.Goal==StreetGoal.Waves && pack.Joined[2]==at &&
+                        game.Latest!=null && game.Latest.At==at && game.Latest.From==1,"prize street second pair");
+                    Vector2 last=default;
+                    for(int age=-2;age<=10;age++) {
+                        if(pass==0 || age==-1 || age==0 || age==6 || age==9)
+                            for(int sub=0;sub<(pass==0?3:1);sub++) {
+                                carry=sub/(3f*Frame.Rate);
+                                var player=game.Players[1];
+                                int x=player.X,y=player.Y;
+                                yield return end;
+                                CheckThat(x==player.X && y==player.Y && game.Now==at+2+age,
+                                    "presentation leaves the move and clock alone");
+                                var feet=cast[1].Ground;
+                                if(age<0) {
+                                    CheckThat((visibleUnits&12)==0 && WaveSidestep(1,Present,1,false)==default,
+                                        "no step before arrival");
+                                    early++;
+                                }
+                                if(age>=6) {
+                                    var toy=cast[BossSlot+2];
+                                    float gap=Vector2.Distance(feet,toy.Ground);
+                                    nearest=Mathf.Min(nearest,gap);
+                                    if(GaugeBody(1).Contains(toy.Chest)) hidden++;
+                                    CheckThat((visibleUnits&12)==12 && UnitGauge(2).width>0,"show both newcomers");
+                                    settled++;
+                                }
+                                if(sub==0 && age==6) {
+                                    if(pass==0) landing=feet;
+                                    else CheckThat(Vector2.Distance(landing,feet)<.5f,"same place on late update");
+                                }
+                                if(pass==0 && level>0 && age>=0) step=Mathf.Max(step,Vector2.Distance(feet,last));
+                                if(pass==0 && sub==0 && (age==6 || level==2 && (age==-1 || age==3 || age==9)))
+                                    Shot("wave-step-"+level+"-"+age);
+                                last=feet;
+                                samples++;
+                            }
+                        carry=0;
+                        StepPractice(play);
+                    }
+                }
+            }
+            PracticeRate=0;
+            Debug.Log("FESTIVAL_WAVE_STEP frames="+samples+" before="+early+" settled="+settled+
+                " blocked="+hidden+" nearest="+nearest+" maxStep="+step);
+            CheckThat(samples==129 && early==21 && settled==51 && hidden==0 && nearest>91 && step<42,
+                "clear wave landing in all motion settings");
+        }
+
         IEnumerator CheckGauges()
         {
             var end=new WaitForEndOfFrame();
@@ -509,6 +588,7 @@ namespace Sillyeok
             silent=true;
             yield return CheckTightNumbers();
             yield return CheckPassingBars();
+            yield return CheckWaveFooting();
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
             using var strokes=new UnityEngine.UI.VertexHelper();
             var points=new System.Collections.Generic.List<UIVertex>();
@@ -553,14 +633,7 @@ namespace Sillyeok
                         if(gauge) {
                             CheckThat(n.Valid(game),"sample "+stages+"/"+game.Now);
                             AssertGauges(beat);
-                            if(z==0 && batch==0 && n.Goal==StreetGoal.Waves && beat.Hit!=null &&
-                                beat.Hit.From>=0 && n.Pack.LastEntry==beat.Hit.At && closeWaves<5) {
-                                var a=cast[beat.Hit.From];
-                                Debug.Log("FESTIVAL_PASSING_WAVE shot="+closeWaves+" series="+series+" tick="+game.Now+
-                                    " hit="+beat.Hit.At+" from="+beat.Hit.From+" step="+a.Stride+" at="+a.Ground+
-                                    " toy="+cast[BossSlot+2].Ground+" other="+cast[BossSlot+3].Ground);
-                                Shot("shoes-wave-"+closeWaves++);
-                            }
+
                             if(numberRect.width>0 && beat.Damaging) {
                                 int overlap=ui.CheckTrails(strokes,points);
                                 if((overlap&1)!=0 && ++before<=3) Shot("ink-street-"+before);
@@ -589,6 +662,8 @@ namespace Sillyeok
                 "key pickup before and after impact in all effects settings");
             CheckThat(waveBefore>0 && waveContacts>0 && waveSides==3 && waveLevels==7 &&
                 waveMatched>0 && waveProof==3 && quietWave && firstWave && wavePrize && waveMatched<waveCalls,"incoming waves, both sides and all settings");
+            Debug.Log("FESTIVAL_WAVE_SPACE views="+arrivingViews+" covered="+arrivingBlocked);
+            CheckThat(arrivingViews>0 && arrivingBlocked==0,"visible second pair "+arrivingBlocked);
             Debug.Log("FESTIVAL_WAVE_CALLS_OK before="+waveBefore+" contacts="+waveContacts+
                 " sides="+waveSides+" levels="+waveLevels+" frames="+waveCalls+" hits="+waveMatched+" special="+(waveCalls-waveMatched-wavePreviews)+
                 " next="+wavePreviews+
