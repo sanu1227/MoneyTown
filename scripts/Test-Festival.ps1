@@ -1590,6 +1590,9 @@ try {
         $reply=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_APOLOGY frames=294 blocked=0 jumps=0 '
         if(!$reply){throw 'Return carried the reply across its speaker'}
         Write-Output $reply.Line
+        $runSpeech=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_RUNNING_SPEECH_OK side=1 .* pairs=[1-9]\d* crossings=\d+$'
+        if(!$runSpeech){throw 'Missing speaker movement across the toy soldier'}
+        Write-Output $runSpeech.Line
         $marks=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_CREW_MARKS_OK count=[1-9]\d* covered=0$'
         if (!$marks) { throw 'Missing crew floor marker measurements' }
         Write-Output $marks.Line

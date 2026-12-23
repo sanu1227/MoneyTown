@@ -10,6 +10,7 @@ namespace Sillyeok
         {
             var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
             int smallest=int.MaxValue;
+            float bottom=244;
             for(int i=0;i<game.Count;i++) {
                 string name=(me==i?(result?"나 · ":"나  /  "):"")+NameOf(i);
                 bool found=false;
@@ -27,11 +28,14 @@ namespace Sillyeok
                 }
                 CheckThat(found,"full player name "+i);
                 if(!result) continue;
-                var area=options.Find(c=>c.Id=="slipWho"+(i+1)).Bounds;
-                CheckThat(area.xMin<=593 && area.xMax>=1500 && area.yMin>=244 && area.yMax<534,
-                    "the face and arrow open the same receipt");
-                for(int seat=0;seat<i;seat++)
-                    CheckThat(!area.Overlaps(options.Find(c=>c.Id=="slipWho"+(seat+1)).Bounds),"distinct rows");
+                var row=options.Find(c=>c.Id=="slipWho"+(i+1));
+                CheckThat(row!=null && row.Active,"missing receipt row "+(i+1)+" of "+game.Count+
+                    " available="+RoundReceipt.Available(game)+" menu="+menu+" phase="+game.Phase+
+                    " buttons="+options.Count);
+                var area=row.Bounds;
+                CheckThat(area.xMin<=593 && area.xMax>=1500 && area.yMin>=bottom && area.yMax<534,
+                    "separate receipt for each face and arrow");
+                bottom=area.yMax;
             }
             Debug.Log("FESTIVAL_FACES_OK count="+game.Count+" result="+result+" fontMin="+smallest);
             Shot((result?"votes-":"seals-")+game.Count);
@@ -153,6 +157,9 @@ namespace Sillyeok
             float farDrum=0;
             float maxTail=0,maxOffset=0;
             float longest=0;
+            TurnStep prevStep=TurnStep.None;
+            int through=0,inMotion=0,crossings=0;
+            float runnerStride=0;
             int[] groups={2,3,4,4,4,4,3,4,2};
             int sets=int.TryParse(Arg("crowds"),out int n)?Mathf.Clamp(n,1,24):1;
             for(int k=0;k<groups.Length*sets;k++) {
@@ -248,7 +255,20 @@ namespace Sillyeok
                             // Measure travel relative to the moving actor.
                             float travel=(positions[i]-(box.center-spots[i])).magnitude;
                             distance+=travel;
-                            if((screenAt[i]-box.center).sqrMagnitude>160*160) screenJumps++;
+                            float screen=(screenAt[i]-box.center).sqrMagnitude;
+                            if(screen>160*160) screenJumps++;
+                            if(turns && prevStep==TurnStep.Acting && game.Turn.Step==TurnStep.Acting) {
+                                inMotion++;
+                                if(travel>160 && screen>400*400) crossings++;
+                                // Sihoo runs across the wind-up soldier in the toy
+                                // warehouse. Compare the last frames of one shout.
+                                if(k==5 && i==3 && game.Now==376) {
+                                    CheckThat(Street && !low && !below[i] && travel<160 && screen<160*160,
+                                        "shout stays over the runner "+travel+" / "+Mathf.Sqrt(screen));
+                                    runnerStride=Mathf.Sqrt(screen);
+                                    through++;
+                                }
+                            }
                             if(travel>160) {
                                 jumps++;
                                 if((namesAt[i]-(tag.center-spots[i])).sqrMagnitude>120*120) withTag++;
@@ -303,7 +323,9 @@ namespace Sillyeok
                         }
                     }
                     priorStage=game.Stage;
-                    if((flags&~shown)!=0 || turns && TicketPanel && cards==1 || frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
+                    if(turns) prevStep=game.Turn.Step;
+                    if(turns && frames==764 || (flags&~shown)!=0 || turns && TicketPanel && cards==1 ||
+                        frames==1 || frames==125 || frames==126 || frames==193 || frames==237 ||
                         !turns && (frames==1898 || frames==7880 || frames==9513 || frames==9514) || frames==2082 || frames==258 || frames==286 || frames==553 || frames==711 || frames==765 || frames==12031 ||
                         frames==62233 || frames==63940) {
                         shown|=flags;
@@ -347,6 +369,9 @@ namespace Sillyeok
                 " big="+jumps+" withTag="+withTag+" swaps="+swaps+" screen="+screenJumps);
             if(turns) {
                 CheckThat(picking>0 && road>0 && quick>0,"turn coverage "+stats);
+                CheckThat(through==1 && inMotion>0,"moving speaker across a rival");
+                Debug.Log("FESTIVAL_RUNNING_SPEECH_OK side="+through+" stride="+runnerStride+
+                    " pairs="+inMotion+" crossings="+crossings);
                 CheckThat(marks>0 && coveredMarks==0,"crew marks "+marks+" covered="+coveredMarks);
                 Debug.Log("FESTIVAL_CREW_MARKS_OK count="+marks+" covered="+coveredMarks);
             }

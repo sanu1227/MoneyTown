@@ -235,6 +235,9 @@ namespace Sillyeok
         {
             Vector2 pos=ui.Pointer();
 #if FESTIVAL_PROBE
+            // The hidden crowd probe supplies every move and result click.
+            // A real Escape or gamepad press must not open a menu over it.
+            if(kind=="crowd") return;
             if(ticketPointer.HasValue) pos=ticketPointer.Value;
 #endif
             if((pos-previousMouse).sqrMagnitude>1) focusMouse=true;

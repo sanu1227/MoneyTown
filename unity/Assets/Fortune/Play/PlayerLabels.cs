@@ -179,10 +179,12 @@ namespace Sillyeok
                             } else {
                                 // A name can switch from the feet to the crown.
                                 // Search only places that can still point to it.
-                                if((aim-tag.center).sqrMagnitude>380*380) break;
+                                if(pass==0 && (aim-tag.center).sqrMagnitude>380*380) break;
                                 Nearest(aim,805,tag);
                             }
-                            if(Cost<float.MaxValue && (Best.center-prior.center).sqrMagnitude<=148*148) {
+                            // When a small bubble is already necessary, use the
+                            // nearest valid position even if a jump is inevitable.
+                            if(Cost<float.MaxValue && (pass>0 || (Best.center-prior.center).sqrMagnitude<=148*148)) {
                                 Vector2 delta=Best.center-tag.center;
                                 float gapX=Mathf.Max(0,Mathf.Abs(delta.x)-half.x);
                                 float gapY=Mathf.Max(0,Mathf.Abs(delta.y)-half.y);
@@ -519,14 +521,19 @@ namespace Sillyeok
             // room below the feet for a frame. Keep the upper position
             // until the speaker moves out of the front row.
             bool keepHigh=wasAbove && TurnFight && !Replay && !game.Picking && p.y>=480;
+            // As a speaking player passes a rival, let their name slide
+            // along the same row before moving it from head to feet.
+            bool speaking=TurnFight && cue.Relative.width>0 && !cue.Shoulder &&
+                game.Turn.Step==TurnStep.Acting;
+            float reach=speaking?116:TurnFight?78:62;
             if(!TicketPanel && (cue.Relative.width>0 || keepHigh)) {
                 bool high=keepHigh || cue.Above;
-                labelSpace.Offer(left,high?above:below,high?1:2,0,reach:TurnFight?78:62);
+                labelSpace.Offer(left,high?above:below,high?1:2,0,reach:reach);
                 // A passing mark can cover a single edge of the name. Try a
                 // small step on the same side before moving the whole bubble.
                 if(TurnFight) {
-                    for(int d=14;d<=56 && labelSpace.Cost>d;d+=14)
-                        labelSpace.Offer(left,high?above-d:below+d,high?1:2,d,reach:42);
+                    for(int d=14;d<=(speaking?84:56) && labelSpace.Cost>d;d+=14)
+                        labelSpace.Offer(left,high?above-d:below+d,high?1:2,d,reach:speaking?reach-d:42);
                     // On the way home, a passing teammate can push the name
                     // across its owner in a single frame. Keep the name on
                     // the speaking side while that shoulder is still free.
@@ -541,11 +548,11 @@ namespace Sillyeok
                     }
                 } else if(high && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
             }
-            if(labelSpace.Cost>(TurnFight?78:62))
+            if(labelSpace.Cost>reach)
                 labelSpace.Name(left,TicketPanel?Mathf.Max(TicketBottom,above):above,below);
             // Even a legacy replay can squeeze a label between a strike
             // and the top rail. Don't draw a line through another actor.
-            if(labelSpace.Cost>(TurnFight?78:178)) {
+            if(labelSpace.Cost>(TurnFight?reach:178)) {
                 float shoulderY=p.y-lifts[i]-.52f*sizes[i]-18;
                 labelSpace.Offer(left,shoulderY,3,8,reach:184);
                 if(labelSpace.Cost>78) labelSpace.FitName(left,above,below,shoulderY,actor);
