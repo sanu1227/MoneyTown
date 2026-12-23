@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.79.0
+# 실력겜 · Windows 개발판 0.80.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [시작하기](fortune-quick.txt) · [상세 안내](fortune-start.txt)
 
@@ -7,9 +7,9 @@
 ## 첫 판은 카드만 골라도 된다
 
 1. [첫 화면](art-concepts/play/first-visit.png)에서 **1**을 누른다. [직원증](art-concepts/play/crew-choose.png)을 **← →** 또는 **1~4**로 고른다. **Enter**를 누르면 동료 세 명이 따라온다. [내 도장](art-concepts/play/first-stamp.png)을 읽고 **Space**로 시작한다.
-2. [카드 네 장](art-concepts/play/turn-first-choice.png) 중 하나를 누른다. 무슨 동작을 골라도 확률은 같다. [온라인](art-concepts/play/turn-first-countdown.png)에서는 노란 칸에 남은 초, 그 밑에 준비한 인원이 나온다. [순서표](art-concepts/play/turn-order.png)에서 **나**를 찾는다. 노란 칸이 지금 차례고, 체크한 칸은 차례가 끝났다. 친구를 때려도 체력은 팀이 함께 쓴다.
+2. [카드 네 장](art-concepts/play/turn-first-choice.png) 중 하나를 누른다. 무슨 동작을 골라도 확률은 같다. [내 발밑의 표시](art-concepts/play/step-dash.png)를 따라가면 [다 같이 움직일 때](art-concepts/play/street-names-ready.png)도 내 직원을 찾기 쉽다. [온라인](art-concepts/play/turn-first-countdown.png)에서는 노란 칸에 남은 초, 그 밑에 준비한 인원이 나온다. [순서표](art-concepts/play/turn-order.png)에서 **나**를 찾는다. 노란 칸이 지금 차례고, 체크한 칸은 차례가 끝났다. 친구를 때려도 체력은 팀이 함께 쓴다.
 3. 공격이 닿는 순간 위에 **누가 → 누구에게 얼마나**가 뜬다. [건우가 시후를 때린 장면](art-concepts/play/turn-misfire.png)에서 시후의 −2는 우리 팀 체력 2가 줄었다는 뜻이다. [적 회복](art-concepts/play/turn-foe-heal.png)에서는 상대에게 +4가 뜬다.
-4. 헷갈리면 **F2**로 [확률](art-concepts/play/chance-quick.png)을 본다. 빠른 한판에서 [지난 턴의 사진](fortune-turns.md#지난-턴을-한-타씩)을 열면 아군 오발이 몇 퍼센트였고 그중 내가 맞을 확률이 얼마였는지도 나온다. 원정에서는 다음 선택 때 친구의 지난 결과에서 [연쇄를 일으킨 장비](art-concepts/play/turn-part-skill.png)를 찾아볼 수 있다.
+4. 헷갈리면 **F2**로 [확률](art-concepts/play/chance-quick.png)을 본다. [아군 오발이 20%일 때 네 명 중 한 명을 뽑으면](art-concepts/play/chance-person-four.png) 한 사람당 5%다. 빠른 한판에서 [지난 턴의 사진](fortune-turns.md#지난-턴을-한-타씩)을 열면 아군 오발이 몇 퍼센트였고 그중 내가 맞을 확률이 얼마였는지도 나온다. 원정에서는 다음 선택 때 친구의 지난 결과에서 [연쇄를 일으킨 장비](art-concepts/play/turn-part-skill.png)를 찾아볼 수 있다.
 
 왼쪽 아래 [자동 합동기](art-concepts/play/team-auto-ready.png)는 전용 키가 없다. 팀이 함께 채운다. 게이지가 가득 찬 뒤 일반 행동 차례가 오면 한 명이 더 붙는다. [해나와 시후가 함께 뛰는 장면](art-concepts/play/team-duet-link.png)에서는 두 사람 얼굴에 노란 테두리가 생기고 게이지 자리에 **삑사리 듀엣**이 뜬다. [공이 닿으면](art-concepts/play/team-duet-spent.png) 그때의 게이지로 돌아간다.
 
@@ -513,7 +513,7 @@
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-모두 같은 **0.79.0** 압축본을 쓴다. 빠른 한판에서 첫 도장을 다시 뽑는 규칙은 0.62.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 인터넷 방에서는 방장이 실행한 버전이 중계소 버전이다. 원정 첫 스킬이 똑같으면 [같은 계열 안에서 한 번 더 뽑는 규칙](fortune-expedition.md#첫-무기에서-마지막-선물까지)은 0.64.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 전원이 0.60.0 이상이고 중계소가 0.66.0 이상이면 두 번째 스킬과 특성도 이번 장비와 후보 목록이 모두 같을 때 한 번 더 뽑는다. 중계소와 전원이 0.60.0 이상이면 처음에 겹친 기질과 무기 계열을 한 번 더 뽑고 [첫 보스의 반쪽 복권](fortune-expedition.md#반쪽-복권)을 긁는다. 전원과 중계소가 0.58.0 이상이면 [야매 수리](fortune-expedition.md#야매-수리)가 열린다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
+모두 같은 **0.80.0** 압축본을 쓴다. 빠른 한판에서 첫 도장을 다시 뽑는 규칙은 0.62.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 인터넷 방에서는 방장이 실행한 버전이 중계소 버전이다. 원정 첫 스킬이 똑같으면 [같은 계열 안에서 한 번 더 뽑는 규칙](fortune-expedition.md#첫-무기에서-마지막-선물까지)은 0.64.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 전원이 0.60.0 이상이고 중계소가 0.66.0 이상이면 두 번째 스킬과 특성도 이번 장비와 후보 목록이 모두 같을 때 한 번 더 뽑는다. 중계소와 전원이 0.60.0 이상이면 처음에 겹친 기질과 무기 계열을 한 번 더 뽑고 [첫 보스의 반쪽 복권](fortune-expedition.md#반쪽-복권)을 긁는다. 전원과 중계소가 0.58.0 이상이면 [야매 수리](fortune-expedition.md#야매-수리)가 열린다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
 
 중계소와 전원이 0.51.0 이상이면 [수습반](fortune-expedition.md#수습반)이 출동한다. 0.50.0 이상이면 첫길에 [퍼레이드](fortune-expedition.md#첫길-퍼레이드)를 뽑는다. 중계소와 전원이 0.49.0 이상이면 [2+1 사은품](fortune-expedition.md#21-사은품), 0.47.0 이상이면 [즉석 콤비](fortune-expedition.md#즉석-콤비)가 열린다. [막차 환승](fortune-expedition.md#막차-환승)은 중계소와 전원이 0.44.0 이상일 때 열린다. 중계소와 전원이 0.42.0 이상이면 둘째 길에 놀이 부스가 열린다. 중계소와 전원이 0.40.0 이상이면 [선물 리본](fortune-ribbons.md)이 최종전 궁극기 첫 타에 붙을 수 있다. 탈 대타는 중계소와 전원이 0.39.0 이상일 때 나온다. 시작 후에는 탈 지원을 끌 수 없다. 0.36.0부터 정규 원정의 비밀 메뉴 발동 기록이 개인 수첩에 남는다. 0.35.0 중계소에 재접속할 때는 다음 보스 정산에서 기록을 받는다. 중계소와 참가자 전원이 0.35.0 이상이면 [비밀 메뉴](fortune-expedition.md#비밀-메뉴)도 나온다. 0.34.0부터 참가자가 [다음 손패](fortune-turns.md#다음-손패)를 볼 수 있다. 중계소도 0.34.0 이상이면 실제로 발동한 카드가 타격에 찍힌다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
 
@@ -751,7 +751,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.79.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.80.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사

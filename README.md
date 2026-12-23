@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.79.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.80.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,12 +8,16 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
+**0.80에서 바뀐 점** · 내 공격에 내가 맞을 확률은 얼마일까? 빠른 한판에서 **F2**를 누르면 [팀 전체 20%와 한 명당 5%](docs/art-concepts/play/chance-person-four.png)를 구분해 볼 수 있다. 합동기가 돌아오면 [어느 쪽이 맞았는지](docs/art-concepts/play/duet-return-rise.png) 휘어지는 선과 숫자로 따라갈 수 있다.
+
+[네 사람이 카드를 공개하는 순간](docs/art-concepts/play/street-names-ready.png) 각자 고른 동작을 한다. [내 발밑에만 뜨는 표시](docs/art-concepts/play/step-jump.png)로 내 자리를 찾자. 무슨 카드를 골라도 확률은 똑같다. 처음이라면 압축을 풀고 **시작하기.txt**를 열면 된다.
+
+<details>
+<summary>0.69부터 0.79까지 바뀐 점</summary>
+
 **0.79에서 바뀐 점** · [둘이 합동기를 쏘고](docs/art-concepts/play/duet-cord-break.png) 그중 한 명이 맞았다면 **지난 턴 → 한 타씩**을 열어 보자. [누가 맞았는지](docs/art-concepts/play/turn-pair-lead.png) 보인다. 마지막 타격에 날아가면 바닥에 떨어지는 소품과 소리로도 누군지 알 수 있다.
 
 원정에서 [방금 뽑은 카드의 확률](docs/art-concepts/play/draw-live-third.png)이 직원 이름 밑에 뜬다. [무기와 스킬이 만난 장면](docs/art-concepts/play/turn-mix-cross.png)이나 [비밀 메뉴가 발동한 장면](docs/art-concepts/play/turn-mix-menu.png)을 누르면 조합 재료까지 보인다. [기본 공격](docs/art-concepts/play/gear-basic.png)과 [실제로 무기가 나간 순간](docs/art-concepts/play/gear-weapon.png)도 구별하기 쉬워졌다.
-
-<details>
-<summary>0.69부터 0.78까지 바뀐 점</summary>
 
 **0.78에서 바뀐 점** · 둘이서 [친구를 때리면](docs/art-concepts/play/duet-miss-friend.png) 한 사람씩 놀란다. 먼저 휘두른 쪽에서 높은 소리가 나고 짝이 낮은 소리로 답한다. [F5 만화](docs/art-concepts/play/comic-pick-time.png)에도 두 명이 함께 나오고 내 카드를 고를 시간이 보인다.
 
@@ -41,7 +45,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.79.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.80.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
