@@ -177,6 +177,27 @@ namespace Sillyeok
         internal Impact this[int i] => contacts[i];
         internal StreetContact StreetAt(int i) => trail[i];
 
+        // Find the actual blow, including splash, never the current room count.
+        // A player who missed the contact must not see it on a later photo.
+        internal string StreetMoment(Frame frame,int index)
+        {
+            var n=frame.Night;
+            if(n==null || (n.Goal!=StreetGoal.Keys && n.Goal!=StreetGoal.Waves) ||
+                !Ready(frame) || (uint)index>=Count) return null;
+            var h=contacts[index];
+            var mark=trail[index];
+            if(h==null || h.To>=0 || h.Delta>=0 || h.Cause==Technique.Overtime ||
+                (uint)mark.To>=n.Units) return null;
+            int struck=(1<<mark.To)|mark.Spill;
+            bool keys=n.Goal==StreetGoal.Keys;
+            if(!keys && n.Pack.Joined[2]!=h.At) return null;
+            int targets=struck & (keys?n.Marks:3);
+            for(int i=0;i<n.Units;i++)
+                if((targets&(1<<i))!=0 && n.Pack.Down[i]==h.At)
+                    return keys?"열쇠 획득":"둘째 무리 등장";
+            return null;
+        }
+
         // Relate only neighbouring contacts we actually received. The same
         // starter can employ a second actor, and two enemies both use seat -1.
         internal bool Follows(int index)

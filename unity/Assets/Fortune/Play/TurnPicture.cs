@@ -388,13 +388,20 @@ namespace Sillyeok
             ui.Words(value,self?549:408,220-pop*9,213,92,value.Length>4?46:67,
                 hurt?Sun:h.Delta>0?Mint:White,border:5,rotation:8);
 #if FESTIVAL_PROBE
-            pictureOdds=null;
+            pictureOdds=pictureMoment=null;
 #endif
+            string moment=turnJournal.StreetMoment(game,turnJournal.Selected);
             if(column>=0) {
                 ui.Badge(234,211,168,41,OddsColors[column],7);
                 ui.Words(OddsLabels[column]+" "+OddsValues[column],238,211,158,40,21,Ink);
 #if FESTIVAL_PROBE
                 pictureOdds=ui.LastDropText;
+#endif
+            } else if(moment!=null) {
+                ui.Badge(234,211,177,41,Sun,7);
+                ui.Words(moment,238,211,167,40,22,Ink);
+#if FESTIVAL_PROBE
+                pictureMoment=ui.LastDropText;
 #endif
             } else if(h.Blunder) {
                 ui.Badge(234,211,146,39,Chili,7);
@@ -566,8 +573,10 @@ namespace Sillyeok
                 bool hot=Area(PictureIds[i],x,516,width,56,seen);
                 bool here=i==book.Selected;
                 ui.Box(x+2,521,width-4,47,here?Sun:hot?Aqua:Indigo,3);
+                bool eventHit=book.StreetMoment(game,i)!=null;
                 if(seen) ui.Box(x+5,560,width-10,6,ResultInk(book[i]),2);
-                ui.Words(seen?(i+1).ToString():"–",x+2,521,width-4,40,21,hot||here?Ink:seen?Milk:Slate);
+                if(eventHit && !here) ui.Box(x+6,521,width-12,5,Sun,2);
+                ui.Words(seen?(i+1).ToString():"–",x+2,521,width-4,40,21,hot||here?Ink:eventHit?Sun:seen?Milk:Slate);
             }
         }
     }

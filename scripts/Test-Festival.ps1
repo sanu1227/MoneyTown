@@ -1332,6 +1332,9 @@ try {
         $cardOdds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8$'
         if(!$cardOdds){throw 'Missing card draw chances on turn photos'}
         Write-Output $cardOdds.Line
+        $moments=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_GOALS_OK types=2 hits=[1-9]\d* events=[1-9]\d* rejoined=[1-9]\d* '
+        if(!$moments){throw 'Missing street goal photo checks'}
+        Write-Output $moments.Line
         $odds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_ODDS_OK columns=4 rules=10 seats=2,3,4 '
         if(!$odds){throw 'Missing previous-turn action and individual odds checks'}
         Write-Output $odds.Line

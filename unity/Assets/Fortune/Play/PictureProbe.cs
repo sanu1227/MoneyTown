@@ -10,6 +10,8 @@ namespace Sillyeok
     {
         UnityEngine.UI.Text pictureCard,pictureRate,pictureTitle,pictureCaption,pictureOdds,pictureNote;
         UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation,photoFrom,photoTo;
+        UnityEngine.UI.Text pictureMoment;
+        int momentRows;
         int photoGesture;
         int ingredientCount;
         readonly UnityEngine.UI.Text[] ingredientLabels=new UnityEngine.UI.Text[3];
@@ -670,6 +672,32 @@ namespace Sillyeok
                 " labels="+labels+" excluded="+excluded+" rejoined="+rejoined+" examples="+shown.Count);
         }
 
+        // The departure and arrival times in the pack are independent of
+        // the journal and the twelve contacts available on a fresh join.
+        IEnumerator CheckStreetPhotos(int index,string kind,string label)
+        {
+            var end=new WaitForEndOfFrame();
+            var book=turnJournal;
+            int now=game.Now;
+            displayAt=Clock+115;
+            yield return end;
+            Select("turnRecap"); yield return end;
+            CheckThat(book.Pinned && book.Selected<0 && momentRows==(1<<index),"one marked row "+kind);
+            Shot("goal-list-"+kind);
+            Select(PictureIds[index]); yield return end;
+            CheckThat(book.Selected==index && pictureOdds==null,"street photo "+kind);
+            CheckStripLabel(pictureMoment,label);
+            CheckPhotoLife(index);
+            Shot("goal-frame-"+kind);
+            Select("turnPhotoNext"); yield return end;
+            CheckThat(book.Selected!=index && pictureMoment==null,"next photo has no goal "+kind);
+            Shot("goal-next-"+kind);
+            Select("turnPhotoPrev"); yield return end;
+            CheckStripLabel(pictureMoment,label);
+            Select("turnPhotoClose"); yield return end;
+            CheckThat(game.Now==now && !book.Pinned && book.Selected<0,"close without stamping "+kind);
+        }
+
         IEnumerator CheckPictures()
         {
             var end=new WaitForEndOfFrame();
@@ -686,11 +714,13 @@ namespace Sillyeok
             var book=turnJournal;
             int longest=0,late=0,opened=0,cleared=0,gaps=0;
             int ingredientFrames=0,ingredientMin=99;
+            int streetHits=0,streetEvents=0,joinedEvents=0,missingEvents=0,spillEvents=0;
+            var rejoined=new TurnJournal();
             int shares=0,changes=0,owners=0;
             shareChecks=chainChecks=chainButtonsSeen=singleLinks=0;
             seatReviews=portraitChecks=pastChecks=0;
             var required=new[]{"pair","three","quick","road","full","gift","rescue","duet","ribbon",
-                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split","card1","card2","card3","shape","cross","mixset","menu"};
+                "tape","aid","guard","over","redirect","splash","self","opponent","fourth","pendant","court","same-rival","repair","draw","activation","split","card1","card2","card3","shape","cross","mixset","menu","got-key","next-wave"};
             for(int run=-3;run<70;run++) {
                 bool night=run>=0;
                 var seats=run==-3?new[]{0,1}:run==-2?new[]{1,3,0}:new[]{0,1,2,3};
@@ -721,6 +751,32 @@ namespace Sillyeok
                         shares++;
                         if(extra) changes++;
                         int count=book.Count;
+                        if(Street && (Trip.Goal==StreetGoal.Waves || Trip.Goal==StreetGoal.Keys)) {
+                            rejoined.Reset();
+                            rejoined.Observe(game);
+                            bool keys=Trip.Goal==StreetGoal.Keys;
+                            for(int j=0;j<count;j++) {
+                                var hit=book[j];
+                                int dropped=-1;
+                                if(keys) {
+                                    for(int k=0;k<Trip.Units;k++)
+                                        if((Trip.Marks&(1<<k))!=0 && Trip.Pack.Down[k]==hit.At) dropped=k;
+                                } else if(Trip.Pack.Joined[3]==hit.At) dropped=Trip.Pack.Down[0]==hit.At?0:1;
+                                string label=dropped<0?null:keys?"열쇠 획득":"둘째 무리 등장";
+                                CheckThat(book.StreetMoment(game,j)==label,"match arrival or key "+j);
+                                CheckThat(rejoined.StreetMoment(game,j)==(rejoined[j]!=null?label:null),
+                                    "only mark surviving photos "+j);
+                                streetHits++;
+                                if(label==null) continue;
+                                streetEvents++;
+                                if(rejoined[j]!=null) joinedEvents++;
+                                else missingEvents++;
+                                if(book.StreetAt(j).To!=dropped) spillEvents++;
+                                string kind=keys?"got-key":"next-wave";
+                                if(count>1 && hit.From>=0 && shown.Add(kind))
+                                    yield return CheckStreetPhotos(j,kind,label);
+                            }
+                        }
                         if(extra && !shown.Contains("extra")) {
                             shown.Add("extra");
                             displayAt=Clock+115;
@@ -877,7 +933,8 @@ namespace Sillyeok
                             for(int j=0;j<count;j++) {
                                 int row=j;
                                 CheckThat(options.Exists(c=>c.Id==PictureIds[row] && c.Active)==(j>=lost),"gap row "+j);
-                                if(j<lost) CheckThat(book.DrawOptions(game,j)==0,"no odds on missing card");
+                                if(j<lost) CheckThat(book.DrawOptions(game,j)==0 && book.StreetMoment(game,j)==null,
+                                    "no odds or goal on missing card");
                                 else CheckThat((book.DrawOptions(game,j)>0)==(book[j].Drawn>0),"remaining draw on rejoin");
                             }
                             if(!full) {
@@ -915,6 +972,9 @@ namespace Sillyeok
             CheckThat(chainChecks==shareChecks && chainButtonsSeen>chainChecks && singleLinks>0,"selected chains");
             CheckThat(ingredientMin>=19 && ingredientFrames>=4,"composition text "+ingredientMin);
             Debug.Log("FESTIVAL_PHOTO_MIX_OK types=4 frames="+ingredientFrames+" min="+ingredientMin);
+            CheckThat(streetEvents>=2 && joinedEvents>0 && streetHits>streetEvents,"street photo coverage");
+            Debug.Log("FESTIVAL_PHOTO_GOALS_OK types=2 hits="+streetHits+" events="+streetEvents+
+                " rejoined="+joinedEvents+" missing="+missingEvents+" splash="+spillEvents);
             Debug.Log("FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8");
             Debug.Log("FESTIVAL_CHAIN_PICTURES_OK chains="+chainChecks+" frames="+chainButtonsSeen+" full=4 late=1");
             Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");

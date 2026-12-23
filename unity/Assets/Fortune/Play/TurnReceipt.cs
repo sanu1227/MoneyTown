@@ -131,6 +131,7 @@ namespace Sillyeok
             var group=hot<0?default:new TurnJournal.Sequence(book,game,hot);
             ListCaption(t,hot,group);
 #if FESTIVAL_PROBE
+            momentRows=0;
             groupHot=hot; groupRows=0; groupFirst=group.First; groupLast=group.Last;
 #endif
             int tint=Slate;
@@ -161,7 +162,12 @@ namespace Sillyeok
                     ui.Box(x,y+top,span,pitch-top-1,Aqua,4);
                     ui.Box(x+3,y+top+3,span-6,pitch-7-top,paper,2);
                 }
-                ui.Words((i+1).ToString(),x+2,mid-16,36,32,wide?18:21,on?Aqua:Slate);
+                bool eventHit=book.StreetMoment(game,i)!=null;
+                if(eventHit) ui.Box(x+4,mid-13,32,28,Sun,3);
+                ui.Words((i+1).ToString(),x+2,mid-16,36,32,wide?18:21,eventHit?Ink:on?Aqua:Slate);
+#if FESTIVAL_PROBE
+                if(eventHit) momentRows|=1<<i;
+#endif
                 float a=before?y:mid,b=after?y+pitch:mid;
                 if(b>a) ui.Box(x+42,a,5,b-a,tint);
                 if(h.Order==0) {
@@ -187,7 +193,9 @@ namespace Sillyeok
                 ui.Words(owner+"   "+span,428,141,302,43,22,Sun,Left);
                 ui.Words("팀 "+Plus(group.Team),736,141,120,43,21,ValueInk(group.Team,false));
                 ui.Words("적 "+Plus(group.Foe),863,141,120,43,21,ValueInk(group.Foe,true));
-                ui.Words((hot+1)+"타 사진  ›",992,141,175,43,21,Aqua,Right);
+                string moment=book.StreetMoment(game,hot);
+                ui.Words(moment!=null?moment+"  ›":(hot+1)+"타 사진  ›",992,141,175,43,21,
+                    moment!=null?Sun:Aqua,Right);
                 return;
             }
             bool changed=t.TeamChange!=0 || t.FoeChange!=0 || t.PowerChange!=0;
@@ -196,7 +204,16 @@ namespace Sillyeok
             if(t.FoeChange!=0) info+="    적 "+Plus(t.FoeChange);
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
             if(book.Known<book.Count) info+="    /    사진 "+(book.Count-book.Known)+"장 없음";
-            else info+=book.Pinned?"    /    아래 초상화로 모아 보기":"    /    누르면 한 타씩";
+            else {
+                string hint=book.Pinned?"아래 초상화로 모아 보기":"누르면 한 타씩";
+                for(int i=0;i<book.Count;i++) {
+                    string moment=book.StreetMoment(game,i);
+                    if(moment==null) continue;
+                    hint=(i+1)+"타   "+moment+"  ›";
+                    break;
+                }
+                info+="    /    "+hint;
+            }
             ui.Words(info,424,142,752,41,21,Sun);
         }
 

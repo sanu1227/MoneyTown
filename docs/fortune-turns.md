@@ -289,6 +289,8 @@
 
 ### 지난 턴을 한 타씩
 
+누가 열쇠를 얻었는지 궁금하면 위쪽 **지난 턴**을 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/street-photo-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/street-photo-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
+
 재접속해서 지난 순서를 모르면 [자리별 합계](art-concepts/play/past-open-late.png)를 보여 준다. Esc를 눌러 닫아도 동작이 선택되지 않는다.
 
 다음 동작을 고를 때 [친구 얼굴 옆의 숫자](art-concepts/play/friend-turn-total.png)를 누르면 [그 친구 차례의 첫 타](art-concepts/play/friend-turn-chain.png)가 열린다. 연쇄나 합동기로 친구가 끼어들어도 차례가 시작된 자리에서 합계를 확인한다. Esc를 누르면 선택 화면으로 돌아온다. 온라인 방의 시간은 계속 흐른다.

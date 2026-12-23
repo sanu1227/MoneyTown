@@ -226,6 +226,8 @@
 
 일반전에서 동료가 달려오면 그쪽에 회복이나 피해 숫자가 끼어들지 않도록 첫 위치를 정한다. 분실물 센터에서 보리가 회복되는 순간을 비교한다. 이전에는 [둘 사이](../art-concepts/play/steady-before-gap.png)의 +2가 [발밑](../art-concepts/play/steady-before-feet.png)으로 떨어졌다. 이제 [처음](../art-concepts/play/steady-bori-early.png)부터 [동료가 도착할 때까지](../art-concepts/play/steady-bori.png) 같은 쪽에 남는다. 핀볼 지하실의 [이전](../art-concepts/play/steady-before-run.png)과 [수정 뒤](../art-concepts/play/steady-run.png)도 본다. `-Mode Gauges -GaugeSets 3 -SavePrefixes steady-`로 `FESTIVAL_TIGHT_NUMBERS`의 세 장면, `FESTIVAL_GAUGE_TARGET`의 전체 이동을 확인한다. `step`은 캐릭터 기준으로 두 표본 사이에서 숫자가 움직인 최대 거리다. 좌표는 1600×900 기준이다. `-Mode Sight`에서는 적과 직원, 타격 표시가 서로 가리지 않는지 검사한다.
 
+지난 턴에 열쇠를 얻거나 둘째 무리가 등장하면 [번호가 금색으로 바뀐다](../art-concepts/play/street-book-key.png). 수상 경주장에서 건우의 [4타](../art-concepts/play/street-photo-key.png)와 뒤이은 [5타](../art-concepts/play/street-photo-after.png)를 비교한다. 4타에 열쇠를 얻은 뒤 5타는 시후에게 간 오발이다. 기습전에서는 [11타](../art-concepts/play/street-photo-wave.png)가 첫 무리를 끝냈다. `-Mode Pictures -SavePrefixes goal-list-,goal-frame-,goal-next-`로 재현한다. `FESTIVAL_PHOTO_GOALS_OK`는 직접 맞은 적, 주변 피해, 재접속 뒤 남은 기록과 사라진 기록을 구분한다.
+
 ## 다음 작업
 
-지난 턴을 ‘한 타씩’으로 열어 열쇠를 얻은 타격과 두 번째 무리를 부른 타격을 찾아본다. 현 시점의 진행 수치가 이전 사진에 소급되지 않도록 실제 쓰러진 적과 등장 시점을 대조한다.
+0.81 Windows 실행판에 일반전 목표, 기습전 교대, 열쇠 획득과 지난 턴 사진을 담는다. 실행 파일과 ZIP을 확인한 뒤 같은 PC에서 패키지의 중계소와 2·3·4인 검사 클라이언트를 연결한다.
