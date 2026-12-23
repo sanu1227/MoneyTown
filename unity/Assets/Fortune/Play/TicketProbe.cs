@@ -61,6 +61,7 @@ namespace Sillyeok
 
         Vector2? ticketPointer;
         float? previewAge;
+        int stampUnderFoot=-1;
         void CheckPreviewFeet()
         {
             int samples=0,soles=0,reveal=0;
@@ -110,27 +111,27 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             previewAge=1;
             yield return end;
-            CheckThat(cast[me].Pose==4,"prepare before gesture");
+            CheckThat(cast[me].Pose==4 && stampUnderFoot<0,"prepare before gesture");
             previewAge=CardPoseAt(card);
             yield return end;
-            CheckThat(cast[me].Pose==StubPoses[card],"peak pose");
+            CheckThat(cast[me].Pose==StubPoses[card] && stampUnderFoot==card,"own gesture and print "+scene+"/"+card);
             if(scene==0) Shot("try-"+card);
             if(card==1) {
                 CheckThat(cast[me].Lift>20,"visible jump");
                 previewAge=9;
                 yield return end;
-                CheckThat(cast[me].Pose==4 && cast[me].Lift<10,"jump landing");
+                CheckThat(cast[me].Pose==4 && cast[me].Lift<10 && stampUnderFoot==1,"jump landing");
                 if(scene==0) Shot("try-land");
             }
             previewAge=200;
             yield return end;
-            CheckThat(cast[me].Pose==0 && cast[me].Tilt==0 && cast[me].Lift==0 && raisedCard==card &&
+            CheckThat(cast[me].Pose==0 && cast[me].Tilt==0 && cast[me].Lift==0 && raisedCard==card && stampUnderFoot<0 &&
                 !visibleTurn.Active(me) && litReceiver<0,"idle after local gesture "+scene+"/"+card+
                 " pose="+cast[me].Pose+" tilt="+cast[me].Tilt+" lift="+cast[me].Lift);
             feedback=1;
             previewAge=3;
             yield return end;
-            CheckThat(cast[me].Pose==StubPoses[card] && cast[me].Tilt==0 && cast[me].Lift==0,"reduced key pose");
+            CheckThat(cast[me].Pose==StubPoses[card] && cast[me].Tilt==0 && cast[me].Lift==0 && stampUnderFoot<0,"reduced key pose");
             previewAge=12;
             yield return end;
             CheckThat(cast[me].Pose==0 && cast[me].Tilt==0 && cast[me].Lift==0,"reduced recovery");
@@ -664,6 +665,24 @@ namespace Sillyeok
             CheckTicketPrompt("선택 완료","모두 고르면 시작");
             CheckStubLine(1,true);
             Shot("punch-"+scene);
+            // Follow the same name as the tray drops, independent of camera
+            // and perspective shifts of the employee's feet.
+            int flips=0,samples=0;
+            float drift=0;
+            var previous=new Vector2[game.Count];
+            void TraceLabels()
+            {
+                for(int i=0;i<game.Count;i++) {
+                    Vector2 next=nameplates[i].center-spots[i];
+                    if(samples>0) {
+                        if((previous[i].y>0)!=(next.y>0)) flips++;
+                        drift=Mathf.Max(drift,Vector2.Distance(previous[i],next));
+                    }
+                    previous[i]=next;
+                }
+                samples++;
+            }
+            TraceLabels();
             keys.CopyFrom(before);
             int remaining=40;
             while(t.Picking && --remaining>0) local.Tick();
@@ -673,8 +692,12 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(raisedCard<0 && t.Stub==0 && game.Roll==roll && game.Now==t.At+tick,
                     "only the stamped gestures are public");
-                if(tick==0) for(int i=0;i<game.Count;i++)
-                    CheckThat(cast[i].Pose==4,"crew takes a stance together");
+                if(tick==0) for(int i=0;i<game.Count;i++) {
+                    var f=cast[i];
+                    CheckThat(f.Pose==4 && f.Lift==0 && f.Tilt==0,
+                        "feet planted at the first punch "+scene+"/"+i+" lift="+f.Lift+" tilt="+f.Tilt);
+                }
+                TraceLabels();
                 if(tick==0 || tick==2) Shot("reveal-crew-"+scene+"-"+tick);
                 local.Tick();
             }
@@ -682,19 +705,22 @@ namespace Sillyeok
             CheckThat(t.Step==TurnStep.Spinning && game.Hits.Count==0 && t.Stub==0 && raisedCard<0,"still a sealed ticket");
             CheckThat(!ChoosingOption && !Press(KeyCode.Return),"repeated Enter cannot open controls during spin");
             Select("turnGuide"); yield return end;
-            CheckThat(turnGuide && ChoosingOption,"keyboard navigation inside odds guide");
+            CheckThat(turnGuide && ChoosingOption && stampUnderFoot<0,"keyboard navigation inside odds guide");
             Select("turnGuide"); yield return end;
-            CheckThat(!turnGuide && !ChoosingOption,"resume with no background button focused");
+            CheckThat(!turnGuide && !ChoosingOption && stampUnderFoot==1,"resume with no background button focused");
             for(int i=0;i<game.Count;i++) CheckThat(cast[i].Pose==StubPoses[t.Picks[i]-5],"show pose at draw "+i);
+            TraceLabels();
             Shot("draw-"+scene);
             for(int tick=4;tick<TurnTable.Spin;tick++) {
                 local.Tick();
                 yield return end;
                 CheckThat(game.Now==t.At+tick && t.Step==TurnStep.Spinning && game.Roll==roll &&
                     t.Stub==0 && game.Hits.Count==0,"same sealed ticket during recovery");
+                TraceLabels();
                 if(tick==6) Shot("reveal-crew-"+scene+"-"+tick);
             }
             CheckThat(game.Players[me].Inputs==inputs+1 && t.Picks[me]==6,"one real input through the reveal");
+            Debug.Log("FESTIVAL_REVEAL_TAGS scene="+scene+" samples="+samples+" flips="+flips+" peak="+drift);
             Debug.Log("FESTIVAL_TICKETS_OK scene="+scene+" hover=4 arrows=4 stamped=1 players="+game.Count);
         }
     }

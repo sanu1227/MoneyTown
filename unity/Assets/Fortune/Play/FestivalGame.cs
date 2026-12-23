@@ -186,6 +186,10 @@ namespace Sillyeok
 
         void PaintPage()
         {
+#if FESTIVAL_PROBE
+            // The full-screen solo guide skips the arena pass entirely.
+            stampUnderFoot=-1;
+#endif
             // A repaint can return the prize graphic to the shared pool.
             prizeTicket=null;
             if(ComicOpen) DrawComic();

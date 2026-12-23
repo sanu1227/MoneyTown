@@ -51,6 +51,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             int views=0,still=0,sealedSlips=0,maxVertices=0,old=feedback;
+            int stamped=0;
             CheckPunchStrip();
             int[] counts={1,2,3,4,5,5,6};
             var box=new Rect(0,0,1600,620);
@@ -78,7 +79,7 @@ namespace Sillyeok
                     local.Tick();
                     if(game.Turn.Step!=TurnStep.Spinning) continue;
                     int tick=game.Now-game.Turn.At;
-                    if(i!=0 && tick!=2) continue;
+                    if(i!=0 && tick!=2 && !(tick==3 && i<4)) continue;
                     yield return end;
                     int expected=counts[tick];
                     CheckThat(drawnTicket==0 && printedHoles==expected && game.Turn.Stub==0 &&
@@ -86,13 +87,19 @@ namespace Sillyeok
                     CheckStripLabel(pressCaption,"추첨 중");
                     CheckThat(pressCaption.cachedTextGenerator.fontSizeUsedForBestFit>=25,"ticket label");
                     if(tick==2) sealedSlips++;
+                    if(tick==3 && i<4) {
+                        CheckThat(stampUnderFoot==i && game.Turn.Picks[me]==5+i,
+                            "show my stamped card "+i+" before a result");
+                        stamped|=1<<i;
+                        Shot("press-foot-"+i);
+                    }
                     if(i!=0) continue;
                     Shot("press-"+tick);
                     if(tick==4) {
                         for(int mode=1;mode>=0;mode--) {
                             feedback=mode;
                             yield return end;
-                            CheckThat(printedHoles==(mode==0?0:expected) && drawnTicket==0 && game.Turn.Stub==0 &&
+                            CheckThat(printedHoles==(mode==0?0:expected) && stampUnderFoot<0 && drawnTicket==0 && game.Turn.Stub==0 &&
                                 cueCounts[SpinCue]==spin+1,"quiet press "+mode);
                             Shot("press-quiet-"+mode);
                         }
@@ -104,7 +111,7 @@ namespace Sillyeok
                     local.Tick();
                     if(at!=1 && at!=8 && at!=17 && at!=26 && at!=TurnTable.Duration(code)-2) continue;
                     yield return end;
-                    CheckThat(printedHoles<0,"punch disappears at reveal");
+                    CheckThat(printedHoles<0 && stampUnderFoot<0,"punch and print disappear at reveal");
                     for(int j=0;j<game.Count;j++)
                         CheckThat(nameplates[j].yMin>=TicketBottom && nameplates[j].yMax<=728,
                             "name under ticket "+code+" / "+at+" / "+j+" "+nameplates[j]);
@@ -132,6 +139,8 @@ namespace Sillyeok
                 }
             }
             CheckThat(sealedSlips==24,"covered spins "+sealedSlips);
+            CheckThat(stamped==15,"all four prints visible during spin");
+            Debug.Log("FESTIVAL_TICKET_FOOT_OK stamped=4 sealed="+sealedSlips+" quiet=2");
             sample=null;
             feedback=old;
             Debug.Log("FESTIVAL_TICKET_INK_OK sealed="+sealedSlips+" views="+views+" quiet="+still+" vertices="+maxVertices);

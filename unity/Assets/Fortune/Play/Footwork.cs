@@ -12,12 +12,67 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             markedSteps=0;
 #endif
+            if(TurnFight && feedback==2 && localRehearsal.card>=0 && !ShowingHistory && !beat.Recap)
+                DrawTicketMark(localRehearsal.card,localRehearsal.age);
             var h=beat.Hit;
             if(feedback==0 || ShowingHistory || game.Turn==null || game.Picking || h==null ||
                 h.From<0 || h.Order!=0 || h.Cause==Technique.Overtime || beat.Age<=-HitBeat.Flight ||
                 beat.Motion>=4.1f) return;
             TicketStep(beat,h.From,h.Verb,1);
             if(h.Partner>=0) TicketStep(beat,h.Partner,h.PartnerVerb,.72f);
+        }
+
+        // One mark under the local ticket. All four poses stay visible, and
+        // the first real attack owns the floor as soon as the draw ends.
+        void DrawTicketMark(int card,float age)
+        {
+            if(age<=2 || age>=(card==0?8:card==2?9:11) || TicketsCovered || PinnedReview || HoldingHands) return;
+            var f=cast[me];
+            float size=f.Size,side=f.Left?-1:1;
+            var p=f.Ground;
+            int color=StubColors[card];
+            Vector2 At(float x,float y) => p+new Vector2(side*x,y)*size;
+            void Brush(Vector2 a,Vector2 b,Vector2 c,float power)
+            {
+                ui.Stroke(a,b,c,18,Ink,power);
+                ui.Stroke(a,b,c,12,color,power);
+                ui.Stroke(a,b,c,3,White,power);
+            }
+
+            if(card==0) {
+                // Pivot from the back heel and sweep across the toes.
+                float t=Smooth((age-2)/2);
+                var a=At(-.65f,-.24f);
+                var b=At(-.19f,.46f);
+                var c=At(.66f,-.18f);
+                var pivot=Vector2.Lerp(a,b,t);
+                Brush(a,pivot,Vector2.Lerp(pivot,Vector2.Lerp(b,c,t),t),Hop((age-2)/6));
+            } else if(card==1 && age<8) {
+                // The take-off strokes stop at the lifted shoes.
+                float spring=Hop((age-2)/6);
+                for(int i=-1;i<=1;i+=2)
+                    Brush(At(i*.22f,0),At(i*.33f,-.08f),At(i*.24f,-f.Lift/size),spring);
+            } else if(card==2) {
+                // Two short scuffs stay behind the trailing foot.
+                float lean=Smooth((age-2)/3);
+                float power=Hop((age-2)/7);
+                Brush(At(-.26f-.45f*lean,-.21f),At(-.40f,-.11f),At(-.09f,-.05f),power);
+                Brush(At(-.31f-.36f*lean,.065f),At(-.35f,.105f),At(-.05f,.045f),power*.9f);
+            } else {
+                // The jump lands two ticks after the heavier downward hit.
+                bool jump=card==1;
+                float land=(age-(jump?8:6))/(jump?3:5);
+                if(land<=0) return;
+                float fade=1-Smooth(land),spread=1-fade;
+                float wide=size*(1.05f+.35f*spread);
+                ui.Oval(p.x,p.y,wide,wide*.235f,Ink,9,fade);
+                ui.Oval(p.x,p.y,wide,wide*.235f,color,5,fade);
+                if(!jump) for(int i=-1;i<=1;i+=2)
+                    Brush(At(i*.32f,0),At(i*.51f,-.19f),At(i*(.61f+.08f*spread),-.32f-.06f*spread),fade);
+            }
+#if FESTIVAL_PROBE
+            stampUnderFoot=card;
+#endif
         }
 
         void TicketStep(HitBeat beat,int seat,int verb,float strength)

@@ -120,6 +120,8 @@
 
 [마우스로 가리키면](art-concepts/play/turn-prompt-click.png) 내 캐릭터가 자세를 잡는다. **클릭으로 확정**이 보이면 가리킨 표를 클릭한다. 원정에서는 카드 그림 밑에 내 대사만 뜬다. **점프**를 가리킨 보리의 “다 피한다!”가 그 예다. 좌우 방향키로 한 장씩 둘러봐도 된다. 오른쪽부터 누르면 첫 번째 표, 왼쪽부터 누르면 마지막 표가 뜬다. [Enter로 확정](art-concepts/play/turn-prompt-enter.png)이 뜨면 Enter로 고른다. 이동 키를 방향키로 바꿔도 카드를 고르는 동안은 미리 볼 수 있다. ← 또는 →를 카드 동작이나 한마디, 기록에 쓰면 좌우 미리 보기가 꺼진다.
 
+**내 캐릭터 찾기** · 네 명이 움직여도 흰 테두리가 있는 쪽이 나다. 동작을 가리키면 발밑에 카드 색깔이 잠깐 보인다. [휘두르기](art-concepts/play/step-sweep.png)는 반원을 그리고 [점프](art-concepts/play/step-jump.png)는 [착지할 때](art-concepts/play/step-landing.png) 원이 번진다. [돌진](art-concepts/play/step-dash.png)은 뒤로 두 줄이 남고 [내려찍기](art-concepts/play/step-slam.png)는 양옆으로 튄다. 연출을 줄이거나 끄면 동작 자국이 사라진다. 흰 테두리는 그대로다.
+
 카드를 클릭하면 해당 카드가 선택된다. 경기장 바닥을 클릭하면 기본 동작은 휘두르기다. 카드 사이의 틈과 창 여백에서는 확정되지 않는다. F1에서 왼쪽 클릭에 다른 동작을 배정했다면 그 동작을 쓴다. 방향키로 둘러보지 않고 Enter만 누르면 휘두른다.
 
 [도장이 찍힌 표](art-concepts/play/ticket-locked.png)는 선택이 확정된 표다. 온라인에서 **보내는 중**일 때는 내 표에 **내 선택**만 뜬다. 방에서 표를 받으면 **확정**으로 바뀐다. 모두 표를 찍으면 [다 같이 준비하고](art-concepts/play/crew-draw-start.png) 각자 [고른 동작](art-concepts/play/crew-draw-stamp.png)을 보여 준다. 친구가 뭘 골랐는지도 이때부터 보인다. [다시 발을 디딜 때](art-concepts/play/crew-draw-land.png)까지는 추첨 중이다. 동작과 대사가 달라도 당첨 확률은 같다.

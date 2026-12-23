@@ -102,8 +102,17 @@ namespace Sillyeok
             if(pose!=1) PlantFoot(ref f,hero);
         }
 
+        (int card,float age) localRehearsal;
+
+        void ShowGesture(int seat,int card,float age)
+        {
+            PreviewGesture(ref cast[seat],game.Players[seat].Hero,card,age);
+            if(seat==me) localRehearsal=(card,age);
+        }
+
         void RehearseTickets()
         {
+            localRehearsal=(-1,0);
             var t=game.Turn;
             if(!t.Picking && t.Step!=TurnStep.Spinning) return;
             int card=t.Picking?HoverTicket(t):-1;
@@ -116,13 +125,12 @@ namespace Sillyeok
                 if(feedback==2 && !menu && !turnGuide && !ReadingNight && !ShowingHistory && !PinnedReview)
                     RestingCrew(card);
                 if(card<0) return;
-                ref var actor=ref cast[me];
                 float elapsed=(Clock-raisedAt)*Frame.Rate;
 #if FESTIVAL_PROBE
                 elapsed=previewAge??elapsed;
 #endif
-                if(feedback==2) PreviewGesture(ref actor,game.Players[me].Hero,card,elapsed);
-                else if(feedback==0 || elapsed<7) actor.Pose=StubPoses[card];
+                if(feedback==2) ShowGesture(me,card,elapsed);
+                else if(feedback==0 || elapsed<7) cast[me].Pose=StubPoses[card];
                 return;
             }
 
@@ -130,12 +138,12 @@ namespace Sillyeok
             for(int i=0;i<game.Count;i++) {
                 int choice=t.Picks[i]-5;
                 if((uint)choice>=4) continue;
-                ref var f=ref cast[i];
-                int hero=game.Players[i].Hero;
                 if(feedback==2) {
-                    PreviewGesture(ref f,hero,choice,RevealAge(choice,tDraw));
+                    ShowGesture(i,choice,RevealAge(choice,tDraw));
                     continue;
                 }
+                ref var f=ref cast[i];
+                int hero=game.Players[i].Hero;
                 f.Pose=StubPoses[choice];
                 if(feedback==0) continue;
                 float amount=.35f*Hop(tDraw);
