@@ -22,6 +22,9 @@ namespace Sillyeok
         // Keep the totals immediately after a hit so a later refill, a missed
         // network packet or a different turn cannot change that picture.
         readonly ContactHealth[] marks=new ContactHealth[Capacity];
+        readonly int[] charge=new int[Capacity];
+        internal int ChargeAfter(int index) =>
+            (uint)index<Count && contacts[index]!=null?charge[index]:-1;
         internal readonly struct ContactHealth
         {
             public readonly int TeamBefore,TeamAfter,FoeBefore,FoeAfter;
@@ -395,10 +398,13 @@ namespace Sillyeok
             int start=frame.Hits.Count-total;
             // A single room update can include several new hits. Undo
             // only this fresh suffix, never a gap before the first known hit.
-            int team=frame.Team,foe=frame.Enemy;
+            int team=frame.Team,foe=frame.Enemy,power=frame.Charge;
             for(int i=total-1;i>=Math.Max(Count,-start);i--) {
                 int index=i+start;
                 var hit=contacts[i]=frame.Hits[index];
+                // A later duet may already have spent the entire meter.
+                charge[i]=power;
+                power=hit.ChargeBefore;
                 if(street) trail[i]=frame.Night.Pack.Trail[index];
                 else if(NightTune.Is(hit.Source-1)) {
                     int mate=HitBeat.PartnerOf(frame,hit);

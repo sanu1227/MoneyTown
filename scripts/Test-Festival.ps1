@@ -1342,6 +1342,9 @@ try {
         $units=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_UNITS_OK hits=[1-9]\d* rejoined=[1-9]\d* absent=[1-9]\d* later=[1-9]\d* '
         if(!$units){throw 'Missing individual enemy health on turn photos'}
         Write-Output $units.Line
+        $power=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_CHARGE_OK gains=[1-9]\d* spent=[1-9]\d* combined=\d+$'
+        if(!$power) {throw 'Missing shared charge in turn photos'}
+        Write-Output $power.Line
         $totals=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_TOTALS_OK frames=[1-9]\d* group=[1-9]\d* distinct=[1-9]\d*$'
         if(!$totals){throw 'Missing turn total and single strike values'}
         Write-Output $totals.Line

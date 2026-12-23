@@ -13,6 +13,8 @@ namespace Sillyeok
         UnityEngine.UI.Text pictureMoment,photoUnitLife,photoUnitTitle;
         UnityEngine.UI.Text photoScope,photoNet,photoImpact,photoControls;
         int totalCaptions,wideHits,differentHits;
+        UnityEngine.UI.Text photoCharge;
+        int chargedPhotos,spentPhotos,chargeCombined;
         int momentRows;
         int photoGesture;
         int ingredientCount;
@@ -508,6 +510,17 @@ namespace Sillyeok
             CheckStripLabel(photoNet,"적  "+Plus(net));
             CheckThat(photoScope.cachedTextGenerator.fontSizeUsedForBestFit>=20,"legible turn total");
             totalCaptions++;
+            int after=turnJournal.ChargeAfter(i),gain=after-h.ChargeBefore;
+            bool spent=h.Partner>=0 && gain<0;
+            CheckThat(after>=0 && after<=game.Capacity,"photo meter bounds");
+            if(spent || h.From>=0 && gain>0 && (h.Blunder || gain>=2)) {
+                string note=spent?"사용":Plus(gain)+"칸";
+                CheckStripLabel(photoCharge,"합동기 "+note+"   "+h.ChargeBefore+" → "+after);
+                CheckThat(photoCharge.cachedTextGenerator.fontSizeUsedForBestFit>=19,"legible meter change");
+                if(spent && ++spentPhotos==1) Shot("meter-photo-duet");
+                if(!spent && ++chargedPhotos==1) Shot("meter-photo-earned");
+                if(photoCalculation!=null && ++chargeCombined==1) Shot("meter-photo-both");
+            } else CheckThat(photoCharge==null,"standard charge needs no extra line");
             int spill=turnJournal.StreetAt(i).Spill;
             if(spill!=0) {
                 int targets=1;
@@ -1109,6 +1122,8 @@ namespace Sillyeok
             CheckThat(ingredientMin>=19 && ingredientFrames>=4,"composition text "+ingredientMin);
             Debug.Log("FESTIVAL_PHOTO_MIX_OK types=4 frames="+ingredientFrames+" min="+ingredientMin);
             audit.Finish();
+            CheckThat(chargedPhotos>0 && spentPhotos>0,"both changes of charge");
+            Debug.Log("FESTIVAL_PHOTO_CHARGE_OK gains="+chargedPhotos+" spent="+spentPhotos+" combined="+chargeCombined);
             CheckThat(totalCaptions>wideHits && wideHits>0 && differentHits>0,"turn net versus single hit");
             Debug.Log("FESTIVAL_PHOTO_TOTALS_OK frames="+totalCaptions+" group="+wideHits+" distinct="+differentHits);
             CheckThat(streetEvents>=2 && joinedEvents>0 && streetHits>streetEvents && spillEvents>0,"street photo coverage");

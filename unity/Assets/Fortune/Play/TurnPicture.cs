@@ -532,17 +532,33 @@ namespace Sillyeok
             // Keep its effect separate from the damage to the enemy group.
             int extraTeam=h.To<0?hp.TeamAfter-hp.TeamBefore-h.Aid:0;
             string math=PhotoCalculation(h,column,extraTeam);
-            ui.Words(PhotoNote(h,mark,hp,column),812,math==null?315:302,540,math==null?61:43,math==null?25:22,Milk,Left);
+            int chargeAfter=book.ChargeAfter(index);
+            int gain=ExtraCharge(h,chargeAfter);
+            bool spent=h.Partner>=0 && chargeAfter>=0 && chargeAfter<h.ChargeBefore;
+            bool meter=gain>0 || spent;
+            bool single=math==null && !meter;
+            ui.Words(PhotoNote(h,mark,hp,column),812,single?315:302,540,single?61:43,single?25:22,Milk,Left);
 #if FESTIVAL_PROBE
             pictureNote=ui.LastDropText;
+            photoCharge=null;
             photoTeamLife=photoFoeLife=photoCalculation=photoUnitLife=photoUnitTitle=null;
 #endif
             if(math!=null) {
                 int lineTone=extraTeam!=0?(extraTeam>0?Aqua:Coral):
                     h.Aid==0?tone:h.Aid+h.Delta>0?Aqua:h.Aid+h.Delta==0?Slate:Coral;
-                ui.Words(math,812,344,539,43,23,lineTone,Left);
+                ui.Words(math,812,344,meter?312:539,43,23,lineTone,Left);
 #if FESTIVAL_PROBE
                 photoCalculation=ui.LastDropText;
+#endif
+            }
+            if(meter) {
+                // Keep health arithmetic on its own side of the frame.
+                float x=math==null?811:1131;
+                string change=spent?"사용":Plus(gain)+"칸";
+                ui.Box(x,347,222,36,Ink,5);
+                ui.Words("합동기 "+change+"   "+h.ChargeBefore+" → "+chargeAfter,x+5,344,212,43,22,spent?Milk:Sun);
+#if FESTIVAL_PROBE
+                photoCharge=ui.LastDropText;
 #endif
             }
             bool team=h.To>=0 || hp.TeamBefore!=hp.TeamAfter;

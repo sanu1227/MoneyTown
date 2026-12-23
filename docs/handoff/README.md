@@ -296,6 +296,10 @@
 
 `-Mode Actions -SavePrefixes charge-,pair-ready,pair-meter-0,meter-spent`에서 `FESTIVAL_EXTRA_CHARGE_OK`를 찾는다. 각 타격이 닿기 전과 닿은 뒤를 나눠 검사한다. 일반 충전, 적 회복, 자폭, 아군 타격, 남은 한 칸, 원정의 추가 충전 세 경우가 있다.
 
+[해나가 상대 체력을 채운 직후](../art-concepts/play/meter-photo-earned.png) 합동기가 1칸에서 3칸으로 찼다. [다음에 둘이 뛴 장면](../art-concepts/play/meter-photo-duet.png)은 3칸에서 0칸으로 줄었다. [럭키 아케이드의 오발](../art-concepts/play/meter-photo-both.png)은 피해가 4에서 3으로 바뀐 설명과 합동기 충전을 한 줄에 나눠 표시한다.
+
+`-Mode Pictures -SavePrefixes meter-photo-,wheel-rejoin`에서 `FESTIVAL_PHOTO_CHARGE_OK`를 확인한다. `DrawPhotoChecks`는 원정에서 각 타격 직후에 저장한 실제 충전량을 전투 내내 지켜본 사람의 기록과 재접속한 사람의 기록에 대조한다.
+
 ## 다음 작업
 
-지난 턴 사진에서도 그때 얻은 합동기 칸 수와 합동기를 쓴 시점을 보여 준다. 실제로 한 타마다 차고 비운 양이 맞는지 2~4인 기록과 재접속으로 확인한다.
+1.5배와 2배에서 타격할 때 무대가 캐릭터보다 먼저 반동을 끝내는지 확인한다. 준비, 착탄, 타격 정지와 반동까지 같은 순간의 바닥과 소품을 비교한다.
