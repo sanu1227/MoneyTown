@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -1691,8 +1691,8 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
-        $expected=if ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+        $expected=if ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
@@ -1788,6 +1788,14 @@ try {
         if ($Mode -eq 'CrewClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_CREWCLIP_OK frames=$expected hits=26 picks=3 employees=4 hearts=2 doubles=1 jackpot=1 hp=13 peak="
             if (!$evidence) { throw 'Missing crew poses, capped hearts, torn ticket or final draw' }
+            Write-Output $evidence.Line
+        }
+        if ($Mode -eq 'FootworkClip') {
+            $logPath=Join-Path $out 'clip.log'
+            $evidence=Select-String -LiteralPath $logPath -Pattern "^FESTIVAL_FOOTWORK_OK frames=$expected hits=5 pictures=2 hidden=0 "
+            $hits=@(Select-String -LiteralPath $logPath -Pattern '^FESTIVAL_FOOTWORK_HIT frame=\d+ tick=(1301|1311|8305|8512|8532) ')
+            $pictures=@(Select-String -LiteralPath $logPath -Pattern '^FESTIVAL_FOOTWORK_PHOTO frame=\d+ hit=(8510|8530) change=-[37] total=-6$')
+            if (!$evidence -or $hits.Count -ne 5 -or $pictures.Count -ne 2) { throw 'Missing or obstructed street contacts and photos' }
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'EntryClip') {

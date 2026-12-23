@@ -86,18 +86,19 @@ namespace Sillyeok
             }
         }
 
-        void BeginRecording(int frames,out float[] melody,out float[] rhythm)
+        void BeginRecording(int frames,out float[] melody,out float[] rhythm,bool music=true)
         {
             Directory.CreateDirectory(Path.Combine(folder,"frames"));
             feedback=2;
             silent=false;
-            effectsLevel=musicLevel=10;
+            effectsLevel=10;
+            musicLevel=music?10:0;
             SetVolume();
             sounds=Array.ConvertAll(tones,ReadMono);
             extraParts=Array.ConvertAll(parts,part=>ReadMono(part.clip));
             mix=new float[frames*(Hz/MovieFps)*2];
-            melody=ReadMono(tune.clip);
-            rhythm=ReadMono(beat.clip);
+            melody=music?ReadMono(tune.clip):null;
+            rhythm=music?ReadMono(beat.clip):null;
             PracticeRate=0;
         }
 

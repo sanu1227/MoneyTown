@@ -47,9 +47,7 @@ namespace Sillyeok
                 (12,0,0,7165), (11,0,0,8303), (12,0,0,7633), (2,2,0,1137), (11,2,2,7263)
             };
             int frames=span*cuts.Length,shifts=Notes.Shifts,frame=0,seen=0;
-            BeginRecording(frames,out _,out _);
-            musicLevel=0;
-            SetVolume();
+            BeginRecording(frames,out _,out _,music:false);
             recordingTurns=nightMode=true;
             network=bossTrial=automatic=false;
             soloSpeed=0;
@@ -99,6 +97,120 @@ namespace Sillyeok
                 "street capture coverage");
             SaveMix();
             Debug.Log("FESTIVAL_ENTRYCLIP_OK frames="+frames+" cuts="+seen+" peak="+peak.ToString("F4"));
+        }
+
+        // Play the two crowded landings through the next hand. Then show
+        // the same two strikes live and in the journal, with no state edits.
+        IEnumerator RecordFootwork()
+        {
+            var end=new WaitForEndOfFrame();
+            const int frames=15*MovieFps,step=MovieFps*2/Frame.Rate;
+            int shifts=Notes.Shifts,frame=0,contacts=0,hidden=0;
+            float largest=0;
+            Vector2 prior=default;
+            BeginRecording(frames,out _,out _,music:false);
+            recordingTurns=nightMode=showHands=true;
+            network=bossTrial=automatic=false;
+            soloSpeed=0;
+            // Same seeds, tap order and unmodified powers as the gauge and
+            // picture probes. The last case is run 5 of the 1952 route bag.
+            var cuts=new (int zone,int start,int stop,int seconds)[] {
+                (0,1290,1321,4),(11,8294,8315,3),(19,8503,8542,4)
+            };
+            Match match=null;
+            for(int cut=0;cut<cuts.Length;cut++) {
+                var take=cuts[cut];
+                turnJournal.Reset();
+                if(cut<2) BeginGaugeStage(take.zone,0,0);
+                else {
+                    selected=me=2;
+                    shiftLevel=5;
+                    local=null;
+                    trialZone=-1;
+                    match=Match.ForNight(3730023182u,new[]{0,1,2,3},new[]{2,5,13,19,23,26},31).WithTurns(true,5);
+                    game=match.State;
+                    Go(Page.Game);
+                }
+                feedback=2;
+                for(int f=0;f<take.seconds*MovieFps;f++,frame++) {
+                    movieFrame=frame;
+                    int target=Mathf.Min(take.start+f/step,take.stop),guard=20000;
+                    while(game.Now<target && game.Phase!=Phase.Result && --guard>0) {
+                        if(cut<2) StepPractice(local);
+                        else {
+                            if(game.Picking) for(int i=0;i<4;i++)
+                                CheckThat(match.Stamp(i,game.Turn.Id,5+i),"footwork input");
+                            match.Tick();
+                        }
+                    }
+                    CheckThat(guard>0 && game.Now==target && Street && Trip.Zone==take.zone,"footwork stage "+cut);
+                    turnJournal.Observe(game);
+                    displayAt=Clock-(game.Picking?0:(f%step)/(float)(step*Frame.Rate));
+                    yield return end;
+                    if(f%step==0 && (target==1301 || target==1311 || target==8305 || target==8512 || target==8532)) {
+                        var h=renderBeat.Hit;
+                        CheckThat(h!=null && h.At==target-HitBeat.Flight && renderBeat.Landed,"footwork contact "+target);
+                        bool expected=target==1301?h.From==1 && Trip.Pack.Joined[2]==h.At:
+                            target==1311?h.From==0 && h.To==3 && h.Delta==-2:
+                            target==8305?h.From==0 && h.Partner==1 && h.Delta==-9:
+                            target==8512?h.From==3 && h.To<0 && h.Delta==-7:
+                            h.From==3 && h.To==0 && h.Delta==-3;
+                        CheckThat(expected,"footwork roll "+target);
+                        Debug.Log("FESTIVAL_FOOTWORK_HIT frame="+frame+" tick="+target+" from="+h.From+
+                            " to="+h.To+" partner="+h.Partner+" change="+h.Delta);
+                        contacts++;
+                    }
+                    if(cut==0) {
+                        var feet=cast[1].Ground;
+                        if(target>=1307 && !game.Picking) {
+                            float stride=Vector2.Distance(prior,feet);
+                            if(stride>largest) largest=stride;
+                            bool stacked=GaugeBody(1).Contains(cast[BossSlot+2].Chest);
+                            for(int i=0;i<game.Count;i++) if(i!=1 && GaugeBody(i).Contains(cast[1].Chest)) stacked=true;
+                            if(stacked) hidden++;
+                            if(stride>18 || stacked) Debug.Log("FESTIVAL_FOOTWORK_STEP frame="+frame+
+                                " tick="+target+" feet="+feet+" distance="+stride+" hidden="+stacked);
+                        }
+                        prior=feet;
+                    }
+                    if(cut<2 && target==take.stop) CheckThat(game.Picking,"return to hand "+cut);
+                    Shot("shot"+frame.ToString("D4"));
+                }
+            }
+
+            // Finish the rest of this turn normally. Retain every intervening
+            // hit, even the ones that fall out of the twelve-contact packet.
+            for(int guard=0;!game.Picking && game.Phase==Phase.Fight && guard<600;guard++) {
+                match.Tick();
+                turnJournal.Observe(game);
+            }
+            CheckThat(game.Now==8731 && CanReview && turnJournal.Count==16 &&
+                turnJournal[0].At==8510 && turnJournal[1].At==8530,"same completed turn");
+            for(int index=0;index<2;index++) {
+                movieFrame=frame;
+                CheckThat(ReviewAction(index==0?"turnPhoto":"turnPhotoNext"),"open recorded strike");
+                for(int f=0;f<2*MovieFps;f++,frame++) {
+                    movieFrame=frame;
+                    displayAt=Clock;
+                    yield return end;
+                    if(f==0) {
+                        CheckThat(turnJournal.Selected==index && game.Now==8731,"review without moving time");
+                        CheckPhotoLife(index);
+                        CheckStripLabel(photoNet,"적  "+Plus(-6));
+                        Debug.Log("FESTIVAL_FOOTWORK_PHOTO frame="+frame+" hit="+turnJournal[index].At+
+                            " change="+turnJournal[index].Delta+" total=-6");
+                    }
+                    Shot("shot"+frame.ToString("D4"));
+                }
+            }
+            movieFrame=-1;
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(frame==frames && contacts==5 && peak>.02f && peak<1 && Notes.Shifts==shifts,
+                "footwork capture coverage");
+            SaveMix();
+            Debug.Log("FESTIVAL_FOOTWORK_OK frames="+frames+" hits="+contacts+" pictures=2 hidden="+hidden+
+                " stride="+largest+" peak="+peak.ToString("F4"));
         }
 
         IEnumerator RecordCrewFalls()
