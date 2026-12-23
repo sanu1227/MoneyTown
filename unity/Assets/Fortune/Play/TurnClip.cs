@@ -37,6 +37,70 @@ namespace Sillyeok
             CheckThat(found==6,"recorded duets and falls "+found);
         }
 
+        // Five three-second excerpts. The recorded frames run at half speed.
+        // Keep only the effects already played by the match on the sound track.
+        IEnumerator RecordEntries()
+        {
+            var end=new WaitForEndOfFrame();
+            const int step=MovieFps*2/Frame.Rate,span=3*MovieFps,lead=11;
+            var cuts=new (int zone,int series,int batch,int hit)[] {
+                (12,0,0,7165), (11,0,0,8303), (12,0,0,7633), (2,2,0,1137), (11,2,2,7263)
+            };
+            int frames=span*cuts.Length,shifts=Notes.Shifts,frame=0,seen=0;
+            BeginRecording(frames,out _,out _);
+            musicLevel=0;
+            SetVolume();
+            recordingTurns=nightMode=true;
+            network=bossTrial=automatic=false;
+            soloSpeed=0;
+            showHands=true;
+            for(int cut=0;cut<cuts.Length;cut++) {
+                var take=cuts[cut];
+                int touch=take.hit+(int)HitBeat.Flight;
+                BeginGaugeStage(take.zone,take.series,take.batch);
+                feedback=2;
+                turnJournal.Reset();
+                var play=local;
+                for(int f=0;f<span;f++,frame++) {
+                    movieFrame=frame;
+                    int target=touch-lead+f/step,guard=20000;
+                    while(game.Now<target && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
+                    CheckThat(guard>0 && game.Now==target && Street && !menu && !turnGuide,
+                        "street cut "+cut+" at "+f);
+                    turnJournal.Observe(game);
+                    displayAt=Clock-(f%step)/(float)(step*Frame.Rate);
+                    yield return end;
+                    if(f==lead*step) {
+                        var n=Trip;
+                        var h=renderBeat.Hit;
+                        CheckThat(h!=null && h.At==take.hit && renderBeat.Landed &&
+                            (cut==0?n.Goal==StreetGoal.Waves && n.Pack.Joined[2]==take.hit:
+                            cut==1?n.Marks!=0 && (clearedUnits&n.Marks)!=0:
+                            cut==2?n.Goal==StreetGoal.Rush && n.Pack.LastEntry==take.hit && h.Delta==-7:
+                            cut==3?n.Goal==StreetGoal.Tail && n.Pack.Joined[5]==take.hit:
+                            h.To==2 && h.Delta==2 && numberRect.width>0),"expected contact in cut "+cut);
+                        Debug.Log("FESTIVAL_ENTRY_CUT id="+cut+" frame="+frame+" at="+h.At+
+                            " zone="+n.Zone+" delta="+h.Delta+" from="+h.From+" to="+h.To);
+                        seen++;
+                    }
+                    if(f==(lead+7)*step && (cut==2 || cut==3)) {
+                        if(cut==2) CheckStripLabel(swapTitle,"1마리 난입");
+                        else CheckStripLabel(swapStatus,"표적 등장");
+                        CheckThat(headlineShown==renderBeat.Hit && renderBeat.Hit.At==take.hit,
+                            "keep attacker on entry "+cut);
+                    }
+                    Shot("shot"+frame.ToString("D4"));
+                }
+            }
+            movieFrame=-1;
+            float peak=0;
+            foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
+            CheckThat(frame==frames && seen==cuts.Length && peak>.02f && peak<1 && Notes.Shifts==shifts,
+                "street capture coverage");
+            SaveMix();
+            Debug.Log("FESTIVAL_ENTRYCLIP_OK frames="+frames+" cuts="+seen+" peak="+peak.ToString("F4"));
+        }
+
         IEnumerator RecordCrewFalls()
         {
             var end=new WaitForEndOfFrame();

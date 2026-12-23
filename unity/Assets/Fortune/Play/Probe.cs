@@ -1243,6 +1243,7 @@ namespace Sillyeok
             } else if(kind=="clip") {
                 if(Arg("turnclip")=="yes") yield return RecordTurns();
                 else if(Arg("rivalclip")=="yes") yield return RecordRivals();
+                else if(Arg("entryclip")=="yes") yield return RecordEntries();
                 else if(Arg("fallclip")=="yes") yield return RecordCrewFalls();
                 else if(Arg("impactclip")=="yes") yield return RecordImpacts();
                 else if(Arg("comebackclip")=="yes") yield return RecordComeback();

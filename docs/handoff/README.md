@@ -246,6 +246,8 @@
 
 유령의 집 오른쪽 보라색 양초가 [벨트 위로 날아와](../art-concepts/play/belt-air.png) [발을 디디고](../art-concepts/play/belt-contact.png) [발판을 눌렀다가](../art-concepts/play/belt-stop.png) [일어선다](../art-concepts/play/belt-return.png). 효과를 줄이면 뛰는 높이와 반동이 절반으로 줄고, 끄면 다음 적이 제자리에 나타난다. `-Mode Decks -SavePrefixes floor-belt-open,floor-clamp-`의 `FESTIVAL_BELTS_OK`에서 한 번에 둘이 들어와도 각자 발을 딛는지 확인한다.
 
+완료 목록의 첫 영상은 `dist/Sillyeok-Street-Entries-KO.mp4`다. 1280×720, 초당 60장, 절반 속도다. 0초 반품 창구의 둘째 무리, 3초 분실물 센터의 열쇠, 6초 빈 벨트에 난입한 적, 9초 꼬리표, 12초 보리 회복 순서다. [한글 자막](../preview/Sillyeok-Street-Entries.ko.srt)은 켜고 끌 수 있다. `-Mode EntryClip -Width 1280 -Height 720 -MovieName` 뒤에 새 파일 이름을 써서 다시 녹화한다. 4초쯤 건우 발밑에 보이는 체력 막대는 뒤쪽 적의 것이다.
+
 ## 다음 작업
 
-기습전, 열쇠 사냥, 연속 난입, 꼬리잡기와 회복을 한 영상으로 확인한다. 적이 들어올 때 직전 결과가 남고 동료가 지나가도 회복량이 받은 사람 옆에 붙는지 본다.
+‘한 타씩’에서 열쇠를 얻은 적의 체력과 무리 전체 체력을 함께 비교한다. 한 번에 양쪽 체력이 바뀌면 팀과 적 합계를 유지한다. 이후 분실물 센터에서 건우 발밑에 적 체력 막대가 붙어 보이는 장면을 확인한다.
