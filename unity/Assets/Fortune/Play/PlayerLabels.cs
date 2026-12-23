@@ -130,6 +130,23 @@ namespace Sillyeok
                 }
             }
 
+            // A shoulder plate needs no arrow. The visible 29-unit name
+            // and active outline can fit between a hit and a passing runner.
+            public void SpeakingSide(float x,float edge,float top,bool held,Rect hit)
+            {
+                // Stay close to the shoulder. A marker can occupy the
+                // lower gap, so slide along that row while it is in use.
+                float room=Mathf.Max(0,210-Mathf.Abs(edge));
+                float slide=held?room:Mathf.Min(52,room);
+                float bias=held?-slide-3:0;
+                Offer(x+edge,top,3,bias,reach:Mathf.Min(32,room));
+                if(hit.width<=0 || hit.yMax<top || hit.yMax>top+48) return;
+                float h=height;
+                height=36;
+                Offer(x+edge,hit.yMax+2,3,bias+2,reach:slide);
+                height=h;
+            }
+
             // When both sides are full, search nearby rows before covering
             // another speaker. Restrict the tail as well as the center gap.
             void Nearby(Rect tag,int range)
@@ -400,7 +417,7 @@ namespace Sillyeok
         struct CueAnchor
         {
             public int At,Side;
-            public bool Above;
+            public bool Above,Shoulder;
             public Rect Relative;
         }
         readonly CueAnchor[] cueAnchors=new CueAnchor[4];
@@ -510,6 +527,18 @@ namespace Sillyeok
                 if(TurnFight) {
                     for(int d=14;d<=56 && labelSpace.Cost>d;d+=14)
                         labelSpace.Offer(left,high?above-d:below+d,high?1:2,d,reach:42);
+                    // On the way home, a passing teammate can push the name
+                    // across its owner in a single frame. Keep the name on
+                    // the speaking side while that shoulder is still free.
+                    if(game.Turn.Step==TurnStep.Landing && cue.Relative.width>0) {
+                        float anchor=cue.Relative.center.x;
+                        bool squeezed=!high && labelSpace.Cost>26;
+                        if(Mathf.Abs(anchor)>48 && (cue.Shoulder || squeezed)) {
+                            float edge=(sizes[i]*.38f+w*.5f+8)*Mathf.Sign(anchor);
+                            float top=p.y-lifts[i]-sizes[i]*.52f-18;
+                            labelSpace.SpeakingSide(left,edge,top,cue.Shoulder,numberRect);
+                        }
+                    }
                 } else if(high && labelSpace.Cost>24) labelSpace.Offer(left,above-22,1,23,reach:35);
             }
             if(labelSpace.Cost>(TurnFight?78:62))
@@ -525,6 +554,7 @@ namespace Sillyeok
             cue.Above=labelSpace.Kind==1;
             bool under=labelSpace.Kind==2;
             bool shoulder=labelSpace.Kind==3;
+            cue.Shoulder=shoulder;
             bool beside=shoulder || (under?plate.y<below-1:plate.y>above+1);
             if(shoulder && plate.height<=36) pad=actor?3:1;
             float x=plate.x+5+w*.5f,y=plate.y+(under?16:pad);

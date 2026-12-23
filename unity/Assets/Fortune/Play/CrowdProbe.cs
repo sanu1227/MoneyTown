@@ -41,8 +41,82 @@ namespace Sillyeok
         // maximum frequency of four simultaneous six-letter speakers.
         IEnumerator CheckCrowd()
         {
+            yield return CheckPassingReply();
             yield return CrowdSeries(true);
             yield return CrowdSeries(false);
+        }
+
+        // Sihoo apologises and gets hit just before everyone returns to
+        // their rows. Bori passes in front of him as the tray slides in.
+        IEnumerator CheckPassingReply()
+        {
+            var end=new WaitForEndOfFrame();
+            int frames=0,jumps=0,blocked=0;
+            float peak=0,shift=0;
+            nightMode=showHands=true;
+            network=false;
+            PracticeRate=1;
+            for(int pass=0;pass<4;pass++) {
+                BeginGaugeStage(0,0,0);
+                feedback=Mathf.Min(pass,2);
+                ClearReactions();
+                var play=local;
+                local=null;
+                int guard=1500;
+                while(game.Now<1293 && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
+                var speaker=game.Players[3];
+                CheckThat(guard>0 && speaker.Cheer==2 && speaker.CheerAt==1293,"apology in the prize street");
+                int slices=pass==2?6:pass==1?3:1;
+                int held=0;
+                Vector2 last=default,relative=default;
+                for(int n=0;n<Frame.CheerTicks;n++) {
+                    if(pass!=3 || n%2==0) for(int part=0;part<slices;part++) {
+                        carry=part/(float)(slices*Frame.Rate);
+                        yield return end;
+                        var bubble=balloons[3];
+                        var plate=nameplates[3];
+                        var centre=bubble.center;
+                        Vector2 attached=centre-spots[3];
+                        CheckThat(bubble.width>0 && speaker.CheerAt==1293 && game.Now==1293+n,
+                            "same reply throughout the return");
+                        bool Covers(Rect r) => r.width>0 && (bubble.Overlaps(r) || plate.Overlaps(r));
+                        bool crowded=HitsTurnHud(plate,bubble) || Covers(numberRect) ||
+                            Covers(contactPrint) || Covers(slashPrint);
+                        for(int j=0;j<game.Count;j++) {
+                            crowded|=Covers(crewSignals[j]) || Covers(PlayerBounds(j));
+                            if(j!=3) crowded|=Covers(balloons[j]) || Covers(nameplates[j]);
+                        }
+                        if(bubble.Overlaps(plate)) crowded=true;
+                        if(crowded) blocked++;
+                        if(held++>0) {
+                            float stride=Vector2.Distance(last,centre);
+                            float slide=Vector2.Distance(relative,attached);
+                            peak=Mathf.Max(peak,stride);
+                            shift=Mathf.Max(shift,slide);
+                            if(slide>160) jumps++;
+                            if(stride>=130 || slide>160) {
+                                Debug.Log("FESTIVAL_APOLOGY_MOVE pass="+pass+" tick="+game.Now+" part="+part+
+                                    " previous="+last+" centre="+centre+" stride="+stride+" relative="+slide+
+                                    " spot="+spots[3]+" name="+plate.center+" passer="+PlayerBounds(2));
+                            }
+                        }
+                        if(pass==2 && (n==24 && part==3 || n==25 && part==0))
+                            Shot("apology-"+n);
+                        last=centre;
+                        relative=attached;
+                        frames++;
+                    }
+                    carry=0;
+                    StepPractice(play);
+                }
+                yield return end;
+                CheckThat(game.Picking && balloons[3].width==0,"apology ends at the hand");
+            }
+            PracticeRate=0;
+            trialZone=-1;
+            Debug.Log("FESTIVAL_APOLOGY frames="+frames+" blocked="+blocked+" jumps="+jumps+
+                " peak="+peak+" relative="+shift);
+            CheckThat(frames==294 && blocked==0 && jumps==0 && peak<155,"returning speaker "+peak);
         }
 
         bool HitsTurnHud(Rect tag,Rect bubble)

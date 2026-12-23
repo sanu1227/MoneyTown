@@ -1587,6 +1587,9 @@ try {
         $turns=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_TURN_CROWD_OK .* pick=[1-9]\d* road=[1-9]\d* quick=[1-9]\d* tickets=[1-9]\d* hud=0 '
         if (!$turns -or $turns.Count -ne 1) { throw 'Missing turn, ticket and street label measurements' }
         Write-Output $turns.Line
+        $reply=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_APOLOGY frames=294 blocked=0 jumps=0 '
+        if(!$reply){throw 'Return carried the reply across its speaker'}
+        Write-Output $reply.Line
         $marks=Select-String -LiteralPath (Join-Path $out 'crowd.log') -Pattern '^FESTIVAL_CREW_MARKS_OK count=[1-9]\d* covered=0$'
         if (!$marks) { throw 'Missing crew floor marker measurements' }
         Write-Output $marks.Line
