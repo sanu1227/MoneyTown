@@ -1,8 +1,8 @@
 # 실력겜 · Windows 개발판 0.79.0
 
-[세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [동봉 안내](fortune-start.txt)
+[세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [시작하기](fortune-quick.txt) · [상세 안내](fortune-start.txt)
 
-압축본을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 중계소와 필요한 런타임이 함께 들어 있다. 스토브 등록 전의 Windows 64비트 개발판이다.
+압축본을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 중계소와 필요한 런타임이 함께 들어 있다. 스토브 등록 전의 Windows 64비트 개발판이다. `시작하기.txt` 한 장에서 혼자 하는 법과 방 코드로 모이는 법을 확인한다. 더 궁금한 규칙은 `상세안내.txt`에서 **Ctrl+F**로 찾는다.
 
 ## 첫 판은 카드만 골라도 된다
 

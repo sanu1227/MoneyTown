@@ -21,7 +21,10 @@ if(!$firstLine.TrimEnd().EndsWith(" $build")) {throw "Version $build missing on 
 [void][IO.Directory]::CreateDirectory($notice)
 Copy-Item -LiteralPath (Join-Path $repo 'unity\Assets\Resources\OFL.txt') -Destination (Join-Path $notice 'NotoSansCJK-OFL.txt') -Force
 Copy-Item -LiteralPath (Join-Path $repo 'unity\Assets\Fortune\Art\Gaegu-OFL.txt') -Destination (Join-Path $notice 'Gaegu-OFL.txt') -Force
-Copy-Item -LiteralPath (Join-Path $repo 'docs\fortune-start.txt') -Destination (Join-Path $game '시작하기.txt') -Force
+# Keep the reference intact. Both files share the verified player version.
+Copy-Item -LiteralPath (Join-Path $repo 'docs\fortune-start.txt') -Destination (Join-Path $game '상세안내.txt') -Force
+$steps=[IO.File]::ReadAllLines((Join-Path $repo 'docs\fortune-quick.txt'))
+[IO.File]::WriteAllLines((Join-Path $game '시작하기.txt'),[string[]](@($firstLine,'')+$steps),[Text.UTF8Encoding]::new($true))
 
 # The offline guide must describe exactly the same parts as the Windows player.
 Push-Location -LiteralPath $repo
@@ -63,7 +66,7 @@ $files=@(foreach ($item in 'D3D12','MonoBleedingEdge','Sillyeok_Data','Relay','L
             Where-Object { $_.Extension -notin '.pdb','.log','.tmp','.bak' }
     }
 })
-$files+=foreach ($item in 'Sillyeok.exe','UnityCrashHandler64.exe','UnityPlayer.dll','시작하기.txt','막차원정-도감.html') {
+$files+=foreach ($item in 'Sillyeok.exe','UnityCrashHandler64.exe','UnityPlayer.dll','시작하기.txt','상세안내.txt','막차원정-도감.html') {
     Get-Item -LiteralPath (Join-Path $game $item)
 }
 $zip=[IO.Compression.ZipFile]::Open($temp,'Create')
