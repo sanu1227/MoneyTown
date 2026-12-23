@@ -289,6 +289,8 @@
 
 ### 지난 턴을 한 타씩
 
+사진 위에서 **마우스 휠을 아래로** 굴리면 [다음 사진](art-concepts/play/wheel-next.png), 위로 굴리면 이전 사진이 열린다. `[`와 `]` 키나 이전·다음 버튼도 쓸 수 있다. 인물이나 차례를 골랐다면 그 안에서만 넘긴다. [재접속으로 사진이 빠졌다면](art-concepts/play/wheel-rejoin.png) 실제로 받은 장면만 이어서 보여 준다.
+
 누가 열쇠를 얻었는지 궁금하면 위쪽 **지난 턴**을 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/unit-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). [옆에 있던 적이 쓰러져 열쇠를 얻은 경우](art-concepts/play/unit-key-side.png)에는 열쇠를 갖고 있던 적의 이름이 적힌다. 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/unit-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
 
 재접속해서 지난 순서를 모르면 [자리별 합계](art-concepts/play/past-open-late.png)를 보여 준다. Esc를 눌러 닫아도 동작이 선택되지 않는다.

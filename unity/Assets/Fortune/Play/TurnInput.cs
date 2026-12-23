@@ -76,7 +76,9 @@ namespace Sillyeok
             if(!TurnFight) return false;
             if(ReviewKeys(Down)) return true;
             if(Down(KeyCode.F3)) { Activate("turnAuto"); return true; }
-            return PaceKeys(Down) || BrowseTickets(Down);
+            if(PaceKeys(Down) || BrowseTickets(Down)) return true;
+            return turnJournal.Pinned && !Input.GetMouseButtonDown(0) &&
+                WheelPicture(pos,Input.mouseScrollDelta.y);
         }
 
         bool PaceKeys(Func<KeyCode,bool> down)

@@ -11,7 +11,7 @@ namespace Sillyeok
         UnityEngine.UI.Text pictureCard,pictureRate,pictureTitle,pictureCaption,pictureOdds,pictureNote;
         UnityEngine.UI.Text photoTeamLife,photoFoeLife,photoCalculation,photoFrom,photoTo;
         UnityEngine.UI.Text pictureMoment,photoUnitLife,photoUnitTitle;
-        UnityEngine.UI.Text photoScope,photoNet,photoImpact;
+        UnityEngine.UI.Text photoScope,photoNet,photoImpact,photoControls;
         int totalCaptions,wideHits,differentHits;
         int momentRows;
         int photoGesture;
@@ -184,10 +184,20 @@ namespace Sillyeok
                     CheckThat(active==book.Involves(j,i),"visible participant timeline "+j);
                     if(!active) CheckThat(!ReviewAction(slot) && book.Selected==index,"no ghost jumps");
                 }
-                Select("turnPhotoPrev"); yield return end;
-                CheckThat(book.SeatCount(i,book.Selected)==count && book.Involves(book.Selected,i),"last for actor");
-                Select("turnPhotoNext"); yield return end;
-                CheckThat(book.Selected==index && book.FocusSeat==i,"first for actor");
+                var middle=PhotoBody.center;
+                if(count>1) {
+                    CheckThat(WheelPicture(middle,1) && book.SeatCount(i,book.Selected)==count &&
+                        WheelPicture(middle,-1) && book.Selected==index && book.FocusSeat==i,
+                        "wheel keeps the friend filter");
+                    Select("turnPhotoPrev"); yield return end;
+                    CheckThat(book.SeatCount(i,book.Selected)==count && book.Involves(book.Selected,i),"last for actor");
+                    Select("turnPhotoNext"); yield return end;
+                    CheckThat(book.Selected==index && book.FocusSeat==i,"first for actor");
+                } else {
+                    CheckThat(!WheelPicture(middle,-1) && photoControls.text=="사진 한 장" &&
+                        !options.Exists(c=>c.Id=="turnPhotoNext" || c.Id=="turnPhotoPrev"),
+                        "single friend photo stays put");
+                }
                 Select(i==first?"turnPhotoAll":id); yield return end;
                 CheckThat(book.FocusSeat<0 && book.Selected==index && book.Pinned,"unfiltered photo");
                 Select("turnPhoto"); yield return end;
@@ -226,6 +236,8 @@ namespace Sillyeok
             int first=book.Count-book.Known;
             CheckThat(CanReview && book.Pinned && book.Selected==-1 && first>=0 && first<book.Count,
                 "open list before inspecting "+place);
+            var middle=PhotoBody.center;
+            CheckThat(!WheelPicture(middle,1) && book.Selected==-1,"wheel leaves list open");
             CheckPictureButtons();
             yield return CheckLedger(place);
             yield return CheckFriendNavigation(place);
@@ -234,7 +246,25 @@ namespace Sillyeok
             CheckThat(book.Selected==first && book.Pinned && !PreviewHandOpen &&
                 options.Exists(c=>c.Id=="turnSheetBody" && c.Bounds.yMax<586 && !c.Active) &&
                 options.Exists(c=>c.Id=="turnPhotoNext"),"inspect selected row "+place);
+            var hints=photoControls.cachedTextGenerator;
+            CheckThat(hints.lineCount==1 && hints.fontSizeUsedForBestFit>=18 &&
+                photoControls.text.Contains("휠")==(book.Known>1),"photo navigation hint "+place);
+            CheckThat(!WheelPicture(middle,0) && !WheelPicture(new Vector2(140,310),1) &&
+                !WheelPicture(new Vector2(480,650),-1) && book.Selected==first,"outside photo stays still");
             Shot("picture-"+place);
+            if(book.Known>1) {
+                CheckThat(WheelPicture(middle,-8) && book.Selected==first+1,"one step per wheel sample");
+                yield return end;
+                if(place=="full") Shot("wheel-next");
+                CheckThat(WheelPicture(middle,1) && book.Selected==first &&
+                    WheelPicture(middle,1) && book.Selected==book.Count-1,"wheel to last known picture");
+                yield return end;
+                CheckThat(WheelPicture(middle,-1) && book.Selected==first,"skip missing pictures");
+                yield return end;
+                if(place=="late") Shot("wheel-rejoin");
+            }
+            CheckThat(game.Now==now && game.Turn.Ready==ready && book.Pinned,"wheel never stamps");
+            Debug.Log("FESTIVAL_PICTURE_WHEEL_OK "+place+" first="+(first+1)+" saved="+book.Known);
             Select("turnPhotoPrev"); yield return end;
             CheckThat(book.Selected==book.Count-1 && ReviewKeys(k=>k==KeyCode.RightBracket),"back to first");
             yield return end;
@@ -254,7 +284,7 @@ namespace Sillyeok
             Select("turnPhoto"); yield return end;
             CheckThat(book.Selected==first && ReviewKeys(k=>k==KeyCode.Escape),"close by key");
             yield return end;
-            CheckThat(!book.Pinned && book.Selected<0,"escape only closes the paper");
+            CheckThat(!book.Pinned && book.Selected<0 && !WheelPicture(middle,1),"escape only closes the paper");
             showHands=false;
             CheckThat(!CanReview && !ReviewKeys(k=>k==KeyCode.RightBracket) && !book.Pinned,"hide with hand HUD");
             showHands=true;
@@ -1051,7 +1081,8 @@ namespace Sillyeok
                         }
                         if(changed) {
                             Select("turnGuide"); yield return end;
-                            CheckThat(turnGuide && !CanReview && !ReviewKeys(k=>k==KeyCode.LeftBracket),"guide priority");
+                            CheckThat(turnGuide && !CanReview && !ReviewKeys(k=>k==KeyCode.LeftBracket) &&
+                                !WheelPicture(PhotoBody.center,1),"guide priority");
                             Select("turnGuide"); yield return end;
                         }
                         if(!night) break;

@@ -1388,6 +1388,11 @@ try {
             $friends=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_FRIEND_PICTURES_OK $scene people="
             if(!$friends) {throw "Missing friend photo checks for $scene"}
             Write-Output $friends.Line
+            $wheel=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_PICTURE_WHEEL_OK $scene first=[1-9]\d* saved=[1-9]\d*$"
+            if(!$wheel -or ($scene -eq 'late' -and $wheel.Line -notmatch 'first=9 saved=12$')) {
+                throw "Missing photo wheel checks for $scene"
+            }
+            Write-Output $wheel.Line
             $rows=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_LEDGER_OK $scene contacts=([1-9]\d*) repeats=\d+ changed=\d+"
             if(!$rows -or ($scene -eq 'full' -and $rows.Matches[0].Groups[1].Value -ne '20') -or
                 ($scene -eq 'late' -and $rows.Matches[0].Groups[1].Value -ne '12')) { throw "Missing receipt rows for $scene" }

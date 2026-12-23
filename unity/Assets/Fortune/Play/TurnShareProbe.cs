@@ -248,6 +248,9 @@ namespace Sillyeok
                 }
                 chainChecks++;
                 if(length>1) {
+                    CheckThat(WheelPicture(PhotoBody.center,1) && book.Selected==i+length-1 &&
+                        WheelPicture(PhotoBody.center,-1) && book.Selected==i && book.ChainOnly,
+                        "wheel stays in the current chain");
                     Select("turnPhotoPrev"); yield return end;
                     CheckThat(book.Selected==i+length-1 && book.ChainOnly,"chain-only previous wraps");
                     if(part=="full" && slot==0) Shot("links-enemy");
@@ -257,8 +260,9 @@ namespace Sillyeok
                     Select(PictureIds[i+1]); yield return end;
                     CheckThat(book.Selected==i+1,"chain-only thumbnail");
                 } else {
-                    CheckThat(!options.Exists(c=>c.Id=="turnPhotoNext" || c.Id=="turnPhotoPrev"),
-                        "no empty arrows on one hit");
+                    CheckThat(!options.Exists(c=>c.Id=="turnPhotoNext" || c.Id=="turnPhotoPrev") &&
+                        !WheelPicture(PhotoBody.center,-1) && photoControls.text=="사진 한 장",
+                        "single hit has no dead navigation");
                     if(singleLinks++==0) Shot("links-one");
                 }
                 int held=book.Selected;

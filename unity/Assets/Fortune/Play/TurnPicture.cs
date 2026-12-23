@@ -76,6 +76,23 @@ namespace Sillyeok
             !ComicOpen && !turnGuide && turnJournal.Ready(game);
 
         bool PinnedReview => turnJournal.Pinned && CanReview;
+        static readonly Rect PhotoBody=new Rect(209,190,1182,388);
+
+        bool MorePictures()
+        {
+            var book=turnJournal;
+            return book.ChainOnly?book.ChainCount>1:
+                book.FocusSeat>=0?book.SeatCount(book.FocusSeat)>1:book.Known>1;
+        }
+
+        // A wheel event moves at most one photo, even on a fast touchpad.
+        // The hand and the backdrop own their own space below and around it.
+        bool WheelPicture(Vector2 pointer,float delta)
+        {
+            if(delta==0 || !PhotoBody.Contains(pointer) || !PinnedReview ||
+                turnJournal.Selected<0 || !MorePictures()) return false;
+            return ReviewAction(delta>0?"turnPhotoPrev":"turnPhotoNext");
+        }
 
         // A pinned sheet owns the empty space behind it. Mouse0 there must not
         // fall through to CombatInput, where it is also the default gesture.
@@ -477,9 +494,13 @@ namespace Sillyeok
             ui.Box(413,141,774,45,Ink,9);
             PictureHeading(book,h,t.Number-1,index,headline);
             ui.Box(1010,147,2,32,Indigo);
-            ui.Words("[  ]   앞뒤로",1021,144,145,38,19,Slate);
-            Area("turnSheetBody",209,190,1182,388,false);
-            ui.Box(209,190,1182,388,Ink,9);
+            bool more=MorePictures();
+            ui.Words(more?"휠 · [ ] 넘기기":"사진 한 장",1017,144,160,38,19,Slate);
+#if FESTIVAL_PROBE
+            photoControls=ui.LastDropText;
+#endif
+            Area("turnSheetBody",PhotoBody.x,PhotoBody.y,PhotoBody.width,PhotoBody.height,false);
+            ui.Box(PhotoBody.x,PhotoBody.y,PhotoBody.width,PhotoBody.height,Ink,9);
             ui.Box(216,194,1168,319,Milk,4);
             int column=book.ActionColumn(index);
             if(column>=0) SetChances(book.QuickRule);
@@ -534,7 +555,7 @@ namespace Sillyeok
                 split=true;
             }
             if(foe) PictureHealth(true,hp.FoeBefore,hp.FoeAfter,split);
-            PictureStrip(book);
+            PictureStrip(book,more);
         }
 
         // In this view one button is one actual hit. The numbers are HP
@@ -571,15 +592,16 @@ namespace Sillyeok
             }
         }
 
-        void PictureStrip(TurnJournal book)
+        void PictureStrip(TurnJournal book,bool more)
         {
-            if(book.ChainOnly && book.ChainCount==1) { ChainPictures(book); return; }
-            bool prev=Area("turnPhotoPrev",221,515,136,59);
-            bool next=Area("turnPhotoNext",1243,515,136,59);
-            ui.Box(223,522,133,46,prev?Sun:Indigo,6);
-            ui.Box(1244,522,133,46,next?Sun:Indigo,6);
-            ui.Words("[   이전",227,522,122,44,22,prev?Ink:Milk);
-            ui.Words("다음   ]",1247,522,122,44,22,next?Ink:Milk);
+            if(more) {
+                bool prev=Area("turnPhotoPrev",221,515,136,59);
+                bool next=Area("turnPhotoNext",1243,515,136,59);
+                ui.Box(223,522,133,46,prev?Sun:Indigo,6);
+                ui.Box(1244,522,133,46,next?Sun:Indigo,6);
+                ui.Words("[   이전",227,522,122,44,22,prev?Ink:Milk);
+                ui.Words("다음   ]",1247,522,122,44,22,next?Ink:Milk);
+            }
             if(book.ChainOnly) { ChainPictures(book); return; }
             int seat=book.FocusSeat;
             int total=seat<0?book.Count:book.SeatCount(seat),shown=0;
