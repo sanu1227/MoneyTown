@@ -237,6 +237,14 @@ namespace Sillyeok
             bool reset=barRun!=n.Id || barKey!=n.Key || lastBarTick>game.Now;
             lastBarTick=game.Now; barRun=n.Id; barKey=n.Key;
             KeepStreetClear(true);
+            // A bar snug against a shoe reads as that player's personal HP.
+            // Keep only the strip below the shoes clear. Damage popups use
+            // their own spacing, and may still appear beside an airborne pose.
+            for(int seat=0;seat<game.Count;seat++) {
+                var actor=cast[seat];
+                float pad=actor.Size*.23f;
+                labelSpace.Block(new Rect(actor.Ground.x-pad,actor.Ground.y-actor.Lift,pad*2,34));
+            }
             for(int i=0;i<n.Units;i++) {
                 unitBars[i]=default;
                 if(reset) { barHold[i]=0; barOver[i]=false; }

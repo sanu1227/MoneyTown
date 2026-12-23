@@ -1477,6 +1477,11 @@ try {
         $tight=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TIGHT_NUMBERS samples=[1-9]\d* overlaps=0 wrong=0 step='
         if(!$tight) {throw 'Missing crowded movement checks'}
         Write-Output $tight.Line
+        $foot=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_FOOT_BARS tested=[1-9]\d* near=0$'
+        $focusBars=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SHOES_FOCUS frames=108 near=0 push=3$'
+        if(!$foot -or !$focusBars){throw 'Missing shoe and enemy bar checks'}
+        Write-Output $foot.Line
+        Write-Output $focusBars.Line
         $arrival=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_ENTRY_OK arrivals=[1-9]\d* before=[1-9]\d* target=[1-9]\d* headline=[1-9]\d* font=\d+ covered=0 leftover=0$'
         if(!$arrival){throw 'Missing incoming enemy turn checks'}
         Write-Output $arrival.Line

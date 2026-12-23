@@ -59,6 +59,9 @@ namespace Sillyeok
             bool intro=game.Phase==Phase.Draw;
             var contact=beat.Hit==null?new StreetContact {By=-1,To=-1}:p.Trail[beat.Index];
             contactUnit=contact.To>=0?contact.To:contact.By>=0?contact.By:Mathf.Max(0,p.Acting);
+            int sourceX=0;
+            if(contact.Spill!=0 && beat.Landed)
+                StreetMap.Position(n,contact.To,out sourceX,out _);
             visibleUnits=clearedUnits=0;
             shownScore=beat.Hit!=null && !beat.Landed?n.SignBefore:n.SignScore;
             roadSigns.Clear(); keyCount=0;
@@ -101,7 +104,10 @@ namespace Sillyeok
                     (finalHit?Smooth((beat.Age-7)/7f):Smooth((beat.Age-5)/9f)):0;
                 if(feedback==0) { approach=0; leave=leave>=1?1:0; }
                 float size=Mathf.Lerp(102,141,Mathf.InverseLerp(399,710,py));
+                // The burst starts at the direct target. A toy just inside
+                // either rail recoils away from that hit, along the fan.
                 float impact=splash && beat.Landed?1-Smooth(beat.Motion/6f):0;
+                float recoil=impact*Mathf.Clamp((px-sourceX)/128f,-1,1)*feedback*.5f;
                 bool mounted=StreetFloor.Supports(n.Goal);
                 float sway=mounted || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Claw ||
                     n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?StreetFloor.TravelWidth:33;
@@ -111,11 +117,11 @@ namespace Sillyeok
                 float press=belt?feedback*.5f*BeltBrake(birth):0;
                 // Hold the planted pose throughout compression and recoil.
                 float idle=belt?Smooth((birth-FeedTouch-FeedSettle)/4):drift;
-                float x=px+side*(approach*246+leave*exit)+wave*sway*idle+side*impact*43*drift;
+                float x=px+side*(approach*246+leave*exit)+wave*sway*idle+recoil*43;
                 float y=py+Mathf.Cos(phase*.56f)*(mounted?4:10)*idle+6*press;
                 float leap=belt?Hop((birth-FeedStart)/FeedRun)*(feedback==2?48:24):
                     Hop(approach)*48+Hop(leave)*62;
-                float tilt=side*(approach*(belt && feedback==1?9:19)-leave*30)+wave*3*idle+impact*17*side*drift;
+                float tilt=side*(approach*(belt && feedback==1?9:19)-leave*30)+wave*3*idle+recoil*17;
                 float fade=beat.Finisher?Smooth((age-7)/6):Smooth((age-3)/5);
                 if(beat.Prize==i) {
                     float pull=feedback==0?0:Smooth(beat.Motion/9f);

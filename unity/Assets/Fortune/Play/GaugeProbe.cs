@@ -13,6 +13,16 @@ namespace Sillyeok
         int signedPoints,nearOther,wrongSide,crowdedSample;
         float worstGap;
         bool checkedCounter;
+        int testedFootBars,atShoes,closeWaves;
+        // Leave the space below a player's shoes free. This is where their
+        // name and highlight normally identify the current attacker.
+        bool ReadsAsPlayerBar(Rect bar,int seat)
+        {
+            var actor=cast[seat];
+            float sole=actor.Ground.y-actor.Lift;
+            float gap=bar.yMin-sole;
+            return gap>=0 && gap<32 && Mathf.Abs(bar.center.x-actor.Ground.x)<bar.width*.5f+actor.Size*.2f;
+        }
         Impact lastSample;
         Vector2 lastOffset,lastAmount;
         int sampledMoves,offsetJumps,screenJumps,ownerShots;
@@ -320,6 +330,12 @@ namespace Sillyeok
                 if(numberRect.width>0) CheckThat(!numberRect.Overlaps(b),"HP and number "+id);
                 for(int j=0;j<roadSignCount;j++) CheckThat(!roadSigns[j].Overlaps(b),"HP and sign "+id);
                 bool saved=false;
+                testedFootBars++;
+                for(int j=0;j<game.Count;j++) if(ReadsAsPlayerBar(b,j)) {
+                    atShoes++;
+                    if(atShoes<=3) Shot("shoes-crowd-"+atShoes);
+                    break;
+                }
                 var home=FootGauge(i);
                 for(int seat=0;seat<game.Count;seat++) {
                     var actor=GaugeBody(seat);
@@ -428,6 +444,62 @@ namespace Sillyeok
             CheckThat(overlaps==0 && wrong==0 && worst<80 && leap<100,"unstable street numbers");
         }
 
+        // Same lost-and-found duet as EntryClip. Compare local interpolation
+        // with a player who only sees a few room snapshots.
+        IEnumerator CheckPassingBars()
+        {
+            var end=new WaitForEndOfFrame();
+            const int hit=8303;
+            int samples=0,blocked=0,focus=0;
+            float[] sent=new float[3];
+            PracticeRate=1;
+            for(int level=0;level<3;level++) for(int pass=0;pass<2;pass++) {
+                BeginGaugeStage(11,0,0);
+                feedback=level;
+                var play=local;
+                local=null;
+                int guard=hit+100;
+                while(game.Now<hit && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
+                var h=game.Latest;
+                CheckThat(guard>0 && h!=null && h.At==hit && h.From==0 && h.Partner>=0 &&
+                    h.To<0 && h.Delta==-9 && Trip.Goal==StreetGoal.Keys,"lost-and-found duet");
+                int start=blocked;
+                for(int age=-2;age<=8;age++) {
+                    if(pass==0 || age==0 || age==2 || age==6) for(int sub=0;sub<(pass==0?3:1);sub++) {
+                        carry=sub/(3f*Frame.Rate);
+                        yield return end;
+                        int count=0;
+                        for(int i=0;i<Trip.Units;i++) {
+                            var bar=UnitGauge(i);
+                            if(bar.width<=0) continue;
+                            count++;
+                            if(ReadsAsPlayerBar(bar,h.From)) blocked++;
+                        }
+                        CheckThat(count==(age<0?4:3),"duet target bars "+age+"/"+count);
+                        samples++;
+                        if(age==0 && sub==0) {
+                            var hitFloor=Trip.Pack.Trail[renderBeat.Index];
+                            CheckThat((hitFloor.Spill&1)!=0 && hitFloor.To==1,"splash on the other key bearer");
+                            float x=cast[BossSlot].Ground.x;
+                            if(pass==0) sent[level]=x;
+                            else CheckThat(Mathf.Abs(x-sent[level])<1,"same recoil when frames are skipped");
+                            focus++;
+                        }
+                        if(sub==0 && pass==0 && (age==0 || age==2 || age==5))
+                            Shot("shoes-duet-"+level+"-"+age);
+                    }
+                    carry=0;
+                    StepPractice(play);
+                }
+                Debug.Log("FESTIVAL_SHOES_PASS level="+level+" skipped="+pass+" near="+(blocked-start));
+            }
+            PracticeRate=0;
+            Debug.Log("FESTIVAL_SHOES_PATH off="+sent[0]+" reduced="+sent[1]+" normal="+sent[2]+" near="+blocked);
+            CheckThat(focus==6 && samples==108 && blocked==0 && sent[2]>sent[1]+14 && sent[1]>sent[0]+14,
+                "duet bar coverage "+samples+" near="+blocked);
+            Debug.Log("FESTIVAL_SHOES_FOCUS frames="+samples+" near="+blocked+" push=3");
+        }
+
         IEnumerator CheckGauges()
         {
             var end=new WaitForEndOfFrame();
@@ -436,6 +508,7 @@ namespace Sillyeok
             PracticeRate=0;
             silent=true;
             yield return CheckTightNumbers();
+            yield return CheckPassingBars();
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
             using var strokes=new UnityEngine.UI.VertexHelper();
             var points=new System.Collections.Generic.List<UIVertex>();
@@ -480,6 +553,14 @@ namespace Sillyeok
                         if(gauge) {
                             CheckThat(n.Valid(game),"sample "+stages+"/"+game.Now);
                             AssertGauges(beat);
+                            if(z==0 && batch==0 && n.Goal==StreetGoal.Waves && beat.Hit!=null &&
+                                beat.Hit.From>=0 && n.Pack.LastEntry==beat.Hit.At && closeWaves<5) {
+                                var a=cast[beat.Hit.From];
+                                Debug.Log("FESTIVAL_PASSING_WAVE shot="+closeWaves+" series="+series+" tick="+game.Now+
+                                    " hit="+beat.Hit.At+" from="+beat.Hit.From+" step="+a.Stride+" at="+a.Ground+
+                                    " toy="+cast[BossSlot+2].Ground+" other="+cast[BossSlot+3].Ground);
+                                Shot("shoes-wave-"+closeWaves++);
+                            }
                             if(numberRect.width>0 && beat.Damaging) {
                                 int overlap=ui.CheckTrails(strokes,points);
                                 if((overlap&1)!=0 && ++before<=3) Shot("ink-street-"+before);
@@ -526,6 +607,8 @@ namespace Sillyeok
             CheckThat(ownerShots==14 && signedPoints>550*sets && sampledMoves>300*sets &&
                 nearOther*20<signedPoints && wrongSide*100<signedPoints && screenJumps*100<sampledMoves,
                 "street number ownership and movement");
+            Debug.Log("FESTIVAL_FOOT_BARS tested="+testedFootBars+" near="+atShoes);
+            CheckThat(testedFootBars==barsTested && atShoes==0,"opponent health under shoes "+atShoes);
             Debug.Log("FESTIVAL_STREET_BRUSH numbers="+streetNumbers+" previous="+before+" remaining="+after);
             CheckThat(after==0,"street stroke across a signed number");
             Debug.Log("FESTIVAL_GAUGE_MOTION_OK stages="+stages+" frames="+frames+" bars="+barsTested+

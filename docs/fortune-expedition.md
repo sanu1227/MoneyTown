@@ -127,7 +127,7 @@
 | 연속 난입 | 3자리, 총 6마리 | 빈자리에 새 적이 들어온다. [난입한 수와 직전 공격](art-concepts/play/swap-belt.png)을 함께 볼 수 있다. 여섯 마리를 모두 잡는다. |
 | 줄폭죽 | 4마리 | 한 마리가 쓰러질 때 나머지도 1씩 맞는다. 넷 모두 잡는다. |
 
-적 발밑을 보면 다음에 일어날 일도 보인다. 소탕 과녁은 맞은 자리가 꺼지고, 기습전 발판은 두 번째 무리가 튀어나올 때 펼쳐진다. [열쇠 사냥](art-concepts/play/street-track-keys.png)에선 열쇠를 든 적을 쓰러뜨리면 발밑의 사슬이 풀린다. [연속 난입](art-concepts/play/street-track-belt.png)은 빈 벨트에 다음 적이 올라온다. [발이 닿으면](art-concepts/play/belt-contact.png) 양쪽 멈춤쇠가 [안으로 모이며](art-concepts/play/belt-stop.png) 벨트가 살짝 눌린다. [줄폭죽](art-concepts/play/street-track-burst.png)은 함께 맞은 적 사이로만 불꽃이 달린다. 화면 효과를 끄면 과녁과 발판은 제자리에서 바뀐다.
+적 발밑을 보면 다음에 일어날 일도 보인다. 소탕 과녁은 맞은 자리가 꺼지고, 기습전 발판은 두 번째 무리가 튀어나올 때 펼쳐진다. [열쇠 사냥](art-concepts/play/street-track-keys.png)에선 열쇠를 든 적을 쓰러뜨리면 발밑의 사슬이 풀린다. [연속 난입](art-concepts/play/street-track-belt.png)은 빈 벨트에 다음 적이 올라온다. [발이 닿으면](art-concepts/play/belt-contact.png) 양쪽 멈춤쇠가 [안으로 모이며](art-concepts/play/belt-stop.png) 벨트가 살짝 눌린다. [줄폭죽](art-concepts/play/street-track-burst.png)은 함께 맞은 적 사이로만 불꽃이 달린다. [여러 적을 맞히면](art-concepts/play/shoe-attack.png) 주변 적은 맞은 곳에서 멀어지고 작은 체력 막대도 그 적을 따라간다. 화면 효과를 끄면 과녁과 발판은 제자리에서 바뀐다.
 
 기습전의 동그라미 네 개는 두 개씩 짝을 이룬다. 밑줄이 지금 상대하는 무리다. [첫 무리와 싸울 때](art-concepts/play/waves-hold.png)는 첫 두 칸에 표시된다. 첫 무리를 끝낸 한 방은 그대로 보이고, 화살표가 둘째 무리가 나타나는 [왼쪽](art-concepts/play/waves-arrive-left.png)이나 [오른쪽](art-concepts/play/waves-arrive-right.png)을 가리킨다. [화면 효과를 껐을 때](art-concepts/play/waves-arrive-still.png)도 같은 방법으로 읽으면 된다.
 
