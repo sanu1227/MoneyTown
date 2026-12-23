@@ -300,6 +300,10 @@
 
 `-Mode Pictures -SavePrefixes meter-photo-,wheel-rejoin`에서 `FESTIVAL_PHOTO_CHARGE_OK`를 확인한다. `DrawPhotoChecks`는 원정에서 각 타격 직후에 저장한 실제 충전량을 전투 내내 지켜본 사람의 기록과 재접속한 사람의 기록에 대조한다.
 
+보리의 내려찍기가 닿은 뒤 게임 시간이 두 틱 지났을 때다. [1배속](../art-concepts/play/park-hit-normal.png)에서는 벌써 꿀꺽통의 붉은색이 빠졌다. [2배속](../art-concepts/play/park-hit-fast.png)에서는 아직 맞는 순간의 자세를 유지한다. 이때 무대 소품, 발판과 카메라 반동도 그 자세를 따라간다. 화면을 비교할 때는 같은 경과 시간과 같은 피격 자세를 구분한다.
+
+`-Mode Actions -SavePrefixes pace-contact-,fixed-win3`의 `FESTIVAL_PACED_PARK_OK`로 같은 자세에서의 반동을 확인한다. `FESTIVAL_PACED_HITS_OK`는 피격 색상, 머리말과 효과음 횟수를 본다. `-Mode Decks`로 30개 구역의 발판을 확인한다.
+
 ## 다음 작업
 
-1.5배와 2배에서 타격할 때 무대가 캐릭터보다 먼저 반동을 끝내는지 확인한다. 준비, 착탄, 타격 정지와 반동까지 같은 순간의 바닥과 소품을 비교한다.
+합동기 충전과 사용 기록, 배속에 맞춘 반동을 담아 Windows 0.84 개발판을 만든다. 압축본의 조작 안내와 실제 중계소의 2~4인 플레이를 확인한다.

@@ -457,7 +457,7 @@ namespace Sillyeok
             if(CameraMoves && !ShowingHistory && beat.Shock>0) {
                 float strength=(feedback==2?1:.36f)*beat.Power;
                 ui.ArenaOffset=strength*(push*(beat.Heavy?11:7)*beat.Kick+
-                    Behind(push)*(beat.Heavy?4:2)*beat.Shock*Hop(beat.Age/2));
+                    Behind(push)*(beat.Heavy?4:2)*beat.Shock*Hop(beat.ContactAge/2));
             }
             if(beat.Slam>0 && CameraMoves && !ShowingHistory)
                 ui.ArenaOffset+=Vector2.up*(Mathf.Cos(beat.FloorAge*3.4f)*beat.Slam*feedback*3);
@@ -466,6 +466,8 @@ namespace Sillyeok
             var park=open?new RideMotion(game,beat,origin,RideTime(),tick,feedback,Tray(),rideTargets,MarkReceivers(),stunt,RoadFrame(tick,wind),ReadFloor(beat,tick)):default;
             if(open && CameraMoves) ui.ArenaOffset+=new Vector2(park.Pan*.56f,0);
 #if FESTIVAL_PROBE
+            probeRide=park;
+            impactPush=push;
             backdropShift=ui.ArenaOffset;
             actorShift=baseOffset;
 #endif

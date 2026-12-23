@@ -49,9 +49,10 @@ namespace Sillyeok
             if(Arena) {
                 DeckY=FestivalGame.DeckAnchor(s,tray);
                 LastQuarter=beat.Enemy>0 && beat.Enemy*4<=s.MaxEnemy;
-                // Ignore the in-flight payload, friendly fire and hits at the health cap.
-                if(strength>0 && beat.Landed && beat.Hit.To<0 && beat.Hit.Delta!=0 && beat.Age<13) {
-                    float age=beat.Age/13;
+                // A fast or late hit briefly holds the recipient. Keep the
+                // deck and props on that contact clock, leaving idle motion alone.
+                if(strength>0 && beat.Landed && beat.Hit.To<0 && beat.Hit.Delta!=0 && beat.ContactAge<13) {
+                    float age=beat.ContactAge/13;
                     Repair=beat.Hit.Delta>0;
                     Flash=strength*.5f*(1-age)*(beat.Heavy?1:.75f);
                     Pressure=Mathf.Sin(age*Mathf.PI*2)*Flash*(Repair?-.7f:1);
@@ -80,9 +81,9 @@ namespace Sillyeok
             Wind=strength==0?0:Mathf.Sin(Time*.74f);
             Pan=strength==0?0:Mathf.Sin(Time*.42f)*14f;
             Roll=tray;
-            if(point!=Vector2.zero && beat.Landed && beat.Age<11 && beat.Hit.Delta!=0) {
+            if(point!=Vector2.zero && beat.Landed && beat.ContactAge<11 && beat.Hit.Delta!=0) {
                 Contact=point;
-                ImpactAge=beat.Age/11;
+                ImpactAge=beat.ContactAge/11;
                 Impact=(1-ImpactAge)*(beat.Heavy?1:.61f)*strength*.5f;
                 if(!Active && strength>0 && (beat.Heavy || beat.Hit.Blunder)) {
                     float scale=strength*.5f,age=ImpactAge;

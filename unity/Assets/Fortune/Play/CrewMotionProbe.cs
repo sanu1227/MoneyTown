@@ -967,6 +967,26 @@ namespace Sillyeok
         }
 
         HitBeat renderBeat;
+        RideMotion probeRide;
+        Vector2 impactPush;
+
+        // Compare a live accelerated frame against a normal hit sampled
+        // at the same pose. The park still runs its own idle animation.
+        void CheckParkImpact(float age)
+        {
+            float tick=renderBeat.Hit.At+HitBeat.Flight+age;
+            var normal=new HitBeat(game,tick);
+            var stage=new RideMotion(game,normal,probeRide.Contact,0,tick,2,0,rideTargets,0);
+            CheckThat(probeRide.Contact!=Vector2.zero && probeRide.Flash>0 &&
+                Mathf.Abs(probeRide.Pressure-stage.Pressure)<.003f &&
+                Mathf.Abs(probeRide.Flash-stage.Flash)<.003f &&
+                Mathf.Abs(probeRide.ImpactAge-stage.ImpactAge)<.001f &&
+                Mathf.Abs(probeRide.Spring-stage.Spring)<.003f &&
+                Mathf.Abs(probeRide.Loose-stage.Loose)<.003f,"park follows pose "+age);
+            float across=Vector2.Dot(actorShift,Behind(impactPush));
+            float want=(normal.Heavy?4:2)*normal.Power*normal.Shock*Hop(age/2);
+            CheckThat(Mathf.Abs(across-want)<.005f,"camera follows pose "+age+" vs "+across);
+        }
 
         // Sample actual draws either side of the normal freeze. Even if the
         // first frame lands a tick late at 2x, flash, headline and sound agree.
@@ -974,6 +994,8 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             int prior=soloSpeed;
+            bool wasFixed=fixedCamera;
+            fixedCamera=false;
             selected=shiftLevel=0;
             nightMode=bossTrial=false;
             feedback=2;
@@ -997,6 +1019,8 @@ namespace Sillyeok
                         yield return end;
                         CheckThat(headlineShown!=h && visibleTurn.Receiver< -1 && cueCounts[cue]==before,
                             "no preview at pace "+speed);
+                        CheckThat(probeRide.Impact==0 && probeRide.Flash==0 && actorShift==Vector2.zero,
+                            "no early reaction at pace "+speed);
                         StepPractice(local); StepPractice(local);
                         if(!InFight || game.Latest!=h || TurnPace.Rate(game,speed)!=rate) continue;
                         int now=game.Now;
@@ -1009,10 +1033,13 @@ namespace Sillyeok
                         int tint=landing.Heavy?0xff9571:0xffbc96;
                         CheckThat(Mathf.Abs(renderBeat.ContactAge-edge/rate)<.001f &&
                             (cast[BossSlot].Tint==tint)==(speed>0),"pose edge "+speed+"/"+edge+" age="+renderBeat.ContactAge);
+                        CheckParkImpact(edge/rate);
                         Shot("pace-contact-"+speed+"-"+edge);
                         feedback=0;
                         yield return end;
                         CheckThat(renderBeat.ContactAge==edge && cast[BossSlot].Tint!=tint,"motion off at "+speed);
+                        CheckThat(probeRide.Pressure==0 && probeRide.Impact==0 && actorShift==Vector2.zero,
+                            "quiet park at "+speed);
                         feedback=2;
                         while(game.Now-now<RoomContact.CatchUp && game.Latest==h && InFight && !game.Picking)
                             StepPractice(local);
@@ -1020,12 +1047,15 @@ namespace Sillyeok
                         yield return end;
                         CheckThat(renderBeat.ContactAge==RoomContact.CatchUp && cueCounts[cue]==before+1,
                             "caught up before next strike "+speed+"/"+edge);
+                        CheckParkImpact(RoomContact.CatchUp);
                         seen|=edge;
                     }
                 }
                 CheckThat(seen==3,"both hit weights at "+speed);
             }
             soloSpeed=prior;
+            fixedCamera=wasFixed;
+            Debug.Log("FESTIVAL_PACED_PARK_OK speeds=3 poses=6 quiet=6 catchup=6");
             Debug.Log("FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6");
         }
 

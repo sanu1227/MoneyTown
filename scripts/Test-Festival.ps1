@@ -942,6 +942,7 @@ try {
             'FESTIVAL_GUARD_OK frames=264 maxShift=[0-9.]+ jump=[0-9.]+',
             'FESTIVAL_SPLIT_MESH frames=1680 peak=\d+','FESTIVAL_DOUBLE_PRINT_OK damage=3 heal=1 reduced=8',
             'FESTIVAL_PACED_HITS_OK speeds=3 normal=3 heavy=3 quiet=6 catchup=6',
+            'FESTIVAL_PACED_PARK_OK speeds=3 poses=6 quiet=6 catchup=6',
             'FESTIVAL_GESTURE_HITS_OK hits=32 quiet=64 returns=16','FESTIVAL_GESTURE_INK_OK samples=4352 peak=[1-9]\d*',
             'FESTIVAL_SPRING_OK crew=4 pairs=[1-9]\d* feet=[1-9]\d* quiet=[1-9]\d* cues=[1-9]\d*',
             'FESTIVAL_PINBALL_OK cases=6 quiet=24 mesh=201 peak=\d+',
