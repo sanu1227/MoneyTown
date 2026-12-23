@@ -71,7 +71,7 @@ namespace Sillyeok
             for(int i=0;i<p.Count;i++) {
                 int flag=1<<i;
                 float birth=p.Joined[i]>0?tick-p.Joined[i]-HitBeat.Flight:100;
-                float age=p.Down[i]<0?-100:tick-p.Down[i]-HitBeat.Flight;
+                float age=p.Down[i]<0?-100:FallAge(beat,p.Down[i],tick);
                 bool splash=(contact.Spill&flag)!=0;
                 int hp=p.Life[i];
                 if(!beat.Landed && beat.Hit!=null) {
@@ -141,7 +141,7 @@ namespace Sillyeok
                 cast[BossSlot+i]=new Figure {
                     Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling?side<0:side>0,
                     Lift=leap+idle*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt, ResponseLean=-side*9*press,
-                    Tint=impact>0 && beat.Age<1.5f && feedback>0?0xffa898:White
+                    Tint=impact>0 && beat.ContactAge<1.5f && feedback>0?0xffa898:White
                 };
             }
         }
@@ -155,7 +155,7 @@ namespace Sillyeok
             for(int i=0;i<p.Count;i++) {
                 if((clearedUnits&visibleUnits&(1<<i))==0) continue;
                 ref var f=ref cast[BossSlot+i];
-                float age=tick-p.Down[i]-HitBeat.Flight;
+                float age=FallAge(beat,p.Down[i],tick);
                 f.Size*=1-.65f*Smooth((age-3)/6);
                 if(feedback==0) continue;
                 StreetMap.Position(Trip,i,out int x,out _);
@@ -415,13 +415,13 @@ namespace Sillyeok
                 ui.Oval(x,y,36,36,Chili);
                 ui.Words("!",x-22,y-23,44,43,30,White);
             }
-            if(beat.Hit!=null && beat.Landed && beat.Age<10) {
+            if(beat.Hit!=null && beat.Landed && beat.ContactAge<10) {
                 var c=p.Trail[beat.Index];
                 float t=Mathf.Clamp01(beat.Motion/8f);
                 for(int i=0;i<p.Count;i++) if((c.Spill&(1<<i))!=0) {
                     var target=cast[BossSlot+i];
                     var at=target.Chest;
-                    float fade=p.Down[i]==beat.Hit.At?1-Smooth((beat.Age-3)/3):1-Smooth((beat.Age-5)/5);
+                    float fade=p.Down[i]==beat.Hit.At?1-Smooth((beat.ContactAge-3)/3):1-Smooth((beat.ContactAge-5)/5);
                     if(fade<=0) continue;
                     // Keep the gold key in place. Its splash number goes on
                     // the other side from the red attack warning.

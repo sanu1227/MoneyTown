@@ -138,7 +138,7 @@ namespace Sillyeok
         void BreakSound(HitBeat beat,int stamp)
         {
             if(!Street || beat.Finisher || !beat.Damaging || beat.Hit.To>=0 ||
-                lastBreak==stamp || beat.Age<beat.Freeze || beat.Motion>=3) return;
+                lastBreak==stamp || beat.ContactAge<beat.Freeze || beat.Motion>=3) return;
             lastBreak=stamp;
             int i=FallenUnit(beat);
             if(i<0) return;
@@ -147,6 +147,12 @@ namespace Sillyeok
             float pitch=kind==MaterialHit.Steel?1.14f:kind==MaterialHit.Felt?1.26f:1.44f;
             Tone(FirstToyFloor+(int)kind,.42f,pitch,PanAt(cast[BossSlot+i].Ground.x));
         }
+
+        // Delay only the victims of this contact. Other toys keep moving
+        // even when a fast turn or late report holds the current impact.
+        static float FallAge(HitBeat beat,int down,float tick) =>
+            beat.Hit!=null && down==beat.Hit.At && beat.ContactAge!=beat.Age?
+                beat.ContactAge:tick-down-HitBeat.Flight;
 
         static float TumbleTime(HitBeat beat,int down,float age)
         {
@@ -201,7 +207,7 @@ namespace Sillyeok
             for(int i=0;i<pack.Count;i++) {
                 if((cleared&(1<<i))==0 || pack.Lane[i]<0 || beat.Prize==i) continue;
                 if(beat.Finisher && (beat.Hit.To<0 && contactUnit==i || pack.Down[i]!=beat.Hit.At)) continue;
-                float age=tick-pack.Down[i]-HitBeat.Flight;
+                float age=FallAge(beat,pack.Down[i],tick);
                 float t=TumbleTime(beat,pack.Down[i],age);
                 if(t<=0 || t>=1) continue;
                 var kind=RivalImpact.Agent(n.UnitArt(i));

@@ -43,10 +43,10 @@ namespace Sillyeok
             view.From=-1;
             var hit=beat.Landed?pack.Trail[beat.Index]:new StreetContact { To=-1 };
             float power=feedback*.5f;
-            bool touching=beat.Landed && beat.Age<12 && hit.To>=0 && beat.Hit.Delta!=0;
+            bool touching=beat.Landed && beat.ContactAge<12 && hit.To>=0 && beat.Hit.Delta!=0;
             if(touching && hit.Spill!=0 && n.Goal==StreetGoal.Burst) {
-                view.Chain=power*(1-beat.Age/12);
-                view.Travel=Clamp01(beat.Age/10);
+                view.Chain=power*(1-beat.ContactAge/12);
+                view.Travel=Clamp01(beat.ContactAge/10);
                 view.From=hit.To;
             }
             for(int id=0;id<pack.Count;id++) {
@@ -60,7 +60,7 @@ namespace Sillyeok
                 StreetMap.Position(n,id,out int x,out int y);
                 bool splash=(hit.Spill&flag)!=0;
                 float born=pack.Joined[id]==0?100:tick-pack.Joined[id]-HitBeat.Flight;
-                float fallen=down?tick-pack.Down[id]-HitBeat.Flight:0;
+                float fallen=down?FallAge(beat,pack.Down[id],tick):0;
                 bool belt=n.Goal==StreetGoal.Rush && id>=n.Front;
                 view.Spots[index]=new StreetFloor.Socket {
                     At=new Vector2(x,TurnFight?LaneDepth(y,tray):y),
@@ -70,7 +70,7 @@ namespace Sillyeok
                     Size=Lerp(.86f,1.14f,InverseLerp(399,710,y))*(1-.105f*tray),
                     Healing=touching && power>0 && hit.To==id && beat.Hit.Delta>0,
                     Splash=touching && power>0 && splash,
-                    Hit=touching && (splash || hit.To==id)?power*(1-beat.Age/12):0,
+                    Hit=touching && (splash || hit.To==id)?power*(1-beat.ContactAge/12):0,
                     Drop=down?(feedback==0?1:Smooth(fallen/7)):0,
                     Open=power*Hop(belt?(born-FeedStart)/FeedRun:born/12),
                     Brake=belt && !down?power*BeltBrake(born):0

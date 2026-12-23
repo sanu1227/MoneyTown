@@ -1139,9 +1139,11 @@ try {
         if(!$material) {throw 'Missing material hits or surcharge'}
         $fragments=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TOY_MESH styles=8 frames=608 peak='
         $toys=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TOYS_OK materials=8 .* groups=[1-9]\d* side=[1-9]\d* sounds=[1-9]\d* reduced=[1-9]'
-        if(!$fragments -or !$toys) {throw 'Missing single and multi-target defeat effects'}
+        $pacedBreak=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PACED_BREAK_OK speeds=3 scenes=2 holds=4 sockets=9 caught=3$'
+        if(!$fragments -or !$toys -or !$pacedBreak) {throw 'Missing single, multi-target or paced defeat effects'}
         Write-Output $fragments.Line
         Write-Output $toys.Line
+        Write-Output $pacedBreak.Line
         $parts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PARTS_OK families=16 kinds=6 .* mixed=[1-9]\d* healed=[1-9]\d* draws=[1-9]'
         $partArt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PART_MESH variants=336 frames=3024 peak='
         if(!$parts -or !$partArt) {throw 'Missing equipment trails or combination effects'}
