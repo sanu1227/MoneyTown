@@ -177,6 +177,32 @@ namespace Sillyeok
         internal Impact this[int i] => contacts[i];
         internal StreetContact StreetAt(int i) => trail[i];
 
+        // A lane can be reused within the turn. Follow the toy's identity and
+        // undo only later hits. A nearby splash always takes exactly one HP.
+        internal bool UnitHealth(Frame frame,int index,out int before,out int after)
+        {
+            before=after=0;
+            var n=frame.Night;
+            if(n==null || n.Boss || !Ready(frame) || (uint)index>=Count) return false;
+            var h=contacts[index];
+            int target=trail[index].To;
+            if(h==null || h.To>=0 || h.Cause==Technique.Overtime || (uint)target>=n.Units) return false;
+            int life=n.Pack.Life[target];
+            for(int j=Count-1;j>index;j--) {
+                var next=contacts[j];
+                if(next==null || next.Cause==Technique.Overtime) return false;
+                if(next.To>=0) continue;
+                var other=trail[j];
+                if(other.To==target) life-=other.MainChange(next.Delta);
+                else if((other.Spill&(1<<target))!=0) life++;
+            }
+            int prior=life-trail[index].MainChange(h.Delta),cap=n.UnitHP(target);
+            if(prior<1 || prior>cap || life<0 || life>cap) return false;
+            before=prior;
+            after=life;
+            return true;
+        }
+
         // Find the actual blow, including splash, never the current room count.
         // A player who missed the contact must not see it on a later photo.
         internal string StreetMoment(Frame frame,int index)

@@ -217,7 +217,14 @@ namespace Sillyeok
             if(h.Overflow>0) note+="초과 회복 "+h.Overflow+"   ";
             if(Street && unit.Spill!=0) {
                 int extra=C.Bits(unit.Spill);
-                note+="주 표적 "+Plus(unit.MainChange(h.Delta))+"   다른 "+extra+"마리 −1씩   ";
+                // A splash may claim a key while the pictured opponent lives.
+                int keys=unit.Spill&Trip.Marks;
+                string owner=null;
+                for(int i=0;keys!=0 && i<Trip.Units;i++)
+                    if((keys&(1<<i))!=0 && Trip.Pack.Down[i]==h.At)
+                        owner=owner==null?StreetTarget(i):owner+" + "+StreetTarget(i);
+                if(owner!=null) note+="옆 "+extra+"마리 −1씩   "+owner+"의 열쇠   ";
+                else note+="주 표적 "+Plus(unit.MainChange(h.Delta))+"   다른 "+extra+"마리 −1씩   ";
             }
             if(Cancelled(h)) note+="효과 상쇄   ";
             if(Street && Trip.OnDuty && Trip.Band.Matches(h)) {
@@ -411,18 +418,22 @@ namespace Sillyeok
 
         // Use the totals saved at contact. The enemy or a teammate may
         // have recovered again before the player opened this photo.
-        void PictureHealth(bool foe,int before,int after,bool split)
+        void PictureHealth(bool foe,int before,int after,bool split,int unit=-1)
         {
-            int cap=foe?game.MaxEnemy:game.MaxTeam;
+            int cap=unit>=0?Trip.UnitHP(unit):foe?game.MaxEnemy:game.MaxTeam;
             int tone=after==before?Slate:(after<before)==foe?Aqua:Coral;
-            float x=split && foe?1088:804,w=split?267:551;
-            string title=foe?(Street?"적 무리 체력":"적 체력"):"우리 팀 체력";
+            float x=split && foe && unit<0?1088:804,w=split?267:551;
+            string title=unit>=0?StreetTarget(unit):foe?(Street?"적 무리 체력":"적 체력"):"우리 팀 체력";
             ui.Box(x,393,w,103,Ink,7);
-            ui.Words(title,x+17,split?394:397,split?w-34:191,split?37:62,split?20:25,Milk,Left);
-            ui.Words(before+"   →   "+after,x+(split?17:208),split?426:396,split?w-34:318,split?42:63,
-                split?26:36,tone,split?Left:Right);
+            ui.Words(title,x+17,split?394:397,split?w-34:191,split?37:62,split?22:25,Milk,Left);
 #if FESTIVAL_PROBE
-            if(foe) photoFoeLife=ui.LastDropText;
+            if(unit>=0) photoUnitTitle=ui.LastDropText;
+#endif
+            ui.Words(before+"   →   "+after,x+(split?17:208),split?426:396,split?w-34:318,split?42:63,
+                split?31:36,tone,split?Left:Right);
+#if FESTIVAL_PROBE
+            if(unit>=0) photoUnitLife=ui.LastDropText;
+            else if(foe) photoFoeLife=ui.LastDropText;
             else photoTeamLife=ui.LastDropText;
 #endif
             float track=w-36;
@@ -502,7 +513,7 @@ namespace Sillyeok
             ui.Words(PhotoNote(h,mark,hp,column),812,math==null?315:302,540,math==null?61:43,math==null?25:22,Milk,Left);
 #if FESTIVAL_PROBE
             pictureNote=ui.LastDropText;
-            photoTeamLife=photoFoeLife=photoCalculation=null;
+            photoTeamLife=photoFoeLife=photoCalculation=photoUnitLife=photoUnitTitle=null;
 #endif
             if(math!=null) {
                 int lineTone=extraTeam!=0?(extraTeam>0?Aqua:Coral):
@@ -514,8 +525,14 @@ namespace Sillyeok
             }
             bool team=h.To>=0 || hp.TeamBefore!=hp.TeamAfter;
             bool foe=h.To<0 || hp.FoeBefore!=hp.FoeAfter;
-            if(team) PictureHealth(false,hp.TeamBefore,hp.TeamAfter,foe);
-            if(foe) PictureHealth(true,hp.FoeBefore,hp.FoeAfter,team);
+            // One pair at most. Keep both teams when a hit changes both.
+            bool split=team && foe;
+            if(team) PictureHealth(false,hp.TeamBefore,hp.TeamAfter,split);
+            else if(foe && Street && book.UnitHealth(game,index,out int before,out int after)) {
+                PictureHealth(true,before,after,true,mark.To);
+                split=true;
+            }
+            if(foe) PictureHealth(true,hp.FoeBefore,hp.FoeAfter,split);
             PictureStrip(book);
         }
 

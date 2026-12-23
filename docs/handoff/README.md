@@ -248,6 +248,8 @@
 
 완료 목록의 첫 영상은 `dist/Sillyeok-Street-Entries-KO.mp4`다. 1280×720, 초당 60장, 절반 속도다. 0초 반품 창구의 둘째 무리, 3초 분실물 센터의 열쇠, 6초 빈 벨트에 난입한 적, 9초 꼬리표, 12초 보리 회복 순서다. [한글 자막](../preview/Sillyeok-Street-Entries.ko.srt)은 켜고 끌 수 있다. `-Mode EntryClip -Width 1280 -Height 720 -MovieName` 뒤에 새 파일 이름을 써서 다시 녹화한다. 4초쯤 건우 발밑에 보이는 체력 막대는 뒤쪽 적의 것이다.
 
+지난 턴 [예전 사진](../art-concepts/play/street-photo-key.png)에는 전체 체력 20 → 19만 보였다. 같은 [4타](../art-concepts/play/unit-key.png)에 구명 부표 1 → 0을 함께 표시한다. 폐쇄 실험실에서 [투명 개구리](../art-concepts/play/unit-key-side.png)가 살아남아도 열쇠를 놓친 도망친 도마뱀B의 이름이 나온다. [두더지 형제](../art-concepts/play/unit-splash.png)를 때린 합동기에서는 주 표적과 주변 피해의 합을 비교한다. [우리 팀도 피해를 받으면](../art-concepts/play/unit-team.png) 양쪽 체력을 먼저 보여 준다. `-Mode Pictures -SavePrefixes goal-frame-,frame-split,frame-splash`에서 `FESTIVAL_PHOTO_UNITS_OK`를 본다.
+
 ## 다음 작업
 
-‘한 타씩’에서 열쇠를 얻은 적의 체력과 무리 전체 체력을 함께 비교한다. 한 번에 양쪽 체력이 바뀌면 팀과 적 합계를 유지한다. 이후 분실물 센터에서 건우 발밑에 적 체력 막대가 붙어 보이는 장면을 확인한다.
+분실물 센터에서 건우와 해나가 합동기로 네 마리를 맞히는 장면을 다시 찍는다. 건우 발밑에 뒤쪽 적의 체력 막대가 붙어 보이지 않게 하고 이름표와 피해 숫자도 함께 확인한다.

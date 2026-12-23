@@ -289,7 +289,7 @@
 
 ### 지난 턴을 한 타씩
 
-누가 열쇠를 얻었는지 궁금하면 위쪽 **지난 턴**을 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/street-photo-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/street-photo-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
+누가 열쇠를 얻었는지 궁금하면 위쪽 **지난 턴**을 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/unit-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). [옆에 있던 적이 쓰러져 열쇠를 얻은 경우](art-concepts/play/unit-key-side.png)에는 열쇠를 갖고 있던 적의 이름이 적힌다. 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/unit-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
 
 재접속해서 지난 순서를 모르면 [자리별 합계](art-concepts/play/past-open-late.png)를 보여 준다. Esc를 눌러 닫아도 동작이 선택되지 않는다.
 
@@ -301,7 +301,7 @@
 
 빠른 한판 사진 왼쪽은 **행동의 확률**, 오른쪽은 **그 사람이 그 행동을 받을 확률**이다. 보통 표의 우리 첫 타와 합동기에만 붙는다. 피해량이나 합동기 자체가 나올 확률은 따로 곱하지 않는다. 전투 중 계속 적용되는 금박, 사건, 상대 차례의 공격, 연쇄, 원정, 표를 보지 못한 채 돌아온 경우에는 이 숫자를 붙이지 않는다.
 
-사진에선 그때의 [휘두르기 궤적](art-concepts/play/turn-photo-arc.png)이나 [두 사람이 낸 동작](art-concepts/play/turn-photo-pair.png)을 다시 볼 수 있다. 체력 막대는 그 순간 바뀐 쪽만 나온다. [체력이 이미 가득 찼을 때](art-concepts/play/turn-odds-capped.png)도 누가 회복을 받았는지는 남는다.
+사진에선 그때의 [휘두르기 궤적](art-concepts/play/turn-photo-arc.png)이나 [두 사람이 낸 동작](art-concepts/play/turn-photo-pair.png)을 다시 볼 수 있다. 일반전에서 적을 맞혔다면 왼쪽은 그 적의 체력, 오른쪽은 무리 전체의 체력이다. [구명 부표가 쓰러진 사진](art-concepts/play/unit-key.png)에서 왼쪽은 1 → 0, 오른쪽은 20 → 19다. 한 번에 우리 팀과 적의 체력이 함께 바뀌면 [양쪽 합계](art-concepts/play/unit-team.png)를 보여 준다. [체력이 이미 가득 찼을 때](art-concepts/play/turn-odds-capped.png)도 누가 회복을 받았는지는 남는다.
 
 [두더지 형제의 자폭](art-concepts/play/street-return-health.png)에서 **체력 8 → 4**는 그 적 한 마리의 수치다. [불사 반장이 버틴 장면](art-concepts/play/street-return-spread.png)에서 직격으로 체력 6이 1이 됐다. 옆의 세 마리도 1씩 맞았으니 위에 **4마리 총 -8**이 뜬다.
 
