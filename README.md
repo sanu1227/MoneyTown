@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.82.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.83.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,14 +8,16 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
+**0.83에서 바뀐 점** · 시후가 “미안!”이라고 하자 보리가 앞으로 지나갔다. [누가 말했는지](docs/art-concepts/play/apology-end.png) 놓치지 않도록 이름과 말풍선을 같은 쪽에 붙인다. [네 명이 동시에 외치며 달릴 때](docs/art-concepts/play/shout-run.png)도 이름이 위아래로 덜 움직인다. 지난 턴은 **한 타씩**을 누르고 사진 위에서 휠을 굴린다. 아래로 굴리면 [다음 장](docs/art-concepts/play/wheel-next.png), 위로 굴리면 이전 장이다.
+
+<details>
+<summary>0.69부터 0.82까지 바뀐 점</summary>
+
 **0.82에서 바뀐 점** · 시후가 한 번에 셋을 맞히고 한 마리가 새로 들어왔다. 이때 위쪽에 [총 피해 −7과 1마리 난입](docs/art-concepts/play/swap-belt.png)이 함께 뜬다. 새 적이 [벨트에 내려앉으면](docs/art-concepts/play/belt-stop.png) 양쪽 멈춤쇠가 안으로 모인다. 꼬리잡기에선 마지막 적이 등장할 때 [꼬리표](docs/art-concepts/play/swap-tag.png)를 확인한다.
 
 [건우와 해나의 합동기](docs/art-concepts/play/shoe-attack.png)로 여러 적이 튕겨 나갈 때 체력 막대도 각 적을 따라 움직인다. 기습전에서 새 적과 자리가 겹치면 [해나가 옆으로 비켜 준다](docs/art-concepts/play/wave-space.png).
 
 열쇠를 얻었는데 적 체력이 19나 남았다면 [지난 턴의 금색 번호](docs/art-concepts/play/unit-key.png)를 연다. 건우가 구명 부표의 마지막 체력 1을 깎았고, 살아남은 적들의 체력이 19라는 걸 한눈에 볼 수 있다. [옆에 있던 적이 떨어뜨린 열쇠](docs/art-concepts/play/photo-turn-scope.png)엔 그 적의 이름이 표시된다. 위의 **2턴 합계**는 턴 전체의 체력 변화이고 **4마리 총 −7**은 사진 속 한 방의 피해다.
-
-<details>
-<summary>0.69부터 0.81까지 바뀐 점</summary>
 
 **0.81에서 바뀐 점** · 막차 원정에서 카드를 고른 뒤에도 [왼쪽 위에 이번 길의 목표](docs/art-concepts/play/goal-tunnel-draw.png)가 남는다. 기습전에서는 화살표로 [둘째 무리가 오는 쪽](docs/art-concepts/play/waves-arrive-right.png)을 알려 준다. 첫 무리를 누가 쓰러뜨렸고 피해가 얼마였는지도 함께 보인다.
 
@@ -55,7 +57,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.82.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.83.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
