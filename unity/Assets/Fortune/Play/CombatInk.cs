@@ -160,6 +160,12 @@ namespace Sillyeok
                     else SendStrike(beat,style,from,point,push);
                 }
             }
+            // When a duet hits one of its own performers there is only
+            // one incoming trail. Curl the other performer's own ink back
+            // at contact, after both the name and the result are public.
+            if(h.Partner>=0 && (h.From==h.To || h.Partner==h.To) && h.Cause==Technique.Duet &&
+                h.Order==0 && h.Delta<0 && beat.Landed && beat.Motion<4 && feedback>0 && !ShowingHistory)
+                LoopStrike(beat,Weapon(h.To),point,push);
             if(OnNight) NightProjectile(beat,from,point);
         }
 
@@ -173,9 +179,13 @@ namespace Sillyeok
             float fade=1-Smooth(beat.Motion/4);
             bool rival=beat.Hit.From<0;
             var surface=rival?NightMaterial(beat):MaterialHit.None;
-            float size=Body(beat.Hit.From).Size;
-            float width=rival?Mathf.Clamp(size*.91f,113,223):Mathf.Clamp(size*1.07f,130,178);
-            var away=push.x>0?Vector2.left:Vector2.right;
+            bool paired=beat.Hit.Partner>=0;
+            float size=Body(beat.Hit.To).Size;
+            float width=rival?Mathf.Clamp(size*.91f,113,223):
+                paired?Mathf.Clamp(size*1.22f,160,211):Mathf.Clamp(size*1.07f,130,178);
+            // The signed value sits on the outside shoulder. Return from
+            // the inside so the head of the arrow clears the number.
+            var away=(paired?point.x>=800:push.x>0)?Vector2.left:Vector2.right;
             if(rival && (point.x+width*away.x<26 || point.x+width*away.x>1574)) away=-away;
             var far=point+width*away;
             var bend=far+Vector2.down*(width*.22f);
@@ -194,6 +204,15 @@ namespace Sillyeok
                 var tip=Vector2.Lerp(c,d,t);
                 var u=(d-c).normalized;
                 float scale=Mathf.Min(1,7*(sweep-.42f))*width*.145f;
+                if(paired) {
+                    // Duets have no separate claw print. Reserve the outline
+                    // of the two wings for the existing nameplate layout.
+                    var mid=tip-u*scale;
+                    var wing=Behind(u)*(.88f*scale);
+                    var lo=Vector2.Min(tip,Vector2.Min(mid-wing,mid+wing))+ui.ArenaOffset;
+                    var hi=Vector2.Max(tip,Vector2.Max(mid-wing,mid+wing))+ui.ArenaOffset;
+                    slashPrint=Rect.MinMaxRect(lo.x-7,lo.y-7,hi.x+7,hi.y+7);
+                }
                 for(int layer=0;layer<2;layer++) {
                     int color=layer==0?Ink:White;
                     for(int i=-1;i<=1;i+=2)
@@ -590,7 +609,8 @@ namespace Sillyeok
                     spark.yMin=Mathf.Min(spark.yMin,GaugeBody(BossSlot+contactUnit).yMin-lift);
                 }
             }
-            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,launch?h.To:-1,ref x,ref y);
+            PlaceImpactNumber(b,fresh,shout,detail,h.Delta==0,side,spark,launch?h.To:-1,
+                h.Partner>=0?slashPrint:default,ref x,ref y);
             bool compact=smallAmount;
             if(compact) detail=shout=false;
             float pop=feedback==0?0:Hop(Mathf.Clamp01((age+.72f)/3.65f))*(feedback==2?1:.46f);

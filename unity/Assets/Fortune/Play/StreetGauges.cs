@@ -74,7 +74,7 @@ namespace Sillyeok
         float lastNumberX,lastNumberRise;
         bool smallAmount;
         void PlaceImpactNumber(Figure target,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,int flyer,
-            ref float x,ref float y)
+            Rect returnHead,ref float x,ref float y)
         {
             if(fresh) smallAmount=false;
             float smallW=neutral?144:114,smallH=neutral?87:78,smallTop=neutral?45:39;
@@ -101,6 +101,13 @@ namespace Sillyeok
                     else if(1600-slideEndX<clearance && slideEndX>origin)
                         labelSpace.Block(Rect.MinMaxRect(body.xMin,body.yMin,1600,body.yMax));
                 }
+            }
+            if(returnHead.width>0) {
+                // Names are in screen space. The number moves with the camera.
+                // Keep the arrow clear both during the kick and at rest.
+                var shift=ui.ArenaOffset;
+                labelSpace.Block(Rect.MinMaxRect(returnHead.xMin-Mathf.Max(0,shift.x),returnHead.yMin-Mathf.Max(0,shift.y),
+                    returnHead.xMax-Mathf.Min(0,shift.x),returnHead.yMax-Mathf.Min(0,shift.y)));
             }
             labelSpace.Start(w,h,upper);
             // A launch or a passing coworker can close a gap within a tick.

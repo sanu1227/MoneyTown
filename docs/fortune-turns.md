@@ -232,6 +232,8 @@
 
 둘이 함께 휘두르다 [다른 팀원을 때리면](art-concepts/play/duet-miss-friend.png) 한 명씩 뒤늦게 놀란다. [둘 중 한 명이 맞으면](art-concepts/play/duet-miss-lead.png) 맞은 사람은 충격에 몸을 웅크리고 짝만 놀란다. [적을 치료했다면](art-concepts/play/duet-miss-heal.png) 둘 다 어깨가 처진다. **F5** 만화에서 합동기 오발은 누가 맞았든 두 사람 이름이 같이 뜬다.
 
+[먼저 휘두른 사람](art-concepts/play/duet-return-lead.png)이나 [뒤에서 도운 짝](art-concepts/play/duet-return-partner.png)이 맞을 때는 두 줄이 보인다. 길게 날아온 건 다른 직원의 공격이고, 화살표를 따라 돌아온 건 맞은 사람의 공격이다. 합동기 한 번이므로 피해도 한 번만 들어간다. V로 [연출을 줄이면](art-concepts/play/duet-return-reduced.png) 화살촉이 빠지고 [끄면](art-concepts/play/duet-return-none.png) 되돌아오는 선까지 사라진다.
+
 이어폰을 끼고 합동기 오발을 들어 보자. 타격음은 맞은 사람 쪽에 남는다. 그 뒤에 들리는 높은 나무 소리는 먼저 휘두른 쪽에서, 낮은 소리는 짝이 있는 쪽에서 난다. 둘 중 한 명이 맞았다면 두 소리 모두 다른 한 명의 자리에서 들린다.
 
 순서표 앞의 **연속**은 같은 사람이 이어서 행동했다는 뜻이다. [건우가 혼자 4타](art-concepts/play/turn-four-punches.png)를 끝내면 노란 표에 홈이 네 개 찍힌다. 이 횟수에는 회복과 막힌 공격도 들어간다. [건우 2타 뒤에 시후가 합류](art-concepts/play/turn-two-pass.png)하면 두 얼굴을 이어서 보여 준다.

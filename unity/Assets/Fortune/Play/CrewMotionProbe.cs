@@ -165,7 +165,17 @@ namespace Sillyeok
             float spread=0;
             Impact firstFlinch=null;
             Impact line=null;
-            int knots=0;
+            int knots=0,rebounds=0,followed=0;
+            void CheckReturn(int who,int tick)
+            {
+                var digits=numberRect;
+                // The HUD has reset the offset by the time the frame can be read.
+                digits.position+=arenaMotion;
+                CheckThat(slashPrint.width>0 && digits.width>0 && !slashPrint.Overlaps(digits) &&
+                    !slashPrint.Overlaps(numberRect),"return "+who+" at "+tick+" head "+slashPrint+" number "+digits);
+                for(int seat=0;seat<game.Count;seat++)
+                    CheckThat(!slashPrint.Overlaps(nameplates[seat]),"return avoids name "+who+"/"+seat);
+            }
             int Answers() => cueCounts[MissLeadCue]+cueCounts[MissReplyCue]+cueCounts[Mistake]+cueCounts[WrongMedicine];
             nightMode=bossTrial=false; selected=0; feedback=2; shiftLevel=0;
             bool Flubs(int seat) => cast[seat].Pose==PoseFrame.Flub || cast[seat].Pose==PoseFrame.Dismay;
@@ -216,10 +226,52 @@ namespace Sillyeok
                             spread=Mathf.Max(spread,CheckDuetVoices(h,first));
                             CheckThat(Answers()-prior==(who==0?2:1),"one answer per performer "+who);
                             played=Answers();
-                        } else CheckThat(Answers()==prior,"no early duet sounds");
+                            bool rebounded=who==1 || who==2;
+                            if(rebounded) {
+                                int hero=Weapon(h.To);
+                                var result=(h.At,game.Team,game.Enemy,game.Roll);
+                                CheckThat(loopHero==hero && loopTravel==1 && Vector2.Distance(loopPoint,sparkSample.origin)<25,
+                                    "return belongs to struck partner "+who+" hero "+loopHero+" expected "+hero);
+                                CheckReturn(who,at);
+                                // A later action can interrupt the two flinches.
+                                // Keep checking each hit, save the first one for each role.
+                                if((rebounds&flag)==0) {
+                                    Shot("return-duet-"+who);
+                                    bool savedCamera=fixedCamera;
+                                    CheckThat(savedCamera?arenaMotion==Vector2.zero:arenaMotion.sqrMagnitude>1,
+                                        "read original duet camera "+who);
+                                    fixedCamera=!savedCamera;
+                                    yield return end;
+                                    CheckReturn(who,at);
+                                    CheckThat((savedCamera?arenaMotion.sqrMagnitude>1:arenaMotion==Vector2.zero) &&
+                                        played==Answers(),"changing camera preserves duet contact "+who);
+                                    fixedCamera=savedCamera;
+                                }
+                                for(int setting=1;setting>=0;setting--) {
+                                    feedback=setting;
+                                    yield return end;
+                                    CheckThat((setting==1?loopHero==hero && loopTravel==1:loopHero<0) &&
+                                        slashPrint.width==0 && result==(game.Latest.At,game.Team,game.Enemy,game.Roll) &&
+                                        played==Answers(),"quiet duet return "+who+"/"+setting);
+                                    if(who==1 && (rebounds&flag)==0) Shot("return-duet-quiet-"+setting);
+                                }
+                                feedback=2;
+                                rebounds|=flag;
+                            } else CheckThat(loopHero<0,"no self return for an uninvolved player or rival");
+                        } else CheckThat(Answers()==prior && loopHero<0,"no early duet sounds or return arrow");
                         CheckThat(!Flubs(h.From) && !Flubs(h.Partner) && comicSpace.width==0,
                             "no duet regret before the contact pause "+who);
                         early|=flag;
+                        continue;
+                    }
+                    if((who==1 || who==2) && at>=3 && at<=6) {
+                        yield return end;
+                        CheckThat(Answers()==played,"no second sound after duet contact");
+                        CheckReturn(who,at);
+                        if(at==6 && (followed&flag)==0) {
+                            Shot("return-rise-"+who);
+                            followed|=flag;
+                        }
                         continue;
                     }
                     if(at!=10 && !(who==0 && at==8)) continue;
@@ -260,6 +312,8 @@ namespace Sillyeok
             CheckThat(seen==15 && early==15 && stagger>0 && states==12,
                 "all four duet misses seen="+seen+" early="+early+" stagger="+stagger);
             Debug.Log("FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1");
+            CheckThat(rebounds==6 && followed==6,"both duet roles take their own return");
+            Debug.Log("FESTIVAL_DUET_RETURN_OK roles=2 quiet=4 through=6 early=0 repeated=0");
             CheckThat(knots==2,"both frames of the same pair");
             Debug.Log("FESTIVAL_CORD_RELEASE_OK start=1 middle=1 contact=1 quiet=2 early=0");
             CheckThat(spread>.01f,"distinct performer positions "+spread);

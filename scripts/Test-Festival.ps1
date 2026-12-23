@@ -829,6 +829,9 @@ try {
         $duetMiss=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_MISS_OK roles=4 states=12 early=0 stagger=1$'
         if(!$duetMiss) {throw 'Missing duet reactions or impact order'}
         Write-Output $duetMiss.Line
+        $rebound=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_RETURN_OK roles=2 quiet=4 through=6 early=0 repeated=0$'
+        if(!$rebound){throw 'Missing return arcs for a performer hit by their duet'}
+        Write-Output $rebound.Line
         $duetPan=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_PAN_OK roles=4 early=0 repeat=0 spread=\S+$'
         if(!$duetPan) {throw 'Missing duet stereo placement'}
         Write-Output $duetPan.Line
