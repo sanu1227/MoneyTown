@@ -238,6 +238,12 @@
 
 앞선 실행판의 기준 커밋은 `42dd52a`다. 이번 ZIP의 SHA256은 `B511921ADF17876A274CE7FAC90F13A359183A7A5782E1920DCE5B0FFA40E0E9`다. Windows 1024×768에서 Gauges, Decks, Sight, Actions, Pictures를 확인했다. 30개 맵과 21개 목표, 일반전의 이동과 숫자, 지난 턴의 열쇠와 기습전 사진을 검사했다. 버전 변경 전 800×450에서도 일반전 게이지와 가림, 지난 턴 사진을 확인했다. 패키지의 실제 중계소에서 2·3·4인 방을 각각 19·14·18턴씩 진행했다. 별도 2인 경기에서는 15턴 뒤 마지막 장면을 함께 재생했다. [첫판과 친구 초대](../fortune-quick.txt)는 시작하기.txt로, [상세 안내](../fortune-start.txt)는 상세안내.txt로 들어 있다.
 
+## 0.81 이후 작업
+
+연속 난입은 상단 진행 칸에서 새로 나온 수를 읽는다. 수상 경주장에서는 [난입 안내가 공격 결과를 덮었다](../art-concepts/play/swap-race-before.png). [수정 뒤](../art-concepts/play/swap-race.png)에는 구명 부표 A가 스스로 받은 −2가 남는다. 반품 창구의 [수정 전](../art-concepts/play/swap-belt-before.png)과 [수정 뒤](../art-concepts/play/swap-belt.png)를 비교해 시후가 세 마리에게 준 총 −7을 확인한다. [택배 분류장](../art-concepts/play/swap-splash.png)에서는 직격과 주변 피해를 더한 값이 위쪽에 남는다. [두 마리가 한 번에 등장](../art-concepts/play/swap-double.png)해도 팀 체력 변화와 구분한다. 다음 장비, 출동 차량이나 놀이기구가 발동하면 해당 예고로 넘어간다.
+
+꼬리잡기 [교대 전](../art-concepts/play/swap-wait-before.png)의 ‘앞에 0마리’를 [오는 중](../art-concepts/play/swap-wait.png)으로 바꿨다. [두 번 나오던 등장 안내](../art-concepts/play/swap-tag-before.png)는 [표적 등장](../art-concepts/play/swap-tag.png) 한 곳에 쓴다. `-Mode Gauges -GaugeSets 3 -SavePrefixes swap-`에서 `FESTIVAL_ENTRY_OK`의 covered와 leftover를 확인한다.
+
 ## 다음 작업
 
-연속 난입과 꼬리잡기에서 타격 뒤 같은 자리에 다음 적이 나타날 때 누가 얼마나 맞았는지, 숫자가 누구에게 붙는지 확인한다. 움직임을 줄이거나 껐을 때도 마지막 공격과 새로 들어온 적을 구분한다.
+연속 난입에서 새 적이 벨트에 올라타는 장면을 확인한다. 발이 닿기 전에는 벨트가 눌리지 않고 발을 디딜 때만 발판이 받쳐 주게 한다. 효과를 줄이거나 끄면 반동도 줄인다.

@@ -111,6 +111,97 @@ namespace Sillyeok
             }
         }
 
+        UnityEngine.UI.Text swapTitle,swapStatus;
+        int swapChecks,swapCovered,swapInvisible,swapAmount,swapLate,swapTail,swapDouble,swapSplash;
+        int swapText,swapWait,swapReveal,swapFont=99,swapDispatch,swapLastMiss=-1,swapSamples;
+        int swapLevels,swapMiss,swapReplaced,swapShots,swapWind,swapNumber;
+        void CheckSwap(HitBeat beat)
+        {
+            var n=Trip;
+            int age=(int)beat.Age;
+            bool tail=n.Goal==StreetGoal.Tail;
+            bool after=age>=6;
+            bool replaced=n.Pack.Down[contactUnit]==beat.Hit.At;
+            int joined=0;
+            for(int i=3;i<n.Units;i++) if(n.Pack.Joined[i]==beat.Hit.At) joined|=1<<i;
+            int extra=NightCatalog.Bits(joined);
+            CheckThat(extra>0,"matching reinforcements");
+            bool tagged=tail && (joined&32)!=0;
+            string expected=after && (!tagged || extra>1)?extra+"마리 난입":n.Mission;
+            CheckStripLabel(swapTitle,expected);
+            swapFont=Mathf.Min(swapFont,swapTitle.cachedTextGenerator.fontSizeUsedForBestFit);
+            if(tail) {
+                int ahead=3-NightCatalog.Bits(clearedUnits);
+                string label=tagged && after?"표적 등장":ahead<=0?"오는 중":"앞에 "+ahead+"마리";
+                CheckStripLabel(swapStatus,label);
+                swapFont=Mathf.Min(swapFont,swapStatus.cachedTextGenerator.fontSizeUsedForBestFit);
+                if(tagged && age==2) swapWait++;
+                if(tagged && age==6) swapReveal++;
+            }
+            if(age<0) return;
+            if(age==0) {
+                swapAmount++;
+                if(tail) swapTail++;
+                if(extra>1) swapDouble++;
+                if(!replaced) swapSplash++;
+            }
+            if(replaced && after && numberRect.width>0) swapNumber++;
+            string result=n.OnDuty && n.Band.Used && n.Band.Matches(beat.Hit)?
+                BandEffectText(game.Turn.Level,n.Band):StrikeValue(beat.Hit);
+            bool has=ui.HasStrikeText(result);
+            bool cover=ui.HasStrikeText("꼬리표 등장!") || ui.HasStrikeText("추가 난입!");
+            bool preview=false;
+            if(!has && !cover && age>0) {
+                // A following effect can start before this caption expires.
+                // Confirm both the state and the lines the player can read.
+                if(HasMix && n.Mixing(game) && Present-n.MixAt>=10) {
+                    int code=NightMix.Code(n.Kits[n.MixBy]);
+                    preview=ui.HasStrikeText(NightMix.Label(code)) &&
+                        ui.HasStrikeText(NightMix.Boots[NightMix.Shoe(code)]);
+                }
+                if(n.Crossing.Seen && !n.Crossing.Hit && ui.HasStrikeText("긴급 출동") &&
+                    ui.HasStrikeText(NightRoad.Vehicles[n.Zone]) && ui.HasStrikeText(NightRoad.Chances[n.Round])) {
+                    if(after) swapDispatch++;
+                    preview=true;
+                }
+                preview|=n.Kicks && n.Flying(game) && kickTossSeen==beat.Hit.At &&
+                    ui.HasStrikeText(NightKick.Title) && ui.HasStrikeText("신발이 벗겨졌다!");
+                preview|=n.Dodges && n.Returning(game) && catchSeen==beat.Hit.At &&
+                    ui.HasStrikeText(NightDodge.Title) && ui.HasStrikeText("잡았다!");
+                preview|=HasHabits && n.Repeating(game) && Present-beat.Hit.At>=9 &&
+                    ui.HasStrikeText("직업병") && ui.HasStrikeText("첫인상");
+                preview|=n.Mounted(game) && Present-n.StuntAt>=5 &&
+                    ui.HasStrikeText(n.StuntTitle) && ui.HasStrikeText("위력 "+n.StuntPower);
+            }
+            if(preview && after) swapWind++;
+            if(!has && !cover && !preview) {
+                swapMiss++;
+                if(swapLastMiss!=beat.Hit.At && swapSamples<8) {
+                    swapLastMiss=beat.Hit.At;
+                    Debug.Log("FESTIVAL_SWAP_MISS "+n.Zone+"/"+game.Now+" age="+age+
+                        " type="+beat.Hit.Cause+" expected="+result+" replaced="+replaced);
+                    Shot("swap-miss-"+(++swapSamples));
+                }
+            }
+            if(age==2 && (joined&32)!=0 && tail && swapLate==0) Shot("swap-wait");
+            if(!after) return;
+            swapChecks++;
+            CheckThat((visibleUnits&joined)==joined,"incoming enemy present");
+            if(!tagged) swapText++;
+            swapLevels|=1<<feedback;
+            if(cover) swapCovered++;
+            if(!has && !preview && numberRect.width<=0) swapInvisible++;
+            if(age==6 && replaced) swapReplaced++;
+            if(age==6 && (joined&32)!=0 && tail) swapLate++;
+            int type=tail && (joined&32)!=0?1:extra>1?2:!replaced?3:feedback==0?4:feedback==2?5:6;
+            if(age==7 && (swapShots&(1<<type))==0) {
+                Shot("swap-"+type);
+                Debug.Log("FESTIVAL_SWAP_CASE id="+type+" zone="+n.Zone+" now="+game.Now+" replaced="+
+                    replaced+" extra="+extra+" effect="+feedback+" dmg="+result);
+                swapShots|=1<<type;
+            }
+        }
+
         void CheckAmountOwner(HitBeat beat)
         {
             if(beat.Hit.Delta==0) return;
@@ -379,7 +470,11 @@ namespace Sillyeok
                         bool wave=n.Goal==StreetGoal.Waves && n.Pack.LastEntry>0 && beat.Hit!=null &&
                             n.Pack.LastEntry==beat.Hit.At && beat.Age<HitBeat.CaptionTicks && !game.Picking && !Replay;
                         if(wave) waveLabel=null;
-                        if(mark || gauge || wave) yield return end;
+                        bool swap=n.Refill && n.Pack.LastEntry>0 && beat.Hit!=null &&
+                            n.Pack.LastEntry==beat.Hit.At && beat.Age<HitBeat.CaptionTicks && !game.Picking && !Replay;
+                        if(swap) swapTitle=swapStatus=null;
+                        if(mark || gauge || wave || swap) yield return end;
+                        if(swap) CheckSwap(beat);
                         if(wave) CheckWaveCall(beat);
                         if(mark) CheckKeyMeter(beat);
                         if(gauge) {
@@ -417,6 +512,15 @@ namespace Sillyeok
                 " sides="+waveSides+" levels="+waveLevels+" frames="+waveCalls+" hits="+waveMatched+" special="+(waveCalls-waveMatched-wavePreviews)+
                 " next="+wavePreviews+
                 " font="+waveFont+" proofs="+waveProof);
+            Debug.Log("FESTIVAL_SWAP hits="+swapAmount+" tail="+swapTail+" tagged="+swapLate+" spread="+swapSplash+
+                " multi="+swapDouble+" settings="+swapLevels+" replaced="+swapReplaced+" shots="+swapShots+
+                " frames="+swapChecks+" covered="+swapCovered+" lost="+swapInvisible+" wind="+swapWind+
+                " dispatch="+swapDispatch+" unexpected="+swapMiss+" leftover="+swapNumber);
+            CheckThat(swapAmount>0 && swapLevels==7 && swapReplaced>0 && swapWait>0 &&
+                swapReveal>0 && swapText>0 && swapFont>=19 && swapMiss==0 && swapNumber==0 &&
+                swapCovered==0 && swapInvisible==0,"reinforcement result, countdown and replacement");
+            Debug.Log("FESTIVAL_ENTRY_OK arrivals="+swapAmount+" before="+swapWait+" target="+swapReveal+
+                " headline="+swapText+" font="+swapFont+" covered="+swapCovered+" leftover="+swapNumber);
             Debug.Log("FESTIVAL_GAUGE_TARGET samples="+signedPoints+" closer="+nearOther+
                 " over24="+wrongSide+" worst="+worstGap+" moves="+sampledMoves+" jumps="+offsetJumps+" screen="+screenJumps+" scenes="+ownerShots);
             CheckThat(ownerShots==14 && signedPoints>550*sets && sampledMoves>300*sets &&

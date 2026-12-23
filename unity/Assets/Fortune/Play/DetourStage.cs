@@ -39,7 +39,10 @@ namespace Sillyeok
             ui.Badge(557,17,486,67,Ink);
             ui.Badge(574,25,196,48,ink,9);
             ui.DetourIcon(sign,595,48,62,-6);
-            ui.Words(n.Mission,627,23,135,47,24,Ink);
+            ui.Words(EntryTitle(),627,23,135,47,24,Ink);
+#if FESTIVAL_PROBE
+            if(n.Refill) swapTitle=ui.LastDropText;
+#endif
             switch(n.Goal) {
                 case StreetGoal.Circuit:
                     Socket(new Vector2(810,49),true,(clearedUnits&n.CircuitA)==0,36);
@@ -53,9 +56,13 @@ namespace Sillyeok
                     }
                     break;
                 case StreetGoal.Tail:
-                    string where=taken==1?"잡았다!":(visibleUnits&32)!=0?"등장!":
-                        "앞에 "+Mathf.Max(0,3-C.Bits(clearedUnits))+"마리";
+                    int ahead=3-C.Bits(clearedUnits);
+                    bool here=(visibleUnits&32)!=0 && Present-n.Pack.Joined[5]-HitBeat.Flight>=StreetHandoff;
+                    string where=taken==1?"잡았다!":here?"표적 등장":ahead<=0?"오는 중":"앞에 "+ahead+"마리";
                     ui.Words(where,777,22,128,52,22,ink);
+#if FESTIVAL_PROBE
+                    swapStatus=ui.LastDropText;
+#endif
                     break;
                 case StreetGoal.Meter:
                     for(int j=0;j<10;j++)

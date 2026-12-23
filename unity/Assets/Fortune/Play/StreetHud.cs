@@ -72,7 +72,12 @@ namespace Sillyeok
             ui.Badge(571,25,198,48,Sun,10);
             bool waves=n.Goal==StreetGoal.Waves;
             if(waves) WaveHeading(taken);
-            else ui.Words(n.Mission,584,22,171,51,25,Ink);
+            else {
+                ui.Words(EntryTitle(),584,22,171,51,25,Ink);
+#if FESTIVAL_PROBE
+                if(n.Refill) swapTitle=ui.LastDropText;
+#endif
+            }
             if(n.Marks!=0) KeyProgress(taken);
             else {
                 float spacing=116f/need;
@@ -83,6 +88,24 @@ namespace Sillyeok
                 }
             }
             ui.Words(taken+" / "+need,899,21,112,53,29,White);
+        }
+
+        // The new toy takes the old one's spot. Leave the attacker's name
+        // and damage in the strike strip once its floating number is gone.
+        static readonly string[] RefillTitles={null,"1마리 난입","2마리 난입","3마리 난입"};
+        string EntryTitle()
+        {
+            var n=Trip;
+            if(!n.Refill || game.Turn==null || Replay || game.Picking) return n.Mission;
+            int at=n.Pack.LastEntry;
+            float age=Present-at-HitBeat.Flight;
+            if(at<=0 || age<StreetHandoff || age>=18) return n.Mission;
+            int count=0;
+            for(int i=n.Front;i<n.Units;i++)
+                if(n.Pack.Joined[i]==at && (visibleUnits&~clearedUnits&(1<<i))!=0) count++;
+            // The tag gets a dedicated arrival message beside the counter.
+            if(count==1 && n.Goal==StreetGoal.Tail && n.Pack.Joined[5]==at) return n.Mission;
+            return RefillTitles[count]??n.Mission;
         }
 
         // Keep the hit headline for the outgoing pair. Both members of a
@@ -188,7 +211,7 @@ namespace Sillyeok
             float age=Present-n.Pack.LastEntry-HitBeat.Flight;
             // Give the outgoing contact its own headline. A later hit
             // always takes precedence over the reinforcement notice.
-            if(n.Refill && !Replay && (game.Turn==null || game.Turn.Step==TurnStep.Acting || game.Turn.Step==TurnStep.Landing) &&
+            if(n.Refill && !Replay && game.Turn==null &&
                 n.Pack.LastEntry>0 && age>=StreetHandoff && age<14 &&
                 (!beat.Landed || beat.Hit.At<=n.Pack.LastEntry)) {
                 ui.Badge(606,99,389,53,Sun);
