@@ -220,7 +220,14 @@ namespace Sillyeok
                 " steps="+started+" stayed="+stayed+" blocked="+blocked+" shifted="+adjusted+" furthest="+furthest);
         }
 
-        UnityEngine.UI.Text sightObjective,sightVenue;
+        UnityEngine.UI.Text sightObjective,sightVenue,guideSurface;
+
+        int CheckStreetGoal()
+        {
+            CheckStripLabel(sightObjective,RoadGoal[(int)Trip.Goal]);
+            return sightObjective.cachedTextGenerator.fontSizeUsedForBestFit;
+        }
+
         IEnumerator CheckSight()
         {
             var end=new WaitForEndOfFrame();
@@ -231,7 +238,7 @@ namespace Sillyeok
             int spins=0,waiting=0,entered=0;
             bool wheel=false,cars=false,swap=false;
             int take=-1,briefs=0,rules=0,notices=0,grades=0;
-            int smallest=999;
+            int smallest=999,spinningGoals=0,strikeGoals=0,finishGoals=0,surfaces=0;
             CheckThat(RoadGoal.Length==NightCatalog.Orders.Length,"one reminder per goal");
             for(int size=2;size<=4;size++) {
                 var seats=size==2?new[]{0,1}:size==3?new[]{1,2,3}:new[]{0,1,2,3};
@@ -253,10 +260,11 @@ namespace Sillyeok
                             int rule=OnNight?0:1<<game.Rule;
                             int grade=Street?(HasBands && Trip.OnDuty?Trip.Standing?2:4:1):0;
                             int notice=!OnNight?0:Street?HasStunts && BoardingNext?2:1:Trip.PunchesLeft>0?4:8;
-                            if(((bit&~briefs)|(rule&~rules)|(grade&~grades)|(notice&~notices))!=0) {
+                            int floor=Street?1<<(int)StreetMap.Floor(Trip.Zone):0;
+                            if(((bit&~briefs)|(rule&~rules)|(grade&~grades)|(notice&~notices)|(floor&~surfaces))!=0) {
                                 displayAt=Clock+600; yield return end;
                                 if(Street) {
-                                    CheckStripLabel(sightObjective,RoadGoal[(int)Trip.Goal]);
+                                    CheckStreetGoal();
                                     int badges=options.FindAll(o=>o.Id=="turnBands").Count;
                                     CheckThat(badges==(grade==2?1:0),"one link while the armband is active");
                                 } else if(!OnNight) {
@@ -273,13 +281,49 @@ namespace Sillyeok
                                 if((bit&~briefs)!=0) Shot("goal-"+Trip.Goal);
                                 if((rule&~rules)!=0) Shot("quick-rule-"+game.Rule);
                                 briefs|=bit; rules|=rule; grades|=grade; notices|=notice;
+                                if((floor&~surfaces)!=0) {
+                                    int tick=game.Now;
+                                    Select("turnGuide"); yield return end;
+                                    CheckPersonalChances();
+                                    CheckStripLabel(guideSurface,RoadNote+"    /    어디에 서도 뽑힐 확률은 같아");
+                                    Shot("floor-rule-"+StreetMap.Floor(Trip.Zone));
+                                    Select("turnGuide"); yield return end;
+                                    CheckThat(!turnGuide && game.Now==tick && game.Picking,"read the floor without picking");
+                                    CheckStreetGoal();
+                                    surfaces|=floor;
+                                }
                             }
                         }
                         if(game.Picking) for(int i=0;i<size;i++)
                             CheckThat(match.Stamp(i,t.Id,5+(i+t.Id)%4),"stamp sight");
                         match.Tick();
+                        if(InFight && Street && game.Turn.Step==TurnStep.Spinning &&
+                            (spinningGoals&(1<<(int)Trip.Goal))==0) {
+                            sightObjective=null;
+                            displayAt=Clock+600; yield return end;
+                            smallest=Mathf.Min(smallest,CheckStreetGoal());
+                            if(Trip.Goal==StreetGoal.Waves || Trip.Goal==StreetGoal.Drums) Shot("goal-spin-"+Trip.Goal);
+                            spinningGoals|=1<<(int)Trip.Goal;
+                        }
                         if((!InFight && !Replay) || game.Picking || game.Hits.Count==0) continue;
                         var beat=new HitBeat(game,game.Now);
+                        // A single blow can win the street. Its live contact
+                        // is already in Phase.Replay two ticks after the roll.
+                        if(Street && beat.Age==0 && beat.Caption) {
+                            int bit=1<<(int)Trip.Goal;
+                            if(((Replay?finishGoals:strikeGoals)&bit)==0) {
+                                sightObjective=null;
+                                displayAt=Clock+600; yield return end;
+                                smallest=Mathf.Min(smallest,CheckStreetGoal());
+                                if(Replay) {
+                                    if(Trip.Goal==StreetGoal.Bell) Shot("goal-finish-Bell");
+                                    finishGoals|=bit;
+                                } else {
+                                    if(Trip.Goal==StreetGoal.Waves || Trip.Goal==StreetGoal.Drums) Shot("goal-hit-"+Trip.Goal);
+                                    strikeGoals|=bit;
+                                }
+                            }
+                        }
                         if(t.Step==TurnStep.Spinning && t.Number>1 && t.At==game.Now) {
                             CheckThat(!beat.Caption && !beat.Receipt && beat.VisibleCount==game.Hits.Count &&
                                 beat.Team==game.Team && beat.Enemy==game.Enemy,"spinner clears ink but keeps receipts");
@@ -363,6 +407,12 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_OBJECTIVES goals="+goalCount+" quick="+ruleCount+" notices="+notices+" grades="+grades+" min="+smallest);
             CheckThat(goalCount==RoadGoal.Length-1 && ruleCount==Roster.Rules.Length && grades==7 && notices==15 && smallest>=19,
                 "mission and notice coverage");
+            Debug.Log("FESTIVAL_STEADY_GOALS pick="+goalCount+" spin="+NightCatalog.Bits(spinningGoals)+
+                " strike="+NightCatalog.Bits(strikeGoals|finishGoals)+" floors="+NightCatalog.Bits(surfaces)+" min="+smallest+
+                " live="+NightCatalog.Bits(strikeGoals)+" final="+NightCatalog.Bits(finishGoals)+" finalOnly="+(finishGoals&~strikeGoals));
+            CheckThat(spinningGoals==briefs && finishGoals==briefs && NightCatalog.Bits(strikeGoals)>=20 &&
+                NightCatalog.Bits(surfaces)==NightCatalog.Footing.Length,
+                "same street goals through the draw and impact, all surfaces in F2");
             CheckThat(frames>10000 && NightCatalog.Bits(stage)==30,"sight coverage "+frames);
             Debug.Log("FESTIVAL_SIGHT_STATS early="+initial+" touch="+plain+" deep="+sameLane+" swap="+handoff+
                 " low="+quiet+" goals="+string.Join(",",buckets));

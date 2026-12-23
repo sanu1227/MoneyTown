@@ -1434,6 +1434,9 @@ try {
         Write-Output $travel.Line
         $lines=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SIGHT_OK '
         if(!$lines) {throw 'Missing contact placement checks'}
+        $goals=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STEADY_GOALS pick=21 spin=21 strike=21 floors=6 min='
+        if(!$goals) {throw 'Missing street goals during draws or strikes, or floor rules in F2'}
+        Write-Output $goals.Line
         $crew=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_SIGHT frames=[1-9]\d* faces=[1-9]\d* '
         $moving=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_CREW_TWEEN frames=[1-9]\d* faces=[1-9]\d* hidden=0 lead=0 target=0 watching=0$'
         if(!$crew -or $crew.Line -notmatch ' hidden=0 ' -or !$moving) {throw 'Check overlapping faces at contact or between ticks'}
