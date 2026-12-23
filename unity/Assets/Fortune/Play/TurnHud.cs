@@ -291,7 +291,8 @@ namespace Sillyeok
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,4,Milk);
             NightBar(13,812,338,42,false,beat);
-            bool pairing=TeamMeter(beat);
+            int gain=beat.Caption?ExtraCharge(beat.Hit,beat.Charge):0;
+            bool pairing=TeamMeter(beat,gain);
             bool totals=t.Picking && t.Number>1 && !reviewing && showHands && !revealHands;
             // An interrupted turn can mix receipts and equipment. Label only
             // a complete row so a hand is never presented as a past result.
@@ -309,7 +310,7 @@ namespace Sillyeok
                 pastLabel=ui.LastDropText;
 #endif
             }
-            else ui.Words(beat.Charge+" / "+s.Capacity,248,853,94,40,21,beat.Charge==s.Capacity?Sun:Slate);
+            else ChargeCount(beat,gain);
             hoveredHand=-1;
             resultTurn=t.Id;
             seatLinks=0;

@@ -142,6 +142,8 @@
 
 ![꿀꺽통 차례에 건우의 뒤늦은 사과가 이어진 두 번째 타격](art-concepts/play/turn-chain-handoff.png)
 
+[해나가 꿀꺽통을 회복해 버렸다.](art-concepts/play/charge-gift.png) 꿀꺽통의 **+4**는 적이 회복한 체력이다. 왼쪽 아래 노란 **+2**는 오발 덕에 우리 합동기가 두 칸 찼다는 뜻이다. [4/5에서 한 칸만 남았다면](art-concepts/play/charge-cap.png) **+1**이 찍힌다. 원정에서는 [한 번에 세 칸까지 차는 장면](art-concepts/play/charge-three.png)도 볼 수 있다.
+
 두 번째 턴부터 위에는 지난 턴 전체 결과가 남는다. 왼쪽 아래 [지난 턴 ›](art-concepts/play/past-shortcut.png)를 누르면 [모두의 차례별 합계](art-concepts/play/past-open-full.png)가 열린다. 오른쪽은 각 친구의 합계다. [3턴을 앞둔 화면](art-concepts/play/turn-my-total.png)에서 위쪽 **우리 팀 -2**는 2턴에 팀이 체력 2를 잃었다는 뜻이다. 아래 보리 옆의 **팀 +2**는 보리 차례에 일어난 세 번의 변화를 더한 값이다.
 
 첫 경기 안내가 켜져 있으면 두 번째로 동작을 고를 때 [**내 차례　적 -4 · 팀 +2**](art-concepts/play/first-both.png)처럼 두 쪽을 나눠서 보여 준다. 보리 차례에 적은 체력 4를 잃고 우리 팀은 2를 회복했다. **팀 -4 +4 = 0**은 피해를 입은 만큼 회복한 경우다. **팀 체력 가득**은 처음부터 더 회복할 수 없었다는 뜻이다.

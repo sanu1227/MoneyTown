@@ -9,7 +9,8 @@ namespace Sillyeok
         int shownTeamDelta,shownFoeDelta;
         bool dangerVisible;
         UnityEngine.UI.Text readyCaption,netCaption,healthCaption;
-        int shownMeterPair,linkedSeats;
+        int shownMeterPair,linkedSeats,chargeCuts;
+        UnityEngine.UI.Text chargeExtra,chargeAmount;
 
         void RequireCharge(int charge)
         {
@@ -41,7 +42,8 @@ namespace Sillyeok
                         if(game.Picking && queued==0) {
                             yield return end;
                             CheckStripLabel(readyCaption,"자동 합동기");
-                            CheckThat(shownMeterPair<0 && linkedSeats==0,"no partner before a turn");
+                            CheckThat(shownMeterPair<0 && linkedSeats==0 && chargeExtra==null && chargeCuts==0,
+                                "no partner or previous charge before a turn");
                             Shot("pair-ready");
                             queued++;
                         }
@@ -86,6 +88,72 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_DUET_METER_OK pairs=6 speeds=3 lead=54 landed=18 queued=1 overlap=1");
         }
 
+        void StartMeterRound(uint seed,bool expedition,int level=0)
+        {
+            nightMode=expedition;
+            shiftLevel=level;
+            if(expedition) {
+                local=new PracticeRound(seed,0,new NightRoutes(seed+2217).Next(),31,true,level);
+                game=local.State;
+                carry=0;
+                lastPhase=lastShot=-1;
+                Go(Page.Game);
+            } else Practice(seed);
+            displayAt=Clock+600;
+        }
+
+        // Follow real turns, including a friendly hit when only one slot
+        // is free and a three-slot jump in the expedition.
+        IEnumerator CheckExtraCharge()
+        {
+            var end=new WaitForEndOfFrame();
+            string[] names={"plain","gift","self","friend","cap","road","extra","three"};
+            int found=0;
+            for(int run=0;run<4;run++) {
+                bool road=run==3;
+                StartMeterRound(road?1u:(uint)(run+1),road);
+                int limit=18000;
+                while(--limit>0 && game.Phase!=Phase.Result && found!=255) {
+                    int previous=game.Charge;
+                    StepPractice(local);
+                    var h=game.Latest;
+                    if(!InFight || game.Between || h==null || h.At!=game.Now || h.From<0) continue;
+                    int gained=game.Charge-previous;
+                    int key=-1;
+                    if(road) {
+                        if(gained==2) key=h.Blunder?5:6;
+                        else if(gained==3 && h.Blunder) key=7;
+                    } else if(gained==1 && !h.Blunder) key=0;
+                    else if(gained==2 && h.Blunder) key=h.To<0?1:h.From==h.To?2:3;
+                    else if(gained==1 && h.Blunder && game.Charge==game.Capacity) key=4;
+                    if(key<0 || (found&(1<<key))!=0) continue;
+                    string label=names[key];
+                    yield return end;
+                    CheckThat(h.ChargeBefore==previous && renderBeat.Charge==previous &&
+                        chargeExtra==null && chargeCuts==0,"charge stays put in flight "+label);
+                    CheckStripLabel(chargeAmount,previous+" / "+game.Capacity);
+                    StepPractice(local);
+                    StepPractice(local);
+                    int expected=key==0?0:gained;
+                    for(int level=2;level>=0;level--) {
+                        feedback=level;
+                        yield return end;
+                        CheckThat(renderBeat.Landed && renderBeat.Hit==h && game.Charge==previous+gained &&
+                            chargeCuts==expected,"lit slots "+label+" at "+level);
+                        if(expected==0) CheckThat(chargeExtra==null,"ordinary charge stays quiet");
+                        else CheckStripLabel(chargeExtra,Plus(expected));
+                        CheckStripLabel(chargeAmount,game.Charge+(expected==0?" / ":"/")+game.Capacity);
+                        if(level==2) Shot("charge-"+label);
+                    }
+                    feedback=2;
+                    found|=1<<key;
+                    if(!road && found==31) break;
+                }
+            }
+            CheckThat(found==255,"all extra charge scenes "+found);
+            Debug.Log("FESTIVAL_EXTRA_CHARGE_OK quick=5 expedition=3 settings=3 early=0 capped=1");
+        }
+
         IEnumerator CheckMeters()
         {
             // Observe an ordinary practice session at launch and on impact,
@@ -98,19 +166,9 @@ namespace Sillyeok
             selected=me=0; trialZone=-1; feedback=2;
             PracticeRate=0; showHands=true;
             for(uint seed=1;seed<=21 && seen!=1023;seed++) {
-                if(seed<=5) {
-                    if(seed%2==0) continue;
-                    shiftLevel=(int)(seed%6);
-                    local=new PracticeRound(seed,0,new NightRoutes(seed+2217).Next(),31,true,shiftLevel);
-                    game=local.State;
-                    carry=0;
-                    lastPhase=lastShot=-1;
-                    Go(Page.Game);
-                } else {
-                    nightMode=false; shiftLevel=0;
-                    Practice(seed-5);
-                }
-                displayAt=Clock+600;
+                if(seed<=5 && seed%2==0) continue;
+                if(seed<=5) StartMeterRound(seed,true,(int)(seed%6));
+                else StartMeterRound(seed-5,false);
                 int limit=50000;
                 while(game.Phase!=Phase.Result && --limit>0 && seen!=1023) {
                     int team=game.Team,enemy=game.Enemy;
@@ -163,6 +221,7 @@ namespace Sillyeok
             }
             CheckThat(seen==1023 && calm==20 && labels==3,"all meter contacts "+seen+" labels="+labels);
             Debug.Log("FESTIVAL_METERS_OK cases=10 reduced=20 notes="+labels);
+            yield return CheckExtraCharge();
             yield return CheckPairMeter();
         }
     }
