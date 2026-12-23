@@ -220,6 +220,8 @@
 
 [일반 스테이지의 목표](../art-concepts/play/goal-waves-hit.png)를 카드 선택부터 타격까지 같은 자리에 표시한다. 해저 터널의 [이전](../art-concepts/play/street-names-ready.png)과 [수정 뒤](../art-concepts/play/goal-tunnel-draw.png) 화면에서 왼쪽 위를 비교한다. `-Mode Sight`의 `FESTIVAL_STEADY_GOALS`에서 21개 목표와 F2의 여섯 가지 바닥, 최소 글자 크기를 확인한다. 황금 종처럼 한 방에 끝나면 명중 프레임은 이미 `Phase.Replay`다. 이때도 진행 수치와 목표를 같이 본다. `-Mode Actions`에서 빠른 한판의 개인 확률과 합동기 등 기존 표시도 함께 확인한다.
 
+[열쇠 사냥](../art-concepts/play/keys-contact.png)은 피해가 뜨는 순간 적 머리 위 열쇠가 위쪽 자물쇠 칸으로 옮겨간다. 분실물 센터의 [이전](../art-concepts/play/keys-before-float.png)과 [수정 뒤](../art-concepts/play/keys-clear.png)에서 왼쪽 피해 −6을 비교한다. `-Mode Gauges -GaugeSets 1 -SavePrefixes keys-`로 재현할 때는 `night-keys-clear-8313.png`를 본다. `FESTIVAL_STREET_KEYS_OK`는 여섯 가지 배치, 효과 3단계, 획득 전후와 [두 개를 동시에 얻은 타격](../art-concepts/play/keys-together.png)을 확인한다. 발밑 사슬은 `-Mode Decks`에서 함께 점검한다.
+
 ## 다음 작업
 
-열쇠 사냥에서 열쇠를 얻을 때 적 머리 위의 금색 표시와 피해 숫자가 겹치는지 확인한다. 적이 쓰러지는 시점과 같은 순간에 획득 수가 바뀌는지도 살핀다.
+기습전에서 첫 무리를 쓰러뜨린 타격과 다음 무리의 등장이 서로 가리는지 확인한다. 첫 두 마리를 잡고 남은 두 마리가 어디서 나타나는지 새 안내창을 띄우지 않고도 알 수 있게 한다.

@@ -17,6 +17,48 @@ namespace Sillyeok
         Vector2 lastOffset,lastAmount;
         int sampledMoves,offsetJumps,screenJumps,ownerShots;
 
+        int lockedSlots,stampedKeys,keyFlashes,keysDrawn;
+        int keyFrames,keyPairs,keyStates,keyLevels,keyFlights,keyContacts,keyDoubles;
+        bool firstLatch,bothLatches,quietLatch,oneBefore,softLatch;
+        void CheckKeyMeter(HitBeat beat)
+        {
+            var n=Trip;
+            int marked=0,visible=0,glints=0,newKeys=0;
+            for(int i=0;i<n.Units;i++) {
+                if((n.Marks&(1<<i))==0) continue;
+                marked++;
+                int down=n.Pack.Down[i];
+                if(down<0) continue;
+                // Calculate from the visible hit, independently of the cast.
+                if(beat.Hit!=null && down==beat.Hit.At && !beat.Landed) {
+                    keyFlights++;
+                    if(!oneBefore && feedback==2) { Shot("keys-before"); oneBefore=true; }
+                    continue;
+                }
+                visible++;
+                if(feedback>0 && Present-down<HitBeat.Flight+8) glints++;
+                if(beat.Hit!=null && down==beat.Hit.At && beat.Age==0) newKeys++;
+            }
+            CheckThat(marked==2 && visible==stampedKeys && lockedSlots+visible==2 && keyFlashes==glints,
+                "key meter at "+n.Zone+"/"+game.Now+" visible "+visible+" shown "+stampedKeys+
+                " locked "+lockedSlots+" glow "+keyFlashes+"/"+glints);
+            CheckThat(keysDrawn==2 && keyCount==2-visible,"keys should move from the enemy to the counter");
+            for(int j=0;j<keyCount;j++) if(numberRect.width>0)
+                CheckThat(!roadSigns[j].Overlaps(numberRect),"key over damage at "+n.Zone+"/"+game.Now);
+            keyFrames++;
+            keyPairs|=1<<n.Marks;
+            keyStates|=1<<visible;
+            if(newKeys>0) { keyContacts+=newKeys; keyLevels|=1<<feedback; }
+            if(newKeys==2 && ++keyDoubles==1) Shot("keys-double");
+            // The old floating key crossed the -6 in the lost-and-found.
+            if(n.Zone==11 && beat.Age==8 && numberRect.width>0 && feedback==2) Shot("keys-clear-"+game.Now);
+            if(beat.Age!=2 || beat.Hit==null) return;
+            if(feedback==0 && !quietLatch) { Shot("keys-off"); quietLatch=true; }
+            if(feedback==1 && !softLatch) { Shot("keys-low"); softLatch=true; }
+            if(feedback==2 && visible==1 && !firstLatch) { Shot("keys-first"); firstLatch=true; }
+            if(feedback==2 && visible==2 && !bothLatches) { Shot("keys-both"); bothLatches=true; }
+        }
+
         void CheckAmountOwner(HitBeat beat)
         {
             if(beat.Hit.Delta==0) return;
@@ -204,8 +246,14 @@ namespace Sillyeok
                         bool tray=Tray()>.12f && Tray()<.89f;
                         bool joining=n.Pack.LastEntry>0 && game.Now-n.Pack.LastEntry==8;
                         bool hit=beat.Landed && (beat.Age==0 || beat.Age==4 || beat.Age==7);
-                        if(hand || joining || samples<9 && (hit || tray && samples==1 || game.Age==26)) {
-                            yield return end;
+                        bool mark=n.Marks!=0 && hand;
+                        if(n.Marks!=0 && beat.Hit!=null && beat.Age<10 && !game.Picking)
+                            for(int i=0;i<n.Units;i++)
+                                mark|=(n.Marks&(1<<i))!=0 && n.Pack.Down[i]==beat.Hit.At;
+                        bool gauge=hand || joining || samples<9 && (hit || tray && samples==1 || game.Age==26);
+                        if(mark || gauge) yield return end;
+                        if(mark) CheckKeyMeter(beat);
+                        if(gauge) {
                             CheckThat(n.Valid(game),"sample "+stages+"/"+game.Now);
                             AssertGauges(beat);
                             if(numberRect.width>0 && beat.Damaging) {
@@ -228,6 +276,12 @@ namespace Sillyeok
                 NightCatalog.Bits(goals)==21 && renderModes==7 && incoming>0 && fromHand>110 && landed>500 && trays>50 && streetNumbers>500 && smallMarks>0 && farNumber<235,
                 "coverage "+frames+"/"+barsTested+"/"+barsRescued+"/"+goals+"/"+incoming+"/"+fromHand+"/"+trays+
                 " numbers="+streetNumbers+" maxOffset="+farNumber+" small="+smallMarks+" tight="+compactNumbers+" raised="+barsRaised);
+            Debug.Log("FESTIVAL_STREET_KEYS_OK frames="+keyFrames+" pairs="+NightCatalog.Bits(keyPairs)+
+                " states="+keyStates+" feedback="+keyLevels+" flying="+keyFlights+
+                " contacts="+keyContacts+" both="+keyDoubles);
+            CheckThat(keyFlights>0 && keyContacts>0 && keyDoubles>0 && NightCatalog.Bits(keyPairs)==6 &&
+                keyStates==7 && keyLevels==7,
+                "key pickup before and after impact in all effects settings");
             Debug.Log("FESTIVAL_GAUGE_TARGET samples="+signedPoints+" closer="+nearOther+
                 " over24="+wrongSide+" worst="+worstGap+" moves="+sampledMoves+" jumps="+offsetJumps+" screen="+screenJumps+" scenes="+ownerShots);
             CheckThat(ownerShots==14 && signedPoints>550*sets && sampledMoves>300*sets &&

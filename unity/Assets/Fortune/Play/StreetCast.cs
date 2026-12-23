@@ -58,6 +58,9 @@ namespace Sillyeok
             visibleUnits=clearedUnits=0;
             shownScore=beat.Hit!=null && !beat.Landed?n.SignBefore:n.SignScore;
             roadSigns.Clear(); keyCount=0;
+#if FESTIVAL_PROBE
+            keysDrawn=0;
+#endif
             for(int i=0;i<p.Count;i++) {
                 int flag=1<<i;
                 float birth=p.Joined[i]>0?tick-p.Joined[i]-HitBeat.Flight:100;
@@ -317,6 +320,9 @@ namespace Sillyeok
 
         void StreetKey(float x,float y,float scale,float opacity=1)
         {
+#if FESTIVAL_PROBE
+            keysDrawn++;
+#endif
             // Hand-built silhouette, readable without relying on a font glyph.
             for(int i=0;i<2;i++) {
                 float pad=(1-i)*6*scale;
@@ -370,15 +376,6 @@ namespace Sillyeok
                     splashText[i]=ui.LastDropText;
 #endif
                 }
-            }
-            if(feedback==0) return;
-            for(int i=0;i<p.Count;i++) {
-                if((Trip.Marks&(1<<i))==0 || p.Down[i]<0 || p.Lane[i]<0) continue;
-                float age=Present-p.Down[i]-HitBeat.Flight;
-                if(age<0 || age>=14) continue;
-                var at=cast[BossSlot+i].Ground;
-                float t=age/14f;
-                StreetKey(at.x,at.y-127-85*t,1.3f,1-Smooth(t));
             }
         }
     }

@@ -1459,6 +1459,9 @@ try {
         if(!$marker -or $marker.Line -notmatch " sets=$GaugeSets ") {throw 'Missing movement coverage'}
         $owner=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_GAUGE_TARGET .* scenes=14$'
         if(!$owner) {throw 'Missing street number checks'}
+        $keys=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_STREET_KEYS_OK frames=[1-9]\d* pairs=6 states=7 feedback=7 flying=[1-9]\d* contacts=[1-9]\d* both=[1-9]\d*$'
+        if(!$keys) {throw 'Missing street key collection on impact'}
+        Write-Output $keys.Line
         Write-Output $owner.Line
         Write-Output $marker.Line
         return

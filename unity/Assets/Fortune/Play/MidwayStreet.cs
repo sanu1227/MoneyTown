@@ -49,6 +49,12 @@ namespace Sillyeok
                     for(int side=-1;side<=1;side+=2)
                         Spark(side*(98+16*spark),-21+14*spark,17*spark,White,spark);
                 }
+                if(floor.Goal==StreetGoal.Keys && p.Key && p.Down) {
+                    // Keep the broken chain behind the actors and their hit
+                    // numbers. The two ends leave the collapsing socket.
+                    At(p.At.x,p.At.y,r,0,p.At.x<800?-1:1);
+                    CageLinks(fall);
+                }
             }
             At(0,0);
         }
@@ -119,15 +125,30 @@ namespace Sillyeok
             for(int j=-3;j<=3;j++) L(j*17-4,-7,j*17+2,7,4,Steel,.82f);
             if(!p.Key) return;
             Arc(0,1,84,20,0,Tau,5,Gold);
+            if(!p.Down) CageLinks(0);
             for(int d=-1;d<=1;d+=2) {
-                for(int j=0;j<3;j++) {
-                    float x=d*(47+12*j);
-                    E(x,11-2*j,11,7,K); E(x,11-2*j,9,5,Gold); E(x,11-2*j,4,2,Brown);
-                }
                 Tile(d*84,0,17,23,4,Gold);
                 Dot(d*84,0,4,K);
             }
             Bulb(84,-15,6,edge,true);
+        }
+
+        void CageLinks(float fall)
+        {
+            float strength=scene.Strength==2?1:.32f;
+            float alpha=Clamp01((1-fall)*3);
+            float bounce=4*fall*(1-fall)*strength;
+            for(int d=-1;d<=1;d+=2) {
+                for(int j=0;j<3;j++) {
+                    float x=d*(47+12*j+fall*(29+8*j)*strength);
+                    float y=11-2*j-bounce*(17+18*j);
+                    float rx=11-4*bounce,ry=7+3*bounce;
+                    E(x,y,rx,ry,K,alpha);
+                    E(x,y,rx-2,ry-2,Gold,alpha);
+                    E(x,y,4-2*bounce,2+2*bounce,Brown,alpha);
+                }
+                if(bounce>.1f && scene.Strength==2) Spark(d*(83+18*fall),-13-16*bounce,13*bounce,White,alpha);
+            }
         }
 
         // Only the current lane moves. It accepts another enemy once the

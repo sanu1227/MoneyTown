@@ -71,7 +71,7 @@ namespace Sillyeok
             ui.Badge(557,17,486,67,Ink);
             ui.Badge(571,25,198,48,Sun,10);
             ui.Words(n.Mission,584,22,171,51,25,Ink);
-            if(n.Marks!=0) StreetKey(830,48,.86f);
+            if(n.Marks!=0) KeyProgress(taken);
             else {
                 float spacing=116f/need;
                 for(int j=0;j<need;j++) {
@@ -81,6 +81,51 @@ namespace Sillyeok
                 }
             }
             ui.Words(taken+" / "+need,899,21,112,53,29,White);
+        }
+
+        // Pack.Down already contains future hits during the flight. Read the
+        // same visible defeats as the counter, in order of pickup, even when
+        // a single spread collects both keys.
+        void KeyProgress(int taken)
+        {
+            int marks=clearedUnits&Trip.Marks;
+            int first=int.MaxValue,last=-1;
+            for(int i=0;i<Trip.Units;i++) {
+                if((marks&(1<<i))==0) continue;
+                int down=Trip.Pack.Down[i];
+                first=Mathf.Min(first,down);
+                last=Mathf.Max(last,down);
+            }
+#if FESTIVAL_PROBE
+            lockedSlots=stampedKeys=keyFlashes=0;
+#endif
+            for(int slot=0;slot<2;slot++) {
+                float x=805+56*slot;
+                if(slot>=taken) {
+                    ui.Oval(x,42,21,22,Slate,5);
+                    ui.Box(x-15,44,30,21,Slate,2);
+                    ui.Oval(x,52,8,8,Ink);
+                    ui.Box(x-2,54,4,7,Ink);
+#if FESTIVAL_PROBE
+                    lockedSlots++;
+#endif
+                    continue;
+                }
+                float age=Present-(slot==0?first:last)-HitBeat.Flight;
+                float pop=feedback>0?1-Smooth(age/8):0;
+                float bounce=feedback==2?pop:pop*.3f;
+                StreetKey(x,48-6*bounce,.82f+.16f*bounce);
+                if(pop>0 && feedback==2) {
+                    for(int d=-1;d<=1;d+=2) {
+                        ui.Line(new Vector2(x+d*11,29),new Vector2(x+d*16,22),4,Sun,pop);
+                        ui.Line(new Vector2(x+d*7,65),new Vector2(x+d*10,73),4,White,pop);
+                    }
+                }
+#if FESTIVAL_PROBE
+                stampedKeys++;
+                if(pop>0) keyFlashes++;
+#endif
+            }
         }
 
         bool StreetBanner(HitBeat beat)

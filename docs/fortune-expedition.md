@@ -127,7 +127,9 @@
 | 연속 난입 | 3자리, 총 6마리 | 하나가 쓰러지면 빈자리에 다음 적이 들어온다. 여섯 번째까지 잡는다. |
 | 줄폭죽 | 4마리 | 한 마리가 쓰러질 때 나머지도 1씩 맞는다. 넷 모두 잡는다. |
 
-적 발밑을 보면 다음에 일어날 일도 보인다. 소탕 과녁은 맞은 자리가 꺼지고, 기습전 발판은 두 번째 무리가 튀어나올 때 펼쳐진다. [열쇠 사냥](art-concepts/play/street-track-keys.png)에선 금색 자물쇠를 연다. [연속 난입](art-concepts/play/street-track-belt.png)은 빈 벨트에 다음 적이 올라온다. [줄폭죽](art-concepts/play/street-track-burst.png)은 함께 맞은 적 사이로만 불꽃이 달린다. 화면 효과를 끄면 과녁과 발판은 제자리에서 바뀐다.
+적 발밑을 보면 다음에 일어날 일도 보인다. 소탕 과녁은 맞은 자리가 꺼지고, 기습전 발판은 두 번째 무리가 튀어나올 때 펼쳐진다. [열쇠 사냥](art-concepts/play/street-track-keys.png)에선 열쇠를 든 적을 쓰러뜨리면 발밑의 사슬이 풀린다. [연속 난입](art-concepts/play/street-track-belt.png)은 빈 벨트에 다음 적이 올라온다. [줄폭죽](art-concepts/play/street-track-burst.png)은 함께 맞은 적 사이로만 불꽃이 달린다. 화면 효과를 끄면 과녁과 발판은 제자리에서 바뀐다.
+
+열쇠 사냥에서는 [공격이 날아가는 동안](art-concepts/play/keys-flight.png) 적 머리 위에 금색 열쇠가 보인다. 그 적을 쓰러뜨리면 [위쪽 자물쇠 한 칸](art-concepts/play/keys-contact.png)이 열쇠로 바뀐다. [두 칸이 다 차면](art-concepts/play/keys-complete.png) 호위가 남아 있어도 길이 열린다. [합동기로 두 개를 한꺼번에](art-concepts/play/keys-together.png) 얻을 수도 있다.
 
 ![폐쇄 실험실의 연속 난입](art-concepts/play/streets-rush.png)
 
