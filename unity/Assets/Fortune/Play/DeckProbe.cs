@@ -114,6 +114,7 @@ namespace Sillyeok
             network=false; local=null; me=2; feedback=2; nightMode=true;
             var floors=new FloorAudit();
             bool openBelt=false,openWave=false;
+            int beltStart=-1,beltFrames=0;
             var drawn=new HashSet<int>();
             var hurts=new HashSet<int>();
             var heals=new HashSet<int>();
@@ -185,7 +186,8 @@ namespace Sillyeok
                             game.Now-Trip.Pack.LastEntry==10 && ((!openBelt && Trip.Goal==StreetGoal.Rush) ||
                             (!openWave && Trip.Goal==StreetGoal.Waves))) {
                             bool wave=Trip.Goal==StreetGoal.Waves;
-                            if(wave) openWave=true; else openBelt=true;
+                            if(wave) openWave=true;
+                            else { openBelt=true; beltStart=game.Now; }
                             displayAt=Clock+115;
                             yield return end;
                             Shot(wave?"floor-wave-open":"floor-belt-open");
@@ -211,6 +213,12 @@ namespace Sillyeok
                                 }
                             }
                         }
+                        if(beltStart>=0 && game.Now==beltStart+1+beltFrames && beltFrames<5 &&
+                            !Trip.Boss && Trip.Goal==StreetGoal.Rush) {
+                            displayAt=Clock+115;
+                            yield return end;
+                            Shot("floor-clamp-"+(++beltFrames));
+                        }
                         match.Tick();
                     }
                     CheckThat(guard>0,"deck progression");
@@ -220,6 +228,9 @@ namespace Sillyeok
                     " repairs="+floors.Restores+" drops="+floors.Drops+" spills="+floors.Spills+" belts="+floors.Refills+
                     " waves="+floors.Second+" keys="+floors.KeyShot+" special="+floors.Special+" vertices="+floors.High;
                 CheckThat(floors.Ready && floors.KeyShot,"street mechanisms "+status);
+                CheckThat(floors.Brakes>=floors.Refills*3 && beltFrames==5,"belt coverage "+beltFrames);
+                Debug.Log("FESTIVAL_BELTS_OK checks="+floors.Brakes+" landings="+floors.Refills+
+                    " levels=3 stills="+beltFrames);
                 Debug.Log("FESTIVAL_FLOORS_OK "+status);
                 Debug.Log("FESTIVAL_BACKDROP_OPEN scenes="+drawn.Count+" frames="+(241*drawn.Count)+
                     " crew="+nearCrew+" boss="+nearBoss);

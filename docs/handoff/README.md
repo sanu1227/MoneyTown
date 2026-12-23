@@ -244,6 +244,8 @@
 
 꼬리잡기 [교대 전](../art-concepts/play/swap-wait-before.png)의 ‘앞에 0마리’를 [오는 중](../art-concepts/play/swap-wait.png)으로 바꿨다. [두 번 나오던 등장 안내](../art-concepts/play/swap-tag-before.png)는 [표적 등장](../art-concepts/play/swap-tag.png) 한 곳에 쓴다. `-Mode Gauges -GaugeSets 3 -SavePrefixes swap-`에서 `FESTIVAL_ENTRY_OK`의 covered와 leftover를 확인한다.
 
+유령의 집 오른쪽 보라색 양초가 [벨트 위로 날아와](../art-concepts/play/belt-air.png) [발을 디디고](../art-concepts/play/belt-contact.png) [발판을 눌렀다가](../art-concepts/play/belt-stop.png) [일어선다](../art-concepts/play/belt-return.png). 효과를 줄이면 뛰는 높이와 반동이 절반으로 줄고, 끄면 다음 적이 제자리에 나타난다. `-Mode Decks -SavePrefixes floor-belt-open,floor-clamp-`의 `FESTIVAL_BELTS_OK`에서 한 번에 둘이 들어와도 각자 발을 딛는지 확인한다.
+
 ## 다음 작업
 
-연속 난입에서 새 적이 벨트에 올라타는 장면을 확인한다. 발이 닿기 전에는 벨트가 눌리지 않고 발을 디딜 때만 발판이 받쳐 주게 한다. 효과를 줄이거나 끄면 반동도 줄인다.
+기습전, 열쇠 사냥, 연속 난입, 꼬리잡기와 회복을 한 영상으로 확인한다. 적이 들어올 때 직전 결과가 남고 동료가 지나가도 회복량이 받은 사람 옆에 붙는지 본다.

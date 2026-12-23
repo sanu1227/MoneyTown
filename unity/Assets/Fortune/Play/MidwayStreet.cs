@@ -32,7 +32,7 @@ namespace Sillyeok
                 }
                 E(4,7,97,22,K,.19f);
                 float roll=1-.66f*fall;
-                float lift=-10*p.Open+7*spark+7*fall;
+                float lift=-10*p.Open+7*spark+7*fall+6*p.Brake;
                 At(p.At.x,p.At.y+lift,r*roll,0,p.At.x<800?-1:1);
                 switch(floor.Goal) {
                     case StreetGoal.Sweep: TargetTrack(edge,p); break;
@@ -170,7 +170,22 @@ namespace Sillyeok
                 float x=j*25-travel+12;
                 Q(x,-14,x+7,-14,x-2,-3,x-11,-3,edge,.78f);
             }
-            for(int d=-1;d<=1;d+=2) Tile(d*90,-4,14,22,5,Peach);
+            // The two end stops close on the axle. Keep the motion under
+            // the toy, clear of the previous target's number and portrait.
+            for(int d=-1;d<=1;d+=2) {
+                float push=p.Brake;
+                float x=d*(90-17*push),y=-4-12*push;
+                if(push>0) {
+                    L(d*91,4,x,y,13,K);
+                    L(d*91,4,x,y,6,Steel);
+                    for(int k=0;k<2;k++) {
+                        float a=d*(99+k*15-12*push);
+                        L(a,-28,a-d*9,-17,5,Gold,push);
+                        L(a-d*9,-17,a,-6,5,Gold,push);
+                    }
+                }
+                Tile(x,y,14,22,5,Peach);
+            }
             if(p.Open>0) for(int k=0;k<2;k++) Spark(-92-17*k,-16*p.Open-k*9,16*p.Open,White);
         }
 

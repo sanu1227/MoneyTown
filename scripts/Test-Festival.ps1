@@ -1322,6 +1322,9 @@ try {
         $floors=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_FLOORS_OK places=30 goals=5 .*keys=True special=[1-9]\d* vertices=[1-9]\d*$'
         if(!$floors) {throw 'Missing ordinary street mechanism coverage'}
         Write-Output $floors.Line
+        $belt=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BELTS_OK checks=[1-9]\d* landings=[1-9]\d* levels=3 stills=5$'
+        if(!$belt){throw 'Missing belt landing cases'}
+        Write-Output $belt.Line
         Write-Output $marker.Line
         return
     }

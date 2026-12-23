@@ -11,7 +11,7 @@ namespace Sillyeok
         {
             public readonly HashSet<int> Places=new HashSet<int>();
             public readonly HashSet<StreetGoal> Goals=new HashSet<StreetGoal>();
-            public int Drops,Spills,Second,Refills,Hits,Special,High,Restores;
+            public int Drops,Spills,Second,Refills,Hits,Special,High,Restores,Brakes;
             public bool KeyShot;
             public bool Ready => Places.Count==30 && Goals.Count==5 && Drops>0 && Spills>0 &&
                 Second>0 && Refills>0 && Restores>0 && Special>0;
@@ -77,6 +77,43 @@ namespace Sillyeok
             return capture?"floor-"+Trip.Goal:null;
         }
 
+        // Step the real enemy and its lane on both sides of contact. Sample
+        // all three effects levels at the same time in the same match.
+        void CheckFeedStop(FloorAudit check,float at,int id)
+        {
+            int saved=feedback,lane=Trip.Pack.Lane[id];
+            StreetMap.Position(Trip,id,out int x,out int y);
+            for(int level=0;level<=2;level++) {
+                feedback=level;
+                var air=SampleFloor(at+8).Spots[lane];
+                var before=cast[BossSlot+id];
+                var touch=SampleFloor(at+9).Spots[lane];
+                var foot=cast[BossSlot+id];
+                var deck=SampleFloor(at+11);
+                var stop=deck.Spots[lane];
+                var brake=cast[BossSlot+id];
+                float amount=level*.5f;
+                CheckThat(air.Enemy==id && touch.Enemy==id && stop.Enemy==id &&
+                    air.Brake==0 && touch.Brake==0 && touch.Open==0 && stop.Brake==amount &&
+                    stop.Hit==0 && !stop.Splash && !stop.Down,"belt reacts once on this lane");
+                CheckThat((level>0?before.Lift>0 && air.Open>0:before.Lift==0 && air.Open==0) &&
+                    foot.Lift==0 && foot.Ground.x==x && foot.Ground.y==y && foot.ResponseLean==0 &&
+                    brake.Ground.y==y+amount*6 && brake.Lift==0 &&
+                    Mathf.Abs(brake.ResponseLean)==9*amount,"feet follow the belt "+level+"/"+id);
+                TestFloorMesh(deck,at+11,3,level,check);
+                for(int i=1;i<=8;i++) {
+                    float tick=at+9+i*.5f;
+                    var pad=SampleFloor(tick).Spots[lane];
+                    var pose=cast[BossSlot+id];
+                    CheckThat(pose.Lift==0 && pose.Ground.x==x && pose.Ground.y==y+pad.Brake*6 &&
+                        Mathf.Abs(pose.ResponseLean)==pad.Brake*9,"planted through belt release "+level+"/"+id+"/"+i);
+                    if(i==8) CheckThat(pad.Brake==0,"belt release");
+                }
+                check.Brakes++;
+            }
+            feedback=saved;
+        }
+
         string InspectFloorHit(FloorAudit check)
         {
             if(!StreetFloor.Supports(Trip.Goal)) return null;
@@ -126,6 +163,8 @@ namespace Sillyeok
                     int id=System.Array.IndexOf(p.Joined,h.At);
                     var belt=floor.Spots[p.Lane[id]];
                     CheckThat(floor.Count==3 && belt.Enemy==id && belt.Open>0,"new toy uses the free socket");
+                    for(int i=id;i<p.Count && p.Joined[i]==h.At;i++) CheckFeedStop(check,at,i);
+                    floor=SampleFloor(at+7);
                     if(check.Refills++==0) key="floor-belt";
                 }
             }

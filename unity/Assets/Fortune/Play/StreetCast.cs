@@ -47,6 +47,10 @@ namespace Sillyeok
         // The room resolves the entire contact in one tick. Delay all victims
         // (including splash), replacements and the objective until visual impact.
         const float StreetHandoff=6;
+        const float FeedStart=4,FeedRun=5,FeedTouch=FeedStart+FeedRun,FeedSettle=4;
+
+        // After the jump both feet and the belt sink and return together.
+        static float BeltBrake(float birth) => Hop((birth-FeedTouch)/FeedSettle);
 
         void PlacePack(HitBeat beat,float tick)
         {
@@ -77,7 +81,7 @@ namespace Sillyeok
                 // replacement goes straight to the same footprint, so it must
                 // wait for the previous hit and splash numbers to clear.
                 bool swap=n.Refill && p.Joined[i]>0;
-                float delay=swap?(feedback>0?4:StreetHandoff):0;
+                float delay=swap?(feedback>0?FeedStart:StreetHandoff):0;
                 if(p.Joined[i]<0 || birth<delay || age>=14) continue;
                 visibleUnits|=flag;
                 StreetMap.Position(n,i,out int px,out int py);
@@ -88,7 +92,7 @@ namespace Sillyeok
                 float side=px<800?-1:1;
                 // Direct detour practice starts on a paused hand, with no approach ticks.
                 float approach=intro?n.CanReroll?0:1-Smooth((game.Age-i*1.5f)/12f):
-                    1-Smooth((birth-delay)/(swap?5:9));
+                    1-Smooth((birth-delay)/(swap?FeedRun:9));
                 // A booth can finish with a living target. Let its last number
                 // land before this one character steps out, otherwise an
                 // early retreat drags the amount right off the screen.
@@ -102,10 +106,16 @@ namespace Sillyeok
                 float sway=mounted || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Claw ||
                     n.Goal==StreetGoal.Bowling || n.Goal==StreetGoal.Tug?StreetFloor.TravelWidth:33;
                 float exit=finalHit?Mathf.Clamp((side<0?px:1600-px)-126,0,123):574;
-                float x=px+side*(approach*246+leave*exit)+(wave*sway+side*impact*43)*drift;
-                float y=py+Mathf.Cos(phase*.56f)*(mounted?4:10)*drift;
-                float leap=Hop(approach)*48+Hop(leave)*62;
-                float tilt=side*(approach*19-leave*30)+(wave*3+impact*17*side)*drift;
+                bool belt=swap && n.Goal==StreetGoal.Rush && feedback>0 && !intro && birth<FeedTouch+FeedSettle+4 &&
+                    !involved && age<0 && leave==0;
+                float press=belt?feedback*.5f*BeltBrake(birth):0;
+                // Hold the planted pose throughout compression and recoil.
+                float idle=belt?Smooth((birth-FeedTouch-FeedSettle)/4):drift;
+                float x=px+side*(approach*246+leave*exit)+wave*sway*idle+side*impact*43*drift;
+                float y=py+Mathf.Cos(phase*.56f)*(mounted?4:10)*idle+6*press;
+                float leap=belt?Hop((birth-FeedStart)/FeedRun)*(feedback==2?48:24):
+                    Hop(approach)*48+Hop(leave)*62;
+                float tilt=side*(approach*(belt && feedback==1?9:19)-leave*30)+wave*3*idle+impact*17*side*drift;
                 float fade=beat.Finisher?Smooth((age-7)/6):Smooth((age-3)/5);
                 if(beat.Prize==i) {
                     float pull=feedback==0?0:Smooth(beat.Motion/9f);
@@ -124,7 +134,7 @@ namespace Sillyeok
                 unitOpacity[i]=(1-fade)*(1-leave)*(1-approach*(swap?1:.62f));
                 cast[BossSlot+i]=new Figure {
                     Ground=new Vector2(x,y),Size=size,Left=leave>0 || n.Goal==StreetGoal.Cars || n.Goal==StreetGoal.Burst || n.Goal==StreetGoal.Claw || n.Goal==StreetGoal.Bowling?side<0:side>0,
-                    Lift=leap+drift*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt,
+                    Lift=leap+idle*(4+4*Mathf.Sin(phase*1.75f)), Tilt=tilt, ResponseLean=-side*9*press,
                     Tint=impact>0 && beat.Age<1.5f && feedback>0?0xffa898:White
                 };
             }

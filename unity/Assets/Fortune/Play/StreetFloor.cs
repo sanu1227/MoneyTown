@@ -13,7 +13,7 @@ namespace Sillyeok
             public Vector2 At;
             public int Enemy;
             public bool Down, Key, Healing, Splash;
-            public float Size, Hit, Drop, Open, Slide;
+            public float Size, Hit, Drop, Open, Slide, Brake;
         }
         public readonly Socket[] Spots=new Socket[4];
         public const float TravelWidth=13;
@@ -61,6 +61,7 @@ namespace Sillyeok
                 bool splash=(hit.Spill&flag)!=0;
                 float born=pack.Joined[id]==0?100:tick-pack.Joined[id]-HitBeat.Flight;
                 float fallen=down?tick-pack.Down[id]-HitBeat.Flight:0;
+                bool belt=n.Goal==StreetGoal.Rush && id>=n.Front;
                 view.Spots[index]=new StreetFloor.Socket {
                     At=new Vector2(x,TurnFight?LaneDepth(y,tray):y),
                     Enemy=id,
@@ -71,7 +72,8 @@ namespace Sillyeok
                     Splash=touching && power>0 && splash,
                     Hit=touching && (splash || hit.To==id)?power*(1-beat.Age/12):0,
                     Drop=down?(feedback==0?1:Smooth(fallen/7)):0,
-                    Open=feedback==0?0:power*Hop(born/12)
+                    Open=power*Hop(belt?(born-FeedStart)/FeedRun:born/12),
+                    Brake=belt && !down?power*BeltBrake(born):0
                 };
             }
             return view;
