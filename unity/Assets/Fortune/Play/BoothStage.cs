@@ -131,6 +131,11 @@ namespace Sillyeok
             }
         }
 
+        // The movement starts after the hit pause. Finish by the earliest
+        // next flight even on a heavy impact with a long pose hold.
+        static float BoothSlide(HitBeat beat,float duration) =>
+            Smooth(beat.Motion/Mathf.Min(duration,RoomContact.CatchUp-beat.Freeze));
+
         void CraneRails(HitBeat beat)
         {
             var n=Trip;
@@ -143,11 +148,13 @@ namespace Sillyeok
             if(slot<0) return;
             var f=cast[BossSlot+slot];
             float x=f.Ground.x,y=f.Ground.y-f.Size-f.Lift-(holding?-6:28);
-            if(feedback>0 && beat.Hit!=null && beat.Landed && beat.Age<6) {
+            float swing=0;
+            if(feedback>0 && beat.Landed && beat.Motion<6) {
                 int last=n.PrizeAt(beat.Hit.At);
                 if(last>=0 && last!=slot) {
                     var g=cast[BossSlot+last];
-                    float t=Smooth(beat.Motion/6);
+                    float t=BoothSlide(beat,6);
+                    if(feedback==2) swing=Mathf.Clamp((x-g.Ground.x)*.033f,-11,11)*Hop(t);
                     x=Mathf.Lerp(g.Ground.x,x,t);
                     y=Mathf.Lerp(g.Ground.y-g.Size-g.Lift-28,y,t)-Hop(t)*26;
                 }
@@ -158,7 +165,11 @@ namespace Sillyeok
             ui.Line(new Vector2(x,rail),new Vector2(x,y),5,Aqua);
             ui.Badge(x-31,rail-16,62,32,Sun,4);
             ui.Oval(x,rail,16,16,Ink);
-            BoothIcon(1,x,y,96,feedback==0?0:Mathf.Sin(Present*.14f)*3);
+            BoothIcon(1,x,y,96,feedback==0?0:Mathf.Sin(Present*.14f)*3+swing);
+#if FESTIVAL_PROBE
+            boothReadout=x;
+            clawSwing=swing;
+#endif
             ReserveSign(x,y,87,84);
             if(holding) return;
             ui.Oval(f.Ground.x,f.Ground.y,133,47,Ink,10);
@@ -203,8 +214,8 @@ namespace Sillyeok
         {
             float y=game.Phase==Phase.Draw?559:555-90*Tray();
             float steps=shownScore,stretch=0;
-            if(feedback!=0 && beat.Hit!=null && beat.Landed && beat.Age<7 && Trip.SignScore!=Trip.SignBefore) {
-                float t=Smooth(beat.Motion/7f);
+            if(feedback!=0 && beat.Landed && beat.Motion<7 && Trip.SignScore!=Trip.SignBefore) {
+                float t=BoothSlide(beat,7);
                 steps=Mathf.Lerp(Trip.SignBefore,Trip.SignScore,t);
                 stretch=Hop(t);
             }
@@ -241,6 +252,9 @@ namespace Sillyeok
                 ui.Line(p+new Vector2(-4,6),p+new Vector2(4,-6),6,Milk,.9f);
             }
             BoothIcon(5,x,y+27-stretch*22,139,-steps*5);
+#if FESTIVAL_PROBE
+            boothReadout=x;
+#endif
             ReserveSign(x,y+27-stretch*22,114,92);
         }
 
@@ -252,8 +266,11 @@ namespace Sillyeok
             float px=Mathf.Clamp(x+(x<800?-1:1)*size*.56f,37,1563);
             float py=y-size*.92f;
             float face=1;
-            if(flip && feedback!=0 && beat.Hit!=null && beat.Landed && beat.Age<6 &&
-                ((n.SignBefore^n.SignScore)&(1<<i))!=0) face=Smooth(beat.Motion/5);
+            if(flip && feedback!=0 && beat.Landed && beat.Motion<5 &&
+                ((n.SignBefore^n.SignScore)&(1<<i))!=0) face=BoothSlide(beat,5);
+#if FESTIVAL_PROBE
+            if(flip && ((n.SignBefore^n.SignScore)&(1<<i))!=0) boothReadout=face;
+#endif
             if(flip) FlipToken(new Vector2(px,py),(n.FlipFaces(shownScore)&(1<<i))!=0,54,fade,face);
             else {
                 float bob=feedback==0?0:Mathf.Sin(Present*.22f)*5;
@@ -267,7 +284,7 @@ namespace Sillyeok
 
         void BoothHit(HitBeat beat)
         {
-            if(feedback==0 || beat.Hit==null || !beat.Landed || beat.Age>=10) return;
+            if(feedback==0 || !beat.Landed || beat.Motion>=9) return;
             var n=Trip;
             if(n.SignScore==n.SignBefore || n.Goal!=S.Bowling && n.Goal!=S.Claw) return;
             float t=Smooth(beat.Motion/9f);

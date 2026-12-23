@@ -1519,7 +1519,9 @@ try {
     if ($Mode -eq 'Booths') {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-booths','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BOOTHS_OK zones=30 variants=5 battles=150 writes=0 '
-        if(!$marker) {throw 'Missing booth coverage'}
+        $motion=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BOOTH_MOTION_OK speeds=3 scenes=3 samples=81 reduced=9 quiet=9 peak='
+        if(!$marker -or !$motion) {throw 'Missing booth coverage or booth movement'}
+        Write-Output $motion.Line
         Write-Output $marker.Line
         return
     }

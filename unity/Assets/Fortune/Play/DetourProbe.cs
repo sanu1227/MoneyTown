@@ -29,6 +29,77 @@ namespace Sillyeok
             }
         }
 
+        float boothReadout,clawSwing;
+
+        // Use the actual claw position, sun/moon width and rope marker.
+        // On a delayed heavy hit the old age cutoffs jumped to the endpoint.
+        float BoothPosition(int sign)
+        {
+            if(sign==2) return boothReadout;
+            var n=Trip;
+            float start=sign==1?cast[BossSlot+n.ClawSlot(0,n.SignBefore)].Ground.x:800-66*n.SignBefore;
+            float finish=sign==1?cast[BossSlot+n.ClawSlot(0,n.SignScore)].Ground.x:800-66*n.SignScore;
+            return (boothReadout-start)/(finish-start);
+        }
+
+        IEnumerator CheckBoothTravel()
+        {
+            var end=new WaitForEndOfFrame();
+            int prior=soloSpeed,prefs=feedback;
+            int samples=0,reduced=0,quiet=0;
+            float peak=0;
+            foreach(int sign in new[]{1,2,5})
+            for(int speed=0;speed<3;speed++) {
+                uint seed=sign==1?12u:sign==2?2u:5u;
+                int land=sign==1?824:sign==2?1186:694;
+                feedback=2; soloSpeed=speed; me=2;
+                var match=PracticeRound.BoothTrial(seed,me,1,sign);
+                game=match.State;
+                Go(Page.Game);
+                displayAt=Clock+180;
+                turnJournal.Reset();
+                int guard=6000;
+                while(game.Now<land-1 && game.Phase!=Phase.Result && --guard>0) StepPractice(match);
+                var n=Trip;
+                var h=game.Latest;
+                CheckThat(guard>0 && InFight && h!=null && h.At+HitBeat.Flight==land && n.SignBefore!=n.SignScore &&
+                    TurnPace.Rate(game,speed)==1+.5f*speed,"booth timing fixture "+sign);
+                yield return end;
+                CheckThat(shownScore==n.SignBefore,"old sign in flight "+sign);
+                float previous=0;
+                for(int age=0;age<=RoomContact.CatchUp;age++) {
+                    StepPractice(match);
+                    boothReadout=float.NaN;
+                    yield return end;
+                    float p=BoothPosition(sign);
+                    CheckThat(renderBeat.Hit==h && renderBeat.Age==age && renderBeat.Heavy && shownScore==n.SignScore &&
+                        p>=previous-.001f && p<=1.001f,"booth movement "+sign+"/"+speed+"/"+age+" "+p);
+                    CheckThat(age!=0 || p==0,"held sign "+sign);
+                    CheckThat(age!=RoomContact.CatchUp || Mathf.Abs(1-p)<.001f,"settled sign "+sign);
+                    peak=Mathf.Max(peak,p-previous);
+                    previous=p;
+                    samples++;
+                    if(speed==2 && (age==6 || age==8)) Shot("booth-motion-"+sign+"-"+age);
+                    if(age!=6) continue;
+                    CheckThat(p>.01f && p<.999f,"no instant finish "+sign+"/"+speed+" "+p);
+                    if(sign==1) CheckThat(Mathf.Abs(clawSwing)>1 && Mathf.Abs(clawSwing)<=11,"crane weight");
+                    feedback=1;
+                    yield return end;
+                    CheckThat(Mathf.Abs(BoothPosition(sign)-p)<.001f && (sign!=1 || clawSwing==0),"reduced booth "+sign);
+                    reduced++;
+                    feedback=0;
+                    yield return end;
+                    CheckThat(Mathf.Abs(BoothPosition(sign)-1)<.001f && shownScore==n.SignScore,"quiet booth "+sign);
+                    quiet++;
+                    feedback=2;
+                }
+            }
+            soloSpeed=prior; feedback=prefs;
+            CheckThat(peak<.48f && Notes.Shifts==0 && Notes.Found==0,"booth continuity "+peak);
+            Debug.Log("FESTIVAL_BOOTH_MOTION_OK speeds=3 scenes=3 samples="+samples+
+                " reduced="+reduced+" quiet="+quiet+" peak="+peak);
+        }
+
         // Run the real street picker, a re-deal and every playable booth and detour.
         // Never set life, edit the ticket deck or force a particular result.
         IEnumerator CheckDetours(bool booth=false)
@@ -180,6 +251,7 @@ namespace Sillyeok
             Select("nightHome"); yield return end;
             CheckThat(page==Page.NightHome && Notes.Shifts==0 && contact>=120 && changes>=40,"detour coverage "+contact+" "+changes);
             if(booth) CheckThat(cranes>0 && bounces>0 && levels==63,"booth finishes "+cranes+"/"+bounces+"/"+levels);
+            if(booth) yield return CheckBoothTravel();
             Debug.Log((booth?"FESTIVAL_BOOTHS_OK":"FESTIVAL_DETOURS_OK")+" zones=30 variants=5 battles="+battles+" writes=0 impact="+contact+
                 " changes="+changes+" passed="+passed+" cranes="+cranes+" bounces="+bounces+" levels="+levels);
         }
