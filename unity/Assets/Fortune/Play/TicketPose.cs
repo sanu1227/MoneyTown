@@ -53,6 +53,17 @@ namespace Sillyeok
             return -1;
         }
 
+        static float CardPoseAt(int card) => card==0?4:card==1?5:card==2?6:7;
+
+        // Fit every preview to the public draw. A single quadratic keeps
+        // the swing, jump, dash and slam on their ticket pose on tick 3
+        // without a speed change there. No target or future result is used.
+        static float RevealAge(int choice,float t)
+        {
+            const float peak=3f/TurnTable.Spin;
+            return 12*t+(CardPoseAt(choice)-12*peak)*Hop(t)/Hop(peak);
+        }
+
         // A single rehearsal on the local clock. The real draw can start at
         // any point and always owns the public pose from then on.
         static void PreviewGesture(ref Figure f,int hero,int card,float age)
@@ -115,20 +126,25 @@ namespace Sillyeok
                 return;
             }
 
-            float level=feedback==2?1:feedback==1?.35f:0;
-            float amount=Hop((Present-t.At)/TurnTable.Spin);
+            float tDraw=Mathf.Clamp01((Present-t.At)/TurnTable.Spin);
             for(int i=0;i<game.Count;i++) {
                 int choice=t.Picks[i]-5;
                 if((uint)choice>=4) continue;
                 ref var f=ref cast[i];
+                int hero=game.Players[i].Hero;
+                if(feedback==2) {
+                    PreviewGesture(ref f,hero,choice,RevealAge(choice,tDraw));
+                    continue;
+                }
                 f.Pose=StubPoses[choice];
-                if(level==0) continue;
+                if(feedback==0) continue;
+                float amount=.35f*Hop(tDraw);
                 float side=f.Left?-1:1;
-                float lift=choice==1?17:choice==3?9:3;
+                float lift=choice==1?24:choice==3?10:4;
                 float tilt=choice==1?-11:choice==2?10:choice==3?-7:4;
-                f.Lift+=level*(lift+(choice==1?7:1))*amount;
-                f.Tilt+=side*level*tilt*amount;
-                if(f.Pose!=1) PlantFoot(ref f,game.Players[i].Hero);
+                f.Lift+=lift*amount;
+                f.Tilt+=side*tilt*amount;
+                if(f.Pose!=1) PlantFoot(ref f,hero);
             }
         }
 

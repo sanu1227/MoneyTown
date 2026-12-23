@@ -122,7 +122,7 @@
 
 카드를 클릭하면 해당 카드가 선택된다. 경기장 바닥을 클릭하면 기본 동작은 휘두르기다. 카드 사이의 틈과 창 여백에서는 확정되지 않는다. F1에서 왼쪽 클릭에 다른 동작을 배정했다면 그 동작을 쓴다. 방향키로 둘러보지 않고 Enter만 누르면 휘두른다.
 
-[도장이 찍힌 표](art-concepts/play/ticket-locked.png)는 선택이 확정된 표다. 온라인에서 **보내는 중**일 때는 내 표에 **내 선택**만 뜬다. 방에서 표를 받으면 **확정**으로 바뀐다. 친구의 선택은 [다 같이 자세를 잡을 때](art-concepts/play/ticket-spin.png) 드러난다. 동작과 대사가 달라도 당첨 확률은 같다.
+[도장이 찍힌 표](art-concepts/play/ticket-locked.png)는 선택이 확정된 표다. 온라인에서 **보내는 중**일 때는 내 표에 **내 선택**만 뜬다. 방에서 표를 받으면 **확정**으로 바뀐다. 모두 표를 찍으면 [다 같이 준비하고](art-concepts/play/crew-draw-start.png) 각자 [고른 동작](art-concepts/play/crew-draw-stamp.png)을 보여 준다. 친구가 뭘 골랐는지도 이때부터 보인다. [다시 발을 디딜 때](art-concepts/play/crew-draw-land.png)까지는 추첨 중이다. 동작과 대사가 달라도 당첨 확률은 같다.
 
 [자동 선택 중](art-concepts/play/turn-prompt-auto.png)이면 기다려도 된다. **F3**을 누르면 다시 직접 고른다. 혼자 [지난 턴을 펼쳐 놓으면](art-concepts/play/turn-prompt-recap.png) 자동 선택도 잠깐 멈춘다. 온라인에서는 방의 시간이 계속 흐른다.
 

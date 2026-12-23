@@ -61,13 +61,25 @@ namespace Sillyeok
 
         Vector2? ticketPointer;
         float? previewAge;
-        static float CardPoseAt(int card) => card==0?4:card==1?5:card==2?6:7;
-
         void CheckPreviewFeet()
         {
-            int samples=0,soles=0;
+            int samples=0,soles=0,reveal=0;
             for(int hero=0;hero<4;hero++) for(int card=0;card<4;card++)
             foreach(bool left in new[]{true,false}) foreach(float size in new[]{98f,160f}) {
+                float previous=-1;
+                for(int step=0;step<=TurnTable.Spin*4;step++) {
+                    float at=step*.25f;
+                    float age=RevealAge(card,at/TurnTable.Spin);
+                    CheckThat(age>previous && age<=12,"draw always plays forward");
+                    previous=age;
+                    var f=new Figure {Left=left,Size=size,Ground=new Vector2(800,500)};
+                    PreviewGesture(ref f,hero,card,age);
+                    if(step==0) CheckThat(f.Pose==4,"start on the rear foot");
+                    if(at==3) CheckThat(f.Pose==StubPoses[card],"match the ticket at the punch");
+                    if(at==TurnTable.Spin) CheckThat(f.Pose==0 && f.Tilt==0 && f.Lift==0 &&
+                        f.Ground==new Vector2(800,500),"arrive back at rest");
+                    reveal++;
+                }
                 for(int n=0;n<=48;n++) {
                     float tick=n*.25f;
                     var f=new Figure { Left=left, Size=size, Ground=new Vector2(800,500) };
@@ -90,6 +102,7 @@ namespace Sillyeok
                 }
             }
             Debug.Log("FESTIVAL_PREVIEW_FEET_OK samples="+samples+" planted="+soles);
+            Debug.Log("FESTIVAL_CREW_REVEAL_OK samples="+reveal+" poses=4 crew=4");
         }
 
         IEnumerator CheckPreviewReturn(int scene,int card)
@@ -655,7 +668,16 @@ namespace Sillyeok
             int remaining=40;
             while(t.Picking && --remaining>0) local.Tick();
             CheckThat(t.Step==TurnStep.Spinning && t.Ready==game.Count,"all stamped");
-            for(int j=0;j<3;j++) local.Tick();
+            int roll=game.Roll;
+            for(int tick=0;tick<3;tick++) {
+                yield return end;
+                CheckThat(raisedCard<0 && t.Stub==0 && game.Roll==roll && game.Now==t.At+tick,
+                    "only the stamped gestures are public");
+                if(tick==0) for(int i=0;i<game.Count;i++)
+                    CheckThat(cast[i].Pose==4,"crew takes a stance together");
+                if(tick==0 || tick==2) Shot("reveal-crew-"+scene+"-"+tick);
+                local.Tick();
+            }
             yield return end;
             CheckThat(t.Step==TurnStep.Spinning && game.Hits.Count==0 && t.Stub==0 && raisedCard<0,"still a sealed ticket");
             CheckThat(!ChoosingOption && !Press(KeyCode.Return),"repeated Enter cannot open controls during spin");
@@ -665,6 +687,14 @@ namespace Sillyeok
             CheckThat(!turnGuide && !ChoosingOption,"resume with no background button focused");
             for(int i=0;i<game.Count;i++) CheckThat(cast[i].Pose==StubPoses[t.Picks[i]-5],"show pose at draw "+i);
             Shot("draw-"+scene);
+            for(int tick=4;tick<TurnTable.Spin;tick++) {
+                local.Tick();
+                yield return end;
+                CheckThat(game.Now==t.At+tick && t.Step==TurnStep.Spinning && game.Roll==roll &&
+                    t.Stub==0 && game.Hits.Count==0,"same sealed ticket during recovery");
+                if(tick==6) Shot("reveal-crew-"+scene+"-"+tick);
+            }
+            CheckThat(game.Players[me].Inputs==inputs+1 && t.Picks[me]==6,"one real input through the reveal");
             Debug.Log("FESTIVAL_TICKETS_OK scene="+scene+" hover=4 arrows=4 stamped=1 players="+game.Count);
         }
     }
