@@ -1365,7 +1365,7 @@ try {
         $photoDuet=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min=\d+$'
         if(!$photoDuet){throw 'Missing duet victim name or position checks'}
         Write-Output $photoDuet.Line
-        $sameName=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SAME_NAME_OK seats=[34] pair=1 target=1 list=1 restored=1$'
+        $sameName=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SAME_NAME_OK seats=[34] pair=1 target=1 list=1 field=1 restored=1$'
         if(!($sameName.Line -match 'seats=3') -or !($sameName.Line -match 'seats=4')) {throw 'Missing same-name duo or restored names'}
         Write-Output $sameName.Line
         $individual=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PERSONAL_CHANCE_OK seats=2,3,4 tables=3 popular=1$'

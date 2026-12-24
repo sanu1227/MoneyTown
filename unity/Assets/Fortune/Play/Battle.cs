@@ -230,6 +230,8 @@ namespace Sillyeok
         // pose. Use the longer hold only, never add two delays together.
         HitBeat DrawArenaAction(float tick,out float wind)
         {
+            // Both routes need current names before placing actors and labels.
+            if(TurnFight) ShortNames();
             var s=game;
             float delay=0;
             if(feedback>0 && !ShowingHistory && screenView==null && s.Turn!=null) {

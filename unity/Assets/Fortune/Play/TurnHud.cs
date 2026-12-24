@@ -186,7 +186,6 @@ namespace Sillyeok
             var s=game;
             var t=s.Turn;
             var readout=visibleTurn;
-            ShortNames();
 #if FESTIVAL_PROBE
             ClearStripSamples();
             printedDraw=printedRate=null;

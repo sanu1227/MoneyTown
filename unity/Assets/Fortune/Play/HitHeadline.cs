@@ -105,6 +105,10 @@ namespace Sillyeok
         string HitName(int seat,string name,bool pair)
         {
             if(seat<0) return name;
+            // A duet has room for four characters per partner. Drop only
+            // the space between the seat number and the crew member.
+            if(network && name==fullName[seat] && name!=turnName[seat])
+                return pair?(seat+1)+"P"+Roster.Names[nameHero[seat]]:turnName[seat];
             string label=name.Length>(pair?4:6) || network && RoleName(name)?smallName[seat]:name;
             return pair && label.Length>4?(seat+1)+"P "+name[0]:label;
         }

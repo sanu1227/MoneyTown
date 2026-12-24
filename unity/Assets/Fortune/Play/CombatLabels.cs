@@ -51,7 +51,7 @@ namespace Sillyeok
             new (string,bool,bool,bool,string)[4];
         string PlayerCaption(int seat,bool away,bool star)
         {
-            string name=NameOf(seat);
+            string name=TurnFight?turnName[seat]:NameOf(seat);
             bool mine=seat==me;
             ref var last=ref tags[seat];
             if(last.Name!=name || last.Mine!=mine || last.Away!=away || last.Star!=star)

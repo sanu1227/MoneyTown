@@ -715,12 +715,20 @@ namespace Sillyeok
                                 book.BackToList(); yield return end;
                                 CheckStripLabel(rowText[i,2],Tag(hit.To));
                                 Shot("photo-duet-same-list-"+n);
+                                Select("turnRecap"); yield return end;
+                                CheckThat(!book.Pinned,"close same name list");
+                                for(int seat=0;seat<n;seat++) {
+                                    CheckThat(tags[seat].Name==Tag(seat),"same name on the field "+seat);
+                                    CheckThat(HitName(seat,NameOf(seat),false)==Tag(seat) &&
+                                        HitName(seat,NameOf(seat),true)==Tag(seat).Replace(" ",""),"same name in hit "+seat);
+                                }
+                                Shot("photo-duet-field-"+n);
                                 CheckThat(book.Select(i),"reopen after duplicate names");
                                 for(int seat=0;seat<n;seat++) room.Seats[seat].Name=names[seat];
                                 yield return end;
                                 CheckStripLabel(photoFrom,names[hit.From]+" + "+names[hit.Partner]);
                                 CheckStripLabel(photoTo,names[hit.To]);
-                                Debug.Log("FESTIVAL_SAME_NAME_OK seats="+n+" pair=1 target=1 list=1 restored=1");
+                                Debug.Log("FESTIVAL_SAME_NAME_OK seats="+n+" pair=1 target=1 list=1 field=1 restored=1");
                                 members|=member;
                             }
                             if(stamp) {
