@@ -30,7 +30,7 @@ namespace Sillyeok
         // Each room here is an isolated view of a real opening draw.
         void CheckTicketNames()
         {
-            int samples=0;
+            int samples=0,full=0,smallest=21;
             var groups=new[]{
                 new[]{"파도랜드단골","대관람차조종","팝콘만열통째","사탕먹고도망"},
                 new[]{"야간근무대장","야간순찰대장","야간순찰반장","야간매점점장"},
@@ -61,6 +61,15 @@ namespace Sillyeok
                         int others=((1<<count)-1)^(1<<me);
                         CheckThat(queueSeats==others && queueHeroes==others,"one portrait per other player");
                         CheckThat(myOrderName.text!="나" && myOrderName.text!="상대" && myOrderName.text!="자기","reserved order aliases");
+                        if(names[me].Length==MaxNickname) {
+                            CheckStripLabel(myOrderName,names[me]);
+                            var label=myOrderName.rectTransform;
+                            var tag=myNumberTag.rectTransform;
+                            CheckThat(label.anchoredPosition.x+label.rect.width*.5f<=tag.anchoredPosition.x-tag.rect.width*.5f,
+                                "local name before tag");
+                            smallest=Mathf.Min(smallest,myOrderName.cachedTextGenerator.fontSizeUsedForBestFit);
+                            full++;
+                        }
                         samples++;
                     }
                 }
@@ -71,6 +80,8 @@ namespace Sillyeok
             CheckThat(samples==27,"all order widths");
             Debug.Log("FESTIVAL_TURN_NAMES_OK views="+samples);
             Debug.Log("FESTIVAL_ORDER_FACES_OK views="+samples);
+            CheckThat(full==18 && smallest>=18,"full order names "+full+" font="+smallest);
+            Debug.Log("FESTIVAL_ORDER_LONG_OK views="+full+" min="+smallest);
         }
 
         void CheckMyNumber()

@@ -351,21 +351,32 @@ namespace Sillyeok
             return true;
         }
 
+        // The local tag costs 32 units. Borrow those from the short
+        // opponent slot so a six-character name still fits in a full room.
+        float OrderSlot(float width,int seat)
+        {
+            int slots=game.Turn.Order.Length;
+            float step=width/slots;
+            if(slots!=5 || !network || (uint)me>=game.Count || NameOf(me).Length<=4) return step;
+            return step+(seat==me?32:seat<0?-32:0);
+        }
+
         void WaitingOrder(float x,float y,float width)
         {
             int[] order=game.Turn.Order;
-            float step=width/order.Length;
             for(int i=0;i<order.Length;i++) {
                 int seat=order[i];
                 bool mine=seat==me;
-                float center=x+step*(i+.5f);
+                float step=OrderSlot(width,seat);
+                float center=x+step*.5f;
                 if(i!=0) {
-                    float gap=x+step*i;
+                    float gap=x;
                     ui.Line(new Vector2(gap-5,y+13),new Vector2(gap+4,y+21),4,Slate);
                     ui.Line(new Vector2(gap+4,y+21),new Vector2(gap-5,y+29),4,Slate);
                 }
+                x+=step;
                 if(mine) {
-                    float plate=Mathf.Min(step-28,220);
+                    float plate=Mathf.Min(step-20,220);
                     float left=center-plate*.5f;
                     ui.Box(left,y,plate,42,Indigo,8);
                     ui.Box(left+5,y+4,33,34,Sun,5);
@@ -375,7 +386,9 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                     myNumberTag=ui.LastDropText;
 #endif
-                    ui.Words(smallName[seat],left+39,y+1,plate-75,38,21,Sun);
+                    string name=NameOf(seat);
+                    if(RoleName(name) || name.Length>MaxNickname) name=smallName[seat];
+                    ui.Words(name,left+39,y+1,plate-75,38,21,Sun);
 #if FESTIVAL_PROBE
                     myNumber=i;
                     myOrderName=ui.LastDropText;
@@ -399,7 +412,6 @@ namespace Sillyeok
         void OrderLine(float x,float y,float width,TurnReadout readout,bool trace)
         {
             var t=game.Turn;
-            float step=width/t.Order.Length;
             bool quiet=t.Picking && readout.Position<0;
             ui.Box(x-7,y-3,width+14,49,Ink,10,.96f);
 #if FESTIVAL_PROBE
@@ -412,7 +424,8 @@ namespace Sillyeok
             for(int i=0;i<t.Order.Length;i++) {
                 int who=t.Order[i];
                 bool live=i==readout.Position,done=i<readout.Position;
-                float left=x+i*step;
+                float left=x,step=OrderSlot(width,who);
+                x+=step;
                 int accent=who<0?Coral:Colors[game.Players[who].Hero];
                 if(!quiet || who==me) ui.Box(left+1,y+1,step-2,40,live?Sun:done?Ink:Indigo,9);
                 if(done) {
@@ -438,7 +451,7 @@ namespace Sillyeok
 #endif
                 }
                 string name=who<0?(Street?"적 무리":"상대"):NameOf(who);
-                if(who>=0 && (name.Length*21+(proxy?50:0)>room || name=="나" || name=="상대" || name=="자기"))
+                if(who>=0 && (name.Length*21+(proxy?50:0)>room || RoleName(name)))
                     name=smallName[who];
                 if(proxy) name=mine?"내가 대역":"대역 "+name;
                 if(live && trace) name=mine?"내 차례":(who>=0?smallName[who]:name)+" 차례";

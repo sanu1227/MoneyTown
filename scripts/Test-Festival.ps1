@@ -871,6 +871,9 @@ try {
             if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern ('^'+$line+'$') -Quiet)) { throw "Missing pose check $line" }
             Write-Output $line
         }
+        $longNames=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ORDER_LONG_OK views=18 min=(1[89]|2[01])$'
+        if(!$longNames){throw 'Missing full nicknames in the turn order'}
+        Write-Output $longNames.Line
         $footwork=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TURN_STEPS_OK heroes=4 tickets=4 levels=3 duos=[1-9]\d*$'
         if(!$footwork) { throw 'Missing turn steps at crew and partner contact' }
         Write-Output $footwork.Line

@@ -671,6 +671,8 @@ namespace Sillyeok
                             }
                             if(sample) Shot("photo-odds-"+key);
                             if(pairSample) {
+                                CheckStripLabel(myOrderName,names[me]);
+                                CheckStripLabel(myNumberTag,"나");
                                 CheckStripLabel(photoFrom,names[hit.From]+" + "+names[hit.Partner]);
                                 CheckStripLabel(photoTo,names[hit.To]);
                                 int size=photoFrom.cachedTextGenerator.fontSizeUsedForBestFit;
