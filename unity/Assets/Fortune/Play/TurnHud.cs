@@ -357,7 +357,7 @@ namespace Sillyeok
         {
             int slots=game.Turn.Order.Length;
             float step=width/slots;
-            if(slots!=5 || !network || (uint)me>=game.Count || NameOf(me).Length<=4) return step;
+            if(slots!=5 || !network || (uint)me>=game.Count || turnName[me].Length<=4) return step;
             return step+(seat==me?32:seat<0?-32:0);
         }
 
@@ -386,7 +386,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                     myNumberTag=ui.LastDropText;
 #endif
-                    string name=NameOf(seat);
+                    string name=turnName[seat];
                     if(RoleName(name) || name.Length>MaxNickname) name=smallName[seat];
                     ui.Words(name,left+39,y+1,plate-75,38,21,Sun);
 #if FESTIVAL_PROBE
@@ -450,7 +450,7 @@ namespace Sillyeok
                     myNumberTag=ui.LastDropText;
 #endif
                 }
-                string name=who<0?(Street?"적 무리":"상대"):NameOf(who);
+                string name=who<0?(Street?"적 무리":"상대"):turnName[who];
                 if(who>=0 && (name.Length*21+(proxy?50:0)>room || RoleName(name)))
                     name=smallName[who];
                 if(proxy) name=mine?"내가 대역":"대역 "+name;

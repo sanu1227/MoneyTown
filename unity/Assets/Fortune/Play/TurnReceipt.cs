@@ -277,7 +277,7 @@ namespace Sillyeok
             string join=h.Partner>=0?"+":"×";
             if(!network || a.Length+b.Length<=(narrow?5:8)) return a+" "+join+" "+b;
             string Tag(int seat) {
-                string name=NameOf(seat);
+                string name=turnName[seat]==fullName[seat]?NameOf(seat):Roster.Names[game.Players[seat].Hero];
                 return (seat+1)+"P"+(narrow?"":" ")+name.Substring(0,Mathf.Min(name.Length,narrow?1:2));
             }
             return Tag(h.From)+join+Tag(mate);

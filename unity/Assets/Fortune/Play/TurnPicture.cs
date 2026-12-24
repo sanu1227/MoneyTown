@@ -178,7 +178,8 @@ namespace Sillyeok
             return true;
         }
 
-        string PhotoPlayer(int seat) => SeatCaption(seat,OnNight?NameOf(-1):null);
+        string PhotoPlayer(int seat) => seat>=0 && turnName[seat]!=fullName[seat]?
+            turnName[seat]:SeatCaption(seat,OnNight?NameOf(-1):null);
         string PhotoActor(int who,int unit) => who>=0?PhotoPlayer(who):!Street?NameOf(who):
             (uint)unit<Trip.Units?StreetTarget(unit):"적 무리";
         string PhotoMove(Impact h)

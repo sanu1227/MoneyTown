@@ -702,9 +702,25 @@ namespace Sillyeok
                                     CheckThat(pictureNote.text.Contains(target+"에게"),"tagged victim odds");
                                     CheckPhotoLife(i);
                                     Shot("photo-duet-tagged");
-                                    room.Seats[hit.From].Name=names[hit.From];
-                                    room.Seats[hit.Partner].Name=names[hit.Partner];
-                                }
+                                } else CheckThat(book.Select(i),"reopen second pair");
+                                for(int seat=0;seat<n;seat++) room.Seats[seat].Name="야간근무대장";
+                                yield return end;
+                                string Tag(int seat) => (seat+1)+"P "+Roster.Names[game.Players[seat].Hero];
+                                CheckStripLabel(myOrderName,Tag(me));
+                                CheckStripLabel(photoFrom,Tag(hit.From)+" + "+Tag(hit.Partner));
+                                CheckStripLabel(photoTo,Tag(hit.To));
+                                CheckThat(pictureNote.text.Contains(Tag(hit.To)+"에게"),"same nickname, right victim");
+                                CheckPhotoLife(i);
+                                Shot("photo-duet-same-"+n);
+                                book.BackToList(); yield return end;
+                                CheckStripLabel(rowText[i,2],Tag(hit.To));
+                                Shot("photo-duet-same-list-"+n);
+                                CheckThat(book.Select(i),"reopen after duplicate names");
+                                for(int seat=0;seat<n;seat++) room.Seats[seat].Name=names[seat];
+                                yield return end;
+                                CheckStripLabel(photoFrom,names[hit.From]+" + "+names[hit.Partner]);
+                                CheckStripLabel(photoTo,names[hit.To]);
+                                Debug.Log("FESTIVAL_SAME_NAME_OK seats="+n+" pair=1 target=1 list=1 restored=1");
                                 members|=member;
                             }
                             if(stamp) {

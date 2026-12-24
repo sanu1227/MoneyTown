@@ -28,7 +28,7 @@ namespace Sillyeok
                 ui.Words("나",x+17,866,26,26,16,Ink);
             }
             float left=x+94,width=step-113;
-            string name=NameOf(i);
+            string name=turnName[i];
             if(name.Length*21>width-64) name=smallName[i];
             ui.Words(name,left,807,width-64,40,23,ink,Left);
             if(count>0) {
@@ -64,7 +64,7 @@ namespace Sillyeok
                 ui.Words("PgUp·Dn  인물",860,142,144,42,18,Slate);
             } else {
                 int total=book.SeatCount(seat);
-                string who=NameOf(seat).Length>6?smallName[seat]:NameOf(seat);
+                string who=turnName[seat].Length>6?smallName[seat]:turnName[seat];
                 ui.Words(turn+"턴   "+who+"   ·   "+FocusRole(h,seat),430,142,292,42,21,Sun,Left);
                 ui.Words(book.SeatCount(seat,index)+" / "+total,724,142,110,42,21,Aqua);
                 bool all=Area("turnPhotoAll",851,140,149,49);

@@ -84,7 +84,7 @@ namespace Sillyeok
                 if(tag=="") tag="한 타씩 ›";
                 else status="한 타씩 보기 ›";
             }
-            string who=NameOf(i);
+            string who=turnName[i];
             float tagWidth=tag.Length==0?0:Mathf.Min(width*.51f,Mathf.Max(54,tag.Length*17+8));
             float nameWidth=width-tagWidth-5;
             if(who.Length*18>nameWidth) who=smallName[i];

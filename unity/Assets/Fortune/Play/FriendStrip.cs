@@ -10,6 +10,8 @@ namespace Sillyeok
         string HandsKey => ProfileKey("latest");
         readonly string[] smallName=new string[4];
         readonly string[] fullName=new string[4];
+        readonly string[] turnName=new string[4];
+        readonly int[] nameHero=new int[4];
         readonly string[] handChange=new string[4];
         readonly int[] handDelta=new int[4];
 
@@ -27,11 +29,22 @@ namespace Sillyeok
         {
             bool changed=handCount!=game.Count;
             for(int i=0;i<game.Count;i++)
-                if(fullName[i]!=NameOf(i)) changed=true;
+                if(fullName[i]!=NameOf(i) || nameHero[i]!=game.Players[i].Hero) changed=true;
             if(!changed) return;
             handCount=game.Count;
             for(int i=0;i<game.Count;i++) fullName[i]=NameOf(i);
             CompactNames(fullName,smallName,handCount);
+            // A room reserves the costume, not the nickname. Keep identity
+            // tied to the seat even when the order changes or a duet misfires.
+            for(int i=0;i<handCount;i++) {
+                nameHero[i]=game.Players[i].Hero;
+                string name=turnName[i]=fullName[i];
+                for(int j=0;j<handCount;j++) {
+                    if(i==j || fullName[j]!=name) continue;
+                    turnName[i]=smallName[i]=(i+1)+"P "+Roster.Names[nameHero[i]];
+                    break;
+                }
+            }
         }
 
         static bool RoleName(string name) =>
