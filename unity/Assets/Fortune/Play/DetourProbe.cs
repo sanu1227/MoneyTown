@@ -29,6 +29,8 @@ namespace Sillyeok
             }
         }
 
+        UnityEngine.UI.Text dartStep,dartPath;
+
         float boothReadout,clawSwing;
 
         // Use the actual claw position, sun/moon width and rope marker.
@@ -120,6 +122,7 @@ namespace Sillyeok
             Select("nightZone1"); yield return end;
             CheckThat(journalTab==2 && Choice()==1 && journalItem==4+column && journalPage==1,"detour picker");
             Shot(mode+"-picker");
+            int straight=0,zero=0,twice=0,exact=0,dartFont=24;
             int battles=0,contact=0,changes=0,passed=0,cranes=0,bounces=0,levels=0;
             int initial=shiftLevel;
             int[] targets={0,1,8,13,20,26};
@@ -190,15 +193,26 @@ namespace Sillyeok
                         if(booth?game.Latest.Delta==0 || sign!=5 && (c.To<0 || game.Latest.Delta>=0):c.To<0 || game.Latest.Delta>=0) continue;
                         bool special=booth?sign==4 && n.SignScore==2 || sign==1 && n.SignScore==4 ||
                             sign==3 && n.SignBefore-game.Latest.Delta>7:sign==3 && c.To==5;
-                        if(checkedStrike && !special) continue;
+                        bool dart=booth && sign==3;
+                        int total=dart?n.SignBefore-game.Latest.Delta:0;
+                        if(checkedStrike && !special && (!dart || total!=NightBooth.Bullseye)) continue;
+                        dartStep=dartPath=null;
                         displayAt=Clock+180;
                         yield return end;
                         CheckThat(shownScore==n.SignBefore && n.Valid(game),"score in flight "+zone+"/"+sign);
+                        if(dart) CheckThat(dartStep==null && dartPath==null,"no early dart path");
                         contact++;
                         if(n.SignBefore!=n.SignScore) changes++;
                         for(int k=0;k<HitBeat.Flight && (InFight || Replay);k++) StepPractice(local);
                         yield return end;
                         CheckThat(shownScore==n.SignScore && n.Valid(game),"score on impact "+zone+"/"+sign);
+                        if(dart && total<=7) {
+                            CheckThat(dartStep==null && dartPath==null,"straight dart stays on the meter");
+                            if(total==7) {
+                                CheckThat(shownScore==7,"land on the bullseye");
+                                exact++;
+                            }
+                        }
                         if(booth && special) {
                             var beat=new HitBeat(game,Present);
                             if(sign==1) {
@@ -207,6 +221,18 @@ namespace Sillyeok
                             }
                             if(sign==3) {
                                 CheckThat(DartBounce(beat),"dart bounce "+zone);
+                                int distance=-beat.Hit.Delta;
+                                string path=n.SignBefore+(total<=14?" → 7 → ":total<=21?" → 7 → 0 → ":" → ")+shownScore+"점";
+                                CheckStripLabel(dartStep,total<=21?distance+"칸":((total-1)/7)+"번 반사");
+                                CheckStripLabel(dartPath,path);
+                                CheckStripLabel(sightObjective,RoadGoal[(int)StreetGoal.Darts]);
+                                dartFont=Mathf.Min(dartFont,dartStep.cachedTextGenerator.fontSizeUsedForBestFit,
+                                    dartPath.cachedTextGenerator.fontSizeUsedForBestFit,sightObjective.cachedTextGenerator.fontSizeUsedForBestFit);
+                                if(total==14) {
+                                    CheckThat(shownScore==0,"stop at zero");
+                                    if(zero++==0) Shot("dart-zero");
+                                } else if(total<14) straight++;
+                                else if(twice++==0) Shot("dart-double");
                                 if(bounces++==0) Shot("booth-bounce");
                             }
                         }
@@ -251,7 +277,11 @@ namespace Sillyeok
             Select("nightHome"); yield return end;
             CheckThat(page==Page.NightHome && Notes.Shifts==0 && contact>=120 && changes>=40,"detour coverage "+contact+" "+changes);
             if(booth) CheckThat(cranes>0 && bounces>0 && levels==63,"booth finishes "+cranes+"/"+bounces+"/"+levels);
-            if(booth) yield return CheckBoothTravel();
+            if(booth) {
+                CheckThat(straight>0 && zero>0 && twice>0 && exact>0 && dartFont>=20,"dart route coverage "+dartFont);
+                Debug.Log("FESTIVAL_DART_PATH_OK single="+straight+" zero="+zero+" double="+twice+" exact="+exact+" font="+dartFont);
+                yield return CheckBoothTravel();
+            }
             Debug.Log((booth?"FESTIVAL_BOOTHS_OK":"FESTIVAL_DETOURS_OK")+" zones=30 variants=5 battles="+battles+" writes=0 impact="+contact+
                 " changes="+changes+" passed="+passed+" cranes="+cranes+" bounces="+bounces+" levels="+levels);
         }

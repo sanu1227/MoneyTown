@@ -1520,7 +1520,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-booths','yes')) 'night' 240
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BOOTHS_OK zones=30 variants=5 battles=150 writes=0 '
         $motion=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BOOTH_MOTION_OK speeds=3 scenes=3 samples=81 reduced=9 quiet=9 peak='
-        if(!$marker -or !$motion) {throw 'Missing booth coverage or booth movement'}
+        $darts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DART_PATH_OK single=[1-9]\d* zero=[1-9]\d* double=[1-9]\d* exact=[1-9]\d* font=2\d$'
+        if(!$marker -or !$motion -or !$darts) {throw 'Missing booth movement or dart scoring'}
+        Write-Output $darts.Line
         Write-Output $motion.Line
         Write-Output $marker.Line
         return

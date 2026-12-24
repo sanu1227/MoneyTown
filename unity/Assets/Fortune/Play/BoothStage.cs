@@ -76,8 +76,18 @@ namespace Sillyeok
                 case S.Darts:
                     var beat=new HitBeat(game,Present);
                     if(DartBounce(beat)) {
-                        ui.Words("7점 넘김",778,21,94,53,20,Sun);
-                        ui.Words(n.SignBefore+"+"+(-beat.Hit.Delta)+" → "+shownScore,875,21,145,53,24,Milk);
+                        int distance=-beat.Hit.Delta;
+                        int bends=(n.SignBefore+distance-1)/NightBooth.Bullseye;
+                        string step=bends<=2?distance+"칸":bends+"번 반사";
+                        float split=bends<=2?844:884;
+                        ui.Words(step,777,21,split-779,53,22,Sun);
+#if FESTIVAL_PROBE
+                        dartStep=ui.LastDropText;
+#endif
+                        ui.Words(DartPath(n.SignBefore,bends,shownScore),split,21,1019-split,53,24,Milk);
+#if FESTIVAL_PROBE
+                        dartPath=ui.LastDropText;
+#endif
                         return;
                     }
                     for(int i=0;i<7;i++)
@@ -175,6 +185,11 @@ namespace Sillyeok
             ui.Oval(f.Ground.x,f.Ground.y,133,47,Ink,10);
             ui.Oval(f.Ground.x,f.Ground.y,133,47,Sun,5);
         }
+
+        // Reaching an endpoint exactly is not another bounce. Leave the
+        // official score intact even for a hit that crosses several rails.
+        static string DartPath(int before,int bends,int after) =>
+            before+(bends==1?" → 7 → ":bends==2?" → 7 → 0 → ":" → ")+after+"점";
 
         bool DartBounce(HitBeat beat) => beat.Caption && beat.Hit.To<0 && beat.Damaging &&
             Trip.SignBefore-beat.Hit.Delta>NightBooth.Bullseye;
