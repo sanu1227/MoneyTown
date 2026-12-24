@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.84.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.85.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,10 +8,12 @@
 
 ![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
 
-**0.84에서 바뀐 점** · [해나가 적에게 체력 4를 줬다.](docs/art-concepts/play/charge-gift.png) 덕분에 합동기도 두 칸 찼다. 왼쪽 아래 노란 표는 이번에 실제로 찬 칸 수다. **지난 턴 → 한 타씩**에서 [충전한 순간](docs/art-concepts/play/meter-photo-earned.png)과 [둘이 합동기를 쓴 순간](docs/art-concepts/play/meter-photo-duet.png)을 다시 볼 수 있다. 전투를 빠르게 돌려도 무대와 카메라가 타격에 맞춰 움직인다.
+**0.85에서 바뀐 점** · 인형뽑기 [집게가 옆으로 움직일 때](docs/art-concepts/play/booth-crane-slide.png)와 [두 장난감이 함께 터질 때](docs/art-concepts/play/break-release.png) 동작이 타격 박자에 맞는다. 다트가 [7점과 0점에서 두 번 튕겨도](docs/art-concepts/play/dart-twice.png) 어디서 멈췄는지 보인다. 놓쳤다면 **지난 턴**을 열고 [금색 번호의 사진](docs/art-concepts/play/dart-photo-twice.png)을 누른다.
 
 <details>
-<summary>0.69부터 0.83까지 바뀐 점</summary>
+<summary>0.69부터 0.84까지 바뀐 점</summary>
+
+**0.84에서 바뀐 점** · [해나가 적에게 체력 4를 줬다.](docs/art-concepts/play/charge-gift.png) 덕분에 합동기도 두 칸 찼다. 왼쪽 아래 노란 표는 이번에 실제로 찬 칸 수다. **지난 턴 → 한 타씩**에서 [충전한 순간](docs/art-concepts/play/meter-photo-earned.png)과 [둘이 합동기를 쓴 순간](docs/art-concepts/play/meter-photo-duet.png)을 다시 볼 수 있다. 전투를 빠르게 돌려도 무대와 카메라가 타격에 맞춰 움직인다.
 
 **0.83에서 바뀐 점** · 시후가 “미안!”이라고 하자 보리가 앞으로 지나갔다. [누가 말했는지](docs/art-concepts/play/apology-end.png) 놓치지 않도록 이름과 말풍선을 같은 쪽에 붙인다. [네 명이 동시에 외치며 달릴 때](docs/art-concepts/play/shout-run.png)도 이름이 위아래로 덜 움직인다. 지난 턴은 **한 타씩**을 누르고 사진 위에서 휠을 굴린다. 아래로 굴리면 [다음 장](docs/art-concepts/play/wheel-next.png), 위로 굴리면 이전 장이다.
 
@@ -59,7 +61,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.84.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.85.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
