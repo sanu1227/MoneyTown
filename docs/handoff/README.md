@@ -327,6 +327,12 @@
 
 [6점에서 4칸](../art-concepts/play/dart-path.png)이면 7점에서 튕겨 4점에 선다. [정확히 0점](../art-concepts/play/dart-zero.png)에 닿아 멈춘 경우와 [0점에서도 튕긴 경우](../art-concepts/play/dart-twice.png)를 구분한다. `-Mode Booths`의 `FESTIVAL_DART_PATH_OK`에서 도착 전 비공개, 단일·이중 반사, 0점과 7점 도착을 확인한다.
 
+### 지난 턴의 다트 경로
+
+[지난 턴](../art-concepts/play/dart-photo-list.png)에서 다트가 튕긴 타격의 번호를 금색으로 칠한다. [두 번 튕긴 시후의 사진](../art-concepts/play/dart-photo-twice.png)과 [재접속 직후 0점에 도착한 사진](../art-concepts/play/dart-photo-zero.png)을 비교한다. 타격 직전 점수가 확실하지 않으면 경로만 생략한다.
+
+`DrawPhotoChecks`는 100판의 타격 전후를 기록하고, 그때그때 받거나 한꺼번에 받거나 뒤늦게 받은 기록을 대조한다. `-Mode Pictures`의 `FESTIVAL_DART_PHOTOS_OK`에서 세 턴과 사진 다섯 장, 바로 옆 장면, 사진을 닫기 전후의 시각과 입력을 확인한다.
+
 ## 다음 작업
 
-다트 경로를 놓쳤을 때 지난 턴에서 다시 볼 수 있게 한다. 여러 타격의 순서를 지키고 재접속으로 시작 점수를 모르는 구간은 추측하지 않는다.
+연쇄 격파와 부스 연출, 다트 경로와 사진을 담은 Windows 0.85 개발판을 만든다. 압축본과 동봉한 중계소, 초대와 마지막 장면 공유를 다시 확인한다.

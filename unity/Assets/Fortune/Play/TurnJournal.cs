@@ -206,13 +206,64 @@ namespace Sillyeok
             return true;
         }
 
+        readonly string[] dartPaths=new string[Capacity];
+        int dartScore=-1;
+
+        // Reaching an endpoint exactly is not another bounce. Leave the
+        // official score intact even for a hit that crosses several rails.
+        internal static string DartPath(int before,int bends,int after) =>
+            before+(bends==1?" → 7 → ":bends==2?" → 7 → 0 → ":" → ")+after+"점";
+
+        // A reconnect can start halfway through a game. A bounce is not
+        // reversible: both 0+4 and 6+4 stop at 4. Show a route only if all
+        // possible histories agree on its starting score. At most 7 x 12
+        // steps per missing starting score.
+        static int DartStart(Frame frame,int index)
+        {
+            var n=frame.Night;
+            int last=frame.Hits.Count-1;
+            if(index==last) return n.SignBefore;
+            int choices=frame.Hits.Count==12?NightBooth.Bullseye:1;
+            int agreed=-1;
+            for(int start=0;start<choices;start++) {
+                int score=start,before=-1;
+                for(int i=0;i<last && score!=NightBooth.Bullseye;i++) {
+                    if(i==index) before=score;
+                    var h=frame.Hits[i];
+                    score=n.NextBoothScore(score,n.Pack.Trail[i],h.Delta,h.At);
+                }
+                if(score!=n.SignBefore) continue;
+                if(agreed>=0 && agreed!=before) return -1;
+                agreed=before;
+            }
+            return agreed;
+        }
+
+        void AppendDarts(Frame frame,int total,int start)
+        {
+            var n=frame.Night;
+            if(Count+start<0) dartScore=-1;
+            for(int i=Math.Max(Count,-start);i<total;i++) {
+                int before=dartScore>=0?dartScore:DartStart(frame,i+start);
+                if(before<0) continue;
+                var h=contacts[i];
+                dartScore=n.NextBoothScore(before,trail[i],h.Delta,h.At);
+                if(trail[i].To<0 || h.Delta>=0) continue;
+                int bends=(before-h.Delta-1)/NightBooth.Bullseye;
+                if(bends>0) dartPaths[i]=bends<=2?DartPath(before,bends,dartScore).Replace(" ",""):
+                    bends+"번 반사 · "+dartScore+"점";
+            }
+            dartScore=n.SignScore;
+        }
+
         // Find the actual blow, including splash, never the current room count.
         // A player who missed the contact must not see it on a later photo.
         internal string StreetMoment(Frame frame,int index)
         {
             var n=frame.Night;
-            if(n==null || (n.Goal!=StreetGoal.Keys && n.Goal!=StreetGoal.Waves) ||
-                !Ready(frame) || (uint)index>=Count) return null;
+            if(n==null || !Ready(frame) || (uint)index>=Count) return null;
+            if(n.Goal==StreetGoal.Darts) return dartPaths[index];
+            if(n.Goal!=StreetGoal.Keys && n.Goal!=StreetGoal.Waves) return null;
             var h=contacts[index];
             var mark=trail[index];
             if(h==null || h.To>=0 || h.Delta>=0 || h.Cause==Technique.Overtime ||
@@ -353,6 +404,8 @@ namespace Sillyeok
             Reply=null;
             Array.Clear(contacts,0,Capacity);
             Array.Clear(trail,0,Capacity);
+            if(dartScore>=0) Array.Clear(dartPaths,0,Capacity);
+            dartScore=-1;
         }
 
         internal void Observe(Frame frame)
@@ -387,6 +440,7 @@ namespace Sillyeok
                 if(HitBeat.UsesTeamTable(frame)) QuickRule=frame.Rule;
             }
             if((uint)total>Capacity) return;
+            if(total==0 && frame.Night?.Goal==StreetGoal.Darts) dartScore=frame.Night.SignScore;
             if(Count!=total) Append(frame,total);
             if(selectable && Unison!=0 && Reply==null)
                 Reply=TurnBanter.Result(this,Unison);
@@ -414,6 +468,7 @@ namespace Sillyeok
                 team=m.TeamBefore; foe=m.FoeBefore;
                 Known++;
             }
+            if(street && frame.Night.Goal==StreetGoal.Darts) AppendDarts(frame,total,start);
             Count=total;
         }
     }

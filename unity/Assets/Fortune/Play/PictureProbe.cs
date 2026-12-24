@@ -834,6 +834,57 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckDartPictures()
+        {
+            var end=new WaitForEndOfFrame();
+            var book=turnJournal;
+            int photos=0,low=30;
+            network=false; local=null; me=2; nightMode=true;
+            foreach(uint seed in new uint[]{5,8,27}) {
+                var match=PracticeRound.BoothTrial(seed,me,1,3);
+                game=match.State;
+                Go(Page.Game);
+                book.Reset();
+                int guard=12000;
+                while(game.Phase!=Phase.Result && --guard>0) {
+                    book.Observe(game);
+                    if(game.Picking && game.Turn.Number==(seed==8?2:3)) break;
+                    StepPractice(match);
+                }
+                CheckThat(guard>0 && book.Ready(game),"dart photo hand "+seed);
+                if(seed==8) {
+                    book.Reset();
+                    book.Observe(game);
+                }
+                int now=game.Now,ready=game.Turn.Ready;
+                displayAt=Clock+180;
+                yield return end;
+                Select("turnRecap"); yield return end;
+                string[] paths=seed==5?new[]{"4→7→6점","6→7→3점"}:seed==8?
+                    new[]{"0→7→4점","4→7→0점"}:new[]{"5→7→0→1점"};
+                CheckThat(book.Pinned && book.Selected<0 && C.Bits(momentRows)==paths.Length,"marked shots "+seed);
+                if(seed==5) Shot("dart-photo-list");
+                int seen=0;
+                for(int i=0;i<book.Count;i++) {
+                    if((momentRows&(1<<i))==0) continue;
+                    Select(PictureIds[i]); yield return end;
+                    CheckThat(book.Selected==i && pictureOdds==null,"dart photo selected");
+                    CheckStripLabel(pictureMoment,paths[seen]);
+                    low=Mathf.Min(low,pictureMoment.cachedTextGenerator.fontSizeUsedForBestFit);
+                    CheckPhotoLife(i);
+                    Shot("dart-photo-"+seed+"-"+seen);
+                    Select("turnPhotoNext"); yield return end;
+                    CheckThat(book.Selected!=i && pictureMoment==null,"no label on the next shot");
+                    photos++; seen++;
+                }
+                Select("turnPhotoClose"); yield return end;
+                CheckThat(seen==paths.Length && game.Now==now && game.Turn.Ready==ready && !book.Pinned,
+                    "no choice or clock advance during dart review");
+            }
+            CheckThat(photos==5 && low>=20,"dart photo route size "+low);
+            Debug.Log("FESTIVAL_DART_PHOTOS_OK turns=3 photos="+photos+" rejoined=2 font="+low);
+        }
+
         IEnumerator CheckPictures()
         {
             var end=new WaitForEndOfFrame();
@@ -1134,6 +1185,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SHARE_OK turns="+shares+" extra="+changes+" owners="+owners+" links="+shareChecks+" late=1");
             CheckThat(seatReviews>=13 && portraitChecks>=4 && pastChecks>=4,"direct review coverage");
             Debug.Log("FESTIVAL_SEAT_REVIEW_OK links="+seatReviews+" portraits="+portraitChecks+" past="+pastChecks+" hidden=1 late=1");
+            yield return CheckDartPictures();
             Debug.Log("FESTIVAL_PICTURES_OK quick=1 night=1 longest="+longest+" joined="+late+
                 " examples="+opened+" advance="+cleared+" cases="+string.Join(",",shown));
         }

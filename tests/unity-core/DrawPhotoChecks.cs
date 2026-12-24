@@ -10,10 +10,73 @@ static class DrawPhotoChecks
         if(!ok) throw new Exception("Turn photo: "+message);
     }
 
+    static void CheckDartPhotos()
+    {
+        var live=new TurnJournal();
+        var delayed=new TurnJournal();
+        var late=new TurnJournal();
+        int hits=0,paths=0,zero=0,twice=0,retained=0,unknown=0;
+        var seen=new Dictionary<int,string>();
+        for(uint seed=1;seed<=100;seed++) {
+            var match=PracticeRound.BoothTrial(seed,2,(int)(seed%5),3);
+            var frame=match.State;
+            var n=frame.Night;
+            live.Reset(); delayed.Reset();
+            seen.Clear();
+            int guard=40000,checkedTurn=-1;
+            while(frame.Phase!=Phase.Result && --guard>0) {
+                live.Observe(frame);
+                if(frame.Picking || frame.Now%31==0) delayed.Observe(frame);
+                if(frame.Picking) {
+                    if(frame.Turn.Number>1 && frame.Turn.Id!=checkedTurn) {
+                        checkedTurn=frame.Turn.Id;
+                        late.Reset();
+                        late.Observe(frame);
+                        for(int i=0;i<live.Count;i++) {
+                            var h=live[i];
+                            string path=seen[h.At];
+                            Require(live.StreetMoment(frame,i)==path,"original dart path");
+                            var other=delayed.StreetMoment(frame,i);
+                            Require(other==path || other==null && delayed[i]==null,"batched dart path");
+                            string restored=late.StreetMoment(frame,i);
+                            Require(restored==null || restored==path,"no invented bounce on rejoin");
+                            if(path!=null) {
+                                paths++;
+                                if(path.Contains("→0→")) twice++;
+                                if(path.EndsWith("→0점")) zero++;
+                                if(restored!=null) retained++;
+                                else if(late[i]!=null) unknown++;
+                                if(frame.Hits.Count<12 || i==live.Count-1) Require(restored==path,"known dart start");
+                            }
+                            hits++;
+                        }
+                    }
+                    if(!frame.Turn.Chosen(2)) match.Stamp(frame.Turn.Id,5+frame.Turn.Number%4);
+                }
+                int before=n.SignScore;
+                match.Tick();
+                var hit=frame.Latest;
+                if(frame.Phase!=Phase.Fight || hit==null || hit.At!=frame.Now) continue;
+                int sum=before-hit.Delta;
+                string label=null;
+                if(hit.To<0 && hit.Delta<0 && sum>7) {
+                    int bends=(sum-1)/7;
+                    label=bends>2?bends+"번 반사 · "+n.SignScore+"점":
+                        before+(bends==1?"→7→":"→7→0→")+n.SignScore+"점";
+                }
+                seen[hit.At]=label;
+            }
+            Require(guard>0,"dart practice ended");
+        }
+        Require(paths>0 && twice>0 && zero>0 && retained>0 && unknown>0,"dart photo coverage");
+        Console.WriteLine($"Dart photos {hits} contacts, {paths} bounces, zero={zero} twice={twice} restored={retained} ambiguous={unknown}");
+    }
+
     // Keep the actual offer immediately before the match consumes a card.
     // Compare it to the full journal and a fresh client's twelve-hit view.
     public static void Run()
     {
+        CheckDartPhotos();
         var route=new NightRoutes(1952);
         var live=new TurnJournal();
         var late=new TurnJournal();

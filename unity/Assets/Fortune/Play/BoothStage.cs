@@ -84,7 +84,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
                         dartStep=ui.LastDropText;
 #endif
-                        ui.Words(DartPath(n.SignBefore,bends,shownScore),split,21,1019-split,53,24,Milk);
+                        ui.Words(TurnJournal.DartPath(n.SignBefore,bends,shownScore),split,21,1019-split,53,24,Milk);
 #if FESTIVAL_PROBE
                         dartPath=ui.LastDropText;
 #endif
@@ -185,11 +185,6 @@ namespace Sillyeok
             ui.Oval(f.Ground.x,f.Ground.y,133,47,Ink,10);
             ui.Oval(f.Ground.x,f.Ground.y,133,47,Sun,5);
         }
-
-        // Reaching an endpoint exactly is not another bounce. Leave the
-        // official score intact even for a hit that crosses several rails.
-        static string DartPath(int before,int bends,int after) =>
-            before+(bends==1?" → 7 → ":bends==2?" → 7 → 0 → ":" → ")+after+"점";
 
         bool DartBounce(HitBeat beat) => beat.Caption && beat.Hit.To<0 && beat.Damaging &&
             Trip.SignBefore-beat.Hit.Delta>NightBooth.Bullseye;

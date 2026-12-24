@@ -1342,6 +1342,9 @@ try {
         $moments=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_GOALS_OK types=2 hits=[1-9]\d* events=[1-9]\d* rejoined=[1-9]\d* '
         if(!$moments){throw 'Missing street goal photo checks'}
         Write-Output $moments.Line
+        $darts=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_DART_PHOTOS_OK turns=3 photos=5 rejoined=2 font=2\d$'
+        if(!$darts){throw 'Missing current and rejoined dart photos'}
+        Write-Output $darts.Line
         $units=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_UNITS_OK hits=[1-9]\d* rejoined=[1-9]\d* absent=[1-9]\d* later=[1-9]\d* '
         if(!$units){throw 'Missing individual enemy health on turn photos'}
         Write-Output $units.Line

@@ -65,7 +65,7 @@
 
 **둘이서 합동기를 썼는데 한 명이 맞았다.** [오른쪽의 얼굴](art-concepts/play/turn-pair-mate.png)이 맞은 사람이다. 왼쪽에는 함께 공격한 사람이 나온다. 원정에서 [변형 스킬](art-concepts/play/turn-mix-shape.png)이나 [세트 효과](art-concepts/play/turn-mix-outfit.png)가 발동하면 사진 아래에서 조합을 확인한다.
 
-빠른 한판과 막차 원정 모두 두 번째 턴부터 **한 타씩**을 누른다. [팀과 적의 체력 전후 비교](fortune-turns.md#지난-턴을-한-타씩)를 보며 `[`와 `]`로 넘긴다. 아래 초상화를 누르면 [친구 한 명의 장면](fortune-turns.md#친구만-따라가기)만 남는다. 내 카드는 바로 아래에서 고른다. 원정에서 [금색 번호](art-concepts/play/street-book-key.png)를 누르면 [열쇠를 얻은 공격과 맞은 적의 체력](art-concepts/play/unit-key.png)이나 [둘째 무리가 등장한 순간](art-concepts/play/street-photo-wave.png)을 볼 수 있다.
+빠른 한판과 막차 원정 모두 두 번째 턴부터 **한 타씩**을 누른다. [팀과 적의 체력 전후 비교](fortune-turns.md#지난-턴을-한-타씩)를 보며 `[`와 `]`로 넘긴다. 아래 초상화를 누르면 [친구 한 명의 장면](fortune-turns.md#친구만-따라가기)만 남는다. 내 카드는 바로 아래에서 고른다. 원정에서 [금색 번호](art-concepts/play/street-book-key.png)를 누르면 [열쇠를 얻은 공격과 맞은 적의 체력](art-concepts/play/unit-key.png)과 [둘째 무리가 등장한 순간](art-concepts/play/street-photo-wave.png), [다트가 튕긴 경로](art-concepts/play/dart-photo-twice.png)를 볼 수 있다.
 
 원정에서 적이 낯선 물건을 던지면 [위쪽 띠의 얼굴과 기술 그림](art-concepts/play/turn-sign-hit.png)을 본다. 튕김 범퍼가 쓰는 **보복 쿠션**은 직전 공격자를 때린 뒤 다른 한 명을 때린다. 두 번째는 범퍼 자신일 수도 있다. [한 타씩 열기](art-concepts/play/turn-sign-review.png)에서 누가 얼마를 잃었는지 확인한다. 막차 보스 다섯은 첫 고유기 대신 **급출발**을 쓴다. 이때 자해 확률은 모아 둔 승차권에 따라 바뀐다.
 
