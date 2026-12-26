@@ -449,10 +449,10 @@ namespace Sillyeok
                 if(rival.width>0) labelSpace.Block(rival);
             }
             if(TurnFight) {
-                labelSpace.Block(new Rect(0,game.Picking?586:728,1600,300));
+                labelSpace.Block(new Rect(0,game.Picking?TrayTop-4:SimpleFight?798:728,1600,300));
                 // A first hit has a headline too, even without a chain.
                 // Reserve its full strip during wind-up so text stays put.
-                labelSpace.Block(new Rect(0,0,1600,game.Picking?196:158));
+                labelSpace.Block(new Rect(0,0,1600,game.Picking?(SimpleFight?137:196):158));
             }
             if(TicketPanel) labelSpace.Block(new Rect(0,0,1600,TicketBottom));
             labelSpace.Block(new Rect(0,0,338,142));

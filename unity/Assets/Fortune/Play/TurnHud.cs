@@ -17,11 +17,12 @@ namespace Sillyeok
         {
             var t=game.Turn;
             if(t==null || !InFight) return 0;
-            if(t.Picking) return 1;
+            float raised=SimpleFight?.28f:1;
+            if(t.Picking) return raised;
             float age=Present-t.At;
             if(feedback==0) return 0;
-            if(t.Step==TurnStep.Landing) return Smooth((age-6)/6);
-            if(t.Step==TurnStep.Spinning) return 1-Smooth(age/TurnTable.Spin);
+            if(t.Step==TurnStep.Landing) return raised*Smooth((age-6)/6);
+            if(t.Step==TurnStep.Spinning) return raised*(1-Smooth(age/TurnTable.Spin));
             return 0;
         }
         static float LaneDepth(float height,float amount) => height-Mathf.Max(0,height-299)*(1-(.88f-.29f*amount));
@@ -191,6 +192,10 @@ namespace Sillyeok
             printedDraw=printedRate=null;
             printedHoles=-1;
 #endif
+            if(SimpleFight) {
+                SimpleTurn(beat,wind);
+                return;
+            }
             bool expedition=OnNight, reviewing=PinnedReview;
             if(reviewing) ReviewCurtain();
             if(Street) StreetProgress();
@@ -213,13 +218,9 @@ namespace Sillyeok
                     sightObjective=ui.LastDropText;
 #endif
                 }
-                NightBar(426,22,742,58,true,beat);
+                NightBar(426,22,615,58,true,beat);
             }
-            Button("turnGuide","F2  확률표",1182,19,156,56,Indigo,21);
-            if(expedition) Button("nightSheet","직원증",1344,19,126,56,Indigo,21);
-            else Button("turnRecord","기록",1344,19,126,56,Indigo,21);
-            if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
-            else Button("pause","메뉴",1476,19,106,56,Indigo,21);
+            BattleViewButtons(false);
             if(t.Picking) {
                 bool hasReceipt=t.Number>1 && showHands && !turnGuide;
                 if(!hasReceipt) ResetPeek();
@@ -257,17 +258,7 @@ namespace Sillyeok
 #endif
                 }
             }
-            else if(expedition) {
-                if(!CastIntro(beat,wind) && !BandBanner(beat) && !CarryBanner(beat) && !ScratchBanner(beat) && !TuneBanner(beat) && !KickBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat) && !MixBanner(beat) && !HabitBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
-                string condition=StatLine(Trip.On(-1));
-                if(condition!="" && t.Step!=TurnStep.Showing) {
-                    ui.Box(1203,91,372,38,Ink,9,.94f);
-                    ui.Words(condition,1219,90,340,38,19,Aqua);
-                }
-            } else {
-                QuickCallout(beat,wind);
-                BingoContact(Present);
-            }
+            else ActionCallout(beat,wind,false);
             ui.NextGroup();
             if(!reviewing && HasWork) ShowWork(beat);
             if(!reviewing && HasStunts) BoardingNotice();
@@ -318,6 +309,23 @@ namespace Sillyeok
             ReadRoomMeter(beat,pairing);
 #endif
             if(expedition && t.Picking) HandPopup(beat,revealHands);
+        }
+
+        void ActionCallout(HitBeat beat,float wind,bool simple)
+        {
+            if(OnNight) {
+                var t=game.Turn;
+                if(!CastIntro(beat,wind) && !BandBanner(beat) && !CarryBanner(beat) && !ScratchBanner(beat) && !TuneBanner(beat) && !KickBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat) && !MixBanner(beat) && !HabitBanner(beat) && !RoadBanner(beat,wind) && (!Street || t.Kind==Surprise.Clause || !StreetBanner(beat))) NightCallout(beat,wind);
+                if(simple) return;
+                string condition=StatLine(Trip.On(-1));
+                if(condition!="" && t.Step!=TurnStep.Showing) {
+                    ui.Box(1203,91,372,38,Ink,9,.94f);
+                    ui.Words(condition,1219,90,340,38,19,Aqua);
+                }
+            } else {
+                QuickCallout(beat,wind);
+                if(!simple) BingoContact(Present);
+            }
         }
 
         void QuickCallout(HitBeat beat,float wind)
@@ -539,9 +547,12 @@ namespace Sillyeok
             // Only the local player sees this mark during a network round trip.
             // No ready badge or confirmation until the host announces the pick.
             int ticket=sending?postedCard:mine-5;
-            ui.Box(0,590,1600,142,Ink,0,.96f);
-            ui.Box(0,590,1600,4,reviewing?Indigo:Sun);
-            TicketPrompt(t,wait,reviewing,sending);
+            bool simple=SimpleFight;
+            float top=TrayTop;
+            ui.Box(0,top,1600,simple?900-top:142,Ink,0,.96f);
+            ui.Box(0,top,1600,4,reviewing?Indigo:Sun);
+            if(simple) SimplePrompt(t,wait,sending);
+            else TicketPrompt(t,wait,reviewing,sending);
 
             int hero=game.Players[me].Hero;
             bool portraitLine=IntroQuickPick(t);
@@ -553,12 +564,12 @@ namespace Sillyeok
                 bool chosen=ticket==i;
                 if(reviewing) { ReviewTicket(i,chosen,wait,sending); continue; }
                 var rect=TicketBounds(i);
-                float x=rect.x,y=605;
+                float x=rect.x,y=rect.y+4;
                 Area(TurnButtons[i],x,rect.y,rect.width,rect.height,!wait);
                 bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
                 int fill=chosen?sending?Aqua:Sun:hot?White:wait?Indigo:Milk;
-                bool quip=t.Expanded && !portraitLine && (chosen || hot);
+                bool quip=!simple && t.Expanded && !portraitLine && (chosen || hot);
                 bool pale=wait && !chosen;
                 if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen && !sending?Mint:Aqua,15);
                 ui.Box(x,y,298,121,fill,14);

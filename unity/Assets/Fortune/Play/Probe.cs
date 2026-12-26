@@ -71,6 +71,7 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
+            detailedBattle=Arg("details")=="yes";
             string requested=Arg("save-prefixes");
             if(requested!="") savePrefixes=requested.Split(',');
             if(kind!="turns" && kind!="night" && kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
@@ -1174,6 +1175,7 @@ namespace Sillyeok
                 if(Arg("search")=="yes") yield return CheckCinemaSearch();
                 else if(Arg("actions")=="yes") yield return CheckActions();
                 else if(Arg("reveals")=="yes") yield return CheckDelayedTickets();
+                else if(Arg("simple")=="yes") yield return CheckSimpleBattle();
                 else if(Arg("entrance")=="yes") yield return CheckEntrance();
                 else if(Arg("bands")=="yes") yield return CheckBands();
                 else if(Arg("waiver")=="yes") yield return CheckWaiver();

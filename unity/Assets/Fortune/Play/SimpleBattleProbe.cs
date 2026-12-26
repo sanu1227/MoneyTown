@@ -1,0 +1,217 @@
+#if FESTIVAL_PROBE
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Sillyeok
+{
+    public sealed partial class FestivalGame
+    {
+        Rect SimpleTarget(string id)
+        {
+            var button=options.Find(c=>c.Active && c.Id==id);
+            CheckThat(button!=null,"missing action "+id+" at "+page+" phase "+game?.Phase+" turn "+game?.Turn?.Id+" step "+game?.Turn?.Step+" chosen "+game?.Turn?.Chosen(me));
+            return button.Bounds;
+        }
+
+        void SimpleClick(string id)
+        {
+            var target=SimpleTarget(id);
+            foreach(var other in options)
+                if(other.Id!=id && other.Active) CheckThat(!other.Bounds.Overlaps(target),"shared control "+id+" and "+other.Id);
+            CheckThat(ClickOption(target.center),"click "+id);
+        }
+
+        // Count real labels after the same frame has been drawn in both layouts.
+        // Do not count disabled pooled graphics or infer visibility from flags.
+        int VisibleLines(string required=null)
+        {
+            int count=0;
+            Text match=null;
+            foreach(var label in GetComponentsInChildren<Text>()) {
+                if(!label.isActiveAndEnabled || label.color.a<.5f || label.text.Length==0) continue;
+                count++;
+                if(label.text==required) match=label;
+            }
+            if(required!=null) CheckStripLabel(match,required);
+            return count;
+        }
+
+        void SimpleCards()
+        {
+            CheckThat(SimpleFight && !options.Exists(c=>c.Id=="turnRecord" || c.Id=="nightSheet" ||
+                c.Id=="turnPace" || c.Id=="turnCut"),"no advanced controls behind the arena");
+            for(int i=0;i<4;i++) {
+                var rect=SimpleTarget(TurnButtons[i]);
+                CheckThat(rect==TicketBounds(i) && rect.y>744 && rect.yMax<=900,"card hit area "+i);
+                CheckStripLabel(entryActions[i],Gestures[i]);
+                CheckStripLabel(entryKeys[i],TurnKey(i));
+            }
+            VisibleLines("동작 하나 선택");
+            VisibleLines("자세히");
+        }
+
+        void SimpleRooms()
+        {
+            // Use the real room clock and stamp logic without contacting the relay.
+            local=null;
+            network=true;
+            for(int count=2;count<=4;count++) {
+                var heroes=new int[count];
+                for(int i=0;i<count;i++) heroes[i]=i;
+                var match=new Match((uint)(1413+count),heroes).WithTurns(true);
+                game=match.State;
+                while(game.Phase==Phase.Draw) match.Tick();
+                me=count-1;
+                room=new Report {Playing=true,State=game,Seats=new Seat[count],Self=me,Run=42};
+                for(int i=0;i<count;i++) room.Seats[i]=new Seat {Name="파도랜드단골",Online=true,Hero=i};
+                Go(Page.Game);
+                displayAt=Clock+90;
+                var post=new PendingStamp();
+                link=post;
+                var turn=game.Turn;
+                void Draw() {
+                    ui.Begin();
+                    PaintPage();
+                    Canvas.ForceUpdateCanvases();
+                }
+                Draw();
+                SimpleCards();
+                VisibleLines(ReadyCount(turn)+"   ·   8초");
+                for(int i=0;i<Frame.Rate*5;i++) match.Tick();
+                Draw();
+                VisibleLines(ReadyCount(turn)+"   ·   3초");
+                if(count==4) Shot("simple-room");
+                SimpleClick(TurnButtons[me]);
+                CheckThat(Mailing(turn) && !StampTurn(5) && post.Sent==1 && post.Pick==5+me &&
+                    post.Run==room.Run && post.Turn==turn.Id,"one pending stamp "+count);
+                Draw();
+                VisibleLines("보내는 중…");
+                CheckThat(match.Stamp(me,post.Turn,post.Pick),"room accepts "+count);
+                Draw();
+                VisibleLines("선택 완료");
+                VisibleLines(ReadyCount(turn)+"   ·   3초");
+                CheckThat(turn.Ready==1 && !StampTurn(5) && post.Sent==1,"one accepted stamp "+count);
+                if(count==4) Shot("simple-ready");
+                link=null;
+            }
+            network=false;
+            room=null;
+            Go(Page.Home);
+        }
+
+        IEnumerator CheckSimpleBattle()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0;
+            selected=2;
+            trialRoutes=new NightRoutes(17021);
+            showHands=true;
+            keys.Reset(true);
+            int cards=0,hits=0,histories=0;
+            CheckThat(!detailedBattle,"new session starts with simple layout");
+            for(int scene=0;scene<3;scene++) {
+                nightMode=scene!=0;
+                trialZone=scene==1?6:-1;
+                bossTrial=scene==2;
+                feedback=2;
+                Practice((uint)(188+scene*131));
+                displayAt=Clock+180;
+                for(int i=0;i<300 && game.Phase==Phase.Draw;i++) StepPractice(local);
+                ticketPointer=new Vector2(640,691);
+                yield return end;
+                var turn=game.Turn;
+                int tick=game.Now,ready=turn.Ready;
+                CheckThat(game.Picking && !turn.Chosen(me),"opening pick "+scene);
+                SimpleCards();
+                int simple=VisibleLines("네 장 모두 확률은 같아");
+                Shot("simple-pick"+scene);
+                SimpleClick("turnDetails");
+                yield return end;
+                int full=VisibleLines("간단히");
+                CheckThat(detailedBattle && full>=simple+7 && SimpleTarget(TurnButtons[0]).y==601,"full breakdown "+scene);
+                SimpleTarget(OnNight?"nightSheet":"turnRecord");
+                Debug.Log("FESTIVAL_SIMPLE_LABELS scene="+scene+" simple="+simple+" full="+full);
+                if(scene==0) Shot("simple-full");
+                SimpleClick("turnDetails");
+                yield return end;
+                SimpleCards();
+                SimpleClick("turnGuide");
+                yield return end;
+                CheckThat(turnGuide && !StampTurn(5) && !CanSwitchView,"safe odds page");
+                Activate("turnGuide");
+                yield return end;
+                if(scene==1) {
+                    testHoldHands=true;
+                    yield return end;
+                    CheckThat(revealHands && !CanSwitchView && !detailedBattle,"temporary hand");
+                    testHoldHands=null;
+                    yield return end;
+                }
+                SimpleCards();
+                for(int i=0;i<4;i++) {
+                    ticketPointer=SimpleTarget(TurnButtons[i]).center;
+                    previewAge=CardPoseAt(i);
+                    yield return end;
+                    CheckThat(raisedCard==i && cast[me].Pose==StubPoses[i] && !turn.Chosen(me),"hover "+scene+"/"+i);
+                    cards++;
+                }
+                ticketPointer=new Vector2(642,808);
+                previewAge=null;
+                yield return end;
+                CheckThat(raisedCard<0 && ClickOption(ticketPointer.Value) && turn.Ready==ready &&
+                    !turn.Chosen(me) && game.Now==tick,"safe gap and no simulation on preview");
+                if(scene==1) {
+                    CheckThat(BrowseTickets(k=>k==KeyCode.RightArrow),"keyboard preview");
+                    yield return end;
+                    VisibleLines("Enter로 확정");
+                    CheckThat(BrowseTickets(k=>k==KeyCode.Return) && turn.Picks[me]==5,"keyboard stamp");
+                } else {
+                    SimpleClick(TurnButtons[scene]);
+                    CheckThat(turn.Picks[me]==5+scene,"card stamp "+scene);
+                }
+                CheckThat(!StampTurn(6),"no double stamp");
+                // The other three employees stamp at ticks 3, 6 and 9.
+                // Picking stays true while the local ticket is locked.
+                int submitted=turn.Id;
+                yield return end;
+                VisibleLines("선택 완료");
+                CheckThat(!options.Exists(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0),"locked while crew votes");
+                bool hit=false;
+                for(int tickIndex=0;tickIndex<1500 && InFight;tickIndex++) {
+                    StepPractice(local);
+                    turnJournal.Observe(game);
+                    if(!InFight) break;
+                    if(game.Picking && game.Turn.Id!=submitted) {
+                        yield return end;
+                        SimpleCards();
+                        if(pastLink) {
+                            SimpleClick("turnPast");
+                            yield return end;
+                            CheckThat(PinnedReview && turnJournal.Shares && !detailedBattle,"open all players");
+                            if(histories==0) Shot("simple-past");
+                            SimpleClick("turnPhotoClose");
+                            yield return end;
+                            CheckThat(SimpleFight && !turn.Chosen(me),"past to next pick");
+                            if(histories==0) Shot("simple-next");
+                            histories++;
+                        }
+                        break;
+                    }
+                    if(hit || game.Latest==null || game.Turn.Step!=TurnStep.Acting ||
+                        game.Now-game.Latest.At!=HitBeat.Flight || game.Latest.Cause==Technique.Overtime) continue;
+                    yield return end;
+                    CheckThat(SimpleFight && !options.Exists(c=>System.Array.IndexOf(TurnButtons,c.Id)>=0),"no action buttons during hit");
+                    Shot("simple-hit"+scene);
+                    hits++;
+                    hit=true;
+                }
+                ticketPointer=null;
+            }
+            SimpleRooms();
+            CheckThat(cards==12 && hits>0 && histories>0,"selection and playback");
+            Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits);
+        }
+    }
+}
+#endif

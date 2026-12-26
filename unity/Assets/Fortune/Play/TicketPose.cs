@@ -10,7 +10,7 @@ namespace Sillyeok
         int raisedTurn=-1,raisedCard=-1;
         float raisedAt;
 
-        static Rect TicketBounds(int i) => new Rect(335+311*i,601,300,131);
+        Rect TicketBounds(int i) => new Rect(335+311*i,TrayTop+11,300,131);
         bool Mailing(TurnState t) => sentTurn==t.Id && Clock-sentAt<.75f;
         bool Browsing(TurnState t) => !focusMouse && browseTurn==t.Id;
         // While choosing, movement is paused. An arrow bound to a gesture,

@@ -367,6 +367,10 @@
 
 [수정 전](../art-concepts/play/gold-early-name.png) · [추첨 중](../art-concepts/play/gold-wait.png) · [공개](../art-concepts/play/gold-on-cue.png). 금박은 28틱, 방송과 약관은 29틱에 번호와 이름이 함께 보인다. 공개 전까지 체력과 대역 표시는 그대로다. 연출을 끄면 바로 공개된다. `-Mode Reveals`로 경계 프레임을 보고 `-Mode Broadcast`와 `-Mode Waiver`로 중복 없는 목록을 확인한다.
 
+### 전투 기본 화면
+
+[동작 선택](../art-concepts/play/simple-choice.png) · [오발 순간](../art-concepts/play/simple-contact.png) · [다음 턴](../art-concepts/play/simple-next.png) · [자세히](../art-concepts/play/simple-expanded.png). 기본 화면은 체력과 목표를 위에 모은다. 아래에는 선택할 카드나 현재 차례만 보인다. 오른쪽 위 **자세히**로 순서와 동료별 내역을 펼친다. 원정에서 왼쪽 Shift를 놓거나 지난 턴을 닫으면 원래 보기로 돌아온다. 일반 선택은 `-Mode Simple`, 자세한 정보와 추가 타격은 `-Mode Actions`에서 확인한다.
+
 ## 다음 작업
 
-기본 전투 화면에서 카드를 고를 때와 행동을 볼 때의 정보를 나눈다. 지난 턴과 확률표는 한 번에 열고 전체 순서와 손패는 자세히에서 본다.
+전투 전 화면에서 목표, 예상 승률, 기본 행동 확률을 먼저 보여 주고 장비·도장·모의전 상세 화면을 필요할 때 열게 한다.

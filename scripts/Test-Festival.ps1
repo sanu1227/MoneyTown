@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -631,6 +631,11 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $view=if ($screens.Count) { $screens[$Kind] } else { @($Width,$Height) }
     $options=@('-screen-width',$view[0],'-screen-height',$view[1],'-screen-fullscreen','0',
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
+    # Legacy strip, hand and receipt suites deliberately inspect the full view.
+    # Simple enters with the shipping defaults and exercises both views.
+    if($Mode -ne 'Simple' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
+        $options+=@('--festival-details','yes')
+    }
     if($SavePrefixes -and $Kind -in 'turns','night','crowd' -and !(Test-FestivalPrevious $Kind)) {
         # The motion assertion reopens these frames for a pixel comparison.
         $prefixes=if($Kind -eq 'turns'){"tray,park,still,$SavePrefixes"}elseif($Mode -eq 'Streets'){
@@ -774,6 +779,13 @@ try {
         $frequency=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FREQUENCY_OK posters=116 pairs=2 suffix=0$'
         if(!$frequency) { throw 'Missing exact probability lookup and conditional labels' }
         Write-Output $find.Line
+        return
+    }
+    if ($Mode -eq 'Simple') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-simple','yes')) 'turns' 120
+        $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=[1-3] hits=[1-3]$'
+        if(!$layout) { throw 'Missing simplified battle checks' }
+        Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIMPLE_' | ForEach-Object { $_.Line }
         return
     }
     if ($Mode -eq 'Reveals') {

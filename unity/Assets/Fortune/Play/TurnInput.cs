@@ -75,6 +75,10 @@ namespace Sillyeok
             }
             if(!TurnFight) return false;
             if(ReviewKeys(Down)) return true;
+            if(CanSwitchView && keys.Owner(KeyCode.H)<0 && Down(KeyCode.H)) {
+                Activate("turnDetails");
+                return true;
+            }
             if(Down(KeyCode.F3)) { Activate("turnAuto"); return true; }
             if(PaceKeys(Down) || BrowseTickets(Down)) return true;
             return turnJournal.Pinned && !Input.GetMouseButtonDown(0) &&
@@ -171,6 +175,7 @@ namespace Sillyeok
             if(GuideAction(id)) return;
             if(!TurnFight || menu || ReadingNight || turnGuide) return;
             if(ReviewAction(id)) return;
+            if(id=="turnDetails") { SwitchTurnView(); return; }
             if(id=="turnPace" && SpeedControl) { SetSoloPace((soloSpeed+1)%3); return; }
             if(id=="turnAuto") { automatic=!automatic; Tone(0); return; }
             if(id=="turnRecord") { inspecting=!inspecting; return; }
