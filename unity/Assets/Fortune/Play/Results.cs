@@ -370,7 +370,7 @@ namespace Sillyeok
                     }
                     // The very last hit can be a solo attack turned back
                     // on its owner. Show the shared meter it emptied once.
-                    if(h.From==h.To && h.Partner<0 && h.Cause==Technique.Basic) {
+                    if(h.From==h.To && h.Partner<0) {
                         int after=h.To<0?s.Enemy:s.Team;
                         int before=after-(h.To<0?h.Delta:HitBeat.TeamDelta(s,h));
                         line=from+" 자폭  ·  "+(h.To<0?"적":"팀")+" 체력 "+before+" → "+after;

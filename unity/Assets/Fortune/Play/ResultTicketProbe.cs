@@ -75,13 +75,41 @@ namespace Sillyeok
             CheckThat(recap==beat.Recap && verdict==(landed && beat.Recap),"no result ahead of the replay "+scene);
         }
 
+        // The same actor can finish a match with their own seal, capsule
+        // or bite. Use actual rolls and verify both views of the last hit.
+        IEnumerator CheckSelfFinish()
+        {
+            var end=new WaitForEndOfFrame();
+            selected=0;
+            foreach(var item in new[]{
+                (seed:19u,line:"보리 자폭  ·  팀 체력 4 → 0"),
+                (seed:47u,line:"솜대장 자폭  ·  적 체력 5 → 0"),
+                (seed:59u,line:"건우 자폭  ·  팀 체력 1 → 0")
+            }) {
+                Practice(item.seed);
+                while(game.Phase!=Phase.Result && game.Now<32000) StepPractice(local);
+                yield return end;
+                CheckThat(ShortResult && game.Latest.From==game.Latest.To &&
+                    game.Latest.Cause!=Technique.Basic,"non-basic self-hit "+item.seed);
+                VisibleLines(item.line);
+                if(item.seed==19) Shot("endcard-self");
+                SimpleClick("viewResult");
+                yield return end;
+                CheckStripLabel(resultStrike,item.line);
+                SimpleClick("viewResult");
+                yield return end;
+            }
+            Debug.Log("FESTIVAL_ENDCARD_SELF_OK seals=1 rivals=1 capsules=1 views=2");
+        }
+
         IEnumerator CheckResultTicket()
         {
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
+            ticketPointer=new Vector2(32,117);
+            yield return CheckSelfFinish();
             selected=2;
             trialRoutes=new NightRoutes(17021);
-            ticketPointer=new Vector2(32,117);
             int played=0,liveCount=0,replayCount=0,flights=0;
             for(int scene=0;scene<5;scene++) {
                 nightMode=scene>=2;
