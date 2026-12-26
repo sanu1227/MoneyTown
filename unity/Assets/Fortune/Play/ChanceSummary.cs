@@ -98,7 +98,8 @@ namespace Sillyeok
             GuideClock(true);
 
             bool known=OnNight?prediction.Battles>0 || nightTask!=null:oddsStage==game.Stage && !string.IsNullOrEmpty(estimate);
-            string number=known?(OnNight?WinGuess():estimate):game.Team+" / "+game.MaxTeam;
+            int team=WaitingForFace?game.Team-t.TeamChange:game.Team;
+            string number=known?(OnNight?WinGuess():estimate):team+" / "+game.MaxTeam;
             string caption=known?(OnNight?"이번 전투":Roster.Rounds[game.Stage])+" 시작 전 승률":"우리 팀 체력";
             ui.Box(85,128,417,218,Sun,17);
             ui.Box(94,136,398,202,Ink,15);
@@ -125,7 +126,8 @@ namespace Sillyeok
             ui.Box(75,385,1452,247,Indigo,18);
             ui.Words(sample!=null?"실제 경기의 턴 추첨":Signing || Scheduled?"둘째 턴부터 사건 추첨":"턴마다 한 장 추첨",
                 113,393,579,85,37,Sun,Left);
-            string note=Signing?"첫 턴에는 약관이 반드시 나와":Scheduled?"첫 턴에는 방송이 반드시 나와":
+            string note=WaitingForFace?(network?"추첨 중   ·   공개되면 여기에 표시돼":"확률표를 닫으면 추첨이 이어져"):
+                Signing?"첫 턴에는 약관이 반드시 나와":Scheduled?"첫 턴에는 방송이 반드시 나와":
                 sample!=null?"지금은 미리 정해진 사건 시연이야":
                 t.Draws==0?"대박과 쪽박 모두 희귀 사건에 들어가":
                 t.SpecialCount==0?"이번 판   "+t.Draws+"턴째   ·   아직 희귀 사건 없음":

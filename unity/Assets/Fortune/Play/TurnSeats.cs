@@ -156,7 +156,7 @@ namespace Sillyeok
                 if(t.Stub==ClauseTicket.Captain) return "반장";
                 if(SignalTicket.Is(t.Stub)) return "마이크";
             }
-            if(t.StandIn==i+1) return "대역";
+            if(t.StandIn==i+1 && !WaitingForFace) return "대역";
             return (t.TimedOut&(1<<i))!=0?"자동":receipt?"":Gestures[t.Picks[i]-5];
         }
 

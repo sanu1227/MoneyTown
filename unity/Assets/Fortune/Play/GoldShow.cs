@@ -41,7 +41,7 @@ namespace Sillyeok
                     ui.Badge(left,y+191,body,54,hot?Aqua:Ink,5);
                     ui.Words("이 표로 한 턴 보기    ›",left+9,y+191,body-18,50,22,hot?Ink:Sun);
                 } else {
-                    bool drawn=(game.Turn.GoldMask&(1<<i))!=0;
+                    bool drawn=(game.Turn.GoldMask&(1<<i))!=0 && !(WaitingForFace && game.Turn.Kind==Surprise.Gold);
                     ui.Words(drawn?"이번 판에 뽑음":"이 경기의 보통 표에도 효과 유지",left,y+124,body,43,19,
                         drawn?Berry:DeepSea,Left);
                 }
@@ -66,9 +66,9 @@ namespace Sillyeok
             bool still=feedback==0;
             float time=still?100:age;
             float fly=1-Smooth(time/10);
-            float entry=Smooth((time-28)/6);
+            float entry=Smooth((time-GoldOpen)/6);
             float bang=still?0:Mathf.Exp(-Mathf.Abs(time-33)*.27f);
-            int hue=card==1?0xff9399:card==2?Aqua:Honey;
+            int hue=time<GoldOpen?Honey:card==1?0xff9399:card==2?Aqua:Honey;
             if(time>131) {
                 ui.Badge(255,94,1090,78,Ink);
                 ui.Words(TurnTable.Name(game,t.Stub)+"    /    "+GoldTicket.Repeat[card],278,95,1045,71,26,Honey);
@@ -83,7 +83,7 @@ namespace Sillyeok
             ui.Box(x+34,95,499,82,Ink,9);
             ui.Words("폐장조    /    특별 발행",x+46,96,475,78,32,Honey);
             ui.Words("금박 표",x+27,186,505,95,72,Ink,lettering:lettering);
-            ui.Words(entry<.5f?"199-?":GoldTicket.Number(t.Stub),x+28,262,499,128,92,Ink);
+            ui.Words(time<GoldOpen?"199-?":GoldTicket.Number(t.Stub),x+28,262,499,128,92,Ink);
             ui.Words("1,000만 분의 1",x+37,390,480,65,41,Caramel);
             for(int j=0;j<21;j++) ui.Box(x+25+j*24,474,15,4,Ink);
             ui.Oval(x+7,476,42,42,Ink);
@@ -100,7 +100,7 @@ namespace Sillyeok
                 if(j%4==1) ui.Star(new Vector2(px,py),31+Mathf.Sin(time*.29f+j)*10,time*3+j*37,.82f);
                 else ui.Box(px,py,10,18,j%2==0?Milk:hue,0,.88f,j*49+time*4);
             }
-            if(time<28) {
+            if(time<GoldOpen) {
                 ui.Words("금박 당첨",bx+81,143,684,151,81,Honey);
                 for(int i=0;i<4;i++) {
                     int frame=(i+(int)(time/3))%4;

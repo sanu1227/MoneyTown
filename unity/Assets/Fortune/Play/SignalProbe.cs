@@ -19,6 +19,24 @@ namespace Sillyeok
             CheckThat(!turnGuide && before==game.Now,"close before first turn");
         }
 
+        IEnumerator CheckCoveredSchedule(bool clause)
+        {
+            var end=new WaitForEndOfFrame();
+            int tick=game.Now;
+            yield return end;
+            // During the draw the shortcut lives on the F2 sheet. The
+            // in-arena schedule is only present before choosing a card.
+            Select("turnGuide"); yield return end;
+            Select(clause?"turnClauses":"turnSignals"); yield return end;
+            CheckThat(turnGuide && WaitingForFace,"guide during the draw");
+            if(clause) CheckThat(RevealLabels("서명 완료")==Trip.Leg,"do not sign the new clause early");
+            else CheckThat(RevealLabels("방송 끝")==NightCatalog.Bits(Trip.StreetShows)+NightCatalog.Bits(Trip.BossShows)-1,
+                "do not mark the current programme finished early");
+            if(Trip.Leg==0 && Trip.Boss) Shot(clause?"covered-contract":"covered-show");
+            Select("turnGuide"); yield return end;
+            CheckThat(!turnGuide && game.Now==tick,"schedule keeps the paused turn");
+        }
+
         IEnumerator CheckWaiver()
         {
             var end=new WaitForEndOfFrame();
@@ -69,6 +87,8 @@ namespace Sillyeok
                         Select("turnGuide"); yield return end;
                     }
                 }
+                if(game.Turn.Step==TurnStep.Showing && Trip.Boss && game.Turn.Number==1 && game.Now==game.Turn.At)
+                    yield return CheckCoveredSchedule(true);
                 if(game.Turn.Step==TurnStep.Showing && Trip.Boss && game.Turn.Number==1 &&
                     game.Now-game.Turn.At==95) {
                     CheckThat(Trip.Valid(game) && game.Turn.Kind==Surprise.Clause &&
@@ -159,7 +179,7 @@ namespace Sillyeok
                 if(game.Turn.Step==TurnStep.Showing && game.Now==game.Turn.At && Trip.ShowSlot && game.Turn.Number==1) {
                     CheckThat(game.Turn.Kind==Surprise.Signal && Trip.Valid(game),"scheduled show");
                     observed++;
-                    yield return end;
+                    yield return CheckCoveredSchedule(false);
                 }
                 if(Replay && game.Age==6 && Trip.Boss) { yield return end; CheckThat(nightPaid==0,"no saving"); }
                 StepPractice(local);

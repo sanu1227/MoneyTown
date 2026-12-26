@@ -438,7 +438,7 @@ namespace Sillyeok
                 }
                 // Identify the local ticket by seat. A ride may shuffle the
                 // order after the spin, and a chain can have several actors.
-                bool mine=who>=0 && who==me, proxy=who>=0 && t.StandIn==who+1;
+                bool mine=who>=0 && who==me, proxy=who>=0 && t.StandIn==who+1 && !WaitingForFace;
                 bool tag=mine && !proxy && !(live && trace);
                 float room=step-48-(tag?32:0);
                 if(tag) {
@@ -600,7 +600,7 @@ namespace Sillyeok
             }
             var trail=new TurnChain(game,beat,readout);
             bool showTrail=trail.Shown && !limit.Pending;
-            bool sealedTicket=t.Step==TurnStep.Spinning || ((t.Kind==Surprise.Signal || t.Kind==Surprise.Clause) && t.Step==TurnStep.Showing && feedback!=0 && Present-t.At<29);
+            bool sealedTicket=WaitingForFace;
 
             if(limit.Pending && beat.Landed) {
                 ui.Words("승리 50%   패배 50%",137,740,299,49,22,Sun,Left);

@@ -10,6 +10,87 @@ namespace Sillyeok
         int drawnTicket,printedHoles;
         Text pressCaption;
 
+        // Inspect live text, including the persistent order and crew strip.
+        // A sealed face must not give its result away elsewhere in the HUD.
+        int RevealLabels(string fragment)
+        {
+            int count=0;
+            foreach(var label in GetComponentsInChildren<Text>())
+                if(label.isActiveAndEnabled && label.color.a>.5f && label.text.Contains(fragment)) count++;
+            return count;
+        }
+        bool RevealText(string fragment) => RevealLabels(fragment)>0;
+
+        IEnumerator CheckDelayedTickets()
+        {
+            var end=new WaitForEndOfFrame();
+            PracticeRate=0; selected=2;
+            int faces=0,early=0,late=0,health=0,still=0,roles=0;
+            for(int i=0;i<16;i++) {
+                bool gold=i<4,signal=!gold && i<10;
+                int index=gold?TurnSample.GoldStart+i:signal?TurnSample.SignalStart+2*(i-4):TurnSample.ClauseStart+2*(i-10);
+                int code=gold?GoldTicket.First+i:signal?SignalTicket.First+i-4:ClauseTicket.First+i-10;
+                int opens=gold?28:29;
+                feedback=2;
+                PlaySample(index);
+                displayAt=Clock+90;
+                yield return end;
+                CheckThat(game.Picking && local.Stamp(game.Turn.Id,5+i%4),"draw "+code);
+                var t=game.Turn;
+                int guard=100;
+                while(t.Step!=TurnStep.Showing && --guard>0) local.Tick();
+                CheckThat(guard>0 && t.Stub==code && game.Now==t.At,"staged face "+code);
+                string title=TurnTable.Name(game,code);
+                string number=TurnTable.Number(code);
+                bool proxy=code==GoldTicket.Double;
+                bool shows=proxy || code==GoldTicket.Owner || i==5 || i==11;
+                for(int at=0;at<opens-1;at++) local.Tick();
+                int tick=game.Now,roll=game.Roll;
+                for(int mode=2;mode>=0;mode--) {
+                    feedback=mode;
+                    yield return end;
+                    bool sealedFace=mode!=0;
+                    bool named=RevealText(title);
+                    bool role=proxy && RevealText("대역");
+                    if(shows && mode==2) Shot("reveal-event-wait-"+code);
+                    if(proxy && mode==0) Shot("reveal-event-still");
+                    if(shows && mode==2) {
+                        Select("turnGuide"); yield return end;
+                        CheckStripLabel(summaryNote,"확률표를 닫으면 추첨이 이어져");
+                        Select(gold?"turnGold":signal?"turnSignals":"turnClauses"); yield return end;
+                        CheckThat(!RevealText("이번 판에 뽑음") && !RevealText("이번 원정에 등장"),"no stamp before reveal");
+                        Select("turnBase"); yield return end;
+                        CheckThat(RevealText("추첨 중") && !RevealText(number+"   "+title),"recent tickets stay closed");
+                        Select("turnGuide"); yield return end;
+                        CheckThat(!turnGuide && game.Now==tick && !RevealText(title),"resume before reveal");
+                    }
+                    if(sealedFace) {
+                        if(named || role || gold && RevealText(number)) early++;
+                        if(t.TeamChange!=0) {
+                            if(!healthCaption.text.EndsWith((game.Team-t.TeamChange)+" / "+game.MaxTeam)) early++;
+                            health++;
+                        }
+                    } else {
+                        CheckThat(named && (!proxy || role),"direct reveal "+code);
+                        still++;
+                    }
+                    if(proxy) roles++;
+                }
+                feedback=2;
+                CheckThat(game.Now==tick && game.Roll==roll,"reveal does not advance or redraw "+code);
+                local.Tick();
+                yield return end;
+                CheckThat(game.Now==t.At+opens && t.Stub==code && game.Roll==roll,"open on cue "+code);
+                if(!RevealText(title) || !RevealText(number) || proxy && !RevealText("대역")) late++;
+                CheckThat(healthCaption.text.EndsWith(game.Team+" / "+game.MaxTeam),"opened health "+code);
+                if(shows) Shot("reveal-event-open-"+code);
+                faces++;
+            }
+            Debug.Log("FESTIVAL_REVEAL_TIMES faces="+faces+" early="+early+" late="+late+
+                " health="+health+" roles="+roles+" still="+still);
+            CheckThat(faces==16 && early==0 && late==0 && health>0 && roles==3 && still==16,"special result timing");
+        }
+
         void CheckPunchStrip()
         {
             int[] taps={0,32,76,132,200,280};

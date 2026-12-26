@@ -189,7 +189,7 @@ namespace Sillyeok
             bool still=feedback==0;
             float time=still?75:age;
             float wave=still?0:Mathf.Sin(time*.17f);
-            float slam=still?0:1-Smooth((time-29)/8);
+            float slam=still?0:1-Smooth((time-ProgrammeOpen)/8);
             int hue=BroadcastColors[i];
             ui.Box(0,81,1600,651,Ink,0,.69f);
             ui.Box(77,114,1454,590,Ink,29);
@@ -203,11 +203,11 @@ namespace Sillyeok
             string rate=special?"특집   /   "+(Trip.Boss?"보스":"첫 길")+"   ·   "+ShowOdds(RemainingShows+1):
                 "정규 원정   /   1억 분의 1";
             ui.Words(rate,707,123,755,59,27,Sun,Right);
-            if(time<29) {
+            if(time<ProgrammeOpen) {
                 for(int k=0;k<7;k++) ui.Box(108+k*198,198,199,327,TestPattern[k]);
                 ui.Box(109,210,1382,280,Ink,0,.72f);
                 int speed=time<14?2:time<24?3:6;
-                int cursor=(lead+(int)((29-time)/speed))%game.Count;
+                int cursor=(lead+(int)((ProgrammeOpen-time)/speed))%game.Count;
                 for(int p=0;p<game.Count;p++) {
                     float sx=800+(p-(game.Count-1)*.5f)*277;
                     bool current=cursor==p;
@@ -240,7 +240,7 @@ namespace Sillyeok
             ui.Words(SignalTicket.Names[i],556,276,662,114,70+(int)(slam*12),Ink,Left,lettering:lettering,rotation:1);
             ui.Words("“"+SignalTicket.Quips[i]+"”",559,391,684,89,28,Ink,Left);
             if(!still && time<54) {
-                float pop=Smooth((time-29)/23);
+                float pop=Smooth((time-ProgrammeOpen)/23);
                 for(int j=0;j<3;j++)
                     ui.Star(new Vector2(204-47*pop+j*45,248-51*pop+j*11),43-j*5,time*3+j*26,1-pop);
             }

@@ -74,7 +74,16 @@ namespace Sillyeok
             int change=TurnFight && game.Turn.Step==TurnStep.Showing?
                 (enemy?game.Turn.FoeChange:game.Turn.TeamChange):0;
             float fill=value;
-            if(change!=0 && feedback>0) fill-=change*(1-Smooth((Present-game.Turn.At-2)/14));
+            if(change!=0 && feedback>0) {
+                var t=game.Turn;
+                float age=Present-t.At-OpeningTick(t.Kind);
+                if(age<0) {
+                    // No trail, warning colour or final number before the reveal.
+                    value-=change;
+                    fill=value;
+                    change=0;
+                } else fill-=change*(1-Smooth((age-2)/14));
+            }
             float step=(w-29)/max;
             int delta=beat.MeterChange(game,enemy);
             float trail=beat.MeterTrail(delta);

@@ -43,6 +43,14 @@ namespace Sillyeok
             } else ui.Words(Shift.Names[game.Turn.Level]+"   ·   "+TurnTable.RideName(game),1131,y,399,36,19,Aqua,Right);
         }
 
+        // The room already knows the outcome. Keep the visible counters,
+        // names and seat tags on the same beat as the face of the ticket.
+        const int GoldOpen=28, ProgrammeOpen=29;
+        static int OpeningTick(Surprise kind) => kind==Surprise.Gold?GoldOpen:
+            kind==Surprise.Signal || kind==Surprise.Clause?ProgrammeOpen:0;
+        bool WaitingForFace => TurnFight && feedback!=0 && game.Turn.Step==TurnStep.Showing &&
+            Present-game.Turn.At<OpeningTick(game.Turn.Kind);
+
         // Keep the actual stub hidden while spinning. Only the room ever picks it.
         // Keep the large pass and its shadow above this line even at the
         // peak of the opening bounce, including reduced or paused frames.
@@ -287,7 +295,8 @@ namespace Sillyeok
                 string label=OnNight?NightCatalog.Zone[Trip.Zones[where/4]]+"  "+(where%4==3?"보스":(where%4+1)+"길"):
                     Roster.Rounds[where];
                 ui.Words(label+"  ·  "+t.When[i]+"턴",x+19,752,308,34,18,Slate,Left);
-                ui.Words(TurnTable.Number(card)+"   "+TurnTable.Name(game,card),x+19,782,308,47,24,DrawColors[(int)TurnTable.Kind(card)],Left);
+                string face=i==0 && WaitingForFace?"추첨 중":TurnTable.Number(card)+"   "+TurnTable.Name(game,card);
+                ui.Words(face,x+19,782,308,47,24,DrawColors[(int)TurnTable.Kind(card)],Left);
             }
         }
     }

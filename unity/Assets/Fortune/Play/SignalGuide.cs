@@ -79,6 +79,9 @@ namespace Sillyeok
         {
             bool inGame=!cinema && !stamps;
             bool party=inGame && !clauses && Trip.Party;
+            bool covered=inGame && WaitingForFace && game.Turn.Kind==(clauses?Surprise.Clause:Surprise.Signal);
+            bool airing=party && covered && Trip.ShowSlot && game.Turn.Number==1;
+            int left=party?RemainingShows+(airing?1:0):0;
             float top=stamps?332:cinema?204:187;
             float gap=stamps?175:201;
             float height=gap-15;
@@ -97,7 +100,7 @@ namespace Sillyeok
                 int ticket=clauses?ClauseTicket.First+i:SignalTicket.First+i;
                 int mask=stamps?(clauses?Stamps.Clauses:Stamps.Broadcasts):
                     inGame?(clauses?game.Turn.ClauseMask:game.Turn.SignalMask):0;
-                bool signed=(mask&bit)!=0;
+                bool signed=!covered && (mask&bit)!=0;
                 ui.Box(x+3,y+6,735,height,Ink,12);
                 ui.Box(x,y,735,height,Milk,12);
                 ui.Box(x+6,y+6,111,height-12,color,10);
@@ -124,11 +127,13 @@ namespace Sillyeok
                 } else if(clauses && Trip.Waiver) SignatureStatus(x+501,y+37,bit,color);
                 else if(party) {
                     for(int j=0;j<2;j++) {
-                        bool used=((j==0?Trip.StreetShows:Trip.BossShows)&bit)!=0;
+                        bool same=Trip.Boss==(j==1);
+                        bool used=((j==0?Trip.StreetShows:Trip.BossShows)&bit)!=0 &&
+                            !(airing && same && game.Turn.Stub==ticket);
                         float a=y+27+j*70;
-                        bool next=Scheduled && Trip.Boss==(j==1) && !used;
+                        bool next=(Scheduled || airing) && same && !used;
                         ui.Box(x+501,a,211,58,next?color:used?Indigo:Ink,7);
-                        ui.Words((j==0?"첫 길     ":"보스     ")+(used?"방송 끝":next?RemainingShows==1?"확정":"1/"+RemainingShows:"대기"),x+509,a,193,54,22,next?Ink:used?Aqua:White);
+                        ui.Words((j==0?"첫 길     ":"보스     ")+(used?"방송 끝":next?left==1?"확정":"1/"+left:"대기"),x+509,a,193,54,22,next?Ink:used?Aqua:White);
                     }
                 } else {
                     ui.Box(x+500,y+34,207,117,Ink,11);

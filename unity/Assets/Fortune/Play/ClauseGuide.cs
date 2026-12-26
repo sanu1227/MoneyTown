@@ -54,6 +54,11 @@ namespace Sillyeok
             if(Scheduled) return BroadcastRates();
             return "희귀 6%   검정 0.5%   장치 20%   금박 0.00004%   F9 방송   Y 약관";
         }
+        // The supervised set is drawn without replacement. Until the stamp
+        // lands, the current clause is still one of the visible candidates.
+        bool SigningNow => Trip.SignHere && game.Turn.Number==1 && WaitingForFace && game.Turn.Kind==Surprise.Clause;
+        int VisibleSignatures => SigningNow?Trip.Signed&~(1<<(game.Turn.Stub-Q.First)):Trip.Signed;
+
         void ClauseGuide()
         {
             ui.Box(65,90,151,41,Sun,6);
@@ -61,7 +66,7 @@ namespace Sillyeok
             ui.Words("깨알 약관",235,83,249,53,29,White,Left);
             string header=Signing?"첫 턴   /   "+NextClause():Trip.Waiver?"보스전 첫 턴마다 한 장씩":"원정 한 턴마다    ·    각각 10억 분의 1";
             ui.Words(header,480,87,760,45,24,Sun,Left);
-            ui.Words(Trip.Waiver?"보스 서명   "+C.Bits(Trip.Signed)+" / 6    ·    한 번 뽑은 약관은 다음 보스의 추첨에서 빠져.":
+            ui.Words(Trip.Waiver?"보스 서명   "+C.Bits(VisibleSignatures)+" / 6    ·    한 번 뽑은 약관은 다음 보스의 추첨에서 빠져.":
                 "197번이 나오면 500만 장 중 한 장을 뽑아. 여섯 종류 합쳐 0.0000006%.",
                 67,134,1470,42,22,Milk,Left);
             InsertCards(true,false,false);
@@ -72,15 +77,16 @@ namespace Sillyeok
 
         void SignatureStatus(float x,float y,int bit,int color)
         {
-            bool done=(Trip.Signed&bit)!=0;
-            bool live=Signing && !done;
+            bool done=(VisibleSignatures&bit)!=0;
+            bool live=(Signing || SigningNow) && !done;
             ui.Box(x,y,208,111,live?color:done?Indigo:Ink,8);
             if(done) {
                 ui.Words("서명 완료",x+7,y+14,194,76,32,Aqua,rotation:-7);
                 Dashes(x+24,y+87,160,Aqua);
             } else {
                 ui.Words((live?"이번":"다음")+" 보스",x+6,y+8,196,39,19,live?Indigo:White);
-                ui.Words(Unread==1?"확정":"1 / "+Unread,x+6,y+42,196,60,36,live?Ink:Sun);
+                int left=Q.Count-C.Bits(VisibleSignatures);
+                ui.Words(left==1?"확정":"1 / "+left,x+6,y+42,196,60,36,live?Ink:Sun);
             }
         }
     }

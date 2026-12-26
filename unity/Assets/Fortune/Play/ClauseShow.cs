@@ -43,8 +43,8 @@ namespace Sillyeok
             float tick=still?101:age;
             bool official=Trip.SignHere && t.Number==1;
             int i=t.Stub-Q.First,hero=game.Players[t.Star].Hero;
-            float stamp=still?0:1-Smooth((tick-29)/7);
-            float sign=still?0:Hop((tick-29)/10);
+            float stamp=still?0:1-Smooth((tick-ProgrammeOpen)/7);
+            float sign=still?0:Hop((tick-ProgrammeOpen)/10);
             float response=still?0:Hop((tick-67)/15);
             float sway=still?0:Mathf.Sin(tick*.23f);
             int hue=ClauseHues[i];
@@ -62,7 +62,7 @@ namespace Sillyeok
             string odds=official?"약관 체험   ·   보스 "+(Trip.Leg+1)+" / 6   ·   "+(possible==1?"마지막 한 장":"1 / "+possible):
                 "정규 추첨   ·   10억 분의 1   /   "+Q.Rate;
             ui.Words(odds,794,119,732,60,26,Sun,Right);
-            if(tick<29) {
+            if(tick<ProgrammeOpen) {
                 ui.Words("여기, 서명 한 번만 해 주세요.",129,192,1342,97,51,Milk,lettering:lettering);
                 int tickNumber=(int)(tick/4);
                 for(int j=0;j<6;j++) {

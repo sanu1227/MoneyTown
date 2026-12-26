@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -774,6 +774,13 @@ try {
         $frequency=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FREQUENCY_OK posters=116 pairs=2 suffix=0$'
         if(!$frequency) { throw 'Missing exact probability lookup and conditional labels' }
         Write-Output $find.Line
+        return
+    }
+    if ($Mode -eq 'Reveals') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-reveals','yes')) 'turns' 120
+        $timing=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_REVEAL_TIMES faces=16 early=0 late=0 health=[1-9]\d* roles=3 still=16$'
+        if(!$timing) { throw 'Missing special ticket timing checks' }
+        Write-Output $timing.Line
         return
     }
     if ($Mode -eq 'Actions') {
