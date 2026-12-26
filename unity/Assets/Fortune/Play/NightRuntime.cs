@@ -245,7 +245,7 @@ namespace Sillyeok
                 if(Trip.GiftRound && !nightMore && !comparing) for(int i=1;i<=3;i++)
                     if(Down((KeyCode)((int)KeyCode.Alpha0+i))) { Activate("nightWish"+i); return true; }
             }
-            if(Trip.GiftRound && Replay && Down(KeyCode.Space)) { Activate("nightOpen"); return true; }
+            if(Trip.GiftRound && Replay && Down(KeyCode.Space)) { if(CanOpenGift) Activate("nightOpen"); return true; }
             return false;
         }
 
@@ -428,10 +428,16 @@ namespace Sillyeok
                 if(Trip.Kits[me].Wish==pick) pick=0;
                 if(network) _=link.Command("wish",pick,room.Run); else local.Wish(pick);
             }
-            if(id=="nightOpen" && Trip.GiftRound && Replay) {
+            if(id=="nightOpen" && CanOpenGift) {
                 if(network) _=link.Command("unwrap",0,room.Run); else local.OpenGift();
             }
         }
+
+        // The last impact starts the replay before the parcels appear. A
+        // late room update can arrive one frame before their first paint.
+        bool ParcelScreen => OnNight && Trip.GiftRound && Replay && game.Age>=15;
+        bool CanOpenGift => ParcelScreen && !menu && !turnGuide && !ReadingNight &&
+            Trip.Kits[Trip.GiftFor(me)].Unwrapped<0 && options.Exists(c=>c.Active && c.Id=="nightOpen");
 
         void DrawNight()
         {
@@ -439,7 +445,7 @@ namespace Sillyeok
             if(SampleFinished) { SampleResult(); return; }
             if(game.Phase==Phase.Draw) { NightReveal(); return; }
             if(game.Phase==Phase.Result) { NightResult(); return; }
-            if(Replay && Trip.GiftRound && game.Age>=15) { OpenParcels(); return; }
+            if(ParcelScreen) { OpenParcels(); return; }
             NightArena();
         }
     }

@@ -135,6 +135,128 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BRIEF_PATH_OK stages="+previews+" choices="+picks+" exit=home");
         }
 
+        const int PreviewRoute=3271;
+
+        uint FullPreviewSeed()
+        {
+            // Some losses carry the team directly to the next boss. Find
+            // an ordinary route that includes all eighteen streets as well.
+            for(uint seed=1;seed<=100;seed++) {
+                var trip=new PracticeRound(seed,selected,new NightRoutes(PreviewRoute).Next(),
+                    Notes.Shelf,true,shiftLevel,specialShow,waiver:waiverTour);
+                while(trip.State.Phase!=Phase.Result && trip.State.Now<75000) StepPractice(trip);
+                if(trip.State.Phase==Phase.Result && trip.State.Night.Played==24) return seed;
+            }
+            throw new System.InvalidOperationException("no complete expedition");
+        }
+
+        IEnumerator CheckGiftBrief()
+        {
+            var end=new WaitForEndOfFrame();
+            var mine=Trip.Kits[me];
+            int now=game.Now;
+            CheckThat(GiftHints.Length==NightCatalog.Families,"all gift families");
+            int labels=VisibleLines("희망을 표시해도 뽑힐 확률은 각각 1/3");
+            for(int i=1;i<=3;i++) {
+                SimpleClick("nightWish"+i);
+                yield return end;
+                CheckThat(mine.Wish==i && game.Now==now,"mark gift "+i);
+                VisibleLines("내 희망");
+                VisibleLines(i+"    "+NightCatalog.Part[mine.Gifts[i-1]]);
+                VisibleLines(GiftHint(mine.Gifts[i-1]));
+            }
+            SimpleClick("nightWish3");
+            yield return end;
+            CheckThat(mine.Wish==0 && VisibleLines()==labels,"undo gift");
+            SimpleClick("nightWish2");
+            yield return end;
+            Shot("brief-wish");
+            SimpleClick("viewDraw");
+            yield return end;
+            int expanded=VisibleLines("간단히");
+            CheckThat(!ShortPreview && labels<expanded && mine.Wish==2,"details keep wish");
+            SimpleTarget("nightWish2");
+            Shot("brief-wish-more");
+            SimpleClick("viewDraw");
+            yield return end;
+            CheckThat(ShortPreview && game.Now==now && mine.Wish==2,"gift preference preserved");
+            CheckPreviewNumbers();
+            Debug.Log("FESTIVAL_BRIEF_GIFT_OK simple="+labels+" full="+expanded+" wishes=3 undo=1");
+        }
+
+        IEnumerator CheckFullTrip()
+        {
+            var end=new WaitForEndOfFrame();
+            SimpleClick("nightHome");
+            yield return end;
+            SimpleClick("nightSolo");
+            yield return end;
+            SimpleClick("hero2");
+            yield return end;
+            nightRoutes=new NightRoutes(PreviewRoute);
+            turnRunSeed=FullPreviewSeed();
+            marathonTurns=true;
+            SimpleClick("start");
+            marathonTurns=false;
+            int stops=0,opened=0;
+            while(game.Phase!=Phase.Result && game.Now<75000 && stops<24) {
+                var n=Trip;
+                displayAt=Clock+90;
+                int stop=n.Key;
+                float until=Clock+30;
+                do { yield return end; } while(prediction.Battles==0 && Clock<until);
+                CheckThat(ShortPreview && stop==stops && options[0].Id=="skip","route "+stop);
+                CheckPreviewNumbers();
+                CheckExpeditionOdds();
+                if(stop==0) {
+                    VisibleLines("내 무기");
+                    VisibleLines("내 스킬");
+                    Shot("brief-first");
+                } else if(stop==1) Shot("brief-second");
+                else if(n.GiftRound) yield return CheckGiftBrief();
+                else if(n.Final) {
+                    VisibleLines("승차권 "+n.Tickets+"장");
+                    VisibleLines("급출발 때 막차가 피해를 받을 확률  "+n.CrashChance+"%");
+                    Shot("brief-last");
+                }
+                SimpleClick("skip");
+                yield return end;
+                CheckThat(SimpleFight && game.Picking,"same controls at stop "+stop);
+                while(InFight && game.Now<75000) StepPractice(local);
+                CheckThat(Replay,"natural end "+stop);
+                if(n.Boss) yield return end;
+                if(n.GiftRound) {
+                    int receiver=n.GiftFor(me);
+                    NightAction("nightOpen");
+                    CheckThat(!CanOpenGift && n.Kits[receiver].Unwrapped<0,"last blow cannot open a parcel");
+                    while(Replay && game.Age<28) StepPractice(local);
+                    yield return end;
+                    Shot("brief-wrap");
+                    CheckThat(CanOpenGift,"parcel has a visible button");
+                    SimpleClick("nightOpen");
+                    int prize=n.Kits[receiver].Unwrapped;
+                    CheckThat(!CanOpenGift && prize>=0,"opened once");
+                    NightAction("nightOpen");
+                    CheckThat(n.Kits[receiver].Unwrapped==prize,"no second gift");
+                    while(Replay && game.Age<100) StepPractice(local);
+                    yield return end;
+                    CheckThat(!options.Exists(c=>c.Id=="nightOpen"),"opened parcel button retired");
+                    VisibleLines(Mathf.CeilToInt((n.Replay-game.Age)/(float)Frame.Rate)+"초 뒤 마지막 구간으로");
+                    Shot("brief-unwrap");
+                    foreach(var k in n.Kits) if(k.Unwrapped>=0) opened++;
+                    CheckThat(opened==game.Count,"friends received gifts");
+                }
+                while(Replay && game.Now<75000) StepPractice(local);
+                stops++;
+            }
+            yield return end;
+            CheckThat(stops==24 && ShortResult && Trip.Final,"last bus summary");
+            SimpleClick("exit");
+            yield return end;
+            CheckThat(page==Page.Home && game==null && !homeExtras,"leave expedition");
+            Debug.Log("FESTIVAL_BRIEF_ROUTE_OK stops="+stops+" gifts="+opened+" exit=home");
+        }
+
         IEnumerator CheckBriefing()
         {
             var end=new WaitForEndOfFrame();
@@ -204,6 +326,7 @@ namespace Sillyeok
                 Debug.Log("FESTIVAL_BRIEF_LABELS scene="+scene+" simple="+initial+" full="+full);
             }
             yield return CheckFirstRun();
+            yield return CheckFullTrip();
             ticketPointer=null;
             Debug.Log("FESTIVAL_BRIEF_OK scenes=4 rates=16 predictions=4 starts=4");
         }
