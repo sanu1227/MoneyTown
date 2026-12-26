@@ -27,6 +27,114 @@ namespace Sillyeok
             }
         }
 
+        IEnumerator CheckFirstPicks()
+        {
+            var end=new WaitForEndOfFrame();
+            int doors=0;
+            for(int lesson=0;lesson<3;lesson++) {
+                var t=game.Turn;
+                int now=game.Now,id=t.Id;
+                CheckThat(SimpleFight && t.Picking && shownTipTurn==id && coaching && turnTip==lesson,
+                    "visible first choices "+lesson);
+                if(lesson==0) {
+                    VisibleLines("네 장 모두 확률은 같아");
+                    CheckThat(!receiptTip && !logTip && !oddsTip,"no secondary cue at first");
+                } else if(lesson==1) {
+                    CheckThat(receiptTip && !logTip && !oddsTip,"one history cue");
+                    VisibleLines("지난 턴 결과 보기  ›");
+                    Shot("brief-coach-review");
+                    showHands=false;
+                    yield return end;
+                    CheckThat(!receiptTip && logTip && !pastLink,"record cue when prior totals hidden");
+                    SimpleClick("turnRecord");
+                    yield return end;
+                    CheckThat(ShowingHistory && !StampTurn(5),"read record instead of stamping");
+                    Select("turnRecord");
+                    showHands=true;
+                    yield return end;
+                    CheckThat(!ShowingHistory && receiptTip,"recover previous suggestion");
+                    doors++;
+                } else {
+                    CheckThat(oddsTip && !receiptTip && !logTip,"one probability cue");
+                    Shot("brief-coach-odds");
+                    SimpleClick("turnGuide");
+                    yield return end;
+                    CheckThat(turnGuide && !StampTurn(5),"read odds instead of stamping");
+                    Activate("turnGuide");
+                    yield return end;
+                    CheckThat(!turnGuide && oddsTip,"return to probability cue");
+                    doors++;
+                }
+                CheckThat(game.Now==now && turnTip==lesson && !t.Chosen(me),"no credit for opening details");
+                SimpleClick(TurnButtons[lesson]);
+                yield return end;
+                CheckThat(t.Chosen(me) && (lesson==2?!coaching:turnTip==lesson+1),"credit manual selection "+lesson);
+                if(lesson==2) break;
+                for(int tick=0;tick<5000 && game.Phase!=Phase.Result && (!game.Picking || game.Turn.Id==id);tick++) {
+                    local.Tick();
+                    turnJournal.Observe(game);
+                }
+                yield return end;
+            }
+            ToggleCoach();
+            CheckThat(coaching && turnTip==0,"T can restart the short guide");
+            Debug.Log("FESTIVAL_BRIEF_LESSON_OK picks=3 tabs="+doors+" restart=1");
+        }
+
+        // Use the shipping buttons from title to title. Only shorten ticks
+        // when no human decision is pending, and fix the test seed.
+        IEnumerator CheckFirstRun()
+        {
+            var end=new WaitForEndOfFrame();
+            ExitRoom();
+            readStory=false;
+            coaching=showHands=true;
+            turnTip=0;
+            ticketPointer=new Vector2(780,804);
+            yield return end;
+            SimpleClick("solo");
+            yield return end;
+            CheckThat(page==Page.Opening,"first story");
+            SimpleClick("continue");
+            yield return end;
+            CheckThat(page==Page.Draft,"story leads to staff");
+            SimpleClick("hero2");
+            yield return end;
+            turnRunSeed=FindQuickResult(true);
+            marathonTurns=true;
+            SimpleClick("start");
+            marathonTurns=false;
+            displayAt=Clock+180;
+            yield return end;
+            CheckThat(ShortPreview && !OnNight && me==2,"new player preview");
+            int previews=0,picks=0,limit=24000;
+            while(game.Phase!=Phase.Result && --limit>0) {
+                if(game.Phase==Phase.Draw) {
+                    yield return end;
+                    CheckThat(ShortPreview && options[0].Id=="skip","next stage starts folded "+previews);
+                    SimpleClick("skip");
+                    previews++;
+                    continue;
+                }
+                if(game.Picking && !game.Turn.Chosen(me)) {
+                    yield return end;
+                    SimpleCards();
+                    SimpleClick(TurnButtons[picks%4]);
+                    yield return end;
+                    CheckThat(game.Turn.Chosen(me),"manual confirmation "+picks);
+                    picks++;
+                }
+                local.Tick();
+                turnJournal.Observe(game);
+            }
+            yield return end;
+            CheckThat(limit>0 && picks>=3 && previews>1 && ShortResult && !coaching && game.Won,"first run result");
+            SimpleClick("exit");
+            yield return end;
+            CheckThat(page==Page.Home && !network && game==null && !homeExtras,"home after full game");
+            Debug.Log("FESTIVAL_BRIEF_PATH_OK stages="+previews+" choices="+picks+" exit=home");
+        }
+
         IEnumerator CheckBriefing()
         {
             var end=new WaitForEndOfFrame();
@@ -92,8 +200,10 @@ namespace Sillyeok
                 yield return end;
                 CheckThat(SimpleFight && game.Picking && !detailedBattle,"start to four actions "+scene);
                 SimpleCards();
+                if(scene==0) yield return CheckFirstPicks();
                 Debug.Log("FESTIVAL_BRIEF_LABELS scene="+scene+" simple="+initial+" full="+full);
             }
+            yield return CheckFirstRun();
             ticketPointer=null;
             Debug.Log("FESTIVAL_BRIEF_OK scenes=4 rates=16 predictions=4 starts=4");
         }

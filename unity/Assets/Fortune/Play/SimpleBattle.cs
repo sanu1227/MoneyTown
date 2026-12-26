@@ -26,7 +26,7 @@ namespace Sillyeok
 
         void BattleViewButtons(bool simple)
         {
-            Button("turnGuide","F2  확률표",1182,19,156,56,Indigo,21);
+            Button("turnGuide","F2  확률표",1182,19,156,56,simple && oddsTip?Aqua:Indigo,21);
             if(!simple)
                 Button(OnNight?"nightSheet":"turnRecord",OnNight?"직원증":"기록",1051,19,122,56,Indigo,21);
             if(!turnJournal.Pinned && !HoldingHands)
@@ -39,17 +39,21 @@ namespace Sillyeok
         {
             var t=game.Turn;
             ResetPeek();
-            receiptTip=oddsTip=logTip=revealHands=false;
+            revealHands=false;
             hoveredHand=-1;
             seatLinks=0;
             resultTurn=t.Id;
             bonusChance=null;
             pastLink=t.Picking && t.Number>1 && CanReview && !turnJournal.Pinned;
+            SimpleLesson(t);
             if(PinnedReview) {
                 ReviewCurtain();
-                Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
-                if(t.CutCount>0) Button("turnCut","F5   다시 보기",140,90,241,52,Indigo,22);
-                if(PeekTurn(t,visibleTurn)) ReviewPage(t);
+                if(turnJournal.Shares) SimpleShares(t);
+                else {
+                    Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
+                    if(t.CutCount>0) Button("turnCut","F5   명장면",140,90,241,52,Indigo,22);
+                    if(PeekTurn(t,visibleTurn)) ReviewPage(t);
+                }
                 ui.NextGroup();
                 TicketTray(t);
                 return;
@@ -90,9 +94,23 @@ namespace Sillyeok
             ui.Words(goal,617,18,523,57,26,Milk);
         }
 
+        // Reuse an existing control for the next hint. Hold the second hint
+        // over a round boundary until there really is a result to inspect.
+        bool RecordInstead => !showHands && sample==null && game.Turn.Number>1 && !turnJournal.Pinned;
+        void SimpleLesson(TurnState t)
+        {
+            receiptTip=oddsTip=logTip=false;
+            if(!CanPoint(t)) return;
+            if(turnTip==1) {
+                receiptTip=pastLink;
+                logTip=RecordInstead;
+                if(!receiptTip && !logTip) return;
+            } else oddsTip=turnTip==2;
+            shownTipTurn=t.Id;
+        }
+
         void SimplePrompt(TurnState t,bool wait,bool sending)
         {
-            if(CanPoint(t)) shownTipTurn=t.Id;
             bool reviewing=PinnedReview;
             bool browsing=!wait && !reviewing && Browsing(t);
             float y=TrayTop;
@@ -102,16 +120,21 @@ namespace Sillyeok
                 ui.Words(prompt,18,y+17,286,59,33,wait?Aqua:Sun);
             }
 
-            if(pastLink) Button("turnPast","지난 턴  ›",25,y+84,network?133:265,51,Indigo,22);
+            bool shortcut=pastLink || RecordInstead;
+            if(shortcut) {
+                string action=pastLink?"turnPast":OnNight?"nightSheet":"turnRecord";
+                string label=pastLink?(receiptTip && !network?"지난 턴 결과 보기  ›":"지난 턴  ›"):OnNight?"직원증  ›":"기록  ›";
+                Button(action,label,25,y+84,network?133:265,51,receiptTip || logTip?Aqua:Indigo,22);
+            }
             if(network) {
                 float left=Mathf.Clamp01(1-t.Waited/(float)(TurnTable.OnlineSeconds*Frame.Rate));
                 int ink=t.Seconds<=3 && !wait && !automatic?Coral:Aqua;
                 ui.Box(28,y+77,264,5,Slate,2,.45f);
                 ui.Box(28,y+77,264*left,5,ink,2);
                 string clock=t.Seconds+"초";
-                string state=pastLink?t.Ready+"/"+game.Count+"   "+clock:ReadyCount(t)+"   ·   "+clock;
-                ui.Words(state,pastLink?160:20,y+87,pastLink?133:278,46,23,ink);
-            } else if(!pastLink) {
+                string state=shortcut?t.Ready+"/"+game.Count+"   "+clock:ReadyCount(t)+"   ·   "+clock;
+                ui.Words(state,shortcut?160:20,y+87,shortcut?133:278,46,23,ink);
+            } else if(!shortcut) {
                 string help=reviewing?(wait?"동료가 고르는 중":automatic?"자동 선택 멈춤":"카드를 고르면 계속"):
                     sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":"네 장 모두 확률은 같아";
                 ui.Words(help,17,y+77,288,50,23,Milk);

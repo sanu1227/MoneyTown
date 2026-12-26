@@ -59,8 +59,20 @@ namespace Sillyeok
                 Practice(scene<2?FindQuickResult(scene==0):(uint)(311+scene));
                 yield return end;
                 int settled=0;
+                bool impact=false,replay=false;
                 while(game.Phase!=Phase.Result && game.Now<75000) {
                     StepPractice(local);
+                    if(game.Phase==Phase.Replay && (scene!=2 || Trip.Boss) && !replay) {
+                        var beat=new HitBeat(game,game.Now);
+                        if(beat.Finisher && beat.Landed && (beat.Recap || !impact)) {
+                            impact=true;
+                            replay=beat.Recap;
+                            displayAt=Clock+45;
+                            yield return end;
+                            Shot((replay?"endcard-finish":"endcard-impact")+scene);
+                            Debug.Log("FESTIVAL_ENDCARD_CONTACT scene="+scene+" replay="+replay+" lines="+VisibleLines());
+                        }
+                    }
                     if(OnNight && Trip.Scored && Trip.Settled>settled) {
                         settled=Trip.Settled;
                         yield return end;

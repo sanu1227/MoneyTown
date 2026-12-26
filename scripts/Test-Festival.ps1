@@ -792,6 +792,8 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-brief','yes')) 'turns' 120
         $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_OK scenes=4 rates=16 predictions=4 starts=4$'
         if(!$layout) { throw 'Missing prebattle probability checks' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_LESSON_OK picks=3 tabs=2 restart=1$')) { throw 'Missing guided selections' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_PATH_OK stages=\d+ choices=\d+ exit=home$')) { throw 'Missing first game path' }
         Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_' | ForEach-Object { $_.Line }
         return
     }

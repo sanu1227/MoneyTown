@@ -51,6 +51,24 @@ namespace Sillyeok
             VisibleLines("자세히");
         }
 
+        void CheckSimpleShares()
+        {
+            var t=game.Turn;
+            int team=t.TeamChange,enemy=t.FoeChange;
+            for(int i=0;i<=game.Count;i++) {
+                var row=options.Find(o=>o.Id==ShareIds[i]);
+                CheckThat(row!=null && row.Bounds.y>60 && row.Bounds.yMax<TrayTop &&
+                    !options.Exists(o=>o.Active && o.Id!=row.Id && o.Bounds.Overlaps(row.Bounds)),"one row per actor "+i);
+                team+=t.Team[i];
+                enemy+=t.Foe[i];
+                if(t.Team[i]!=0) VisibleLines("우리 팀  "+Plus(t.Team[i]));
+                if(t.Foe[i]!=0) VisibleLines("적  "+Plus(t.Foe[i]));
+            }
+            VisibleLines("팀   "+(game.Team-team)+" → "+game.Team);
+            VisibleLines("적   "+(game.Enemy-enemy)+" → "+game.Enemy);
+            VisibleLines("한 타씩 보기   ›");
+        }
+
         void SimpleRooms()
         {
             // Use the real room clock and stamp logic without contacting the relay.
@@ -109,6 +127,26 @@ namespace Sillyeok
                 VisibleLines(ReadyCount(turn)+"   ·   3초");
                 CheckThat(turn.Ready==1 && !StampTurn(5) && post.Sent==1,"one accepted stamp "+count);
                 if(count==4) Shot("simple-ready");
+                int before=turn.Id;
+                turnJournal.Observe(game);
+                for(int seat=0;seat<me;seat++)
+                    CheckThat(match.Stamp(seat,before,5+seat),"partners stamp "+seat);
+                for(int i=0;i<1200 && game.Phase==Phase.Fight && (!game.Picking || game.Turn.Id==before);i++) {
+                    match.Tick();
+                    turnJournal.Observe(game);
+                }
+                Draw();
+                CheckThat(game.Picking && pastLink,"online previous turn "+count);
+                var next=game.Turn;
+                VisibleLines(next.Ready+"/"+count+"   "+next.Seconds+"초");
+                SimpleClick("turnPast");
+                Draw();
+                CheckSimpleShares();
+                VisibleLines(ReadyCount(next)+"   ·   "+next.Seconds+"초");
+                if(count==2) Shot("simple-past-online");
+                SimpleClick("turnPhotoClose");
+                Draw();
+                CheckThat(!PinnedReview && !next.Chosen(me) && post.Sent==1,"room review never votes "+count);
                 link=null;
             }
             network=false;
@@ -276,7 +314,16 @@ namespace Sillyeok
                             for(int i=0;i<4;i++)
                                 CheckThat(SimpleTarget(TurnButtons[i])==TicketBounds(i),"keep card "+i+" in place");
                             VisibleLines("다음 동작 선택");
-                            if(histories==0) Shot("simple-past");
+                            CheckSimpleShares();
+                            if(histories==0) {
+                                Shot("simple-past");
+                                SimpleClick("turnRecap");
+                                yield return end;
+                                CheckThat(PinnedReview && !turnJournal.Shares && turnJournal.Selected<0,"full hit list");
+                                SimpleClick("turnShares");
+                                yield return end;
+                                CheckThat(PinnedReview && turnJournal.Shares && !game.Turn.Chosen(me),"return to rows");
+                            }
                             var seat=options.Find(c=>c.Active && System.Array.IndexOf(ShareIds,c.Id)>0);
                             CheckThat(seat!=null,"recorded player in this turn");
                             SimpleClick(seat.Id);

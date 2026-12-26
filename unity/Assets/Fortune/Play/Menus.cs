@@ -345,8 +345,8 @@ namespace Sillyeok
 
         void PauseChoices()
         {
-            ui.Badge(423,198,754,524,Milk,25);
-            ui.Badge(430,205,740,510,Ink,24);
+            Paper(423,198,754,524,Milk,25);
+            ui.Box(433,208,734,504,Ink,24);
             if(ShowMenuClock) MenuClock(489,242);
             else ui.Words(network?"온라인 경기는 계속 진행 중이야":game.Phase==Phase.Result?"경기 종료":"잠시 멈춤",
                 465,229,670,83,network?33:43,Milk);

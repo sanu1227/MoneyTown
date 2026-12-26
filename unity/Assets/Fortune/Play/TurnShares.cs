@@ -15,7 +15,7 @@ namespace Sillyeok
         {
             var book=turnJournal;
             bool order=book.HasLineup(game);
-            bool draw=t.TeamChange!=0 || t.FoeChange!=0 || t.PowerChange!=0;
+            bool draw=ChangedByTicket(t);
             int columns=game.Count+1+(draw?1:0);
             float step=Mathf.Min(221,1110f/columns),width=step*columns+211,left=800-width*.5f;
             Area("turnSheetTitle",413,137,774,54,false);
@@ -37,7 +37,7 @@ namespace Sillyeok
             for(int i=0;i<columns;i++) {
                 float x=left+190+i*step;
                 int pos=i-(draw?1:0);
-                int owner=pos<0?-2:order?book.SeatAt(pos):pos-1;
+                int owner=ShareOwner(pos,order);
                 int first=owner< -1?-1:book.StartOf(game,owner,t.Hits[owner+1]);
                 ShareSlip(x,step-5,owner,pos,first,t,order);
             }
@@ -50,6 +50,88 @@ namespace Sillyeok
             ui.Words((current-delta)+" → "+current,x+49,y+1,119,45,23,White);
         }
 
+        static bool ChangedByTicket(TurnState t) => t.TeamChange!=0 || t.FoeChange!=0 || t.PowerChange!=0;
+        int ShareOwner(int pos,bool order) => pos<0?-2:order?turnJournal.SeatAt(pos):pos-1;
+
+        void SharePortrait(float cx,float cy,int owner,int first,int color)
+        {
+            bool draw=owner== -2,foe=owner== -1;
+            ui.Oval(cx,cy,51,51,Ink);
+            if(draw) {
+                ui.Box(cx-19,cy-11,38,23,Sun,3);
+                ui.Oval(cx-18,cy+1,8,8,Ink);
+                ui.Oval(cx+18,cy+1,8,8,Ink);
+                for(int i=0;i<3;i++) ui.Box(cx+4,cy-8+6*i,2,3,Ink);
+            } else if(!foe) {
+                ui.Oval(cx,cy,46,46,color);
+                ui.Portrait(true,game.Players[owner].Hero,cx-24,cy-24,48,false);
+            } else if(Street && (first<0 || (uint)turnJournal.StreetAt(first).By>=Trip.Units)) {
+                ui.Words("적",cx-21,cy-26,42,49,27,Coral);
+            } else if(OnNight) {
+                int art=Street?Trip.UnitArt(turnJournal.StreetAt(first).By):Trip.Enemy;
+                ui.Rival(art,cx,cy+20,49,43);
+            } else {
+                EnemyFace(QuickFace(game.Stage),cx,cy,46,false);
+            }
+        }
+
+        // Keep the signed team and enemy totals from the room. A missing
+        // photograph can disable a row but must not drop it from the record.
+        void SimpleShares(TurnState t)
+        {
+            bool draw=ChangedByTicket(t),order=turnJournal.HasLineup(game);
+            int rows=game.Count+1+(draw?1:0);
+            const float stride=72;
+            float height=182+rows*stride,top=370-height*.5f;
+            Paper(288,top,1024,height,Ink,18);
+            visibleTurn.Totals(out int team,out int enemy,out _);
+            ui.Words((t.Number-1)+"턴 결과",331,top+15,194,65,34,Sun,Left);
+            ui.Words("팀   "+(game.Team-team)+" → "+game.Team,525,top+17,265,62,26,Milk);
+            ui.Words("적   "+(game.Enemy-enemy)+" → "+game.Enemy,795,top+17,268,62,26,Milk);
+            Button("turnPhotoClose","Esc   닫기",1087,top+22,180,55,Indigo,22);
+
+            for(int i=0;i<rows;i++) {
+                int owner=ShareOwner(i-(draw?1:0),order);
+                SimpleShareRow(t,owner,top+93+i*stride);
+            }
+            float bottom=top+height-75;
+            if(t.CutCount>0) Button("turnCut","F5   명장면",330,bottom,215,55,Indigo,22);
+            if(!order || turnJournal.Known<turnJournal.Count)
+                ui.Words("기록이 남은 장면만 볼 수 있어",560,bottom,415,53,21,Slate);
+            Button("turnRecap","한 타씩 보기   ›",1000,bottom,266,55,Milk,23);
+        }
+
+        void SimpleShareRow(TurnState t,int owner,float y)
+        {
+            bool ticket=owner== -2;
+            int slot=owner+1;
+            int team=ticket?t.TeamChange:t.Team[slot],enemy=ticket?t.FoeChange:t.Foe[slot];
+            int first=ticket?-1:turnJournal.StartOf(game,owner,t.Hits[slot]);
+            bool hot=!ticket && Area(ShareIds[slot],329,y,943,65,first>=0);
+            int color=ticket?Sun:owner<0?Coral:Colors[game.Players[owner].Hero];
+            ui.Box(329,y,943,65,hot?Milk:Indigo,6);
+            ui.Box(340,y+6,6,53,color,2);
+            SharePortrait(391,y+32,owner,first,color);
+            string name=ticket?"추첨":owner==me?"나 · "+ShareName(owner):ShareName(owner);
+            ui.Words(name,438,y+1,217,62,25,hot?Ink:Milk,Left);
+            if(team==0 && enemy==0) {
+                string state=ticket?"합동기 "+Plus(t.PowerChange):t.Hits[slot]==0?"행동 없음":"체력 그대로";
+                ui.Words(state,683,y,352,63,22,hot?Indigo:Slate);
+            } else {
+                if(team!=0) ShareDelta("우리 팀",team,team>0,669,y);
+                if(enemy!=0) ShareDelta("적",enemy,enemy<0,878,y);
+            }
+            if(first>=0) ui.Words(t.Hits[slot]+"타    ›",1106,y,130,63,24,hot?Indigo:Aqua,Right);
+            else if(ticket && t.PowerChange!=0 && (team!=0 || enemy!=0))
+                ui.Words("합동기 "+Plus(t.PowerChange),1058,y,178,63,21,Sun,Right);
+        }
+
+        void ShareDelta(string side,int delta,bool good,float x,float y)
+        {
+            ui.Box(x,y+8,191,49,Ink,6);
+            ui.Words(side+"  "+Plus(delta),x+6,y+7,179,48,25,good?Aqua:Coral);
+        }
+
         void ShareSlip(float x,float w,int owner,int position,int first,TurnState t,bool ordered)
         {
             bool draw=owner== -2,foe=owner== -1;
@@ -59,24 +141,7 @@ namespace Sillyeok
             int paper=hot?Sun:Milk;
             ui.Box(x,198,w,200,paper,7);
             ui.Box(x+6,202,w-12,5,color,2);
-            float cx=x+37;
-            ui.Oval(cx,237,51,51,Ink);
-            if(draw) {
-                ui.Box(cx-19,226,38,23,Sun,3);
-                ui.Oval(cx-18,238,8,8,Ink);
-                ui.Oval(cx+18,238,8,8,Ink);
-                for(int i=0;i<3;i++) ui.Box(cx+4,229+6*i,2,3,Ink);
-            } else if(!foe) {
-                ui.Oval(cx,237,46,46,color);
-                ui.Portrait(true,game.Players[owner].Hero,cx-24,213,48,false);
-            } else if(Street && (first<0 || (uint)turnJournal.StreetAt(first).By>=Trip.Units)) {
-                ui.Words("적",cx-21,211,42,49,27,Coral);
-            } else if(OnNight) {
-                int art=Street?Trip.UnitArt(turnJournal.StreetAt(first).By):Trip.Enemy;
-                ui.Rival(art,cx,257,49,43);
-            } else {
-                EnemyFace(QuickFace(game.Stage),cx,237,46,false);
-            }
+            SharePortrait(x+37,237,owner,first,color);
             string name=draw?"추첨":ShareName(owner);
             ui.Words(name,x+65,212,w-72,48,24,Ink);
             int team=draw?t.TeamChange:t.Team[slot],enemy=draw?t.FoeChange:t.Foe[slot];
