@@ -69,7 +69,81 @@ namespace Sillyeok
             VisibleLines("한 타씩 보기   ›");
         }
 
-        void SimpleRooms()
+        IEnumerator CheckRoomBriefing(System.Action draw)
+        {
+            // Readers is acknowledged by the host. Hold the frame still and
+            // apply only the public fields a report would give us.
+            int seats=game.Count,now=game.Now;
+            var post=new PendingStamp {ReadingOnly=true};
+            link=post;
+            var end=new WaitForEndOfFrame();
+            float until=Clock+30;
+            do { reportAt=Clock; yield return end; }
+            while(openingWins<0 && Clock<until);
+            CheckThat(ShortPreview && openingWins>=0 && options[0].Id=="readReady" &&
+                !options.Exists(c=>c.Id=="skip") && !studyOdds,"online preview "+seats);
+            CheckPreviewNumbers();
+            VisibleLines("Space  다 봤어  0/"+seats);
+            void Sent(string op,int count) => CheckThat(post.Sent==count && post.Operation==op &&
+                post.Pick==game.RoundKey && post.Run==room.Run && post.Turn==0 && game.Now==now,
+                "ready command "+op+" for "+seats);
+
+            var extend=SimpleTarget("readMore");
+            SimpleClick("readMore");
+            Sent(Reading.Extend,1);
+            CheckThat(!Readers.Used,"no time before acknowledgement");
+            room.Readers=new Reading {Reader=me+1,Remaining=Reading.Extra};
+            draw();
+            CheckThat(Readers.Valid(game,room.Seats) && !options.Exists(c=>c.Id=="readMore" && c.Active) &&
+                ClickOption(extend.center),"single extension");
+            Activate("readMore");
+            Sent(Reading.Extend,1);
+
+            SimpleClick("readReady");
+            Sent(Reading.Done,2);
+            CheckThat(!Readers.Ready(me),"wait for public confirmation");
+            room.Readers.Confirmed=1<<me;
+            draw();
+            VisibleLines("Space  준비 취소  1/"+seats);
+            if(seats>2) VisibleLines("동료 "+(seats-1)+"명 기다리는 중");
+            room.Readers.Confirmed=(1<<seats)-2;
+            if(seats==3) room.Seats[0].Name="파도랜드단장";
+            string left=seats==3?"파도랜드단장":"1P 건우";
+            draw();
+            VisibleLines(left+" 확인 중");
+            if(seats==4) Shot("simple-wait");
+            room.Seats[0].Online=false;
+            draw();
+            VisibleLines(left+" 자리 비움");
+            CheckThat(Readers.Valid(game,room.Seats),"absent guest not marked as ready");
+            room.Seats[0].Online=true;
+            room.Seats[0].Name="파도랜드단골";
+            SimpleClick("viewDraw");
+            draw();
+            CheckThat(!ShortPreview && !studyOdds && Readers.Ready(me),"open details while ready");
+            SimpleClick("readReady");
+            Sent(Reading.Undo,3);
+            room.Readers.Confirmed&=~(1<<me);
+            draw();
+            SimpleClick("viewDraw");
+            draw();
+            SimpleClick("turnGuide");
+            draw();
+            CheckThat(turnGuide && !options.Exists(c=>c.Id=="readReady" || c.Id=="readMore"),
+                "no room choices behind rates");
+            Activate("turnGuide");
+            draw();
+            SimpleClick("readReady");
+            Sent(Reading.Done,4);
+            room.Readers.Confirmed=(1<<seats)-1;
+            draw();
+            VisibleLines("모두 준비 완료!");
+            CheckThat(Readers.Valid(game,room.Seats) && Readers.Count==seats && ShortPreview,"all ready");
+            room.Readers=default;
+            link=null;
+        }
+
+        IEnumerator SimpleRooms()
         {
             // Use the real room clock and stamp logic without contacting the relay.
             local=null;
@@ -79,21 +153,26 @@ namespace Sillyeok
                 for(int i=0;i<count;i++) heroes[i]=i;
                 var match=new Match((uint)(1413+count),heroes).WithTurns(true);
                 game=match.State;
-                while(game.Phase==Phase.Draw) match.Tick();
+                while(game.Phase==Phase.Draw && game.Age<Reading.Settled) match.Tick();
+                ClearOdds();
                 me=count-1;
                 room=new Report {Playing=true,State=game,Seats=new Seat[count],Self=me,Run=42};
                 reportAt=Clock;
                 for(int i=0;i<count;i++) room.Seats[i]=new Seat {Name="파도랜드단골",Online=true,Hero=i};
                 Go(Page.Game);
                 displayAt=Clock+90;
-                var post=new PendingStamp();
-                link=post;
-                var turn=game.Turn;
+
                 void Draw() {
                     ui.Begin();
                     PaintPage();
                     Canvas.ForceUpdateCanvases();
                 }
+                yield return CheckRoomBriefing(Draw);
+                while(game.Phase==Phase.Draw) match.Tick();
+                reportAt=Clock;
+                var turn=game.Turn;
+                var post=new PendingStamp();
+                link=post;
                 Draw();
                 SimpleCards();
                 VisibleLines(ReadyCount(turn)+"   ·   8초");
@@ -398,7 +477,8 @@ namespace Sillyeok
                 ticketPointer=null;
             }
             yield return CheckSimpleOdds();
-            SimpleRooms();
+            yield return SimpleRooms();
+            Debug.Log("FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3");
             CheckThat(cards==12 && hits==3 && histories==3 && chances>0,"selection, history and effect probability");
             Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits+" chances="+chances);
         }

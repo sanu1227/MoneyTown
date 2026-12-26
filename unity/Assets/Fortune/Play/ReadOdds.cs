@@ -61,7 +61,7 @@ namespace Sillyeok
             if(!votes.Ready(me)) return waiting==1?"‘다 봤어’를 누르면 바로 출발해.":"다 읽으면 ‘다 봤어’를 눌러 줘.";
             if(waiting>1) return "동료 "+waiting+"명 기다리는 중";
             for(int i=0;i<game.Count;i++) if(!votes.Ready(i))
-                return NameOf(i)+(room.Seats[i].Online?" 확인 중":" 자리 비움");
+                return WaitingName(i)+(room.Seats[i].Online?" 확인 중":" 자리 비움");
             return "모두 준비 완료!";
         }
 

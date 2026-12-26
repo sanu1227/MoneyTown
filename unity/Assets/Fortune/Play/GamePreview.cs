@@ -192,7 +192,9 @@ namespace Sillyeok
                 ui.Words(seconds+"초 뒤 시작",760,795,220,80,26,seconds<=3?Coral:Aqua);
             }
             if(network) {
-                Button("readReady",ReadingAction(votes),1214,796,332,80,votes.Ready(me)?Milk:Sun,27);
+                bool ready=votes.Ready(me);
+                if(ready) ui.Words(ReadingGuide(votes),350,795,398,80,26,Milk);
+                Button("readReady",ReadingAction(votes),1214,796,332,80,ready?Milk:Sun,27);
                 Button("readMore",votes.Used?"8초 추가됨":"R  8초 더",991,801,205,70,Indigo,24,!votes.Used);
             } else {
                 Button("skip","Space   전투 시작",1214,796,332,80,Sun,30);

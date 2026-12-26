@@ -806,6 +806,7 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2$')) { throw 'Missing compact pause checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_NAV_OK row=1 chain=1 return=1 votes=0$')) { throw 'Missing keyboard review' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3$')) { throw 'Missing online forecast' }
         Select-String -LiteralPath $log -Pattern '^FESTIVAL_(SIMPLE|PAUSE_CARD)_' | ForEach-Object { $_.Line }
         return
     }

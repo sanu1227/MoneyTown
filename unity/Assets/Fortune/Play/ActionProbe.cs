@@ -286,12 +286,16 @@ namespace Sillyeok
         sealed class PendingStamp : IRoomLink
         {
             public int Sent,Pick,Run,Turn;
+            public bool ReadingOnly;
+            public string Operation;
             public bool Closed { get; set; }
             public string Failure => null;
             public string Take(System.Func<string,string,bool> showEarlier=null) => null;
             public System.Threading.Tasks.Task Command(string op,int value=0,int run=0,int screen=0)
             {
-                if(op!="stamp") throw new System.InvalidOperationException("unexpected room command "+op);
+                if(ReadingOnly ? !Reading.IsCommand(op) : op!="stamp")
+                    throw new System.InvalidOperationException("unexpected room command "+op);
+                Operation=op;
                 Sent++; Pick=value; Run=run; Turn=screen;
                 return System.Threading.Tasks.Task.CompletedTask;
             }

@@ -629,12 +629,25 @@ namespace Sillyeok
             }
         }
 
+        string WaitingName(int seat)
+        {
+            var guest=room.Seats[seat];
+            bool ambiguous=RoleName(guest.Name);
+            for(int i=0;i<room.Seats.Length;i++)
+                if(i!=seat && room.Seats[i].Name==guest.Name) ambiguous=true;
+            if(!ambiguous) return guest.Name;
+
+            // Lobby numbers select costumes. In combat the same player has
+            // a seat number, even after a costume swap.
+            return (page==Page.Lobby?(guest.Hero+1)+"번 ":(seat+1)+"P ")+Roster.Names[guest.Hero];
+        }
+
         string LobbyPrompt(int ready,int last)
         {
             string next=room.Seats.Length==1?"친구에게 코드를 보내 줘. 두 명부터 출발할 수 있어.":
                 last<0?"전원 준비 완료! 곧 출발해.":
                 ready+1<room.Seats.Length?"모두 준비 완료를 누르면 출발해.":
-                last==me?"나만 준비하면 바로 출발해.":room.Seats[last].Name+" 준비 대기 중";
+                last==me?"나만 준비하면 바로 출발해.":WaitingName(last)+" 준비 대기 중";
             return next+"     ·     방장이 나가면 방이 닫혀.";
         }
 

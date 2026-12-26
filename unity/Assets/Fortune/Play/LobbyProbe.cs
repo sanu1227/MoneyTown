@@ -324,6 +324,14 @@ namespace Sillyeok
                     views++;
                 }
             }
+            string original=seats[3].Name;
+            seats[3].Name=seats[0].Name;
+            seats[3].Ready=false;
+            yield return end;
+            CheckThat(roomPromptLabel.text.StartsWith("2번 해나 준비 대기 중"),"last player by lobby card, not seat");
+            Shot("lobby-paired");
+            seats[3].Name=original;
+            seats[3].Ready=true;
             seats[0].Ready=false;
             yield return end;
             CheckThat(punchedAt[seats[0].Hero]<0,"withdrawn stamp");
