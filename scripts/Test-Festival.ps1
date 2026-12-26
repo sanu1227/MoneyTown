@@ -1007,6 +1007,11 @@ try {
         $extras=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOME_EXTRAS_OK fixed=6 folded=4$'
         if(!$extras) {throw 'Missing poster controls check'}
         Write-Output $extras.Line
+        foreach($case in '3 hero=3','2 hero=2') {
+            $crew=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^FESTIVAL_DRAFT_MENU_OK fixed=7 folded=$case$"
+            if(!$crew) {throw "Missing staff menu $case"}
+            Write-Output $crew.Line
+        }
         $roomCheck=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ROOM_CODE_OK views=14 chord=2 protected=3 roundtrip=1 poses=3$'
         if(!$roomCheck) {throw 'Missing lobby readiness and invitation checks'}
         Write-Output $roomCheck.Line

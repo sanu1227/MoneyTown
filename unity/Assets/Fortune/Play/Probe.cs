@@ -137,7 +137,8 @@ namespace Sillyeok
             bool poster=page==Page.Home && (id=="book" || id=="shelf" || id=="turnFilm" || id=="shiftMenu");
             bool depot=page==Page.NightHome && (id=="nightTrial" || id=="nightPickRoad" || id=="turnFilm" ||
                 id=="shiftRegular" || id=="shiftBroadcast" || id=="shiftWaiver");
-            if((poster || depot) && !homeExtras && !menu && !shiftOpen) {
+            bool draft=page==Page.Draft && (id=="coach" || id=="origin" || id=="shiftMenu");
+            if((poster || depot || draft) && !homeExtras && !menu && !shiftOpen) {
                 SimpleClick("homeMore");
                 ui.Begin();
                 PaintPage();

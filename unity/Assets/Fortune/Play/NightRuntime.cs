@@ -226,7 +226,7 @@ namespace Sillyeok
                     Activate("nightBook"+i); return true;
                 }
             }
-            if(nightMode && page==Page.Draft && back) { Activate("back"); return true; }
+            if(page==Page.Draft && back) { Activate(homeExtras?"homeMore":"back"); return true; }
             if(!OnNight) return false;
             if(ReadSheetKeys(Down,Held)) return true;
             if(ReadingNight) { Navigate(pos,false); return true; }

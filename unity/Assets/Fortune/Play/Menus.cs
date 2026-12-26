@@ -35,11 +35,11 @@ namespace Sillyeok
 
         void ToggleHomeExtras()
         {
-            if((page!=Page.Home && page!=Page.NightHome) || menu || shiftOpen) return;
+            if((page!=Page.Home && page!=Page.NightHome && page!=Page.Draft) || menu || shiftOpen) return;
             homeExtras=!homeExtras;
-            // Focus the first extra, or the button that just folded it.
-            // Both pages keep the play options at the front of the list.
-            focus=page==Page.Home?3:2;
+            // The fold button follows the same fixed controls as the first extra.
+            // Keep the chosen employee when opening settings or closing them.
+            focus=page==Page.Home?3:page==Page.Draft?6:2;
             ClearChoices(options);
         }
 
@@ -124,7 +124,8 @@ namespace Sillyeok
 
         void Draft()
         {
-            Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:bossTrial?"보스 연습":nightMode?"막차 원정  /  혼자 출발":"빠른 경기  /  폐장조","누구로 출근할까?",
+            string mode=bossTrial?"보스 연습":!nightMode?"빠른 한판":WaiverOn?"약관 체험":ShowEnabled?"특집 방송":"막차 원정";
+            Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:mode+"   ·   "+Shift.Names[CurrentShift],"누구로 출근할까?",
                 trialParade>0?ParadeName(trialParade)+"   /   첫길 퍼레이드 한 경기만 연습해. 수첩에 남지 않아.":
                 trialBooth>0?BoothName(trialBooth)+"   /   첫길을 통과한 체력과 장비로 시작해. 연습은 수첩에 남지 않아.":
                 trialSign>0?SignName(trialSign)+"   /   앞의 두 길을 통과한 체력과 장비로 시작해. 연습은 수첩에 남지 않아.":
@@ -133,19 +134,25 @@ namespace Sillyeok
                 nightMode?"한 명을 고르면 동료 셋이 따라와. 장비와 기술은 추첨이야.":
                 "나머지 셋도 같이 싸워. 누굴 골라도 행동 확률은 같아.");
             for(int hero=0;hero<4;hero++) StaffPass(hero);
-            ui.Badge(70,747,664,71,Milk,13);
-            ui.Box(80,752,16,61,Colors[selected],8);
-            ui.Words(Roster.Intros[selected],111,742,600,80,40,Ink,lettering:lettering);
-            ui.Words("← →   또는   1~4   직원 선택",91,824,624,45,23,Aqua,TextAnchor.MiddleLeft);
+            ui.Box(0,739,1600,161,Ink,0,.96f);
+            ui.Box(0,739,1600,6,Colors[selected]);
+            ui.Badge(70,781,664,72,Milk,13);
+            ui.Box(80,786,16,62,Colors[selected],8);
+            ui.Words(Roster.Intros[selected],111,777,600,80,40,Ink,lettering:lettering);
+            ui.Words("← →   직원 선택",752,777,247,80,26,Aqua);
             string action=bossTrial || trialZone>=0?"빌드 뽑기":nightMode?"원정 출발":Roster.Names[selected]+"로 시작";
             // Don't advertise Enter for starting while it belongs to a
             // different option, including a hovered, unselected employee.
             bool direct=focus==selected || focus==pending.Count;
-            Button("start",direct?"Enter   "+action:action,1020,753,317,86,Sun,31);
-            Button("back","Esc  뒤로",1350,753,178,86,White,26);
-            if(!nightMode) Button("origin","출전 사연 보기",1261,55,260,62,Milk,24);
-            Button("coach",GuideLabel,970,55,272,62,coaching?Aqua:Milk,23);
-            ShiftButton(751,771,250,67);
+            Button("start",direct?"Enter   "+action:action,1020,774,317,86,Sun,31);
+            Button("back",homeExtras?"뒤로":"Esc  뒤로",1350,774,178,86,Milk,26);
+            if(homeExtras) {
+                float x=nightMode?740:454;
+                ShiftButton(x,51,250,62);
+                Button("coach",GuideLabel,x+269,51,272,62,coaching?Aqua:Milk,23);
+                if(!nightMode) Button("origin","사연 다시 보기",1014,51,267,62,Milk,24);
+            }
+            Button("homeMore",homeExtras?"Esc   접기":"더 보기   +",1300,51,223,62,Indigo,25);
         }
 
         float openingAt;

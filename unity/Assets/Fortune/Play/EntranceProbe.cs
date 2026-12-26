@@ -214,6 +214,40 @@ namespace Sillyeok
                 action.cachedTextGenerator.fontSizeUsedForBestFit>=26,"draft start label "+expected);
         }
 
+        IEnumerator CheckStaffExtras()
+        {
+            var end=new WaitForEndOfFrame();
+            string[] fixedIds={"hero0","hero1","hero2","hero3","start","back","homeMore"};
+            int crew=selected;
+            bool story=!nightMode;
+            var bounds=new Rect[fixedIds.Length];
+            CheckThat(!homeExtras && options.Count==bounds.Length,"staff first actions");
+            for(int i=0;i<fixedIds.Length;i++) bounds[i]=SimpleTarget(fixedIds[i]);
+            focusMouse=false;
+            SimpleClick("homeMore");
+            CheckThat(options.Count==0,"remove old staff controls");
+            yield return end;
+            CheckThat(homeExtras && options.Count==(story?10:9) && options[focus].Id=="shiftMenu" &&
+                options.Exists(c=>c.Id=="origin")==story && selected==crew,"optional staff controls");
+            var coach=SimpleTarget("coach");
+            for(int i=0;i<fixedIds.Length;i++)
+                CheckThat(SimpleTarget(fixedIds[i])==bounds[i],"keep staff selection in place "+i);
+            foreach(var c in options)
+                CheckThat(!options.Exists(o=>o.Id!=c.Id && c.Bounds.Overlaps(o.Bounds)),"staff overlap "+c.Id);
+            if(story) Shot("draft-options");
+            SimpleClick("shiftMenu");
+            yield return end;
+            CheckThat(shiftOpen && !StaffKeys(k=>true),"difficulty covers crew");
+            Select("shiftMenu"); yield return end;
+            CheckThat(homeExtras && options[focus].Id=="shiftMenu" && selected==crew,"back from difficulty");
+            SimpleClick("homeMore"); yield return end;
+            CheckThat(!homeExtras && options[focus].Id=="homeMore" && !ClickOption(coach.center),
+                "no invisible setting");
+            SimpleClick("hero"+crew); yield return end;
+            CheckThat(selected==crew && focus==crew,"start still targets chosen employee");
+            Debug.Log("FESTIVAL_DRAFT_MENU_OK fixed=7 folded="+(story?3:2)+" hero="+crew);
+        }
+
         IEnumerator CheckHomeExtras()
         {
             var end=new WaitForEndOfFrame();
@@ -298,8 +332,10 @@ namespace Sillyeok
                         CheckThat(options[focus].Id=="back" && !StaffKeys(k=>k==KeyCode.LeftArrow),"leave other buttons navigable");
                         CheckDraftStart("시후로 시작");
                         Select("hero3"); yield return end;
+                        if(bank==0) yield return CheckStaffExtras();
                         int crew=selected;
-                        Select("shiftMenu"); yield return end;
+                        // F4 goes directly to difficulty while the choices are folded.
+                        Activate("shiftMenu"); yield return end;
                         CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Quick && !StaffKeys(k=>true),"solo survey keeps staff");
                         for(int i=0;i<options.Count;i++) MoveChoice(1);
                         CheckThat(selected==crew && focus==2,"no switching employees behind the survey");
@@ -378,6 +414,7 @@ namespace Sillyeok
             CheckThat(selected==2 && focus==2,"night employee retained");
             CheckDraftStart("Enter   원정 출발");
             Shot("nightDraft");
+            yield return CheckStaffExtras();
             bossTrial=true;
             Select("shiftMenu"); yield return end;
             CheckThat(!CanSurvey && !options.Exists(c=>c.Id=="shiftParty4"),"no guide rates for practice");

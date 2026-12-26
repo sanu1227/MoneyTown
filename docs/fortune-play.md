@@ -136,7 +136,9 @@
 
 혼자라면 **혼자 빠른 한판**, 함께라면 **친구랑 빠른 한판**을 고른다. 아래의 연습 경기와 세 경기는 이 모드에 해당한다.
 
-![건우, 해나, 보리, 시후를 고르는 Windows 직원 선택 화면](art-concepts/play/crew-choose.png)
+![건우, 해나, 보리, 시후를 고르는 Windows 직원 선택 화면](art-concepts/play/staff-simple.png)
+
+← →로 직원을 한 명 고르고 **Enter**를 누른다. [더 보기](art-concepts/play/staff-options.png)에서 난이도와 조작 안내를 바꾸거나 사연을 다시 볼 수 있다. [막차 원정](art-concepts/play/staff-night.png)에서도 같은 키로 직원을 고른다.
 
 ## 마지막 한 장
 
