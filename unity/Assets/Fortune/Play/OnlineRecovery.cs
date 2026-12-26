@@ -59,19 +59,26 @@ namespace Sillyeok
         void RoomStatus()
         {
             if(!network || room==null || page!=Page.Game || menu || albumOpen || film!=null ||
-                inspecting || turnGuide || ReadingNight || game.Phase!=Phase.Fight ||
+                ShowingHistory || ComicOpen || turnGuide || ReadingNight || game.Phase!=Phase.Fight ||
                 (!SlowRoom && Clock>=recoveredUntil)) return;
-            // Leave the central hit, incident and turn banners readable.
+            // The impact starts at x=350, the receipt at x=288. The short
+            // view only needs the connection state, clear of either panel.
+            bool simple=SimpleFight,slow=SlowRoom;
             bool belowCut=game.Picking && game.Turn.CutCount>0;
-            float y=belowCut?200:133;
-            int ink=SlowRoom?Sun:Aqua;
-            ui.Badge(23,y,353,47,Ink,9);
+            float y=simple?(PinnedReview?18:98):belowCut?200:133;
+            float width=simple?234:310;
+            int ink=slow?Sun:Aqua;
+            ui.Badge(23,y,width,47,Ink,9);
             for(int i=0;i<3;i++) {
                 float h=11+i*8;
-                ui.Box(42+i*10,y+36-h,7,h,SlowRoom && i>0?Indigo:ink,1);
+                ui.Box(42+i*10,y+36-h,7,h,slow && i>0?Indigo:ink,1);
             }
-            ui.Words(SlowRoom?"중계가 늦어지고 있어…":"다시 연결됨   /   "+ReturnPlace(game),
-                79,y-1,279,47,21,ink);
+            string label=simple?(slow?"연결 지연":"다시 연결됨"):
+                slow?"중계가 늦어지고 있어…":"다시 연결됨   /   "+ReturnPlace(game);
+            ui.Words(label,79,y-1,width-74,47,simple?23:21,ink);
+#if FESTIVAL_PROBE
+            roomStatusBounds=new Rect(23,y,width,47);
+#endif
         }
     }
 }

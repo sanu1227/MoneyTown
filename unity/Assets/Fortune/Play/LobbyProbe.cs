@@ -187,10 +187,21 @@ namespace Sillyeok
             bool prior=automatic;
             automatic=false;
             var end=new WaitForEndOfFrame();
+            bool compact=SimpleFight && !OnNight && game.Turn.Number==1;
             if(!OnNight && game.Turn.Number==1) {
                 bool wasCoaching=coaching,wasShowing=showHands;
                 coaching=showHands=true;
                 yield return end;
+                // Check the default view before inspecting the optional seat
+                // strip. Expanding it must never submit one of the four cards.
+                if(compact) {
+                    SimpleCards();
+                    VisibleLines(ReadyCount(game.Turn)+"   ·   "+game.Turn.Seconds+"초");
+                    Shot("simple-online");
+                    Select("turnDetails");
+                    yield return end;
+                    CheckThat(detailedBattle && game.Picking && !game.Turn.Chosen(me),"room details without a pick");
+                }
                 CheckEntrySeats(game.Turn);
                 CheckStripLabel(trayClock,ChoiceClock(game.Turn,me,out bool live));
                 CheckThat(live,"local turn clock");
@@ -245,6 +256,13 @@ namespace Sillyeok
                 Debug.Log("FESTIVAL_FIRST_LOCK_OK mine="+mine+" people="+game.Count);
                 coaching=wasCoaching;
                 showHands=wasShowing;
+            }
+            if(compact) {
+                Select("turnDetails");
+                yield return end;
+                CheckThat(SimpleFight,"return to four cards during a live match");
+                if(game.Picking && !game.Turn.Chosen(me)) SimpleCards();
+                Debug.Log("FESTIVAL_LIVE_CARDS_OK players="+game.Count+" seat="+me);
             }
             automatic=prior;
             Debug.Log("FESTIVAL_LIVE_SHEET_OK night="+OnNight);

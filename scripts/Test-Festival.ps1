@@ -688,6 +688,10 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_PACE_OK pace=$Pace " -Quiet)) {
         throw "Missing room speed confirmation in $Kind"
     }
+    if($Pace -and !$Expedition -and $Kind -match '^(host|guest[0-9]*)$' -and
+        !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_LIVE_CARDS_OK players=$Players seat=[0-3]$" -Quiet)) {
+        throw "Missing default ticket view in $Kind"
+    }
     if ($Expedition -and !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_NIGHT_ROOM_OK ' -Quiet)) {
         throw "Missing expedition room confirmation in $Kind"
     }
@@ -807,6 +811,7 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2$')) { throw 'Missing compact pause checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_NAV_OK row=1 chain=1 return=1 votes=0$')) { throw 'Missing keyboard review' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3$')) { throw 'Missing online forecast' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_STATUS_OK rejoin=1 slow=1$')) { throw 'Missing connection badge checks' }
         Select-String -LiteralPath $log -Pattern '^FESTIVAL_(SIMPLE|PAUSE_CARD)_' | ForEach-Object { $_.Line }
         return
     }

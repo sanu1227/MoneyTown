@@ -143,6 +143,8 @@ namespace Sillyeok
             link=null;
         }
 
+        Rect roomStatusBounds;
+
         IEnumerator SimpleRooms()
         {
             // Use the real room clock and stamp logic without contacting the relay.
@@ -206,6 +208,7 @@ namespace Sillyeok
                 VisibleLines(ReadyCount(turn)+"   ·   3초");
                 CheckThat(turn.Ready==1 && !StampTurn(5) && post.Sent==1,"one accepted stamp "+count);
                 if(count==4) Shot("simple-ready");
+                bool rejoined=false;
                 int before=turn.Id;
                 turnJournal.Observe(game);
                 for(int seat=0;seat<me;seat++)
@@ -213,6 +216,17 @@ namespace Sillyeok
                 for(int i=0;i<1200 && game.Phase==Phase.Fight && (!game.Picking || game.Turn.Id==before);i++) {
                     match.Tick();
                     turnJournal.Observe(game);
+                    if(count==2 && !rejoined && game.Latest!=null && new HitBeat(game,game.Now).Caption) {
+                        reportAt=Clock;
+                        recoveredUntil=Clock+2;
+                        Draw();
+                        VisibleLines("다시 연결됨");
+                        CheckThat(roomStatusBounds.yMin>=85 && roomStatusBounds.xMax<350,
+                            "recovery clears the first portrait and team health");
+                        Shot("simple-rejoined");
+                        recoveredUntil=0;
+                        rejoined=true;
+                    }
                 }
                 Draw();
                 CheckThat(game.Picking && pastLink,"online previous turn "+count);
@@ -222,7 +236,19 @@ namespace Sillyeok
                 Draw();
                 CheckSimpleShares();
                 VisibleLines(ReadyCount(next)+"   ·   "+next.Seconds+"초");
-                if(count==2) Shot("simple-past-online");
+                if(count==2) {
+                    CheckThat(rejoined,"one live recovery at contact");
+                    Shot("simple-past-online");
+                    reportAt=Clock-2;
+                    Draw();
+                    VisibleLines("연결 지연");
+                    CheckThat(roomStatusBounds.xMax<288 && roomStatusBounds.yMax<=82,
+                        "delay marker outside review");
+                    CheckSimpleShares();
+                    Shot("simple-past-slow");
+                    reportAt=Clock;
+                    Debug.Log("FESTIVAL_SIMPLE_STATUS_OK rejoin=1 slow=1");
+                }
                 SimpleClick("turnPhotoClose");
                 Draw();
                 CheckThat(!PinnedReview && !next.Chosen(me) && post.Sent==1,"room review never votes "+count);

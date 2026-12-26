@@ -430,6 +430,10 @@
 
 [대기실](../art-concepts/play/room-paired.png)에서 별명이 겹치면 마지막 한 명을 직원 카드의 번호와 이름으로 안내한다. [전투 전](../art-concepts/play/room-wait.png)에 준비를 누르면 하단에 남은 동료 수가 나온다. 한 명만 남으면 이름을 보여 주고 별명이 겹칠 때는 전투 중 쓰는 자리 번호와 캐릭터 이름을 쓴다. 확률표에서는 뒤에 있는 준비 버튼이 눌리지 않는다.
 
+### 네트워크 상태와 첫 동작
+
+[다시 연결됨](../art-concepts/play/room-rejoined.png)은 팀 체력 아래에 뜬다. [지난 턴을 읽는 동안의 연결 지연](../art-concepts/play/room-late.png)은 왼쪽 위 여백을 쓴다. `-Mode Simple`에서 둘 다 확인한다. `-Mode Network -Players 2 -Pace 2`는 같은 PC에서 Unity 창 두 개로 [기본 카드 네 장](../art-concepts/play/room-live.png), 확률표, [상세 순서표와 선택 대기](../art-concepts/play/room-locked.png)를 확인하고 기본 화면으로 돌아온다.
+
 ## 다음 작업
 
-두 개의 Windows 검사 클라이언트로 실제 중계소에서 전투 전 준비와 첫 동작을 확인한다. 기본 카드와 상세 순서표 양쪽을 보고 배속 및 재접속 검사를 진행한다.
+간소화한 기본 화면과 친구 초대 설명을 Windows 0.87.0 안내에 반영한다. 실행판과 ZIP을 만들고 모드별 검사, 같은 PC의 2인 게임, 2~4인 패키지 중계소를 확인한다.
