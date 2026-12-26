@@ -1,17 +1,19 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.86.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.87.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
 파도랜드 폐장조의 **2~4인 동시 선택 턴제 협동 게임**. 한 사람당 한 장씩 고르면 다 같이 200장 중 한 장을 뽑는다. 누구를 때리고 살릴지, 어떤 장비를 얻을지 전부 운이다. 체력도, 퇴근도 같이 한다.
 
-![탬버린으로 꿀꺽통을 날려 버리는 해나](docs/art-concepts/play/turn-finisher-haena.png)
+![시후의 마지막 발차기로 꿀꺽통을 쓰러뜨린 순간](docs/art-concepts/play/last-quick.png)
 
-**0.86에서 바뀐 점** · [내 별명 여섯 글자](docs/art-concepts/play/order-nick-full.png)를 ‘나’ 표시 옆에서 읽을 수 있다. 친구와 별명이 겹치면 [누가 몇 번째 자리인지](docs/art-concepts/play/duet-name-field.png) 캐릭터 이름과 함께 표시한다. [둘이 합동기를 쓰다가 한 명이 맞은 사진](docs/art-concepts/play/duet-name-four.png)에서도 누가 맞았는지 확인할 수 있다.
+**0.87에서 바뀐 점** · [전투 전](docs/art-concepts/play/brief-quick.png)에 목표와 확률을 확인하고 [아래 네 장 중 하나](docs/art-concepts/play/simple-default.png)를 고른다. [지난 턴](docs/art-concepts/play/simple-past.png)을 열어도 다음 카드가 제자리에 있다. [결산](docs/art-concepts/play/summary-quick.png)은 승패와 결정타부터 보여 준다.
 
 <details>
-<summary>0.69부터 0.85까지 바뀐 점</summary>
+<summary>0.69부터 0.86까지 바뀐 점</summary>
+
+**0.86에서 바뀐 점** · [내 별명 여섯 글자](docs/art-concepts/play/order-nick-full.png)를 ‘나’ 표시 옆에서 읽을 수 있다. 친구와 별명이 겹치면 [누가 몇 번째 자리인지](docs/art-concepts/play/duet-name-field.png) 캐릭터 이름과 함께 표시한다. [둘이 합동기를 쓰다가 한 명이 맞은 사진](docs/art-concepts/play/duet-name-four.png)에서도 누가 맞았는지 확인할 수 있다.
 
 **0.85에서 바뀐 점** · 인형뽑기 [집게가 옆으로 움직일 때](docs/art-concepts/play/booth-crane-slide.png)와 [두 장난감이 함께 터질 때](docs/art-concepts/play/break-release.png) 동작이 타격 박자에 맞는다. 다트가 [7점과 0점에서 두 번 튕겨도](docs/art-concepts/play/dart-twice.png) 어디서 멈췄는지 보인다. 놓쳤다면 **지난 턴**을 열고 [금색 번호의 사진](docs/art-concepts/play/dart-photo-twice.png)을 누른다.
 
@@ -63,7 +65,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.86.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.87.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
@@ -72,21 +74,18 @@ Windows 64비트용 **Sillyeok-PC-0.86.0-preview.zip**을 한 폴더에 모두 �
 
 시간은 [1만 판 모의전](docs/fortune-expedition.md#난이도) 기준이다. 카드를 고르는 시간은 포함하지 않았다.
 
-**친구랑 할 때**는 한 명이 방을 열고 [위쪽 방 코드](docs/art-concepts/play/lobby-code.png)를 클릭하거나 **Ctrl+C**로 복사해 친구에게 보낸다. 친구는 같은 모드의 인터넷 방 화면에서 **Ctrl+V → Enter**로 들어간다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
+**친구랑 할 때**는 모두 첫 화면에서 **2**를 누른다. 한 명이 방을 열고 [위쪽 방 코드](docs/art-concepts/play/lobby-code.png)를 클릭하거나 **Ctrl+C**로 복사해 친구에게 보낸다. 친구는 [친구랑 출근하기](docs/art-concepts/play/room-code-start.png)에서 바로 코드를 쓰거나 **Ctrl+V**로 붙여 넣고 **Enter**를 누른다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
 
 ## 첫 한판
 
-1. [첫 화면](docs/art-concepts/play/first-visit.png)에서 **1**을 누르고 만화를 넘긴 뒤 직원 한 명을 선택해 **Enter**로 출발한다. 나머지 세 명은 자동으로 합류한다.
-2. [내 도장과 행동 확률, 예상 승률](docs/art-concepts/play/first-stamp.png)을 본다. 혼자 처음 시작하면 읽는 동안 기다려 준다. **R**로 동료 도장을 둘러본 뒤 **Space**로 출발한다. 친구 방에서는 **R**로 팀 전체의 시간을 한 번 늘릴 수 있다.
-3. [아래 카드 네 장](docs/art-concepts/play/turn-first-ready.png) 중 하나를 클릭한다. 어느 동작이나 확률은 같다. 순서표에서 **나**가 붙은 칸이 노랗게 켜지면 [내 차례](docs/art-concepts/play/turn-order.png)다. 다음 턴에 친구 옆에 뜨는 **적 −5**는 적에게 준 피해, **팀 −5**는 우리 팀이 입은 피해다.
+1. [첫 화면](docs/art-concepts/play/home-begin.png)에서 **1**을 누르고 만화를 넘긴다. [직원 한 명](docs/art-concepts/play/staff-simple.png)을 고르고 **Enter**를 누르면 나머지 셋도 자동 합류한다.
+2. [이번 경기 예상 승률과 행동 확률](docs/art-concepts/play/brief-quick.png)을 보고 **Space**로 시작한다. 혼자 첫 안내를 보는 예선에서는 **R**로 팀 도장을 펼친다. 친구 방에서는 **R**로 읽는 시간을 한 번 더 늘린다.
+3. [아래 카드 한 장](docs/art-concepts/play/simple-default.png)을 클릭한다. 어느 동작을 골라도 확률은 같다. 혼자면 선택할 때까지 기다려 준다. 온라인에서는 모두 고르거나 8초가 지나면 결과를 공개한다.
+4. 놓친 장면은 **지난 턴**에서 친구 얼굴을 눌러 본다. 키보드는 **Home**으로 열고 **↑ ↓**로 줄을 고른 뒤 **Enter**를 누른다. **Esc**로 닫는다. [자세히](docs/art-concepts/play/simple-expanded.png)를 누르면 순서표, 손패와 직전 결과가 보인다. **/** 키로도 바꿀 수 있다.
 
-**J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**. 원하는 동작을 누르거나 아래 카드를 클릭한다. 혼자면 선택할 때까지 기다린다. 온라인은 다 고르면 바로 공개하고 8초가 지나면 빈 자리만 자동으로 채운다. **F3**로 내 자동 선택을 켜고 끈다. 1~4로 응원하고, Tab으로 친구의 사고를 다시 본다.
+기본 키는 **J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**다. **메뉴**에서 자동 선택과 혼자 할 때의 재생 속도를 바꿀 수 있다. 친구 방의 속도는 대기실에서 방장이 고른다. **F1**은 조작과 설정, **F3**은 자동 선택, **1~4**는 응원, **Tab**은 전투 기록이다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)
 
-두 번째 턴부터 화면 아래에 [내 차례 합계](docs/art-concepts/play/turn-my-total.png)가 나온다. **상단 결과에 마우스를 잠깐 멈추면** 누가 누구에게 어떤 효과를 냈는지 볼 수 있다. 클릭하면 이번 선택이 끝날 때까지 내역을 고정한다.
-
-일반 행동은 1.5배나 2배로 볼 수 있다. 혼자라면 **F3 옆의 1배**를 클릭하거나 `+`와 `-`를 쓴다. 친구와 함께라면 대기실에서 방장이 **행동 1배**를 누른다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)을 참고하면 된다.
-
-**첫 원정에서는** [무기와 스킬](docs/art-concepts/play/opening-hand-tips.png)을 한 장씩 받는다. 각 카드의 **먼저 50%**는 발동 순서다. 하나가 나오면 다음에는 남은 쪽이 나온다. 장비를 가리키거나 방향키로 옮기면 [그 카드의 전체 설명](docs/art-concepts/play/opening-hand-detail.png)이 보인다. 오른쪽 이름을 가리키면 친구 장비, **V**를 누르면 팀 전체가 보인다.
+[원정 첫길](docs/art-concepts/play/brief-first-gear.png)에서는 내 무기와 스킬이 함께 보인다. **자세히**를 눌러 [두 카드](docs/art-concepts/play/opening-hand-tips.png)를 한 장씩 확인한다. 각 카드의 **먼저 50%**는 발동 순서다. 하나가 나오면 다음에는 남은 쪽이 나온다. 장비를 가리키거나 방향키로 옮기면 [그 카드의 전체 설명](docs/art-concepts/play/opening-hand-detail.png)이 보인다. 오른쪽 이름을 가리키면 친구 장비, **V**를 누르면 팀 전체가 보인다.
 
 다음 장비를 받은 뒤 [조합이 완성된 화면](docs/art-concepts/play/drop-menu-pair.png)에서 어떤 두 장이 만났는지 확인할 수 있다. 카드의 **25%**는 그 장비가 나올 확률이다.
 
