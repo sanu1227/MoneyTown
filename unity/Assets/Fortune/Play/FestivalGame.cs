@@ -99,6 +99,7 @@ namespace Sillyeok
             if(next==Page.Lobby) shownReady=-1;
             if(searching && next!=Page.Game && next!=Page.Cinema) CloseSearch();
             page=next;
+            homeExtras=false;
             shiftOpen=false;
             ClearTurns();
             LeaveNightPanel(next);
@@ -295,6 +296,7 @@ namespace Sillyeok
                 if(swapPlay!=null) { Activate("cancelSwap"); return; }
                 if(film!=null) { Activate(Watching?"exitShow":"return"); return; }
                 if(page==Page.Shelf) { Activate("leaveShelf"); return; }
+                if(homeExtras && !menu) { Activate("homeMore"); return; }
                 if(page==Page.Game || page==Page.Home || menu) { Toggle(); return; }
                 if(page==Page.Lobby || page==Page.Waiting || page==Page.Lost) RequestExit();
                 else if(page==Page.Connect) ExitRoom();
@@ -639,6 +641,7 @@ namespace Sillyeok
                     Go(afterStory);
                     if(page==Page.Draft) focus=selected;
                     break;
+                case "homeMore": ToggleHomeExtras(); break;
                 case "book": book=selected; market=false; Go(Page.Book); break;
                 case "shelf": BrowseShelf(); break;
                 case "storeFilm": StoreFilm(); break;

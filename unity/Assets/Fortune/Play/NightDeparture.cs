@@ -56,10 +56,11 @@ namespace Sillyeok
 
             // Put the two things a group needs to agree on, time and
             // difficulty, on the same ticket as the start buttons.
-            Paper(44,38,706,814,Milk,14);
+            Paper(44,38,706,homeExtras?814:727,Milk,14);
             ui.Box(62,53,673,63,Ink,6);
             ui.Prop(ParkProp.GoldenTicket,new Vector2(106,85),69,51,-13);
-            ui.Words("파도랜드   /   폐장조 승차권",147,53,365,61,25,accent,Left);
+            string route=waiverTour?"약관 체험":specialShow?"특집 방송":"정규 원정";
+            ui.Words("파도랜드   /   "+route,147,53,351,61,25,accent,Left);
             bool guest=waiverTour || specialShow;
             ui.Words(guest?"기록 · 보상 제외":"근무 "+Notes.Shifts+"칸",490,53,220,61,22,guest?Coral:Aqua,Right);
             ui.Words("막차 원정",91,116,382,108,79,Ink,Left);
@@ -83,16 +84,21 @@ namespace Sillyeok
                 89,486,613,44,20,Indigo);
             Button("nightInvite","친구랑 출발   2~4인",84,550,348,89,Sun,29);
             Button("nightSolo","혼자 원정",442,550,261,89,Aqua,30);
-            Button("nightPickRoad","일반전 연습",82,657,198,67,White,24);
-            Button("nightTrial","보스 연습",292,657,195,67,White,24);
-            Button("nightJournal","근무 수첩",499,657,201,67,White,24);
-            Button("turnFilm","F2    한 턴 체험",81,748,410,66,White,23);
-            Button("nightLeave","뒤로",503,748,196,66,Indigo,24);
+            if(homeExtras) {
+                Button("nightPickRoad","일반전 연습",82,748,198,66,White,24);
+                Button("nightTrial","보스 연습",292,748,195,66,White,24);
+                Button("turnFilm","F2   한 턴 체험",499,748,201,66,White,22);
+            }
+            Button("homeMore",homeExtras?"접기   −":"연습 · 특집   +",82,657,247,67,Indigo,24);
+            Button("nightJournal","근무 수첩",341,657,192,67,White,24);
+            Button("nightLeave","뒤로",545,657,155,67,Indigo,24);
             ShiftButton(469,145,233,65);
 
-            BoardingTab("shiftRegular","정규 원정",781,222,!guest,Sun);
-            BoardingTab("shiftBroadcast","F9   특집 방송",1011,258,specialShow,Aqua);
-            BoardingTab("shiftWaiver","Y   약관 체험",1277,266,waiverTour,0xffae74);
+            if(homeExtras) {
+                BoardingTab("shiftRegular","정규 원정",781,222,!guest,Sun);
+                BoardingTab("shiftBroadcast","F9   특집 방송",1011,258,specialShow,Aqua);
+                BoardingTab("shiftWaiver","Y   약관 체험",1277,266,waiverTour,0xffae74);
+            }
             if(!journal.Writable) {
                 ui.Box(801,798,741,76,Ink,11);
                 ui.Words(SaveWarning(),815,798,709,73,23,Sun);

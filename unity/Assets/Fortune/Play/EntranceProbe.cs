@@ -214,6 +214,34 @@ namespace Sillyeok
                 action.cachedTextGenerator.fontSizeUsedForBestFit>=26,"draft start label "+expected);
         }
 
+        IEnumerator CheckHomeExtras()
+        {
+            var end=new WaitForEndOfFrame();
+            string[] more={"book","shelf","turnFilm","shiftMenu"};
+            string[] main={"nightHome","solo","multi","homeMore","settings","pause"};
+            var layout=new Rect[main.Length];
+            for(int i=0;i<main.Length;i++) layout[i]=SimpleTarget(main[i]);
+            CheckThat(!homeExtras && options.Count==main.Length,"only play and essentials on arrival");
+            focusMouse=false;
+            SimpleClick("homeMore");
+            CheckThat(options.Count==0,"retire folded targets");
+            yield return end;
+            CheckThat(homeExtras && options[focus].Id=="book","keyboard reaches first extra");
+            for(int i=0;i<main.Length;i++)
+                CheckThat(SimpleTarget(main[i])==layout[i],"stable home control "+main[i]);
+            foreach(string action in more) {
+                var bounds=SimpleTarget(action);
+                CheckThat(!options.Exists(c=>c.Id!=action && c.Bounds.Overlaps(bounds)),"extra control "+action);
+            }
+            Shot("home-more");
+            var before=SimpleTarget("book");
+            SimpleClick("homeMore");
+            yield return end;
+            CheckThat(!homeExtras && options[focus].Id=="homeMore" && options.Count==main.Length,"fold and restore focus");
+            CheckThat(!ClickOption(before.center) && page==Page.Home,"no invisible notebook");
+            Debug.Log("FESTIVAL_HOME_EXTRAS_OK fixed=6 folded=4");
+        }
+
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
@@ -226,6 +254,7 @@ namespace Sillyeok
                 for(int j=0;j<i;j++) CheckThat(!bounds.Overlaps(options[j].Bounds),"home overlap "+options[i].Id);
             }
             Shot("home");
+            yield return CheckHomeExtras();
             yield return CheckHomeTimes();
             yield return CheckLobbyTickets();
             Select("settings"); yield return end;
@@ -317,6 +346,14 @@ namespace Sillyeok
             }
             Select("nightHome"); yield return end;
             Shot("departure");
+            CheckThat(!homeExtras && options.Count==6 && options[0].Id=="nightInvite","simple departure");
+            var solo=SimpleTarget("nightSolo");
+            SimpleClick("homeMore"); yield return end;
+            CheckThat(homeExtras && options.Count==12 && SimpleTarget("nightSolo")==solo,"practice and special routes");
+            var practice=SimpleTarget("nightTrial");
+            Shot("departure-more");
+            SimpleClick("homeMore"); yield return end;
+            CheckThat(!ClickOption(practice.center) && page==Page.NightHome,"no invisible practice");
             yield return CheckDeparture();
             CheckTravelRange(SurveyRoute.Regular);
             CheckTravelRange(SurveyRoute.Quick);

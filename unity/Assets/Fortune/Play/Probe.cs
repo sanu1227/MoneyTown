@@ -132,6 +132,17 @@ namespace Sillyeok
 
         void Select(string id)
         {
+            // Exercise the visible path to a folded poster action. On other
+            // screens a missing button must still fail its own test.
+            bool poster=page==Page.Home && (id=="book" || id=="shelf" || id=="turnFilm" || id=="shiftMenu");
+            bool depot=page==Page.NightHome && (id=="nightTrial" || id=="nightPickRoad" || id=="turnFilm" ||
+                id=="shiftRegular" || id=="shiftBroadcast" || id=="shiftWaiver");
+            if((poster || depot) && !homeExtras && !menu && !shiftOpen) {
+                SimpleClick("homeMore");
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+            }
             CheckThat(options.Exists(c=>c.Id==id && c.Active),"No active button "+id);
             Activate(id);
         }

@@ -16,14 +16,31 @@ namespace Sillyeok
             MainEntry("solo","혼자 빠른 한판","1",FirstShift?"처음엔 여기!":"동료 셋과 출발",soloMinutes,43,502,370);
             MainEntry("multi","친구랑 빠른 한판","2","방 코드 · 2~4인",roomMinutes,23,597,350);
 
-            // Collection and controls never compete with the selected ticket.
-            Button("book","3    수첩",18,703,144,61,Indigo,23);
-            Button("shelf","F    보관함",170,703,165,61,Indigo,23);
-            ui.Box(-18,797,791,80,Ink,13,.88f);
-            Button("settings","F1   설정",22,808,142,56,Indigo,21);
-            Button("turnFilm","F2   사건 시연",173,808,182,56,Indigo,20);
-            ShiftButton(365,808,230,56);
-            Button("pause","끝내기",605,808,130,56,Indigo,20);
+            // The same buttons stay under the cursor when the extra row opens.
+            // Keep collection and demonstration shortcuts live while folded.
+            if(homeExtras) {
+                ui.Box(-16,696,809,87,Ink,13,.95f);
+                Button("book","3    수첩",19,709,144,60,Indigo,23);
+                Button("shelf","F    보관함",175,709,160,60,Indigo,23);
+                Button("turnFilm","F2   사건 시연",347,709,181,60,Indigo,21);
+                ShiftButton(540,709,228,60);
+            }
+            ui.Box(-16,791,535,85,Ink,13,.92f);
+            Button("homeMore",homeExtras?"접기   −":"더 보기   +",19,803,162,60,Indigo,23);
+            Button("settings","F1    설정",193,803,155,60,Indigo,23);
+            Button("pause","끝내기",360,803,132,60,Indigo,23);
+        }
+
+        bool homeExtras;
+
+        void ToggleHomeExtras()
+        {
+            if((page!=Page.Home && page!=Page.NightHome) || menu || shiftOpen) return;
+            homeExtras=!homeExtras;
+            // Focus the first extra, or the button that just folded it.
+            // Both pages keep the play options at the front of the list.
+            focus=page==Page.Home?3:2;
+            ClearChoices(options);
         }
 
         bool FirstShift => coaching && !readStory && Notes.Shifts==0;
