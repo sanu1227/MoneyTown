@@ -101,7 +101,7 @@ namespace Sillyeok
                 lastPhase=(int)game.Phase;
                 if(!InFight) historyOpen=false;
                 if(!nightSheet) sheetDirectory=false;
-                if(game.Phase==Phase.Draw) Tone(3);
+                if(game.Phase==Phase.Draw) { fullPreview=detailedBattle; Tone(3); }
                 if(game.Phase==Phase.Fight) { Tone(4); studyOdds=comparing=nightMore=false; }
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
                 if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }

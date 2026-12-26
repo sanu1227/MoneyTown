@@ -242,7 +242,7 @@ namespace Sillyeok
             ui.NextGroup();
             ui.Box(0,0,1600,128,Ink,0,.96f);
             ui.Box(0,124,1600,5,Sun);
-            ui.Words(RoadName,42,9,375,53,28,Milk,Left);
+            ui.Words(RoadName,42,9,CanFoldPreview?232:375,53,28,Milk,Left);
             ui.Words(RoadNote,43,65,350,43,21,Aqua,Left);
             ui.Box(425,19,3,90,Indigo);
             ui.Words("이번 승률",457,11,201,42,22,White);
@@ -253,6 +253,7 @@ namespace Sillyeok
             ui.Box(865,19,3,90,Indigo);
             ChanceColumns(883,9,704,true,false);
             RevealFooter();
+            if(CanFoldPreview) Button("viewDraw","간단히",282,10,130,50,Indigo,21);
             if(n.Booth!=0) BoothIntro();
             else if(n.Detour!=0) DetourIntro();
             else {

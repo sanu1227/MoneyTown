@@ -40,13 +40,14 @@ namespace Sillyeok
 
         void NightReveal()
         {
+            if(ShortPreview) { PreviewTicket(); return; }
             var n=Trip;
             if(!n.Boss && n.Round>0 && !nightMore && !comparing) { OnTheWay(); return; }
             if(!n.Boss) DrawRoad(true);
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":n.Parade!=0?"첫길 퍼레이드":"일반전 "+(n.Round+1)+" / 3";
-            NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,579);
+            NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,CanFoldPreview?423:579);
             if(n.IsStreetTrial) ui.Words(n.SingleStreet?n.Mission+(n.CanReroll?"   /   R로 빌드 뽑기":"   /   샛길 연습"):n.CanReroll?"동료 셋과 세 길 통과   /   R로 빌드 뽑기":"동료 셋과 세 길 통과   /   연습 중",900,17,635,65,24,Aqua,Right);
             else if(n.IsRehearsal) ui.Words("혼자 + 동료 셋   /   R로 새 빌드와 보스 뽑기",906,17,630,65,24,Aqua,Right);
             int color=n.Boss?Sun:Aqua;
@@ -97,6 +98,7 @@ namespace Sillyeok
             else if(OwnGear) FirstGear();
             else RevealCards();
             if(!n.IsRehearsal) RouteLine(890,15,682);
+            if(CanFoldPreview) Button("viewDraw","간단히",733,22,141,57,Indigo,22);
         }
 
         void RevealFooter()

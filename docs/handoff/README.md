@@ -371,6 +371,12 @@
 
 [동작 선택](../art-concepts/play/simple-choice.png) · [오발 순간](../art-concepts/play/simple-contact.png) · [다음 턴](../art-concepts/play/simple-next.png) · [자세히](../art-concepts/play/simple-expanded.png). 기본 화면은 체력과 목표를 위에 모은다. 아래에는 선택할 카드나 현재 차례만 보인다. 오른쪽 위 **자세히**로 순서와 동료별 내역을 펼친다. 원정에서 왼쪽 Shift를 놓거나 지난 턴을 닫으면 원래 보기로 돌아온다. 일반 선택은 `-Mode Simple`, 자세한 정보와 추가 타격은 `-Mode Actions`에서 확인한다.
 
+### 전투 전 한 장
+
+[빠른 한판](../art-concepts/play/brief-quick.png) · [원정 일반전](../art-concepts/play/brief-street.png) · [보스 연습](../art-concepts/play/brief-boss.png)
+
+왼쪽에 예상 승률과 기본 행동 확률, 오른쪽에 상대와 목표가 보인다. 시작은 아래 노란 버튼. 자세히와 간단히는 이번 대기 화면만 전환한다. 동료의 장비와 특성, 규칙별 상세 확률은 펼쳐서 읽을 수 있다. 선물 고르기, 준비 투표와 시간 연장은 유지했다. `-Mode Brief`로 네 상황의 실제 숫자와 시작까지 확인한다.
+
 ## 다음 작업
 
-전투 전 화면에서 목표, 예상 승률, 기본 행동 확률을 먼저 보여 주고 장비·도장·모의전 상세 화면을 필요할 때 열게 한다.
+결산 첫 화면에서 승패와 결정타를 먼저 읽고 전체 통계는 펼쳐 보게 한다.

@@ -266,6 +266,10 @@ namespace Sillyeok
                 Activate("settings");
                 return;
             }
+            if(CanRead && CanFoldPreview && (Down(KeyCode.H) ||
+                fullPreview && (Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)))) {
+                Activate("viewDraw"); return;
+            }
             if(CanRead && Input.GetKeyDown(KeyCode.Space)) { Activate(network?"readReady":"skip"); return; }
             if(!OnNight && CanInspect && Input.GetKeyDown(KeyCode.P)) { Activate("oddsMore"); return; }
             if(CanRead && Input.GetKeyDown(KeyCode.R)) { Activate("readMore"); return; }
@@ -496,7 +500,7 @@ namespace Sillyeok
                 lastPhase=phase;
                 if(!receiptOpen) detailsOpen=false;
                 if(oddsStage!=game.Stage) StartOdds();
-                if(game.Phase==Phase.Draw) Tone(3);
+                if(game.Phase==Phase.Draw) { fullPreview=detailedBattle; Tone(3); }
                 if(game.Phase==Phase.Fight) Tone(4);
                 if(game.Phase==Phase.Result) { awardedAt=Clock; Collect(); Tone(game.Won?6:7); }
             }
@@ -642,6 +646,7 @@ namespace Sillyeok
                 case "closeEnding": ToggleEnding(false); break;
                 case "bingo": bingoOpen=true; focus=0; ClearChoices(options); break;
                 case "readSlip": SelectReceipt(game.Stage,me); break;
+                case "viewDraw": ChangeForecastView(); break;
                 case "oddsMore": ToggleDetails(); break;
                 case "closeSlip": receiptOpen=detailsOpen=false; ReturnToResult(slipCaller); slipCaller=null; break;
                 case "closeBingo": bingoOpen=false; ReturnToResult("bingo"); break;

@@ -162,6 +162,7 @@ namespace Sillyeok
 
         void Reveal()
         {
+            if(ShortPreview) { PreviewTicket(); return; }
             int stage=game.Stage;
             ui.Art(Venue,-1,0,0,1600,900);
             if(detailsOpen) {
@@ -207,6 +208,7 @@ namespace Sillyeok
             // markers. Never lay a clickable event strip over that row.
             if(studyOdds && !network) TurnNotice(750);
             Button("oddsMore","P   상세",1442,81,141,56,Indigo,22);
+            if(CanFoldPreview) Button("viewDraw","간단히",1442,211,141,56,Indigo,22);
             if(game.Turn!=null && (!studyOdds || network))
                 Button("turnGuide","F2   사건",1442,146,141,56,Indigo,21);
             PauseButton();
