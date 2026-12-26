@@ -305,6 +305,10 @@ namespace Sillyeok
                 OnlineAction("paste");
                 return;
             }
+            if(!typing && page==Page.Connect && internet && !Held(KeyCode.LeftAlt) && !Held(KeyCode.RightAlt)) {
+                bool ctrl=Held(KeyCode.LeftControl) || Held(KeyCode.RightControl);
+                if(ctrl?Down(KeyCode.A) && SelectAllInvite():DirectInvite(Input.inputString)) return;
+            }
             if(!OnNight && !menu && !albumOpen && film==null && page==Page.Game && game!=null && game.Phase==Phase.Result &&
                !receiptOpen && HasCard && Input.GetKeyDown(KeyCode.B)) { Activate(bingoOpen?"closeBingo":"bingo"); return; }
             if(!OnNight && ReceiptKeys()) return;

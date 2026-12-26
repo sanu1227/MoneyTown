@@ -413,6 +413,11 @@ namespace Sillyeok
         void PasteInternet(string text)
         {
             if(!Wire.ReadInvite(text,out var key)) {
+                // Enter after a failed paste must never create a room or
+                // submit the previous code while the user reads the notice.
+                edit="";
+                focus=Mathf.Max(0,options.FindIndex(c=>c.Id=="paste"));
+                focusMouse=false;
                 Say(Wire.IsCode(text)?"6자리 코드는 아래 LAN · 직접 연결에서 써 줘.":"친구에게 받은 방 코드 12자리를 복사해 줘.");
                 return;
             }
@@ -482,7 +487,7 @@ namespace Sillyeok
         void Connect()
         {
             Title(internet?"인터넷  /  2~4인":"LAN  /  직접 연결",internet?"친구랑 출근하기":nightMode?"막차 원정":"중계소로 접속",
-                internet?"한 명이 방을 만들면 친구들은 코드만 입력해. 경기와 난이도는 방장이 정해.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
+                internet?"초대받았다면 방 코드를 바로 입력해.":"같은 중계소 주소와 6자리 코드를 사용해 줘.");
             ui.Words("내 별명",913,106,137,65,25,Aqua);
             string composing=edit=="nick"?Input.compositionString:"";
             Field("nick",replace && !string.IsNullOrEmpty(composing)?composing:nickname+composing,"비우면 직원 이름  ·  최대 6자",1059,102,452);

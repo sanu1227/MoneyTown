@@ -1015,6 +1015,9 @@ try {
         $roomCheck=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ROOM_CODE_OK views=14 chord=2 protected=3 roundtrip=1 poses=3$'
         if(!$roomCheck) {throw 'Missing lobby readiness and invitation checks'}
         Write-Output $roomCheck.Line
+        $direct=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DIRECT_INVITE_OK first=1 resume=1 pasteErrors=2 requests=0$'
+        if(!$direct) {throw 'Missing direct room code entry'}
+        Write-Output $direct.Line
         $inviteButton=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_INVITE_BUTTON_OK missing=12 typos=12 typed=1 corrected=1$'
         if(!$inviteButton) {throw 'Missing invitation button and correction focus checks'}
         Write-Output $inviteButton.Line

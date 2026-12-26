@@ -7,17 +7,18 @@ namespace Sillyeok
     {
         void InternetPanel()
         {
-            InvitePanel(71,Sun);
-            InvitePanel(813,Aqua);
-            ui.Words("친구 초대",114,292,291,62,35,Sun,Left);
+            bool entering=edit=="code" || code.Length>0;
+            InvitePanel(71,entering?Indigo:Sun);
+            InvitePanel(813,entering?Sun:Aqua);
+            ui.Words("방 만들기",114,292,291,62,35,entering?Milk:Sun,Left);
             // Keep Open first after the nickname, including for gamepad focus.
-            Button("open",nightMode?"원정 방 만들기":"빠른 한판 방 만들기",111,597,618,81,Sun,30);
+            Button("open",nightMode?"원정 방 만들기":"빠른 한판 방 만들기",111,597,618,81,entering?Indigo:Sun,30);
             HostTicket(111,false);
             HostTicket(426,true);
             ShiftButton(431,296,297,58);
-            ui.Words("기본 속도  ·  입력 대기 제외    /    방장이 나가면 방이 닫혀.",113,505,613,52,22,Milk,Left);
+            ui.Words("방장이 나가면 방이 닫혀.",113,505,613,52,24,Milk,Left);
 
-            ui.Words("코드로 참가",856,292,362,62,35,Aqua,Left);
+            ui.Words("코드로 참가",856,292,362,62,35,entering?Sun:Aqua,Left);
             InviteField();
         }
 
@@ -36,13 +37,12 @@ namespace Sillyeok
             const float y=375;
             bool chosen=nightMode==tour;
             bool hot=Area(chosen?"hostCurrent":"nightSwitch",x,y,302,123,!chosen);
-            int fill=chosen?Sun:hot?Aqua:Indigo,ink=chosen || hot?Ink:White;
+            int fill=chosen?Milk:hot?Aqua:Indigo,ink=chosen || hot?Ink:White;
             ui.Box(x,y,302,123,fill,8);
             if(chosen) ui.Box(x+8,y+9,6,105,Ink,1);
             string title=!tour?"빠른 한판":waiverTour?"약관 체험":specialShow?"특집 방송":"막차 원정";
-            ui.Words(title,x+24,y+5,159,44,27,ink,Left);
-            ui.Words(tour?"여섯 구역":"세 경기",x+25,y+44,148,34,21,chosen || hot?Indigo:Slate,Left);
-            ui.Words(TravelRange(tour),x+25,y+77,146,36,23,chosen || hot?Ink:Aqua,Left);
+            ui.Words(title,x+24,y+13,159,48,29,ink,Left);
+            ui.Words(TravelRange(tour),x+25,y+60,146,47,25,chosen || hot?Indigo:Aqua,Left);
             float jump=chosen && feedback==2?3*Mathf.Sin(Clock*3):0;
             if(tour) ui.Art("Coach",-1,x+166,y+15-jump,125,94,false,chosen || hot?1:.75f,-3);
             else ui.Crew(0,2,x+233,y+115,114,true,jump,0,White,chosen || hot?1:.75f);
@@ -93,10 +93,28 @@ namespace Sillyeok
             inviteSelected=false;
         }
 
+        static bool InviteChar(char c) => c<=127 && char.IsLetterOrDigit(c);
+
+        // A guest can type from the first frame. Take the entire input batch
+        // exactly once, before letter shortcuts (notably M for mute).
+        bool DirectInvite(string input)
+        {
+            if(page!=Page.Connect || !internet || shiftOpen || menu || edit!="" ||
+                string.IsNullOrEmpty(input) || Wire.IsInvite(code)) return false;
+            foreach(char c in input) {
+                if(!InviteChar(c)) continue;
+                InviteFocus();
+                WriteInvite(input);
+                noticeUntil=0;
+                return true;
+            }
+            return false;
+        }
+
         void WriteInvite(string input)
         {
             foreach(char c in input) {
-                if(c>127 || !char.IsLetterOrDigit(c)) continue;
+                if(!InviteChar(c)) continue;
                 if(replace) { code=""; SelectInvite(0); }
                 if(inviteSelected) code=code.Remove(inviteCursor,1);
                 if(code.Length>=Wire.InviteLength) break;
@@ -106,10 +124,18 @@ namespace Sillyeok
             }
         }
 
+        bool SelectAllInvite()
+        {
+            if(page!=Page.Connect || !internet || shiftOpen || menu || edit=="nick" || code.Length==0) return false;
+            InviteFocus();
+            replace=true;
+            return true;
+        }
+
         void InviteKeys()
         {
             if(Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) {
-                if(Input.GetKeyDown(KeyCode.A) && code.Length>0) replace=true;
+                if(Input.GetKeyDown(KeyCode.A)) SelectAllInvite();
                 return;
             }
             if(Input.GetKeyDown(KeyCode.LeftArrow)) SelectInvite(inviteCursor-1);
@@ -151,22 +177,23 @@ namespace Sillyeok
                 }
                 if(group<2) ui.Box(x+197,433,13,5,Slate);
             }
+            bool joinKey=writing || edit=="" && !focusMouse && (uint)focus<options.Count && options[focus].Id=="join";
             string hint=invalid>=0?"0, 1, I, O는 방 코드에 쓰지 않아.":
                 writing && replace?"전체 선택   ·   새 코드 입력":
                 valid && writing && inviteSelected?"← → 이동   ·   글자 바꾸기   ·   Enter 참가":
-                valid?"Enter로 참가   ·   글자를 눌러 수정":
+                valid && joinKey?"Enter로 참가   ·   글자를 눌러 수정":
+                valid?"글자를 눌러 수정할 수 있어.":
                 writing && inviteSelected?"선택한 글자 바꾸기   ·   ← → 이동":
-                "영문과 숫자 12자리   ·   Ctrl+V로 붙여넣기";
-            ui.Words(hint,857,505,501,52,22,invalid>=0?Coral:valid?Aqua:Milk,Left);
-            ui.Words(text.Length+" / "+Wire.InviteLength,1362,505,101,52,22,valid?Aqua:Slate,Right);
+                "영문과 숫자 12자리";
+            ui.Words(hint,857,505,609,52,24,invalid>=0?Coral:valid?Aqua:Milk,Left);
 
-            Button("paste","붙여넣기",1263,294,205,61,Milk,22);
+            Button("paste","Ctrl+V   붙여넣기",1193,294,275,61,Milk,24);
             // Incomplete entries move focus to the missing or mistyped cell.
             // Keep the same button and tab stop, but name its actual action.
             string action=valid?"친구 방 참가하기":
                 invalid>=0?(invalid+1)+"번째 글자 고치기":
                 text.Length==0?"방 코드 입력하기":(Wire.InviteLength-text.Length)+"자리 더 입력하기";
-            Button("join",action,853,597,618,81,valid?Aqua:invalid>=0?Coral:Indigo,30);
+            Button("join",action,853,597,618,81,valid?Sun:invalid>=0?Coral:Indigo,30);
         }
     }
 }

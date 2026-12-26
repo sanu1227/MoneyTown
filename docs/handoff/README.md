@@ -422,6 +422,10 @@
 
 [빠른 한판](../art-concepts/play/staff-simple.png)과 [막차 원정](../art-concepts/play/staff-night.png)에서 직원 네 명, 시작, 뒤로, 더 보기만 먼저 보여 준다. 현재 난이도는 위에 표시한다. [더 보기](../art-concepts/play/staff-options.png)를 열면 F4로 난이도를 바꾸거나 T로 조작 안내를 켜고 끌 수 있다. 빠른 한판에서는 사연도 다시 볼 수 있다. 설정을 펼치지 않아도 F4와 T는 동작한다.
 
+### 친구 방 코드 바로 입력
+
+[인터넷 방](../art-concepts/play/room-simple.png)에서 입력칸을 누르지 않고 [코드 첫 글자](../art-concepts/play/room-typing.png)부터 쓴다. [12자리를 모두 입력](../art-concepts/play/room-enter.png)하거나 붙여넣은 뒤 Enter를 누른다. Ctrl+A로 전체를 바꿀 수 있다. 잘못 붙여넣어도 기존 코드는 남겨 두고 Enter가 다시 붙여넣기를 실행하게 한다. 별명, 난이도 창과 LAN 접속에는 적용하지 않는다.
+
 ## 다음 작업
 
-친구 초대 화면에서 입력칸을 먼저 누르지 않아도 키보드로 방 코드를 쓰게 하고, 잘못 붙여넣은 다음 Enter로 방이 열리지 않게 한다.
+간단한 전투 예고에서 친구가 준비를 누른 뒤 기다릴 때와 시간을 늘렸을 때 방에 어떤 입력이 전송되는지 확인한다.

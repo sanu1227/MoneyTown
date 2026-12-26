@@ -18,6 +18,53 @@ namespace Sillyeok
                     "no early join prompt");
         }
 
+        IEnumerator CheckDirectInvite()
+        {
+            var end=new WaitForEndOfFrame();
+            CheckThat(internet && code=="" && edit=="" && link==null &&
+                !DirectInvite(" -\r\b\t"),"navigation keys do not start typing");
+            CheckThat(DirectInvite("m") && code=="M" && edit=="code" && inviteCursor==1 &&
+                !DirectInvite("m"),"capture one initial letter");
+            yield return end;
+            CheckInviteButton("11자리 더 입력하기");
+            WriteInvite("bcd-23");
+            yield return end;
+            CheckThat(code=="MBCD23","partial grouped entry");
+            Shot("direct-part");
+            edit="";
+            CheckThat(DirectInvite("45 wxyz") && !inviteSelected && inviteCursor==Wire.InviteLength &&
+                code=="MBCD2345WXYZ" && link==null,"resume typing from previous position");
+            yield return end;
+            CheckInviteButton("친구 방 참가하기");
+            VisibleLines("Enter로 참가   ·   글자를 눌러 수정");
+            Shot("direct-ready");
+            // No clipboard or network access. Incorrect input must leave the
+            // old text intact without arming Enter for an unintended request.
+            PasteInternet("wrong");
+            yield return end;
+            CheckThat(edit=="" && !focusMouse && options[focus].Id=="paste" && !DirectInvite("q") &&
+                code=="MBCD2345WXYZ" && link==null,"bad paste never reuses previous code");
+            VisibleLines("글자를 눌러 수정할 수 있어.");
+            CheckThat(SelectAllInvite() && edit=="code" && replace,"select pasted code without a click");
+            WriteInvite("abc");
+            CheckThat(code=="ABC" && !replace && !inviteSelected && inviteCursor==3,"replace selected code");
+            SimpleClick("nick");
+            yield return end;
+            CheckThat(edit=="nick" && !DirectInvite("m") && !SelectAllInvite() && code=="ABC","nickname has priority");
+            code="";
+            edit="";
+            PasteInternet("ABCD23");
+            yield return end;
+            CheckThat(options[focus].Id=="paste" && link==null && code=="","six letters cannot open a new room");
+            CheckThat(DirectInvite("0") && code=="0","keep mistyped first character");
+            yield return end;
+            CheckInviteButton("1번째 글자 고치기");
+            EraseInvite(true);
+            yield return end;
+            CheckThat(code=="" && !inviteSelected && page==Page.Connect && link==null,"direct input cleared");
+            Debug.Log("FESTIVAL_DIRECT_INVITE_OK first=1 resume=1 pasteErrors=2 requests=0");
+        }
+
         IEnumerator CheckInviteButtons()
         {
             const string sample="ABCD2345WXYZ";
@@ -348,7 +395,7 @@ namespace Sillyeok
                         CheckThat(!StaffKeys(k=>true),"typing a code does not select an employee");
                         Shot("connect");
                         Select("shiftMenu"); yield return end;
-                        CheckThat(SurveySeats==2 && SurveyMode==SurveyRoute.Quick,"pre-room sample");
+                        CheckThat(SurveySeats==2 && SurveyMode==SurveyRoute.Quick && !DirectInvite("m"),"pre-room sample");
                         Select("shiftMenu"); yield return end;
                         Select("nightSwitch"); yield return end;
                         CheckThat(nightMode,"connect can select expedition");
@@ -362,6 +409,7 @@ namespace Sillyeok
                         Select("shiftMenu"); yield return end;
                         Select("shiftBroadcast"); yield return end;
                         Select("shiftMenu"); yield return end;
+                        yield return CheckDirectInvite();
                         yield return CheckInviteButtons();
                         PasteInternet("abcd 2345-wxyz");
                         yield return end;
@@ -372,7 +420,7 @@ namespace Sillyeok
                         Select("nightSwitch"); yield return end;
                         CheckThat(code=="ABCD2345WXYZ" && !nightMode,"selection leaves code alone");
                         Select("mode"); yield return end;
-                        CheckThat(!internet && options.Exists(c=>c.Id=="lan"),"local mode available");
+                        CheckThat(!internet && options.Exists(c=>c.Id=="lan") && !DirectInvite("m"),"local mode available");
                         Shot("local");
                         Select("mode"); yield return end;
                     }
