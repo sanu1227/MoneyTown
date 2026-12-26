@@ -235,9 +235,7 @@ namespace Sillyeok
                     Button("turnCut",recent?"F5    방금 장면 다시 보기":"F5    다시 보기   "+t.CutCount,24,144,307,47,reviewing || !recent?Indigo:Aqua,20);
                 if(reviewing)
                     Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
-                if(details && sharesPreview) ShareSheet(t);
-                else if(details && turnJournal.Selected>=0) ContactPicture(t);
-                else if(details) ContactSheet(t);
+                if(details) ReviewPage(t);
                 else if(note==PickNotice.Odds) {
                     bool hot=Area(Signing?"turnClauses":"turnSignals",403,147,792,46);
                     ui.Box(403,147,792,46,hot?Sun:Ink,10,.97f);

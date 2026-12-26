@@ -103,19 +103,28 @@ namespace Sillyeok
             ui.Box(0,0,1600,82,Ink,0,.55f);
         }
 
+        void ReviewPage(TurnState t)
+        {
+            if(sharesPreview) ShareSheet(t);
+            else if(turnJournal.Selected>=0) ContactPicture(t);
+            else ContactSheet(t);
+        }
+
         void ReviewTicket(int i,bool chosen,bool wait,bool sending)
         {
-            float x=335+311*i;
-            bool hot=Area(TurnButtons[i],x,601,300,131,!wait);
+            var rect=TicketBounds(i);
+            float x=rect.x,y=rect.y;
+            bool hot=Area(TurnButtons[i],x,y,rect.width,rect.height,!wait);
+            bool quote=hot && !SimpleFight && game.Turn.Expanded;
             int shade=hot?Sun:chosen?sending?Aqua:Mint:Indigo;
             int ink=hot || chosen?Ink:wait?Slate:Milk;
-            ui.Box(x,609,298,104,shade,11);
-            ui.Box(x+13,618,5,85,hot || chosen?Ink:wait?Slate:StubColors[i],2);
-            ui.Box(x+30,631,86,59,Ink,6);
-            ui.Words(chosen?sending?"내 선택":"확정":TurnKey(i),x+32,632,82,54,23,chosen?Mint:wait?Slate:Milk);
-            ui.Words(Gestures[i],x+127,hot?616:630,158,55,26,ink);
-            if(hot && game.Turn.Expanded)
-                ui.Words("“"+Outtake.Boasts[i]+"”",x+119,666,169,41,20,Ink);
+            ui.Box(x,y+8,298,104,shade,11);
+            ui.Box(x+13,y+17,5,85,hot || chosen?Ink:wait?Slate:StubColors[i],2);
+            ui.Box(x+30,y+30,86,59,Ink,6);
+            ui.Words(chosen?sending?"내 선택":"확정":TurnKey(i),x+32,y+31,82,54,23,chosen?Mint:wait?Slate:Milk);
+            ui.Words(Gestures[i],x+127,y+(quote?15:29),158,55,26,ink);
+            if(quote)
+                ui.Words("“"+Outtake.Boasts[i]+"”",x+119,y+65,169,41,20,Ink);
         }
 
         // Never pause the host, draw a new outcome or stamp a ticket when

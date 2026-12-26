@@ -64,6 +64,7 @@ namespace Sillyeok
                 while(game.Phase==Phase.Draw) match.Tick();
                 me=count-1;
                 room=new Report {Playing=true,State=game,Seats=new Seat[count],Self=me,Run=42};
+                reportAt=Clock;
                 for(int i=0;i<count;i++) room.Seats[i]=new Seat {Name="파도랜드단골",Online=true,Hero=i};
                 Go(Page.Game);
                 displayAt=Clock+90;
@@ -81,7 +82,22 @@ namespace Sillyeok
                 for(int i=0;i<Frame.Rate*5;i++) match.Tick();
                 Draw();
                 VisibleLines(ReadyCount(turn)+"   ·   3초");
-                if(count==4) Shot("simple-room");
+                if(count==4) {
+                    Shot("simple-room");
+                    SimpleClick("pause");
+                    Draw();
+                    CheckMenuTargets();
+                    CheckThat(PauseCard && options.Count==4 && !SpeedControl,"no room speed change");
+                    CheckStripLabel(menuClockText,"자동 선택까지  3초");
+                    Shot("simple-pause-online");
+                    var exit=SimpleTarget("exit");
+                    SimpleClick("exit");
+                    Draw();
+                    CheckThat(leavingRun && !ClickOption(exit.center),"cannot leave room by double clicking");
+                    SimpleClick("pause");
+                    Draw();
+                    CheckThat(!menu && !turn.Chosen(me),"return from leaving a room");
+                }
                 SimpleClick(TurnButtons[me]);
                 CheckThat(Mailing(turn) && !StampTurn(5) && post.Sent==1 && post.Pick==5+me &&
                     post.Run==room.Run && post.Turn==turn.Id,"one pending stamp "+count);
@@ -100,6 +116,64 @@ namespace Sillyeok
             Go(Page.Home);
         }
 
+        IEnumerator CheckSimpleOdds()
+        {
+            int seen=0;
+            var end=new WaitForEndOfFrame();
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            for(uint seed=11;seed<=22 && seen!=15;seed++) {
+                Practice(seed);
+                displayAt=Clock+90;
+                for(int i=0;i<5000 && game.Phase!=Phase.Result && seen!=15;i++) {
+                    StepPractice(local);
+                    turnJournal.Observe(game);
+                    if(!InFight || game.Latest==null || game.Now-game.Latest.At!=HitBeat.Flight) continue;
+                    int draw=new HitBeat(game,game.Now).ActionColumn(game);
+                    if(draw<0 || (seen&(1<<draw))!=0) continue;
+                    yield return end;
+                    string expected=OddsLabels[draw]+" "+ActionOdds.Percent(OddsFaces[draw])+"%";
+                    CheckThat(SimpleFight && bonusChance==expected,"contact matches table "+draw+" / "+bonusChance);
+                    VisibleLines(expected);
+                    Shot("simple-odds"+draw);
+                    seen|=1<<draw;
+                }
+            }
+            CheckThat(seen==15,"all four contact results "+seen);
+            Debug.Log("FESTIVAL_SIMPLE_RATES_OK outcomes=4");
+        }
+
+        IEnumerator CheckPauseChoices()
+        {
+            var end=new WaitForEndOfFrame();
+            int tick=game.Now,speed=soloSpeed;
+            var turn=game.Turn;
+            SimpleClick("pause");
+            yield return end;
+            CheckMenuTargets();
+            CheckThat(PauseCard && !automatic && options.Count==5 && !MixerOpen && !StampTurn(5),"pause choices");
+            Shot("simple-pause");
+            SimpleClick("turnAuto");
+            yield return end;
+            CheckThat(automatic && autoHeld && !turn.Chosen(me),"automatic selection suspended in solo");
+            SimpleClick("turnAuto");
+            yield return end;
+            for(int i=1;i<=3;i++) {
+                SimpleClick("turnPace");
+                yield return end;
+                CheckThat(soloSpeed==(speed+i)%3,"speed choice "+i);
+            }
+            SimpleClick("settings");
+            yield return end;
+            CheckMenuTargets();
+            CheckThat(!PauseCard && showGuide && MixerOpen && !automatic,"advanced menu");
+            SimpleClick("pause");
+            yield return end;
+            CheckThat(!menu && game.Now==tick && !turn.Chosen(me) && soloSpeed==speed,"resume same choice");
+            SimpleCards();
+            Debug.Log("FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2");
+        }
+
         IEnumerator CheckSimpleBattle()
         {
             var end=new WaitForEndOfFrame();
@@ -107,10 +181,11 @@ namespace Sillyeok
             selected=2;
             trialRoutes=new NightRoutes(17021);
             showHands=true;
-            keys.Reset(true);
-            int cards=0,hits=0,histories=0;
+            int cards=0,hits=0,histories=0,chances=0;
             CheckThat(!detailedBattle,"new session starts with simple layout");
             for(int scene=0;scene<3;scene++) {
+                keys.Reset(scene==1);
+                ControlHints();
                 nightMode=scene!=0;
                 trialZone=scene==1?6:-1;
                 bossTrial=scene==2;
@@ -136,6 +211,7 @@ namespace Sillyeok
                 SimpleClick("turnDetails");
                 yield return end;
                 SimpleCards();
+                if(scene==0) yield return CheckPauseChoices();
                 SimpleClick("turnGuide");
                 yield return end;
                 CheckThat(turnGuide && !StampTurn(5) && !CanSwitchView,"safe odds page");
@@ -177,11 +253,17 @@ namespace Sillyeok
                 yield return end;
                 VisibleLines("선택 완료");
                 CheckThat(!options.Exists(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0),"locked while crew votes");
-                bool hit=false;
+                bool hit=false,shown=false;
                 for(int tickIndex=0;tickIndex<1500 && InFight;tickIndex++) {
                     StepPractice(local);
                     turnJournal.Observe(game);
                     if(!InFight) break;
+                    if(!shown && game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At>=6) {
+                        yield return end;
+                        CheckThat(SimpleFight && !options.Exists(c=>System.Array.IndexOf(TurnButtons,c.Id)>=0),"cards put away");
+                        Shot("simple-reveal"+scene);
+                        shown=true;
+                    }
                     if(game.Picking && game.Turn.Id!=submitted) {
                         yield return end;
                         SimpleCards();
@@ -189,7 +271,18 @@ namespace Sillyeok
                             SimpleClick("turnPast");
                             yield return end;
                             CheckThat(PinnedReview && turnJournal.Shares && !detailedBattle,"open all players");
+                            CheckThat(SimpleFight && !options.Exists(c=>c.Id=="turnRecord" || c.Id=="nightSheet" ||
+                                c.Id=="turnPace" || c.Id=="turnDetails" || c.Id=="turnPast"),"one review at a time");
+                            for(int i=0;i<4;i++)
+                                CheckThat(SimpleTarget(TurnButtons[i])==TicketBounds(i),"keep card "+i+" in place");
+                            VisibleLines("다음 동작 선택");
                             if(histories==0) Shot("simple-past");
+                            var seat=options.Find(c=>c.Active && System.Array.IndexOf(ShareIds,c.Id)>0);
+                            CheckThat(seat!=null,"recorded player in this turn");
+                            SimpleClick(seat.Id);
+                            yield return end;
+                            CheckThat(PinnedReview && turnJournal.Selected>=0 && !game.Turn.Chosen(me),"review one player without choosing");
+                            if(histories==0) Shot("simple-chain");
                             SimpleClick("turnPhotoClose");
                             yield return end;
                             CheckThat(SimpleFight && !turn.Chosen(me),"past to next pick");
@@ -202,15 +295,21 @@ namespace Sillyeok
                         game.Now-game.Latest.At!=HitBeat.Flight || game.Latest.Cause==Technique.Overtime) continue;
                     yield return end;
                     CheckThat(SimpleFight && !options.Exists(c=>System.Array.IndexOf(TurnButtons,c.Id)>=0),"no action buttons during hit");
+                    if(bonusChance!=null) {
+                        VisibleLines(bonusChance);
+                        CheckThat(bonusChance.EndsWith("%"),"effect probability with source");
+                        chances++;
+                    }
                     Shot("simple-hit"+scene);
                     hits++;
                     hit=true;
                 }
                 ticketPointer=null;
             }
+            yield return CheckSimpleOdds();
             SimpleRooms();
-            CheckThat(cards==12 && hits>0 && histories>0,"selection and playback");
-            Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits);
+            CheckThat(cards==12 && hits==3 && histories==3 && chances>0,"selection, history and effect probability");
+            Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits+" chances="+chances);
         }
     }
 }

@@ -321,10 +321,41 @@ namespace Sillyeok
 #endif
         }
 
+        // Keep timers and the default resume action visible. F1 still
+        // reaches the full controls and mixer in one press.
+        bool PauseCard => menu && page==Page.Game && game?.Turn!=null &&
+            !detailedBattle && !showGuide && !leavingRun && !keyEditor && sample==null;
+
+        void PauseChoices()
+        {
+            ui.Badge(423,198,754,524,Milk,25);
+            ui.Badge(430,205,740,510,Ink,24);
+            if(ShowMenuClock) MenuClock(489,242);
+            else ui.Words(network?"온라인 경기는 계속 진행 중이야":game.Phase==Phase.Result?"경기 종료":"잠시 멈춤",
+                465,229,670,83,network?33:43,Milk);
+
+            Button("pause",game.Phase==Phase.Result?"Esc    결과로 돌아가기":"Esc    경기 계속",490,334,620,86,Sun,33);
+            if(TurnFight) {
+                Button("turnAuto",automatic?"F3    자동 선택 끄기":"F3    자동 선택 켜기",
+                    490,456,SpeedControl?347:620,70,automatic?Aqua:Indigo,26);
+                if(SpeedControl) Button("turnPace","재생 속도    "+PaceLabel(soloSpeed)+"  ›",850,456,260,70,Indigo,25);
+            } else {
+                string hint=game.Phase==Phase.Draw?"어떤 동작을 골라도 확률은 같아":"전체 기록에서 이번 경기를 돌아봐.";
+                ui.Words(hint,488,451,624,64,27,Aqua);
+            }
+            Dashes(489,570,620,Indigo);
+            Button("settings","F1    조작과 설정",490,623,335,65,Milk,26);
+            // Keep the entire exit target away from both confirmation choices.
+            Button("exit",LeaveLabel,840,623,270,65,Indigo,25);
+        }
+
+        string LeaveLabel => Hosting?"방 닫기":!network && CanRetire?"원정 나가기":"경기 나가기";
+
         void Overlay()
         {
             ui.Box(0,0,1600,900,Ink,0,.79f);
             if(leavingRun && CanRetire) { RetirePrompt(); return; }
+            if(PauseCard) { PauseChoices(); return; }
             bool home=page==Page.Home;
             if(home && !showGuide) {
                 ui.Badge(456,286,688,328,Milk,28);
@@ -359,7 +390,7 @@ namespace Sillyeok
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.
             Button("pause",home?"Esc    돌아가기":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
-            if(!home) Button("exit",Hosting?"방 닫기":!network && CanRetire?"원정 나가기":"경기 나가기",1117,674,300,76,Chili,26);
+            if(!home) Button("exit",LeaveLabel,1117,674,300,76,Chili,26);
             Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
             VolumeRow(0,"music","배경 음악",musicLevel);
             VolumeRow(1,"effects","효과음",effectsLevel);

@@ -173,7 +173,8 @@ namespace Sillyeok
             if(id.StartsWith("turnFilm",StringComparison.Ordinal)) { CinemaAction(id); return; }
             if(id=="turnGuide") { ToggleTurnGuide(); return; }
             if(GuideAction(id)) return;
-            if(!TurnFight || menu || ReadingNight || turnGuide) return;
+            bool pauseControl=PauseCard && (id=="turnAuto" || id=="turnPace");
+            if(!TurnFight || menu && !pauseControl || ReadingNight || turnGuide) return;
             if(ReviewAction(id)) return;
             if(id=="turnDetails") { SwitchTurnView(); return; }
             if(id=="turnPace" && SpeedControl) { SetSoloPace((soloSpeed+1)%3); return; }

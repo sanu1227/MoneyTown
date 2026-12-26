@@ -9,7 +9,8 @@ namespace Sillyeok
         // Local presentation only. Looking at a hand or a replay never
         // overwrites the layout chosen for the rest of this session.
         bool detailedBattle;
-        bool SimpleFight => TurnFight && !detailedBattle && !turnJournal.Pinned && !HoldingHands;
+        string bonusChance;
+        bool SimpleFight => TurnFight && !detailedBattle && !HoldingHands;
         bool CanSwitchView => TurnFight && !turnJournal.Pinned && !HoldingHands && !TicketsCovered;
         float TrayTop => SimpleFight?744:590;
 
@@ -42,7 +43,17 @@ namespace Sillyeok
             hoveredHand=-1;
             seatLinks=0;
             resultTurn=t.Id;
-            pastLink=t.Picking && t.Number>1 && CanReview;
+            bonusChance=null;
+            pastLink=t.Picking && t.Number>1 && CanReview && !turnJournal.Pinned;
+            if(PinnedReview) {
+                ReviewCurtain();
+                Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
+                if(t.CutCount>0) Button("turnCut","F5   다시 보기",140,90,241,52,Indigo,22);
+                if(PeekTurn(t,visibleTurn)) ReviewPage(t);
+                ui.NextGroup();
+                TicketTray(t);
+                return;
+            }
 
             NightBar(21,18,398,58,false,beat);
             if(Street) SimpleGoal();
@@ -82,25 +93,27 @@ namespace Sillyeok
         void SimplePrompt(TurnState t,bool wait,bool sending)
         {
             if(CanPoint(t)) shownTipTurn=t.Id;
-            bool browsing=!wait && Browsing(t);
+            bool reviewing=PinnedReview;
+            bool browsing=!wait && !reviewing && Browsing(t);
             float y=TrayTop;
             if(automatic) Button("turnAuto","F3  자동 끄기",25,y+20,266,54,Sun,25);
             else {
-                string prompt=sending?"보내는 중…":wait?"선택 완료":browsing?"Enter로 확정":"동작 하나 선택";
+                string prompt=sending?"보내는 중…":wait?"선택 완료":reviewing?"다음 동작 선택":browsing?"Enter로 확정":"동작 하나 선택";
                 ui.Words(prompt,18,y+17,286,59,33,wait?Aqua:Sun);
             }
 
-            if(pastLink) Button("turnPast","지난 턴  ›",25,y+84,network?160:265,51,Indigo,22);
+            if(pastLink) Button("turnPast","지난 턴  ›",25,y+84,network?133:265,51,Indigo,22);
             if(network) {
                 float left=Mathf.Clamp01(1-t.Waited/(float)(TurnTable.OnlineSeconds*Frame.Rate));
                 int ink=t.Seconds<=3 && !wait && !automatic?Coral:Aqua;
                 ui.Box(28,y+77,264,5,Slate,2,.45f);
                 ui.Box(28,y+77,264*left,5,ink,2);
                 string clock=t.Seconds+"초";
-                if(!pastLink) clock=ReadyCount(t)+"   ·   "+clock;
-                ui.Words(clock,pastLink?195:20,y+87,pastLink?100:278,46,23,ink);
+                string state=pastLink?t.Ready+"/"+game.Count+"   "+clock:ReadyCount(t)+"   ·   "+clock;
+                ui.Words(state,pastLink?160:20,y+87,pastLink?133:278,46,23,ink);
             } else if(!pastLink) {
-                string help=sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":"네 장 모두 확률은 같아";
+                string help=reviewing?(wait?"동료가 고르는 중":automatic?"자동 선택 멈춤":"카드를 고르면 계속"):
+                    sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":"네 장 모두 확률은 같아";
                 ui.Words(help,17,y+77,288,50,23,Milk);
             }
         }
@@ -127,6 +140,18 @@ namespace Sillyeok
             ui.Words(limit.Warning?limit.Notice:t.Number+"턴",534,816,114,53,23,Ink);
             if(who>=0) ui.Portrait(true,game.Players[who].Hero,661,818,52,false);
             ui.Words(name+" 차례",who>=0?715:665,813,who>=0?206:256,59,26,Milk);
+            // Only show the odds on the frame which actually carries that
+            // headline. Do not borrow a roll from the next queued attack.
+            int action=beat.ActionColumn(game);
+            if(action>=0) {
+                SetChances(game.Rule);
+                bonusChance=OddsLabels[action]+" "+OddsValues[action];
+            }
+            if(bonusChance!=null) {
+                ui.Box(920,821,146,46,Indigo,7);
+                ui.Words(bonusChance,922,820,142,45,21,Aqua);
+                return;
+            }
             for(int i=0;i<t.Order.Length;i++) {
                 bool current=i==readout.Position;
                 float size=current?21:13;

@@ -73,6 +73,7 @@ namespace Sillyeok
         {
             var k=Trip.Kits[h.From];
             var a=Trip.Tie(h.From);
+            if(SimpleFight) { bonusChance="리본 "+R.Rates[a.Result]; return; }
             int id=R.Id(k),hue=RibbonHue(id);
             ui.Box(471,148,658,47,Ink,9);
             ui.Box(484,152,246,37,hue,6);

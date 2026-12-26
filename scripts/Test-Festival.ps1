@@ -797,9 +797,11 @@ try {
     }
     if ($Mode -eq 'Simple') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-simple','yes')) 'turns' 120
-        $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=[1-3] hits=[1-3]$'
-        if(!$layout) { throw 'Missing simplified battle checks' }
-        Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SIMPLE_' | ForEach-Object { $_.Line }
+        $log=Join-Path $out 'turns.log'
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2$')) { throw 'Missing compact pause checks' }
+        Select-String -LiteralPath $log -Pattern '^FESTIVAL_(SIMPLE|PAUSE_CARD)_' | ForEach-Object { $_.Line }
         return
     }
     if ($Mode -eq 'Reveals') {

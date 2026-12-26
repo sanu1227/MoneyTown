@@ -65,6 +65,7 @@ namespace Sillyeok
         {
             var a=Trip.Transfer(h.From);
             int id=a.Result,hue=TramColors[id];
+            if(SimpleFight) { bonusChance="환승 "+X.Rates[id]; return; }
             ui.Box(470,148,660,50,Ink,9);
             ui.Box(482,152,239,40,hue,6);
             ui.Tram(id,507,169,65);

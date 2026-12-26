@@ -249,6 +249,7 @@ namespace Sillyeok
                 return;
             }
             if(keyEditor) { EditControls(pos); return; }
+            if(PauseCard && TurnFight && Down(KeyCode.F3)) { Activate("turnAuto"); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
             if(ShiftKeys(pos)) return;
             if(ShowingPrint) { NewsKeys(pos); return; }
@@ -573,6 +574,12 @@ namespace Sillyeok
             // Opening settings must disarm any outstanding lobby/result exit.
             if(Clock<closeUntil) noticeUntil=0;
             closeUntil=0;
+            if(guide && PauseCard) {
+                showGuide=true;
+                focus=0;
+                ClearChoices(options);
+                return;
+            }
             menu=!menu;
             volumeDrag=-1;
             leavingRun=false;

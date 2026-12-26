@@ -22,6 +22,7 @@ namespace Sillyeok
         {
             var h=beat.Hit;
             int recipe=T.Id(h.Tape),result=TapeResult(h),color=TapeColor(result);
+            if(SimpleFight) { bonusChance="테이프 "+T.Rate(recipe,result); return; }
             int adjusted=h.Raw+TapeChange(h);
             string label=adjusted==0?"= 0":(adjusted<0)!=(h.Raw<0)?
                 adjusted<0?"피해로!":"회복으로!":T.Low(T.Read(h.Tape))?"비상!":h.Delta!=adjusted?"적용 전":"";

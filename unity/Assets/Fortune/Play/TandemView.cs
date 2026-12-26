@@ -46,6 +46,7 @@ namespace Sillyeok
         {
             var a=Trip.TandemAt(Trip.Leg);
             int k=a.Result,tint=ActHues[k];
+            if(SimpleFight) { bonusChance="짝꿍 "+T.Rate(k); return; }
             float bump=feedback>0?Hop(Mathf.Clamp01(beat.Age/4)):0;
             ui.Box(470,148,660,50,Ink,9);
             ui.Box(481,152,226,40,tint,6);
