@@ -438,6 +438,10 @@
 
 [반사 신경으로 보리가 맞은 결산](../art-concepts/play/summary-self.png)에서 이름은 한 번만 나온다. 주체와 대상이 같은 단독 타격은 어느 쪽 체력이 얼마나 남아 있었는지 쓴다. `-Mode EndCard -SavePrefixes endcard-self`로 반사 신경, 상대의 자폭, 캡슐 세 경우의 기본 결산과 전체 기록을 대조한다.
 
+### 저장공간을 아끼는 첫 실행 검사
+
+`-Mode Solo -SavePrefixes home,draft,coach-start,coach-finish,album`으로 첫 화면과 직원 선택을 남긴다. 예전 실시간 방의 입력 대기만 재현 가능한 시계로 검사한다. 현재 첫판의 기본 동선은 `-Mode Brief`로 확인한다. `-Mode Network -Players 2 -Width 800 -Height 450 -Pace 2 -FullMatch -GuestSizes 1024x768 -SavePrefixes simple-online,result,summary-live,lastplay-online,recovered`는 재접속부터 함께 본 결정타와 재경기까지 대조한다. 화면을 선별해도 장면을 그린 뒤의 유효성 확인과 마지막 경기 데이터 비교는 그대로 실행한다.
+
 ## 다음 작업
 
-첫 실행 검사를 낮은 CPU 사용량에서도 재현한다. 처음 실행한 화면을 친구 초대 및 빠른 한판 안내에 반영하고 Windows 0.87.0을 검증한다.
+간소화한 기본 화면과 친구 초대 설명을 Windows 0.87.0 안내에 반영한다. 실행판과 ZIP을 만들고 모드별 검사, 같은 PC의 2인 게임, 2~4인 패키지 중계소를 확인한다.

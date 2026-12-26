@@ -636,7 +636,10 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     if($Mode -notin 'Simple','Brief','EndCard' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
         $options+=@('--festival-details','yes')
     }
-    if($SavePrefixes -and $Kind -in 'turns','night','crowd' -and !(Test-FestivalPrevious $Kind)) {
+    # Solo and room probes also validate every shot in the player. Save only
+    # requested PNGs without filtering replays, final states or session logs.
+    $canFilter=$Kind -in 'turns','night','crowd' -or $Mode -in 'Solo','Network','All'
+    if($SavePrefixes -and $canFilter -and !(Test-FestivalPrevious $Kind)) {
         # The motion assertion reopens these frames for a pixel comparison.
         $prefixes=if($Kind -eq 'turns'){"tray,park,still,$SavePrefixes"}elseif($Mode -eq 'Streets'){
             "street,boss,ride,$SavePrefixes"

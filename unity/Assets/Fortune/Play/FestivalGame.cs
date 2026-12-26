@@ -40,7 +40,8 @@ namespace Sillyeok
         Frame game { get => screenView??session; set => session=value; }
         int me;
 #if FESTIVAL_PROBE
-        float Clock => movieFrame>=0 ? movieFrame/(float)MovieFps:Time.unscaledTime;
+        float Clock => tapTick>=0 ? tapTick/(float)Frame.Rate :
+            movieFrame>=0 ? movieFrame/(float)MovieFps:Time.unscaledTime;
 #else
         float Clock => Time.unscaledTime;
 #endif

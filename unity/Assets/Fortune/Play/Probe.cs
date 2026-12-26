@@ -1114,6 +1114,40 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_FILM_OK count="+n);
         }
 
+        // Test the old real-time queue at 20 game ticks per second. With
+        // a background CPU limit a single rendered frame can span both the
+        // 350 ms recovery and the 420 ms expiry. Keep the real input code.
+        int tapTick=-1;
+        void BeginTapTest()
+        {
+            tapTick=Mathf.CeilToInt(Clock*Frame.Rate);
+            PracticeRate=0;
+        }
+
+        IEnumerator WaitForTap(bool hold=false)
+        {
+            var end=new WaitForEndOfFrame();
+            var player=game.Players[me];
+            int count=player.Inputs;
+            int queued=buffered;
+            for(int i=1;i<=Frame.MoveTicks+1 && player.Inputs==count;i++) {
+                local.Tick();
+                tapTick++;
+                yield return end;
+                if(hold) CombatInput(0,1);
+                else ReadFightControls(k=>false,k=>false);
+                if(i<Frame.MoveTicks) CheckThat(buffered==queued && player.Inputs==count,"tap pending until recovery");
+            }
+            CheckThat(player.Inputs==count+1 && player.Verb==queued && buffered==0,
+                "apply tap once after recovery "+queued+" count="+player.Inputs+" verb="+player.Verb);
+        }
+
+        void EndTapTest()
+        {
+            tapTick=-1;
+            PracticeRate=1;
+        }
+
         IEnumerator CheckTrainer(uint seed)
         {
             var end=new WaitForEndOfFrame();
@@ -1123,15 +1157,17 @@ namespace Sillyeok
             yield return end;
             CheckThat(InFight && coaching && learned==0,"no unprompted lesson credit");
             Shot("coach-start");
+            BeginTapTest();
             CombatInput(0,1);
             CombatInput(7,0);
+            CheckThat(buffered==7 && game.Players[me].Verb==1,"queued Q after movement");
             yield return end;
             CheckThat((learned&1)==1 && (learned&8)==0 && buffered==7,"observe movement but no queued Q yet");
+            yield return WaitForTap();
+            yield return end;
+            EndTapTest();
+            CheckThat((learned&8)!=0,"first confirmed special");
             float deadline=Clock+21;
-            while((learned&8)==0) {
-                CheckThat(Clock<deadline,"first confirmed special");
-                yield return end;
-            }
             Shot("coach-step");
             ToggleCoach();
             CheckThat(!coaching && (learned&9)==9,"hide guide");
@@ -1500,33 +1536,32 @@ namespace Sillyeok
                 Debug.Log("FESTIVAL_GUIDE_OK");
                 yield return end;
                 CheckThat(!detailsOpen && !CanInspect,"automatic close when the fight begins");
+                BeginTapTest();
                 CombatInput(0,1);
                 CombatInput(7,1);
                 CombatInput(5,1);
                 ReadFightControls(k=>k==keys[2],k=>false);
                 var user=game.Players[me];
                 CheckThat(buffered==5 && user.Inputs==1 && user.Verb==1,"one pending action");
-                float untilSwing=Clock+1.4f;
-                while(user.Inputs<2 && Clock<untilSwing) {
-                    yield return end;
-                    CombatInput(0,1);
-                }
+                yield return WaitForTap(true);
                 CheckThat(user.Inputs==2 && user.Verb==5 && buffered==0,"attack before held movement");
                 ReadFightControls(k=>k==keys[0],k=>false);
                 ReadFightControls(k=>k==keys[3],k=>false);
                 CheckThat(buffered==4,"latest movement tap remembered");
-                float untilStep=Clock+1.4f;
-                while(user.Inputs<3 && Clock<untilStep) {
-                    yield return end;
-                    ReadFightControls(k=>false,k=>false);
-                }
+                yield return WaitForTap();
                 CheckThat(user.Inputs==3 && user.Verb==4 && buffered==0,"one released tap");
                 ReadFightControls(k=>k==keys[3] || k==keys[FightKeys.Slam],k=>true);
                 CheckThat(buffered==8,"simultaneous movement and special");
                 Toggle();
                 CheckThat(buffered==0,"menu clears pending tap");
                 Toggle();
-                Debug.Log("FESTIVAL_BUFFER_OK released, priority, replace, cancel");
+                CombatInput(7,0);
+                CheckThat(buffered==7,"expiry example queued");
+                tapTick+=Frame.Rate/2;
+                CombatInput(0,0);
+                CheckThat(buffered==0 && user.Inputs==3,"discard a tap older than 420 ms");
+                EndTapTest();
+                Debug.Log("FESTIVAL_BUFFER_OK released, priority, replace, cancel, expiry");
                 yield return CheckAttempts();
                 yield return CheckLandings();
                 yield return CheckStrike(false);
@@ -1547,7 +1582,15 @@ namespace Sillyeok
                         yield return end;
                         CheckThat(Clock<=limit && page==Page.Game,"end timeout");
                         int stage=game.Stage;
-                        if(game.Phase==Phase.Draw && intros==stage && game.Age>34 && openingWins>=0) {
+                        if(game.Phase==Phase.Draw && intros==stage && game.Age>34) {
+                            // The accelerated loss can finish its introduction
+                            // before the actual background simulation returns.
+                            float speed=PracticeRate;
+                            PracticeRate=0;
+                            float readyBy=Mathf.Min(limit,Clock+10);
+                            while(openingWins<0 && Clock<readyBy) yield return end;
+                            PracticeRate=speed;
+                            CheckThat(openingWins>=0 && oddsStage==stage,"opening simulation "+stage);
                             CheckOdds();
                             lastEstimate=openingWins;
                             intros++;
