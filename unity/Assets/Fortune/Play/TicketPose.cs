@@ -25,6 +25,7 @@ namespace Sillyeok
             if(!game.Picking) return false;
             var t=game.Turn;
             if(focusMouse || PinnedReview || !FreeArrows) browseTurn=-1;
+            if(PinnedReview && SimpleFight) return BrowseReview(down);
             if(!PinnedReview && !HoldingHands && !t.Chosen(me) && !Mailing(t) && FreeArrows &&
                 (down(KeyCode.LeftArrow) || down(KeyCode.RightArrow))) {
                 int step=down(KeyCode.RightArrow)?1:-1;

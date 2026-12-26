@@ -8,9 +8,9 @@
 
 [아래에서 한 장을 고른다](art-concepts/play/simple-default.png). 어떤 동작을 골라도 확률은 같다. 카드에 적힌 키나 클릭 한 번이면 된다. 방향키로만 넘겨 볼 때는 **Enter**가 확정이다. 친구 방에서는 남은 시간이 지나면 자동으로 고른다.
 
-[카드가 들어가면](art-concepts/play/simple-contact.png) 화면 아래에는 지금 행동하는 사람만 보인다. 점은 이번 턴이 얼마나 진행됐는지 알려 준다. [기본 행동](art-concepts/play/simple-misfire.png)이나 [리본](art-concepts/play/simple-ribbon.png)이 발동하면 그 자리에 확률이 뜬다. 누가 누구를 때렸는지 놓쳤다면 다음 선택 때 [지난 턴](art-concepts/play/simple-past.png)에서 바뀐 체력을 보고 [궁금한 친구](art-concepts/play/simple-chain.png)를 고른다. **Esc**로 닫는다. 카드로 바로 다음 동작을 골라도 된다. **F2**는 확률표다.
+[카드가 들어가면](art-concepts/play/simple-contact.png) 화면 아래에는 지금 행동하는 사람만 보인다. 점은 이번 턴이 얼마나 진행됐는지 알려 준다. [기본 행동](art-concepts/play/simple-misfire.png)이나 [리본](art-concepts/play/simple-ribbon.png)이 발동하면 그 자리에 확률이 뜬다. 누가 누구를 때렸는지 놓쳤다면 다음 선택 때 [지난 턴](art-concepts/play/simple-past.png)에서 바뀐 체력을 보고 [궁금한 친구](art-concepts/play/simple-chain.png)를 고른다. **Esc**로 닫는다. 기본 화면에서는 **Home**으로 지난 턴을 열고 **↑ ↓**로 줄을 고른다. **Enter**로 한 명의 기록을 열고 **← →**로 넘긴다. 다시 **Enter**를 누르면 목록으로 돌아온다. 카드로 바로 다음 동작을 골라도 된다. **F2**는 확률표다.
 
-[자세히](art-concepts/play/simple-expanded.png)를 누르면 아래에 순서와 동료별 정보가 펼쳐진다. 원정의 손패는 **왼쪽 Shift**를 누르고 있어도 볼 수 있다. **간단히**로 돌아온다. 다른 동작에 배정되지 않은 **H**로도 전환할 수 있다. 이 설정은 그 컴퓨터에서 게임을 종료하기 전까지 유지된다.
+[자세히](art-concepts/play/simple-expanded.png)를 누르면 아래에 순서와 동료별 정보가 펼쳐진다. 원정의 손패는 **왼쪽 Shift**를 누르고 있어도 볼 수 있다. **간단히**로 돌아온다. 키보드에서는 **/** 키로 전투 전, 전투 중, 결산의 표시를 전환한다. 빠른 한판에서는 다른 동작에 배정되지 않은 **H**도 된다. 원정에서 **H**는 출동 기록을 연다. 이 설정은 그 컴퓨터에서 게임을 종료하기 전까지 유지된다.
 
 [메뉴](art-concepts/play/pause-simple.png)에서 자동 선택을 켜고 끈다. 혼자라면 재생 속도도 바꿀 수 있다. [친구 방](art-concepts/play/pause-room.png)에서는 메뉴를 열어도 시간이 흐른다. **F1**은 전체 설정이다.
 
@@ -309,7 +309,7 @@
 
 해나가 [적을 회복한 사진](art-concepts/play/meter-photo-earned.png)에 **합동기 +2칸   1 → 3**이 찍혔다. [건우와 함께 뛴 사진](art-concepts/play/meter-photo-duet.png)에서는 **합동기 사용   3 → 0**을 볼 수 있다. 사진에는 그때의 충전량, 화면 맨 아래에는 지금의 충전량이 보인다.
 
-누가 열쇠를 얻었는지 궁금하면 위쪽 **지난 턴**을 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/unit-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). [옆에 있던 적이 쓰러져 열쇠를 얻은 경우](art-concepts/play/unit-key-side.png)에는 열쇠를 갖고 있던 적의 이름이 적힌다. 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/unit-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
+누가 열쇠를 얻었는지 궁금하면 **지난 턴**에서 **한 타씩 보기**를 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/unit-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). [옆에 있던 적이 쓰러져 열쇠를 얻은 경우](art-concepts/play/unit-key-side.png)에는 열쇠를 갖고 있던 적의 이름이 적힌다. 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/unit-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
 
 다트가 튕긴 공격도 [금색 번호](art-concepts/play/dart-photo-list.png)로 찾을 수 있다. [시후가 세 마리에게 합계 10의 피해를 준 사진](art-concepts/play/dart-photo-twice.png)의 왼쪽 위에는 **5→7→0→1점**이 찍혀 있다. 5점에서 열 칸을 가며 양 끝에서 한 번씩 튕겼다. 재접속하면 [도착 점수가 0점인 사진](art-concepts/play/dart-photo-zero.png)처럼 출발점을 확인할 수 있는 타격에만 경로를 붙인다.
 
@@ -422,7 +422,7 @@
 
 **방장이 대기실에서 행동 1배를 누른다.** 1.5배, 2배, 1배 순서다. 바꾸면 준비가 풀린다. 친구가 들어온 뒤 속도를 정하고 모두 준비를 누른다. 다른 사람에겐 속도만 표시된다.
 
-- 전투 중 F3 옆 숫자가 밝으면 행동을 빠르게 재생한다. 흐리면 선택이나 특별 사건 때문에 잠깐 원래 속도로 돌아온 상태다.
+- 전투 중 **자세히**를 열었을 때 F3 옆 숫자가 밝으면 행동을 빠르게 재생한다. 흐리면 선택이나 특별 사건 때문에 잠깐 원래 속도로 돌아온 상태다.
 - 8초 자동 선택, 전투 전 예상 승률을 읽는 시간, 추첨 공개, 특별 사건과 다시 보기는 그대로다. 방장이 속도를 바꿔도 같은 표가 나오면 같은 순서로 맞는다.
 - 다시 접속한 친구와 같은 방에서 한 판 더 하는 사람도 같은 속도다. 0.32.0보다 오래된 중계소나 참가자가 있는 방은 1배다.
 

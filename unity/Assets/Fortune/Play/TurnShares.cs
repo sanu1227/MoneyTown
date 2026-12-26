@@ -75,6 +75,43 @@ namespace Sillyeok
             }
         }
 
+        bool BrowseReview(System.Func<KeyCode,bool> down)
+        {
+            bool confirm=down(KeyCode.Return) || down(KeyCode.KeypadEnter) || down(KeyCode.JoystickButton0);
+            if(!turnJournal.Shares) {
+                if(confirm) { ReviewAction("turnShares"); return true; }
+                if(!FreeArrows) return false;
+                if(down(KeyCode.LeftArrow)) { ReviewAction("turnPhotoPrev"); return true; }
+                if(down(KeyCode.RightArrow)) { ReviewAction("turnPhotoNext"); return true; }
+                return false;
+            }
+
+            bool Row(int i) => (uint)i<options.Count && options[i].Active &&
+                System.Array.IndexOf(ShareIds,options[i].Id)>=0;
+            bool selected=Row(focus) && (!focusMouse || options[focus].Bounds.Contains(previousMouse));
+            if(confirm) {
+                // An inherited focus or a reconnect without a photo must not
+                // make Enter choose the first action behind this sheet.
+                if(selected) ReviewAction(options[focus].Id);
+                else if(!ReviewAction(ShareIds[me+1])) ReviewAction("turnRecap");
+                return true;
+            }
+
+            int step=down(KeyCode.DownArrow) && keys.Owner(KeyCode.DownArrow)<FightKeys.Attack?1:
+                down(KeyCode.UpArrow) && keys.Owner(KeyCode.UpArrow)<FightKeys.Attack?-1:0;
+            if(step==0) return false;
+            int start=selected?focus:step>0?-1:0;
+            for(int n=1;n<=options.Count;n++) {
+                int i=(start+options.Count+n*step)%options.Count;
+                if(!Row(i)) continue;
+                focus=i;
+                focusMouse=false;
+                Tone(0);
+                break;
+            }
+            return true;
+        }
+
         // Keep the signed team and enemy totals from the room. A missing
         // photograph can disable a row but must not drop it from the record.
         void SimpleShares(TurnState t)

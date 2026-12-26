@@ -18,6 +18,21 @@ namespace Sillyeok
         bool CanSwitchView => TurnFight && !turnJournal.Pinned && !HoldingHands && !TicketsCovered;
         float TrayTop => SimpleFight?744:590;
 
+        // One view key for the forecast, battle and result. H already opens
+        // the traffic page on an expedition and can be a custom action key.
+        bool ViewKeys(System.Func<KeyCode,bool> down)
+        {
+            if(!CanGuide || TicketsCovered) return false;
+            bool toggle=down(KeyCode.Slash) || down(KeyCode.KeypadDivide) ||
+                !OnNight && keys.Owner(KeyCode.H)<0 && down(KeyCode.H);
+            if(!toggle && !down(KeyCode.Escape) && !down(KeyCode.JoystickButton1)) return false;
+            if(toggle && CanSwitchView) Activate("turnDetails");
+            else if(CanRead && CanFoldPreview && (toggle || fullPreview)) Activate("viewDraw");
+            else if(CanFoldResult && (toggle || fullResult)) Activate("viewResult");
+            else return false;
+            return true;
+        }
+
         void SwitchTurnView()
         {
             if(!CanSwitchView) return;
@@ -152,6 +167,16 @@ namespace Sillyeok
             shownTipTurn=t.Id;
         }
 
+        string ReviewHelp(bool wait)
+        {
+            if(wait) return "동료가 고르는 중";
+            if(automatic) return "자동 선택 멈춤";
+            if(focusMouse) return "카드를 고르면 계속";
+            if(!turnJournal.Shares) return "Enter로 목록";
+            bool arrows=keys.Owner(KeyCode.UpArrow)<FightKeys.Attack && keys.Owner(KeyCode.DownArrow)<FightKeys.Attack;
+            return arrows?"↑ ↓ 선택   Enter 보기":"Enter로 보기";
+        }
+
         void SimplePrompt(TurnState t,bool wait,bool sending)
         {
             bool reviewing=PinnedReview;
@@ -178,7 +203,7 @@ namespace Sillyeok
                 string state=shortcut?t.Ready+"/"+game.Count+"   "+clock:ReadyCount(t)+"   ·   "+clock;
                 ui.Words(state,shortcut?160:20,y+87,shortcut?133:278,46,23,ink);
             } else if(!shortcut) {
-                string help=reviewing?(wait?"동료가 고르는 중":automatic?"자동 선택 멈춤":"카드를 고르면 계속"):
+                string help=reviewing?ReviewHelp(wait):
                     sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":"네 장 모두 확률은 같아";
                 ui.Words(help,17,y+77,288,50,23,Milk);
             }

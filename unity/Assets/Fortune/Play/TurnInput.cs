@@ -75,10 +75,6 @@ namespace Sillyeok
             }
             if(!TurnFight) return false;
             if(ReviewKeys(Down)) return true;
-            if(CanSwitchView && keys.Owner(KeyCode.H)<0 && Down(KeyCode.H)) {
-                Activate("turnDetails");
-                return true;
-            }
             if(Down(KeyCode.F3)) { Activate("turnAuto"); return true; }
             if(PaceKeys(Down) || BrowseTickets(Down)) return true;
             return turnJournal.Pinned && !Input.GetMouseButtonDown(0) &&

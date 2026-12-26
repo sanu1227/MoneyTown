@@ -257,11 +257,7 @@ namespace Sillyeok
             if(TurnKeys(pos)) return;
             if(NightKeys(pos)) return;
             if(!OnNight && EndingKeys(pos)) return;
-            if(CanFoldResult && (Down(KeyCode.H) ||
-                fullResult && (Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)))) {
-                Activate("viewResult");
-                return;
-            }
+            if(ViewKeys(Down)) return;
             if(HomeNumber(Down)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
@@ -272,10 +268,6 @@ namespace Sillyeok
             if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && !bingoOpen && !receiptOpen && film==null && (page==Page.Home || page==Page.Game)) {
                 Activate("settings");
                 return;
-            }
-            if(CanRead && CanFoldPreview && (Down(KeyCode.H) ||
-                fullPreview && (Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)))) {
-                Activate("viewDraw"); return;
             }
             if(CanRead && Input.GetKeyDown(KeyCode.Space)) { Activate(network?"readReady":"skip"); return; }
             if(!OnNight && CanInspect && Input.GetKeyDown(KeyCode.P)) { Activate("oddsMore"); return; }

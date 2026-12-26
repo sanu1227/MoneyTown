@@ -212,6 +212,16 @@ namespace Sillyeok
                     VisibleLines("내 무기");
                     VisibleLines("내 스킬");
                     Shot("brief-first");
+                    CheckThat(!ViewKeys(k=>k==KeyCode.H) && ReadSheetKeys(k=>k==KeyCode.H,k=>false),
+                        "open traffic shortcut");
+                    yield return end;
+                    CheckThat(ReadingNight && nightTab==8 && !ViewKeys(k=>k==KeyCode.Slash),"traffic above layout");
+                    CheckThat(ReadSheetKeys(k=>k==KeyCode.H,k=>false),"close traffic");
+                    yield return end;
+                    CheckThat(ViewKeys(k=>k==KeyCode.Slash) && fullPreview,"view forecast details");
+                    yield return end;
+                    CheckThat(ViewKeys(k=>k==KeyCode.Escape) && ShortPreview,"back to forecast");
+                    yield return end;
                 } else if(stop==1) Shot("brief-second");
                 else if(n.GiftRound) yield return CheckGiftBrief();
                 else if(n.Final) {
@@ -251,6 +261,10 @@ namespace Sillyeok
             }
             yield return end;
             CheckThat(stops==24 && ShortResult && Trip.Final,"last bus summary");
+            CheckThat(ViewKeys(k=>k==KeyCode.Slash) && !ShortResult,"view whole record");
+            yield return end;
+            CheckThat(ViewKeys(k=>k==KeyCode.KeypadDivide) && ShortResult,"fold whole record");
+            yield return end;
             SimpleClick("exit");
             yield return end;
             CheckThat(page==Page.Home && game==null && !homeExtras,"leave expedition");

@@ -212,6 +212,35 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2");
         }
 
+        IEnumerator CheckReviewControls()
+        {
+            var end=new WaitForEndOfFrame();
+            bool Press(KeyCode key) => BrowseTickets(k=>k==key);
+            int id=game.Turn.Id,now=game.Now;
+            CheckThat(!ViewKeys(k=>k==KeyCode.Slash),"stay on the records");
+            CheckThat(Press(KeyCode.DownArrow),"browse first result");
+            yield return end;
+            int row=focus;
+            int seat=System.Array.IndexOf(ShareIds,options[row].Id)-1;
+            CheckThat(seat>=-1 && options[row].Active && !focusMouse,"highlight an available contact");
+            VisibleLines("↑ ↓ 선택   Enter 보기");
+            CheckThat(Press(KeyCode.DownArrow) && Press(KeyCode.UpArrow) && focus==row,"previous player");
+            CheckThat(Press(KeyCode.Return),"open result");
+            yield return end;
+            CheckThat(turnJournal.ChainOnly && turnJournal.ChainOwner==seat &&
+                turnJournal.Selected>=0 && PinnedReview,"selected chain");
+            VisibleLines("Enter로 목록");
+            int first=turnJournal.Selected;
+            CheckThat(Press(KeyCode.RightArrow) && Press(KeyCode.LeftArrow) && turnJournal.Selected==first,
+                "move and return to first contact");
+            CheckThat(Press(KeyCode.KeypadEnter),"keyboard back");
+            yield return end;
+            CheckThat(turnJournal.Shares && PinnedReview && game.Now==now && game.Turn.Id==id &&
+                !game.Turn.Chosen(me),"no choice posted behind the receipt");
+            focusMouse=true;
+            Debug.Log("FESTIVAL_SIMPLE_NAV_OK row=1 chain=1 return=1 votes=0");
+        }
+
         IEnumerator CheckSimpleBattle()
         {
             var end=new WaitForEndOfFrame();
@@ -249,10 +278,24 @@ namespace Sillyeok
                 SimpleClick("turnDetails");
                 yield return end;
                 SimpleCards();
-                if(scene==0) yield return CheckPauseChoices();
+                if(scene==0) {
+                    yield return CheckPauseChoices();
+                    KeyCode aid=keys[FightKeys.ExtraAttack];
+                    CheckThat(keys.Assign(FightKeys.ExtraAttack,KeyCode.H) && !ViewKeys(k=>k==KeyCode.H) &&
+                        keys.Assign(FightKeys.ExtraAttack,aid),"H binding wins");
+                    CheckThat(ViewKeys(k=>k==KeyCode.H) && detailedBattle,"quick match H shortcut");
+                    CheckThat(ViewKeys(k=>k==KeyCode.KeypadDivide) && !detailedBattle,"keypad fold");
+                    yield return end;
+                } else {
+                    CheckThat(!ViewKeys(k=>k==KeyCode.H),"H belongs to the expedition");
+                    CheckThat(ViewKeys(k=>k==KeyCode.Slash) && detailedBattle,"expand expedition");
+                    CheckThat(ViewKeys(k=>k==KeyCode.Slash) && !detailedBattle,"collapse expedition");
+                    yield return end;
+                }
+                SimpleCards();
                 SimpleClick("turnGuide");
                 yield return end;
-                CheckThat(turnGuide && !StampTurn(5) && !CanSwitchView,"safe odds page");
+                CheckThat(turnGuide && !StampTurn(5) && !CanSwitchView && !ViewKeys(k=>k==KeyCode.Slash),"safe odds page");
                 Activate("turnGuide");
                 yield return end;
                 if(scene==1) {
@@ -317,6 +360,7 @@ namespace Sillyeok
                             CheckSimpleShares();
                             if(histories==0) {
                                 Shot("simple-past");
+                                yield return CheckReviewControls();
                                 SimpleClick("turnRecap");
                                 yield return end;
                                 CheckThat(PinnedReview && !turnJournal.Shares && turnJournal.Selected<0,"full hit list");
