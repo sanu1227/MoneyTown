@@ -57,6 +57,11 @@ namespace Sillyeok
             }
             CheckThat(resultToolCount==expected,"result tools "+resultToolCount+"/"+expected);
             for(int i=0;i<resultToolCount;i++) CheckStripLabel(resultTools[i],resultTools[i].text);
+            CheckResultBounds();
+        }
+
+        void CheckResultBounds()
+        {
             for(int i=0;i<options.Count;i++) {
                 var a=options[i];
                 CheckThat(a.Bounds.xMin>=0 && a.Bounds.xMax<=1600 && a.Bounds.yMin>=0 &&

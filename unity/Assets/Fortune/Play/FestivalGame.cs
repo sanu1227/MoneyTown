@@ -255,6 +255,11 @@ namespace Sillyeok
             if(TurnKeys(pos)) return;
             if(NightKeys(pos)) return;
             if(!OnNight && EndingKeys(pos)) return;
+            if(CanFoldResult && (Down(KeyCode.H) ||
+                fullResult && (Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)))) {
+                Activate("viewResult");
+                return;
+            }
             if(HomeNumber(Down)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
@@ -502,7 +507,7 @@ namespace Sillyeok
                 if(oddsStage!=game.Stage) StartOdds();
                 if(game.Phase==Phase.Draw) { fullPreview=detailedBattle; Tone(3); }
                 if(game.Phase==Phase.Fight) Tone(4);
-                if(game.Phase==Phase.Result) { awardedAt=Clock; Collect(); Tone(game.Won?6:7); }
+                if(game.Phase==Phase.Result) { fullResult=detailedBattle; awardedAt=Clock; Collect(); Tone(game.Won?6:7); }
             }
             UpdateOdds();
         }
@@ -670,6 +675,12 @@ namespace Sillyeok
                 case "fxOff": SetFeedback(0); break;
                 case "camAuto": SetCamera(false); break;
                 case "camFixed": SetCamera(true); break;
+                case "viewResult":
+                    if(CanFoldResult) {
+                        fullResult=!fullResult;
+                        ReturnToResult("viewResult");
+                    }
+                    break;
                 case "again": if(network) Ready(); else Practice(); break;
                 case "repeat": StartFilm(film,filmCell,markedHit); break;
                 case "hold": ToggleFilm(); break;

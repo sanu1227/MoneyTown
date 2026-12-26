@@ -94,6 +94,27 @@ namespace Sillyeok
 #endif
         }
 
+        bool EndPhoto(int end,bool escaped)
+        {
+            var s=game;
+            var n=Trip;
+            bool hot=!n.IsRehearsal && Area("nightPhoto",73,163,556,316);
+            ui.Box(74,164,555,311,hot?Berry:Ink);
+            if(nightPhoto || n.IsRehearsal) {
+                if(n.IsStreetTrial) RoadPreview(n.Enemy,80,170,543,299,n.Goal);
+                else {
+                    ui.Art(NightVenue(n),-1,80,170,543,299);
+                    ui.Rival(n.Enemy,356,399,367,222,false,1,escaped?-9:4);
+                }
+                for(int i=0;i<s.Count;i++) {
+                    float step=506f/s.Count,x=98+step*(i+.5f);
+                    float side=Math.Min(step*1.33f,208);
+                    ui.Portrait(escaped,s.Players[i].Hero,x-side*.5f,481-side,side,i>=s.Count*.5f);
+                }
+            } else DrawPost(end,80,170,543,299);
+            return hot;
+        }
+
         void NightResult()
         {
 #if FESTIVAL_PROBE
@@ -103,6 +124,7 @@ namespace Sillyeok
             var n=Trip;
             bool escaped=s.Won;
             int end=!escaped?0:n.Tickets==5?6:1+n.Zone%5;
+            if(ShortResult && !(ShowPeaks && (uint)peakSeat<s.Count)) { ResultTicket(end,null); return; }
             if(n.IsStreetTrial) DrawRoad();
             else ui.Art(escaped?NightVenue(n):"Blackout",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.41f);
@@ -118,20 +140,7 @@ namespace Sillyeok
                     839,14,690,70,24,Milk,Right);
             }
             Paper(51,142,602,587,Milk);
-            bool hot=!n.IsRehearsal && Area("nightPhoto",73,163,556,316);
-            ui.Box(74,164,555,311,hot?Berry:Ink);
-            if(nightPhoto || n.IsRehearsal) {
-                if(n.IsStreetTrial) RoadPreview(n.Enemy,80,170,543,299,n.Goal);
-                else {
-                    ui.Art(NightVenue(n),-1,80,170,543,299);
-                    ui.Rival(n.Enemy,356,399,367,222,false,1,escaped?-9:4);
-                }
-                for(int i=0;i<s.Count;i++) {
-                    float step=506f/s.Count,x=98+step*(i+.5f);
-                    float side=Math.Min(step*1.33f,208);
-                    ui.Portrait(escaped,s.Players[i].Hero,x-side*.5f,481-side,side,i>=s.Count*.5f);
-                }
-            } else DrawPost(end,80,170,543,299);
+            bool hot=EndPhoto(end,escaped);
             if(n.IsStreetTrial) {
                 for(int i=0;i<3;i++) {
                     int result=n.WinnerAt(n.Leg*4+i);
@@ -225,9 +234,10 @@ namespace Sillyeok
                 var t=s.Turn;
                 float width=t.CutCount>0?970:1205;
                 ui.Box(55,727,1490,53,Ink,8);
+                Button("viewResult","간단히",68,729,158,49,Indigo,22);
                 ui.Words("총 "+t.Draws+"턴      돌발 사건 "+t.SpecialCount+"회      구역 장치 "+t.Totals[4]+"회",
-                    90,731,width-52,44,21,Milk,Left);
-                ResultLink("turnGuide","F2","사건 상세",t.CutCount>0?1046:1282,729,242,49,from:65);
+                    252,731,width-214,44,21,Milk,Left);
+                ResultLink("turnGuide","F2","사건 상세",t.CutCount>0?1046:1282,729,242,49,from:238);
                 if(t.CutCount>0) ResultLink("turnCut","F5","블랙박스",1299,729,231,49);
             }
             if(buttons) NightEndButtons();

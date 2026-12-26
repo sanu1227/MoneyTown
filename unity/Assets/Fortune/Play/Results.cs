@@ -302,9 +302,11 @@ namespace Sillyeok
             ui.Box(58,176,481,380,Ink,18);
             ui.Box(58,168,477,378,Colors[hero],18);
             ui.Box(66,176,461,362,Milk,16);
-            ui.Oval(296,377,231,34,Ink,0,.22f);
-            ui.Crew(hero,happy?2:3,288,388,231);
+            ui.Oval(309,377,214,34,Ink,0,.22f);
+            ui.Crew(hero,happy?2:3,310,388,209);
             if(slip==null && s.Won) prizeTicket=ui.Prize(PrizeTime);
+            // The crew sprite and its ticket must never cover the name tag.
+            ui.NextGroup();
             ui.Badge(75,182,166,46,Ink);
             ui.Words(slip==null?"오늘의 직원":Roster.Rounds[s.Stage]+" 영수증",79,181,157,44,20,Sun);
 #if FESTIVAL_PROBE
@@ -335,13 +337,13 @@ namespace Sillyeok
 
         // A film preserves the most interesting chain in an arena. The
         // deciding blow can be somewhere else, even on a teammate.
-        void QuickFinish()
+        bool DescribeFinish(out string title,out string line,out string rare)
         {
             var s=game;
             var h=s.Latest;
             bool known=s.Turn!=null && h!=null && h.Delta<0 && (h.To<0)==s.Won;
-            string title=s.Won?"호랑이 베개 획득!":Roster.Beasts[s.Stage]+"에게 졌어";
-            string line=null,rare=null;
+            title=s.Won?"호랑이 베개 획득!":Roster.Beasts[s.Stage]+"에게 졌어";
+            line=rare=null;
             if(known) {
                 int stub=s.Turn.Stub;
                 bool instant=BlackTicket.Ends(stub);
@@ -375,6 +377,14 @@ namespace Sillyeok
                     } else line=from+"  →  "+to+"   "+Roster.Change(h);
                 }
             }
+            return known;
+        }
+
+        void QuickFinish()
+        {
+            var s=game;
+            var h=s.Latest;
+            bool known=DescribeFinish(out string title,out string line,out string rare);
             ui.Words(title,327,known?15:23,rare!=null?270:508,known?55:86,known?(rare!=null?36:39):49,White,TextAnchor.MiddleLeft,2);
 #if FESTIVAL_PROBE
             resultTitle=ui.LastDropText;
@@ -411,6 +421,7 @@ namespace Sillyeok
 #endif
             var s=game;
             string trophy=s.Award(out int winner);
+            if(ShortResult) { ResultTicket(winner,trophy); return; }
             bool regroup=network && room.CanRegroup;
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.83f);
@@ -423,7 +434,7 @@ namespace Sillyeok
                 if(s.Turn==null) ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
                     851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
             }
-            ui.Art("Broadcast",0,1361,5,183,155);
+            if(s.Turn==null) ui.Art("Broadcast",0,1361,5,183,155);
 
             ui.Box(562,168,979,380,Ink,16,.97f);
             const int first=914,stride=119,column=111;
@@ -439,6 +450,7 @@ namespace Sillyeok
             if(network) ResultVote(false);
             else Button("again","한 판 더",923,775,335,80,Sun,31);
             Button("exit",Hosting?ExitLabel:"처음으로",1276,775,243,80,Indigo,27);
+            if(s.Turn!=null) Button("viewResult","간단히",1360,28,173,62,Indigo,24);
             Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Indigo,25);
             if(!network) {
                 Button("redraft","직원 바꾸기",70,775,269,80,Indigo,25);

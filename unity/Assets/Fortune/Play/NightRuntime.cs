@@ -104,7 +104,7 @@ namespace Sillyeok
                 if(game.Phase==Phase.Draw) { fullPreview=detailedBattle; Tone(3); }
                 if(game.Phase==Phase.Fight) { Tone(4); studyOdds=comparing=nightMore=false; }
                 if(game.Phase==Phase.Replay && n.GiftRound) nightSheet=false;
-                if(game.Phase==Phase.Result) { awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
+                if(game.Phase==Phase.Result) { fullResult=detailedBattle; awardedAt=Clock; nightSheet=false; Tone(game.Won?6:7); }
             }
 #if FESTIVAL_PROBE
             // A film can jump into a later leg of a full recorded campaign.

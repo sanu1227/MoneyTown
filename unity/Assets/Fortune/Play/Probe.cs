@@ -71,7 +71,7 @@ namespace Sillyeok
         void StartChecks()
         {
             kind=Arg("probe");
-            fullPreview=detailedBattle=Arg("details")=="yes";
+            fullResult=fullPreview=detailedBattle=Arg("details")=="yes";
             string requested=Arg("save-prefixes");
             if(requested!="") savePrefixes=requested.Split(',');
             if(kind!="turns" && kind!="night" && kind!="solo" && kind!="host" && kind!="guest" && kind!="guest2" && kind!="guest3" &&
@@ -1177,6 +1177,7 @@ namespace Sillyeok
                 else if(Arg("reveals")=="yes") yield return CheckDelayedTickets();
                 else if(Arg("simple")=="yes") yield return CheckSimpleBattle();
                 else if(Arg("brief")=="yes") yield return CheckBriefing();
+                else if(Arg("endcard")=="yes") yield return CheckResultTicket();
                 else if(Arg("entrance")=="yes") yield return CheckEntrance();
                 else if(Arg("bands")=="yes") yield return CheckBands();
                 else if(Arg("waiver")=="yes") yield return CheckWaiver();
@@ -1926,6 +1927,11 @@ namespace Sillyeok
                     // Persist only the final gameplay frame, never the handshake or rejoin ticket.
                     File.WriteAllText(Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
                     Shot("result");
+                    if(ShortResult) {
+                        Select("viewResult");
+                        yield return end;
+                        CheckThat(fullResult,"open the complete room record");
+                    }
                     if(game.Turn!=null) yield return CheckFinishReplay("online");
                     yield return CheckEnding("ending");
                     yield return CheckReceipt("receipt");
