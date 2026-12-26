@@ -28,6 +28,7 @@ namespace Sillyeok
             ui.NextGroup();
 
             if(TurnFight) { TurnBattle(beat,wind); return; }
+            if(SimpleFinish) { LastExchange(beat,wind); return; }
             if(Street) StreetProgress();
             else {
                 ui.Badge(21,19,355,59,Ink);
@@ -43,10 +44,7 @@ namespace Sillyeok
                 ui.Box(1195,89,375,40,Ink,8,.9f);
                 ui.Words(opponent,1207,89,349,39,19,Aqua);
             }
-            bool clearBanner=Street && StreetBanner(beat);
-            // A finishing bonus enters Replay immediately. Preserve the same
-            // sealed bag and impact for its live frames before the rewind.
-            if(!(Street && BandBanner(beat)) && !clearBanner && !ScratchBanner(beat) && !TuneBanner(beat) && !KickBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat)) NightCallout(beat,wind);
+            NightContact(beat,wind);
             ui.Box(0,797,1600,103,Ink);
             ui.Box(0,797,1600,5,Milk);
             NightBar(13,812,338,42,false,beat);
@@ -65,6 +63,14 @@ namespace Sillyeok
                 ui.Words(fightHelp,39,726,543,30,18,White,Left);
                 ui.Words(cheerHelp,39,754,546,30,17,Slate,Left);
             }
+        }
+
+        void NightContact(HitBeat beat,float wind)
+        {
+            bool clearBanner=Street && StreetBanner(beat);
+            // A finishing bonus enters Replay immediately. Preserve the same
+            // sealed bag and impact for its live frames before the rewind.
+            if(!(Street && BandBanner(beat)) && !clearBanner && !ScratchBanner(beat) && !TuneBanner(beat) && !KickBanner(beat) && !DodgeBanner(beat) && !CharmBanner(beat) && !DrinkBanner(beat) && !RescueBanner(beat) && !BonusBanner(beat)) NightCallout(beat,wind);
         }
 
         void NightBar(float x,float y,float w,float h,bool enemy,HitBeat beat)

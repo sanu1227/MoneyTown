@@ -11,6 +11,10 @@ namespace Sillyeok
         bool detailedBattle;
         string bonusChance;
         bool SimpleFight => TurnFight && !detailedBattle && !HoldingHands;
+        // The live last blow is already Phase.Replay. Keep the arena layout
+        // without re-enabling turn controls or touching saved films.
+        bool SimpleFinish => Replay && game.Turn!=null && !detailedBattle &&
+            screenView==null && film==null && sample==null;
         bool CanSwitchView => TurnFight && !turnJournal.Pinned && !HoldingHands && !TicketsCovered;
         float TrayTop => SimpleFight?744:590;
 
@@ -26,10 +30,12 @@ namespace Sillyeok
 
         void BattleViewButtons(bool simple)
         {
-            Button("turnGuide","F2  확률표",1182,19,156,56,simple && oddsTip?Aqua:Indigo,21);
+            Button("turnGuide","F2  확률표",1182,19,Replay && !OnNight?288:156,56,
+                simple && !Replay && oddsTip?Aqua:Indigo,21);
             if(!simple)
                 Button(OnNight?"nightSheet":"turnRecord",OnNight?"직원증":"기록",1051,19,122,56,Indigo,21);
-            if(!turnJournal.Pinned && !HoldingHands)
+            if(Replay && OnNight) Button("nightSheet","직원증",1344,19,126,56,Indigo,21);
+            if(!Replay && !turnJournal.Pinned && !HoldingHands)
                 Button("turnDetails",simple?"자세히":"간단히",1344,19,126,56,Indigo,21);
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
             else Button("pause","메뉴",1476,19,106,56,Indigo,21);
@@ -59,10 +65,7 @@ namespace Sillyeok
                 return;
             }
 
-            NightBar(21,18,398,58,false,beat);
-            if(Street) SimpleGoal();
-            else NightBar(438,18,727,58,true,beat);
-            BattleViewButtons(true);
+            SimpleMeters(beat);
             if(!t.Picking) ActionCallout(beat,wind,true);
             ui.NextGroup();
             if(t.Picking) TicketTray(t);
@@ -71,6 +74,46 @@ namespace Sillyeok
                 else SimpleActor(t,beat);
                 if(automatic) Button("turnAuto","F3  자동 끄기",25,819,195,56,Sun,22);
             }
+        }
+
+        void SimpleMeters(HitBeat beat)
+        {
+            NightBar(21,18,398,58,false,beat);
+            if(Street) SimpleGoal();
+            else NightBar(438,18,727,58,true,beat);
+            BattleViewButtons(true);
+        }
+
+        void LastExchange(HitBeat beat,float wind)
+        {
+            SimpleMeters(beat);
+            bonusChance=null;
+            if(!beat.Recap) {
+                if(OnNight) NightContact(beat,wind);
+                else if(beat.Caption) HitHeadline(beat);
+                return;
+            }
+
+            // Frame already knows the winner while the projectile is flying.
+            // The live meters and the verdict must wait for the same contact.
+            if(beat.Landed) HitHeadline(beat);
+            ui.NextGroup();
+            bool settled=beat.Finisher && beat.Landed;
+            string label="리플레이   "+(beat.Index-beat.Start+1)+" / "+(game.Hits.Count-beat.Start);
+            float left=settled?461:669;
+            ui.Badge(left,809,settled?678:262,72,Ink,14);
+            ui.Badge(left+10,818,242,54,Milk,9);
+            ui.Words(label,left+16,816,230,55,24,Ink);
+            if(!settled) return;
+            bool win=beat.Enemy==0;
+            string result;
+            if(OnNight) result=Trip.IsRehearsal?(win?"보스 연습 성공!":"보스 연습 종료"):StopScore(NightFinish.Read(game));
+            else {
+                string estimate=roundForecasts[game.Stage];
+                result=Roster.Rounds[game.Stage]+(win?" 승리!":" 패배")+
+                    (string.IsNullOrEmpty(estimate)?"":"    ·    예상 승률 "+estimate);
+            }
+            ui.Words(result,left+262,812,400,62,27,win?Sun:Coral);
         }
 
         void SimpleGoal()

@@ -44,6 +44,37 @@ namespace Sillyeok
             yield return end;
         }
 
+        void CheckLastExchange(HitBeat beat,int scene)
+        {
+            bool landed=beat.Landed;
+            CheckThat(SimpleFinish && renderBeat.Finisher && renderBeat.Landed==landed &&
+                renderBeat.Recap==beat.Recap && renderBeat.Team==beat.Team && renderBeat.Enemy==beat.Enemy,
+                "last hit phase "+scene);
+            CheckThat(!options.Exists(o=>o.Id=="turnDetails" || System.Array.IndexOf(TurnButtons,o.Id)>=0)
+                && !StampTurn(5),"finish cannot pick a new ticket");
+            CheckThat(SimpleTarget("pause").x==1476 && SimpleTarget("turnGuide").x==1182,"menu stays in place");
+            if(OnNight) SimpleTarget("nightSheet");
+            var pos=healthCaption.rectTransform.anchoredPosition;
+            // Board places labels by their centre, in the 1600 x 900 canvas.
+            CheckThat((pos-new Vector2(220,-46)).sqrMagnitude<1 &&
+                healthCaption.text.EndsWith(beat.Team+" / "+game.MaxTeam),
+                "fixed team gauge "+scene+" at "+pos+" text "+healthCaption.text);
+            CheckStripLabel(healthCaption,healthCaption.text);
+            if(!Street) VisibleLines(NameOf(-1)+"    "+beat.Enemy+" / "+game.MaxEnemy);
+            bool recap=false,verdict=false;
+            foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!label.isActiveAndEnabled || label.color.a<.5f || label.text.Length==0) continue;
+                if(label.text.StartsWith("리플레이   ")) {
+                    CheckStripLabel(label,label.text);
+                    recap=true;
+                } else if((label.rectTransform.anchoredPosition-new Vector2(923,-843)).sqrMagnitude<1) {
+                    CheckStripLabel(label,label.text);
+                    verdict=true;
+                }
+            }
+            CheckThat(recap==beat.Recap && verdict==(landed && beat.Recap),"no result ahead of the replay "+scene);
+        }
+
         IEnumerator CheckResultTicket()
         {
             var end=new WaitForEndOfFrame();
@@ -51,7 +82,7 @@ namespace Sillyeok
             selected=2;
             trialRoutes=new NightRoutes(17021);
             ticketPointer=new Vector2(32,117);
-            int played=0;
+            int played=0,liveCount=0,replayCount=0,flights=0;
             for(int scene=0;scene<5;scene++) {
                 nightMode=scene>=2;
                 trialZone=scene==3?5:-1;
@@ -59,16 +90,29 @@ namespace Sillyeok
                 Practice(scene<2?FindQuickResult(scene==0):(uint)(311+scene));
                 yield return end;
                 int settled=0;
-                bool impact=false,replay=false;
+                bool impact=false,replay=false,flight=false,rewind=false;
                 while(game.Phase!=Phase.Result && game.Now<75000) {
                     StepPractice(local);
-                    if(game.Phase==Phase.Replay && (scene!=2 || Trip.Boss) && !replay) {
+                    if(game.Phase==Phase.Replay && (scene!=1 || game.Team==0) &&
+                        (scene!=2 || Trip.Boss) && !replay) {
                         var beat=new HitBeat(game,game.Now);
+                        if(beat.Finisher && !beat.Landed && (beat.Recap?!rewind:!flight)) {
+                            if(beat.Recap) rewind=true;
+                            else flight=true;
+                            displayAt=Clock+45;
+                            yield return end;
+                            CheckLastExchange(beat,scene);
+                            flights++;
+                            if(scene==1) Shot(beat.Recap?"endcard-rewind":"endcard-flight");
+                        }
                         if(beat.Finisher && beat.Landed && (beat.Recap || !impact)) {
                             impact=true;
                             replay=beat.Recap;
                             displayAt=Clock+45;
                             yield return end;
+                            CheckLastExchange(beat,scene);
+                            if(replay) replayCount++;
+                            else liveCount++;
                             Shot((replay?"endcard-finish":"endcard-impact")+scene);
                             Debug.Log("FESTIVAL_ENDCARD_CONTACT scene="+scene+" replay="+replay+" lines="+VisibleLines());
                         }
@@ -117,6 +161,8 @@ namespace Sillyeok
                 if(scene==0 || scene==2) yield return CheckTicketRoom();
                 Debug.Log("FESTIVAL_ENDCARD_LABELS scene="+scene+" simple="+shortLines+" full="+rows);
             }
+            CheckThat(liveCount==5 && replayCount==4 && flights>0,"last exchange coverage");
+            Debug.Log("FESTIVAL_ENDCARD_PHASES_OK live="+liveCount+" recap="+replayCount+" flights="+flights);
             SimpleClick("again");
             yield return end;
             CheckThat(ShortPreview && Trip.IsRehearsal && !fullResult,"fresh preview after rematch");

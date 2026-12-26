@@ -233,7 +233,7 @@ namespace Sillyeok
         HitBeat DrawArenaAction(float tick,out float wind)
         {
             // Both routes need current names before placing actors and labels.
-            if(TurnFight) ShortNames();
+            if(TurnFight || SimpleFinish) ShortNames();
             var s=game;
             float delay=0;
             if(feedback>0 && !ShowingHistory && screenView==null && s.Turn!=null) {
@@ -272,6 +272,11 @@ namespace Sillyeok
             if(TurnFight && !ShowingHistory) {
                 ui.NextGroup();
                 TurnBattle(beat,wind);
+                return;
+            }
+            if(SimpleFinish) {
+                ui.NextGroup();
+                LastExchange(beat,wind);
                 return;
             }
             LearnByPlaying(beat);

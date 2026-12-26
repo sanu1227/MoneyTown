@@ -14,6 +14,8 @@
 
 [메뉴](art-concepts/play/pause-simple.png)에서 자동 선택을 켜고 끈다. 혼자라면 재생 속도도 바꿀 수 있다. [친구 방](art-concepts/play/pause-room.png)에서는 메뉴를 열어도 시간이 흐른다. **F1**은 전체 설정이다.
 
+[마지막 일격](art-concepts/play/last-quick.png)을 다시 볼 때도 체력과 목표는 위에 있다. [보스전](art-concepts/play/last-night.png)의 승차권 결과는 아래에서 확인한다.
+
 [빠른 한판 결산](art-concepts/play/summary-quick.png)에서는 **0**으로 결정타를 다시 본다. [원정 결산](art-concepts/play/summary-night.png)에서는 사진을 눌러 단체사진과 결말을 바꿔 본다. **전체 기록**을 누르면 직원별 통계와 명장면이 나온다.
 
 ## 한 턴 먼저 해 보기
