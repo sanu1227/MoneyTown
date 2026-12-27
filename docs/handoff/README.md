@@ -1,9 +1,10 @@
 # 실력겜 개발 이어서 하기
 
-2026-12-27 KST. [12월 22일 14시 26분의 인수인계](2026-12-22/README.md)는 재개 전 기록이다. 그 문서의 세 항목을 이미 마쳤다. `crew-spring.patch`를 다시 적용하거나 `gear-preview.tsv`를 게임 파일 위에 덮지 않는다.
+2026-12-28 KST. [12월 22일 14시 26분의 인수인계](2026-12-22/README.md)는 재개 전 기록이다. 그 문서의 세 항목을 이미 마쳤다. `crew-spring.patch`를 다시 적용하거나 `gear-preview.tsv`를 게임 파일 위에 덮지 않는다.
 
 ## 최근 변경 찾기
 
+- [0.88](#088에-포함한-작업)에서 타격과 반격, 지난 턴 바로 보기, 장비 설명과 원정 결산을 확인한다. [플레이 점검표](../fortune-review.md)에는 채점 근거와 확인하지 못한 범위가 있다.
 - [0.87](#087에-포함한-작업)에서 첫판, 동작 선택, 확률표, 지난 턴과 결산의 기본 화면 및 단축키를 확인한다.
 - [0.86](#086에-포함한-작업)에서 순서표와 같은 별명의 친구를 구분하는 방법을 확인한다.
 - [0.85](#085에-포함한-작업)에서 일반전의 연쇄 격파, 부스 연출, 다트의 점수 경로와 사진을 확인한다.
@@ -37,7 +38,10 @@
 
 ## 실행판과 작업 브랜치
 
-- `v0.87.0-preview` · `dist/Festival/Sillyeok.exe` 및 `dist/Sillyeok-PC-0.87.0-preview.zip`. ZIP의 491개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
+- 현행 개발판 `v0.88.0-preview`의 로컬 실행 파일은 `dist/Festival/Sillyeok.exe`, 친구와 나눌 파일은 `dist/Sillyeok-PC-0.88.0-preview.zip`이다. 압축본은 338,261,276바이트다. `main`과 버전 태그로 소스를 관리한다. GitHub Releases에는 올리지 않았다.
+- ZIP의 SHA-256은 `F42F928F7FDB4418F300B47BE21F560DB09FA0404393AA598969D021D33BF1E1`이다. 실행 폴더와 대조한 491개 파일이 일치했다. 시작 안내는 24줄, 상세 안내는 825줄이다. Windows 일반판에서 Direct3D 11로 시작해 그림 115개와 버전 0.88.0을 읽고 로컬 중계소의 응답을 확인했다.
+- 0.88 묶음에 든 `FortuneRelay.exe`에 같은 PC의 C# 검사 클라이언트를 연결했다. 2인 방 9턴, 3인 방 20턴, 4인 방 17턴에서 카드 146장과 각자 본 결과 488건을 대조했다. 세 방에서 방장과 친구가 각각 한 번씩 복귀했고 중복 제출 6건을 무시했다. 2인 방에서 마지막 장면도 공유했다.
+- 이전 실행판 `v0.87.0-preview`의 압축본은 `dist/Sillyeok-PC-0.87.0-preview.zip`이다. ZIP의 491개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
 - 0.87 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 열어 선택 108건과 공개 332건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이와 별도로 같은 PC에서 Windows 검사 앱 두 개로 재접속과 재경기를 확인했다. 서로 다른 집에서의 접속은 확인하지 않았다.
 - 타격 영상은 `dist/Sillyeok-PC-0.69.0-Pace-KO.mp4`에 있다. 0초에 1배, 6초에 1.5배, 10초에 2배로 같은 턴을 재생한다. 자막이 안 보이면 플레이어에서 한국어 트랙을 켠다. [자막 원본](../preview/Sillyeok-PC-0.69.0-Pace.ko.srt)도 있다.
 - 검사용 빌드는 `dist/FestivalQA`이며 이후 작업을 담고 있을 수 있다.
@@ -450,6 +454,39 @@
 - Solo로 첫 실행을 검사하고 다시 켜서 키 설정과 보관한 장면 12개를 확인했다. Network에서는 Windows 검사 앱 두 개로 800×450과 1024×768을 연결했다. 세 경기 예상 승률, 결정타를 함께 본 시점, 최종 경기 데이터가 일치했고 재접속과 재경기를 확인했다.
 - 패키지 중계소로 2·3·4인 방을 각각 16·12·10턴 진행했다. 별도 2인 방에서는 11턴 뒤 마지막 장면을 함께 재생했다.
 - [첫판과 친구 초대](../fortune-quick.txt)는 `시작하기.txt`, [상세 안내](../fortune-start.txt)는 `상세안내.txt`에 들어 있다.
+
+## 0.88에 포함한 작업
+
+| 플레이 시점 | 바뀐 점 | 검사 |
+| --- | --- | --- |
+| 처음 시작 | [Enter 안내](../art-concepts/play/opening-staff-enter.png)와 [팀 체력](../art-concepts/play/staff-health.png)을 먼저 읽는다. | Entrance, Solo |
+| 카드를 낸 뒤 | [아래 순서표](../art-concepts/play/hit-stub-fit.png)에 아직 행동하지 않은 얼굴과 지금 공개된 동작을 표시한다. 확률은 그 효과가 보일 때만 붙인다. | Simple, Actions |
+| 다른 직원의 연쇄 | 원래 순번을 유지하고, 닿을 때만 기존 동작을 [반격](../art-concepts/play/turn-reply.png)이나 [추가 행동](../art-concepts/play/turn-aid.png)으로 교체한다. | Simple, PaceClip |
+| 타격 | 강타의 정지가 풀리면 [양끝](../art-concepts/play/hit-stub-release.png)이 떨어진다. 기본 효과에서만, 피해량을 가리지 않을 때만 적용한다. | EndCard, PaceClip |
+| 다음 선택 | [사진 보기](../art-concepts/play/turn-photo-button.png)를 누르거나 ↑로 지난 턴의 큰 사고나 회복을 본다. Home은 전체 목록이다. 자동 선택 중이거나 이전 턴의 일부를 받지 못했으면 한 줄을 표시하지 않는다. | Simple, DrawPhotoChecks |
+| 원정 예고 | [시작 장비](../art-concepts/play/gear-short-use.png)와 [추가 장비](../art-concepts/play/gear-new-use.png)를 제자리에서 읽는다. 클릭이나 Enter로 직원증을 연다. | Brief |
+| 원정 결산 | [내 한 방](../art-concepts/play/result-my-best.png)에서 활약과 사고를 함께 본다. 둘은 서로 다른 시점의 기록이다. 누르면 두 장의 사진을 연다. | Brief, EndCard |
+| 2배속 수신 | 직전 준비 동작이 일치하면 [발사](../art-concepts/play/room-late-lead.png)를 한 프레임 먼저 보이고 [타격](../art-concepts/play/room-late-contact.png)에 체력을 바꾼다. 끊겼다 돌아오면 지난 동작을 끼워 넣지 않는다. | Simple, Network |
+| 결정타 | `TurnReadout.Live`는 리플레이 상태의 첫 두 틱에도 공격자와 합동기 동료를 유지한다. 아직 이름을 공개하지 않은 대상에만 물음표를 보인다. | Simple, EndCard |
+| 같은 별명의 결정타 | [발사](../art-concepts/play/crew-final-pair.png)와 [타격](../art-concepts/play/crew-final-hit.png)까지 두 사람의 이름표를 강조한다. [다시 보기](../art-concepts/play/crew-final-replay.png)에도 자리 번호가 남는다. | Simple |
+| 원정 오발 | 좁은 자리에서 뜨는 직원의 숫자만 예약 높이를 78에서 64로 줄였다. [우산 쪽으로 가던 −1](../art-concepts/play/amount-side-before.png)이 [보리 발밑](../art-concepts/play/amount-side-after.png)에 남는다. | Gauges, 분실물 센터 7481틱 |
+| 점프 오발 | [시후 옆에 뜨던 −6](../art-concepts/play/amount-duo-before.png)은 [보리 옆](../art-concepts/play/amount-duo-after.png)에 남긴다. 첫 배치 때만 뛰어오른 공격자의 착지 위치도 함께 고려한다. | Gauges, 심야 매점 6536틱 |
+| 열쇠와 부스 | [결승타](../art-concepts/play/rope-contact-after.png)와 [퇴장](../art-concepts/play/rope-moving-after.png)에서 −8이 바구니 밑을 따른다. 일반 팀 표식에 같은 배치를 강제하면 지나가는 직원 쪽으로 밀릴 수 있다. | Gauges, `CheckTightNumbers`의 마지막 다섯 장면 |
+| 보호 표시 | [완장 효과가 열쇠를 지킬 때](../art-concepts/play/guard-key-clear.png)는 숫자가 옆자리를 쓴다. 보호 표시와 피해량이 한곳에 몰리지 않게 한다. | Actions, `CheckManySigns` |
+| 두 번째 무리 | 수상 경주장의 [시후 점프](../art-concepts/play/wave-parcel-hit.png) 뒤 [인계품](../art-concepts/play/wave-parcel-open.png), 야간 콘서트의 건우 공격 뒤 장비 효과, 반품 창구의 긴급 출동 안내를 확인한다. 상단이 다음 안내로 바뀌어도 맞은 자리에는 피해량이 남아야 한다. | Gauges, `FESTIVAL_WAVE_FOLLOWUP` |
+| 2인 원정 | [기본 장비](../art-concepts/play/room-gear-quick.png)에서 직원증, [결산](../art-concepts/play/room-best-self.png)에서 사진을 열고 돌아온다. | Network -Expedition -FullMatch |
+
+같은 카드와 무대가 나와도 원정 경로가 다르면 기록이 달라진다. 일반 원정 검사에는 `nightRoutes`, 보스 연습에는 `trialRoutes`를 쓴다. 결산의 숫자를 고정하지 않는다. `Trip.Highlight`의 네 열을 직접 비교해 두 장의 사진과 일치하는지 확인한다. 첫 구현 검사에서는 직전 실행의 오발 12를 고정해 다른 경로의 정상 오발 7을 실패로 처리했다.
+
+## 0.88의 확인 지점
+
+- [점검표](../fortune-review.md)의 다섯 항목으로 0.87은 73점, 0.88은 84점으로 평가했다. 이 수치는 개발 중의 자체평가다. 처음 하는 사람의 플레이 시간과 다른 집의 네트워크 상태는 이 검사에서 알 수 없다.
+- `dist/Sillyeok-PC-0.88.0-Reaction.mp4`의 0초, 6초, 10초부터 같은 턴을 1배, 1.5배, 2배로 본다. 첫 구간 200번과 201번 프레임에서 ‘내 차례 · 돌진’이 ‘시후 반격’으로 바뀌고 체력이 변해야 한다.
+- 1024×768에서 Simple, Brief, EndCard, Entrance, Reveals, Actions, Crowd, Pictures, Search, Finishes, Highlights, Gauges를 확인했다. 열쇠와 부스 배치 수정 후 같은 해상도에서 Sight 108경기를 확인했다. 숫자가 몸을 가리면 `CheckTightNumbers`의 구역, 경로, 배치와 타격 시각으로 재현한다.
+- 보호 표시를 수정한 뒤 800×450에서 Gauges 여섯 묶음, Actions의 충돌 93건과 보호 표시 264개 화면, Bands 12장면을 확인했다. Simple, Brief, EndCard도 다시 통과했다. Crowd의 턴제 화면 1,331개와 Finishes의 192경기에서 검사 대상끼리 겹치지 않았다.
+- Solo에서 키 배치 196회 교환과 재실행, 보관 장면 12개를 확인했다. Sound는 24kHz 스테레오 478.7초에 타격 198회, 오발 38회, 상대 회복 21회, 클리핑 0건이었다.
+- 2인 빠른 한판에서 [방장](../art-concepts/play/turn-two-host.png)과 [손님](../art-concepts/play/turn-two-guest.png)의 최종 장면이 같았다. 4인 방의 재접속 직후에 밀린 동작이 이어지지 않는지 `FESTIVAL_LEAD_MISS`의 복귀 여부와 수신 간격으로 구별한다.
+- 2인 원정 한 판에서 예측 24개, 자동 재접속, 마지막 선물, 결산과 재경기를 확인했다. 두 창에서 관찰한 604번의 타격은 준비 동작과 타격 정지가 남았다. 결과는 20승과 승차권 2장이었다. 모두 같은 PC에서 로컬 중계소를 사용했다.
 
 ## 다음 작업
 
