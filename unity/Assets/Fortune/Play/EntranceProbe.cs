@@ -323,6 +323,53 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_HOME_EXTRAS_OK fixed=6 folded=4");
         }
 
+        IEnumerator CheckTitlePaste()
+        {
+            var end=new WaitForEndOfFrame();
+            int reads=0;
+            string value="abcd 2345-wxyz";
+            string Read() { reads++; return value; }
+            bool Paste(bool right=false) => TitlePaste(k=>k==KeyCode.V,
+                k=>k==(right?KeyCode.RightControl:KeyCode.LeftControl),Read);
+            CheckThat(!TitlePaste(k=>k==KeyCode.V,k=>false,Read) &&
+                !TitlePaste(k=>k==KeyCode.V,k=>k==KeyCode.LeftControl || k==KeyCode.RightAlt,Read) &&
+                !TitlePaste(k=>false,k=>true,Read) && reads==0,"no title clipboard polling");
+            SimpleClick("settings");
+            yield return end;
+            CheckThat(menu && !Paste() && reads==0,"settings owns the input");
+            SimpleClick("pause");
+            yield return end;
+            focus=options.FindIndex(c=>c.Id=="multi");
+            focusMouse=false;
+            yield return end;
+            VisibleLines("Ctrl+V   방 코드 붙이기");
+            Shot("poster-paste");
+            value="abcd23";
+            CheckThat(Paste() && reads==1 && page==Page.Home && !network && link==null,
+                "six characters stay local on the poster");
+            value="ABCD-2345-WXY0";
+            CheckThat(Paste() && reads==2 && page==Page.Home && !network && link==null,
+                "invalid digit never arms join");
+            for(int n=0;n<2;n++) {
+                if(n==1) {
+                    SimpleClick("nightHome");
+                    yield return end;
+                }
+                value=n==0?"abcd-2345-wxyz":"  abcd 2345 wxyz ";
+                CheckThat(Paste(n==1) && reads==n+3,"explicit title paste");
+                yield return end;
+                CheckThat(internet && network && page==Page.Connect && nightMode==(n==1) &&
+                    !focusMouse && options[focus].Id=="join" && edit=="" && code=="ABCD2345WXYZ" &&
+                    link==null && room==null && !Paste() && reads==n+3,"no request until confirmation");
+                VisibleLines("Enter로 참가   ·   글자를 눌러 수정");
+                if(n==0) Shot("poster-join");
+                SimpleClick("back");
+                yield return end;
+                CheckThat(page==Page.Home && code=="" && !network && link==null,"back clears invitation");
+            }
+            Debug.Log("FESTIVAL_TITLE_PASTE_OK modes=2 invalid=2 reads="+reads+" requests=0");
+        }
+
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
@@ -472,6 +519,7 @@ namespace Sillyeok
             Select("back"); yield return end;
             Select("nightLeave"); yield return end;
             CheckThat(page==Page.Home && !nightMode && !network && game==null,"back to poster");
+            yield return CheckTitlePaste();
             Debug.Log("FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8 staffKeys=9 wraps=4");
         }
     }

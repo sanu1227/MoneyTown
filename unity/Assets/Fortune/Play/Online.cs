@@ -425,6 +425,26 @@ namespace Sillyeok
             }
         }
 
+        // A paste is an explicit gesture. Don't even inspect the clipboard
+        // on focus, launch, invalid chords, or while another panel owns input.
+        bool TitlePaste(Func<KeyCode,bool> down,Func<KeyCode,bool> held,Func<string> read)
+        {
+            if((page!=Page.Home && page!=Page.NightHome) || menu || shiftOpen || keyEditor ||
+                film!=null || albumOpen || link!=null || room!=null || edit!="" ||
+                !down(KeyCode.V) || !(held(KeyCode.LeftControl) || held(KeyCode.RightControl)) ||
+                held(KeyCode.LeftAlt) || held(KeyCode.RightAlt)) return false;
+            if(!Wire.ReadInvite(read(),out string key)) {
+                Say("친구에게 받은 방 코드 12자리만 복사해 줘.");
+                return true;
+            }
+            nightMode=page==Page.NightHome;
+            RoomBrowser(true);
+            code=key;
+            readingFocus="join";
+            noticeUntil=0;
+            return true;
+        }
+
         void PasteInternet(string text)
         {
             if(!Wire.ReadInvite(text,out var key)) {

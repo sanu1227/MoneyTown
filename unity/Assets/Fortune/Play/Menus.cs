@@ -72,6 +72,10 @@ namespace Sillyeok
             ui.Badge(x,y,width,h,hot?Sun:Milk,16);
             ui.Box(x+9,y+5,57,h-10,Ink,13);
             ui.Words(key,x+10,y,53,h-2,25,hot?Sun:White);
+            if(id=="multi" && hot && !homeExtras && !menu && !shiftOpen) {
+                ui.Badge(23,695,352,57,Ink,9);
+                ui.Words("Ctrl+V   방 코드 붙이기",33,694,332,57,24,Aqua);
+            }
             bool tour=id=="nightHome";
             ui.Words(title,x+78,y+2,tour?147:width-120,45,30,Ink,TextAnchor.MiddleLeft);
             if(tour) {

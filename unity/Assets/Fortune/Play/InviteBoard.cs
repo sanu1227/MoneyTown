@@ -177,7 +177,8 @@ namespace Sillyeok
                 }
                 if(group<2) ui.Box(x+197,433,13,5,Slate);
             }
-            bool joinKey=writing || edit=="" && !focusMouse && (uint)focus<options.Count && options[focus].Id=="join";
+            bool joinKey=writing || edit=="" && !focusMouse &&
+                (readingFocus=="join" || (uint)focus<options.Count && options[focus].Id=="join");
             string hint=invalid>=0?"0, 1, I, O는 방 코드에 쓰지 않아.":
                 writing && replace?"전체 선택   ·   새 코드 입력":
                 valid && writing && inviteSelected?"← → 이동   ·   글자 바꾸기   ·   Enter 참가":

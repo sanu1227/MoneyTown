@@ -261,6 +261,7 @@ namespace Sillyeok
             if(NightKeys(pos)) return;
             if(!OnNight && EndingKeys(pos)) return;
             if(ViewKeys(Down)) return;
+            if(TitlePaste(Down,Held,()=>GUIUtility.systemCopyBuffer)) return;
             if(HomeNumber(Down)) return;
             if(Input.GetKeyDown(KeyCode.T) && !albumOpen && !bingoOpen && film==null &&
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
