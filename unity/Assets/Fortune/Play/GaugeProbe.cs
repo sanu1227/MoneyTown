@@ -74,6 +74,22 @@ namespace Sillyeok
         int waveSide,waveCalls,waveBefore,waveContacts,waveSides,waveLevels,waveMatched;
         int waveFont=99,waveProof,wavePreviews;
         bool quietWave,firstWave,wavePrize;
+        bool MixOpeningVisible()
+        {
+            var n=Trip;
+            if(!HasMix || !n.Mixing(game) || Present-n.MixAt<10) return false;
+            int code=NightMix.Code(n.Kits[n.MixBy]);
+            return ui.HasStrikeText(NightMix.Label(code)) &&
+                ui.HasStrikeText(NightMix.Boots[NightMix.Shoe(code)]);
+        }
+
+        bool CaseOpeningVisible() => HasCarry && Trip.Leg>0 && Trip.InFlight(game) &&
+            Present-Trip.CaseAt>=10 && ui.HasStrikeText("인계품") && ui.HasStrikeText("개봉 중");
+
+        bool DispatchVisible() => Trip.Crossing.Seen && !Trip.Crossing.Hit &&
+            ui.HasStrikeText("긴급 출동") && ui.HasStrikeText(NightRoad.Vehicles[Trip.Zone]) &&
+            ui.HasStrikeText(NightRoad.Chances[Trip.Round]);
+
         void CheckWaveCall(HitBeat beat)
         {
             var n=Trip;
@@ -118,8 +134,10 @@ namespace Sillyeok
                     ui.HasStrikeText("직업병") && ui.HasStrikeText("첫인상");
                 bool ride=n.Mounted(game) && Present-n.StuntAt>=5 &&
                     ui.HasStrikeText(n.StuntTitle) && ui.HasStrikeText("위력 "+n.StuntPower);
-                CheckThat(beat.Age>0 && numberRect.width>0 && (habit || ride),
+                bool opening=CaseOpeningVisible() || MixOpeningVisible() || DispatchVisible();
+                CheckThat(beat.Age>0 && numberRect.width>0 && (habit || ride || opening),
                     "missing wave result "+result+" at "+n.Zone+"/"+game.Now+" age="+beat.Age);
+                if(opening) CheckWaveAmount(beat);
                 wavePreviews++;
                 if(n.Zone==6 && game.Now==2276) Shot("waves-next");
             } else if(headlineShown==beat.Hit) waveMatched++;
@@ -176,13 +194,8 @@ namespace Sillyeok
             if(!has && !cover && age>0) {
                 // A following effect can start before this caption expires.
                 // Confirm both the state and the lines the player can read.
-                if(HasMix && n.Mixing(game) && Present-n.MixAt>=10) {
-                    int code=NightMix.Code(n.Kits[n.MixBy]);
-                    preview=ui.HasStrikeText(NightMix.Label(code)) &&
-                        ui.HasStrikeText(NightMix.Boots[NightMix.Shoe(code)]);
-                }
-                if(n.Crossing.Seen && !n.Crossing.Hit && ui.HasStrikeText("긴급 출동") &&
-                    ui.HasStrikeText(NightRoad.Vehicles[n.Zone]) && ui.HasStrikeText(NightRoad.Chances[n.Round])) {
+                preview=MixOpeningVisible();
+                if(DispatchVisible()) {
                     if(after) swapDispatch++;
                     preview=true;
                 }
@@ -224,10 +237,43 @@ namespace Sillyeok
             }
         }
 
+        UnityEngine.UI.Text gaugeDigits;
+        int measuredDigits;
+        float tallestDigits;
+        void CheckCompactDigits(HitBeat beat)
+        {
+            if(!smallAmount || beat.Hit.Delta==0 || beat.Hit.To<0) return;
+            var text=gaugeDigits;
+            CheckThat(text && text.isActiveAndEnabled && text.cachedTextGenerator.lineCount==1,
+                "one readable signed number");
+            var vertices=text.cachedTextGenerator.verts;
+            float half=0;
+            for(int i=0;i<vertices.Count;i++) half=Mathf.Max(half,Mathf.Abs(vertices[i].position.y));
+            half=half/text.pixelsPerUnit+4; // Include the actual outline.
+            tallestDigits=Mathf.Max(tallestDigits,half);
+            measuredDigits++;
+            CheckThat(half>4 && half<=numberRect.height*.5f,
+                "signed number fits its reserved height: "+text.text+" half="+half+" height="+numberRect.height);
+        }
+
+        float NearestAmountNeighbor(int target,out int beside)
+        {
+            float other=float.MaxValue;
+            beside=-1;
+            for(int i=0;i<game.Count+Trip.Units;i++) {
+                int unit=i-game.Count,slot=unit<0?i:BossSlot+unit;
+                if(slot==target || unit>=0 && ((visibleUnits&(1<<unit))==0 || unitOpacity[unit]<=.08f)) continue;
+                float d=Vector2.Distance(cast[slot].Chest,amountPoint);
+                if(d<other) { other=d; beside=slot; }
+            }
+            return other;
+        }
+
         void CheckAmountOwner(HitBeat beat)
         {
             if(beat.Hit.Delta==0) return;
             signedPoints++;
+            CheckCompactDigits(beat);
             int target=beat.Hit.To<0?BossSlot+contactUnit:beat.Hit.To;
             Vector2 offset=amountPoint-cast[target].Chest;
             if(lastSample==beat.Hit) {
@@ -241,12 +287,7 @@ namespace Sillyeok
             lastSample=beat.Hit;
             lastOffset=offset;
             float own=offset.magnitude;
-            float other=float.MaxValue;
-            for(int i=0;i<game.Count+Trip.Units;i++) {
-                int unit=i-game.Count,slot=unit<0?i:BossSlot+unit;
-                if(slot==target || unit>=0 && ((visibleUnits&(1<<unit))==0 || unitOpacity[unit]<=.08f)) continue;
-                other=Mathf.Min(other,Vector2.Distance(cast[slot].Chest,amountPoint));
-            }
+            float other=NearestAmountNeighbor(target,out int beside);
             // First regular visits to the pinball basement, lost and
             // found, and canteen. Other routes can have the same tick.
             int scene=Trip.Zone==4 && target==1 && game.Now==188?1:
@@ -266,6 +307,15 @@ namespace Sillyeok
             nearOther++;
             float gap=own-other;
             worstGap=Mathf.Max(gap,worstGap);
+            // Small ambiguities can still look like a hit on a running
+            // coworker. Keep them separate from the 24-unit error budget.
+            if(gap<=24 && nearOther<=4) {
+                Debug.Log("FESTIVAL_GAUGE_NEAR zone="+Trip.Zone+" key="+Trip.Key+" at="+beat.Hit.At+
+                    " age="+beat.Age+" delta="+beat.Hit.Delta+" target="+target+" neighbor="+beside+
+                    " gap="+gap+" point="+amountPoint+" own="+cast[target].Chest+" other="+cast[beside].Chest+
+                    " small="+smallAmount+" sign="+trialSign+" booth="+trialBooth+" parade="+trialParade);
+                Shot("gauge-near-"+nearOther);
+            }
             if(gap>24) {
                 wrongSide++;
                 if(crowdedSample<6) {
@@ -389,7 +439,58 @@ namespace Sillyeok
             displayAt=Clock+600;
         }
 
-        // Two heals in a narrow gap and a relay hit beside a running friend.
+        void CheckWaveAmount(HitBeat beat)
+        {
+            var trail=Trip.Pack.Trail[beat.Index];
+            CheckStripLabel(gaugeDigits,Plus(trail.MainChange(beat.Hit.Delta)));
+            CheckThat(numberRect.width>0 && gaugeDigits.color.a>=.2f,"wave number faded too early "+game.Now);
+        }
+
+        // Hand the headline to the next effect only after the damage is
+        // readable. The actual number should last through the transition.
+        IEnumerator CheckWaveHandoff()
+        {
+            var end=new WaitForEndOfFrame();
+            int hits=0,openings=0;
+            var cases=new (string tag,int zone,int batch,int at,int delta,int firstPreview)[] {
+                ("carry",9,3,3467,-2,8), ("mix",23,4,13531,-1,8), ("road",12,4,6617,-1,6)
+            };
+            foreach(var sample in cases) {
+                string tag=sample.tag;
+                int at=sample.at;
+                BeginGaugeStage(sample.zone,0,sample.batch);
+                var play=local;
+                local=null;
+                int guard=at+100;
+                while(game.Now<at && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
+                var h=game.Latest;
+                CheckThat(guard>0 && h!=null && h.At==at && h.Delta==sample.delta &&
+                    Trip.Goal==StreetGoal.Waves && Trip.Pack.LastEntry==at,"wave follow-up "+tag);
+                while(game.Now<at+HitBeat.Flight+HitBeat.CaptionTicks && --guard>0) {
+                    waveLabel=gaugeDigits=null;
+                    yield return end;
+                    var beat=renderBeat;
+                    if(beat.Landed) {
+                        CheckThat(beat.Hit==h,"same wave contact "+tag);
+                        CheckStripLabel(waveLabel,"둘째 무리");
+                        CheckWaveAmount(beat);
+                        bool opening=tag=="carry"?CaseOpeningVisible():
+                            tag=="mix"?MixOpeningVisible():DispatchVisible();
+                        bool damage=ui.HasStrikeText(StrikeValue(h));
+                        CheckThat(opening==(beat.Age>=sample.firstPreview) && damage!=opening,
+                            "wave result then preview "+tag+"/"+beat.Age+" result="+damage+" preview="+opening);
+                        if(opening) openings++; else hits++;
+                        if(beat.Age==0 || beat.Age==sample.firstPreview) Shot("wave-"+tag+(opening?"-opening":"-hit"));
+                    }
+                    StepPractice(play);
+                }
+                CheckThat(guard>0,"wave handoff timeout "+tag);
+            }
+            CheckThat(hits==22 && openings==17,"wave caption duration "+hits+"/"+openings);
+            Debug.Log("FESTIVAL_WAVE_FOLLOWUP results="+hits+" previews="+openings+" signed="+(hits+openings));
+        }
+
+        // Two heals, a relay hit, a misfire at the rail and a jumping duo.
         // Exercise both the local 60 Hz clock and a skipped-frame arrival.
         IEnumerator CheckTightNumbers()
         {
@@ -398,7 +499,8 @@ namespace Sillyeok
             int checks=0,overlaps=0,wrong=0;
             float worst=0,leap=0;
             var cases=new (int zone,int series,int batch,int tick,int seat,int delta)[] {
-                (21,1,1,13893,3,2), (11,2,2,7263,2,2), (4,3,2,186,3,-3)
+                (21,1,1,13893,3,2), (11,2,2,7263,2,2), (4,3,2,186,3,-3),
+                (11,0,0,7481,2,-1), (10,0,3,6536,2,-6)
             };
             for(int route=0;route<cases.Length;route++) for(int pass=0;pass<2;pass++) {
                 var sample=cases[route];
@@ -423,6 +525,20 @@ namespace Sillyeok
                             CheckThat(numberRect.width>0,"missing signed amount "+route+"/"+age);
                             var target=cast[slot].Chest;
                             var offset=amountPoint-target;
+                            if((sample.zone==11 || sample.zone==10) && sample.series==0) {
+                                CheckCompactDigits(renderBeat);
+                                float gap=NearestAmountNeighbor(slot,out _)-offset.magnitude;
+                                if(i==0 && (age==0 || age==4 || age==7)) {
+                                    Debug.Log("FESTIVAL_DIGIT_OWNER zone="+sample.zone+" pass="+pass+" age="+age+
+                                        " point="+amountPoint+" margin="+gap+" compact="+smallAmount+
+                                        " target="+target+" top="+cast[3].Chest+" lift="+cast[3].Lift);
+                                    Shot((sample.zone==10?"gauge-duo-":"gauge-focus-")+pass+"-"+age);
+                                }
+                                if(gap<0) {
+                                    wrong++;
+                                    if(wrong==1) Debug.Log("FESTIVAL_DIGIT_MISS zone="+sample.zone+" age="+age+"."+i+" gap="+gap);
+                                }
+                            }
                             float step=count==0?0:Vector2.Distance(offset,prior);
                             if(count==0) first=offset;
                             travel=Mathf.Max(travel,Vector2.Distance(offset,first));
@@ -587,6 +703,7 @@ namespace Sillyeok
             PracticeRate=0;
             silent=true;
             yield return CheckTightNumbers();
+            yield return CheckWaveHandoff();
             yield return CheckPassingBars();
             yield return CheckWaveFooting();
             int frames=0,stages=0,goals=0,fromHand=0,incoming=0,landed=0,trays=0,renderModes=0;
@@ -622,7 +739,7 @@ namespace Sillyeok
                         bool gauge=hand || joining || samples<9 && (hit || tray && samples==1 || game.Age==26);
                         bool wave=n.Goal==StreetGoal.Waves && n.Pack.LastEntry>0 && beat.Hit!=null &&
                             n.Pack.LastEntry==beat.Hit.At && beat.Age<HitBeat.CaptionTicks && !game.Picking && !Replay;
-                        if(wave) waveLabel=null;
+                        if(wave) waveLabel=gaugeDigits=null;
                         bool swap=n.Refill && n.Pack.LastEntry>0 && beat.Hit!=null &&
                             n.Pack.LastEntry==beat.Hit.At && beat.Age<HitBeat.CaptionTicks && !game.Picking && !Replay;
                         if(swap) swapTitle=swapStatus=null;
@@ -677,6 +794,8 @@ namespace Sillyeok
                 swapCovered==0 && swapInvisible==0,"reinforcement result, countdown and replacement");
             Debug.Log("FESTIVAL_ENTRY_OK arrivals="+swapAmount+" before="+swapWait+" target="+swapReveal+
                 " headline="+swapText+" font="+swapFont+" covered="+swapCovered+" leftover="+swapNumber);
+            CheckThat(measuredDigits>0,"no compact digits sampled");
+            Debug.Log("FESTIVAL_COMPACT_DIGITS_OK measured="+measuredDigits+" half="+tallestDigits);
             Debug.Log("FESTIVAL_GAUGE_TARGET samples="+signedPoints+" closer="+nearOther+
                 " over24="+wrongSide+" worst="+worstGap+" moves="+sampledMoves+" jumps="+offsetJumps+" screen="+screenJumps+" scenes="+ownerShots);
             CheckThat(ownerShots==14 && signedPoints>550*sets && sampledMoves>300*sets &&

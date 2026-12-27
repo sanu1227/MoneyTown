@@ -54,7 +54,7 @@ namespace Sillyeok
             return point;
         }
 
-        readonly Vector2[] neighbors=new Vector2[BossSlot+6];
+        readonly Vector2[] neighbors=new Vector2[2*BossSlot+6];
         bool KeepNumberBeside(Vector2 owner,float digits,float limit,float reach,Rect spark,bool fresh,Vector2 compact)
         {
             int count=0;
@@ -64,7 +64,12 @@ namespace Sillyeok
                 var chest=cast[unit<0?i:BossSlot+unit].Chest;
                 float distance=(chest-owner).sqrMagnitude;
                 // Even a shout near the rim stays within 260 of its owner.
-                if(distance>0 && distance<520*520) neighbors[count++]=chest;
+                if(distance<=0 || distance>=520*520) continue;
+                neighbors[count++]=chest;
+                // A jumping attacker can land on the sign before it fades.
+                // Check both poses at first contact, while either side is free.
+                if(fresh && unit<0 && cast[i].Pose==2 && cast[i].Lift>24 && owner.y>chest.y)
+                    neighbors[count++]=chest+Vector2.up*cast[i].Lift;
             }
             return labelSpace.Beside(owner,neighbors,count,digits,limit,reach,spark,fresh,compact);
         }
@@ -90,12 +95,18 @@ namespace Sillyeok
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
         bool smallAmount;
+        // Compact street hits on the crew have no caption or rotation.
+        // Even at the top of the pop the digits, stroke and heal oval fit
+        // in 64. A taller box can force the value under a nearby toy.
+        float CompactHalfHeight(int recipient) => Street && recipient>=0?32:39;
+
         void PlaceImpactNumber(int recipient,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,bool launch,
             Rect returnHead,ref float x,ref float y)
         {
             var target=Body(recipient);
             if(fresh) smallAmount=false;
-            float smallW=neutral?144:114,smallH=neutral?87:78,smallTop=neutral?45:39;
+            float smallTop=neutral?45:CompactHalfHeight(recipient);
+            float smallW=neutral?144:114,smallH=neutral?87:smallTop*2;
             float w=smallAmount?smallW:detail?178:144,top=smallAmount?smallTop:shout?86:45;
             float h=smallAmount?smallH:top+(detail?69:42);
             float limit=Street?GaugeLimit:TurnFight?726:790;

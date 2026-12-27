@@ -1587,9 +1587,15 @@ try {
         $waves=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WAVE_CALLS_OK before=[1-9]\d* contacts=[1-9]\d* sides=3 levels=7 .* proofs=3$'
         if(!$waves) {throw 'Missing wave directions and hit headlines'}
         Write-Output $waves.Line
+        $handoff=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_WAVE_FOLLOWUP results=22 previews=17 signed=39$'
+        if(!$handoff) {throw 'Missing wave damage during parcel, equipment and dispatch previews'}
+        Write-Output $handoff.Line
         $tight=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_TIGHT_NUMBERS samples=[1-9]\d* overlaps=0 wrong=0 step='
         if(!$tight) {throw 'Missing crowded movement checks'}
         Write-Output $tight.Line
+        $digits=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_COMPACT_DIGITS_OK measured=[1-9]\d* half='
+        if(!$digits) {throw 'Missing compact number size measurements'}
+        Write-Output $digits.Line
         $foot=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_FOOT_BARS tested=[1-9]\d* near=0$'
         $focusBars=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SHOES_FOCUS frames=108 near=0 push=3$'
         if(!$foot -or !$focusBars){throw 'Missing shoe and enemy bar checks'}

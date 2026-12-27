@@ -674,10 +674,12 @@ namespace Sillyeok
                     TextAnchor.MiddleCenter,4,fade,rotation:angle);
 #if FESTIVAL_PROBE
                 if(spread) directDigits=ui.LastDropText;
+                gaugeDigits=ui.LastDropText;
 #endif
             }
             float halfWidth=detail?89:h.Delta==0?72:68;
-            numberRect=compact && h.Delta!=0?new Rect(x-57,y-39,114,78):
+            float halfHeight=CompactHalfHeight(h.To);
+            numberRect=compact && h.Delta!=0?new Rect(x-57,y-halfHeight,114,2*halfHeight):
                 Rect.MinMaxRect(x-halfWidth,y-(shout?86:45),x+halfWidth,y+(detail?69:40));
             if(fresh && h.Double) {
                 // Do not swap sides as the number rises with the recoil.
