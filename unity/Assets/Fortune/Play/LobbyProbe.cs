@@ -195,6 +195,47 @@ namespace Sillyeok
             Shot("speed");
         }
 
+        // Disconnect after two ordinary attacks or a confirmed knockout.
+        // An opening ticket can leave a side at one HP. A timeout pick
+        // does not count as an acknowledged input from that seat.
+        static bool ObservedRoomOpening(Frame s)
+        {
+            if(s==null || Array.Exists(s.Players,p=>p.Inputs<1)) return false;
+            if(s.Phase==Phase.Fight) return s.BasicCount>=2;
+            var h=s.Latest;
+            return s.Phase==Phase.Replay && s.Stage==0 && s.Turn!=null &&
+                h!=null && h.At==s.Since && h.Delta<0 &&
+                (h.To<0?s.Enemy==0 && s.Team>0:s.Team==0 && s.Enemy>0);
+        }
+
+        void CheckRoomOpenings()
+        {
+            // Ordinary play, one-hit win, one-hit loss, and a loss to
+            // the second hit. Run the win once more with a missing stamp.
+            void Run(uint seed,int basic,int outcome,bool missing=false)
+            {
+                var round=new Match(seed,0,1,2,3).WithTurns(true);
+                var s=round.State;
+                int guard=1200;
+                while(--guard>0 && (s.Phase==Phase.Draw || s.Phase==Phase.Fight && s.BasicCount<2)) {
+                    CheckThat(!ObservedRoomOpening(s),"wait for a real first exchange");
+                    if(s.Picking && s.Turn.Ready==0)
+                        for(int i=0;i<(missing?3:4);i++) CheckThat(round.Stamp(i,s.Turn.Id,7),"first-turn card");
+                    round.Tick();
+                }
+                CheckThat(guard>0 && s.BasicCount==basic && (outcome==0?s.Phase==Phase.Fight:
+                    s.Phase==Phase.Replay && (outcome>0?s.Enemy==0:s.Team==0)) &&
+                    ObservedRoomOpening(s)==!missing,"first room exchange "+seed+" missing="+missing);
+                if(missing) CheckThat(s.Turn.TimedOut==8 && s.Players[3].Inputs==0,"timeout is not a player stamp");
+            }
+            Run(1,2,0);
+            Run(27,1,1);
+            Run(0x31415927u,1,-1);
+            Run(483,2,-1);
+            Run(27,1,1,true);
+            Debug.Log("FESTIVAL_ROOM_OPENINGS_OK ordinary=1 win=1 loss=2 missing=1");
+        }
+
         IEnumerator CheckLiveSummary()
         {
             if(game.Turn==null || !game.Picking || game.Turn.Chosen(me) || !room.PaceRules || room.Pace==0) yield break;

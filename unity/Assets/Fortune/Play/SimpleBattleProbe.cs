@@ -550,6 +550,7 @@ namespace Sillyeok
                 }
                 link=null;
             }
+            CheckRoomOpenings();
             CheckRoomArrival(6,.15f);
             CheckRoomArrival(8,.423f);
             CheckRoomArrival(8,.428f);

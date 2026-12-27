@@ -1947,11 +1947,14 @@ namespace Sillyeok
                 }
                 Shot("cheer");
                 Debug.Log("FESTIVAL_CHEER_OK "+people);
-                while(game.BasicCount<2 || Array.Exists(game.Players,p=>p.Inputs<1)) {
+                while(!ObservedRoomOpening(game)) {
+                    CheckThat(Clock<until && InFight,"network move page="+page+" phase="+game?.Phase+
+                        " hits="+game?.BasicCount+" step="+game?.Turn?.Step+" expired="+(Clock>=until)+" "+problem);
                     TryPlay(7);
                     yield return end;
-                    CheckThat(Clock<until && InFight,"network move "+problem);
                 }
+                CheckThat(page==Page.Game && Clock<until,"network action before disconnect");
+                Debug.Log("FESTIVAL_ROOM_OPEN_OK seats="+game.Count+" phase="+game.Phase+" hits="+game.BasicCount);
                 Shot("match");
                 until=Clock+(late?190:window);
                 if(kind=="guest") {
