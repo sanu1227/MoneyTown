@@ -480,6 +480,7 @@ namespace Sillyeok
             Go(Page.Home);
         }
 
+        UnityEngine.UI.Text simplePictureHeading;
         HitBeat samplePlayback;
         int playbackCount,playbackContacts,playbackLongest;
         void CheckPlayback(string shot,bool takePictures)
@@ -488,6 +489,16 @@ namespace Sillyeok
             int selected=book.Selected,firstTurn=game.Turn.Id,now=game.Now;
             int team=game.Team,enemy=game.Enemy,wait=game.Turn.Waited;
             int before=book.PlaybackSpan(game,out int first);
+            CheckThat(!options.Exists(o=>o.Active && o.Id=="turnRecap") &&
+                SimpleTarget("turnShares").yMax<=PhotoBody.yMin &&
+                SimpleTarget("turnPhotoClose").yMax<=PhotoBody.yMin &&
+                SimpleTarget("turnPhoto").yMin>=PhotoBody.yMax,
+                "one photo has one heading with no whole-turn tally");
+            CheckThat(!pictureTitle.text.StartsWith("첫 타") && !pictureTitle.text.StartsWith("연쇄 "),
+                "contact numbers belong to the header, not the move");
+            CheckStripLabel(simplePictureHeading,simplePictureHeading.text);
+            CheckStripLabel(pictureTitle,pictureTitle.text);
+            if(book.ChainOnly) SimpleTarget("turnPhotoAll");
             bool pinned=book.Pinned,wasChain=book.ChainOnly;
             CheckThat(before>0 && SimpleFight && pinned && CanPlayPhoto,"play a previous turn");
             var oldExtra=keys[FightKeys.ExtraAttack];
@@ -586,6 +597,10 @@ namespace Sillyeok
             CheckMoment(false);
             CheckThat(PinnedReview && turnJournal.Selected==index && !turnJournal.ChainOnly &&
                 !turn.Chosen(me) && game.Now==now,"moment opens corresponding hit");
+            CheckThat(index>0 && turnJournal[index].Order==0 &&
+                simplePictureHeading.text.Contains("전체 타격") && pictureTitle.text.StartsWith("합동기 오발"),
+                "a later misfire starting its own chain has no conflicting ordinal");
+            Debug.Log("FESTIVAL_PHOTO_INDEX_OK number="+(index+1)+" label="+pictureTitle.text);
             Shot("simple-moment-photo");
             CheckPlayback("simple-joint-play",true);
             CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close single incident");
@@ -756,7 +771,7 @@ namespace Sillyeok
             yield return end;
             CheckThat(turnJournal.ChainOnly && turnJournal.ChainOwner==seat &&
                 turnJournal.Selected>=0 && PinnedReview,"selected chain");
-            VisibleLines("Enter로 목록");
+            VisibleLines("Enter로 차례별");
             int first=turnJournal.Selected;
             CheckThat(Press(KeyCode.RightArrow) && Press(KeyCode.LeftArrow) && turnJournal.Selected==first,
                 "move and return to first contact");
@@ -969,6 +984,20 @@ namespace Sillyeok
                             CheckThat(PinnedReview && turnJournal.Selected>=0 && !game.Turn.Chosen(me),"review one player without choosing");
                             if(histories==0) Shot("simple-chain");
                             CheckPlayback("simple-play"+scene,true);
+                            if(histories==0) {
+                                int index=turnJournal.Selected,at=game.Now;
+                                SimpleClick("turnPhotoAll");
+                                yield return end;
+                                CheckThat(turnJournal.Selected==index && !turnJournal.ChainOnly,"keep this hit when widening");
+                                SimpleClick("turnPhoto");
+                                yield return end;
+                                CheckThat(!turnJournal.Shares && turnJournal.Selected<0 && PinnedReview,"open full list");
+                                SimpleClick("turnShares");
+                                yield return end;
+                                CheckThat(turnJournal.Shares && !game.Turn.Chosen(me) && game.Now==at,
+                                    "return to rows without voting");
+                                Debug.Log("FESTIVAL_PHOTO_BAR_OK filter=1 hits=1 rows=1 submitted=0");
+                            }
                             SimpleClick("turnPhotoClose");
                             yield return end;
                             CheckThat(SimpleFight && !turn.Chosen(me),"past to next pick");

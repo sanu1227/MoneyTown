@@ -515,6 +515,32 @@ namespace Sillyeok
             return null;
         }
 
+        // A single photograph answers a different question from the whole
+        // turn. Keep its label and actors together; totals live in the list.
+        void SimplePictureBar(TurnJournal book,Impact h,int number,string headline,bool more)
+        {
+            int seat=book.FocusSeat;
+            string title=book.ChainOnly?ShareName(book.ChainOwner)+" 차례":
+                seat>=0?smallName[seat]+"  ·  "+FocusRole(h,seat):
+                book.Known==book.Count && TurnTable.Kind(book.Ticket)==Surprise.Normal?"전체 타격":headline;
+            int hit=book.ChainOnly?book.Selected-book.ChainFirst+1:
+                seat>=0?book.SeatCount(seat,book.Selected):book.Selected+1;
+            int count=book.ChainOnly?book.ChainCount:seat>=0?book.SeatCount(seat):book.Count;
+            if(count>1) title+="    "+hit+" / "+count+"타";
+            ui.Badge(208,100,1184,83,Ink,12);
+            Button("turnShares","‹  차례별",224,113,182,58,Milk,24);
+            ui.Words(number+"턴   "+title,435,107,431,66,28,Sun,Left);
+#if FESTIVAL_PROBE
+            simplePictureHeading=ui.LastDropText;
+#endif
+            if(book.ChainOnly || seat>=0)
+                Button("turnPhotoAll",(book.Known==book.Count?"전체 ":"남은 ")+book.Known+"타 보기",883,113,267,58,Indigo,23);
+            else ui.Words(more?(FreeArrows?"← → 또는 휠로 넘기기":"휠 또는 [ ] 로 넘기기"):"사진 한 장",867,111,280,59,22,Slate);
+            Button("turnPhotoClose","Esc   닫기",1173,113,198,58,Indigo,23);
+            if(game.Turn.CutCount>0) Button("turnCut","F5  명장면",217,612,227,61,Indigo,23);
+            Button("turnPhoto","타격 목록  ›",1157,612,228,61,Indigo,23);
+        }
+
         void ContactPicture(TurnState t)
         {
             var book=turnJournal;
@@ -531,15 +557,18 @@ namespace Sillyeok
             string headline=missing>0?"사진 "+missing+"장 없음":
                 book.Ticket>0?TurnTable.Name(game,book.Ticket):"기록 "+book.Count+"타";
             int tone=ResultInk(h);
-            Area("turnSheetTitle",413,137,774,54,false);
-            ui.Box(413,141,774,45,Ink,9);
-            PictureHeading(book,h,t.Number-1,index,headline);
-            ui.Box(1010,147,2,32,Indigo);
             bool more=MorePictures();
-            ui.Words(more?"휠 · [ ] 넘기기":"사진 한 장",1017,144,160,38,19,Slate);
+            if(SimpleFight && PinnedReview) SimplePictureBar(book,h,t.Number-1,headline,more);
+            else {
+                Area("turnSheetTitle",413,137,774,54,false);
+                ui.Box(413,141,774,45,Ink,9);
+                PictureHeading(book,h,t.Number-1,index,headline);
+                ui.Box(1010,147,2,32,Indigo);
+                ui.Words(more?"휠 · [ ] 넘기기":"사진 한 장",1017,144,160,38,19,Slate);
 #if FESTIVAL_PROBE
-            photoControls=ui.LastDropText;
+                photoControls=ui.LastDropText;
 #endif
+            }
             Area("turnSheetBody",PhotoBody.x,PhotoBody.y,PhotoBody.width,PhotoBody.height,false);
             ui.Box(PhotoBody.x,PhotoBody.y,PhotoBody.width,PhotoBody.height,Ink,9);
             ui.Box(216,194,1168,319,Milk,4);
@@ -558,14 +587,21 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             photoTo=ui.LastDropText;
 #endif
-            string count=h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
+            // The header already numbers the visible photos. In the full list
+            // hit 6 can start a new chain, so "first hit" would be misleading.
+            bool simple=SimpleFight && PinnedReview;
+            string context=simple?"":h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
             int starter=book.OwnerOf(game,index);
-            if(!book.ChainOnly && starter>=-1 && (h.Order>0 || starter!=h.From)) count=ShareName(starter)+" 차례   "+(h.Order+1)+"타";
-            if(!OnNight && h.Partner>=0 && h.Blunder && h.To>=0) count+="   ·   합동기 오발";
+            if(!book.ChainOnly && starter>=-1 && (h.Order>0 || starter!=h.From))
+                context=ShareName(starter)+" 차례"+(simple?"":"   "+(h.Order+1)+"타");
+            if(!OnNight && h.Partner>=0 && h.Blunder && h.To>=0)
+                context+=(context.Length>0?"   ·   ":"")+"합동기 오발";
             int source=HitItem(h);
             if(source>=0 && (source<C.SuitBase || source>=C.MachineBase))
-                count+="   ·   "+ItemKind(source);
-            ui.Words(count+"    "+PhotoMove(h),812,260,533,48,28,Sun,Left);
+                context+=(context.Length>0?"   ·   ":"")+ItemKind(source);
+            string move=PhotoMove(h);
+            if(context.Length>0) move=context+(simple?"   ·   ":"    ")+move;
+            ui.Words(move,812,260,533,48,28,Sun,Left);
 #if FESTIVAL_PROBE
             pictureTitle=ui.LastDropText;
 #endif
