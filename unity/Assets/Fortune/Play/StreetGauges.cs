@@ -55,8 +55,9 @@ namespace Sillyeok
         }
 
         readonly Vector2[] neighbors=new Vector2[2*BossSlot+6];
-        bool KeepNumberBeside(Vector2 owner,float digits,float limit,float reach,Rect spark,bool fresh,Vector2 compact)
+        bool KeepNumberBeside(int recipient,float digits,float limit,float reach,Rect spark,bool fresh,Vector2 compact)
         {
+            var owner=Body(recipient).Chest;
             int count=0;
             for(int i=0;i<game.Count+Trip.Units;i++) {
                 int unit=i-game.Count;
@@ -71,7 +72,12 @@ namespace Sillyeok
                 if(fresh && unit<0 && cast[i].Pose==2 && cast[i].Lift>24 && owner.y>chest.y)
                     neighbors[count++]=chest+Vector2.up*cast[i].Lift;
             }
-            return labelSpace.Beside(owner,neighbors,count,digits,limit,reach,spark,fresh,compact);
+            bool shrink=labelSpace.Beside(owner,neighbors,count,digits,limit,reach,spark,fresh,compact);
+            // Check the final size. Beside may have dropped the extra caption.
+            if(fresh && recipient<0 && GoalBesideEnemy && roadSignCount>0)
+                shrink|=labelSpace.AllowRise(GaugeBody(BossSlot+contactUnit),owner,spark,shrink?compact.y*.5f:digits,
+                    limit,reach,compact,neighbors,count);
+            return shrink;
         }
 
         // A gap beside the recipient may close before a heal finishes rising.
@@ -95,10 +101,14 @@ namespace Sillyeok
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
         bool smallAmount;
-        // Compact street hits on the crew have no caption or rotation.
+        // Only keys and booth objectives need a column of their own.
+        // A plain badge can sit over a lane another player is about to use.
+        bool GoalBesideEnemy => Trip.Booth!=0 || (Trip.Marks&(1<<contactUnit))!=0;
+
+        // Compact street hits have no caption or rotation.
         // Even at the top of the pop the digits, stroke and heal oval fit
         // in 64. A taller box can force the value under a nearby toy.
-        float CompactHalfHeight(int recipient) => Street && recipient>=0?32:39;
+        float CompactHalfHeight(int recipient) => Street && (recipient>=0 || GoalBesideEnemy)?32:39;
 
         void PlaceImpactNumber(int recipient,bool fresh,bool shout,bool detail,bool neutral,float side,Rect spark,bool launch,
             Rect returnHead,ref float x,ref float y)
@@ -206,7 +216,7 @@ namespace Sillyeok
                 }
             }
             if(spark.width>0) labelSpace.AvoidBurst(target.Chest,spark,limit,reach);
-            if(Street && !neutral && KeepNumberBeside(target.Chest,top,limit,reach,spark,fresh,new Vector2(smallW,smallH))) {
+            if(Street && !neutral && KeepNumberBeside(recipient,top,limit,reach,spark,fresh,new Vector2(smallW,smallH))) {
                 smallAmount=true;
                 top=smallTop;
                 row=Mathf.Clamp(y-top,upper,limit-smallH);

@@ -242,7 +242,7 @@ namespace Sillyeok
         float tallestDigits;
         void CheckCompactDigits(HitBeat beat)
         {
-            if(!smallAmount || beat.Hit.Delta==0 || beat.Hit.To<0) return;
+            if(!smallAmount || beat.Hit.Delta==0) return;
             var text=gaugeDigits;
             CheckThat(text && text.isActiveAndEnabled && text.cachedTextGenerator.lineCount==1,
                 "one readable signed number");
@@ -490,7 +490,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_WAVE_FOLLOWUP results="+hits+" previews="+openings+" signed="+(hits+openings));
         }
 
-        // Two heals, a relay hit, a misfire at the rail and a jumping duo.
+        // Crew hits in tight corners, then enemies under a badge, a key,
+        // a moving rope and the crane. Include the time spent waiting for cards.
         // Exercise both the local 60 Hz clock and a skipped-frame arrival.
         IEnumerator CheckTightNumbers()
         {
@@ -500,7 +501,10 @@ namespace Sillyeok
             float worst=0,leap=0;
             var cases=new (int zone,int series,int batch,int tick,int seat,int delta)[] {
                 (21,1,1,13893,3,2), (11,2,2,7263,2,2), (4,3,2,186,3,-3),
-                (11,0,0,7481,2,-1), (10,0,3,6536,2,-6)
+                (11,0,0,7481,2,-1), (10,0,3,6536,2,-6),
+                (23,1,3,15280,-1,-5), (0,0,4,1695,-1,-4),
+                (25,1,4,19122,-1,-8), (25,1,5,21003,-1,-2),
+                (4,0,0,576,-1,-1)
             };
             for(int route=0;route<cases.Length;route++) for(int pass=0;pass<2;pass++) {
                 var sample=cases[route];
@@ -508,7 +512,7 @@ namespace Sillyeok
                 BeginGaugeStage(sample.zone,sample.series,sample.batch);
                 var play=local;
                 local=null;
-                int guard=at+100;
+                int guard=90000;
                 while(game.Now<at && game.Phase!=Phase.Result && --guard>0) StepPractice(play);
                 CheckThat(game.Now==at && game.Latest!=null && game.Latest.At==at && game.Latest.To==slot &&
                     game.Latest.Delta==sample.delta,"gauge contact "+route+" at "+game.Now);
@@ -523,7 +527,7 @@ namespace Sillyeok
                             yield return end;
                             if(age<0) continue;
                             CheckThat(numberRect.width>0,"missing signed amount "+route+"/"+age);
-                            var target=cast[slot].Chest;
+                            var target=Body(slot).Chest;
                             var offset=amountPoint-target;
                             if((sample.zone==11 || sample.zone==10) && sample.series==0) {
                                 CheckCompactDigits(renderBeat);
@@ -534,19 +538,25 @@ namespace Sillyeok
                                         " target="+target+" top="+cast[3].Chest+" lift="+cast[3].Lift);
                                     Shot((sample.zone==10?"gauge-duo-":"gauge-focus-")+pass+"-"+age);
                                 }
-                                if(gap<0) {
-                                    wrong++;
-                                    if(wrong==1) Debug.Log("FESTIVAL_DIGIT_MISS zone="+sample.zone+" age="+age+"."+i+" gap="+gap);
-                                }
+                                if(gap<0 && wrong==0)
+                                    Debug.Log("FESTIVAL_DIGIT_MISS zone="+sample.zone+" age="+age+"."+i+" gap="+gap);
                             }
                             float step=count==0?0:Vector2.Distance(offset,prior);
+                            if(slot<0) CheckCompactDigits(renderBeat);
+                            if(slot<0 && (step>48 || i==0 && (age==0 || age==4 || age==7))) {
+                                Debug.Log("FESTIVAL_SLIDE id="+route+" pass="+pass+" age="+age+"."+i+
+                                    " offset="+offset+" pos="+amountPoint+" size="+Body(slot).Size+" compact="+
+                                    smallAmount+" step="+step+" signs="+roadSignCount);
+                                Shot("slide-"+route+"-"+pass+"-"+age+"-"+i);
+                            }
                             if(count==0) first=offset;
                             travel=Mathf.Max(travel,Vector2.Distance(offset,first));
                             jump=Mathf.Max(jump,step);
-                            for(int j=0;j<game.Count;j++) {
+                            int recipient=slot<0?BossSlot+contactUnit:slot;
+                            float allowance=slot>=0 && sample.series!=0?24:0;
+                            if(NearestAmountNeighbor(recipient,out _)+allowance<offset.magnitude) wrong++;
+                            for(int j=0;j<game.Count;j++)
                                 if(numberRect.Overlaps(GaugeBody(j))) overlaps++;
-                                if(j!=slot && Vector2.Distance(amountPoint,cast[j].Chest)+24<offset.magnitude) wrong++;
-                            }
                             for(int j=0;j<Trip.Units;j++)
                                 if((visibleUnits&(1<<j))!=0 && unitOpacity[j]>.08f &&
                                     numberRect.Overlaps(GaugeBody(BossSlot+j))) overlaps++;
@@ -749,7 +759,13 @@ namespace Sillyeok
                         if(mark) CheckKeyMeter(beat);
                         if(gauge) {
                             CheckThat(n.Valid(game),"sample "+stages+"/"+game.Now);
+                            int previousJumps=screenJumps;
                             AssertGauges(beat);
+                            if(previousJumps!=screenJumps && screenJumps<=6) {
+                                Debug.Log("FESTIVAL_SLIDE_SAMPLE zone="+z+" series="+series+" batch="+batch+
+                                    " at="+beat.Hit.At+" age="+beat.Age+" to="+beat.Hit.To+" delta="+beat.Hit.Delta);
+                                Shot("slide-sample-"+screenJumps);
+                            }
 
                             if(numberRect.width>0 && beat.Damaging) {
                                 int overlap=ui.CheckTrails(strokes,points);

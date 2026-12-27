@@ -302,6 +302,52 @@ namespace Sillyeok
                 }
             }
 
+            // A toy recoils while the number rises. In a narrow gap a
+            // badge or another body can force it to change sides. Look
+            // for a clear column before the number becomes visible.
+            public bool AllowRise(Rect body,Vector2 chest,Rect burst,float digits,float limit,float reach,
+                Vector2 compact,Vector2[] neighbors,int length)
+            {
+                if(Cost==float.MaxValue) return false;
+                var travel=Best;
+                travel.yMin-=37;
+                travel.xMin-=40;
+                travel.xMax+=40;
+                bool tight=body.xMax>1530 || body.xMin<70;
+                for(int i=0;i<count && !tight;i++)
+                    tight=occupied[i]!=body && travel.Overlaps(occupied[i]);
+                if(!tight) return false;
+
+                bool Place(float w,float h,float top,bool below)
+                {
+                    float x=Mathf.Clamp(chest.x-w*.5f,8,1592-w);
+                    var slot=new Rect(x,below?body.yMax+2:body.yMin-h-2,w,h);
+                    // Leave room for a key and the flash at contact.
+                    for(int pass=0;pass<3 && slot.y>=minY && slot.yMax<=limit;pass++) {
+                        var point=new Vector2(slot.center.x,slot.y+top);
+                        float distance=(point-chest).sqrMagnitude;
+                        if(distance>reach*reach) break;
+                        Rect block=burst;
+                        if(block.width<=0 || !slot.Overlaps(block)) {
+                            int i=0;
+                            while(i<count && !slot.Overlaps(occupied[i])) i++;
+                            if(i==count) {
+                                for(int n=0;n<length;n++)
+                                    if((point-neighbors[n]).sqrMagnitude<distance) return false;
+                                Best=slot;
+                                return true;
+                            }
+                            block=occupied[i];
+                        }
+                        slot.y=below?block.yMax+2:block.yMin-h-2;
+                    }
+                    return false;
+                }
+                if(Place(width,height,digits,true) || Place(width,height,digits,false)) return false;
+                return width>compact.x && (Place(compact.x,compact.y,compact.y*.5f,true) ||
+                    Place(compact.x,compact.y,compact.y*.5f,false));
+            }
+
             // A free shoulder can read as a hit on a different character.
             // At each row the points nearer this owner than a neighbor form
             // one interval. Intersect those intervals before sliding past signs.
