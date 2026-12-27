@@ -31,7 +31,7 @@ namespace Sillyeok
             sample=null;
             comic=null;
             turnJournal.Reset();
-            resultTurn=-1;
+            reelTurn=resultTurn=-1;
             seatLinks=0;
             handRecall.Reset();
             ResetPeek();
@@ -194,6 +194,7 @@ namespace Sillyeok
             // Choosing the next card below a photo still counts if the player
             // actually saw this tip before opening the photo.
             manualTipTurn=!autoPick && coaching && sample==null && !automatic && shownTipTurn==t.Id?t.Id:-1;
+            reelTurn=-1;
             postedCard=verb-5;
             sentTurn=t.Id;
             sentAt=Clock;
@@ -212,6 +213,7 @@ namespace Sillyeok
                 ClearChoices(options);
             }
             if(ComicOpen && (!CanComic || network && comicTurn!=game.Turn.Id)) CloseComic();
+            if(reelTurn>=0 && (!PlayingPhoto || Clock-reelAt>=reelSize*PhotoSpan)) reelTurn=-1;
             if(!TurnFight) { if(game?.Turn!=null) inspecting=false; return; }
             var t=game.Turn;
             CreditTurnTip(t);

@@ -50,6 +50,19 @@ namespace Sillyeok
         internal int ChainFirst { get; private set; }=-1;
         internal int ChainCount { get; private set; }
         internal bool ChainOnly => ChainCount>0;
+        // A photo can outlive its lineup on reconnect. A known single
+        // contact is still safe, but never stitch neighbours across a gap.
+        internal int PlaybackSpan(Frame frame,out int first)
+        {
+            first=Selected;
+            if(!Pinned || !Ready(frame) || (uint)first>=Count || contacts[first]==null) return 0;
+            int owner=OwnerOf(frame,first);
+            if(owner< -1) return 1;
+            int size=frame.Turn.Hits[owner+1];
+            first-=contacts[first].Order;
+            return size;
+        }
+
         internal bool OpenChain(Frame frame,int owner)
         {
             if(!HasLineup(frame) || owner< -1 || owner>=frame.Count) return false;

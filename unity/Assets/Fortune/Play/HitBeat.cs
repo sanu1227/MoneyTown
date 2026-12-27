@@ -303,6 +303,30 @@ namespace Sillyeok
             return change;
         }
 
+        static bool Hard(Impact h,int players,bool finish=false) =>
+            h!=null && h.Delta<0 && (finish || h.Double || h.Order>=2 ||
+            h.Cause==Technique.Duet || h.Cause==Technique.Echo || h.Cause==Technique.Bite ||
+            -h.Delta>=(h.From<0?2*players:4));
+
+        // A previous hand can be older than the live room's twelve retained
+        // impacts. Read HP, charge and motion from the same journal position.
+        internal HitBeat(TurnJournal journal,int index,int players,float age)
+        {
+            Hit=journal[index];
+            Index=index;
+            Start=index-Hit.Order;
+            Age=ContactAge=age;
+            Recap=true;
+            Finisher=false;
+            Prize=direct=-1;
+            Heavy=Hard(Hit,players);
+            RecoilEnd=Heavy?8.2f:6.9f;
+            var hp=journal.Health(index);
+            Team=age>=0?hp.TeamAfter:hp.TeamBefore;
+            Enemy=age>=0?hp.FoeAfter:hp.FoeBefore;
+            Charge=age>=0?journal.ChargeAfter(index):Hit.ChargeBefore;
+        }
+
         public HitBeat(Frame frame,float now,float delay=0)
         {
             Team=frame.Team;
@@ -343,9 +367,7 @@ namespace Sillyeok
             Prize=Finisher && Age>=0 && n!=null && n.Goal==StreetGoal.Claw && n.SignScore==4?
                 n.PrizeAt(Hit.At):-1;
             direct=Prize<0?-1:n.Pack.Trail[Index].To;
-            Heavy=Hit!=null && Hit.Delta<0 && (Finisher || Hit.Double || Hit.Order>=2 ||
-                Hit.Cause==Technique.Duet || Hit.Cause==Technique.Echo || Hit.Cause==Technique.Bite ||
-                -Hit.Delta>=(Hit.From<0 ? 2*frame.Count : 4));
+            Heavy=Hard(Hit,frame.Count,Finisher);
             RecoilEnd=Heavy?RecoveryTime(frame,Hit):6.9f;
             // Keep both gauges and their numbers on the visible hit, including between chain links.
             for(int i=last;i>=0 && (i>Index || (i==Index && Age<0));i--) {

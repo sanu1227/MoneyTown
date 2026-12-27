@@ -124,6 +124,46 @@ static class DrawPhotoChecks
         Require(book.Highlight(frame)==-1,"stale turn");
     }
 
+    static int motionSamples,whole,singleOnReturn,fullFour,readOld;
+    static void CheckPlayback(Frame frame,TurnJournal live,TurnJournal late,int index)
+    {
+        var hit=live[index];
+        Require(live.Select(index),"include actual hit before playing");
+        int count=live.PlaybackSpan(frame,out int first);
+        Require(count>=1 && count<=4 && first==index-hit.Order,"starts at the right root");
+        Require(first+count<=live.Known && (first+count==live.Count || live[first+count].Root!=hit.Root),
+            "stop before the next actor");
+        Require(live.Selected==index,"span query preserves current photo");
+        if(hit.Order==0) {
+            whole++;
+            if(count==4) fullFour++;
+        }
+        int seat=live.OwnerOf(frame,index);
+        Require(seat>=-1 && frame.Turn.Hits[seat+1]==count,"play a real seat with the accepted count");
+        var hp=live.Health(index);
+        var before=new HitBeat(live,index,frame.Count,-.01f);
+        var at=new HitBeat(live,index,frame.Count,0);
+        var recovered=new HitBeat(live,index,frame.Count,11);
+        Require(!before.Landed && before.Team==hp.TeamBefore && before.Enemy==hp.FoeBefore &&
+            before.Charge==hit.ChargeBefore && before.Hit==hit,"no early reaction in a replay");
+        Require(at.Landed && at.Team==hp.TeamAfter && at.Enemy==hp.FoeAfter &&
+            at.Charge==live.ChargeAfter(index) && at.Motion==0 && at.Hit==hit,"impact owns both meters");
+        Require(recovered.Knock==0 && recovered.RecoilLift==0 && recovered.Team==at.Team &&
+            recovered.Enemy==at.Enemy,"no HP drift during recovery");
+        live.Pinned=false;
+        Require(live.PlaybackSpan(frame,out _)==0,"closed photo cannot start a replay");
+        if(late[index]!=null) {
+            Require(late.Select(index) && late.PlaybackSpan(frame,out int known)==1 && known==index,
+                "return without the lineup can replay just the known photo");
+            late.Pinned=false;
+            singleOnReturn++;
+        } else {
+            Require(!late.Select(index),"unknown photo");
+            readOld++;
+        }
+        motionSamples++;
+    }
+
     public static void Run()
     {
         CheckHighlights();
@@ -169,6 +209,7 @@ static class DrawPhotoChecks
                     Require(live.ChargeAfter(-1)==-1 && live.ChargeAfter(live.Count)==-1,"outside meter history");
                     for(int j=0;j<live.Count;j++) {
                         var h=live[j];
+                        CheckPlayback(s,live,late,j);
                         int charge=energy[h];
                         Require(live.ChargeAfter(j)==charge,"charge at impact");
                         Require(late.ChargeAfter(j)==(late[j]==null?-1:charge),"charge after rejoining");
@@ -225,6 +266,10 @@ static class DrawPhotoChecks
             bypassed>0 && missing>0 && retained>0,"all hand and rejoin cases");
         Require(instant>0 && seatsChecked==28,"live draws in 2-4 seat rooms");
         Require(surges>0 && spent>0 && recovered>0,"gains, duets and retained charge");
+        Require(motionSamples==meters && whole>0 && fullFour>0 && singleOnReturn>0 && readOld>0,
+            "one through four hits, clipped history, and fresh history");
+        Console.WriteLine($"Motion photos hits={motionSamples} chains={whole} four={fullFour} " +
+            $"singleOnReturn={singleOnReturn} olderThanRoom={readOld}");
         Console.WriteLine($"Photo meters {meters} checked, extra={surges} spent={spent} rejoined={recovered}");
         Console.WriteLine($"Live card offers {instant} checked for 2, 3 and 4 seats");
         Require(posted>0 && quiet>posted,"most real turns stay quiet");

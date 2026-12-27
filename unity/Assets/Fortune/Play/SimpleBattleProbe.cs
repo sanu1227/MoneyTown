@@ -409,6 +409,7 @@ namespace Sillyeok
                     CheckThat(PinnedReview && turnJournal.Selected==index && !turnJournal.ChainOnly &&
                         !next.Chosen(me) && post.Sent==1 && next.Waited==waited,"room photo opens exactly once without choosing");
                     CheckMoment(false);
+                    CheckPlayback("simple-online-play",count==3);
                     SimpleClick("turnPhotoClose");
                     Draw();
                     CheckThat(!PinnedReview && !next.Chosen(me) && post.Sent==1 && next.Waited==waited,
@@ -436,6 +437,22 @@ namespace Sillyeok
                 SimpleClick("turnPhotoClose");
                 Draw();
                 CheckThat(!PinnedReview && !next.Chosen(me) && post.Sent==1,"room review never votes "+count);
+                if(count==3) {
+                    SimpleClick("turnMoment");
+                    Draw();
+                    SimpleClick("turnPlay");
+                    int turnId=game.Turn.Id;
+                    for(int j=0;j<900 && game.Picking;j++) {
+                        match.Tick();
+                        turnJournal.Observe(game);
+                    }
+                    AdvanceTurns();
+                    Draw();
+                    CheckThat(!game.Picking && !PlayingPhoto && !PinnedReview && !ReviewAction("turnStill") &&
+                        !ReviewAction("turnPlay") && post.Sent==1 && game.Turn.Id==turnId,
+                        "expiry removes the replay and stale buttons, no extra send");
+                    Debug.Log("FESTIVAL_PHOTO_EXPIRE_OK extraStamps=0");
+                }
                 link=null;
             }
             CheckRoomArrival();
@@ -445,6 +462,83 @@ namespace Sillyeok
             network=false;
             room=null;
             Go(Page.Home);
+        }
+
+        HitBeat samplePlayback;
+        int playbackCount,playbackContacts,playbackLongest;
+        void CheckPlayback(string shot,bool takePictures)
+        {
+            var book=turnJournal;
+            int selected=book.Selected,firstTurn=game.Turn.Id,now=game.Now;
+            int team=game.Team,enemy=game.Enemy,wait=game.Turn.Waited;
+            int before=book.PlaybackSpan(game,out int first);
+            bool pinned=book.Pinned,wasChain=book.ChainOnly;
+            CheckThat(before>0 && SimpleFight && pinned && CanPlayPhoto,"play a previous turn");
+            var oldExtra=keys[FightKeys.ExtraAttack];
+            CheckThat(keys.Assign(FightKeys.ExtraAttack,KeyCode.R) && !ReviewKeys(k=>k==KeyCode.R) &&
+                keys.Assign(FightKeys.ExtraAttack,oldExtra),"a custom R keeps its action");
+            void FrameAt(float elapsed) {
+                reelAt=Clock-elapsed;
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+            }
+            SimpleClick("turnPlay");
+            CheckThat(PlayingPhoto && reelFirst==first && reelSize==before && !StartPlayback(),"one chain");
+            for(int i=0;i<before;i++) {
+                int index=first+i;
+                var hp=book.Health(index);
+                float landed=i*PhotoSpan+PhotoLanding;
+                FrameAt(landed-.045f);
+                CheckThat(PlayingPhoto && samplePlayback.Hit==book[index] && samplePlayback.Index==index &&
+                    samplePlayback.Team==hp.TeamBefore && samplePlayback.Enemy==hp.FoeBefore &&
+                    !samplePlayback.Landed && reelSound<index,"still winding up "+i);
+                if(i==0) {
+                    CheckThat(!options.Exists(o=>o.Active && (o.Id=="turnPhotoPrev" || o.Id=="turnPhotoNext" ||
+                        o.Id=="turnPlay")) && !WheelPicture(PhotoBody.center,1),"one set of review controls");
+                    for(int j=0;j<4;j++) CheckThat(SimpleTarget(TurnButtons[j])==TicketBounds(j),"keep the hand");
+                    if(takePictures) Shot(shot+"-start");
+                }
+                FrameAt(landed+.016f);
+                CheckThat(samplePlayback.Landed && samplePlayback.Team==hp.TeamAfter &&
+                    samplePlayback.Enemy==hp.FoeAfter && samplePlayback.Motion<.3f && reelSound==index,
+                    "contact, sound and HP together "+i);
+                if(takePictures) Shot(shot+"-contact"+i);
+                FrameAt(landed+.171f);
+                if(takePictures && i==0) Shot(shot+"-lift");
+                FrameAt((i+1)*PhotoSpan-.04f);
+                CheckThat(samplePlayback.Index==index && samplePlayback.RecoilLift==0 && reelSound==index,
+                    "settled before following link");
+                playbackContacts++;
+            }
+            CheckThat(ReviewKeys(k=>k==KeyCode.Escape) && !PlayingPhoto && PinnedReview &&
+                book.Selected==selected && book.ChainOnly==wasChain,"back to the same photo");
+            FrameAt(0);
+            CheckThat(ReviewKeys(k=>k==KeyCode.R) && PlayingPhoto,"start with R");
+            reelAt=Clock-reelSize*PhotoSpan-.05f;
+            AdvanceTurns();
+            CheckThat(!PlayingPhoto && PinnedReview && book.Selected==selected && book.ChainOnly==wasChain,
+                "natural end returns to selected photo");
+            FrameAt(0);
+            CheckThat(game.Turn.Waited==wait && game.Turn.Id==firstTurn && game.Now==now && game.Team==team &&
+                game.Enemy==enemy && !game.Turn.Chosen(me),"review never writes the room or the simulation");
+            if(!network && takePictures) {
+                int level=feedback;
+                for(int f=0;f<=1;f++) {
+                    feedback=f;
+                    SimpleClick("turnPlay");
+                    FrameAt(PhotoLanding+.14f);
+                    CheckThat(PlayingPhoto && samplePlayback.Landed && samplePlayback.Index==first &&
+                        samplePlayback.Team==book.Health(first).TeamAfter && samplePlayback.Enemy==book.Health(first).FoeAfter,
+                        "same outcome with reduced effects "+f);
+                    Shot(shot+"-level"+f);
+                    SimpleClick("turnStill");
+                    FrameAt(0);
+                }
+                feedback=level;
+            }
+            playbackCount++;
+            playbackLongest=Mathf.Max(playbackLongest,before);
         }
 
         IEnumerator CheckHighlightPhoto()
@@ -477,6 +571,7 @@ namespace Sillyeok
             CheckThat(PinnedReview && turnJournal.Selected==index && !turnJournal.ChainOnly &&
                 !turn.Chosen(me) && game.Now==now,"moment opens corresponding hit");
             Shot("simple-moment-photo");
+            CheckPlayback("simple-joint-play",true);
             CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close single incident");
             yield return end;
             SimpleCards();
@@ -516,6 +611,15 @@ namespace Sillyeok
             showHands=true;
             yield return end;
             CheckMoment(true);
+            SimpleClick("turnMoment");
+            yield return end;
+            SimpleClick("turnPlay");
+            yield return end;
+            CheckThat(PlayingPhoto && !turn.Chosen(me),"real playback holds for manual input");
+            SimpleClick(TurnButtons[2]);
+            CheckThat(!PlayingPhoto && turn.Chosen(me) && turn.Picks[me]==7 && !StampTurn(8) &&
+                game.Now==now,"next card interrupts playback exactly once");
+            Debug.Log("FESTIVAL_PHOTO_VOTE_OK selected=7 duplicate=0");
             momentChecks++;
         }
 
@@ -806,12 +910,17 @@ namespace Sillyeok
                                 yield return end;
                                 CheckThat(PinnedReview && turnJournal.Shares && !game.Turn.Chosen(me),"return to rows");
                             }
-                            var seat=options.Find(c=>c.Active && System.Array.IndexOf(ShareIds,c.Id)>0);
+                            int best=0;
+                            for(int j=1;j<=game.Count;j++)
+                                if((best==0 || turn.Hits[j]>turn.Hits[best]) &&
+                                    options.Exists(c=>c.Active && c.Id==ShareIds[j])) best=j;
+                            var seat=options.Find(c=>c.Active && best>0 && c.Id==ShareIds[best]);
                             CheckThat(seat!=null,"recorded player in this turn");
                             SimpleClick(seat.Id);
                             yield return end;
                             CheckThat(PinnedReview && turnJournal.Selected>=0 && !game.Turn.Chosen(me),"review one player without choosing");
                             if(histories==0) Shot("simple-chain");
+                            CheckPlayback("simple-play"+scene,true);
                             SimpleClick("turnPhotoClose");
                             yield return end;
                             CheckThat(SimpleFight && !turn.Chosen(me),"past to next pick");
@@ -853,6 +962,9 @@ namespace Sillyeok
             yield return SimpleRooms();
             CheckThat(momentChecks>0,"a highlight in a real turn");
             Debug.Log("FESTIVAL_LAST_MOMENT_OK opened="+momentChecks);
+            CheckThat(playbackCount>=5 && playbackContacts>playbackCount && playbackLongest>=2,"ordinary, joint and online playback");
+            Debug.Log("FESTIVAL_PHOTO_PLAY_OK chains="+playbackCount+" contacts="+playbackContacts+
+                " longest="+playbackLongest+" replays="+(playbackCount*2));
             Debug.Log("FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3");
             CheckThat(cards==12 && hits==3 && histories==3 && chances>0,"selection, history and effect probability");
             Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits+" chances="+chances);

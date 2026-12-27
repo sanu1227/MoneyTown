@@ -84,14 +84,15 @@ namespace Sillyeok
     {
         // The live queue may have moved on to another actor. Use the exact
         // unit recorded with the hit, even for a replay or a self hit.
-        MaterialHit NightMaterial(HitBeat beat)
+        MaterialHit NightMaterial(HitBeat beat,int? recordedActor=null)
         {
             var h=beat.Hit;
             if(!OnNight || h==null || h.From>=0 || h.Cause==Technique.Overtime) return MaterialHit.None;
             int art=Trip.Enemy;
             if(Street) {
                 var trail=Trip.Pack.Trail;
-                int by=(uint)beat.Index<trail.Count?trail[beat.Index].By:-1;
+                // Photo indices can refer to contacts the room has discarded.
+                int by=recordedActor??((uint)beat.Index<trail.Count?trail[beat.Index].By:-1);
                 art=(uint)by<Trip.Units?Trip.UnitArt(by):-1;
             }
             return RivalImpact.Material(art,h.Source-1);
@@ -144,19 +145,19 @@ namespace Sillyeok
             body.ResponseLean=(body.Left?1:-1)*lean*StyleAmount;
         }
 
-        int ImpactCue(HitBeat beat)
+        int ImpactCue(HitBeat beat,int? recordedActor=null)
         {
             if(beat.Hit.Cause==Technique.Overtime) return VerdictCue(VerdictOf(beat.Hit));
             if(SealHit(beat.Hit)) return FirstSealCue+beat.Hit.Cause;
             int code=beat.Damaging?ActivePart(beat.Hit):-1;
             if(code>=0) return FirstPartCue+PartImpact.Family(code);
-            var material=NightMaterial(beat);
+            var material=NightMaterial(beat,recordedActor);
             return material==MaterialHit.None?Smack+Weapon(beat.Hit.From):FirstMaterialCue+(int)material;
         }
 
-        int ImpactInk(HitBeat beat)
+        int ImpactInk(HitBeat beat,int? recordedActor=null)
         {
-            var material=NightMaterial(beat);
+            var material=NightMaterial(beat,recordedActor);
             return material==MaterialHit.None?Weapon(beat.Hit.From):RivalImpact.First+(int)material;
         }
     }

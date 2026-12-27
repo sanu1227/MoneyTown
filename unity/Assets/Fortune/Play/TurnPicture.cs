@@ -89,7 +89,7 @@ namespace Sillyeok
         // The hand and the backdrop own their own space below and around it.
         bool WheelPicture(Vector2 pointer,float delta)
         {
-            if(delta==0 || !PhotoBody.Contains(pointer) || !PinnedReview ||
+            if(delta==0 || !PhotoBody.Contains(pointer) || !PinnedReview || PlayingPhoto ||
                 turnJournal.Selected<0 || !MorePictures()) return false;
             return ReviewAction(delta>0?"turnPhotoPrev":"turnPhotoNext");
         }
@@ -132,6 +132,11 @@ namespace Sillyeok
         bool ReviewKeys(Func<KeyCode,bool> down)
         {
             if(!CanReview) return false;
+            if(PlayingPhoto && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1) ||
+                down(KeyCode.Return) || down(KeyCode.KeypadEnter) || down(KeyCode.JoystickButton0)))
+                return ReviewAction("turnStill");
+            if(CanPlayPhoto && keys.Owner(KeyCode.R)<0 && down(KeyCode.R))
+                return ReviewAction(PlayingPhoto?"turnStill":"turnPlay");
             if(turnJournal.Pinned && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1)))
                 return ReviewAction("turnPhotoClose");
             // From the cards, Up opens the one visible strip or the usual
@@ -153,6 +158,13 @@ namespace Sillyeok
         bool ReviewAction(string id)
         {
             if(!CanReview) return false;
+            if(id=="turnPlay") return StartPlayback();
+            if(id=="turnStill") {
+                if(!PlayingPhoto) return false;
+                reelTurn=-1;
+                Tone(0);
+                return true;
+            }
             var book=turnJournal;
             int seat=Array.IndexOf(FriendPictureIds,id);
             int slot=Array.IndexOf(ShareIds,id);
@@ -192,6 +204,7 @@ namespace Sillyeok
                 if(!book.Move(-1)) return false;
             } else if(id=="turnPhotoClose") book.Pinned=false;
             else if(!book.Select(Array.IndexOf(PictureIds,id))) return false;
+            reelTurn=-1;
             suppressRecap=!book.Pinned;
             recapTurn=-1;
             reviewAt=Clock;
@@ -322,6 +335,13 @@ namespace Sillyeok
             float tilt=hurt?-7-6*pop:acting?3*pop:0;
             int frame=hurt?3:reaction!=0 && feedback>0?reaction:acting?2:1;
             var pose=new Figure {Ground=new Vector2(x,feet),Lift=lift,Tilt=tilt,Left=!acting,Size=size,Pose=frame};
+            DrawPhotoFighter(pose,seat,unit,acting,hurt);
+            return pose;
+        }
+
+        void DrawPhotoFighter(Figure pose,int seat,int unit,bool acting,bool hurt)
+        {
+            float x=pose.Ground.x,feet=pose.Ground.y,size=pose.Size,lift=pose.Lift,tilt=pose.Tilt;
             if(seat>=0) {
                 int hero=game.Players[seat].Hero;
                 ui.Oval(x,feet,size*.79f,size*.13f,Colors[hero],4);
@@ -335,7 +355,6 @@ namespace Sillyeok
                 int cell=stage==2?(hurt?2:acting?1:3):2*stage+(acting || hurt?1:0);
                 ui.Actor(atlas,cell,x,feet,size,acting,lift,tilt,rim:3);
             }
-            return pose;
         }
 
         const float PhotoWake=.69f,PhotoFlash=.6f;
@@ -594,6 +613,7 @@ namespace Sillyeok
             }
             if(foe) PictureHealth(true,hp.FoeBefore,hp.FoeAfter,split);
             PictureStrip(book,more);
+            if(CanPlayPhoto) PlaybackButton();
         }
 
         // In this view one button is one actual hit. The numbers are HP

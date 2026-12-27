@@ -73,7 +73,8 @@ namespace Sillyeok
             SimpleLesson(t);
             if(PinnedReview) {
                 ReviewCurtain();
-                if(turnJournal.Shares) SimpleShares(t);
+                if(PlayingPhoto) DrawPlayback(t);
+                else if(turnJournal.Shares) SimpleShares(t);
                 else {
                     Button("turnPhotoClose","Esc   닫기",1210,90,215,52,Indigo,22);
                     if(t.CutCount>0) Button("turnCut","F5   명장면",140,90,241,52,Indigo,22);
@@ -181,6 +182,7 @@ namespace Sillyeok
             if(wait) return "동료가 고르는 중";
             if(automatic) return "자동 선택 멈춤";
             if(focusMouse) return "카드를 고르면 계속";
+            if(PlayingPhoto) return "Enter로 사진 복귀";
             if(!turnJournal.Shares) return "Enter로 목록";
             bool arrows=keys.Owner(KeyCode.UpArrow)<FightKeys.Attack && keys.Owner(KeyCode.DownArrow)<FightKeys.Attack;
             return arrows?"↑ ↓ 선택   Enter 보기":"Enter로 보기";
