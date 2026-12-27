@@ -59,12 +59,12 @@ const fmt = day => Number(day.slice(5,7))+'월 '+Number(day.slice(8,10))+'일';
 const short = v => v.replace(/-preview$/,'');
 
 // Show only the newest committed rendition of each screenshot, under the
-// commit where that file last changed. Don't load hundreds of PNGs on startup.
-const files = git('ls-tree','-r','--name-only',head,'--',folder).split('\n').filter(f => f.endsWith('.png'));
+// commit where that file last changed. Read only the headers of each capture.
+const files = git('ls-tree','-r','--name-only',head,'--',folder).split('\n').filter(f => /\.(?:png|jpg)$/.test(f));
 const images = new Set(files);
 const spots = new Map(), captions = new Map(), dims = new Map();
-const docs = ['README.md', ...['turns','play','expedition','clauses','broadcast'].map(s => 'docs/fortune-'+s+'.md')];
-const pattern = /(!?)\[([^\]\n]+)\]\((?:docs\/)?art-concepts\/play\/([a-zA-Z0-9_-]+\.png)\)/g;
+const docs = ['README.md', ...['turns','play','expedition','clauses','broadcast','review'].map(s => 'docs/fortune-'+s+'.md')];
+const pattern = /(!?)\[([^\]\n]+)\]\((?:docs\/)?art-concepts\/play\/([a-zA-Z0-9_-]+\.(?:png|jpg))\)/g;
 for (const doc of docs) {
     for (const [,isImage,caption,file] of git('show',head+':'+doc).matchAll(pattern)) {
         const name = folder+file, title = caption.replace(/[*_]/g,'');
@@ -72,17 +72,35 @@ for (const doc of docs) {
     }
 }
 function size(file) {
-    if (!/^docs\/art-concepts\/play\/[a-zA-Z0-9_-]+\.png$/.test(file)) throw Error(file);
+    if (!/^docs\/art-concepts\/play\/[a-zA-Z0-9_-]+\.(?:png|jpg)$/.test(file)) throw Error(file);
     const handle = fs.openSync(file,'r'), bytes = Buffer.alloc(24);
     try {
-        if (fs.readSync(handle,bytes,0,24,0) !== 24 || bytes.readUInt32BE(0) !== 0x89504e47) throw Error(file);
+        if (fs.readSync(handle,bytes,0,24,0) !== 24) throw Error(file);
+        if (file.endsWith('.jpg')) {
+            // Unity's movie recorder exports JPEG. Skip metadata and tables to
+            // the frame header, without reading the compressed pixels.
+            if (bytes.readUInt16BE(0) !== 0xffd8) throw Error(file);
+            let offset = 2;
+            while (fs.readSync(handle,bytes,0,9,offset) === 9) {
+                const marker = bytes.readUInt16BE(0), length = bytes.readUInt16BE(2);
+                if (marker < 0xff01 || marker === 0xffda || marker === 0xffd9 || length < 2) break;
+                if (marker === 0xffc0 || marker === 0xffc2) {
+                    const w = bytes.readUInt16BE(7), h = bytes.readUInt16BE(5);
+                    if (length < 8 || !w || !h) break;
+                    return [w,h];
+                }
+                offset += 2+length;
+            }
+            throw Error('녹화 화면 크기를 읽을 수 없습니다. '+file);
+        }
+        if (bytes.readUInt32BE(0) !== 0x89504e47) throw Error(file);
         return [bytes.readUInt32BE(16),bytes.readUInt32BE(20)];
     } finally {
         fs.closeSync(handle);
     }
 }
 let commit = '';
-const touched = git('log','--no-renames','--name-only','--diff-filter=AM','--format=@%H',range,'--',folder+'*.png');
+const touched = git('log','--no-renames','--name-only','--diff-filter=AM','--format=@%H',range,'--',folder+'*.png',folder+'*.jpg');
 for (const file of touched.split('\n')) {
     if (file.startsWith('@')) {
         commit = file.slice(1);
@@ -171,6 +189,9 @@ const clipTitles = {
     Expedition:'막차 원정', Streets:'일반전', Turns:'턴제 전투', Gold:'금박표',
     Rides:'구역 장치', Signals:'특집 방송', Clauses:'약관', Final:'최종 촬영본',
     Opening:'첫 경기', Comeback:'역전 한 방', Crew:'폐장조의 결승전',
+    Replay:'건우의 오발과 시후의 나눔 · 실제 전투와 느린 재생',
+    ReviewBefore:'회복 경로 수정 전 · 건우의 오발과 시후의 나눔',
+    Counter:'친구의 반격 · 1배, 1.5배, 2배', Reaction:'반격 연출 수정 전 · 세 가지 속도', Turn:'한 턴의 진행',
     Pace:'배속별 타격 비교', 'Pace-KO':'배속별 타격 비교 · 한국어 자막',
     Gesture:'네 직원의 네 가지 타격', 'Gesture-KO':'네 직원의 네 가지 타격 · 한국어 자막'
 };
