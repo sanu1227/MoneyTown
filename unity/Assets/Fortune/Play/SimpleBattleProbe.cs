@@ -47,7 +47,9 @@ namespace Sillyeok
                 CheckStripLabel(entryActions[i],Gestures[i]);
                 CheckStripLabel(entryKeys[i],TurnKey(i));
             }
-            VisibleLines("동작 하나 선택");
+            // A parked cursor can already preview a card on the next hand.
+            VisibleLines(focusMouse && raisedTurn==game.Turn.Id && (uint)raisedCard<4?
+                "클릭으로 확정":"동작 하나 선택");
             VisibleLines("자세히");
         }
 
@@ -153,7 +155,9 @@ namespace Sillyeok
             for(int count=2;count<=4;count++) {
                 var heroes=new int[count];
                 for(int i=0;i<count;i++) heroes[i]=i;
-                var match=new Match((uint)(1413+count),heroes).WithTurns(true);
+                // In the three-player room the middle seat times out, then
+                // its automatic action hits the local player for eight.
+                var match=new Match(count==3?41u:(uint)(1413+count),heroes).WithTurns(true);
                 game=match.State;
                 while(game.Phase==Phase.Draw && game.Age<Reading.Settled) match.Tick();
                 ClearOdds();
@@ -208,14 +212,24 @@ namespace Sillyeok
                 VisibleLines(ReadyCount(turn)+"   ·   3초");
                 CheckThat(turn.Ready==1 && !StampTurn(5) && post.Sent==1,"one accepted stamp "+count);
                 if(count==4) Shot("simple-ready");
-                bool rejoined=false;
+                bool rejoined=false,autoMark=false;
                 int before=turn.Id;
                 turnJournal.Observe(game);
-                for(int seat=0;seat<me;seat++)
+                for(int seat=0;seat<me;seat++) {
+                    if(count==3 && seat==1) continue;
                     CheckThat(match.Stamp(seat,before,5+seat),"partners stamp "+seat);
+                }
                 for(int i=0;i<1200 && game.Phase==Phase.Fight && (!game.Picking || game.Turn.Id==before);i++) {
                     match.Tick();
                     turnJournal.Observe(game);
+                    if(count==3 && !autoMark && turn.Step==TurnStep.Acting && turn.TimedOut==2 &&
+                        new TurnReadout(game,new HitBeat(game,game.Now)).Owner==1) {
+                        Draw();
+                        CheckOrder(turn,1);
+                        VisibleLines("자동 선택");
+                        Shot("simple-timeout");
+                        autoMark=true;
+                    }
                     if(count==2 && !rejoined && game.Latest!=null && new HitBeat(game,game.Now).Caption) {
                         reportAt=Clock;
                         recoveredUntil=Clock+2;
@@ -233,6 +247,11 @@ namespace Sillyeok
                 var next=game.Turn;
                 VisibleLines(next.Ready+"/"+count+"   "+next.Seconds+"초");
                 CheckMoment(true);
+                if(count==3) {
+                    CheckThat(autoMark && momentIndex>=0 && turnJournal[momentIndex].From==1 &&
+                        turnJournal[momentIndex].To==me && turnJournal[momentIndex].Delta==-8,"timeout incident");
+                    Shot("simple-room-moment");
+                }
                 if(momentIndex>=0) {
                     int index=momentIndex;
                     int waited=next.Waited;
@@ -243,6 +262,9 @@ namespace Sillyeok
                     CheckMoment(false);
                     SimpleClick("turnPhotoClose");
                     Draw();
+                    CheckThat(!PinnedReview && !next.Chosen(me) && post.Sent==1 && next.Waited==waited,
+                        "return without a vote");
+                    if(count==3) Debug.Log("FESTIVAL_SIMPLE_TIMEOUT_OK auto=1 incident=1 extraStamps=0");
                     momentChecks++;
                 }
                 SimpleClick("turnPast");
@@ -305,6 +327,30 @@ namespace Sillyeok
             yield return end;
             SimpleCards();
             CheckMoment(true);
+            var pointer=ticketPointer;
+            ticketPointer=previousMouse;
+            focusMouse=false;
+            yield return end;
+            VisibleLines("↑");
+            var aid=keys[FightKeys.ExtraAttack];
+            CheckThat(keys.Assign(FightKeys.ExtraAttack,KeyCode.UpArrow) &&
+                !ReviewKeys(k=>k==KeyCode.UpArrow) && !PinnedReview &&
+                keys.Assign(FightKeys.ExtraAttack,aid),"custom Up binding owns the key");
+            Shot("simple-moment-up");
+            CheckThat(ReviewKeys(k=>k==KeyCode.UpArrow),"Up from cards to the incident");
+            yield return end;
+            CheckThat(PinnedReview && turnJournal.Selected==index && !turn.Chosen(me) &&
+                game.Now==now && !ReviewKeys(k=>k==KeyCode.UpArrow),"one keyboard jump without a pick");
+            CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close highlight with keyboard");
+            yield return end;
+            CheckThat(ReviewKeys(k=>k==KeyCode.Home),"Home still opens all players");
+            yield return end;
+            CheckThat(PinnedReview && turnJournal.Shares && ReviewKeys(k=>k==KeyCode.Escape),
+                "full list always available");
+            yield return end;
+            CheckThat(!PinnedReview && !turn.Chosen(me) && game.Now==now,"no changes while reading");
+            ticketPointer=pointer;
+            Debug.Log("FESTIVAL_MOMENT_KEYS_OK shortcut=1 custom=1 all=1");
             pickingAt=Clock+120;
             automatic=true;
             yield return end;
@@ -503,6 +549,7 @@ namespace Sillyeok
                     previewAge=CardPoseAt(i);
                     yield return end;
                     CheckThat(raisedCard==i && cast[me].Pose==StubPoses[i] && !turn.Chosen(me),"hover "+scene+"/"+i);
+                    VisibleLines("클릭으로 확정");
                     cards++;
                 }
                 ticketPointer=new Vector2(642,808);
@@ -554,7 +601,9 @@ namespace Sillyeok
                         SimpleCards();
                         if(pastLink) {
                             CheckMoment(ShowMoment);
-                            SimpleClick("turnPast");
+                            if(histories==0 && momentIndex<0)
+                                CheckThat(ReviewKeys(k=>k==KeyCode.UpArrow),"Up to all on quiet turns");
+                            else SimpleClick("turnPast");
                             yield return end;
                             CheckThat(PinnedReview && turnJournal.Shares && !detailedBattle,"open all players");
                             CheckThat(SimpleFight && !options.Exists(c=>c.Id=="turnRecord" || c.Id=="nightSheet" ||

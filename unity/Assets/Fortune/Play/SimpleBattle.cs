@@ -192,14 +192,18 @@ namespace Sillyeok
             float y=TrayTop;
             if(automatic) Button("turnAuto","F3  자동 끄기",25,y+20,266,54,Sun,25);
             else {
-                string prompt=sending?"보내는 중…":wait?"선택 완료":reviewing?"다음 동작 선택":browsing?"Enter로 확정":"동작 하나 선택";
+                bool pointing=focusMouse && raisedTurn==t.Id && (uint)raisedCard<4;
+                string prompt=sending?"보내는 중…":wait?"선택 완료":reviewing?"다음 동작 선택":
+                    browsing?"Enter로 확정":pointing?"클릭으로 확정":"동작 하나 선택";
                 ui.Words(prompt,18,y+17,286,59,33,wait?Aqua:Sun);
             }
 
             bool shortcut=pastLink || RecordInstead;
             if(shortcut) {
                 string action=pastLink?"turnPast":OnNight?"nightSheet":"turnRecord";
-                string label=pastLink?(receiptTip && !network?"지난 턴 결과 보기  ›":"지난 턴  ›"):OnNight?"직원증  ›":"기록  ›";
+                string past=network?"지난 턴  ›":receiptTip?"지난 턴 결과 보기  ›":
+                    momentIndex>=0?"지난 턴 전체  ›":"지난 턴  ›";
+                string label=pastLink?past:OnNight?"직원증  ›":"기록  ›";
                 Button(action,label,25,y+84,network?133:265,51,receiptTip || logTip?Aqua:Indigo,22);
             }
             if(network) {
@@ -258,7 +262,10 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             momentCaption=ui.LastDropText;
 #endif
-            ui.Words("›",x+width-46,88,37,53,34,hot?Sun:tone);
+            if(!focusMouse && keys.Owner(KeyCode.UpArrow)<FightKeys.Attack) {
+                ui.Box(x+width-47,96,37,36,Milk,5);
+                ui.Words("↑",x+width-47,93,37,39,26,Ink);
+            } else ui.Words("›",x+width-46,88,37,53,34,hot?Sun:tone);
         }
 
         void SimpleActor(TurnState t,HitBeat beat)

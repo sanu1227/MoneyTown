@@ -134,6 +134,12 @@ namespace Sillyeok
             if(!CanReview) return false;
             if(turnJournal.Pinned && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1)))
                 return ReviewAction("turnPhotoClose");
+            // From the cards, Up follows the visible incident. On a quiet
+            // turn it opens the usual list. Inside the sheet Up moves rows.
+            // Leave custom combat/cheer bindings and Home alone.
+            if(SimpleFight && pastLink && !turnJournal.Pinned && down(KeyCode.UpArrow) &&
+                keys.Owner(KeyCode.UpArrow)<FightKeys.Attack)
+                return ReviewAction(ShowMoment && momentIndex>=0?"turnMoment":"turnPast");
             if(down(KeyCode.PageUp) || down(KeyCode.JoystickButton2)) return ReviewAction("turnPhotoPrevSeat");
             if(down(KeyCode.PageDown) || down(KeyCode.JoystickButton3)) return ReviewAction("turnPhotoNextSeat");
             if(down(KeyCode.Home) && keys.Owner(KeyCode.Home)<0)

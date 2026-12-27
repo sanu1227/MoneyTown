@@ -813,12 +813,14 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_ORDER_OK reveals=[1-3] seats=1[2-5] odds=[1-9][0-9]*$')) { throw 'Missing live ticket order' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_MOMENT_KEYS_OK shortcut=1 custom=1 all=1$')) { throw 'Missing previous moment shortcuts' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LAST_MOMENT_OK opened=[1-9][0-9]*$')) { throw 'Missing previous turn highlight' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2$')) { throw 'Missing compact pause checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_NAV_OK row=1 chain=1 return=1 votes=0$')) { throw 'Missing keyboard review' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3$')) { throw 'Missing online forecast' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_TIMEOUT_OK auto=1 incident=1 extraStamps=0$')) { throw 'Missing auto pick and previous incident' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_STATUS_OK rejoin=1 slow=1$')) { throw 'Missing connection badge checks' }
-        Select-String -LiteralPath $log -Pattern '^FESTIVAL_(SIMPLE|PAUSE_CARD|ORDER|LAST_MOMENT)_' | ForEach-Object { $_.Line }
+        Select-String -LiteralPath $log -Pattern '^FESTIVAL_(SIMPLE|PAUSE_CARD|ORDER|LAST_MOMENT|MOMENT_KEYS)_' | ForEach-Object { $_.Line }
         return
     }
     if ($Mode -eq 'Reveals') {
