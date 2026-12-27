@@ -154,6 +154,8 @@
 
 온라인에서 **F3**를 켜 두면 메뉴, 확률표, 직원증과 만화를 보는 동안에도 내 선택이 전송된다. [보내는 중](art-concepts/play/settings-auto-sent.png)이면 아직 방의 응답을 기다리는 중이다. 만화 아래쪽이 [자동 선택까지 2초](art-concepts/play/comic-pick-time.png)라면 **F5**로 돌아가서 고를 수 있다. [선택 완료](art-concepts/play/comic-pick-done.png)가 뜨면 다른 사람을 기다린다. 다 고르면 남은 시간에 관계없이 만화가 닫힌다.
 
+빠른 한판에서 **직전** 옆을 보면 왜 반격이나 회복이 이어졌는지 알 수 있다. [건우가 시후에게 사과할 때](art-concepts/play/apology-high.jpg)는 ‘시후 -2 › 건우 사과’가 뜬다. 시후가 방금 2를 잃었다는 뜻이다. 이어서 [시후가 건우에게 나눔을 쓸 때](art-concepts/play/share-low.jpg)는 ‘시후 +2 › 시후 나눔’으로 바뀐다. 친구 방에서 같은 동료가 이어서 움직이면 이름을 한 번만 쓴다. [별명이 겹치는 친구](art-concepts/play/response-shared-name.png)는 자리와 직원 이름으로 구분한다.
+
 카드를 고를 때 [아래 화살표](art-concepts/play/turn-picking-order.png)를 따라가면 이번 턴의 순서가 보인다. 노란 번호와 **나** 표시는 내 자리다. 친구는 초상화로, 적은 붉은 글씨로 표시한다. 행동이 시작되면 이름이 나오고 노란 칸이 현재 차례를 따라간다. 보통 턴에 연쇄가 나면 왼쪽의 표 이름이 실제로 행동한 얼굴로 바뀐다. 화살표는 다음 타격, **+**는 합동기, **×**는 같은 사람의 연속 행동이다. 두 명이 똑같이 생긴 적이라도 다른 개체면 따로 표시한다. 특별한 표가 나오면 표의 규칙이 그 자리에 남는다.
 
 ![꿀꺽통 차례에 건우의 뒤늦은 사과가 이어진 두 번째 타격](art-concepts/play/turn-chain-handoff.png)
@@ -162,7 +164,7 @@
 
 두 번째 턴부터 자세히 보기의 위쪽에 지난 턴 전체 결과가 남는다. 왼쪽 아래 [지난 턴 ›](art-concepts/play/past-shortcut.png)를 누르면 [모두의 차례별 합계](art-concepts/play/past-open-full.png)가 열린다. 오른쪽은 각 친구의 합계다. [3턴을 앞둔 화면](art-concepts/play/turn-my-total.png)에서 위쪽 **우리 팀 -2**는 2턴에 팀이 체력 2를 잃었다는 뜻이다. 아래 보리 옆의 **팀 +2**는 보리 차례에 일어난 세 번의 변화를 더한 값이다.
 
-첫 경기 안내가 켜져 있으면 두 번째로 동작을 고를 때 [**내 차례　적 -4 · 팀 +2**](art-concepts/play/first-both.png)처럼 두 쪽을 나눠서 보여 준다. 보리 차례에 적은 체력 4를 잃고 우리 팀은 2를 회복했다. **팀 -4 +4 = 0**은 피해를 입은 만큼 회복한 경우다. **팀 체력 가득**은 처음부터 더 회복할 수 없었다는 뜻이다.
+간단히 화면의 첫판 안내는 [내가 낸 카드와 그 결과](art-concepts/play/first-own-result.png)를 함께 보여 준다. 사진으로 볼 만한 큰 사건이 없을 때만 뜬다. 자세히 화면에서 첫 경기 안내가 켜져 있으면 두 번째로 동작을 고를 때 [**내 차례　적 -4 · 팀 +2**](art-concepts/play/first-both.png)처럼 두 쪽을 나눠서 보여 준다. 보리 차례에 적은 체력 4를 잃고 우리 팀은 2를 회복했다. **팀 -4 +4 = 0**은 피해를 입은 만큼 회복한 경우다. **팀 체력 가득**은 처음부터 더 회복할 수 없었다는 뜻이다.
 
 **턴과 타수**에 마우스를 잠깐 멈추면 시간순 내역이, **팀과 적의 체력 변화**에 멈추면 [차례별 합계](#어쩌다-34나-줄었지)가 열린다. 바로 클릭해도 고정된다. Esc로 닫는다.
 
@@ -309,7 +311,9 @@
 
 사진 위에서 **마우스 휠을 아래로** 굴리면 [다음 사진](art-concepts/play/wheel-next.png), 위로 굴리면 이전 사진이 열린다. `[`와 `]` 키나 이전·다음 버튼도 쓸 수 있다. 인물이나 차례를 골랐다면 그 안에서만 넘긴다. [재접속으로 사진이 빠졌다면](art-concepts/play/wheel-rejoin.png) 실제로 받은 장면만 이어서 보여 준다.
 
-해나가 [적을 회복한 사진](art-concepts/play/meter-photo-earned.png)에 **합동기 +2칸   1 → 3**이 찍혔다. [건우와 함께 뛴 사진](art-concepts/play/meter-photo-duet.png)에서는 **합동기 사용   3 → 0**을 볼 수 있다. 사진에는 그때의 충전량, 화면 맨 아래에는 지금의 충전량이 보인다.
+기본 화면에서는 [한 타의 체력 변화](art-concepts/play/one-hit-view.png)만 읽는다. ‘차례별’을 누르면 턴 합계가 보인다. 거기서 친구 한 명을 고르면 [그 차례의 타격만](art-concepts/play/one-chain-view.png) 모아 본다. **R**이나 사진 아래 노란 버튼으로 이 차례를 천천히 다시 본다. 한 타에 약 1.3초다. 도중에 **Esc**를 누르면 보던 사진으로 돌아온다. 재접속으로 일부 기록이 빠졌다면 확인할 수 있는 사진만 재생한다. 온라인에서는 [선택 시간](art-concepts/play/slow-room-vote.png)이 흐른다. 아래의 네 카드 중 한 장을 누르면 그 자리에서 다음 동작을 낼 수 있다.
+
+해나가 [적을 회복한 사진](art-concepts/play/meter-photo-earned.png)에 **합동기 +2칸   1 → 3**이 찍혔다. [건우와 함께 뛴 사진](art-concepts/play/meter-photo-duet.png)에서는 **합동기 사용   3 → 0**을 볼 수 있다. 사진에는 그때의 충전량이 보인다. 자세히 화면의 아래쪽에서 지금의 충전량을 읽는다.
 
 누가 열쇠를 얻었는지 궁금하면 **지난 턴**에서 **한 타씩 보기**를 누르고 [금색 번호](art-concepts/play/street-book-key.png)를 연다. 건우가 [4타로 구명 부표를 잡아 열쇠를 얻고](art-concepts/play/unit-key.png) 바로 [5타로 시후를 때렸다](art-concepts/play/street-photo-after.png). [옆에 있던 적이 쓰러져 열쇠를 얻은 경우](art-concepts/play/unit-key-side.png)에는 열쇠를 갖고 있던 적의 이름이 적힌다. 기습전에서는 [첫 무리를 끝낸 공격](art-concepts/play/unit-wave.png)에 **둘째 무리 등장**이 붙는다. 재접속할 때 사라진 장면은 표시하지 않는다.
 

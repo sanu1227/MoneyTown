@@ -4,6 +4,7 @@
 
 ## 최근 변경 찾기
 
+- [0.89](#089에-포함한-작업)에서 첫 카드 결과, [반격](../art-concepts/play/counter-answer.png), 지난 턴 느린 재생, 방 코드 붙여넣기와 원정 결말을 확인한다. [자체평가와 증거](../fortune-review.md#089-자체평가)도 있다.
 - [0.88](#088에-포함한-작업)에서 타격과 반격, 지난 턴 바로 보기, 장비 설명과 원정 결산을 확인한다. [플레이 점검표](../fortune-review.md)에는 채점 근거와 확인하지 못한 범위가 있다.
 - [0.87](#087에-포함한-작업)에서 첫판, 동작 선택, 확률표, 지난 턴과 결산의 기본 화면 및 단축키를 확인한다.
 - [0.86](#086에-포함한-작업)에서 순서표와 같은 별명의 친구를 구분하는 방법을 확인한다.
@@ -38,8 +39,13 @@
 
 ## 실행판과 작업 브랜치
 
-- 현행 개발판 `v0.88.0-preview`의 로컬 실행 파일은 `dist/Festival/Sillyeok.exe`, 친구와 나눌 파일은 `dist/Sillyeok-PC-0.88.0-preview.zip`이다. 압축본은 338,261,276바이트다. `main`과 버전 태그로 소스를 관리한다. GitHub Releases에는 올리지 않았다.
-- ZIP의 SHA-256은 `F42F928F7FDB4418F300B47BE21F560DB09FA0404393AA598969D021D33BF1E1`이다. 실행 폴더와 대조한 491개 파일이 일치했다. 시작 안내는 24줄, 상세 안내는 825줄이다. Windows 일반판에서 Direct3D 11로 시작해 그림 115개와 버전 0.88.0을 읽고 로컬 중계소의 응답을 확인했다.
+- 현행 Windows 개발판 `v0.89.0-preview`는 `dist/Festival/Sillyeok.exe`로 실행한다. 친구에게는 `dist/Sillyeok-PC-0.89.0-preview.zip`을 보내면 된다. 338,273,526바이트다. 소스는 `main`과 버전 태그로 보존하고 GitHub Releases에는 파일을 올리지 않았다.
+- 압축 파일의 SHA-256은 `A8E83A1FF070EBED8831F3B4003C5559A392E634A6628D5FBDE2CBDD900AACD0`다. 491개 파일의 내용이 실행 폴더와 일치했다. 시작 안내 24줄, 상세 안내 834줄, 도감과 라이선스를 포함한다. 일반판에서 Direct3D 11, 그림 115개와 버전 0.89.0, 로컬 중계소의 응답을 확인했다.
+- 동봉한 `FortuneRelay.exe`에 같은 PC의 C# 검사 클라이언트를 연결했다. 2인 21턴, 3인 11턴, 4인 14턴에서 카드 131장과 각자 본 결과 407건이 일치했다. 방장과 손님이 총 6회 복귀했고 중복 입력 6건은 무시됐다. 2인 방에서 마지막 장면도 같이 봤다.
+- Windows 검사판에서 초대 후 전투와 결산에 각각 재접속했다. 인터넷을 거친 두 창과 로컬 중계소의 네 창을 같은 PC에서 실행했다. [두 명의 원정 기록](../fortune-review.md#두-창으로-막차-원정-완주), [인터넷 방에서 결산 복귀](../fortune-review.md#인터넷-초대부터-결산-복귀까지)를 참고한다.
+- 0.89의 영상은 `dist/Sillyeok-PC-0.89.0-Replay.mp4`와 `dist/Sillyeok-PC-0.89.0-Counter.mp4`다. [검사 방법과 자막](../fortune-review.md#비교-영상-두-편)은 점검표에서 찾는다.
+- 이전 개발판 `v0.88.0-preview`의 압축본은 `dist/Sillyeok-PC-0.88.0-preview.zip`이다. 338,261,276바이트다.
+- 0.88 ZIP의 SHA-256은 `F42F928F7FDB4418F300B47BE21F560DB09FA0404393AA598969D021D33BF1E1`이다. 실행 폴더와 대조한 491개 파일이 일치했다. 시작 안내는 24줄, 상세 안내는 825줄이다. Windows 일반판에서 Direct3D 11로 시작해 그림 115개와 버전 0.88.0을 읽고 로컬 중계소의 응답을 확인했다.
 - 0.88 묶음에 든 `FortuneRelay.exe`에 같은 PC의 C# 검사 클라이언트를 연결했다. 2인 방 9턴, 3인 방 20턴, 4인 방 17턴에서 카드 146장과 각자 본 결과 488건을 대조했다. 세 방에서 방장과 친구가 각각 한 번씩 복귀했고 중복 제출 6건을 무시했다. 2인 방에서 마지막 장면도 공유했다.
 - 이전 실행판 `v0.87.0-preview`의 압축본은 `dist/Sillyeok-PC-0.87.0-preview.zip`이다. ZIP의 491개 파일을 대조하고 Windows에서 실행했다. GitHub Releases에 파일을 올리지 않았다.
 - 0.87 패키지의 중계소에 같은 PC에서 C# 검사 클라이언트를 붙였다. 2·3·4인 방을 열어 선택 108건과 공개 332건, 재접속과 중복 방지를 확인했다. 2인 방에서 마지막 장면도 공유했다. 이와 별도로 같은 PC에서 Windows 검사 앱 두 개로 재접속과 재경기를 확인했다. 서로 다른 집에서의 접속은 확인하지 않았다.
@@ -490,6 +496,34 @@
 - 마지막 배치 수정 뒤 같은 크기의 두 창에서 다른 경로로 다시 진행했다. 일반전 하나를 건너뛴 23전 22승, 승차권 5장, 양쪽 결산과 재경기가 일치했다. 타격 관찰 455건에서 정지 누락은 0건, 준비 동작 생략은 2건이다. 두 창 모두 `FESTIVAL_LEAD_MISS`에서 `resumed=False`, `step=8`, 수신 간격은 423ms와 428ms다. `FirstReportTick`은 250ms, `RoomContact.FirstFlight`는 6틱 안에서만 짧은 준비 동작을 보충한다. 결정타 46건은 준비부터 보였다.
 - PC가 바쁠 때 한 번은 방 코드 생성 전 55초가 지나 추가 검사를 중단했다. 부하가 내려간 뒤 같은 기준으로 다시 실행해 방장 로그 생성부터 초대 파일 생성까지 37.8초가 걸렸다. CPU를 제한한 검사 시간이다. 일반판의 방 생성 시간과 구분한다.
 
+## 0.89에 포함한 작업
+
+| 플레이 시점 | 바뀐 점 | 검사 |
+| --- | --- | --- |
+| 초대받은 친구 | 코드를 복사하고 [첫 화면](../art-concepts/play/title-invite-hint.png)에서 Ctrl+V를 누른다. [참가 확인](../art-concepts/play/title-invite-ready.png)에서 멈춘다. | Entrance |
+| 경기 전 | 그만둔 방과 지나간 구간의 계산을 취소한다. 같은 대회의 이미 공개된 추첨은 이어 쓴다. | CheckOpeningOdds, Simple, Brief |
+| 첫 카드 | 두 번째 동작을 고를 때 [내가 낸 카드의 결과](../art-concepts/play/first-own-result.png)를 읽는다. 이미 큰 사건이 있으면 그 한 줄만 남긴다. | Brief |
+| 반격 | [방금 맞은 친구와 반격하는 친구](../art-concepts/play/counter-answer.png)를 아래에서 이어 본다. 다음 피해는 닿을 때만 공개한다. | LinkTiming, Simple, PaceClip |
+| 지난 턴 | [사진 한 장](../art-concepts/play/one-hit-view.png)에는 그 한 방의 체력 변화만 남겼다. R로 [오발](../art-concepts/play/slow-first-slip.png)부터 [나눔](../art-concepts/play/slow-third-heal.png)까지 천천히 본다. | Simple, Pictures, ReviewClip |
+| 친구 방 | 선택 시간이 끝나도 재생이 대신 도장을 찍지 않는다. 방에서 확인한 최근 타격만 보여 준다. | Simple, Network |
+| 2배속 | 같은 공격을 준비하던 도중 8틱과 450ms 안에 늦게 받은 한 타격은 [준비](../art-concepts/play/room-recovered-flight.png)와 [명중](../art-concepts/play/room-recovered-impact.png)을 나눠 보여 준다. | Simple, Network |
+| 막차 원정 | [구역 보스](../art-concepts/play/bus-district-goal.png)에게서는 표를 얻고 [마지막 경기](../art-concepts/play/bus-final-goal.png)에서 탑승이 결정된다. [결정타](../art-concepts/play/bus-replay-odds.png)와 간단한 결산에서 예고 때 승률을 다시 본다. | Brief, Highlights, Network |
+| 결산 | [내 장비](../art-concepts/play/night-gear-used.png)에서 실제 발동한 칸 수를 읽고 Tab으로 [해당 칸](../art-concepts/play/night-gear-item.png)을 연다. | EndCard |
+
+## 0.89의 확인 지점
+
+- 직전 결과를 잇는 조건은 `TurnReadout.Preceding`이 맡는다. 같은 묶음과 연속된 순서를 모두 확인한다. 마지막 자리의 공격이 출발할 때부터 다음 선택까지는 시작 시각이 이미 갱신된 상태다. 직전 묶음의 결과가 끼지 않도록 마지막 타격 예외를 유지한다.
+- 사진에서 재생하는 동안 현재 경기와 재생용 체력을 구분한다. 뒤늦게 합류해 받은 기록이 짧다면 없는 공격을 복원하지 않는다. 자동 선택과 직접 제출을 둘 다 확인한다.
+- `scripts/Test-Festival.ps1`의 `-Mode ReviewClip`은 같은 경기에서 직접 고른 카드, 실제 오발과 연쇄, 지난 턴, 재생, 다음 카드를 한 번에 검증한다. `-Mode PaceClip`은 한 턴을 세 속도로 비교한다. 영상은 로컬 `dist`에 있다.
+- `-Mode Network`의 빠른 한판에서 캐릭터 교환, 전투 전 도장, 재접속은 검사 시한을 각자 둔다. `FESTIVAL_ROOM_TIMES`의 joined, lobby, briefing은 초 단위다. 게임의 행동 제한 시간에는 손대지 않는다.
+- `FESTIVAL_ROOM_OPEN_OK`에서 전원 입력과 일반 공격 두 번을 확인한 뒤 손님을 끊는다. `phase=Replay`면 첫 두 타 안에 결판난 경우인지 확인한다. `FESTIVAL_ROOM_OPENINGS_OK`에서 첫 타 승패와 시간 초과를 구분한다.
+- 한 PC에서 여러 창을 띄울 때 `-ProbeTimeoutMultiplier`가 2 이상이고 현재 버전끼리 연결하면 먼저 `FESTIVAL_WINDOWS_READY`가 남는다. 두 창 이상을 켜는 시간을 같은 방에서 답변을 기다리는 시간과 구분한다. 다른 버전과 검사할 때는 이 절차를 건너뛴다.
+- `RoomContact.Delay`가 5틱을 지나서 짧게 타격을 멈추는 조건은 2배속, 직전 렌더 프레임에서 확인한 같은 공격, 이번 화면에서 타격 후 6틱 이내다. `stale`에 5틱을 넘은 건이 모두 잡힌다. 그중 `lateHolds`는 자세가 살아난 건수다. `noLead`와 `noStop`은 5틱 이내의 표본이다. 250ms가 넘는 렌더 공백이나 복귀 직후에 지난 타격을 재생하지 않는다.
+- 녹화판의 검사 사진과 연속 프레임을 분리했다. `-Mode PaceClip`에서 연속 프레임은 780장이다. 이름이 있는 일반 검사 사진은 `-Mode Simple`에서 남긴다.
+- `stopEstimates`에는 경기 예고 때 계산을 마친 확률만 남긴다. `FESTIVAL_BOSS_REPLAY_OK`에서 선물 교환을 뺀 보스전 다섯 번과 기록이 없는 복귀 화면을 확인한다. [다섯 장 패배](../art-concepts/play/bus-lost-odds.png)와 [네 장 승리](../art-concepts/play/bus-won-odds.png)는 모두 24전 23승이다. `FESTIVAL_BUS_LIMITS_OK`는 1% 미만과 약 100%를 긴 명찰과 나란히 보인 뒤 원래 값으로 돌려놓는다.
+
 ## 다음 작업
 
-실제 첫 플레이에서 직원 한 명을 고르고 카드 한 장을 내는 데 막히는 지점이 있는지 살핀다. 서로 다른 집의 친구 방에서 코드 입력과 마지막 준비 안내를 확인한다. 공개 배포 여부는 별도로 정한다.
+1. 처음 온 사람이 한 장을 내고 다음 차례에서 자신의 결과를 찾는지 관찰한다. 반격을 보자마자 누가 누구를 왜 쳤다고 생각하는지도 물어본다.
+2. 서로 다른 집에서 같은 버전을 쓰고 초대 코드와 재접속을 확인한다. 인원수와 배속, 각자 본 마지막 타격을 비교한다.
+3. 공개 배포 여부는 별도로 정한다.

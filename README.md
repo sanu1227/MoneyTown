@@ -1,6 +1,6 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.88.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.89.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
@@ -8,10 +8,14 @@
 
 ![시후의 마지막 발차기로 꿀꺽통을 쓰러뜨린 순간](docs/art-concepts/play/last-quick.png)
 
-**0.88에서 바뀐 점** · 아래 [순서표](docs/art-concepts/play/hit-stub-fit.png)에서 내 얼굴과 고른 동작을 따라간다. 큰 사고를 놓쳤다면 [사진 보기](docs/art-concepts/play/turn-photo-button.png)를 누른다. 원정에선 [장비의 효과](docs/art-concepts/play/gear-short-use.png)와 [내가 낸 기록](docs/art-concepts/play/result-my-best.png)을 바로 볼 수 있다. [플레이 점검표](docs/fortune-review.md)
+**0.89에서 바뀐 점** · 건우가 시후를 잘못 때려 팀 체력이 2 줄었다. 건우의 사과로 2가 돌아오더니 시후의 나눔으로 2가 더 찼다. 순식간에 지나갔다면 **지난 턴 → 건우 → R**을 누른다. [첫 타격](docs/art-concepts/play/slow-first-slip.png)부터 [3타째 시후의 나눔](docs/art-concepts/play/slow-third-heal.png)까지 천천히 본다. [플레이 점검표](docs/fortune-review.md)
+
+막차 원정에서 두 팀이 똑같이 24전 23승을 했다. [예상 승률 92%였던 팀](docs/art-concepts/play/bus-lost-odds.png)은 막차를 놓쳤고, [30%였던 팀](docs/art-concepts/play/bus-won-odds.png)은 탔다. 마지막 보스전에서 이겼느냐가 결말을 가른다.
 
 <details>
-<summary>0.69부터 0.87까지 바뀐 점</summary>
+<summary>0.69부터 0.88까지 바뀐 점</summary>
+
+**0.88에서 바뀐 점** · 아래 [순서표](docs/art-concepts/play/hit-stub-fit.png)에서 내 얼굴과 고른 동작을 따라간다. 큰 사고를 놓쳤다면 [사진 보기](docs/art-concepts/play/turn-photo-button.png)를 누른다. 원정에선 [장비의 효과](docs/art-concepts/play/gear-short-use.png)와 [내가 낸 기록](docs/art-concepts/play/result-my-best.png)을 바로 볼 수 있다. [플레이 점검표](docs/fortune-review.md)
 
 **0.87에서 바뀐 점** · [전투 전](docs/art-concepts/play/brief-quick.png)에 목표와 확률을 확인하고 [아래 네 장 중 하나](docs/art-concepts/play/simple-default.png)를 고른다. [지난 턴](docs/art-concepts/play/simple-past.png)을 열어도 다음 카드가 제자리에 있다. [결산](docs/art-concepts/play/summary-quick.png)은 승패와 결정타부터 보여 준다.
 
@@ -67,7 +71,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.88.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.89.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
@@ -76,7 +80,7 @@ Windows 64비트용 **Sillyeok-PC-0.88.0-preview.zip**을 한 폴더에 모두 �
 
 시간은 [1만 판 모의전](docs/fortune-expedition.md#난이도) 기준이다. 카드를 고르는 시간은 포함하지 않았다.
 
-**친구랑 할 때**는 모두 첫 화면에서 **2**를 누른다. 한 명이 방을 열고 [위쪽 방 코드](docs/art-concepts/play/lobby-code.png)를 클릭하거나 **Ctrl+C**로 복사해 친구에게 보낸다. 친구는 [친구랑 출근하기](docs/art-concepts/play/room-code-start.png)에서 바로 코드를 쓰거나 **Ctrl+V**로 붙여 넣고 **Enter**를 누른다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
+**친구랑 할 때**는 방장이 첫 화면에서 **2**를 눌러 방을 만든다. [위쪽 방 코드](docs/art-concepts/play/lobby-code.png)를 클릭하거나 **Ctrl+C**로 복사해 보낸다. 친구는 받은 코드만 복사한 뒤 첫 화면에서 **Ctrl+V**를 누른다. [코드를 확인한 뒤 Enter](docs/art-concepts/play/title-invite-ready.png)를 누르면 참가한다. 직접 쓰려면 첫 화면에서 **2**를 누른다. 전원이 준비하면 출발한다. [초대와 복귀 방법](docs/fortune-start.txt)
 
 ## 첫 한판
 
@@ -84,7 +88,7 @@ Windows 64비트용 **Sillyeok-PC-0.88.0-preview.zip**을 한 폴더에 모두 �
 2. [이번 경기 예상 승률과 행동 확률](docs/art-concepts/play/brief-first-choice.png)을 보고 **Space**로 시작한다. 혼자 첫 안내를 보는 예선에서는 **R**로 팀 도장을 펼친다. 친구 방에서는 **R**로 읽는 시간을 한 번 더 늘린다.
 3. [아래 카드 한 장](docs/art-concepts/play/simple-default.png)을 클릭한다. 어느 동작을 골라도 확률은 같다. 혼자면 선택할 때까지 기다려 준다. 온라인에서는 모두 고르거나 8초가 지나면 결과를 공개한다.
 4. [왼쪽부터](docs/art-concepts/play/turn-order-start.png) 움직인다. **나**는 내 순번, 체크는 끝난 순번이다. [강타](docs/art-concepts/play/hit-stub-release.png)가 닿으면 숫자 양끝이 떨어진다.
-5. 큰 오발이나 위기를 넘긴 회복은 **사진 보기**로 다시 본다. **↑**는 사진이 있으면 그 순간을, 없으면 전체 목록을 연다. **지난 턴**과 **Home**은 언제나 목록부터 연다. **↑ ↓**로 직원을 골라 **Enter**로 보고 **Esc**로 닫는다. [자세히](docs/art-concepts/play/simple-expanded.png) 또는 **/**로 손패와 직전 결과를 펼친다.
+5. **↑**로 [첫 동작의 결과](docs/art-concepts/play/first-own-result.png)나 큰 사건을 확인한다. **지난 턴**과 **Home**은 전체 목록을 연다. 얼굴을 누르거나 **↑ ↓**와 **Enter**로 차례를 고른다. 사진에서 **R**은 느린 재생, **Esc**는 뒤로 가기다. [자세히](docs/art-concepts/play/simple-expanded.png) 또는 **/**로 손패와 직전 결과를 펼친다.
 
 기본 키는 **J 휘두르기 · Space 점프 · Q 돌진 · E 내려찍기**다. **메뉴**에서 자동 선택과 혼자 할 때의 재생 속도를 바꿀 수 있다. 친구 방의 속도는 대기실에서 방장이 고른다. **F1**은 조작과 설정, **F3**은 자동 선택, **1~4**는 응원, **Tab**은 전투 기록이다. [인원과 배속별 예상 시간](docs/fortune-turns.md#방-배속)
 
