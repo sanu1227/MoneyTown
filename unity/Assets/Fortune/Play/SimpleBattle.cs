@@ -292,8 +292,7 @@ namespace Sillyeok
                 SetChances(game.Rule);
                 bonusChance=OddsLabels[action]+" "+OddsValues[action];
             }
-            // The ticket belongs to the seat, even when another crew member
-            // makes the counterattack. The headline names the actual hitter.
+            // Keep the original seat highlighted throughout its chain.
             // Reserve the whole name and gesture before the hit. The odds
             // extend to the right, without pushing the ticket sideways.
             float left=379+(5-t.Order.Length)*30;
@@ -304,6 +303,22 @@ namespace Sillyeok
             ui.Words(limit.Warning?limit.Notice:t.Number+"턴",left+16,816,114,53,23,Ink);
             for(int i=0;i<t.Order.Length;i++)
                 SimpleOrderSlot(t.Order[i],i-position,left+171+i*60);
+            // Replace the original gesture only while another person's
+            // follow-up is visible. The simulation may already be winding
+            // up the next action, so never read game.Actor for this label.
+            var h=beat.Hit;
+            if(beat.Caption && h.At>=t.At && h.Order>0 && h.From>=0 && h.From!=who) {
+                bool seal=Technique.IsSeal(h.Cause);
+                if(seal) ui.Seal(h.Cause,new Vector2(x+34,844),44);
+                string actor=h.From==me?"내":smallName[h.From];
+                string reaction=h.Cause==0?" 반격":" 추가 행동";
+                float gap=seal?56:0;
+                ui.Words(actor+reaction,x+gap,812,306-gap,61,27,h.From==me?Sun:Aqua);
+#if FESTIVAL_PROBE
+                orderCaption=ui.LastDropText;
+#endif
+                return;
+            }
             ui.Words(name+" 차례",x,812,who>=0?178:306,61,27,Milk);
 #if FESTIVAL_PROBE
             orderCaption=ui.LastDropText;

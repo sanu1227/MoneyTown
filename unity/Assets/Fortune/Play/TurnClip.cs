@@ -504,7 +504,7 @@ namespace Sillyeok
                 for(int step=0;step<276;step++) StepPractice(local);
                 turnJournal.Reset();
                 int start=game.Now;
-                int heard=0,held=0,duets=0,heavy=0,stubs=0;
+                int heard=0,held=0,duets=0,heavy=0,stubs=0,replies=0;
                 CheckThat(start==258 && game.Stage==0,"pace start");
                 // Sixth-ticks represent all three speeds exactly at 60 Hz.
                 for(int t=0;t<span*6;t+=speed+2) {
@@ -518,6 +518,15 @@ namespace Sillyeok
                     bool touch=heard<ticks.Length && t>=ticks[heard]*6;
                     int cue=touch?ImpactCue(beat):0,prior=cueCounts[cue];
                     yield return end;
+                    // The third and sixth contacts are the same employee's
+                    // response to two different turns. Don't announce either
+                    // one on the last frame of the incoming flight.
+                    bool reply=heard==2 || heard==5;
+                    if(reply && !touch && t+speed+2>=ticks[heard]*6) {
+                        CheckThat(!renderBeat.Landed && orderCaption!=null && orderCaption.text.EndsWith(" 차례"),
+                            "no early reaction at "+movieFrame);
+                        CheckOrder(game.Turn,visibleTurn.Owner);
+                    }
                     if(touch) {
                         var h=beat.Hit;
                         CheckThat(h!=null && h.Delta<0 && h.At+HitBeat.Flight==start+ticks[heard] &&
@@ -527,6 +536,12 @@ namespace Sillyeok
                         if(renderBeat.Heavy) heavy++;
                         CheckThat(SimpleFight && visibleTurn.Owner>=-1,"visible order in the default view");
                         CheckOrder(game.Turn,visibleTurn.Owner);
+                        if(reply) {
+                            CheckThat(h.From==3 && visibleTurn.Owner==(heard==2?0:-1) && orderGesture==null,
+                                "reaction in the original seat");
+                            CheckStripLabel(orderCaption,"시후 반격");
+                            replies++;
+                        }
                         if(punchedNumber!=null) {
                             CheckThat(renderBeat.Heavy && punchedNumber==h && tornAt==0,"ticket on same contact");
                             stubs++;
@@ -544,7 +559,8 @@ namespace Sillyeok
                 CheckThat(heard==6 && duets==1 && heavy>0 && held>=3*(heard-heavy)+5*heavy &&
                     held<=3*(heard-heavy)+6*heavy && game.Team==66 && game.Enemy==4,"matching pace pass "+speed);
                 CheckThat(stubs>0 && stubs<=heavy,"at least one paper hit at each speed");
-                Debug.Log("FESTIVAL_PACE_TICKETS_OK speed="+speed+" order="+heard+" stubs="+stubs);
+                CheckThat(replies==2,"a reaction on each side");
+                Debug.Log("FESTIVAL_PACE_TICKETS_OK speed="+speed+" order="+heard+" stubs="+stubs+" replies="+replies);
                 total+=heard;
             }
             movieFrame=-1;

@@ -367,18 +367,34 @@ namespace Sillyeok
 
         IEnumerator CheckSimpleOdds()
         {
-            int seen=0;
+            int seen=0,replies=0;
             var end=new WaitForEndOfFrame();
             nightMode=bossTrial=false;
             trialZone=-1;
-            for(uint seed=11;seed<=22 && seen!=15;seed++) {
+            for(uint seed=11;seed<=32 && (seen!=15 || replies!=7);seed++) {
                 Practice(seed);
                 displayAt=Clock+90;
-                for(int i=0;i<5000 && game.Phase!=Phase.Result && seen!=15;i++) {
+                for(int i=0;i<5000 && game.Phase!=Phase.Result && (seen!=15 || replies!=7);i++) {
                     StepPractice(local);
                     turnJournal.Observe(game);
                     if(!InFight || game.Latest==null || game.Now-game.Latest.At!=HitBeat.Flight) continue;
-                    int draw=new HitBeat(game,game.Now).ActionColumn(game);
+                    var beat=new HitBeat(game,game.Now);
+                    var h=beat.Hit;
+                    if(game.Turn.Step==TurnStep.Acting && h!=null && h.Order>0 && h.From>=0 &&
+                        Technique.IsSeal(h.Cause) && h.From!=new TurnReadout(game,beat).Owner) {
+                        int fresh=((h.Cause==0?1:h.Delta>0?2:0) | (h.From==me?4:0)) & ~replies;
+                        if(fresh!=0) {
+                            yield return end;
+                            CheckThat(SimpleFight && headlineShown==h && visibleTurn.Owner>=-1,
+                                "follow-up during a different seat");
+                            CheckOrder(game.Turn,visibleTurn.Owner);
+                            if((fresh&1)!=0) Shot("simple-counter");
+                            if((fresh&2)!=0) Shot("simple-aid");
+                            if((fresh&4)!=0) Shot("simple-own-reply");
+                            replies|=fresh;
+                        }
+                    }
+                    int draw=beat.ActionColumn(game);
                     if(draw<0 || (seen&(1<<draw))!=0) continue;
                     yield return end;
                     string expected=OddsLabels[draw]+" "+ActionOdds.Percent(OddsFaces[draw])+"%";
@@ -390,6 +406,8 @@ namespace Sillyeok
             }
             CheckThat(seen==15,"all four contact results "+seen);
             Debug.Log("FESTIVAL_SIMPLE_RATES_OK outcomes=4");
+            CheckThat(replies==7,"counter, actual healing and local reaction "+replies);
+            Debug.Log("FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1");
         }
 
         IEnumerator CheckPauseChoices()
@@ -472,6 +490,14 @@ namespace Sillyeok
 
         void CheckOrder(TurnState t,int seat)
         {
+            var h=renderBeat.Hit;
+            if(renderBeat.Caption && h.At>=t.At && h.Order>0 && h.From>=0 && h.From!=seat) {
+                CheckThat(visibleTurn.Actor==h.From && visibleTurn.Owner==seat &&
+                    orderGesture==null && bonusChance==null,"reaction keeps the seat, not the old gesture or odds");
+                string actor=h.From==me?"내":smallName[h.From];
+                CheckStripLabel(orderCaption,actor+(h.Cause==0?" 반격":" 추가 행동"));
+                return;
+            }
             string owner=seat<0?(Street?"적 무리":"상대"):seat==me?"내":smallName[seat];
             CheckStripLabel(orderCaption,owner+" 차례");
             if(seat>=0) CheckStripLabel(orderGesture,(t.TimedOut&(1<<seat))!=0?"자동 선택":Gestures[t.Picks[seat]-5]);

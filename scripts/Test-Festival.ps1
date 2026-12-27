@@ -820,6 +820,7 @@ try {
         $log=Join-Path $out 'turns.log'
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1$')) { throw 'Missing counter and healing reactions' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_ORDER_OK reveals=[1-3] seats=1[2-5] odds=[1-9][0-9]*$')) { throw 'Missing live ticket order' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_MOMENT_KEYS_OK shortcut=1 custom=1 all=1$')) { throw 'Missing previous moment shortcuts' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LAST_MOMENT_OK opened=[1-9][0-9]*$')) { throw 'Missing previous turn highlight' }
@@ -1887,7 +1888,7 @@ try {
         if ($Mode -eq 'PaceClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_PACECLIP_OK frames=$expected speeds=3 hits=18 duet=3 hp=66/4 peak="
             if (!$evidence) { throw 'Missing matched contact and sound at three speeds' }
-            $tickets=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_PACE_TICKETS_OK speed=[0-2] order=6 stubs=[1-6]$'
+            $tickets=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_PACE_TICKETS_OK speed=[0-2] order=6 stubs=[1-6] replies=2$'
             if (@($tickets).Count -ne 3) { throw 'Missing order and punched damage in the three-speed film' }
             $tickets | ForEach-Object { $_.Line }
             Write-Output $evidence.Line
