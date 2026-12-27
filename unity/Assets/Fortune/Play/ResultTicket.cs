@@ -58,6 +58,36 @@ namespace Sillyeok
             }
         }
 
+        // The same two best hits appear in the photo. They happened at
+        // different times: don't add them together or infer a net result.
+        bool PeakLink()
+        {
+            if(!ShowPeaks || (uint)me>=game.Count) return false;
+            int good=Trip.BestSide(me,true),bad=Trip.BestSide(me,false);
+            var helped=Trip.Highlight(me,good);
+            var hurt=Trip.Highlight(me,bad);
+            if(!helped.Seen && !hurt.Seen) return false;
+
+            bool hot=Area("nightPeak"+me,723,461,782,80);
+            ui.Box(723,461,782,80,hot?Sun:Indigo,11);
+            ui.Box(735,472,143,56,hot?Ink:Milk,9);
+            ui.Words("내 한 방",741,470,131,58,25,hot?Sun:Ink);
+            bool both=helped.Seen && hurt.Seen;
+            if(helped.Seen)
+                ui.Words(ScoreLabel(good)+" "+helped.Value,890,470,both?203:542,58,26,hot?Ink:Aqua);
+            if(both) ui.Box(1101,484,3,34,hot?Indigo:Slate);
+            if(hurt.Seen) {
+                string label="적 회복";
+                if(bad==NightHighlight.Friendly) {
+                    ShortNames();
+                    label=hurt.To==me?"나한테 오발":HandName(hurt.To)+"에게 오발";
+                }
+                ui.Words(label+" "+hurt.Value,both?1114:890,470,both?332:542,58,25,hot?Ink:Coral);
+            }
+            ui.Words("›",1444,466,54,64,37,hot?Ink:Milk);
+            return true;
+        }
+
         void NightTicket(int end)
         {
             var n=Trip;
@@ -86,7 +116,11 @@ namespace Sillyeok
                 n.Party?"특집 방송은 근무 기록에서 제외돼":n.Waiver?"약관 체험은 근무 기록에서 제외돼":
                 nightPaid<n.Settled?"저장 확인 중…":nightUnlock>=0?"명찰 획득!    "+C.Badge[nightUnlock]:
                 nightPiece>=0?"새 장치    "+C.Machine[nightPiece]:"누적 근무   "+Notes.Shifts+"칸";
-            ui.Words(reward,729,444,762,93,28,Milk,Left);
+            if(PeakLink()) {
+                // Share the heading with the award. Keep both tickets aligned
+                // and the bottom strip clear for a possible save warning.
+                ui.Words(reward,991,171,507,65,24,Milk,Right);
+            } else ui.Words(reward,729,444,762,93,28,Milk,Left);
             if(!journal.Writable) {
                 ui.Box(194,629,1212,76,Ink,12);
                 ui.Words(SaveWarning(),211,630,1178,72,25,Sun);

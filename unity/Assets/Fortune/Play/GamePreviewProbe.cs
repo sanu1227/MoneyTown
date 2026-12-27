@@ -384,6 +384,7 @@ namespace Sillyeok
             }
             yield return end;
             CheckThat(stops==24 && ShortResult && Trip.Final,"last bus summary");
+            yield return CheckPeakLink();
             CheckThat(ViewKeys(k=>k==KeyCode.Slash) && !ShortResult,"view whole record");
             yield return end;
             CheckThat(ViewKeys(k=>k==KeyCode.KeypadDivide) && ShortResult,"fold whole record");

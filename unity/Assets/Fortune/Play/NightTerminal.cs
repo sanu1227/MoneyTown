@@ -239,7 +239,8 @@ namespace Sillyeok
                 var t=s.Turn;
                 float width=t.CutCount>0?970:1205;
                 ui.Box(55,727,1490,53,Ink,8);
-                Button("viewResult","간단히",68,729,158,49,Indigo,22);
+                if(!(ShowPeaks && (uint)peakSeat<s.Count))
+                    Button("viewResult","간단히",68,729,158,49,Indigo,22);
                 ui.Words("총 "+t.Draws+"턴      돌발 사건 "+t.SpecialCount+"회      구역 장치 "+t.Totals[4]+"회",
                     252,731,width-214,44,21,Milk,Left);
                 ResultLink("turnGuide","F2","사건 상세",t.CutCount>0?1046:1282,729,242,49,from:238);

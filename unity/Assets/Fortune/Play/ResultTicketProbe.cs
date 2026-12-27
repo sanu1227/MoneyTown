@@ -33,6 +33,7 @@ namespace Sillyeok
             SimpleTarget("regroup");
             CheckThat(ShortResult && options[0].Id=="again" && voteHint.text=="선택이 갈렸어\n내 선택은 대기실",
                 "both votes on the summary");
+            if(OnNight) CheckPeakLabels(out _,out _);
             Shot(OnNight?"endcard-room-night":"endcard-room");
             room.CanRegroup=false;
             renderedResult=null;
@@ -196,6 +197,65 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_ENDCARD_SELF_OK seals=1 rivals=1 capsules=1 views=2");
         }
 
+        void CheckPeakLabels(out int best,out int worst)
+        {
+            // Measure both sides from the finished expedition. A different
+            // park or opening kit can change either value or the recipient.
+            int Highest(bool helps)
+            {
+                int index=-1;
+                NightHighlight found=default;
+                for(int i=0;i<NightHighlight.Columns;i++) {
+                    var h=Trip.Highlight(me,i);
+                    if(!h.Seen || NightHighlight.Helps(i)!=helps) continue;
+                    if(found.Seen && (h.Value<found.Value || h.Value==found.Value && h.At>=found.At)) continue;
+                    index=i;
+                    found=h;
+                }
+                CheckThat(found.Seen && found.Value>0,"recorded a peak on each side");
+                return index;
+            }
+            best=Highest(true);
+            worst=Highest(false);
+            var help=Trip.Highlight(me,best);
+            var hurt=Trip.Highlight(me,worst);
+            string other="적 회복";
+            if(worst==NightHighlight.Friendly) {
+                // The room scenario deliberately gives all four the same nickname.
+                string employee=Roster.Names[game.Players[hurt.To].Hero];
+                if(network) employee=(hurt.To+1)+"P "+employee;
+                other=hurt.To==me?"나한테 오발":employee+"에게 오발";
+            }
+            VisibleLines("내 한 방");
+            VisibleLines((best==NightHighlight.Damage?"적 피해 ":"팀 회복 ")+help.Value);
+            VisibleLines(other+" "+hurt.Value);
+        }
+
+        IEnumerator CheckPeakLink()
+        {
+            var end=new WaitForEndOfFrame();
+            string id="nightPeak"+me;
+            CheckPeakLabels(out int best,out int worst);
+            var good=Trip.Highlight(me,best);
+            var bad=Trip.Highlight(me,worst);
+            var row=SimpleTarget(id);
+            CheckThat(row.yMin>427 && row.yMax<575 && row.xMin>690 && row.xMax<1542,
+                "personal record stays inside the result ticket");
+            SimpleClick(id);
+            yield return end;
+            CheckThat(peakSeat==me && peakGood==best && peakBad==worst &&
+                !CanFoldResult && !options.Exists(o=>o.Id=="viewResult"),"same personal photo, no inactive view switch");
+            VisibleLines("Esc   결산으로");
+            Shot("endcard-my-peak");
+            int friend=(me+1)%game.Count;
+            SimpleClick("nightPeak"+friend);
+            yield return end;
+            CheckThat(peakSeat==friend && PeakKeys(k=>k==KeyCode.Escape),"close from a teammate");
+            yield return end;
+            CheckThat(ShortResult && peakSeat<0 && options[focus].Id==id,"back to my highlight, not rematch");
+            Debug.Log("FESTIVAL_PERSONAL_PEAK_OK good="+best+"/"+good.Value+" bad="+worst+"/"+bad.Value+" return=1");
+        }
+
         IEnumerator CheckResultTicket()
         {
             var end=new WaitForEndOfFrame();
@@ -204,6 +264,7 @@ namespace Sillyeok
             yield return CheckImpactTicket();
             yield return CheckSelfFinish();
             selected=2;
+            nightRoutes=new NightRoutes(3271);
             trialRoutes=new NightRoutes(17021);
             int played=0,liveCount=0,replayCount=0,flights=0;
             for(int scene=0;scene<5;scene++) {
@@ -247,7 +308,9 @@ namespace Sillyeok
                 }
                 yield return end;
                 int now=game.Now;
-                CheckThat(ShortResult && !detailedBattle && options[0].Id=="again" && options.Count<=5,
+                bool hasLink=scene==2;
+                CheckThat(ShortResult && !detailedBattle && options[0].Id=="again" &&
+                    options.Count<=(hasLink?6:5) && options.Exists(o=>o.Id=="nightPeak"+me)==hasLink,
                     "rematch first, optional tools folded "+scene);
                 int shortLines=VisibleLines("전체 기록  ›");
                 CheckResultBounds();
@@ -264,6 +327,7 @@ namespace Sillyeok
                     CheckThat(film==null && ShortResult && options[focus].Id=="lastPlay","return to the ticket");
                     played++;
                 } else if(!Trip.IsRehearsal) {
+                    yield return CheckPeakLink();
                     SimpleClick("nightPhoto");
                     yield return end;
                     CheckThat(nightPhoto && ShortResult,"view group photo");
