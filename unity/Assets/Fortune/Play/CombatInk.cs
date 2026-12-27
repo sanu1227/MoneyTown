@@ -138,12 +138,12 @@ namespace Sillyeok
             }
             if(h.Partner>=0 && h.Partner!=h.To) {
                 Vector2 assist=StrikeOrigin(h.Partner,point,beat);
-                if(h.Delta>0) CandyTrail(beat,assist,point,false,true);
+                if(h.Delta>0) CandyTrail(beat,assist,point,h.Partner,true);
                 else if(h.Delta==0) NeutralPath(beat,assist,point);
                 else if(beat.Motion<4 && beat.FlightProgress>0)
                     SendStrike(beat,Weapon(h.Partner),assist,point,(point-assist).normalized,true);
             }
-            if(h.Delta>0) CandyTrail(beat,from,point,origin==h.To);
+            if(h.Delta>0) CandyTrail(beat,from,point,origin);
             else if(h.Delta==0) {
                 if(origin!=h.To) NeutralPath(beat,from,point);
             } else if(h.From==h.To && beat.Motion<4 && beat.FlightProgress>0) {
@@ -247,14 +247,16 @@ namespace Sillyeok
         {
             public readonly Vector2 Tail,Control,Tip;
             public FlightTrail(Vector2 from,Vector2 to,float bow,float travel,float fraction)
+                :this(from,to,Vector2.down*bow,travel,fraction) {}
+            public FlightTrail(Vector2 from,Vector2 to,Vector2 bend,float travel,float fraction)
             {
                 float span=travel*fraction;
-                Tail=Point(from,to,bow,travel-span);
-                Tip=Point(from,to,bow,travel);
-                Control=(Tail+Tip)*.5f+Vector2.down*(bow*span*span);
+                Tail=Point(from,to,bend,travel-span);
+                Tip=Point(from,to,bend,travel);
+                Control=(Tail+Tip)*.5f+bend*(span*span);
             }
-            static Vector2 Point(Vector2 from,Vector2 to,float bow,float t) =>
-                Vector2.Lerp(from,to,t)+Vector2.down*(2*bow*t*(1-t));
+            static Vector2 Point(Vector2 from,Vector2 to,Vector2 bend,float t) =>
+                Vector2.Lerp(from,to,t)+bend*(2*t*(1-t));
             public Vector2 At(float t) =>
                 Vector2.Lerp(Vector2.Lerp(Tail,Control,t),Vector2.Lerp(Control,Tip,t),t);
             public Vector2 Heading => (Tip-Control).normalized;
@@ -534,12 +536,33 @@ namespace Sillyeok
 
         // Pull the ribbon into the receiver. Keep the same curve as it
         // shortens, so neither end flicks back across the next actor.
-        void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,bool self,bool assist=false)
+        // A teammate can stand much closer to the middle than the other
+        // teammate. Put the apex over the rival, not halfway between players.
+        static Vector2 HealBend(Vector2 from,Vector2 to,float rise,float size,bool low)
+        {
+            Vector2 original=Vector2.down*rise;
+            if((from.x-OpponentX)*(to.x-OpponentX)>=0) return original;
+            float clear=OpponentY-size-76;
+            low|=clear<211; // The tall finalist leaves too little room above.
+            float y=low?Mathf.Max(OpponentY+108,Mathf.Max(from.y,to.y)+9):
+                Mathf.Min(clear,Mathf.Min(from.y,to.y)-5);
+            // Solve the quadratic with an extremum at y. Clamp the horizontal
+            // control to the segment so that a short pass never doubles back.
+            float a=Mathf.Sqrt(Mathf.Abs(from.y-y)),b=Mathf.Sqrt(Mathf.Abs(to.y-y));
+            float t=Mathf.Clamp(a/(a+b),.18f,.82f),u=1-t;
+            float x=(OpponentX-u*u*from.x-t*t*to.x)/(2*t*u);
+            x=Mathf.Clamp(x,Mathf.Min(from.x,to.x),Mathf.Max(from.x,to.x));
+            var bend=new Vector2(x,y+(low?1:-1)*a*b)-(from+to)*.5f;
+            float gap=Mathf.Min(Mathf.Abs(from.x-OpponentX),Mathf.Abs(to.x-OpponentX));
+            return Vector2.Lerp(original,bend,Smooth((gap-20)/110));
+        }
+
+        void CandyTrail(HitBeat beat,Vector2 from,Vector2 to,int sender,bool assist=false)
         {
             float age=beat.Age;
             float fade=1-Smooth((age-3)/4);
             if(fade<=0) return;
-            if(self) {
+            if(sender==beat.Hit.To) {
                 if(beat.Landed) Cross(to.x+61,to.y-47-(feedback>0?age*5:0),fade,beat.Hit.To<0);
                 return;
             }
@@ -547,7 +570,17 @@ namespace Sillyeok
             float arc=Mathf.Min(87,distance*.29f);
             float travel=beat.FlightProgress;
             float taken=feedback>0?Smooth((age-1)/6):0;
-            var ribbon=new FlightTrail(from,to,2*arc,travel,1-taken);
+            Vector2 bend=Vector2.down*(2*arc);
+            int receiver=beat.Hit.To;
+            if(!OnNight && sender>=0 && receiver>=0) {
+                bool low=game.Players[sender].Y+game.Players[receiver].Y>2*OpponentY+70;
+                bend=HealBend(from,to,2*arc,cast[BossSlot].Size,low);
+            }
+            var ribbon=new FlightTrail(from,to,bend,travel,1-taken);
+#if FESTIVAL_PROBE
+            if(!assist && beat.Landed && (from.x-OpponentX)*(to.x-OpponentX)<0)
+                healCrossing=AtRival(ribbon);
+#endif
             float width=(assist?14:18)*(1-.52f*taken);
             int tint=beat.Landed && beat.Hit.To>=0?0x18e1b4:0xfa2673;
             if(feedback==2) ui.Stroke(ribbon.Tail,ribbon.Control,ribbon.Tip,width+5,Ink,.86f*fade);

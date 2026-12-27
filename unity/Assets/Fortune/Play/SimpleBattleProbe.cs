@@ -805,7 +805,50 @@ namespace Sillyeok
             CheckThat(rect.x>=350 && rect.xMax<=1250 && rect.yMin>=85 && rect.yMax<=150,"clear of gauges and room notice");
         }
 
-        float counterWidth,counterCrossing;
+        float counterWidth,counterCrossing,healCrossing;
+        static float AtRival(FlightTrail trail)
+        {
+            bool right=trail.Tip.x>trail.Tail.x;
+            float lo=0,hi=1;
+            for(int i=0;i<14;i++) {
+                float mid=(lo+hi)*.5f;
+                if((trail.At(mid).x<OpponentX)==right) lo=mid; else hi=mid;
+            }
+            return trail.At((lo+hi)*.5f).y;
+        }
+
+        void CheckHealBends()
+        {
+            int checkedArcs=0;
+            foreach(float size in new[]{214f,222f,318f}) {
+                for(int pass=0;pass<4;pass++) {
+                    bool low=pass>=2;
+                    Vector2 a=low?new Vector2(324,525):new Vector2(628,440);
+                    Vector2 b=low?new Vector2(1073,508):new Vector2(1268,327);
+                    if((pass&1)!=0) (a,b)=(b,a);
+                    var bend=HealBend(a,b,174,size,low);
+                    var path=new FlightTrail(a,b,bend,1,1);
+                    float y=AtRival(path);
+                    CheckThat(low || size>300?y>OpponentY+90:y<OpponentY-size-55,
+                        "heal clears the rival at "+y);
+                    var fading=new FlightTrail(a,b,bend,.8f,.5f);
+                    CheckThat(path.Tail==a && path.Tip==b &&
+                        (path.At(.4f)-fading.Tail).magnitude<.01f &&
+                        (path.At(.6f)-fading.At(.5f)).magnitude<.01f &&
+                        (path.At(.8f)-fading.Tip).magnitude<.01f,"same curve during the fade");
+                    for(int j=0;j<=16;j++) {
+                        Vector2 p=path.At(j/16f);
+                        CheckThat(p.y>205 && p.y<684 && p.x>=Mathf.Min(a.x,b.x) && p.x<=Mathf.Max(a.x,b.x),
+                            "heal visible between gauges and ticket");
+                    }
+                    checkedArcs++;
+                }
+            }
+            var original=Vector2.down*134;
+            CheckThat(HealBend(new Vector2(320,321),new Vector2(564,587),134,214,false)==original,
+                "a same-side pass does not detour");
+            Debug.Log("FESTIVAL_HEAL_CURVES_OK arcs="+checkedArcs+" directions=2 heights=3 sameSide=1");
+        }
         Text beforeResponse;
         int followed,otherSeat;
         void CheckOrder(TurnState t,int seat)
@@ -831,6 +874,7 @@ namespace Sillyeok
 
         IEnumerator CheckSimpleBattle()
         {
+            CheckHealBends();
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             selected=2;
