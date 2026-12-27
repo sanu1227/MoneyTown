@@ -132,7 +132,7 @@ namespace Sillyeok
                 trialZone>=0?"이 구역에 맞춰 장비를 뽑고 세 길을 통과해. 연습은 근무 수첩에 남지 않아.":
                 bossTrial?"동료 셋과 장비 12칸을 뽑고 마지막 보스에 도전해. 연습은 근무 수첩에 남지 않아.":
                 nightMode?"한 명을 고르면 동료 셋이 따라와. 장비와 기술은 추첨이야.":
-                "나머지 셋도 같이 싸워. 누굴 골라도 행동 확률은 같아.");
+                "네 명이 체력을 같이 써. 누굴 골라도 행동 확률은 같아.");
             for(int hero=0;hero<4;hero++) StaffPass(hero);
             ui.Box(0,739,1600,161,Ink,0,.96f);
             ui.Box(0,739,1600,6,Colors[selected]);
@@ -179,7 +179,7 @@ namespace Sillyeok
                 ui.Balloon(1237,79,304,148,1343,337);
                 ui.Words("맛있냐?",1250,78,278,145,50,charcoal,lettering:lettering,rotation:-2);
             }
-            Button("continue",afterStory==Page.Book?"수첩으로":"직원 선택   ›",1344,805,217,65,Sun,27);
+            Button("continue",afterStory==Page.Book?"수첩으로":"Enter   직원 선택   ›",1290,805,271,65,Sun,26);
         }
 
         static readonly string[] Neighbors={Roster.Beasts[0],Roster.Beasts[1],Roster.Beasts[2],"까랑"};
