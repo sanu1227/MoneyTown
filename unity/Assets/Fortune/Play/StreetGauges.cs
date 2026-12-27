@@ -103,7 +103,10 @@ namespace Sillyeok
         bool smallAmount;
         // Only keys and booth objectives need a column of their own.
         // A plain badge can sit over a lane another player is about to use.
-        bool GoalBesideEnemy => Trip.Booth!=0 || (Trip.Marks&(1<<contactUnit))!=0;
+        // On a save the helmet or heart travels just above the key.
+        // Keep that route open and let the number use its usual shoulder.
+        bool GoalBesideEnemy => Trip.Booth!=0 || (Trip.Marks&(1<<contactUnit))!=0 &&
+            !(Trip.OnDuty && NightBand.Guards(game.Turn.Level) && Trip.Band.Matches(game.Latest));
 
         // Compact street hits have no caption or rotation.
         // Even at the top of the pop the digits, stroke and heal oval fit
