@@ -702,6 +702,15 @@ function Confirm-FestivalProbe($Child,[string]$Kind,[int]$Seconds) {
         !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_LIVE_CANDIDATE_OK players=$Players client=[0-3] friend=[0-3]$" -Quiet)) {
         throw "Missing online gear forecast on $Kind"
     }
+    if($Expedition -and !$PreviousQA) {
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LIVE_GEAR_OK seat=[0-3] own=1 votes=0$' -Quiet)) {
+            throw "Missing compact equipment check in $Kind"
+        }
+        if($FullMatch -and !$Special -and !$Waiver -and
+            !(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LIVE_PEAK_OK seat=[0-3] return=1$' -Quiet)) {
+            throw "Missing personal result check in $Kind"
+        }
+    }
     if($Expedition -and !$PreviousQA -and $Kind -eq 'host' -and
         !(Select-String -LiteralPath $log -Pattern "^FESTIVAL_PREVIEW_LIVE_OK players=$Players ready=$($Players-1)$" -Quiet)) {
         throw 'Missing online preview time and ready vote check'

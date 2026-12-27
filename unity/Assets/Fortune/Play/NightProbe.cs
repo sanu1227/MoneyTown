@@ -1639,7 +1639,30 @@ namespace Sillyeok
                     int code=Trip.Kits[me].CardCode(slot,Trip.Recipes);
                     var tip=GearTip.For(code);
                     int pos=slot-1;
-                    CheckThat(firstKitEffects[pos].text==tip.First && firstKitNext[pos].text==tip.Second,
+                    if(ShortPreview) {
+                        string itemId=slot==1?"nightGearWeapon":"nightGearSkill";
+                        int startAt=game.Now;
+                        focusMouse=false;
+                        focus=options.FindIndex(c=>c.Id==itemId && c.Active);
+                        CheckThat(focus>=0,"own item on room forecast");
+                        yield return end;
+                        if(tip.First!=null) { VisibleLines(tip.First); VisibleLines(tip.Second); }
+                        CheckThat(ShortPreview && !Readers.Ready(me) && !studyOdds && game.Now>=startAt,
+                            "inline gear leaves shared clock and confirmation alone");
+                        Shot("live-gear");
+                        Select(itemId); yield return end;
+                        CheckThat(ReadingNight && nightSeat==me && nightSlot==slot && nightTab==0 &&
+                            !Readers.Ready(me),"my gear from the shared preview");
+                        Select("nightClose"); yield return end;
+                        CheckThat(ShortPreview && !Readers.Ready(me) && Readers.Used,
+                            "closing does not confirm the forecast");
+                        Select("viewDraw"); yield return end;
+                        CheckThat(!ShortPreview && !studyOdds && !Readers.Ready(me),
+                            "opening full gear doesn't spend a vote");
+                        Debug.Log("FESTIVAL_LIVE_GEAR_OK seat="+me+" own=1 votes=0");
+                    }
+                    CheckThat(firstKitEffects[pos] && firstKitNext[pos] &&
+                        firstKitEffects[pos].text==tip.First && firstKitNext[pos].text==tip.Second,
                         "each client starts on the short card");
                     focusMouse=false;
                     focus=options.FindIndex(c=>c.Id==(slot==1?"nightGearWeapon":"nightGearSkill"));
@@ -1691,6 +1714,17 @@ namespace Sillyeok
             CheckRoomPace();
             yield return CheckLiveSummary();
             Debug.Log("FESTIVAL_READY_OK night players="+people);
+            // Use the same visible path as a player for the staff controls.
+            bool compact=SimpleFight;
+            if(compact) {
+                automatic=false;
+                yield return end;
+                bool stamped=game.Turn.Chosen(me);
+                Select("turnDetails"); yield return end;
+                CheckThat(detailedBattle && game.Turn.Chosen(me)==stamped,
+                    "open staff controls without submitting the card");
+                automatic=true;
+            }
             if(creator && game.Picking && !game.Turn.Chosen(me)) {
                 automatic=false;
                 // The staff control exists on the next painted frame. A nested
@@ -1735,6 +1769,10 @@ namespace Sillyeok
             }
             Select("nightClose");
             yield return end;
+            if(compact && CanSwitchView) {
+                Select("turnDetails"); yield return end;
+                CheckThat(!detailedBattle,"back to the compact room after inspecting a friend");
+            }
             string marker=System.IO.Path.Combine(folder,"returned.txt");
             if(kind=="guest") {
                 link.Dispose();
@@ -1884,6 +1922,23 @@ namespace Sillyeok
                 CheckThat(orderCount==Discoveries.MenuCount,"unique orders per window");
                 Debug.Log("FESTIVAL_ONLINE_MENU_OK eligible="+Trip.Recipes+" logged="+orderCount);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder,kind+"-final.json"),Wire.Encode(game));
+                // The default result has the player's best shot. Check it
+                // before visiting the route, cases and cut viewer in full.
+                if(!ShortResult) { Select("viewResult"); yield return end; }
+                CheckThat(ShortResult && options.Exists(c=>c.Id=="again" && c.Active),"rematch on the compact room result");
+                Shot("short-end");
+                if(ShowPeaks && options.Exists(c=>c.Id=="nightPeak"+me && c.Active)) {
+                    Select("nightPeak"+me); yield return end;
+                    CheckThat(peakSeat==me && peakGood==Trip.BestSide(me,true) &&
+                        peakBad==Trip.BestSide(me,false),"my actual room highlight");
+                    Shot("online-peaks");
+                    Select("nightPeakBack"); yield return end;
+                    CheckThat(ShortResult && peakSeat<0 && options[focus].Id=="nightPeak"+me,
+                        "stay on my result without voting");
+                    Debug.Log("FESTIVAL_LIVE_PEAK_OK seat="+me+" return=1");
+                }
+                Select("viewResult"); yield return end;
+                CheckThat(fullResult,"online full record after the personal photo");
                 if(Trip.Traffic) {
                     CheckThat(Trip.Passes.Length==3,"online street log");
                     // The direct shortcut belongs to the road forecast. At
