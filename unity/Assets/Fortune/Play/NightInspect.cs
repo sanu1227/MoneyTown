@@ -106,6 +106,14 @@ namespace Sillyeok
         string EquippedDetail(NightKit k,int slot)
         {
             if(slot==11) return "준 사람   "+NameOf(k.Giver);
+            if(game.Phase==Phase.Result && !Trip.IsRehearsal && (slot==k.FormSlot ||
+                Trip.Recipes && slot==3 && NightRecipe.Id(k)>=0)) {
+                int played=Sillyeok.GearReceipt.Played(k,slot);
+                if(played>=C.FormBase) return k.FiredSlot(slot)?
+                    NightRecipe.Is(played)?"비밀 메뉴와 기본 스킬 발동":"변형과 기본 스킬 모두 발동":
+                    NightRecipe.Is(played)?"비밀 메뉴 발동":"변형 스킬 발동";
+                return k.FiredSlot(slot)?"기본 스킬 발동":"이번 원정에서 미발동";
+            }
             if(slot==3 && Trip.Recipes && NightRecipe.Id(k)>=0)
                 return (k.Used&NightRecipe.Flag)==0?"비밀 메뉴 뒤엔 기본 스킬":"비밀 메뉴 사용   ·   기본 스킬";
             if(k.FormSlot==slot)

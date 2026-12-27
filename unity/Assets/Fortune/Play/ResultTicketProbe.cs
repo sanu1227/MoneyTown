@@ -1,5 +1,6 @@
 #if FESTIVAL_PROBE
 using System.Collections;
+using C=Sillyeok.NightCatalog;
 using UnityEngine;
 
 namespace Sillyeok
@@ -33,7 +34,10 @@ namespace Sillyeok
             SimpleTarget("regroup");
             CheckThat(ShortResult && options[0].Id=="again" && voteHint.text=="선택이 갈렸어\n내 선택은 대기실",
                 "both votes on the summary");
-            if(OnNight) CheckPeakLabels(out _,out _);
+            if(OnNight) {
+                CheckPeakLabels(out _,out _);
+                SimpleTarget("nightFired");
+            }
             Shot(OnNight?"endcard-room-night":"endcard-room");
             room.CanRegroup=false;
             renderedResult=null;
@@ -231,10 +235,39 @@ namespace Sillyeok
             VisibleLines(other+" "+hurt.Value);
         }
 
+        IEnumerator CheckGearLink()
+        {
+            var end=new WaitForEndOfFrame();
+            var r=new GearReceipt(Trip,me);
+            int now=game.Now,paid=nightPaid;
+            int[] hands=(int[])Trip.Kits[me].Items.Clone();
+            CheckThat(GearOnTicket && r.Active>0 && r.Active<=r.Owned && r.Slot>=0,"confirmed run equipment");
+            VisibleLines("내 장비    "+r.Active+" / "+r.Owned+"칸 발동");
+            VisibleLines(C.Label(r.Item));
+            var link=SimpleTarget("nightFired");
+            CheckThat(link.yMin>575 && link.yMax<745,"gear under ticket, outside voting");
+            CheckResultBounds();
+            Shot("endcard-gear");
+            SimpleClick("nightFired");
+            yield return end;
+            CheckThat(ReadingNight && nightSlot==r.Slot && nightSeat==me && nightTab==0 &&
+                !options.Exists(o=>o.Active && o.Id=="again"),"open the same equipment, no vote");
+            CheckStripLabel(gearNames[r.Slot],C.Label(hands[r.Slot]));
+            Shot("endcard-gear-slot");
+            SimpleClick("nightClose");
+            yield return end;
+            CheckThat(!ReadingNight && ShortResult && options[focus].Id=="nightFired" &&
+                game.Now==now && nightPaid==paid && System.Array.TrueForAll(GearOrder,i=>hands[i]==Trip.Kits[me].Items[i]),
+                "return to the same item without rematch, reroll or pay");
+            Debug.Log("FESTIVAL_GEAR_RECEIPT_OK filled="+r.Owned+" slots="+r.Active+
+                " slot="+r.Slot+" item="+r.Item+" column="+r.Column+" amount="+r.Amount);
+        }
+
         IEnumerator CheckPeakLink()
         {
             var end=new WaitForEndOfFrame();
             string id="nightPeak"+me;
+            yield return CheckGearLink();
             CheckPeakLabels(out int best,out int worst);
             var good=Trip.Highlight(me,best);
             var bad=Trip.Highlight(me,worst);
@@ -310,7 +343,8 @@ namespace Sillyeok
                 int now=game.Now;
                 bool hasLink=scene==2;
                 CheckThat(ShortResult && !detailedBattle && options[0].Id=="again" &&
-                    options.Count<=(hasLink?6:5) && options.Exists(o=>o.Id=="nightPeak"+me)==hasLink,
+                    options.Count<=(hasLink?7:5) && options.Exists(o=>o.Id=="nightPeak"+me)==hasLink &&
+                    options.Exists(o=>o.Id=="nightFired")==hasLink,
                     "rematch first, optional tools folded "+scene);
                 int shortLines=VisibleLines("전체 기록  ›");
                 CheckResultBounds();

@@ -231,6 +231,9 @@ namespace Sillyeok
             if(ReadSheetKeys(Down,Held)) return true;
             if(ReadingNight) { Navigate(pos,false); return true; }
             if(PeakKeys(Down)) return true;
+            if(GearOnTicket && Down(KeyCode.Tab) && new GearReceipt(Trip,me).Active>0) {
+                OpenReceipt(); return true;
+            }
             if(!InFight && Down(KeyCode.Tab) || Down(KeyCode.I) && (!InFight || keys.Owner(KeyCode.I)<0)) {
                 NightSheet(true); return true;
             }
@@ -334,6 +337,7 @@ namespace Sillyeok
                 KeepPossibility(prospect);
                 return;
             }
+            if(id=="nightFired") { OpenReceipt(); return; }
             if(id=="nightTeamGear") { SwitchGear(); return; }
             if(id=="nightGearOdds") { InspectGear(0); return; }
             if(id=="nightGearWeapon" || id=="nightGearSkill") { InspectGear(id=="nightGearWeapon"?1:2); return; }

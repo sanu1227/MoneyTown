@@ -88,6 +88,38 @@ namespace Sillyeok
             return true;
         }
 
+        bool GearOnTicket => ShortResult && OnNight && !Trip.IsRehearsal && journal.Writable &&
+            (uint)me<game.Count && !ReadingNight && !turnGuide && !menu && peakSeat<0;
+
+        void OpenReceipt()
+        {
+            if(!GearOnTicket) return;
+            var receipt=new GearReceipt(Trip,me);
+            if(receipt.Slot<0) return;
+            NightSheet(true,"nightFired");
+            nightSlot=receipt.Slot;
+        }
+
+        void GearOnResult()
+        {
+            if(!GearOnTicket) return;
+            var r=new GearReceipt(Trip,me);
+            if(r.Slot<0) return;
+            bool hot=Area("nightFired",234,608,1132,98);
+            int tone=r.HasHit?(NightHighlight.Helps(r.Column)?Aqua:Coral):Milk;
+            if(hot) ui.Box(229,603,1142,108,Sun,12);
+            ui.Badge(234,608,1132,98,Ink,12);
+            ui.Box(248,618,337,78,Indigo,11);
+            ui.Words("내 장비    "+r.Active+" / "+r.Owned+"칸 발동",260,616,313,79,26,Milk);
+            ItemIcon(r.Item,646,656,77);
+            ui.Words(C.Label(r.Item),700,610,262,89,28,White,Left);
+            string outcome=r.HasHit?ScoreLabel(r.Column)+" "+r.Amount:
+                NightRecipe.Is(r.Item)?"비밀 메뉴 발동":r.Item>=C.FormBase?"변형 발동":C.SlotName[r.Slot]+" 발동";
+            ui.Words(outcome,965,615,196,81,25,tone);
+            ui.Box(1171,625,175,63,hot?Sun:Milk,9);
+            ui.Words("Tab   보기  ›",1179,624,159,63,25,Ink);
+        }
+
         void NightTicket(int end)
         {
             var n=Trip;
@@ -121,6 +153,7 @@ namespace Sillyeok
                 // and the bottom strip clear for a possible save warning.
                 ui.Words(reward,991,171,507,65,24,Milk,Right);
             } else ui.Words(reward,729,444,762,93,28,Milk,Left);
+            GearOnResult();
             if(!journal.Writable) {
                 ui.Box(194,629,1212,76,Ink,12);
                 ui.Words(SaveWarning(),211,630,1178,72,25,Sun);

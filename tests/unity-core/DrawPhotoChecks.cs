@@ -164,6 +164,49 @@ static class DrawPhotoChecks
         motionSamples++;
     }
 
+    static int slips,withHit,baseOnly,extraOnly,bothForms;
+    static void CheckGearReceipts(NightState trip)
+    {
+        for(int i=0;i<trip.Kits.Length;i++) {
+            var k=trip.Kits[i];
+            var r=new GearReceipt(trip,i);
+            int owned=0,lit=0;
+            for(int j=0;j<C.Slots;j++) {
+                if(k.Items[j]<0) {
+                    Require(GearReceipt.Played(k,j)<0,"empty slot");
+                    continue;
+                }
+                owned++;
+                bool menu=j==3 && NightRecipe.Id(k)>=0 && (k.Fired&NightRecipe.Flag)!=0;
+                bool form=k.FormSlot==j && (k.Fired&NightKit.FormFlag)!=0;
+                bool main=k.FiredSlot(j);
+                int code=GearReceipt.Played(k,j);
+                Require((code>=0)==(main || form || menu),"any fired version marks the slot");
+                if(code<0) continue;
+                if(menu || form) {
+                    if(main) bothForms++;
+                    else extraOnly++;
+                } else baseOnly++;
+                Require(code==(menu?NightRecipe.Start+NightRecipe.Id(k):form?C.FormBase+k.Form:k.Items[j]),
+                    "correct form on the receipt");
+                lit++;
+            }
+            Require(owned==r.Owned && r.Active==lit && lit<=owned,"count actual slots once");
+            Require(lit==0?r.Slot<0 && !r.HasHit:r.Slot>=0 && GearReceipt.Played(k,r.Slot)>=0,
+                "receipt selects one of the fired slots");
+            if(r.HasHit) {
+                var h=trip.Highlight(i,r.Column);
+                Require(h.Seen && h.Source==r.Item+1 && !h.Before && h.Tape==0 && h.Combo==0 &&
+                    h.Ride==0 && h.Partner==0 && h.Value==r.Amount,"matched the actual source instead of guessing");
+                Require(r.Item==k.Items[r.Slot]?k.FiredSlot(r.Slot):
+                    NightRecipe.Is(r.Item)?r.Slot==3 && (k.Fired&NightRecipe.Flag)!=0:
+                    r.Slot==k.FormSlot && (k.Fired&NightKit.FormFlag)!=0,"matching equipment");
+                withHit++;
+            } else Require(r.Amount==0,"no hit numbers without a source");
+            slips++;
+        }
+    }
+
     public static void Run()
     {
         CheckHighlights();
@@ -261,6 +304,7 @@ static class DrawPhotoChecks
                 bypass[actor]=skipsUltimate;
             }
             Require(guard>0,"match ended");
+            CheckGearReceipts(s.Night);
         }
         Require(draws[1]>0 && draws[2]>0 && draws[3]>0 && finals>0 && forms>0 && recipes>0 &&
             bypassed>0 && missing>0 && retained>0,"all hand and rejoin cases");
@@ -268,6 +312,9 @@ static class DrawPhotoChecks
         Require(surges>0 && spent>0 && recovered>0,"gains, duets and retained charge");
         Require(motionSamples==meters && whole>0 && fullFour>0 && singleOnReturn>0 && readOld>0,
             "one through four hits, clipped history, and fresh history");
+        Require(slips>300 && withHit>0 && withHit<slips && baseOnly>0 && bothForms>0,
+            "ordinary activations, combinations and honest fallback");
+        Console.WriteLine($"Gear receipts | seats={slips} matches={withHit} ordinary={baseOnly} combinedOnly={extraOnly} both={bothForms}");
         Console.WriteLine($"Motion photos hits={motionSamples} chains={whole} four={fullFour} " +
             $"singleOnReturn={singleOnReturn} olderThanRoom={readOld}");
         Console.WriteLine($"Photo meters {meters} checked, extra={surges} spent={spent} rejoined={recovered}");

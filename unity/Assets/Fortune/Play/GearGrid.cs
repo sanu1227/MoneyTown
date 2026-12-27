@@ -14,6 +14,11 @@ namespace Sillyeok
 
         string GearNote(NightKit k,int i,int code)
         {
+            if(game.Phase==Phase.Result && !Trip.IsRehearsal) {
+                if(i==3 && Trip.Recipes && NightRecipe.Id(k)>=0) return (k.Fired&NightRecipe.Flag)!=0?
+                    "비밀 메뉴 발동":k.FiredSlot(i)?"기본 스킬 발동":"비밀 메뉴 미발동";
+                if(i==k.FormSlot) return (k.Fired&NightKit.FormFlag)!=0?"변형 발동":k.FiredSlot(i)?"기본 스킬 발동":"변형 미발동";
+            }
             if(i==3 && Trip.Recipes) {
                 if(NightRecipe.Id(k)>=0) return (k.Used&NightRecipe.Flag)==0?"비밀 메뉴 대기":"비밀 메뉴 사용";
                 if(Trip.Transfers && NightTransfer.Paired(k)) {
@@ -103,7 +108,8 @@ namespace Sillyeok
                 if(a.Seen && Present>=a.At+HitBeat.Flight) ui.Tram(a.Result,x+68,y+82,54);
             }
             string note=changed?"기본  "+C.Label(code):GearNote(k,i,code);
-            bool fired=changed?(k.Fired&(menuCard?NightRecipe.Flag:NightKit.FormFlag))!=0:k.FiredSlot(i);
+            bool fired=game.Phase==Phase.Result && !Trip.IsRehearsal?Sillyeok.GearReceipt.Played(k,i)>=0:
+                changed?(k.Fired&(menuCard?NightRecipe.Flag:NightKit.FormFlag))!=0:k.FiredSlot(i);
             string title=changed?(menuCard?"비밀 메뉴":"변형 스킬"):C.SlotName[i];
             ui.Words(title,x+100,y+7,next?82:115,30,19,DeepSea,Left);
             if(next) {
@@ -189,6 +195,11 @@ namespace Sillyeok
                 ui.Words(done?"최종 장비":"장비 계열 확률",67,789,195,57,23,Sun,Left);
                 string info=done?"장비를 누르면 효과와 조합을 볼 수 있어.":
                     C.Family[k.Main]+" 50%    "+C.Family[k.Support]+" 30%    나머지 20%";
+                if(done && !Trip.IsRehearsal) {
+                    var r=new GearReceipt(Trip,nightSeat);
+                    if(r.Slot==nightSlot && r.Slot>=0)
+                        info=C.Label(r.Item)+"   ·   "+(r.HasHit?ScoreLabel(r.Column)+" "+r.Amount:"이번 원정에서 발동");
+                }
                 ui.Words(info,268,789,465,57,22,White,Left);
             }
             GearTick(761,817);
