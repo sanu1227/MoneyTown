@@ -26,17 +26,37 @@ namespace Sillyeok
         // A fresh report can be the first one to contain an entire strike.
         // Give it one frame of flight only if the previous view was already
         // preparing this exact attack. Never infer a hit from a future roll.
-        internal static float FirstFlight(Frame before,Frame next,float shown)
+        internal static float FirstFlight(Frame before,Frame next,float shown,float seconds=0)
         {
             if(before?.Phase!=Phase.Fight || next?.Phase!=Phase.Fight ||
                 before.Turn?.Online!=true || next.Turn?.Online!=true ||
                 before.Between || next.Between || before.Turn.Id!=next.Turn.Id ||
                 before.RoundKey!=next.RoundKey || (before.Night==null)!=(next.Night==null) ||
-                next.Now-before.Now>6) return 0;
+                next.Now-before.Now>8 || !(seconds>=0 && seconds<=.45f)) return 0;
             var h=next.Latest;
             if(h==null || h.Delta>=0 || h.Cause==Technique.Overtime || before.Now>=h.At ||
                 before.Roll!=h.Root || before.Streak!=h.Order || before.Actor!=h.From ||
                 before.Cause!=h.Cause || before.Partner!=h.Partner) return 0;
+            // For the longer gaps insist on one new hit and the same
+            // windup on the old screen. Don't splice across a lost chain,
+            // a restart, or another pair that happened to hit for zero.
+            if(next.Now-before.Now>6 || seconds>.25f) {
+                int wind=before.TargetAt-before.PhaseTicks;
+                if(before.Turn.Step!=TurnStep.Acting || before.Spotlight!=(h.Focus==1) ||
+                    before.Double!=h.Double || wind<=0 || wind>h.At-before.Now ||
+                    before.Verb!=h.Verb || before.PartnerVerb!=h.PartnerVerb ||
+                    before.Count!=next.Count) return 0;
+                int length=next.Hits.Count;
+                if(before.Latest==null) {
+                    if(length!=1) return 0;
+                } else {
+                    if(length<2) return 0;
+                    var prior=next.Hits[length-2];
+                    if(prior.At!=before.Latest.At || prior.Root!=before.Latest.Root ||
+                        prior.Order!=before.Latest.Order || prior.From!=before.Latest.From ||
+                        prior.To!=before.Latest.To || prior.Delta!=before.Latest.Delta) return 0;
+                }
+            }
             float contact=h.At+HitBeat.Flight;
             if(next.Now<contact || next.Now>contact+1 || shown>=contact) return 0;
             float tick=Math.Max(shown,contact-1);

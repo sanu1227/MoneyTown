@@ -149,7 +149,7 @@ namespace Sillyeok
 
         // Run the same four-player match twice with a six-tick offset.
         // Pass a real report over the gap observed on the slow local relay.
-        void CheckRoomArrival()
+        void CheckRoomArrival(int gap,float delay)
         {
             var a=new Match(14,0,1,2,3).WithTurns(true);
             var b=new Match(14,0,1,2,3).WithTurns(true);
@@ -168,29 +168,32 @@ namespace Sillyeok
                 PaintPage();
                 Canvas.ForceUpdateCanvases();
             }
-            for(int i=0;i<6;i++) Step(b);
+            for(int i=0;i<gap;i++) Step(b);
             game=a.State;
             var first=Snapshot(game);
             var last=Snapshot(b.State);
             room=first;
             Go(Page.Game);
             feedback=2;
-            reportAt=Clock;
+            reportAt=Clock-delay;
             for(int i=0;i<8000 && b.State.Phase!=Phase.Result;i++) {
                 Step(a); Step(b);
                 var h=b.State.Latest;
                 if(h==null || b.State.Now-h.At!=3 || h.Delta>=0) continue;
-                displayAt=Clock-.15f;
-                float launch=FirstReportTick(last,1f/60);
+                displayAt=Clock-delay;
+                float launch=FirstReportTick(last,1f/30);
                 if(launch==0) continue;
                 CheckThat(first.IsValid() && last.IsValid(),"both reports valid");
                 CheckThat(FirstReportTick(last,.1f)==0,"avoid buffering a slow frame");
                 last.Run++;
                 CheckThat(FirstReportTick(last,.016f)==0,"no pose across rematches");
                 last.Run--;
-                reportAt=Clock-1;
+                reportAt=Clock-.47f;
                 CheckThat(FirstReportTick(last,.016f)==0,"no pose after a long gap");
-                reportAt=Clock;
+                reportAt=Clock-delay;
+                resuming=true;
+                CheckThat(FirstReportTick(last,.016f)==0,"don't relaunch on return");
+                resuming=false;
                 feedback=0;
                 CheckThat(FirstReportTick(last,.016f)==0,"feedback off");
                 feedback=2;
@@ -206,15 +209,17 @@ namespace Sillyeok
                     visibleTurn.Receiver< -1 && headlineShown==null && bonusChance==null &&
                     renderBeat.Team==first.State.Team && renderBeat.Enemy==first.State.Enemy,
                     "one frame of flight, no early target or health change");
-                Shot("simple-gap-launch");
+                string label=gap==6?"simple-gap":"simple-gap"+Mathf.RoundToInt(delay*1000);
+                Shot(label+"-launch");
                 UpdateLink();
                 Draw();
                 CheckThat(Present==now && renderBeat.Hit==h && renderBeat.Landed && renderBeat.Motion==0 &&
                     headlineShown==h && visibleTurn.Hit(h.To) && renderBeat.Team==game.Team &&
                     renderBeat.Enemy==game.Enemy && FirstReportTick(last,.016f)==0,
                     "one hit-stop with latest health, no second launch");
-                Shot("simple-gap-contact");
-                Debug.Log("FESTIVAL_SIMPLE_FLIGHT_OK gap="+(game.Now-first.State.Now)+" age=1 draws=2 guards=5");
+                Shot(label+"-contact");
+                Debug.Log("FESTIVAL_SIMPLE_FLIGHT_OK gap="+(game.Now-first.State.Now)+
+                    " age=1 draws=2 guards=6 milliseconds="+Mathf.RoundToInt(delay*1000));
                 return;
             }
             CheckThat(false,"four-player late arrival sample");
@@ -455,7 +460,9 @@ namespace Sillyeok
                 }
                 link=null;
             }
-            CheckRoomArrival();
+            CheckRoomArrival(6,.15f);
+            CheckRoomArrival(8,.423f);
+            CheckRoomArrival(8,.428f);
             CheckRoomFinisher(false);
             CheckRoomFinisher(true);
             nightMode=false;

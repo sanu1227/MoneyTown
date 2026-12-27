@@ -173,11 +173,11 @@ namespace Sillyeok
         float arrivalFlight;
         float FirstReportTick(Report next,float delta)
         {
-            if(feedback==0 || delta>1f/Frame.Rate || Clock-reportAt>.25f || !next.Playing ||
+            if(feedback==0 || resuming || delta>1f/Frame.Rate || !next.Playing ||
                 room.Run!=next.Run || room.Self!=next.Self || room.Code!=next.Code ||
                 room.Ticket!=next.Ticket || room.Pace!=next.Pace || room.Show!=null || next.Show!=null)
                 return 0;
-            return RoomContact.FirstFlight(game,next.State,Present);
+            return RoomContact.FirstFlight(game,next.State,Present,Clock-reportAt);
         }
 
         void UpdateLink()

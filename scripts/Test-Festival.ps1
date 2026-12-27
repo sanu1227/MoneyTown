@@ -830,7 +830,12 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1$')) { throw 'Missing counter and healing reactions' }
-        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_FLIGHT_OK gap=6 age=1 draws=2 guards=5$')) { throw 'Missing fresh damage after packet gap' }
+        foreach($ms in 150,423,428) {
+            $gap=if($ms -eq 150){6}else{8}
+            if(!(Select-String -LiteralPath $log -Pattern "^FESTIVAL_SIMPLE_FLIGHT_OK gap=$gap age=1 draws=2 guards=6 milliseconds=$ms$" -Quiet)) {
+                throw "Missing first flight for $gap ticks at $ms ms"
+            }
+        }
         foreach($street in 'False','True') {
             if(!(Select-String -LiteralPath $log -Pattern "^FESTIVAL_ROOM_LAST_OK street=$street seed=" -Quiet)) {
                 throw "Missing final live shot for street=$street"

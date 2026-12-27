@@ -168,7 +168,7 @@ static class FortuneChecks
 
     static void FirstFlightTiming()
     {
-        // Two actual rooms run the same inputs six steps apart. They are
+        // Two actual rooms run the same inputs six or eight steps apart. They are
         // independent matches, not two references to a mutable snapshot.
         static void Step(Match match)
         {
@@ -178,44 +178,49 @@ static class FortuneChecks
                     Must(match.Stamp(i,s.Turn.Id,5+i),"late-flight stamp");
             match.Tick();
         }
-        int cases=0,found=0,actors=0,ages=0,chains=0,foes=0;
-        foreach(var heroes in new[]{new[]{0,1},new[]{0,1,2},new[]{0,1,2,3}}) {
-            for(uint seed=11;seed<=14;seed++) {
-                var a=new Match(seed,heroes).WithTurns(true);
-                var b=new Match(seed,heroes).WithTurns(true);
-                for(int i=0;i<6;i++) Step(b);
-                var before=a.State;
-                var next=b.State;
-                for(int step=0;step<24000 && next.Phase!=Phase.Result;step++) {
-                    Step(a); Step(b);
-                    float shown=before.Now+RoomContact.Ahead(before,1.5f,2);
-                    float tick=RoomContact.FirstFlight(before,next,shown);
-                    cases++;
-                    if(tick==0) continue;
-                    var h=next.Latest;
-                    var lead=new HitBeat(next,tick);
-                    var contact=new HitBeat(next,next.Now);
-                    var readout=new TurnReadout(next,lead);
-                    Must(tick>=shown && tick<next.Now && !lead.Landed && !lead.Receipt && !lead.Caption &&
-                        readout.Receiver< -1 && readout.Actor==h.From && lead.FlightProgress>0,
-                        "late flight never rewinds the previous view or exposes the target");
-                    Must(lead.Team==before.Team && lead.Enemy==before.Enemy && lead.Charge==before.Charge &&
-                        contact.Landed && contact.Hit==h && contact.Team==next.Team && contact.Enemy==next.Enemy &&
-                        h.Delta<0 && contact.Age<=1 && before.Turn.Id==next.Turn.Id,
-                        "fresh damage keeps both public states");
-                    Must(RoomContact.FirstFlight(next,next,tick)==0 &&
-                        RoomContact.FirstFlight(before,next,h.At+HitBeat.Flight)==0,
-                        "already seen impact cannot relaunch");
-                    found++;
-                    actors|=1<<next.Count;
-                    ages|=1<<(next.Now-h.At);
-                    if(h.Order>0) chains++;
-                    if(h.From<0) foes++;
+        for(int gap=6;gap<=8;gap+=2) TestGap(gap);
+        void TestGap(int gap)
+        {
+            int cases=0,found=0,actors=0,ages=0,chains=0,foes=0;
+            foreach(var heroes in new[]{new[]{0,1},new[]{0,1,2},new[]{0,1,2,3}}) {
+                for(uint seed=11;seed<=14;seed++) {
+                    var a=new Match(seed,heroes).WithTurns(true);
+                    var b=new Match(seed,heroes).WithTurns(true);
+                    for(int i=0;i<gap;i++) Step(b);
+                    var before=a.State;
+                    var next=b.State;
+                    for(int step=0;step<24000 && next.Phase!=Phase.Result;step++) {
+                        Step(a); Step(b);
+                        float shown=before.Now+RoomContact.Ahead(before,1.5f,2);
+                        float tick=RoomContact.FirstFlight(before,next,shown,gap==6?.15f:.428f);
+                        cases++;
+                        if(tick==0) continue;
+                        var h=next.Latest;
+                        var lead=new HitBeat(next,tick);
+                        var contact=new HitBeat(next,next.Now);
+                        var readout=new TurnReadout(next,lead);
+                        Must(tick>=shown && tick<next.Now && !lead.Landed && !lead.Receipt && !lead.Caption &&
+                            readout.Receiver< -1 && readout.Actor==h.From && lead.FlightProgress>0,
+                            "late flight never rewinds the previous view or exposes the target");
+                        Must(lead.Team==before.Team && lead.Enemy==before.Enemy && lead.Charge==before.Charge &&
+                            contact.Landed && contact.Hit==h && contact.Team==next.Team && contact.Enemy==next.Enemy &&
+                            h.Delta<0 && contact.Age<=1 && before.Turn.Id==next.Turn.Id,
+                            "fresh damage keeps both public states");
+                        Must(RoomContact.FirstFlight(next,next,tick)==0 &&
+                            RoomContact.FirstFlight(before,next,h.At+HitBeat.Flight)==0,
+                            "already seen impact cannot relaunch");
+                        found++;
+                        actors|=1<<next.Count;
+                        ages|=1<<(next.Now-h.At);
+                        if(h.Order>0) chains++;
+                        if(h.From<0) foes++;
+                    }
                 }
             }
+            Must(found>100 && actors==28 && ages==12 && chains>0 && foes>0,
+                "two to four players, both arrival ticks, opponent and chain "+found+"/"+actors+"/"+ages);
+            Console.WriteLine($"First flight | {found} of {cases} pairs, {chains} chains, {foes} opponents, 2-4 players, gap={gap}");
         }
-        Must(found>100 && actors==28 && ages==12 && chains>0 && foes>0,
-            "two to four players, both arrival ticks, opponent and chain "+found+"/"+actors+"/"+ages);
         // Same combat clocks, but wrong turn, late state, healing, replay,
         // or mismatched health. None may hold back newer information.
         var old=new Match(19,0,1,2,3).WithTurns(true).State;
@@ -248,7 +253,27 @@ static class FortuneChecks
         now.Now+=2;
         now.Phase=Phase.Replay;
         Must(Lead()==0,"finish untouched");
-        Console.WriteLine($"First flight | {found} of {cases} pairs, {chains} chains, {foes} opponents, 2-4 players");
+        now.Phase=Phase.Fight;
+        old.Now=28;
+        old.TargetAt=old.PhaseTicks+5;
+        float Extended(float age=.423f) => RoomContact.FirstFlight(old,now,31,age);
+        Must(Extended()==34 && Extended(.428f)==34 && Extended(.45f)==34,"bridge one known windup");
+        Must(Extended(.451f)==0 && Extended(-.05f)==0 && Extended(float.NaN)==0,"stale or reversed clock");
+        old.Now--;
+        Must(Extended()==0,"over eight steps");
+        old.Now++;
+        old.Verb=8;
+        Must(Extended()==0,"wrong gesture");
+        old.Verb=0;
+        old.Spotlight=true;
+        Must(Extended()==0,"different windup");
+        old.Spotlight=false;
+        now.Hits.Insert(0,new Impact { At=17, Root=32, Order=2, From=1, To=0, Delta=0 });
+        Must(Extended()==0,"do not skip a zero-net event");
+        old.Hits.Add(new Impact { At=17, Root=32, Order=2, From=1, To=0, Delta=0 });
+        Must(Extended()==34,"the same previous hit is still present");
+        old.Hits[0].To=1;
+        Must(Extended()==0,"previous event is different");
     }
 
     static void RoomImpactTiming()
