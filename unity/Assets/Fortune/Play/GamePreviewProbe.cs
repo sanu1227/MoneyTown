@@ -184,6 +184,108 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BRIEF_GIFT_OK simple="+labels+" full="+expanded+" wishes=3 undo=1");
         }
 
+        // Measure the actual Korean font and compact card size in this build.
+        // No test draws or changes to a player's kit are needed.
+        void CheckBriefCopy(int example,bool opening)
+        {
+            var labels=GetComponentsInChildren<Text>();
+            TextGenerationSettings Style(string value)
+            {
+                foreach(var label in labels) if(label.isActiveAndEnabled && label.text==value)
+                    return label.GetGenerationSettings(label.rectTransform.rect.size);
+                throw new System.InvalidOperationException("Missing equipment text "+value);
+            }
+            var name=Style(NightCatalog.Label(example));
+            var sample=GearTip.For(example);
+            var first=Style(opening?sample.First:NightCatalog.Info(example));
+            var second=opening?Style(sample.Second):first;
+            int count=0,min=99;
+            using(var measure=new TextGenerator()) {
+                void Fits(string line,TextGenerationSettings style,int limit,int lines)
+                {
+                    CheckThat(!string.IsNullOrWhiteSpace(line) && measure.Populate(line,style) &&
+                        measure.characterCountVisible>=line.Length && measure.lineCount<=lines &&
+                        measure.fontSizeUsedForBestFit>=limit,"compact card text "+line+" size "+measure.fontSizeUsedForBestFit);
+                    min=Mathf.Min(min,measure.fontSizeUsedForBestFit);
+                }
+                void Card(int code)
+                {
+                    Fits(NightCatalog.Label(code),name,19,1);
+                    if(opening) {
+                        var tip=GearTip.For(code);
+                        Fits(tip.First,first,19,1);
+                        Fits(tip.Second,second,19,1);
+                    } else Fits(NightCatalog.Info(code),first,18,3);
+                    count++;
+                }
+                for(int code=0;code<NightCatalog.SuitBase;code++) {
+                    if(code<NightCatalog.FormBase) {
+                        bool starter=NightCatalog.Fits(1,code) || NightCatalog.Fits(2,code);
+                        if(opening && !starter) continue;
+                        if(!opening && (NightCatalog.Fits(0,code) || NightCatalog.Fits(1,code))) continue;
+                    }
+                    Card(code);
+                }
+                if(!opening) for(int code=NightRecipe.Start;code<=NightRecipe.End;code++) Card(code);
+            }
+            CheckThat(count==(opening?112:256),"all compact labels "+count);
+            Debug.Log("FESTIVAL_BRIEF_TEXT_OK cards="+count+" min="+min);
+        }
+
+        IEnumerator CheckPreviewGear()
+        {
+            var end=new WaitForEndOfFrame();
+            int now=game.Now;
+            var kit=Trip.Kits[me];
+            // Coming from the full roster must not redirect my two items to
+            // the last teammate I inspected there.
+            gearSeat=(me+1)%game.Count;
+            for(int slot=1;slot<=2;slot++) {
+                string key=slot==1?"nightGearWeapon":"nightGearSkill";
+                int code=kit.CardCode(slot,Trip.Recipes);
+                var rect=SimpleTarget(key);
+                var tip=GearTip.For(code);
+                ticketPointer=rect.center;
+                yield return end;
+                CheckPreviewNumbers();
+                VisibleLines(NightCatalog.Label(code));
+                if(tip.First!=null) { VisibleLines(tip.First); VisibleLines(tip.Second); }
+                if(slot==1) {
+                    CheckBriefCopy(code,true);
+                    Shot("brief-weapon");
+                }
+                SimpleClick(key);
+                yield return end;
+                CheckThat(ReadingNight && nightSeat==me && nightSlot==slot && nightTab==0 &&
+                    !options.Exists(o=>o.Id=="skip"),"my actual equipment "+slot);
+                CheckThat(ReadSheetKeys(k=>k==KeyCode.Escape,k=>false),"close equipment");
+                yield return end;
+                CheckThat(!ReadingNight && ShortPreview && game.Now==now && rect==SimpleTarget(key),
+                    "back to the same gear and draw");
+            }
+            ticketPointer=new Vector2(820,728);
+            yield return end;
+            // Keyboard users can go left from Start to the two adjacent
+            // cards. Esc must not leave Enter pointing at Start afterwards.
+            focus=options.FindIndex(o=>o.Id=="skip");
+            CheckThat(focus>=0,"keyboard start");
+            for(int slot=2;slot>=1;slot--) {
+                string key=slot==2?"nightGearSkill":"nightGearWeapon";
+                MoveChoice(-1);
+                yield return end;
+                CheckThat(!focusMouse && options[focus].Id==key,"left to "+key);
+                VisibleLines(GearTip.For(kit.CardCode(slot,Trip.Recipes)).First);
+                Confirm(options[focus].Id);
+                yield return end;
+                CheckThat(ReadingNight && nightSeat==me && nightSlot==slot &&
+                    ReadSheetKeys(k=>k==KeyCode.Escape,k=>false),"read and close "+key);
+                yield return end;
+                CheckThat(!ReadingNight && ShortPreview && !focusMouse && options[focus].Id==key &&
+                    game.Now==now,"return to "+key);
+            }
+            Debug.Log("FESTIVAL_BRIEF_GEAR_OK cards=2 keyboard=2 sameDraw=1");
+        }
+
         IEnumerator CheckFullTrip()
         {
             var end=new WaitForEndOfFrame();
@@ -198,7 +300,7 @@ namespace Sillyeok
             marathonTurns=true;
             SimpleClick("start");
             marathonTurns=false;
-            int stops=0,opened=0;
+            int stops=0,opened=0,drops=0;
             while(game.Phase!=Phase.Result && game.Now<75000 && stops<24) {
                 var n=Trip;
                 displayAt=Clock+90;
@@ -212,6 +314,7 @@ namespace Sillyeok
                     VisibleLines("내 무기");
                     VisibleLines("내 스킬");
                     Shot("brief-first");
+                    yield return CheckPreviewGear();
                     CheckThat(!ViewKeys(k=>k==KeyCode.H) && ReadSheetKeys(k=>k==KeyCode.H,k=>false),
                         "open traffic shortcut");
                     yield return end;
@@ -228,6 +331,26 @@ namespace Sillyeok
                     VisibleLines("승차권 "+n.Tickets+"장");
                     VisibleLines("급출발 때 막차가 피해를 받을 확률  "+n.CrashChance+"%");
                     Shot("brief-last");
+                }
+                if(stop>0 && options.Exists(o=>o.Id=="nightSeat"+me)) {
+                    var item=SimpleTarget("nightSeat"+me);
+                    ticketPointer=item.center;
+                    yield return end;
+                    CheckPreviewNumbers();
+                    int dropped=DropSlot(stop),tick=game.Now;
+                    if(drops==0) {
+                        CheckBriefCopy(n.Kits[me].CardCode(dropped,n.Recipes),false);
+                        Shot("brief-drop");
+                    }
+                    SimpleClick("nightSeat"+me);
+                    yield return end;
+                    CheckThat(ReadingNight && nightSeat==me && nightSlot==dropped,"inspect actual drop "+stop);
+                    CheckThat(ReadSheetKeys(k=>k==KeyCode.Escape,k=>false),"close actual drop");
+                    ticketPointer=new Vector2(820,728);
+                    yield return end;
+                    CheckThat(ShortPreview && game.Now==tick && SimpleTarget("nightSeat"+me)==item,
+                        "inspect and return without advancing "+stop);
+                    drops++;
                 }
                 SimpleClick("skip");
                 yield return end;
@@ -268,6 +391,8 @@ namespace Sillyeok
             SimpleClick("exit");
             yield return end;
             CheckThat(page==Page.Home && game==null && !homeExtras,"leave expedition");
+            CheckThat(drops>0,"at least one item inspected");
+            Debug.Log("FESTIVAL_BRIEF_DROPS_OK slots="+drops);
             Debug.Log("FESTIVAL_BRIEF_ROUTE_OK stops="+stops+" gifts="+opened+" exit=home");
         }
 

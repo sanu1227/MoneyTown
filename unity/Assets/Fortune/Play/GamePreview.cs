@@ -69,13 +69,7 @@ namespace Sillyeok
                 int slot=DropSlot(Trip.Key);
                 var kit=Trip.Kits[me];
                 if(OpeningHand) {
-                    for(int i=1;i<=2;i++) {
-                        float x=i==1?96:452;
-                        int item=kit.CardCode(i,Trip.Recipes);
-                        ItemIcon(item,x+41,623,81,false,i==1?-7:7);
-                        ui.Words(i==1?"내 무기":"내 스킬",x+100,575,235,43,23,Aqua,Left);
-                        ui.Words(C.Label(item),x+100,610,236,62,29,Milk,Left);
-                    }
+                    for(int i=1;i<=2;i++) PreviewGear(kit.CardCode(i,Trip.Recipes),i);
                 } else if(Trip.GiftRound) {
                     ui.Rival(Trip.Enemy,157,677,142,104);
                     ui.Words(C.Stage[Trip.Enemy],249,571,536,51,30,Sun,Left);
@@ -85,9 +79,7 @@ namespace Sillyeok
                     ui.Words("급출발 때 막차가 피해를 받을 확률  "+Trip.CrashChance+"%",87,614,715,58,31,Milk);
                 } else if(slot>=0 && kit.Items[slot]>=0) {
                     int code=kit.CardCode(slot,Trip.Recipes);
-                    ItemIcon(code,153,623,89,false,-7);
-                    ui.Words("내 "+PieceType(slot),221,580,501,41,23,Aqua,Left);
-                    ui.Words(C.Label(code),220,615,531,55,32,Milk,Left);
+                    PreviewDrop(code,slot);
                 } else if(!Trip.IsRehearsal && !Trip.Boss) {
                     ui.Words("이 길을 통과하면 보스전 시작 체력  +"+(game.Count*2),88,574,714,97,29,Milk);
                 } else {
@@ -99,6 +91,49 @@ namespace Sillyeok
                 ui.Words("내 도장    "+Roster.Seals[seal],221,579,539,45,25,Aqua,Left);
                 ui.Words(Roster.Effects[seal],220,620,540,50,29,Milk,Left);
             }
+        }
+
+        // Borrow just the card under the pointer. The forecast, target and
+        // start button don't move when a reader compares the two pieces.
+        void PreviewGear(int code,int slot)
+        {
+            bool weapon=slot==1;
+            float x=weapon?90:448;
+            bool hot=Area(weapon?"nightGearWeapon":"nightGearSkill",x,566,345,125);
+            if(hot) {
+                var tip=GearTip.For(code);
+                ui.Box(x,566,345,125,Sun,8);
+                ItemIcon(code,x+30,591,38,false,0);
+                ui.Words(C.Label(code),x+58,569,240,43,26,Ink,Left);
+                if(tip.First==null) ui.Words(C.Info(code),x+17,612,311,72,20,Ink,Left);
+                else {
+                    ui.Words(tip.First,x+15,608,315,38,23,Ink,Left);
+                    ui.Words(tip.Second,x+15,644,315,38,23,Ink,Left);
+                }
+            } else {
+                ItemIcon(code,x+47,623,81,false,weapon?-7:7);
+                ui.Words(weapon?"내 무기":"내 스킬",x+105,575,204,43,23,Aqua,Left);
+                ui.Words(C.Label(code),x+105,610,225,62,29,Milk,Left);
+            }
+            ui.Words("›",x+295,567,39,46,29,hot?Ink:Aqua);
+        }
+
+        void PreviewDrop(int code,int slot)
+        {
+            bool hot=Area("nightSeat"+me,90,566,703,125);
+            if(hot) ui.Box(90,566,703,125,Sun,8);
+            if(hot) {
+                // The longer upgrades have a second condition. Keep both
+                // clauses on the same ticket, above the start controls.
+                ItemIcon(code,120,590,38,false,0);
+                ui.Words(C.Label(code),148,569,565,40,25,Ink,Left);
+                ui.Words(C.Info(code),105,607,672,78,22,Ink,Left);
+            } else {
+                ItemIcon(code,153,623,89,false,-7);
+                ui.Words("내 "+PieceType(slot),221,580,501,41,23,Aqua,Left);
+                ui.Words(C.Label(code),220,615,531,55,32,Milk,Left);
+            }
+            ui.Words("›",731,569,44,44,30,hot?Ink:Aqua);
         }
 
         // The full conditions and ribbon combinations remain in GiftWishes.
@@ -204,7 +239,11 @@ namespace Sillyeok
                     Button("readMore",studyOdds?"R  자동 시작":"R  멈추기",991,801,205,70,Indigo,23);
             }
             if(OnNight && Trip.IsRehearsal) Button("nightReturn","나가기",579,801,159,70,Indigo,22);
-            else if(!timed) ui.Words("어떤 동작을 골라도 확률은 같아",358,798,550,76,26,Milk,Left);
+            else if(!timed) {
+                string tip=OpeningHand?"무기와 스킬은 한 번에 하나씩 자동 발동":
+                    !OnNight && FirstPreview?"동작은 내가 선택!  효과와 대상은 추첨":"어떤 동작을 골라도 확률은 같아";
+                ui.Words(tip,358,798,586,76,26,Milk,Left);
+            }
             ui.Words("팀 체력    "+game.Team+" / "+game.MaxTeam,58,795,288,80,28,Aqua,Left);
         }
     }

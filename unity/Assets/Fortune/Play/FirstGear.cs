@@ -140,9 +140,12 @@ namespace Sillyeok
 
         void InspectGear(int slot)
         {
-            if(!OwnGear || ReadingNight || (uint)gearSeat>=game.Count) return;
+            // A friend may still be highlighted on the detailed page. The
+            // folded forecast always shows this client's own two items.
+            int seat=ShortPreview?me:gearSeat;
+            if(!OwnGear || ReadingNight || (uint)seat>=game.Count) return;
             NightSheet(true);
-            SeatInSheet(gearSeat);
+            SeatInSheet(seat);
             if(slot==0) nightTab=3;
             else nightSlot=slot;
         }
