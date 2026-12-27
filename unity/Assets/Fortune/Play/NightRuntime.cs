@@ -73,7 +73,8 @@ namespace Sillyeok
                 ForgetPreview();
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
                 SetChances(game.Rule);
-                nightTask=null; prediction=default; comparing=nightMore=false; streetInfo=0;
+                CancelForecasts();
+                prediction=default; comparing=nightMore=false; streetInfo=0;
                 readingFocus=sheetCaller=null;
                 gearSeat=me; teamGear=false;
                 // The first real trip may follow the short match, where the
@@ -84,7 +85,8 @@ namespace Sillyeok
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
                     var opening=new Match.NightOdds(game);
-                    nightTask=Task.Run(()=>opening.Simulate());
+                    var token=ForecastToken;
+                    nightTask=Task.Run(()=>opening.Simulate(token),token);
                 }
                 if(n.NewReward) nightSlot=DropSlot(n.Key);
             }

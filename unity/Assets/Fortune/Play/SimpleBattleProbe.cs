@@ -79,11 +79,16 @@ namespace Sillyeok
             var post=new PendingStamp {ReadingOnly=true};
             link=post;
             var end=new WaitForEndOfFrame();
-            float until=Clock+30;
+            float start=Clock;
             do { reportAt=Clock; yield return end; }
-            while(openingWins<0 && Clock<until);
-            CheckThat(ShortPreview && openingWins>=0 && options[0].Id=="readReady" &&
-                !options.Exists(c=>c.Id=="skip") && !studyOdds,"online preview "+seats);
+            while(openingWins<0 && Clock-start<30);
+            string status=" seats="+seats+" short="+ShortPreview+" wins="+openingWins+
+                " wait="+(Clock-start).ToString("F2")+" task="+pendingOdds[game.Stage]?.Status+
+                " ready="+(options.Count>0?options[0].Id:"none")+" study="+studyOdds;
+            CheckThat(ShortPreview && openingWins>=0 && options.Count>0 && options[0].Id=="readReady" &&
+                !options.Exists(c=>c.Id=="skip") && !studyOdds && forecastLifetime!=null &&
+                !forecastLifetime.IsCancellationRequested,"online preview"+status);
+            Debug.Log("FESTIVAL_FRESH_PREVIEW_OK"+status);
             CheckPreviewNumbers();
             VisibleLines("Space  다 봤어  0/"+seats);
             void Sent(string op,int count) => CheckThat(post.Sent==count && post.Operation==op &&
@@ -313,7 +318,11 @@ namespace Sillyeok
                 var match=new Match(count==3?41u:(uint)(1413+count),heroes).WithTurns(true);
                 game=match.State;
                 while(game.Phase==Phase.Draw && game.Age<Reading.Settled) match.Tick();
+                var old=forecastLifetime?.Token;
                 ClearOdds();
+                CheckThat((!old.HasValue || old.Value.IsCancellationRequested) && nightTask==null &&
+                    forecastLifetime==null && System.Array.TrueForAll(pendingOdds,job=>job==null),
+                    "previous session has no outstanding forecast");
                 me=count-1;
                 room=new Report {Playing=true,State=game,Seats=new Seat[count],Self=me,Run=42};
                 reportAt=Clock;

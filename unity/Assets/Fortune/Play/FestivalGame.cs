@@ -88,10 +88,11 @@ namespace Sillyeok
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
-        void OnDestroy() { ui?.Release(); DropNews(); link?.Dispose(); }
+        void OnDestroy() { CancelForecasts(); ui?.Release(); DropNews(); link?.Dispose(); }
 
         void Go(Page next)
         {
+            if(next==Page.Home || next==Page.Draft) ClearOdds();
             DropNews();
             photoFile=printError=null;
             ClearScreening();

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 
 namespace Sillyeok
 {
@@ -69,11 +70,15 @@ namespace Sillyeok
                 trial.night.Start();
                 return trial;
             }
-            public Result Simulate(int samples=Samples,int runs=Runs)
+            public Result Simulate(int samples=Samples,int runs=Runs) =>
+                Simulate(CancellationToken.None,samples,runs);
+
+            internal Result Simulate(CancellationToken token,int samples=Samples,int runs=Runs)
             {
                 if(samples<1 || samples>100000 || runs<1 || runs>samples) throw new ArgumentOutOfRangeException();
                 int wins=0,escapes=0;
                 for(int i=0;i<samples;i++) {
+                    token.ThrowIfCancellationRequested();
                     uint seed=unchecked((uint)(i+1)*2654435761u ^ 0x26f072b9u);
                     var match=Trial(seed); var s=match.State;
                     do match.NextNightBeat(); while(s.Phase!=Phase.Replay);

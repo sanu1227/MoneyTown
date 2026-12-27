@@ -1009,6 +1009,23 @@ static class FortuneChecks
 
     static void CheckOpeningOdds()
     {
+        using var active=new System.Threading.CancellationTokenSource();
+        var aborted=new System.Threading.CancellationToken(canceled:true);
+        void ExpectCancel(Action work) {
+            try { work(); }
+            catch(OperationCanceledException ex) when(ex.CancellationToken==aborted) { return; }
+            throw new Exception("A superseded forecast must not return a partial estimate");
+        }
+        var deal=Match.ForNight(1416u,new[]{0,1,2},new NightRoutes(1432).Next()).WithTurns(true,3).State;
+        var night=new Match.NightOdds(deal);
+        ExpectCancel(()=>night.Simulate(aborted));
+        var sample=night.Simulate(24,4);
+        Must(sample.Equals(night.Simulate(active.Token,24,4)) && deal.Age==0 && deal.Hits.Count==0,
+            "a fresh expedition returns the same estimate after cancellation");
+        var opening=new Match(81,0,1,2).WithTurns(true).State;
+        ExpectCancel(()=>new Match.RoundOdds(opening).Simulate(aborted));
+        Must(opening.Age==0 && opening.Hits.Count==0,"no partial match published");
+        Console.WriteLine("Forecast lifecycle | cancelled quick and expedition, same fresh sample");
         void Reject(Frame frame)
         {
             try { new Match.RoundOdds(frame); }
@@ -1068,7 +1085,7 @@ static class FortuneChecks
                 Must(wins>=0 && wins<=Match.RoundOdds.Trials && a.Hits.Count==0 && a.Age==0,"clean opening");
                 Must(prediction.Titles>0 && (a.Stage==2?prediction.Titles==wins:prediction.Titles<wins),
                     "title requires winning every remaining match");
-                var copy=new Match.RoundOdds(b).Simulate();
+                var copy=new Match.RoundOdds(b).Simulate(active.Token);
                 Must(copy.Equals(prediction) && prediction.Stage==a.Stage && prediction.Rule==a.Rule,"independent opening samples agree");
                 int all=0;
                 for(int place=0;place<4;place++) {

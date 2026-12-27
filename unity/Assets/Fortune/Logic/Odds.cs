@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Threading;
 
 namespace Sillyeok
 {
@@ -102,8 +103,11 @@ namespace Sillyeok
 
             public int CountWins() => Simulate().Wins;
 
-            public Forecast Simulate()
+            public Forecast Simulate() => Simulate(CancellationToken.None);
+
+            internal Forecast Simulate(CancellationToken token)
             {
+                token.ThrowIfCancellationRequested();
                 var trial=new Match(0x953ed69bu,heroes,true,allowPayback);
                 if(turns) trial.WithTurns(false,level,expanded,gold);
                 var s=trial.State;
@@ -111,6 +115,7 @@ namespace Sillyeok
                 var events=new int[6];
                 var paid=Rule==MarketRule.Payback?new int[4]:null;
                 for(int run=0;run<Trials;run++) {
+                    if((run&15)==0) token.ThrowIfCancellationRequested();
                     // Only the public opening repeats. Later rules and seals are drawn
                     // afresh. Keep each survivor's real HP, charge and owned seals.
                     for(int i=0;i<seals.Length;i++) {

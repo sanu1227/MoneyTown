@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using static Sillyeok.Board;
@@ -42,12 +43,30 @@ namespace Sillyeok
             SetWeight(3,current.Gift,normal.Gift);
         }
 
+        // Keep all rounds of a tournament alive across reconnects.
+        // Night predictions apply to just the current stop.
+        CancellationTokenSource forecastLifetime;
+        CancellationToken ForecastToken => (forecastLifetime??=new CancellationTokenSource()).Token;
+
+        void CancelForecasts()
+        {
+            var old=forecastLifetime;
+            forecastLifetime=null;
+            System.Array.Clear(pendingOdds,0,pendingOdds.Length);
+            nightTask=null;
+            if(old==null) return;
+            old.Cancel();
+            old.Dispose();
+        }
+
         void ClearOdds()
         {
+            CancelForecasts();
+            nightKey=-1;
+            prediction=default;
             historyTick=-1;
             detailsOpen=false;
             System.Array.Clear(sheets,0,sheets.Length);
-            System.Array.Clear(pendingOdds,0,pendingOdds.Length);
             System.Array.Clear(roundForecasts,0,roundForecasts.Length);
             System.Array.Clear(titleForecasts,0,titleForecasts.Length);
             for(int i=0;i<3;i++) stagedWins[i]=stagedTitles[i]=-1;
@@ -71,7 +90,8 @@ namespace Sillyeok
                 if(stagedWins[i]>=0 || pendingOdds[i]!=null) continue;
                 var snapshot=i==game.Stage && game.Phase==Phase.Draw ?
                     new Match.RoundOdds(game) : RoundStart.Estimate(game,i);
-                pendingOdds[i]=Task.Run(snapshot.Simulate);
+                var token=ForecastToken;
+                pendingOdds[i]=Task.Run(()=>snapshot.Simulate(token),token);
             }
             DisplayOdds();
         }
