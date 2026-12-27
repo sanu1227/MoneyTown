@@ -403,6 +403,10 @@ namespace Sillyeok
             Take(active.Plates,ref active.ShapeCount,point.x-r,point.y-r,2*r,2*r,White,alpha,angle).Set(55,age);
         }
 
+        internal void HitStub(float x,float y,int trim,float release,float angle,float opacity) =>
+            Take(active.Plates,ref active.ShapeCount,x-68,y-38,136,76,White,opacity,angle)
+                .HitStub(trim,release);
+
         internal void SplashStub(Vector2 point,float press,float fade) =>
             Take(active.Plates,ref active.ShapeCount,point.x-32.5f,point.y-26,65,52,White,fade,0)
                 .Set(56,press);

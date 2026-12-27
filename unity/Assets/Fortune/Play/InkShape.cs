@@ -501,6 +501,15 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
+        internal void HitStub(int trim,float release)
+        {
+            if(mode==57 && contactStyle==trim && amount==release) return;
+            mode=57;
+            contactStyle=trim;
+            amount=release;
+            SetVerticesDirty();
+        }
+
         internal void PressStrip(int holes,float seconds)
         {
             if(mode==53 && contactStyle==holes && seconds==amount) return;
@@ -619,6 +628,10 @@ namespace Sillyeok
         {
             mesh.Clear();
             var r=rectTransform.rect;
+            if(mode==57) {
+                new DuoArt(mesh,r,((Color32)color).a,136,76).HitStub(contactStyle,amount);
+                return;
+            }
             if(mode==56) {
                 new DuoArt(mesh,r,((Color32)color).a,65,52).SplashStub(amount);
                 return;

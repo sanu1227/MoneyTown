@@ -444,7 +444,8 @@ namespace Sillyeok
         void DrawExchange(HitBeat beat,float tick,float wind)
         {
 #if FESTIVAL_PROBE
-            headlineShown=null;
+            headlineShown=punchedNumber=null;
+            tornAt=-1;
             plungerOwner=plungerAction=null;
             printedSeal=headlineSeal=-1;
             shownRuling=int.MinValue;

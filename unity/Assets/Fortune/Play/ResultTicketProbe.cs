@@ -75,6 +75,55 @@ namespace Sillyeok
             CheckThat(recap==beat.Recap && verdict==(landed && beat.Recap),"no result ahead of the replay "+scene);
         }
 
+        Impact punchedNumber;
+        float tornAt;
+
+        IEnumerator CheckImpactTicket()
+        {
+            var end=new WaitForEndOfFrame();
+            selected=2;
+            feedback=2;
+            Practice(188);
+            displayAt=Clock+180;
+            while(game.Phase==Phase.Draw && game.Now<300) local.Tick();
+            CheckThat(StampTurn(5),"choose for the paper hit");
+            int mask=0;
+            for(int i=0;i<1200 && InFight && mask!=15;i++) {
+                local.Tick();
+                var h=game.Latest;
+                if(h==null || !h.Double || h.From!=me || h.Delta!=-4 || h.To>=0) continue;
+                int age=game.Now-h.At-(int)HitBeat.Flight;
+                if(age!=-1 && age!=0 && age!=4 && age!=9) continue;
+                yield return end;
+                CheckThat(renderBeat.Hit==h && renderBeat.Heavy,"same heavy contact");
+                if(age<0) {
+                    CheckThat(punchedNumber==null && !renderBeat.Landed && shownFoeDelta==0,"no early punch");
+                    mask|=1;
+                } else if(age==0) {
+                    CheckThat(punchedNumber==h && tornAt==0 && shownFoeDelta==h.Delta,
+                        "punch with first HP change");
+                    Shot("endcard-punch");
+                    for(int setting=0;setting<2;setting++) {
+                        feedback=setting;
+                        yield return end;
+                        CheckThat(punchedNumber==null && shownFoeDelta==h.Delta && headlineShown==h,
+                            "unobscured result with effects reduced "+setting);
+                    }
+                    feedback=2;
+                    mask|=2;
+                } else if(age==4) {
+                    CheckThat(punchedNumber==h && tornAt>0 && tornAt<1,"stubs separate after the hold");
+                    Shot("endcard-tear");
+                    mask|=4;
+                } else {
+                    CheckThat(punchedNumber==null,"tear clears before the next action");
+                    mask|=8;
+                }
+            }
+            CheckThat(mask==15,"punch coverage "+mask);
+            Debug.Log("FESTIVAL_PUNCH_OK hit=1 tear=1 settings=3");
+        }
+
         // The same actor can finish a match with their own seal, capsule
         // or bite. Use actual rolls and verify both views of the last hit.
         IEnumerator CheckSelfFinish()
@@ -87,7 +136,21 @@ namespace Sillyeok
                 (seed:59u,line:"건우 자폭  ·  팀 체력 1 → 0")
             }) {
                 Practice(item.seed);
-                while(game.Phase!=Phase.Result && game.Now<32000) StepPractice(local);
+                displayAt=Clock+180;
+                Impact checkedHit=null;
+                while(game.Phase!=Phase.Result && game.Now<32000) {
+                    StepPractice(local);
+                    if(!Replay || game.Latest==null || game.Latest.From!=game.Latest.To ||
+                        game.Latest.Cause==Technique.Basic || game.Now-game.Latest.At!=HitBeat.Flight) continue;
+                    checkedHit=game.Latest;
+                    yield return end;
+                    string health=(checkedHit.To<0?"적 ":"팀 ")+(-checkedHit.Delta)+" → 0";
+                    CheckThat(headlineShown==checkedHit && renderBeat.Landed && renderBeat.Finisher,
+                        "live self-hit before repeat "+item.seed);
+                    CheckStripLabel(hitText[3],health);
+                    if(item.seed==19) Shot("endcard-self-hit");
+                }
+                CheckThat(checkedHit!=null && checkedHit==game.Latest,"self-hit reaches result "+item.seed);
                 yield return end;
                 CheckThat(ShortResult && game.Latest.From==game.Latest.To &&
                     game.Latest.Cause!=Technique.Basic,"non-basic self-hit "+item.seed);
@@ -107,6 +170,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             PracticeRate=0;
             ticketPointer=new Vector2(32,117);
+            yield return CheckImpactTicket();
             yield return CheckSelfFinish();
             selected=2;
             trialRoutes=new NightRoutes(17021);

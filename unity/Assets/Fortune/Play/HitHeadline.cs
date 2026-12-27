@@ -226,8 +226,10 @@ namespace Sillyeok
             // self-hit. A spread still needs its target count and total.
             bool enemy=h.To<0;
             bool unit=enemy && Street && !multi && trail.To>=0 && trail.By==trail.To;
-            bool self=h.From==h.To && !duo && h.Delta<0 && h.Cause==Technique.Basic &&
-                h.Order==0 && h.Source==0 && h.Combo==0 && h.Tape==0 && h.Aid==0 &&
+            // Non-basic hits can also strike their sender. When a single HP
+            // pool really lost exactly this amount, show its change in place
+            // of repeating the name (including during the last replay).
+            bool self=h.From==h.To && !duo && !final && h.Delta<0 && h.Aid==0 &&
                 (enemy?(!Street || unit):HitBeat.TeamDelta(game,h)==h.Delta);
             int after=unit?Trip.Pack.Life[trail.To]:enemy?beat.Enemy:beat.Team;
             string to=self?(unit?"체력 ":enemy?"적 ":"팀 ")+(after-h.Delta)+" → "+after:

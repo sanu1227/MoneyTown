@@ -793,7 +793,8 @@ try {
         $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_OK results=5 replays=2 rematch=1 votes=4$'
         if(!$layout) { throw 'Missing short results checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_PHASES_OK live=5 recap=4 flights=[1-9]\d*$')) { throw 'Missing last exchange' }
-        Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_' | ForEach-Object { $_.Line }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PUNCH_OK hit=1 tear=1 settings=3$')) { throw 'Missing hit-stop ticket' }
+        Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_(ENDCARD|PUNCH)_' | ForEach-Object { $_.Line }
         return
     }
     if ($Mode -eq 'Brief') {

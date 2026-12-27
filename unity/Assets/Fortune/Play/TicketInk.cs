@@ -22,6 +22,33 @@ namespace Sillyeok
     {
         static float StampPhase(float age,float start,float span) => Mathf.Clamp01((age-start)/span);
 
+        // A heavy hit punches a number out of the admission strip. The
+        // print stays still through hit-stop. Only its two stubs break off,
+        // inside the area already kept clear for the signed number.
+        internal void HitStub(int trim,float release)
+        {
+            var u=Vector2.right;
+            float tear=release*(2-release);
+            float body=49+5*tear;
+            Box(Vector2.down*3,u,body+3,34,Ink);
+            Box(Vector2.zero,u,body,33,trim);
+            Box(Vector2.zero,u,body-3,29,Ink);
+            for(int edge=-1;edge<=1;edge+=2) {
+                float x=edge*body;
+                Disk(new Vector2(x,0),6,Ink,3);
+                float span=1-release*release;
+                if(span<=0) continue;
+                // The punch takes off both ends. A little spin and gravity
+                // let them lose speed before the number itself floats away.
+                var tab=new Vector2(edge*(56+8*tear),-15*release+23*release*release);
+                var axis=UnitTurn(u,edge*release*.39f);
+                Box(tab,axis,10*span,32*span,Ink);
+                Box(tab,axis,7*span,29*span,trim);
+                var normal=new Vector2(-axis.y,axis.x);
+                for(int i=-1;i<=1;i++) Disk(tab+normal*(i*16*span),3.7f*span,Ink,4);
+            }
+        }
+
         // Each beat cuts a notch in the lower edge of the same strip. There
         // is no draw id, random seed or information about the next actor here.
         internal const int PressWidth=208, PressHeight=100;

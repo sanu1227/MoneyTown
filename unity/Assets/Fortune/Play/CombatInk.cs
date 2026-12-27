@@ -617,6 +617,18 @@ namespace Sillyeok
             int size=Mathf.RoundToInt((beat.Heavy?61:47)+pop*14);
             if(compact) size=Mathf.RoundToInt(44+pop*7);
             float angle=!compact && beat.Heavy && feedback>0?side*(2+7*pop):0;
+            bool spread=Street && Trip.Pack.Trail[beat.Index].Spill!=0;
+            // A spread already has a black plate and several little tickets.
+            // Do not cover those, a tiny crowded number, or a blocked hit.
+            if(feedback==2 && beat.Heavy && !compact && !spread && PartSource(h)<0 &&
+                !ShowingHistory && beat.Motion<6) {
+                float release=Mathf.Clamp01(beat.Motion/4.5f);
+                ui.HitStub(x,y,boss?Sun:Coral,release,angle,fade*(1-Smooth((beat.Motion-3.5f)/2.5f)));
+#if FESTIVAL_PROBE
+                punchedNumber=h;
+                tornAt=release;
+#endif
+            }
             if(shout && beat.Motion<6) {
                 int material=style-RivalImpact.First;
                 string word=h.Cause==Technique.Overtime?
@@ -626,7 +638,6 @@ namespace Sillyeok
                     1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
             }
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
-            bool spread=Street && Trip.Pack.Trail[beat.Index].Spill!=0;
             if(spread)
                 text=Plus(Trip.Pack.Trail[beat.Index].MainChange(h.Delta));
             if(h.Delta==0) {
