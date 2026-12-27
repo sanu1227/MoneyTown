@@ -220,6 +220,60 @@ namespace Sillyeok
             CheckThat(false,"four-player late arrival sample");
         }
 
+        // The room enters Replay on the tick it sends the winning shot.
+        // Draw that packet before and after contact, including a real street.
+        void CheckRoomFinisher(bool night)
+        {
+            void Paint() {
+                reportAt=displayAt=Clock;
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+            }
+            int[] crew={0,1,2,3};
+            for(uint seed=1;seed<=24;seed++) {
+                var sampleMatch=night?Match.ForNight(seed,crew,new NightRoutes(19).Next()).WithTurns(true,3):
+                    new Match(seed,crew).WithTurns(true);
+                var frame=sampleMatch.State;
+                for(int i=0;i<30000 && frame.Phase!=Phase.Result;i++) {
+                    if(night) sampleMatch.NextNightBeat();
+                    else {
+                        if(frame.Picking) for(int p=0;p<crew.Length;p++) sampleMatch.Stamp(p,frame.Turn.Id,5+p);
+                        sampleMatch.Tick();
+                    }
+                    var hit=frame.Latest;
+                    if(frame.Phase!=Phase.Replay || frame.Age!=0 || frame.Night?.Boss==true ||
+                        hit==null || hit.At!=frame.Now || hit.Focus!=1 || hit.Order!=0 ||
+                        !PinballMove(hit.Cause) || ClauseTicket.Is(frame.Turn.Stub)) continue;
+                    nightMode=night;
+                    game=room.State=frame;
+                    room.Expedition=night;
+                    room.Run++;
+                    Go(Page.Game);
+                    sampleMatch.Tick();
+                    Paint();
+                    if(night && plungerOwner==null) continue; // Some goals cover the live banner.
+                    CheckThat(SimpleFinish && !renderBeat.Recap && !renderBeat.Landed && renderBeat.Finisher &&
+                        visibleTurn.Actor==hit.From && visibleTurn.Receiver< -1 && headlineShown==null &&
+                        plungerOwner && plungerAction && !options.Exists(c=>c.Id=="turnDetails"),
+                        "last launch shows the owner alone");
+                    VisibleLines("?");
+                    string key=night?"simple-street-last":"simple-room-last";
+                    Shot(key+"-flight");
+                    sampleMatch.Tick();
+                    Paint();
+                    CheckThat(renderBeat.Landed && renderBeat.Hit==hit && !renderBeat.Recap &&
+                        visibleTurn.Actor==hit.From && visibleTurn.Receiver==hit.To && !plungerOwner &&
+                        headlineShown==hit && renderBeat.Team==game.Team && renderBeat.Enemy==game.Enemy,
+                        "last hit shows its recipient with the final meters");
+                    Shot(key+"-contact");
+                    Debug.Log("FESTIVAL_ROOM_LAST_OK street="+night+" seed="+seed+" actor="+hit.From+" to="+hit.To);
+                    return;
+                }
+            }
+            CheckThat(false,"room finishing shot for "+night);
+        }
+
         IEnumerator SimpleRooms()
         {
             // Use the real room clock and stamp logic without contacting the relay.
@@ -364,6 +418,9 @@ namespace Sillyeok
                 link=null;
             }
             CheckRoomArrival();
+            CheckRoomFinisher(false);
+            CheckRoomFinisher(true);
+            nightMode=false;
             network=false;
             room=null;
             Go(Page.Home);

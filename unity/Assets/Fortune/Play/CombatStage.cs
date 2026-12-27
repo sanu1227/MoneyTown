@@ -375,7 +375,7 @@ namespace Sillyeok
             candyRecipient=-1;
 #endif
             var h=beat.Hit;
-            visibleTurn=TurnFight?new TurnReadout(game,beat):default;
+            visibleTurn=page==Page.Game?TurnReadout.Live(game,beat):default;
             StageCast(beat,tick,wind);
             push=Vector2.right;
             point=origin=Vector2.zero;

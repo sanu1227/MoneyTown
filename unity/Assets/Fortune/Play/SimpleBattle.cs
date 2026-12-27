@@ -114,6 +114,7 @@ namespace Sillyeok
             if(!beat.Recap) {
                 if(OnNight) NightContact(beat,wind);
                 else if(beat.Caption) HitHeadline(beat);
+                else if(!beat.Landed) ShowPlunger(beat,wind);
                 return;
             }
 

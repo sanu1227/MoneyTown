@@ -112,6 +112,60 @@ static class FortuneChecks
         Console.WriteLine("Flight time | "+checks+" report positions, "+skipped+" premature contacts caught");
     }
 
+    static void LastFlightTiming()
+    {
+        int quick=0,street=0,boss=0,pairs=0,crew=0,rivals=0;
+        void Check(Frame frame)
+        {
+            var h=frame.Latest;
+            if(h==null || h.Focus!=1 || h.Order!=0 || h.At!=frame.Now ||
+                (h.Cause!=Technique.Basic && h.Cause!=Technique.Duet) ||
+                ClauseTicket.Is(frame.Turn.Stub)) return;
+            var takeoff=new HitBeat(frame,h.At);
+            var landing=new HitBeat(frame,h.At+HitBeat.Flight);
+            var first=TurnReadout.Live(frame,takeoff);
+            var last=TurnReadout.Live(frame,landing);
+            Must(takeoff.Finisher && !takeoff.Recap && !takeoff.Landed && !takeoff.Caption &&
+                first.Actor==h.From && first.Receiver< -1 && first.Partner==h.Partner &&
+                first.Owner==h.From && !first.Preparing,"last launch retains its actual issuer");
+            Must(landing.Caption && last.Actor==first.Actor && last.Receiver==h.To &&
+                last.Owner==first.Owner && last.Partner==first.Partner &&
+                landing.Team==frame.Team && landing.Enemy==frame.Enemy,
+                "finishing contact resolves exactly once");
+            first.Totals(out int team,out int enemy,out int count);
+            last.Totals(out int teamAfter,out int enemyAfter,out int after);
+            Must(after==count+1 && teamAfter-team==HitBeat.TeamDelta(frame,h) &&
+                enemyAfter-enemy==(h.To<0?h.Delta:0),"last hit is private during flight");
+            if(frame.Night==null) quick++;
+            else if(frame.Night.Boss) boss++;
+            else street++;
+            if(h.Partner>=0) pairs++;
+            if(h.From<0) rivals++; else crew++;
+        }
+        for(int count=2;count<=4;count++) {
+            int[] heroes=new int[count];
+            for(int i=0;i<count;i++) heroes[i]=i;
+            for(uint seed=1;seed<=16;seed++) {
+                var game=new Match(seed,heroes).WithTurns(true);
+                var s=game.State;
+                for(int i=0;i<30000 && s.Phase!=Phase.Result;i++) {
+                    if(s.Picking) for(int p=0;p<count;p++)
+                        Must(game.Stamp(p,s.Turn.Id,p+5),"last throw draw");
+                    game.Tick();
+                    if(s.Phase==Phase.Replay && s.Age==0) Check(s);
+                }
+                var trip=Match.ForNight(seed,heroes,new NightRoutes(19).Next()).WithTurns(true,3);
+                s=trip.State;
+                for(int i=0;i<8000 && s.Phase!=Phase.Result;i++) {
+                    trip.NextNightBeat();
+                    if(s.Phase==Phase.Replay) Check(s);
+                }
+            }
+        }
+        Must(quick>0 && street>0 && boss>0 && pairs>0 && crew>0 && rivals>0,"last shot coverage");
+        Console.WriteLine($"Last flight | quick={quick} street={street} boss={boss} pair={pairs} staff={crew} rival={rivals}");
+    }
+
     static void FirstFlightTiming()
     {
         // Two actual rooms run the same inputs six steps apart. They are
@@ -482,6 +536,7 @@ static class FortuneChecks
         RecapTiming();
         RoomFlightTiming();
         FirstFlightTiming();
+        LastFlightTiming();
         RoomImpactTiming();
         FastContactTiming();
         RecoilTiming();

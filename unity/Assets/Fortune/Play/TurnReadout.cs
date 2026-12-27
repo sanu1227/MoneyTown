@@ -25,6 +25,16 @@ namespace Sillyeok
             }
         }
 
+        // The match switches to Replay at launch. The live projectile
+        // still owns the next two ticks, with the recipient kept secret.
+        internal static TurnReadout Live(Frame frame,HitBeat beat)
+        {
+            if(frame.Turn==null) return default;
+            if(frame.Phase==Phase.Fight || beat.Finisher && !beat.Recap && (!beat.Landed || beat.Caption))
+                return new TurnReadout(frame,beat);
+            return default;
+        }
+
         internal TurnReadout(Frame frame,HitBeat beat)
         {
             turn=frame.Turn;
