@@ -16,6 +16,8 @@ namespace Sillyeok
         int arrivalTick=-1,arrivalIndex,arrivalRun,arrivalAge,arrivalStep;
         int staleAtResume,noLeadAtResume,lateArrival,latePresentation;
         bool arrivalResumed;
+        int firstFrameMs,packetGapMs;
+        bool eligibleLead;
         void TrackStrikeReport(Report report,bool resume)
         {
             var next=report.State;
@@ -28,6 +30,10 @@ namespace Sillyeok
             arrivalResumed=resume;
             arrivalAge=next.Now-h.At;
             arrivalStep=game==null?0:next.Now-game.Now;
+            firstFrameMs=Mathf.RoundToInt(Time.unscaledDeltaTime*1000);
+            packetGapMs=Mathf.RoundToInt((Clock-reportAt)*1000);
+            eligibleLead=arrivalAge>=HitBeat.Flight && !resume && game!=null && room!=null &&
+                FirstReportTick(report,0)>0;
         }
 
         // Compare the old extrapolation and the new one at receipt of
@@ -82,7 +88,8 @@ namespace Sillyeok
                 else latePresentation++;
                 if(noWindup<=6) Debug.Log("FESTIVAL_LEAD_MISS resumed="+resumed+
                     " first="+arrivalAge+" step="+arrivalStep+" draw="+(game.Now-strikeAt)+
-                    " age="+beat.Age+" last="+beat.Finisher);
+                    " age="+beat.Age+" last="+beat.Finisher+" frameMs="+firstFrameMs+
+                    " gapMs="+packetGapMs+" eligible="+eligibleLead);
                 if(game.Now>=beat.Hit.At+HitBeat.Flight) alreadyLanded++;
             }
             if(beat.Age>beat.Freeze) {
