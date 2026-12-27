@@ -323,6 +323,7 @@ namespace Sillyeok
                 if(count==3) {
                     CheckThat(autoMark && momentIndex>=0 && turnJournal[momentIndex].From==1 &&
                         turnJournal[momentIndex].To==me && turnJournal[momentIndex].Delta==-8,"timeout incident");
+                    VisibleLines("지난 턴  ›");
                     Shot("simple-room-moment");
                 }
                 if(momentIndex>=0) {
@@ -390,6 +391,7 @@ namespace Sillyeok
                 "joint misfire in the previous hand");
             int index=momentIndex;
             int now=game.Now;
+            VisibleLines("지난 턴 전체  ›");
             Shot("simple-moment");
             SimpleClick("turnMoment");
             yield return end;
@@ -553,6 +555,10 @@ namespace Sillyeok
             CheckThat(options.Exists(o=>o.Active && o.Id=="turnMoment")==(photo>=0),"only one relevant incident");
             if(photo<0) return;
             CheckThat(photo==momentIndex,"matching highlighted contact");
+            // The shortcut and the all-players list sit on the same screen.
+            VisibleLines("사진 보기");
+            CheckThat(!SimpleTarget("turnMoment").Overlaps(SimpleTarget("turnPast")),
+                "the incident and the complete list have independent targets");
             CheckStripLabel(momentCaption,MomentCaption(photo));
             int saved=resultTurn;
             resultTurn--;

@@ -250,15 +250,15 @@ namespace Sillyeok
             momentIndex=ShowMoment?turnJournal.Highlight(game):-1;
             if(momentIndex<0) return;
             string line=MomentCaption(momentIndex);
-            float width=Mathf.Clamp(196+line.Length*21,529,880);
+            float width=Mathf.Clamp(208+line.Length*21,541,880);
             float x=800-width*.5f;
             bool hot=Area("turnMoment",x,89,width,56) && focusMouse;
             int tone=ResultInk(turnJournal[momentIndex]);
             if(hot) ui.Box(x-4,85,width+8,69,Sun,12);
             ui.Badge(x,89,width,56,Ink,12);
-            ui.Box(x+11,95,106,44,tone,7);
-            ui.Words("지난 턴",x+16,93,96,45,22,Ink);
-            ui.Words(line,x+128,90,width-175,51,25,Milk);
+            ui.Box(x+11,95,118,44,tone,7);
+            ui.Words("사진 보기",x+16,93,108,45,22,Ink);
+            ui.Words(line,x+140,90,width-187,51,25,Milk);
 #if FESTIVAL_PROBE
             momentCaption=ui.LastDropText;
 #endif
