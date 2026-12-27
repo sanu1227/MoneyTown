@@ -122,6 +122,40 @@ namespace Sillyeok
         internal bool Ready(Frame frame) => selectable && Known>0 && frame.Picking &&
             id==frame.Turn.Id-1 && key==frame.RoundKey;
         internal ContactHealth Health(int index) => marks[index];
+
+        // A single true incident, never a prediction. Only compare complete
+        // turns: on rejoin a missing first impact might be the best one.
+        internal int Highlight(Frame frame)
+        {
+            if(!Ready(frame) || Count!=Known) return -1;
+            int best=-1,rank=0;
+            for(int i=0;i<Count;i++) {
+                var h=contacts[i];
+                if(h.From<0 || h.Delta==0 || h.Aid!=0) continue;
+                var hp=marks[i];
+                bool pair=PartnerAt(i)>=0;
+                // Mixed receipts (e.g. a foreman adjustment) need the full
+                // photo to explain. Don't imply a single team HP change.
+                if(hp.TeamAfter-hp.TeamBefore!=(h.To<0?0:h.Delta)) continue;
+                bool save=h.To>=0 && h.Delta>0 && hp.TeamBefore<=frame.MaxTeam/5 &&
+                    hp.TeamAfter>frame.MaxTeam/5;
+                // Four is already a heavy strike in the arena, but is very
+                // common over a full turn. Reserve this one line for a rescue,
+                // a big mistake, or a truly large combined or chained hit.
+                int amount=Math.Abs(h.Delta);
+                int priority=0;
+                if(save) priority=5;
+                else if(h.Blunder && (pair || h.To<0) && amount>=6) priority=4;
+                else if(pair && amount>=10) priority=3;
+                else if(h.Blunder && amount>=8) priority=2;
+                else if((h.Double || h.Order>=2) && h.Delta<=-8) priority=1;
+                if(priority==0 || priority<rank ||
+                    priority==rank && Math.Abs(h.Delta)<=Math.Abs(contacts[best].Delta)) continue;
+                rank=priority;
+                best=i;
+            }
+            return best;
+        }
         internal bool Select(int index)
         {
             if(!selectable || (uint)index>=Count || contacts[index]==null ||

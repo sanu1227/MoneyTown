@@ -232,6 +232,19 @@ namespace Sillyeok
                 CheckThat(game.Picking && pastLink,"online previous turn "+count);
                 var next=game.Turn;
                 VisibleLines(next.Ready+"/"+count+"   "+next.Seconds+"초");
+                CheckMoment(true);
+                if(momentIndex>=0) {
+                    int index=momentIndex;
+                    int waited=next.Waited;
+                    SimpleClick("turnMoment");
+                    Draw();
+                    CheckThat(PinnedReview && turnJournal.Selected==index && !turnJournal.ChainOnly &&
+                        !next.Chosen(me) && post.Sent==1 && next.Waited==waited,"room photo opens exactly once without choosing");
+                    CheckMoment(false);
+                    SimpleClick("turnPhotoClose");
+                    Draw();
+                    momentChecks++;
+                }
                 SimpleClick("turnPast");
                 Draw();
                 CheckSimpleShares();
@@ -257,6 +270,53 @@ namespace Sillyeok
             network=false;
             room=null;
             Go(Page.Home);
+        }
+
+        IEnumerator CheckHighlightPhoto()
+        {
+            var end=new WaitForEndOfFrame();
+            nightMode=bossTrial=false;
+            trialZone=-1;
+            Practice(189);
+            displayAt=Clock+180;
+            SkipReveal();
+            var turn=game.Turn;
+            int first=turn.Id;
+            CheckThat(StampTurn(5),"start a natural joint misfire");
+            for(int i=0;i<1200 && (!game.Picking || game.Turn.Id==first);i++) {
+                local.Tick();
+                turnJournal.Observe(game);
+            }
+            yield return end;
+            SimpleCards();
+            CheckMoment(true);
+            CheckThat(momentIndex>=0 && turnJournal[momentIndex].Blunder && turnJournal.PartnerAt(momentIndex)>=0,
+                "joint misfire in the previous hand");
+            int index=momentIndex;
+            int now=game.Now;
+            Shot("simple-moment");
+            SimpleClick("turnMoment");
+            yield return end;
+            CheckMoment(false);
+            CheckThat(PinnedReview && turnJournal.Selected==index && !turnJournal.ChainOnly &&
+                !turn.Chosen(me) && game.Now==now,"moment opens corresponding hit");
+            Shot("simple-moment-photo");
+            CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close single incident");
+            yield return end;
+            SimpleCards();
+            CheckMoment(true);
+            pickingAt=Clock+120;
+            automatic=true;
+            yield return end;
+            CheckMoment(false);
+            automatic=false;
+            showHands=false;
+            yield return end;
+            CheckMoment(false);
+            showHands=true;
+            yield return end;
+            CheckMoment(true);
+            momentChecks++;
         }
 
         IEnumerator CheckSimpleOdds()
@@ -346,6 +406,32 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_SIMPLE_NAV_OK row=1 chain=1 return=1 votes=0");
         }
 
+        Text orderCaption,orderGesture,momentCaption;
+        int momentChecks;
+
+        void CheckMoment(bool available)
+        {
+            int photo=available?turnJournal.Highlight(game):-1;
+            CheckThat(options.Exists(o=>o.Active && o.Id=="turnMoment")==(photo>=0),"only one relevant incident");
+            if(photo<0) return;
+            CheckThat(photo==momentIndex,"matching highlighted contact");
+            CheckStripLabel(momentCaption,MomentCaption(photo));
+            int saved=resultTurn;
+            resultTurn--;
+            CheckThat(!ReviewAction("turnMoment") && !turnJournal.Pinned,"late click cannot review a different turn");
+            resultTurn=saved;
+            var rect=SimpleTarget("turnMoment");
+            CheckThat(rect.x>=350 && rect.xMax<=1250 && rect.yMin>=85 && rect.yMax<=150,"clear of gauges and room notice");
+        }
+
+        void CheckOrder(TurnState t,int seat)
+        {
+            string owner=seat<0?(Street?"적 무리":"상대"):seat==me?"내":smallName[seat];
+            CheckStripLabel(orderCaption,owner+" 차례");
+            if(seat>=0) CheckStripLabel(orderGesture,(t.TimedOut&(1<<seat))!=0?"자동 선택":Gestures[t.Picks[seat]-5]);
+            else CheckThat(orderGesture==null,"opponent has no player's ticket");
+        }
+
         IEnumerator CheckSimpleBattle()
         {
             var end=new WaitForEndOfFrame();
@@ -353,7 +439,7 @@ namespace Sillyeok
             selected=2;
             trialRoutes=new NightRoutes(17021);
             showHands=true;
-            int cards=0,hits=0,histories=0,chances=0;
+            int cards=0,hits=0,histories=0,chances=0,orders=0,early=0,allOdds=0;
             CheckThat(!detailedBattle,"new session starts with simple layout");
             for(int scene=0;scene<3;scene++) {
                 keys.Reset(scene==1);
@@ -372,6 +458,7 @@ namespace Sillyeok
                 CheckThat(game.Picking && !turn.Chosen(me),"opening pick "+scene);
                 SimpleCards();
                 int simple=VisibleLines("네 장 모두 확률은 같아");
+                CheckMoment(false);
                 Shot("simple-pick"+scene);
                 SimpleClick("turnDetails");
                 yield return end;
@@ -439,14 +526,26 @@ namespace Sillyeok
                 yield return end;
                 VisibleLines("선택 완료");
                 CheckThat(!options.Exists(c=>c.Active && System.Array.IndexOf(TurnButtons,c.Id)>=0),"locked while crew votes");
-                bool hit=false,shown=false;
+                CheckThat(orderCaption==null && orderGesture==null,"no order during choice");
+                bool hit=false,shown=false,spinning=false;
+                int seen=0;
                 for(int tickIndex=0;tickIndex<1500 && InFight;tickIndex++) {
                     StepPractice(local);
                     turnJournal.Observe(game);
                     if(!InFight) break;
-                    if(!shown && game.Turn.Step==TurnStep.Showing && game.Now-game.Turn.At>=6) {
+                    if(!spinning && turn.Step==TurnStep.Spinning) {
+                        yield return end;
+                        CheckThat(orderCaption==null && orderGesture==null,"no order before draw");
+                        spinning=true;
+                    }
+                    bool normal=turn.Step==TurnStep.Showing && turn.Kind==Surprise.Normal && !GoldTicket.Applies(turn);
+                    if(!shown && turn.Step==TurnStep.Showing && (normal || game.Now-turn.At>=6)) {
                         yield return end;
                         CheckThat(SimpleFight && !options.Exists(c=>System.Array.IndexOf(TurnButtons,c.Id)>=0),"cards put away");
+                        if(normal) {
+                            CheckOrder(turn,turn.Order[0]);
+                            early++;
+                        } else CheckThat(orderCaption==null,"let special reveals take the stage");
                         Shot("simple-reveal"+scene);
                         shown=true;
                     }
@@ -454,6 +553,7 @@ namespace Sillyeok
                         yield return end;
                         SimpleCards();
                         if(pastLink) {
+                            CheckMoment(ShowMoment);
                             SimpleClick("turnPast");
                             yield return end;
                             CheckThat(PinnedReview && turnJournal.Shares && !detailedBattle,"open all players");
@@ -487,23 +587,39 @@ namespace Sillyeok
                         }
                         break;
                     }
-                    if(hit || game.Latest==null || game.Turn.Step!=TurnStep.Acting ||
+                    if(game.Latest==null || game.Latest.At<turn.At || turn.Step!=TurnStep.Acting ||
                         game.Now-game.Latest.At!=HitBeat.Flight || game.Latest.Cause==Technique.Overtime) continue;
                     yield return end;
                     CheckThat(SimpleFight && !options.Exists(c=>System.Array.IndexOf(TurnButtons,c.Id)>=0),"no action buttons during hit");
+                    int visibleSeat=visibleTurn.Owner;
+                    CheckThat(visibleSeat>=-1,"visible contact has an owner");
+                    CheckOrder(turn,visibleSeat);
+                    int mask=1<<(visibleSeat+1);
+                    if((seen&mask)==0) {
+                        seen|=mask;
+                        orders++;
+                        if(visibleSeat==me) Shot("simple-mine"+scene);
+                    }
                     if(bonusChance!=null) {
                         VisibleLines(bonusChance);
                         CheckThat(bonusChance.EndsWith("%"),"effect probability with source");
-                        chances++;
+                        allOdds++;
+                        if(!hit) chances++;
                     }
+                    if(hit) continue;
                     Shot("simple-hit"+scene);
                     hits++;
                     hit=true;
                 }
                 ticketPointer=null;
             }
+            CheckThat(early>0 && orders>=12,"four-tick reveal and live order coverage "+early+"/"+orders);
+            Debug.Log("FESTIVAL_ORDER_OK reveals="+early+" seats="+orders+" odds="+allOdds);
+            yield return CheckHighlightPhoto();
             yield return CheckSimpleOdds();
             yield return SimpleRooms();
+            CheckThat(momentChecks>0,"a highlight in a real turn");
+            Debug.Log("FESTIVAL_LAST_MOMENT_OK opened="+momentChecks);
             Debug.Log("FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3");
             CheckThat(cards==12 && hits==3 && histories==3 && chances>0,"selection, history and effect probability");
             Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits+" chances="+chances);

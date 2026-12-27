@@ -150,11 +150,14 @@ namespace Sillyeok
             int seat=Array.IndexOf(FriendPictureIds,id);
             int slot=Array.IndexOf(ShareIds,id);
             int owner=Array.IndexOf(SeatResultIds,id);
-            if(owner>=0 || id=="turnPast") {
+            if(owner>=0 || id=="turnPast" || id=="turnMoment") {
                 // A new turn or Shift may have replaced the strip since paint.
                 if(book.Pinned || resultTurn!=game.Turn.Id || revealHands || HoldingHands) return false;
                 if(owner>=0) {
                     if((seatLinks&(1<<owner))==0 || !book.OpenChain(game,owner)) return false;
+                } else if(id=="turnMoment") {
+                    if(!ShowMoment || momentIndex<0 || momentIndex!=book.Highlight(game) ||
+                        !book.Select(momentIndex)) return false;
                 } else {
                     if(!pastLink) return false;
                     book.ShowShares();

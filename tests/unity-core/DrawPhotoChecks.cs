@@ -74,15 +74,66 @@ static class DrawPhotoChecks
 
     // Keep the actual offer immediately before the match consumes a card.
     // Compare it to the full journal and a fresh client's twelve-hit view.
+    static void CheckHighlights()
+    {
+        // A single team HP bar can also receive an advance or a stage
+        // adjustment. Only a plain, visible change can have a short caption.
+        var t=new TurnState();
+        t.Reset(2);
+        t.Step=TurnStep.Picking;
+        t.Number=t.Id=2;
+        var frame=new Frame{Turns=new[]{t},Phase=Phase.Fight,MaxTeam=40};
+        var book=new TurnJournal();
+        int Read(int team,params Impact[] hits)
+        {
+            book.Reset();
+            frame.Team=team;
+            frame.Hits.Clear();
+            frame.Hits.AddRange(hits);
+            t.Hits[1]=hits.Length;
+            book.Observe(frame);
+            int pick=book.Highlight(frame);
+            Require(!book.Pinned && book.Selected==-1,"a suggestion never opens the photo");
+            return pick;
+        }
+        var ordinary=new Impact{From=1,To=-1,Delta=-3};
+        var boss=new Impact{From=-1,To=1,Delta=-18};
+        var zero=new Impact{From=0,To=-1,Delta=0,Double=true};
+        var advance=new Impact{From=1,To=0,Delta=-9,Aid=10};
+        var accident=new Impact{From=1,To=0,Delta=-8};
+        var pair=new Impact{From=0,Partner=1,To=-1,Delta=-10};
+        var rivalHeal=new Impact{From=0,To=-1,Delta=6};
+        var help=new Impact{From=0,To=1,Delta=3};
+        Require(Read(16,ordinary,boss,zero,advance)==-1,"no routine or mixed receipt");
+        Require(Read(12,new Impact{From=0,To=0,Delta=-4,Double=true},
+            new Impact{From=0,To=1,Partner=1,Delta=-2},
+            new Impact{From=1,To=-1,Order=2,Delta=1})==-1,"routine mishaps stay in the journal");
+        Require(Read(20,accident,ordinary,pair)==2,"large pair before solo mistake");
+        Require(Read(15,pair,rivalHeal,help)==1,"rival heal before a routine recovery");
+        Require(Read(11,pair,rivalHeal,help)==2 && book.Select(2) && book[2]==help,"photo links to exact rescue");
+        Require(Read(8,help,accident,accident)==1,"stable first tie");
+        Require(Read(12,accident,new Impact{From=0,To=0,Delta=-10})==1,"larger incident");
+        Require(Read(30,new Impact{From=0,To=-1,Delta=-8,Double=true})==0,"large doubled hit");
+        Require(Read(28,new Impact{From=0,To=-1,Delta=-8,Order=2})==0,"chain contact");
+        t.Hits[1]++;
+        book.Reset();
+        book.Observe(frame);
+        Require(book.Ready(frame) && book.Count>book.Known && book.Highlight(frame)==-1,"partial turn");
+        Read(11,pair,rivalHeal,help);
+        t.Id++;
+        Require(book.Highlight(frame)==-1,"stale turn");
+    }
+
     public static void Run()
     {
+        CheckHighlights();
         CheckDartPhotos();
         var route=new NightRoutes(1952);
         var live=new TurnJournal();
         var late=new TurnJournal();
         var draws=new int[4];
         var energy=new Dictionary<Impact,int>();
-        int meters=0,surges=0,spent=0,recovered=0;
+        int meters=0,surges=0,spent=0,recovered=0,posted=0,quiet=0;
         int instant=0,seatsChecked=0;
         int finals=0,forms=0,recipes=0,bypassed=0,missing=0,retained=0;
         for(int run=0;run<144;run++) {
@@ -108,6 +159,13 @@ static class DrawPhotoChecks
                     late.Reset();
                     late.Observe(s);
                     Require(live.Known==live.Count && late.Count==live.Count,"turn length");
+                    int pick=live.Highlight(s);
+                    Require(late.Highlight(s)==(late.Known==live.Count?pick:-1),"same complete or silent partial turn");
+                    if(pick>=0) {
+                        var highlighted=live[pick];
+                        Require(highlighted.From>=0 && highlighted.Aid==0 && highlighted.Delta!=0 && !live.Pinned,"actual crew incident");
+                        posted++;
+                    } else if(live.Count>0) quiet++;
                     Require(live.ChargeAfter(-1)==-1 && live.ChargeAfter(live.Count)==-1,"outside meter history");
                     for(int j=0;j<live.Count;j++) {
                         var h=live[j];
@@ -169,6 +227,8 @@ static class DrawPhotoChecks
         Require(surges>0 && spent>0 && recovered>0,"gains, duets and retained charge");
         Console.WriteLine($"Photo meters {meters} checked, extra={surges} spent={spent} rejoined={recovered}");
         Console.WriteLine($"Live card offers {instant} checked for 2, 3 and 4 seats");
+        Require(posted>0 && quiet>posted,"most real turns stay quiet");
+        Console.WriteLine($"Last turn photos: posted={posted} quiet={quiet}");
         Console.WriteLine($"Card photos: sizes={draws[1]}/{draws[2]}/{draws[3]} ultimates={finals} " +
             $"forms={forms} recipes={recipes} bypassed={bypassed} missing={missing} retained={retained}");
     }
