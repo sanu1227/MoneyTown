@@ -49,9 +49,12 @@ namespace Sillyeok
 
         readonly (string Name,bool Mine,bool Away,bool Star,string Text)[] tags=
             new (string,bool,bool,bool,string)[4];
+        // The same crew is on the floor for the live hit and the replay.
+        bool TurnLabels => game.Turn!=null && (InFight || Replay);
+
         string PlayerCaption(int seat,bool away,bool star)
         {
-            string name=TurnFight?turnName[seat]:NameOf(seat);
+            string name=TurnLabels?turnName[seat]:NameOf(seat);
             bool mine=seat==me;
             ref var last=ref tags[seat];
             if(last.Name!=name || last.Mine!=mine || last.Away!=away || last.Star!=star)

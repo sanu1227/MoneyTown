@@ -230,6 +230,18 @@ namespace Sillyeok
                 PaintPage();
                 Canvas.ForceUpdateCanvases();
             }
+            void CheckNames(bool live) {
+                int marked=0;
+                for(int i=0;i<game.Count;i++) {
+                    string name=(i==me?"나 ":"")+(i+1)+"P "+Roster.Names[game.Players[i].Hero];
+                    CheckThat(tags[i].Text==name,"duplicate name on finishing throw "+i);
+                    VisibleLines(name);
+                    bool lit=live && (i==renderBeat.Hit.From || i==renderBeat.Hit.Partner);
+                    CheckThat(visibleTurn.Active(i)==lit,"only the live throwers are marked");
+                    if(lit) marked++;
+                }
+                CheckThat(marked==(live?2:0),"duet nameplates and replay");
+            }
             int[] crew={0,1,2,3};
             for(uint seed=1;seed<=24;seed++) {
                 var sampleMatch=night?Match.ForNight(seed,crew,new NightRoutes(19).Next()).WithTurns(true,3):
@@ -244,7 +256,7 @@ namespace Sillyeok
                     var hit=frame.Latest;
                     if(frame.Phase!=Phase.Replay || frame.Age!=0 || frame.Night?.Boss==true ||
                         hit==null || hit.At!=frame.Now || hit.Focus!=1 || hit.Order!=0 ||
-                        !PinballMove(hit.Cause) || ClauseTicket.Is(frame.Turn.Stub)) continue;
+                        hit.Partner<0 || !PinballMove(hit.Cause) || ClauseTicket.Is(frame.Turn.Stub)) continue;
                     nightMode=night;
                     game=room.State=frame;
                     room.Expedition=night;
@@ -258,6 +270,7 @@ namespace Sillyeok
                         plungerOwner && plungerAction && !options.Exists(c=>c.Id=="turnDetails"),
                         "last launch shows the owner alone");
                     VisibleLines("?");
+                    CheckNames(true);
                     string key=night?"simple-street-last":"simple-room-last";
                     Shot(key+"-flight");
                     sampleMatch.Tick();
@@ -266,7 +279,15 @@ namespace Sillyeok
                         visibleTurn.Actor==hit.From && visibleTurn.Receiver==hit.To && !plungerOwner &&
                         headlineShown==hit && renderBeat.Team==game.Team && renderBeat.Enemy==game.Enemy,
                         "last hit shows its recipient with the final meters");
+                    CheckNames(true);
                     Shot(key+"-contact");
+                    if(!night) {
+                        while(frame.Phase==Phase.Replay && frame.Age<HitBeat.LiveFinish) sampleMatch.Tick();
+                        Paint();
+                        CheckThat(renderBeat.Recap,"rewind the same quick match");
+                        CheckNames(false);
+                        Shot(key+"-replay");
+                    }
                     Debug.Log("FESTIVAL_ROOM_LAST_OK street="+night+" seed="+seed+" actor="+hit.From+" to="+hit.To);
                     return;
                 }

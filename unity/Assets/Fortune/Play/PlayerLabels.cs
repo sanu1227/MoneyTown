@@ -487,7 +487,7 @@ namespace Sillyeok
             var speaker=game.Players[i];
             ref var cue=ref cueAnchors[i];
             bool wasAbove=cue.Above;
-            bool actor=TurnFight && visibleTurn.Active(i);
+            bool actor=TurnLabels && visibleTurn.Active(i);
             if(Replay || speaker.Cheer==0 || cue.At!=speaker.CheerAt ||
                 tick<cue.At || tick-cue.At>=Frame.CheerTicks) cue=default;
             int shade=Colors[game.Players[i].Hero];
