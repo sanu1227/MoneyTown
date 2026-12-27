@@ -6,7 +6,17 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         int lastHorn=-1,lastCase=-1,lastBoarding=-1,lastBoot=-1,lastSwing=-1,lastCall=-1,lastFall=-1;
-        int armedSkid=-1,lastSpring=-1;
+        int armedSkid=-1,lastSpring=-1,returnedContact=-1;
+
+        void SyncReturnContact()
+        {
+            returnedContact=RoomContact.AlreadyLanded(game);
+            if(returnedContact<0) return;
+            // The replay's odd stamp and the next live strike are independent.
+            lastShot=lastBreak=2*returnedContact;
+            armedSkid=-1;
+        }
+
         static float PanAt(float x) => Mathf.Clamp((x-800)/1350f,-.48f,.48f);
         float StagePan(int seat) => PanAt(Body(seat).Chest.x);
         void SwingSound(int style,int verb=5,float pan=0) => Tone(Rush+style,.47f,verb==7?1.24f:verb==8?.79f:1f,pan);
@@ -226,7 +236,9 @@ namespace Sillyeok
             }
             lastShot=stamp;
             armedSkid=-1;
-            if(beat.Age>5) return; // No stale thud when returning from a disconnect.
+            // A known flight and its first visible landing share a cue.
+            // Old hits received on return still stay silent.
+            if(beat.Age>5 && !beat.LateContact) return;
             // Only a heavy blow the listener actually heard can arm a squeak.
             if(beat.Heavy && h.To>=0 && !beat.Finisher && !beat.QuickReturn &&
                 feedback>0 && !silent && effectsLevel>0 && !ShowingHistory && (film==null || pausedAt<0))

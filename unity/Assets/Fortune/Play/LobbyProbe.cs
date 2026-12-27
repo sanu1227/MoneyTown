@@ -14,7 +14,7 @@ namespace Sillyeok
         int alreadyLanded,keptFlight,splitLaunch,launchCandidates,thirdLaunch;
         int finishingContacts,lateFinishes,splitFinish;
         int arrivalTick=-1,arrivalIndex,arrivalRun,arrivalAge,arrivalStep;
-        int staleAtResume,noLeadAtResume,lateArrival,latePresentation;
+        int staleAtResume,noLeadAtResume,lateArrival,latePresentation,lateHolds;
         bool arrivalResumed;
         int firstFrameMs,packetGapMs;
         bool eligibleLead;
@@ -69,9 +69,11 @@ namespace Sillyeok
             bool resumed=arrivalResumed && arrivalTick==strikeAt && arrivalIndex==beat.Index;
             if(beat.Age>5) {
                 staleDamage++;
+                if(beat.LateContact) lateHolds++;
                 if(resumed) staleAtResume++;
                 else if(staleDamage<=5) Debug.Log("FESTIVAL_STALE_HIT first="+arrivalAge+" step="+arrivalStep+
-                    " age="+beat.Age+" end="+beat.Finisher+" cause="+beat.Hit.Cause+" rate="+DisplayRate);
+                    " age="+beat.Age+" end="+beat.Finisher+" cause="+beat.Hit.Cause+" rate="+DisplayRate+
+                    " windup="+sawWindup+" held="+beat.LateContact+" frameMs="+Mathf.RoundToInt(Time.unscaledDeltaTime*1000));
                 return;
             }
             roomDamage++;
@@ -155,7 +157,7 @@ namespace Sillyeok
                 " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch+
                 " finishes="+finishingContacts+" noFinalLead="+lateFinishes+" splitFinish="+splitFinish+
                 " oldOnReturn="+staleAtResume+" noLeadOnReturn="+noLeadAtResume+
-                " arrivedLate="+lateArrival+" presentedLate="+latePresentation+" triple="+thirdLaunch+" firstFlights="+firstFlights);
+                " arrivedLate="+lateArrival+" presentedLate="+latePresentation+" triple="+thirdLaunch+" firstFlights="+firstFlights+" lateHolds="+lateHolds);
         }
 
         IEnumerator SetRoomPace()

@@ -236,10 +236,14 @@ namespace Sillyeok
             if(TurnLabels) ShortNames();
             var s=game;
             float delay=0;
-            if(feedback>0 && !ShowingHistory && screenView==null && s.Turn!=null) {
+            if(feedback>0 && !ShowingHistory && screenView==null && s.Turn!=null &&
+                (!network || s.Latest?.At!=returnedContact)) {
                 float speed=network?DisplayRate:TurnPace.Rate(s,sample==null?soloSpeed:0);
                 delay=contactPace.Delay(s,tick,speed);
-                if(network) delay=Mathf.Max(delay,roomContact.Delay(s,tick,speed));
+                if(network) {
+                    int draw=menu || turnGuide || resuming || Time.unscaledDeltaTime>.25f?-1:Time.frameCount;
+                    delay=Mathf.Max(delay,roomContact.Delay(s,tick,speed,draw));
+                }
             }
             var beat=new HitBeat(s,tick,delay);
             if(screenView!=null) film.Place(s,beat.Index);

@@ -234,7 +234,7 @@ namespace Sillyeok
                     recovery.Received(Clock);
                     if(resuming) recoveredUntil=Clock+2.4f;
                     startingRelay=false;
-                    bool resumeAuto=resuming && automatic;
+                    bool returned=resuming, resumeAuto=returned && automatic;
                     resuming=false;
                     if(room==null) {
                         if(internet) invite=Wire.ShowInvite(report.Code);
@@ -275,6 +275,7 @@ namespace Sillyeok
                             automatic=resumeAuto;
                         }
                         game=room.State;
+                        if(returned) SyncReturnContact();
                         arrivalFlight=flight;
                         // A packet one tick behind the fractional view must not replay contact.
                         displayAt-=Mathf.Clamp(shown-game.Now,0,ReportWindow*DisplayRate)/(Frame.Rate*DisplayRate);

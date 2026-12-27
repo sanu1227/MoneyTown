@@ -140,6 +140,7 @@ namespace Sillyeok
                 arrivalFlight=0;
                 roomContact=default;
                 contactPace=default;
+                returnedContact=armedSkid=-1;
                 lastShot=lastHorn=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastSpring=lastFall=lastBreak=numberAt=-1;
             }
         }

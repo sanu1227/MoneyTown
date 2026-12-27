@@ -9,8 +9,19 @@ namespace Sillyeok
     {
         int count,at;
         float first;
+        Impact inFlight;
+        int flightDraw,flightRound,flightTurn;
         // Even the shortest follow-up has ten ticks including the flight.
         internal const float CatchUp=8;
+
+        // The room owns the result. Do not replay a past sound or put a
+        // second hold on it when we open the arena again. A projectile still
+        // in the air and an impact on this exact tick both remain live.
+        internal static int AlreadyLanded(Frame frame)
+        {
+            var h=frame?.Latest;
+            return h!=null && frame.Phase==Phase.Fight && frame.Now>h.At+HitBeat.Flight?h.At:-1;
+        }
         // At double speed an old snapshot can run 4.5 ticks ahead while
         // waiting for a packet. Stop halfway into the next known flight.
         // A new packet always starts at its own tick or later.
@@ -65,13 +76,32 @@ namespace Sillyeok
                 visible.Charge==before.Charge?tick:0;
         }
 
-        internal float Delay(Frame frame,float now,float rate)
+        // A slow draw can jump from a visible projectile to a six-tick-old
+        // landing at 2x. Only finish the flight the player actually saw on
+        // the preceding draw. A rejoin or a newer hit has no such receipt.
+        bool SameFlight(Frame frame,Impact h,int draw) =>
+            draw>0 && flightDraw==draw-1 && inFlight!=null &&
+            frame.RoundKey==flightRound && frame.Turn.Id==flightTurn &&
+            h.At==inFlight.At && h.Root==inFlight.Root && h.Order==inFlight.Order &&
+            h.From==inFlight.From && h.To==inFlight.To && h.Partner==inFlight.Partner &&
+            h.Delta==inFlight.Delta && h.Verb==inFlight.Verb && h.Cause==inFlight.Cause;
+
+        internal float Delay(Frame frame,float now,float rate,int draw=-1)
         {
             var h=frame.Latest;
             if(frame.Phase!=Phase.Fight || frame.Turn==null || !frame.Turn.Online ||
                 frame.Picking || h==null || h.Delta>=0 || h.Cause==Technique.Overtime) return 0;
             float age=now-h.At-HitBeat.Flight;
-            if(age<0 || age>=CatchUp) return 0;
+            if(age<0) {
+                if(rate==2 && age>=-HitBeat.Flight && draw>=0 && !frame.Between) {
+                    inFlight=h;
+                    flightDraw=draw;
+                    flightTurn=frame.Turn.Id;
+                    flightRound=frame.RoundKey;
+                }
+                return 0;
+            }
+            if(age>=CatchUp) return 0;
             if(count!=frame.Hits.Count || at!=h.At) {
                 count=frame.Hits.Count;
                 at=h.At;
@@ -80,8 +110,14 @@ namespace Sillyeok
                 // recovery still needs at most four ticks of compensation.
                 float window=rate==2?5:2.25f*rate;
                 first=age>=.5f && age<=window?Math.Min(4,age):0;
+                if(rate==2 && age>5 && age<=6 && !frame.Between && SameFlight(frame,h,draw))
+                    first=age-1;
+                inFlight=null;
             }
             if(first==0) return 0;
+            // Repay the short, late hold linearly. Even at six ticks it has
+            // no more than 3.5x recoil speed and ends before the next throw.
+            if(first>4) return first*Math.Min(1,(CatchUp-age)/(CatchUp-first-1));
             float t=Math.Max(0,(age-first-1)/(CatchUp-first-1));
             return Math.Min(age,first*(1-t*t*(3-2*t)));
         }
@@ -185,6 +221,7 @@ namespace Sillyeok
         internal bool RivalBackfire => Damaging && Hit.From<0 && Hit.To<0 &&
             Hit.Cause==Technique.Basic && Hit.Order==0 && Hit.Source==0;
         public bool Landed => Age>=0 && Hit!=null;
+        internal bool LateContact => Age>5 && Age<=6 && ContactAge<=1 && Damaging && !Recap;
         public const int CaptionTicks=13;
         public bool Caption => Landed && Age<CaptionTicks;
         internal const float HeavyHold=1.8f;

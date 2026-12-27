@@ -330,7 +330,7 @@ namespace Sillyeok
 
         // Keep the queue and its owner in place. Only the right half changes
         // from the card to the last result and the person responding to it.
-        string EarlierResult(Impact prior,out int tint)
+        string EarlierResult(Impact prior,out int tint,bool full=false)
         {
             int team=HitBeat.TeamDelta(game,prior),foe=prior.To<0?prior.Delta:0;
             tint=Slate;
@@ -341,7 +341,8 @@ namespace Sillyeok
             }
             if(team!=0) {
                 tint=team<0?Coral:Aqua;
-                string seat=prior.To<0 || prior.Delta!=team?"팀":prior.To==me?"나":smallName[prior.To];
+                string seat=prior.To<0 || prior.Delta!=team?"팀":prior.To==me?"나":
+                    full && !RoleName(turnName[prior.To])?turnName[prior.To]:smallName[prior.To];
                 return seat+" "+Plus(team);
             }
             if(Cancelled(prior)) return "상쇄";
@@ -349,19 +350,17 @@ namespace Sillyeok
             return prior.Overflow>0?"체력 가득":"변화 없음";
         }
 
-        string NextActor(int actor,int cause)
+        // A long nickname used to be cut twice on the same line. Move the
+        // space to the receipt only when it already names the responder.
+        bool ReceiptIdentifiesActor(Impact prior,int actor,int cause) =>
+            network && !OnNight && Technique.IsSeal(cause) && actor>=0 && actor!=me &&
+            actor==prior.To && prior.Delta!=0 && HitBeat.TeamDelta(game,prior)==prior.Delta;
+
+        static readonly string[] ReplyVerbs={"반격","응급처치","과충전","나눔","보상","사과"};
+        string NextActor(int actor,int cause,bool named=false)
         {
             string name=actor<0?"적":actor==me?"내":smallName[actor];
-            if(!OnNight && Technique.IsSeal(cause)) {
-                switch(cause) {
-                    case 0: return name+" 반격";
-                    case 1: return name+" 응급처치";
-                    case 2: return name+" 과충전";
-                    case 3: return name+" 나눔";
-                    case 4: return name+" 보상";
-                    case 5: return name+" 사과";
-                }
-            }
+            if(!OnNight && Technique.IsSeal(cause)) return named?ReplyVerbs[cause]:name+" "+ReplyVerbs[cause];
             if(cause==Technique.Payback) return name+" 되갚기";
             if(cause==Technique.Echo) return "DJ 쿵 2타";
             if(cause==Technique.Bloom) return "별사탕 전달";
@@ -371,19 +370,22 @@ namespace Sillyeok
 
         void ResponseLine(float x,Impact prior,int cause,HitBeat beat)
         {
-            string result=EarlierResult(prior,out int tone);
             int actor=visibleTurn.Actor;
+            bool named=ReceiptIdentifiesActor(prior,actor,cause);
+            string result=EarlierResult(prior,out int tone,named);
+            float shift=named?64:0;
             bool seal=!OnNight && Technique.IsSeal(cause);
             float push=feedback==2 && !visibleTurn.Preparing && beat.Landed?Hop(beat.Motion/4):0;
-            ui.Box(x+3,819,194,50,Indigo,8);
+            ui.Box(x+3,819,194+shift,50,Indigo,8);
             ui.Words("직전",x+7,817,56,52,21,Milk);
-            ui.Words(result,x+63,816,129,54,25,tone);
+            ui.Words(result,x+63,816,129+shift,54,25,tone);
 #if FESTIVAL_PROBE
             beforeResponse=ui.LastDropText;
 #endif
+            x+=shift;
             ui.Words("›",x+197+4*push,809,39,60,37,Sun);
             if(seal) ui.Seal(cause,new Vector2(x+261,844),41+4*push);
-            ui.Words(NextActor(actor,cause),x+(seal?285:239),812,seal?187:233,61,26,actor<0?Coral:actor==me?Sun:Aqua);
+            ui.Words(NextActor(actor,cause,named),x+(seal?285:239),812,(seal?187:233)-shift,61,26,actor<0?Coral:actor==me?Sun:Aqua);
 #if FESTIVAL_PROBE
             orderCaption=ui.LastDropText;
 #endif

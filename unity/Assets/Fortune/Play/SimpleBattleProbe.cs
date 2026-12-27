@@ -223,7 +223,39 @@ namespace Sillyeok
                     renderBeat.Enemy==game.Enemy && FirstReportTick(last,.016f)==0,
                     "one hit-stop with latest health, no second launch");
                 Shot(label+"-contact");
-                Debug.Log("FESTIVAL_SIMPLE_FLIGHT_OK gap="+(game.Now-first.State.Now)+
+                if(gap==6) {
+                    cueCounts=new int[tones.Length];
+                    int cue=ImpactCue(new HitBeat(game,game.Now));
+                    // Restore the very same hit one, three and six ticks late.
+                    // At three ticks the old audio cutoff alone would play it.
+                    foreach(int age in new[]{1,3,6}) {
+                        while(game.Now-h.At<age+HitBeat.Flight) Step(b);
+                        CheckThat(game.Latest==h && !game.Picking,"same strike after skipped renders");
+                        Go(Page.Game);
+                        displayAt=reportAt=Clock;
+                        SyncReturnContact();
+                        Draw();
+                        CheckThat(returnedContact==h.At && cueCounts[cue]==0 && !renderBeat.LateContact &&
+                            renderBeat.ContactAge==age && renderBeat.Team==game.Team && renderBeat.Enemy==game.Enemy,
+                            "silent current state on rejoin at "+age);
+                    }
+                    Debug.Log("FESTIVAL_RETURN_MIX_OK ages=1,3,6 repeated=0");
+                    // With an actual observed flight the landing should sound once.
+                    Go(Page.Game);
+                    displayAt=reportAt=Clock;
+                    roomContact.Delay(game,launch,2,10);
+                    roomContact.Delay(game,game.Now,2,11);
+                    Draw();
+                    CheckThat(renderBeat.LateContact && renderBeat.Motion==0 && cueCounts[cue]==1 &&
+                        renderBeat.Team==game.Team && renderBeat.Enemy==game.Enemy &&
+                        Present==game.Now && headlineShown==h,"one late pose and one sound on current health");
+                    Shot("simple-late-landing");
+                    Draw();
+                    CheckThat(cueCounts[cue]==1,"no second sound for the same landing");
+                    cueCounts=null;
+                    Debug.Log("FESTIVAL_LATE_TOUCH_OK age=6 visible=1 rejoin=0 repeat=0");
+                }
+                Debug.Log("FESTIVAL_SIMPLE_FLIGHT_OK gap="+(now-first.State.Now)+
                     " age=1 draws=2 guards=6 milliseconds="+Mathf.RoundToInt(delay*1000));
                 return;
             }
@@ -303,6 +335,55 @@ namespace Sillyeok
                 }
             }
             CheckThat(false,"room finishing shot for "+night);
+        }
+
+        void CheckRoomReplyNames()
+        {
+            // Run a real four-seat turn to a counter. Change only the public
+            // names and draw that same frame again, without re-rolling it.
+            for(uint seed=1;seed<=20;seed++) {
+                var round=new Match(seed,0,1,2,3).WithTurns(true);
+                var s=round.State;
+                for(int i=0;i<6000 && s.Phase!=Phase.Result;i++) {
+                    if(s.Picking) for(int k=0;k<4;k++) round.Stamp(k,s.Turn.Id,5+k);
+                    round.Tick();
+                    var h=s.Latest;
+                    if(h==null || h.Order<1 || h.Cause!=0 || h.From<0 || h.From==me ||
+                        s.Phase!=Phase.Fight || s.Now!=h.At+HitBeat.Flight || s.Hits.Count<2) continue;
+                    var previous=s.Hits[s.Hits.Count-2];
+                    if(previous.To!=h.From || previous.Delta>=0 || previous.Aid!=0) continue;
+                    var beat=new HitBeat(s,s.Now);
+                    var line=new TurnReadout(s,beat);
+                    if(line.Preceding(s,beat,out int cause)!=previous || cause!=0) continue;
+                    game=room.State=s;
+                    Go(Page.Game);
+                    var friend=room.Seats[h.From];
+                    string saved=friend.Name;
+                    void Show(string name,string left,string right) {
+                        friend.Name=name;
+                        displayAt=reportAt=Clock;
+                        ui.Begin();
+                        PaintPage();
+                        Canvas.ForceUpdateCanvases();
+                        CheckStripLabel(beforeResponse,left+" "+Plus(previous.Delta));
+                        CheckStripLabel(orderCaption,right);
+                        CheckThat(renderBeat.Hit==h && renderBeat.Team==s.Team && renderBeat.Enemy==s.Enemy &&
+                            beforeResponse.cachedTextGenerator.lineCount==1 && orderCaption.cachedTextGenerator.lineCount==1,
+                            "one line for a room response");
+                    }
+                    Show("떡볶이원정대","떡볶이원정대","반격");
+                    CheckThat(!ReceiptIdentifiesActor(previous,(h.From+1)%4,cause) && !ReceiptIdentifiesActor(previous,h.From,Technique.Echo),
+                        "two different actors keep their names");
+                    Shot("simple-room-name");
+                    string seat=(h.From+1)+"P ";
+                    Show("나",seat+"나","반격");
+                    Show(saved,seat+Roster.Names[friend.Hero],"반격");
+                    Shot("simple-room-duplicate");
+                    Debug.Log("FESTIVAL_REPLY_NAMES_OK long=1 shared=1 alias=1");
+                    return;
+                }
+            }
+            CheckThat(false,"room name counter fixture");
         }
 
         IEnumerator SimpleRooms()
@@ -472,6 +553,7 @@ namespace Sillyeok
             CheckRoomArrival(6,.15f);
             CheckRoomArrival(8,.423f);
             CheckRoomArrival(8,.428f);
+            CheckRoomReplyNames();
             CheckRoomFinisher(false);
             CheckRoomFinisher(true);
             nightMode=false;
@@ -859,10 +941,15 @@ namespace Sillyeok
                 CheckThat(visibleTurn.Actor==h.From && visibleTurn.Owner==seat &&
                     h.Root==prior.Root && h.Order==prior.Order+1 && orderGesture==null && bonusChance==null,
                     "follow-up keeps seat and does not inherit odds");
-                CheckStripLabel(beforeResponse,EarlierResult(prior,out _));
-                CheckStripLabel(orderCaption,NextActor(h.From,h.Cause));
-                if(renderBeat.Landed && seat!=h.From && otherSeat++==0) Shot("simple-handoff");
-                if(renderBeat.Landed && followed++==0) Shot("simple-follow");
+                bool named=ReceiptIdentifiesActor(prior,h.From,h.Cause);
+                CheckStripLabel(beforeResponse,EarlierResult(prior,out _,named));
+                CheckStripLabel(orderCaption,NextActor(h.From,h.Cause,named));
+                // PaceClip checks this same order. Keep stills out of its
+                // numbered movie frames and reserve them for the UI suite.
+                if(kind=="turns" && renderBeat.Landed) {
+                    if(seat!=h.From && otherSeat++==0) Shot("simple-handoff");
+                    if(followed++==0) Shot("simple-follow");
+                }
                 return;
             }
             CheckThat(beforeResponse==null,"first hit never borrows a result from a previous turn");

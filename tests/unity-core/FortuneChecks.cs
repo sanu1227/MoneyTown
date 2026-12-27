@@ -404,6 +404,71 @@ static class FortuneChecks
         Must(room.Delay(s,landing+2,2)==0,"solo unchanged");
     }
 
+    static void LateRoomLandings()
+    {
+        int saved=0,ignored=0;
+        var s=new Match(9,0,1,2,3).WithTurns(true).State;
+        s.Phase=Phase.Fight;
+        s.Turn.Step=TurnStep.Acting;
+        s.Team=72;
+        Impact Hit(int to=1,int delta=-2) => new Impact {From=0,To=to,Delta=delta,At=24,Root=2,Verb=6};
+        s.Hits.Add(Hit());
+        float touch=24+HitBeat.Flight;
+        for(int offset=-2;offset<=8;offset++) {
+            s.Now=(int)touch+offset;
+            Must(RoomContact.AlreadyLanded(s)==(offset>0?24:-1),"return keeps future flight and current impact");
+        }
+        s.Phase=Phase.Replay;
+        Must(RoomContact.AlreadyLanded(s)<0 && RoomContact.AlreadyLanded(null)<0,"independent replay audio");
+        s.Phase=Phase.Fight;
+        // Even when the entire first contact frame is lost, the previous
+        // render must show the same projectile. Packets are separate objects.
+        foreach(int power in new[]{2,8})
+        foreach(float speed in new[]{1,1.5f,2})
+        foreach(int next in new[]{-1,23,24,25})
+        for(int f=1;f<=20;f++) {
+            s.Hits[0]=Hit(1,-power);
+            var clock=new RoomContact();
+            Must(clock.Delay(s,touch-1,speed,23)==0,"always show a fresh flight");
+            s.Hits[0]=Hit(1,-power);
+            float first=5+f/16f;
+            bool restore=first<=6 && speed==2 && next==24;
+            float last=-1,pose=-1;
+            for(float age=first;age<=9;age+=1f/16) {
+                float tick=touch+age,delay=clock.Delay(s,tick,speed,next);
+                var raw=new HitBeat(s,tick);
+                var shown=new HitBeat(s,tick,delay);
+                Must(shown.VisibleCount==raw.VisibleCount && shown.Age==raw.Age &&
+                    shown.Team==raw.Team && shown.Enemy==raw.Enemy && shown.Charge==raw.Charge &&
+                    shown.Receipt==raw.Receipt && shown.Caption==raw.Caption,"only the late pose moves");
+                Must(shown.ContactAge>=last && (last<0 || shown.ContactAge-last<=3.501f/16) &&
+                    shown.PoseTick(tick)>=pose,"bounded late release");
+                last=shown.ContactAge;
+                pose=shown.PoseTick(tick);
+                Must(shown.LateContact==(restore && age==first),"only one extra impact cue");
+                if(restore && age==first) Must(shown.Motion==0 && shown.ContactPush==1 &&
+                    pose==touch && shown.Knock==0,"first landing after a visible flight");
+                if(!restore || age>=RoomContact.CatchUp) Must(delay==0,"no hold after deadline");
+            }
+            if(restore) saved++; else ignored++;
+        }
+        void Rejected(Impact other,bool newStage=false) {
+            var clock=new RoomContact();
+            s.Hits[0]=Hit();
+            clock.Delay(s,touch-1,2,8);
+            s.Hits[0]=other;
+            if(newStage) s.Stage++;
+            Must(clock.Delay(s,touch+6,2,9)==0,"do not attach a different contact");
+            if(newStage) s.Stage--;
+        }
+        Rejected(Hit(2));
+        Rejected(Hit(1,-3));
+        Rejected(Hit(),true);
+        Must(new RoomContact().Delay(s,touch+6,2,9)==0,"a late first packet has no observed windup");
+        Must(saved==32 && ignored==448,"at most one tick of extra room tolerance");
+        Console.WriteLine($"Late contacts | {saved} kept, {ignored} unchanged, skipped draws and reconnect silent");
+    }
+
     static void FastContactTiming()
     {
         var s=new Match(77,0,1,2,3).WithTurns(false).State;
@@ -621,6 +686,7 @@ static class FortuneChecks
         LastFlightTiming();
         LinkTiming();
         RoomImpactTiming();
+        LateRoomLandings();
         FastContactTiming();
         RecoilTiming();
         CheckMeterTiming();
