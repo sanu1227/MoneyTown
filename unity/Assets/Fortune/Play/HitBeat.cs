@@ -23,6 +23,28 @@ namespace Sillyeok
             return until>0?Math.Min(ticks,until+HitBeat.Flight*.5f):ticks;
         }
 
+        // A fresh report can be the first one to contain an entire strike.
+        // Give it one frame of flight only if the previous view was already
+        // preparing this exact attack. Never infer a hit from a future roll.
+        internal static float FirstFlight(Frame before,Frame next,float shown)
+        {
+            if(before?.Phase!=Phase.Fight || next?.Phase!=Phase.Fight ||
+                before.Turn?.Online!=true || next.Turn?.Online!=true ||
+                before.Between || next.Between || before.Turn.Id!=next.Turn.Id ||
+                before.RoundKey!=next.RoundKey || (before.Night==null)!=(next.Night==null) ||
+                next.Now-before.Now>6) return 0;
+            var h=next.Latest;
+            if(h==null || h.Delta>=0 || h.Cause==Technique.Overtime || before.Now>=h.At ||
+                before.Roll!=h.Root || before.Streak!=h.Order || before.Actor!=h.From ||
+                before.Cause!=h.Cause || before.Partner!=h.Partner) return 0;
+            float contact=h.At+HitBeat.Flight;
+            if(next.Now<contact || next.Now>contact+1 || shown>=contact) return 0;
+            float tick=Math.Max(shown,contact-1);
+            var visible=new HitBeat(next,tick);
+            return visible.Team==before.Team && visible.Enemy==before.Enemy &&
+                visible.Charge==before.Charge?tick:0;
+        }
+
         internal float Delay(Frame frame,float now,float rate)
         {
             var h=frame.Latest;

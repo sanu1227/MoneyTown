@@ -168,8 +168,21 @@ namespace Sillyeok
             } catch(Exception) { return false; }
         }
 
+        // Local presentation only. A real earlier packet always wins.
+        // Never hold up input, rejoin, or a slow renderer for a cosmetic pose.
+        float arrivalFlight;
+        float FirstReportTick(Report next,float delta)
+        {
+            if(feedback==0 || delta>1f/Frame.Rate || Clock-reportAt>.25f || !next.Playing ||
+                room.Run!=next.Run || room.Self!=next.Self || room.Code!=next.Code ||
+                room.Ticket!=next.Ticket || room.Pace!=next.Pace || room.Show!=null || next.Show!=null)
+                return 0;
+            return RoomContact.FirstFlight(game,next.State,Present);
+        }
+
         void UpdateLink()
         {
+            arrivalFlight=0;
             if(page==Page.Lost && room!=null && recovery.BeginIfDue(Clock)) {
                 BeginLink("resume");
                 if(link==null) recovery.Cancel();
@@ -216,6 +229,7 @@ namespace Sillyeok
                     TracePulse(report,Wire.Utf8.GetByteCount(raw));
                     TrackStrikeReport(report,resuming);
 #endif
+                    float flight=live?FirstReportTick(report,Time.unscaledDeltaTime):0;
                     reportAt=Clock;
                     recovery.Received(Clock);
                     if(resuming) recoveredUntil=Clock+2.4f;
@@ -261,6 +275,7 @@ namespace Sillyeok
                             automatic=resumeAuto;
                         }
                         game=room.State;
+                        arrivalFlight=flight;
                         // A packet one tick behind the fractional view must not replay contact.
                         displayAt-=Mathf.Clamp(shown-game.Now,0,ReportWindow*DisplayRate)/(Frame.Rate*DisplayRate);
                     }

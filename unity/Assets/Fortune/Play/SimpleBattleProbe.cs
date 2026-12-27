@@ -147,6 +147,79 @@ namespace Sillyeok
 
         Rect roomStatusBounds;
 
+        // Run the same four-player match twice with a six-tick offset.
+        // Pass a real report over the gap observed on the slow local relay.
+        void CheckRoomArrival()
+        {
+            var a=new Match(14,0,1,2,3).WithTurns(true);
+            var b=new Match(14,0,1,2,3).WithTurns(true);
+            void Step(Match m) {
+                if(m.State.Picking)
+                    for(int i=0;i<4;i++) m.Stamp(i,m.State.Turn.Id,5+i);
+                m.Tick();
+            }
+            Report Snapshot(Frame frame) => new Report {
+                Playing=true,Self=me,Run=49,Seats=room.Seats,State=frame,
+                NewRules=true,GoldRules=true,PaceRules=true,Pace=2,
+                Protocol=Wire.Protocol,Code=Wire.Alphabet.Substring(0,6),Ticket=new string('x',32)
+            };
+            void Draw() {
+                ui.Begin();
+                PaintPage();
+                Canvas.ForceUpdateCanvases();
+            }
+            for(int i=0;i<6;i++) Step(b);
+            game=a.State;
+            var first=Snapshot(game);
+            var last=Snapshot(b.State);
+            room=first;
+            Go(Page.Game);
+            feedback=2;
+            reportAt=Clock;
+            for(int i=0;i<8000 && b.State.Phase!=Phase.Result;i++) {
+                Step(a); Step(b);
+                var h=b.State.Latest;
+                if(h==null || b.State.Now-h.At!=3 || h.Delta>=0) continue;
+                displayAt=Clock-.15f;
+                float launch=FirstReportTick(last,1f/60);
+                if(launch==0) continue;
+                CheckThat(first.IsValid() && last.IsValid(),"both reports valid");
+                CheckThat(FirstReportTick(last,.1f)==0,"avoid buffering a slow frame");
+                last.Run++;
+                CheckThat(FirstReportTick(last,.016f)==0,"no pose across rematches");
+                last.Run--;
+                reportAt=Clock-1;
+                CheckThat(FirstReportTick(last,.016f)==0,"no pose after a long gap");
+                reportAt=Clock;
+                feedback=0;
+                CheckThat(FirstReportTick(last,.016f)==0,"feedback off");
+                feedback=2;
+                // Keep the real latest packet. Only the first draw can
+                // display the incoming attack. The following one pays it.
+                room=last;
+                game=last.State;
+                displayAt=Clock;
+                int now=game.Now;
+                arrivalFlight=launch;
+                Draw();
+                CheckThat(Present==launch && renderBeat.Hit==h && !renderBeat.Landed &&
+                    visibleTurn.Receiver< -1 && headlineShown==null && bonusChance==null &&
+                    renderBeat.Team==first.State.Team && renderBeat.Enemy==first.State.Enemy,
+                    "one frame of flight, no early target or health change");
+                Shot("simple-gap-launch");
+                UpdateLink();
+                Draw();
+                CheckThat(Present==now && renderBeat.Hit==h && renderBeat.Landed && renderBeat.Motion==0 &&
+                    headlineShown==h && visibleTurn.Hit(h.To) && renderBeat.Team==game.Team &&
+                    renderBeat.Enemy==game.Enemy && FirstReportTick(last,.016f)==0,
+                    "one hit-stop with latest health, no second launch");
+                Shot("simple-gap-contact");
+                Debug.Log("FESTIVAL_SIMPLE_FLIGHT_OK gap="+(game.Now-first.State.Now)+" age=1 draws=2 guards=5");
+                return;
+            }
+            CheckThat(false,"four-player late arrival sample");
+        }
+
         IEnumerator SimpleRooms()
         {
             // Use the real room clock and stamp logic without contacting the relay.
@@ -289,6 +362,7 @@ namespace Sillyeok
                 CheckThat(!PinnedReview && !next.Chosen(me) && post.Sent==1,"room review never votes "+count);
                 link=null;
             }
+            CheckRoomArrival();
             network=false;
             room=null;
             Go(Page.Home);

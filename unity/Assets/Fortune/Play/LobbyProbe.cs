@@ -43,6 +43,7 @@ namespace Sillyeok
         }
         bool sawWindup,sawContact;
         float latestContact;
+        int firstFlights;
         void ReadRoomImpact(HitBeat beat)
         {
             if(!network || room==null || !beat.Damaging || beat.Recap || ShowingHistory ||
@@ -52,7 +53,11 @@ namespace Sillyeok
                 strikeNumber=beat.Index;
                 sawWindup=sawContact=false;
             }
-            if(!beat.Landed) { sawWindup=true; return; }
+            if(!beat.Landed) {
+                if(!sawWindup && arrivalFlight>0) firstFlights++;
+                sawWindup=true;
+                return;
+            }
             if(sawContact) return;
             sawContact=true;
             bool resumed=arrivalResumed && arrivalTick==strikeAt && arrivalIndex==beat.Index;
@@ -143,7 +148,7 @@ namespace Sillyeok
                 " late="+alreadyLanded+" ahead="+(noWindup-alreadyLanded)+" kept="+keptFlight+" split="+splitLaunch+
                 " finishes="+finishingContacts+" noFinalLead="+lateFinishes+" splitFinish="+splitFinish+
                 " oldOnReturn="+staleAtResume+" noLeadOnReturn="+noLeadAtResume+
-                " arrivedLate="+lateArrival+" presentedLate="+latePresentation+" triple="+thirdLaunch);
+                " arrivedLate="+lateArrival+" presentedLate="+latePresentation+" triple="+thirdLaunch+" firstFlights="+firstFlights);
         }
 
         IEnumerator SetRoomPace()

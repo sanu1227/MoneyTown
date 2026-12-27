@@ -54,6 +54,7 @@ namespace Sillyeok
             get {
                 var s=game;
                 if(s==null) return 0;
+                if(network && arrivalFlight>0 && screenView==null) return arrivalFlight;
                 if(!network && PracticeRate>0) return s.Now+carry*Frame.Rate;
                 float elapsed=Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow);
                 float rate=DisplayRate;
@@ -135,6 +136,7 @@ namespace Sillyeok
             localVerb=0;
             buffered=0;
             if(next==Page.Game) {
+                arrivalFlight=0;
                 roomContact=default;
                 contactPace=default;
                 lastShot=lastHorn=lastBoarding=lastCase=lastBoot=lastSwing=lastCall=lastSpring=lastFall=lastBreak=numberAt=-1;

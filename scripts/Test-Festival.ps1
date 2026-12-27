@@ -821,6 +821,7 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1$')) { throw 'Missing counter and healing reactions' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_FLIGHT_OK gap=6 age=1 draws=2 guards=5$')) { throw 'Missing fresh damage after packet gap' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_ORDER_OK reveals=[1-3] seats=1[2-5] odds=[1-9][0-9]*$')) { throw 'Missing live ticket order' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_MOMENT_KEYS_OK shortcut=1 custom=1 all=1$')) { throw 'Missing previous moment shortcuts' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LAST_MOMENT_OK opened=[1-9][0-9]*$')) { throw 'Missing previous turn highlight' }
