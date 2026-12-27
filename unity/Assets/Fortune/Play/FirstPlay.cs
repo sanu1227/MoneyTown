@@ -29,7 +29,7 @@ namespace Sillyeok
         string GuideLabel => coaching?"T   조작 안내 끄기":"T   조작 안내 켜기";
 
         const int TurnTipCount=3;
-        int turnTip,shownTipTurn=-1,manualTipTurn=-1;
+        int turnTip,shownTipTurn=-1,manualTipTurn=-1,firstPickTurn=-1;
         bool TeachingTurn => coaching && sample==null && !automatic && !PinnedReview;
 
         bool receiptTip,oddsTip,logTip;
@@ -92,6 +92,7 @@ namespace Sillyeok
             if(manualTipTurn!=t.Id || !t.Chosen(me)) return;
             manualTipTurn=-1;
             if(!coaching || (t.TimedOut&(1<<me))!=0 || t.Picks[me]!=postedCard+5) return;
+            if(turnTip==0) firstPickTurn=t.Id;
             if(++turnTip==TurnTipCount) ToggleCoach();
         }
 
@@ -107,7 +108,7 @@ namespace Sillyeok
             if(kind=="clip") coaching=false;
 #endif
             turnTip=0;
-            shownTipTurn=manualTipTurn=-1;
+            shownTipTurn=manualTipTurn=firstPickTurn=-1;
             lastLesson=-1;
             lessonUntil=tabSince=-1;
         }
@@ -125,7 +126,7 @@ namespace Sillyeok
             coaching=!coaching;
             if(coaching && learned==Finished) learned=0;
             turnTip=0;
-            shownTipTurn=manualTipTurn=-1;
+            shownTipTurn=manualTipTurn=firstPickTurn=-1;
             lastLesson=-1;
             lessonUntil=tabSince=-1;
             RememberCoach();

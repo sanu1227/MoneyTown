@@ -38,7 +38,7 @@ namespace Sillyeok
             suppressRecap=false;
             turnGuide=autoHeld=false;
             sentTurn=noticedTurn=openedTurn=pickingTurn=browseTurn=raisedTurn=-1;
-            shownTipTurn=manualTipTurn=-1;
+            shownTipTurn=manualTipTurn=firstPickTurn=-1;
             if(page!=Page.Lost && page!=Page.Waiting) automatic=false;
         }
 
@@ -191,7 +191,9 @@ namespace Sillyeok
             if(t.Chosen(me) || Mailing(t)) return false;
             if(network) _=link.Command("stamp",verb,room.Run,t.Id);
             else if(!local.Stamp(t.Id,verb)) return false;
-            manualTipTurn=!autoPick && TeachingTurn && shownTipTurn==t.Id?t.Id:-1;
+            // Choosing the next card below a photo still counts if the player
+            // actually saw this tip before opening the photo.
+            manualTipTurn=!autoPick && coaching && sample==null && !automatic && shownTipTurn==t.Id?t.Id:-1;
             postedCard=verb-5;
             sentTurn=t.Id;
             sentAt=Clock;

@@ -246,10 +246,66 @@ namespace Sillyeok
             return actor+"    "+tag+"    적 "+hit.Delta;
         }
 
+        // The instructor only follows up a confirmed, manual card. The previous
+        // lineup owns a chain even if another employee intercepted its attack.
+        int TaughtChain()
+        {
+            var t=game.Turn;
+            if(!ShowMoment || !receiptTip || !CanPoint(t) || firstPickTurn<0 ||
+                sentTurn!=firstPickTurn || t.Id!=firstPickTurn+1 || (uint)postedCard>=4)
+                return -1;
+            return turnJournal.StartOf(game,me,t.Hits[me+1]);
+        }
+
+        string TaughtChange(int first,int hits,int team,int enemy,out int ink)
+        {
+            ink=Milk;
+            if(team==0 && enemy==0) {
+                var balance=TurnBalance.Read(turnJournal,game,me,hits);
+                return balance.Label+(balance.Paired?"  "+balance.Lead+" "+balance.Tail+" = 0":"");
+            }
+            if(team!=0 && enemy!=0) return "우리 팀 "+Plus(team)+"   적 "+Plus(enemy);
+            ink=team<0 || enemy>0?Coral:Aqua;
+            if(hits==1) {
+                var h=turnJournal[first];
+                if(h.From==me && h.To>=0 && h.Delta==team && team!=0) {
+                    if(team>0) return "우리 팀 회복  "+Plus(team);
+                    return (h.To==me?"내가 맞음":HandName(h.To)+" 오발")+"  "+team;
+                }
+                if(h.To<0 && enemy!=0) return (enemy<0?"적 피해  ":"적 회복  ")+Plus(enemy);
+            }
+            return "합계   "+(team!=0?"우리 팀 "+Plus(team):"적 "+Plus(enemy));
+        }
+
+        void FirstCardResult(int first)
+        {
+            var t=game.Turn;
+            int slot=me+1,hits=t.Hits[slot];
+            string line=TaughtChange(first,hits,t.Team[slot],t.Foe[slot],out int ink);
+            bool hot=Area("turnFirstCard",424,89,752,62) && focusMouse;
+            if(hot) ui.Box(419,84,762,72,Sun,12);
+            ui.Badge(424,89,752,62,Ink,12);
+            ui.Box(435,95,207,50,Sun,8);
+            ui.Crew(game.Players[me].Hero,StubPoses[postedCard],466,143,48,false,0,0,White);
+            ui.Words("내 "+Gestures[postedCard],493,94,141,50,24,Ink);
+            ui.Words("›",645,92,44,50,34,Sun);
+            ui.Words(line,692,94,310,50,26,ink);
+#if FESTIVAL_PROBE
+            firstResultText=ui.LastDropText;
+#endif
+            ui.Box(1012,95,151,50,hot?Sun:Milk,8);
+            bool key=!focusMouse && keys.Owner(KeyCode.UpArrow)<FightKeys.Attack;
+            ui.Words(hits+"타 보기  "+(key?"↑":"›"),1016,94,143,50,23,Ink);
+        }
+
         void LastMoment()
         {
             momentIndex=ShowMoment?turnJournal.Highlight(game):-1;
-            if(momentIndex<0) return;
+            if(momentIndex<0) {
+                int first=TaughtChain();
+                if(first>=0) FirstCardResult(first);
+                return;
+            }
             string line=MomentCaption(momentIndex);
             float width=Mathf.Clamp(208+line.Length*21,541,880);
             float x=800-width*.5f;

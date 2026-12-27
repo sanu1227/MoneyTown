@@ -27,6 +27,8 @@ namespace Sillyeok
             }
         }
 
+        Text firstResultText;
+
         IEnumerator CheckFirstPicks()
         {
             var end=new WaitForEndOfFrame();
@@ -43,9 +45,32 @@ namespace Sillyeok
                     CheckThat(receiptTip && !logTip && !oddsTip,"one history cue");
                     VisibleLines("지난 턴 결과 보기  ›");
                     Shot("brief-coach-review");
+                    int first=TaughtChain();
+                    CheckThat(first>=0 && momentIndex<0 && t.Hits[me+1]>0,"confirmed first card has a chain");
+                    VisibleLines("내 휘두르기");
+                    string result=TaughtChange(first,t.Hits[me+1],t.Team[me+1],t.Foe[me+1],out _);
+                    CheckStripLabel(firstResultText,result);
+                    int prior=resultTurn;
+                    resultTurn--;
+                    CheckThat(!ReviewAction("turnFirstCard") && !PinnedReview,"new hand rejects old coaching link");
+                    resultTurn=prior;
+                    SimpleClick("turnFirstCard");
+                    yield return end;
+                    CheckThat(PinnedReview && turnJournal.Selected==first && turnJournal.ChainOwner==me &&
+                        turnJournal.ChainCount==t.Hits[me+1],"jump straight to the first manual chain");
+                    Shot("brief-first-photo");
+                    CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"return to next card");
+                    yield return end;
+                    CheckThat(ReviewKeys(k=>k==KeyCode.UpArrow) && turnJournal.Selected==first,"keyboard first result");
+                    yield return end;
+                    SimpleClick("turnPhotoClose");
+                    yield return end;
+                    CheckThat(!PinnedReview && !t.Chosen(me) && turnTip==1 && game.Now==now,"no vote or extra credit");
+                    Debug.Log("FESTIVAL_FIRST_CARD_OK index="+first+" hits="+t.Hits[me+1]+" line="+result);
                     showHands=false;
                     yield return end;
-                    CheckThat(!receiptTip && logTip && !pastLink,"record cue when prior totals hidden");
+                    CheckThat(!receiptTip && logTip && !pastLink && TaughtChain()<0 &&
+                        !options.Exists(o=>o.Active && o.Id=="turnFirstCard"),"record cue when prior totals hidden");
                     SimpleClick("turnRecord");
                     yield return end;
                     CheckThat(ShowingHistory && !StampTurn(5),"read record instead of stamping");

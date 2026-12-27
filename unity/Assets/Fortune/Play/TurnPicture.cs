@@ -134,12 +134,13 @@ namespace Sillyeok
             if(!CanReview) return false;
             if(turnJournal.Pinned && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1)))
                 return ReviewAction("turnPhotoClose");
-            // From the cards, Up follows the visible incident. On a quiet
-            // turn it opens the usual list. Inside the sheet Up moves rows.
+            // From the cards, Up opens the one visible strip or the usual
+            // list. Inside the sheet Up moves rows.
             // Leave custom combat/cheer bindings and Home alone.
             if(SimpleFight && pastLink && !turnJournal.Pinned && down(KeyCode.UpArrow) &&
                 keys.Owner(KeyCode.UpArrow)<FightKeys.Attack)
-                return ReviewAction(ShowMoment && momentIndex>=0?"turnMoment":"turnPast");
+                return ReviewAction(ShowMoment && momentIndex>=0?"turnMoment":
+                    TaughtChain()>=0?"turnFirstCard":"turnPast");
             if(down(KeyCode.PageUp) || down(KeyCode.JoystickButton2)) return ReviewAction("turnPhotoPrevSeat");
             if(down(KeyCode.PageDown) || down(KeyCode.JoystickButton3)) return ReviewAction("turnPhotoNextSeat");
             if(down(KeyCode.Home) && keys.Owner(KeyCode.Home)<0)
@@ -156,11 +157,13 @@ namespace Sillyeok
             int seat=Array.IndexOf(FriendPictureIds,id);
             int slot=Array.IndexOf(ShareIds,id);
             int owner=Array.IndexOf(SeatResultIds,id);
-            if(owner>=0 || id=="turnPast" || id=="turnMoment") {
+            if(owner>=0 || id=="turnPast" || id=="turnMoment" || id=="turnFirstCard") {
                 // A new turn or Shift may have replaced the strip since paint.
                 if(book.Pinned || resultTurn!=game.Turn.Id || revealHands || HoldingHands) return false;
                 if(owner>=0) {
                     if((seatLinks&(1<<owner))==0 || !book.OpenChain(game,owner)) return false;
+                } else if(id=="turnFirstCard") {
+                    if(momentIndex>=0 || TaughtChain()<0 || !book.OpenChain(game,me)) return false;
                 } else if(id=="turnMoment") {
                     if(!ShowMoment || momentIndex<0 || momentIndex!=book.Highlight(game) ||
                         !book.Select(momentIndex)) return false;
