@@ -323,6 +323,13 @@ namespace Sillyeok
                     air=22*Hop(flight/4.35f);
                     break;
             }
+            if(!support && CounterKick(beat.Hit)) {
+                // Catch on the back foot, kick through at contact and leave
+                // a short hop as the wristband springs back into shape.
+                float snap=p*(1-Smooth(m/3.6f));
+                air+=14*snap;
+                angle+=6*snap-4*Hop((m-1)/4.5f);
+            }
             if(verb==7) angle-=6*hit;
             if(verb==8) {
                 air*=1-p;

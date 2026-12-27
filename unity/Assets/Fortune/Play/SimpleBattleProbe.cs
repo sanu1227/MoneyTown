@@ -662,7 +662,31 @@ namespace Sillyeok
                             CheckThat(SimpleFight && headlineShown==h && visibleTurn.Owner>=-1,
                                 "follow-up during a different seat");
                             CheckOrder(game.Turn,visibleTurn.Owner);
-                            if((fresh&1)!=0) Shot("simple-counter");
+                            if((fresh&1)!=0) {
+                                Shot("simple-counter");
+                                int level=feedback;
+                                int tick=game.Now;
+                                void Draw(int amount) {
+                                    feedback=amount;
+                                    ui.Begin();
+                                    PaintPage();
+                                    Canvas.ForceUpdateCanvases();
+                                }
+                                for(int amount=0;amount<3;amount++) {
+                                    Draw(amount);
+                                    CheckThat((counterWidth>0)==(amount==2 && h.From!=h.To) &&
+                                        game.Now==tick && renderBeat.Team==game.Team && renderBeat.Enemy==game.Enemy,
+                                        "counter trail follows feedback while preserving both totals");
+                                    if(amount==2 && h.From!=h.To && h.To>=0)
+                                        CheckThat(counterCrossing>OpponentY+40 || counterCrossing<OpponentY-212,
+                                            "counter arrows clear of the central podium");
+                                    CheckStripLabel(orderCaption,NextActor(h.From,h.Cause));
+                                    CheckThat(beforeResponse!=null,"last result visible at all effect levels");
+                                    if(amount==0) Shot("simple-counter-quiet");
+                                }
+                                Draw(level);
+                                Debug.Log("FESTIVAL_COUNTER_CUE_OK styles=3 width="+Mathf.RoundToInt(counterWidth));
+                            }
                             if((fresh&2)!=0) Shot("simple-aid");
                             if((fresh&4)!=0) Shot("simple-own-reply");
                             replies|=fresh;
@@ -766,16 +790,24 @@ namespace Sillyeok
             CheckThat(rect.x>=350 && rect.xMax<=1250 && rect.yMin>=85 && rect.yMax<=150,"clear of gauges and room notice");
         }
 
+        float counterWidth,counterCrossing;
+        Text beforeResponse;
+        int followed,otherSeat;
         void CheckOrder(TurnState t,int seat)
         {
             var h=renderBeat.Hit;
-            if(renderBeat.Caption && h.At>=t.At && h.Order>0 && h.From>=0 && h.From!=seat) {
+            if(h!=null && (!renderBeat.Landed || renderBeat.Caption) && h.At>=t.At && h.Order>0 && renderBeat.Index>0) {
+                var prior=game.Hits[renderBeat.Index-1];
                 CheckThat(visibleTurn.Actor==h.From && visibleTurn.Owner==seat &&
-                    orderGesture==null && bonusChance==null,"reaction keeps the seat, not the old gesture or odds");
-                string actor=h.From==me?"내":smallName[h.From];
-                CheckStripLabel(orderCaption,actor+(h.Cause==0?" 반격":" 추가 행동"));
+                    h.Root==prior.Root && h.Order==prior.Order+1 && orderGesture==null && bonusChance==null,
+                    "follow-up keeps seat and does not inherit odds");
+                CheckStripLabel(beforeResponse,EarlierResult(prior,out _));
+                CheckStripLabel(orderCaption,NextActor(h.From,h.Cause));
+                if(renderBeat.Landed && seat!=h.From && otherSeat++==0) Shot("simple-handoff");
+                if(renderBeat.Landed && followed++==0) Shot("simple-follow");
                 return;
             }
+            CheckThat(beforeResponse==null,"first hit never borrows a result from a previous turn");
             string owner=seat<0?(Street?"적 무리":"상대"):seat==me?"내":smallName[seat];
             CheckStripLabel(orderCaption,owner+" 차례");
             if(seat>=0) CheckStripLabel(orderGesture,(t.TimedOut&(1<<seat))!=0?"자동 선택":Gestures[t.Picks[seat]-5]);
@@ -972,6 +1004,8 @@ namespace Sillyeok
                 ticketPointer=null;
             }
             CheckThat(early>0 && orders>=12,"four-tick reveal and live order coverage "+early+"/"+orders);
+            CheckThat(followed>0,"at least one public chain");
+            Debug.Log("FESTIVAL_REPLY_OK links="+followed+" changed="+otherSeat);
             Debug.Log("FESTIVAL_ORDER_OK reveals="+early+" seats="+orders+" odds="+allOdds);
             yield return CheckHighlightPhoto();
             yield return CheckSimpleOdds();

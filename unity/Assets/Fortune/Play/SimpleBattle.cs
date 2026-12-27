@@ -67,7 +67,7 @@ namespace Sillyeok
             resultTurn=t.Id;
             bonusChance=null;
 #if FESTIVAL_PROBE
-            orderCaption=orderGesture=null;
+            orderCaption=orderGesture=beforeResponse=null;
 #endif
             pastLink=t.Picking && t.Number>1 && CanReview && !turnJournal.Pinned;
             SimpleLesson(t);
@@ -327,6 +327,67 @@ namespace Sillyeok
             } else ui.Words("›",x+width-46,88,37,53,34,hot?Sun:tone);
         }
 
+        // Keep the queue and its owner in place. Only the right half changes
+        // from the card to the last result and the person responding to it.
+        string EarlierResult(Impact prior,out int tint)
+        {
+            int team=HitBeat.TeamDelta(game,prior),foe=prior.To<0?prior.Delta:0;
+            tint=Slate;
+            if(foe!=0 && team!=0) return "팀 "+Plus(team)+"  적 "+Plus(foe);
+            if(foe!=0) {
+                tint=foe>0?Coral:Aqua;
+                return "적 "+Plus(foe);
+            }
+            if(team!=0) {
+                tint=team<0?Coral:Aqua;
+                string seat=prior.To<0 || prior.Delta!=team?"팀":prior.To==me?"나":smallName[prior.To];
+                return seat+" "+Plus(team);
+            }
+            if(Cancelled(prior)) return "상쇄";
+            if(prior.Blocked>0) return "방어";
+            return prior.Overflow>0?"체력 가득":"변화 없음";
+        }
+
+        string NextActor(int actor,int cause)
+        {
+            string name=actor<0?"적":actor==me?"내":smallName[actor];
+            if(!OnNight && Technique.IsSeal(cause)) {
+                switch(cause) {
+                    case 0: return name+" 반격";
+                    case 1: return name+" 응급처치";
+                    case 2: return name+" 과충전";
+                    case 3: return name+" 나눔";
+                    case 4: return name+" 보상";
+                    case 5: return name+" 사과";
+                }
+            }
+            if(cause==Technique.Payback) return name+" 되갚기";
+            if(cause==Technique.Echo) return "DJ 쿵 2타";
+            if(cause==Technique.Bloom) return "별사탕 전달";
+            if(cause==Technique.Pouch) return name+" 캡슐 던지기";
+            return name+" 추가 행동";
+        }
+
+        void ResponseLine(float x,Impact prior,int cause,HitBeat beat)
+        {
+            string result=EarlierResult(prior,out int tone);
+            int actor=visibleTurn.Actor;
+            bool seal=!OnNight && Technique.IsSeal(cause);
+            float push=feedback==2 && !visibleTurn.Preparing && beat.Landed?Hop(beat.Motion/4):0;
+            ui.Box(x+3,819,194,50,Indigo,8);
+            ui.Words("직전",x+7,817,56,52,21,Milk);
+            ui.Words(result,x+63,816,129,54,25,tone);
+#if FESTIVAL_PROBE
+            beforeResponse=ui.LastDropText;
+#endif
+            ui.Words("›",x+197+4*push,809,39,60,37,Sun);
+            if(seal) ui.Seal(cause,new Vector2(x+261,844),41+4*push);
+            ui.Words(NextActor(actor,cause),x+(seal?285:239),812,seal?187:233,61,26,actor<0?Coral:actor==me?Sun:Aqua);
+#if FESTIVAL_PROBE
+            orderCaption=ui.LastDropText;
+#endif
+        }
+
         void SimpleActor(TurnState t,HitBeat beat)
         {
             var limit=new TurnLimit(game,beat);
@@ -356,26 +417,15 @@ namespace Sillyeok
             // extend to the right, without pushing the ticket sideways.
             float left=379+(5-t.Order.Length)*30;
             float x=left+146+60*t.Order.Length;
-            float right=x+326+(bonusChance==null?0:160);
+            var prior=visibleTurn.Preceding(game,beat,out int response);
+            float right=x+326+(bonusChance==null && prior==null?0:160);
             ui.Badge(left,806,right-left,76,Ink,14);
             ui.Box(left+12,817,122,54,ink,9);
             ui.Words(limit.Warning?limit.Notice:t.Number+"턴",left+16,816,114,53,23,Ink);
             for(int i=0;i<t.Order.Length;i++)
                 SimpleOrderSlot(t.Order[i],i-position,left+171+i*60);
-            // Replace the original gesture only while another person's
-            // follow-up is visible. The simulation may already be winding
-            // up the next action, so never read game.Actor for this label.
-            var h=beat.Hit;
-            if(beat.Caption && h.At>=t.At && h.Order>0 && h.From>=0 && h.From!=who) {
-                bool seal=Technique.IsSeal(h.Cause);
-                if(seal) ui.Seal(h.Cause,new Vector2(x+34,844),44);
-                string actor=h.From==me?"내":smallName[h.From];
-                string reaction=h.Cause==0?" 반격":" 추가 행동";
-                float gap=seal?56:0;
-                ui.Words(actor+reaction,x+gap,812,306-gap,61,27,h.From==me?Sun:Aqua);
-#if FESTIVAL_PROBE
-                orderCaption=ui.LastDropText;
-#endif
+            if(prior!=null) {
+                ResponseLine(x,prior,response,beat);
                 return;
             }
             ui.Words(name+" 차례",x,812,who>=0?178:306,61,27,Milk);

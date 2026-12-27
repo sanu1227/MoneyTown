@@ -150,7 +150,7 @@ namespace Sillyeok
                 // A rival's own goal is a reveal. Don't show a return
                 // arrow before the damage is public, even during a replay.
                 bool own=beat.RivalBackfire && beat.Landed && feedback>0 && !ShowingHistory;
-                if(own || ContactGesture(h,style)!=0) LoopStrike(beat,style,point,push);
+                if(own || CounterKick(h) && beat.Landed || ContactGesture(h,style)!=0) LoopStrike(beat,style,point,push);
             } else if(h.From!=h.To && beat.Motion<4 && beat.FlightProgress>0 &&
                 h.Cause!=Technique.Pouch && h.Cause!=Technique.Payback) {
                 if(OnNight && h.From<0) RivalFlight(beat,NightMaterial(beat),from,point);
@@ -316,10 +316,64 @@ namespace Sillyeok
             if(assist && verb!=8) bow=-bow;
             // A misfire crossing the ring should pass above or below the rival's face.
             if(beat.Hit.From>=0 && beat.Hit.To>=0 && (from.x-OpponentX)*(point.x-OpponentX)<0) {
-                float pathY=Mathf.Lerp(from.y,point.y,Mathf.InverseLerp(from.x,point.x,OpponentX));
+                float over=Mathf.InverseLerp(from.x,point.x,OpponentX);
+                float pathY=Mathf.Lerp(from.y,point.y,over);
+                if(!assist && CounterKick(beat.Hit) && over>.16f && over<.84f) {
+                    // Give the chevrons room beyond the central podium.
+                    // Solve the vertical bend at the actual crossing point.
+                    float span=2*over*(1-over);
+                    float top=Mathf.Max(213,OpponentY-cast[BossSlot].Size-44);
+                    float bottom=OpponentY+68;
+                    return pathY<(top+bottom)*.5f?
+                        Mathf.Clamp((pathY-top)/span,0,210):
+                        Mathf.Clamp((pathY-bottom)/span,-270,0);
+                }
                 if(pathY>316 && pathY<485) bow=-Mathf.Min(255,2*(485-pathY));
             }
             return bow;
+        }
+
+        // Only the reflex stamp. Other reactions, even from the same
+        // player, must keep their own weapon and the correct polarity.
+        bool CounterKick(Impact h) => feedback==2 && !ShowingHistory && !OnNight &&
+            h!=null && h.Cause==0 && h.Order>0 && h.From>=0 && h.Delta<0;
+
+        // A striped bumper compresses along the existing arc. The tines
+        // always point down the tangent, including a cross-up or a short hop.
+        void ReturnFlight(FlightTrail trail,int style,float fade,float motion)
+        {
+            var root=trail.Tail;
+            var tip=trail.Tip;
+            float length=(tip-root).magnitude;
+            float size=Mathf.Min(1,length/150f)*fade;
+            if(size<.035f) return;
+#if FESTIVAL_PROBE
+            counterWidth=19*size;
+            if((root.x-OpponentX)*(tip.x-OpponentX)<0)
+                counterCrossing=trail.At(Mathf.InverseLerp(root.x,tip.x,OpponentX)).y;
+#endif
+            float width=19*size;
+            ui.Stroke(root,trail.Control,tip,width+6*size,Ink,fade);
+            ui.Stroke(root,trail.Control,tip,width,Stain[style],fade);
+            ui.Stroke(root,trail.Control,tip,width*.55f,Spark[style],fade);
+            ui.Stroke(root,trail.Control,tip,width*.21f,Milk,fade);
+            int arrows=length>=360?3:length>=190?2:1;
+            for(int i=0;i<arrows;i++) {
+                float t=Mathf.Lerp(.19f,.79f,(i+1f)/(arrows+1))+.14f*Smooth(motion/2);
+                var p=trail.At(t);
+                var forward=Vector2.Lerp(trail.Control-root,tip-trail.Control,t).normalized;
+                var normal=Behind(forward);
+                if(forward.sqrMagnitude<.3f) continue;
+                float scale=size*(1+.21f*i);
+                var peak=p+forward*(12*scale);
+                var edge=p-forward*(12*scale);
+                var wing=normal*(19*scale);
+                ui.Line(edge-wing,peak,15*scale,Ink,fade);
+                ui.Line(edge+wing,peak,15*scale,Ink,fade);
+                int bright=i==arrows-1?Sun:Milk;
+                ui.Line(edge-wing,peak,8*scale,bright,fade);
+                ui.Line(edge+wing,peak,8*scale,bright,fade);
+            }
         }
 
         void SendStrike(HitBeat beat,int style,Vector2 from,Vector2 point,Vector2 push,bool assist=false)
@@ -328,6 +382,10 @@ namespace Sillyeok
             float fade=1-Smooth(beat.Motion/4);
             float curve=PathBend(beat,from,point,assist);
             var trail=new FlightTrail(from,point,curve,travel,fade);
+            if(!assist && CounterKick(beat.Hit)) {
+                ReturnFlight(trail,style,fade,beat.Motion);
+                return;
+            }
             Vector2 end=trail.Tip;
             Vector2 dir=Behind(push)*fade;
             from=trail.Tail;

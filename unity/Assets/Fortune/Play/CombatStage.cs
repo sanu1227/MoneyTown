@@ -522,6 +522,7 @@ namespace Sillyeok
                 Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
             bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
 #if FESTIVAL_PROBE
+            counterWidth=0; counterCrossing=float.NaN;
             loopHero=-1;
             bumperAt=-1;
             heartHop=-1;

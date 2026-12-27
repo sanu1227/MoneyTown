@@ -237,6 +237,10 @@ namespace Sillyeok
                 if(!beat.Landed) ui.Prop(ParkProp.Hearts,path.Tip,61,61,18-42*u);
             } else if(h.Delta<0) {
                 int style=Weapon(actor);
+                if(!assist && CounterKick(h)) {
+                    ReturnFlight(path,style,bright,beat.Motion);
+                    return;
+                }
                 var material=actor<0?NightMaterial(beat,turnJournal.StreetAt(beat.Index).By):MaterialHit.None;
                 Slash(path.Tail,path.Control,path.Tip,assist?16:beat.Heavy?28:21,style,bright,material);
             } else if(!beat.Landed) ui.Stroke(path.Tail,path.Control,path.Tip,6,Milk,.7f*bright);

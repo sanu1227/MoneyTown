@@ -15,6 +15,36 @@ namespace Sillyeok
         public int Foe(int seat) => turn.Foe[seat+1]-(seat==hiddenSeat?hiddenFoe:0);
         public int Hits(int seat) => turn.Hits[seat+1]-(seat==hiddenSeat?hiddenHits:0);
 
+        // What actually happened immediately before a follow-up. The queued
+        // actor advances before impact, so defer to the same readout as the
+        // characters. A shared root tells us order, not which perk fired.
+        internal Impact Preceding(Frame frame,HitBeat beat,out int cause)
+        {
+            cause=Technique.Basic;
+            var current=beat.Hit;
+            if(turn==null || frame.Turn!=turn || frame.Phase!=Phase.Fight || Position<0 ||
+                Actor< -1 || beat.Recap || current==null || current.At<turn.At) return null;
+            if(Preparing) {
+                if(!beat.Landed || turn.Step!=TurnStep.Acting || current.Root!=frame.Roll ||
+                    current.Order+1!=frame.Streak || current!=frame.Latest || Actor!=frame.Actor ||
+                    frame.Cause==Technique.Overtime) return null;
+                cause=frame.Cause;
+                return current;
+            }
+            if(current.Order<1 || current.From!=Actor || current.Cause==Technique.Overtime ||
+                (!beat.Caption && beat.Landed) || beat.Index<=0 || beat.Index>=frame.Hits.Count ||
+                frame.Hits[beat.Index]!=current) return null;
+            var previous=frame.Hits[beat.Index-1];
+            if(previous.Root!=current.Root || previous.Order+1!=current.Order ||
+                previous.At>=current.At) return null;
+            // NewTurn resets At at the last launch, before that hit lands.
+            // Only that specific last hit can link across the reset.
+            if(previous.At<turn.At && (turn.Step!=TurnStep.Landing ||
+                current.At!=turn.At || current!=frame.Latest)) return null;
+            cause=current.Cause;
+            return previous;
+        }
+
         public void Totals(out int team,out int foe,out int hits)
         {
             team=turn.TeamChange;

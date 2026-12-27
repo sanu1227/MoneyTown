@@ -518,13 +518,18 @@ namespace Sillyeok
                     bool touch=heard<ticks.Length && t>=ticks[heard]*6;
                     int cue=touch?ImpactCue(beat):0,prior=cueCounts[cue];
                     yield return end;
-                    // The third and sixth contacts are the same employee's
-                    // response to two different turns. Don't announce either
-                    // one on the last frame of the incoming flight.
+                    // The previous hit stays visible through the new arc.
+                    // The reacting player is in motion already. No new
+                    // recipient, damage, charge or HP may appear yet.
                     bool reply=heard==2 || heard==5;
                     if(reply && !touch && t+speed+2>=ticks[heard]*6) {
-                        CheckThat(!renderBeat.Landed && orderCaption!=null && orderCaption.text.EndsWith(" 차례"),
-                            "no early reaction at "+movieFrame);
+                        var flying=renderBeat.Hit;
+                        CheckThat(!renderBeat.Landed && visibleTurn.Receiver== -2 && headlineShown==null &&
+                            renderBeat.Team==game.Team-HitBeat.TeamDelta(game,flying) &&
+                            renderBeat.Enemy==game.Enemy-(flying.To<0?flying.Delta:0) &&
+                            renderBeat.Charge==flying.ChargeBefore && visibleTurn.Owner==(heard==2?0:-1),
+                            "no early reaction result at "+movieFrame);
+                        CheckStripLabel(orderCaption,"시후 반격");
                         CheckOrder(game.Turn,visibleTurn.Owner);
                     }
                     if(touch) {

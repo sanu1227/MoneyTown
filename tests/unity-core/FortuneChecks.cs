@@ -276,6 +276,63 @@ static class FortuneChecks
         Must(Extended()==0,"previous event is different");
     }
 
+    static void LinkTiming()
+    {
+        int contacts=0,change=0,lead=0,weapons=0,groups=0,openings=0,lastSeat=0;
+        for(int count=2;count<=4;count++) for(uint seed=11;seed<=18;seed++) {
+            var roster=new int[count];
+            for(int i=0;i<count;i++) roster[i]=i;
+            var match=new Match(seed,roster).WithTurns(true);
+            var s=match.State;
+            for(int j=0;j<24000 && s.Phase!=Phase.Result;j++) {
+                if(s.Picking) for(int i=0;i<count;i++)
+                    Must(match.Stamp(i,s.Turn.Id,5+i),"follow-up stamp");
+                match.Tick();
+                if(s.Phase!=Phase.Fight || s.Latest==null) continue;
+                var hit=s.Latest;
+                var b=new HitBeat(s,s.Now);
+                var read=TurnReadout.Live(s,b);
+                var earlier=read.Preceding(s,b,out int cause);
+                if(earlier!=null) {
+                    bool landing=s.Turn.Step==TurnStep.Landing && s.Turn.At==hit.At &&
+                        read.Position==s.Turn.Order.Length-1 && !read.Preparing;
+                    Must((earlier.At>=s.Turn.At || landing) && read.Position>=0 && earlier.At<=s.Now-HitBeat.Flight &&
+                        (read.Preparing? earlier==hit && cause==s.Cause && s.Streak==earlier.Order+1 :
+                            earlier.Root==hit.Root && earlier.Order+1==hit.Order && cause==hit.Cause),
+                        "only the previous landed beat of the same turn and chain");
+                    if(read.Preparing) lead++;
+                }
+                if(hit.At!=s.Now || hit.Cause==Technique.Overtime || s.Turn.Position<0) continue;
+                if(hit.Order==0) {
+                    Must(earlier==null,"a new root needs no extra message");
+                    openings++;
+                    continue;
+                }
+                int previous=s.Hits.Count-2;
+                Must(previous>=0 && earlier==s.Hits[previous] && read.Receiver== -2 &&
+                    read.Actor==hit.From && cause==hit.Cause,"previous action through the incoming arc");
+                var contact=new HitBeat(s,s.Now+HitBeat.Flight);
+                var landed=TurnReadout.Live(s,contact);
+                Must(landed.Preceding(s,contact,out int at)==earlier && at==cause && landed.Hit(hit.To) &&
+                    landed.Owner==read.Owner,"one line across contact, no switches or early target");
+                var copy=earlier;
+                s.Hits[previous]=new Impact { Root=hit.Root+1,Order=copy.Order,At=copy.At };
+                Must(landed.Preceding(s,contact,out _)==null,"no link across different rolls");
+                s.Hits[previous]=new Impact { Root=hit.Root,Order=copy.Order-1,At=copy.At };
+                Must(landed.Preceding(s,contact,out _)==null,"no link over a gap");
+                s.Hits[previous]=copy;
+                contacts++;
+                if(read.Actor!=read.Owner) change++;
+                if(hit.Cause==0) weapons++;
+                if(s.Turn.Step==TurnStep.Landing) lastSeat++;
+                groups|=1<<count;
+            }
+        }
+        Must(lead>0 && lastSeat>0 && contacts>50 && openings>contacts && change>0 && weapons>0 && groups==28,
+            "see different actors, counterattacks, windup and contact at each room size");
+        Console.WriteLine($"Linked hits | contacts={contacts} changed={change} counters={weapons} lastSeat={lastSeat} windupTicks={lead} roots={openings}");
+    }
+
     static void RoomImpactTiming()
     {
         var s=new Match(9,0,1,2,3).WithTurns(true).State;
@@ -562,6 +619,7 @@ static class FortuneChecks
         RoomFlightTiming();
         FirstFlightTiming();
         LastFlightTiming();
+        LinkTiming();
         RoomImpactTiming();
         FastContactTiming();
         RecoilTiming();
