@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Brief','EndCard','Search')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Brief','EndCard','Search')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -633,7 +633,7 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
     # Legacy strip, hand and receipt suites deliberately inspect the full view.
     # Short-view probes and the three-speed film use the shipping defaults.
-    if($Mode -notin 'Simple','Brief','EndCard','PaceClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
+    if($Mode -notin 'Simple','Brief','EndCard','PaceClip','ReviewClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
         $options+=@('--festival-details','yes')
     }
     # Solo and room probes also validate every shot in the player. Save only
@@ -800,6 +800,7 @@ try {
     if ($Mode -eq 'EndCard') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-endcard','yes')) 'turns' 120
         $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_OK results=5 replays=2 rematch=1 votes=4$'
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GEAR_RECEIPT_OK filled=[1-9]\d* slots=[1-9]\d* slot=\d+ item=\d+ column=-?\d+ amount=\d+$' -Quiet)) { throw 'Missing link to an item used in the expedition' }
         if(!$layout) { throw 'Missing short results checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_PHASES_OK live=5 recap=4 flights=[1-9]\d*$')) { throw 'Missing last exchange' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_BOUNDS_OK frames=65 tilt=9 ')) { throw 'Missing rotated ticket bounds' }
@@ -811,6 +812,9 @@ try {
     if ($Mode -eq 'Brief') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-brief','yes')) 'turns' 120
         $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_OK scenes=4 rates=16 predictions=4 starts=4$'
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_MOVE_OK verb=5 doubled=1$' -Quiet)) { throw 'Missing first doubled gesture' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_CARD_OK index=\d+ hits=[1-9]\d* line=' -Quiet)) { throw 'Missing first manual card result' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GEAR_RECEIPT_OK filled=[1-9]\d* slots=[1-9]\d* slot=\d+ item=\d+ column=-?\d+ amount=\d+$' -Quiet)) { throw 'Missing link to an item used in the expedition' }
         if(!$layout) { throw 'Missing prebattle probability checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_LESSON_OK picks=3 tabs=2 restart=1$')) { throw 'Missing guided selections' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_PATH_OK stages=\d+ choices=\d+ exit=home$')) { throw 'Missing first game path' }
@@ -830,6 +834,16 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1$')) { throw 'Missing counter and healing reactions' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REPLY_OK links=[1-9]\d* changed=\d+$' -Quiet)) { throw 'Missing consecutive hits on the same turn' }
+        foreach($count in 2,3,4) {
+            $fresh="^FESTIVAL_FRESH_PREVIEW_OK seats=$count short=True wins=\d+ wait=\S+ task=\S* ready=readReady study=False$"
+            if(!(Select-String -LiteralPath $log -Pattern $fresh -Quiet)) { throw "Missing fresh forecast for $count players" }
+        }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_RETURN_MIX_OK ages=1,3,6 repeated=0$' -Quiet)) { throw 'Missing recent contacts on rejoin' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LATE_TOUCH_OK age=6 visible=1 rejoin=0 repeat=0$' -Quiet)) { throw 'Missing room landing and rejoin comparison' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REPLY_NAMES_OK long=1 shared=1 alias=1$' -Quiet)) { throw 'Missing long or shared name checks' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_COUNTER_CUE_OK styles=3 width=\d+$' -Quiet)) { throw 'Missing reaction effects check' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_HEAL_CURVES_OK arcs=12 directions=2 heights=3 sameSide=1$' -Quiet)) { throw 'Missing ally heal curve checks' }
         foreach($ms in 150,423,428) {
             $gap=if($ms -eq 150){6}else{8}
             if(!(Select-String -LiteralPath $log -Pattern "^FESTIVAL_SIMPLE_FLIGHT_OK gap=$gap age=1 draws=2 guards=6 milliseconds=$ms$" -Quiet)) {
@@ -846,6 +860,13 @@ try {
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LAST_MOMENT_OK opened=[1-9][0-9]*$')) { throw 'Missing previous turn highlight' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2$')) { throw 'Missing compact pause checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_NAV_OK row=1 chain=1 return=1 votes=0$')) { throw 'Missing keyboard review' }
+        foreach($evidence in '^FESTIVAL_PHOTO_BAR_OK filter=1 hits=1 rows=1 submitted=0$',
+                             '^FESTIVAL_PHOTO_INDEX_OK number=(?:[2-9]|[1-9]\d+) label=합동기 오발',
+                             '^FESTIVAL_PHOTO_PLAY_OK chains=[1-9]\d* contacts=[1-9]\d* longest=[2-4] replays=[1-9]\d*$',
+                             '^FESTIVAL_PHOTO_VOTE_OK selected=7 duplicate=0$',
+                             '^FESTIVAL_PHOTO_EXPIRE_OK extraStamps=0$') {
+            if(!(Select-String -LiteralPath $log -Pattern $evidence -Quiet)) { throw "Missing review proof $evidence" }
+        }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3$')) { throw 'Missing online forecast' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_TIMEOUT_OK auto=1 incident=1 extraStamps=0$')) { throw 'Missing auto pick and previous incident' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_STATUS_OK rejoin=1 slow=1$')) { throw 'Missing connection badge checks' }
@@ -1043,6 +1064,7 @@ try {
     if ($Mode -eq 'Entrance') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-entrance','yes')) 'turns' 90
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8 staffKeys=9 wraps=4$'
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TITLE_PASTE_OK modes=2 invalid=2 reads=4 requests=0$' -Quiet)) { throw 'Missing deliberate title paste and confirmation' }
         if(!$proved) { throw 'Missing home or staff selection checks' }
         $homeClock=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOME_CLOCK_OK labels=108 minimum=(18|19|20)$'
         if(!$homeClock) {throw 'Missing home ticket durations'}
@@ -1433,6 +1455,7 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'night' @('--festival-pictures','yes')) 'night' 180
         $marker=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PICTURES_OK quick=1 night=1 longest=20 joined=12 '
         if(!$marker) {throw 'Missing previous-turn photo checks'}
+        if(!(Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_DOUBLE_OK gestures=4 hits=[1-9]\d* preserved=[1-9]\d*$' -Quiet)) { throw 'Missing gestures on doubled attacks' }
         $cardOdds=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_PHOTO_CARDS_OK sizes=3 gaps=8$'
         if(!$cardOdds){throw 'Missing card draw chances on turn photos'}
         Write-Output $cardOdds.Line
@@ -1822,7 +1845,7 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip') {
         $expected=if ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
@@ -1854,6 +1877,31 @@ try {
             if (!$evidence) { throw 'Incomplete gold showcase' }
             $expected=[int]$evidence.Matches[0].Groups[1].Value
             if($expected -lt 1200 -or $expected -ge 6000) {throw "Unexpected film length $expected"}
+            Write-Output $evidence.Line
+        }
+        if ($Mode -eq 'ReviewClip') {
+            $logPath=Join-Path $out 'clip.log'
+            $evidence=Select-String -LiteralPath $logPath -Pattern '^FESTIVAL_REVIEWCLIP_OK frames=(\d+) live=3 slow=3 extra=0 picks=2 peak='
+            if(!$evidence){throw 'Incomplete live and slow review'}
+            $expected=[int]$evidence.Matches[0].Groups[1].Value
+            if($expected -lt 600 -or $expected -gt 2700){throw "Unexpected length of review $expected"}
+            $live=@(Select-String -LiteralPath $logPath -Pattern '^FESTIVAL_REVIEW_LIVE frame=(\d+) (.*)$')
+            $slow=@(Select-String -LiteralPath $logPath -Pattern '^FESTIVAL_REVIEW_SLOW frame=(\d+) (.*)$')
+            if($live.Count -ne 3 -or $slow.Count -ne 3){throw 'Missing interactions in the review'}
+            $passed=@(Select-String -LiteralPath $logPath -Pattern '^FESTIVAL_LIVE_HEAL_CLEAR frame=(\d+) y=\d+$')
+            if($passed.Count -ne 2){throw 'Missing the two ally passes'}
+            foreach($i in 1,2) {
+                if($passed[$i-1].Matches[0].Groups[1].Value -ne $live[$i].Matches[0].Groups[1].Value) {
+                    throw 'Ally pass and contact belong to different frames'
+                }
+            }
+            for($i=0;$i -lt 3;$i++) {
+                $a=$live[$i].Matches[0].Groups
+                $b=$slow[$i].Matches[0].Groups
+                if($a[2].Value -cne $b[2].Value -or [int]$b[1].Value -le [int]$a[1].Value){throw "Review mismatch $i"}
+                Write-Output $live[$i].Line
+                Write-Output $slow[$i].Line
+            }
             Write-Output $evidence.Line
         }
         if ($frames -ne $expected -or -not (Test-Path -LiteralPath (Join-Path $out 'sound.wav'))) { throw 'Incomplete preview' }
@@ -2042,7 +2090,7 @@ try {
             $owned.Add($relay)
             $timer=[Diagnostics.Stopwatch]::StartNew()
             while ($true) {
-                if ($relay.HasExited -or $timer.Elapsed.TotalSeconds -gt 15) { throw 'Local relay unavailable' }
+                if ($relay.HasExited -or $timer.Elapsed.TotalSeconds -gt (15*$ProbeTimeoutMultiplier)) { throw 'Local relay unavailable' }
                 try {
                     $check=Invoke-RestMethod -Uri "$endpoint/health" -TimeoutSec 2
                     if ($check -eq 'silryeok-room-v6') { break }
@@ -2060,11 +2108,15 @@ try {
         if ($LateReturn) { $common+=@('--festival-late','yes') }
         if ($Regroup) { $common+=@('--festival-regroup','yes') }
         if ($Chorus) { $common+=@('--festival-chorus','yes') }
+        # Start timing the join after all local clients finish loading their assets.
+        # Mixed builds use the old handshake and never wait for marker files.
+        $bootWait=$ProbeTimeoutMultiplier -gt 1 -and !$PreviousQA
+        if ($bootWait) { $common+=@('--festival-boot-wait',(55*$ProbeTimeoutMultiplier)) }
         $creator=Start-FestivalProbe 'host' $common
         $join=Join-Path $out 'join.txt'
         $timer=[Diagnostics.Stopwatch]::StartNew()
         while (-not (Test-Path -LiteralPath $join) -or (Get-Item -LiteralPath $join).Length -lt 6) {
-            if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt 55) { throw "Host did not create room. See $out\host.log" }
+            if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt (55*$ProbeTimeoutMultiplier)) { throw "Host did not create room. See $out\host.log" }
             Start-Sleep -Milliseconds 150
         }
         $code=[IO.File]::ReadAllText($join)
@@ -2079,7 +2131,7 @@ try {
         if ($Regroup -and $Players -lt 4) {
             $reopened=Join-Path $out 'reopened.ok'
             while (-not (Test-Path -LiteralPath $reopened)) {
-                if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt $seconds -or
+                if ($creator.HasExited -or $timer.Elapsed.TotalSeconds -gt ($seconds*$ProbeTimeoutMultiplier) -or
                     ($others.Values | Where-Object HasExited)) { throw "Reopened lobby unavailable. See $out" }
                 Start-Sleep -Milliseconds 150
             }
@@ -2087,6 +2139,18 @@ try {
         }
         foreach ($key in $others.Keys) { Confirm-FestivalProbe $others[$key] $key $seconds }
         Confirm-FestivalProbe $creator 'host' 20
+        if($bootWait) {
+            foreach($key in @('host')+@($others.Keys)) {
+                if($key -eq 'latejoin'){continue}
+                if(!(Select-String -LiteralPath (Join-Path $out "$key.log") -Pattern "^FESTIVAL_WINDOWS_READY count=$Players waited=\d+$" -Quiet)) {
+                    throw "Missing local startup confirmation for $key"
+                }
+            }
+        }
+        if($Internet -and !(Test-FestivalPrevious 'guest') -and
+            !(Select-String -LiteralPath (Join-Path $out 'guest.log') -Pattern '^FESTIVAL_LIVE_PASTE_OK reads=1 submitted=0$' -Quiet)) {
+            throw 'No confirmation step for the current guest'
+        }
         $forecasts=@(Get-ChildItem -LiteralPath $out -Filter '*-odds.txt')
         $predictions=@($forecasts | Get-Content | Select-Object -Unique)
         if ($forecasts.Count -ne $Players -or $predictions.Count -ne 1) {
@@ -2460,6 +2524,10 @@ try {
         $child.Dispose()
     }
     if ($join -and (Test-Path -LiteralPath $join)) { Remove-Item -LiteralPath $join -Force }
+    foreach($file in 'guest.boot','guest2.boot','guest3.boot') {
+        $marker=Join-Path $out $file
+        if(Test-Path -LiteralPath $marker -PathType Leaf){ Remove-Item -LiteralPath $marker -Force }
+    }
     if ($peerJunction) {
         $link=Get-Item -LiteralPath $peerJunction.FullName -Force
         if ($link.LinkType -ne 'Junction' -or $link.Target -ne $out -or $link.Name -ne $tag) {

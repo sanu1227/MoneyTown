@@ -17,6 +17,24 @@ namespace Sillyeok
         string[] savePrefixes;
         bool failed;
 
+        // Only a local QA run with a slow-launch allowance uses this barrier.
+        // The game may still lose a connection or time out while it is open.
+        IEnumerator WaitForWindows(int people,int seconds)
+        {
+            float start=Clock;
+            if(kind!="host") File.WriteAllText(Path.Combine(folder,kind+".boot"),"");
+            var end=new WaitForEndOfFrame();
+            for(int i=1;i<people;i++) {
+                string marker=Path.Combine(folder,(i==1?"guest":"guest"+i)+".boot");
+                while(!File.Exists(marker)) {
+                    yield return end;
+                    CheckThat(Clock-start<seconds && page==(kind=="host"?Page.Lobby:Page.Connect),
+                        "wait for local player "+i+" to finish starting");
+                }
+            }
+            Debug.Log("FESTIVAL_WINDOWS_READY count="+people+" waited="+Mathf.RoundToInt(Clock-start));
+        }
+
         IEnumerator CheckInviteEditing()
         {
             // Exercise only a made-up code before the real host starts.
@@ -1303,6 +1321,7 @@ namespace Sillyeok
                 else if(Arg("comebackclip")=="yes") yield return RecordComeback();
                 else if(Arg("crewclip")=="yes") yield return RecordCrew();
                 else if(Arg("paceclip")=="yes") yield return RecordPace();
+                else if(Arg("reviewclip")=="yes") yield return RecordReview();
                 else if(Arg("gestureclip")=="yes") yield return RecordGestures();
                 else if(Arg("returnclip")=="yes") yield return RecordGestures(true);
                 else if(Arg("splashclip")=="yes") yield return RecordSplash();
@@ -1689,6 +1708,8 @@ namespace Sillyeok
                 yield return CheckBindings();
             } else {
                 int people=int.Parse(Arg("people"));
+                bool waitForWindows=int.TryParse(Arg("boot-wait"),out int bootWait) &&
+                    bootWait>0 && bootWait<=330 && kind!="latejoin";
                 int targetHero=kind=="host"?0:kind=="guest"?2:kind=="guest2"?1:3;
                 bool external=Arg("internet")=="yes";
                 bool expedition=Arg("night")=="yes";
@@ -1725,14 +1746,32 @@ namespace Sillyeok
                 } else {
                     string key=File.ReadAllText(Path.Combine(folder,"join.txt"));
                     if(external) {
-                        PasteInternet("  "+Wire.ShowInvite(key).ToLowerInvariant()+"  ");
+                        string copied="  "+Wire.ShowInvite(key).ToLowerInvariant()+"  ";
+                        if(kind=="guest") {
+                            string posterNickname=nickname;
+                            int pasteReads=0;
+                            Select("back");
+                            yield return end;
+                            CheckThat(page==Page.Home && !network && TitlePaste(k=>k==KeyCode.V,
+                                k=>k==KeyCode.LeftControl,()=>{ pasteReads++; return copied; }),"paste the host invitation on the poster");
+                            yield return end;
+                            CheckThat(page==Page.Connect && network && internet && !focusMouse &&
+                                edit=="" && link==null && room==null && nickname==posterNickname && pasteReads==1,
+                                "confirmation before joining, keep the nickname");
+                            Debug.Log("FESTIVAL_LIVE_PASTE_OK reads=1 submitted=0");
+                        } else {
+                            PasteInternet(copied);
+                            yield return end;
+                        }
                         CheckThat(code==key && options[focus].Id=="join","paste invitation and focus join");
-                        yield return end;
                         Shot("code");
                     } else code=key;
+                    if(waitForWindows) yield return WaitForWindows(people,bootWait);
                     Select("join");
                 }
-                float until=Clock+(external?110:55);
+                // Time joining, trading, the briefing and reconnect separately.
+                float window=external?110:55;
+                float started=Clock,until=started+window;
                 yield return end;
                 if(external && page==Page.Waiting) Shot("waiting");
                 while(page!=Page.Lobby) {
@@ -1747,11 +1786,20 @@ namespace Sillyeok
                     FinishProbe();
                     yield break;
                 }
-                if(kind=="host") File.WriteAllText(Path.Combine(folder,"join.txt"),code);
+                if(kind=="host") {
+                    File.WriteAllText(Path.Combine(folder,"join.txt"),code);
+                    if(waitForWindows) {
+                        yield return WaitForWindows(people,bootWait);
+                        started=Clock;
+                        until=started+window;
+                    }
+                }
                 while(room.Seats.Length<people) {
                     yield return end;
                     CheckThat(Clock<until && page==Page.Lobby,"partner");
                 }
+                float gathered=Clock;
+                until=gathered+window;
                 Shot("lobby");
                 if(external && kind=="host") {
                     Select("exit");
@@ -1781,7 +1829,7 @@ namespace Sillyeok
                         StaffKeys(k=>k==chooseKey),"lobby trade key "+chooseKey);
                     while(selected!=targetHero) {
                         yield return end;
-                        CheckThat(Clock<until && page==Page.Lobby,"trade");
+                        CheckThat(Clock<until && page==Page.Lobby,"trade page="+page+" expired="+(Clock>=until));
                     }
                     CheckThat(room.Seats[me].Name==nickname && room.Seats[me].Want==0,"kept name");
                     Debug.Log("FESTIVAL_TRADE_KEY kind="+kind+" key="+chooseKey+" hero="+selected);
@@ -1825,6 +1873,8 @@ namespace Sillyeok
                     }
                 }
                 yield return SetRoomPace();
+                float briefing=Clock;
+                until=briefing+window;
                 Select("ready");
                 bool requested=false,readTogether=false,waitingShown=false;
                 while(!InFight) {
@@ -1833,7 +1883,7 @@ namespace Sillyeok
                     CheckThat(!CanSkip && !FirstPreview && !options.Exists(c=>c.Id=="skip"),"no solo fast forward in room");
                     if(CanRead && readTogether && !waitingShown && Readers.Ready(me) && Readers.Count==people-1) {
                         CheckThat(ReadingGuide(Readers)==NameOf(0)+" 확인 중" && ReadingAction(Readers).Contains("준비 취소"),
-                            "last reader and undo shown to the other seats");
+                            "last reader and undo shown to the other seats, host online="+room.Seats[0].Online);
                         waitingShown=true;
                         if(kind=="guest") Shot("reading-ready");
                     }
@@ -1867,9 +1917,13 @@ namespace Sillyeok
                         Select("readReady");
                         readTogether=true;
                     }
-                    CheckThat(Clock<until && page!=Page.Lost,"start "+problem);
+                    CheckThat(Clock<until && page!=Page.Lost,"start page="+page+" expired="+(Clock>=until)+" "+problem);
                 }
                 CheckThat(readTogether && !Readers.Used && Readers.Count==0,"unanimous start and clear votes");
+                Debug.Log("FESTIVAL_ROOM_TIMES joined="+Mathf.RoundToInt(gathered-started)+
+                    " lobby="+Mathf.RoundToInt(briefing-gathered)+" briefing="+Mathf.RoundToInt(Clock-briefing)+
+                    " total="+Mathf.RoundToInt(Clock-started));
+                until=Clock+window;
                 CheckRoomPace();
                 yield return CheckLiveSummary();
                 Debug.Log("FESTIVAL_READY_OK extension, votes, start, slots="+people);
@@ -1899,7 +1953,7 @@ namespace Sillyeok
                     CheckThat(Clock<until && InFight,"network move "+problem);
                 }
                 Shot("match");
-                if(late) until=Clock+190;
+                until=Clock+(late?190:window);
                 if(kind=="guest") {
                     link.Dispose();
                     while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"disconnect"); }
