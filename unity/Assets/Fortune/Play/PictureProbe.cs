@@ -565,7 +565,7 @@ namespace Sillyeok
             var joined=new TurnJournal();
             int rules=0,columns=0,labels=0,rejoined=0,excluded=0,turns=0;
             var required=new[]{"pair","third","four","popular","full","duo","self","event","chain","foe","gift","attack"};
-            int gestures=0,quiet=0;
+            int gestures=0,quiet=0,doubleVerbs=0,doubled=0,protectedMoves=0;
             int members=0,smallest=99,summaries=0;
             feedback=2;
             nightMode=false;
@@ -643,12 +643,31 @@ namespace Sillyeok
                             int member=network && hit.Partner>=0 && column==1?
                                 hit.From==hit.To?1:hit.Partner==hit.To?2:0:0;
                             bool pairSample=member>0 && (members&member)==0;
-                            if(!pairSample && !sample && !stamp) continue;
+                            bool plainDouble=plain && hit.Order==0 && hit.Cause==Technique.Basic && hit.From>=0 &&
+                                hit.Partner<0 && hit.Double && (uint)(hit.Verb-5)<4;
+                            int doubledFlag=plainDouble?1<<(hit.Verb-5):0;
+                            bool newDouble=(doubleVerbs&doubledFlag)!=doubledFlag;
+                            if(plainDouble) {
+                                doubled++;
+                                CheckThat(PhotoMove(hit)==Gestures[hit.Verb-5]+" ×2","keep the actual doubled gesture");
+                            } else if(hit.Double && hit.Partner<0) {
+                                protectedMoves++;
+                                CheckThat(PhotoMove(hit)==DetailMove(hit),"keep events and foe labels");
+                            }
+                            if(!pairSample && !sample && !stamp && !newDouble) continue;
                             displayAt=Clock+115;
                             CheckThat(book.Select(i),"photo odds selection");
                             yield return end;
                             CheckPhotoLife(i);
-                            CheckThat(photoGesture==verb && !pictureNote.text.Contains("회피 시도") &&
+                            if(newDouble) {
+                                doubleVerbs|=doubledFlag;
+                                CheckThat(pictureTitle.text==Gestures[hit.Verb-5]+" ×2" &&
+                                    !pictureNote.text.Contains("×2"),"multiplier only once");
+                                CheckStripLabel(pictureTitle,pictureTitle.text);
+                                Shot("photo-double-"+hit.Verb);
+                            }
+                            CheckThat(!pictureTitle.text.StartsWith("첫 타") && photoGesture==verb &&
+                                !pictureNote.text.Contains("회피 시도") &&
                                 !pictureNote.text.Contains("파고들기") && !pictureNote.text.Contains("공격 시도"),
                                 "photo follows the actual ticket");
                             if(key=="duo" && hit.To<0 && hit.Delta<0 && hit.Verb>=5 && hit.PartnerVerb>=5)
@@ -759,6 +778,8 @@ namespace Sillyeok
                 "photographed gestures "+gestures+" simplified "+quiet);
             CheckThat(members==3,"both duet members named "+members);
             CheckThat(summaries==1023,"per-person guide examples "+summaries);
+            CheckThat(doubleVerbs==15 && protectedMoves>0,"doubled gestures "+doubleVerbs+", preserved "+protectedMoves);
+            Debug.Log("FESTIVAL_PHOTO_DOUBLE_OK gestures=4 hits="+doubled+" preserved="+protectedMoves);
             Debug.Log("FESTIVAL_PERSONAL_CHANCE_OK seats=2,3,4 tables=3 popular=1");
             Debug.Log("FESTIVAL_PHOTO_DUET_OK victims=2 roles=1 min="+smallest);
             Debug.Log("FESTIVAL_PHOTO_INK_OK gestures=16 reduced=32 self=1 full=1");

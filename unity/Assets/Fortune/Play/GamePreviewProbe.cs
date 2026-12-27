@@ -58,6 +58,10 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(PinnedReview && turnJournal.Selected==first && turnJournal.ChainOwner==me &&
                         turnJournal.ChainCount==t.Hits[me+1],"jump straight to the first manual chain");
+                    CheckThat(turnJournal[first].Double && turnJournal[first].Verb==5 &&
+                        !pictureNote.text.Contains("×2"),"the move and multiplier occupy one line");
+                    CheckStripLabel(pictureTitle,"휘두르기 ×2");
+                    Debug.Log("FESTIVAL_FIRST_MOVE_OK verb=5 doubled=1");
                     Shot("brief-first-photo");
                     CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"return to next card");
                     yield return end;

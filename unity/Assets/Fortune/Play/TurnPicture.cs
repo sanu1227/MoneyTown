@@ -219,6 +219,11 @@ namespace Sillyeok
         string PhotoMove(Impact h)
         {
             if(!OnNight && h.Cause!=Technique.Basic && h.Partner>=0) return Duo.Name(DuoId(h.From,h.Partner));
+            // Match the gesture printed on the receipt. Only a witnessed
+            // ordinary draw can use this shortcut. Events keep their name.
+            if(h.Double && turnJournal.QuickRule>=0 && h.Order==0 && h.From>=0 &&
+                h.Cause==Technique.Basic && h.Partner<0 && (uint)(h.Verb-5)<4)
+                return Gestures[h.Verb-5]+" ×2";
             return DetailMove(h);
         }
 
@@ -251,7 +256,7 @@ namespace Sillyeok
                 if(h.Blunder) return "옆 사람까지 같은 팀이야!";
                 if(h.Partner>=0 && h.Verb>=5 && h.PartnerVerb>=5)
                     return "자동 합동기   ·   "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb);
-                if(column==0 && h.Cause==Technique.Basic && !h.Double && h.Verb>=5)
+                if(column==0 && h.Cause==Technique.Basic && (uint)(h.Verb-5)<4)
                     return "동작은 골라도 표적은 추첨이야.";
                 return h.From<0?"상대가 뽑은 행동":h.Order>0?"직전 타격으로 발동":Reason(h);
             }
@@ -590,10 +595,10 @@ namespace Sillyeok
             // The header already numbers the visible photos. In the full list
             // hit 6 can start a new chain, so "first hit" would be misleading.
             bool simple=SimpleFight && PinnedReview;
-            string context=simple?"":h.Order==0?"첫 타":"연쇄 "+(h.Order+1)+"타";
+            string context=simple || h.Order==0?"":"연쇄 "+(h.Order+1)+"타";
             int starter=book.OwnerOf(game,index);
             if(!book.ChainOnly && starter>=-1 && (h.Order>0 || starter!=h.From))
-                context=ShareName(starter)+" 차례"+(simple?"":"   "+(h.Order+1)+"타");
+                context=ShareName(starter)+" 차례"+(simple || h.Order==0?"":"   "+(h.Order+1)+"타");
             if(!OnNight && h.Partner>=0 && h.Blunder && h.To>=0)
                 context+=(context.Length>0?"   ·   ":"")+"합동기 오발";
             int source=HitItem(h);
