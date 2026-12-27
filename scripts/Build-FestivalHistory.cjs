@@ -226,22 +226,30 @@ if (fs.existsSync('dist')) {
     }
 }
 const recent = [...comparisons.keys()];
-const order = c => c.compare ? recent.indexOf(c.compare) : recent.length;
+const latestClip = clips.reduce((v,c) => c.version.localeCompare(v,'en',{numeric:true})>0 ? c.version : v,'');
+const order = c => c.version && c.version===latestClip ? -1 : c.compare ? recent.indexOf(c.compare) : recent.length;
 const captioned = c => Number(c.file.endsWith('-KO.mp4'));
 clips.sort((a,b) => order(a)-order(b) || b.version.localeCompare(a.version,'en',{numeric:true}) ||
     captioned(b)-captioned(a) || a.file.localeCompare(b.file,'en'));
 // Keep captions local. Some browsers can play H.264 but cannot display
 // the subtitle stream inside an MP4. Our SRT files use plain-text cues.
 function movieCaptions(file) {
-    if (!file.endsWith('-KO.mp4')) return '';
-    const srt = path.join('docs','preview',file.replace(/-KO\.mp4$/,'.ko.srt'));
-    if (!fs.existsSync(srt)) return '';
-    const cues = fs.readFileSync(srt,'utf8').trim().replace(/\r\n?/g,'\n')
-        .replace(/^(\d\d:\d\d:\d\d),(\d{3} --> \d\d:\d\d:\d\d),(\d{3})$/gm,'$1.$2.$3');
-    return ' data-captions="data:text/vtt;charset=utf-8,'+encodeURIComponent('WEBVTT\n\n'+cues+'\n\n')+'"';
+    // Explicit KO exports start with subtitles on. For an ordinary movie
+    // only attach a matching optional guide, leaving the HUD clear by default.
+    const ko = file.endsWith('-KO.mp4');
+    const pathToText = path.join('docs','preview',ko ? file.replace(/-KO\.mp4$/,'.ko.srt')
+        : file.replace(/\.mp4$/,'.guide.ko.vtt'));
+    if (!fs.existsSync(pathToText)) return '';
+    const text = fs.readFileSync(pathToText,'utf8').trim().replace(/\r\n?/g,'\n');
+    const cues = ko ? 'WEBVTT\n\n'+text.replace(/^(\d\d:\d\d:\d\d),(\d{3} --> \d\d:\d\d:\d\d),(\d{3})$/gm,'$1.$2.$3') : text;
+    return ' data-captions="data:text/vtt;charset=utf-8,'+encodeURIComponent(cues+'\n\n')+'"';
 }
-const movies = clips.map(({file,version,name,compare}) =>
-    '<option value="'+encodeURIComponent(file)+'"'+movieCaptions(file)+'>'+(compare?'전투 비교':version?'v'+version:'버전 미표기')+' · '+esc(name)+'</option>').join('');
+const movies = clips.map(({file,version,name,compare}) => {
+    const track = movieCaptions(file);
+    const label = compare?'전투 비교':version?'v'+version:'버전 미표기';
+    const guide = track && !file.endsWith('-KO.mp4') ? ' · 설명 자막' : '';
+    return '<option value="'+encodeURIComponent(file)+'"'+track+'>'+label+' · '+esc(name)+guide+'</option>';
+}).join('');
 const html=`<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- ${mark} --><title>실력겜 · 완료한 작업</title>
@@ -360,7 +368,8 @@ function openMovie() {
     const src = movie.selectedOptions[0].dataset.captions;
     if (src) {
         const track = document.createElement('track');
-        Object.assign(track,{kind:'subtitles',label:'한국어',srclang:'ko',default:true,src});
+        const on = movie.value.endsWith('-KO.mp4');
+        Object.assign(track,{kind:'subtitles',label:on?'한국어':'장면 설명 (한국어)',srclang:'ko',default:on,src});
         video.append(track);
     }
 }
