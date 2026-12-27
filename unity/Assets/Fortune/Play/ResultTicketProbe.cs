@@ -78,8 +78,39 @@ namespace Sillyeok
         Impact punchedNumber;
         float tornAt;
 
+        // Check vertices, including both flying ends, against the narrowest
+        // number reservation. The camera can lean in either direction.
+        void CheckStubBounds()
+        {
+            float x=0,y=0;
+            using(var mesh=new UnityEngine.UI.VertexHelper()) {
+                var shape=new DuoArt(mesh,new Rect(0,0,136,76),255,136,76);
+                var vertex=new UIVertex();
+                for(int step=0;step<=64;step++) {
+                    mesh.Clear();
+                    shape.HitStub(Board.Sun,step/64f);
+                    for(int i=0;i<mesh.currentVertCount;i++) {
+                        mesh.PopulateUIVertex(ref vertex,i);
+                        // Project each vertex at its most exposed rotation.
+                        float dx=Mathf.Abs(vertex.position.x),dy=Mathf.Abs(vertex.position.y);
+                        x=Mathf.Max(x,Extent(dx,dy));
+                        y=Mathf.Max(y,Extent(dy,dx));
+                    }
+                }
+            }
+            CheckThat(x>50 && x<=68 && y>29 && y<=40,"punched ticket clipping "+x+" / "+y);
+            Debug.Log("FESTIVAL_TICKET_BOUNDS_OK frames=65 tilt=9 width="+(2*x)+" height="+(2*y));
+
+            float Extent(float a,float b)
+            {
+                float angle=Mathf.Min(9*Mathf.Deg2Rad,Mathf.Atan2(b,a));
+                return a*Mathf.Cos(angle)+b*Mathf.Sin(angle);
+            }
+        }
+
         IEnumerator CheckImpactTicket()
         {
+            CheckStubBounds();
             var end=new WaitForEndOfFrame();
             selected=2;
             feedback=2;

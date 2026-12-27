@@ -29,10 +29,10 @@ namespace Sillyeok
         {
             var u=Vector2.right;
             float tear=release*(2-release);
-            float body=49+5*tear;
-            Box(Vector2.down*3,u,body+3,34,Ink);
-            Box(Vector2.zero,u,body,33,trim);
-            Box(Vector2.zero,u,body-3,29,Ink);
+            float body=46+3*tear;
+            Box(Vector2.up,u,body+3,31,Ink);
+            Box(Vector2.zero,u,body,30,trim);
+            Box(Vector2.zero,u,body-3,27,Ink);
             for(int edge=-1;edge<=1;edge+=2) {
                 float x=edge*body;
                 Disk(new Vector2(x,0),6,Ink,3);
@@ -40,12 +40,15 @@ namespace Sillyeok
                 if(span<=0) continue;
                 // The punch takes off both ends. A little spin and gravity
                 // let them lose speed before the number itself floats away.
-                var tab=new Vector2(edge*(56+8*tear),-15*release+23*release*release);
-                var axis=UnitTurn(u,edge*release*.39f);
-                Box(tab,axis,10*span,32*span,Ink);
-                Box(tab,axis,7*span,29*span,trim);
+                // Thin the edge first as it turns away. Even when the
+                // number leans 9 degrees the tips fit its 136 x 80 space.
+                float face=1-release;
+                var tab=new Vector2(edge*(52+8*tear),-9*release+17*release*release);
+                var axis=UnitTurn(u,edge*release*.25f);
+                Box(tab,axis,8*face,29*span,Ink);
+                Box(tab,axis,6*face,26*span,trim);
                 var normal=new Vector2(-axis.y,axis.x);
-                for(int i=-1;i<=1;i++) Disk(tab+normal*(i*16*span),3.7f*span,Ink,4);
+                for(int i=-1;i<=1;i++) Disk(tab+normal*(i*14*span),3.5f*face,Ink,4);
             }
         }
 

@@ -632,8 +632,8 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
     $options=@('-screen-width',$view[0],'-screen-height',$view[1],'-screen-fullscreen','0',
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
     # Legacy strip, hand and receipt suites deliberately inspect the full view.
-    # The short-view probes exercise both views from the shipping defaults.
-    if($Mode -notin 'Simple','Brief','EndCard' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
+    # Short-view probes and the three-speed film use the shipping defaults.
+    if($Mode -notin 'Simple','Brief','EndCard','PaceClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
         $options+=@('--festival-details','yes')
     }
     # Solo and room probes also validate every shot in the player. Save only
@@ -793,6 +793,7 @@ try {
         $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_OK results=5 replays=2 rematch=1 votes=4$'
         if(!$layout) { throw 'Missing short results checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_PHASES_OK live=5 recap=4 flights=[1-9]\d*$')) { throw 'Missing last exchange' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_BOUNDS_OK frames=65 tilt=9 ')) { throw 'Missing rotated ticket bounds' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PUNCH_OK hit=1 tear=1 settings=3$')) { throw 'Missing hit-stop ticket' }
         Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_(ENDCARD|PUNCH)_' | ForEach-Object { $_.Line }
         return
@@ -1884,6 +1885,9 @@ try {
         if ($Mode -eq 'PaceClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_PACECLIP_OK frames=$expected speeds=3 hits=18 duet=3 hp=66/4 peak="
             if (!$evidence) { throw 'Missing matched contact and sound at three speeds' }
+            $tickets=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_PACE_TICKETS_OK speed=[0-2] order=6 stubs=[1-6]$'
+            if (@($tickets).Count -ne 3) { throw 'Missing order and punched damage in the three-speed film' }
+            $tickets | ForEach-Object { $_.Line }
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'CrewClip') {

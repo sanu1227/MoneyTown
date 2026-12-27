@@ -504,7 +504,7 @@ namespace Sillyeok
                 for(int step=0;step<276;step++) StepPractice(local);
                 turnJournal.Reset();
                 int start=game.Now;
-                int heard=0,held=0,duets=0,heavy=0;
+                int heard=0,held=0,duets=0,heavy=0,stubs=0;
                 CheckThat(start==258 && game.Stage==0,"pace start");
                 // Sixth-ticks represent all three speeds exactly at 60 Hz.
                 for(int t=0;t<span*6;t+=speed+2) {
@@ -525,6 +525,12 @@ namespace Sillyeok
                             cueCounts[cue]==prior+1,"on-frame hit "+speed+"/"+heard);
                         if(h.Partner>=0) duets++;
                         if(renderBeat.Heavy) heavy++;
+                        CheckThat(SimpleFight && visibleTurn.Owner>=-1,"visible order in the default view");
+                        CheckOrder(game.Turn,visibleTurn.Owner);
+                        if(punchedNumber!=null) {
+                            CheckThat(renderBeat.Heavy && punchedNumber==h && tornAt==0,"ticket on same contact");
+                            stubs++;
+                        }
                         Debug.Log("FESTIVAL_PACECLIP_HIT frame="+movieFrame+" pace="+speed+
                             " tick="+ticks[heard]+" by="+h.From+" to="+h.To+" change="+h.Delta);
                         heard++;
@@ -537,6 +543,8 @@ namespace Sillyeok
                     " heavy="+heavy+" pairs="+duets+" hp="+game.Team+"/"+game.Enemy);
                 CheckThat(heard==6 && duets==1 && heavy>0 && held>=3*(heard-heavy)+5*heavy &&
                     held<=3*(heard-heavy)+6*heavy && game.Team==66 && game.Enemy==4,"matching pace pass "+speed);
+                CheckThat(stubs>0 && stubs<=heavy,"at least one paper hit at each speed");
+                Debug.Log("FESTIVAL_PACE_TICKETS_OK speed="+speed+" order="+heard+" stubs="+stubs);
                 total+=heard;
             }
             movieFrame=-1;
