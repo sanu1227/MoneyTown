@@ -819,6 +819,8 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_LESSON_OK picks=3 tabs=2 restart=1$')) { throw 'Missing guided selections' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_PATH_OK stages=\d+ choices=\d+ exit=home$')) { throw 'Missing first game path' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_ROUTE_OK stops=24 gifts=4 exit=home$')) { throw 'Missing expedition path' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BOSS_GOALS_OK ticket=5 bus=1$' -Quiet)) { throw 'Missing ticket and last boss goals' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BOSS_REPLAY_OK compared=5 unseen=1$' -Quiet)) { throw 'Missing boss replay forecasts' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PERSONAL_PEAK_OK good=[03]/[1-9]\d* bad=[12]/[1-9]\d* return=1$')) { throw 'Missing second route highlights' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_GEAR_OK cards=2 keyboard=2 sameDraw=1$')) { throw 'Missing first equipment check' }
         foreach ($total in 112,256) {
@@ -840,6 +842,7 @@ try {
             if(!(Select-String -LiteralPath $log -Pattern $fresh -Quiet)) { throw "Missing fresh forecast for $count players" }
         }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_RETURN_MIX_OK ages=1,3,6 repeated=0$' -Quiet)) { throw 'Missing recent contacts on rejoin' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_ROOM_OPENINGS_OK ordinary=1 win=1 loss=2 missing=1$' -Quiet)) { throw 'Missing early room knockout checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LATE_TOUCH_OK age=6 visible=1 rejoin=0 repeat=0$' -Quiet)) { throw 'Missing room landing and rejoin comparison' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REPLY_NAMES_OK long=1 shared=1 alias=1$' -Quiet)) { throw 'Missing long or shared name checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_COUNTER_CUE_OK styles=3 width=\d+$' -Quiet)) { throw 'Missing reaction effects check' }
@@ -1400,6 +1403,17 @@ try {
         $nightScore=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_NIGHT_SCORE_OK previews=3 arrivals=3 wins=1 losses=2 overlap=0$'
         if(!$nightScore) {throw 'Missing last boss outcomes, returning players or result button checks'}
         Write-Output $nightScore.Line
+        foreach($outcome in 'seats=2 tickets=5 won=False','seats=3 tickets=\d+ won=False','seats=4 tickets=[0-4] won=True') {
+            $compact=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_BUS_RESULT $outcome$"
+            if(!$compact) {throw "Missing compact last boss result $outcome"}
+            Write-Output $compact.Line
+        }
+        if(!(Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_BUS_LIMITS_OK small=1 perfect=1 restored=1$' -Quiet)) { throw 'Missing compact forecast extremes' }
+        foreach($count in 2..4) {
+            $forecast=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern "^FESTIVAL_BUS_FORECAST seats=$count odds=.*%"
+            if(!$forecast) {throw "Missing compact forecast for $count players"}
+            Write-Output $forecast.Line
+        }
         $chances=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_SCORE_ODDS_OK films=7$'
         if(!$chances) {throw 'Missing round and title forecast checks'}
         Write-Output $chances.Line

@@ -73,10 +73,10 @@ namespace Sillyeok
                 } else if(Trip.GiftRound) {
                     ui.Rival(Trip.Enemy,157,677,142,104);
                     ui.Words(C.Stage[Trip.Enemy],249,571,536,51,30,Sun,Left);
-                    ui.Words("보스전이 끝나면 서로 선물을 뽑아 줘",250,624,538,48,24,Milk,Left);
+                    ui.Words("이기면 승차권 1장  ·  끝나면 선물 교환",250,624,538,48,24,Milk,Left);
                 } else if(Trip.Final && !Trip.IsRehearsal) {
                     ui.Words("승차권 "+Trip.Tickets+"장",88,568,714,48,24,Aqua);
-                    ui.Words("급출발 때 막차가 피해를 받을 확률  "+Trip.CrashChance+"%",87,614,715,58,31,Milk);
+                    ui.Words("급출발 때 보스가 맞을 확률  "+Trip.CrashChance+"%",87,614,715,58,31,Milk);
                 } else if(slot>=0 && kit.Items[slot]>=0) {
                     int code=kit.CardCode(slot,Trip.Recipes);
                     PreviewDrop(code,slot);
@@ -210,7 +210,10 @@ namespace Sillyeok
             string title=street?Trip.Mission:OnNight?C.Stage[Trip.Enemy]:Roster.Beasts[game.Stage];
             ui.Badge(894,561,615,137,Ink,16);
             ui.Words(title,920,567,561,63,43,Sun);
-            ui.Words(street?RoadGoal[(int)Trip.Goal]:"상대 체력을 먼저 0으로 만들자!",917,631,566,52,27,White);
+            string goal=street?RoadGoal[(int)Trip.Goal]:"상대 체력을 먼저 0으로 만들자!";
+            if(OnNight && Trip.Boss && !Trip.IsRehearsal)
+                goal=Trip.Final?"마지막 보스를 이기면 막차 탑승!":"보스를 이기면 승차권 1장!";
+            ui.Words(goal,917,631,566,52,27,White);
         }
 
         void PreviewFooter()

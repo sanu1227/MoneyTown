@@ -62,6 +62,16 @@ namespace Sillyeok
             }
         }
 
+        // A late join may miss the draw. Never estimate from the remaining HP.
+        string BossForecast()
+        {
+            if(!Trip.Boss || Trip.IsRehearsal) return null;
+            var odds=stopEstimates[Trip.Key];
+            return odds.Battles>0?ForecastText(odds):null;
+        }
+
+        static string LastBossResult(bool won) => won?"마지막 보스전 승리":"마지막 보스전 패배";
+
         // Tickets come from the first five bosses. Only this fight decides
         // whether we catch the bus. The preview can be absent after rejoining.
         void NightOutcome()
@@ -73,7 +83,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,7,paper);
             ui.Badge(42,24,238,63,paper);
             ui.Words(win?"막차 탑승 성공":"막차 놓침",48,23,219,61,28,Ink);
-            ui.Words(win?"마지막 보스전 승리":"마지막 보스전 패배",300,7,450,55,33,White,Left);
+            ui.Words(LastBossResult(win),300,7,450,55,33,White,Left);
 #if FESTIVAL_PROBE
             nightOutcomeTitle=ui.LastDropText;
 #endif
@@ -84,10 +94,10 @@ namespace Sillyeok
             nightEndOdds=null;
 #endif
             if(n.Scored && nightPaid==n.Settled && HasNewRecords) ResultFindings();
-            var odds=stopEstimates[n.Key];
-            bool known=odds.Battles>0;
+            string forecast=BossForecast();
+            bool known=forecast!=null;
             if(known) {
-                ui.Words("보스전 예상 승률   "+ForecastText(odds),1100,10,439,46,26,Aqua,Right);
+                ui.Words("보스전 예상 승률   "+forecast,1100,10,439,46,26,Aqua,Right);
 #if FESTIVAL_PROBE
                 nightEndOdds=ui.LastDropText;
 #endif

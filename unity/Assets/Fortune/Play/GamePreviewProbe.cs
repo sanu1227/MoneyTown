@@ -315,6 +315,33 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BRIEF_GEAR_OK cards=2 keyboard=2 sameDraw=1");
         }
 
+        IEnumerator CheckBossRecap(string opening)
+        {
+            var end=new WaitForEndOfFrame();
+            int key=Trip.Key;
+            while(Replay && game.Now<75000) {
+                var beat=new HitBeat(game,game.Now);
+                if(beat.Recap && beat.Finisher && beat.Landed) {
+                    displayAt=Clock+90;
+                    yield return end;
+                    string outcome=StopScore(NightFinish.Read(game));
+                    CheckLastExchange(beat,key,outcome+"    ·    예상 승률 "+opening);
+                    if(Trip.Final) {
+                        Shot("brief-bus-recap");
+                        // A player who missed the forecast must still see the verdict.
+                        var saved=stopEstimates[key];
+                        stopEstimates[key]=default;
+                        yield return end;
+                        CheckLastExchange(beat,key,outcome);
+                        stopEstimates[key]=saved;
+                    }
+                    yield break;
+                }
+                StepPractice(local);
+            }
+            CheckThat(false,"boss replay contact "+key);
+        }
+
         IEnumerator CheckFullTrip()
         {
             var end=new WaitForEndOfFrame();
@@ -329,7 +356,7 @@ namespace Sillyeok
             marathonTurns=true;
             SimpleClick("start");
             marathonTurns=false;
-            int stops=0,opened=0,drops=0;
+            int stops=0,opened=0,drops=0,bosses=0,recaps=0;
             while(game.Phase!=Phase.Result && game.Now<75000 && stops<24) {
                 var n=Trip;
                 displayAt=Clock+90;
@@ -339,6 +366,13 @@ namespace Sillyeok
                 CheckThat(ShortPreview && stop==stops && options[0].Id=="skip","route "+stop);
                 CheckPreviewNumbers();
                 CheckExpeditionOdds();
+                string opening=WinGuess();
+                if(n.Boss) {
+                    bosses++;
+                    if(n.GiftRound) VisibleLines("이기면 승차권 1장  ·  끝나면 선물 교환");
+                    else VisibleLines(n.Final?"마지막 보스를 이기면 막차 탑승!":"보스를 이기면 승차권 1장!");
+                    if(bosses==1) Shot("brief-boss-goal");
+                }
                 if(stop==0) {
                     VisibleLines("내 무기");
                     VisibleLines("내 스킬");
@@ -358,7 +392,7 @@ namespace Sillyeok
                 else if(n.GiftRound) yield return CheckGiftBrief();
                 else if(n.Final) {
                     VisibleLines("승차권 "+n.Tickets+"장");
-                    VisibleLines("급출발 때 막차가 피해를 받을 확률  "+n.CrashChance+"%");
+                    VisibleLines("급출발 때 보스가 맞을 확률  "+n.CrashChance+"%");
                     Shot("brief-last");
                 }
                 if(stop>0 && options.Exists(o=>o.Id=="nightSeat"+me)) {
@@ -407,12 +441,20 @@ namespace Sillyeok
                     Shot("brief-unwrap");
                     foreach(var k in n.Kits) if(k.Unwrapped>=0) opened++;
                     CheckThat(opened==game.Count,"friends received gifts");
+                } else if(n.Boss) {
+                    yield return CheckBossRecap(opening);
+                    recaps++;
                 }
                 while(Replay && game.Now<75000) StepPractice(local);
                 stops++;
             }
             yield return end;
             CheckThat(stops==24 && ShortResult && Trip.Final,"last bus summary");
+            CheckThat(bosses==6,"five tickets and one final boss");
+            CheckTripTicket();
+            Debug.Log("FESTIVAL_BOSS_GOALS_OK ticket=5 bus=1");
+            CheckThat(recaps==5,"four district recaps and the bus");
+            Debug.Log("FESTIVAL_BOSS_REPLAY_OK compared="+recaps+" unseen=1");
             yield return CheckPeakLink();
             CheckThat(ViewKeys(k=>k==KeyCode.Slash) && !ShortResult,"view whole record");
             yield return end;
@@ -452,6 +494,7 @@ namespace Sillyeok
                 CheckThat(options[0].Id=="skip" && !options.Exists(c=>c.Id=="oddsMore" || c.Id=="nightSheet"),
                     "start is first and deep pages stay folded");
                 int initial=VisibleLines("이번 경기 예상 승률"),now=game.Now;
+                if(scene==0 || scene==3) VisibleLines("상대 체력을 먼저 0으로 만들자!");
                 CheckPreviewNumbers();
                 Shot("brief-start"+scene);
                 SimpleClick("viewDraw");

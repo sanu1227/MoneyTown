@@ -391,12 +391,51 @@ namespace Sillyeok
                     if(count==2) CheckThat(Trip.Tickets==5 && !game.Won,"loss with five tickets");
                     if(count==4) CheckThat(Trip.Tickets<5 && game.Won,"win without all tickets");
                     Shot("result-arrival"+count);
+                    // Reopen the same result with no estimate on this client.
+                    // The compact and detailed versions must agree even at five tickets.
+                    int finishedAt=game.Now,paid=nightPaid;
+                    Select("viewResult");
+                    yield return end;
+                    CheckTripTicket();
+                    Shot("result-bus"+count);
+                    Select("viewResult");
+                    yield return end;
+                    CheckThat(!ShortResult && game.Now==finishedAt && nightPaid==paid && nightEndOdds==null,
+                        "same run and rewards after reading the boss result");
+                    CheckScoreboard();
+                    Debug.Log("FESTIVAL_BUS_RESULT seats="+count+" tickets="+Trip.Tickets+" won="+game.Won);
                     endOdds=final.Simulate();
                     stopEstimates[Trip.Key]=endOdds;
                     yield return end;
                     CheckScoreboard();
                     CheckThat(nightEndOdds!=null && endOdds.Battles==Match.NightOdds.Samples,"original preview");
                     Shot("result-final"+count);
+                    Select("viewResult");
+                    yield return end;
+                    CheckTripTicket();
+                    Shot("result-forecast"+count);
+                    if(count==4) {
+                        // Exercise the widest labels after capturing the actual result.
+                        int award=nightUnlock;
+                        nightUnlock=14;
+                        foreach(int wins in new[]{1,Match.NightOdds.Samples}) {
+                            stopEstimates[Trip.Key]=new Match.NightOdds.Result(wins,0,Match.NightOdds.Samples,0);
+                            yield return end;
+                            CheckTripTicket();
+                            VisibleLines("명찰 획득!    "+NightCatalog.Badge[14]);
+                        }
+                        nightUnlock=award;
+                        stopEstimates[Trip.Key]=endOdds;
+                        yield return end;
+                        CheckTripTicket();
+                        Debug.Log("FESTIVAL_BUS_LIMITS_OK small=1 perfect=1 restored=1");
+                    }
+                    Select("viewResult");
+                    yield return end;
+                    CheckScoreboard();
+                    CheckThat(!ShortResult && game.Now==finishedAt && nightPaid==paid,
+                        "no clock or payout change while comparing forecasts");
+                    Debug.Log("FESTIVAL_BUS_FORECAST seats="+count+" odds="+ForecastText(endOdds));
                     if(count==4) {
                         foreach(var id in new[]{"nightCarry","turnGuide","turnCut"}) {
                             if(!options.Exists(x=>x.Id==id)) continue;

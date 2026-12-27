@@ -135,9 +135,14 @@ namespace Sillyeok
                 nightPhoto?"오늘의 폐장조":NightBook.Endings[end];
             ui.Words(caption,76,481,545,69,30,Ink);
             Paper(690,142,852,433,Ink,15);
-            string badge=practice?n.IsStreetTrial?"일반전 연습":"보스 연습":"막차 원정";
-            ui.Badge(724,175,253,61,won?Sun:Coral,12);
-            ui.Words(badge,739,172,221,65,30,Ink);
+            // A five-ticket team can still lose. Name the deciding match
+            // in the existing badge and leave the running totals below.
+            string badge=practice?n.IsStreetTrial?"일반전 연습":"보스 연습":LastBossResult(won);
+            string forecast=BossForecast();
+            if(forecast!=null) badge+="  ·  예상 승률 "+forecast;
+            int width=practice?253:forecast==null?289:484;
+            ui.Badge(724,175,width,61,won?Sun:Coral,12);
+            ui.Words(badge,739,172,width-32,65,30,Ink);
             string title=practice?won?"연습 성공!":"연습 실패":won?"막차 탑승 성공!":"막차를 놓쳤어";
             ui.Words(title,729,245,772,96,56,White,Left);
             string record=n.IsStreetTrial && !n.SingleStreet?"세 길 중 "+n.Wins+"곳 통과":
@@ -151,7 +156,7 @@ namespace Sillyeok
             if(PeakLink()) {
                 // Share the heading with the award. Keep both tickets aligned
                 // and the bottom strip clear for a possible save warning.
-                ui.Words(reward,991,171,507,65,24,Milk,Right);
+                ui.Words(reward,738+width,171,760-width,65,24,Milk,Right);
             } else ui.Words(reward,729,444,762,93,28,Milk,Left);
             GearOnResult();
             if(!journal.Writable) {

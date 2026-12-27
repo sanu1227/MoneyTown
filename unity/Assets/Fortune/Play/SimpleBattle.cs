@@ -132,13 +132,15 @@ namespace Sillyeok
             ui.Words(label,left+16,816,230,55,24,Ink);
             if(!settled) return;
             bool win=beat.Enemy==0;
-            string result;
-            if(OnNight) result=Trip.IsRehearsal?(win?"보스 연습 성공!":"보스 연습 종료"):StopScore(NightFinish.Read(game));
-            else {
-                string estimate=roundForecasts[game.Stage];
-                result=Roster.Rounds[game.Stage]+(win?" 승리!":" 패배")+
-                    (string.IsNullOrEmpty(estimate)?"":"    ·    예상 승률 "+estimate);
+            string result,forecast;
+            if(OnNight) {
+                result=Trip.IsRehearsal?(win?"보스 연습 성공!":"보스 연습 종료"):StopScore(NightFinish.Read(game));
+                forecast=BossForecast();
+            } else {
+                result=Roster.Rounds[game.Stage]+(win?" 승리!":" 패배");
+                forecast=roundForecasts[game.Stage];
             }
+            if(!string.IsNullOrEmpty(forecast)) result+="    ·    예상 승률 "+forecast;
             ui.Words(result,left+262,812,400,62,27,win?Sun:Coral);
         }
 

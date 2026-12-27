@@ -1926,6 +1926,7 @@ namespace Sillyeok
                 // before visiting the route, cases and cut viewer in full.
                 if(!ShortResult) { Select("viewResult"); yield return end; }
                 CheckThat(ShortResult && options.Exists(c=>c.Id=="again" && c.Active),"rematch on the compact room result");
+                CheckTripTicket();
                 Shot("short-end");
                 if(ShowPeaks && options.Exists(c=>c.Id=="nightPeak"+me && c.Active)) {
                     Select("nightPeak"+me); yield return end;

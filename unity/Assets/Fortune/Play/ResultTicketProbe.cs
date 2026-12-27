@@ -18,6 +18,28 @@ namespace Sillyeok
             return 1;
         }
 
+        void CheckTripTicket()
+        {
+            var n=Trip;
+            CheckThat(ShortResult && n.Final && !n.IsRehearsal &&
+                game.Won==(game.Enemy==0),"show the outcome of the last boss");
+            string badge=game.Won?"마지막 보스전 승리":"마지막 보스전 패배";
+            var odds=stopEstimates[n.Key];
+            if(odds.Battles>0) badge+="  ·  예상 승률 "+ForecastText(odds);
+            VisibleLines(badge);
+            foreach(var t in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!t.isActiveAndEnabled || t.color.a<.5f || string.IsNullOrEmpty(t.text)) continue;
+                var position=t.rectTransform.anchoredPosition;
+                if(position.x<720 || Mathf.Abs(position.y+204) > 3) continue;
+                CheckStripLabel(t,t.text);
+                CheckThat(t.cachedTextGenerator.fontSizeUsedForBestFit>=(t.text==badge?24:20),
+                    "compact verdict and award must stay legible "+t.text);
+            }
+            VisibleLines(game.Won?"막차 탑승 성공!":"막차를 놓쳤어");
+            VisibleLines("전체 "+n.Played+"전 "+C.Bits(n.Victories)+"승    ·    승차권 "+n.Tickets+"장");
+            CheckResultBounds();
+        }
+
         IEnumerator CheckTicketRoom()
         {
             var end=new WaitForEndOfFrame();
@@ -35,6 +57,7 @@ namespace Sillyeok
             CheckThat(ShortResult && options[0].Id=="again" && voteHint.text=="선택이 갈렸어\n내 선택은 대기실",
                 "both votes on the summary");
             if(OnNight) {
+                CheckTripTicket();
                 CheckPeakLabels(out _,out _);
                 SimpleTarget("nightFired");
             }
@@ -49,7 +72,7 @@ namespace Sillyeok
             yield return end;
         }
 
-        void CheckLastExchange(HitBeat beat,int scene)
+        void CheckLastExchange(HitBeat beat,int scene,string expectedVerdict=null)
         {
             bool landed=beat.Landed;
             CheckThat(SimpleFinish && renderBeat.Finisher && renderBeat.Landed==landed &&
@@ -73,7 +96,7 @@ namespace Sillyeok
                     CheckStripLabel(label,label.text);
                     recap=true;
                 } else if((label.rectTransform.anchoredPosition-new Vector2(923,-843)).sqrMagnitude<1) {
-                    CheckStripLabel(label,label.text);
+                    CheckStripLabel(label,expectedVerdict??label.text);
                     verdict=true;
                 }
             }
@@ -348,6 +371,8 @@ namespace Sillyeok
                     "rematch first, optional tools folded "+scene);
                 int shortLines=VisibleLines("전체 기록  ›");
                 CheckResultBounds();
+                if(scene==2) CheckTripTicket();
+                if(scene>=3) VisibleLines(scene==3?"일반전 연습":"보스 연습");
                 Shot("endcard-short"+scene);
                 if(scene<2) {
                     CheckThat(DescribeFinish(out var title,out var line,out _),"last hit for replay");
