@@ -186,7 +186,11 @@
 
 조명이 켜지면 **금색 화살표**를 찾는다. [해나와 시후가 함께 공격할 때](art-concepts/play/turn-duet-spacing.png)처럼 합동기라면 두 사람 발밑에 나타난다. 맞기 전에는 받는 쪽을 표시하지 않는다. 캐릭터 뒤로 장비가 날아가고, 닿으면 피해나 회복량이 나타난다.
 
-화면 효과가 **기본**일 때는 휘두르기 직전에 건우의 망치가 반짝이고 해나의 탬버린에서 음표가 나온다. [보리와 시후의 합동기](art-concepts/play/turn-prime-duet.png)에서는 팝콘이 들썩이고 운동화 아래로 바람이 감긴다. 누가 움직일지 보여 주는 신호라서 회복이 뽑혀도 똑같이 보인다.
+화면 효과가 **화려하게**일 때는 휘두르기 직전에 건우의 망치가 반짝이고 해나의 탬버린에서 음표가 나온다. [보리와 시후의 합동기](art-concepts/play/turn-prime-duet.png)에서는 팝콘이 들썩이고 운동화 아래로 바람이 감긴다. 누가 움직일지 보여 주는 신호라서 회복이 뽑혀도 똑같이 보인다.
+
+맞는 순간 경기장과 캐릭터가 무기 색을 받는다. [망치](art-concepts/play/fireworks-hammer.png)는 번개가 갈라지고, [탬버린](art-concepts/play/fireworks-music.png)은 음표가 돈다. [팝콘](art-concepts/play/fireworks-pop.png)은 곡선을 그리며 튀고 [발차기](art-concepts/play/fireworks-kick.png)는 보랏빛 초승달을 남긴다. [회복](art-concepts/play/fireworks-heal.png)은 초록색 궤적과 플러스 표시로 읽는다.
+
+마지막 일격을 다시 보여 줄 때 [합동기 승리](art-concepts/play/fireworks-duet.png)에서는 두 직원이 웃고 [아군 오발 패배](art-concepts/play/fireworks-misfire.png)에서는 쓰러진 사람이 나온다. **V**로 약하게 또는 끔을 고르면 표정 컷인과 불꽃이 사라진다. **F1 → 전투 카메라 → 고정**은 조명을 유지하며 흔들림과 화면 굴절을 끈다.
 
 직원마다 강타에 반응하는 모습이 다르다. [건우](art-concepts/play/crew-hit-hammer.png)는 망치를 짚고 버티고, [해나](art-concepts/play/crew-hit-drum.png)는 탬버린을 든 채 높이 튄다. [보리](art-concepts/play/crew-hit-popcorn.png)는 쏟아지는 팝콘 통을 끌어안고, [시후](art-concepts/play/crew-hit-sneaker.png)는 발이 들렸다가 한 손으로 바닥을 짚는다. 네 명 모두 같은 시간에 일어난다. 화면 효과를 줄이거나 끄면 소품 주변의 반짝임은 사라진다.
 

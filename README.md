@@ -1,12 +1,18 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.89.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.90.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
 파도랜드 폐장조의 **2~4인 동시 선택 턴제 협동 게임**. 한 사람당 한 장씩 고르면 다 같이 200장 중 한 장을 뽑는다. 누구를 때리고 살릴지, 어떤 장비를 얻을지 전부 운이다. 체력도, 퇴근도 같이 한다.
 
-![시후의 마지막 발차기로 꿀꺽통을 쓰러뜨린 순간](docs/art-concepts/play/last-quick.png)
+![해나와 보리의 합동기로 솜대장의 마지막 체력 8을 깎았다](docs/art-concepts/play/fireworks-duet.png)
+
+**0.90의 마지막 한 방** · [건우의 번개](docs/art-concepts/play/fireworks-hammer.png), [해나의 음표](docs/art-concepts/play/fireworks-music.png), [보리의 팝콘](docs/art-concepts/play/fireworks-pop.png), [시후의 발차기](docs/art-concepts/play/fireworks-kick.png)가 경기장을 밝힌다. 합동기로 결승을 끝내면 두 사람의 표정이 나란히 뜬다. [자기 팀을 쓰러뜨리면](docs/art-concepts/play/fireworks-misfire.png) 누가 잘못 맞았는지도 보인다.
+
+**바로 보기** · 첫 화면에서 **F2 → J → 교환 · 대형 사고**를 연다. ‘수상한 문병’ 두 편에서 [해나가 건우를 29 회복하는 장면](docs/art-concepts/play/fireworks-lucky.png)과 [보리가 자기 팀 체력 61을 날리는 장면](docs/art-concepts/play/fireworks-unlucky.png)을 비교해 보자.
+
+전투 중 **V**로 화면 효과를 줄인다. 조명과 불꽃은 두고 흔들림과 굴절을 끄려면 [F1 → 전투 카메라 → 고정](docs/art-concepts/play/fireworks-settings.png)을 누른다. [0.90 전투 영상과 점검 기록](docs/fortune-review.md#090-전투-연출) · [이전판의 시후 발차기](docs/art-concepts/play/last-quick.png)
 
 **0.89에서 바뀐 점** · 건우가 시후를 잘못 때려 팀 체력이 2 줄었다. 건우의 사과로 2가 돌아오더니 시후의 나눔으로 2가 더 찼다. 순식간에 지나갔다면 **지난 턴 → 건우 → R**을 누른다. [첫 타격](docs/art-concepts/play/slow-first-slip.png)부터 [3타째 시후의 나눔](docs/art-concepts/play/slow-third-heal.png)까지 천천히 본다. [플레이 점검표](docs/fortune-review.md)
 
@@ -71,7 +77,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.89.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.90.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
