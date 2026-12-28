@@ -24,6 +24,8 @@ namespace Sillyeok
             PracticeRate=0;
             soloSpeed=shiftLevel=0;
             feedback=2;
+            int rushes=0;
+            fixedCamera=false;
             silent=false; effectsLevel=10;
             automatic=network=nightMode=bossTrial=false;
             showHands=recordingTurns=true;
@@ -67,10 +69,14 @@ namespace Sillyeok
                     yield return end;
                     var b=renderBeat;
                     var h=b.Hit;
+                    int vertices=ui.SparkVertices;
+                    maxVertices=Mathf.Max(maxVertices,vertices);
+                    CheckThat(vertices<24000,"spark mesh budget "+vertices);
+                    if(ui.Wakes>0) {
+                        CheckThat(ui.Wakes<=2 && b.Landed && b.Damaging && b.Motion<2.3f,"rush silhouette timing");
+                        rushes+=ui.Wakes;
+                    }
                     if(stageLights!=null) {
-                        int vertices=stageLights.DrawnVertices;
-                        maxVertices=Mathf.Max(maxVertices,vertices);
-                        CheckThat(vertices<24000,"spark mesh budget "+vertices);
                         if(!b.Landed)
                             CheckThat(!stageLights.Resolved && !visibleTurn.Hit(h.To) &&
                                 (b.Recap || visibleTurn.Receiver< -1),"no early target "+cut+"/"+target);
@@ -93,6 +99,7 @@ namespace Sillyeok
                     if(b.Recap && b.Thrown && b.Age>=0 && b.Age<8) holds++;
                     if(ui.CloseUps>0) {
                         CheckThat(b.Recap && b.Thrown && b.Age>=0 && b.Age<8.2f,"reaction only on the replay");
+                        CheckThat(ui.CutClear(numberRect),"portrait must leave the amount clear "+cut+"/"+target);
                         seenFaces|=h.To>=0?1:ui.CloseUps==2?4:h.Partner<0?2:0;
                         portraits=Mathf.Max(portraits,ui.CloseUps);
                     }
@@ -121,8 +128,17 @@ namespace Sillyeok
                         CheckThat(game.Now==tick && game.Team==team && game.Enemy==enemy && renderBeat.Hit==h,
                             "feedback never re-rolls a hit");
                         CheckThat(ui.FloorLit==(level==2) && (ui.LitBodies>0)==(level==2),"reset pooled lights");
+                        CheckThat(level==2?ui.SparkVertices==vertices && ui.Refracting && ui.Wakes==1:
+                            ui.SparkVertices==0 && ui.Wakes==0,"reset projection and lens "+level+"/"+ui.Wakes);
                         if(level<2) Shot("spark-level"+level);
                     }
+                    fixedCamera=true;
+                    int count=cueCounts[cue];
+                    yield return end;
+                    CheckThat(ui.SparkVertices>160 && ui.Wakes==1 && ui.FloorLit && !ui.Refracting &&
+                        arenaMotion==Vector2.zero && cueCounts[cue]==count && game.Now==tick,
+                        "fixed camera keeps light, suppresses refraction and motion, no new hit");
+                    fixedCamera=false;
                 }
             }
 
@@ -130,18 +146,82 @@ namespace Sillyeok
             CheckThat(cueCounts[FireworkCue]>=2 && cueCounts[BlackoutCue]>=1,"finishing sounds");
             cueCounts=null;
             CheckThat(ui.CutReady && portraits==2 && seenFaces==7,"solo / loss / duet closeups "+seenFaces+"/"+portraits);
-            Debug.Log("FESTIVAL_SPARK_CLOSEUPS_OK pair="+portraits+" solo=1 loss=1");
+            CheckThat(rushes>0,"model silhouettes during lunges");
+            Debug.Log("FESTIVAL_SPARK_CLOSEUPS_OK pair="+portraits+" solo=1 loss=1 wakes="+rushes);
             CheckThat(heroes==15 && finishes==3 && gear==1 && pairs>0 && aid>=2 && holds>0 &&
                 frame==frames,"spark coverage "+heroes+"/"+finishes+"/"+gear+"/"+pairs+"/"+aid+"/"+holds+"/"+frame);
             CheckThat(Notes.Shifts==paid,"spark reel must leave shift count unchanged "+paid+"/"+Notes.Shifts);
             Debug.Log("FESTIVAL_SPARKS_OK frames="+frame+" heroes=4 gear=1 win=1 loss=1 pairs="+pairs+
                 " heals="+aid+" replay="+holds+" maxVertices="+maxVertices);
-            if(!record) yield break;
+            if(!record) {
+                yield return CheckSparkCast();
+                CheckThat(Notes.Shifts==paid,"portrait tests do not award progress");
+                yield break;
+            }
             float peak=0;
             foreach(float value in mix) peak=Mathf.Max(peak,Mathf.Abs(value));
             CheckThat(peak>.02f && peak<1,"spark reel gain "+peak);
             SaveMix();
             Debug.Log("FESTIVAL_SPARKCLIP_OK frames="+frame+" scenes="+shots.Length+" peak="+peak.ToString("F4"));
+        }
+
+        // Use real single-hit endings for every face in both portrait atlases.
+        // No test-only pose, change of winner or substitution of an actor.
+        IEnumerator CheckSparkCast()
+        {
+            var end=new WaitForEndOfFrame();
+            int wins=0,falls=0;
+            bool self=false;
+            me=selected=0;
+            for(uint seed=1;seed<=220 && (wins!=15 || falls!=15 || !self);seed++) {
+                var trial=new PracticeRound(seed,0,turns:true);
+                var state=trial.State;
+                int guard=16000;
+                while(state.Phase!=Phase.Result && --guard>0) {
+                    StepPractice(trial);
+                    if(state.Phase!=Phase.Replay || state.Now-state.Since!=35) continue;
+                    var beat=new HitBeat(state,state.Now);
+                    var h=beat.Hit;
+                    if(!beat.Thrown || !beat.Recap || beat.Start!=beat.Index) continue;
+                    bool win=h.To<0;
+                    int lead=win?h.From:h.To;
+                    if(lead<0 && (self || !beat.RivalBackfire)) continue;
+                    if(win && h.Partner>=0) continue;
+                    int hero=lead<0?-1:state.Players[lead].Hero;
+                    int bit=hero<0?0:1<<hero;
+                    if(((win?wins:falls)&bit)!=0) continue;
+                    ClearOdds();
+                    local=trial;
+                    game=state;
+                    Go(Page.Game);
+                    turnJournal.Reset();
+                    turnJournal.Observe(state);
+                    displayAt=Clock+90;
+                    yield return end;
+                    string key=lead<0?"backfire":(win?"win":"loss")+hero;
+                    CheckThat(renderBeat.Thrown && renderBeat.Hit==h && numberRect.width>0 &&
+                        ui.CloseUps==(lead<0?0:1),"portrait for actual result "+key+" seed "+seed);
+                    CheckThat(ui.CutClear(numberRect),"clear digits for "+key+" seed "+seed);
+                    Shot("spark-cast-"+key);
+                    if(lead<0) self=true;
+                    else if(win) wins|=bit;
+                    else falls|=bit;
+                    if(bit==1) {
+                        int tick=game.Now;
+                        for(int level=0;level<=2;level++) {
+                            feedback=level;
+                            yield return end;
+                            CheckThat(game.Now==tick && renderBeat.Hit==h &&
+                                ui.CloseUps==(level==2?1:0) && (ui.SparkVertices>0)==(level==2),
+                                "only full effects show a portrait, at the same time");
+                        }
+                    }
+                    if(wins==15 && falls==15 && self) break;
+                }
+                CheckThat(guard>0,"portrait practice stopped");
+            }
+            CheckThat(wins==15 && falls==15 && self,"all reaction sheets "+wins+"/"+falls+"/"+self);
+            Debug.Log("FESTIVAL_SPARK_CAST_OK wins=4 falls=4 uncredited=1");
         }
     }
 }

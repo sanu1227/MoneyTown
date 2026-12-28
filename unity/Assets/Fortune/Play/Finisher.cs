@@ -8,7 +8,7 @@ namespace Sillyeok
         // The hit, roster and outcome are frozen during this shot. Anchor dust to the
         // first point of contact, even as the body bounces and slides a little farther.
         Vector2 floorContact;
-        float slideEndX;
+        float takeoffX,slideEndX;
 
         void ThrowBody(HitBeat beat,Vector2 push)
         {
@@ -32,6 +32,7 @@ namespace Sillyeok
                 travel.y=Mathf.Clamp(body.Ground.y+travel.y,Ring.Back-12,764)-body.Ground.y;
             }
             if(!Street) ClearLanding(beat,body,travel,height*scale);
+            takeoffX=body.Ground.x;
             floorContact=body.Ground+travel*.78f;
             slideEndX=body.Ground.x+travel.x;
             float slide=beat.Slide,lift=beat.Air;

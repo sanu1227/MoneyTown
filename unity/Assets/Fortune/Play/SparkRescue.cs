@@ -68,7 +68,7 @@ namespace Sillyeok
             if(t>=1) return;
             float a=1-Ease((t-.32f)/.68f);
             float r=(83+52*Out(t))*size;
-            var hue=new SparkColors(0x1254cf,0x258eff,0x62fcff);
+            var hue=SparkColors.Guard;
             Flare(p,1.97f*r,1.97f*r,hue.Fire,a*.69f);
             var c=p+u*(r*.47f);
             NeonArc(c,u,r*.61f,r*1.32f,1.65f,3,17,hue,a,24);

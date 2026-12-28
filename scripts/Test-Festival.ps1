@@ -834,6 +834,9 @@ try {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-sparks','yes')) 'turns' 150
         $proof=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARKS_OK frames=1680 heroes=4 gear=1 win=1 loss=1 pairs=[1-9]\d* heals=[1-9]\d* replay=[1-9]\d* maxVertices=(\d+)$'
         if(!$proof -or [int]$proof.Matches[0].Groups[1].Value -ge 24000) { throw 'Missing spark coverage or excessive geometry' }
+        $cast=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARK_CAST_OK wins=4 falls=4 uncredited=1$'
+        if(!$cast) { throw 'Both reaction sheets and the rival misfire must play' }
+        Write-Output $cast.Line
         Write-Output $proof.Line
         return
     }

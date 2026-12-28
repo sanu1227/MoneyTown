@@ -116,7 +116,7 @@ Shader "Sillyeok/FinalCut"
                 // floating below it. Keep the spill off the damage readout.
                 float x=v.uv.x/_Curtain;
                 float preshow=smoothstep(.04,.64,open);
-                float cover=(1-smoothstep(.49,1,x+.019*(stripe-.5)))*preshow;
+                float cover=(1-smoothstep(.61,.994,x+.017*(stripe-.5)))*preshow;
                 float falloff=saturate(abs(p.y-.5)*1.7);
                 half3 wings=dark+hue*(.14+.06*inkDots+.15*scan+.23*(1-falloff));
                 wings+=bright*.16*(1-smoothstep(.0,.16,abs(margin)));

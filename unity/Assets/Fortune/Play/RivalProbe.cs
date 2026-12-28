@@ -208,6 +208,8 @@ namespace Sillyeok
                             if(since==2) {
                                 yield return end;
                                 CheckThat(beat.Landed && cueCounts[ImpactCue(beat)]==before+1,"material contact "+key);
+                                CheckThat(stageLights!=null && stageLights.Resolved && ui.FloorLit &&
+                                    ui.SparkVertices>260 && ui.SparkVertices<24000,"material stage lights "+key);
                             }
                             if(since==4) {
                                 yield return end;

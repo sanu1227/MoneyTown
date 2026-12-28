@@ -43,6 +43,8 @@ namespace Sillyeok
             Flare(center,r*1.58f,r*1.56f,hue.Fire,.85f*light,24);
             if(light>0) {
                 float kick=(1+.17f*Out(t*4))*size;
+                if(style>=RivalImpact.First) kick*=.72f;
+                else if(style==1 || style==3) kick*=.85f;
                 Crown(center,axis,kick,hue,alt,heavy,light);
             }
             Signature(center,axis,r,style,hue,open,fade);
@@ -101,39 +103,81 @@ namespace Sillyeok
 
         void Signature(Vector2 p,Vector2 u,float r,int style,SparkColors hue,float opened,float a)
         {
+            if(style>=RivalImpact.First) {
+                ScatterLight((MaterialHit)(style-RivalImpact.First),p,u,r,opened,hue,a);
+                return;
+            }
             float width=1-.63f*opened;
             switch(style) {
                 case 0:
-                    for(int i=0;i<4;i++)
-                        Bolt(p,Turn(u,-.57f+i*1.57f+.18f*opened),r*(i%2==0?1.63f:1.28f),width,hue,a);
+                    for(int i=0;i<4;i++) {
+                        var strike=Turn(u,-.52f+i*1.57f+.23f*opened);
+                        float reach=r*(i%2==0?1.6f:1.26f);
+                        // Hot branches burn back into the thicker main fork.
+                        if(opened<.91f)
+                            Filament(p+strike*reach*.6f,Turn(strike,i%2==0?.72f:-.82f),
+                                reach*.46f,width,hue,a*(1-Ease((opened-.27f)/.64f)));
+                        Bolt(p,strike,reach,width,hue,a);
+                    }
                     break;
                 case 1:
                     Equalizer(p,u,r,opened,hue,a);
                     break;
                 case 2:
+                    // Caramel sparks leave a narrow plume. Each kernel pops
+                    // at a slightly different radius before gravity takes over.
                     for(int i=0;i<6;i++) {
-                        var d=Turn(u,i*Tau/6+.23f);
-                        var at=p+d*r*(i%2==0?1.22f:.91f)+Vector2.up*(opened*opened*55);
-                        Kernel(at,Turn(d,opened*3.2f),r*(i%2==0?.16f:.115f)*width,hue,a);
+                        float s=Ease(.62f+opened*.92f-.19f*(i%3));
+                        var d=Turn(u,i*Tau/6+.23f+opened*.18f);
+                        var at=p+d*r*(i%2==0?1.19f:1.03f)*(.84f+.16f*s)+Vector2.up*(opened*opened*76);
+                        var stem=Vector2.LerpUnclamped(p,at,.54f+.26f*opened)-Vector2.up*opened*37;
+                        float w=r*(i%2==0?.162f:.126f)*(.69f+.31f*width)*(.74f+.36f*s);
+                        Blade(stem,at,w*.35f,.89f,hue.Edge,hue.Fire,hue.Core,a);
+                        Light(at,d,w*4.56f,w*3.1f,hue.Fire,.66f*a);
+                        Kernel(at,Turn(d,opened*3.2f),w,hue,a);
                     }
                     break;
                 case 3:
-                    var tilt=Turn(u,.52f+opened*2.3f);
-                    NeonArc(p,tilt,r*1.31f,r*.66f,-.38f,3.96f,37*width,hue,a,27);
-                    NeonArc(p,tilt,r*1.21f,r*.81f,3.5f,2.75f,22*width,hue,a);
-                    Arc(p,tilt,r*1.49f,r*.76f,.06f,3.18f,8*width,White,a,22);
-                    Shine(p+Across(tilt)*r*.66f,29*width,.44f,hue.Core,a);
+                    var tilt=Turn(u,.47f+opened*2.58f);
+                    // A moving highlight races down each mirror edge.
+                    for(int i=-1;i<=1;i+=2) {
+                        var line=i==1?tilt:-tilt;
+                        float rx=r*(i==1?1.31f:1.17f),ry=r*(i==1?.69f:.82f);
+                        NeonArc(p,line,rx,ry,-.38f,i==1?3.96f:3.13f,(i==1?37:22)*width,hue,a,28);
+                        Arc(p,line,rx+r*.13f,ry+r*.11f,.06f,2.67f,6*width,White,a,24);
+                        float angle=.95f+1.48f*opened;
+                        var blade=p+line*(rx*Mathf.Cos(angle))+Across(line)*(ry*Mathf.Sin(angle));
+                        var edge=Turn(line,angle);
+                        Light(blade,Across(edge),119*width,41*width,hue.Fire,a);
+                        Shine(blade,32*width,.44f+opened,hue.Core,a);
+                    }
                     break;
                 default:
                     // Enemy blows break outwards from two opposite jaws.
                     for(int i=-1;i<=1;i+=2) {
                         var jaw=Turn(u*i,.13f);
                         NeonArc(p,jaw,r*.86f,r*1.02f,-1.59f,2.71f,18*width,hue,a);
-                        if(style==RivalImpact.First+(int)MaterialHit.Electric || style==5)
+                        if(style==5)
                             Bolt(p,Turn(jaw,.66f),r*1.44f,width,hue,a);
                     }
                     break;
             }
+        }
+
+        void Filament(Vector2 p,Vector2 d,float size,float w,SparkColors hue,float a)
+        {
+            var v=Across(d);
+            var start=p;
+            for(int i=0;i<5;i++) {
+                float step=(i+1)/5f;
+                float kink=i==4?0:i%2==0?-.077f:.118f;
+                var end=p+size*(d*step+v*kink);
+                float width=(8.5f-6*step)*w;
+                Beam(start,end,width*2,width*1.7f,hue.Fire,hue.Fire,a*.73f,a*.48f);
+                Beam(start,end,width,width*.76f,hue.Core,White,a,a);
+                start=end;
+            }
+            Light(start,d,31*w,22*w,hue.Core,a,2);
         }
 
         void Bolt(Vector2 p,Vector2 u,float r,float size,SparkColors hue,float a)
@@ -167,20 +211,49 @@ namespace Sillyeok
                 Beam(root,root+d*height,w,w,hue.Fire,hue.Core,a,a);
                 Beam(root+d*(height+5),root+d*(height+10),w,w,White,White,a,a);
             }
+            // Upright beamed eighth notes: their orbit follows the wave,
+            // but the stems only sway to the beat, even for a mirrored shot.
             for(int i=0;i<3;i++) {
-                var d=Turn(spin,.34f+i*Tau/3);
-                var at=p+d*(r*1.16f);
-                var stem=Unit(-1.31f+.18f*i);
-                float s=r*.146f*(1-t*.43f);
-                for(int j=0;j<2;j++) {
-                    int tint=j==0?Night:Sun;
-                    float w=j==0?1:.72f;
-                    Blade(at-Vector2.right*s*w,at+Vector2.right*s*w,s*.75f*w,.5f,tint,tint,tint,a);
-                    var side=at+Vector2.right*s*.58f;
-                    var peak=side+stem*s*1.72f;
-                    Beam(side,peak,s*.27f*w,s*.27f*w,tint,tint,a,a);
-                    Beam(peak,peak+new Vector2(.93f,.73f)*s,s*.38f*w,s*.11f*w,tint,tint,a,a);
+                float beat=.5f+.5f*Mathf.Cos(t*9+i*2.31f);
+                var at=p+Turn(spin,.34f+i*Tau/3)*r*(1.25f+.055f*beat);
+                var across=Unit(-.21f+.38f*(beat-.5f));
+                Quavers(at,across,r*(.091f+.021f*beat)*(1-t*.45f),hue,a);
+            }
+        }
+
+        void Quavers(Vector2 p,Vector2 u,float r,SparkColors hue,float a)
+        {
+            var v=Across(u);
+            var lean=Turn(u,-.29f);
+            var slope=u*1.58f-v*.22f;
+            var top=p+r*(u*.52f-v*1.48f);
+            Light(p,u,5*r,4*r,hue.Fire,.62f*a);
+            for(int k=0;k<2;k++) {
+                int rgb=k==0?Night:Sun;
+                float w=k==0?.41f:.22f;
+                Beam(top-r*(slope+u*w),top+r*(slope+u*w),r*w*1.41f,r*w*1.41f,rgb,rgb,a,a);
+                for(int i=-1;i<=1;i+=2) {
+                    var head=p+r*(i*slope+v*1.11f);
+                    var end=head+u*(r*.52f);
+                    Beam(top+r*i*slope,end,r*w,r*w,rgb,rgb,a,a);
+                    Disc(head,lean,r*(.61f+w),r*(.39f+w),rgb,a);
                 }
+            }
+            Beam(top-r*(slope+v*.17f),top+r*(slope-v*.17f),r*.094f,r*.094f,White,White,a,a);
+            Shine(top+r*slope,r*.93f,.21f,hue.Core,a);
+        }
+
+        void Disc(Vector2 p,Vector2 u,float rx,float ry,int rgb,float a)
+        {
+            const int n=14;
+            var v=Across(u);
+            var d=Vector2.right;
+            var step=Unit(Tau/n);
+            int first=mesh.currentVertCount;
+            for(int i=0;i<n;i++) {
+                Point(p+u*(rx*d.x)+v*(ry*d.y),rgb,a);
+                if(i>=2) mesh.AddTriangle(first,first+i-1,first+i);
+                d=d*step.x+Across(d)*step.y;
             }
         }
 
@@ -194,11 +267,7 @@ namespace Sillyeok
                 float w=(j==0?.75f:j==1?.61f:.51f)*r;
                 for(int i=0;i<3;i++) {
                     var c=p+Turn(u,i*Tau/3)*r*.47f;
-                    int first=mesh.currentVertCount;
-                    for(int k=0;k<9;k++) {
-                        Point(c+Unit(k*Tau/9)*w,tint,a);
-                        if(k>=2) mesh.AddTriangle(first,first+k-1,first+k);
-                    }
+                    Disc(c,u,w,w,tint,a);
                 }
             }
             Blade(p-u*r*.49f,p+v*r*.43f,r*.31f,.42f,hue.Edge,hue.Fire,hue.Fire,a);

@@ -4,8 +4,8 @@ using static Sillyeok.Board;
 
 namespace Sillyeok
 {
-    // All shapes use the same UI material as the comic. Coordinates are in
-    // the arena's 1600 x 900 design space, y down. No textures or post FX.
+    // Ink and light use one UI pass per plane. Coordinates are in the
+    // arena's 1600 x 900 design space, y down. No full-screen post pass.
     internal readonly partial struct SparkInk
     {
         readonly VertexHelper mesh;

@@ -8,6 +8,7 @@ Shader "Sillyeok/StreetInk"
         _Ink ("Stroke", Color) = (1,1,1,1)
         _Lamp ("Bounce color and strength", Vector) = (0,0,0,0)
         _Incident ("Direction and UV per pixel", Vector) = (1,0,0,0)
+        _Wake ("Travel and inverse span (UV)", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -31,7 +32,7 @@ Shader "Sillyeok/StreetInk"
             sampler2D _MainTex;
             float4 _MainTex_TexelSize, _Bounds, _Reach, _ClipRect;
             half4 _Ink, _Lamp;
-            float4 _Incident;
+            float4 _Incident, _Wake;
             struct Vertex
             {
                 float4 position : SV_POSITION;
@@ -62,8 +63,43 @@ Shader "Sillyeok/StreetInk"
             {
                 return max(readCell(uv-d).a,readCell(uv+d).a);
             }
+
+            half4 rush(Vertex v)
+            {
+                // A film of translucent pigment with a hot trailing edge.
+                // Quantize the erosion in sprite space so it stays still
+                // during hit-stop and never flickers as the camera pans.
+                float2 travel=_Wake.xy;
+                float2 local=(v.uv-_Bounds.xy)*_Wake.zw;
+                float2 across=normalize(float2(-travel.y*_Wake.w,travel.x*_Wake.z));
+                float band=floor(dot(local,across)*31);
+                float cut=frac(band*.35829+band*band*.061);
+                float trace=.46+cut*.48;
+                half ink=0;
+                half lip=0;
+                [unroll]
+                for (int i=0;i<7;i++)
+                {
+                    float sampleAt=trace*(1+i)/7;
+                    half f=readCell(v.uv+travel*sampleAt).a;
+                    ink+=f*(1.08-sampleAt);
+                    lip=max(lip,f*(1-sampleAt));
+                }
+                float2 rim=travel*(trace+.043);
+                half copy=readCell(v.uv+travel*trace).a;
+                half hot=copy*(1-readCell(v.uv+rim).a);
+                half strength=saturate(ink*.17+lip*.38);
+                half3 strip=lerp(_Lamp.rgb,v.color.rgb,.11+.63*strength);
+                half3 light=strip*strength*(.48+.33*cut)+copy*v.color.rgb*.16+hot*.64;
+                half4 result=half4(light,.47*strength+.21*copy)*v.color.a;
+                #ifdef UNITY_UI_CLIP_RECT
+                result*=UnityGet2DClipping(v.local,_ClipRect);
+                #endif
+                return result;
+            }
             half4 frag(Vertex v) : SV_Target
             {
+                if (_Wake.w>0) return rush(v);
                 half4 face=readCell(v.uv);
                 float2 d=_Reach.xy;
                 half edge=0;

@@ -500,7 +500,10 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             finalBorder=splitTicket=false;
 #endif
-            stageLights=StageLights(beat,point,push,origin);
+            bool replaced=Street && h!=null && h.To<0 && Trip.Refill &&
+                Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
+            bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
+            stageLights=strike?StageLights(beat,point,push,origin):null;
             InkShape ticket=null;
             if(feedback==2 && !ShowingHistory && beat.Thrown && !beat.Recap && beat.Motion<5.4f) {
                 ui.LastStrike(point,Smooth(beat.Motion/5.4f),h.To>=0?0:h.From<0?2:Weapon(h.From));
@@ -520,9 +523,6 @@ namespace Sillyeok
             // The opened capsule and loose tokens fly behind faces and held props.
             if(h!=null && h.Cause==Technique.Pouch && beat.Landed) OpenCapsule(beat,point);
             if(open) { BroadcastBurst(beat,point); StampBurst(beat,point); }
-            bool replaced=Street && h!=null && h.To<0 && Trip.Refill &&
-                Trip.Pack.LastEntry==h.At && Trip.Pack.Down[contactUnit]==h.At;
-            bool strike=!game.Picking && h!=null && beat.Age<(replaced?StreetHandoff:15);
 #if FESTIVAL_PROBE
             counterWidth=0; counterCrossing=healCrossing=float.NaN;
             loopHero=-1;
@@ -622,8 +622,30 @@ namespace Sillyeok
             }
         }
 
+        // Reuse the attacker's actual atlas frame and lunge. The wake is
+        // projected back along the motion vector, not towards a future target.
+        void PaintRush(HitBeat beat,int seat)
+        {
+            if(seat<0 || seat==beat.Hit.To) return;
+            if(game.Turn?.Kind==Surprise.Mask && game.Turn.Star==seat) return;
+            var f=cast[seat];
+            if(f.Pose!=2 || f.Stride.sqrMagnitude<36*36) return;
+            var motion=f.Stride*beat.Thrust;
+            motion.y-=f.Lift*.83f;
+            float reach=motion.magnitude;
+            float alpha=Smooth((reach-36)/65)*(1-Smooth((beat.Motion-.09f)/2.17f));
+            if(alpha<.018f) return;
+            var path=motion*(Mathf.Min(reach*.91f,172)/reach);
+            ui.AfterImage(game.Players[seat].Hero,f.Pose,f.Left,f.Ground-Vector2.up*f.Lift,
+                f.Size,f.Tilt,path,alpha);
+        }
+
         void PaintCast(Impact h,HitBeat beat)
         {
+            if(stageLights!=null && beat.Landed && beat.Damaging && beat.Motion<2.3f) {
+                PaintRush(beat,h.From);
+                if(h.Partner>=0) PaintRush(beat,h.Partner);
+            }
             // Paint both performers' follow-through before any body. A
             // raised popcorn cup can be on the far side of the owner's face.
             if(feedback>0) for(int i=0;i<game.Count;i++) {

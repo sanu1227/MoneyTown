@@ -15,6 +15,7 @@ namespace Sillyeok
             Core=core;
         }
 
+        public static readonly SparkColors Guard=new SparkColors(0x1254cf,0x258eff,0x62fcff);
         static readonly SparkColors[] paint={
             new SparkColors(0xb00038,0xff3822,0xffe323), // Hammer
             new SparkColors(0x2819ae,0x0078ff,0x32fffe), // Tambourine
@@ -45,18 +46,15 @@ namespace Sillyeok
         SparkShow StageLights(HitBeat beat,Vector2 point,Vector2 push,Vector2 floor)
         {
             var h=beat.Hit;
-            if(feedback!=2 || ShowingHistory || game.Picking || h==null ||
-                beat.Age < -HitBeat.Flight || beat.Age>=14 ||
+            if(feedback!=2 || ShowingHistory || beat.Age < -HitBeat.Flight || beat.Age>=14 ||
                 h.Delta==0 && h.Blocked==0) return null;
-            if(Street && h.To<0 && Trip.Refill && Trip.Pack.LastEntry==h.At &&
-                Trip.Pack.Down[contactUnit]==h.At && beat.Age>=StreetHandoff) return null;
             // Never signal the recipient, severity or win during flight.
             // A loopy self-hit has no path until it actually makes contact.
             int style=beat.Landed? h.Delta>0? h.To<0?8:7 : ImpactInk(beat) : 0;
             int other=beat.Landed && h.Partner>=0?Weapon(h.Partner):-1;
             var b=Body(h.To);
             int part=beat.Landed && h.Delta<0?PartSource(h):-1;
-            var hue=part>=0?PartColors(part):SparkColors.For(style);
+            var hue=beat.Landed && h.Delta==0?SparkColors.Guard:part>=0?PartColors(part):SparkColors.For(style);
             if(beat.Landed) {
                 float time=beat.ContactAge;
                 float falloff=beat.Thrown?1-Smooth((time-8)/5.7f):1-Smooth(beat.Motion/(beat.Heavy?9:8));
@@ -172,6 +170,14 @@ namespace Sillyeok
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
+            Draw(mesh);
+#if FESTIVAL_PROBE
+            DrawnVertices=mesh.currentVertCount;
+#endif
+        }
+
+        void Draw(VertexHelper mesh)
+        {
             bool luminous=material!=defaultMaterial;
             if(lens!=null) {
                 new SparkInk(mesh,lens.lettering,luminous).Glass(lens.origin,lens.axis,lens.colors,
@@ -187,9 +193,6 @@ namespace Sillyeok
                 ink.Impact(origin,axis,ground,land,style,partner,colors,age,motion,scale,force,heavy,finish,loss,heal,guard);
             first.Draw(ink,force,age,age<0);
             second.Draw(ink,force,age,age<0);
-#if FESTIVAL_PROBE
-            DrawnVertices=mesh.currentVertCount;
-#endif
         }
     }
 }

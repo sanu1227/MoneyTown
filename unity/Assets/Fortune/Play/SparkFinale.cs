@@ -41,6 +41,7 @@ namespace Sillyeok
                 Beam(start,end,9,197,color,color,a*.86f,0);
                 Beam(start,end,4,44,White,color,a*.68f,0);
                 Flare(start,241,223,color,a);
+                Light(start,(end-start).normalized,406,89,color,a*.74f);
                 if(loss) {
                     // A blown fuse and two jagged fault lines, rather than
                     // a winner's firework behind a fallen teammate.
@@ -73,6 +74,8 @@ namespace Sillyeok
             float hang=time*time;
             float r=radius*(.14f+.86f*Out(time*1.24f));
             Flare(center,r*1.4f,r*1.4f,shell.Fire,.71f*a);
+            Light(center,Vector2.right,r*1.92f,r*1.65f,shell.Fire,.58f*a);
+            Light(center,Unit(.08f),r*1.78f,r*.27f,inside.Core,(1-Ease(time*1.74f))*.86f);
             Flare(center,r*.65f,r*.65f,inside.Core,(1-Ease(time*1.6f))*.86f);
             var fall=Vector2.up*(radius*.43f*hang);
             for(int i=0;i<count;i++) {
@@ -88,6 +91,7 @@ namespace Sillyeok
                 Beam(elbow,tip,s*.91f,s*.56f,hue.Fire,hue.Core,.71f*a,.94f*a);
                 Beam(start,elbow,0,s*.26f,hue.Core,hue.Core,0,a);
                 Beam(elbow,tip,s*.26f,s*.2f,hue.Core,White,a,a);
+                Light(tip,d,s*6,s*4,hue.Fire,a*.78f);
                 if(i%4==0) Shine(tip,s*2.04f,.42f+time,hue.Core,a);
                 else {
                     Flare(tip,s*2.8f,s*2.8f,hue.Fire,a,8);
@@ -107,6 +111,7 @@ namespace Sillyeok
         {
             float r=94+332*Out(t);
             Flare(floor,r*1.52f,r*.41f,hue.Fire,a*.78f);
+            Light(floor,Vector2.right,r*2.16f,r*.49f,hue.Core,a*(1-t));
             Arc(floor,Vector2.right,r,r*.31f,0,Tau,23*(1-t),hue.Fire,a,50,false);
             Arc(floor,Vector2.right,r,r*.31f,0,Tau,8*(1-t),White,a,50,false);
             for(int i=-1;i<=1;i+=2) {

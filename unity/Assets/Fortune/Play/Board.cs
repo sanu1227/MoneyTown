@@ -817,6 +817,11 @@ namespace Sillyeok
             Actor(sheet,PoseFrame.CrewCell(hero,pose),cx,feet,size,flip,lift,tilt,tint,opacity,rim,mine);
         }
 
+        static Rect FrameUV(PoseFrame frame,Texture2D atlas,bool flip) =>
+            new Rect((float)(flip?frame.Right:frame.Left)/atlas.width,
+                1-(float)frame.Bottom/atlas.height,(flip?-1f:1f)*(frame.Right-frame.Left)/atlas.width,
+                (float)(frame.Bottom-frame.Top)/atlas.height);
+
         public void Actor(string name,int cell,float cx,float feet,float size,bool flip=false,float lift=0,
             float tilt=0,int tint=White,float opacity=1,float rim=0,bool mine=false)
         {
@@ -824,8 +829,7 @@ namespace Sillyeok
             var atlas=textures[name];
             float w=frame.Right-frame.Left,h=frame.Bottom-frame.Top;
             float unit=size/PoseFrame.Cell;
-            var uv=new Rect((float)(flip?frame.Right:frame.Left)/atlas.width,
-                1-(float)frame.Bottom/atlas.height,(flip?-w:w)/atlas.width,h/atlas.height);
+            var uv=FrameUV(frame,atlas,flip);
             Print(atlas,uv,cx-w*unit*.5f,feet-lift-(frame.Ground-frame.Top)*unit,
                 w*unit,h*unit,tint,opacity,tilt,rim,mine);
         }

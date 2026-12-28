@@ -34,8 +34,7 @@ namespace Sillyeok
             if(open<.008f) return;
             // Use the landing point, rather than chasing the flying target.
             // The number can drift with the body but must never cross a tear.
-            float from=floorContact.x-(slideEndX-floorContact.x)*.78f/.22f;
-            float room=left?Mathf.Min(from,floorContact.x):1600-Mathf.Max(from,floorContact.x);
+            float room=left?Mathf.Min(takeoffX,floorContact.x):1600-Mathf.Max(takeoffX,floorContact.x);
             room-=Mathf.Max(138,target.Size*.53f);
             if(numberRect.width>0)
                 room=Mathf.Min(room,(left?numberRect.xMin:1600-numberRect.xMax)-48);
@@ -99,6 +98,17 @@ namespace Sillyeok
         }
 #if FESTIVAL_PROBE
         internal int CloseUps => portraits[0]==null?0:portraits[1]==null?1:2;
+        internal bool CutClear(Rect letters)
+        {
+            if(letters.width<=0) return true;
+            foreach(var portrait in portraits) {
+                if(portrait==null) continue;
+                var rect=portrait.rectTransform;
+                float x=rect.anchoredPosition.x,w=rect.sizeDelta.x*.5f;
+                if(x+w+8>letters.xMin && x-w-8<letters.xMax) return false;
+            }
+            return true;
+        }
 #endif
     }
 }
