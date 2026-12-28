@@ -10,6 +10,8 @@ $items=@(
     'Assets\Resources.meta','Assets\Resources\KoreanFont.otf','Assets\Resources\KoreanFont.otf.meta',
     'Assets\Resources\StreetInk.shader','Assets\Resources\StreetInk.shader.meta',
     'Assets\Resources\PulseFloor.shader','Assets\Resources\PulseFloor.shader.meta',
+    'Assets\Resources\NeonPaper.shader','Assets\Resources\NeonPaper.shader.meta',
+    'Assets\Resources\FinalCut.shader','Assets\Resources\FinalCut.shader.meta',
     'Assets\Resources\OFL.txt','Assets\Resources\OFL.txt.meta','Assets\Fortune.meta',
     'Packages\manifest.json','Packages\packages-lock.json'
 )

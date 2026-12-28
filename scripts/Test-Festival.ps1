@@ -832,7 +832,7 @@ try {
     }
     if ($Mode -eq 'Sparks') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-sparks','yes')) 'turns' 150
-        $proof=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARKS_OK frames=1440 heroes=4 gear=1 win=1 loss=1 pairs=[1-9]\d* heals=[1-9]\d* replay=[1-9]\d* maxVertices=(\d+)$'
+        $proof=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARKS_OK frames=1680 heroes=4 gear=1 win=1 loss=1 pairs=[1-9]\d* heals=[1-9]\d* replay=[1-9]\d* maxVertices=(\d+)$'
         if(!$proof -or [int]$proof.Matches[0].Groups[1].Value -ge 24000) { throw 'Missing spark coverage or excessive geometry' }
         Write-Output $proof.Line
         return
@@ -1781,6 +1781,9 @@ try {
         Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}
+        if(!(Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SPARK_AUDIO_OK cues=2 delay=56ms$' -Quiet)) {
+            throw 'Missing fireworks and blown fuse delay checks'
+        }
         $bodies=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_BODY_AUDIO_OK quick=3 materials=8 delay=8ms '
         $rivals=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_BODY_LIVE_OK rivals=[23] hits=[1-9]\d*$'
         if(!$bodies -or !$rivals) {throw 'Missing heavy strike resonance or quick match coverage'}
@@ -1867,7 +1870,7 @@ try {
         return
     }
     if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip','SparkClip') {
-        $expected=if ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -in 'GestureClip','SparkClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
+        $expected=if ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360

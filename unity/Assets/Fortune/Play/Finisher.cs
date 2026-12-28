@@ -34,9 +34,18 @@ namespace Sillyeok
             if(!Street) ClearLanding(beat,body,travel,height*scale);
             floorContact=body.Ground+travel*.78f;
             slideEndX=body.Ground.x+travel.x;
-            body.Ground+=travel*beat.Slide;
-            body.Lift=height*scale*beat.Air;
-            body.Tilt=-side*scale*((rival?14:24)*beat.Air+6*beat.Slide-9*beat.Slam);
+            float slide=beat.Slide,lift=beat.Air;
+            if(beat.Recap && feedback==2 && beat.Motion>0 && beat.FloorAge<0) {
+                // Speed ramp at the apex of the replay only. The monotonic
+                // curve has the same takeoff, parabola and touchdown tick.
+                float t=beat.Motion/HitBeat.ToFloor;
+                t+=.094f*Mathf.Sin(t*2*Mathf.PI);
+                slide=.78f*t;
+                lift=4*t*(1-t);
+            }
+            body.Ground+=travel*slide;
+            body.Lift=height*scale*lift;
+            body.Tilt=-side*scale*((rival?14:24)*lift+6*slide-9*beat.Slam);
             if(beat.Age<beat.Freeze && feedback>0) body.Tint=feedback==2?0xff9380:0xffd9c5;
         }
 

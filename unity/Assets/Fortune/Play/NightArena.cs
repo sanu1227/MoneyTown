@@ -25,6 +25,7 @@ namespace Sillyeok
             recordRect=default;
             PlayerLabels(true,tick);
             DrawSlip(beat,wind);
+            FinalPortraits(beat);
             ui.NextGroup();
 
             if(TurnFight) { TurnBattle(beat,wind); return; }

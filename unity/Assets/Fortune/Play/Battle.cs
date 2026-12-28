@@ -272,6 +272,7 @@ namespace Sillyeok
                 PlayerLabels(chainEnd>=0 || beat.Recap,tick);
                 DrawSlip(beat,wind);
                 HoldReturn(beat,wind);
+                FinalPortraits(beat);
             }
             if(TurnFight && !ShowingHistory) {
                 ui.NextGroup();

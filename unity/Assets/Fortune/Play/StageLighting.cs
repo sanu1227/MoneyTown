@@ -7,6 +7,8 @@ namespace Sillyeok
     public sealed partial class Board
     {
         readonly Shader floorShader=Resources.Load<Shader>("PulseFloor");
+        readonly Shader paperShader=Resources.Load<Shader>("NeonPaper");
+        Material neonPaper;
         static readonly int Window=Shader.PropertyToID("_Window");
         static readonly int Strike=Shader.PropertyToID("_Strike");
         static readonly int Wave=Shader.PropertyToID("_Wave");
@@ -29,6 +31,7 @@ namespace Sillyeok
         {
             if(stage!=null && stage.material==wash) stage.material=null;
             stage=null;
+            ClearPortraits();
             foreach(var image in illuminated) image.material=null;
             illuminated.Clear();
             lampPower=0;
@@ -38,7 +41,9 @@ namespace Sillyeok
         void ReleaseStage()
         {
             foreach(var material in footlights) Object.Destroy(material);
+            foreach(var plate in plates) if(plate!=null) Object.Destroy(plate);
             if(wash!=null) Object.Destroy(wash);
+            if(neonPaper!=null) Object.Destroy(neonPaper);
         }
 
         internal void RememberStage()
@@ -101,6 +106,7 @@ namespace Sillyeok
                 Mathf.Abs(uv.width/w),Mathf.Abs(uv.height/h)));
         }
 #if FESTIVAL_PROBE
+        internal bool FlareReady => neonPaper!=null && paperShader.isSupported;
         internal bool FloorLit => stage!=null && wash!=null && stage.material==wash && floorShader.isSupported;
         internal int LitBodies => illuminated.Count;
 #endif

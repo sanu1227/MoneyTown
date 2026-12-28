@@ -10,20 +10,21 @@ namespace Sillyeok
         // Capture the exact same exchange for still checks and a 60 Hz reel.
         IEnumerator CheckSparks(bool record)
         {
-            const int step=MovieFps/Frame.Rate,frames=24*MovieFps;
+            const int step=MovieFps/Frame.Rate,frames=28*MovieFps;
             var end=new WaitForEndOfFrame();
             var defeats=new uint[6];
             var falls=new int[6];
             FindCrewCuts(defeats,falls);
             uint[] seeds={28,11,1,3,14,188,0,defeats[2],39667,37591};
             int[] start={116,116,116,116,258,258,16805,falls[2]-14,1025,2430};
-            int[] duration={30,30,30,30,120,50,34,34,32,90};
+            int[] duration={30,30,30,30,120,50,34,74,72,90};
             string[] shots={"hammer","music","pop","kick","relay","candy","gear","fall","disco","tiger"};
             int frame=0,heroes=0,finishes=0,aid=0,pairs=0,gear=0,maxVertices=0,holds=0;
-            int paid=Notes.Shifts;
+            int paid=Notes.Shifts,portraits=0,seenFaces=0;
             PracticeRate=0;
             soloSpeed=shiftLevel=0;
             feedback=2;
+            silent=false; effectsLevel=10;
             automatic=network=nightMode=bossTrial=false;
             showHands=recordingTurns=true;
             float[] melody=null,rhythm=null;
@@ -79,7 +80,7 @@ namespace Sillyeok
                             stageLights.DrawnVertices>160 && numberRect.width>0,"spark and digits on contact "+cut+"/"+target);
                         if(gesture && target==136) {
                             CheckThat(h.From==cut && h.To<0 && h.Delta==-4 && cueCounts[cue]==prior+1,"gesture sync "+cut);
-                            CheckThat(ui.FloorLit && ui.LitBodies>0,"lit stage and actor silhouettes");
+                            CheckThat(ui.FlareReady && ui.FloorLit && ui.LitBodies>0,"lit stage and actor silhouettes");
                             heroes|=1<<cut;
                         }
                         if(h.Partner>=0) pairs++;
@@ -90,6 +91,11 @@ namespace Sillyeok
                             " to="+h.To+" delta="+h.Delta+" partner="+h.Partner+" vertices="+stageLights.DrawnVertices);
                     }
                     if(b.Recap && b.Thrown && b.Age>=0 && b.Age<8) holds++;
+                    if(ui.CloseUps>0) {
+                        CheckThat(b.Recap && b.Thrown && b.Age>=0 && b.Age<8.2f,"reaction only on the replay");
+                        seenFaces|=h.To>=0?1:ui.CloseUps==2?4:h.Partner<0?2:0;
+                        portraits=Mathf.Max(portraits,ui.CloseUps);
+                    }
                     if(record) {
                         Shot("shot"+frame.ToString("D4"));
                         WriteBed(melody,rhythm);
@@ -121,7 +127,10 @@ namespace Sillyeok
             }
 
             movieFrame=-1;
+            CheckThat(cueCounts[FireworkCue]>=2 && cueCounts[BlackoutCue]>=1,"finishing sounds");
             cueCounts=null;
+            CheckThat(ui.CutReady && portraits==2 && seenFaces==7,"solo / loss / duet closeups "+seenFaces+"/"+portraits);
+            Debug.Log("FESTIVAL_SPARK_CLOSEUPS_OK pair="+portraits+" solo=1 loss=1");
             CheckThat(heroes==15 && finishes==3 && gear==1 && pairs>0 && aid>=2 && holds>0 &&
                 frame==frames,"spark coverage "+heroes+"/"+finishes+"/"+gear+"/"+pairs+"/"+aid+"/"+holds+"/"+frame);
             CheckThat(Notes.Shifts==paid,"spark reel must leave shift count unchanged "+paid+"/"+Notes.Shifts);

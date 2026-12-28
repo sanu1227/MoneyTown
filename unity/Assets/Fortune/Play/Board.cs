@@ -490,8 +490,15 @@ namespace Sillyeok
             return Take(active.Plates,ref active.ShapeCount,focus.x-span*.5f,focus.y-span*.5f,span,span,White,fade,0);
         }
 
-        internal SparkShow ReserveSparks() =>
-            Take(active.Sparks,ref active.SparkCount,-24,-13.5f,1648,927,White,1,0);
+        internal SparkShow ReserveSparks()
+        {
+            var graphic=Take(active.Sparks,ref active.SparkCount,-24,-13.5f,1648,927,White,1,0);
+            if(paperShader && paperShader.isSupported) {
+                if(neonPaper==null) neonPaper=new Material(paperShader);
+                graphic.material=neonPaper;
+            }
+            return graphic;
+        }
 
         internal void LastStrike(Vector2 focus,float progress,int style)
         {

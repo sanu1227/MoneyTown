@@ -361,6 +361,13 @@ namespace Sillyeok
             CheckThat(minDifference>.016,"distinct crew landing accents "+minDifference);
             Debug.Log("FESTIVAL_FLOOR_CREW_OK voices=4 start=18ms min="+minDifference.ToString("F4"));
             Debug.Log("FESTIVAL_FLOOR_AUDIO_OK shoes=1 quick=3 materials="+(CapsuleCue-FirstToyFloor));
+            foreach(int k in new[]{FireworkCue,BlackoutCue}) {
+                var tail=sounds[k];
+                double attack=Power(tail,76,184);
+                CheckThat(Power(tail,0,56)==0 && attack>.001 && attack>Power(tail,561,624)*6,
+                    "late light tail "+k+" energy "+attack);
+            }
+            Debug.Log("FESTIVAL_SPARK_AUDIO_OK cues=2 delay=56ms");
             foreach(int k in new[]{2,FinishSound}) {
                 var low=sounds[k];
                 CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&

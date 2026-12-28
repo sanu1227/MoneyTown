@@ -316,6 +316,8 @@ namespace Sillyeok
             // rubber ping for the secondary thump, leaving finishers alone.
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
             else if(beat.Heavy) Tone(BodyCue(beat),beat.Finisher?.78f:.63f,pitch,pan*.47f);
+            if(beat.Thrown && feedback==2 && !Street && !ShowingHistory)
+                Tone(h.To<0?FireworkCue:BlackoutCue,beat.Recap?.52f:.66f,beat.Recap?.82f:1,-pan*.65f);
             if(Splitting(beat)) Tone(SplitCue,h.Blunder?.34f:.47f,beat.Recap?.94f:1,pan);
             // The same elastic return as a player, shorter and higher. The
             // first 50 ms still belong to the rival's own material and body.
@@ -808,6 +810,48 @@ namespace Sillyeok
                     }
                     break;
             }
+        }
+
+        // The contact and 8 ms sub hit already live in CombatClip. Leave
+        // both transients clear, then play a spray of star shells or a fuse
+        // sagging under load. The decay ends before the next bet.
+        static AudioClip LightTail(bool win)
+        {
+            var pcm=new float[Hz*63/100];
+            uint seed=win?91731u:4281u;
+            double phase=0,air=0,low=0,spark=0;
+            for(int i=0;i<pcm.Length;i++) {
+                double t=i/(double)Hz-.056;
+                if(t<=0) continue;
+                seed=unchecked(seed*1664525u+1013904223u);
+                double noise=seed/(double)uint.MaxValue*2-1;
+                air+=(noise-air)*.62;
+                low+=(air-low)*.061;
+                double env=Math.Min(1,t*63)*Math.Exp(-t*5.2);
+                double tone;
+                if(win) {
+                    // Hot debris burns in small clusters. Independent of the
+                    // match seed, so auditioning it cannot change a roll.
+                    if((seed&1023)<6) spark=.22+.52*((seed>>10)&63)/63.0;
+                    spark*=.984;
+                    phase+=(2*Math.PI/Hz)*(640+498*(1-Math.Exp(-t*9)));
+                    tone=(.32+spark)*air+.12*Math.Sin(phase)+1.32*low;
+                } else {
+                    phase+=(2*Math.PI/Hz)*(66+392*Math.Exp(-t*10));
+                    double coil=Math.Sin(phase)+.3*Math.Sin(phase*2.04);
+                    tone=.51*coil+.37*(noise-air)*(.56+.41*Math.Cos(phase*.47))+.55*low;
+                }
+                pcm[i]=(float)(tone*env*Math.Min(1,(pcm.Length-1-i)/1220.0));
+            }
+            if(win) {
+                Note(pcm,.086f,784,.2f,.18f,2);
+                Note(pcm,.151f,1175,.25f,.16f,2);
+                Note(pcm,.24f,1568,.3f,.12f,2);
+            } else {
+                Note(pcm,.192f,148,.105f,.28f,3);
+                Note(pcm,.261f,91,.227f,.34f,1);
+            }
+            return Clip(win?"마지막 불꽃":"합선",pcm);
         }
 
         static AudioClip CombatClip(int k,int surface=-1)

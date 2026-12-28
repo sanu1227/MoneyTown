@@ -9,13 +9,15 @@ namespace Sillyeok
     internal readonly partial struct SparkInk
     {
         readonly VertexHelper mesh;
+        readonly bool neon;
         readonly Vector2 label,pad;
         const float Tau=2*Mathf.PI;
         const int Night=0x140e37;
 
-        internal SparkInk(VertexHelper output,Rect letters)
+        internal SparkInk(VertexHelper output,Rect letters,bool luminous)
         {
             mesh=output;
+            neon=luminous;
             label=letters.center;
             pad=letters.size*.5f;
         }
@@ -34,7 +36,7 @@ namespace Sillyeok
             return 1-t*t;
         }
 
-        void Point(Vector2 p,int rgb,float a)
+        void Point(Vector2 p,int rgb,float a,Vector2 brush=default)
         {
             // The existing signed amount moves with the victim. Drop the
             // brightness of nearby streaks without cutting a rectangle out.
@@ -44,7 +46,7 @@ namespace Sillyeok
             }
             var tint=new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,
                 (byte)(255*Mathf.Clamp01(a)+.5f));
-            mesh.AddVert(new Vector3(p.x-800,450-p.y,0),tint,Vector2.zero);
+            mesh.AddVert(new Vector3(p.x-800,450-p.y,0),tint,brush);
         }
 
         void Link(int i)
@@ -106,6 +108,7 @@ namespace Sillyeok
             var u=Unit(angle)*r;
             var v=Across(u)*.73f;
             Flare(p,1.6f*r,1.6f*r,tint,.74f*alpha,8);
+            Light(p,Unit(angle),2.58f*r,2.21f*r,tint,.49f*alpha,2);
             Blade(p-u,p+u,r*.19f,.5f,tint,White,tint,alpha);
             Blade(p-v,p+v,r*.23f,.5f,tint,White,tint,alpha);
             Blade(p-u*.55f,p+u*.55f,r*.14f,.5f,White,White,White,alpha);
@@ -163,6 +166,7 @@ namespace Sillyeok
                 Blade(at-v*6,trace,4.7f*size,.17f,White,hue.Core,hue.Fire,a);
                 if(i%2==0) Shine(at,14*size,t*.72f,hue.Core,a);
             }
+            Light(p,Vector2.right,size*227,size*26,hue.Core,a);
             Shine(p,size*(37+38*t),.2f+t,hue.Core,a);
         }
 
@@ -205,11 +209,13 @@ namespace Sillyeok
                 var p=Vector2.LerpUnclamped(s,e,t)+Across(d)*((i%2==0?1:-1)*width*
                     (.31f+.12f*(7*i%5))*(.6f+1.6f*t*(1-t)));
                 float r=body*(i%3==0?14:9);
+                Light(p,d,r*5.8f,r*2.28f,hue.Fire,.65f*fade);
                 if(i%3==1) Shine(p,r,1.2f,hue.Core,fade);
                 else Blade(p-d*r*(3+i%4),p+d*r,r*.38f,.79f,hue.Edge,hue.Core,White,fade);
             }
             if(flying) {
                 float r=91*body;
+                Light(b,(b-bend).normalized,r*2,r*.64f,hue.Core,.94f*fade);
                 Flare(b,r,r,hue.Fire,fade);
                 Flare(b,r*.58f,r*.58f,hue.Core,fade);
                 Shine(b,r*.41f,.4f,hue.Core,fade);

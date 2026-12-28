@@ -251,8 +251,8 @@ namespace Sillyeok
             PlayerPrefs.SetInt(CameraKey,locked?1:0);
         }
         string FeedbackText => feedback==0?"화면 흔들림 끔  ·  섬광 끔":
-            fixedCamera?(feedback==1?"카메라 고정  ·  화면 효과 약하게":"카메라 고정  ·  화면 효과 기본"):
-            feedback==1?"화면 흔들림 약하게  ·  섬광 약하게":"화면 흔들림 기본  ·  섬광 기본";
+            fixedCamera?(feedback==1?"카메라 고정  ·  화면 효과 약하게":"카메라 고정  ·  화면 효과 화려하게"):
+            feedback==1?"화면 흔들림 약하게  ·  섬광 약하게":"화면 효과 화려하게  ·  흔들림 켬";
 
         bool leavingRun;
         bool CanRetire => menu && (network
@@ -325,7 +325,7 @@ namespace Sillyeok
         void EffectButtons()
         {
             ui.Words("V   화면 효과",804,439,198,56,23,Milk,Left);
-            EffectOption("fxFull","기본",1014,439,127,feedback==2);
+            EffectOption("fxFull","화려하게",1014,439,127,feedback==2);
             EffectOption("fxLow","약하게",1152,439,127,feedback==1);
             EffectOption("fxOff","끔",1290,439,127,feedback==0);
             ui.Words("전투 카메라",804,508,198,56,23,Milk,Left);

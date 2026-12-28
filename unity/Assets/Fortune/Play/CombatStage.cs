@@ -550,6 +550,7 @@ namespace Sillyeok
             ui.NextGroup();
             numberRect=default;
             if(strike && beat.Landed) {
+                if(stageLights!=null && h.Delta!=0) ui.ReserveSparks().CatchLight(stageLights);
                 PendantBurst(beat,point);
                 StrikeContact(beat,point,push);
                 if(beat.Age<13 && NightTune.Is(h.Source-1)) ReturnParcel(beat,point);

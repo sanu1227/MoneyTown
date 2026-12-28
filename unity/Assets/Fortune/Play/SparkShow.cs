@@ -101,6 +101,7 @@ namespace Sillyeok
         }
 
         Trail first,second;
+        SparkShow lens;
         Vector2 origin,axis,ground,land;
         Rect lettering;
         SparkColors colors;
@@ -111,6 +112,7 @@ namespace Sillyeok
         internal void Prepare(HitBeat beat,Vector2 point,Vector2 push,Vector2 feet,Vector2 current,
             float size,int source,int assist,SparkColors hue)
         {
+            lens=null;
             charging=false;
             first=second=default;
             lettering=default;
@@ -136,6 +138,7 @@ namespace Sillyeok
 
         internal void Charge(Vector2 tip,Vector2 feet,float size,SparkColors hue,float t,float alpha)
         {
+            lens=null;
             charging=true;
             lettering=default;
             origin=tip;
@@ -156,6 +159,12 @@ namespace Sillyeok
 
         internal void LeaveSpace(Rect value) => lettering=value;
 
+        internal void CatchLight(SparkShow subject)
+        {
+            lens=subject;
+            SetVerticesDirty();
+        }
+
 #if FESTIVAL_PROBE
         internal int DrawnVertices {get; private set;}
         internal bool Resolved => age>=0;
@@ -163,7 +172,13 @@ namespace Sillyeok
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            var ink=new SparkInk(mesh,lettering);
+            bool luminous=material!=defaultMaterial;
+            if(lens!=null) {
+                new SparkInk(mesh,lens.lettering,luminous).Glass(lens.origin,lens.axis,lens.colors,
+                    lens.age,lens.motion,lens.scale,lens.heavy,lens.finish,lens.heal);
+                return;
+            }
+            var ink=new SparkInk(mesh,lettering,luminous);
             if(charging) {
                 ink.Gather(origin,ground,scale,colors,motion,force);
                 return;

@@ -42,7 +42,8 @@ namespace Sillyeok
         static readonly int VerdictPunchCue=LoopCue+1,ClockOutCue=VerdictPunchCue+1,DismissalCue=VerdictPunchCue+2,CoinDropCue=VerdictPunchCue+3;
         static readonly int FirstStubCue=CoinDropCue+1;
         static readonly int MissLeadCue=FirstStubCue+3,MissReplyCue=MissLeadCue+1;
-        readonly AudioClip[] tones=new AudioClip[MissReplyCue+1];
+        static readonly int FireworkCue=MissReplyCue+1,BlackoutCue=FireworkCue+1;
+        readonly AudioClip[] tones=new AudioClip[BlackoutCue+1];
         int voice;
         float duck,drums;
         readonly System.Random variation=new System.Random(1921);
@@ -117,6 +118,7 @@ namespace Sillyeok
 
         static AudioClip MakeCue(int k)
         {
+            if(k==FireworkCue || k==BlackoutCue) return LightTail(k==FireworkCue);
             if(k==MissLeadCue || k==MissReplyCue) return ReactionSound(k);
             if(k>=FirstStubCue) return StubSound(k-FirstStubCue+1);
             if(k>=VerdictPunchCue) return VerdictSound(k);
