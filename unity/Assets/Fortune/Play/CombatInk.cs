@@ -276,6 +276,7 @@ namespace Sillyeok
             if(fare) from=point+Vector2.down*Mathf.Clamp(point.y-176,0,174);
             float bow=fare?0:PathBend(beat,from,point);
             var trail=new FlightTrail(from,point,bow,travel,alpha*(fare?.81f:.92f));
+            LightTrail(trail,SparkColors.For(RivalImpact.First+(int)kind),alpha);
             var tail=trail.Tail;
             var bend=trail.Control;
             var end=trail.Tip;
@@ -384,6 +385,7 @@ namespace Sillyeok
             float fade=1-Smooth(beat.Motion/4);
             float curve=PathBend(beat,from,point,assist);
             var trail=new FlightTrail(from,point,curve,travel,fade);
+            LightTrail(trail,SparkColors.For(style),fade);
             if(!assist && CounterKick(beat.Hit)) {
                 ReturnFlight(trail,style,fade,beat.Motion);
                 return;
@@ -577,6 +579,7 @@ namespace Sillyeok
                 bend=HealBend(from,to,2*arc,cast[BossSlot].Size,low);
             }
             var ribbon=new FlightTrail(from,to,bend,travel,1-taken);
+            LightTrail(ribbon,SparkColors.For(beat.Landed && receiver>=0?7:8),fade);
 #if FESTIVAL_PROBE
             if(!assist && beat.Landed && (from.x-OpponentX)*(to.x-OpponentX)<0)
                 healCrossing=AtRival(ribbon);

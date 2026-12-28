@@ -6,6 +6,8 @@ Shader "Sillyeok/StreetInk"
         _Bounds ("UV min and max", Vector) = (0,0,1,1)
         _Reach ("UV stroke radius", Vector) = (0,0,0,0)
         _Ink ("Stroke", Color) = (1,1,1,1)
+        _Lamp ("Bounce color and strength", Vector) = (0,0,0,0)
+        _Incident ("Direction and UV per pixel", Vector) = (1,0,0,0)
     }
     SubShader
     {
@@ -28,7 +30,8 @@ Shader "Sillyeok/StreetInk"
 
             sampler2D _MainTex;
             float4 _MainTex_TexelSize, _Bounds, _Reach, _ClipRect;
-            half4 _Ink;
+            half4 _Ink, _Lamp;
+            float4 _Incident;
             struct Vertex
             {
                 float4 position : SV_POSITION;
@@ -63,10 +66,29 @@ Shader "Sillyeok/StreetInk"
             {
                 half4 face=readCell(v.uv);
                 float2 d=_Reach.xy;
-                half side=max(pairAlpha(v.uv,float2(d.x,0)),pairAlpha(v.uv,float2(0,d.y)));
-                half corners=max(pairAlpha(v.uv,d*0.7071),pairAlpha(v.uv,d*float2(0.7071,-0.7071)));
-                half edge=smoothstep(0.12,0.84,max(side,corners))*(1.0-face.a)*_Ink.a;
-                half4 c=half4(face.rgb*v.color.rgb*face.a+_Ink.rgb*edge,face.a+edge)*v.color.a;
+                half edge=0;
+                if (_Ink.a>0)
+                {
+                    half side=max(pairAlpha(v.uv,float2(d.x,0)),pairAlpha(v.uv,float2(0,d.y)));
+                    half corners=max(pairAlpha(v.uv,d*0.7071),pairAlpha(v.uv,d*float2(0.7071,-0.7071)));
+                    edge=smoothstep(0.12,0.84,max(side,corners))*(1.0-face.a)*_Ink.a;
+                }
+                half3 lit=face.rgb*v.color.rgb;
+                if (_Lamp.a>0)
+                {
+                    float2 n=_Incident.xy;
+                    float2 offset=n*_Incident.zw;
+                    half sharp=1-readCell(v.uv+offset*3.6).a;
+                    half soft=1-readCell(v.uv+offset*8.4).a;
+                    float2 across=(v.uv-_Bounds.xy)/(_Bounds.zw-_Bounds.xy)-.5;
+                    half side=saturate(.33+dot(across,n)*1.36);
+                    // Keep the printed blacks in the face. The near edge of
+                    // the silhouette catches a white rim and a colored bounce.
+                    half3 flare=lerp(_Lamp.rgb,half3(1,.99,.96),.47);
+                    lit+=_Lamp.a*(sharp*flare*.87+soft*_Lamp.rgb*.39+
+                        _Lamp.rgb*side*(.1+.28*lit));
+                }
+                half4 c=half4(lit*face.a+_Ink.rgb*edge,face.a+edge)*v.color.a;
                 #ifdef UNITY_UI_CLIP_RECT
                 c*=UnityGet2DClipping(v.local,_ClipRect);
                 #endif

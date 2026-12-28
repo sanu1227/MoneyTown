@@ -51,6 +51,7 @@ namespace Sillyeok
             float t=beat.FlightProgress,alpha=1-Smooth(beat.Motion/4);
             int family=PartImpact.Family(code),other=PartImpact.Other(code,family);
             var trail=new FlightTrail(from,point,PathBend(beat,from,point),t,alpha);
+            LightTrail(trail,PartColors(code),alpha);
             var tip=trail.Tip;
             var start=trail.Tail;
             var bend=trail.Control;

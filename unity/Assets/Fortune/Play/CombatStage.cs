@@ -474,6 +474,7 @@ namespace Sillyeok
 #endif
             if(Street) DrawRoad();
             else ui.Art(Venue,-1,-24,-13.5f,1648,927);
+            if(feedback==2 && !ShowingHistory) ui.RememberStage();
             if(!ShowingHistory && !OnNight) ui.Lights(new PierCue(game.Stage,feedback,tick,beat));
             ui.ArenaOffset=baseOffset;
             if(open) ui.Midway(park);
@@ -499,6 +500,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             finalBorder=splitTicket=false;
 #endif
+            stageLights=StageLights(beat,point,push,origin);
             InkShape ticket=null;
             if(feedback==2 && !ShowingHistory && beat.Thrown && !beat.Recap && beat.Motion<5.4f) {
                 ui.LastStrike(point,Smooth(beat.Motion/5.4f),h.To>=0?0:h.From<0?2:Weapon(h.From));
@@ -541,7 +543,9 @@ namespace Sillyeok
             if(open) { TossShoe(tick); PassMachine(tick); }
             LooseProp(beat);
             ReadyProps(beat,wind);
+            ui.LightingCast=true;
             PaintCast(h,beat);
+            ui.LightingCast=false;
             if(open) ui.Midway(park,true);
             ui.NextGroup();
             numberRect=default;
@@ -550,6 +554,7 @@ namespace Sillyeok
                 StrikeContact(beat,point,push);
                 if(beat.Age<13 && NightTune.Is(h.Source-1)) ReturnParcel(beat,point);
             }
+            if(stageLights!=null) stageLights.LeaveSpace(numberRect);
             if(ticket!=null) {
                 var edge=numberRect.width>0?new Vector2(Mathf.Sign(numberRect.center.x-point.x),
                     splitBelow?numberRect.yMax:-numberRect.yMin):default;

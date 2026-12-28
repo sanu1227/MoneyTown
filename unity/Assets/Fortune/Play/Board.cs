@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Sillyeok
 {
     // 1600x900 design surface. Retained graphics are pooled; no object churn when a hit expires.
-    public sealed class Board
+    public sealed partial class Board
     {
         readonly RectTransform paper;
         readonly Font font;
@@ -18,11 +18,12 @@ namespace Sillyeok
         {
             public readonly RectTransform Root;
             public readonly List<InkShape> Plates=new List<InkShape>();
+            public readonly List<SparkShow> Sparks=new List<SparkShow>();
             public readonly List<RawImage> Drawings=new List<RawImage>();
             public readonly List<RawImage> Stickers=new List<RawImage>();
             public readonly List<Text> Labels=new List<Text>();
             public readonly List<Outline> Borders=new List<Outline>();
-            public int ShapeCount,ImageCount,StickerCount,TextCount,Order;
+            public int ShapeCount,SparkCount,ImageCount,StickerCount,TextCount,Order;
 
             public Group(RectTransform parent)
             {
@@ -33,10 +34,11 @@ namespace Sillyeok
                 Root.sizeDelta=Vector2.zero;
             }
 
-            public void Reset() => ShapeCount=ImageCount=StickerCount=TextCount=Order=0;
+            public void Reset() => ShapeCount=SparkCount=ImageCount=StickerCount=TextCount=Order=0;
             public void End()
             {
                 Hide(Plates,ShapeCount);
+                Hide(Sparks,SparkCount);
                 Hide(Drawings,ImageCount);
                 Hide(Stickers,StickerCount);
                 Hide(Labels,TextCount);
@@ -93,6 +95,7 @@ namespace Sillyeok
         public void Begin()
         {
             Resize();
+            ResetStage();
             ArenaOffset=Vector2.zero;
             flight=null;
             used=0;
@@ -487,6 +490,9 @@ namespace Sillyeok
             return Take(active.Plates,ref active.ShapeCount,focus.x-span*.5f,focus.y-span*.5f,span,span,White,fade,0);
         }
 
+        internal SparkShow ReserveSparks() =>
+            Take(active.Sparks,ref active.SparkCount,-24,-13.5f,1648,927,White,1,0);
+
         internal void LastStrike(Vector2 focus,float progress,int style)
         {
             if(progress>=1) return;
@@ -615,6 +621,7 @@ namespace Sillyeok
 
         public void Release()
         {
+            ReleaseStage();
             foreach(var g in groups)
                 foreach(var image in g.Stickers)
                     if(image!=null && image.material!=image.defaultMaterial)
@@ -628,6 +635,7 @@ namespace Sillyeok
                 var image=Take(active.Drawings,ref active.ImageCount,x,y,w,h,tint,opacity,rotation);
                 image.texture=atlas;
                 image.uvRect=uv;
+                if(LightingCast && lampPower>0 && StreetInkReady) LightBody(image,uv,x,y,w,h,rotation);
                 return;
             }
             const float pad=5;
@@ -641,6 +649,7 @@ namespace Sillyeok
                 Mathf.Max(uv.x,uv.xMax),Mathf.Max(uv.y,uv.yMax)));
             material.SetVector(StrokeSize,new Vector4(rim*Mathf.Abs(u),rim*Mathf.Abs(v),0,0));
             material.SetColor(StrokeColor,mine?new Color32(255,222,62,255):new Color32(255,250,225,239));
+            ApplyLamp(material,uv,x,y,w,h,rotation);
         }
 
         // Preserve the already animated base of a toy as it braces or nods.

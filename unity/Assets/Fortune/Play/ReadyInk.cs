@@ -97,6 +97,9 @@ namespace Sillyeok
             var tip=WeaponPoint(f,hero);
             float scale=f.Size/144;
             float alpha=Smooth(t*3.4f)*fade;
+            var hue=SparkColors.For(hero);
+            ui.LightStage(tip,f.Ground,f.Size,hue,(.09f+.45f*t)*alpha,0,0,t,.18f*t*alpha,false);
+            ui.ReserveSparks().Charge(tip,f.Ground,scale,hue,t,alpha);
             ui.PropCue(tip,scale,hero,f.Left?-1:1,f.Tilt,t,alpha);
 #if FESTIVAL_PROBE
             raisedProps|=1<<seat;
