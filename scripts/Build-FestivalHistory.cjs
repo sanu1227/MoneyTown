@@ -189,6 +189,7 @@ const clipTitles = {
     Expedition:'막차 원정', Streets:'일반전', Turns:'턴제 전투', Gold:'금박표',
     Rides:'구역 장치', Signals:'특집 방송', Clauses:'약관', Final:'최종 촬영본',
     Opening:'첫 경기', Comeback:'역전 한 방', Crew:'폐장조의 결승전',
+    Duets:'네 동작과 여섯 합동기',
     Fireworks:'네 무기의 타격 · 합동기와 마지막 한 방',
     Replay:'건우의 오발과 시후의 나눔 · 실제 전투와 느린 재생',
     ReviewBefore:'회복 경로 수정 전 · 건우의 오발과 시후의 나눔',
@@ -243,7 +244,12 @@ function movieCaptions(file) {
     if (!fs.existsSync(pathToText)) return '';
     const text = fs.readFileSync(pathToText,'utf8').trim().replace(/\r\n?/g,'\n');
     const cues = ko ? 'WEBVTT\n\n'+text.replace(/^(\d\d:\d\d:\d\d),(\d{3} --> \d\d:\d\d:\d\d),(\d{3})$/gm,'$1.$2.$3') : text;
-    return ' data-captions="data:text/vtt;charset=utf-8,'+encodeURIComponent(cues+'\n\n')+'"';
+    // A guide may use "mm:ss.s  title" cue IDs for edit points.
+    // A spoken caption can enter later than the first frame of its cut.
+    const cuts = [...cues.matchAll(/^(\d\d):([0-5]\d\.\d)  [^\n]+\n(?=\d\d:\d\d:\d\d\.\d\d\d --> )/gm)]
+        .map(([line,minutes,seconds]) => [Number(minutes)*60+Number(seconds),line.trim()]);
+    const jumps = cuts.length ? ' data-cuts="'+esc(JSON.stringify(cuts))+'"' : '';
+    return jumps+' data-captions="data:text/vtt;charset=utf-8,'+encodeURIComponent(cues+'\n\n')+'"';
 }
 const movies = clips.map(({file,version,name,compare}) => {
     const track = movieCaptions(file);
@@ -329,6 +335,7 @@ dialog button{color:#161634;background:#ffdb36;border-color:#ffdb36}dialog butto
 dialog select{background:white;color:#20224b;max-width:100%;min-width:0;flex:auto;padding:7px}
 dialog video{display:block;width:100%;aspect-ratio:16/9;max-height:min(62vh,555px);margin:14px 0;background:#080815}
 dialog a{color:#7ef3e4;font-weight:bold}
+#scene{flex:0 1 320px;font:inherit}#scene[hidden]{display:none}
 @media(max-width:640px){.shortcuts{width:100%;justify-content:space-between;gap:6px;font-size:14px}
 #watch{font-size:14px;padding-inline:9px}dialog{padding:12px}dialog h2{font-size:20px}dialog select{order:3;width:100%}}
 @media print{nav,.four,#top,#watch,dialog{display:none}li{break-inside:avoid}.labels{position:static}a{color:inherit}}
@@ -355,18 +362,25 @@ dialog a{color:#7ef3e4;font-weight:bold}
         <button type="button" id="closeMovie">닫기</button>
     </header>
     <video id="screen" controls preload="metadata" playsinline aria-label="선택한 게임 영상"></video>
-    <footer><span id="duration" role="status"></span><a id="source" target="_blank" rel="noreferrer">원본 영상 열기</a></footer>
+    <footer><span id="duration" role="status"></span>
+        <select id="scene" aria-label="장면 바로 가기" hidden></select>
+        <a id="source" target="_blank" rel="noreferrer">원본 영상 열기</a></footer>
 </dialog>
 <button id="top" hidden>맨 위로</button>
 <script>
 const by = id => document.getElementById(id);
 const theatre = by('theatre'), movie = by('movie'), video = by('screen'), duration = by('duration');
+const scene = by('scene');
 function openMovie() {
     video.pause();
     video.replaceChildren();
     duration.textContent = '영상을 여는 중';
     video.src = by('source').href = movie.value;
-    const src = movie.selectedOptions[0].dataset.captions;
+    const { captions:src, cuts } = movie.selectedOptions[0].dataset;
+    scene.disabled = true;
+    scene.replaceChildren(new Option('장면 바로 가기',''));
+    for (const [start, title] of JSON.parse(cuts || '[]')) scene.add(new Option(title, start));
+    scene.hidden = scene.options.length === 1;
     if (src) {
         const track = document.createElement('track');
         const on = movie.value.endsWith('-KO.mp4');
@@ -379,12 +393,24 @@ by('watch').onclick = () => {
     openMovie();
 };
 movie.onchange = openMovie;
+scene.onchange = () => {
+    if (!scene.value || scene.disabled) return;
+    const start = Number(scene.value), source = video.src;
+    scene.value = '';
+    if (!(start >= 0 && start < video.duration)) return;
+    video.currentTime = start;
+    video.play().catch(() => {
+        if (theatre.open && video.src === source && video.paused) duration.textContent = '재생 버튼을 눌러 봐.';
+    });
+};
 video.onloadedmetadata = () => {
-    const secs = Math.round(video.duration);
-    duration.textContent = (secs<60 ? '' : Math.floor(secs/60)+'분 ') + (secs%60)+'초    ·    ' +
+    scene.disabled = false;
+    const secs = Math.round(video.duration*10)/10;
+    duration.textContent = (secs<60 ? '' : Math.floor(secs/60)+'분 ') + (Math.round(secs%60*10)/10)+'초    ·    ' +
         video.videoWidth+' × '+video.videoHeight;
 };
 video.onerror = () => {
+    scene.disabled = true;
     if (theatre.open) duration.textContent = '영상이 재생되지 않으면 원본을 열어 봐.';
 };
 by('closeMovie').onclick = () => theatre.close();

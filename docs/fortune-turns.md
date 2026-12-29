@@ -188,9 +188,39 @@
 
 화면 효과가 **화려하게**일 때는 휘두르기 직전에 건우의 망치가 반짝이고 해나의 탬버린에서 음표가 나온다. [보리와 시후의 합동기](art-concepts/play/turn-prime-duet.png)에서는 팝콘이 들썩이고 운동화 아래로 바람이 감긴다. 누가 움직일지 보여 주는 신호라서 회복이 뽑혀도 똑같이 보인다.
 
-맞는 순간 경기장과 캐릭터가 무기 색을 받는다. [망치](art-concepts/play/fireworks-hammer.png)는 번개가 갈라지고, [탬버린](art-concepts/play/fireworks-music.png)은 음표가 돈다. [팝콘](art-concepts/play/fireworks-pop.png)은 곡선을 그리며 튀고 [발차기](art-concepts/play/fireworks-kick.png)는 보랏빛 초승달을 남긴다. [회복](art-concepts/play/fireworks-heal.png)은 초록색 궤적과 플러스 표시로 읽는다.
+맞는 순간 경기장과 캐릭터가 무기 색을 받는다. [망치](art-concepts/play/fireworks-hammer.png)는 번개가 갈라지고, [탬버린](art-concepts/play/fireworks-music.png)은 음표가 돈다. [팝콘](art-concepts/play/fireworks-pop.png)은 곡선을 그리며 튀고 [발차기](art-concepts/play/fireworks-kick.png)는 보랏빛 초승달을 남긴다. 회복은 **+** 표시로 확인한다. [우리 팀](art-concepts/play/duets-team.png)에는 초록 하트가, [적](art-concepts/play/duets-candy.png)에게는 분홍 사탕이 날아간다.
 
 마지막 일격을 다시 보여 줄 때 [합동기 승리](art-concepts/play/fireworks-duet.png)에서는 두 직원이 웃고 [아군 오발 패배](art-concepts/play/fireworks-misfire.png)에서는 쓰러진 사람이 나온다. **V**로 약하게 또는 끔을 고르면 표정 컷인과 불꽃이 사라진다. **F1 → 전투 카메라 → 고정**은 조명을 유지하며 흔들림과 화면 굴절을 끈다.
+
+### 누가 같이 쳤어?
+
+두 사람이 자리를 바꿔도 같은 합동기가 나온다. 누가 맞았는지는 화면 위쪽에서 확인한다.
+
+| 폐장조 | 합동기 | 화면에서 보이는 것 |
+|---|---|---|
+| 건우·해나 | 쾅 하면 짠 | [스피커 사이를 가르는 번개](art-concepts/play/duets-speakers.png) |
+| 건우·보리 | 팝콘 대폭발 | [줄무늬 통에서 솟는 팝콘](art-concepts/play/duets-pop.png) |
+| 건우·시후 | 정지 망치 | [멈췄다가 갈라지는 시계판](art-concepts/play/duets-watch.png) |
+| 해나·보리 | 팝콘 리듬 | [팝콘을 태운 대관람차](art-concepts/play/duets-wheel.png) |
+| 해나·시후 | 삑사리 듀엣 | [양쪽으로 펼쳐지는 음표 날개](art-concepts/play/duets-wings.png) |
+| 보리·시후 | 팝콘 단속 | [십자로 튕겨 나가는 경고 테이프](art-concepts/play/duets-tape.png) |
+
+[건우와 시후가 자기 팀을 쓰러뜨린 장면](art-concepts/play/duets-loss.png)에도 똑같이 시계가 뜬다. 화려한 합동기라고 성공 확률이 높아지지는 않는다.
+
+### 원정에서 큰 공격을 맞았다면
+
+적의 공격이 강타로 들어오면 재질에 따라 파편이 다르게 튄다. 아래는 모두 보스가 없는 일반전이다. 화면 효과를 **화려하게**로 켜면 볼 수 있다.
+
+| 적의 공격 | 강타 순간 | 적의 공격 | 강타 순간 |
+|---|---|---|---|
+| 천 | [실밥이 풀리고 단추가 튄다](art-concepts/play/duets-felt.png) | 전기 | [두 전극을 번개가 잇는다](art-concepts/play/duets-electric.png) |
+| 철 | [톱니바퀴가 갈라진다](art-concepts/play/duets-steel.png) | 불 | [세 갈래 불길이 휜다](art-concepts/play/duets-fire.png) |
+| 물 | [양쪽에서 파도가 말려온다](art-concepts/play/duets-water.png) | 입장권 | [별이 찍힌 표가 한 줄로 풀린다](art-concepts/play/duets-ticket.png) |
+| 얼음 | [발밑에서 얼음기둥이 솟는다](art-concepts/play/duets-ice.png) | 바람 | [옆으로 기우는 회오리가 생긴다](art-concepts/play/duets-wind.png) |
+
+별이 찍힌 입장권이 길게 풀리면 종이 재질을 뜻한다. [두 장으로 찢어진 표와 **두 배!**](art-concepts/play/turn-double-ticket.png)가 함께 뜨면 피해를 두 배로 계산했다. 어떤 경우든 화면에 뜬 값만큼 체력이 변한다.
+
+### 강타를 맞은 뒤
 
 직원마다 강타에 반응하는 모습이 다르다. [건우](art-concepts/play/crew-hit-hammer.png)는 망치를 짚고 버티고, [해나](art-concepts/play/crew-hit-drum.png)는 탬버린을 든 채 높이 튄다. [보리](art-concepts/play/crew-hit-popcorn.png)는 쏟아지는 팝콘 통을 끌어안고, [시후](art-concepts/play/crew-hit-sneaker.png)는 발이 들렸다가 한 손으로 바닥을 짚는다. 네 명 모두 같은 시간에 일어난다. 화면 효과를 줄이거나 끄면 소품 주변의 반짝임은 사라진다.
 
