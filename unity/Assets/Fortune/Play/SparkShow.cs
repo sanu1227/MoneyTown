@@ -17,9 +17,9 @@ namespace Sillyeok
 
         public static readonly SparkColors Guard=new SparkColors(0x1254cf,0x258eff,0x62fcff);
         static readonly SparkColors[] paint={
-            new SparkColors(0xb00038,0xff3822,0xffe323), // Hammer
+            new SparkColors(0xa50034,0xff1531,0xffbf1e), // Hammer
             new SparkColors(0x2819ae,0x0078ff,0x32fffe), // Tambourine
-            new SparkColors(0xe00b70,0xff8621,0xfff86a), // Popcorn
+            new SparkColors(0xc90e6f,0xffad06,0xfffa7a), // Popcorn
             new SparkColors(0x4517b9,0xc52aff,0xffadfa), // Kick
             new SparkColors(0xac2540,0xff601e,0xffdd34),
             new SparkColors(0x9e1250,0xff2440,0xffb74d),
@@ -65,7 +65,8 @@ namespace Sillyeok
                     level*(beat.Heavy?1:.41f),CameraMoves);
             }
             var show=ui.ReserveSparks();
-            show.Prepare(beat,point,push,floor,beat.Thrown?floorContact:floor,b.Size,style,other,hue);
+            show.Prepare(beat,point,push,floor,beat.Thrown?floorContact:floor,b.Size,style,other,hue,
+                beat.Landed && h.Delta<0?ContactGesture(h,style):0);
             return show;
         }
 
@@ -103,12 +104,12 @@ namespace Sillyeok
         Vector2 origin,axis,ground,land;
         Rect lettering;
         SparkColors colors;
-        int style,partner;
+        int style,partner,gesture;
         float age,motion,scale,force;
         bool heavy,finish,heal,guard,loss,charging;
 
         internal void Prepare(HitBeat beat,Vector2 point,Vector2 push,Vector2 feet,Vector2 current,
-            float size,int source,int assist,SparkColors hue)
+            float size,int source,int assist,SparkColors hue,int verb)
         {
             lens=null;
             charging=false;
@@ -120,6 +121,7 @@ namespace Sillyeok
             land=current;
             style=source;
             partner=assist;
+            gesture=verb;
             colors=hue;
             age=beat.ContactAge;
             motion=beat.Motion;
@@ -134,12 +136,14 @@ namespace Sillyeok
             SetVerticesDirty();
         }
 
-        internal void Charge(Vector2 tip,Vector2 feet,float size,SparkColors hue,float t,float alpha)
+        internal void Charge(Vector2 tip,Vector2 feet,float size,SparkColors hue,float t,float alpha,int verb,float side)
         {
             lens=null;
             charging=true;
             lettering=default;
             origin=tip;
+            gesture=verb;
+            axis=new Vector2(side,0);
             ground=feet;
             scale=size;
             colors=hue;
@@ -166,7 +170,11 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
         internal int DrawnVertices {get; private set;}
         internal bool Resolved => age>=0;
+        internal int GestureId => gesture;
+        internal int HealId => Resolved && !charging && heal?style:-1;
+        internal int RivalId => Resolved && !charging && !guard && !heal && style>=4 && style<=6?style-4:-1;
 #endif
+        internal int DuetId => !charging && age>=0 && !guard && !heal?Duo.Find(style,partner):-1;
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -186,11 +194,11 @@ namespace Sillyeok
             }
             var ink=new SparkInk(mesh,lettering,luminous);
             if(charging) {
-                ink.Gather(origin,ground,scale,colors,motion,force);
+                ink.Gather(origin,ground,scale,colors,motion,force,gesture,axis.x);
                 return;
             }
             if(age>=0)
-                ink.Impact(origin,axis,ground,land,style,partner,colors,age,motion,scale,force,heavy,finish,loss,heal,guard);
+                ink.Impact(origin,axis,ground,land,style,partner,gesture,colors,age,motion,scale,force,heavy,finish,loss,heal,guard);
             first.Draw(ink,force,age,age<0);
             second.Draw(ink,force,age,age<0);
         }

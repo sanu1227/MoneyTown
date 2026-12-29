@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Brief','EndCard','Search','Sparks','SparkClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Brief','EndCard','Search','Sparks','SparkClip','Duets','DuetClip')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -633,7 +633,7 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
     # Legacy strip, hand and receipt suites deliberately inspect the full view.
     # Short-view probes and the three-speed film use the shipping defaults.
-    if($Mode -notin 'Simple','Brief','EndCard','PaceClip','ReviewClip','Sparks','SparkClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
+    if($Mode -notin 'Simple','Brief','EndCard','PaceClip','ReviewClip','Sparks','SparkClip','Duets','DuetClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
         $options+=@('--festival-details','yes')
     }
     # Solo and room probes also validate every shot in the player. Save only
@@ -830,12 +830,28 @@ try {
         Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_' | ForEach-Object { $_.Line }
         return
     }
+    if ($Mode -eq 'Duets') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-duets','yes')) 'turns' 210
+        $coverage=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUETS_OK scenes=28 bosses=3 heals=2 wins=6 loss=1 hits=6 misses=6 peak=(\d+)$'
+        if(!$coverage -or [int]$coverage.Matches[0].Groups[1].Value -ge 24000) {throw 'Missing duet hit, misfire, ending or rival coverage'}
+        $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_INK_OK shapes=25 lit=1 fallback=1 seek=1 peak=[1-9]\d*$'
+        if(!$ink) {throw 'Missing comparisons of animated and repeatable outlines'}
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_SETTINGS_OK off=1 low=1 full=1 sounds=1$' -Quiet)) {
+            throw 'Changing duet effects must preserve damage and play the sound once'
+        }
+        Write-Output $ink.Line
+        Write-Output $coverage.Line
+        return
+    }
     if ($Mode -eq 'Sparks') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-sparks','yes')) 'turns' 150
         $proof=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARKS_OK frames=1680 heroes=4 gear=1 win=1 loss=1 pairs=[1-9]\d* heals=[1-9]\d* replay=[1-9]\d* maxVertices=(\d+)$'
         if(!$proof -or [int]$proof.Matches[0].Groups[1].Value -ge 24000) { throw 'Missing spark coverage or excessive geometry' }
         $cast=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARK_CAST_OK wins=4 falls=4 uncredited=1$'
         if(!$cast) { throw 'Both reaction sheets and the rival misfire must play' }
+        $moves=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SPARK_MOVES_OK heroes=4 verbs=4 contacts=16 peak=[1-9]\d*$'
+        if(!$moves) {throw 'Missing the sixteen hero and gesture combinations'}
+        Write-Output $moves.Line
         Write-Output $cast.Line
         Write-Output $proof.Line
         return
@@ -1784,6 +1800,9 @@ try {
         Write-Output $falls.Line
         $hits=Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_CONTACT_AUDIO_OK weapons=7 body=2 delay=8ms materials=8$'
         if(!$hits) {throw 'Missing weapon, body or material sound checks'}
+        if(!(Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_DUET_AUDIO_OK cues=6 delay=50ms$' -Quiet)) {
+            throw 'Missing duet response audio or contact separation checks'
+        }
         if(!(Select-String -LiteralPath (Join-Path $out 'sound.log') -Pattern '^FESTIVAL_SPARK_AUDIO_OK cues=2 delay=56ms$' -Quiet)) {
             throw 'Missing fireworks and blown fuse delay checks'
         }
@@ -1872,8 +1891,8 @@ try {
         Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
         return
     }
-    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip','SparkClip') {
-        $expected=if ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
+    if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip','SparkClip','DuetClip') {
+        $expected=if ($Mode -eq 'DuetClip') {2490} elseif ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
         Confirm-FestivalProbe $preview 'clip' 360
@@ -2017,6 +2036,11 @@ try {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_FALLCLIP_OK frames=$expected duets=2 shoes=4 peak="
             $falls=@(Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_FALL_CUT id=[0-5] seed=')
             if (!$evidence -or $falls.Count -ne 6) { throw 'Missing duet and crew landing recordings' }
+            Write-Output $evidence.Line
+        }
+        if ($Mode -eq 'DuetClip') {
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_DUETCLIP_OK frames=$expected scenes=16 peak="
+            if (!$evidence) { throw 'Missing duo showcase or audio checks' }
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'SparkClip') {

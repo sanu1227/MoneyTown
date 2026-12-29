@@ -1241,6 +1241,7 @@ namespace Sillyeok
                 if(Arg("search")=="yes") yield return CheckCinemaSearch();
                 else if(Arg("actions")=="yes") yield return CheckActions();
                 else if(Arg("reveals")=="yes") yield return CheckDelayedTickets();
+                else if(Arg("duets")=="yes") yield return CheckDuets(false);
                 else if(Arg("sparks")=="yes") yield return CheckSparks(false);
                 else if(Arg("simple")=="yes") yield return CheckSimpleBattle();
                 else if(Arg("brief")=="yes") yield return CheckBriefing();
@@ -1319,6 +1320,7 @@ namespace Sillyeok
                 else if(Arg("entryclip")=="yes") yield return RecordEntries();
                 else if(Arg("fallclip")=="yes") yield return RecordCrewFalls();
                 else if(Arg("impactclip")=="yes") yield return RecordImpacts();
+                else if(Arg("duetclip")=="yes") yield return CheckDuets(true);
                 else if(Arg("sparkclip")=="yes") yield return CheckSparks(true);
                 else if(Arg("comebackclip")=="yes") yield return RecordComeback();
                 else if(Arg("crewclip")=="yes") yield return RecordCrew();

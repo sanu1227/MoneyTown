@@ -311,7 +311,14 @@ namespace Sillyeok
             if(h.Cause==Technique.Echo) pitch*=.79f;
             float attack=h.Partner>=0?.65f:beat.Heavy?.82f:.70f+.037f*Mathf.Min(3,-h.Delta);
             Tone(ImpactCue(beat),attack,h.Cause==Technique.Overtime?1:pitch,pan);
-            if(h.Partner>=0 && !HasPair(h)) Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
+            if(h.Partner>=0 && !HasPair(h)) {
+                Tone(Smack+Weapon(h.Partner),.51f,pitch*(h.PartnerVerb==8?.84f:1.12f),pan);
+                if(feedback==2 && !ShowingHistory && h.Cause==Technique.Duet && h.From>=0) {
+                    int pair=DuoId(h.From,h.Partner);
+                    if(pair>=0) Tone(FirstDuetAnswer+pair,beat.Thrown || h.Blunder?.37f:.57f,
+                        beat.Recap?.85f:1,pan*.64f);
+                }
+            }
             // A broken guard retains the weapon's crack. Substitute the
             // rubber ping for the secondary thump, leaving finishers alone.
             if(h.Blocked>0 && !beat.Finisher) Tone(FirstNeutralCue,beat.Heavy?.50f:.38f,1.15f,pan);
@@ -701,6 +708,68 @@ namespace Sillyeok
 
         // Each pair trades a short call on the same 120 BPM grid. One clip
         // per pair keeps the attack synchronized and uses just one voice.
+        // A short answer to the dry contact. The first 50 ms belong to
+        // the props. Leave a pocket for the fall, wrong-target cry or cheer.
+        static AudioClip DuetAnswer(int id)
+        {
+            var s=new float[Hz*3/5];
+            switch(id) {
+                case Duo.MalletBeat:
+                    // A loose bass cone, then the ringing edge of the speaker.
+                    for(int i=Hz/20;i<s.Length;i++) {
+                        double t=i/(double)Hz-.05;
+                        double phase=2*Math.PI*(73.42*t+2.4*(1-Math.Exp(-54*t)));
+                        double note=Math.Sin(phase+.4*Math.Sin(3*phase))+.29*Math.Sin(phase*2);
+                        double env=Math.Min(1,t*160)*Math.Exp(-10*t)*Math.Min(1,(s.Length-i)/800.0);
+                        s[i]=(float)(note*env*.58);
+                    }
+                    Note(s,.098f,1175,.27f,.29f,2);
+                    Note(s,.177f,147,.18f,.38f,1);
+                    break;
+                case Duo.PopSmash:
+                    // Hot kernels burst in two uneven bunches.
+                    Pop(s,.054f,186,.68f);
+                    Pop(s,.093f,346,.59f);
+                    Pop(s,.117f,258,.62f);
+                    Pop(s,.203f,372,.49f);
+                    Pop(s,.256f,524,.36f);
+                    Pop(s,.298f,247,.41f);
+                    break;
+                case Duo.WhistleHammer:
+                    // Stop the watch, leave a gap, then break the glass.
+                    Note(s,.05f,1154,.053f,.53f,3);
+                    Note(s,.117f,761,.051f,.49f,3);
+                    Note(s,.226f,220,.19f,.37f,1);
+                    Note(s,.231f,1568,.31f,.4f,2);
+                    Note(s,.254f,1047,.28f,.26f,2);
+                    Note(s,.293f,1319,.21f,.22f,2);
+                    break;
+                case Duo.PopBeat:
+                    // The wheel turns through a tiny calliope arpeggio.
+                    Pop(s,.054f,330,.53f);
+                    Note(s,.076f,523,.24f,.39f);
+                    Note(s,.139f,659,.27f,.34f);
+                    Pop(s,.196f,440,.48f);
+                    Note(s,.201f,784,.23f,.33f);
+                    Note(s,.264f,1047,.29f,.28f,2);
+                    break;
+                case Duo.WhistleBeat:
+                    Tambourine(s,.053f,493,.48f);
+                    Whistle(s,.086f,587,.105f,.23f);
+                    Whistle(s,.174f,880,.162f,.21f);
+                    Note(s,.218f,1175,.23f,.21f,2);
+                    break;
+                case Duo.PopWhistle:
+                    Whistle(s,.05f,1047,.069f,.24f);
+                    Pop(s,.125f,196,.61f);
+                    Whistle(s,.162f,784,.097f,.27f);
+                    Pop(s,.241f,247,.52f);
+                    Note(s,.259f,165,.134f,.24f,3);
+                    break;
+            }
+            return Clip(Duo.Name(id)+" · 적중",s);
+        }
+
         static AudioClip PairCall(int pair)
         {
             var s=new float[Hz*7/8];

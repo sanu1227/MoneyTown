@@ -155,6 +155,7 @@ namespace Sillyeok
                 " heals="+aid+" replay="+holds+" maxVertices="+maxVertices);
             if(!record) {
                 yield return CheckSparkCast();
+                yield return CheckGestureSparks();
                 CheckThat(Notes.Shifts==paid,"portrait tests do not award progress");
                 yield break;
             }
@@ -163,6 +164,55 @@ namespace Sillyeok
             CheckThat(peak>.02f && peak<1,"spark reel gain "+peak);
             SaveMix();
             Debug.Log("FESTIVAL_SPARKCLIP_OK frames="+frame+" scenes="+shots.Length+" peak="+peak.ToString("F4"));
+        }
+
+        // Matched first blows. Each player draws the same -4 on the same
+        // opponent for all four inputs; only the choreography should vary.
+        IEnumerator CheckGestureSparks()
+        {
+            var end=new WaitForEndOfFrame();
+            uint[] seeds={28,11,1,3};
+            int[] times={135,136,140};
+            int peak=0,contacts=0;
+            for(int hero=0;hero<4;hero++) {
+                int shapes=0;
+                for(int v=5;v<=8;v++) {
+                    selected=me=hero;
+                    Practice(seeds[hero]);
+                    turnJournal.Reset();
+                    foreach(int i in times) {
+                        int limit=300;
+                        while(game.Now<i && --limit>0) {
+                            if(game.Picking) local.Stamp(game.Turn.Id,v);
+                            local.Tick();
+                        }
+                        CheckThat(game.Now==i,"gesture time");
+                        turnJournal.Observe(game);
+                        displayAt=Clock+90;
+                        yield return end;
+                        var b=renderBeat;
+                        var h=b.Hit;
+                        string key="motion-"+hero+"-"+v;
+                        CheckThat(h!=null && h.At==134 && h.From==hero && h.Verb==v && h.Delta== -4 &&
+                            h.To<0 && h.Partner<0 && stageLights!=null,"matched gesture "+key);
+                        if(i<136) {
+                            CheckThat(!b.Landed && stageLights.GestureId==0 && !stageLights.Resolved,
+                                "no impact during flight "+key);
+                            continue;
+                        }
+                        CheckThat(b.Landed && stageLights.GestureId==v && ui.SparkVertices<24000 &&
+                            ui.FlareReady && ui.FloorLit && numberRect.width>0,"gesture contact "+key);
+                        peak=Mathf.Max(peak,ui.SparkVertices);
+                        if(i==136) {
+                            Shot(key);
+                            contacts++;
+                            shapes|=1<<(v-5);
+                        } else Shot(key+"-open");
+                    }
+                }
+                CheckThat(shapes==15,"four gesture shapes "+hero);
+            }
+            Debug.Log("FESTIVAL_SPARK_MOVES_OK heroes=4 verbs=4 contacts="+contacts+" peak="+peak);
         }
 
         // Use real single-hit endings for every face in both portrait atlases.

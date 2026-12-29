@@ -57,24 +57,49 @@ Shader "Sillyeok/NeonPaper"
                     float halo=rim*rim/(1+7*r2);
                     float white=0;
                     float power=halo;
-                    if(v.brush.z>2.5)
+                    if(v.brush.z>3.5)
                     {
-                        // Defocused, faceted mote at the front of the lens.
-                        float2 q=abs(uv);
-                        float h=max(q.y,.8660254*q.x+.5*q.y);
-                        power=(1-smoothstep(.4,.85,h))*.54+halo*.42;
-                        white=(1-smoothstep(.025,.15,abs(h-.63)))*.38;
+                        // Printed ribbon. Its ink keyline remains opaque in a
+                        // bright scene. Fine grain fades on subpixel strokes.
+                        float side=abs(uv.y);
+                        float aa=clamp(fwidth(uv.y)*.63,.012,.18);
+                        float cover=1-smoothstep(.61-aa,.61+aa,side);
+                        float fill=1-smoothstep(.50-aa,.50+aa,side);
+                        float hot=saturate(1-abs(uv.x)*6);
+                        float edge=1-smoothstep(.035,.075+aa,abs(uv.y-.34));
+                        float strand=1-smoothstep(.025,.075+aa,abs(uv.y+.06+uv.x*.28));
+                        float2 q=float2(uv.x*46+uv.y*1.8,uv.y*5);
+                        float lod=saturate(1.4-max(fwidth(q).x,fwidth(q).y)*1.5);
+                        float2 cell=frac(q)-.5;
+                        float dots=(1-smoothstep(.07,.13,dot(cell,cell)))*lod;
+                        float3 dye=v.color.rgb*(1.1-.47*dots*saturate(-uv.y*3));
+                        float3 paper=lerp(float3(.052,.024,.14),dye,fill);
+                        paper+=float3(1,.97,.89)*fill*(edge*.84+strand*.65+hot*hot);
+                        float glow=saturate(1-side);
+                        float3 shine=v.color.rgb*glow*glow*(1.65+hot);
+                        c=half4(paper*cover+shine*(1-cover),cover)*v.color.a;
                     }
-                    else if(v.brush.z>1.5)
+                    else
                     {
-                        // Diffraction and a soft, hot center. No time noise:
-                        // glints do not scintillate on slow-motion holds.
-                        float2 scale=max(fwidth(uv),float2(.014,.014));
-                        float2 blade=1/(1+abs(uv)*15/max(scale*10,.36));
-                        power=halo*.87+rim*rim*(blade.x+blade.y)*.92;
-                        white=halo*halo;
+                        if(v.brush.z>2.5)
+                        {
+                            // Defocused, faceted mote at the front of the lens.
+                            float2 q=abs(uv);
+                            float h=max(q.y,.8660254*q.x+.5*q.y);
+                            power=(1-smoothstep(.4,.85,h))*.54+halo*.42;
+                            white=(1-smoothstep(.025,.15,abs(h-.63)))*.38;
+                        }
+                        else if(v.brush.z>1.5)
+                        {
+                            // Diffraction and a soft, hot center. No time noise:
+                            // glints do not scintillate on slow-motion holds.
+                            float2 scale=max(fwidth(uv),float2(.014,.014));
+                            float2 blade=1/(1+abs(uv)*15/max(scale*10,.36));
+                            power=halo*.87+rim*rim*(blade.x+blade.y)*.92;
+                            white=halo*halo;
+                        }
+                        c=half4((v.color.rgb*power+white)*v.color.a,0);
                     }
-                    c=half4((v.color.rgb*power+white)*v.color.a,0);
                 }
                 #ifdef UNITY_UI_CLIP_RECT
                 c*=UnityGet2DClipping(v.local,_ClipRect);

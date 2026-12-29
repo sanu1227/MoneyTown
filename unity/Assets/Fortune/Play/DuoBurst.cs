@@ -87,6 +87,7 @@ namespace Sillyeok
         void DuoBurst(HitBeat beat,Vector2 point)
         {
             if(feedback==0 || beat.Motion>=8) return;
+            if(stageLights!=null && stageLights.DuetId>=0) return;
             float t=beat.Motion/8;
             float reach=t*(2-t);
             float opacity=feedback*.5f*(1-Smooth((t-.28f)/.72f));

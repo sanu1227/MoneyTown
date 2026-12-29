@@ -10,7 +10,7 @@ namespace Sillyeok
         static readonly SparkColors Gold=new SparkColors(0xe75312,0xffab13,0xfffa81);
         static readonly SparkColors Alarm=new SparkColors(0x880738,0xff2239,0xffad47);
 
-        void Finale(Vector2 p,Vector2 floor,SparkColors hue,float age,float motion,bool loss)
+        void Finale(Vector2 p,Vector2 floor,SparkColors hue,float age,float motion,bool loss,int source,int partner)
         {
             float a=1-Ease((age-8.35f)/5.5f);
             if(a<=0) return;
@@ -28,8 +28,11 @@ namespace Sillyeok
             if(!loss) {
                 // Overlap shells of different diameters and flight times,
                 // so the color travels from the rail towards center stage.
-                Firework(new Vector2(284,321),244,(age+.86f)/10.9f,Rose,Gold,28,.16f);
-                Firework(new Vector2(1312,364),264,(age-.34f)/11.1f,Surf,Gold,32,.04f);
+                int left=(uint)source<4?source:-1;
+                var lead=left>=0?SparkColors.For(left):Rose;
+                var response=partner>=0?SparkColors.For(partner):Surf;
+                Firework(new Vector2(284,357),222,(age+.86f)/10.9f,lead,Gold,left<0?28:left==0?30:32,.16f,left);
+                Firework(new Vector2(1312,369),234,(age-.34f)/11.1f,response,Gold,partner==0?30:32,.04f,partner);
                 Firework(new Vector2(975,252),161,(age-2.6f)/10.6f,Gold,Rose,20,-.23f);
                 Firework(new Vector2(558,387),157,(age-4.2f)/9.4f,Surf,Rose,18,.08f);
                 Firework(new Vector2(1184,596),137,(age-5.9f)/7.9f,Rose,Gold,16,.23f);
@@ -66,8 +69,41 @@ namespace Sillyeok
             if(hit>=0 && hit<1) Aftershock(floor,hit,rim,a);
         }
 
+        // A shaped shell traces one performer's emblem. Keep the staggered
+        // round bursts between the two performers.
+        static Vector2 ShellPath(int hero,float phase,float drift,float spread)
+        {
+            float theta=phase*Tau;
+            switch(hero) {
+                case 0: {
+                    // Five tips matching the stamp on the mallet.
+                    float vertex=phase*10;
+                    int j=(int)vertex;
+                    float angle=j*(Tau/10)-Mathf.PI*.5f+drift*.12f;
+                    var a=Unit(angle)*(j%2==0?1.15f:.51f);
+                    var b=Unit(angle+Tau/10)*(j%2==0?.51f:1.15f);
+                    return Vector2.LerpUnclamped(a,b,vertex-j);
+                }
+                case 1: {
+                    float rim=.86f+.21f*Mathf.Cos(theta*8);
+                    return Unit(theta+drift*.54f)*rim;
+                }
+                case 2: {
+                    float x=Mathf.Sin(theta);
+                    float y=13*Mathf.Cos(theta)-5*Mathf.Cos(2*theta)-2*Mathf.Cos(3*theta)-Mathf.Cos(4*theta);
+                    return new Vector2(x*x*x,(-y-2)*.064f);
+                }
+                case 3: {
+                    // A tilted ring and twin swirls in violet.
+                    var orbit=new Vector2(1.14f*Mathf.Cos(theta),.44f*Mathf.Sin(theta));
+                    return Turn(orbit,-.5f+drift*.52f);
+                }
+                default: return Unit(theta+drift)*spread;
+            }
+        }
+
         void Firework(Vector2 center,float radius,float time,SparkColors shell,SparkColors inside,
-            int count,float offset)
+            int count,float offset,int hero=-1)
         {
             if(time<0 || time>=1) return;
             float a=1-Ease((time-.54f)/.46f);
@@ -78,14 +114,16 @@ namespace Sillyeok
             Light(center,Unit(.08f),r*1.78f,r*.27f,inside.Core,(1-Ease(time*1.74f))*.86f);
             Flare(center,r*.65f,r*.65f,inside.Core,(1-Ease(time*1.6f))*.86f);
             var fall=Vector2.up*(radius*.43f*hang);
+            var previous=hero>=0?center+ShellPath(hero,(count-1)/(float)count,time,1)*r+fall:center;
             for(int i=0;i<count;i++) {
-                var d=Unit(offset+i*Tau/count);
+                var travel=ShellPath(hero,i/(float)count,hero<0?offset:time,.81f+.045f*(i*13%6));
+                float v=travel.magnitude;
+                var d=travel/Mathf.Max(.001f,v);
                 var hue=i%4==0?inside:shell;
-                float v=.81f+.045f*(i*13%6);
                 float s=radius*(.029f+.009f*(i%3))*a;
-                var tip=center+d*(r*v)+fall;
-                var elbow=center+d*(r*v*(.63f+.28f*time))+fall*.37f;
-                var start=center+d*(r*v*(.09f+.55f*time))+fall*.12f;
+                var tip=center+travel*r+fall;
+                var elbow=center+travel*(r*(.63f+.28f*time))+fall*.37f;
+                var start=center+travel*(r*(.09f+.55f*time))+fall*.12f;
                 // A two-part comet with a thin colored tail and a hot spark.
                 Beam(start,elbow,s*.22f,s*.91f,hue.Fire,hue.Fire,0,.71f*a);
                 Beam(elbow,tip,s*.91f,s*.56f,hue.Fire,hue.Core,.71f*a,.94f*a);
@@ -97,7 +135,14 @@ namespace Sillyeok
                     Flare(tip,s*2.8f,s*2.8f,hue.Fire,a,8);
                     Blade(tip-d*s,tip+d*s,s*.56f,.53f,hue.Core,White,hue.Core,a);
                 }
-                if(i%2!=0) {
+                if(hero>=0) {
+                    Beam(previous,tip,s*.32f,s*.29f,hue.Core,shell.Core,a*.91f,a*.63f);
+                    previous=tip;
+                    if(hero==3 && i%2==0) {
+                        var spiral=Unit(i*Tau/count-1.2f*time);
+                        Dart(center+spiral*r*.38f,center+spiral*r*.73f,s*.45f,hue,a);
+                    }
+                } else if(i%2!=0) {
                     var line=Turn(d,.11f);
                     var secondary=center+line*(r*.56f*v)+fall*.65f;
                     Blade(secondary-line*r*.26f,secondary+line*s,s*.47f,.92f,

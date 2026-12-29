@@ -8,11 +8,11 @@ namespace Sillyeok
         // Time is in presentation ticks (20 per second). Color ignites on
         // contact, the silhouette holds with the pose, then the fragments fly.
         internal void Impact(Vector2 origin,Vector2 axis,Vector2 ground,Vector2 land,
-            int style,int partner,SparkColors hue,float age,float motion,float scale,
+            int style,int partner,int gesture,SparkColors hue,float age,float motion,float scale,
             float power,bool heavy,bool finish,bool loss,bool heal,bool guard)
         {
             if(heal) {
-                Refill(ground,origin,scale,hue,age);
+                Refill(ground,origin,scale,hue,age,style==8);
                 return;
             }
             if(guard) {
@@ -26,10 +26,11 @@ namespace Sillyeok
             float open=Out(t*1.41f);
             float light=(.7f+.3f*Out(age*1.4f))*(1-Ease((t-.14f)/.6f));
             float size=scale*(.61f+.55f*power);
+            int pair=Duo.Find(style,partner);
             var alt=partner>=0?SparkColors.For(partner):hue;
             var center=Vector2.LerpUnclamped(origin,ground-new Vector2(0,82*scale),.29f);
 
-            if(finish) Finale(center,land,hue,age,motion,loss);
+            if(finish) Finale(center,land,hue,age,motion,loss,style,pair>=0?partner:-1);
             if(fade<=0) return;
             float r=(146+108*open)*size;
             Flare(ground,2.1f*r,.47f*r,hue.Fire,.63f*fade);
@@ -43,13 +44,17 @@ namespace Sillyeok
             Flare(center,r*1.58f,r*1.56f,hue.Fire,.85f*light,24);
             if(light>0) {
                 float kick=(1+.17f*Out(t*4))*size;
-                if(style>=RivalImpact.First) kick*=.72f;
+                if(pair>=0) kick*=.47f;
+                else if(gesture!=0) kick*=.6f;
+                else if(style>=RivalImpact.First) kick*=.72f;
+                else if(style>=4) kick*=.53f;
                 else if(style==1 || style==3) kick*=.85f;
                 Crown(center,axis,kick,hue,alt,heavy,light);
             }
-            Signature(center,axis,r,style,hue,open,fade);
-            if(partner>=0)
-                Signature(center,-axis,r*.88f,partner,alt,open,.94f*fade);
+            if(pair>=0) Duet(center,ground,pair,size,t,fade);
+            else if(gesture!=0) Gesture(center,ground,axis,r,gesture,style,hue,t,fade);
+            else if(style>=4 && style<=6) Rival(center,axis,size,style,hue,open,fade);
+            else Signature(center,axis,r,style,hue,open,fade);
             Shards(center,axis,t,size,hue,alt,heavy,fade);
             Flare(origin,r*.72f,r*.61f,hue.Core,.74f*light);
             Flare(origin,r*.39f,r*.37f,White,light);
@@ -150,15 +155,6 @@ namespace Sillyeok
                         var edge=Turn(line,angle);
                         Light(blade,Across(edge),119*width,41*width,hue.Fire,a);
                         Shine(blade,32*width,.44f+opened,hue.Core,a);
-                    }
-                    break;
-                default:
-                    // Enemy blows break outwards from two opposite jaws.
-                    for(int i=-1;i<=1;i+=2) {
-                        var jaw=Turn(u*i,.13f);
-                        NeonArc(p,jaw,r*.86f,r*1.02f,-1.59f,2.71f,18*width,hue,a);
-                        if(style==5)
-                            Bolt(p,Turn(jaw,.66f),r*1.44f,width,hue,a);
                     }
                     break;
             }

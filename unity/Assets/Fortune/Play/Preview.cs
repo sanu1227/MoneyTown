@@ -368,6 +368,18 @@ namespace Sillyeok
                     "late light tail "+k+" energy "+attack);
             }
             Debug.Log("FESTIVAL_SPARK_AUDIO_OK cues=2 delay=56ms");
+            for(int k=0;k<Duo.Count;k++) {
+                var cue=sounds[FirstDuetAnswer+k];
+                CheckThat(Power(cue,0,50)==0 && Power(cue,50,320)>.001 &&
+                    Power(cue,50,320)>Power(cue,465,594)*6,"duet attack and tail "+k);
+                for(int other=0;other<k;other++) {
+                    var prior=sounds[FirstDuetAnswer+other];
+                    double distance=0;
+                    for(int i=0;i<cue.Length;i++) distance+=Math.Abs(cue[i]-prior[i]);
+                    CheckThat(distance>70,"distinct duet answers "+k+"/"+other);
+                }
+            }
+            Debug.Log("FESTIVAL_DUET_AUDIO_OK cues="+Duo.Count+" delay=50ms");
             foreach(int k in new[]{2,FinishSound}) {
                 var low=sounds[k];
                 CheckThat(Power(low,0,8)==0 && Power(low,10,48)>.02 &&

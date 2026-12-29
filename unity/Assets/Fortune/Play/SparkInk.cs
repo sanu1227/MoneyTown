@@ -149,23 +149,17 @@ namespace Sillyeok
         }
 
         // Inhale before the release. The gap in the two arcs remains on
-        // the player's hand while the eight beads spiral into the weapon.
-        internal void Gather(Vector2 p,Vector2 floor,float size,SparkColors hue,float t,float a)
+        // the player's hand while the two strokes fold into the weapon.
+        internal void Gather(Vector2 p,Vector2 floor,float size,SparkColors hue,float t,float a,int verb,float side)
         {
             var u=Unit(t*2.7f);
             float r=size*(111-69*Ease(t));
             Flare(floor,154*size,39*size,hue.Fire,a*.74f);
             Flare(p,1.65f*r,1.65f*r,Night,.63f*a);
-            Flare(p,r*1.4f,r*1.4f,hue.Fire,a);
+            // Keep room for the prop, including when two actors wind up.
             for(int i=-1;i<=1;i+=2)
-                NeonArc(p,i*u,r,r*.81f,.08f,2.11f,(8+3*t)*size,hue,.89f*a,14);
-            for(int i=0;i<8;i++) {
-                var v=Turn(u,i*Tau/8);
-                var at=p+v*r*(1.66f-.81f*t-.16f*(i%3));
-                var trace=at+Turn(v,-.36f)*(44*size);
-                Blade(at-v*6,trace,4.7f*size,.17f,White,hue.Core,hue.Fire,a);
-                if(i%2==0) Shine(at,14*size,t*.72f,hue.Core,a);
-            }
+                NeonArc(p,i*u,r,r*.81f,.08f,1.87f,(6+3*t)*size,hue,.79f*a,14);
+            Coil(p,size,side,verb,hue,t,a);
             Light(p,Vector2.right,size*227,size*26,hue.Core,a);
             Shine(p,size*(37+38*t),.2f+t,hue.Core,a);
         }
