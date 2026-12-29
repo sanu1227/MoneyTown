@@ -83,7 +83,7 @@ namespace Sillyeok
                     }
                     if(f==(lead+7)*step && (cut==2 || cut==3)) {
                         if(cut==2) CheckStripLabel(swapTitle,"1마리 난입");
-                        else CheckStripLabel(swapStatus,"표적 등장");
+                        else CheckStripLabel(swapStatus,"꼬리표 잡기");
                         CheckThat(headlineShown==renderBeat.Hit && renderBeat.Hit.At==take.hit,
                             "keep attacker on entry "+cut);
                     }

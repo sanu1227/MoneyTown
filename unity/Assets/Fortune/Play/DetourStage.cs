@@ -58,7 +58,7 @@ namespace Sillyeok
                 case StreetGoal.Tail:
                     int ahead=3-C.Bits(clearedUnits);
                     bool here=(visibleUnits&32)!=0 && Present-n.Pack.Joined[5]-HitBeat.Flight>=StreetHandoff;
-                    string where=taken==1?"잡았다!":here?"표적 등장":ahead<=0?"오는 중":"앞에 "+ahead+"마리";
+                    string where=taken==1?"잡았다!":here?"꼬리표 잡기":ahead<=0?"오는 중":"앞에 "+ahead+"마리";
                     ui.Words(where,777,22,128,52,22,ink);
 #if FESTIVAL_PROBE
                     swapStatus=ui.LastDropText;

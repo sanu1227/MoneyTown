@@ -243,8 +243,8 @@ namespace Sillyeok
         Rect FootGauge(int i)
         {
             var p=cast[BossSlot+i].Ground;
-            float width=UnitLetter(i)==""?125:145;
-            return new Rect(p.x-width*.5f,p.y+4,width,26);
+            float width=UnitLetter(i)==""?135:155;
+            return new Rect(p.x-width*.5f,p.y+4,width,32);
         }
 
         // Keep the full head and torso free while allowing a little room
@@ -289,14 +289,15 @@ namespace Sillyeok
                 labelSpace.Offer(home.x,home.y,2,hold?65:0);
                 if(labelSpace.Cost>40) {
                     labelSpace.Offer(home.x,upper,1,hold?0:40);
-                    labelSpace.Offer(home.x,home.y+30,2,49);
-                    labelSpace.Offer(home.x,upper-30,1,68);
+                    float stride=home.height+4;
+                    labelSpace.Offer(home.x,home.y+stride,2,49);
+                    labelSpace.Offer(home.x,upper-stride,1,68);
                     if(labelSpace.Cost>84) {
                         // Make room for a close pair straddling two rows.
-                        labelSpace.Offer(home.x,home.y-30,2,26);
-                        labelSpace.Offer(home.x,upper+30,1,62);
-                        labelSpace.Offer(home.x,home.y+60,2,80);
-                        labelSpace.Offer(home.x,upper-60,1,94);
+                        labelSpace.Offer(home.x,home.y-stride,2,26);
+                        labelSpace.Offer(home.x,upper+stride,1,62);
+                        labelSpace.Offer(home.x,home.y+2*stride,2,80);
+                        labelSpace.Offer(home.x,upper-2*stride,1,94);
                     }
                 }
                 var b=unitBars[i]=labelSpace.Take(home.center.x,home.y);
