@@ -1,16 +1,20 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.91.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.92.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
 파도랜드 폐장조의 **2~4인 동시 선택 턴제 협동 게임**. 한 사람당 한 장씩 고르면 다 같이 200장 중 한 장을 뽑는다. 누구를 때리고 살릴지, 어떤 장비를 얻을지 전부 운이다. 체력도, 퇴근도 같이 한다.
 
-![보리와 해나의 팝콘 대관람차가 솜대장에게 마지막 일격을 가하는 장면](docs/art-concepts/play/duets-wheel.png)
+![건우가 망치로 꿀꺽통을 치는 순간, 붉은 충격파와 피해 4가 보인다](docs/art-concepts/play/weight-hammer.png)
+
+**0.92 강타와 착지** · 건우가 망치를 내리꽂는다. 꿀꺽통이 찌그러진 사이 충격파가 경기장을 가로지른다. [해나의 음표](docs/art-concepts/play/weight-drum.png), [보리의 돌진](docs/art-concepts/play/weight-dash.png), [시후의 뒤꿈치](docs/art-concepts/play/weight-kick.png)도 이 장면에선 똑같이 4를 깎는다. 한 방에 몇 점이 나올지는 여전히 운이다.
+
+**결정타 뒤에도 한 번 더 쿵!** [솜대장이 바닥에 떨어질 때](docs/art-concepts/play/weight-surf.png) 두 사람의 색이 섞인 물보라가 솟는다. 체력은 처음 맞을 때만 줄어든다. [동작 비교와 성능 확인](docs/fortune-review.md#092-강타와-착지)
 
 **같이 치면 뭐가 터질까?** 건우와 시후가 치면 [시계가 멈추고](docs/art-concepts/play/duets-watch.png), 해나와 보리가 치면 대관람차에 팝콘이 탄다. [여섯 조의 합동기](docs/fortune-turns.md#누가-같이-쳤어)는 같은 팀이 맞아도 그대로 터진다. [원정 일반전](docs/fortune-turns.md#원정에서-큰-공격을-맞았다면)에서는 톱니바퀴가 갈라지고 발밑에서 얼음기둥이 솟는다. [네 동작](docs/fortune-review.md#091-공격-모양과-합동기)은 궤적이 달라도 추첨 확률이 같다.
 
-**0.91 전투 보기** · [네 명이 플레이한 방에서 다시 본 결정타](docs/art-concepts/play/duets-room.png) · [53.5초 영상의 24장면](docs/fortune-review.md#535초로-보는-전투) · [실행판과 성능 확인](docs/fortune-review.md#091-실행판과-성능-확인)
+**0.91 전투 보기** · [팝콘 대관람차](docs/art-concepts/play/duets-wheel.png) · [네 명이 플레이한 방에서 다시 본 결정타](docs/art-concepts/play/duets-room.png) · [53.5초 영상의 24장면](docs/fortune-review.md#535초로-보는-전투) · [실행판과 성능 확인](docs/fortune-review.md#091-실행판과-성능-확인)
 
 **0.90의 마지막 한 방** · [건우의 번개](docs/art-concepts/play/fireworks-hammer.png), [해나의 음표](docs/art-concepts/play/fireworks-music.png), [보리의 팝콘](docs/art-concepts/play/fireworks-pop.png), [시후의 발차기](docs/art-concepts/play/fireworks-kick.png)가 경기장을 밝힌다. 합동기로 결승을 끝내면 두 사람의 표정이 나란히 뜬다. [자기 팀을 쓰러뜨리면](docs/art-concepts/play/fireworks-misfire.png) 누가 잘못 맞았는지도 보인다.
 
@@ -81,7 +85,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.91.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.92.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
