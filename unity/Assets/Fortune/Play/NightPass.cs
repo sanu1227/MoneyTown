@@ -200,7 +200,7 @@ namespace Sillyeok
                 int color=done?Berry:Indigo;
                 b.Oval(x,710,103,103,color,done?0:3);
                 b.Oval(x,710,88,88,done?White:color,2);
-                b.Words(Shift.Names[difficulty],x-49,684,98,51,26,done?Milk:color,rotation:done?-8:0);
+                b.Words(Shift.Names[difficulty],x-65,684,130,51,24,done?Milk:color,rotation:done?-8:0);
             }
         }
     }

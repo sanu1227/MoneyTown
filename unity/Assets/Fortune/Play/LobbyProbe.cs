@@ -363,13 +363,13 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             bool oldInternet=internet;
             internet=true;
-            room.NewRules=room.GoldRules=room.PaceRules=true;
+            room.RandomLevel=room.NewRules=room.GoldRules=room.PaceRules=true;
             string key=room.Code,copied=null;
             int views=0;
             for(int n=1;n<=4;n++) {
                 room.Seats=new ArraySegment<Seat>(seats,0,n).ToArray();
                 room.Expedition=n%2==1;
-                room.Shelf=3;
+                room.Shelf=room.Expedition?3:0;
                 for(int count=0;count<=n;count++) {
                     for(int i=0;i<n;i++) seats[i].Ready=i<count;
                     yield return end;
@@ -381,8 +381,12 @@ namespace Sillyeok
                     CheckStripLabel(copyLabel,"Ctrl+C   복사");
                     CheckStripLabel(roomReadyLabel,"준비   "+count+" / "+n+"명");
                     CheckStripLabel(roomPromptLabel,roomPromptLabel.text);
-                    string expected=n==1?"보내 줘":count==n?"전원 준비":count+1==n?seats[count].Name:"모두 준비";
-                    CheckThat(roomPromptLabel.text.Contains(expected),"ready prompt "+n+"/"+count);
+                    CheckThat(LobbyApprovalCurrent && options.Exists(c=>c.Id=="shiftMenu")==room.Expedition,
+                        "approval and mode control follow the displayed lobby");
+                    if(count==0) CheckLobbyLabels(true,false);
+                    string expected=n==1?"방 코드를 보내":count==n?"전원 준비":count+1==n?seats[count].Name:"모두 준비";
+                    CheckThat(roomPromptLabel.text.Contains(expected) &&
+                        roomPromptLabel.text.Contains("방장이 나가면 방이 닫힙니다."),"ready prompt "+n+"/"+count);
                     if(n==1 && count==0) Shot("lobby-invite");
                     if(n==4 && count==3) {
                         int active=seats[count-1].Hero;
@@ -429,6 +433,11 @@ namespace Sillyeok
                 CheckThat(!CopyChord(k=>true,k=>true),"no lobby shortcut behind overlays or with a bad code");
                 CopyInvitation(_=>CheckThat(false,"copy must remain blocked"));
             }
+            Activate("shiftMenu"); yield return end;
+            CheckThat(!shiftOpen && !options.Exists(c=>c.Id.StartsWith("shift")),"no mode shortcut in a normal match");
+            room.Expedition=room.SignalRules=room.ClauseRules=true;
+            room.Shelf=3;
+            yield return end;
             Select("shiftMenu"); yield return end;
             Blocked();
             Select("shiftMenu"); yield return end;
@@ -439,7 +448,8 @@ namespace Sillyeok
             CheckThat(!CopyChord(k=>true,k=>true),"leave LAN shortcuts alone");
             internet=oldInternet;
             copiedCodeUntil=0;
-            room.NewRules=room.GoldRules=room.PaceRules=false;
+            room.RandomLevel=room.NewRules=room.GoldRules=room.PaceRules=false;
+            room.SignalRules=room.ClauseRules=false;
             foreach(var seat in seats) seat.Ready=false;
             room.Seats=seats;
             room.Expedition=false;
@@ -447,6 +457,114 @@ namespace Sillyeok
             focus=0;
             yield return end;
             Debug.Log("FESTIVAL_ROOM_CODE_OK views="+views+" chord=2 protected=3 roundtrip=1 poses=3");
+        }
+
+        void CheckLobbyLabels(bool random,bool unscored)
+        {
+            bool difficulty=false,warning=false;
+            foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!label.isActiveAndEnabled || label.color.a<.5f) continue;
+                string text=label.text.Replace(" ","");
+                CheckThat(!text.Contains("탈출률") && !text.Contains("승률") && !text.Contains("평균시간") &&
+                    !text.Contains("예상시간") && !text.Contains("%"),"no forecasts in the lobby: "+text);
+                if(text.Contains("난이도랜덤") || text.Contains("난이도고정")) {
+                    CheckThat(random?text.Contains("난이도랜덤"):text.Contains("난이도고정") &&
+                        text.Contains(Shift.Names[room.Level].Replace(" ","")),"room difficulty: "+text);
+                    CheckStripLabel(label,label.text);
+                    difficulty=true;
+                }
+                if(text.Contains("기록·보상없음")) {
+                    CheckThat(text.StartsWith(room.Party?"방송사고":"보스규칙"),"reward warning identifies the mode");
+                    CheckStripLabel(label,label.text);
+                    warning=true;
+                }
+            }
+            CheckThat(difficulty && warning==unscored,"room difficulty and reward policy before ready");
+        }
+
+        void CheckLobbyModeSheet(bool broadcast,bool waiver)
+        {
+            CheckThat(shiftOpen && options.Count==4 && options.Exists(c=>c.Id=="shiftRegular" && c.Active==(broadcast || waiver)) &&
+                options.Exists(c=>c.Id=="shiftBroadcast" && c.Active==broadcast) &&
+                options.Exists(c=>c.Id=="shiftWaiver" && c.Active==waiver) &&
+                options.Exists(c=>c.Id=="shiftMenu" && c.Active),"mode permissions and no underlying buttons");
+            VisibleLines("특수 규칙");
+            VisibleLines("특수 규칙을 켜면 기록과 보상이 남지 않습니다.");
+            if(me!=0) {
+                VisibleLines("방장만 설정을 바꿀 수 있습니다.");
+                CheckThat(!options.Exists(c=>c.Active && c.Id!="shiftMenu") &&
+                    options[focus].Id=="shiftMenu","guest can only close the mode sheet");
+                MoveChoice(1);
+                CheckThat(options[focus].Id=="shiftMenu","guest focus stays on close");
+            }
+        }
+
+        IEnumerator CheckLobbyModes(Seat[] seats)
+        {
+            var end=new WaitForEndOfFrame();
+            room.Seats=new[]{seats[0],seats[1]};
+            seats[0].Ready=false;
+            room.Expedition=room.RandomLevel=true;
+            room.Shelf=3;
+            yield return end;
+            CheckThat(options.Exists(c=>c.Id=="pick1" && c.Active) &&
+                options.Exists(c=>c.Id=="pick3" && c.Active),"two free passes");
+            // A mixed room without support for difficulty always plays on standard.
+            CheckLobbyLabels(false,false);
+            Shot("lobby-pair");
+            Select("shiftMenu"); yield return end;
+            CheckLobbyModeSheet(false,false);
+            Select("shiftMenu"); yield return end;
+
+            // The last incompatible seat leaves. Even with Level still zero,
+            // the change from standard to random needs a fresh display.
+            room.NewRules=room.GoldRules=room.PaceRules=true;
+            CheckThat(!LobbyApprovalCurrent,"unseen random policy blocks ready");
+            yield return end;
+            CheckLobbyLabels(true,false);
+            CheckThat(LobbyApprovalCurrent,"random policy visible");
+
+            // A legacy host may also report a fixed non-standard level.
+            room.RandomLevel=false;
+            room.Level=4;
+            yield return end;
+            CheckLobbyLabels(false,false);
+            CheckThat(LobbyApprovalCurrent,"rendered lobby accepts ready");
+            room.Level=0;
+            CheckThat(!LobbyApprovalCurrent,"unseen level blocks ready");
+            room.RandomLevel=room.StuntRules=room.MixRules=room.SignalRules=true;
+            yield return end;
+            CheckLobbyLabels(true,false);
+            SimpleClick("shiftMenu"); yield return end;
+            CheckLobbyModeSheet(true,false);
+            room.CarryRules=room.TrafficRules=room.ClauseRules=true;
+            yield return end;
+            CheckLobbyModeSheet(true,true);
+            Shot("lobby-modes");
+            Select("shiftMenu"); yield return end;
+
+            // Network updates arrive before input. Old button presses must not
+            // acknowledge a new run, a different mode, or a reversed ready state.
+            me=room.Self=1;
+            selected=seats[me].Hero;
+            yield return end;
+            foreach(var change in new Action[]{
+                ()=>room.Run++, ()=>room.Pace=2, ()=>seats[me].Ready=true, ()=>seats[me].Ready=false,
+                ()=>room.Party=true, ()=>room.Party=false, ()=>room.Waiver=true, ()=>room.Waiver=false
+            }) {
+                change();
+                CheckThat(!LobbyApprovalCurrent,"unseen lobby update blocks ready");
+                yield return end;
+                CheckThat(LobbyApprovalCurrent,"updated lobby accepts ready after display");
+                CheckLobbyLabels(true,room.Party || room.Waiver);
+                if(!room.Party && !room.Waiver) continue;
+                Shot(room.Party?"lobby-guest-broadcast":"lobby-guest-waiver");
+                Select("shiftMenu"); yield return end;
+                CheckLobbyModeSheet(false,false);
+                Select("shiftMenu"); yield return end;
+                CheckThat(!shiftOpen && LobbyApprovalCurrent,"guest returns to the current lobby");
+            }
+            Debug.Log("FESTIVAL_LOBBY_MODES_OK fixed=2 random=1 guest=2 stale=10");
         }
 
         IEnumerator CheckLobbyTickets()
@@ -486,7 +604,7 @@ namespace Sillyeok
                     string key=(p.Hero+1)+"  "+Roster.Names[p.Hero]+"("+p.Name+")";
                     CheckThat(hint.Contains(key)==(p.Want!=0),"request follows the hero, not the seat");
                 }
-                CheckThat(hint.Contains(count==1?last+"번을 누르면":count>1?"바꿀 직원의 번호":"2번을 다시"),
+                CheckThat(hint.Contains(count==1?last+"번으로 교환 수락":count>1?"교환할 캐릭터 번호":"2번으로 취소"),
                     "accept one, choose between several, or cancel");
                 if(m==0) Shot("lobby-sent");
                 if(m==1) Shot("lobby-reply");
@@ -497,77 +615,7 @@ namespace Sillyeok
             yield return end;
             CheckThat(InspectLobby(0,4,out _).Contains("준비를 취소") &&
                 !options.Exists(c=>c.Id.StartsWith("pick") && c.Active),"ready locks swaps");
-            if(Arg("entrance")=="yes") {
-                seats[0].Ready=false;
-                room.Expedition=true;
-                room.Shelf=3;
-                room.Seats=new[]{seats[0],seats[1]};
-                yield return end;
-                CheckThat(options.Exists(c=>c.Id=="pick1" && c.Active) &&
-                    options.Exists(c=>c.Id=="pick3" && c.Active),"two free passes");
-                Shot("lobby-pair");
-                Select("shiftMenu"); yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && options[focus].Id=="shiftMenu",
-                    "no modern rates in old room");
-                Shot("survey-old");
-                Select("shiftMenu"); yield return end;
-                room.NewRules=room.GoldRules=room.BonusRules=room.TandemRules=room.BandRules=room.ClauseRules=room.SignalRules=true;
-                room.Pace=2;
-                me=1;
-                Select("shiftMenu"); yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && room.BonusRules && !room.ParadeRules,"pre-parade guest rates");
-                CheckThat(System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("퍼레이드가 없는 방")),"explain different survey rules");
-                Shot("survey-earlier");
-                room.ParadeRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("수습반이 없는 방")),"pre-rescue guest rates");
-                Shot("survey-before-rescues");
-                room.RescueRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("리필이 없는 방")),"pre-drink guest rates");
-                Shot("survey-before-drinks");
-                room.DrinkRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("키링이 없는 방")),"pre-charm guest rates");
-                Shot("survey-before-charms");
-                room.CharmRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("피구가 없는 방")),"pre-dodge guest rates");
-                Shot("survey-before-dodges");
-                room.DodgeRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("퇴근 슛이 없는 방")),"pre-kick guest rates");
-                Shot("survey-before-kicks");
-                room.KickRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("야매 수리가 없는 방")),"pre-tune guest rates");
-                Shot("survey-before-tunes");
-                room.TuneRules=true;
-                yield return end;
-                CheckThat(!CanSurvey && !ShiftOwner && System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),
-                    c=>c.isActiveAndEnabled && c.text.Contains("복권이 없는 방")),"pre-scratch guest rates");
-                room.ScratchRules=true;
-                yield return end;
-                CheckThat(CanSurvey && !ShiftOwner && SurveySeats==2 && options[focus].Id=="shiftMenu" &&
-                    !options.Exists(c=>c.Active && c.Id!="shiftMenu"),"guest only sees this room");
-                CheckSurveyText();
-                Shot("survey-pair");
-                room.Seats=seats;
-                yield return end;
-                CheckThat(SurveySeats==4 && CurrentShift==0 && !SurveyAction("shiftParty3"),"follow roster");
-                CheckSurveyText();
-                Select("shiftMenu"); yield return end;
-                me=0;
-                room.Expedition=false;
-                room.Seats=seats;
-            }
+            if(Arg("entrance")=="yes") yield return CheckLobbyModes(seats);
             ExitRoom();
             me=oldSeat;
             selected=oldPick;

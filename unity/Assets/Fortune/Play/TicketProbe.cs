@@ -360,7 +360,7 @@ namespace Sillyeok
             try {
                 showHands=false;
                 var choices=new[]{KeyCode.Tab,KeyCode.RightControl,KeyCode.Mouse4};
-                var captions=new[]{"Tab 꾹","오른쪽 Ctrl 한 번","마우스 5 꾹"};
+                var captions=new[]{"Tab 길게","오른쪽 Ctrl 한 번","마우스 5 길게"};
                 for(int i=0;i<choices.Length;i++) {
                     keys.Reset(false);
                     keys.ToggleHistory=i==1;

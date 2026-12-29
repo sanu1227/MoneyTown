@@ -84,7 +84,6 @@ namespace Sillyeok
             ReadNight();
             ReadCoach();
             ReadCamera();
-            if(page==Page.Home && FirstShift) focus=1;
             showHands=PlayerPrefs.GetInt(HandsKey,1)!=0;
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
@@ -100,7 +99,7 @@ namespace Sillyeok
             // A ready prompt or a confirmation to close a room belongs to
             // that lobby / match only. A reconnect has its own status line.
             if(next==Page.Game || next==Page.Lobby) noticeUntil=closeUntil=copiedCodeUntil=0;
-            if(next==Page.Lobby) shownReady=-1;
+            if(next==Page.Lobby) shownReady=visibleRun=-1;
             if(searching && next!=Page.Game && next!=Page.Cinema) CloseSearch();
             page=next;
             homeExtras=false;
@@ -518,6 +517,19 @@ namespace Sillyeok
             UpdateOdds();
         }
 
+        // Kept separate from the match seed and Unity's visual random stream.
+        readonly System.Random difficultyRandom=new System.Random();
+        int DrawDifficulty()
+        {
+#if FESTIVAL_PROBE
+            if(probeDifficulty!=null) return probeDifficulty();
+#endif
+            return difficultyRandom.Next(Shift.Count);
+        }
+#if FESTIVAL_PROBE
+        System.Func<int> probeDifficulty;
+#endif
+
         void Practice(uint seed=0,bool detours=true)
         {
             network=false;
@@ -529,8 +541,11 @@ namespace Sillyeok
             // Older fixed-time quick match reels exercise the supported legacy
             // room rhythm. The turns and expedition probes run the shipping path.
             if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns" && !recordingTurns && !marathonTurns) turns=false;
-            if(marathonTurns) start=turnRunSeed;
+            if(marathonTurns) start=seed=turnRunSeed;
 #endif
+            // Seeded replays keep their recorded difficulty. A live start or
+            // retry, including practice, draws once before creating the round.
+            if(seed==0 && turns) shiftLevel=DrawDifficulty();
             var next=!nightMode?new PracticeRound(start,me,turns:turns,level:shiftLevel):trialZone>=0?
                 trialParade>0?PracticeRound.ParadeTrial(start,me,trialZone,trialParade,Notes.Shelf,shiftLevel):
                 trialBooth>0?PracticeRound.BoothTrial(start,me,trialZone,trialBooth,Notes.Shelf,shiftLevel):
@@ -570,6 +585,8 @@ namespace Sillyeok
             Screen.fullScreenMode=Screen.fullScreen?FullScreenMode.Windowed:FullScreenMode.FullScreenWindow;
         }
 
+        int beforeSettings;
+
         void Toggle(bool guide=false)
         {
             buffered=0;
@@ -585,12 +602,13 @@ namespace Sillyeok
                 ClearChoices(options);
                 return;
             }
+            if(!menu) beforeSettings=focus;
             menu=!menu;
             volumeDrag=-1;
             leavingRun=false;
             showGuide=menu && guide;
             if(!menu) PlayerPrefs.Save();
-            focus=0;
+            focus=!menu && page==Page.Home?beforeSettings:0;
             ClearChoices(options);
         }
 
@@ -639,6 +657,7 @@ namespace Sillyeok
                     break;
                 case "origin": afterStory=page; Go(Page.Opening); break;
                 case "continue":
+                    if(!readStory) RememberCoach();
                     readStory=true;
                     PlayerPrefs.SetInt(CrewStoryKey,1);
                     Go(afterStory);
@@ -675,7 +694,7 @@ namespace Sillyeok
                 case "start": Practice(); break;
                 case "back":
                     if(page==Page.Connect) ExitRoom();
-                    else Go(page==Page.Draft && trialZone>=0?Page.Journal:nightMode?Page.NightHome:Page.Home);
+                    else Go(page==Page.Draft && trialZone>=0?Page.Journal:fromAdventureMenu?Page.NightHome:Page.Home);
                     break;
                 case "settings": Toggle(true); break;
                 case "screen": ToggleScreen(); break;

@@ -106,10 +106,10 @@ namespace Sillyeok
         {
             int row=journalItem,level=Shift.Order[row],map=Stamps.Bosses[level];
             Paper(48,284,658,573,Milk);
-            ui.Words("근무조",94,296,177,50,23,Ink,Left);
+            ui.Words("난이도",94,296,177,50,23,Ink,Left);
             ui.Words("완주",306,296,112,50,22,Ink);
-            ui.Words("퇴근",428,296,112,50,22,Ink);
-            ui.Words("퇴근율",550,296,117,50,22,Ink);
+            ui.Words("승리",428,296,112,50,22,Ink);
+            ui.Words("패배",550,296,117,50,22,Ink);
             for(int i=0;i<Shift.Count;i++) {
                 int id=Shift.Order[i],trips=Stamps.Trips[id],wins=Stamps.Exits[id];
                 float y=355+i*69;
@@ -117,13 +117,13 @@ namespace Sillyeok
                 int fill=i==row?Sun:hot?Aqua:trips>0?DeepSea:Indigo;
                 int ink=i==row || hot?Ink:Milk;
                 ui.Badge(81,y,589,60,fill,7);
-                ui.Words(Shift.Names[id],106,y,140,58,26,ink,Left);
+                ui.Words(Shift.Names[id],99,y,191,58,25,ink,Left);
                 ui.Words(trips.ToString(),306,y,112,58,23,ink);
                 ui.Words(wins.ToString(),428,y,112,58,23,ink);
-                ui.Words(trips==0?"—":(wins*100.0/trips).ToString("0.#")+"%",550,y,117,58,23,ink);
+                ui.Words((trips-wins).ToString(),550,y,117,58,23,ink);
             }
             int older=Notes.Completed-Stamps.AllTrips;
-            string note=older>0?"난이도 기록이 없는 완주 "+older+"회는 전체에만 포함":"연습과 시연은 빼고, 끝까지 달린 판만 집계해.";
+            string note=older>0?"난이도 기록이 없는 완주 "+older+"회는 전체에만 포함":"마지막 보스전을 마친 모험만 집계합니다.";
             ui.Words(note,81,778,586,51,20,DeepSea);
             ui.Words(Shift.Names[level]+"    /    "+Shift.Rules[level],740,274,483,58,26,Sun,Left);
             ui.Words("보스 격파    "+C.Bits(map)+" / 30",1224,274,316,58,23,Aqua,Right);
@@ -144,7 +144,7 @@ namespace Sillyeok
                 }
             }
             ui.Words(Stamps.Unlocked(row)?"칭호 획득   ·   "+NightStamps.Names[row]:
-                "이 난이도에서 퇴근하면   ‘"+NightStamps.Names[row]+"’",740,806,800,55,22,Milk);
+                "이 난이도의 최종 승리 보상   ‘"+NightStamps.Names[row]+"’",740,806,800,55,22,Milk);
         }
 
         void StreetStamps()

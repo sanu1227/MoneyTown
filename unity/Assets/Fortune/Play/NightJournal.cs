@@ -7,18 +7,18 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] JournalTitles={"근무 기록","부품 도감","구역 도감","명찰","휴게실","엽서첩","도장판","사고첩"};
+        static readonly string[] JournalTitles={"진행 상황","부품 도감","구역 도감","명찰","휴게실","엽서첩","도장판","사고첩"};
 
         void DrawJournal()
         {
             if(ShowingPrint) { DrawNews(); return; }
             ui.Art("Backstage",-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.75f);
-            NightTop("막차 원정","근무 수첩");
-            ui.Words("근무 "+Notes.Shifts+"칸    /    "+Notes.Escaped+"번 퇴근",817,15,480,67,25,Aqua,Right);
-            Button("nightHome","원정으로",1342,19,213,64,Milk,24);
+            NightTop("모험","모험 기록");
+            ui.Words("보스전 "+Notes.Shifts+"회    ·    최종 승리 "+Notes.Escaped+"회",817,15,480,67,25,Aqua,Right);
+            Button("nightHome","뒤로",1342,19,213,64,Milk,24);
             for(int i=0;i<JournalTitles.Length;i++) Button("nightBook"+i,(i+1)+"    "+JournalTitles[i],
-                48+i*189,119,179,64,i==journalTab?Sun:i>=6?Aqua:Indigo,23);
+                48+i*189,119,179,64,i==journalTab?Sun:Indigo,23);
             switch(journalTab) {
                 case 1: CatalogItems(); break;
                 case 2: CatalogZones(); break;
@@ -44,7 +44,7 @@ namespace Sillyeok
         {
             var b=Notes;
             Paper(47,216,704,619,Milk);
-            ui.Words("퇴근 도장",89,242,361,68,37,Ink,Left);
+            ui.Words("수집 현황",89,242,361,68,37,Ink,Left);
             ui.Words("완주 "+b.Completed+"회",450,249,247,52,27,DeepSea,Right);
             Dashes(91,330,605,Ink);
             int line=0;
@@ -65,17 +65,17 @@ namespace Sillyeok
             Score("받은 명찰",C.Bits(b.Badges),16);
 
             Paper(784,216,765,619,Indigo);
-            ui.Words("휴게실에 온 택배",831,240,392,76,34,Sun,Left);
-            ui.Words(b.NextGoal==0?"전부 도착!":"다음까지 "+(b.NextGoal-b.Shifts)+"칸",1215,250,288,52,24,Aqua,Right);
-            ui.Words("보스전을 마칠 때마다 한 칸씩 채워져. 져도 괜찮아.",832,315,665,49,23,White,Left);
+            ui.Words("보스전 보상",831,240,392,76,34,Sun,Left);
+            ui.Words(b.NextGoal==0?"모두 획득":"다음 보상까지 "+(b.NextGoal-b.Shifts)+"회",1215,250,288,52,24,Aqua,Right);
+            ui.Words("승패와 관계없이 보스전을 마치면 1회로 계산합니다.",832,315,665,49,23,White,Left);
             for(int i=0;i<5;i++) {
                 int milestone=MailGoal(i);
                 bool full=b.Shifts>=milestone;
                 bool hot=Area("nightPost"+(7+i),828+i*136,389,121,54);
                 ui.Badge(828+i*136,389,121,54,hot?Sun:full?Aqua:Ink);
-                ui.Words(milestone+(i==4?"  금테":"칸"),830+i*136,389,115,52,21,hot||full?Ink:Slate);
+                ui.Words(milestone+(i==4?"  금테":"회"),830+i*136,389,115,52,21,hot||full?Ink:Slate);
             }
-            ui.Words("각 칸을 누르면 새 장치와 함께 온 엽서를 볼 수 있어.",832,456,667,51,22,Milk,Left);
+            ui.Words("보상을 선택하면 엽서를 볼 수 있습니다.",832,456,667,51,22,Milk,Left);
             Dashes(833,521,661,Slate);
             ui.Words("첫 합동기 때 켜지는 장치     /     친구들과 공유",835,536,660,46,22,Aqua,Left);
             for(int i=0;i<5;i++) {

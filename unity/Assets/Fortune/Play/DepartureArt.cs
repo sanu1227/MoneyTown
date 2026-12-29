@@ -5,20 +5,6 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        void BoardingTab(string key,string text,float x,float width,bool selected,int color)
-        {
-            bool active=Area(key,x,35,width,70);
-            float y=active?32:35;
-            if(active) ui.Box(x-5,y-5,width+10,83,Aqua,12);
-            ui.Badge(x,y,width,70,selected?color:active?Milk:Ink,10);
-            if(selected) {
-                ui.Line(new Vector2(x+21,y+35),new Vector2(x+29,y+44),5,Ink);
-                ui.Line(new Vector2(x+29,y+44),new Vector2(x+46,y+24),5,Ink);
-            }
-            float inset=selected?42:12;
-            ui.Words(text,x+inset,y,width-11-inset,68,26,selected || active?Ink:Milk);
-        }
-
         // The same bus collects tickets, hosts a broadcast or stamps a contract.
         // Keep its free glove in the same place so the prop reads in every mode.
         void DepartureArt(int accent)

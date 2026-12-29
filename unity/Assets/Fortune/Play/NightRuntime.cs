@@ -41,7 +41,8 @@ namespace Sillyeok
             readingFocus=sheetCaller=null;
             ForgetPreview();
             sheetDirectory=nightSheet=comparing=nightMore=false; streetInfo=0;
-            if(next==Page.Home) nightMode=false;
+            if(next==Page.Home) nightMode=fromAdventureMenu=false;
+            if(next==Page.NightHome) fromAdventureMenu=true;
             if(next!=Page.Game && next!=Page.Draft) { bossTrial=false; trialZone=-1; trialParade=trialBooth=trialSign=0; }
             if(next==Page.NightHome || next==Page.Home) paradeChoice=boothChoice=signChoice=0;
             if(next==Page.Game) { nightSeat=me; nightSlot=0; nightTab=0; }
@@ -254,6 +255,8 @@ namespace Sillyeok
             return false;
         }
 
+        bool fromAdventureMenu;
+
         void NightAction(string id)
         {
             if(PickSign(id)) return;
@@ -278,7 +281,15 @@ namespace Sillyeok
                 Go(Page.Draft); focus=selected; return;
             }
             if(id=="nightInvite") { nightMode=true; RoomBrowser(true); return; }
-            if(id=="nightSwitch") { nightMode=!nightMode; edit=""; return; }
+            if(id=="nightSwitch" && (page==Page.Connect || page==Page.Draft && !RehearsalDraft)) {
+                nightMode=!nightMode;
+                edit="";
+                focusMouse=homeExtras=false;
+                if(page==Page.Draft) focus=selected;
+                else readingFocus="open";
+                ClearChoices(options);
+                return;
+            }
             if(id=="nightReturn" && !network && OnNight && Trip.IsRehearsal) {
                 game=null; local=null; Go(trialZone>=0?Page.Journal:Page.NightHome); return;
             }

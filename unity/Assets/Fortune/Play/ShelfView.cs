@@ -228,22 +228,18 @@ namespace Sillyeok
             }
             ui.Backdrop();
             ui.Box(0,0,1600,9,Aqua);
-            ui.Badge(70,41,293,64,Sun,16);
-            ui.Words("까랑의 보관함",78,39,274,64,27,Ink);
-            ui.Words("우리 팀 명장면",390,26,840,86,49,White,TextAnchor.MiddleLeft,2);
+            ui.Words("저장한 장면",75,26,840,86,49,White,TextAnchor.MiddleLeft,2);
             ui.Box(1247,38,273,68,Ink,14);
             ui.Words("보관     "+shelf.Count+" / "+ClipShelf.Limit,1254,36,258,68,28,Aqua);
             string warning=ReadWarning(shelf.State);
-            string help=shelf.Count==0?"결산에서 다시 보고 싶은 장면을 남겨 봐.":"숫자 1~6으로 바로 재생    /    빨간 밑줄은 보관한 한 타야.";
+            string help=shelf.Count==0?"":"1~6   재생     ·     빨간 밑줄은 저장한 순간을 표시합니다.";
             ui.Words(Clock<shelfNoteUntil?shelfNote:warning??help,75,114,1440,55,25,
                 warning==null?Milk:Sun,TextAnchor.MiddleLeft);
             if(shelf.Count==0) {
                 ui.Box(78,214,1440,467,Ink,25,.90f);
                 ui.Art("Broadcast",0,110,266,396,390);
-                ui.Words(shelf.Writable?"아직 남겨 둔 장면이 없어.":"파일을 보호하고 있어.",559,261,865,88,43,Sun,TextAnchor.MiddleLeft);
-                ui.Words("1   결산에서 명장면이나 빙고 칸을 골라.",560,385,895,67,28,White,TextAnchor.MiddleLeft);
-                ui.Words("2   재생 중 F를 누르면 한 장면이 남아.",560,462,895,67,28,White,TextAnchor.MiddleLeft);
-                ui.Words("3   한 타를 찍으려면 ← → 로 멈추고 F!",560,539,895,67,28,Aqua,TextAnchor.MiddleLeft);
+                ui.Words(shelf.Writable?"저장한 장면이 없습니다.":"저장 파일을 열 수 없습니다.",559,261,865,88,43,Sun,TextAnchor.MiddleLeft);
+                if(shelf.Writable) ui.Words("다시 보기를 재생할 때 F를 눌러 저장하세요.",560,394,895,67,28,White,Left);
             }
             for(int i=0;i<PerLeaf && i+shelfPage*PerLeaf<shelf.Count;i++) DrawTicket(i);
             if(shelf.Count>PerLeaf) {
@@ -253,7 +249,7 @@ namespace Sillyeok
             }
             ui.Words("이 PC에만 저장   ·   닉네임은 캐릭터 이름으로 표시",shelf.Count>PerLeaf?624:74,777,612,65,21,
                 Slate,TextAnchor.MiddleLeft);
-            Button("leaveShelf",shelfOrigin==Page.Book?"수첩   Esc":"처음으로   Esc",1247,775,274,74,Sun,26);
+            Button("leaveShelf",shelfOrigin==Page.Book?"도감으로   Esc":"메인 메뉴   Esc",1247,775,274,74,Sun,26);
         }
 
         void DrawTicket(int slot)

@@ -107,8 +107,8 @@ namespace Sillyeok
             Shot("title-still");
             feedback=2;
             yield return end;
-            CheckThat(options[0].Id=="nightHome" && options[1].Id=="solo" && options[2].Id=="multi",
-                "expedition and both quick entries stay available while lights animate");
+            CheckThat(options[0].Id=="solo" && options[1].Id=="multi" && !options.Exists(c=>c.Id=="nightHome"),
+                "two play choices stay in place while lights animate");
             feedback=old;
             Debug.Log("FESTIVAL_TITLE_OK frames="+frames+" peakVertices="+peak);
         }

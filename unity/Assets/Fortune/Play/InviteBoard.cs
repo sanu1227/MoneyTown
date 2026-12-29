@@ -10,13 +10,13 @@ namespace Sillyeok
             bool entering=edit=="code" || code.Length>0;
             InvitePanel(71,entering?Indigo:Sun);
             InvitePanel(813,entering?Sun:Aqua);
-            ui.Words("방 만들기",114,292,291,62,35,entering?Milk:Sun,Left);
+            ui.Words("게임 모드",114,292,291,62,35,entering?Milk:Sun,Left);
             // Keep Open first after the nickname, including for gamepad focus.
-            Button("open",nightMode?"원정 방 만들기":"빠른 한판 방 만들기",111,597,618,81,entering?Indigo:Sun,30);
+            Button("open","방 만들기",111,597,618,81,entering?Indigo:Sun,30);
             HostTicket(111,false);
             HostTicket(426,true);
             ShiftButton(431,296,297,58);
-            ui.Words("방장이 나가면 방이 닫혀.",113,505,613,52,24,Milk,Left);
+            ui.Words(WaiverOn || ShowEnabled?AdventureWarning:"난이도 랜덤",113,505,613,52,24,WaiverOn || ShowEnabled?Sun:Milk,Left);
 
             ui.Words("코드로 참가",856,292,362,62,35,entering?Sun:Aqua,Left);
             InviteField();
@@ -40,9 +40,9 @@ namespace Sillyeok
             int fill=chosen?Milk:hot?Aqua:Indigo,ink=chosen || hot?Ink:White;
             ui.Box(x,y,302,123,fill,8);
             if(chosen) ui.Box(x+8,y+9,6,105,Ink,1);
-            string title=!tour?"빠른 한판":waiverTour?"약관 체험":specialShow?"특집 방송":"막차 원정";
+            string title=tour?"모험":"일반전";
             ui.Words(title,x+24,y+13,159,48,29,ink,Left);
-            ui.Words(TravelRange(tour),x+25,y+60,146,47,25,chosen || hot?Indigo:Aqua,Left);
+            ui.Words(tour?"6개 구역":"최대 3라운드",x+25,y+60,156,47,23,chosen || hot?Indigo:Aqua,Left);
             float jump=chosen && feedback==2?3*Mathf.Sin(Clock*3):0;
             if(tour) ui.Art("Coach",-1,x+166,y+15-jump,125,94,false,chosen || hot?1:.75f,-3);
             else ui.Crew(0,2,x+233,y+115,114,true,jump,0,White,chosen || hot?1:.75f);

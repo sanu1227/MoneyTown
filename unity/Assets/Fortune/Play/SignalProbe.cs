@@ -50,9 +50,9 @@ namespace Sillyeok
             Shot("contractMenu");
             Select("shiftMenu"); yield return end;
             Shot("waiverHome");
-            Select("shiftWaiver"); yield return end;
+            Activate("shiftWaiver"); yield return end;
             CheckThat(!WaiverOn && !ShowEnabled,"waiver off");
-            Select("shiftWaiver"); yield return end;
+            Activate("shiftWaiver"); yield return end;
             Select("nightSolo"); yield return end;
             CheckThat(WaiverOn && !ShowEnabled,"waiver in draft");
             Select("start"); yield return end;
@@ -128,13 +128,13 @@ namespace Sillyeok
             CheckThat(!specialShow && ShowSetting && !ShowEnabled,"regular by default");
             Select("shiftMenu"); yield return end;
             Select("shiftBroadcast"); yield return end;
-            CheckThat(ShowEnabled && shiftOpen,"change show from difficulty");
+            CheckThat(ShowEnabled && shiftOpen,"change adventure programme");
             Shot("shift");
             Select("shiftMenu"); yield return end;
             Shot("ticket");
-            Select("shiftBroadcast"); yield return end;
+            Activate("shiftBroadcast"); yield return end;
             CheckThat(!ShowEnabled,"turn off");
-            Select("shiftBroadcast"); yield return end;
+            Activate("shiftBroadcast"); yield return end;
             Select("nightSolo"); yield return end;
             CheckThat(ShowEnabled,"show in draft");
             Select("start"); yield return end;

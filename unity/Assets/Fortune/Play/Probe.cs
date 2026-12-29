@@ -158,9 +158,8 @@ namespace Sillyeok
         {
             // Exercise the visible path to a folded poster action. On other
             // screens a missing button must still fail its own test.
-            bool poster=page==Page.Home && (id=="book" || id=="shelf" || id=="turnFilm" || id=="shiftMenu");
-            bool depot=page==Page.NightHome && (id=="nightTrial" || id=="nightPickRoad" || id=="turnFilm" ||
-                id=="shiftRegular" || id=="shiftBroadcast" || id=="shiftWaiver");
+            bool poster=page==Page.Home && (id=="book" || id=="shelf" || id=="turnFilm" || id=="nightHome");
+            bool depot=page==Page.NightHome && (id=="nightTrial" || id=="nightPickRoad" || id=="turnFilm");
             bool draft=page==Page.Draft && (id=="coach" || id=="origin" || id=="shiftMenu");
             if((poster || depot || draft) && !homeExtras && !menu && !shiftOpen) {
                 SimpleClick("homeMore");
@@ -320,7 +319,8 @@ namespace Sillyeok
             displayAt=Clock+30;
             while(game.Phase!=Phase.Result && game.Now<7400 && !Showcase.ClubContact(game,duet)) local.Tick();
             CheckThat(Showcase.ClubContact(game,duet),"find club strike");
-            int sounds=duet?3:2;
+            // In full effects a duet has one response in addition to both weapons and the bass hit.
+            int sounds=duet?4:2;
             string prefix=duet?"paired-":"";
             yield return end;
             CheckThat(cast[0].Pose==4 && cast[BossSlot].Pose==0,"windup");
@@ -331,15 +331,26 @@ namespace Sillyeok
             CheckThat(ClearLunge(0,Vector2.zero)==Vector2.zero,"stationary swing");
             Shot(prefix+"windup");
             int before=voice;
+            var previousCounts=cueCounts;
+            cueCounts=new int[tones.Length];
             local.Tick();
             yield return end;
             CheckThat(voice==before && cast[BossSlot].Pose==0,"no early hit sound");
             local.Tick();
             yield return end;
             var impact=cast[BossSlot];
-            CheckThat(voice==before+sounds && cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White && arenaMotion.sqrMagnitude>1,
-                "one contact per weapon plus bass");
             var recent=new HitBeat(game,Present);
+            CheckThat(voice==before+sounds,"contact count expected="+sounds+" actual="+(voice-before)+
+                " duet="+duet+" double="+recent.Hit.Double+" split="+Splitting(recent)+" thrown="+recent.Thrown);
+            var contact=recent.Hit;
+            int answer=duet?DuoId(contact.From,contact.Partner):-1;
+            CheckThat(cueCounts[ImpactCue(recent)]==1 && cueCounts[BodyCue(recent)]==1 &&
+                (!duet || answer>=0 && cueCounts[Smack+Weapon(contact.Partner)]==1 &&
+                    cueCounts[FirstDuetAnswer+answer]==1),
+                "strike weapon, bass and duet response are distinct");
+            cueCounts=previousCounts;
+            CheckThat(cast[0].Pose==2 && impact.Pose==3,"strike contact pose="+cast[0].Pose+" hit="+impact.Pose);
+            CheckThat(impact.Tint!=Board.White && arenaMotion.sqrMagnitude>1,"strike contact tint="+impact.Tint+" shake="+arenaMotion.sqrMagnitude);
             CheckThat(HandsVisible(recent) && recent.LatestBy(game,game.Latest.From)==game.Latest &&
                 (!duet || recent.LatestBy(game,game.Latest.Partner)==game.Latest),"live actor and duet hand");
             Shot(prefix+"smash");
@@ -1235,6 +1246,96 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_COACH_OK 8 steps | buffered input, live receipt, hold, restart");
         }
 
+        IEnumerator CheckConnectionEdits()
+        {
+            var end=new WaitForEndOfFrame();
+            if(page!=Page.Home) ExitRoom();
+            string original=address,name=nickname;
+            try {
+                foreach(bool online in new[]{true,false}) {
+                    RoomBrowser(online); yield return end;
+                    foreach(bool host in new[]{false,true}) {
+                        creating=host;
+                        Go(Page.Lost); yield return end;
+                        Activate("retry"); yield return end;
+                        CheckThat(page==Page.Connect && options[focus].Id==(host?"open":"join") && link==null,
+                            "retry keeps role");
+                    }
+                }
+                address=Wire.Local;
+                code="ABCD23"; edit="code";
+                PasteLan("broken#wrong");
+                CheckThat(edit=="" && code=="ABCD23" && options[focus].Id=="paste","invalid LAN paste disarms previous code");
+                PasteLan("bad://wrong#XWYZ23");
+                CheckThat(address==Wire.Local && options[focus].Id=="paste","invalid LAN address");
+                PasteLan("192.168.0.13:7777#xyza23");
+                CheckThat(code=="XYZA23" && address=="192.168.0.13:7777" && options[focus].Id=="join" && !focusMouse,
+                    "valid LAN pastes require join confirmation");
+                string Host()=>"192.168.0.7:9900";
+                CheckThat(InviteAddress("127.0.0.1:7777",Host)=="192.168.0.7:7777" &&
+                    InviteAddress("wss://localhost:2345",Host)=="wss://192.168.0.7:2345" &&
+                    InviteAddress(address,Host)==address,"LAN invite retains port and protocol");
+                Activate("nick");
+                NicknameInput("하","느",false,false,false);
+                NicknameInput("","",true,false,false);
+                CheckThat(nickname=="하","IME backspace keeps committed syllable");
+                NicknameInput("","늘",false,true,false);
+                CheckThat(edit=="nick","composition has Enter first");
+                NicknameInput("늘\r","",false,true,false);
+                CheckThat(edit=="" && nickname=="하늘","commit final syllable on Return");
+                Debug.Log("FESTIVAL_CONNECTION_EDITS_OK retry=4 lan=6 ime=3");
+            } finally {
+                nickname=name; address=original; creating=false; internet=true; ExitRoom();
+            }
+            yield return end;
+        }
+
+        IEnumerator CheckDrawnLevels()
+        {
+            var end=new WaitForEndOfFrame();
+            int[] draws={0,1,2,3,4,5,5};
+            int drawn=0;
+            int initial=shiftLevel;
+            float speed=PracticeRate;
+            bool wasExpanded=detailedBattle;
+            detailedBattle=fullPreview=false;
+            PracticeRate=0;
+            try {
+                foreach(bool adventure in new[]{false,true}) {
+                    drawn=0;
+                    probeDifficulty=()=>draws[drawn++];
+                    nightMode=adventure;
+                    Go(Page.Draft); yield return end;
+                    CheckThat(drawn==0 && !options.Exists(c=>c.Id=="shift0"),"draft has no manual level");
+                    for(int i=0;i<draws.Length;i++) {
+                        Activate(i==0?"start":"again");
+                        yield return end;
+                        CheckThat(game.Turn.Level==draws[i] && drawn==i+1 && OnNight==adventure,"one roll per new game");
+                        yield return end;
+                        CheckThat(game.Turn.Level==draws[i] && drawn==i+1,"stable on paint");
+                        if(i==4) Shot(adventure?"adventure-draw":"quick-draw");
+                    }
+                    Practice(331);
+                    CheckThat(drawn==draws.Length && game.Turn.Level==5,"fixed replay retains roll");
+                    game=null; local=null; Go(Page.Home); yield return end;
+                }
+                probeDifficulty=null;
+                int seen=0;
+                for(int i=0;i<384;i++) {
+                    int value=DrawDifficulty();
+                    CheckThat(Shift.Valid(value),"random level in range");
+                    seen|=1<<value;
+                }
+                CheckThat(seen==(1<<Shift.Count)-1,"six levels available");
+                Debug.Log("FESTIVAL_DRAWN_LEVELS_OK modes=2 draws=14 repeat=2 samples=384");
+            } finally {
+                probeDifficulty=null;
+                PracticeRate=speed;
+                detailedBattle=fullPreview=wasExpanded;
+                shiftLevel=initial;
+            }
+        }
+
         IEnumerator Check()
         {
             var end=new WaitForEndOfFrame();
@@ -1252,7 +1353,11 @@ namespace Sillyeok
                 else if(Arg("simple")=="yes") yield return CheckSimpleBattle();
                 else if(Arg("brief")=="yes") yield return CheckBriefing();
                 else if(Arg("endcard")=="yes") yield return CheckResultTicket();
-                else if(Arg("entrance")=="yes") yield return CheckEntrance();
+                else if(Arg("entrance")=="yes") {
+                    yield return CheckEntrance();
+                    yield return CheckConnectionEdits();
+                    yield return CheckDrawnLevels();
+                }
                 else if(Arg("bands")=="yes") yield return CheckBands();
                 else if(Arg("waiver")=="yes") yield return CheckWaiver();
                 else if(Arg("broadcast")=="yes") yield return CheckBroadcasts();
@@ -1463,6 +1568,17 @@ namespace Sillyeok
                 Select("continue");
                 yield return end;
                 CheckThat(page==Page.Draft,"continue to draft");
+                ReadCoach();
+                CheckThat(!coaching,"opening respects an explicitly disabled coach");
+                PlayerPrefs.DeleteKey(LessonKey);
+                readStory=false;
+                ReadCoach();
+                CheckThat(coaching,"new profile before comic");
+                Select("origin"); yield return end;
+                Select("continue"); yield return end;
+                ReadCoach();
+                CheckThat(coaching && learned==0,"watching the comic cannot suppress the first lesson");
+                ToggleCoach();
                 Select("origin");
                 yield return end;
                 CheckThat(page==Page.Opening && !candyChime,"replay resets comic");
@@ -1826,7 +1942,7 @@ namespace Sillyeok
                         int readyMask=0;
                         foreach(var p in room.Seats) if(p.Ready) readyMask|=1<<p.Hero;
                         string offer=InspectLobby(1,readyMask,out int hintSize);
-                        CheckThat(offer.Contains(TradeName(room.Seats[0])) && offer.Contains("1번을 누르면"),
+                        CheckThat(offer.Contains(TradeName(room.Seats[0])) && offer.Contains("1번으로 교환 수락"),
                             "received trade names the requester and hero key");
                         Debug.Log("FESTIVAL_OFFER_OK number=1 font="+hintSize);
                         Shot("offer");

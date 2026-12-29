@@ -1105,16 +1105,15 @@ try {
         $proved=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8 staffKeys=9 wraps=4$'
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TITLE_PASTE_OK modes=2 invalid=2 reads=4 requests=0$' -Quiet)) { throw 'Missing deliberate title paste and confirmation' }
         if(!$proved) { throw 'Missing home or staff selection checks' }
-        $homeClock=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOME_CLOCK_OK labels=108 minimum=(18|19|20)$'
-        if(!$homeClock) {throw 'Missing home ticket durations'}
-        Write-Output $homeClock.Line
-        $extras=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOME_EXTRAS_OK fixed=6 folded=4$'
-        if(!$extras) {throw 'Missing poster controls check'}
-        Write-Output $extras.Line
-        foreach($case in '3 hero=3','2 hero=2') {
-            $crew=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^FESTIVAL_DRAFT_MENU_OK fixed=7 folded=$case$"
-            if(!$crew) {throw "Missing staff menu $case"}
-            Write-Output $crew.Line
+        foreach($expect in @(
+            'HOME_MENU_OK primary=2 visits=2','HOME_EXTRAS_OK fixed=5 folded=4',
+            'DRAFT_MENU_OK mode=normal fixed=8 folded=2','DRAFT_MENU_OK mode=adventure fixed=8 folded=3',
+            'LOBBY_MODES_OK fixed=2 random=1 guest=2 stale=10',
+            'CONNECTION_EDITS_OK retry=4 lan=6 ime=3','DRAWN_LEVELS_OK modes=2 draws=14 repeat=2 samples=384'
+        )) {
+            $marker=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^FESTIVAL_$expect$"
+            if(!$marker) {throw "Missing entrance check $expect"}
+            Write-Output $marker.Line
         }
         $roomCheck=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ROOM_CODE_OK views=14 chord=2 protected=3 roundtrip=1 poses=3$'
         if(!$roomCheck) {throw 'Missing lobby readiness and invitation checks'}
@@ -1125,8 +1124,8 @@ try {
         $inviteButton=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_INVITE_BUTTON_OK missing=12 typos=12 typed=1 corrected=1$'
         if(!$inviteButton) {throw 'Missing invitation button and correction focus checks'}
         Write-Output $inviteButton.Line
-        $ticket=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_OK routes=3 levels=6 buttons=12$'
-        if(!$ticket) {throw 'Missing departure chance and time checks'}
+        $ticket=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_OK modes=3 fixed=6 folded=3$'
+        if(!$ticket) {throw 'Missing adventure menu checks'}
         Write-Output $ticket.Line
         Write-Output $proved.Line
         return

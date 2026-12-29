@@ -100,227 +100,320 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_INVITE_BUTTON_OK missing=12 typos=12 typed=1 corrected=1");
         }
 
-        void CheckSurveyText()
+        // Read labels from the completed canvas, including the final fitted
+        // font size. The same pooled Text may hold a different string next frame.
+        Vector2 EntryLabel(string text,int minimum,string action=null)
         {
-            CheckThat(CanSurvey && shiftOpen,"survey visible");
-            var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
-            foreach(int level in Shift.Order) {
-                var cell=new ShiftSurvey(SurveyMode,SurveySeats,level);
-                string rate=(cell.Wins*.01).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"%";
-                string time=cell.Seconds<60?cell.Seconds+"초":cell.Seconds/60+"분 "+(cell.Seconds%60).ToString("00")+"초";
-                foreach(string expected in new[]{rate,time}) {
-                    var label=System.Array.Find(labels,c=>c.isActiveAndEnabled && c.text==expected);
-                    CheckThat(label!=null && label.cachedTextGenerator.lineCount==1 &&
-                        label.cachedTextGenerator.fontSizeUsedForBestFit>=20,"visible survey value "+expected);
-                }
+            var line=System.Array.Find(GetComponentsInChildren<UnityEngine.UI.Text>(),
+                t=>t.isActiveAndEnabled && t.color.a>=.5f && t.text==text);
+            CheckStripLabel(line,text);
+            int size=line.cachedTextGenerator.fontSizeUsedForBestFit;
+            CheckThat(size>=minimum,page+" text "+text+" size="+size);
+            var point=line.rectTransform.anchoredPosition;
+            point.y=-point.y;
+            if(action!=null) CheckThat(SimpleTarget(action).Contains(point),text+" outside "+action);
+            return point;
+        }
+
+        void EntryControls(params string[] ids)
+        {
+            CheckThat(options.Count==ids.Length,page+" actions "+options.Count+" expected "+ids.Length);
+            for(int i=0;i<ids.Length;i++) {
+                var item=options[i];
+                CheckThat(item.Id==ids[i],page+" action "+i+" expected "+ids[i]+" got "+item.Id);
+                var b=item.Bounds;
+                CheckThat(b.xMin>=0 && b.xMax<=1600 && b.yMin>=0 && b.yMax<=900 &&
+                    b.width>=52 && b.height>=52,page+" bounds "+item.Id);
+                for(int j=0;j<i;j++)
+                    CheckThat(!b.Overlaps(options[j].Bounds),page+" overlap "+item.Id+" and "+options[j].Id);
             }
+            CheckThat((uint)focus<options.Count && options[focus].Active,page+" active focus "+focus);
         }
 
-        void CheckTravelRange(SurveyRoute route)
+        Rect[] EntryLayout(string[] ids) => System.Array.ConvertAll(ids,SimpleTarget);
+
+        void UnmovedEntries(string[] ids,Rect[] layout)
         {
-            // Read the survey independently. A new combat rule can move the
-            // four-seat average over a half-minute boundary.
-            int before=shiftLevel;
-            try {
-                foreach(int level in Shift.Order) {
-                    shiftLevel=level;
-                    int Minutes(int seats) => (int)System.Math.Round(
-                        new ShiftSurvey(route,seats,level).Seconds/60d,System.MidpointRounding.AwayFromZero);
-                    int from=Minutes(2),to=Minutes(4),middle=Minutes(3);
-                    CheckThat(from>0 && from<=middle && middle<=to,"survey duration by party size "+route+" / "+level);
-                    string span=from==to?from.ToString():from+"~"+to;
-                    string actual=TravelRange(route!=SurveyRoute.Quick);
-                    CheckThat(actual=="약 "+span+"분","invitation duration "+route+" / "+level+" expected "+span+" got "+actual);
-                }
-            } finally { shiftLevel=before; }
+            for(int i=0;i<ids.Length;i++)
+                CheckThat(SimpleTarget(ids[i])==layout[i],page+" moved "+ids[i]);
         }
 
-        IEnumerator CheckSurveyCards()
+        void CheckHomeLabels(bool first)
         {
-            var end=new WaitForEndOfFrame();
-            int before=CurrentShift;
-            for(int mode=0;mode<2;mode++) {
-                for(int seats=2;seats<=4;seats++) {
-                    Select("shiftParty"+seats); yield return end;
-                    CheckThat(SurveySeats==seats && (int)SurveyMode==mode &&
-                        CurrentShift==before && !nightMode && !network,"preview only "+mode+" / "+seats);
-                    CheckSurveyText();
-                    Shot("survey-"+mode+"-"+seats);
-                }
-                Select("shiftRoute"); yield return end;
-            }
-        }
-
-        IEnumerator CheckDeparture()
-        {
-            var end=new WaitForEndOfFrame();
-            int was=shiftLevel;
-            var labels=new[]{"정규 원정","특집 방송","약관 체험"};
-            var modes=new[]{SurveyRoute.Regular,SurveyRoute.Broadcast,SurveyRoute.Contract};
-            for(int i=0;i<modes.Length;i++) {
-                if(i!=0) { Select(i==1?"shiftBroadcast":"shiftWaiver"); yield return end; }
-                foreach(int level in Shift.Order) {
-                    Select("shiftMenu"); yield return end;
-                    Select("shift"+level); yield return end;
-                    CheckThat(page==Page.NightHome && !shiftOpen && ChosenTour==modes[i] && CurrentShift==level,
-                        "ticket rule "+modes[i]+" / "+level);
-                    var stats=new ShiftSurvey(modes[i],4,level);
-                    var texts=GetComponentsInChildren<UnityEngine.UI.Text>();
-                    string risk=(stats.Wins/100m).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"%";
-                    string clock=(stats.Seconds/60)+"분 "+(stats.Seconds%60).ToString("00")+"초";
-                    foreach(var value in new[]{risk,clock,labels[i],"막차 원정"}) {
-                        var line=System.Array.Find(texts,c=>c.isActiveAndEnabled && c.text.Contains(value));
-                        CheckThat(line!=null && line.cachedTextGenerator.lineCount==1 &&
-                            line.cachedTextGenerator.fontSizeUsedForBestFit>=(value==clock || value==risk?37:22),
-                            "visible departure "+value);
-                    }
-                    foreach(var l in texts) {
-                        if(!l.isActiveAndEnabled || string.IsNullOrEmpty(l.text)) continue;
-                        CheckThat(l.cachedTextGenerator.lineCount==1 &&
-                            l.cachedTextGenerator.characterCountVisible>=l.text.Length &&
-                            l.cachedTextGenerator.fontSizeUsedForBestFit>=18,
-                            "ticket line "+l.text+" / "+l.cachedTextGenerator.fontSizeUsedForBestFit);
-                    }
-                    bool skip=System.Array.Exists(texts,c=>c.isActiveAndEnabled && c.text.Contains("기록 · 보상 제외"));
-                    CheckThat(skip==(i!=0) && options[0].Id=="nightInvite","expedition score and default focus");
-                    for(int a=0;a<options.Count;a++) {
-                        var rect=options[a].Bounds;
-                        CheckThat(rect.xMin>=0 && rect.yMin>=0 && rect.xMax<=1600 && rect.yMax<=900,"on ticket "+options[a].Id);
-                        for(int b=0;b<a;b++) CheckThat(!rect.Overlaps(options[b].Bounds),"ticket buttons "+options[a].Id+" "+options[b].Id);
-                    }
-                    if(level==0) Shot("ticket-"+i);
-                }
-            }
-            int motion=feedback;
-            feedback=0; yield return end;
-            Shot("ticket-still");
-            feedback=motion;
-            Select("shiftRegular"); yield return end;
-            Select("shiftMenu"); yield return end;
-            Select("shift"+was); yield return end;
-            CheckThat(ChosenTour==SurveyRoute.Regular && CurrentShift==was,"return to ordinary route");
-            Debug.Log("FESTIVAL_TICKET_OK routes=3 levels=6 buttons="+options.Count);
-        }
-
-        UnityEngine.UI.Text homeTourName;
-        readonly UnityEngine.UI.Text[] homeCaptions=new UnityEngine.UI.Text[3],
-            homeDurations=new UnityEngine.UI.Text[3];
-
-        IEnumerator CheckHomeTimes()
-        {
-            int initial=shiftLevel,speed=soloSpeed;
-            bool wasSpecial=specialShow,wasWaiver=waiverTour;
-            int labels=0,minimum=99;
-            var end=new WaitForEndOfFrame();
-            try {
-                foreach(var route in new[]{SurveyRoute.Regular,SurveyRoute.Broadcast,SurveyRoute.Contract}) {
-                    specialShow=route==SurveyRoute.Broadcast;
-                    waiverTour=route==SurveyRoute.Contract;
-                    foreach(int level in Shift.Order) {
-                        shiftLevel=level;
-                        soloSpeed=level==0?0:1+level%2;
-                        yield return end;
-                        string mode=route==SurveyRoute.Regular?"장비 모으기":route==SurveyRoute.Broadcast?"특집 방송":"약관 체험";
-                        CheckThat(homeTourName.text==mode && homeTourName.cachedTextGenerator.lineCount==1 &&
-                            homeTourName.cachedTextGenerator.fontSizeUsedForBestFit>=18,"tour preview "+mode);
-                        int Minutes(SurveyRoute mode,int seats) => (new ShiftSurvey(mode,seats,level).Seconds+30)/60;
-                        string Expected(SurveyRoute mode) {
-                            int a=Minutes(mode,2),b=Minutes(mode,4);
-                            return "약 "+a+(a==b?"":"~"+b)+"분";
-                        }
-                        string[] expected={Expected(route),"약 "+Minutes(SurveyRoute.Quick,4)+"분",Expected(SurveyRoute.Quick)};
-                        for(int row=0;row<3;row++) {
-                            CheckThat(homeDurations[row].text==expected[row],"home time "+level+" "+row);
-                            foreach(var label in new[]{homeCaptions[row],homeDurations[row]}) {
-                                var generator=label.cachedTextGenerator;
-                                int size=generator.fontSizeUsedForBestFit;
-                                CheckThat(label.isActiveAndEnabled && generator.lineCount==1 &&
-                                    generator.characterCountVisible>=label.text.Length && size>=18,
-                                    "home caption "+label.text+" size="+size);
-                                minimum=Mathf.Min(minimum,size);
-                                labels++;
-                            }
-                        }
-                        if(route==SurveyRoute.Regular && level==0) Shot("poster-clock");
-                        if(route==SurveyRoute.Broadcast && level==2) Shot("poster-fast");
-                    }
-                }
-            } finally {
-                shiftLevel=initial; specialShow=wasSpecial; waiverTour=wasWaiver; soloSpeed=speed;
-            }
-            yield return end;
-            Debug.Log("FESTIVAL_HOME_CLOCK_OK labels="+labels+" minimum="+minimum);
-        }
-
-        void CheckDraftStart(string expected)
-        {
-            var texts=GetComponentsInChildren<UnityEngine.UI.Text>();
-            var action=System.Array.Find(texts,x=>x.isActiveAndEnabled && x.text==expected);
-            CheckThat(action!=null && action.cachedTextGenerator.lineCount==1 &&
-                action.cachedTextGenerator.characterCountVisible>=expected.Length &&
-                action.cachedTextGenerator.fontSizeUsedForBestFit>=26,"draft start label "+expected);
-        }
-
-        IEnumerator CheckStaffExtras()
-        {
-            var end=new WaitForEndOfFrame();
-            string[] fixedIds={"hero0","hero1","hero2","hero3","start","back","homeMore"};
-            int crew=selected;
-            bool story=!nightMode;
-            var bounds=new Rect[fixedIds.Length];
-            CheckThat(!homeExtras && options.Count==bounds.Length,"staff first actions");
-            for(int i=0;i<fixedIds.Length;i++) bounds[i]=SimpleTarget(fixedIds[i]);
-            focusMouse=false;
-            SimpleClick("homeMore");
-            CheckThat(options.Count==0,"remove old staff controls");
-            yield return end;
-            CheckThat(homeExtras && options.Count==(story?10:9) && options[focus].Id=="shiftMenu" &&
-                options.Exists(c=>c.Id=="origin")==story && selected==crew,"optional staff controls");
-            var coach=SimpleTarget("coach");
-            for(int i=0;i<fixedIds.Length;i++)
-                CheckThat(SimpleTarget(fixedIds[i])==bounds[i],"keep staff selection in place "+i);
-            foreach(var c in options)
-                CheckThat(!options.Exists(o=>o.Id!=c.Id && c.Bounds.Overlaps(o.Bounds)),"staff overlap "+c.Id);
-            if(story) Shot("draft-options");
-            SimpleClick("shiftMenu");
-            yield return end;
-            CheckThat(shiftOpen && !StaffKeys(k=>true),"difficulty covers crew");
-            Select("shiftMenu"); yield return end;
-            CheckThat(homeExtras && options[focus].Id=="shiftMenu" && selected==crew,"back from difficulty");
-            SimpleClick("homeMore"); yield return end;
-            CheckThat(!homeExtras && options[focus].Id=="homeMore" && !ClickOption(coach.center),
-                "no invisible setting");
-            SimpleClick("hero"+crew); yield return end;
-            CheckThat(selected==crew && focus==crew,"start still targets chosen employee");
-            Debug.Log("FESTIVAL_DRAFT_MENU_OK fixed=7 folded="+(story?3:2)+" hero="+crew);
+            CheckThat(page==Page.Home && FirstShift==first && !homeExtras && focus==0 && !focusMouse,
+                "solo focused on "+(first?"first":"returning")+" visit");
+            EntryControls("solo","multi","homeMore","settings","pause");
+            Activate("shiftMenu");
+            CheckThat(!shiftOpen,"adventure options are unavailable on the main menu");
+            CheckThat(VisibleLines()==7,"two play choices and three home actions");
+            var solo=SimpleTarget("solo");
+            var multi=SimpleTarget("multi");
+            var one=EntryLabel("1",24,"solo");
+            var two=EntryLabel("2",24,"multi");
+            var a=EntryLabel("솔로 플레이",32,"solo");
+            var b=EntryLabel("멀티 플레이",32,"multi");
+            CheckThat(solo.size==multi.size && solo.yMax<multi.yMin && one.x<a.x && two.x<b.x &&
+                Vector2.Distance(a-solo.center,b-multi.center)<1 &&
+                Vector2.Distance(one-solo.center,two-multi.center)<1,"play button alignment");
+            EntryLabel("더 보기",20,"homeMore");
+            EntryLabel("F1    설정",20,"settings");
+            EntryLabel("종료",20,"pause");
         }
 
         IEnumerator CheckHomeExtras()
         {
             var end=new WaitForEndOfFrame();
-            string[] more={"book","shelf","turnFilm","shiftMenu"};
-            string[] main={"nightHome","solo","multi","homeMore","settings","pause"};
-            var layout=new Rect[main.Length];
-            for(int i=0;i<main.Length;i++) layout[i]=SimpleTarget(main[i]);
-            CheckThat(!homeExtras && options.Count==main.Length,"only play and essentials on arrival");
-            focusMouse=false;
+            CheckHomeLabels(false);
+            Shot("home");
+            bool guide=coaching;
+            readStory=false;
+            coaching=true;
+            Go(Page.Home);
+            yield return end;
+            CheckHomeLabels(true);
+            readStory=true;
+            coaching=guide;
+            Go(Page.Home);
+            yield return end;
+            CheckHomeLabels(false);
+            Debug.Log("FESTIVAL_HOME_MENU_OK primary=2 visits=2");
+
+            string[] main={"solo","multi","homeMore","settings","pause"};
+            var layout=EntryLayout(main);
             SimpleClick("homeMore");
             CheckThat(options.Count==0,"retire folded targets");
             yield return end;
+            EntryControls("solo","multi","book","shelf","turnFilm","nightHome","homeMore","settings","pause");
             CheckThat(homeExtras && options[focus].Id=="book","keyboard reaches first extra");
-            for(int i=0;i<main.Length;i++)
-                CheckThat(SimpleTarget(main[i])==layout[i],"stable home control "+main[i]);
-            foreach(string action in more) {
-                var bounds=SimpleTarget(action);
-                CheckThat(!options.Exists(c=>c.Id!=action && c.Bounds.Overlaps(bounds)),"extra control "+action);
-            }
+            UnmovedEntries(main,layout);
+            EntryLabel("3   캐릭터 도감",18,"book");
+            EntryLabel("F   저장한 장면",18,"shelf");
+            EntryLabel("F2   사건 도감",18,"turnFilm");
+            EntryLabel("N   모험 · 연습",18,"nightHome");
+            EntryLabel("접기",20,"homeMore");
             Shot("home-more");
-            var before=SimpleTarget("book");
+            var hidden=EntryLayout(new[]{"book","shelf","turnFilm","nightHome"});
             SimpleClick("homeMore");
             yield return end;
-            CheckThat(!homeExtras && options[focus].Id=="homeMore" && options.Count==main.Length,"fold and restore focus");
-            CheckThat(!ClickOption(before.center) && page==Page.Home,"no invisible notebook");
-            Debug.Log("FESTIVAL_HOME_EXTRAS_OK fixed=6 folded=4");
+            EntryControls(main);
+            CheckThat(!homeExtras && options[focus].Id=="homeMore","fold and restore focus");
+            foreach(var bounds in hidden)
+                CheckThat(!ClickOption(bounds.center) && page==Page.Home,"no invisible extra action");
+            Debug.Log("FESTIVAL_HOME_EXTRAS_OK fixed=5 folded=4");
+        }
+
+        void CheckDraftTabs(int crew,bool adventure)
+        {
+            CheckThat(page==Page.Draft && nightMode==adventure && !homeExtras && !shiftOpen &&
+                selected==crew && focus==crew && options[focus].Id=="hero"+crew,"mode switch keeps character "+crew);
+            EntryControls("hero0","hero1","hero2","hero3","start","back","nightSwitch","homeMore");
+            if(!adventure) {
+                Activate("shiftMenu");
+                CheckThat(!shiftOpen,"normal draft ignores adventure menu shortcut");
+            }
+            EntryLabel("캐릭터 선택",36);
+            EntryLabel("Enter   게임 시작",26,"start");
+            var normal=EntryLabel("일반전",24);
+            var tour=EntryLabel("모험",24);
+            var tab=SimpleTarget("nightSwitch");
+            CheckThat(normal.x<tour.x && Mathf.Abs(normal.y-tour.y)<1 &&
+                tab.Contains(normal)==adventure && tab.Contains(tour)!=adventure,"only the other mode is selectable");
+            CheckThat(!ClickOption(adventure?tour:normal) && selected==crew,"chosen mode has no hidden action");
+        }
+
+        IEnumerator CheckStaffExtras()
+        {
+            var end=new WaitForEndOfFrame();
+            string[] fixedIds={"hero0","hero1","hero2","hero3","start","back","nightSwitch","homeMore"};
+            int crew=selected;
+            bool adventure=nightMode;
+            CheckDraftTabs(crew,adventure);
+            var bounds=EntryLayout(fixedIds);
+            SimpleClick("homeMore");
+            CheckThat(options.Count==0,"remove old staff controls");
+            yield return end;
+            if(adventure)
+                EntryControls("hero0","hero1","hero2","hero3","start","back","nightSwitch","coach","origin","shiftMenu","homeMore");
+            else EntryControls("hero0","hero1","hero2","hero3","start","back","nightSwitch","coach","origin","homeMore");
+            CheckThat(homeExtras && options[focus].Id=="coach" && selected==crew,"first extra is the guide");
+            EntryLabel("게임 시작",26,"start");
+            EntryLabel("오프닝 다시 보기",19,"origin");
+            var guide=SimpleTarget("coach");
+            UnmovedEntries(fixedIds,bounds);
+            Shot(adventure?"draft-adventure-options":"draft-options");
+            if(adventure) {
+                yield return CheckAdventureMenu("shiftBroadcast");
+                CheckThat(selected==crew && homeExtras && ShowEnabled && !WaiverOn,"broadcast keeps character");
+                yield return CheckAdventureMenu("shiftRegular");
+            }
+            SimpleClick("homeMore");
+            yield return end;
+            EntryControls(fixedIds);
+            CheckThat(!homeExtras && options[focus].Id=="homeMore" && !ClickOption(guide.center),
+                "no invisible guide button");
+            SimpleClick("hero"+crew);
+            yield return end;
+            CheckDraftTabs(crew,adventure);
+            Debug.Log("FESTIVAL_DRAFT_MENU_OK mode="+(adventure?"adventure":"normal")+" fixed=8 folded="+(adventure?3:2));
+        }
+
+        IEnumerator CheckAdventureMenu(string next)
+        {
+            var end=new WaitForEndOfFrame();
+            int crew=selected;
+            focusMouse=false;
+            focus=options.FindIndex(c=>c.Id=="shiftMenu");
+            SimpleClick("shiftMenu");
+            yield return end;
+            EntryControls("shiftRegular","shiftBroadcast","shiftWaiver","shiftMenu");
+            CheckThat(shiftOpen && !StaffKeys(k=>true) && !HomeNumber(k=>true) &&
+                !DirectInvite("m"),"modal owns keys on "+page);
+            CheckThat(options[focus].Id==(WaiverOn?"shiftWaiver":ShowEnabled?"shiftBroadcast":"shiftRegular"),
+                "current adventure mode focused");
+            EntryLabel("특수 규칙",38);
+            EntryLabel("기본",24,"shiftRegular");
+            EntryLabel("방송 사고",24,"shiftBroadcast");
+            EntryLabel("보스 규칙",24,"shiftWaiver");
+            EntryLabel("Esc   닫기",19,"shiftMenu");
+            for(int i=0;i<options.Count;i++) MoveChoice(1);
+            CheckThat(selected==crew,"menu navigation leaves character alone");
+            if(page==Page.NightHome && next=="shiftBroadcast") Shot("adventure-settings");
+            SimpleClick(next);
+            yield return end;
+            CheckThat(shiftOpen && ShowEnabled==(next=="shiftBroadcast") && WaiverOn==(next=="shiftWaiver"),
+                "mutually exclusive adventure rules "+next);
+            SimpleClick("shiftMenu");
+            yield return end;
+            CheckThat(!shiftOpen && options[focus].Id=="shiftMenu" && selected==crew,
+                "close settings back to caller on "+page);
+        }
+
+        void CheckDepartureLabels()
+        {
+            EntryControls("nightSolo","nightInvite","homeMore","nightJournal","nightLeave","shiftMenu");
+            EntryLabel("모험",50);
+            EntryLabel("솔로 플레이",26,"nightSolo");
+            EntryLabel("멀티 플레이",26,"nightInvite");
+            EntryLabel("모험 기록",19,"nightJournal");
+            EntryLabel("연습",19,"homeMore");
+            EntryLabel("뒤로",19,"nightLeave");
+            EntryLabel(ShowEnabled || WaiverOn?(WaiverOn?"보스 규칙":"방송 사고")+"    ·    기록·보상 없음":"난이도 랜덤",21);
+            EntryLabel("F4   특수 규칙",18,"shiftMenu");
+            var solo=SimpleTarget("nightSolo");
+            var multi=SimpleTarget("nightInvite");
+            CheckThat(solo.size==multi.size && solo.y==multi.y && solo.xMax<multi.xMin,
+                "adventure play buttons aligned");
+        }
+
+        IEnumerator CheckDeparture()
+        {
+            var end=new WaitForEndOfFrame();
+            SimpleClick("homeMore"); yield return end;
+            SimpleClick("nightHome"); yield return end;
+            CheckThat(page==Page.NightHome && !homeExtras && focus==0,"adventure opens on solo");
+            CheckDepartureLabels();
+            string[] main={"nightSolo","nightInvite","homeMore","nightJournal","nightLeave","shiftMenu"};
+            var layout=EntryLayout(main);
+            Shot("departure");
+            SimpleClick("homeMore"); yield return end;
+            EntryControls("nightSolo","nightInvite","nightPickRoad","nightTrial","turnFilm",
+                "homeMore","nightJournal","nightLeave","shiftMenu");
+            CheckThat(homeExtras && options[focus].Id=="nightPickRoad","first practice action focused");
+            UnmovedEntries(main,layout);
+            EntryLabel("구역 연습",20,"nightPickRoad");
+            EntryLabel("보스 연습",20,"nightTrial");
+            EntryLabel("F2   사건 도감",18,"turnFilm");
+            var practice=SimpleTarget("nightTrial");
+            Shot("departure-more");
+            SimpleClick("homeMore"); yield return end;
+            CheckThat(!homeExtras && options[focus].Id=="homeMore" && !ClickOption(practice.center) &&
+                page==Page.NightHome,"no invisible practice action");
+            UnmovedEntries(main,layout);
+            foreach(string mode in new[]{"shiftBroadcast","shiftWaiver","shiftRegular"}) {
+                yield return CheckAdventureMenu(mode);
+                CheckDepartureLabels();
+                if(mode!="shiftRegular") Shot("departure-"+mode);
+            }
+            SimpleClick("homeMore"); yield return end;
+            SimpleClick("nightTrial"); yield return end;
+            CheckThat(page==Page.Draft && bossTrial && !homeExtras && focus==selected,"boss practice keeps selection");
+            EntryControls("hero0","hero1","hero2","hero3","start","back","homeMore");
+            EntryLabel("보스 연습",20);
+            SimpleClick("homeMore"); yield return end;
+            EntryControls("hero0","hero1","hero2","hero3","start","back","coach","homeMore");
+            CheckThat(options[focus].Id=="coach","practice offers just the guide");
+            SimpleClick("homeMore"); yield return end;
+            SimpleClick("back"); yield return end;
+            CheckThat(page==Page.NightHome && !bossTrial && !homeExtras,"back from boss practice");
+            SimpleClick("nightSolo"); yield return end;
+            CheckThat(StaffKeys(k=>k==KeyCode.Keypad3),"adventure character by keypad");
+            pickedAt=-1;
+            yield return end;
+            CheckDraftTabs(2,true);
+            Shot("nightDraft");
+            yield return CheckStaffExtras();
+            SimpleClick("nightSwitch"); yield return end;
+            CheckDraftTabs(2,false);
+            SimpleClick("back"); yield return end;
+            CheckThat(page==Page.NightHome,"return to adventure menu after switching to normal mode");
+            SimpleClick("nightLeave"); yield return end;
+            CheckThat(page==Page.Home && !nightMode && !network && game==null,"return to poster");
+            Debug.Log("FESTIVAL_TICKET_OK modes=3 fixed=6 folded=3");
+        }
+
+        void CheckHostModes(bool adventure)
+        {
+            if(adventure)
+                EntryControls("nick","open","nightSwitch","hostCurrent","shiftMenu","code","paste","join","mode","back");
+            else {
+                EntryControls("nick","open","hostCurrent","nightSwitch","code","paste","join","mode","back");
+                Activate("shiftMenu");
+            }
+            CheckThat(page==Page.Connect && internet && nightMode==adventure && !shiftOpen &&
+                options[focus].Id=="open",
+                "host mode and keyboard focus");
+            EntryLabel("멀티 플레이",36);
+            EntryLabel("게임 모드",27);
+            EntryLabel("방 만들기",26,"open");
+            var normal=EntryLabel("일반전",23);
+            var tour=EntryLabel("모험",23);
+            var tab=SimpleTarget("nightSwitch");
+            CheckThat(normal.x<tour.x && Mathf.Abs(normal.y-tour.y)<1 &&
+                tab.Contains(normal)==adventure && tab.Contains(tour)!=adventure,"host mode tabs aligned");
+            EntryLabel("최대 3라운드",18);
+            EntryLabel("6개 구역",18);
+            EntryLabel("난이도 랜덤",20);
+            CheckThat(SimpleTarget("open").y==SimpleTarget("join").y,"create and join aligned");
+        }
+
+        IEnumerator CheckHostEntry()
+        {
+            var end=new WaitForEndOfFrame();
+            CheckThat(!StaffKeys(k=>true),"typing a code does not select a character");
+            CheckHostModes(false);
+            Shot("connect");
+            SimpleClick("nightSwitch"); yield return end;
+            CheckHostModes(true);
+            Shot("invite");
+            yield return CheckAdventureMenu("shiftBroadcast");
+            EntryLabel("방송 사고    ·    기록·보상 없음",20);
+            Shot("invite-show");
+            yield return CheckAdventureMenu("shiftRegular");
+            yield return CheckDirectInvite();
+            yield return CheckInviteButtons();
+            PasteInternet("abcd 2345-wxyz");
+            yield return end;
+            CheckThat(code=="ABCD2345WXYZ" && InvalidDigit(code)<0 && focus>=0 &&
+                options[focus].Id=="join" && link==null,"paste regrouping with explicit join");
+            CheckInviteButton("친구 방 참가하기");
+            Shot("filled");
+            SimpleClick("nightSwitch"); yield return end;
+            CheckHostModes(false);
+            CheckThat(code=="ABCD2345WXYZ" && link==null,"selection leaves code alone");
+            SimpleClick("mode"); yield return end;
+            CheckThat(!internet && options.Exists(c=>c.Id=="lan") && !DirectInvite("m"),"local mode available");
+            Shot("local");
+            SimpleClick("mode"); yield return end;
         }
 
         IEnumerator CheckTitlePaste()
@@ -342,7 +435,7 @@ namespace Sillyeok
             focus=options.FindIndex(c=>c.Id=="multi");
             focusMouse=false;
             yield return end;
-            VisibleLines("Ctrl+V   방 코드 붙이기");
+            VisibleLines("Ctrl+V   방 코드 붙여넣기");
             Shot("poster-paste");
             value="abcd23";
             CheckThat(Paste() && reads==1 && page==Page.Home && !network && link==null,
@@ -352,6 +445,8 @@ namespace Sillyeok
                 "invalid digit never arms join");
             for(int n=0;n<2;n++) {
                 if(n==1) {
+                    SimpleClick("homeMore");
+                    yield return end;
                     SimpleClick("nightHome");
                     yield return end;
                 }
@@ -365,36 +460,33 @@ namespace Sillyeok
                 if(n==0) Shot("poster-join");
                 SimpleClick("back");
                 yield return end;
-                CheckThat(page==Page.Home && code=="" && !network && link==null,"back clears invitation");
+                CheckThat(page==(n==0?Page.Home:Page.NightHome) && code=="" && !network && link==null,
+                    "back clears invitation and returns to its source");
             }
+            SimpleClick("nightLeave");
+            yield return end;
+            CheckThat(page==Page.Home && !nightMode && !network,"exit adventure menu after paste");
             Debug.Log("FESTIVAL_TITLE_PASTE_OK modes=2 invalid=2 reads="+reads+" requests=0");
         }
 
         IEnumerator CheckEntrance()
         {
             var end=new WaitForEndOfFrame();
+            // Keep unrelated desktop motion from moving the keyboard focus.
+            var pointer=ticketPointer;
+            ticketPointer=previousMouse;
             PracticeRate=0;
-            CheckThat(!FirstShift && options[focus].Id=="nightHome","returning home focus");
-            for(int i=0;i<options.Count;i++) {
-                var bounds=options[i].Bounds;
-                CheckThat(bounds.xMin>=0 && bounds.xMax<=1600 && bounds.yMin>=0 && bounds.yMax<=900,
-                    "home bounds "+options[i].Id);
-                for(int j=0;j<i;j++) CheckThat(!bounds.Overlaps(options[j].Bounds),"home overlap "+options[i].Id);
-            }
-            Shot("home");
             yield return CheckHomeExtras();
-            yield return CheckHomeTimes();
             yield return CheckLobbyTickets();
+            MoveChoice(1);
+            yield return end;
+            CheckThat(options[focus].Id=="multi","keyboard advances to multiplayer");
             Select("settings"); yield return end;
             CheckThat(menu && !HomeNumber(k=>true),"no shortcuts under settings");
             CheckMenuTargets();
             Shot("settings");
             Select("pause"); yield return end;
-            Select("shiftMenu"); yield return end;
-            CheckThat(shiftOpen && !HomeNumber(k=>true),"no shortcuts under difficulty");
-            Shot("levels");
-            yield return CheckSurveyCards();
-            Select("shift0"); yield return end;
+            CheckThat(!menu && options[focus].Id=="multi","settings restores home focus");
             for(int bank=0;bank<2;bank++) {
                 for(int key=0;key<3;key++) {
                     KeyCode shortcut=(bank==0?KeyCode.Alpha1:KeyCode.Keypad1)+key;
@@ -412,7 +504,7 @@ namespace Sillyeok
                             yield return end;
                             CheckThat(selected==i && options.Exists(c=>c.Id=="start" && c.Active),"staff pass "+i);
                             CheckThat(focus==i && options[focus].Id=="hero"+i,"keep selection under a parked mouse");
-                            CheckDraftStart("Enter   "+Roster.Names[i]+"로 시작");
+                            EntryLabel("Enter   게임 시작",26,"start");
                             if(bank==0) Shot("draft"+i);
                         }
                         feedback=2;
@@ -424,102 +516,26 @@ namespace Sillyeok
                         MoveChoice(1); MoveChoice(1);
                         yield return end;
                         CheckThat(options[focus].Id=="back" && !StaffKeys(k=>k==KeyCode.LeftArrow),"leave other buttons navigable");
-                        CheckDraftStart("시후로 시작");
+                        EntryLabel("게임 시작",26,"start");
                         Select("hero3"); yield return end;
-                        if(bank==0) yield return CheckStaffExtras();
-                        int crew=selected;
-                        // F4 goes directly to difficulty while the choices are folded.
-                        Activate("shiftMenu"); yield return end;
-                        CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Quick && !StaffKeys(k=>true),"solo survey keeps staff");
-                        for(int i=0;i<options.Count;i++) MoveChoice(1);
-                        CheckThat(selected==crew && focus==2,"no switching employees behind the survey");
-                        Select("shiftMenu"); yield return end;
-                        MoveChoice(-1); yield return end;
-                        CheckThat(crew==3 && selected==2,"employee arrows after closing");
-                        Select("hero3"); yield return end;
+                        if(bank==0) {
+                            yield return CheckStaffExtras();
+                            // Switching mode from the open drawer must fold it.
+                            SimpleClick("homeMore"); yield return end;
+                            SimpleClick("nightSwitch"); yield return end;
+                            CheckDraftTabs(3,true);
+                        }
                     }
-                    if(key==1 && bank==0) {
-                        CheckThat(!StaffKeys(k=>true),"typing a code does not select an employee");
-                        Shot("connect");
-                        Select("shiftMenu"); yield return end;
-                        CheckThat(SurveySeats==2 && SurveyMode==SurveyRoute.Quick && !DirectInvite("m"),"pre-room sample");
-                        Select("shiftMenu"); yield return end;
-                        Select("nightSwitch"); yield return end;
-                        CheckThat(nightMode,"connect can select expedition");
-                        Shot("invite");
-                        Select("shiftMenu"); yield return end;
-                        Select("shiftBroadcast"); yield return end;
-                        Select("shiftMenu"); yield return end;
-                        CheckThat(ShowEnabled && ChosenTour==SurveyRoute.Broadcast,"broadcast invitation");
-                        CheckTravelRange(SurveyRoute.Broadcast);
-                        Shot("invite-show");
-                        Select("shiftMenu"); yield return end;
-                        Select("shiftBroadcast"); yield return end;
-                        Select("shiftMenu"); yield return end;
-                        yield return CheckDirectInvite();
-                        yield return CheckInviteButtons();
-                        PasteInternet("abcd 2345-wxyz");
-                        yield return end;
-                        CheckThat(code=="ABCD2345WXYZ" && InvalidDigit(code)<0 && focus>=0 &&
-                            options[focus].Id=="join" && link==null,"paste regrouping with explicit join");
-                        CheckInviteButton("친구 방 참가하기");
-                        Shot("filled");
-                        Select("nightSwitch"); yield return end;
-                        CheckThat(code=="ABCD2345WXYZ" && !nightMode,"selection leaves code alone");
-                        Select("mode"); yield return end;
-                        CheckThat(!internet && options.Exists(c=>c.Id=="lan") && !DirectInvite("m"),"local mode available");
-                        Shot("local");
-                        Select("mode"); yield return end;
-                    }
+                    if(key==1 && bank==0) yield return CheckHostEntry();
                     if(key==2 && bank==0) Shot("book");
                     Select("back"); yield return end;
+                    CheckThat(page==Page.Home && !network && !nightMode && !homeExtras,
+                        "return to main menu after "+shortcut);
                 }
             }
-            Select("nightHome"); yield return end;
-            Shot("departure");
-            CheckThat(!homeExtras && options.Count==6 && options[0].Id=="nightInvite","simple departure");
-            var solo=SimpleTarget("nightSolo");
-            SimpleClick("homeMore"); yield return end;
-            CheckThat(homeExtras && options.Count==12 && SimpleTarget("nightSolo")==solo,"practice and special routes");
-            var practice=SimpleTarget("nightTrial");
-            Shot("departure-more");
-            SimpleClick("homeMore"); yield return end;
-            CheckThat(!ClickOption(practice.center) && page==Page.NightHome,"no invisible practice");
             yield return CheckDeparture();
-            CheckTravelRange(SurveyRoute.Regular);
-            CheckTravelRange(SurveyRoute.Quick);
-            Select("shiftMenu"); yield return end;
-            CheckThat(SurveySeats==4 && SurveyMode==SurveyRoute.Regular,"night default");
-            Select("shiftBroadcast"); yield return end;
-            CheckThat(SurveyMode==SurveyRoute.Broadcast && ShowEnabled && !WaiverOn,"broadcast stats");
-            CheckSurveyText();
-            Shot("survey-show");
-            Select("shiftWaiver"); yield return end;
-            CheckThat(SurveyMode==SurveyRoute.Contract && WaiverOn && !ShowEnabled,"contract stats");
-            CheckSurveyText();
-            CheckTravelRange(SurveyRoute.Contract);
-            Shot("survey-waiver");
-            Select("shiftWaiver"); yield return end;
-            Select("shiftMenu"); yield return end;
-            Select("nightSolo"); yield return end;
-            CheckThat(page==Page.Draft && nightMode,"expedition draft");
-            CheckThat(StaffKeys(k=>k==KeyCode.Keypad3),"night employee by keypad");
-            pickedAt=-1;
-            yield return end;
-            CheckThat(selected==2 && focus==2,"night employee retained");
-            CheckDraftStart("Enter   원정 출발");
-            Shot("nightDraft");
-            yield return CheckStaffExtras();
-            bossTrial=true;
-            Select("shiftMenu"); yield return end;
-            CheckThat(!CanSurvey && !options.Exists(c=>c.Id=="shiftParty4"),"no guide rates for practice");
-            Shot("survey-practice");
-            Select("shiftMenu"); yield return end;
-            bossTrial=false;
-            Select("back"); yield return end;
-            Select("nightLeave"); yield return end;
-            CheckThat(page==Page.Home && !nightMode && !network && game==null,"back to poster");
             yield return CheckTitlePaste();
+            ticketPointer=pointer;
             Debug.Log("FESTIVAL_ENTRANCE_OK shortcuts=6 passes=4 lobbies=8 staffKeys=9 wraps=4");
         }
     }

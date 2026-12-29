@@ -1590,16 +1590,16 @@ namespace Sillyeok
             bool creator=kind=="host",full=Arg("full")=="yes";
             float until=Clock+65;
             CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules && room.StuntRules,"night lobby negotiated");
-            const int onlineLevel=3;
+            CheckThat(room.RandomLevel && room.Level==0,"no difficulty until game starts");
             bool party=Arg("broadcast")=="yes",waiver=Arg("waiver")=="yes";
             if(creator) {
                 Select("shiftMenu"); yield return end;
                 CheckThat(shiftOpen && ShiftOwner,"shift leader");
                 if(party) { Select("shiftBroadcast"); yield return end; }
                 if(waiver) { Select("shiftWaiver"); yield return end; }
-                Select("shift"+onlineLevel);
+                Select("shiftMenu");
             }
-            while(room.Level!=onlineLevel || room.Party!=party || room.Waiver!=waiver) {
+            while(room.Party!=party || room.Waiver!=waiver) {
                 yield return end;
                 CheckThat(page==Page.Lobby && Clock<until,"shift update");
             }
@@ -1613,7 +1613,8 @@ namespace Sillyeok
                 CheckThat(Clock<until && page!=Page.Lost,"expedition entry "+problem);
             }
             CheckThat(Clock>=noticeUntil && Clock>=closeUntil,"lobby prompts ended before match");
-            CheckThat(game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
+            int onlineLevel=room.Level;
+            CheckThat(Shift.Valid(onlineLevel) && game.Turn?.Online==true && game.Turn.Expanded && game.Turn.Gold && game.Turn.Level==onlineLevel,"expedition turn rules");
             automatic=true;
             CheckThat(OnNight && game.Count==people && selected==targetHero && room.Run==1 && !CanSkip &&
                 room.MixRules==HasMix && HasSignals==room.SignalRules && HasCarry==room.CarryRules && Trip.Traffic==room.TrafficRules && Trip.Party==party &&
@@ -1981,7 +1982,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(Clock<until && page==Page.Game,"rematch page="+page+" seats="+room?.Seats?.Length+" age="+(int)(Clock-reportAt));
                 }
-                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && Trip.Party==party && Trip.Waiver==waiver && Trip.Signed==0 && game.Turn.Level==onlineLevel && (room.Shelf&shelf)==shelf,
+                CheckThat(OnNight && room.Run==2 && Trip.Id!=run && Trip.Key==0 && Trip.Party==party && Trip.Waiver==waiver && Trip.Signed==0 && Shift.Valid(room.Level) && game.Turn.Level==room.Level && (room.Shelf&shelf)==shelf,
                     "night room rematch and delivery");
                 for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
                 while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }

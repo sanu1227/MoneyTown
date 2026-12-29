@@ -261,7 +261,7 @@ namespace Sillyeok
                 Draw();
                 CheckThat(leavingRun && CanRetire && options.Count==2 && options[focus].Id=="pause" &&
                     !ClickOption(exit.center) && !StartVolume(VolumeTrack(1).center),"double click cannot leave room");
-                CheckStripLabel(leaveMessage,host?"친구들도 모두 나가고 방 코드가 만료돼.":"지금 나가면 이 경기로 돌아올 수 없어.");
+                CheckStripLabel(leaveMessage,host?"모든 참가자가 나가고 방 코드가 만료됩니다.":"나가면 이 경기로 돌아올 수 없습니다.");
                 if(test<2) Shot(host?"settings-host-close":"settings-guest-leave");
                 Confirm(options[focus].Id);
                 Activate("retireRun");

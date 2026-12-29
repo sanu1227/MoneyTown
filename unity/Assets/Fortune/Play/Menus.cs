@@ -9,97 +9,47 @@ namespace Sillyeok
         {
             ui.Art("Poster",-1,0,0,1600,900);
             ui.TitleLights(Clock,feedback);
-            // Keep the same three actions under the logo for every visit.
-            // Only the initial keyboard focus changes for a new crew member.
-            RefreshHomeTimes();
-            MainEntry("nightHome","막차 원정","N","혼자 · 2~4인 협동",tourMinutes,63,407,392);
-            MainEntry("solo","혼자 빠른 한판","1",FirstShift?"처음엔 여기!":"동료 셋과 출발",soloMinutes,43,502,370);
-            MainEntry("multi","친구랑 빠른 한판","2","방 코드 · 2~4인",roomMinutes,23,597,350);
-
-            // The same buttons stay under the cursor when the extra row opens.
-            // Keep collection and demonstration shortcuts live while folded.
+            MainEntry("solo","솔로 플레이","1",59,438);
+            MainEntry("multi","멀티 플레이","2",24,559);
             if(homeExtras) {
-                ui.Box(-16,696,809,87,Ink,13,.95f);
-                Button("book","3    수첩",19,709,144,60,Indigo,23);
-                Button("shelf","F    보관함",175,709,160,60,Indigo,23);
-                Button("turnFilm","F2   사건 시연",347,709,181,60,Indigo,21);
-                ShiftButton(540,709,228,60);
+                ui.Box(-16,696,935,87,Ink,13,.95f);
+                Button("book","3   캐릭터 도감",19,709,208,60,Indigo,22);
+                Button("shelf","F   저장한 장면",239,709,211,60,Indigo,22);
+                Button("turnFilm","F2   사건 도감",462,709,208,60,Indigo,22);
+                Button("nightHome","N   모험 · 연습",682,709,211,60,Indigo,22);
             }
             ui.Box(-16,791,535,85,Ink,13,.92f);
-            Button("homeMore",homeExtras?"접기   −":"더 보기   +",19,803,162,60,Indigo,23);
+            Button("homeMore",homeExtras?"접기":"더 보기",19,803,162,60,Indigo,23);
             Button("settings","F1    설정",193,803,155,60,Indigo,23);
-            Button("pause","끝내기",360,803,132,60,Indigo,23);
+            Button("pause","종료",360,803,132,60,Indigo,23);
         }
 
         bool homeExtras;
+        bool FirstShift => coaching && !readStory && Notes.Shifts==0;
+        bool RehearsalDraft => bossTrial || trialZone>=0;
 
         void ToggleHomeExtras()
         {
             if((page!=Page.Home && page!=Page.NightHome && page!=Page.Draft) || menu || shiftOpen) return;
             homeExtras=!homeExtras;
-            // The fold button follows the same fixed controls as the first extra.
-            // Keep the chosen employee when opening settings or closing them.
-            focus=page==Page.Home?3:page==Page.Draft?6:2;
+            // First folded action occupies the fold button's previous index.
+            focus=page==Page.Draft?(RehearsalDraft?6:7):2;
             ClearChoices(options);
         }
 
-        bool FirstShift => coaching && !readStory && Notes.Shifts==0;
-
-        int homeLevel=-1;
-        SurveyRoute homeTour;
-        string tourMinutes,soloMinutes,roomMinutes;
-
-        // F4 uses base-speed samples. Solo always fills three companion seats.
-        void RefreshHomeTimes()
+        void MainEntry(string id,string title,string key,float x,float y)
         {
-            if(shiftLevel==homeLevel && ChosenTour==homeTour) return;
-            homeLevel=shiftLevel;
-            homeTour=ChosenTour;
-            tourMinutes=TravelRange(true);
-            roomMinutes=TravelRange(false);
-            int seconds=new ShiftSurvey(SurveyRoute.Quick,4,shiftLevel).Seconds;
-            soloMinutes="약 "+((seconds+30)/60)+"분";
-        }
-
-        void MainEntry(string id,string title,string key,string line,string duration,float x,float y,float width)
-        {
-            const float h=81;
-            bool hot=Area(id,x,y,width,h);
-            if(hot) {
-                x+=7;
-                ui.Box(x-6,y-5,width+12,h+12,Aqua,16);
-            }
-            ui.Badge(x,y,width,h,hot?Sun:Milk,16);
-            ui.Box(x+9,y+5,57,h-10,Ink,13);
-            ui.Words(key,x+10,y,53,h-2,25,hot?Sun:White);
-            if(id=="multi" && hot && !homeExtras && !menu && !shiftOpen) {
+            const float w=338,h=94;
+            bool hot=Area(id,x,y,w,h);
+            if(hot) ui.Box(x-6,y-5,w+12,h+11,Aqua,16);
+            ui.Badge(x,y,w,h,hot?Sun:Milk,16);
+            ui.Box(x+9,y+6,61,h-12,Ink,13);
+            ui.Words(key,x+10,y,56,h-3,29,hot?Sun:White);
+            ui.Words(title,x+73,y-1,w-89,h-3,39,Ink);
+            if(id=="multi" && hot && !homeExtras && !menu) {
                 ui.Badge(23,695,352,57,Ink,9);
-                ui.Words("Ctrl+V   방 코드 붙이기",33,694,332,57,24,Aqua);
+                ui.Words("Ctrl+V   방 코드 붙여넣기",33,694,332,57,23,Aqua);
             }
-            bool tour=id=="nightHome";
-            ui.Words(title,x+78,y+2,tour?147:width-120,45,30,Ink,TextAnchor.MiddleLeft);
-            if(tour) {
-                string mode=homeTour==SurveyRoute.Contract?"약관 체험":homeTour==SurveyRoute.Broadcast?"특집 방송":"장비 모으기";
-                ui.Words(mode,x+width-162,y+7,113,36,20,Indigo,Right);
-#if FESTIVAL_PROBE
-                homeTourName=ui.LastDropText;
-#endif
-            }
-            float durationWidth=duration.IndexOf('~')>=0?(tour?98:77):59;
-            float clock=x+width-47-durationWidth;
-            bool accelerated=soloSpeed>0 && id!="multi";
-            ui.Words(line,x+77,y+43,clock-x-(accelerated?104:95),33,20,Indigo,TextAnchor.MiddleLeft);
-#if FESTIVAL_PROBE
-            int entry=tour?0:id=="solo"?1:2;
-            homeCaptions[entry]=ui.LastDropText;
-#endif
-            if(accelerated) ui.Words("1배",clock-22,y+43,33,33,18,Indigo);
-            else SurveyClock(clock,y+60,.76f,Indigo);
-            ui.Words(duration,clock+14,y+43,durationWidth,33,20,Indigo,Right);
-#if FESTIVAL_PROBE
-            homeDurations[entry]=ui.LastDropText;
-#endif
-            ui.Words("›",x+width-44,y-1,34,47,34,Ink);
         }
 
         void Title(string tag,string title,string sub)
@@ -126,37 +76,45 @@ namespace Sillyeok
             return age<.14f?4:5;
         }
 
+        void ModeTab(bool adventure,float x)
+        {
+            const float y=119,w=184,h=68;
+            bool selectedMode=nightMode==adventure;
+            bool hot=!selectedMode && Area("nightSwitch",x,y,w,h);
+            ui.Box(x,y,w,h,selectedMode?Milk:hot?Aqua:Indigo,9);
+            ui.Words(adventure?"모험":"일반전",x+10,y,w-20,h-2,29,selectedMode || hot?Ink:White);
+        }
+
         void Draft()
         {
-            string mode=bossTrial?"보스 연습":!nightMode?"빠른 한판":WaiverOn?"약관 체험":ShowEnabled?"특집 방송":"막차 원정";
-            Title(trialZone>=0?"일반전 연습  /  "+NightCatalog.Zone[trialZone]:mode+"   ·   "+Shift.Names[CurrentShift],"누구로 출근할까?",
-                trialParade>0?ParadeName(trialParade)+"   /   첫길 퍼레이드 한 경기만 연습해. 수첩에 남지 않아.":
-                trialBooth>0?BoothName(trialBooth)+"   /   첫길을 통과한 체력과 장비로 시작해. 연습은 수첩에 남지 않아.":
-                trialSign>0?SignName(trialSign)+"   /   앞의 두 길을 통과한 체력과 장비로 시작해. 연습은 수첩에 남지 않아.":
-                trialZone>=0?"이 구역에 맞춰 장비를 뽑고 세 길을 통과해. 연습은 근무 수첩에 남지 않아.":
-                bossTrial?"동료 셋과 장비 12칸을 뽑고 마지막 보스에 도전해. 연습은 근무 수첩에 남지 않아.":
-                nightMode?"한 명을 고르면 동료 셋이 따라와. 장비와 기술은 추첨이야.":
-                "네 명이 체력을 같이 써. 누굴 골라도 행동 확률은 같아.");
+            string summary=trialParade>0?ParadeName(trialParade)+"  ·  퍼레이드 연습":
+                trialBooth>0?BoothName(trialBooth)+"  ·  첫 전투 이후부터 시작":
+                trialSign>0?SignName(trialSign)+"  ·  세 번째 전투부터 시작":
+                trialZone>=0?NightCatalog.Zone[trialZone]+"  ·  일반 전투 3회":
+                bossTrial?"마지막 보스와 대결":
+                !nightMode?"최대 3라운드":WaiverOn?"보스 규칙":ShowEnabled?"방송 사고":"6개 구역 · 마지막 보스 처치";
+            bool unscored=RehearsalDraft || ShowEnabled || WaiverOn;
+            Title(RehearsalDraft?(bossTrial?"보스 연습":"구역 연습"):"솔로 플레이","캐릭터 선택",
+                summary+(unscored?"    ·    기록·보상 없음":"    ·    난이도 랜덤"));
             for(int hero=0;hero<4;hero++) StaffPass(hero);
             ui.Box(0,739,1600,161,Ink,0,.96f);
-            ui.Box(0,739,1600,6,Colors[selected]);
-            ui.Badge(70,781,664,72,Milk,13);
-            ui.Box(80,786,16,62,Colors[selected],8);
-            ui.Words(Roster.Intros[selected],111,777,600,80,40,Ink,lettering:lettering);
-            ui.Words("← →   직원 선택",752,777,247,80,26,Aqua);
-            string action=bossTrial || trialZone>=0?"빌드 뽑기":nightMode?"원정 출발":Roster.Names[selected]+"로 시작";
-            // Don't advertise Enter for starting while it belongs to a
-            // different option, including a hovered, unselected employee.
+            ui.Box(0,739,1600,5,Colors[selected]);
+            ui.Words("← →   캐릭터 선택",79,777,746,80,29,Milk,Left);
             bool direct=focus==selected || focus==pending.Count;
-            Button("start",direct?"Enter   "+action:action,1020,774,317,86,Sun,31);
+            Button("start",direct?"Enter   게임 시작":"게임 시작",1005,774,332,86,Sun,31);
             Button("back",homeExtras?"뒤로":"Esc  뒤로",1350,774,178,86,Milk,26);
-            if(homeExtras) {
-                float x=nightMode?740:454;
-                ShiftButton(x,51,250,62);
-                Button("coach",GuideLabel,x+269,51,272,62,coaching?Aqua:Milk,23);
-                if(!nightMode) Button("origin","사연 다시 보기",1014,51,267,62,Milk,24);
+            if(!RehearsalDraft) {
+                ModeTab(false,1145);
+                ModeTab(true,1342);
             }
-            Button("homeMore",homeExtras?"Esc   접기":"더 보기   +",1300,51,223,62,Indigo,25);
+            if(homeExtras) {
+                Button("coach",GuideLabel,448,46,272,60,Indigo,22);
+                if(!RehearsalDraft) {
+                    Button("origin","오프닝 다시 보기",735,46,255,60,Indigo,23);
+                    if(nightMode) ShiftButton(1005,46,264,60);
+                }
+            }
+            Button("homeMore",homeExtras?"Esc   접기":"더 보기",1300,46,223,60,Indigo,24);
         }
 
         float openingAt;
@@ -183,7 +141,7 @@ namespace Sillyeok
                 ui.Balloon(1237,79,304,148,1343,337);
                 ui.Words("맛있냐?",1250,78,278,145,50,charcoal,lettering:lettering,rotation:-2);
             }
-            Button("continue",afterStory==Page.Book?"수첩으로":"Enter   직원 선택   ›",1290,805,271,65,Sun,26);
+            Button("continue",afterStory==Page.Book?"도감으로":"Enter   캐릭터 선택",1290,805,271,65,Sun,26);
         }
 
         static readonly string[] Neighbors={Roster.Beasts[0],Roster.Beasts[1],Roster.Beasts[2],"까랑"};
@@ -209,8 +167,8 @@ namespace Sillyeok
 
         void Book()
         {
-            Title(market?"수첩  /  파도랜드":"수첩  /  폐장조",
-                market?"폐장하면 얘들이 나온다":"한 장은 누가 썼을까?",
+            Title("캐릭터 도감",
+                market?"파도랜드":"폐장조",
                 market?"까랑이 제안한 마지막 게임. 세 판 이기면 표 한 장을 준대. 문제는 경품이 직접 뛴다는 거야.":
                 Roster.Story[0]+"   "+Roster.Story[1]);
             ui.Box(72,290,682,435,market?Sun:Colors[book],44);
@@ -231,14 +189,14 @@ namespace Sillyeok
             ui.Box(794,552,695,3,Slate);
             string badge=market?(book==3?"생중계    /    관람차 꼭대기":Roster.Rounds[book]+"    /    "+Roster.Streets[book]):"특기    /    "+Roster.Tricks[book];
             ui.Words(badge,797,569,718,58,31,Sun,TextAnchor.MiddleLeft);
-            ui.Words(market?Customs[book]:Bonds[book],797,637,729,52,23,Milk,TextAnchor.MiddleLeft);
+            ui.Words(market?Customs[book]:"버릇    /    "+Bonds[book],797,637,729,52,23,Milk,TextAnchor.MiddleLeft);
             Button("bookPrev","이전 인물",87,766,205,67,White,24);
-            Button("bookNext","다음 인물",308,766,205,67,Aqua,24);
-            Button("market",market?"폐장조":"파도랜드",535,766,251,67,Sun,24);
+            Button("bookNext","다음 인물",308,766,205,67,Milk,24);
+            Button("market",market?"폐장조":"파도랜드",535,766,251,67,Milk,24);
             Button("album",AlbumTitle,808,766,339,67,Milk,24);
-            Button("shelf","F   명장면 보관함",898,55,303,62,Aqua,24);
-            Button("origin","출전 사연 보기",1235,55,260,62,Milk,24);
-            Button("back","돌아가기",1250,766,256,67,Sun,26);
+            Button("shelf","F   저장한 장면",898,55,303,62,Milk,24);
+            Button("origin","오프닝 다시 보기",1235,55,260,62,Milk,24);
+            Button("back","뒤로",1250,766,256,67,Milk,26);
         }
 
         bool fixedCamera;
@@ -275,12 +233,12 @@ namespace Sillyeok
                 MenuClock(396,250);
             } else {
                 ui.Box(376,262,217,52,Indigo,11);
-                string tag=network?(Hosting?"인터넷 방장":"친구와 함께"):"막차 원정   "+(Trip.Leg+1)+" / 6";
+                string tag=network?(Hosting?"인터넷 방장":"친구와 함께"):"모험   "+(Trip.Leg+1)+" / 6";
                 ui.Words(tag,380,263,207,48,25,White);
             }
-            string title=!network?"여기서 원정을 끝낼까?":Hosting?"방을 닫을까?":"경기에서 나갈까?";
-            string message=!network?"지금 나가면 이번 원정은 이어서 할 수 없어.":
-                Hosting?"친구들도 모두 나가고 방 코드가 만료돼.":"지금 나가면 이 경기로 돌아올 수 없어.";
+            string title=!network?"모험을 종료할까요?":Hosting?"방을 닫을까요?":"경기에서 나갈까요?";
+            string message=!network?"종료하면 이 모험을 이어서 할 수 없습니다.":
+                Hosting?"모든 참가자가 나가고 방 코드가 만료됩니다.":"나가면 이 경기로 돌아올 수 없습니다.";
             ui.Words(title,376,324,777,90,49,Ink,Left);
             ui.Words(message,376,414,822,56,30,Indigo,Left);
 #if FESTIVAL_PROBE
@@ -288,7 +246,7 @@ namespace Sillyeok
 #endif
             ui.Portrait(false,game.Players[me].Hero,1044,258,150,false);
             Button("pause","Esc    계속하기",412,526,411,86,Sun,31);
-            Button("retireRun",!network?"원정 끝내기":Hosting?"방 닫기":"경기 나가기",876,526,302,86,Chili,28);
+            Button("retireRun",!network?"모험 종료":Hosting?"방 닫기":"경기 나가기",876,526,302,86,Chili,28);
         }
 
         void SettingKey(int x,int y,string key,string action)
@@ -304,20 +262,20 @@ namespace Sillyeok
             SettingKey(449,312,dodgeKey,"점프");
             SettingKey(157,382,dashKey,"돌진");
             SettingKey(449,382,slamKey,"내려찍기");
-            ui.Words(FreeArrows?"← →  미리 보기      Enter  선택":"동작을 클릭하거나 표시된 키를 눌러.",160,446,553,52,24,Aqua,Left);
+            ui.Words(FreeArrows?"← →  미리 보기      Enter  선택":"마우스 클릭 또는 단축키로 선택",160,446,553,52,24,Aqua,Left);
             ui.Box(160,503,550,3,Indigo);
-            SettingKey(157,521,"F2","확률표");
+            SettingKey(157,521,"F2","전투 정보");
             SettingKey(449,521,"F3","자동 선택");
             GuideRow(589,moveKey,"결과를 볼 때 무작위 이동");
             GuideRow(656,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
-            GuideRow(723,historyHint,OnNight?"직원증과 전투 기록":"특성과 전투 기록");
+            GuideRow(723,historyHint,OnNight?"장비와 전투 기록":"특성과 전투 기록");
         }
 
         void EffectOption(string id,string title,float x,float y,float width,bool selected)
         {
             bool hot=Area(id,x,y,width,56);
             if(hot) ui.Box(x-4,y-4,width+8,64,Aqua,9);
-            ui.Box(x,y,width,56,selected?Sun:hot?Milk:Indigo,7);
+            ui.Box(x,y,width,56,selected?Aqua:hot?Milk:Indigo,7);
             ui.Words(title,x+4,y-2,width-8,55,23,hot||selected?Ink:White);
             if(selected) ui.Box(x+21,y+48,width-42,5,Ink,2);
         }
@@ -359,7 +317,7 @@ namespace Sillyeok
             Paper(423,198,754,524,Milk,25);
             ui.Box(433,208,734,504,Ink,24);
             if(ShowMenuClock) MenuClock(489,242);
-            else ui.Words(network?"온라인 경기는 계속 진행 중이야":game.Phase==Phase.Result?"경기 종료":"잠시 멈춤",
+            else ui.Words(network?"온라인 경기는 계속 진행됩니다":game.Phase==Phase.Result?"경기 종료":"일시 정지",
                 465,229,670,83,network?33:43,Milk);
 
             Button("pause",game.Phase==Phase.Result?"Esc    결과로 돌아가기":"Esc    경기 계속",490,334,620,86,Sun,33);
@@ -367,9 +325,6 @@ namespace Sillyeok
                 Button("turnAuto",automatic?"F3    자동 선택 끄기":"F3    자동 선택 켜기",
                     490,456,SpeedControl?347:620,70,automatic?Aqua:Indigo,26);
                 if(SpeedControl) Button("turnPace","재생 속도    "+PaceLabel(soloSpeed)+"  ›",850,456,260,70,Indigo,25);
-            } else {
-                string hint=game.Phase==Phase.Draw?"어떤 동작을 골라도 확률은 같아":"전체 기록에서 이번 경기를 돌아봐.";
-                ui.Words(hint,488,451,624,64,27,Aqua);
             }
             Dashes(489,570,620,Indigo);
             Button("settings","F1    조작과 설정",490,623,335,65,Milk,26);
@@ -377,7 +332,7 @@ namespace Sillyeok
             Button("exit",LeaveLabel,840,623,270,65,Indigo,25);
         }
 
-        string LeaveLabel => Hosting?"방 닫기":!network && CanRetire?"원정 나가기":"경기 나가기";
+        string LeaveLabel => Hosting?"방 닫기":!network && CanRetire?"모험 종료":"경기 나가기";
 
         void Overlay()
         {
@@ -387,8 +342,7 @@ namespace Sillyeok
             bool home=page==Page.Home;
             if(home && !showGuide) {
                 ui.Badge(456,286,688,328,Milk,28);
-                ui.Words("오늘은 여기까지?",470,326,653,85,44,Ink);
-                ui.Words("실력겜을 종료할까?",470,408,653,45,24,Indigo);
+                ui.Words("게임을 종료할까요?",470,350,653,85,44,Ink);
                 Button("pause","취소",544,493,227,72,Sun,27);
                 Button("quit","게임 종료",802,493,230,72,Chili,26);
                 return;
@@ -400,8 +354,7 @@ namespace Sillyeok
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
             bool cards=TurnControls;
             if(ShowMenuClock) MenuClock(426,116);
-            else ui.Words(home?"어떤 동작을 골라도 확률은 같아.":network?"온라인 경기는 계속 진행 중이야.":
-                cards?"잠시 멈춤  ·  어떤 동작이든 확률은 같아.":"경기를 잠시 멈췄어.",
+            else if(!home) ui.Words(network?"온라인 경기는 계속 진행됩니다.":"일시 정지",
                 426,112,686,70,31,White,Left);
             ui.Box(152,211,1292,4,Indigo);
             ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
@@ -412,7 +365,7 @@ namespace Sillyeok
                 GuideRow(453,dodgeKey,"회피 시도");
                 GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
                 GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
-                GuideRow(666,historyHint,OnNight?"직원증과 전투 기록":"특성과 전투 기록");
+                GuideRow(666,historyHint,OnNight?"장비와 전투 기록":"특성과 전투 기록");
             }
             ui.Box(744,251,4,506,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
@@ -423,7 +376,7 @@ namespace Sillyeok
             VolumeRow(0,"music","배경 음악",musicLevel);
             VolumeRow(1,"effects","효과음",effectsLevel);
             EffectButtons();
-            ui.Words(cards?"동작 선택 중":"왼쪽 아래",804,577,198,56,23,Milk,Left);
+            ui.Words(cards?"선택 화면 표시":"왼쪽 아래",804,577,198,56,23,Milk,Left);
             EffectOption("trayResults",cards?"직전 결과":"최근 행동",1014,577,196,showHands);
             EffectOption("traySetup",!cards?"조작키":home?"특성·손패":OnNight?"손패":"특성",1221,577,196,!showHands);
             Button("screen",Screen.fullScreen?"F11    창 모드로":"F11    전체 화면으로",1132,120,291,60,Milk,22);

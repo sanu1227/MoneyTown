@@ -8,7 +8,7 @@ namespace Sillyeok
     {
         public const int Count=6;
         public static readonly int[] Order={1,2,0,3,4,5};
-        public static readonly string[] Names={"보통","소풍","산책","야근","철야","지옥"};
+        public static readonly string[] Names={"보통","매우 쉬움","쉬움","어려움","매우 어려움","극한"};
         public static readonly string[] Rules={"기본 피해","상대 공격 -3","상대 공격 -1","상대 공격 +1","상대 공격 +3","상대 공격 +7"};
         public static readonly string[] Voices={
             "오늘은 제시간에 가겠지.", "단체 사진 찍고 갈게요.", "매점 한 번만 들렀다 가자.",

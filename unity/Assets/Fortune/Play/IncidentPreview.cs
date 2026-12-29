@@ -86,7 +86,7 @@ namespace Sillyeok
             readingFocus=null;
             if(focusMouse || menu || turnGuide) return;
             bool preview=CanRead && OnNight && !ReadingNight;
-            bool join=page==Page.Connect && internet && !shiftOpen && control=="join";
+            bool join=page==Page.Connect && !shiftOpen && (control=="join" || control=="open");
             if(!preview && !join && (page!=Page.Game || game?.Phase!=Phase.Result)) return;
             for(int i=0;i<pending.Count;i++) {
                 if(!pending[i].Active) continue;

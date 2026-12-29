@@ -41,7 +41,7 @@ namespace Sillyeok
             slamKey=keys.Key(FightKeys.Slam);
             cheerKeys=keys.Four(FightKeys.Cheer);
             historyKey=keys.Key(FightKeys.History);
-            string mode=keys.ToggleHistory?" 한 번":" 꾹";
+            string mode=keys.ToggleHistory?" 한 번":" 길게";
             historyHint=historyKey+mode;
             string how=FightKeys.Display(keys[FightKeys.History])+mode+"  ·  ";
             quickLogHint=how+"전투 기록";

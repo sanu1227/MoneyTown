@@ -140,7 +140,7 @@ namespace Sillyeok
             ui.Words(Shift.Rules[level],652,86,574,46,23,color,Right);
             ui.Words(B.Orders[level],67,134,1470,48,25,color,Left);
             ui.Words(level==B.Inferno?"폭탄은 최대 체력의 25% 감소. 최소 1은 남아. 꽃가루는 무사 통과, 케이크는 완치!":
-                level==0?"소풍·산책은 보너스, 야근·철야는 적 보호, 지옥은 상자 추첨이야.":
+                level==0?"쉬운 단계는 아군 지원, 어려운 단계는 적 보호, 극한은 상자 추첨입니다.":
                 "처음 나온 적 중 하나가 완장을 차. 열쇠 사냥에서는 열쇠를 가진 두 마리 중 하나야.",
                 68,180,1464,58,24,White,Left);
             for(int i=0;i<6;i++) {

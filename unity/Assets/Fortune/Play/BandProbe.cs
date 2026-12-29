@@ -40,7 +40,8 @@ namespace Sillyeok
             Select("nightHome"); yield return end;
             Select("shiftMenu"); yield return end;
             Shot("bandMenu");
-            Select("shift5"); yield return end;
+            CheckThat(!options.Exists(c=>c.Id=="shift5"),"no manual override");
+            Select("shiftMenu"); yield return end;
             Select("turnFilm"); yield return end;
             Select("turnFilmGroup2"); yield return end;
             Select("turnFilmBands"); yield return end;
@@ -92,9 +93,11 @@ namespace Sillyeok
             for(int i=0;i<expected.Length;i++) CheckThat(expected[i]>0,"sound "+i);
             cueCounts=null;
             Select("turnFilmBack"); yield return end;
-            CheckThat(page==Page.NightHome && CurrentShift==NightBand.Inferno,"difficulty retained");
+            CheckThat(page==Page.NightHome,"return to adventure");
+            probeDifficulty=()=>NightBand.Inferno;
             Select("nightSolo"); yield return end;
             Select("start"); yield return end;
+            probeDifficulty=null;
             CheckThat(OnNight && HasBands && Trip.Scored && game.Turn.Level==NightBand.Inferno,"live armbands");
             int count=0,applied=0,guard=92000,key=-1;
             while(game.Phase!=Phase.Result && --guard>0) {

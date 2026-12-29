@@ -54,57 +54,30 @@ namespace Sillyeok
             int accent=waiverTour?0xffae74:specialShow?Aqua:Sun;
             DepartureArt(accent);
 
-            // Put the two things a group needs to agree on, time and
-            // difficulty, on the same ticket as the start buttons.
-            Paper(44,38,706,homeExtras?814:727,Milk,14);
-            ui.Box(62,53,673,63,Ink,6);
-            ui.Prop(ParkProp.GoldenTicket,new Vector2(106,85),69,51,-13);
-            string route=waiverTour?"약관 체험":specialShow?"특집 방송":"정규 원정";
-            ui.Words("파도랜드   /   "+route,147,53,351,61,25,accent,Left);
             bool guest=waiverTour || specialShow;
-            ui.Words(guest?"기록 · 보상 제외":"근무 "+Notes.Shifts+"칸",490,53,220,61,22,guest?Coral:Aqua,Right);
-            ui.Words("막차 원정",91,116,382,108,79,Ink,Left);
-            ui.Words(waiverTour?"여섯 보스가 약관을 한 장씩 내밀어.":specialShow?"첫길과 보스전, 총 12번의 방송 사고!":
-                "여섯 구역을 지나 마지막 보스를 이기면 퇴근!",97,227,605,46,26,Berry,Left);
-            ui.Words(waiverTour?"독박 반장을 뽑으면 적도 우리도 반장만 때려.":
-                specialShow?"경품 대포는 반반이야. 적한테 77, 아니면 나한테 77.":
-                "다 같이 체력 하나. 누굴 때릴지는 운에 맡겨.",97,277,609,48,24,Indigo,Left);
-            Dashes(86,337,622,Ink);
-            ui.Oval(56,337,32,32,Ink);
-            ui.Oval(741,337,32,32,Ink);
-
-            var timing=new ShiftSurvey(ChosenTour,4,shiftLevel);
-            ui.Box(85,361,622,122,Ink,10);
-            ui.Box(397,376,3,93,Indigo);
-            ui.Words("막차 탈출률",116,369,258,38,22,Milk);
-            ui.Words(SurveyChance(timing),114,398,259,75,48,accent);
-            ui.Words("평균 시간",432,369,249,38,22,Milk);
-            ui.Words(SurveyTime(timing.Seconds),426,399,253,73,43,accent);
-            ui.Words("4인 1만 판   ·   모든 장치 개방   ·   기본 속도   ·   입력 대기 제외",
-                89,486,613,44,20,Indigo);
-            Button("nightInvite","친구랑 출발   2~4인",84,550,348,89,Sun,29);
-            Button("nightSolo","혼자 원정",442,550,261,89,Aqua,30);
+            Paper(44,59,706,homeExtras?774:632,Milk,14);
+            const int y=96;
+            ui.Words("모험",91,y,332,99,73,Ink,Left);
+            ui.Words(waiverTour?"보스마다 새로운 규칙이 적용됩니다.":specialShow?"각 구역의 첫 전투와 보스전에 방송 사고가 일어납니다.":
+                "여섯 구역을 지나 마지막 보스를 쓰러뜨리세요.",96,y+120,602,65,27,Ink,Left);
+            ui.Words(guest?AdventureWarning:"난이도 랜덤",96,y+187,600,51,25,guest?Berry:Indigo,Left);
+            Dashes(86,y+273,622,Ink);
+            ui.Oval(55,y+273,30,30,Ink);
+            ui.Oval(741,y+273,30,30,Ink);
+            Button("nightSolo","솔로 플레이",84,y+321,300,89,Sun,31);
+            Button("nightInvite","멀티 플레이",403,y+321,300,89,White,31);
             if(homeExtras) {
-                Button("nightPickRoad","일반전 연습",82,748,198,66,White,24);
-                Button("nightTrial","보스 연습",292,748,195,66,White,24);
-                Button("turnFilm","F2   한 턴 체험",499,748,201,66,White,22);
+                Button("nightPickRoad","구역 연습",82,y+558,198,66,White,24);
+                Button("nightTrial","보스 연습",292,y+558,195,66,White,24);
+                Button("turnFilm","F2   사건 도감",499,y+558,201,66,White,22);
             }
-            Button("homeMore",homeExtras?"접기   −":"연습 · 특집   +",82,657,247,67,Indigo,24);
-            Button("nightJournal","근무 수첩",341,657,192,67,White,24);
-            Button("nightLeave","뒤로",545,657,155,67,Indigo,24);
-            ShiftButton(469,145,233,65);
-
-            if(homeExtras) {
-                BoardingTab("shiftRegular","정규 원정",781,222,!guest,Sun);
-                BoardingTab("shiftBroadcast","F9   특집 방송",1011,258,specialShow,Aqua);
-                BoardingTab("shiftWaiver","Y   약관 체험",1277,266,waiverTour,0xffae74);
-            }
+            Button("homeMore",homeExtras?"접기":"연습",82,y+447,203,67,Indigo,24);
+            Button("nightJournal","모험 기록",299,y+447,226,67,White,24);
+            Button("nightLeave","뒤로",539,y+447,164,67,Indigo,24);
+            ShiftButton(439,y+17,264,65);
             if(!journal.Writable) {
                 ui.Box(801,798,741,76,Ink,11);
                 ui.Words(SaveWarning(),815,798,709,73,23,Sun);
-            } else if(Notes.Stamps.Title>0) {
-                ui.Badge(934,821,465,61,Ink);
-                ui.Words("폐장조    /    "+NightStamps.Names[Notes.Stamps.Title-1],950,822,433,57,25,Sun);
             }
         }
 
