@@ -11,7 +11,7 @@ namespace Sillyeok
         bool detailedBattle;
         string effectLabel;
         int momentIndex=-1;
-        bool SimpleFight => TurnFight && !detailedBattle && !HoldingHands;
+        bool SimpleFight => TurnFight && (Tutoring || !detailedBattle && !HoldingHands);
         // The live last blow is already Phase.Replay. Keep the arena layout
         // without re-enabling turn controls or touching saved films.
         bool SimpleFinish => Replay && game.Turn!=null && !detailedBattle &&

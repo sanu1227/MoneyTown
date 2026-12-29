@@ -219,7 +219,7 @@ namespace Sillyeok
             ui.Words(title,920,567,561,63,43,Sun);
             string goal=street?RoadGoal[(int)Trip.Goal]:"상대 체력을 0으로 만드세요.";
             if(OnNight && Trip.Boss && !Trip.IsRehearsal)
-                goal=Trip.Final?"이 보스를 쓰러뜨리면 최종 승리":"승리 보상   승차권 1장";
+                goal=Trip.Final?"이 보스를 쓰러뜨리면 최종 승리":"이기면 승차권 1장  ·  져도 다음 구역으로";
             ui.Words(goal,917,631,566,52,27,White);
         }
 
@@ -249,8 +249,8 @@ namespace Sillyeok
                     Button("readMore",studyOdds?"R   자동 시작 켜기":"R   자동 시작 끄기",978,801,218,70,Indigo,22);
             }
             if(OnNight && Trip.IsRehearsal) Button("nightReturn","나가기",579,801,159,70,Indigo,22);
-            else if(!network && !OnNight && FirstPreview)
-                ui.Words("동작을 고르면 대상과 효과가 무작위로 정해집니다.",70,798,924,76,27,Milk,Left);
+            else if(!network && (OpeningHand || !OnNight && game.Stage==0))
+                ui.Words(OpeningHand?"무기와 스킬은 전투 중 자동으로 발동합니다.":SealReminder,70,798,875,76,27,Milk,Left);
         }
     }
 }

@@ -240,7 +240,7 @@ namespace Sillyeok
             float delay=0;
             if(feedback>0 && !ShowingHistory && screenView==null && s.Turn!=null &&
                 (!network || s.Latest?.At!=returnedContact)) {
-                float speed=network?DisplayRate:TurnPace.Rate(s,sample==null?soloSpeed:0);
+                float speed=network?DisplayRate:Tutoring?1:TurnPace.Rate(s,sample==null?soloSpeed:0);
                 delay=contactPace.Delay(s,tick,speed);
                 if(network) {
                     int draw=menu || turnGuide || resuming || Time.unscaledDeltaTime>.25f?-1:Time.frameCount;

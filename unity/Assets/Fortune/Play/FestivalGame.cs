@@ -54,6 +54,7 @@ namespace Sillyeok
             get {
                 var s=game;
                 if(s==null) return 0;
+                if(Tutoring) return s.Now+carry*Frame.Rate;
                 if(network && arrivalFlight>0 && screenView==null) return arrivalFlight;
                 if(!network && PracticeRate>0) return s.Now+carry*Frame.Rate;
                 float elapsed=Mathf.Clamp((Clock-displayAt)*Frame.Rate,0,ReportWindow);
@@ -184,7 +185,8 @@ namespace Sillyeok
             if(Finding) Input.compositionCursorPos=new Vector2(Screen.width*.5f+(-465+25*finder.Query.Length)*ui.Scale,Screen.height*.5f-340*ui.Scale);
             else if(naming) Input.compositionCursorPos=new Vector2(Screen.width*.5f+271*ui.Scale,Screen.height*.5f-276*ui.Scale);
             if(page==Page.Game) {
-                Advance(); AdvanceTurns();
+                if(Tutoring) AdvanceTutorial(Time.unscaledDeltaTime);
+                else { Advance(); AdvanceTurns(); }
                 if(game!=null) {
                     turnJournal.Observe(game);
                     handRecall.Observe(game);
@@ -269,6 +271,10 @@ namespace Sillyeok
             if(keyEditor) { EditControls(pos); return; }
             if(PauseCard && TurnFight && Down(KeyCode.F3)) { Activate("turnAuto"); return; }
             if(Input.GetKeyDown(KeyCode.F11)) ToggleScreen();
+            if(Tutoring) {
+                if(!TutorialKeys(Down) && Input.GetMouseButtonDown(0)) ClickOption(pos);
+                return;
+            }
             if(ShiftKeys(pos)) return;
             if(ShowingPrint) { NewsKeys(pos); return; }
             if(TurnKeys(pos)) return;
@@ -389,6 +395,7 @@ namespace Sillyeok
         bool HomeNumber(Func<KeyCode,bool> down)
         {
             if(page!=Page.Home || menu || shiftOpen || albumOpen || film!=null || keyEditor) return false;
+            if(down(KeyCode.T)) { Activate("tutorial"); return true; }
             for(int i=0;i<HomeNumbers.Length;i++) {
                 if(!down(KeyCode.Alpha1+i) && !down(KeyCode.Keypad1+i)) continue;
                 Activate(HomeNumbers[i]);
@@ -432,7 +439,7 @@ namespace Sillyeok
 
         // During a turn Enter belongs to the tickets. It should never open
         // a background guide or autoplay button as the last pick is revealed.
-        bool ChoosingOption => menu || !InFight || turnGuide || ShowingHistory ||
+        bool ChoosingOption => menu || !InFight || tutorial==TutorialStep.Summary || turnGuide || ShowingHistory ||
             OnNight && ReadingNight || SampleFinished || ComicOpen;
 
         bool Navigate(Vector2 pos,bool typing)
@@ -636,6 +643,7 @@ namespace Sillyeok
 
         void Activate(string id)
         {
+            if(Tutoring) { TutorialAction(id); return; }
             if(id=="mute" || id=="effectsUp" || id=="effectsDown" || id=="musicUp" || id=="musicDown") {
                 AdjustAudio(id);
                 return;
@@ -672,10 +680,10 @@ namespace Sillyeok
             if(id.StartsWith("saved",StringComparison.Ordinal)) { PlaySaved(id[5]-'0'); return; }
             switch(id) {
                 case "multi": nightMode=false; RoomBrowser(true); break;
+                case "tutorial": BeginTutorial(false); break;
                 case "solo":
-                    nightMode=false; network=false;
-                    if(!readStory) { afterStory=Page.Draft; Go(Page.Opening); }
-                    else { Go(Page.Draft); focus=selected; }
+                    if(NeedsTutorial) BeginTutorial(true);
+                    else EnterSolo();
                     break;
                 case "origin": afterStory=page; Go(Page.Opening); break;
                 case "continue":

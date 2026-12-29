@@ -125,13 +125,18 @@ namespace Sillyeok
             ui.Words((t.Number-1)+"턴 결과",331,top+15,194,65,34,Sun,Left);
             ui.Words("팀   "+(game.Team-team)+" → "+game.Team,525,top+17,265,62,26,Milk);
             ui.Words("적   "+(game.Enemy-enemy)+" → "+game.Enemy,795,top+17,268,62,26,Milk);
-            Button("turnPhotoClose","Esc   닫기",1087,top+22,180,55,Indigo,22);
+            if(Tutoring) ui.Words("튜토리얼 완료",1066,top+22,213,55,25,Aqua);
+            else Button("turnPhotoClose","Esc   닫기",1087,top+22,180,55,Indigo,22);
 
             for(int i=0;i<rows;i++) {
                 int owner=ShareOwner(i-(draw?1:0),order);
                 SimpleShareRow(t,owner,top+93+i*stride);
             }
             float bottom=top+height-75;
+            if(Tutoring) {
+                ui.Words("솔로 플레이에서는 동료 세 명이 알아서 카드를 골라요.",316,bottom,968,53,26,Milk);
+                return;
+            }
             if(t.CutCount>0) Button("turnCut","F5   명장면",330,bottom,215,55,Indigo,22);
             if(!order || turnJournal.Known<turnJournal.Count)
                 ui.Words("기록이 남은 장면만 볼 수 있어",560,bottom,415,53,21,Slate);
@@ -144,7 +149,7 @@ namespace Sillyeok
             int slot=owner+1;
             int team=ticket?t.TeamChange:t.Team[slot],enemy=ticket?t.FoeChange:t.Foe[slot];
             int first=ticket?-1:turnJournal.StartOf(game,owner,t.Hits[slot]);
-            bool hot=!ticket && Area(ShareIds[slot],329,y,943,65,first>=0);
+            bool hot=!Tutoring && !ticket && Area(ShareIds[slot],329,y,943,65,first>=0);
             int color=ticket?Sun:owner<0?Coral:Colors[game.Players[owner].Hero];
             ui.Box(329,y,943,65,hot?Milk:Indigo,6);
             ui.Box(340,y+6,6,53,color,2);
@@ -152,6 +157,7 @@ namespace Sillyeok
             string name=ticket?"추첨":owner==me?"나 · "+ShareName(owner):ShareName(owner);
             ui.Words(name,438,y+1,217,62,25,hot?Ink:Milk,Left);
             int hits=ticket?0:t.Hits[slot];
+            if(Tutoring) { TutorialRow(first,hits,team,enemy,y); return; }
             var own=turnJournal.SplitChange(first,hits,false,team);
             var foe=turnJournal.SplitChange(first,hits,true,enemy);
             bool ownVisible=team!=0 || own.First!=0,foeVisible=enemy!=0 || foe.First!=0;

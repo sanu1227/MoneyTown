@@ -186,6 +186,7 @@ namespace Sillyeok
             printedDraw=null;
             printedHoles=-1;
 #endif
+            if(Tutoring) { TutorialHud(beat,wind); return; }
             if(SimpleFight) {
                 SimpleTurn(beat,wind);
                 return;
@@ -546,7 +547,8 @@ namespace Sillyeok
             float top=TrayTop;
             ui.Box(0,top,1600,simple?900-top:142,Ink,0,.96f);
             ui.Box(0,top,1600,4,reviewing?Indigo:Sun);
-            if(simple) SimplePrompt(t,wait,sending);
+            if(Tutoring) TutorialPrompt(t,wait);
+            else if(simple) SimplePrompt(t,wait,sending);
             else TicketPrompt(t,wait,reviewing,sending);
 
             int hero=game.Players[me].Hero;
@@ -564,7 +566,7 @@ namespace Sillyeok
                 bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
                 int fill=chosen?sending?Aqua:Sun:hot?White:wait?Indigo:Milk;
-                bool quip=t.Expanded && (simple || !portraitLine) && (chosen || hot);
+                bool quip=!Tutoring && t.Expanded && (simple || !portraitLine) && (chosen || hot);
                 bool pale=wait && !chosen;
                 if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen && !sending?Mint:Aqua,15);
                 ui.Box(x,y,298,121,fill,14);

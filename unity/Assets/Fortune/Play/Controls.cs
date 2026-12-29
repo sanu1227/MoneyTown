@@ -60,6 +60,13 @@ namespace Sillyeok
             cheerHelp=keys.Key(8)+" ㅋㅋㅋ   "+keys.Key(9)+" 미안!   "+keys.Key(10)+" 최고!   "+keys.Key(11)+" 억울해!   T 조작 안내";
         }
 
+        int GesturePressed(Func<KeyCode,bool> down)
+        {
+            for(int i=FightKeys.Slam;i>=FightKeys.Attack;i--)
+                if(down(keys[i])) return i+1;
+            return down(keys[FightKeys.ExtraAttack])?FightKeys.Attack+1:0;
+        }
+
         void ReadFightControls(Func<KeyCode,bool> down,Func<KeyCode,bool> held)
         {
             if(keys.ToggleHistory) {
@@ -74,12 +81,8 @@ namespace Sillyeok
                 SendCheer(i+1);
                 break;
             }
-            int press=0,walk=0;
-            for(int i=FightKeys.Slam;i>=FightKeys.Attack;i--)
-                if(down(keys[i])) { press=i+1; break; }
-            // Navigate consumes card and menu clicks before this code. A click
-            // on open ground can still use the user's assigned mouse binding.
-            if(press==0 && down(keys[FightKeys.ExtraAttack])) press=FightKeys.Attack+1;
+            // Navigate consumes card and menu clicks before ground clicks.
+            int press=GesturePressed(down),walk=0;
             for(int i=3;i>=0 && press==0;i--)
                 if(down(keys[i])) press=i+1;
             for(int i=3;i>=0 && press==0;i--)

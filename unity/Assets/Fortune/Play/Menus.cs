@@ -11,12 +11,13 @@ namespace Sillyeok
             ui.TitleLights(Clock,feedback);
             MainEntry("solo","솔로 플레이","1",59,438);
             MainEntry("multi","멀티 플레이","2",24,559);
+            TutorialEntry();
             if(homeExtras) {
-                ui.Box(-16,696,935,87,Ink,13,.95f);
-                Button("book","3   캐릭터 도감",19,709,208,60,Indigo,22);
-                Button("shelf","F   저장한 장면",239,709,211,60,Indigo,22);
-                Button("turnFilm","F2   사건 도감",462,709,208,60,Indigo,22);
-                Button("nightHome","N   모험 · 연습",682,709,211,60,Indigo,22);
+                ui.Box(284,672,930,97,Ink,13,.95f);
+                Button("book","3   캐릭터 도감",311,690,208,60,Indigo,22);
+                Button("shelf","F   저장한 장면",531,690,211,60,Indigo,22);
+                Button("turnFilm","F2   사건 도감",754,690,208,60,Indigo,22);
+                Button("nightHome","N   모험 · 연습",974,690,211,60,Indigo,22);
             }
             ui.Box(-16,791,535,85,Ink,13,.92f);
             Button("homeMore",homeExtras?"접기":"더 보기",19,803,162,60,Indigo,23);
@@ -33,7 +34,7 @@ namespace Sillyeok
             if((page!=Page.Home && page!=Page.NightHome && page!=Page.Draft) || menu || shiftOpen) return;
             homeExtras=!homeExtras;
             // First folded action occupies the fold button's previous index.
-            focus=page==Page.Draft?(RehearsalDraft?6:7):2;
+            focus=page==Page.Draft?(RehearsalDraft?6:7):page==Page.Home?3:2;
             ClearChoices(options);
         }
 
@@ -45,11 +46,10 @@ namespace Sillyeok
             ui.Badge(x,y,w,h,hot?Sun:Milk,16);
             ui.Box(x+9,y+6,61,h-12,Ink,13);
             ui.Words(key,x+10,y,56,h-3,29,hot?Sun:White);
-            ui.Words(title,x+73,y-1,w-89,h-3,39,Ink);
             if(id=="multi" && hot && !homeExtras && !menu) {
-                ui.Badge(23,695,352,57,Ink,9);
-                ui.Words("Ctrl+V   방 코드 붙여넣기",33,694,332,57,23,Aqua);
-            }
+                ui.Words(title,x+73,y+2,w-89,52,35,Ink);
+                ui.Words("Ctrl+V   방 코드 붙여넣기",x+72,y+50,w-85,34,20,Indigo);
+            } else ui.Words(title,x+73,y-1,w-89,h-3,39,Ink);
         }
 
         void Title(string tag,string title,string sub)
@@ -92,7 +92,7 @@ namespace Sillyeok
                 trialSign>0?SignName(trialSign)+"  ·  세 번째 전투부터 시작":
                 trialZone>=0?NightCatalog.Zone[trialZone]+"  ·  일반 전투 3회":
                 bossTrial?"마지막 보스와 대결":
-                !nightMode?"최대 3라운드":WaiverOn?"보스 규칙":ShowEnabled?"방송 사고":"6개 구역 · 마지막 보스 처치";
+                !nightMode?"3연승하면 우승  ·  남은 팀 체력으로 다음 라운드 진행":WaiverOn?"보스 규칙":ShowEnabled?"방송 사고":"6개 구역 · 마지막 보스 처치";
             bool unscored=RehearsalDraft || ShowEnabled || WaiverOn;
             Title(RehearsalDraft?(bossTrial?"보스 연습":"구역 연습"):"솔로 플레이","캐릭터 선택",
                 summary+(unscored?"    ·    기록·보상 없음":"    ·    난이도 랜덤"));
@@ -221,7 +221,7 @@ namespace Sillyeok
         {
             feedback=value;
             PlayerPrefs.SetInt("festival.feedback",feedback);
-            if(!menu) Say(FeedbackText);
+            if(!menu && !Tutoring) Say(FeedbackText);
         }
 
         void RetirePrompt()

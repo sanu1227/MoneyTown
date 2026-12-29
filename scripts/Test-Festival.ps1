@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Brief','EndCard','Search','Sparks','SparkClip','Duets','DuetClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Tutorial','Brief','EndCard','Search','Sparks','SparkClip','Duets','DuetClip')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -634,7 +634,7 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
     # Legacy strip, hand and receipt suites deliberately inspect the full view.
     # Short-view probes and the three-speed film use the shipping defaults.
-    if($Mode -notin 'Simple','Brief','EndCard','PaceClip','ReviewClip','Sparks','SparkClip','Duets','DuetClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
+    if($Mode -notin 'Simple','Tutorial','Brief','EndCard','PaceClip','ReviewClip','Sparks','SparkClip','Duets','DuetClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
         $options+=@('--festival-details','yes')
     }
     # Solo and room probes also validate every shot in the player. Save only
@@ -808,6 +808,13 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PUNCH_OK hit=1 tear=1 settings=3$')) { throw 'Missing hit-stop ticket' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PERSONAL_PEAK_OK good=[03]/[1-9]\d* bad=[12]/[1-9]\d* return=1$')) { throw 'Missing expedition personal highlight' }
         Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_(ENDCARD|PUNCH|TICKET_BOUNDS|PERSONAL_PEAK)_' | ForEach-Object { $_.Line }
+        return
+    }
+    if ($Mode -eq 'Tutorial') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-tutorial','yes')) 'turns' 90
+        $lesson=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TUTORIAL_OK picks=4 stops=2 history=1 skip=1 replay=3 levelDraws=1$'
+        if(!$lesson) { throw 'Missing first solo tutorial or clean exit' }
+        Write-Output $lesson.Line
         return
     }
     if ($Mode -eq 'Brief') {
@@ -1107,7 +1114,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TITLE_PASTE_OK modes=2 invalid=2 reads=4 requests=0$' -Quiet)) { throw 'Missing deliberate title paste and confirmation' }
         if(!$proved) { throw 'Missing home or staff selection checks' }
         foreach($expect in @(
-            'HOME_MENU_OK primary=2 visits=2','HOME_EXTRAS_OK fixed=5 folded=4',
+            'HOME_MENU_OK primary=2 visits=2','HOME_EXTRAS_OK fixed=6 folded=4',
             'DRAFT_MENU_OK mode=normal fixed=8 folded=2','DRAFT_MENU_OK mode=adventure fixed=8 folded=3',
             'LOBBY_MODES_OK fixed=2 random=1 guest=2 stale=10',
             'CONNECTION_EDITS_OK retry=4 lan=6 ime=3','DRAWN_LEVELS_OK modes=2 draws=14 repeat=2 samples=384'

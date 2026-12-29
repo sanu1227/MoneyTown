@@ -118,9 +118,22 @@ namespace Sillyeok
             turnTip=0;
             ticketPointer=new Vector2(780,804);
             yield return end;
+            PlayerPrefs.DeleteKey(TutorialKey);
             SimpleClick("solo");
             yield return end;
-            CheckThat(page==Page.Opening,"first story");
+            CheckThat(tutorial==TutorialStep.Pick && tutorialFromSolo,"first solo tutorial");
+            SimpleClick("turnSlam");
+            yield return ReachLesson(TutorialStep.EnemyHit,false);
+            SimpleClick("tutorialNext");
+            yield return ReachLesson(TutorialStep.TeamHit,false);
+            SimpleClick("tutorialNext");
+            yield return ReachLesson(TutorialStep.Past,false);
+            SimpleClick("tutorialNext");
+            yield return end;
+            SimpleClick("tutorialSolo");
+            yield return end;
+            CheckThat(page==Page.Opening && !Tutoring && !NeedsTutorial && coaching && turnTip==0,
+                "tutorial leads to first story without consuming live coach");
             SimpleClick("continue");
             yield return end;
             CheckThat(page==Page.Draft,"story leads to staff");
@@ -133,6 +146,7 @@ namespace Sillyeok
             displayAt=Clock+180;
             yield return end;
             CheckThat(ShortPreview && !OnNight && me==2,"new player preview");
+            VisibleLines(SealReminder);
             int previews=0,picks=0,limit=24000;
             while(game.Phase!=Phase.Result && --limit>0) {
                 if(game.Phase==Phase.Draw) {
@@ -366,10 +380,11 @@ namespace Sillyeok
                 if(n.Boss) {
                     bosses++;
                     if(n.GiftRound) VisibleLines("승리 보상  승차권 1장    ·    전투 후 선물 교환");
-                    else VisibleLines(n.Final?"이 보스를 쓰러뜨리면 최종 승리":"승리 보상   승차권 1장");
+                    else VisibleLines(n.Final?"이 보스를 쓰러뜨리면 최종 승리":"이기면 승차권 1장  ·  져도 다음 구역으로");
                     if(bosses==1) Shot("brief-boss-goal");
                 }
                 if(stop==0) {
+                    VisibleLines("무기와 스킬은 전투 중 자동으로 발동합니다.");
                     VisibleLines("내 무기");
                     VisibleLines("내 스킬");
                     Shot("brief-first");

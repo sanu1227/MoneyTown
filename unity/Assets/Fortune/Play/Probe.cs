@@ -113,6 +113,8 @@ namespace Sillyeok
             Debug.Log(FormattableString.Invariant($"FESTIVAL_POOL_READY graphics={pool.Length} ms={strikeLoadMs:F3} visible=0 cues=0"));
             AudioListener.volume=0;
             readStory=kind!="solo" && kind!="clip" && kind!="album";
+            // Other suites exercise the returning path in their own profiles.
+            if(Arg("tutorial")!="yes") PlayerPrefs.SetInt(TutorialKey,1);
             StartCoroutine(Check());
         }
 
@@ -1349,6 +1351,7 @@ namespace Sillyeok
                 else if(Arg("sparks")=="yes") yield return CheckSparks(false);
                 else if(Arg("simple")=="yes") yield return CheckSimpleBattle();
                 else if(Arg("brief")=="yes") yield return CheckBriefing();
+                else if(Arg("tutorial")=="yes") yield return CheckTutorial();
                 else if(Arg("endcard")=="yes") yield return CheckResultTicket();
                 else if(Arg("entrance")=="yes") {
                     yield return CheckEntrance();

@@ -142,10 +142,12 @@ namespace Sillyeok
         {
             CheckThat(page==Page.Home && FirstShift==first && !homeExtras && focus==0 && !focusMouse,
                 "solo focused on "+(first?"first":"returning")+" visit");
-            EntryControls("solo","multi","homeMore","settings","pause");
+            EntryControls("solo","multi","tutorial","homeMore","settings","pause");
             Activate("shiftMenu");
             CheckThat(!shiftOpen,"adventure options are unavailable on the main menu");
-            CheckThat(VisibleLines()==7,"two play choices and three home actions");
+            CheckThat(VisibleLines()==9,"two play choices, tutorial and three home actions");
+            EntryLabel("튜토리얼",27,"tutorial");
+            EntryLabel("T",22,"tutorial");
             var solo=SimpleTarget("solo");
             var multi=SimpleTarget("multi");
             var one=EntryLabel("1",24,"solo");
@@ -178,12 +180,12 @@ namespace Sillyeok
             CheckHomeLabels(false);
             Debug.Log("FESTIVAL_HOME_MENU_OK primary=2 visits=2");
 
-            string[] main={"solo","multi","homeMore","settings","pause"};
+            string[] main={"solo","multi","tutorial","homeMore","settings","pause"};
             var layout=EntryLayout(main);
             SimpleClick("homeMore");
             CheckThat(options.Count==0,"retire folded targets");
             yield return end;
-            EntryControls("solo","multi","book","shelf","turnFilm","nightHome","homeMore","settings","pause");
+            EntryControls("solo","multi","tutorial","book","shelf","turnFilm","nightHome","homeMore","settings","pause");
             CheckThat(homeExtras && options[focus].Id=="book","keyboard reaches first extra");
             UnmovedEntries(main,layout);
             EntryLabel("3   캐릭터 도감",18,"book");
@@ -199,7 +201,7 @@ namespace Sillyeok
             CheckThat(!homeExtras && options[focus].Id=="homeMore","fold and restore focus");
             foreach(var bounds in hidden)
                 CheckThat(!ClickOption(bounds.center) && page==Page.Home,"no invisible extra action");
-            Debug.Log("FESTIVAL_HOME_EXTRAS_OK fixed=5 folded=4");
+            Debug.Log("FESTIVAL_HOME_EXTRAS_OK fixed=6 folded=4");
         }
 
         void CheckDraftTabs(int crew,bool adventure)
@@ -212,6 +214,7 @@ namespace Sillyeok
                 CheckThat(!shiftOpen,"normal draft ignores adventure menu shortcut");
             }
             EntryLabel("캐릭터 선택",36);
+            if(!adventure) EntryLabel("3연승하면 우승  ·  남은 팀 체력으로 다음 라운드 진행    ·    난이도 랜덤",21);
             EntryLabel("Enter   게임 시작",26,"start");
             var normal=EntryLabel("일반전",24);
             var tour=EntryLabel("모험",24);
