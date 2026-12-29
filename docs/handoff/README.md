@@ -50,7 +50,10 @@
 
 ## 실행판과 작업 브랜치
 
-- 현행 Windows 개발판 `v0.93.0-preview`는 `dist/Festival/Sillyeok.exe`에서 실행한다. `dist/Sillyeok-PC-0.93.0-preview.zip`은 341,292,371바이트다. 소스와 태그는 GitHub에 올리고 실행판과 영상은 로컬에 둔다.
+- 현행 Windows 개발판 `v0.94.0-preview`의 실행 파일은 `dist/Festival/Sillyeok.exe`다. `dist/Sillyeok-PC-0.94.0-preview.zip`은 341,252,490바이트다. 소스와 태그는 GitHub에 올리고 실행판과 영상은 로컬에 둔다.
+- SHA-256은 `144C182C3A893A11EF2463A2BFA6A21782E0EC6EC5815AF00A549A4EB0AD7B7B`다. 491개 항목의 내용이 실행 폴더와 일치한다. 시작 안내, 상세 안내, `모험-도감.html`이 포함된다. 게임과 중계 프로그램은 같은 ZIP에서 꺼내 쓴다.
+- [입장, 전투, 모험과 결과 검증](../fortune-qa.md)에 실제 화면과 테스트 범위를 남겼다. 일반판의 Direct3D 11 시작과 그림 119개, 동봉 중계소의 응답도 확인했다.
+- 이전 Windows 개발판 `v0.93.0-preview`의 압축본 `dist/Sillyeok-PC-0.93.0-preview.zip`은 341,292,371바이트다.
 - 이전 Windows 개발판 `v0.92.0-preview`의 압축본 `dist/Sillyeok-PC-0.92.0-preview.zip`은 341,289,160바이트다. 첫 타격을 미리 준비하는 `8039c37`이 포함됐다.
 - ZIP의 SHA-256은 `5A26902B11B6D72DC2B730A468525CCB1545B112582D317F2CE9498502F15988`이다. 일반판의 Direct3D 11 시작, 그림 119개 로드, ZIP 491개 파일을 확인했다. 빌드 표시 파일과 중계소 디버그 심볼은 압축에서 제외한다. [실행 및 첫 타격 검사](../fortune-review.md#092-실행판과-성능-확인)를 참고한다.
 - [0.92 영상 안내](../fortune-review.md#092-영상으로-비교하기)에서 양쪽 버전의 동작을 나란히 담은 18초 영상과 24장면의 53.5초 영상을 확인한다. `dist/Power-092.gif`는 6.45초 미리보기다. 실행판과 영상 파일은 Git에 넣지 않는다.
