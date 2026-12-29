@@ -58,7 +58,7 @@ namespace Sillyeok
             ui.Box(65,90,151,41,Sun,6);
             ui.Words("제197조",72,89,137,41,22,Ink);
             ui.Words("깨알 약관",235,83,249,53,29,White,Left);
-            string header=Signing?"첫 턴   /   "+NextClause():Trip.Waiver?"보스전 첫 턴마다 한 장씩":"원정 한 턴마다    ·    각각 10억 분의 1";
+            string header=Signing?"첫 턴   /   "+NextClause():Trip.Waiver?"보스전 첫 턴마다 한 장씩":"모험 한 턴마다    ·    각각 10억 분의 1";
             ui.Words(header,480,87,760,45,24,Sun,Left);
             ui.Words(Trip.Waiver?"보스 서명   "+C.Bits(VisibleSignatures)+" / 6    ·    한 번 뽑은 약관은 다음 보스의 추첨에서 빠져.":
                 "197번이 나오면 500만 장 중 한 장을 뽑아. 여섯 종류 합쳐 0.0000006%.",

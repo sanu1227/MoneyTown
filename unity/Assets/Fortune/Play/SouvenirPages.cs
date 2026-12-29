@@ -48,7 +48,7 @@ namespace Sillyeok
                 ui.Words(M.Modes[i],x+6,687,160,46,23,ink);
                 ui.Words(M.Odds[i],x+8,733,156,38,22,ink);
                 ui.Box(x+14,779,144,40,done?DeepSea:Ink,4);
-                ui.Words((newFits[id]&(1<<i))!=0?"이번 원정":done?"목격":"미발견",x+15,779,142,39,19,done?Aqua:Slate);
+                ui.Words((newFits[id]&(1<<i))!=0?"이번 모험":done?"목격":"미발견",x+15,779,142,39,19,done?Aqua:Slate);
             }
             Paper(985,286,564,552,Milk);
             ui.Badge(1006,306,522,153,Ink,9);
@@ -121,7 +121,7 @@ namespace Sillyeok
             ItemIcon(note.Gift,1055,463,89,false,7);
             ui.Words(Roster.Names[note.Giver]+"  ›  "+Roster.Names[note.Receiver]+"    /    "+C.Part[note.Gift],
                 1114,416,406,48,22,Ink,Left);
-            ui.Words("원정 기록    "+R.Events[note.Result]+"   "+R.Rates[note.Result],1114,463,408,41,20,Berry,Left);
+            ui.Words("모험 기록    "+R.Events[note.Result]+"   "+R.Rates[note.Result],1114,463,408,41,20,Berry,Left);
             ui.Badge(1009,518,516,100,Indigo,6);
             ui.Words(WhoInPhoto(note.Aim,note.Zone),1014,520,168,40,19,Slate);
             ui.Words("리본 적용",1191,520,137,40,18,RibbonHue(id));

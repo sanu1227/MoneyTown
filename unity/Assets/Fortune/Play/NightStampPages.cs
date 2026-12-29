@@ -241,7 +241,7 @@ namespace Sillyeok
             ui.Words(BlackTicket.Rate(id),1241,367,267,95,51,Sun);
             ui.Words(BlackTicket.Names[pick],1059,493,468,65,33,Berry);
             ui.Words(BlackTicket.Rules[pick].Replace(" · ","\n"),1055,551,477,111,22,Ink);
-            ui.Words(owned?"원정 중 목격한 표야.":"시연은 수집 기록에 들어가지 않아.",1063,675,455,57,20,DeepSea);
+            ui.Words(owned?"모험에서 발견했습니다.":"시연은 기록에 남지 않습니다.",1063,675,455,57,20,DeepSea);
             Button("nightSealDemo","이 표 시연하기   ›",1071,749,442,72,Sun,24);
         }
     }

@@ -206,7 +206,7 @@ namespace Sillyeok
                 seatDraws[i,0]=code;
                 seatNames[i]=ui.LastDropText;
 #endif
-                ui.Words("확정",left+49,865,53,29,18,ink,Left);
+                ui.Words("1장",left+49,865,53,29,18,ink,Left);
 #if FESTIVAL_PROBE
                 seatRates[i]=ui.LastDropText;
 #endif

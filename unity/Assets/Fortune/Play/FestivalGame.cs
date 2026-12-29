@@ -98,7 +98,12 @@ namespace Sillyeok
 
         void Go(Page next)
         {
-            if(next==Page.Home || next==Page.Draft) ClearOdds();
+            // Looking up a discovery must not erase this completed solo run's
+            // hit history. A new practice run has already replaced the frame.
+            bool keepResult=journalCaller!=null && !network && game?.Phase==Phase.Result &&
+                (next==Page.Journal || next==Page.Draft && trialZone>=0 || next==Page.Game && page==Page.Journal);
+            if(!keepResult) journalCaller=null;
+            if(next==Page.Home || next==Page.Draft && !keepResult) ClearOdds();
             DropNews();
             photoFile=printError=null;
             ClearScreening();
@@ -110,7 +115,7 @@ namespace Sillyeok
             page=next;
             homeExtras=false;
             shiftOpen=false;
-            ClearTurns();
+            if(!keepResult) ClearTurns();
             LeaveNightPanel(next);
             receiptOpen=detailsOpen=endingOpen=false;
             readingFocus=slipCaller=null;
@@ -132,6 +137,7 @@ namespace Sillyeok
             focus=0;
             focusMouse=false;
             menu=leavingRun=false;
+            pausedResultFocus=null;
             keyEditor=false;
             volumeDrag=-1;
             historyOpen=false;
@@ -538,7 +544,7 @@ namespace Sillyeok
         System.Func<int> probeDifficulty;
 #endif
 
-        void Practice(uint seed=0,bool detours=true)
+        void Practice(uint seed=0,bool detours=true,bool reroll=false)
         {
             network=false;
             me=selected;
@@ -551,9 +557,9 @@ namespace Sillyeok
             if(!nightMode && !string.IsNullOrEmpty(kind) && kind!="turns" && !recordingTurns && !marathonTurns) turns=false;
             if(marathonTurns) start=seed=turnRunSeed;
 #endif
-            // Seeded replays keep their recorded difficulty. A live start or
-            // retry, including practice, draws once before creating the round.
-            if(seed==0 && turns) shiftLevel=DrawDifficulty();
+            // R changes the training loadout (and practice boss) within the
+            // current setup. A new run from the result screen gets a new roll.
+            if(seed==0 && turns && !reroll) shiftLevel=DrawDifficulty();
             var next=!nightMode?new PracticeRound(start,me,turns:turns,level:shiftLevel):trialZone>=0?
                 trialParade>0?PracticeRound.ParadeTrial(start,me,trialZone,trialParade,Notes.Shelf,shiftLevel):
                 trialBooth>0?PracticeRound.BoothTrial(start,me,trialZone,trialBooth,Notes.Shelf,shiftLevel):
@@ -595,6 +601,7 @@ namespace Sillyeok
 
         int beforeSettings;
 
+        string pausedResultFocus;
         void Toggle(bool guide=false)
         {
             buffered=0;
@@ -610,14 +617,21 @@ namespace Sillyeok
                 ClearChoices(options);
                 return;
             }
-            if(!menu) beforeSettings=focus;
+            if(!menu) {
+                beforeSettings=focus;
+                pausedResultFocus=page==Page.Game && game?.Phase==Phase.Result && (uint)focus<options.Count?
+                    options[focus].Id:null;
+            }
             menu=!menu;
             volumeDrag=-1;
             leavingRun=false;
             showGuide=menu && guide;
             if(!menu) PlayerPrefs.Save();
             focus=!menu && page==Page.Home?beforeSettings:0;
-            ClearChoices(options);
+            if(!menu && pausedResultFocus!=null) {
+                ReturnToResult(pausedResultFocus);
+                pausedResultFocus=null;
+            } else ClearChoices(options);
         }
 
         void Activate(string id)

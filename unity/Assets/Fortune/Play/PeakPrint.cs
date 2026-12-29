@@ -46,9 +46,9 @@ namespace Sillyeok
             b.Box(0,0,1600,900,Ink);
             b.Box(0,0,1600,9,Sun);
             b.Badge(52,32,327,67,Sun,11);
-            b.Words("실력겜    /    막차 원정",59,31,308,64,28,Ink);
+            b.Words("실력겜    /    모험",59,31,308,64,28,Ink);
             b.Words(Roster.Names[hero]+"의 한 방",410,15,552,97,53,Milk,Left,lettering:lettering);
-            b.Words(n.Played+"전   "+NightCatalog.Bits(n.Victories)+"승     /     "+(game.Won?"막차 탑승":"막차 놓침"),
+            b.Words(n.Played+"전   "+NightCatalog.Bits(n.Victories)+"승     /     "+(game.Won?"최종 승리":"최종 패배"),
                 1003,24,537,73,32,game.Won?Aqua:Coral,Right);
             for(int side=0;side<2;side++) {
                 float x=side==0?51:813;

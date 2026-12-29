@@ -201,7 +201,7 @@ namespace Sillyeok
                 if(done && !Trip.IsRehearsal) {
                     var r=new GearReceipt(Trip,nightSeat);
                     if(r.Slot==nightSlot && r.Slot>=0)
-                        info=C.Label(r.Item)+"   ·   "+(r.HasHit?ScoreLabel(r.Column)+" "+r.Amount:"이번 원정에서 발동");
+                        info=C.Label(r.Item)+"   ·   "+(r.HasHit?ScoreLabel(r.Column)+" "+r.Amount:"이번 모험에서 발동");
                 }
                 ui.Words(info,268,789,465,57,22,White,Left);
             }

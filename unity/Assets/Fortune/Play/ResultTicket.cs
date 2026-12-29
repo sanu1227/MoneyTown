@@ -45,11 +45,10 @@ namespace Sillyeok
         void QuickTicket()
         {
             var s=game;
-            bool played=DescribeFinish(out string title,out string line,out string rare);
+            bool played=DescribeFinish(out string title,out string line,out _);
             Paper(598,168,941,383,Ink,15);
             ui.Badge(630,195,263,65,s.Won?Sun:Coral,12);
             ui.Words(RoundBadge(),644,195,235,63,28,Ink);
-            if(rare!=null) ui.Words(rare,905,193,595,65,28,Sun,Right);
             ui.Words(title,637,263,853,103,54,White,Left);
             if(played) {
                 ui.Words(line,637,361,854,63,33,s.Won?Aqua:Coral,Left);

@@ -236,7 +236,7 @@ namespace Sillyeok
                 string tag=network?(Hosting?"인터넷 방장":"친구와 함께"):"모험   "+(Trip.Leg+1)+" / 6";
                 ui.Words(tag,380,263,207,48,25,White);
             }
-            string title=!network?"모험을 종료할까요?":Hosting?"방을 닫을까요?":"경기에서 나갈까요?";
+            string title=!network?"모험을 종료할까요?":Hosting?"방을 닫을까요?":"방에서 나갈까요?";
             string message=!network?"종료하면 이 모험을 이어서 할 수 없습니다.":
                 Hosting?"모든 참가자가 나가고 방 코드가 만료됩니다.":"나가면 이 경기로 돌아올 수 없습니다.";
             ui.Words(title,376,324,777,90,49,Ink,Left);
@@ -245,8 +245,8 @@ namespace Sillyeok
             leaveMessage=ui.LastDropText;
 #endif
             ui.Portrait(false,game.Players[me].Hero,1044,258,150,false);
-            Button("pause","Esc    계속하기",412,526,411,86,Sun,31);
-            Button("retireRun",!network?"모험 종료":Hosting?"방 닫기":"경기 나가기",876,526,302,86,Chili,28);
+            Button("pause",game.Phase==Phase.Result?"Esc    결과로":"Esc    계속하기",412,526,411,86,Sun,31);
+            Button("retireRun",!network?"모험 종료":Hosting?"방 닫기":"방 나가기",876,526,302,86,Chili,28);
         }
 
         void SettingKey(int x,int y,string key,string action)
@@ -317,7 +317,7 @@ namespace Sillyeok
             Paper(423,198,754,524,Milk,25);
             ui.Box(433,208,734,504,Ink,24);
             if(ShowMenuClock) MenuClock(489,242);
-            else ui.Words(network?"온라인 경기는 계속 진행됩니다":game.Phase==Phase.Result?"경기 종료":"일시 정지",
+            else ui.Words(PauseTitle,
                 465,229,670,83,network?33:43,Milk);
 
             Button("pause",game.Phase==Phase.Result?"Esc    결과로 돌아가기":"Esc    경기 계속",490,334,620,86,Sun,33);
@@ -329,10 +329,13 @@ namespace Sillyeok
             Dashes(489,570,620,Indigo);
             Button("settings","F1    조작과 설정",490,623,335,65,Milk,26);
             // Keep the entire exit target away from both confirmation choices.
-            Button("exit",LeaveLabel,840,623,270,65,Indigo,25);
+            Button(PracticeMenu?"nightReturn":"exit",LeaveLabel,840,623,270,65,Indigo,25);
         }
 
-        string LeaveLabel => Hosting?"방 닫기":!network && CanRetire?"모험 종료":"경기 나가기";
+        bool PracticeMenu => !network && OnNight && Trip.IsRehearsal;
+        string PauseTitle => game?.Phase==Phase.Result?"경기 종료":network?"온라인 경기는 계속 진행됩니다":"일시 정지";
+        string LeaveLabel => PracticeMenu?Trip.IsStreetTrial?"구역 선택":"모험 메뉴":
+            network?ExitLabel:CanRetire?"모험 종료":"메인 메뉴";
 
         void Overlay()
         {
@@ -354,7 +357,7 @@ namespace Sillyeok
             ui.Words("조작과 설정",155,117,242,61,29,Ink);
             bool cards=TurnControls;
             if(ShowMenuClock) MenuClock(426,116);
-            else if(!home) ui.Words(network?"온라인 경기는 계속 진행됩니다.":"일시 정지",
+            else if(!home) ui.Words(PauseTitle,
                 426,112,686,70,31,White,Left);
             ui.Box(152,211,1292,4,Indigo);
             ui.Words("조작",163,230,124,66,32,Aqua,TextAnchor.MiddleLeft);
@@ -370,9 +373,9 @@ namespace Sillyeok
             ui.Box(744,251,4,506,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);
             // Default selection stays on the safe way out.
-            Button("pause",home?"Esc    돌아가기":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
-            if(!home) Button("exit",LeaveLabel,1117,674,300,76,Chili,26);
-            Button("mute",silent?"M   소리 켜기":"M   모두 끄기",1194,234,228,57,silent?Sun:White,21);
+            Button("pause",home?"Esc    돌아가기":game?.Phase==Phase.Result?"Esc   결과로":"Esc   경기 계속",799,674,home?618:298,76,Sun,29);
+            if(!home) Button(PracticeMenu?"nightReturn":"exit",LeaveLabel,1117,674,300,76,Chili,26);
+            Button("mute",silent?"M   소리 켜기":"M   음소거",1194,234,228,57,silent?Sun:White,21);
             VolumeRow(0,"music","배경 음악",musicLevel);
             VolumeRow(1,"effects","효과음",effectsLevel);
             EffectButtons();

@@ -82,7 +82,7 @@ namespace Sillyeok
                 ui.Words(a.Turn+"턴   ·   "+CrewResult(tab,slot,a)+"   "+CrewRate(tab,slot,a,a.Result)+
                     (a.Extra!=0?"   ·   합동기 "+Plus(a.Extra):""),1009,419,513,35,19,DeepSea);
             } else {
-                ui.Words("아직 원정에서 못 봤어",1009,384,513,38,22,Berry);
+                ui.Words("미발견",1009,384,513,38,22,Berry);
                 ui.Words(CrewGoal(tab),1009,419,513,35,19,Ink);
             }
             Dashes(1015,458,500,Indigo);

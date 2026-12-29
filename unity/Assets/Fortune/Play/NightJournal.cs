@@ -16,7 +16,7 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.75f);
             NightTop("모험","모험 기록");
             ui.Words("보스전 "+Notes.Shifts+"회    ·    최종 승리 "+Notes.Escaped+"회",817,15,480,67,25,Aqua,Right);
-            Button("nightHome","뒤로",1342,19,213,64,Milk,24);
+            Button("nightHome",journalCaller!=null?"Esc   결과로":"뒤로",1342,19,213,64,Milk,24);
             for(int i=0;i<JournalTitles.Length;i++) Button("nightBook"+i,(i+1)+"    "+JournalTitles[i],
                 48+i*189,119,179,64,i==journalTab?Sun:Indigo,23);
             switch(journalTab) {
@@ -186,7 +186,7 @@ namespace Sillyeok
             ui.Words(boss?C.Stage[id]:C.Orders[(int)C.Goals[id]],981,572,543,50,25,Ink);
             if(boss) {
                 ui.Words(C.StageRule[id],992,623,518,80,21,DeepSea);
-                ui.Words(C.Intro[id/4],989,701,524,57,19,Indigo);
+                ui.Words("구역 연습은 보스를 제외한 일반 전투 3회입니다.",989,701,524,57,20,Indigo);
             } else {
                 ui.Box(984,361,249,39,Ink,5,.92f);
                 ui.Words(C.Footing[(int)StreetMap.Floor(id/4)],988,361,239,39,18,Aqua);
@@ -200,7 +200,7 @@ namespace Sillyeok
                 }
                 ui.Words(C.StageRule[NightState.StreetArt(id,streetInfo)],989,685,528,75,21,DeepSea);
             }
-            Button("nightPractice","기본 세 길  ›",978,766,156,62,Sun,21);
+            Button("nightPractice","구역 연습  ›",978,766,156,62,Sun,21);
             for(int i=0;i<3;i++) Button(StreetPages[i],StreetShortcuts[i],1141+i*130,766,123,62,Aqua,21);
         }
 
@@ -255,15 +255,15 @@ namespace Sillyeok
                 ui.Words(C.Zone[p.Stage/4]+"    /    "+C.Stage[p.Stage]+"전    /    "+record,93,725,726,69,23,Indigo);
             }
             Paper(898,283,651,555,Indigo);
-            ui.Words("퇴근길   /   눌러서 보기",944,310,385,61,28,Sun,Left);
+            ui.Words("엔딩 다시 보기",944,310,385,61,28,Sun,Left);
             ui.Words(C.Bits(Notes.EndingMask)+" / 7",1348,308,144,60,26,Aqua,Right);
             for(int i=0;i<7;i++) {
                 bool got=(Notes.EndingMask&(1<<i))!=0;
                 float y=396+i*58;
                 bool hot=Area("nightPost"+i,932,y,581,47);
                 ui.Badge(939,y,205,46,hot?Sun:got?Aqua:Ink);
-                ui.Words(i==0?"막차 놓침":i==6?"승차권 5장 + 승리":C.Zone[24+i],951,y,181,44,19,got||hot?Ink:Slate);
-                ui.Words(got?NightBook.Endings[i]:"아직 못 봤어",1171,y,332,48,23,hot?Sun:got?White:Slate,Left);
+                ui.Words(i==0?"최종 패배":i==6?"승차권 5장 + 승리":C.Zone[24+i],951,y,181,44,19,got||hot?Ink:Slate);
+                ui.Words(got?NightBook.Endings[i]:"미발견",1171,y,332,48,23,hot?Sun:got?White:Slate,Left);
             }
         }
     }

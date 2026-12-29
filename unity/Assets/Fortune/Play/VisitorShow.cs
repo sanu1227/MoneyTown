@@ -145,7 +145,7 @@ namespace Sillyeok
                 "       합동기  "+sample.Charge+" → "+game.Charge,284,542,1032,59,26,Ink);
             Dashes(300,604,995,Ink);
             ui.Words("“"+V.Lines[stub-V.First]+"”",307,609,t.CutCount>0?735:983,62,31,Indigo,lettering:lettering);
-            if(t.CutCount>0) Button("turnCut","F5   블랙박스",1056,614,235,51,Aqua,22);
+            if(t.CutCount>0) Button("turnCut","F5   주요 장면",1056,614,235,51,Aqua,22);
         }
 
         void VisitorGuide()

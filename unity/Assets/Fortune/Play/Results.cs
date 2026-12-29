@@ -312,7 +312,9 @@ namespace Sillyeok
             // The crew sprite and its ticket must never cover the name tag.
             ui.NextGroup();
             ui.Badge(75,182,166,46,Ink);
-            ui.Words(slip==null?"하이라이트":Roster.Rounds[s.Stage]+" 기록",79,181,157,44,20,Sun);
+            string badge=slip!=null?Roster.Rounds[s.Stage]+" 기록":
+                ShortResult && s.Prize>=0?Roster.Awards[s.Prize]:"하이라이트";
+            ui.Words(badge,79,181,157,44,20,Sun);
 #if FESTIVAL_PROBE
             scoreRound=ui.LastDropText;
 #endif
@@ -320,6 +322,11 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             scorePerson=ui.LastDropText;
 #endif
+            if(ShortResult) {
+                string stat=s.Prize<0?"기록 없음":Roster.Stats[s.Prize]+"   "+s.Players[seat].Stat(s.Prize);
+                ui.Words(stat,93,442,403,72,30,Indigo);
+                return;
+            }
             if(slip==null) {
                 ui.Words(trophy,93,438,403,43,24,Indigo);
                 string quote=s.Prize<0?"가만히 있었는데요?":AwardLines[s.Prize];
@@ -341,12 +348,26 @@ namespace Sillyeok
 
         // A film preserves the most interesting chain in an arena. The
         // deciding blow can be somewhere else, even on a teammate.
+        string DefeatReason()
+        {
+            var h=game.Latest;
+            if(game.Won || game.Turn==null || h==null || h.Delta>=0 || h.To<0) return null;
+            if(h.Cause==Technique.Overtime)
+                return BlackTicket.Ends(game.Turn.Stub)?"즉시 탈락":"무작위 판정";
+            if(!h.Blunder) return null;
+            if(h.Partner>=0) return "합동기 오발";
+            if(h.Cause==Technique.Pouch) return "랜덤 캡슐 폭발";
+            if(Technique.IsSeal(h.Cause)) return Technique.Name(h.Cause)+" 발동";
+            // The hit line already names the player who hit themselves.
+            return h.From==h.To?null:"아군 오발";
+        }
+
         bool DescribeFinish(out string title,out string line,out string rare)
         {
             var s=game;
             var h=s.Latest;
             bool known=s.Turn!=null && h!=null && h.Delta<0 && (h.To<0)==s.Won;
-            title=s.Won?"호랑이 베개 획득!":Roster.Rounds[s.Stage]+" 탈락";
+            title=s.Won?"우승":DefeatReason()??Roster.Rounds[s.Stage]+" 탈락";
             line=rare=null;
             if(known) {
                 int stub=s.Turn.Stub;
@@ -356,13 +377,8 @@ namespace Sillyeok
                 if(h.Cause==Technique.Overtime) {
                     // An instant ticket also resolves via overtime. No player
                     // or rival chose its target, so don't attribute a shot.
-                    if(!s.Won) title=instant?"즉시 탈락":"무작위 판정";
                     line=(instant?"특수 효과로":"시간 종료로")+(s.Won?" 상대 체력 0":" 팀 체력 0");
                 } else {
-                    if(!s.Won && h.Blunder)
-                        title=h.Partner>=0?"합동기 오발!":h.Cause==Technique.Pouch?"랜덤 캡슐 폭발!":
-                            Technique.IsSeal(h.Cause)?Technique.Name(h.Cause)+" 발동!":
-                            h.From==h.To?"셀프 오발!":"아군 오발!";
                     string from=h.Partner>=0?Pair(h.From,h.Partner):NameOf(h.From);
                     string to=NameOf(h.To);
                     // Older relays accept names longer than the current six
@@ -386,10 +402,9 @@ namespace Sillyeok
 
         string RoundBadge()
         {
-            if(game.Won) return "3전 전승!";
-            var h=game.Latest;
-            if(h!=null && (h.Blunder || h.Cause==Technique.Overtime)) return Roster.Rounds[game.Stage]+" 탈락";
-            return "일반전   ·   "+Shift.Names[game.Turn?.Level??0];
+            if(DefeatReason()!=null) return Roster.Rounds[game.Stage]+" 탈락";
+            if(game.Turn==null) return "일반전";
+            return "일반전   ·   "+Shift.Names[game.Turn.Level];
         }
 
         void QuickFinish()
@@ -538,7 +553,7 @@ namespace Sillyeok
                 string summary=t.Draws+(t.SpecialCount>0?"턴 · 희귀 "+t.SpecialCount+"장":"턴 기록");
                 if(!recorded) summary+="   ·   "+s.Best+"연쇄   ·   체력 "+s.Team;
                 ResultLink("turnGuide","F2",summary,850,99,recorded?239:481,57);
-                if(recorded) ResultLink("turnCut","F5","블랙박스",1102,99,229,57);
+                if(recorded) ResultLink("turnCut","F5","주요 장면",1102,99,229,57);
             }
             ScoreCard(winner,trophy,hover);
             if(Invited) Invitation(false);

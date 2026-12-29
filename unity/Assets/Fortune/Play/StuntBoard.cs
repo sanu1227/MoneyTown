@@ -64,7 +64,7 @@ namespace Sillyeok
 
             Paper(643,291,908,551,White);
             ui.Words("돌발 탑승",682,302,316,60,33,Indigo,Left);
-            ui.Words("이번 원정    "+n.StuntCount+"회",1047,307,460,57,23,Berry,Right);
+            ui.Words("이번 모험    "+n.StuntCount+"회",1047,307,460,57,23,Berry,Right);
             ui.Words(NightStunt.Trigger,683,361,827,47,24,Ink,Left);
             for(int i=0;i<4;i++) {
                 int id=leg*4+i;

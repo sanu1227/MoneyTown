@@ -191,8 +191,8 @@ namespace Sillyeok
                 b.Words(labels[i],x+2,449,158,52,25,Milk);
                 b.Words(values[i]+" / "+max[i],x+2,502,158,57,30,Sun);
             }
-            b.Words("퇴근한 난이도",747,580,318,62,26,DeepSea,Left);
-            b.Words("누적 퇴근   "+book.Escaped+"회",1039,580,397,62,26,Berry,Right);
+            b.Words("승리한 난이도",747,580,318,62,26,DeepSea,Left);
+            b.Words("최종 승리   "+book.Escaped+"회",1039,580,397,62,26,Berry,Right);
             for(int i=0;i<Shift.Count;i++) {
                 float x=800+115*i;
                 int difficulty=Shift.Order[i];

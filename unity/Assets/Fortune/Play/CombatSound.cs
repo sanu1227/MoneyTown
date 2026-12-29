@@ -369,7 +369,7 @@ namespace Sillyeok
                     Note(pcm,at,1490+38*i,.243f,.42f*gain,2);
                     Note(pcm,at+.003f,2287,.144f,.22f*gain,2);
                 }
-                return Clip("끝장 추첨 · 동전",pcm);
+                return Clip("무작위 판정 · 동전",pcm);
             }
             Note(pcm,0,363,.066f,.54f,3);
             Note(pcm,.004f,159,.116f,.35f,1);

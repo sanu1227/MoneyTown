@@ -140,7 +140,7 @@ namespace Sillyeok
             b.Box(0,0,1600,900,Ink);
             b.Box(0,0,1600,9,Sun);
             b.Box(37,28,305,69,Sun,12);
-            b.Words("실력겜   /   블랙박스",44,28,288,65,27,Ink);
+            b.Words("실력겜   /   주요 장면",44,28,288,65,27,Ink);
             bool masked=c.Joke==Gag.Mask;
             bool foreman=c.Joke==Gag.Foreman;
             int guest=c.Joke==Gag.Visitor?VisitorTicket.Guest(c.Stub):-1;

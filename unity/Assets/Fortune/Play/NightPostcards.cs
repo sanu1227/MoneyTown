@@ -22,12 +22,12 @@ namespace Sillyeok
             "“건우야, 등 뒤에도 얼굴이 있네?”\n“알아. 아까부터 이쪽만 보고들 웃더라.”",
             "보리는 호루라기를 한 번 불었다.\n시후는 팝콘을 한 통 팔았다.",
             "폐장 방송이 십 분째 안 나온다.\n스피커에서 코 고는 소리가 난다.",
-            "겨우 구한 호랑이 베개는 소파를 다 차지했다.\n이제 다들 옆에 기대서 잔다."
+            "겨우 구한 호랑이 인형이 소파를 다 차지했다.\n이제 다들 옆에 기대서 잔다."
         };
         static int MailGoal(int mail) => mail==4?72:NightBook.Deliveries[mail];
         static string PostName(int id) => id<7?NightBook.Endings[id]:MailSubjects[id-7];
-        static string PostHint(int id) => id>=7?"누적 근무 "+MailGoal(id-7)+"칸":
-            id==0?"막차 놓침":id==6?"승차권 5장 + 승리":C.Zone[24+id]+" 승리";
+        static string PostHint(int id) => id>=7?"보스전 "+MailGoal(id-7)+"회 완료":
+            id==0?"최종 패배":id==6?"승차권 5장 + 승리":C.Zone[24+id]+" 승리";
         bool PostOpen(int id) => id<7?(Notes.EndingMask&(1<<id))!=0:Notes.Shifts>=MailGoal(id-7);
         int LatestPost() {
             for(int i=PostCount-1;i>=0;i--) if(PostOpen(i)) return i;
@@ -52,9 +52,9 @@ namespace Sillyeok
                 if(id>=7) ui.Art("Broadcast",0,391,290,207,201);
                 else ui.Rival(id==0?103:id==6?119:(24+id)*4+3,506,479,312,182);
                 ui.Words(PostHint(id),112,503,781,80,36,Sun);
-                ui.Words(id>=7?"보스전 한 번에 근무 한 칸. 패배해도 쌓여.":"마지막 전투를 마치면 여기에 한 장씩 남아.",113,595,781,63,23,White);
+                ui.Words(id>=7?"보스전은 승패와 관계없이 기록됩니다.":"최종 보스전을 마치면 엽서를 받습니다.",113,595,781,63,23,White);
             }
-            ui.Words(known?PostLines[id]:id>=7?"다음 편지를 받으려면 근무 "+(MailGoal(id-7)-Notes.Shifts)+"칸이 더 필요해.":"아직 못 본 퇴근길이야.",
+            ui.Words(known?PostLines[id]:id>=7?"이 엽서까지 보스전 "+(MailGoal(id-7)-Notes.Shifts)+"회 남음":"아직 보지 못한 엔딩입니다.",
                 93,731,822,92,26,known?Ink:DeepSea);
 
             Paper(983,217,565,632,Indigo,12);
@@ -68,7 +68,7 @@ namespace Sillyeok
                 if(unlocked) DrawPost(i,x+5,y+5,139,74);
                 else {
                     ui.Box(x+5,y+5,139,74,0x293158);
-                    ui.Words(i<7?"결말 "+(i+1):MailGoal(i-7)+"칸",x+6,y+5,137,72,21,id==i?Sun:Slate);
+                    ui.Words(i<7?"결말 "+(i+1):MailGoal(i-7)+"회",x+6,y+5,137,72,21,id==i?Sun:Slate);
                 }
             }
             Button("nightPrev","이전",1019,754,151,58,Milk,22);

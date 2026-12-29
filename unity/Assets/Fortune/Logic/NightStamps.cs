@@ -116,7 +116,7 @@ namespace Sillyeok
         }
         public static string Goal(int i)
         {
-            if(i<Shift.Count) return Shift.Names[Shift.Order[i]]+"에서 퇴근";
+            if(i<Shift.Count) return Shift.Names[Shift.Order[i]]+" 난이도에서 최종 승리";
             switch(i) {
                 case 6: return "부업 12칸 달성";
                 case 7: return "부업 90칸 달성";

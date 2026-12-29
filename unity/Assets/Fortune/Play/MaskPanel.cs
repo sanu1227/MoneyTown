@@ -111,7 +111,7 @@ namespace Sillyeok
             ui.Words("한 턴 전체     팀 "+sample.Team+" → "+game.Team+"     적 "+sample.Enemy+" → "+game.Enemy,620,517,672,58,29,Ink,Left);
             Dashes(300,605,995,Ink);
             ui.Words("“"+(struck?MaskReply(cut):MaskBoasts[id])+"”",306,614,732,59,31,Indigo,lettering:lettering);
-            if(struck) Button("turnCut","F5   블랙박스",1056,614,235,51,Aqua,22);
+            if(struck) Button("turnCut","F5   주요 장면",1056,614,235,51,Aqua,22);
         }
     }
 }

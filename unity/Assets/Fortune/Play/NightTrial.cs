@@ -53,12 +53,11 @@ namespace Sillyeok
             int seen=0;
             for(int j=0;j<12;j++) if(k.FiredSlot(j) || k.FormSlot==j && (k.Fired&NightKit.FormFlag)!=0) seen++;
             var form=k.Form>=0 && (k.Fired&NightKit.FormFlag)!=0;
-            ui.Words("내 장비와 기술   "+seen+" / 12칸 발동",93,480,516,71,25,Ink);
-            Dashes(88,555,536,Ink);
+            ui.Words("장비와 기술   "+seen+" / 12칸 사용",93,502,516,71,25,Ink);
+            Dashes(88,588,536,Ink);
             string highlight=k.MixCount>0?GearLine(k)+"  "+k.MixCount+"회 발동":form?C.Form[k.Form]+" 발동":(k.Fired&NightKit.PairFlag)!=0?
                 C.Suit[k.Suit]+" 세트 발동":C.Part[k.Items[1]]+"   /   "+C.Part[k.Items[10]];
-            ui.Words(highlight,86,565,531,64,26,Berry);
-            ui.Words("연습은 근무 수첩에 기록되지 않아.",90,633,518,60,22,DeepSea);
+            ui.Words(highlight,86,604,531,64,26,Berry);
         }
     }
 }

@@ -59,7 +59,7 @@ namespace Sillyeok
                         CheckStripLabel(summaryNote,"닫으면 추첨이 이어집니다.");
                         CheckSummaryRules();
                         Select(gold?"turnGold":signal?"turnSignals":"turnClauses"); yield return end;
-                        CheckThat(!RevealText("이번 판에 뽑음") && !RevealText("이번 원정에 등장"),"no stamp before reveal");
+                        CheckThat(!RevealText("이번 판에 뽑음") && !RevealText("이번 모험에 등장"),"no stamp before reveal");
                         Select("turnBase"); yield return end;
                         CheckThat(RevealText("추첨 중") && !RevealText(number+"   "+title),"recent tickets stay closed");
                         Select("turnGuide"); yield return end;

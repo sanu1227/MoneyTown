@@ -1755,6 +1755,7 @@ try {
             if(!$match) { throw "Missing opening equipment or combinations $expected" }
             Write-Output $match.Line
         }
+        if(!(Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_JOURNAL_RETURN_OK links=2 draft=1 payouts=0$' -Quiet)) {throw 'Missing return from journal to the completed run'}
         $recent=Select-String -LiteralPath (Join-Path $out 'night.log') -Pattern '^FESTIVAL_RECENT_OK entries=[1-9][0-9]* titles=[1-9][0-9]*$'
         if(!$recent) {throw 'Missing recent discovery cycle'}
         Write-Output $recent.Line

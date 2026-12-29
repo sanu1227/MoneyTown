@@ -70,7 +70,7 @@ namespace Sillyeok
             int shoe=M.Shoe(code);
             bool used=k.MixFace>0;
             ui.Words("짝짝이   "+(code-M.Start+1).ToString("00")+" / 64",778,313,369,42,21,Aqua,Left);
-            ui.Words("이번 원정   "+k.MixCount+"회 발동",1168,313,337,42,21,Milk,Right);
+            ui.Words("이번 모험   "+k.MixCount+"회 발동",1168,313,337,42,21,Milk,Right);
             ui.Words(M.Label(code),775,353,462,83,43,Sun,Left);
             ui.Box(1253,365,247,58,DeptColor[shoe],9);
             ui.Words(M.Soles[shoe],1262,365,228,55,24,Ink);

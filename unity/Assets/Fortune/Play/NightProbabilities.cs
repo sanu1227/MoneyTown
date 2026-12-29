@@ -22,7 +22,7 @@ namespace Sillyeok
             bool done=slot<0 || slot==11 && k.Unwrapped>=0;
             ui.Words(NameOf(nightSeat)+(done?"의 마지막 선물":"의 남은 뽑기"),84,314,626,60,32,Ink,Left);
             if(slot>=3 && slot<=10) CandidateFamilies(k);
-            else ui.Words(done?"유물 당첨!   ·   12칸을 모두 뽑았어.":
+            else ui.Words(done?"장비 12개 획득 완료":
                 "유물은 세 후보 중 하나   ·   희망과 관계없이 각각 1/3",87,379,619,50,21,DeepSea,Left);
             Dashes(86,444,616,Ink);
 #if FESTIVAL_PROBE
@@ -33,7 +33,7 @@ namespace Sillyeok
             else preview=DrawCandidates(k,slot);
             Paper(784,292,767,553,Indigo);
             bool fixedGear=k.Items[9]>=0;
-            ui.Words(preview>=0?"이 장비가 나온다면":fixedGear?"완성된 조합":"원정이 끝날 때까지",825,314,653,60,32,Sun,Left);
+            ui.Words(preview>=0?"이 장비가 나온다면":fixedGear?"완성된 조합":"남은 장비 조합",825,314,653,60,32,Sun,Left);
             if(HasMix) {
                 bool hasBonus=Trip.Bonuses && NightBonus.Id(k)>=0;
                 bool rescue=Trip.Rescues && k.Pieces==3;
@@ -41,8 +41,8 @@ namespace Sillyeok
                     GearLine(k):"짝짝이 조합 확률    "+Pct(outlook.Mixed,outlook.Denominator);
                 if(preview<0) ui.Words(mix,827,378,446,51,22,White,Left);
                 Button("nightMix",tunePanel && HaveTools?"F8   야매 수리":kickPanel && HaveShoes?"F8   퇴근 슛":dodgePanel && HaveCourt?"F8   야간 피구":HavePendants && charmPanel?"F8   보스 키링":Trip.Drinks && drinkPanel?"F8   리필 컵":rescue?"F8   수습반":hasBonus?"F8   사은품":Trip.Bonuses?"F8   옷 조합":"F8   짝짝이",1293,373,202,56,Sun,20);
-            } else if(preview<0) ui.Words(fixedGear?"무기와 두 스킬, 세 부위 장비로 정해진 결과야.":
-                "남은 부위를 모두 받았을 때의 조합 확률이야.",827,378,665,51,21,White,Left);
+            } else if(preview<0) ui.Words(fixedGear?"현재 무기, 스킬과 장비 기준입니다.":
+                "남은 장비를 모두 획득했을 때의 확률입니다.",827,378,665,51,21,White,Left);
             Dashes(829,444,661,Slate);
             if(preview>=0) {
                 ShowPossibility(k,slot,preview);

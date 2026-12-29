@@ -108,7 +108,7 @@ namespace Sillyeok
             ui.Words(R.Rules[effect],316,465,965,49,24,Indigo);
             ui.Words("한 턴 합계      팀 "+sample.Team+" → "+game.Team+"      적 "+sample.Enemy+" → "+game.Enemy,
                 298,560,620,80,24,Indigo,Left);
-            Button("turnCut","F5    블랙박스",950,566,335,73,Aqua,24);
+            Button("turnCut","F5    주요 장면",950,566,335,73,Aqua,24);
         }
     }
 }

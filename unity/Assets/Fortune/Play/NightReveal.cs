@@ -50,8 +50,8 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":n.Parade!=0?"첫길 퍼레이드":"일반전 "+(n.Round+1)+" / 3";
             NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"모험   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,CanFoldPreview?423:579);
-            if(n.IsStreetTrial) ui.Words(n.SingleStreet?n.Mission+(n.CanReroll?"   /   R로 빌드 뽑기":"   /   샛길 연습"):n.CanReroll?"동료 셋과 세 길 통과   /   R로 빌드 뽑기":"동료 셋과 세 길 통과   /   연습 중",900,17,635,65,24,Aqua,Right);
-            else if(n.IsRehearsal) ui.Words("혼자 + 동료 셋   /   R로 새 빌드와 보스 뽑기",906,17,630,65,24,Aqua,Right);
+            if(n.IsStreetTrial) ui.Words(n.SingleStreet?n.Mission:n.CanReroll?"R   장비 다시 뽑기":"일반 전투 3회",900,17,635,65,24,Aqua,Right);
+            else if(n.IsRehearsal) ui.Words("R   장비와 보스 다시 뽑기",906,17,630,65,24,Aqua,Right);
             int color=n.Boss?Sun:Aqua;
             Paper(38,128,381,616,Milk,13);
             ui.Box(53,145,351,270,n.Boss?0xffab3c:0x84dfef,10);
@@ -136,7 +136,7 @@ namespace Sillyeok
             else if(studyOdds) ui.Words("멈춤",889,810,124,63,26,Sun);
             ReadingButtons();
         }
-        const string SeeDrop="직원증 열기   ›";
+        const string SeeDrop="장비 보기   ›";
         static string PieceType(int slot) => slot==7?"머리 장비":C.SlotName[slot];
 
         void DropDetail(int seat,NightKit k,int slot,float x,float y,float w)
@@ -157,7 +157,7 @@ namespace Sillyeok
 #endif
             if(full) return;
             ui.Box(x+15,y+249,w-30,34,Ink,5);
-            ui.Words(slot==7 || slot==8?DropNote(seat,k,slot):slot==3 && Trip.Transfers && NightTransfer.Paired(k)?(form?"변형과 환승 보기 ›":"환승 확률과 효과 보기 ›"):menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 확률 보기 ›":"직원증에서 자세히 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
+            ui.Words(slot==7 || slot==8?DropNote(seat,k,slot):slot==3 && Trip.Transfers && NightTransfer.Paired(k)?(form?"변형과 환승 보기 ›":"환승 정보 ›"):menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 정보 ›":"장비 상세 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
         void RevealCards()

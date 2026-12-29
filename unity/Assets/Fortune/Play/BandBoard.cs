@@ -126,7 +126,7 @@ namespace Sillyeok
             Dashes(301,543,991,Ink);
             ui.Words("턴 종료    /    팀 체력 "+game.Team+"     ·     적 "+game.Enemy+"     ·     합동기 "+game.Charge,
                 308,568,702,83,24,Indigo,Left);
-            Button("turnCut","F5   블랙박스",1039,575,256,66,Aqua,23);
+            Button("turnCut","F5   주요 장면",1039,575,256,66,Aqua,23);
         }
 
         void BandGuide()

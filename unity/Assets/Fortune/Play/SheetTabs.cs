@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        static readonly string[] SheetPages={"장비","노선표","전투 기록","조합 확률","부업·합작","돌발 탑승","짝짝이","인계품","출동","직업병"};
+        static readonly string[] SheetPages={"장비","노선표","전투 기록","장비 조합","부업·합작","돌발 탑승","짝짝이","인계품","출동","직업병"};
         static readonly string[] SheetKeys={"","","","","F6","F7","F8","F10","H","K"};
         // Stable tab IDs are shared by the shortcuts and the old relay.
         const int PrimarySheets=4;
@@ -270,11 +270,11 @@ namespace Sillyeok
         void SheetHeader()
         {
             var n=Trip;
-            NightTop(n.IsRehearsal?"연습 직원증":"원정 직원증",
+            NightTop(n.IsRehearsal?"연습 정보":"모험 정보",
                 C.Zone[n.Zone]+"   /   "+(Street?n.Mission:C.Stage[n.Enemy]),592);
             bool timed=network && game.Picking, due=false;
-            string status=timed?PanelClock(out due):game.Phase==Phase.Result?"이번 원정":
-                network?"온라인 진행 중":nightSheet?"읽는 동안 멈춤":"실시간으로 보는 중";
+            string status=timed?PanelClock(out due):game.Phase==Phase.Result?"경기 종료":
+                network?"온라인 진행 중":nightSheet?"일시 정지":"전투 중";
             bool urgent=due && game.Turn.Seconds<=3;
             if(timed) {
                 float left=1f-(float)game.Turn.Waited/(TurnTable.OnlineSeconds*Frame.Rate);

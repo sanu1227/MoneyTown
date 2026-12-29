@@ -106,6 +106,8 @@ namespace Sillyeok
             CheckThat(listening==-1 && pendingKeys[0]==KeyCode.Keypad0 && focus==10,"return to movement key");
             Select("keyArrows");
             yield return end;
+            VisibleLines("방향키 + ZXC");
+            VisibleLines("저장하면 모든 조작키가 이 배치로 바뀝니다.      ·      Esc  취소      ·      Enter  선택");
             Select("keyHistory");
             yield return end;
             Select("keySave");

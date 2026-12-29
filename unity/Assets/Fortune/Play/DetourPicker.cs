@@ -36,7 +36,7 @@ namespace Sillyeok
             else ui.DetourIcon(0,1016,341,66,-6);
             ui.Words(C.Zone[zone]+"   /   "+StreetSeats[column],1060,307,441,38,24,White,Left);
             ui.Words(parade?"기본 길 50%   ·   퍼레이드 6종 합계 50%":
-                booth?"기본 길 50%   ·   놀이 부스 5종 각 10%":"원정에서 기본 길 50%   ·   샛길 합계 50%",1060,344,444,31,18,Aqua,Left);
+                booth?"기본 길 50%   ·   놀이 부스 5종 각 10%":"모험에서 기본 길 50%   ·   샛길 합계 50%",1060,344,444,31,18,Aqua,Left);
             int count=parade?NightParade.Count:booth?NightBooth.Count:NightDetour.Count;
             float pitch=parade?60:72;
             for(int i=1;i<=count;i++) {

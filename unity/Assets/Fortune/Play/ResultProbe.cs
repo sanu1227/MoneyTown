@@ -267,21 +267,21 @@ namespace Sillyeok
             // Real quick matches. No replacement of an event, a pick or the
             // highlight chosen by the game. The first one ends on turn one.
             var cases=new (uint seed,string title,string label,string ticket)[]{
-                (0x31415927u,"아군 오발!","보리  →  해나   -1","눈치 게임"),
+                (0x31415927u,"아군 오발","보리  →  해나   -1","눈치 게임"),
                 (1,"준결승 탈락","DJ 쿵  →  건우   -1","체력 압류"),
-                (2,"과충전 발동!","해나  →  보리   -4",null),
-                (3,"호랑이 베개 획득!","솜대장 자폭  ·  적 체력 3 → 0",null),
-                (6,"호랑이 베개 획득!","시후 + 건우  →  솜대장   -3",null),
-                (8,"합동기 오발!","건우 + 시후  →  시후   -6",null),
-                (12,"랜덤 캡슐 폭발!","건우  →  해나   -8",null),
-                (15,"셀프 오발!","보리 자폭  ·  팀 체력 1 → 0","체력 압류"),
+                (2,"과충전 발동","해나  →  보리   -4",null),
+                (3,"우승","솜대장 자폭  ·  적 체력 3 → 0",null),
+                (6,"우승","시후 + 건우  →  솜대장   -3",null),
+                (8,"합동기 오발","건우 + 시후  →  시후   -6",null),
+                (12,"랜덤 캡슐 폭발","건우  →  해나   -8",null),
+                (15,"결승 탈락","보리 자폭  ·  팀 체력 1 → 0","체력 압류"),
                 (177,"무작위 판정","시간 종료로 팀 체력 0","철벽 서비스"),
-                (3571,"호랑이 베개 획득!","특수 효과로 상대 체력 0","칼퇴 승인"),
+                (3571,"우승","특수 효과로 상대 체력 0","칼퇴 승인"),
                 (10300,"즉시 탈락","특수 효과로 팀 체력 0","단체 해고"),
-                (6360062,"호랑이 베개 획득!","시후  →  솜대장   -8","놀이공원 인수"),
-                (1070173,"합동기 오발!","시후 + 건우  →  건우   -12","단체 감봉"),
-                (2929798,"호랑이 베개 획득!","보리  →  솜대장   -20","퇴근 버튼"),
-                (2439804,"아군 오발!","건우  →  보리   -9","보스 대역")
+                (6360062,"우승","시후  →  솜대장   -8","놀이공원 인수"),
+                (1070173,"합동기 오발","시후 + 건우  →  건우   -12","단체 감봉"),
+                (2929798,"우승","보리  →  솜대장   -20","퇴근 버튼"),
+                (2439804,"아군 오발","건우  →  보리   -9","보스 대역")
             };
             var end=new WaitForEndOfFrame();
             int separate=0,roomChecks=0;
@@ -499,7 +499,7 @@ namespace Sillyeok
                     float until=Clock+12;
                     while((openingWins<0 || System.Array.Exists(pendingOdds,job=>job!=null)) && Clock<until) yield return end;
                     CheckThat(openingWins>=0 && resultTitle!=null,"result stable when QA simulation completes");
-                    CheckStripLabel(resultTitle,game.Won?"호랑이 베개 획득!":Roster.Rounds[game.Stage]+" 탈락");
+                    CheckStripLabel(resultTitle,game.Won?"우승":Roster.Rounds[game.Stage]+" 탈락");
                     string path=count==3?"예선 패":"예선 승   ·   준결승 승   ·   결승 승";
                     CheckStripLabel(resultRoundSummary,path);
                     CheckThat(resultRoundSummary.cachedTextGenerator.fontSizeUsedForBestFit>=18,"round results readable");

@@ -220,7 +220,7 @@ namespace Sillyeok
                 ui.Words(C.Zone[a.Zone]+"   ·   "+CrewResult(tab,slot,a)+"   "+CrewRate(tab,slot,a,a.Result),
                     1014,461,505,38,20,DeepSea);
             } else {
-                ui.Words("아직 원정에서 못 봤어",1014,419,505,43,23,Berry);
+                ui.Words("미발견",1014,419,505,43,23,Berry);
                 ui.Words(CrewGoal(tab),
                     1014,461,505,38,20,Ink);
             }

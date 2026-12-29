@@ -65,7 +65,7 @@ namespace Sillyeok
             ui.Words("실제   "+CaseChange(p.To,p.Delta),851,456,422,67,33,p.Trouble?Coral:Aqua);
             ui.Words("한 턴 합계     팀 "+sample.Team+" → "+game.Team+"      적 "+sample.Enemy+" → "+game.Enemy,
                 297,562,490,80,21,Indigo,Left);
-            Button("turnCut","F5  블랙박스",795,569,226,68,Aqua,22);
+            Button("turnCut","F5  주요 장면",795,569,226,68,Aqua,22);
             Button("nightCarry","F10  인계 대장",1039,569,256,68,Sun,21);
         }
     }

@@ -367,7 +367,7 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(logTip && !receiptTip && !pastLabel && lessonFrame==-1 && !oddsTip &&
                         game.Now==now && game.Turn.Ready==ready && turnTip==1,"no hidden result or new action");
-                    CheckStripLabel(lessonText,captions[i]+(OnNight?"  ·  직원증":"  ·  전투 기록"));
+                    CheckStripLabel(lessonText,captions[i]+(OnNight?"  ·  장비":"  ·  전투 기록"));
                     CheckThat(lessonText.cachedTextGenerator.fontSizeUsedForBestFit>=19,"readable log shortcut");
                     if(i==1) Shot(OnNight?"lesson-pass-key":"lesson-log-key");
                 }

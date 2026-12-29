@@ -201,7 +201,7 @@ namespace Sillyeok
             ui.Words("방송 중",159,125,145,54,27,White);
             ui.Words("파도랜드 방송실",341,121,356,63,30,Milk,Left);
             string rate=special?"특집   /   "+(Trip.Boss?"보스":"첫 길")+"   ·   "+ShowOdds(RemainingShows+1):
-                "정규 원정   /   1억 분의 1";
+                "기본 모험   /   1억 분의 1";
             ui.Words(rate,707,123,755,59,27,Sun,Right);
             if(time<ProgrammeOpen) {
                 for(int k=0;k<7;k++) ui.Box(108+k*198,198,199,327,TestPattern[k]);

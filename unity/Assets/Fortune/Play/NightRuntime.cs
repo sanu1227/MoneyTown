@@ -103,7 +103,7 @@ namespace Sillyeok
                 if(nightTask.Status==TaskStatus.RanToCompletion) {
                     prediction=nightTask.Result;
                 }
-                else Debug.LogWarning("원정 승률을 계산할 수 없어요.");
+                else Debug.LogWarning("모험 모의전 계산 실패");
                 nightTask=null;
             }
 #endif
@@ -133,7 +133,7 @@ namespace Sillyeok
                         TallyDiscoveries(before.Stamps);
                     }
                 } else {
-                    if(nightRetry==0) Say("수첩에 기록하지 못했어. 저장 상태를 확인해 줘.");
+                    if(nightRetry==0) Say("모험 기록을 저장하지 못했습니다.");
                     nightRetry=Clock+3;
                 }
             }
@@ -264,11 +264,31 @@ namespace Sillyeok
         }
 
         bool fromAdventureMenu;
+        string journalCaller;
+
+        void OpenResultJournal(string caller)
+        {
+            journalCaller=caller;
+            journalTab=journalPage=journalItem=0;
+            Go(Page.Journal);
+        }
 
         void NightAction(string id)
         {
             if(PickSign(id)) return;
-            if(id=="nightHome") { nightMode=true; Go(Page.NightHome); return; }
+            if(id=="nightHome") {
+                if(page==Page.Journal && journalCaller!=null) {
+                    string caller=journalCaller;
+                    Go(Page.Game);
+                    journalCaller=null;
+                    selected=me;
+                    ReturnToResult(caller);
+                } else {
+                    nightMode=true;
+                    Go(Page.NightHome);
+                }
+                return;
+            }
             if(id=="nightLeave") { Go(Page.Home); return; }
             if(id.StartsWith("nightSpecies",StringComparison.Ordinal)) {
                 if((page==Page.Journal && journalTab==2) || (OnNight && CanRead && Street))
@@ -303,14 +323,14 @@ namespace Sillyeok
             }
             if(id=="nightNewFinds" && !network && OnNight && game.Phase==Phase.Result &&
                 Trip.Scored && nightPaid==Trip.Settled && HasNewRecords) {
-                game=null; local=null; Go(Page.Journal);
+                OpenResultJournal(id);
                 if(discoveryGain>0) OpenDiscoveries(latestSection,latestEntry);
                 else { journalTab=6; OpenStamps(4); journalItem=latestTitle; }
                 return;
             }
             if(id=="nightReadBook" && !network && OnNight && game.Phase==Phase.Result) {
-                if(nightPaid<Trip.Settled) { Say("아직 수첩을 저장하는 중이야."); return; }
-                game=null; local=null; id="nightJournal";
+                if(nightPaid<Trip.Settled) { Say("기록을 저장하고 있습니다."); return; }
+                OpenResultJournal(id); return;
             }
             if(id=="nightJournal") {
                 journalTab=journalPage=journalItem=0; Go(Page.Journal); return;
@@ -365,7 +385,7 @@ namespace Sillyeok
             if(id==DirectoryButton) { ToggleDirectory(); return; }
             if(id=="nightSheet" || id=="nightClose") { NightSheet(id=="nightSheet"); return; }
             if(id=="nightRoll" && !network && Trip.CanReroll && CanRead) {
-                Practice(); return;
+                Practice(reroll:true); return;
             }
             if(id.StartsWith("nightPeak",StringComparison.Ordinal)) { PeakAction(id); return; }
             if(id=="nightPhoto") { nightPhoto=!nightPhoto; return; }

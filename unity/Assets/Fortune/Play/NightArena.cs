@@ -43,7 +43,7 @@ namespace Sillyeok
                 NightBar(428,24,744,58,true,beat);
             }
             Button("pause","메뉴",1454,21,123,55,Milk,21);
-            Button("nightSheet",(Replay?"Tab":historyKey)+"   직원증",1226,21,218,55,Milk,21);
+            Button("nightSheet",(Replay?"Tab":historyKey)+"   장비",1226,21,218,55,Milk,21);
             string opponent=StatLine(n.On(-1));
             if(opponent!="") {
                 ui.Box(1195,89,375,40,Ink,8,.9f);

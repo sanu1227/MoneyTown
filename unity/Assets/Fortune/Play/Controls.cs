@@ -45,7 +45,7 @@ namespace Sillyeok
             historyHint=historyKey+mode;
             string how=FightKeys.Display(keys[FightKeys.History])+mode+"  ·  ";
             quickLogHint=how+"전투 기록";
-            nightLogHint=how+"직원증";
+            nightLogHint=how+"장비";
             historyClose=keys.ToggleHistory?historyKey+" 다시 눌러 닫기":historyKey+" 놓으면 닫기";
             queuedInput=InputLabels(" 대기");
             lastGesture=InputLabels(" 시도");
@@ -96,10 +96,12 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
+        bool presetSelected;
         void KeyAction(string id)
         {
             if(id=="keyEdit") {
                 keyEditor=true;
+                presetSelected=false;
                 pendingKeys.CopyFrom(keys);
                 ResetCapture(0);
             } else if(id=="keySave" || id=="keyDiscard") {
@@ -114,6 +116,7 @@ namespace Sillyeok
                 ResetCapture(0);
             } else if(id=="keyDefault" || id=="keyArrows") {
                 bool keep=id=="keyArrows" && pendingKeys.ToggleHistory;
+                presetSelected=true;
                 pendingKeys.Reset(id=="keyArrows");
                 pendingKeys.ToggleHistory=keep;
             } else if(id=="keyHistory") {
@@ -233,19 +236,20 @@ namespace Sillyeok
             }
             ui.Box(153,531,1294,3,Indigo);
             ui.Words("무작위 이동",165,546,315,39,26,Aqua,TextAnchor.MiddleLeft);
-            ui.Words(TurnControls?"결과가 나올 때만 이동해.":"방향은 운에 맡겨.",165,582,316,35,21,White,TextAnchor.MiddleLeft);
+            ui.Words(TurnControls?"이동 효과가 나올 때 적용":"이동 방향은 무작위",165,582,316,35,21,White,TextAnchor.MiddleLeft);
             for(int i=0;i<4;i++) {
                 int slot=KeyOrder[10+i];
                 Button(KeyIds[slot],FightKeys.Display(pendingKeys[slot]),501+i*237,551,214,59,Milk,24);
             }
             ui.Box(153,640,1294,3,Indigo);
             Button("keyDefault","기본 배치",161,672,202,62,Milk,25);
-            Button("keyArrows","방향키 배치",382,672,221,62,Milk,25);
+            Button("keyArrows","방향키 + ZXC",382,672,221,62,Milk,25);
             Button("keyHistory",pendingKeys.ToggleHistory?"기록   누를 때마다 열기·닫기":"기록   누르는 동안 열기",623,672,390,62,Aqua,23);
             Button("keyDiscard","취소",1037,672,167,62,Indigo,26);
             Button("keySave","저장",1224,672,205,62,Sun,27);
-            ui.Words(TurnControls?"카드를 누르면 그 동작을 골라. 바닥에선 왼쪽 클릭 설정을 써.     Esc  취소   ·   Enter  결정":
-                "공격은 두 키 중 하나만 누르면 돼.     /     Esc  취소     ·     방향키로 선택     ·     Enter  결정",153,750,1294,62,22,Slate);
+            string note=presetSelected?"저장하면 모든 조작키가 이 배치로 바뀝니다.":
+                TurnControls?"카드를 클릭하거나 단축키를 눌러 동작을 선택합니다.":"공격 키는 둘 중 하나만 누르세요.";
+            ui.Words(note+"      ·      Esc  취소      ·      Enter  선택",153,750,1294,62,22,presetSelected?Sun:Slate);
             if(listening<0) return;
 
             ClearChoices(pending);

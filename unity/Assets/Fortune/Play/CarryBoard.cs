@@ -37,7 +37,7 @@ namespace Sillyeok
             int by=Trip.Incoming.Sender;
             bool hot=Area("nightCarry",403,147,777,46);
             ui.Box(403,147,777,46,hot?Sun:Ink,10,.97f);
-            ui.Words("F10    "+EmployeeName(by)+"의 "+Bag.Names[z]+"   ›   다른 직원이 보통 표로 개봉",
+            ui.Words("F10    "+EmployeeName(by)+"의 "+Bag.Names[z]+"   ·   다른 팀원이 일반 행동을 하면 열립니다",
                 413,146,758,45,21,hot?Ink:ParcelPaint[z/5]);
         }
 

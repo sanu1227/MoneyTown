@@ -77,7 +77,7 @@ namespace Sillyeok
             SetQuery("10억 분의 1");
             yield return end;
             CheckThat(finder.Count==14 && finder.Selected==TurnSample.ClauseStart,"rare card list");
-            CheckStripLabel(selectedRate,"정규 원정 턴당   0.0000001%");
+            CheckStripLabel(selectedRate,"일반 모험 턴당   0.0000001%");
             Shot("find-rate-list");
             Press(KeyCode.PageDown); yield return end;
             for(int n=0;n<4;n++) Press(KeyCode.RightArrow);

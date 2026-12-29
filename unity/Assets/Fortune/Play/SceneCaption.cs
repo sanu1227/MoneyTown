@@ -179,8 +179,8 @@ namespace Sillyeok
                 case Reel.Gold: return "턴마다   "+GoldTicket.Rate;
                 // These odds belong to each ticket type in a regular
                 // expedition. Two posters may show different endings.
-                case Reel.Signals: return "정규 원정 턴당   "+SignalTicket.Rate;
-                case Reel.Clauses: return "정규 원정 턴당   "+ClauseTicket.Rate;
+                case Reel.Signals: return "일반 모험 턴당   "+SignalTicket.Rate;
+                case Reel.Clauses: return "일반 모험 턴당   "+ClauseTicket.Rate;
                 case Reel.Visitors: return "턴마다   "+VisitorTicket.Rate(VisitorTicket.First+n);
                 case Reel.Masks: return "턴마다   "+MaskTicket.Rates[n%MaskTicket.Fits];
                 case Reel.Rides: return "턴마다   10%";

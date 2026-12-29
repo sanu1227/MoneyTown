@@ -261,7 +261,7 @@ namespace Sillyeok
             FindingIcon(tab,id,1086,379,123);
             ui.Words(sub,1169,319,335,49,22,Aqua,Left);
             ui.Words(title,1169,365,335,69,31,White,Left);
-            ui.Words(have?"발견   ·   "+WhoSaw(tab,id):"아직 원정에서 못 봤어",1013,452,509,63,25,have?DeepSea:Berry);
+            ui.Words(have?"발견   ·   "+WhoSaw(tab,id):"미발견",1013,452,509,63,25,have?DeepSea:Berry);
             Dashes(1018,516,497,Indigo);
             if(tab==0) {
                 ui.Words(NightWork.Dept[recipe/4]+" 무기  +  "+NightWork.Dept[recipe%4]+" 스킬",
@@ -298,15 +298,15 @@ namespace Sillyeok
             else Button("nightFindStart",journalPage==CrewMemory.Tune?NightWork.Dept[repairDept]+" 시연하기   ›":
                 journalPage==CrewMemory.Kick?"이 조합 시연하기   ›":journalPage==CrewMemory.Refill?"컵 발동 시연하기   ›":journalPage>=6?"기본 시연하기   ›":journalPage==5?"정상 배송 시연하기   ›":journalPage==4?MaskTicket.Modes[chosenFit]+"   시연하기   ›":"이 장면 시연하기    ›",1028,720,477,72,Sun,25);
             ui.Words(journalPage==CrewMemory.Tune?"밑줄은 참여 부서   ·   점은 부서 공통 기록":CanPrintSouvenir?"시연은 연습용이야. 한 컷에는 내 기록을 담아.":journalPage>=4?"직접 목격하면 한 컷을 저장할 수 있어.":"시연은 수집에 포함되지 않아.",1017,792,498,41,19,DeepSea);
-            ui.Words("정규 원정의 보스 정산 때만 기록해.     ·     PgUp / PgDn    묶음 이동",54,847,
+            ui.Words("기본 모험에서 보스전을 마치면 기록됩니다.    ·    PgUp / PgDn   이동",54,847,
                 discoveryGain==0?1482:912,46,20,Milk);
             if(discoveryGain==0) return;
             int index=recentFinds.IndexOf((journalPage,journalItem));
             string progress=index<0?discoveryGain+"개":(index+1)+" / "+discoveryGain;
             if(discoveryGain==1 && index==0)
-                ui.Words("이번 원정의 새 발견   1 / 1",991,844,546,48,21,Sun);
+                ui.Words("이번 모험에서 발견   1 / 1",991,844,546,48,21,Sun);
             else
-                Button("nightFindNext","N    이번 원정의 새 발견    "+progress+"    ›",991,845,546,47,Aqua,21);
+                Button("nightFindNext","N    이번 모험에서 발견    "+progress+"    ›",991,845,546,47,Aqua,21);
         }
     }
 }

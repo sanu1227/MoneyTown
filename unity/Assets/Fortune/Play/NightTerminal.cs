@@ -168,7 +168,7 @@ namespace Sillyeok
                 string worked=n.Waiver?"보스 규칙 "+C.Bits(n.Signed)+"개 적용":n.Party?"방송 사고 "+s.Turn.SignalCount+"회":nightPaid<n.Settled?"저장 확인 중":"누적 보스전 "+Notes.Shifts+"회   ·   최종 승리 "+Notes.Escaped+"회";
                 ui.Words(worked,93,569,515,58,26,DeepSea);
                 string news=n.Waiver || n.Party?"특수 규칙은 기록과 보상에서 제외됩니다.":nightPiece>=0?"새 장치  "+C.Machine[nightPiece]+"  ·  엽서 도착":
-                    Notes.Shifts>=72?"금테 직원증 사용 중":
+                    Notes.Shifts>=72?"금테 획득 완료":
                     "다음 엽서까지 보스전 "+(Notes.NextGoal-Notes.Shifts)+"회";
                 bool earned=n.Scored && nightUnlock>=0;
                 ui.Words(news,93,621,514,earned?44:70,23,Berry);
@@ -239,8 +239,8 @@ namespace Sillyeok
                     Button("viewResult","간단히",68,729,158,49,Indigo,22);
                 ui.Words("총 "+t.Draws+"턴      돌발 사건 "+t.SpecialCount+"회      구역 장치 "+t.Totals[4]+"회",
                     252,731,width-214,44,21,Milk,Left);
-                ResultLink("turnGuide","F2","사건 상세",t.CutCount>0?1046:1282,729,242,49,from:238);
-                if(t.CutCount>0) ResultLink("turnCut","F5","블랙박스",1299,729,231,49);
+                ResultLink("turnGuide","F2","전투 정보",t.CutCount>0?1046:1282,729,242,49,from:238);
+                if(t.CutCount>0) ResultLink("turnCut","F5","주요 장면",1299,729,231,49);
             }
             if(buttons) NightEndButtons();
             if(!journal.Writable) SaveNotice();
@@ -250,11 +250,11 @@ namespace Sillyeok
         {
             if(network) ResultVote(true);
             else Button("again",Trip.IsRehearsal?"다시 연습":"다시 플레이",908,783,340,71,Sun,27);
-            string badge=ShowPeaks && peakSeat>=0?Shorten(NameOf(peakSeat),4)+" 직원증":"직원증";
+            string badge=ShowPeaks && peakSeat>=0?Shorten(NameOf(peakSeat),4)+" 장비":"장비";
             Button("nightSheet","Tab   "+badge,51,783,242,71,Milk,24);
             if(!network) {
                 if(Trip.IsRehearsal) Button("nightReturn",Trip.IsStreetTrial?"구역 선택":"모험 메뉴",311,783,240,71,Aqua,24);
-                else Button("nightReadBook","수첩 보기",311,783,240,71,Aqua,24);
+                else Button("nightReadBook","모험 기록",311,783,240,71,Aqua,24);
                 Button("redraft","캐릭터 변경",605,783,289,71,Milk,24);
             }
             Button("exit",network?ExitLabel:"메인 메뉴",1262,783,285,71,White,24);

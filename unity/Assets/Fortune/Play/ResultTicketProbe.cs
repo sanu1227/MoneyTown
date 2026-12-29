@@ -65,6 +65,14 @@ namespace Sillyeok
                 SimpleTarget("nightFired");
             }
             Shot(OnNight?"endcard-room-night":"endcard-room");
+            focus=options.FindIndex(o=>o.Id=="regroup");
+            focusMouse=false;
+            Toggle(true); yield return end;
+            VisibleLines("경기 종료");
+            VisibleLines("Esc   결과로");
+            CheckThat(!RevealText("온라인 경기는 계속 진행됩니다"),"no ongoing match warning on results");
+            Select("pause"); yield return end;
+            CheckThat(!menu && options[focus].Id=="regroup","settings restores the selected vote");
             room.CanRegroup=false;
             renderedResult=null;
             yield return end;
@@ -387,6 +395,13 @@ namespace Sillyeok
                 if(scene<2) {
                     CheckThat(DescribeFinish(out var title,out var line,out _),"last hit for replay");
                     VisibleLines(title);
+                    if(game.Won) VisibleLines("우승");
+                    if(game.Prize>=0) {
+                        VisibleLines(Roster.Awards[game.Prize]);
+                        VisibleLines(Roster.Stats[game.Prize]+"   "+game.Players[game.Star].Stat(game.Prize));
+                        CheckThat(!System.Array.Exists(GetComponentsInChildren<UnityEngine.UI.Text>(),t=>t.isActiveAndEnabled &&
+                            t.text.Contains(AwardLines[game.Prize])),"save the quote for the full result");
+                    }
                     VisibleLines(line);
                     VisibleLines("결정타 다시 보기");
                     VisibleLines("0");

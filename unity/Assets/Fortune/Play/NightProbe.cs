@@ -60,7 +60,9 @@ namespace Sillyeok
             CheckThat(bossTrial && page==Page.Draft,"boss trial draft");
             Select("start"); yield return end;
             int pool=0;
+            int trainingLevel=game.Turn.Level;
             for(int i=0;i<5;i++) {
+                CheckThat(game.Turn.Level==trainingLevel,"boss reroll preserves level");
                 CheckThat(OnNight && Trip.IsRehearsal && Trip.Final && Trip.Valid(game) &&
                     studyOdds && CanRead && game.Age==0 && (pool&(1<<(Trip.Zone%5)))==0,"fresh kit "+i);
                 pool|=1<<(Trip.Zone%5);
@@ -97,6 +99,8 @@ namespace Sillyeok
             Shot("trial-result");
             Select("again"); yield return end;
             CheckThat(OnNight && Trip.IsRehearsal && studyOdds && Trip.Final,"repeat practice");
+            Toggle(true); yield return end;
+            VisibleLines("모험 메뉴");
             Select("nightReturn"); yield return end;
             CheckThat(page==Page.NightHome && !bossTrial && !studyOdds && !OnNight && Notes.Shifts==0,"return to real expedition");
         }
@@ -1058,8 +1062,9 @@ namespace Sillyeok
             Select("start"); yield return end;
             CheckThat(OnNight && Trip.IsStreetTrial && Trip.CanReroll && studyOdds,"street deck");
             string id=Trip.Id;
+            int beforeRoll=game.Turn.Level;
             Select("nightRoll"); yield return end;
-            CheckThat(Trip.Id!=id && Trip.Zone==5,"same road, new draw");
+            CheckThat(Trip.Id!=id && Trip.Zone==5 && game.Turn.Level==beforeRoll,"same road and level, new draw");
             uint seed=1;
             for(;seed<=100;seed++) {
                 var run=PracticeRound.RegularStreet(seed,me,5,Notes.Shelf);
@@ -1114,8 +1119,11 @@ namespace Sillyeok
             Shot("road-end");
             Select("again"); yield return end;
             CheckThat(Trip.Zone==5 && Trip.Round==0 && studyOdds,"replay chosen street");
+            Toggle(); yield return end;
+            VisibleLines("구역 선택");
             Select("nightReturn"); yield return end;
-            CheckThat(page==Page.Journal && trialZone<0 && !studyOdds,"change zone");
+            CheckThat(page==Page.Journal && trialZone<0 && !studyOdds && !menu && journalPage==1 && journalItem==2,
+                "leave practice through pause, return to the same zone");
             Select("nightHome"); yield return end;
             CheckThat(page==Page.NightHome && !bossTrial && Notes.Shifts==0,"leave street practice");
             Debug.Log("FESTIVAL_ROADTRIAL_OK zone=5 streets=3 writes=0");
@@ -1485,10 +1493,18 @@ namespace Sillyeok
             Select("nightClose"); yield return end;
             CheckThat(discoveryGain==Discoveries.Count && discoveryGain>0 && titleGain==Stamps.UnlockedCount &&
                 titleGain>0 && options.Exists(c=>c.Id=="nightReadBook"),"settled discoveries and titles");
+            int completedAt=game.Now,paidAt=nightPaid,completed=Notes.Completed,recorded=game.Turn.Draws;
+            var completedRun=game;
             Select("nightNewFinds"); yield return end;
             CheckThat(page==Page.Journal && journalTab==7 && journalPage==latestSection && journalItem==latestEntry &&
                 Discoveries.Saw(journalPage,journalItem),"open a new discovery from the end");
+            VisibleLines("Esc   결과로");
             Shot("newfinds");
+            Select("nightHome"); yield return end;
+            CheckThat(OnNight && !ShortResult && game==completedRun && game.Now==completedAt &&
+                nightPaid==paidAt && Notes.Completed==completed && options[focus].Id=="nightNewFinds",
+                "discoveries return to the same result without another settlement");
+            Select("nightNewFinds"); yield return end;
             var visitedFinds=new System.Collections.Generic.HashSet<int>();
             for(int i=0;i<discoveryGain;i++) {
                 CheckThat(visitedFinds.Add(journalPage*100+journalItem) && Discoveries.Saw(journalPage,journalItem),
@@ -1521,8 +1537,20 @@ namespace Sillyeok
             CheckThat(journalTab==5 && journalPage==earned,"wall opens ending card");
             Shot("post");
             Select("nightHome"); yield return end;
-            Select("nightSolo"); yield return end;
-            Select("start"); yield return end;
+            Select("nightReadBook"); yield return end;
+            CheckThat(page==Page.Journal && journalTab==0 && journalCaller=="nightReadBook","open full journal");
+            Select("nightBook2"); yield return end;
+            Select("nightIndex3"); yield return end;
+            VisibleLines("구역 연습은 보스를 제외한 일반 전투 3회입니다.");
+            Select("nightPractice"); yield return end;
+            Select("back"); yield return end;
+            CheckThat(page==Page.Journal && journalItem==3,"cancel practice draft preserves selection");
+            Select("nightHome"); yield return end;
+            CheckThat(OnNight && game==completedRun && game.Now==completedAt && nightPaid==paidAt &&
+                Notes.Completed==completed && game.Turn.Draws==recorded && options[focus].Id=="nightReadBook",
+                "journal back preserves result, focus and turn history");
+            Debug.Log("FESTIVAL_JOURNAL_RETURN_OK links=2 draft=1 payouts=0");
+            Select("again"); yield return end;
             CheckThat(OnNight && Trip.Key==0 && Notes.Shifts==6,"new run keeps permanent progress");
             CheckThat(signFrames>0,"missing splash frames");
             CheckThat(mixWind && mixReceipt,"equipment animation and result");

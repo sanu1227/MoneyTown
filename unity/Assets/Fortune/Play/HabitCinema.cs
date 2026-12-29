@@ -94,7 +94,7 @@ namespace Sillyeok
             ui.Words("팀   "+sample.Team+" → "+game.Team+"        적   "+sample.Enemy+" → "+game.Enemy,
                 303,604,500,68,24,Indigo,Left);
             Button("nightHabit","K   특성 조합",830,614,218,51,Sun,22);
-            Button("turnCut","F5   블랙박스",1060,614,235,51,Aqua,22);
+            Button("turnCut","F5   주요 장면",1060,614,235,51,Aqua,22);
         }
     }
 }

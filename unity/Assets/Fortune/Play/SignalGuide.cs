@@ -61,13 +61,13 @@ namespace Sillyeok
             ui.Words("198",107,89,97,41,24,Ink);
             ui.Words(party?"특집 편성표":"방송 사고",235,83,249,53,29,White,Left);
             string header=party?Scheduled?"이번 첫 턴    "+ShowOdds(RemainingShows):"첫 길과 보스전 첫 턴에 한 번씩":
-                "원정 한 턴마다   /   종류당 1억 분의 1";
+                "모험 한 턴마다   /   종류당 1억 분의 1";
             ui.Words(header,494,87,746,45,24,Sun,Left);
             ui.Words(party?"첫 길용과 보스전용 표가 6장씩 있어. 뽑은 표는 다시 넣지 않아.":
                 "198번을 뽑으면 50만 장 중 6장에 방송이 들어 있어. 종류당 0.000001%, 여섯 종류 합쳐 0.000006%.",
                 67,134,1470,42,22,Milk,Left);
             InsertCards(false,false,false);
-            string footer=party?"특집 외 턴은 정규 확률   ·   특집 원정은 수첩과 보상에서 제외돼.":
+            string footer=party?"방송 사고 모드에서는 기록과 보상을 얻을 수 없습니다.":
                 "사건은 한 턴 동안 우리 카드와 합동기에 적용돼. 자석과 방어막은 그 뒤에 작동해.";
             ui.Words(footer,67,804,1040,65,22,Aqua,Left);
         }
@@ -87,7 +87,7 @@ namespace Sillyeok
                 ui.Words("한 장에 두 편씩. 옆의 얼굴을 누르면 시작해.",818,137,714,57,24,Milk,Right);
             }
             if(stamps) {
-                ui.Words((clauses?"깨알 약관":"방송 사고")+"    /    정규 원정에서 만난 뒤 구간 정산 시 도장이 찍혀.",
+                ui.Words((clauses?"깨알 약관":"방송 사고")+"    /    기본 모험에서 보스전을 마치면 기록됩니다.",
                     62,265,977,58,23,Milk,Left);
                 ui.Words("특집·체험·시연은 기록 제외",1075,265,455,58,22,Aqua,Right);
             }
@@ -135,7 +135,7 @@ namespace Sillyeok
                 } else {
                     ui.Box(x+500,y+34,207,117,Ink,11);
                     ui.Words(TurnTable.Rate(ticket),x+503,y+40,202,53,clauses?25:28,color);
-                    ui.Words(signed?"이번 원정에 등장":clauses?"10억 분의 1":"1억 분의 1",x+501,y+89,206,51,19,White);
+                    ui.Words(signed?"이번 모험에 등장":clauses?"10억 분의 1":"1억 분의 1",x+501,y+89,206,51,19,White);
                 }
             }
         }

@@ -52,7 +52,7 @@ namespace Sillyeok
             string where=known?C.Zone[n.Zones[a.FirstKey/4]]+"   ·   "+(a.FirstKey%4==3?"보스":(a.FirstKey%4+1)+"길")+
                 "   "+a.FirstTurn+"턴":"체력이 바뀌면 기록해.";
             ui.Words(where,60,696,375,49,21,White);
-            ui.Words(known?"원정 끝까지 기억해.":"합동기와 연쇄는 제외해.",66,747,361,45,20,Slate);
+            ui.Words(known?"모험이 끝날 때까지 유지":"합동기와 연쇄 제외",66,747,361,45,20,Slate);
 
             for(int i=0;i<3;i++) {
                 int slot=4+i, part=k.Items[slot],dept=H.Department(k,slot);

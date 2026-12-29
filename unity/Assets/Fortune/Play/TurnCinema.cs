@@ -271,13 +271,45 @@ namespace Sillyeok
                 ui.Words("재생 후    N    한 편 더 뽑기",1132,835,414,56,23,Aqua,Right);
                 return;
             }
-            ui.Words(tuneList?"모자 주인 × 수리 담당    ·    같은 부서면 개조 위력 +2    /    확률은 수리 한 번 기준이야.":kickList?"5·6구간 일반전에서 단독 기본기로 적을 쓰러뜨리면 신발이 날아가.    ·    숫자는 착지 전 기본 효과야.":dodgeList?"스킬 2가 공을, 받은 친구의 작업복이 구질을 정해.     ·     같은 부서면 받아치기 80%, 다른 부서면 60%":charmList?"보스전에서 할증을 맞으면 지난 보스 키링이 울려. 표시한 확률은 키링 한 번 기준이야.":cupList?"같은 맛도 컵에 따라 효과가 달라져. 한 줄에 맛 하나, 왼쪽부터 로켓 컵 · 보온병 · 뒤집개 컵 · 배달 컵.":drinkList?"회복이 전부 넘치고 다음 타격이 비면 리필!   ·   기질로 맛, 첫 스킬로 컵이 정해져. X는 넘친 만큼, 최대 8.":rescueList?"친구의 사고를 수습하러 온 3세트 직원. 확률은 출동한 뒤 기준이야. X는 실제 변화량으로 최대 6.":bonusList?"2+1 한 번을 열었을 때의 확률이야.   /   한 부위만 다른 옷을 입고 4~6구역 보스에게 도전해.":tandemList?"즉석 콤비 한 번의 확률이야.    /    2구간부터 일반전에서 구간당 최대 한 번    ·    F6으로 내역 보기":transferList?"환승이 떴을 때의 확률이야.   ·   전투마다 한 사람 한 번   ·   친구의 카드를 써도 친구 손에는 그대로 남아.":ribbonList?"보통 · 장치 표에서 발동    /    정상 95%    반대 4.98%    유급 휴가 · 주말 출근 각각 0.01%":maskList?"원정 매 턴 3%   ·   다음 직원은 대타 바로 뒤에 행동할 친구야. 장비와 소품이 표적을 바꿀 수 있어.":recipeList?"스킬 두 장이 같은 계열이면 비밀 메뉴가 열려. 특별 주문에서 정반대의 결과를 비교해 봐.":habitList?"첫인상을 고르고 특성 한 줄을 눌러 봐. 뒤에 붙은 두 특성이 위력과 폭주 확률을 정해.":visitorList?"원정 매 턴 3%   ·   손님을 고르고 그 아래 네 결말 중 하나를 누르면 돼.":tapeList?"개조 한 번에 나올 확률이야. 연습에서는 누른 결과가 나온 실제 한 턴을 재생해.":reel==Reel.Bands?"둘째 길에서 완장을 찾아봐. 같은 자리의 지원군은 완장을 물려받지 않아.":clauseList?"원정에서 Y를 누르면 보스 여섯 명이 서로 다른 약관에 서명해. 체험 원정은 수첩에 남지 않아.":roadList?"길마다 보통 턴의 첫 적 기본기에 출동해. 경고한 상대가 바뀔 수도 있어.":caseList?"보낸 직원의 기질은 주소, 받은 직원의 보조 계열은 내용물. F10으로 두 사람의 조합을 열어 봐.":signalList?"방송 사고를 직접 겪으려면 막차 원정에서 F9로 특집을 켜 봐. 첫 길과 보스전마다 한 번씩 나와.":mixList?"머리로 표적, 작업복으로 효과, 신발로 위력이 정해져. 칸을 누르면 실제 한 턴을 재생해.":stuntList?"첫 적 퇴장 뒤 보통 표로 움직이는 첫 직원이 타. 확률은 탑승한 순간 기준이야.":goldList?"199번 5만 장 중 단 4장    /    금박은 이 경기의 남은 보통 턴에도 적용돼.":blackList?"200번 안에 12가지 사건이 들어 있어. 적힌 확률은 한 턴에 바로 뽑을 확률이야.":rideList?"양쪽 효과가 각각 10%로 발동해.":"실전에서는 매 턴 200장 중 한 장을 뽑아. 같은 사건이 연달아 나올 수도 있어.",
-                54,835,1088,56,23,Milk,Left);
+            ui.Words(CinemaHint(reel),54,835,1088,56,23,Milk,Left);
             string hint=tuneList?"수리 조합":kickList?"신발":dodgeList?"공 종류":charmList?"키링":drinkList?"리필 종류":rescueList?"수습 장면":bonusList?"진열대":tandemList?"배역":ribbonList?"궁극기":maskList?"탈":recipeList?"계열":habitList?"첫인상":visitorList?"손님":tapeList?"무기 부서":caseList?"출발지":mixList?"머리 장비":"구역";
             ui.Words(tuneList?"[ ] 결과    ·    PgUp / PgDn 모자":ReelPages>1?"PgUp / PgDn    "+hint+" 이동":"F2    다음 목록",1132,835,414,56,23,Aqua,Right);
 #if FESTIVAL_PROBE
             if(maskSheet!=0) CostumeProof();
 #endif
+        }
+
+        static string CinemaHint(Reel page)
+        {
+            switch(page) {
+                case Reel.Tunes: return "모자 주인과 수리 담당이 같은 부서면 개조 위력 +2";
+                case Reel.Kicks: return "5~6구역에서 단독 기본기로 적을 쓰러뜨리면 신발이 날아갑니다. 수치는 착지 전 기준입니다.";
+                case Reel.Dodges: return "스킬 2가 공을, 받는 사람의 작업복이 구질을 정합니다.";
+                case Reel.Charms: return "보스전에서 할증 피해를 받으면 지난 보스의 키링이 발동합니다.";
+                case Reel.Cups: return "왼쪽부터 로켓 컵, 보온병, 뒤집개 컵, 배달 컵입니다.";
+                case Reel.Drinks: return "기질에 따라 맛이, 첫 스킬에 따라 컵이 달라집니다. X는 남은 회복량입니다. 최대 8.";
+                case Reel.Rescues: return "3세트 장비를 갖춘 팀원이 도와줍니다. X는 실제 변화량입니다. 최대 6.";
+                case Reel.Bonuses: return "장비 한 부위만 다른 계열이면 4~6구역 보스전에서 사은품을 받을 수 있습니다.";
+                case Reel.Tandems: return "2구역부터 일반 전투에서 구역당 최대 한 번 발동합니다. F6으로 기록을 확인하세요.";
+                case Reel.Transfers: return "한 전투에서 한 명당 한 번만 사용합니다. 동료의 카드는 사라지지 않습니다.";
+                case Reel.Ribbons: return "일반 턴이나 장치가 발동한 턴에 리본 효과가 나타납니다.";
+                case Reel.Masks: return "다음 차례는 대타 직후 행동하는 팀원입니다. 장비와 소품이 대상을 바꿀 수 있습니다.";
+                case Reel.Recipes: return "같은 계열 스킬이 두 개면 비밀 메뉴가 열립니다.";
+                case Reel.Habits: return "첫인상을 고른 뒤 특성을 선택하세요. 두 특성에 따라 위력과 폭주 확률이 달라집니다.";
+                case Reel.Visitors: return "손님을 고른 뒤 아래에서 결말을 선택하세요.";
+                case Reel.Tape: return "결과를 고르면 해당 개조가 일어난 턴을 재생합니다.";
+                case Reel.Bands: return "두 번째 전투에서 완장을 확인하세요. 뒤에 합류한 지원군에게는 넘어가지 않습니다.";
+                case Reel.Clauses: return "모험에서 F4로 ‘보스 규칙’을 켜면 각 보스전에 다른 규칙이 적용됩니다.";
+                case Reel.Roads: return "일반 턴에서 적의 첫 기본기에 발동합니다. 대상이 바뀔 수 있습니다.";
+                case Reel.Parcels: return "보내는 쪽의 기질이 주소를, 받는 쪽의 보조 계열이 내용물을 정합니다. F10으로 조합을 확인하세요.";
+                case Reel.Signals: return "모험에서 F4로 ‘방송 사고’를 켜면 각 구역의 첫 전투와 보스전에 한 번씩 발생합니다.";
+                case Reel.Mix: return "머리 장비는 대상, 작업복은 효과, 신발은 위력을 결정합니다.";
+                case Reel.Stunts: return "첫 적이 쓰러진 뒤 일반 턴에 먼저 행동하는 팀원이 탑니다.";
+                case Reel.Gold: return "금박 효과는 이 전투의 남은 일반 턴에도 적용됩니다.";
+                case Reel.Black: return "200번 표에서는 12가지 사건 중 하나가 발생합니다.";
+                case Reel.Rides: return "두 효과는 각각 따로 발동합니다.";
+                default: return "매 턴 200장 중 한 장을 뽑습니다. 같은 사건이 연달아 나올 수 있습니다.";
+            }
         }
 
         void CinemaRarities()
@@ -421,7 +453,7 @@ namespace Sillyeok
             Dashes(300,578,995,Ink);
             ui.Words(sample.Clause?ClauseEnd[sample.Index-TurnSample.ClauseStart]:sample.Signal?BroadcastEnd[sample.Index-TurnSample.SignalStart]:C.Zone[Trip.Zone]+"   ·   "+t.Number+"턴     /     시연 결과는 저장되지 않아.",
                 300,592,t.CutCount>0?742:995,63,24,Indigo);
-            if(t.CutCount>0) Button("turnCut","F5   블랙박스",1058,594,237,58,Aqua,22);
+            if(t.CutCount>0) Button("turnCut","F5   주요 장면",1058,594,237,58,Aqua,22);
             SampleButtons();
         }
         void SampleButtons()
