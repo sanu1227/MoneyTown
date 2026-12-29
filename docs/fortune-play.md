@@ -1,8 +1,10 @@
-# 실력겜 · Windows 개발판 0.94.0
+# 실력겜 · Windows 개발판 0.95.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [시작하기](fortune-quick.txt) · [상세 안내](fortune-start.txt)
 
 압축본을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 중계소와 필요한 런타임이 함께 들어 있다. 스토브 등록 전의 Windows 64비트 개발판이다. `시작하기.txt` 한 장에서 혼자 하는 법과 방 코드로 모이는 법을 확인한다. 더 궁금한 규칙은 `상세안내.txt`에서 **Ctrl+F**로 찾는다.
+
+첫 솔로 플레이는 [튜토리얼](fortune-qa.md#095-한-턴-연습)로 시작한다. 카드를 골라 공격과 회복이 어떻게 적용되는지 확인한다. 오프닝을 본 적이 있어도 한 번 나오며, **Esc**로 건너뛰거나 첫 화면에서 **T**로 다시 할 수 있다.
 
 **솔로 플레이** 또는 **멀티 플레이**에서 일반전이나 모험을 선택한다. 난이도는 경기를 시작할 때 무작위로 결정된다. [이번 버전 화면과 조작](../README.md#시작하기), [전투와 결과 QA](fortune-qa.md), [상세 안내](fortune-start.txt)를 기준으로 한다.
 
@@ -790,7 +792,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.94.0-preview.zip`이다. 패키지 스크립트가 게임, 중계소, 연결 도구의 빌드 기록을 대조한 뒤 안내문, 모험 도감, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.95.0-preview.zip`이다. 패키지 스크립트가 게임, 중계소, 연결 도구의 빌드 기록을 대조한 뒤 안내문, 모험 도감, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사

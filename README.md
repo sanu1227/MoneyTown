@@ -1,23 +1,26 @@
 # 실력겜
 
-**Windows 64비트 개발판 0.94.0** · [시작하기](docs/fortune-quick.txt) · [조작과 친구 초대](docs/fortune-start.txt) · [모험 도감](docs/fortune-guide.html) · [QA 기록](docs/fortune-qa.md)
+**Windows 64비트 개발판 0.95.0** · [시작하기](docs/fortune-quick.txt) · [조작과 친구 초대](docs/fortune-start.txt) · [모험 도감](docs/fortune-guide.html) · [QA 기록](docs/fortune-qa.md)
 
 팀원 모두가 체력 하나를 나눠 쓴다. 한 턴에 각자 동작을 하나씩 고르면 대상과 효과가 무작위로 정해진다. 친구가 쏜 화살에 내가 맞을 수도, 빈사 상태인 보스가 회복할 수도 있다.
 
-![솔로 플레이와 멀티 플레이를 고르는 첫 화면](docs/art-concepts/play/qa94-home.png)
+![솔로 플레이, 멀티 플레이, 튜토리얼이 있는 첫 화면](docs/art-concepts/play/qa95-home.png)
 
 ## 시작하기
 
-`Sillyeok-PC-0.94.0-preview.zip`을 새 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 함께 둔다.
+`Sillyeok-PC-0.95.0-preview.zip`을 새 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 함께 둔다.
 
-- **1 솔로 플레이**에서 캐릭터를 고른 뒤 Enter를 누른다. 나머지 세 명은 자동으로 움직인다.
+- **1 솔로 플레이**를 처음 누르면 건우로 한 턴을 연습한다. 카드 한 장을 고른 뒤 화면이 멈추면 체력 변화를 확인하고 Enter를 누른다. **Esc**로 건너뛰거나 첫 화면에서 **T**로 다시 할 수 있다.
+- 연습을 마치면 처음 나오는 만화를 Enter로 넘기고 캐릭터를 고른다. Enter로 게임을 시작하면 나머지 세 명은 자동으로 움직인다.
 - **2 멀티 플레이**에서 방을 만들면 2~4명이 함께할 수 있다. 방장은 Ctrl+C로 코드를 복사해 친구에게 보낸다. 친구는 첫 화면에서 Ctrl+V를 누르고 코드를 확인한 뒤 Enter를 누른다. 대기실에서 모두 준비하면 시작한다.
 
-두 모드 모두 **일반전**과 **모험** 중 고를 수 있다. 일반전은 예선부터 결승까지 최대 세 라운드다. 모험에서는 여섯 구역을 지나 마지막 보스를 쓰러뜨려야 한다. 게임을 시작할 때마다 난이도를 하나 뽑아 팀 전체에 적용한다.
+두 모드 모두 **일반전**과 **모험** 중 고를 수 있다. 일반전은 남은 팀 체력으로 다음 라운드에 도전한다. 세 번 연속 이기면 우승이다. 모험에서는 여섯 구역을 지나 마지막 보스를 쓰러뜨려야 한다. 게임을 시작할 때마다 난이도를 하나 뽑아 팀 전체에 적용한다.
+
+[튜토리얼에서 카드 고르기](docs/art-concepts/play/qa95-pick.png) · [동료의 공격이 나에게 맞았을 때](docs/art-concepts/play/qa95-team.png) · [한 턴 결과 읽기](docs/art-concepts/play/qa95-results.png)
 
 | 캐릭터 선택 | 전투 |
 |---|---|
-| ![일반전과 모험 전환, 캐릭터 선택](docs/art-concepts/play/qa94-draft.png) | ![팀 체력, 적, 동작 카드 네 장](docs/art-concepts/play/qa94-fight.png) |
+| ![일반전과 모험 전환, 캐릭터 선택](docs/art-concepts/play/qa95-draft.png) | ![팀 체력, 적, 동작 카드 네 장](docs/art-concepts/play/qa94-fight.png) |
 
 ## 한 턴 해 보기
 
