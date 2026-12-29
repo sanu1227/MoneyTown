@@ -319,7 +319,7 @@ namespace Sillyeok
             displayAt=Clock+30;
             while(game.Phase!=Phase.Result && game.Now<7400 && !Showcase.ClubContact(game,duet)) local.Tick();
             CheckThat(Showcase.ClubContact(game,duet),"find club strike");
-            // In full effects a duet has one response in addition to both weapons and the bass hit.
+            // Full effects add the pair's answer to both weapons and the body hit.
             int sounds=duet?4:2;
             string prefix=duet?"paired-":"";
             yield return end;
@@ -331,8 +331,6 @@ namespace Sillyeok
             CheckThat(ClearLunge(0,Vector2.zero)==Vector2.zero,"stationary swing");
             Shot(prefix+"windup");
             int before=voice;
-            var previousCounts=cueCounts;
-            cueCounts=new int[tones.Length];
             local.Tick();
             yield return end;
             CheckThat(voice==before && cast[BossSlot].Pose==0,"no early hit sound");
@@ -340,17 +338,16 @@ namespace Sillyeok
             yield return end;
             var impact=cast[BossSlot];
             var recent=new HitBeat(game,Present);
-            CheckThat(voice==before+sounds,"contact count expected="+sounds+" actual="+(voice-before)+
-                " duet="+duet+" double="+recent.Hit.Double+" split="+Splitting(recent)+" thrown="+recent.Thrown);
-            var contact=recent.Hit;
-            int answer=duet?DuoId(contact.From,contact.Partner):-1;
-            CheckThat(cueCounts[ImpactCue(recent)]==1 && cueCounts[BodyCue(recent)]==1 &&
-                (!duet || answer>=0 && cueCounts[Smack+Weapon(contact.Partner)]==1 &&
-                    cueCounts[FirstDuetAnswer+answer]==1),
-                "strike weapon, bass and duet response are distinct");
-            cueCounts=previousCounts;
-            CheckThat(cast[0].Pose==2 && impact.Pose==3,"strike contact pose="+cast[0].Pose+" hit="+impact.Pose);
-            CheckThat(impact.Tint!=Board.White && arenaMotion.sqrMagnitude>1,"strike contact tint="+impact.Tint+" shake="+arenaMotion.sqrMagnitude);
+            CheckThat(voice==before+sounds && Heard(before,Smack+Weapon(0))==1 && Heard(before,BodyCue(recent))==1,
+                "club and body once, duet="+duet+" expected="+sounds+" actual="+(voice-before));
+            if(duet) {
+                int mate=game.Latest.Partner;
+                int pair=DuoId(0,mate);
+                CheckThat(pair>=0 && Heard(before,Smack+Weapon(mate))==1 && Heard(before,FirstDuetAnswer+pair)==1,
+                    "partner weapon and matching duet answer once, pair="+pair);
+            }
+            CheckThat(cast[0].Pose==2 && impact.Pose==3 && impact.Tint!=Board.White && arenaMotion.sqrMagnitude>1,
+                "strike pose, recoil, flash and shake, duet="+duet);
             CheckThat(HandsVisible(recent) && recent.LatestBy(game,game.Latest.From)==game.Latest &&
                 (!duet || recent.LatestBy(game,game.Latest.Partner)==game.Latest),"live actor and duet hand");
             Shot(prefix+"smash");

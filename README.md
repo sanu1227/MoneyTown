@@ -1,10 +1,14 @@
 # 실력겜 · 막차 원정
 
-**Windows 64비트 개발판 0.92.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.93.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
 
 시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
 
 파도랜드 폐장조의 **2~4인 동시 선택 턴제 협동 게임**. 한 사람당 한 장씩 고르면 다 같이 200장 중 한 장을 뽑는다. 누구를 때리고 살릴지, 어떤 장비를 얻을지 전부 운이다. 체력도, 퇴근도 같이 한다.
+
+**0.93 허세와 오발** · 시후가 “적만 칠게!”를 외쳤다. 보리가 맞았다. [“적만 친다며?!”](docs/art-concepts/play/turn-retort.png) 카드로 동작을 고르면 효과와 대상은 추첨한다. [네 명이 고른 동작](docs/art-concepts/play/turn-all-picks.png)과 [오발 리플레이](docs/art-concepts/play/turn-rewind.png)를 게임에서 확인해 보자.
+
+[지난 턴](docs/art-concepts/play/turn-mixed-hp.png)에서 피해와 회복을 따로 볼 수 있다. [최종 장비](docs/art-concepts/play/gear-final-receipt.png)를 누르면 리본이 누구에게 얼마나 들어갔는지 나온다. [24전 23승 두 팀의 다른 결말](docs/fortune-review.md#093-허세와-오발)에는 승부를 가른 한 방이 남는다.
 
 ![건우가 망치로 꿀꺽통을 치는 순간, 붉은 충격파와 피해 4가 보인다](docs/art-concepts/play/weight-hammer.png)
 
@@ -85,7 +89,7 @@
 
 ## 바로 해 보기
 
-Windows 64비트용 **Sillyeok-PC-0.92.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
+Windows 64비트용 **Sillyeok-PC-0.93.0-preview.zip**을 한 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 같이 둔다.
 
 | 첫 화면 | 어떤 판을 할까 | 보통 4인 평균 |
 |---|---|---:|
@@ -100,7 +104,7 @@ Windows 64비트용 **Sillyeok-PC-0.92.0-preview.zip**을 한 폴더에 모두 �
 
 1. [첫 화면](docs/art-concepts/play/home-begin.png)에서 **1**을 누르고 [Enter로 만화를 넘긴다](docs/art-concepts/play/opening-staff-enter.png). [직원 한 명](docs/art-concepts/play/staff-health.png)을 고르고 **Enter**를 누르면 나머지 셋도 자동 합류한다.
 2. [이번 경기 예상 승률과 행동 확률](docs/art-concepts/play/brief-first-choice.png)을 보고 **Space**로 시작한다. 혼자 첫 안내를 보는 예선에서는 **R**로 팀 도장을 펼친다. 친구 방에서는 **R**로 읽는 시간을 한 번 더 늘린다.
-3. [아래 카드 한 장](docs/art-concepts/play/simple-default.png)을 클릭한다. 어느 동작을 골라도 확률은 같다. 혼자면 선택할 때까지 기다려 준다. 온라인에서는 모두 고르거나 8초가 지나면 결과를 공개한다.
+3. [아래 카드 한 장](docs/art-concepts/play/turn-boast.png)을 클릭한다. 어느 동작을 골라도 확률은 같다. 혼자면 선택할 때까지 기다려 준다. 온라인에서는 모두 고르거나 8초가 지나면 선택한 동작을 공개한다.
 4. [왼쪽부터](docs/art-concepts/play/turn-order-start.png) 움직인다. **나**는 내 순번, 체크는 끝난 순번이다. [강타](docs/art-concepts/play/hit-stub-release.png)가 닿으면 숫자 양끝이 떨어진다.
 5. **↑**로 [첫 동작의 결과](docs/art-concepts/play/first-own-result.png)나 큰 사건을 확인한다. **지난 턴**과 **Home**은 전체 목록을 연다. 얼굴을 누르거나 **↑ ↓**와 **Enter**로 차례를 고른다. 사진에서 **R**은 느린 재생, **Esc**는 뒤로 가기다. [자세히](docs/art-concepts/play/simple-expanded.png) 또는 **/**로 손패와 직전 결과를 펼친다.
 

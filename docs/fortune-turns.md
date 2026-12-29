@@ -8,9 +8,9 @@
 
 친구 방에서 **Space**로 전투 전 확인을 마치면 [마지막 친구](art-concepts/play/room-wait.png)가 보인다. 별명이 같으면 [대기실](art-concepts/play/room-paired.png)에서는 직원 카드 번호, 전투 전부터는 자리 번호로 구별한다. 확인은 한 번 더 눌러 취소할 수 있다. **R**은 경기마다 한 번, 모두에게 8초를 더 준다.
 
-[아래에서 한 장을 고른다](art-concepts/play/simple-default.png). 어떤 동작을 골라도 확률은 같다. 카드에 적힌 키나 클릭 한 번이면 된다. 방향키로만 넘겨 볼 때는 **Enter**가 확정이다. 친구 방에서는 남은 시간이 지나면 자동으로 고른다.
+[아래에서 한 장을 고른다](art-concepts/play/turn-boast.png). 동작을 고르면 효과와 대상은 추첨한다. 네 장의 확률은 같다. 카드에 적힌 키나 클릭 한 번이면 된다. 방향키로만 넘겨 볼 때는 **Enter**가 확정이다. 친구 방에서는 남은 시간이 지나면 자동으로 고른다.
 
-[카드가 들어가면](art-concepts/play/simple-contact.png) 화면 아래에는 지금 행동하는 사람만 보인다. 점은 이번 턴이 얼마나 진행됐는지 알려 준다. [기본 행동](art-concepts/play/simple-misfire.png)이나 [리본](art-concepts/play/simple-ribbon.png)이 발동하면 그 자리에 확률이 뜬다. 누가 누구를 때렸는지 놓쳤다면 다음 선택 때 [지난 턴](art-concepts/play/simple-past.png)에서 바뀐 체력을 보고 [궁금한 친구](art-concepts/play/simple-chain.png)를 고른다. **Esc**로 닫는다. 기본 화면에서는 **Home**으로 지난 턴을 열고 **↑ ↓**로 줄을 고른다. **Enter**로 한 명의 기록을 열고 **← →**로 넘긴다. 다시 **Enter**를 누르면 목록으로 돌아온다. 카드로 바로 다음 동작을 골라도 된다. **F2**는 확률표다.
+모두 정하면 [고른 동작](art-concepts/play/turn-all-picks.png)이 한꺼번에 보인다. [아래 순서표](art-concepts/play/turn-retort.png)의 화살표는 지금 차례, 얼굴 옆 체크는 끝난 차례다. [기본 행동](art-concepts/play/simple-misfire.png)이나 [리본](art-concepts/play/simple-ribbon.png)이 발동하면 그 자리에 확률이 뜬다. 누가 누구를 때렸는지 놓쳤다면 다음 선택 때 [지난 턴](art-concepts/play/simple-past.png)에서 바뀐 체력을 보고 [궁금한 친구](art-concepts/play/simple-chain.png)를 고른다. **Esc**로 닫는다. 기본 화면에서는 **Home**으로 지난 턴을 열고 **↑ ↓**로 줄을 고른다. **Enter**로 한 명의 기록을 열고 **← →**로 넘긴다. 다시 **Enter**를 누르면 목록으로 돌아온다. 카드로 바로 다음 동작을 골라도 된다. **F2**는 확률표다.
 
 [자세히](art-concepts/play/simple-expanded.png)를 누르면 아래에 순서와 동료별 정보가 펼쳐진다. 원정의 손패는 **왼쪽 Shift**를 누르고 있어도 볼 수 있다. **간단히**로 돌아온다. 키보드에서는 **/** 키로 전투 전, 전투 중, 결산의 표시를 전환한다. 빠른 한판에서는 다른 동작에 배정되지 않은 **H**도 된다. 원정에서 **H**는 출동 기록을 연다. 이 설정은 그 컴퓨터에서 게임을 종료하기 전까지 유지된다.
 

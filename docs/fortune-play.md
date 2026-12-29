@@ -1,4 +1,4 @@
-# 실력겜 · Windows 개발판 0.92.0
+# 실력겜 · Windows 개발판 0.93.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [시작하기](fortune-quick.txt) · [상세 안내](fortune-start.txt)
 
@@ -10,9 +10,11 @@
 
 ## 첫 판은 카드만 골라도 된다
 
+**“적만 칠게!”** 시후가 보리를 때리면 [“적만 친다며?!”](art-concepts/play/turn-retort.png)가 따라온다. 화면 아래에 동작과 대사가 떠도 누구에게 얼마나 들어갈지는 닿을 때 확인한다. 큰 별이 튀어도 위쪽 띠에는 두 사람과 체력 변화가 남는다.
+
 1. [첫 화면](art-concepts/play/home-begin.png)에서 **1**을 누르고 [Enter로 만화를 넘긴다](art-concepts/play/opening-staff-enter.png). ← →로 [직원 한 명](art-concepts/play/staff-health.png)을 고르고 **Enter**를 누른다.
 2. [예상 승률과 네 가지 확률](art-concepts/play/brief-first-choice.png)을 보고 **Space**로 시작한다.
-3. [아래 카드 한 장](art-concepts/play/simple-default.png)을 누른다. 네 동작 모두 확률은 같다. 친구가 맞아도 왼쪽 위 팀 체력이 줄어든다.
+3. [카드 한 장](art-concepts/play/turn-boast.png)을 눌러 동작을 고른다. 효과와 대상은 추첨한다. 네 장 모두 확률은 같다. 친구가 맞아도 왼쪽 위 팀 체력이 줄어든다.
 4. 고른 뒤에는 [아래 순서표](art-concepts/play/hit-stub-fit.png)에서 ‘나’를 찾는다. 위에는 실제로 맞은 사람이 뜬다. 친구가 반격해도 화살표는 원래 차례에 남는다. 그 옆의 [직전 결과와 반격](art-concepts/play/counter-answer.png)을 이어서 읽는다. 친구 방에서 [맞은 친구 이름 옆에 ‘반격’이 뜨면](art-concepts/play/response-long-name.png) 방금 맞은 사람이 곧바로 반격하는 장면이다.
 5. 다음 선택 때 [내 휘두르기](art-concepts/play/first-own-result.png)처럼 뜬 띠를 눌러 첫 동작의 결과를 본다. [휘두르기 ×2](art-concepts/play/first-double-gesture.png)에서 휘두르기는 내가 고른 동작이고, 두 배는 이번에 뽑은 효과다. 큰 사고가 있으면 [사진 보기](art-concepts/play/turn-photo-button.png)가 먼저 뜬다. **↑**는 그 장면을, 띠가 없을 때는 전체 목록을 연다. [지난 턴](art-concepts/play/simple-past.png)이나 **Home**으로 목록을 열고 얼굴을 고를 수도 있다.
 6. 간단히 화면에서 사진 아래 노란 버튼이나 **R**을 누른다. 한 방은 **천천히 보기**, 여러 방은 **이어 보기**가 뜬다. [오발](art-concepts/play/slow-first-slip.png) 직후 [친구가 어떻게 반응했는지](art-concepts/play/slow-third-heal.png) 같은 차례를 천천히 본다. 끝나면 처음 열었던 사진으로 돌아온다. **Esc**로 재생을 멈추고 한 번 더 누르면 전투로 돌아온다. ↑나 R에 등록한 조작은 그대로 쓸 수 있다. 친구 방의 선택 시간은 계속 흐른다.
@@ -96,7 +98,7 @@
 
 **예고 또는 결산 → 노선표**에서 [지나온 길과 보스](fortune-expedition.md#경기별-마지막-한-방)를 눌러 본다. `[`와 `]`로 마지막 타격과 남은 체력을 비교한다. `,`로 가장 이기기 어려웠던 승리, `.`으로 가장 이길 만했던 패배를 본다. 이 PC가 시작 전 확률을 계산한 경기만 비교한다. **노선 설명**으로 돌아가면 길의 효과를 다시 읽을 수 있다.
 
-**막차 탑승은 마지막 보스전에서 결정된다.** [결정타 리플레이](art-concepts/play/bus-replay-odds.png)에서 마지막 한 방이 닿으면 결과 옆에 경기 전 예상 승률이 다시 뜬다. 결산 맨 위에도 승률과 함께 [마지막 보스전 패배](art-concepts/play/bus-lost-odds.png) 또는 [마지막 보스전 승리](art-concepts/play/bus-won-odds.png)가 표시된다. 그 아래 전적은 원정 전체 기록이다. **전체 기록**을 열면 남은 체력을 확인할 수 있다.
+**막차 탑승은 마지막 보스전에서 결정된다.** [결정타 리플레이](art-concepts/play/bus-replay-odds.png)에서 마지막 한 방이 닿으면 결과 옆에 경기 전 예상 승률이 다시 뜬다. 결산 제목 아래에 [팀 체력이 0이 된 한 방](art-concepts/play/result-last-hit-miss.png)이나 [보스 체력이 0이 된 한 방](art-concepts/play/result-last-hit-win.png)이 남는다. 그 아래 전적은 원정 전체 기록이다. **전체 기록**을 열면 남은 체력을 확인할 수 있다.
 
 두 팀 모두 24전 23승을 거뒀다. [승차권 5장, 예상 승률 92%였던 팀](art-concepts/play/result-bus-missed.png)은 0번 막차의 체력 18을 남기고 졌다. [승차권 4장, 예상 승률 30%였던 팀](art-concepts/play/result-night.png)은 퇴근 전용기를 쓰러뜨리고 팀 체력 35를 남겼다. 오른쪽 위 **보스전 예상 승률**은 이 PC에서 경기 시작 전에 계산한 값이다. [결산부터 접속해 예고를 보지 못했다면](art-concepts/play/bus-lost-five.png) 승패만 나온다.
 
@@ -182,7 +184,7 @@
 
 [아래 카드 한 장](art-concepts/play/simple-default.png)을 고른다. 두 번째 턴부터는 **지난 턴**에서 누가 누구를 때렸는지 볼 수 있다. **Home**으로 지난 턴을 열고 **↑ ↓**로 줄을 골라 **Enter**를 누르면 사진을 볼 수 있다. **Esc**로 닫는다. **F2**는 확률표다.
 
-**자세히**를 누르거나 **/** 키를 누르면 첫 안내는 표 아래에 한 줄씩 나온다. 동작별 확률이 같다는 점, 지난 턴을 읽는 법, F2 사건 확률을 차례로 보여 준다. 직접 세 번 고르면 끝나고, T로 처음부터 다시 볼 수 있다. 한 번 더 고르기 전에 아래 이름표에서 직전 결과를 확인한다.
+**자세히**를 누르거나 **/** 키를 누르면 첫 안내는 표 아래에 한 줄씩 나온다. 효과와 대상을 추첨한다는 점, 지난 턴을 읽는 법, F2 사건 확률을 차례로 보여 준다. 직접 세 번 고르면 끝나고, T로 처음부터 다시 볼 수 있다. 한 번 더 고르기 전에 아래 이름표에서 직전 결과를 확인한다.
 
 직전 결과를 꺼 두면 두 번째 안내가 [내가 정한 기록 키와 누르는 방법](art-concepts/play/lesson-log-key.png)을 보여 준다. 빠른 한판은 전투 기록, 원정은 직원증이 열린다. 결과를 켠 채로 원정에서 [Shift로 손패를 보는 동안](art-concepts/play/lesson-hand-key.png)은 키를 놓으면 지난 턴을 볼 수 있다고 알려 준다.
 
@@ -542,7 +544,7 @@
 
 **친구가 구버전이라면 함께 업데이트하자.** 0.31.0 이하에서는 열쇠와 완장, 주변 피해 표시가 한꺼번에 뜰 때 해당 플레이어의 전투 화면이 멈출 수 있다. 방장과 참가자 모두 0.32.0 이상으로 맞추면 이 문제가 해결된다.
 
-모두 같은 **0.92.0** 압축본을 쓴다. 빠른 한판에서 첫 도장을 다시 뽑는 규칙은 0.62.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 인터넷 방에서는 방장이 실행한 버전이 중계소 버전이다. 원정 첫 스킬이 똑같으면 [같은 계열 안에서 한 번 더 뽑는 규칙](fortune-expedition.md#첫-무기에서-마지막-선물까지)은 0.64.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 전원이 0.60.0 이상이고 중계소가 0.66.0 이상이면 두 번째 스킬과 특성도 이번 장비와 후보 목록이 모두 같을 때 한 번 더 뽑는다. 중계소와 전원이 0.60.0 이상이면 처음에 겹친 기질과 무기 계열을 한 번 더 뽑고 [첫 보스의 반쪽 복권](fortune-expedition.md#반쪽-복권)을 긁는다. 전원과 중계소가 0.58.0 이상이면 [야매 수리](fortune-expedition.md#야매-수리)가 열린다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
+모두 같은 **0.93.0** 압축본을 쓴다. 빠른 한판에서 첫 도장을 다시 뽑는 규칙은 0.62.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 인터넷 방에서는 방장이 실행한 버전이 중계소 버전이다. 원정 첫 스킬이 똑같으면 [같은 계열 안에서 한 번 더 뽑는 규칙](fortune-expedition.md#첫-무기에서-마지막-선물까지)은 0.64.0 이상 중계소에 전원 0.60.0 이상으로 들어갈 때 적용된다. 전원이 0.60.0 이상이고 중계소가 0.66.0 이상이면 두 번째 스킬과 특성도 이번 장비와 후보 목록이 모두 같을 때 한 번 더 뽑는다. 중계소와 전원이 0.60.0 이상이면 처음에 겹친 기질과 무기 계열을 한 번 더 뽑고 [첫 보스의 반쪽 복권](fortune-expedition.md#반쪽-복권)을 긁는다. 전원과 중계소가 0.58.0 이상이면 [야매 수리](fortune-expedition.md#야매-수리)가 열린다. 전원과 중계소가 0.57.0 이상이면 [퇴근 슛](fortune-expedition.md#퇴근-슛)이 열린다. 중계소와 전원이 0.55.0 이상이면 [야간 피구](fortune-expedition.md#야간-피구)가 열린다. [보스 키링](fortune-expedition.md#보스-키링)은 중계소와 전원이 0.54.0 이상일 때 열린다. 중계소와 전원이 0.53.0 이상이면 [리필 사고](fortune-expedition.md#리필-사고)가 열린다. 0.52.0과 섞이면 회복이 전부 넘쳐도 리필을 뽑지 않는다.
 
 중계소와 전원이 0.51.0 이상이면 [수습반](fortune-expedition.md#수습반)이 출동한다. 0.50.0 이상이면 첫길에 [퍼레이드](fortune-expedition.md#첫길-퍼레이드)를 뽑는다. 중계소와 전원이 0.49.0 이상이면 [2+1 사은품](fortune-expedition.md#21-사은품), 0.47.0 이상이면 [즉석 콤비](fortune-expedition.md#즉석-콤비)가 열린다. [막차 환승](fortune-expedition.md#막차-환승)은 중계소와 전원이 0.44.0 이상일 때 열린다. 중계소와 전원이 0.42.0 이상이면 둘째 길에 놀이 부스가 열린다. 중계소와 전원이 0.40.0 이상이면 [선물 리본](fortune-ribbons.md)이 최종전 궁극기 첫 타에 붙을 수 있다. 탈 대타는 중계소와 전원이 0.39.0 이상일 때 나온다. 시작 후에는 탈 지원을 끌 수 없다. 0.36.0부터 정규 원정의 비밀 메뉴 발동 기록이 개인 수첩에 남는다. 0.35.0 중계소에 재접속할 때는 다음 보스 정산에서 기록을 받는다. 중계소와 참가자 전원이 0.35.0 이상이면 [비밀 메뉴](fortune-expedition.md#비밀-메뉴)도 나온다. 0.34.0부터 참가자가 [다음 손패](fortune-turns.md#다음-손패)를 볼 수 있다. 중계소도 0.34.0 이상이면 실제로 발동한 카드가 타격에 찍힌다. 중계소와 참가자 전원이 0.33.0 이상이면 셋째 길에서 [샛길](fortune-expedition.md#셋째-길의-샛길)을 추첨한다. 원정은 **막차 원정 → 친구랑 출발하기**, 세 경기는 **친구랑 한판**을 누른다. 통신 규약은 6이다. 막차 원정은 중계소와 참가자 전원이 턴제를 지원해야 한다. 전원 0.21.0부터 원정에서 돌발 탑승이 가능하다. 전원이 0.22.0 이상이면 [F8 짝짝이](fortune-expedition.md#짝짝이-장비)가 열린다. 전원 0.23.0부터 F9 특집과 방송 사고가 열린다. 중계소와 전원이 0.24.0 이상이면 인계품이 나오고 0.25.0 이상이면 긴급 출동도 나온다. 0.26.0부터 깨알 약관, 0.27.0부터 둘째 길 완장, 0.28.0부터 테이프 개조, 0.29.0부터 손님 난입이 나온다. 중계소와 모두 0.30.0 이상이면 [직업병](fortune-habits.md)도 열린다. 0.20.0과 함께하면 금박 표까지, 0.19.0과 함께하면 검은 표까지 나온다. 0.18.0과 함께하면 보통 난이도에서 검은 표·블랙박스·부업을 끈다. 0.17.0과는 빠른 한판만 같이 할 수 있고 이때는 이전 실시간 규칙으로 진행한다.
 
@@ -780,7 +782,7 @@ node docs/fortune-guide/check.cjs
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.92.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.93.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사
@@ -1056,7 +1058,7 @@ dotnet run -c Release --project tests/fortune-relay/RelayChecks.csproj -- --soak
 | SplashClip | 12초 | 절반 속도로 네 번의 타격을 본다. 직격 뒤 종이를 찍는 소리와 노란 표 개수가 같다. [한국어 자막](preview/Sillyeok-Splash.ko.srt)에 반장이 막은 피해와 총 피해가 나온다. |
 | FallClip | 14초 | 보리와 해나의 합동기에 건우가 맞는다. 건우가 직접 쏘면 어떻게 될까? 4초부터는 네 직원의 착지 장면이다. [한국어 자막](preview/Sillyeok-Duet-Landings.ko.srt)에서 건우가 맞을 확률도 볼 수 있다. |
 | PaceClip | 13초 | 1배, 1.5배, 2배로 같은 턴을 본다. 시후의 반격이 누구에게 갔는지, 여섯 타격에서 숫자와 소리가 동시에 나오는지 확인한다. [0.89 반격 설명 자막](preview/Sillyeok-PC-0.89.0-Counter.guide.ko.vtt) |
-| ReviewClip | 21.85초 | 보리가 카드를 내고 건우가 시후를 잘못 친다. 지난 턴에서 건우를 눌러 세 타를 다시 본 뒤 다음 카드를 낸다. [0.89 재생 설명 자막](preview/Sillyeok-PC-0.89.0-Replay.guide.ko.vtt) |
+| ReviewClip | 21.85초 | 보리가 카드를 내고 건우가 시후를 잘못 친다. 지난 턴에서 건우를 눌러 세 타를 다시 본 뒤 다음 카드를 낸다. [0.93 허세와 오발 자막](preview/Sillyeok-PC-0.93.0-Banter.guide.ko.vtt) · [0.89 재생 설명 자막](preview/Sillyeok-PC-0.89.0-Replay.guide.ko.vtt) |
 | SparkClip | 28초 | 네 직원의 타격, 합동기 오발과 사과, 원정 장비, 패배와 단독·합동 승리의 느린 재생을 잇는다. [설명 자막](preview/Sillyeok-PC-0.90.0-Fireworks.guide.ko.vtt) |
 | DuetClip | 53.5초 | 네 동작, 세 보스, 두 회복, 원정 강타 여덟 종류, 여섯 합동기와 마지막 오발을 담았다. [설명 자막](preview/Sillyeok-PC-0.92.0-HeavyHits.guide.ko.vtt) |
 | RivalClip | 18초 | 적 몸체 재질 여덟 가지와 야간 할증의 타격음·움직임을 확인한다. |
