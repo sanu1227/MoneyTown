@@ -14,7 +14,7 @@ namespace Sillyeok
         };
         public static readonly string[] First={"적 공격","동료 공격","내게 피해","적 회복","동료 회복","내게 회복"};
         public static readonly string[] Replies={"한 번 더","정반대로","건너편에","건너편에 반대로"};
-        public static readonly string[] Force={"이번 구간 번호 + 1","체력 절반 이하면 7, 넘으면 3",
+        public static readonly string[] Force={"이번 구역 번호 + 1","체력 절반 이하면 7, 넘으면 3",
             "첫인상 수치 + 1, 최대 8","직전 합동기 잔량 + 2"};
         public static readonly string[] Names={
             "추가 근무","진심 어린 사과","실전 교육","치료비 송금",

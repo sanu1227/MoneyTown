@@ -44,7 +44,7 @@ namespace Sillyeok
         public static readonly string[] Seals = { "반사 신경", "응급처치", "과충전", "나눔의 미덕", "수상한 보상", "뒤늦은 사과" };
         public static readonly string[] Effects = {
             "맞으면 아무에게나 피해 2", "맞으면 팀 체력 2 회복", "회복되면 아무에게나 피해 4",
-            "회복되면 동료도 체력 2 회복", "적을 회복시키면 팀 체력 4 회복", "동료를 때리면 그 동료 2 회복"
+            "회복받으면 팀 체력 2 추가 회복", "적을 회복시키면 팀 체력 4 회복", "동료를 때리면 팀 체력 2 회복"
         };
         public static readonly string[] Rules = { "첫 손님", "사탕 두 배", "인기 폭발", "막판 뒤집기", "첫인상", "쌍도장", "랜덤 캡슐", "꼬인 끈", "사탕 시식", "되갚기" };
         public static readonly string[] RuleInfo = {
