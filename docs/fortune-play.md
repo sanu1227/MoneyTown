@@ -1,8 +1,14 @@
-# 실력겜 · Windows 개발판 0.93.0
+# 실력겜 · Windows 개발판 0.94.0
 
 [세계관과 등장인물](fortune-world.md) · [전투 규칙](reboot-concept.md) · [폐장조 원화](art-concepts/closing-crew-prompts.md) · [파도랜드 배경](art-concepts/after-hours-prompts.md) · [시작하기](fortune-quick.txt) · [상세 안내](fortune-start.txt)
 
 압축본을 한 폴더에 전부 풀고 `Sillyeok.exe`를 실행한다. 중계소와 필요한 런타임이 함께 들어 있다. 스토브 등록 전의 Windows 64비트 개발판이다. `시작하기.txt` 한 장에서 혼자 하는 법과 방 코드로 모이는 법을 확인한다. 더 궁금한 규칙은 `상세안내.txt`에서 **Ctrl+F**로 찾는다.
+
+**솔로 플레이** 또는 **멀티 플레이**에서 일반전이나 모험을 선택한다. 난이도는 경기를 시작할 때 무작위로 결정된다. [이번 버전 화면과 조작](../README.md#시작하기), [전투와 결과 QA](fortune-qa.md), [상세 안내](fortune-start.txt)를 기준으로 한다.
+
+## 0.93까지의 플레이 기록
+
+아래는 당시의 조작법과 화면이다. 지금은 F2가 전투 정보, F4가 모험의 특수 규칙, F5가 주요 장면이다. 예전의 예상 승률과 평균 시간은 게임에서 표시하지 않는다.
 
 첫 실행의 화면 효과는 **화려하게**다. **V**를 한 번 누르면 큰 불꽃과 표정 컷인이 사라진다. [여섯 조의 합동기](fortune-turns.md#누가-같이-쳤어)가 터지면 위쪽에서 맞은 사람을, 가운데 숫자에서 피해량을 확인한다. 조명과 불꽃을 유지하고 화면 흔들림을 멈추려면 [**F1 → 전투 카메라 → 고정**](art-concepts/play/fireworks-settings.png)을 고른다.
 
@@ -776,13 +782,15 @@ dotnet run -c Release --project tests/fortune-night -- 10000
 node scripts/Sync-Night.cjs --check
 node docs/fortune-guide/check.cjs
 .\Build-Unity.ps1 -Target Check
+.\Build-Unity.ps1 -Target FestivalQA
+.\scripts\Test-Festival.ps1 -Mode Entrance -Width 1280 -Height 720
 .\Build-Unity.ps1 -Target Festival
 .\scripts\Package-Festival.ps1
 ```
 
 - 에디터에서는 `unity/Assets/Scenes/Festival.unity`를 열거나 **실력겜 → 경기장 열기**를 사용한다. 이전 투자 게임은 `Main.unity`에 보존했다. 에디터에서 LAN 중계가 필요하면 `dotnet run --project server/FortuneRelay/FortuneRelay.csproj`로 로컬 중계소를 먼저 실행한다. 이 명령의 기본 주소는 루프백이다.
 - Windows 빌드는 필요한 씬과 원화, 한글 글꼴, 코드, 설정을 `build/FestivalCode-*`에 복사한다. 기존 `build/FestivalPlayer-*`는 구성과 버전이 맞으면 그대로 쓴다. 전투 소스를 추가해도 같은 원화를 재사용한다. 빠진 소스가 있으면 다른 폴더를 고른다. 선별 규칙은 PowerShell 7에서 `.\scripts\Test-FestivalStage.ps1`로 검사한다. 원본은 `unity/`에 있다.
-- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.93.0-preview.zip`이다. 패키지 스크립트가 안내문, 도감 단일 HTML, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
+- 실행 파일은 `dist/Festival/Sillyeok.exe`, 묶음은 `dist/Sillyeok-PC-0.94.0-preview.zip`이다. 패키지 스크립트가 게임, 중계소, 연결 도구의 빌드 기록을 대조한 뒤 안내문, 모험 도감, 글꼴과 런타임 고지를 더하고 각 압축 항목의 SHA-256을 검증한다. 빌드 산출물은 Git에서 제외한다.
 - 인터넷 방 실행에는 `Relay/FortuneRelay.exe`와 `Relay/FestivalTransit.exe`가 필요하다. Rust 코드는 게임 전용 전송만 처리한다. 방과 전투 상태는 기존 C# 코드를 공유한다. `Relay/FestivalTransit-NOTICES.txt`에는 Windows 빌드 종속성 고지가 들어 있다.
 
 ## 실행 검사

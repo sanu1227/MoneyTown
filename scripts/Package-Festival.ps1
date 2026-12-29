@@ -37,7 +37,7 @@ try {
     & node 'docs\fortune-guide\export.cjs'
     if ($LASTEXITCODE -ne 0) { throw 'Failed to export the offline guide.' }
 } finally { Pop-Location }
-Copy-Item -LiteralPath (Join-Path $dist '실력겜-막차원정-도감.html') -Destination (Join-Path $game '막차원정-도감.html') -Force
+Copy-Item -LiteralPath (Join-Path $dist '실력겜-모험-도감.html') -Destination (Join-Path $game '모험-도감.html') -Force
 
 # Use notices from the versions actually published by the SDK.
 $restore=Get-Content -LiteralPath (Join-Path $repo 'server\FortuneRelay\obj\project.assets.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -67,7 +67,7 @@ $files=@(foreach ($item in 'D3D12','MonoBleedingEdge','Sillyeok_Data','Relay','L
             Where-Object { $_.Extension -notin '.pdb','.log','.tmp','.bak' }
     }
 })
-$files+=foreach ($item in 'Sillyeok.exe','UnityCrashHandler64.exe','UnityPlayer.dll','시작하기.txt','상세안내.txt','막차원정-도감.html') {
+$files+=foreach ($item in 'Sillyeok.exe','UnityCrashHandler64.exe','UnityPlayer.dll','시작하기.txt','상세안내.txt','모험-도감.html') {
     Get-Item -LiteralPath (Join-Path $game $item)
 }
 $zip=[IO.Compression.ZipFile]::Open($temp,'Create')

@@ -4,30 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101637">
-  <title>실력겜 · 막차 원정 도감</title>
+  <title>실력겜 · 모험 도감</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="fortune-guide/guide.css">
 </head>
 <body>
   <header class="mast">
     <div class="width">
-      <div class="brand"><strong>실력겜</strong><span>막차 원정</span></div>
+      <div class="brand"><strong>실력겜</strong><span>모험</span></div>
       <nav aria-label="도감">
-        <button data-tab="pass" aria-current="page">직원증</button>
+        <button data-tab="pass" aria-current="page">내 장비</button>
         <button data-tab="index">부품 도감 <b>224</b></button>
-        <button data-tab="route">원정 지도 <b>120</b></button>
+        <button data-tab="route">모험 지도 <b>120</b></button>
       </nav>
       <button id="rules" class="rules"><span aria-hidden="true">?</span> 추첨 규칙</button>
     </div>
   </header>
   <main class="width">
-    <section id="pass" aria-label="내 직원증">
+    <section id="pass" aria-label="내 장비">
       <div class="ticket">
         <div class="identity">
           <div class="credential"><span>파도랜드</span><i aria-hidden="true"></i><span>폐장조</span></div>
           <div id="portrait"></div>
           <div id="player"></div>
-          <div id="crew" role="group" aria-label="직원증 인물 바꾸기"></div>
+          <div id="crew" role="group" aria-label="캐릭터 변경"></div>
           <button id="draw" class="loud"></button>
         </div>
         <div class="loadout">
@@ -86,9 +86,9 @@
       </div>
       <div id="results"></div>
     </section>
-    <section id="route" class="paper" aria-label="원정 지도" hidden>
+    <section id="route" class="paper" aria-label="모험 지도" hidden>
       <div class="page-head">
-        <h1>원정 지도</h1>
+        <h1>모험 지도</h1>
         <div class="switch" id="nights" role="group" aria-label="연속 다섯 판 중 보기">
           <button data-night="0">첫째 밤</button>
           <button data-night="1">둘째 밤</button>
@@ -98,13 +98,13 @@
         </div>
         <button class="outline" id="shuffle">노선 다시 뽑기</button>
       </div>
-      <p class="map-note">가고 싶은 길을 눌러 봐. 첫길의 퍼레이드, 둘째 길의 부스, 셋째 길의 샛길은 각각 50%로 열려. 네 번째는 보스전이야.</p>
+      <p class="map-note">구역을 선택하면 전투 세 곳과 보스전의 목표를 볼 수 있습니다.</p>
       <div class="map-body">
         <div id="stops" role="group" aria-label="방문할 구역"></div>
         <div id="station"></div>
       </div>
     </section>
-    <footer><b>파도랜드 · 폐장조</b><span>막차 원정 &nbsp;/&nbsp; 16계열 · 30구역</span></footer>
+    <footer><b>실력겜</b><span>모험 &nbsp;/&nbsp; 16계열 · 30구역</span></footer>
     <p id="announce" class="sr" role="status"></p>
   </main>
   <dialog id="detail" aria-labelledby="dialog-title">

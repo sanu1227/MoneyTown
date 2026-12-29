@@ -4,6 +4,9 @@
 
 ## 최근 변경 찾기
 
+- [0.94 플레이 점검](../fortune-qa.md)과 [새 메뉴와 조작](../fortune-start.txt)을 먼저 본다. 홈은 인원 선택, 다음 화면은 일반전·모험 선택이다. 난이도는 새 경기가 시작될 때 한 번만 뽑고 재접속 때 유지한다. 이전 버전 방장은 기존 설정을 쓴다.
+- Unity 빌드 후 `Build-Unity.ps1`이 게임 코드, 중계소, 연결 프로그램의 해시를 한 번에 기록한다. QA와 패키징은 이 기록을 대조한다. 새 빌드를 만들 때 예전 중계기 폴더를 복사하지 않는다.
+
 - [0.93](#093에-포함한-작업)에서 [카드 허세와 오발](../fortune-review.md#093-허세와-오발), [피해와 회복](../art-concepts/play/turn-mixed-hp.png), [장비와 리본](../art-concepts/play/gear-final-receipt.png)을 확인한다.
 
 - [0.92](#092에-포함한-작업)에서 [강타와 착지](../fortune-review.md#092-강타와-착지), [동작 16장](../art-concepts/play/weight-motion.png)과 [실행판 확인](../fortune-review.md#092-실행판과-성능-확인)을 본다.

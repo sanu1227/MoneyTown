@@ -67,10 +67,10 @@ function showFilmSlip(number, path) {
   box.querySelector('button').onclick=async()=>{
     try {
       await navigator.clipboard.writeText(code);
-      status.textContent=code+' 복사했어. 게임에서 F2 → Ctrl+F → Ctrl+V';
+      status.textContent=code+' 복사 완료. 게임에서 F2 → Ctrl+F → Ctrl+V';
     } catch {
       if(!field.isConnected || !$('detail').open) return;
-      status.textContent='번호를 선택했어. Ctrl+C로 복사해 줘.';
+      status.textContent='선택한 번호는 Ctrl+C로 복사할 수 있습니다.';
       field.focus({preventScroll:true});
       field.select();
     }
@@ -84,7 +84,7 @@ function renderPlayer() {
     <span class="portrait-no" aria-hidden="true">0${worker + 1}</span><div class="picture" role="img" aria-label="${name}"></div>`;
   $('player').innerHTML = `<b>${name}</b><span>${role}</span><i class="barcode" aria-hidden="true"></i>`;
   $('crew').innerHTML = workers.map(([n,, c], i) =>
-    `<button class="${c}" data-player="${i}" aria-label="${n} 직원증" aria-pressed="${i === worker}" title="${n}">
+    `<button class="${c}" data-player="${i}" aria-label="${n} 장비 구성" aria-pressed="${i === worker}" title="${n}">
       <i></i><span>${n}</span></button>`).join('');
   renderStory();
 }
@@ -94,8 +94,8 @@ function renderStory() {
   const isDraw = !!current.serial;
   const { innate, weapon, parts } = describe(current);
   const bottom = isDraw ? [
-    `<b>출근</b> ${innate.name} 기질과 ${weapon.name} 무기를 받았어. 다음 9칸은 ${innate.family} 50%, ${current.support} 30%, 다른 계열은 각 약 1.43%야.`,
-    `<b>${mate}의 추첨</b> ${current.gift.bag.join(' · ')} 중 하나. 셋 다 확률은 1/3이야.`,
+    `<b>시작 장비</b> ${innate.name} 기질 · ${weapon.name} 무기`,
+    `<b>${mate}의 추첨</b> ${current.gift.bag.join(' · ')} 중 하나를 받습니다.`,
     `<b>${parts[11].name}</b> ${parts[11].effect}`
   ] : current.scene.map(line => line.replaceAll('{짝}', mate));
   $('story').innerHTML = `<div class="caster"><i aria-hidden="true"></i><strong>${isDraw ? '추첨 내역' : '사고 예시'}</strong></div>
@@ -167,7 +167,7 @@ function showPart(i) {
   let note = i === 0 ? badgeText(families.find(row => row.name === p.family)) : '';
   if (form && (i === formIndex + 2 || i === 1))
     note = `<h3>${icon('변형기')} ${form[2]}</h3><p>${form[3]}</p>
-      <p class="hint">매 전투 ${parts[formIndex + 2].name}의 첫 발동을 대체해.</p>`;
+      <p class="hint">매 전투 ${parts[formIndex + 2].name}의 첫 발동만 바뀝니다.</p>`;
   if (set && i >= 7 && i <= 9) note = setNote(describe(current));
   if (i >= 4 && i <= 6) note = habitTraits(describe(current), i - 4);
   if (mix && i >= 7 && i <= 9) note = mixCard(mix);
@@ -200,7 +200,7 @@ function showPart(i) {
     note+=`<h3>보스 키링 · 첫 특성</h3>
       <button class="outline" data-keyring="${k.index}">${k.name} × ${k.family} · 각인 보기</button>`;
   }
-  if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 세 후보 중 하나를 대신 뽑아 줘. 각 1/3이야.</p>`;
+  if (i === 11) note = `<p class="hint">마지막 구역에 들어갈 때 동료가 유물 세 개 중 하나를 뽑습니다.</p>`;
   if (i === 10 || i === 11) note += ribbonLauncher(parts);
   openInfo(p.name, `${tag(p.type, p.family + ' · ' + p.type)}<p class="main-effect">${p.effect}</p>${note}`);
 }
@@ -217,12 +217,12 @@ function showForm() {
   const body = form
     ? `${tag('변형기', weapon.name + ' × ' + skills[formIndex].name)}
       <p class="main-effect">${form[3]}</p>
-      <p>매 전투 <b>${skills[formIndex].name}</b>의 첫 발동만 이 기술로 바뀌어. 그 뒤에는 원래 스킬이 나가.</p>`
+      <p>매 전투 <b>${skills[formIndex].name}</b>의 첫 발동에만 이 기술을 씁니다.</p>`
     : tapeChoices(describe(current));
   const recipes = combinations.filter(row => row[0] === weapon.family);
   openInfo(form ? form[2] : '테이프 개조', `${body}<h3>${weapon.family} 무기의 변형기</h3>
     ${recipes.map(([, skill, name]) => `<p>${skill} 스킬과 만나면 <b>${name}</b></p>`).join('')}
-    <p class="hint">둘 다 맞으면 먼저 받은 스킬 하나만 바뀌어. 못 쓴 패는 다음 전투에 이어서 써.</p>`);
+    <p class="hint">두 스킬 모두 조건에 맞으면 먼저 받은 스킬만 바뀝니다. 남은 카드는 다음 전투에서 사용합니다.</p>`);
 }
 
 function showGrowth() {
@@ -235,15 +235,15 @@ function showGrowth() {
     if (step === 0) {
       const { obtained, probability, matches } = expectedForm(current);
       if (obtained) return `<b>변형기 완성 · ${obtained[2]}</b><p>${obtained[3]}</p>
-        두 번째 스킬도 궁합이 맞으면 먼저 들어온 스킬을 유지해.`;
+        두 번째 스킬도 조건에 맞으면 첫 번째 스킬을 유지합니다.`;
       return `<b>두 번째 스킬로 변형기를 얻을 확률 ${Number(probability.toFixed(2))}%</b>
         <p>${matches.map(([, s, title]) => `${s} 스킬 ${Number(tagWeight(current, s).toFixed(2))}%면 ${title}`).join(' · ')}</p>`;
     }
     if (step === 1) {
       const head = parts[7].family;
       return `<b>다음에 같은 계열 작업복이 나올 확률 ${Number(tagWeight(current, head).toFixed(2))}%</b>
-        <p>머리는 ${head} 계열. 작업복도 같은 계열이면 신발이 오기 전에 2세트가 열려.</p>
-        ${form ? '변형기 · ' + form[2] : '이번 구간에서 먼저 쓰는 스킬에 테이프를 감아.'}`;
+        <p>${head} 계열 작업복을 얻으면 머리 장비와 함께 2세트 효과를 받습니다.</p>
+        ${form ? '변형기 · ' + form[2] : '이 구역에서 먼저 쓰는 스킬을 테이프로 개조합니다.'}`;
     }
     if (step === 2) {
       const { targets, probability, count } = expectedGear(current);
@@ -258,17 +258,17 @@ function showGrowth() {
       const left = catalog.filter(p => p.type === '특성' && p.family === innate.family && ![parts[4], parts[5]].includes(p));
       return `<b>${set ? set.suit + ' ' + count + '세트 완성' : '짝짝이 · ' + mix.name + ' × ' + mix.sole}</b>
         ${set ? `<p>${set.two} ${count === 3 ? set.three : ''}</p>` : `<p>${mix.target} · ${mix.bias} · ${mix.power}</p>`}
-        <p>다음 특성이 ${innate.family} 계열일 확률은 50%. 그중 ${left.map(p => p.name).join(' · ')}에서 똑같은 확률로 하나가 나와.</p>`;
+        <p>${innate.family} 계열이 나오면 ${left.map(p => p.name).join(' · ')} 중 하나를 받습니다.</p>`;
     }
     if (step === 4) {
-      return `<b>${assistant}에게 받고 싶은 유물을 골라 봐.</b>
-        <p>세 후보 모두 1/3이야. 응원으로 결과가 달라지진 않아.</p>
+      return `<b>${assistant}에게 받을 유물을 예상해 보세요.</b>
+        <p>어느 것을 골라도 추첨 결과는 바뀌지 않습니다.</p>
         <div class="wishes">${relics.map((name, i) => `<button data-wish="${i}" aria-pressed="${name === wish}">
           <b>${name}</b>${findPart.get(name).effect}${ribbonLabel(parts[10], findPart.get(name))}</button>`).join('')}</div>`;
     }
     return `<b>${assistant}의 선물 · ${parts[11].name}</b>
-      <p>${wish ? (wish === parts[11].name ? '바라던 바로 그 유물이야!' : '기대한 유물은 ' + wish + '. 이번엔 다른 유물이 왔어.') :
-        '세 유물 중 하나를 동료가 대신 뽑아 줬어.'}</p>
+      <p>${wish ? (wish === parts[11].name ? '예상한 유물을 받았습니다.' : '예상한 유물은 ' + wish + '입니다.') :
+        '동료가 유물 세 개 중 하나를 뽑았습니다.'}</p>
       <p>${form ? '변형기 ' + form[2] : '테이프 개조'} · ${set ? set.suit + ' ' + count + '세트' : mix.name + ' · ' + mix.sole}</p>${ribbonLauncher(parts)}`;
   }
 
@@ -283,7 +283,7 @@ function showGrowth() {
     $('track-body').innerHTML = `<div class="meter" aria-hidden="true">${slots.map((_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('')}</div>
       <strong class="tally">${sections[step].section} · ${filled} / 12칸</strong>${rows}
       <div class="preview">${preview()}${step < 4 ? forecastCard(clothesOutlook(current, step)) : ''}</div>`;
-    $('advance').innerHTML = step === 5 ? '직원증으로' : (step === 4 ? assistant + '의 선물 확인' : '다음 구역') + icon('next');
+    $('advance').innerHTML = step === 5 ? '장비 구성으로' : (step === 4 ? assistant + '의 선물 확인' : '다음 구역') + icon('next');
     $('dialog-content').scrollTop = 0;
   }
   openInfo(current.title + ' · 성장 과정',
@@ -346,14 +346,14 @@ function showContract() {
     <p>기본 1단계에서 변형기, 2세트, 3세트를 하나씩 갖출 때마다 1단계씩 올라. 보조 부서가 먼저 위력을 정하고 주력 부서가 표적이나 피해·회복을 바꿔.</p>
     <div id="departments">${teams.map((list, i) => `<div><b>${work.dept[i]}</b> ${list.join(' · ')}</div>`).join('')}</div>
     <h3>주력과 보조를 바꿔 보면</h3>
-    <p>같은 단계에서 부서 조합을 비교해 봐. 게임에서는 둘 다 추첨이야.</p>
+    <p>같은 단계의 조합을 비교할 수 있습니다. 실제 게임에서는 두 부서 모두 무작위입니다.</p>
     <div class="pair-grid" role="group" aria-label="주력 부서 행과 보조 부서 열">
       <b>주력　/　보조</b>${work.dept.map(label => `<b>${label}</b>`).join('')}
       ${work.dept.map((label, i) => `<b>${label}</b>${work.dept.map((_, j) => `
         <button data-combo="${i*4+j}" aria-label="주력 ${label} 보조 ${work.dept[j]} ${work.skills[i*4+j]}">${work.skills[i*4+j]}</button>`).join('')}`).join('')}
     </div>
     <p class="badge-note" id="effect-text" role="status"></p>
-    <p class="hint">일반전 부업에 성공하면 구역마다 최대 세 번. 보스전에서 보통 표가 나오면 다음 우리 카드가 도장 한 개를 자동으로 써. 사용 순서도 추첨이야. 남은 도장은 다음 구역으로 넘어가지 않아.</p>`, 'large');
+    <p class="hint">구역마다 부업 도장을 최대 세 개 모을 수 있습니다. 보스전의 일반 턴에 한 개씩 무작위로 사용하고 남은 도장은 사라집니다.</p>`, 'large');
   const keys = [...$('detail').querySelectorAll('[data-combo]')];
   function activate(index) {
     const row = Math.floor(index / 4), col = index % 4;
@@ -368,23 +368,16 @@ function showContract() {
 function showRules() {
   openInfo('추첨 규칙', `
     <h3>한 턴에 한 장</h3>
-    <p>정규 원정에서는 매 턴 200장 중 하나를 뽑아. 대박·쪽박·기묘가 각각 2%, 구역 장치가 20%, 손님 난입 3%, 탈 대타 3%, 검은 표 0.5%, 금박 0.00004%, 방송 사고 0.000006%, 약관 0.0000006%, 보통 67.4999534%야. 지도에서 구역을 고르고 <b>턴 추첨표 보기</b>를 누르면 200장을 확인할 수 있어.</p><p class="main-effect">같은 직원을 골라도 매번 장비와 기술이 달라져. 이 도감에서 보는 건 완성된 한 판의 직원증이야.</p>
-    <h3>맞는 스킬이 없다면</h3>
-    <p>한 구간에 한 번, 보통 표로 처음 쓴 개인 스킬에 테이프를 감아. 무기 부서는 방향, 스킬 부서는 위력과 사고 확률을 정해. 변형이 생기면 개조는 끝나. <b>부품 도감 → 개조 16</b>에서 피해와 회복을 바꿔 봐.</p>
-    <h3>F4로 고르는 난이도</h3>
-    <p>적이 우리에게 주는 피해를 방어 전에 조정해. 최소 1, 끝장 추첨과 되갚기는 예외야. 온라인은 방장이 바꾸면 다시 준비해.</p>
+    <p>모든 플레이어가 동작을 고르면 한 턴에 한 장을 뽑습니다. 구역별 표는 <b>모험 지도 → 턴 추첨표 보기</b>에서 확인하세요.</p>
+    <h3>테이프 개조</h3>
+    <p>한 구역에서 처음 쓰는 개인 스킬에 테이프가 붙습니다. 무기와 스킬의 계열에 따라 효과와 위력이 달라집니다. 변형 후에는 개조가 끝납니다.</p>
+    <h3>난이도</h3>
+    <p>게임을 시작할 때마다 여섯 난이도 중 하나가 무작위로 정해집니다. 같은 방에서는 모두 같은 난이도로 플레이합니다.</p>
     <div id="levels">${turnTickets.shifts.order.map(i=>`<div><b>${turnTickets.shifts.names[i]}</b> ${turnTickets.shifts.rules[i]}</div>`).join('')}</div>
-    <h3>원정 둘째 길의 반장</h3>
-    <p>둘째 길에서만 완장을 찬 적 하나가 등장해. 소풍은 회복, 산책은 합동기 충전, 보통은 휴무야. 야근은 호위, 철야는 한 번 버티기, 지옥은 폭탄 상자야. 지도에서 둘째 길을 고르고 <b>완장 체험</b>을 누르면 여섯 난이도를 비교할 수 있어.</p>
-    <h3>몇 명이 같이 해?</h3>
-    <p><b>승률과 평균 시간</b>을 비교해 봐. 혼자 할 땐 동료 셋과 4인이야. 게임에선 <b>F4</b>로 볼 수 있어.</p>
-    <div id="party-size" role="group" aria-label="시뮬레이션 인원">
-      <button data-party="2">2인</button><button data-party="3">3인</button><button data-party="4">4인</button>
-    </div>
-    <div id="shift-rate" role="status" aria-live="polite"></div>
-    <p class="hint">조건별로 1만 판씩 자동 진행했어. 원정은 공용 장치가 모두 열린 상태야. 위는 빠른 판 최종 승률 또는 원정 막차 탈출률, 아래는 기본 속도로 입력 대기를 뺀 평균 시간(분·초)이야. 약관 체험에선 첫 턴에 승부가 자주 갈려서 난이도별 차이가 작아. 비슷한 수치는 추첨에 따라 순서가 바뀔 수도 있어.</p>
-    <h3>보스가 내민 근로계약서</h3>
-    <p>정규 원정에서는 약관마다 <b>10억 분의 1</b>이야. 여섯 장을 전부 겪어 보려면 <b>N → Y</b>로 체험을 켜. 보스마다 첫 턴에 하나씩 서명하고, 같은 조항은 다음 서명 후보에서 빠져. 다른 턴은 평소처럼 추첨해. 특집 방송과 동시에 켤 수 없고 수첩 기록도 쉬어.</p>
+    <h3>두 번째 전투</h3>
+    <p>난이도에 따라 완장을 찬 적이 달라집니다. 모험 지도에서 두 번째 전투를 고르고 <b>완장 체험</b>을 누르면 차이를 볼 수 있습니다.</p>
+    <h3>보스 규칙</h3>
+    <p>모험에서 <b>F4 → 보스 규칙</b>을 선택하면 보스전마다 첫 턴에 새 규칙 하나가 적용됩니다. 같은 규칙은 두 번 나오지 않습니다.</p>
     <div class="am-card waiver-card">
       <div class="am-actions"><button id="wa-draw">다음 보스 서명</button><button id="wa-reset">처음부터</button></div>
       <p id="wa-next" role="status" aria-live="polite"></p>
@@ -392,51 +385,28 @@ function showRules() {
       <div id="wa-rule"></div>
       <p id="wa-spare"></p>
     </div>
-    <h3>F9로 여는 특집 방송</h3>
-    <p>정규 원정에서 <b>한 종류에 1억 분의 1</b>인 사고를 보고 싶다면 출발 전에 F9를 눌러 봐. 각 구간의 첫 길과 보스전 첫 턴에 하나씩, 완주하면 열두 번이야. 특집에서는 수첩에 기록을 남기지 않아.</p>
+    <h3>방송 사고</h3>
+    <p><b>F4 → 방송 사고</b>를 선택하면 각 구역의 첫 전투와 보스전에서 사건이 발생합니다. 두 특수 규칙은 함께 사용할 수 없습니다. 특수 규칙으로 진행한 모험은 기록과 보상에서 제외됩니다.</p>
     <div class="am-card">
       <div class="am-actions"><button id="am-draw">다음 방송 추첨</button><button id="am-reset">처음부터</button></div>
       <p id="am-next" role="status" aria-live="polite"></p>
       <table id="am-schedule"><thead><tr><th>구간</th><th>첫 길</th><th>보스전</th></tr></thead><tbody></tbody></table>
       <p id="am-spare"></p>
     </div>
-    <p class="hint">각 열에서 한 번 나온 방송은 그 열에서만 빠져. 길에서 맞은 경품 대포가 바로 다음 보스전에서 또 터질 수도 있어. 다른 턴은 정규 원정과 같은 확률이야.</p>
-    <h3>마지막으로 일한 사람이 짐 싸기</h3>
-    <p>처음 다섯 구역의 보스전에서 마지막으로 행동한 직원이 다음 구역에 짐을 보내. 보낸 직원의 기질로 주소를 정하고 다른 직원의 보조 계열로 내용물을 정해. 남은 세 길에서 처음으로 조건에 맞는 동료가 보통 표로 행동하면 그때 열려. 전투가 끝났거나 기구에 탄 차례, 금박이 붙은 카드라면 다음 기회를 기다려.</p>
-    <p>원정에서 <b>F10</b>을 누르면 누가 보냈는지, 원래 누가 맞을 뻔했는지 나와. 여기서는 원정 지도의 <b>인계품 열기</b>로 실험할 수 있어.</p>
-    <h3>보리를 향해 달려온 수레가 해나를 친다면</h3>
-    <p>보통 턴의 첫 적 기본기에는 구역마다 다른 탈것이 따라와. 방향은 해나가 있는 쪽을 기준으로 정해. 1길은 방어막, 2길부터는 바닥 효과야. <b>H</b>로 세 길을 비교하거나 첫 화면 <b>F2 → H</b>에서 실제 90개 장면을 볼 수 있어.</p>
-    <h3>일반전에서만 터지는 돌발 탑승</h3>
-    <p>첫 적이 퇴장하면 그 길에서 보통 표로 움직이는 첫 직원이 기구에 타. 이미 금박이 붙었으면 그 효과가 우선이야. 원정 지도에서 길을 누르면 이 직원증으로 탔을 때의 위력을 볼 수 있어. 게임에서는 <b>F7</b>, 첫 화면에서는 <b>F2 → F7</b>로 시연을 열어.</p>
-    <h3>한마디 했다가 사고를 치면</h3>
-    <p>J로 “적만 칠게!”를 골랐다가 동료를 때렸다면 다음 카드 선택 때 F5를 눌러 봐. R로 마지막 대사를 바꾸고 P로 세 컷을 저장해. 대사와 동작이 달라도 승률은 같아.</p>
-    <h3>직원증 12칸</h3>
-    <p>기질은 16개 중 하나, 무기는 32개 중 하나. 기질과 무기 계열이 같으면 다른 계열을 하나 더 뽑아.</p>
-    <p>스킬 둘, 특성 셋, 장비 세 부위, 궁극기 하나는 각각 기질 계열 <b>50%</b>, 보조 계열 <b>30%</b>, 나머지 14계열은 <b>각각 약 1.43%</b>야. 동일한 이름은 중복되지 않아.</p>
-    <h3>내 스킬이 언제 나와?</h3>
-    <p>무기와 가진 스킬을 한 장씩 섞어 한 장씩 꺼내. 이번 전투에 못 쓴 패는 다음 경기로 넘어가. 더블에도 한 장을 뽑고 합동기엔 두 사람의 기술이 대신 나와. 궁극기는 보스전 첫 일반 행동에 써.</p>
-    <h3>장비와 기술이 만나면</h3>
-    <p>머리·작업복·신발 중 같은 계열이 둘이면 세트 효과와 2+1 사은품, 셋이면 3세트 효과와 수습반이 열려. 같은 계열이 둘 이상일 확률은 <b>72.45%</b>, 세 벌 다 같을 확률은 <b>15.20%</b>야.</p>
-    <p>무기와 맞는 스킬은 매 전투 처음 한 번 변형돼. 둘 다 맞으면 먼저 받은 스킬만 변해. 두 스킬을 모았을 때 변형기가 생길 확률은 <b>57.21%</b>야.</p>
-    <h3>마지막은 친구 손에</h3>
-    <p>최종전에서는 궁극기와 유물이 선물 리본을 만들어. 직원증에서 둘 중 하나를 열면 리본이 첫 타에 미치는 영향을 계산해 볼 수 있어.</p>
-    <p>내 기질과 친구 기질에서 유물이 하나씩 나와. 기질이 같으면 내 보조 계열이 두 번째 후보야. 남은 계열에서 한 개를 더 뽑아 세 가지 중 하나를 친구가 <b>1/3씩</b> 추첨해.</p>
-    <h3>어떤 게 남아?</h3>
-    <p>원정에서 기질에 적힌 사건을 직접 겪으면 기념 명찰이 남아. 기질 16개에 하나씩이야. 다음 판의 추첨에는 영향을 주지 않아.</p>
-    <h3>이 도감에서</h3>
-    <p>인물 사진은 자유롭게 바꿔 봐. 뽑힌 부품은 그대로야. 성장 과정에서 구역별 보상과 다음 추첨 확률을 볼 수 있어. 제목을 누르면 예시 16개와 최근 추첨 12개를 다시 볼 수 있어. 창을 닫거나 새로고침하면 새로 시작해.</p>
-    <p class="hint">직원증을 미리 뽑아 보는 도감이야. 게임 저장 데이터와 연결되지 않아. 예시 장면은 일어날 수 있는 사고를 글로 쓴 거야.</p>`);
-  function showParty(count) {
-    const shifts = turnTickets.shifts;
-    const cell = (row, column) => `<td><b>${(measuredWins[row][column] / 100).toFixed(2)}%</b>
-      <span class="survey-time">${surveyTime(measuredTenths[row][column])}</span></td>`;
-    for (const b of $('party-size').children) b.setAttribute('aria-pressed', Number(b.dataset.party) === count);
-    $('shift-rate').innerHTML = `<table><thead><tr><th>${count}인</th><th>빠른 판</th><th>정규 원정</th><th>특집 방송</th><th>약관 체험</th></tr></thead>
-      <tbody>${shifts.order.map((code, i) => `<tr><th scope="row">${shifts.names[code]}</th>
-        ${[0,3,6,9].map(offset => cell(count - 2 + offset, i)).join('')}</tr>`).join('')}</tbody></table>`;
-  }
-  for (const b of $('party-size').children) b.onclick = () => showParty(Number(b.dataset.party));
-  showParty(4);
+    <h3>장비와 스킬</h3>
+    <p>기질과 무기 계열에 따라 다음 장비의 후보가 달라집니다. 같은 이름의 장비는 중복으로 나오지 않습니다.</p>
+    <p>무기와 스킬 카드를 섞은 뒤 한 장씩 사용합니다. 쓰지 못한 카드는 다음 전투로 넘어갑니다. 궁극기는 보스전 첫 일반 행동에 발동합니다.</p>
+    <p>무기와 계열이 맞는 스킬은 전투마다 한 번 변형됩니다. 두 스킬이 모두 맞으면 먼저 받은 스킬이 변합니다.</p>
+    <p>머리 장비, 작업복, 신발 중 같은 계열이 두 개면 2세트 효과와 사은품이, 세 개면 3세트 효과와 수습반이 열립니다.</p>
+    <h3>유물과 선물</h3>
+    <p>최종전 유물은 나와 동료의 기질을 바탕으로 정한 세 후보 중 하나입니다. 궁극기와 유물 중 하나를 선택하면 선물 리본이 첫 공격에 미치는 영향을 볼 수 있습니다.</p>
+    <h3>전투 중 단축키</h3>
+    <p><b>F5</b>로 주요 장면을 봅니다. R로 마지막 대사를 바꾸고 P로 세 컷을 저장할 수 있습니다.</p>
+    <p><b>F7</b>로 돌발 탑승, <b>H</b>로 구역별 탈것을 확인합니다. 첫 적이 쓰러진 뒤 일반 행동을 하는 팀원이 탑승합니다.</p>
+    <p><b>F10</b>으로 인계품을 주고받은 팀원을 확인합니다. 각 구역 보스전에서 마지막으로 행동한 캐릭터가 다음 구역에 인계품을 보냅니다.</p>
+    <h3>도감 사용법</h3>
+    <p>캐릭터를 바꿔도 장비는 유지됩니다. ‘성장 과정’에서 구역별 보상을 보고 제목을 누르면 이전 조합을 다시 볼 수 있습니다.</p>
+    <p class="hint">도감은 게임 저장 데이터와 별개입니다. 새로고침하면 도감에 표시된 조합이 초기화됩니다.</p>`);
   let waiver = waiverSchedule();
   function renderWaiver(last) {
     const left = waiver.spare[0], signed = waiver.rows.length;
@@ -448,8 +418,8 @@ function showRules() {
       '<li' + (i === signed - 1 ? ' class="signed"' : '') + '>' + (i + 1) + '　' +
       (i < signed ? name(waiver.rows[i]) : i === signed ? '다음 서명' : '미정') + '</li>').join('');
     $('wa-rule').innerHTML = last ? '<b>197-' + last.suffix + '　' + last.title + '</b>　' + last.rule +
-      '<span>“' + last.quip + '”</span>' : '도장을 찍으면 이번 보스가 내민 약관이 열려.';
-    $('wa-spare').textContent = left.length ? '남은 약관　' + left.map(name).join(' · ') : '게임 첫 화면에서 F2 → Y를 누르면 약관마다 서로 다른 두 장면을 볼 수 있어.';
+      '<span>“' + last.quip + '”</span>' : '도장을 찍으면 이번 보스의 약관이 표시됩니다.';
+    $('wa-spare').textContent = left.length ? '남은 약관　' + left.map(name).join(' · ') : '게임 첫 화면에서 F2 → Y를 누르면 약관별 예시를 볼 수 있습니다.';
   }
   $('wa-draw').onclick = () => renderWaiver(waiver.next());
   $('wa-reset').onclick = () => { waiver = waiverSchedule(); renderWaiver(); };
@@ -465,7 +435,7 @@ function showRules() {
       : i === n ? '<td class="up-next">다음</td>' : '<td>·</td>';
     $('am-schedule').tBodies[0].innerHTML = Array.from({length:6}, (_,i) =>
       '<tr><th scope="row">' + (i + 1) + '</th>' + cell(2*i) + cell(2*i + 1) + '</tr>').join('');
-    $('am-spare').textContent = left.length ? '후보　' + left.map(name).join(' · ') : '첫 길 여섯 번, 보스전 여섯 번. 각 사건이 정확히 두 번 나왔어.';
+    $('am-spare').textContent = left.length ? '후보　' + left.map(name).join(' · ') : '첫 전투와 보스전에서 각 사건이 두 번씩 나왔습니다.';
   }
   $('am-draw').onclick = () => renderShow(schedule.next());
   $('am-reset').onclick = () => { schedule = showSchedule(); renderShow(); };
@@ -516,12 +486,12 @@ function filterList() {
       ${items.map(([symbol, label, name, effect]) =>
         `<div class="entry">${tag(symbol, label)}<b>${name}</b><span>${effect}</span></div>`).join('')}</section>`;
   });
-  $('results').innerHTML = groups.join('') || '<p class="empty">일치하는 항목이 없어. 검색어나 계열을 바꿔 봐.</p>';
+  $('results').innerHTML = groups.join('') || '<p class="empty">검색 결과가 없습니다. 검색어나 계열을 바꿔 보세요.</p>';
   $('found').textContent = `${count}개`;
   $('index-hint').textContent = {
     parts: '기질부터 유물까지, 한 계열에 14개씩.',
-    forms: '무기와 스킬이 만나면 매 전투 첫 발동이 바뀌어.',
-    sets: '세 부위를 모으면 두 효과가 모두 열려.'
+    forms: '무기와 스킬의 조합에 따라 매 전투 첫 발동이 바뀝니다.',
+    sets: '세 부위를 모으면 두 효과를 모두 받습니다.'
   }[mode];
 }
 
@@ -568,23 +538,23 @@ function detourCard(zone) {
   const base = streetAt(mapZones[zone], 1, mapRound).goal[1];
   if(mapRound===0) {
     el.innerHTML = `<div><b>첫길 퍼레이드</b><small>도착할 때 추첨</small></div>
-      <p><b>기본 50%</b>위 사진은 ${base} 장면이야. 나머지 50%는 여섯 가지 행진 중 하나야.</p>
-      <p><b>오발 대행진 1%</b>적을 회복시켰는데 이겼다고?</p>
+      <p><b>일반 전투</b>${base}</p>
+      <p><b>퍼레이드 6종</b>행진에 따라 목표가 바뀝니다.</p>
       <button id="try-parade">${icon('die')}퍼레이드 뽑기</button>`;
     $('try-parade').onclick = () => detourTrial(zone,0);
     return;
   }
   if(booth) {
     el.innerHTML = `<div><b>둘째 길 놀이 부스</b><small>도착할 때 추첨</small></div>
-      <p><b>기본 50%</b>위 사진은 ${base}일 때야. 나머지 50%는 놀이 부스!</p>
-      <p><b>부스 5종 · 각 10%</b>딱 7점이면 통과. 6점에서 4를 더하면 몇 점일까?</p>
+      <p><b>일반 전투</b>${base}</p>
+      <p><b>놀이 부스 5종</b>부스별 목표 점수를 확인하세요.</p>
       <button id="try-booth">${icon('die')}부스 뽑기</button>`;
     $('try-booth').onclick = () => detourTrial(zone,1);
     return;
   }
   el.innerHTML = `<div><b>셋째 길 샛길</b><small>도착할 때 추첨</small></div>
-    <p><b>기본 50%</b>위 사진은 ${base}일 때야. 나머지 50%는 다섯 가지 샛길이야.</p>
-    <p><b>황금 종 1%</b>세 마리 중 한 마리만 쓰러뜨리면 통과!</p>
+    <p><b>일반 전투</b>${base}</p>
+    <p><b>샛길 5종</b>황금 종은 적 한 마리를 쓰러뜨리면 통과합니다.</p>
     <button id="try-detour">${icon('die')}표지판 뽑기</button>`;
   $('try-detour').onclick = () => detourTrial(zone,2);
 }
@@ -596,27 +566,27 @@ function detourTrial(zone, street) {
   const draw = face => streetAt(station,face,street);
   const totals = percent.map(() => 0);
   const tips = parade ? [
-    '기본 길이야. 행진을 누르면 누가 무슨 일로 통과했는지 한 장면씩 볼 수 있어.',
-    '같은 직원이 연달아 때리면 바통은 그대로야. 다른 직원이 적을 때려야 넘어가.',
-    '한 번에 여러 적이 다쳐도 한 칸. 적을 회복시켜도 세 칸! 체력이 그대로면 꽃이 안 펴.',
-    '화살표를 따라 바로 옆 차까지 부딪혀. 이미 모두 맞았다면 한 번 더 부딪히지 않아.',
-    '세 번째 타격이 아군을 맞혀도 돼. 팀 체력이 0이 되면 실패야.',
-    '실제로 변한 체력을 비교해. 피해 3 뒤에 회복 3도 짝이야. 0은 건너뛰어.',
-    '아군을 치거나 적을 회복시켜야 해. 자기 발을 찍어도 성공! 단, 우리 팀은 살아 있어야 해.'
+    '기본 경로입니다. 퍼레이드를 고르면 진행 예시가 나옵니다.',
+    '다른 팀원이 적을 맞혀야 바통이 넘어갑니다.',
+    '여러 적을 한꺼번에 맞혀도 한 칸만 채웁니다. 적의 체력이 회복되면 세 칸, 체력 변화가 없으면 0칸입니다.',
+    '화살표 방향의 옆 차까지 부딪힙니다. 모두 맞았다면 추가 충돌은 없습니다.',
+    '세 번째 공격은 아군에게 맞아도 됩니다. 팀 체력이 0이 되면 실패합니다.',
+    '체력 변화량이 같으면 한 쌍입니다. 피해 3과 회복 3도 짝입니다. 변화량이 0이면 건너뜁니다.',
+    '팀이 살아남고 아군을 맞히거나 적을 회복시키면 성공합니다. 자신을 맞혀도 됩니다.'
   ] : booth ? [
-    '원래 길이야. 위에서 놀이 부스를 누르면 타격 예시를 한 장씩 볼 수 있어.',
-    '집게 밑에 있는 적이 맞으면 체력이 남아 있어도 끝! 쓰러진 자리는 건너뛰어.',
-    '쓰러진 적의 판은 마지막 모습으로 남아. 한 번에 여러 판이 뒤집힐 수도 있어.',
-    '7점을 넘긴 만큼 되돌아와. 0보다 더 내려가면 다시 올라가.',
-    '앞핀이 쓰러지면 다른 적이 앞핀이 돼. 따로 한 마리씩 잡으면 동시 점수는 1이야.',
-    '누가 쳤든 적 피해와 아군 회복은 +1, 아군 피해와 적 회복은 −1. 밀려도 −2에서 멈춰.'
+    '기본 경로입니다. 놀이 부스를 고르면 타격 예시가 나옵니다.',
+    '집게 아래의 적이 맞으면 남은 체력과 관계없이 통과합니다. 쓰러진 적은 건너뜁니다.',
+    '쓰러진 적의 판은 더 이상 바뀌지 않습니다. 여러 판이 한꺼번에 뒤집힐 수 있습니다.',
+    '7점을 넘기면 초과한 만큼 점수가 내려갑니다. 0점 아래에서는 반대로 오릅니다.',
+    '앞핀이 쓰러지면 다른 적이 앞핀이 됩니다. 한 마리씩 따로 잡으면 동시 점수는 1입니다.',
+    '적에게 피해를 주거나 아군을 회복하면 +1, 아군에게 피해를 주거나 적을 회복하면 −1입니다. 최저 점수는 −2입니다.'
   ] : [
-    '원래 길이야. 다른 구역에서 열면 그곳의 셋째 길이 나와.',
-    '주변 피해도 한 번에 여러 풍선을 터뜨려. 적을 끝까지 회복시키면 그 풍선이 돌아와.',
-    '한쪽 회로가 끊기면 같은 모양을 또 쓰러뜨려도 점수가 안 올라.',
-    '세 자리를 놓고 여섯 마리가 달려와. 앞에서 세 마리가 퇴장하면 꼬리표가 나타나.',
-    '적에게 실제로 준 피해가 쌓여. 회복해도 점수는 그대로야. 체력 맞바꾸기는 점수에 안 들어가.',
-    '전원 체력 1. 아군 공격과 적 회복만 피하면 한 방이면 돼.'
+    '기본 경로입니다. 구역마다 세 번째 전투의 목표가 다릅니다.',
+    '주변 피해로 여러 풍선을 터뜨릴 수 있습니다. 적이 체력을 전부 회복하면 풍선도 돌아옵니다.',
+    '한쪽 회로가 끊긴 뒤에는 같은 모양을 다시 쓰러뜨려도 점수가 오르지 않습니다.',
+    '세 자리에서 여섯 마리가 차례로 등장합니다. 앞의 세 마리가 퇴장하면 꼬리표가 보입니다.',
+    '적이 실제로 받은 피해만 점수에 더합니다. 회복과 체력 맞바꾸기는 점수에 영향을 주지 않습니다.',
+    '모두 체력 1로 시작합니다. 한 번만 맞아도 쓰러집니다.'
   ];
   const first = i => percent.slice(0,i).reduce((a,b) => a+b,1);
   const cards = percent.map((count,i) => {
@@ -628,11 +598,11 @@ function detourTrial(zone, street) {
       <strong>0회</strong></button>`;
   });
   const road=['첫','둘째','셋째'][street];
-  const note=parade ? '적을 전부 잡아도 통과해. 100번 뽑아도 1% 행진이 한 번도 안 나올 수 있어.' :
-    booth ? '타격 순서는 설명용 예시야. 실제 대상은 운이 정해. 다 쓰러뜨려도 통과해.' :
-      '뽑을 때마다 확률은 같아. 100번 안에 황금 종이 한 번도 안 나올 수도 있어.';
+  const note=parade ? '목표를 달성하거나 적을 전부 쓰러뜨리면 통과합니다.' :
+    booth ? '타격 순서는 예시입니다. 적을 전부 쓰러뜨려도 통과합니다.' :
+      '직전 결과는 다음 추첨에 영향을 주지 않습니다.';
   openInfo(station.name + ' · '+road+' 길 추첨', `
-    <p class="hint">표지판이나 번호를 눌러 조건을 찾아봐. 실제 원정은 ${road} 길에 도착해야 추첨해.</p>
+    <p class="hint">표지판이나 번호를 선택하면 통과 조건을 볼 수 있습니다. ${road} 길에 도착하면 추첨합니다.</p>
     <div class="detour-grid" role="group" aria-label="표지판별 확률">${cards.join('')}</div>
     <div class="detour-stub" aria-live="polite"></div>
     <div id="sign-example" hidden></div>
@@ -640,7 +610,7 @@ function detourTrial(zone, street) {
       <button id="sign-batch">100번 뽑기</button><b id="sign-draws">총 0회</b></div>
     <label class="detour-range"><span>번호 확인</span><input id="sign-face" type="range" min="1" max="100" value="1">
       <output id="sign-number" for="sign-face">1번</output></label>
-    <p class="hint">${note} 게임 내 연습은 막차 원정 → 일반전 연습 → ${['A','B','D'][street]}.</p>`, parade ? 'large detour parade' : booth ? 'large detour booth' : 'large detour');
+    <p class="hint">${note} 게임에서 연습하려면 모험 메뉴(N) → 연습 → 구역 연습 → ${['A','B','D'][street]}.</p>`, parade ? 'large detour parade' : booth ? 'large detour booth' : 'large detour');
   const buttons = [...$('dialog-content').querySelectorAll('[data-path]')];
   function show(face,drawn) {
     const c = draw(face);
@@ -710,14 +680,14 @@ function laneTrial(zone, start) {
       <div><strong>${stop.title}</strong>
         <p>“${stop.talk[0]}”<br>“${stop.talk[1]}”</p></div>
     </div>
-    <p>길마다 보통 턴의 첫 적 기본기에 한 번 출동해. 장비가 표적을 바꾸면 <b>실제로 맞은 쪽</b>을 기준으로 정해. 이 타격으로 전투가 끝나면 추첨도 끝이야.</p>
+    <p>전투마다 일반 턴에 적이 처음 기본기를 쓰면 한 번 출동합니다. 실제로 맞은 대상을 기준으로 합니다. 그 타격으로 전투가 끝나면 추첨하지 않습니다.</p>
     <div id="road-ways" role="group" aria-label="길 바꾸기">${[0, 1, 2].map(i =>
       `<button data-leg="${i}">${i + 1}길<span>${laneAt(zone, i, 1).effect}</span></button>`).join('')}</div>
     <p id="lane-facts"></p>
     <div id="road-deck" role="group" aria-label="원하는 번호의 방향 보기"></div>
     <div class="lane-draw"><button id="road-draw">${icon('die')}한 칸 추첨</button>
        <output id="road-print" aria-live="polite" aria-atomic="true"></output></div>
-    <p class="hint">1칸당 12.5%야. 번호를 누르면 그 칸의 결과를 미리 볼 수 있어. 게임에서는 H로 기록을 열어. 첫 화면 F2 → H에 실제 한 턴 시연이 있어.</p>`, 'lane-trial');
+    <p class="hint">번호를 누르면 결과를 볼 수 있습니다. 게임 중 H를 누르면 기록이 열립니다. 첫 화면에서는 F2 → H로 시연을 볼 수 있습니다.</p>`, 'lane-trial');
   const image = $('lane-picture');
   const depot = Math.floor(zone / 5);
   image.src = depotPictures[depot] || `fortune-guide/depots/${depot}.png`;
@@ -765,7 +735,7 @@ function rideCard(zone, boss) {
 function boardingTrial(zone, ride) {
   const limit = ride.cap;
   openInfo(ride.name + ' · ' + ride.prop, `
-    <p>일반전에서 첫 적이 퇴장한 뒤 보통 표로 움직이는 첫 직원이 타. 금박이 붙은 동안은 쉬어. 아래 네 확률은 <b>탑승했을 때</b>의 확률이야.</p>
+    <p>첫 적이 퇴장한 뒤 일반 턴에 처음 행동하는 팀원이 탑승합니다. 금박이 적용되는 동안에는 탑승하지 않습니다. 아래는 탑승 후의 결과입니다.</p>
     <div class="main-effect"><b>${current.title}</b>　${ride.dept}　/　${ride.local}
       <p>기본 2 + 장비 단계 ${ride.level} + 구역 ${ride.bonus} = ${ride.power}</p>
       <b>${ride.effect}</b>
@@ -776,9 +746,9 @@ function boardingTrial(zone, ride) {
     <div id="outcomes" aria-label="보고 싶은 사고를 고르세요" role="group"></div>
     <div class="ride-roll"><button id="ride-roll">${icon('die')}한 번 타기</button>
       <output id="ride-quote" aria-live="polite" aria-atomic="true"></output></div>
-    <p class="hint">위력은 직원증과 구역으로 계산해. 장비·방어막이 적용되기 전의 값이야. 도감에서 한 추첨은 게임에 반영되지 않아.</p></section>
+    <p class="hint">위력은 장비 구성과 구역에 따라 정해집니다. 장비 효과와 방어막을 적용하기 전의 값입니다.</p></section>
     <figure><img id="strip-picture" width="1600" height="900" alt="">
-      <figcaption>게임에서 찍은 시연 만화야. 여기서 고른 직원증과 장비, 피해량이 다를 수 있어.</figcaption>
+      <figcaption>실제 게임의 예시입니다. 도감에서 선택한 장비와 피해량은 다를 수 있습니다.</figcaption>
     </figure></div>`, 'large ride-workshop');
   let picked = 0, draws = 0, random = false;
   function refresh() {
@@ -828,8 +798,8 @@ function bandCard(zone) {
     Waves: '첫 무리 두 마리', Burst: '처음 네 마리' };
   const pool = rules[mapZones[zone].goals[1]];
   el.innerHTML = `<div><b>기본 길 완장</b><small>F4</small></div>
-    <p><b>추첨</b>${pool} 중 하나. 지원군에게는 넘어가지 않아.</p>
-    <p><b>지옥</b>선물 상자 256개 중 딱 하나만 생일 케이크야.</p>
+    <p><b>추첨</b> ${pool} 중 한 명입니다. 지원군은 완장을 받지 않습니다.</p>
+    <p><b>극한</b> 선물 상자 256개 중 하나에 생일 케이크가 들어 있습니다.</p>
     <button id="try-band">${icon('die')}완장 체험</button>`;
   $('try-band').onclick = () => bandTrial(zone);
 }
@@ -837,7 +807,7 @@ function bandCard(zone) {
 function bandTrial(zone) {
   const { bands, shifts } = turnTickets;
   openInfo(mapZones[zone].name + ' · 둘째 길 기본 무리 완장', `
-    <p class="hint">온라인 원정에선 방장이 출발 전에 난이도를 정해. 여기서는 같은 무리에 난이도를 바꿔 가며 비교해 봐.</p>
+    <p class="hint">여기서 선택한 난이도는 도감에만 적용됩니다. 실제 난이도는 게임을 시작할 때 무작위로 정해집니다.</p>
     <div id="band-options" role="group" aria-label="완장 난이도">${shifts.order.map(i =>
       `<button data-band="${i}">${shifts.names[i]}</button>`).join('')}</div>
     <div class="am-card" id="band-squad">
@@ -858,7 +828,7 @@ function bandTrial(zone) {
       <button id="band-roll">${icon('die')}상자 뽑기</button>
       <div id="band-effect" role="status" aria-live="polite"></div>
     </div>
-    <p class="hint">원정에서 둘째 길을 건너뛰면 완장도 쉬어. 직접 보고 싶다면 게임 첫 화면에서 F2를 누르고 F4를 눌러.</p>`);
+    <p class="hint">두 번째 전투를 건너뛰면 완장도 등장하지 않습니다. 게임 첫 화면에서 F2 → F4로 시연을 볼 수 있습니다.</p>`);
   let level = 5, setup = Math.floor(Math.random()*1000000000), face = 256, draws = 0;
   function openBox(example) {
     const c = bandCase(face, Number($('band-hp').value));
@@ -883,11 +853,11 @@ function bandTrial(zone) {
     level = value;
     document.querySelectorAll('[data-band]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.band) === level));
     $('band-note').textContent = bands.orders[level] + ' ' + [
-      '보통에서는 평소대로 싸워.', '예를 들어 체력 13 / 80이면 16을 더 받아 29가 돼.',
-      '네 명일 때 합동기가 이미 4 / 5라면 한 칸만 더 받아.',
-      '다른 적이 피해 7을 받아야 한다면 3을 막고 4만 받아. 본인에게는 발동하지 않아.',
-      '체력 4인 적이 직격으로 피해 7을 받으면 3만 받아. 옆으로 번진 피해에는 발동하지 않아.',
-      '폭탄은 최대 체력의 25%만큼 빼고 최소 1을 남겨. 케이크는 완전히 회복해.'][level];
+      '보통 난이도에서는 추가 효과가 없습니다.', '체력이 13 / 80이면 16을 더해 29가 됩니다.',
+      '4인 팀에서 합동기가 4 / 5까지 찼다면 한 칸만 더 받습니다.',
+      '다른 적이 받을 피해가 7이면 3을 막아 4만 받습니다. 본인에게는 적용되지 않습니다.',
+      '체력이 4인 적이 피해 7을 직접 받으면 3만 받습니다. 주변 피해에는 적용되지 않습니다.',
+      '폭탄은 최대 체력의 25%만큼 피해를 주되 체력을 1 이상 남깁니다. 케이크는 체력을 전부 회복합니다.'][level];
     $('band-crate').hidden = level !== 5;
     $('band-assign').disabled = level === 0;
     assign();
@@ -928,7 +898,7 @@ function findMove() {
       `<button data-move="${id}">${rivalSigns.svg(id,52)}
         <span><small>${place} · ${boss?'보스 ':''}${name}</small><b>${move}</b>
           <span>${rule}</span></span></button>`).join('') ||
-      '<p>맞는 기술이 없어. 이름의 일부나 효과로 찾아봐.</p>';
+      '<p>검색 결과가 없습니다. 기술 이름이나 효과를 입력하세요.</p>';
     $('dialog-content').scrollTop = 0;
   }
   $('moves').onclick = e => {
@@ -959,7 +929,7 @@ function showFight(announce = false) {
   const src = stagePictures[index] || `fortune-guide/screens/${String(index).padStart(3, '0')}.jpg`;
   const title = `${station.name} · ${label} · ${name}`;
   const goal = boss
-    ? '일반전에서 한 번 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어.'
+    ? '일반 전투에서 이길 때마다 보스전 시작 체력이 팀원 한 명당 2씩 늘어납니다.'
     : streetGoals.find(([id]) => id === station.goals[mapRound])[2];
   const work = turnTickets.work;
   bandCard(mapZones.indexOf(station));
@@ -1025,7 +995,7 @@ function ticketChart(zone) {
   let index = 0, draws = 0;
   openInfo(mapZones[zone].name + ' · 턴 추첨표',
     `<div class="wheel-guide">
-      <p>모두 카드를 내면 팀이 함께 <strong>딱 한 장</strong>을 뽑아. 정규 원정에서 번호마다 0.5%야. 185~190번은 탈 대타, 191~196번은 손님 난입이야. 197번 중 500만 장에 6장이 약관, 198번 중 50만 장에 6장이 방송 사고, 199번 중 5만 장에 4장이 금박, 200번은 모두 검은 표야.</p>
+      <p>모두 동작을 고르면 팀이 200장 중 한 장을 뽑습니다. 185~190번은 탈 대타, 191~196번은 손님 난입입니다. 197~199번은 각각 약관, 방송 사고, 금박이 나올 수 있습니다. 200번은 검은 표입니다.</p>
       <div class="stub-reader">
         <div id="ticket-text" role="status" aria-live="polite" aria-atomic="true"></div>
         <button id="turn-draw">${icon('die')}한 장 뽑기</button>
@@ -1047,37 +1017,37 @@ function ticketChart(zone) {
       <div id="guest-faces" hidden>
         <div id="guest-tabs">${turnTickets.visitors.people.map((name,i) =>
           `<button data-guest="${i}"><i class="guest-art g${i}" aria-hidden="true"></i>${name}</button>`).join('')}</div>
-        <div class="guest-odds">손님마다 0.5% · 결말별로 만났을 때와 매 턴의 확률을 함께 표시해.</div>
+        <div class="guest-odds">결말별로 손님을 만났을 때와 한 턴 기준의 확률을 구분합니다.</div>
         <div id="guest-four">${[0,1,2,3].map(i => `<button data-visit="${i}"></button>`).join('')}</div>
         <p id="guest-quote" aria-live="polite"></p>
       </div>
       <div id="clause-faces" hidden>
         ${turnTickets.clause.names.map((name, i) => `<button data-clause="${i}"><span>${clauseStub(i).suffix}　${name}</span><b>${percent(clauseStub(i).rate)}</b></button>`).join('')}
         <span id="clause-quip"></span>
-        <small>한 장마다 10억 분의 1. 약관은 한 턴만 적용돼. 장비나 구역 효과로 진료받는 쪽이 달라질 수도 있어.</small>
+        <small>약관은 한 턴만 적용됩니다. 장비나 구역 효과에 따라 진료 대상이 바뀔 수 있습니다.</small>
       </div>
       <div id="signal-faces" hidden>
         ${turnTickets.signal.names.map((name, i) => `<button data-signal="${i}"><span>${signalStub(i).suffix}　${name}</span><b>${signalStub(i).rate}%</b></button>`).join('')}
         <span id="signal-quip"></span>
-        <small>정규 원정에서는 종류마다 1억 분의 1. 출발 전에 F9로 특집을 켜면 구간마다 첫 길과 보스전의 첫 턴에 한 번씩 나와.</small>
+        <small>모험에서 F4로 방송 사고를 켜면 각 구역의 첫 전투와 보스전에 한 번씩 발생합니다.</small>
       </div>
       <div id="gold-faces" hidden>
         ${turnTickets.gold.names.map((name, i) => `<button data-gold="${i}"><span>${goldStub(i).suffix}　${name}</span><b>${goldStub(i).rate}%</b></button>`).join('')}
         <span id="gold-quip"></span>
-        <small>이번 경기의 보통 턴에도 기본 행동과 합동기에 적용돼. 다른 사건이 끼어든 턴은 쉬어. 다른 금박이 뜨면 새 효과로 바뀌어.</small>
+        <small>금박은 일반 턴의 기본 행동과 합동기에 적용됩니다. 다른 사건이 발생한 턴은 건너뛰고, 새 금박을 뽑으면 효과가 바뀝니다.</small>
       </div>
       <div id="black-faces" hidden>
         ${turnTickets.black.names.map((name, i) => `<button data-black="${i}"><span>${blackStub(i).suffix}　${name}</span><b>${blackStub(i).rate}%</b></button>`).join('')}
       </div>
       <div id="ticket-matrix" aria-label="번호 선택" role="group">${tickets.map((t, i) =>
         `<button class="tone${t.color}" data-stub="${i}" tabindex="-1" aria-label="${digits(t.number)}번 ${t.kind} ${t.title}">${t.number}</button>`).join('')}</div>
-      <p class="hint">뽑은 표는 다시 넣어. 직전에 무엇이 나왔든 다음 턴의 확률은 같아. 게임 첫 화면에서 F2로 시연을 열어. O는 탈 대타, U는 손님, Y는 약관, F9는 방송 사고, G는 금박 표, B는 검은 표야. 구버전과 함께하는 방에서는 지원하는 표만 나와.</p>
+      <p class="hint">뽑은 표는 다시 넣습니다. 게임 첫 화면의 F2에서 사건을 재생할 수 있습니다. O 탈 대타, U 손님, Y 약관, F9 방송 사고, G 금박, B 검은 표. 구버전과 함께할 때는 모두가 지원하는 사건만 등장합니다.</p>
     </div>`, 'large');
   const grid = $('ticket-matrix');
   const inserts = [
-    ['clause', clauseStub, '이번 197번은 서명할 일 없어.', '어떤 약관에 걸렸는지 골라 봐.'],
-    ['signal', signalStub, '이번 198번은 평소대로.', '어떤 사고가 났는지 골라 봐.'],
-    ['gold', goldStub, '이번 199번은 금박이 없어.', '금박 네 종류 중 하나를 골라 봐.'],
+    ['clause', clauseStub, '197번 · 약관 없음', '약관을 선택하세요.'],
+    ['signal', signalStub, '198번 · 방송 사고 없음', '방송 사고를 선택하세요.'],
+    ['gold', goldStub, '199번 · 금박 없음', '금박을 선택하세요.'],
     ['black', blackStub]
   ].map(([id, stub, plain, prompt], i) => ({
     key: i + 196, id, stub, plain, prompt, faces: $(id + '-faces'), say: $(id + '-quip')
@@ -1113,7 +1083,7 @@ function ticketChart(zone) {
       b.innerHTML = `<b>${item.title}</b><span>이 탈에서 ${item.given}%</span><strong>매 턴 ${percent(item.rate)}</strong>`;
     }
     $('mask-line').textContent = t.suffix ? `“${t.quip}”    ${m.effects[t.fit]}` :
-      '첫 직원의 첫 타에 적용해. 결과를 누르면 위에서 해당 조합이 나올 확률을 볼 수 있어.';
+      '첫 번째 팀원의 첫 타격에 적용됩니다. 결과를 선택하면 위에 조합별 확률이 표시됩니다.';
   }
   $('mask-faces').onclick = e => {
     const button = e.target.closest('button');
@@ -1138,7 +1108,7 @@ function ticketChart(zone) {
       b.setAttribute('aria-pressed', item.suffix === t.suffix);
       b.innerHTML = `<b>${item.suffix}　${item.title}</b><span>만났을 때 ${item.given}%</span><span>매 턴 ${percent(item.rate)}</span>`;
     }
-    $('guest-quote').textContent = t.suffix ? `“${t.quip}”　“${t.reply}”` : '결말을 누르면 효과와 손님의 한마디가 나와.';
+    $('guest-quote').textContent = t.suffix ? `“${t.quip}”　“${t.reply}”` : '결말을 선택하면 효과와 손님의 대사가 나옵니다.';
   }
   $('guest-faces').onclick = e => {
     const who = e.target.closest('[data-guest]'), act = e.target.closest('[data-visit]');
@@ -1363,7 +1333,7 @@ function init() {
     nights = drawNights(Math.random, nights[4]);
     night = stop = mapRound = 0;
     renderMap();
-    $('announce').textContent = `새 노선을 뽑았어. 첫째 밤은 ${nights[0][0].name}에서 출발해.`;
+    $('announce').textContent = `새 경로의 첫 구역은 ${nights[0][0].name}입니다.`;
   };
   renderPlayer();
   renderBuild();

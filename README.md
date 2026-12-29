@@ -1,10 +1,40 @@
-# 실력겜 · 막차 원정
+# 실력겜
 
-**Windows 64비트 개발판 0.93.0** · [턴과 사건](docs/fortune-turns.md) · [원정과 빌드](docs/fortune-expedition.md) · [첫판과 친구 초대](docs/fortune-quick.txt) · [상세 안내](docs/fortune-start.txt) · [등장인물](docs/fortune-world.md) · [전투 규칙](docs/reboot-concept.md) · [개발 기록](docs/development-log.md)
+**Windows 64비트 개발판 0.94.0** · [시작하기](docs/fortune-quick.txt) · [조작과 친구 초대](docs/fortune-start.txt) · [모험 도감](docs/fortune-guide.html) · [QA 기록](docs/fortune-qa.md)
 
-시후가 말했다. “한 방 컷!” 울보 촛대가 체력을 2 회복했다. 건우가 물었다. “거기 정규직 나왔어?”
+팀원 모두가 체력 하나를 나눠 쓴다. 한 턴에 각자 동작을 하나씩 고르면 대상과 효과가 무작위로 정해진다. 친구가 쏜 화살에 내가 맞을 수도, 빈사 상태인 보스가 회복할 수도 있다.
 
-파도랜드 폐장조의 **2~4인 동시 선택 턴제 협동 게임**. 한 사람당 한 장씩 고르면 다 같이 200장 중 한 장을 뽑는다. 누구를 때리고 살릴지, 어떤 장비를 얻을지 전부 운이다. 체력도, 퇴근도 같이 한다.
+![솔로 플레이와 멀티 플레이를 고르는 첫 화면](docs/art-concepts/play/qa94-home.png)
+
+## 시작하기
+
+`Sillyeok-PC-0.94.0-preview.zip`을 새 폴더에 모두 풀고 **Sillyeok.exe**를 실행한다. `Relay` 폴더도 함께 둔다.
+
+- **1 솔로 플레이**에서 캐릭터를 고른 뒤 Enter를 누른다. 나머지 세 명은 자동으로 움직인다.
+- **2 멀티 플레이**에서 방을 만들면 2~4명이 함께할 수 있다. 방장은 Ctrl+C로 코드를 복사해 친구에게 보낸다. 친구는 첫 화면에서 Ctrl+V를 누르고 코드를 확인한 뒤 Enter를 누른다. 대기실에서 모두 준비하면 시작한다.
+
+두 모드 모두 **일반전**과 **모험** 중 고를 수 있다. 일반전은 예선부터 결승까지 최대 세 라운드다. 모험에서는 여섯 구역을 지나 마지막 보스를 쓰러뜨려야 한다. 게임을 시작할 때마다 난이도를 하나 뽑아 팀 전체에 적용한다.
+
+| 캐릭터 선택 | 전투 |
+|---|---|
+| ![일반전과 모험 전환, 캐릭터 선택](docs/art-concepts/play/qa94-draft.png) | ![팀 체력, 적, 동작 카드 네 장](docs/art-concepts/play/qa94-fight.png) |
+
+## 한 턴 해 보기
+
+카드를 누르거나 **J** 휘두르기, **Space** 점프, **Q** 돌진, **E** 내려찍기 중 하나를 고른다. 누가 누구를 때렸는지 놓쳤다면 **Home**으로 지난 턴을 연다. **F2**로 [전투 정보](docs/art-concepts/play/qa94-info.png)를 보고 **V**로 화면 효과 강도를 바꾼다.
+
+[결과 화면](docs/art-concepts/play/qa94-result.png)에서 혼자라면 다시 플레이를 누른다. 친구와 바로 한 판 더 하려면 모두 재경기를, 다른 친구를 초대하거나 캐릭터를 바꾸려면 모두 대기실을 고른다.
+
+[등장인물](docs/fortune-world.md) · [전투 규칙](docs/fortune-turns.md) · [모험과 장비](docs/fortune-expedition.md) · [개발 기록](docs/development-log.md)
+
+인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 방장이 게임을 종료하면 방이 닫힌다. 같은 사설망이면 **LAN · 직접 연결**을 쓸 수 있다.
+
+빌드에는 Unity 6.3 LTS, .NET 10 SDK와 Rust MSVC x64가 필요하다. Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행하면 `dist/Festival/Sillyeok.exe`가 나온다. 도감을 넣어 압축할 때는 Node.js도 쓴다. [빌드와 검사 방법](docs/fortune-play.md#로컬-빌드) · [이전 버전 기록](https://github.com/sanu1227/MoneyTown/blob/02129e8/README.md)
+
+개발 기록은 `node scripts/Build-FestivalHistory.cjs`로 묶는다. `origin/main`에 저장한 첫 기획부터 각 커밋의 변경·검증과 게임 화면을 `dist/실력겜-완료작업.html`에서 검색할 수 있다. 기존 플레이 영상이 있으면 버전별로 골라 본다. 게임 화면과 영상은 로컬 원본을 열기 때문에 HTML을 그 자리에 두고 본다.
+
+<details>
+<summary>0.93까지의 화면과 당시 플레이 방법</summary>
 
 **0.93 허세와 오발** · 시후가 “적만 칠게!”를 외쳤다. 보리가 맞았다. [“적만 친다며?!”](docs/art-concepts/play/turn-retort.png) 카드로 동작을 고르면 효과와 대상은 추첨한다. [네 명이 고른 동작](docs/art-concepts/play/turn-all-picks.png)과 [오발 리플레이](docs/art-concepts/play/turn-rewind.png)를 게임에서 확인해 보자.
 
@@ -218,11 +248,7 @@ Windows 64비트용 **Sillyeok-PC-0.93.0-preview.zip**을 한 폴더에 모두 �
 
 [구간별 보상과 16계열의 조합표](docs/fortune-expedition.md) · [빠른 한판의 합동기 5초 보기](docs/preview/Sillyeok-PC-0.15.0-Duet.gif) · [폐장조 원화](docs/art-concepts/closing-crew-prompts.md)
 
-인터넷 방은 [iroh 공개 중계망](https://www.iroh.computer/pricing)을 사용한다. 방장이 게임을 종료하면 방이 닫힌다. 같은 사설망이면 **LAN · 직접 연결**을 쓸 수 있다.
-
-빌드에는 Unity 6.3 LTS, .NET 10 SDK와 Rust MSVC x64가 필요하다. Windows에서 `./Build-Unity.ps1 -Target Festival`을 실행하면 `dist/Festival/Sillyeok.exe`가 나온다. 도감을 넣어 압축할 때는 Node.js도 쓴다. [빌드와 검사 방법](docs/fortune-play.md#로컬-빌드) · [이전 버전 기록](https://github.com/sanu1227/MoneyTown/blob/02129e8/README.md)
-
-개발 기록은 `node scripts/Build-FestivalHistory.cjs`로 묶는다. `origin/main`에 저장한 첫 기획부터 각 커밋의 변경·검증과 게임 화면을 `dist/실력겜-완료작업.html`에서 검색할 수 있다. 기존 플레이 영상이 있으면 버전별로 골라 본다. 게임 화면과 영상은 로컬 원본을 열기 때문에 HTML을 그 자리에 두고 본다.
+</details>
 
 ---
 

@@ -45,7 +45,7 @@ if (!html.includes('id="depot-pictures">["data:image/png;base64,') ||
   throw new Error('외부 파일 참조가 남아 있습니다.');
 }
 const dir = join(__dirname, '../../dist');
-const output = join(dir, '실력겜-막차원정-도감.html');
+const output = join(dir, '실력겜-모험-도감.html');
 mkdirSync(dir, { recursive: true });
 writeFileSync(output, html);
 console.log(output);

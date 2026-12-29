@@ -1,24 +1,16 @@
-# 실력겜 · 한 턴에 한 장
+# 실력겜 · 전투
 
-**시후가 한 방에 끝낸댔다. 울보 촛대 체력이 2 올랐다.**
-
-[Windows 시작하기](fortune-start.txt) · [막차 원정](fortune-expedition.md) · [빠른 한판](fortune-play.md) · [구역별 추첨표가 있는 도감](fortune-guide.html)
+[시작하기](fortune-quick.txt) · [조작과 친구 초대](fortune-start.txt) · [모험](fortune-expedition.md) · [도감](fortune-guide.html)
 
 ## 첫 전투
 
-친구 방에서 **Space**로 전투 전 확인을 마치면 [마지막 친구](art-concepts/play/room-wait.png)가 보인다. 별명이 같으면 [대기실](art-concepts/play/room-paired.png)에서는 직원 카드 번호, 전투 전부터는 자리 번호로 구별한다. 확인은 한 번 더 눌러 취소할 수 있다. **R**은 경기마다 한 번, 모두에게 8초를 더 준다.
+일반전과 모험 모두 새 경기가 시작되면 난이도가 정해진다. 상대와 목표를 확인한 후 **Space**를 누른다. 멀티 플레이에서는 한 번 더 누르면 준비를 취소한다. **R**로 팀 전체의 준비 시간을 한 번만 8초 늘릴 수 있다.
 
-[아래에서 한 장을 고른다](art-concepts/play/turn-boast.png). 동작을 고르면 효과와 대상은 추첨한다. 네 장의 확률은 같다. 카드에 적힌 키나 클릭 한 번이면 된다. 방향키로만 넘겨 볼 때는 **Enter**가 확정이다. 친구 방에서는 남은 시간이 지나면 자동으로 고른다.
+[아래 카드](art-concepts/play/qa94-fight.png)에서 동작을 고른다. **← →**로 둘러본 뒤 **Enter**를 누르거나 원하는 카드를 클릭한다. 각자 한 장씩 고르면 대상과 효과가 무작위로 정해진다. 팀원 모두 왼쪽 위의 체력을 함께 쓴다.
 
-모두 정하면 [고른 동작](art-concepts/play/turn-all-picks.png)이 한꺼번에 보인다. [아래 순서표](art-concepts/play/turn-retort.png)의 화살표는 지금 차례, 얼굴 옆 체크는 끝난 차례다. [기본 행동](art-concepts/play/simple-misfire.png)이나 [리본](art-concepts/play/simple-ribbon.png)이 발동하면 그 자리에 확률이 뜬다. 누가 누구를 때렸는지 놓쳤다면 다음 선택 때 [지난 턴](art-concepts/play/simple-past.png)에서 바뀐 체력을 보고 [궁금한 친구](art-concepts/play/simple-chain.png)를 고른다. **Esc**로 닫는다. 기본 화면에서는 **Home**으로 지난 턴을 열고 **↑ ↓**로 줄을 고른다. **Enter**로 한 명의 기록을 열고 **← →**로 넘긴다. 다시 **Enter**를 누르면 목록으로 돌아온다. 카드로 바로 다음 동작을 골라도 된다. **F2**는 확률표다.
+[전투 정보](art-concepts/play/qa94-info.png)는 **F2**, 지난 턴은 **Home**으로 연다. **↑ ↓**로 줄을 고르고 **Enter**를 누르면 **← →**로 해당 캐릭터의 행동을 넘겨 볼 수 있다. **Esc**로 돌아간다. 온라인에서는 기록을 읽는 동안에도 경기가 진행된다.
 
-[자세히](art-concepts/play/simple-expanded.png)를 누르면 아래에 순서와 동료별 정보가 펼쳐진다. 원정의 손패는 **왼쪽 Shift**를 누르고 있어도 볼 수 있다. **간단히**로 돌아온다. 키보드에서는 **/** 키로 전투 전, 전투 중, 결산의 표시를 전환한다. 빠른 한판에서는 다른 동작에 배정되지 않은 **H**도 된다. 원정에서 **H**는 출동 기록을 연다. 이 설정은 그 컴퓨터에서 게임을 종료하기 전까지 유지된다.
-
-[메뉴](art-concepts/play/pause-simple.png)에서 자동 선택을 켜고 끈다. 혼자라면 재생 속도도 바꿀 수 있다. [친구 방](art-concepts/play/pause-room.png)에서는 메뉴를 열어도 시간이 흐른다. **F1**은 전체 설정이다.
-
-[마지막 일격](art-concepts/play/last-quick.png)을 다시 볼 때도 체력과 목표는 위에 있다. [보스전](art-concepts/play/last-night.png)의 승차권 결과는 아래에서 확인한다.
-
-[빠른 한판 결산](art-concepts/play/summary-quick.png)에서는 **0**으로 결정타를 다시 본다. [원정 결산](art-concepts/play/summary-night.png)에서는 사진을 눌러 단체사진과 결말을 바꿔 본다. **전체 기록**을 누르면 직원별 통계와 명장면이 나온다.
+아래는 0.93까지의 사건별 예시와 검증 기록이다. 당시 버튼과 확률 표시는 현재 화면과 다를 수 있다.
 
 ## 한 턴 먼저 해 보기
 

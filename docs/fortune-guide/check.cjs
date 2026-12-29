@@ -382,6 +382,13 @@ assert.throws(()=>bandCase(1,0));
 console.log('Armbands · 30 stations × 192 formations, 80 health values × 256 boxes');
 distinct(shifts.order,6);
 distinct(shifts.names,6);
+assert.deepEqual(Array.from(shifts.order, i => shifts.names[i]),
+  ['매우 쉬움','쉬움','보통','어려움','매우 어려움','극한']);
+const playerGuide = ['../fortune-guide.html', 'guide.js', '../fortune-quick.txt', '../fortune-start.txt']
+  .map(file => readFileSync(join(__dirname, file), 'utf8')).join('\n');
+assert.doesNotMatch(playerGuide, /막차 원정|막차 탈출률|빠른 한판|예상 승률|예상 소요 시간|막차원정-도감/);
+assert.match(playerGuide, /솔로 플레이/);
+assert.match(playerGuide, /멀티 플레이/);
 distinct(Array.from({length:30},(_,i) => work.schedule.slice(3*i,3*i+3).join('/')),30);
 assert.ok(work.schedule.every((v,i) => !!work.jobs[v] && Math.floor(v/4)===i%3));
 distinct(work.names,12);
