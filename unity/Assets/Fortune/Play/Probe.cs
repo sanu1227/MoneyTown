@@ -112,9 +112,14 @@ namespace Sillyeok
             foreach(var item in pool) CheckThat(!item.isActiveAndEnabled,"first frame contains combat graphics");
             Debug.Log(FormattableString.Invariant($"FESTIVAL_POOL_READY graphics={pool.Length} ms={strikeLoadMs:F3} visible=0 cues=0"));
             AudioListener.volume=0;
-            readStory=kind!="solo" && kind!="clip" && kind!="album";
+            Input.Walk=kind=="turns" && Arg("walk")=="yes";
+            if(Input.Walk) {
+                ticketPointer=previousMouse=new Vector2(-100,-100);
+                feedback=2;
+            }
+            readStory=!Input.Walk && kind!="solo" && kind!="clip" && kind!="album";
             // Other suites exercise the returning path in their own profiles.
-            if(Arg("tutorial")!="yes") PlayerPrefs.SetInt(TutorialKey,1);
+            if(!Input.Walk && Arg("tutorial")!="yes") PlayerPrefs.SetInt(TutorialKey,1);
             StartCoroutine(Check());
         }
 
@@ -1344,7 +1349,8 @@ namespace Sillyeok
             yield return end;
             CheckThat(page==Page.Home && Screen.width>=800 && Screen.height>=450,"home");
             if(kind=="turns") {
-                if(Arg("search")=="yes") yield return CheckCinemaSearch();
+                if(Input.Walk) yield return Walkthrough();
+                else if(Arg("search")=="yes") yield return CheckCinemaSearch();
                 else if(Arg("actions")=="yes") yield return CheckActions();
                 else if(Arg("reveals")=="yes") yield return CheckDelayedTickets();
                 else if(Arg("duets")=="yes") yield return CheckDuets(false);

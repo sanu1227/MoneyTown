@@ -72,3 +72,26 @@
 - 사건 도감 1,413개 장면과 24전 모험, 저장 기록 업그레이드와 복구를 검사했다. 2인 모험에서는 두 쪽의 경기 기록을 대조했다. 0.93과 일반전 방장·참가자를 서로 바꿨고, 0.93이 방장인 모험에서 재접속을 확인했다.
 - 새 방장과 0.93 참가자의 모험은 중계소 검사에서 이전 준비 요청을 재현했다. 구버전 모험용 자동 플레이어는 특정 난이도에서만 준비하므로 실제 두 버전의 해당 조합을 통과 목록에 넣지 않았다.
 - 인터넷 방의 연결 끊김과 복귀는 같은 PC에서 여러 프로세스로 검증했다. 다른 네트워크에 있는 PC 간 접속과 처음 접한 사람의 이해도는 별도 확인이 필요하다.
+
+## 검사판에서 화면만 보고 플레이하기
+
+새 프로필의 Windows 검사판에서 게임을 한 단계씩 조작한다. 입력을 기다리는 동안 게임 시계가 멈춘다. 지정한 위치의 클릭이나 키 입력은 실제 게임의 입력 처리와 화면 그리기를 거친다. 사람의 반응 속도나 물리 키보드 입력, 멀티플레이 지연을 측정하는 용도로는 쓸 수 없다.
+
+```powershell
+.\Build-Unity.ps1 -Target FestivalQA
+.\scripts\Test-Festival.ps1 -Mode Walkthrough -Width 960 -Height 540 -Minutes 30
+```
+
+다른 PowerShell 창에서 위 명령이 출력한 QA 경로의 마지막 폴더 이름을 입력한다. 각 명령은 다음 화면의 PNG 경로를 돌려준다. 좌표는 왼쪽 위에서 시작하며 해상도에 따라 달라진다.
+
+```powershell
+$walk = Read-Host 'QA 폴더 이름'
+.\scripts\Step-FestivalWalk.ps1 -Session $walk
+.\scripts\Step-FestivalWalk.ps1 -Session $walk -Move 'key T'
+.\scripts\Step-FestivalWalk.ps1 -Session $walk -Move 'hover 282 490'
+.\scripts\Step-FestivalWalk.ps1 -Session $walk -Move 'click 282 490' -Milliseconds 600
+.\scripts\Step-FestivalWalk.ps1 -Session $walk -Move 'wait'
+.\scripts\Step-FestivalWalk.ps1 -Session $walk -Move 'end'
+```
+
+시간을 지정하지 않으면 다음 입력 시점까지 최대 20초 진행한다. `hold Tab`처럼 키를 누른 채로 보거나 `-Milliseconds`로 최대 30초까지 진행할 수 있다. 한 세션에서 최대 400번 입력할 수 있다. 테스트를 끝낼 때는 `end`를 보내고 실행 창에서 `FESTIVAL_WALK_OK`와 `FESTIVAL_PROBE_OK`를 확인한다.

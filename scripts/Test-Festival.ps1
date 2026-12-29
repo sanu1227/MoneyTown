@@ -1,7 +1,7 @@
 param(
     [ValidateRange(800,2560)][int]$Width=1440,
     [ValidateRange(450,1600)][int]$Height=810,
-    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Tutorial','Brief','EndCard','Search','Sparks','SparkClip','Duets','DuetClip')][string]$Mode='All',
+    [ValidateSet('All','Solo','Network','Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','Profile','TurnProfile','Marathon','TurnMarathon','Sound','Crowd','Press','Night','NightClip','Streets','Detours','Booths','Parades','Gauges','Sight','Decks','Pictures','Hands','Recipes','Masks','Ribbons','Transfers','Highlights','Finishes','Tandems','Bonuses','Rescues','Drinks','Charms','Dodges','Kicks','Tunes','Signatures','Turns','Stamps','GoldClip','StuntClip','Broadcast','SignalClip','ClauseClip','Waiver','Bands','Entrance','Actions','Reveals','Simple','Tutorial','Walkthrough','Brief','EndCard','Search','Sparks','SparkClip','Duets','DuetClip')][string]$Mode='All',
     [ValidateRange(2,4)][int]$Players=2,
     [ValidateRange(1,360)][int]$Minutes=30,
     [ValidateRange(1,24)][int]$CrowdSets=1,
@@ -634,7 +634,7 @@ function Start-FestivalProbe([string]$Kind,[string[]]$Extra) {
         '-force-d3d11','-logFile',('"'+$log+'"'),'--festival-probe',$Kind,'--festival-session',$tag)
     # Legacy strip, hand and receipt suites deliberately inspect the full view.
     # Short-view probes and the three-speed film use the shipping defaults.
-    if($Mode -notin 'Simple','Tutorial','Brief','EndCard','PaceClip','ReviewClip','Sparks','SparkClip','Duets','DuetClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
+    if($Mode -notin 'Simple','Tutorial','Walkthrough','Brief','EndCard','PaceClip','ReviewClip','Sparks','SparkClip','Duets','DuetClip' -and $Kind -in 'turns','night','crowd','marathon','profile','clip') {
         $options+=@('--festival-details','yes')
     }
     # Solo and room probes also validate every shot in the player. Save only
@@ -808,6 +808,13 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PUNCH_OK hit=1 tear=1 settings=3$')) { throw 'Missing hit-stop ticket' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PERSONAL_PEAK_OK good=[03]/[1-9]\d* bad=[12]/[1-9]\d* return=1$')) { throw 'Missing expedition personal highlight' }
         Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_(ENDCARD|PUNCH|TICKET_BOUNDS|PERSONAL_PEAK)_' | ForEach-Object { $_.Line }
+        return
+    }
+    if ($Mode -eq 'Walkthrough') {
+        Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-walk','yes')) 'turns' (60*$Minutes)
+        $walk=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_WALK_OK frames=[1-9]\d*$'
+        if(!$walk) { throw 'Incomplete walkthrough' }
+        Write-Output $walk.Line
         return
     }
     if ($Mode -eq 'Tutorial') {
