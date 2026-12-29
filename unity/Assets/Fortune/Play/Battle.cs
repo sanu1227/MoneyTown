@@ -274,6 +274,7 @@ namespace Sillyeok
                 HoldReturn(beat,wind);
                 FinalPortraits(beat);
             }
+            if(beat.Recap) ReplayFrame();
             if(TurnFight && !ShowingHistory) {
                 ui.NextGroup();
                 TurnBattle(beat,wind);
@@ -292,7 +293,7 @@ namespace Sillyeok
             if(beat.Recap) {
                 int count=s.Hits.Count-beat.Start;
                 ui.Badge(25,19,286,57,Chili);
-                string heading=screenView==null?"결정적 장면":Roster.Rounds[s.Stage]+
+                string heading=screenView==null?"리플레이":Roster.Rounds[s.Stage]+
                     (PlayingFinish?(hit.Cause==Technique.Overtime?" 최종 판정":" 결정타"):" 명장면");
                 if(screenView!=null && filmCell>=0)
                     heading=Roster.Rounds[s.Stage]+" · "+Bingo.Names[session.Bingo[filmCell].Kind];

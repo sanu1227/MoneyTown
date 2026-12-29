@@ -425,6 +425,7 @@ namespace Sillyeok
                 Draw();
                 SimpleCards();
                 VisibleLines(ReadyCount(turn)+"   ·   8초");
+                VisibleLines("효과와 대상은 추첨!");
                 for(int i=0;i<Frame.Rate*5;i++) match.Tick();
                 Draw();
                 VisibleLines(ReadyCount(turn)+"   ·   3초");
@@ -465,6 +466,14 @@ namespace Sillyeok
                 for(int i=0;i<1200 && game.Phase==Phase.Fight && (!game.Picking || game.Turn.Id==before);i++) {
                     match.Tick();
                     turnJournal.Observe(game);
+                    if(turn.Step==TurnStep.Spinning && game.Now==turn.At) {
+                        Draw();
+                        for(int seat=0;seat<count;seat++) {
+                            VisibleLines(seat==me?"나":smallName[seat]);
+                            VisibleLines((turn.TimedOut&(1<<seat))!=0?"자동":Gestures[seat]);
+                        }
+                        Shot("banter-room"+count);
+                    }
                     if(count==3 && !autoMark && turn.Step==TurnStep.Acting && turn.TimedOut==2 &&
                         new TurnReadout(game,new HitBeat(game,game.Now)).Owner==1) {
                         Draw();
@@ -740,18 +749,27 @@ namespace Sillyeok
         IEnumerator CheckSimpleOdds()
         {
             int seen=0,replies=0;
+            bool heckled=false;
             var end=new WaitForEndOfFrame();
             nightMode=bossTrial=false;
             trialZone=-1;
-            for(uint seed=11;seed<=32 && (seen!=15 || replies!=7);seed++) {
+            for(uint seed=11;seed<=32 && (seen!=15 || replies!=7 || !heckled);seed++) {
                 Practice(seed);
                 displayAt=Clock+90;
-                for(int i=0;i<5000 && game.Phase!=Phase.Result && (seen!=15 || replies!=7);i++) {
+                for(int i=0;i<5000 && game.Phase!=Phase.Result && (seen!=15 || replies!=7 || !heckled);i++) {
                     StepPractice(local);
                     turnJournal.Observe(game);
                     if(!InFight || game.Latest==null || game.Now-game.Latest.At!=HitBeat.Flight) continue;
                     var beat=new HitBeat(game,game.Now);
                     var h=beat.Hit;
+                    if(!heckled && h!=null && h.Order==0 && h.From>=0 && h.To>=0 && h.From!=h.To &&
+                        h.Verb==5 && h.Delta<0 && game.Turn.Step==TurnStep.Acting) {
+                        yield return end;
+                        VisibleLines(smallName[h.From]+"  “적만 칠게!”");
+                        VisibleLines("적만 친다며?!");
+                        Shot("banter-oops");
+                        heckled=true;
+                    }
                     if(game.Turn.Step==TurnStep.Acting && h!=null && h.Order>0 && h.From>=0 &&
                         Technique.IsSeal(h.Cause) && h.From!=new TurnReadout(game,beat).Owner) {
                         int fresh=((h.Cause==0?1:h.Delta>0?2:0) | (h.From==me?4:0)) & ~replies;
@@ -800,6 +818,7 @@ namespace Sillyeok
                     seen|=1<<draw;
                 }
             }
+            CheckThat(heckled,"actual friendly fire answers a boast");
             CheckThat(seen==15,"all four contact results "+seen);
             Debug.Log("FESTIVAL_SIMPLE_RATES_OK outcomes=4");
             CheckThat(replies==7,"counter, actual healing and local reaction "+replies);
@@ -954,6 +973,13 @@ namespace Sillyeok
                 return;
             }
             CheckThat(beforeResponse==null,"first hit never borrows a result from a previous turn");
+            string answer=TurnBanter.Retort(t,renderBeat,out int speaker);
+            if(answer!=null) {
+                CheckStripLabel(orderCaption,CardBoast(t,speaker));
+                CheckThat(orderGesture==null,"no stray gesture next to the original boast");
+                VisibleLines(answer);
+                return;
+            }
             string owner=seat<0?(Street?"적 무리":"상대"):seat==me?"내":smallName[seat];
             CheckStripLabel(orderCaption,owner+" 차례");
             if(seat>=0) CheckStripLabel(orderGesture,(t.TimedOut&(1<<seat))!=0?"자동 선택":Gestures[t.Picks[seat]-5]);
@@ -987,6 +1013,7 @@ namespace Sillyeok
                 CheckThat(game.Picking && !turn.Chosen(me),"opening pick "+scene);
                 SimpleCards();
                 int simple=VisibleLines("네 장 모두 확률은 같아");
+                VisibleLines("효과와 대상은 추첨!");
                 CheckMoment(false);
                 Shot("simple-pick"+scene);
                 SimpleClick("turnDetails");
@@ -1033,6 +1060,8 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(raisedCard==i && cast[me].Pose==StubPoses[i] && !turn.Chosen(me),"hover "+scene+"/"+i);
                     VisibleLines("클릭으로 확정");
+                    CheckStripLabel(stubQuote,Outtake.Boasts[i]);
+                    if(scene==0 && i==0) Shot("banter-hover");
                     cards++;
                 }
                 ticketPointer=new Vector2(642,808);
@@ -1066,6 +1095,8 @@ namespace Sillyeok
                     if(!spinning && turn.Step==TurnStep.Spinning) {
                         yield return end;
                         CheckThat(orderCaption==null && orderGesture==null,"no order before draw");
+                        for(int i=0;i<game.Count;i++) VisibleLines(Gestures[turn.Picks[i]-5]);
+                        if(scene==0) Shot("banter-reveal");
                         spinning=true;
                     }
                     bool normal=turn.Step==TurnStep.Showing && turn.Kind==Surprise.Normal && !GoldTicket.Applies(turn);

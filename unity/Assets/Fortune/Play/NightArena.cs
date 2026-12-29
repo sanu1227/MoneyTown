@@ -26,6 +26,7 @@ namespace Sillyeok
             PlayerLabels(true,tick);
             DrawSlip(beat,wind);
             FinalPortraits(beat);
+            if(beat.Recap) ReplayFrame();
             ui.NextGroup();
 
             if(TurnFight) { TurnBattle(beat,wind); return; }
@@ -34,8 +35,11 @@ namespace Sillyeok
             else {
                 ui.Badge(21,19,355,59,Ink);
                 ui.Words((n.IsRehearsal?"연습":(n.Leg+1)+"구간")+"  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
-                ui.Badge(28,84,282,41,Ink,9);
-                ui.Words("보스   ·   표 "+TicketDisplay+"장",44,84,249,39,19,White,Left);
+                if(beat.Recap) ReplayTag(beat);
+                else {
+                    ui.Badge(28,84,282,41,Ink,9);
+                    ui.Words("보스   ·   표 "+TicketDisplay+"장",44,84,249,39,19,White,Left);
+                }
                 NightBar(428,24,744,58,true,beat);
             }
             Button("pause","메뉴",1454,21,123,55,Milk,21);

@@ -94,7 +94,10 @@ namespace Sillyeok
             else {
                 // The normal reveal lasts just four ticks. Carry the same
                 // first seat straight into the windup instead of flashing it.
-                if(t.Step==TurnStep.Spinning || t.Step==TurnStep.Showing &&
+                if(t.Step==TurnStep.Spinning) {
+                    RevealStub(t);
+                    ShowCrewPicks(t);
+                } else if(t.Step==TurnStep.Showing &&
                     (t.Kind!=Surprise.Normal || GoldTicket.Applies(t))) RevealStub(t);
                 else SimpleActor(t,beat);
                 if(automatic) Button("turnAuto","F3  자동 끄기",25,819,195,56,Sun,22);
@@ -109,6 +112,30 @@ namespace Sillyeok
             BattleViewButtons(true);
         }
 
+        // The live finisher and the rewind share Phase.Replay. The frame
+        // starts exactly when the health bars rewind, never at take-off.
+        void ReplayFrame()
+        {
+            for(int i=0;i<2;i++) {
+                ui.Box(0,i==0?0:890,1600,10,Ink);
+                ui.Box(i==0?0:1590,0,10,900,Ink);
+                ui.Box(0,i==0?1:894,1600,5,Sun);
+                ui.Box(i==0?1:1594,0,5,900,Sun);
+            }
+        }
+
+        void ReplayTag(HitBeat beat)
+        {
+            ui.Badge(24,88,295,57,Sun,11);
+            for(int i=0;i<2;i++) {
+                var tip=new Vector2(46+i*15,117);
+                ui.Line(tip,tip+new Vector2(12,-11),6,Ink);
+                ui.Line(tip,tip+new Vector2(12,11),6,Ink);
+            }
+            string label="리플레이   "+(beat.Index-beat.Start+1)+" / "+(game.Hits.Count-beat.Start);
+            ui.Words(label,78,87,225,56,28,Ink);
+        }
+
         void LastExchange(HitBeat beat,float wind)
         {
             SimpleMeters(beat);
@@ -117,6 +144,13 @@ namespace Sillyeok
                 if(OnNight) NightContact(beat,wind);
                 else if(beat.Caption) HitHeadline(beat);
                 else if(!beat.Landed) ShowPlunger(beat,wind);
+                string answer=TurnBanter.Retort(game.Turn,beat,out int speaker);
+                if(answer!=null) {
+                    ui.Badge(452,809,696,72,Ink,14);
+                    ui.Portrait(false,game.Players[speaker].Hero,472,818,54,false);
+                    ui.Words(CardBoast(game.Turn,speaker),534,813,295,62,26,Milk);
+                    AnswerTicket(844,answer,283);
+                }
                 return;
             }
 
@@ -124,13 +158,8 @@ namespace Sillyeok
             // The live meters and the verdict must wait for the same contact.
             if(beat.Landed) HitHeadline(beat);
             ui.NextGroup();
-            bool settled=beat.Finisher && beat.Landed;
-            string label="리플레이   "+(beat.Index-beat.Start+1)+" / "+(game.Hits.Count-beat.Start);
-            float left=settled?461:669;
-            ui.Badge(left,809,settled?678:262,72,Ink,14);
-            ui.Badge(left+10,818,242,54,Milk,9);
-            ui.Words(label,left+16,816,230,55,24,Ink);
-            if(!settled) return;
+            ReplayTag(beat);
+            if(!beat.Finisher || !beat.Landed) return;
             bool win=beat.Enemy==0;
             string result,forecast;
             if(OnNight) {
@@ -141,7 +170,8 @@ namespace Sillyeok
                 forecast=roundForecasts[game.Stage];
             }
             if(!string.IsNullOrEmpty(forecast)) result+="    ·    예상 승률 "+forecast;
-            ui.Words(result,left+262,812,400,62,27,win?Sun:Coral);
+            ui.Badge(542,808,516,72,Ink,14);
+            ui.Words(result,555,812,490,62,29,win?Sun:Coral);
         }
 
         void SimpleGoal()
@@ -195,16 +225,18 @@ namespace Sillyeok
         {
             bool reviewing=PinnedReview;
             bool browsing=!wait && !reviewing && Browsing(t);
+            bool shortcut=pastLink || RecordInstead;
+            bool explain=!shortcut && !automatic && !wait && !reviewing && sample==null;
             float y=TrayTop;
             if(automatic) Button("turnAuto","F3  자동 끄기",25,y+20,266,54,Sun,25);
             else {
                 bool pointing=focusMouse && raisedTurn==t.Id && (uint)raisedCard<4;
                 string prompt=sending?"보내는 중…":wait?"선택 완료":reviewing?"다음 동작 선택":
                     browsing?"Enter로 확정":pointing?"클릭으로 확정":"동작 하나 선택";
-                ui.Words(prompt,18,y+17,286,59,33,wait?Aqua:Sun);
+                ui.Words(prompt,18,y+(explain?7:17),286,explain?51:59,33,wait?Aqua:Sun);
             }
 
-            bool shortcut=pastLink || RecordInstead;
+            if(explain) ui.Words(PickRule,15,y+54,292,41,25,Milk);
             if(shortcut) {
                 string action=pastLink?"turnPast":OnNight?"nightSheet":"turnRecord";
                 string past=network?"지난 턴  ›":receiptTip?"지난 턴 결과 보기  ›":
@@ -215,15 +247,16 @@ namespace Sillyeok
             if(network) {
                 float left=Mathf.Clamp01(1-t.Waited/(float)(TurnTable.OnlineSeconds*Frame.Rate));
                 int ink=t.Seconds<=3 && !wait && !automatic?Coral:Aqua;
-                ui.Box(28,y+77,264,5,Slate,2,.45f);
-                ui.Box(28,y+77,264*left,5,ink,2);
+                float bar=y+(explain?98:77);
+                ui.Box(28,bar,264,5,Slate,2,.45f);
+                ui.Box(28,bar,264*left,5,ink,2);
                 string clock=t.Seconds+"초";
                 string state=shortcut?t.Ready+"/"+game.Count+"   "+clock:ReadyCount(t)+"   ·   "+clock;
-                ui.Words(state,shortcut?160:20,y+87,shortcut?133:278,46,23,ink);
+                ui.Words(state,shortcut?160:20,bar+6,shortcut?133:278,46,23,ink);
             } else if(!shortcut) {
                 string help=reviewing?ReviewHelp(wait):
                     sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":"네 장 모두 확률은 같아";
-                ui.Words(help,17,y+77,288,50,23,Milk);
+                ui.Words(help,17,y+(explain?94:77),288,50,explain?21:23,explain?Aqua:Milk);
             }
         }
 
@@ -237,6 +270,14 @@ namespace Sillyeok
             var hit=turnJournal[index];
             int partner=turnJournal.PartnerAt(index);
             string actor=HandName(hit.From);
+            // The comic may feature a completely different hit from this
+            // turn. Only quote the matching, manually chosen card.
+            if(hit.Blunder && hit.Order==0 && RecentCut(game)) {
+                var cut=game.Turn.Cuts[0];
+                if(!cut.Auto && cut.Irony && cut.At==hit.At && cut.From==hit.From &&
+                    cut.To==hit.To && cut.Speak==hit.From && cut.Verb==hit.Verb)
+                    actor+=" “"+Outtake.Boasts[cut.Verb-5]+"”";
+            }
             if(partner>=0) actor+=" + "+HandName(partner);
             if(hit.Blunder) {
                 if(hit.To<0) return actor+"    적한테 힐!  "+Plus(hit.Delta);
@@ -393,6 +434,34 @@ namespace Sillyeok
 #endif
         }
 
+        // Show the locked gestures together only while the draw is running.
+        // The two portraits of an assist must not reveal a future partner.
+        void ShowCrewPicks(TurnState t)
+        {
+            // Two-player rooms keep up to six letters of a nickname. In a
+            // full room the auto-play button still needs the first 220 px.
+            float cell=game.Count==2?314:278;
+            float left=800-game.Count*cell*.5f;
+            ui.Badge(left-10,806,game.Count*cell+20,76,Ink,14);
+            for(int i=0;i<game.Count;i++) {
+                float x=left+cell*i;
+                bool mine=i==me,timeout=(t.TimedOut&(1<<i))!=0;
+                ui.Box(x+3,815,cell-6,58,mine?Sun:Indigo,8);
+                ui.Portrait(true,game.Players[i].Hero,x+9,818,51,false);
+                ui.Words(mine?"나":smallName[i],x+61,814,cell-173,58,22,mine?Ink:Aqua);
+                ui.Words(timeout?"자동":Gestures[t.Picks[i]-5],x+cell-110,814,99,58,23,mine?Ink:Milk);
+            }
+        }
+
+        void AnswerTicket(float x,string reply,float width)
+        {
+            ui.Box(x,817,width,54,Coral,10);
+            ui.Words(reply,x+7,815,width-14,55,29,Ink,lettering:lettering);
+        }
+
+        string CardBoast(TurnState t,int seat) =>
+            smallName[seat]+"  “"+Outtake.Boasts[t.Picks[seat]-5]+"”";
+
         void SimpleActor(TurnState t,HitBeat beat)
         {
             var limit=new TurnLimit(game,beat);
@@ -420,10 +489,13 @@ namespace Sillyeok
             // Keep the original seat highlighted throughout its chain.
             // Reserve the whole name and gesture before the hit. The odds
             // extend to the right, without pushing the ticket sideways.
-            float left=379+(5-t.Order.Length)*30;
-            float x=left+146+60*t.Order.Length;
             var prior=visibleTurn.Preceding(game,beat,out int response);
-            float right=x+326+(bonusChance==null && prior==null?0:160);
+            int speaker=-1;
+            string answer=prior==null?TurnBanter.Retort(t,beat,out speaker):null;
+            string line=answer??(prior==null && who>=0?TurnBanter.Line(t,who):null);
+            float left=326+(5-t.Order.Length)*30;
+            float x=left+146+60*t.Order.Length;
+            float right=x+326+(line==null?0:236)+(bonusChance==null && prior==null?0:160);
             ui.Badge(left,806,right-left,76,Ink,14);
             ui.Box(left+12,817,122,54,ink,9);
             ui.Words(limit.Warning?limit.Notice:t.Number+"턴",left+16,816,114,53,23,Ink);
@@ -433,17 +505,22 @@ namespace Sillyeok
                 ResponseLine(x,prior,response,beat);
                 return;
             }
-            ui.Words(name+" 차례",x,812,who>=0?178:306,61,27,Milk);
+            // Bring the promise and the comeback together. A failed dodge
+            // belongs to the target, who may not be the active seat.
+            ui.Words(answer!=null?CardBoast(t,speaker):name+" 차례",x,812,
+                answer!=null || who<0?306:178,61,answer!=null?26:27,Milk);
 #if FESTIVAL_PROBE
             orderCaption=ui.LastDropText;
 #endif
-            if(who>=0) {
+            if(answer!=null) AnswerTicket(x+322,answer,224);
+            else if(who>=0) {
                 string gesture=(t.TimedOut&(1<<who))!=0?"자동 선택":Gestures[t.Picks[who]-5];
                 ui.Box(x+180,819,132,50,who==me?Sun:Milk,8);
                 ui.Words(gesture,x+186,818,120,49,24,Ink);
 #if FESTIVAL_PROBE
                 orderGesture=ui.LastDropText;
 #endif
+                if(line!=null) ui.Words("“"+line+"”",x+320,815,229,55,25,Milk);
             }
             if(bonusChance!=null) {
                 ui.Box(right-165,821,151,46,Indigo,7);
@@ -454,14 +531,8 @@ namespace Sillyeok
         void SimpleOrderSlot(int seat,int offset,float cx)
         {
             const float cy=844;
-            if(offset<0) {
-                ui.Oval(cx,cy,38,38,Indigo);
-                ui.Line(new Vector2(cx-10,cy),new Vector2(cx-2,cy+8),5,Slate);
-                ui.Line(new Vector2(cx-2,cy+8),new Vector2(cx+11,cy-8),5,Slate);
-                return;
-            }
-            bool active=offset==0,mine=seat==me;
-            float side=active?52:mine?46:40;
+            bool active=offset==0,mine=seat==me,done=offset<0;
+            float side=active?54:mine?50:46;
             int accent=seat<0?Coral:mine?Sun:Aqua;
             if(active) {
                 ui.Oval(cx,cy,60,60,Milk);
@@ -474,7 +545,14 @@ namespace Sillyeok
                 else EnemyFace(HitPortrait(seat,-1),cx,cy,side,false);
             } else {
                 ui.Portrait(true,game.Players[seat].Hero,cx-side*.5f,cy-side*.5f,side,false);
-                if(mine && !active) ui.Words("나",cx-19,cy+7,38,28,21,Sun,border:2);
+                if(mine && !active) ui.Words("나",cx-(done?26:19),cy+7,38,28,21,Sun,border:2);
+            }
+            if(done) {
+                ui.Oval(cx,cy,side,side,Ink,0,.35f);
+                var mark=new Vector2(cx+15,cy+15);
+                ui.Oval(mark.x,mark.y,26,26,Ink);
+                ui.Line(mark+new Vector2(-8,-1),mark+new Vector2(-2,5),4,Aqua);
+                ui.Line(mark+new Vector2(-2,5),mark+new Vector2(8,-6),4,Aqua);
             }
         }
     }

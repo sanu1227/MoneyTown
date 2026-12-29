@@ -689,7 +689,8 @@ namespace Sillyeok
             // mark opens. Let it clear with the debris before rewinding.
             float fade=beat.Thrown && !Street?1-Smooth((age-10.8f)/3.2f):1-Smooth((age-8)/6);
             float y=b.Chest.y-(boss?b.Size*.25f:0)-37*Smooth(age/8);
-            bool shout=beat.Heavy && h.Order==0;
+            bool mistake=h.Blunder && !boss && h.Cause!=Technique.Overtime;
+            bool shout=(beat.Heavy || mistake) && h.Order==0;
             // A finishing launch already provides the vertical motion. Use
             // the trailing shoulder rather than the path towards the rail.
             bool launch=beat.Thrown && !Street;
@@ -763,11 +764,21 @@ namespace Sillyeok
             }
             if(shout && beat.Motion<6) {
                 int material=style-RivalImpact.First;
-                string word=h.Cause==Technique.Overtime?
+                string word=mistake?h.From==h.To && h.Partner<0?"자폭!":"오발!":h.Cause==Technique.Overtime?
                     BlackTicket.Ends(VerdictOf(h))?"쾅!":"땡!":material>=0?RivalImpact.Noise[material]:h.Partner>=0?"합!":h.Cause==Technique.Bite?"콱!":Letter[style];
                 int tone=material>=0?RivalImpact.Light[material]:Spark[style];
-                ui.Words(word,x-73,y-86,146,65,50,tone,TextAnchor.MiddleCenter,3,
-                    1-Smooth(beat.Motion/6),lettering:lettering,rotation:angle+6);
+                float opacity=1-Smooth(beat.Motion/6);
+                if(mistake) {
+                    // Stamp the returning ticket inside the space already reserved
+                    // for the shout. The same duet still plays on the stage.
+                    ui.Box(x-61,y-83,122,47,Ink,8,opacity,-5);
+                    ui.Box(x-57,y-80,114,41,Coral,7,opacity,-5);
+                    ui.Words(word,x-56,y-85,112,50,36,Ink,opacity:opacity,lettering:lettering,rotation:-5);
+                } else ui.Words(word,x-73,y-86,146,65,50,tone,TextAnchor.MiddleCenter,3,
+                    opacity,lettering:lettering,rotation:angle+6);
+#if FESTIVAL_PROBE
+                hitShout=ui.LastDropText;
+#endif
             }
             string text=OnNight?StrikeValue(h):Caption(h).Amount;
             if(spread)

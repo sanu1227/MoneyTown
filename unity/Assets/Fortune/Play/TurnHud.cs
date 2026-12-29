@@ -146,7 +146,7 @@ namespace Sillyeok
             if(HasBands && Trip.Standing) return PickNotice.Band;
             if(HasCarry && Trip.CanDeliver && game.Turn.Number==1) return PickNotice.Delivery;
             if(showHands && turnJournal.Reply!=null && turnJournal.Ready(game)) return PickNotice.Chorus;
-            return recent && game.Turn.Cuts[0].Irony?PickNotice.Replay:PickNotice.None;
+            return recent && !game.Turn.Cuts[0].Auto && game.Turn.Cuts[0].Irony?PickNotice.Replay:PickNotice.None;
         }
 
         void ReplayPunchline(Outtake cut)
@@ -492,6 +492,8 @@ namespace Sillyeok
 
         string ReadyCount(TurnState t) => "준비  "+t.Ready+" / "+game.Count+"명";
 
+        const string PickRule="효과와 대상은 추첨!";
+
         void TicketPrompt(TurnState t,bool wait,bool reviewing,bool sending)
         {
             bool reading=automatic && !network && !wait && revealHands;
@@ -501,7 +503,8 @@ namespace Sillyeok
             // A solo replay pauses the automatic pick. An online room keeps
             // its own clock even while the local player is reading.
             bool auto=automatic && !wait && !reading && (network || !reviewing);
-            string note=reading?"손패 보는 중":first?"네 장 모두 확률은 같아":network || wait || auto?ReadyCount(t):
+            bool explain=first || t.Number==1 && !wait && !auto && !reviewing && !preview && sample==null;
+            string note=reading?"손패 보는 중":explain?PickRule:network || wait || auto?ReadyCount(t):
                 reviewing?"지난 턴 보는 중":preview?PreviewTitles[raisedCard]:
                 TeachingTurn?"클릭 또는 표시된 키":"내 차례 준비";
             string task=sending?"보내는 중…":wait?"선택 완료":reading?"자동 선택 멈춤":
@@ -567,7 +570,7 @@ namespace Sillyeok
                 bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
                 int fill=chosen?sending?Aqua:Sun:hot?White:wait?Indigo:Milk;
-                bool quip=!simple && t.Expanded && !portraitLine && (chosen || hot);
+                bool quip=t.Expanded && (simple || !portraitLine) && (chosen || hot);
                 bool pale=wait && !chosen;
                 if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen && !sending?Mint:Aqua,15);
                 ui.Box(x,y,298,121,fill,14);

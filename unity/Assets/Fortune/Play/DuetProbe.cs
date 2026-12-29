@@ -70,6 +70,8 @@ namespace Sillyeok
 
         // Re-deal genuine matches. The reel and the assertions share the same
         // inputs, clocks and render path. No combat outcomes are injected.
+        UnityEngine.UI.Text hitShout;
+
         IEnumerator CheckDuets(bool record)
         {
             const int nightStart=9,finalStart=nightStart+(int)MaterialHit.Count,scenes=finalStart+7;
@@ -174,7 +176,7 @@ namespace Sillyeok
                     displayAt=record?Clock-(f%step)/(float)MovieFps:Clock+90;
                     int answer=FirstDuetAnswer+sample.pair;
                     int heard=sample.pair<0?0:cueCounts[answer];
-                    if(!record) sparkSample=default;
+                    if(!record) { sparkSample=default; hitShout=null; }
                     yield return end;
                     var b=renderBeat;
                     var h=b.Hit;
@@ -212,6 +214,11 @@ namespace Sillyeok
                         CheckThat(cueCounts[answer]==heard+(offset==0 && f%step==0?1:0),
                             "duet answer once on contact "+tag+"/"+tick);
                     if(offset==0 && f%step==0) {
+                        if(!record && sample.pair>=0 && h.Delta<0 && !smallAmount) {
+                            CheckStripLabel(hitShout,h.To>=0?"오발!":"합!");
+                            CheckThat(hitShout.cachedTextGenerator.fontSizeUsedForBestFit>=30,
+                                "duet stamp legibility "+tag);
+                        }
                         CheckThat(b.Landed && !b.Recap && h.At+HitBeat.Flight==tick &&
                             h.Delta==sample.delta && h.To==sample.to && b.Thrown==final,
                             "original draw "+tag+"/"+tick);

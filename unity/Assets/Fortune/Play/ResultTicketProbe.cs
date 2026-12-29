@@ -94,8 +94,10 @@ namespace Sillyeok
                 if(!label.isActiveAndEnabled || label.color.a<.5f || label.text.Length==0) continue;
                 if(label.text.StartsWith("리플레이   ")) {
                     CheckStripLabel(label,label.text);
+                    CheckThat(label.rectTransform.anchoredPosition.y> -150 &&
+                        label.cachedTextGenerator.fontSizeUsedForBestFit>=25,"rewind appears beside the health gauge");
                     recap=true;
-                } else if((label.rectTransform.anchoredPosition-new Vector2(923,-843)).sqrMagnitude<1) {
+                } else if((label.rectTransform.anchoredPosition-new Vector2(800,-843)).sqrMagnitude<1) {
                     CheckStripLabel(label,expectedVerdict??label.text);
                     verdict=true;
                 }

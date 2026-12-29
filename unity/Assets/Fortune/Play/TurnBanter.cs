@@ -39,6 +39,39 @@ namespace Sillyeok
             return pick;
         }
 
+        // The room can have the next roll in hand before this one lands.
+        // Attribute a joke only to a public, deliberate choice on this hit.
+        internal static string Retort(TurnState turn,HitBeat beat,out int speaker)
+        {
+            speaker=-1;
+            if(turn==null || !turn.Expanded || turn.Picking || !beat.Caption) return null;
+            var h=beat.Hit;
+            if(h.At<turn.At || h.Order!=0 || h.Cause==Technique.Overtime || h.Delta==0) return null;
+            bool Manual(int i) => (uint)i<turn.Picks.Length && (turn.TimedOut&(1<<i))==0;
+            bool miss=h.To>=0 && h.Delta<0;
+            if(Manual(h.From) && h.Verb==turn.Picks[h.From]) {
+                switch(h.Verb) {
+                    case 5 when miss:
+                        speaker=h.From;
+                        return h.From==h.To?"내가 적이었나?":"적만 친다며?!";
+                    case 7 when h.Blunder:
+                        speaker=h.From;
+                        return h.To<0?"적을 살렸잖아!":h.To==h.From?"나부터 살려 줘!":"그게 치료야?!";
+                    case 8 when h.Blunder:
+                        speaker=h.From;
+                        return h.To<0?"한 방에 회복!":h.From==h.To?"내가 한 방에?!":"왜 우리한테?!";
+                    case 8 when h.To<0 && h.Delta==-1 && !beat.Finisher:
+                        speaker=h.From;
+                        return "딱 1 깎았어!";
+                }
+            }
+            if(miss && Manual(h.To) && turn.Picks[h.To]==6) {
+                speaker=h.To;
+                return "다 피한다며?!";
+            }
+            return null;
+        }
+
         // Only final targets and signed contact deltas count. A ticket, an
         // advance payment and a foreman's adjustment are not hits or heals.
         internal static string Result(TurnJournal book,int pick)
