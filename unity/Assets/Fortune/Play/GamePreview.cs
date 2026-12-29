@@ -75,7 +75,7 @@ namespace Sillyeok
                     ui.Words(C.Stage[Trip.Enemy],249,571,536,51,30,Sun,Left);
                     ui.Words("이기면 승차권 1장  ·  끝나면 선물 교환",250,624,538,48,24,Milk,Left);
                 } else if(Trip.Final && !Trip.IsRehearsal) {
-                    ui.Words("승차권 "+Trip.Tickets+"장",88,568,714,48,24,Aqua);
+                    ui.Words("승차권 "+Trip.Tickets+"장   ·   많이 모을수록 유리해!",88,568,714,48,24,Aqua);
                     ui.Words("급출발 때 보스가 맞을 확률  "+Trip.CrashChance+"%",87,614,715,58,31,Milk);
                 } else if(slot>=0 && kit.Items[slot]>=0) {
                     int code=kit.CardCode(slot,Trip.Recipes);

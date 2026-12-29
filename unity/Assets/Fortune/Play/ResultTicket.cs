@@ -74,7 +74,7 @@ namespace Sillyeok
             ui.Words("내 한 방",741,470,131,58,25,hot?Sun:Ink);
             bool both=helped.Seen && hurt.Seen;
             if(helped.Seen)
-                ui.Words(ScoreLabel(good)+" "+helped.Value,890,470,both?203:542,58,26,hot?Ink:Aqua);
+                ui.Words(ScoreLabel(good)+" "+helped.Value,890,470,both?203:500,58,26,hot?Ink:Aqua);
             if(both) ui.Box(1101,484,3,34,hot?Indigo:Slate);
             if(hurt.Seen) {
                 string label="적 회복";
@@ -82,9 +82,9 @@ namespace Sillyeok
                     ShortNames();
                     label=hurt.To==me?"나한테 오발":HandName(hurt.To)+"에게 오발";
                 }
-                ui.Words(label+" "+hurt.Value,both?1114:890,470,both?332:542,58,25,hot?Ink:Coral);
+                ui.Words(label+" "+hurt.Value,both?1114:890,470,both?282:500,58,25,hot?Ink:Coral);
             }
-            ui.Words("›",1444,466,54,64,37,hot?Ink:Milk);
+            ui.Words("보기 ›",1398,469,94,59,23,hot?Ink:Milk);
             return true;
         }
 
@@ -120,6 +120,28 @@ namespace Sillyeok
             ui.Words("Tab   보기  ›",1179,624,159,63,25,Ink);
         }
 
+        // The same 23 wins can end either way. Only the last contact in
+        // the final bout can explain the empty meter. Avoid attributing a
+        // timeout, an incomplete report or a different hit to a player.
+        string FinalBossLine()
+        {
+            var h=game.Latest;
+            bool won=game.Won;
+            string totals="팀 체력 "+game.Team+"   ·   보스 체력 "+game.Enemy;
+            if(h==null || h.Delta>=0 || (h.To<0)!=won || (won?game.Enemy:game.Team)!=0)
+                return totals;
+            int before=won?-h.Delta:-HitBeat.TeamDelta(game,h);
+            if(before<=0) return totals;
+            string meter=(won?"보스":"팀")+" 체력 "+before+" → 0";
+            if(h.Cause==Technique.Overtime) return "최종 판정   ·   "+meter;
+            ShortNames();
+            string from=HandName(h.From);
+            if(h.Partner>=0) from+=" + "+HandName(h.Partner);
+            else if(h.From==h.To) return from+" 자폭!   ·   "+meter;
+            string what=h.Blunder?h.Partner>=0?"합동기 오발!":"오발!":"결정타";
+            return what+"   "+from+" → "+HandName(h.To)+"   ·   "+meter;
+        }
+
         void NightTicket(int end)
         {
             var n=Trip;
@@ -144,10 +166,14 @@ namespace Sillyeok
             ui.Badge(724,175,width,61,won?Sun:Coral,12);
             ui.Words(badge,739,172,width-32,65,30,Ink);
             string title=practice?won?"연습 성공!":"연습 실패":won?"막차 탑승 성공!":"막차를 놓쳤어";
-            ui.Words(title,729,245,772,96,56,White,Left);
+            ui.Words(title,729,240,772,89,56,White,Left);
             string record=n.IsStreetTrial && !n.SingleStreet?"세 길 중 "+n.Wins+"곳 통과":
                 practice?(won?"남은 팀 체력    "+game.Team:"남은 적 체력    "+game.Enemy):"전체 "+n.Played+"전 "+C.Bits(n.Victories)+"승    ·    승차권 "+n.Tickets+"장";
-            ui.Words(record,729,349,772,65,31,won?Aqua:Coral,Left);
+            if(practice) ui.Words(record,729,349,772,65,31,won?Aqua:Coral,Left);
+            else {
+                ui.Words(FinalBossLine(),729,326,772,51,28,won?Aqua:Coral,Left);
+                ui.Words(record,729,377,772,45,24,Milk,Left);
+            }
             Dashes(730,427,765,Indigo);
             string reward=practice?"연습 경기는 근무 수첩에 남지 않아":
                 n.Party?"특집 방송은 근무 기록에서 제외돼":n.Waiver?"약관 체험은 근무 기록에서 제외돼":

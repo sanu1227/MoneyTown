@@ -36,6 +36,10 @@ namespace Sillyeok
                     "compact verdict and award must stay legible "+t.text);
             }
             VisibleLines(game.Won?"막차 탑승 성공!":"막차를 놓쳤어");
+            string final=FinalBossLine();
+            VisibleLines(final);
+            CheckThat(final.Contains(game.Won?"보스 체력 ":"팀 체력 ") && final.EndsWith(" → 0"),
+                "final contact explains which meter emptied");
             VisibleLines("전체 "+n.Played+"전 "+C.Bits(n.Victories)+"승    ·    승차권 "+n.Tickets+"장");
             CheckResultBounds();
         }
@@ -256,6 +260,7 @@ namespace Sillyeok
                 other=hurt.To==me?"나한테 오발":employee+"에게 오발";
             }
             VisibleLines("내 한 방");
+            VisibleLines("보기 ›");
             VisibleLines((best==NightHighlight.Damage?"적 피해 ":"팀 회복 ")+help.Value);
             VisibleLines(other+" "+hurt.Value);
         }

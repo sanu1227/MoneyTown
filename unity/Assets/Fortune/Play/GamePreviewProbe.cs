@@ -391,7 +391,7 @@ namespace Sillyeok
                 } else if(stop==1) Shot("brief-second");
                 else if(n.GiftRound) yield return CheckGiftBrief();
                 else if(n.Final) {
-                    VisibleLines("승차권 "+n.Tickets+"장");
+                    VisibleLines("승차권 "+n.Tickets+"장   ·   많이 모을수록 유리해!");
                     VisibleLines("급출발 때 보스가 맞을 확률  "+n.CrashChance+"%");
                     Shot("brief-last");
                 }

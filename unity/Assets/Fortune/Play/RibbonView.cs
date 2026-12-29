@@ -57,6 +57,10 @@ namespace Sillyeok
             return Plus(a.Raw)+"   ›   "+Plus(a.Amount(k));
         }
 
+        bool RibbonLanded(RibbonNote a) => a.Seen && Present>=a.At+HitBeat.Flight;
+        static string RibbonEffect(int value) => value<0?"피해 "+(-value):
+            value>0?"회복 "+value:"체력 변화 없음";
+
         string RibbonHitName(Impact h)
         {
             var a=Trip.Tie(h.From);
@@ -107,23 +111,30 @@ namespace Sillyeok
             }
             int id=R.Id(ult,gift);
             var a=Trip.Tie(nightSeat);
+            bool landed=RibbonLanded(a);
             int power=R.Power(ult,gift,false);
-            string size=a.Seen?a.Power(k).ToString():RibbonSize(power);
+            string size=landed?a.Power(k).ToString():RibbonSize(power);
             ui.Box(1010,605,501,53,RibbonHue(id),7);
             Bow(id,1040,627,53);
             ui.Words(R.Names[id],1076,605,197,50,24,Ink,Left);
-            ui.Words(a.Seen && a.Result>=R.DayOff?"위력 32로 교체":R.Rule[id%4]+" "+size,1275,605,220,51,21,Ink,Right);
-            if(a.Seen) {
-                int actual=a.Amount(k);
-                ui.Words(R.Events[a.Result]+"  "+R.Rates[a.Result]+"    /    기본 "+RibbonRoute(a,k),1014,664,494,47,22,Berry,Left);
-                ui.Words("실제   "+NameOf(a.To)+"   "+Plus(a.Delta)+(a.Route!=0?"   ·   "+RibbonStops[a.Route]:a.Delta!=actual?"    ·    최종 보정":""),1014,710,490,43,23,Indigo,Left);
-                ui.Words(a.Result>=R.DayOff?"이번엔 위력과 상관없이 32로 바뀌었어.":
-                    a.Bonus?"위력 +2   ·   "+RibbonBonus[id/4]:"추가 조건은 맞지 않았어.",1015,761,486,46,19,DeepSea,Left);
+            ui.Words(landed && a.Result>=R.DayOff?"위력 32로 교체":R.Rule[id%4]+" "+size,1275,605,220,51,22,Ink,Right);
+            if(landed) {
+                // A ribbon can turn damage into healing. The redirected or
+                // capped HP change belongs to the recipient, not the roll.
+                string via=a.Route==0?"":"   ·   "+RibbonStops[a.Route];
+                ui.Words("실제   "+NameOf(a.To)+"   "+RibbonEffect(a.Delta)+via,
+                    1014,660,495,48,27,a.Delta<0?Berry:DeepSea,Left);
+                ui.Words("기본 "+RibbonEffect(a.Raw)+"   →   리본 적용 후 "+RibbonEffect(a.Amount(k)),
+                    1014,707,495,39,22,Ink,Left);
+                ui.Words(R.Events[a.Result]+"   ·   이 결과가 나올 확률 "+R.Rates[a.Result],
+                    1014,748,495,39,22,Indigo,Left);
+                ui.Words(a.Result>=R.DayOff?"리본 위력과 상관없이 32로 바뀌었어.":
+                    a.Bonus?RibbonBonus[id/4]+". 위력 +2!":"추가 조건은 맞지 않았어.",1014,788,495,39,21,DeepSea,Left);
             } else {
-                bool missed=Trip.Final && (!k.Ultimate(true) || Replay || game.Phase==Phase.Result);
+                bool missed=!a.Seen && Trip.Final && (!k.Ultimate(true) || Replay || game.Phase==Phase.Result);
                 ui.Words(missed?"이번 궁극기는 리본 없이 끝났어.":"최종전 궁극기 첫 타   /   보통 · 장치 표",1015,662,489,41,22,Berry,Left);
                 ui.Words("기본 "+power+(power>2?" (같은 계열)":"")+"   ·   "+R.Conditions[id/4]+" +2",1015,705,487,41,20,Indigo,Left);
-                ui.Words("정상 95%   ·   반대 4.98%\n유급 휴가와 주말 출근 32   ·   각각 0.01%",1015,751,488,70,19,DeepSea,Left);
+                ui.Words("정상 배송 95%   ·   반대로 붙임 4.98%\n유급 휴가와 주말 출근 32   ·   각각 0.01%",1015,749,488,76,21,DeepSea,Left);
             }
         }
     }
