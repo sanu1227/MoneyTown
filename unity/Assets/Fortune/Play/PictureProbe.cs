@@ -607,8 +607,7 @@ namespace Sillyeok
                         while(openingWins<0 && Clock<until);
                         CheckThat(openingWins>=0,"new room forecast ready "+kind+"/"+n);
                         CheckOdds();
-                        CheckStripLabel(summaryWin,Match.RoundOdds.Estimate(openingWins));
-                        CheckPersonalChances();
+                        CheckSummaryRules();
                         Shot("personal-"+kind+"-"+n);
                         ToggleTurnGuide();
                         CheckThat(!turnGuide && now==game.Now && game.Picking,"inspect a public chance without acting");

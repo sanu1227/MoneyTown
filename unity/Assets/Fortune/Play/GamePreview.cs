@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        // The forecast and the arena can be read independently. Opening
+        // The briefing and the arena can be read independently. Opening
         // equipment for one match need not expand the next action tray.
         bool fullPreview;
         bool HasShortPreview => game?.Turn!=null && game.Phase==Phase.Draw && sample==null;
@@ -36,34 +36,41 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.27f);
 
             bool trip=OnNight && !Trip.IsRehearsal;
-            string stage=trip?(Trip.Leg+1)+" / 6구간    ·    "+C.Zone[Trip.Zone]+"    ·    "+
-                (street?(Trip.Round+1)+"번째 길":Trip.Final?"막차":"보스"):
+            string stage=trip?(Trip.Leg+1)+"구역    ·    "+C.Zone[Trip.Zone]+"    ·    "+
+                (street?"전투 "+(Trip.Round+1):Trip.Final?"최종 보스":"보스"):
                 OnNight?Trip.Boss?"보스 연습":PracticeName(Trip):
                 Roster.Rounds[game.Stage]+"    /    "+Roster.Streets[game.Stage];
             ui.Badge(47,30,trip?596:418,64,Ink);
             ui.Words(stage,72,29,trip?542:364,61,28,Milk,Left);
 
             PreviewFooter();
-            Button("turnGuide","F2  확률표",1139,30,161,60,Indigo,23);
+            Button("turnGuide","F2   전투 정보",1099,30,201,60,Indigo,23);
             Button("viewDraw","자세히",1308,30,131,60,Indigo,23);
             Button("pause","메뉴",1447,30,108,60,Indigo,22);
             if(OnNight && Trip.GiftRound) PreviewWishes();
             else PreviewOpponent(street);
-            PreviewChances();
+            PreviewTeam();
         }
 
-        void PreviewChances()
+        void PreviewTeam()
         {
-            string percent=OnNight?WinGuess():estimate;
+            int level=game.Turn.Level;
             Paper(55,162,780,544,Ink,15);
-            ui.Badge(72,179,746,131,Sun,12);
-            ui.Words("이번 경기 예상 승률",107,184,349,115,37,Ink,Left);
-            ui.Words(percent,460,177,306,128,75,Ink,Right);
-            bool special=OnNight && (Signing || Scheduled);
-            ui.Words("기본 행동 확률",96,334,288,60,32,White,Left);
-            if(special) ui.Words(Signing?"첫 턴은 약관, 둘째 턴부터 적용":"첫 턴은 방송, 둘째 턴부터 적용",391,337,398,55,23,Sun,Right);
-            ChanceColumns(88,407,715,showChanges:false);
-            Dashes(92,553,708,Indigo);
+            ui.Words("난이도",102,189,145,78,30,Milk,Left);
+            ui.Words(Shift.Names[level],232,182,328,91,45,Sun,Left);
+            if(level!=0) ui.Words(Shift.Rules[level],562,195,218,68,25,Milk,Right);
+            float gap=684f/game.Count;
+            for(int i=0;i<game.Count;i++) {
+                float x=102+(i+.5f)*gap;
+                int hero=game.Players[i].Hero;
+                ui.Oval(x,435,134,18,i==me?Sun:Indigo,0,.82f);
+                ui.Crew(hero,i==me?2:0,x,441,i==me?166:149,hero==1 || hero==2);
+            }
+            ui.Words("팀 체력",101,467,140,57,29,Aqua,Left);
+            ui.Box(246,488,344,20,Indigo,4);
+            if(game.Team>0) ui.Box(246,488,344f*game.Team/game.MaxTeam,20,Aqua,4);
+            ui.Words(game.Team+" / "+game.MaxTeam,596,465,188,61,32,White,Right);
+            Dashes(92,551,708,Slate);
 
             if(OnNight) {
                 int slot=DropSlot(Trip.Key);
@@ -73,27 +80,27 @@ namespace Sillyeok
                 } else if(Trip.GiftRound) {
                     ui.Rival(Trip.Enemy,157,677,142,104);
                     ui.Words(C.Stage[Trip.Enemy],249,571,536,51,30,Sun,Left);
-                    ui.Words("이기면 승차권 1장  ·  끝나면 선물 교환",250,624,538,48,24,Milk,Left);
+                    ui.Words("승리 보상  승차권 1장    ·    전투 후 선물 교환",250,624,538,48,24,Milk,Left);
                 } else if(Trip.Final && !Trip.IsRehearsal) {
                     ui.Words("승차권 "+Trip.Tickets+"장",88,568,714,48,24,Aqua);
-                    ui.Words("급출발 때 보스가 맞을 확률  "+Trip.CrashChance+"%",87,614,715,58,31,Milk);
+                    ui.Words("승차권이 많으면 보스가 피해를 입기 쉽습니다.",87,614,715,58,31,Milk);
                 } else if(slot>=0 && kit.Items[slot]>=0) {
                     int code=kit.CardCode(slot,Trip.Recipes);
                     PreviewDrop(code,slot);
                 } else if(!Trip.IsRehearsal && !Trip.Boss) {
-                    ui.Words("이 길을 통과하면 보스전 시작 체력  +"+(game.Count*2),88,574,714,97,29,Milk);
+                    ui.Words("승리 시 보스전 시작 체력  +"+(game.Count*2),88,574,714,97,29,Milk);
                 } else {
-                    ui.Words("동작을 고르면 장비도 알아서 발동해",88,574,714,97,29,Milk);
+                    ui.Words("장비는 전투 중 자동으로 발동합니다.",88,574,714,97,29,Milk);
                 }
             } else {
                 int seal=game.Players[me].LastSeal;
                 ui.Seal(seal,new Vector2(153,623),90,-6);
-                ui.Words("내 도장    "+Roster.Seals[seal],221,579,539,45,25,Aqua,Left);
+                ui.Words("도장    "+Roster.Seals[seal],221,579,539,45,25,Aqua,Left);
                 ui.Words(Roster.Effects[seal],220,620,540,50,29,Milk,Left);
             }
         }
 
-        // Borrow just the card under the pointer. The forecast, target and
+        // Borrow just the card under the pointer. The team, target and
         // start button don't move when a reader compares the two pieces.
         void PreviewGear(int code,int slot)
         {
@@ -140,21 +147,21 @@ namespace Sillyeok
         // A wish only needs a single line about each possible relic.
         static readonly string[] GiftHints={
             "첫 폭발 뒤 그 자리에 불씨 하나",
-            "첫 소환물이 떠나면 친구가 이어받아",
-            "친구가 처음 노려지면 피격자에 방어막 2",
+            "첫 소환물을 동료에게 전달",
+            "동료가 처음 공격받을 때 방어막 2",
             "남은 회복을 한 명에게 최대 4 전달",
             "반격 표적은 다음 피해 1을 같이 받아",
             "직전 친구의 행동을 반대로 2만큼",
-            "첫 스킬 뒤 두 명에게 전하 하나씩",
+            "첫 스킬 후 두 명에게 전하 1씩",
             "첫 예약 뒤 같은 대상에 1 더 예약",
             "처음 회복시키면 나 또는 적이 최대 3 피해",
             "첫 합동기 뒤 추가타 2 또는 동료 회복 3",
             "첫 치료 대상에게 회복 4나 피해 4",
             "날 때린 첫 친구의 다음 행동을 반대로 2",
-            "처음 서리가 깨지면 상대에게 돌려줘",
+            "처음 깨진 서리를 상대에게 전달",
             "첫 자석 타격 뒤 원래 표적에 반대로 2",
             "첫 풍선이 터지면 한 명에게 두 개 더",
-            "첫 양념을 다른 한 명에게도 뿌려"
+            "첫 양념을 한 명에게 더 뿌리기"
         };
 
         static string GiftHint(int part) => GiftHints[part/C.PerFamily];
@@ -168,7 +175,7 @@ namespace Sillyeok
             var friend=Trip.Kits[receiver];
             Paper(870,162,681,544,Ink,15);
             ui.Words(NameOf(mine.Giver)+"에게 받고 싶은 선물",902,167,614,61,32,Sun,Left);
-            ui.Words("희망을 표시해도 뽑힐 확률은 각각 1/3",902,222,610,45,23,Milk,Left);
+            ui.Words("원하는 선물을 표시하세요. 실제 선물은 무작위입니다.",902,222,610,45,23,Milk,Left);
             for(int i=0;i<3;i++) {
                 int part=mine.Gifts[i];
                 float y=278+115*i;
@@ -180,7 +187,7 @@ namespace Sillyeok
                 ui.Words(GiftHint(part),1013,y+50,483,46,23,Indigo,Left);
                 if(wish) {
                     ui.Badge(1398,y+8,103,40,Ink,6);
-                    ui.Words("내 희망",1400,y+6,100,41,20,Sun);
+                    ui.Words("내 선택",1400,y+6,100,41,20,Sun);
                 }
             }
             string hope=friend.Wish==0?"고르는 중":C.Part[friend.Gifts[friend.Wish-1]];
@@ -210,9 +217,9 @@ namespace Sillyeok
             string title=street?Trip.Mission:OnNight?C.Stage[Trip.Enemy]:Roster.Beasts[game.Stage];
             ui.Badge(894,561,615,137,Ink,16);
             ui.Words(title,920,567,561,63,43,Sun);
-            string goal=street?RoadGoal[(int)Trip.Goal]:"상대 체력을 먼저 0으로 만들자!";
+            string goal=street?RoadGoal[(int)Trip.Goal]:"상대 체력을 0으로 만드세요.";
             if(OnNight && Trip.Boss && !Trip.IsRehearsal)
-                goal=Trip.Final?"마지막 보스를 이기면 막차 탑승!":"보스를 이기면 승차권 1장!";
+                goal=Trip.Final?"이 보스를 쓰러뜨리면 최종 승리":"승리 보상   승차권 1장";
             ui.Words(goal,917,631,566,52,27,White);
         }
 
@@ -227,7 +234,7 @@ namespace Sillyeok
             if(timed) {
                 int duration=game.DrawTicks+(votes.Used?Reading.Extra:0);
                 ui.Box(0,773,1600*Mathf.Clamp01(left/(float)duration),6,Aqua);
-                ui.Words(seconds+"초 뒤 시작",760,795,220,80,26,seconds<=3?Coral:Aqua);
+                if(network) ui.Words(seconds+"초 뒤 시작",760,795,220,80,26,seconds<=3?Coral:Aqua);
             }
             if(network) {
                 bool ready=votes.Ready(me);
@@ -242,12 +249,8 @@ namespace Sillyeok
                     Button("readMore",studyOdds?"R  자동 시작":"R  멈추기",991,801,205,70,Indigo,23);
             }
             if(OnNight && Trip.IsRehearsal) Button("nightReturn","나가기",579,801,159,70,Indigo,22);
-            else if(!timed) {
-                string tip=OpeningHand?"무기와 스킬은 한 번에 하나씩 자동 발동":
-                    !OnNight && FirstPreview?"동작은 내가 선택!  효과와 대상은 추첨":"어떤 동작을 골라도 확률은 같아";
-                ui.Words(tip,358,798,586,76,26,Milk,Left);
-            }
-            ui.Words("팀 체력    "+game.Team+" / "+game.MaxTeam,58,795,288,80,28,Aqua,Left);
+            else if(!network && !OnNight && FirstPreview)
+                ui.Words("동작을 고르면 대상과 효과가 무작위로 정해집니다.",70,798,924,76,27,Milk,Left);
         }
     }
 }

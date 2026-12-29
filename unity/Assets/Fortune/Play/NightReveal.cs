@@ -35,7 +35,7 @@ namespace Sillyeok
             if(k.Ultimate(Trip.Boss)) return "첫 일반 행동  ·  궁극기";
             int cards=C.Bits(k.Hand);
             if(cards==1) return "다음 패  "+C.Label(k.CardCode(k.CanPlay(1)?1:k.CanPlay(2)?2:3,Trip.Recipes));
-            return "남은 "+cards+"장  ·  각각 "+(cards==2?"50%":"1/3");
+            return "남은 카드 "+cards+"장";
         }
 
         void NightReveal()
@@ -47,7 +47,7 @@ namespace Sillyeok
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":n.Parade!=0?"첫길 퍼레이드":"일반전 "+(n.Round+1)+" / 3";
-            NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"막차 원정   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,CanFoldPreview?423:579);
+            NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"모험   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,CanFoldPreview?423:579);
             if(n.IsStreetTrial) ui.Words(n.SingleStreet?n.Mission+(n.CanReroll?"   /   R로 빌드 뽑기":"   /   샛길 연습"):n.CanReroll?"동료 셋과 세 길 통과   /   R로 빌드 뽑기":"동료 셋과 세 길 통과   /   연습 중",900,17,635,65,24,Aqua,Right);
             else if(n.IsRehearsal) ui.Words("혼자 + 동료 셋   /   R로 새 빌드와 보스 뽑기",906,17,630,65,24,Aqua,Right);
             int color=n.Boss?Sun:Aqua;
@@ -69,28 +69,27 @@ namespace Sillyeok
             if(!n.Boss && HasTraffic) RoadForecast(true);
             else {
                 Dashes(70,635,313,Ink);
-                ui.Words(n.Final?"급출발  ·  상대 자해 확률  "+n.CrashChance+"%":
-                n.HasScratch?"첫 할증에 두 명이 복권을 긁어":
+                ui.Words(n.Final?"승차권 "+n.Tickets+"장   ·   급출발에 사용":
+                n.HasScratch?"첫 할증 때 두 명이 복권을 긁습니다.":
                 n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):    "두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
             }
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);
+            int level=game.Turn?.Level??0;
             if(OwnGear) {
                 bool detail=Area("nightMore",452,138,260,214);
                 if(detail) ui.Box(452,138,260,214,Indigo,8);
                 ui.Box(464,153,40,39,detail?Sun:Milk,5);
                 ui.Words("P",464,152,40,39,24,Ink);
-                ui.Words(detail?"승률 자세히 보기  ›":"이번 경기 예상 승률",511,148,194,48,22,detail?Sun:Milk,Left);
-            } else ui.Words("이번 경기 예상 승률",469,150,231,46,25,Milk);
-            ui.Words(WinGuess(),470,194,230,90,61,Sun);
-            ui.Words(n.Final?"급출발 아군 피해   "+Shift.Incoming(game.Turn?.Level??0,game.Count+1):
-                n.SingleStreet?"실전 등장   "+PracticeChance(n)+"%":
-                (n.IsStreetTrial?"세 길 통과   ":"최종 귀가   ")+WinGuess(true),466,289,239,43,23,Aqua);
-            ui.Words(Signing || Scheduled?"둘째 턴부터 기본 행동":"기본 행동 확률",753,147,353,49,29,White,Left);
-            if(Signing) Button("turnClauses","Y   "+(Unread==1?NextClause():"첫 턴 약관   ·   각 1/"+Unread),1131,150,375,46,Sun,20);
-            else if(Scheduled) Button("turnSignals","F9   "+(RemainingShows==1?ShowOdds(1):"첫 턴 특집   ·   각 1/"+RemainingShows),1131,150,375,46,Sun,20);
-            else ui.Words(RuleName(game.Rule),1175,147,332,48,24,Sun,Right);
-            ChanceColumns(738,211,784,showChanges:nightMore);
+                ui.Words(detail?"규칙 보기  ›":"난이도",511,148,194,48,24,detail?Sun:Milk,Left);
+            } else ui.Words("난이도",469,150,231,46,25,Milk);
+            ui.Words(Shift.Names[level],470,194,230,90,49,Sun);
+            ui.Words(Shift.Rules[level],466,289,239,43,23,Aqua);
+            ui.Words("목표",758,145,274,56,26,Milk,Left);
+            if(Signing) Button("turnClauses","Y   첫 턴 보스 규칙",1131,150,375,46,Sun,22);
+            else if(Scheduled) Button("turnSignals","F9   첫 턴 방송 사고",1131,150,375,46,Sun,22);
+            ui.Words(n.Boss?"보스 쓰러뜨리기":RoadGoal[(int)n.Goal],757,200,767,65,37,White,Left);
+            ui.Words(BattleRule(),759,273,760,61,25,Aqua,Left);
             if(comparing) CompareFriends();
             else if(nightMore) RevealNotes();
             else if(n.GiftRound) GiftWishes();
@@ -127,12 +126,12 @@ namespace Sillyeok
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else if(network) ReadingClock(sec,951);
             else if(OwnGear) {
-                ui.Words(studyOdds?"시간 제한 없음":sec+"초 뒤 시작",749,810,263,63,25,studyOdds?Aqua:White);
+                ui.Words(studyOdds?"수동 시작":"자동 시작",749,810,263,63,25,studyOdds?Aqua:White);
 #if FESTIVAL_PROBE
                 firstKitClock=ui.LastDropText;
 #endif
             }
-            else ui.Words(studyOdds?"멈춤":sec+"초",889,810,124,63,30,studyOdds?Sun:White);
+            else if(studyOdds) ui.Words("멈춤",889,810,124,63,26,Sun);
             ReadingButtons();
         }
         const string SeeDrop="직원증 열기   ›";
@@ -248,45 +247,39 @@ namespace Sillyeok
             DropHeading(inspect,slot,ready,title);
         }
 
+        string BattleRule()
+        {
+            if(!OnNight) return Roster.RuleInfo[game.Rule];
+            switch(game.Rule) {
+                case MarketRule.Knot: return "평소보다 아군을 더 자주 맞힙니다.";
+                case MarketRule.Clinic: return "양쪽 모두 첫 타의 회복량이 두 배가 됩니다.";
+                default: return "추가 규칙이 없습니다.";
+            }
+        }
+
         void RevealNotes()
         {
             var n=Trip;
             var k=n.Kits[me];
-            int per=game.Count+1;
             Paper(444,394,1111,346,Milk);
-            ui.Words("표적은 매번 다시 뽑아",485,401,401,55,30,Ink,Left);
-            ui.Words((n.Boss?"기술의 ‘한 명’은 우리 "+game.Count+"명과 상대 중 한 명. 각각 1/"+per+"이야.\n‘한쪽’은 아군 50%, 상대 50%. 아군이면 다시 "+game.Count+"명 중에 뽑아.":
-                "‘한 명’은 팀원 각자와 적 무리가 1/"+per+"씩이야. ‘한쪽’은 아군과 적이 반반이야.\n적을 맞히면 나온 적 중 한 마리를 뽑아. 첫 타는 마리당 "+(ActionOdds.ForTeam(game.Rule).Attack*10f/n.Front).ToString("0.#")+"%야."),
-                485,453,1018,77,23,Indigo,Left);
-            string note=n.Final?"급출발  ·  아군 피해 "+Shift.Incoming(game.Turn?.Level??0,game.Count+1)+"  ·  상대 "+n.CrashChance+"%   /   아군 "+(100-n.CrashChance)+"%   ·   이후 야간 할증 "+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):
-                n.HasScratch?"첫 일반 할증은 복권으로 바뀌어. 별 두 개면 무기 효과가 발동해. 1%는 인쇄 사고!":
-                game.Rule==MarketRule.Clinic?"사탕 두 배   ·   양쪽 첫 타의 회복량이 두 배야.":
-                "기질 "+C.Family[k.Main]+" 50%    ·    보조 "+C.Family[k.Support]+" 30%    ·    다른 계열은 각각 약 1.43%";
-            ui.Words(note,485,534,1015,49,24,Berry,Left);
-            ui.Words("현재 장비와 체력으로 미리 돌려 본 결과야.",881,404,628,51,21,DeepSea,Right);
-            ForecastPanel(false,470);
-            ForecastPanel(true,998);
+            ui.Words("공격과 회복",485,403,1018,55,30,Ink,Left);
+            ui.Words(n.Boss?"대상은 매번 다시 뽑습니다. 아군이 공격받거나 보스가 회복될 수도 있습니다.":
+                "공격이 아군에게 향할 수도 있습니다. 적이 여럿이면 그중 한 마리를 무작위로 고릅니다.",
+                485,458,1018,74,25,Indigo,Left);
+            string note=n.Final?"급출발이 아군에게 향할 때 받는 피해    "+Shift.Incoming(game.Turn?.Level??0,game.Count+1):
+                n.HasScratch?"첫 할증 때 복권을 긁습니다. 별이 두 개면 무기 효과가 발동합니다.":
+                n.Boss?"야간 할증이 발동하면 아군 한 명이 피해를 받습니다.":
+                "두 배 공격이나 합동기가 적중하면 다른 적도 피해를 1씩 받습니다.";
+            ui.Words(note,485,528,1015,51,24,Berry,Left);
+            GearSummary(470,"주력 계열",C.Family[k.Main],Aqua);
+            GearSummary(998,"보조 계열",C.Family[k.Support],Sun);
         }
 
-        void ForecastPanel(bool home,float x)
+        void GearSummary(float x,string title,string family,int color)
         {
-            int color=home?Aqua:Sun;
             ui.Box(x,594,513,123,Indigo,8);
-            if(home && Trip.LastFight) {
-                ui.Words(Trip.IsRehearsal?"연습 마지막 경기":"막차 탑승구",x+25,600,458,53,29,Aqua,Left);
-                ui.Words(Trip.IsRehearsal?"이 경기를 마치면 연습이 끝나.":"이번 경기를 이기면 다 같이 퇴근해!",x+26,654,464,44,22,White,Left);
-                return;
-            }
-            int total=home?prediction.Trials:prediction.Battles;
-            int wins=home?prediction.Escapes:prediction.Wins;
-            string title=home?Trip.IsStreetTrial?"세 길 통과":"최종 귀가":"이번 경기";
-            string tally=total>0?total+"판 중 "+wins+(home?Trip.IsStreetTrial?"회 통과":"회 귀가":"승"):
-                nightTask==null?"계산을 마치지 못했어.":"모의전 진행 중…";
-            ui.Words(title,x+23,599,264,42,24,Milk,Left);
-            ui.Words(tally,x+23,640,302,45,26,White,Left);
-            ui.Words(WinGuess(home),x+312,605,177,75,42,color,Right);
-            ui.Box(x+24,691,461,8,Milk,2,.25f);
-            if(wins>0 && total>0) ui.Box(x+24,691,Mathf.Max(2,461f*wins/total),8,color,1);
+            ui.Words(title,x+23,602,462,43,23,Milk,Left);
+            ui.Words(family,x+23,645,462,59,34,color,Left);
         }
 
         void GiftWishes()
@@ -296,7 +289,7 @@ namespace Sillyeok
             int forWhom=n.GiftFor(me);
             var other=n.Kits[forWhom];
             ui.Words(NameOf(k.Giver)+"에게 받고 싶은 선물 표시",454,369,731,70,28,White,Left,2);
-            ui.Words("희망과 관계없이 각각 1/3",1168,375,373,56,23,Sun,Right,2);
+            ui.Words("선물은 무작위로 정해집니다.",1168,375,373,56,23,Sun,Right,2);
             for(int i=0;i<3;i++) {
                 int code=k.Gifts[i];
                 float x=444+i*373;

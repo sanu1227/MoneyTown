@@ -56,7 +56,8 @@ namespace Sillyeok
                     if(proxy && mode==0) Shot("reveal-event-still");
                     if(shows && mode==2) {
                         Select("turnGuide"); yield return end;
-                        CheckStripLabel(summaryNote,"확률표를 닫으면 추첨이 이어져");
+                        CheckStripLabel(summaryNote,"닫으면 추첨이 이어집니다.");
+                        CheckSummaryRules();
                         Select(gold?"turnGold":signal?"turnSignals":"turnClauses"); yield return end;
                         CheckThat(!RevealText("이번 판에 뽑음") && !RevealText("이번 원정에 등장"),"no stamp before reveal");
                         Select("turnBase"); yield return end;

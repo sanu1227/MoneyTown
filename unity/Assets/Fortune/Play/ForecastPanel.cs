@@ -8,8 +8,6 @@ namespace Sillyeok
     {
         bool detailsOpen;
         readonly TrialSheet[] sheets=new TrialSheet[3];
-        static readonly string[] Exits={"예선 탈락","준결승 탈락","결승 탈락","경품 획득"};
-        static readonly int[] ExitColors={0xff836c,0xc7a1ff,Aqua,Sun};
 
         // Keep just the aggregate of the same simulations that produced the
         // opening prediction. Browsing the sheet cannot start another draw.
@@ -57,88 +55,47 @@ namespace Sillyeok
             ClearChoices(options);
         }
 
-        void OddsDetail(int stage,bool after)
+        void RoundDetails(int stage,bool after)
         {
-            var sheet=sheets[stage];
-            if(sheet==null) {
-                ui.Words(pendingOdds[stage]!=null?"모의전 "+SampleSize+"판 계산 중…":"모의전 결과를 불러오지 못했어.",
-                    103,262,1388,227,43,Sun);
-                return;
-            }
-            // All comparisons refer to the entire team in this one round,
-            // even if the player entered from a single seat's receipt.
+            var opening=game.Starts[stage];
             var actual=after?RoundReceipt.Read(game,stage,-1):null;
-            ui.Box(69,133,858,614,Ink,19);
-            ui.Box(59,124,858,614,Milk,19);
-            ui.Badge(88,146,253,60,Ink,11);
-            ui.Words("우리 팀 행동",90,145,248,60,32,Sun);
-            ui.Words(Roster.Rounds[stage]+"   /   "+Roster.Rules[game.Starts[stage].Rule],
-                355,149,512,54,26,Indigo,TextAnchor.MiddleRight);
-            ui.Words("기본 · 합동기",97,222,160,50,23,Indigo);
-            ui.Words("매 추첨",256,222,149,50,23,Indigo);
-            ui.Words("이 경기에서 한 번 이상",408,222,329,50,24,Indigo);
-            ui.Words(after?"실제":"모의전",747,222,131,50,23,Indigo);
-            ui.Box(94,272,781,4,Indigo);
-            for(int i=0;i<4;i++) {
-                int dye=DrawInk[i];
-                float y=279+70*i;
-                ui.Box(97,y+12,9,42,dye,2);
-                ui.Words(OddsLabels[i],121,y,147,63,25,Ink,TextAnchor.MiddleLeft);
-                ui.Words(sheet.Draw[i],264,y,131,63,29,Indigo);
-                ui.Box(418,y+23,178,20,0xded3bf,4);
-                ui.Box(418,y+23,178f*sheet.Occurred[i]/Match.RoundOdds.Trials,20,dye,4);
-                ui.Words(sheet.Rates[i],595,y,148,63,28,dye);
-                int times=actual==null?0:i==0?actual.Attacks:i==1?actual.Misfires:i==2?actual.Saves:actual.Gifts;
-                string count=actual==null?sheet.Counts[i]:times+"번";
-                ui.Words(count,749,y,123,63,24,Ink);
-            }
-            ui.Box(94,564,781,3,Indigo);
-            for(int i=0;i<2;i++) {
-                int x=99+394*i;
-                ui.Box(x,590,372,66,Indigo,10);
-                ui.Words(i==0?"합동기":"더블",x+15,589,104,66,22,Milk);
-                ui.Words(sheet.Rates[4+i],x+113,589,145,66,28,Aqua);
-                ui.Words(actual==null?"한 번 이상":(i==0?actual.Duets:actual.Doubles)+"번",x+253,589,109,66,19,Milk);
-            }
-            ui.Words(sheet.Returns??"같은 행동이 세 번 나와도 ‘한 번 이상’에선 한 판으로 세.",95,665,785,54,22,Ink);
-
-            ExitChart(sheet,after);
-        }
-
-        void ExitChart(TrialSheet sheet,bool after)
-        {
-            int stage=sheet.Sample.Stage;
-            int end=game.Won?3:game.Stage;
-            ui.Box(948,128,592,611,Ink,18,.98f);
-            ui.Words(SampleSize+"판의 최종 결과",976,151,523,77,36,Milk,TextAnchor.MiddleLeft);
-            ui.Box(980,232,521,3,Slate);
-            float start=980;
-            for(int i=stage;i<=3;i++) {
-                float w=521f*sheet.Ends[i]/Match.RoundOdds.Trials;
-                if(w>0) ui.Box(start,258,w,36,ExitColors[i],0);
-                start+=w;
-            }
-            int rows=4-stage;
-            float gap=rows==4?69:rows==3?86:102;
-            for(int i=stage;i<=3;i++) {
-                float y=447+(i-stage-(rows-1)*.5f)*gap-31;
-                int hue=ExitColors[i];
-                ui.Box(981,y+8,10,46,hue,2);
-                ui.Words(Exits[i],1007,y,163,62,26,hue,TextAnchor.MiddleLeft);
-                ui.Words(sheet.Totals[i],1170,y,138,62,25,Milk,TextAnchor.MiddleRight);
-                ui.Words(sheet.Percent[i],1325,y,170,62,31,hue,TextAnchor.MiddleRight);
-                if(after && i==end) ui.Box(989,y+60,507,4,hue);
-            }
-            ui.Box(980,617,521,3,Indigo);
+            Paper(59,124,858,614,Milk,19);
+            ui.Words(after?"팀 기록":"이번 라운드 도장",100,147,477,69,37,Ink,TextAnchor.MiddleLeft);
+            ui.Words(Roster.Rounds[stage],587,151,278,61,28,Indigo,TextAnchor.MiddleRight);
+            ui.Box(100,227,773,4,Indigo);
             if(after) {
-                ui.Badge(986,641,504,67,ExitColors[end]);
-                ui.Words("실제 결과     "+Exits[end],991,639,490,68,29,Ink);
+                for(int i=0;i<4;i++) {
+                    float y=242+89*i;
+                    int times=i==0?actual.Attacks:i==1?actual.Misfires:i==2?actual.Saves:actual.Gifts;
+                    ui.ChanceIcon(i,138,y+42,59);
+                    ui.Words(OddsLabels[i],199,y,390,82,30,Ink,TextAnchor.MiddleLeft);
+                    ui.Words(times+"회",605,y,234,82,35,Ink,TextAnchor.MiddleRight);
+                }
+                ui.Box(100,610,773,87,Indigo,10);
+                ui.Words("합동기    "+actual.Duets+"회",113,608,360,87,27,Milk);
+                ui.Words("두 배    "+actual.Doubles+"회",486,608,360,87,27,Milk);
             } else {
-                ui.Words("이번 경기 승률",979,630,288,44,23,Milk,TextAnchor.MiddleLeft);
-                ui.Words(roundForecasts[stage],1258,625,229,51,31,White,TextAnchor.MiddleRight);
-                ui.Words(stage==2?"결승을 이기면 인형 획득!":"최종 우승 확률",979,676,347,44,23,Sun,TextAnchor.MiddleLeft);
-                if(stage<2) ui.Words(titleForecasts[stage],1258,671,229,51,31,Sun,TextAnchor.MiddleRight);
+                float height=468f/game.Count;
+                for(int i=0;i<game.Count;i++) {
+                    int seat=PreviewSeat(i),stamp=opening.Stamps[seat];
+                    float y=247+(i+.5f)*height;
+                    if(seat==me) ui.Box(88,y-53,795,106,Sun,10);
+                    ui.Seal(stamp,new Vector2(146,y),81);
+                    ui.Words(NameOf(seat),211,y-45,243,90,28,Ink,TextAnchor.MiddleLeft);
+                    ui.Words(Roster.Seals[stamp],459,y-49,390,51,28,Ink,TextAnchor.MiddleLeft);
+                    ui.Words(Roster.Effects[stamp],460,y,394,51,23,Indigo,TextAnchor.MiddleLeft);
+                }
             }
+            int level=game.Turn?.Level??0;
+            ui.Box(948,124,592,614,Ink,18,.98f);
+            ui.Words("난이도    "+Shift.Names[level],985,148,513,64,32,Sun,TextAnchor.MiddleLeft);
+            ui.Words(Shift.Rules[level],986,213,513,51,25,Milk,TextAnchor.MiddleLeft);
+            ui.Box(986,282,514,3,Indigo);
+            ui.Words(Roster.Rules[opening.Rule],985,299,513,65,31,Aqua,TextAnchor.MiddleLeft);
+            ui.Words(Roster.RuleInfo[opening.Rule],985,365,513,123,25,White,TextAnchor.UpperLeft);
+            ui.Box(986,507,514,3,Indigo);
+            ui.Words(Roster.Beasts[stage]+"   ·   "+Roster.Signatures[stage],985,524,513,68,30,Sun,TextAnchor.MiddleLeft);
+            ui.Words(Customs[stage],986,599,513,105,25,White,TextAnchor.UpperLeft);
         }
     }
 }

@@ -284,8 +284,8 @@ namespace Sillyeok
                                 if((floor&~surfaces)!=0) {
                                     int tick=game.Now;
                                     Select("turnGuide"); yield return end;
-                                    CheckPersonalChances();
-                                    CheckStripLabel(guideSurface,RoadNote+"    /    어디에 서도 뽑힐 확률은 같아");
+                                    CheckSummaryRules();
+                                    CheckStripLabel(guideSurface,RoadNote+"    ·    서 있는 위치는 대상 선정에 영향을 주지 않습니다.");
                                     Shot("floor-rule-"+StreetMap.Floor(Trip.Zone));
                                     Select("turnGuide"); yield return end;
                                     CheckThat(!turnGuide && game.Now==tick && game.Picking,"read the floor without picking");

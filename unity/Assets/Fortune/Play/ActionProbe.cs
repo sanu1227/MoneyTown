@@ -215,9 +215,9 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_NAMES_OK rivals="+labels+" minimum="+low);
         }
 
-        readonly UnityEngine.UI.Text[] sharesRead=new UnityEngine.UI.Text[3];
-        UnityEngine.UI.Text summaryWin,summaryNote,summaryClock,summaryScope;
-        UnityEngine.UI.Text summaryWho,summaryMisfire,summaryHeal;
+        readonly UnityEngine.UI.Text[] summaryCounts=new UnityEngine.UI.Text[3];
+        UnityEngine.UI.Text summaryHealth,summaryNote,summaryClock,summaryScope;
+        UnityEngine.UI.Text summaryObjective,summaryRule,summaryHint;
         int summaryIndex;
 
         UnityEngine.UI.Text menuClockText;
@@ -650,27 +650,27 @@ namespace Sillyeok
             automatic=prior;
         }
 
-        void CheckPersonalChances()
+        void CheckSummaryRules()
         {
             CheckThat(turnGuide && guidePage==GuidePage.Summary,"open F2 for this turn");
-            if(OnNight) {
-                CheckThat(summaryWho==null && summaryMisfire==null && summaryHeal==null,"equipment can redirect an action");
-                return;
+            var t=game.Turn;
+            CheckStripLabel(summaryScope,"팀 체력");
+            CheckStripLabel(summaryHealth,(WaitingForFace?game.Team-t.TeamChange:game.Team)+" / "+game.MaxTeam);
+            CheckStripLabel(summaryObjective,Street?RoadGoal[(int)Trip.Goal]:OnNight?NightCatalog.Stage[Trip.Enemy]:
+                Roster.Rounds[game.Stage]+"    ·    "+Roster.Beasts[game.Stage]);
+            CheckStripLabel(summaryRule,OnNight?BattleRule():Roster.RuleInfo[game.Rule]);
+            if(WaitingForFace || t.Draws==0) {
+                CheckThat(System.Array.TrueForAll(summaryCounts,c=>c==null),"no blank stats or spoilers");
+                CheckStripLabel(summaryHint,"동작을 고르면 공격이나 회복이 무작위로 정해집니다.");
+            } else {
+                CheckThat(summaryHint==null,"no repeated tutorial with a history");
+                CheckStripLabel(summaryCounts[0],t.Totals[0]+"회");
+                CheckStripLabel(summaryCounts[1],t.Totals[4]+"회");
+                CheckStripLabel(summaryCounts[2],t.SpecialCount+"회");
             }
-            if(game.Rule==MarketRule.Popular) {
-                CheckStripLabel(summaryWho,"보통 표   ·   오발과 회복은 ‘인기 폭발’이 붙은 한 사람에게만 가");
-                CheckThat(summaryMisfire==null && summaryHeal==null,"no evenly split chance with a marked player");
-                return;
-            }
-            var odds=ActionOdds.ForTeam(game.Rule);
-            string Expected(int faces) {
-                decimal value=100m*faces/(ActionOdds.Faces*game.Count);
-                return (decimal.Round(value,2)==value?"":"약 ")+
-                    value.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
-            }
-            CheckStripLabel(summaryWho,game.Count+"명 중 나에게");
-            CheckStripLabel(summaryMisfire,"오발 "+Expected(odds.Misfire));
-            CheckStripLabel(summaryHeal,"회복 "+Expected(odds.Heal));
+            foreach(var line in GetComponentsInChildren<UnityEngine.UI.Text>())
+                CheckThat(!line.isActiveAndEnabled || (!line.text.Contains("승률") && !line.text.Contains("모의전") &&
+                    !line.text.Contains("확률")),"no forecasts in F2 summary "+line.text);
         }
 
         IEnumerator CheckGuideTabs()
@@ -682,16 +682,11 @@ namespace Sillyeok
             int destinations=expedition?8:3;
             CheckThat(turnGuide && guidePage==GuidePage.Summary && options[0].Id=="turnGuide" &&
                 options.Count==destinations+1,"compact guide with all supported destinations");
-            CheckStripLabel(summaryWin,expedition?WinGuess():estimate);
-            CheckStripLabel(summaryScope,(expedition?"이번 전투":Roster.Rounds[game.Stage])+" 시작 전 승률");
-            CheckStripLabel(summaryClock,"잠시 멈춤");
-            CheckPersonalChances();
-            CheckStripLabel(sharesRead[0],expedition?"약 67.5%":"약 73.5%");
-            CheckStripLabel(sharesRead[1],"20%");
-            CheckStripLabel(sharesRead[2],expedition?"약 12.5%":"약 6.5%");
-            CheckStripLabel(summaryNote,"대박과 쪽박 모두 희귀 사건에 들어가");
-            CheckThat(RoundedShare(SpecialShare(false,false,false,false,false,false))=="6%" &&
-                RoundedShare(SpecialShare(true,false,false,false,false,false))=="6.5%","exact probabilities in legacy rooms");
+            CheckStripLabel(summaryClock,"일시 정지");
+            CheckSummaryRules();
+            CheckThat(summaryNote==null && summaryHint!=null,"first turn has a single instruction");
+            CheckThat(System.Math.Abs(SpecialShare(false,false,false,false,false,false)-.06)<1e-9 &&
+                System.Math.Abs(SpecialShare(true,false,false,false,false,false)-.065)<1e-9,"legacy rules");
             Shot(expedition?"summary-night":"summary-quick");
             Select("turnBase"); yield return end;
             CheckThat(turnGuide && guidePage==GuidePage.Main && options[0].Id=="turnGuide" &&
@@ -717,7 +712,7 @@ namespace Sillyeok
             CheckThat(guidePage==GuidePage.Main && game.Now==tick,"one click back to basic, same tick");
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && game.Now==tick,"close guide");
-            Debug.Log("FESTIVAL_SUMMARY_OK night="+expedition+" columns=3 destinations="+destinations);
+            Debug.Log("FESTIVAL_SUMMARY_OK night="+expedition+" emptyStats=0 destinations="+destinations);
         }
 
         int skidAt=-1;

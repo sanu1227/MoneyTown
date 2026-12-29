@@ -9,21 +9,15 @@ namespace Sillyeok
     {
         void CheckPreviewNumbers()
         {
-            // Read the live values by their column. Two rates may be equal.
-            Text win=null;
-            var values=new Text[4];
+            VisibleLines("난이도");
+            VisibleLines(Shift.Names[game.Turn.Level]);
+            VisibleLines("팀 체력");
+            VisibleLines(game.Team+" / "+game.MaxTeam);
             foreach(var label in GetComponentsInChildren<Text>()) {
                 if(!label.isActiveAndEnabled) continue;
-                var p=label.rectTransform.anchoredPosition;
-                if(p.x>460 && p.x<770 && -p.y>178 && -p.y<300) win=label;
-                if(p.x<88 || p.x>=803 || -p.y<450 || -p.y>506) continue;
-                int column=(int)((p.x-88)*4/715);
-                values[column]=label;
-            }
-            CheckStripLabel(win,OnNight?WinGuess():estimate);
-            for(int i=0;i<4;i++) {
-                CheckStripLabel(values[i],OddsValues[i]);
-                CheckThat(OddsValues[i]==ActionOdds.Percent(OddsFaces[i])+"%","printed face split "+i);
+                string text=label.text;
+                CheckThat(!text.Contains("승률") && !text.Contains("확률") && !text.Contains("예상 시간") &&
+                    (network || !text.Contains("초 뒤 시작")),"avoid predictions on the briefing "+text);
             }
         }
 
@@ -88,7 +82,10 @@ namespace Sillyeok
                     Shot("brief-coach-odds");
                     SimpleClick("turnGuide");
                     yield return end;
-                    CheckThat(turnGuide && !StampTurn(5),"read odds instead of stamping");
+                    CheckThat(turnGuide && !StampTurn(5),"read rules without choosing a move");
+                    CheckSummaryRules();
+                    CheckThat(game.Turn.Draws>=2 && summaryHint==null,"real history replaces first instruction");
+                    Shot("brief-summary-history");
                     Activate("turnGuide");
                     yield return end;
                     CheckThat(!turnGuide && oddsTip,"return to probability cue");
@@ -185,12 +182,12 @@ namespace Sillyeok
             var mine=Trip.Kits[me];
             int now=game.Now;
             CheckThat(GiftHints.Length==NightCatalog.Families,"all gift families");
-            int labels=VisibleLines("희망을 표시해도 뽑힐 확률은 각각 1/3");
+            int labels=VisibleLines("원하는 선물을 표시하세요. 실제 선물은 무작위입니다.");
             for(int i=1;i<=3;i++) {
                 SimpleClick("nightWish"+i);
                 yield return end;
                 CheckThat(mine.Wish==i && game.Now==now,"mark gift "+i);
-                VisibleLines("내 희망");
+                VisibleLines("내 선택");
                 VisibleLines(i+"    "+NightCatalog.Part[mine.Gifts[i-1]]);
                 VisibleLines(GiftHint(mine.Gifts[i-1]));
             }
@@ -345,9 +342,9 @@ namespace Sillyeok
         IEnumerator CheckFullTrip()
         {
             var end=new WaitForEndOfFrame();
-            SimpleClick("nightHome");
+            SimpleClick("solo");
             yield return end;
-            SimpleClick("nightSolo");
+            SimpleClick("nightSwitch");
             yield return end;
             SimpleClick("hero2");
             yield return end;
@@ -369,8 +366,8 @@ namespace Sillyeok
                 string opening=WinGuess();
                 if(n.Boss) {
                     bosses++;
-                    if(n.GiftRound) VisibleLines("이기면 승차권 1장  ·  끝나면 선물 교환");
-                    else VisibleLines(n.Final?"마지막 보스를 이기면 막차 탑승!":"보스를 이기면 승차권 1장!");
+                    if(n.GiftRound) VisibleLines("승리 보상  승차권 1장    ·    전투 후 선물 교환");
+                    else VisibleLines(n.Final?"이 보스를 쓰러뜨리면 최종 승리":"승리 보상   승차권 1장");
                     if(bosses==1) Shot("brief-boss-goal");
                 }
                 if(stop==0) {
@@ -392,7 +389,7 @@ namespace Sillyeok
                 else if(n.GiftRound) yield return CheckGiftBrief();
                 else if(n.Final) {
                     VisibleLines("승차권 "+n.Tickets+"장");
-                    VisibleLines("급출발 때 보스가 맞을 확률  "+n.CrashChance+"%");
+                    VisibleLines("승차권이 많으면 보스가 피해를 입기 쉽습니다.");
                     Shot("brief-last");
                 }
                 if(stop>0 && options.Exists(o=>o.Id=="nightSeat"+me)) {
@@ -493,13 +490,16 @@ namespace Sillyeok
                 else CheckExpeditionOdds();
                 CheckThat(options[0].Id=="skip" && !options.Exists(c=>c.Id=="oddsMore" || c.Id=="nightSheet"),
                     "start is first and deep pages stay folded");
-                int initial=VisibleLines("이번 경기 예상 승률"),now=game.Now;
-                if(scene==0 || scene==3) VisibleLines("상대 체력을 먼저 0으로 만들자!");
+                int initial=VisibleLines("난이도"),now=game.Now;
+                if(scene==0 || scene==3) VisibleLines("상대 체력을 0으로 만드세요.");
                 CheckPreviewNumbers();
                 Shot("brief-start"+scene);
                 SimpleClick("viewDraw");
                 yield return end;
                 int full=VisibleLines("간단히");
+                foreach(var line in GetComponentsInChildren<Text>())
+                    CheckThat(!line.isActiveAndEnabled || (!line.text.Contains("승률") && !line.text.Contains("모의전") &&
+                        !line.text.Contains("확률") && !line.text.Contains("초 뒤 시작")),"no forecast after expanding "+line.text);
                 CheckThat(fullPreview && !ShortPreview && full>initial && game.Now==now,"expand without advancing "+scene);
                 if(scene<2) Shot("brief-more"+scene);
                 SimpleClick("viewDraw");
@@ -507,13 +507,18 @@ namespace Sillyeok
                 CheckThat(ShortPreview && VisibleLines()==initial && game.Now==now,"return to same public draw");
                 SimpleClick("turnGuide");
                 yield return end;
-                CheckThat(turnGuide && !options.Exists(c=>c.Id=="skip"),"odds cover start");
+                CheckThat(turnGuide && !options.Exists(c=>c.Id=="skip"),"guide covers start");
+                CheckSummaryRules();
+                if(scene<2) Shot("brief-summary"+scene);
                 Activate("turnGuide");
                 yield return end;
                 if(scene==0) {
                     Activate("oddsMore");
                     yield return end;
-                    CheckThat(detailsOpen && !ShortPreview,"P studies odds");
+                    CheckThat(detailsOpen && !ShortPreview,"P shows rules");
+                    VisibleLines("전투 규칙");
+                    VisibleLines("이번 라운드 도장");
+                    Shot("brief-rules");
                     Activate("oddsMore");
                     yield return end;
                     Activate("readMore");
@@ -540,7 +545,7 @@ namespace Sillyeok
             yield return CheckFirstRun();
             yield return CheckFullTrip();
             ticketPointer=null;
-            Debug.Log("FESTIVAL_BRIEF_OK scenes=4 rates=16 predictions=4 starts=4");
+            Debug.Log("FESTIVAL_BRIEF_OK scenes=4 difficulty=4 health=4 predictions=0 starts=4");
         }
     }
 }

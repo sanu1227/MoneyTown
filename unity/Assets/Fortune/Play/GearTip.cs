@@ -14,7 +14,7 @@ namespace Sillyeok
                 case 1: return new GearTip("첫 타 대상에 불씨 1개","이미 있다면 폭발 피해 3"); // 심지 망치
                 case 2: return new GearTip("첫 타 대상과 다른 한 명","둘에게 불씨 1개씩"); // 로켓 우산
                 case 3: return new GearTip("불씨를 터뜨려 한 명 더 점화","없으면 첫 타 대상부터 점화"); // 불꽃 도미노
-                case 4: return new GearTip("발밑에서 폭발 피해 2","나와 상대가 반반"); // 폭죽 반품
+                case 4: return new GearTip("발밑에서 폭발 피해 2","나 또는 상대"); // 폭죽 반품
                 case 5: return new GearTip("두 명에게 불씨 1개씩","둘 중 한 명은 하나 더"); // 폭죽 돌리기
                 // 소환
                 case 15: return new GearTip("첫 타 대상을 다시 조준","내 다음 행동 뒤 피해 2"); // 팝콘 포탑
@@ -32,7 +32,7 @@ namespace Sillyeok
                 case 43: return new GearTip("첫 타 대상과 같은 편","한 명 뽑아 회복 2"); // 구급 물총
                 case 44: return new GearTip("나는 방어막 1","아군 한 명은 회복 1"); // 얼음 주걱
                 case 45: return new GearTip("친구 둘에게 회복 1씩","2인 팀이면 나와 친구에게"); // 단체 주문
-                case 46: return new GearTip("구급 상자로 회복 3","아군 75% · 상대 25%"); // 응급 배달
+                case 46: return new GearTip("구급 상자로 회복 3","주로 아군, 가끔 상대"); // 응급 배달
                 case 47: return new GearTip("한 명에게 회복 4","넘친 만큼 피해로 돌아와"); // 못 먹는 약
                 // 반격
                 case 57: return new GearTip("나를 마지막에 친 사람 −2","아직 없으면 내가 맞아"); // 고무 망치
@@ -72,8 +72,8 @@ namespace Sillyeok
                 case 131: return new GearTip("합동기 +1칸","나와 친구 한 명 회복 1씩"); // 야간 행진
                 // 행운
                 case 141: return new GearTip("1칸은 상대 −6, 2칸은 나 −2","나머지 3칸은 불발"); // 룰렛 권총
-                case 142: return new GearTip("상대와 친구 중 반반","회복 1, 2, 4 중 하나"); // 행운의 집게
-                case 143: return new GearTip("상대 −4 · 팀 +4 · 상대 +4","각각 1/3 확률"); // 스크래치 복권
+                case 142: return new GearTip("적 또는 동료 한 명","회복 1, 2, 4 중 하나"); // 행운의 집게
+                case 143: return new GearTip("상대 −4 · 팀 +4 · 상대 +4","셋 중 하나 발동"); // 스크래치 복권
                 case 144: return new GearTip("동전 둘이 같으면 상대 −4","다르면 내 체력 −2"); // 앞면 뒷면
                 case 145: return new GearTip("방어막 2 · 불씨 · 전하","셋 중 하나가 내게 붙어"); // 꽝도 경품
                 // 우정
@@ -108,7 +108,7 @@ namespace Sillyeok
                 case 215: return new GearTip("소금 묻은 셋까지 피해 1씩","없으면 상대에게 소금"); // 불맛 볶음
                 // Weapon and skill pairings
                 case 224: return new GearTip("첫 타 대상에 불씨 2개","다른 한 명에게 불씨 1개"); // 화약 창고
-                case 225: return new GearTip("발밑에서 폭발 피해 4","상대 2/3 · 나 1/3"); // 불발탄 복권
+                case 225: return new GearTip("발밑에서 폭발 피해 4","주로 상대, 가끔 나"); // 불발탄 복권
                 case 226: return new GearTip("내 다음 행동 뒤 출동","포탑 발사 후 드론이 청소"); // 교대 출근
                 case 227: return new GearTip("내 다음 행동 뒤에 발사","첫 타 대상에 피해 2와 불씨"); // 불꽃 팝콘
                 case 228: return new GearTip("아군 둘에게 방어막 2씩","먼저 깨진 쪽은 한 번 더"); // 인간 방파제
@@ -124,17 +124,17 @@ namespace Sillyeok
                 case 238: return new GearTip("첫 타 대상에 피해 3 예약","회복 3은 한 번 더 늦게 도착"); // 심야 배송
                 case 239: return new GearTip("내 직전 행동과 이번 첫 타","원래 대상에 각각 2씩 예약"); // 어제의 나
                 case 240: return new GearTip("양쪽 손실 최대 3씩 환불","손실 없던 쪽은 수수료 1"); // 무조건 환불
-                case 241: return new GearTip("다음 피해 최대 3 미루기","나중에 피해·회복 반반"); // 할부 취소
+                case 241: return new GearTip("다음 피해 최대 3 미루기","이후 피해 또는 회복"); // 할부 취소
                 case 242: return new GearTip("합동기 +2칸","다음 합동기 짝이 2만큼 복제"); // 객석 점거
                 case 243: return new GearTip("합동기 +1칸","다음 합동기 둘에게 전하"); // 전기 기타 솔로
-                case 244: return new GearTip("상대 −5 · 팀 +5 · 양쪽 −3","각각 1/3 확률"); // 돌아가는 잭팟
+                case 244: return new GearTip("상대 −5 · 팀 +5 · 양쪽 −3","셋 중 하나 발동"); // 돌아가는 잭팟
                 case 245: return new GearTip("앞면 회복 4 · 뒷면 피해 4","넘치면 다른 한 명도 회복 4"); // 약이야 독이야
                 case 246: return new GearTip("나부터 세 번 회복 1씩","마지막 사람은 방어막 1도"); // 비상 연락망
                 case 247: return new GearTip("합동기 둘이 회복 1씩","한 명이 첫 타 피해 1 부담"); // 둘이서 한 표
                 case 248: return new GearTip("상대를 얼리고 기본 피해 3","아군 한 명에게도 서리"); // 빙하 충돌
                 case 249: return new GearTip("상대에게 서리와 자석","다음 첫 타를 끌어당겨"); // 냉장고 자석
                 case 250: return new GearTip("상대에게 자석","나와 친구는 방어막 2씩"); // 고철 폭풍
-                case 251: return new GearTip("자석 달린 쪽에 풍선 3개","없으면 나와 상대 반반"); // 놀이공원 크레인
+                case 251: return new GearTip("자석 달린 쪽에 풍선 3개","없으면 나 또는 상대"); // 놀이공원 크레인
                 case 252: return new GearTip("나와 상대에게 풍선 3개씩","날아가 다른 쪽에 피해 2씩"); // 대기권 돌파
                 case 253: return new GearTip("아군 한 명에게 풍선 2개","회복 2에 설탕 보너스 +3"); // 솜사탕 구름
                 case 254: return new GearTip("한 명에게 소금과 피해 1","이어서 설탕과 회복 1"); // 설탕 소금 반반

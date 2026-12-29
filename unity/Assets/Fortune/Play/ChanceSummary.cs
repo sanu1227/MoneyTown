@@ -6,22 +6,11 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        // The normal slice is the remainder, not a second probability roll.
-        // Keep the full precision on the linked tables. The diagram rounds
-        // the two slices that can contain sub-million ticket faces.
-        const double DeviceShare=2.0*TurnTable.RideFace/TurnTable.Tickets;
-        static string RoundedShare(double ratio)
-        {
-            double tenths=System.Math.Round(1000*ratio);
-            string prefix=System.Math.Abs(tenths-1000*ratio)>1e-9?"약 ":"";
-            return prefix+(tenths/10).ToString("0.#",CultureInfo.InvariantCulture)+"%";
-        }
-
         void GuideClock(bool brief)
         {
             var t=game.Turn;
             bool timed=network && game.Picking,due=false;
-            string label=game.Phase==Phase.Result?"결산":!network?"잠시 멈춤":
+            string label=game.Phase==Phase.Result?"결과":!network?"일시 정지":
                 timed?PanelClock(out due):"온라인 진행 중";
             int color=due && t.Seconds<=3?Coral:due?Sun:Aqua;
             if(brief) ui.Words(label,945,36,353,56,25,color,Right);
@@ -31,13 +20,13 @@ namespace Sillyeok
 #endif
         }
 
-        void ShareLabel(float x,int color,string label,double chance)
+        void DrawCount(float x,int color,string label,int count)
         {
-            ui.Box(x,510,22,30,color,5);
-            ui.Words(label,x+43,491,211,68,29,Milk,Left);
-            ui.Words(RoundedShare(chance),x+211,485,193,78,39,color,Right);
+            ui.Box(x,525,20,27,color,5);
+            ui.Words(label,x+34,499,216,77,28,Milk,Left);
+            ui.Words(count+"회",x+228,497,163,80,37,color,Right);
 #if FESTIVAL_PROBE
-            sharesRead[summaryIndex++]=ui.LastDropText;
+            summaryCounts[summaryIndex++]=ui.LastDropText;
 #endif
         }
 
@@ -50,103 +39,72 @@ namespace Sillyeok
                 ((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
         }
 
-        (int count,int rule,string who,string misfire,string heal) seatChances;
-        static readonly string[] SurfaceNotes=System.Array.ConvertAll(NightCatalog.Footing,
-            floor=>floor+"    /    어디에 서도 뽑힐 확률은 같아");
-        void ActionContext()
-        {
-#if FESTIVAL_PROBE
-            summaryWho=summaryMisfire=summaryHeal=guideSurface=null;
-#endif
-            if(Street) {
-                ui.Words(SurfaceNotes[(int)StreetMap.Floor(Trip.Zone)],530,325,999,49,23,Slate);
-#if FESTIVAL_PROBE
-                guideSurface=ui.LastDropText;
-#endif
-            }
-            if(OnNight) return;
-            if(game.Rule==MarketRule.Popular) {
-                ui.Words("보통 표   ·   오발과 회복은 ‘인기 폭발’이 붙은 한 사람에게만 가",530,325,999,49,24,Milk);
-#if FESTIVAL_PROBE
-                summaryWho=ui.LastDropText;
-#endif
-                return;
-            }
-            int count=game.Count;
-            if(seatChances.count!=count || seatChances.rule!=game.Rule)
-                seatChances=(count,game.Rule,count+"명 중 나에게",
-                    "오발 "+PerPersonChance(OddsFaces[1],count),"회복 "+PerPersonChance(OddsFaces[2],count));
-            ui.Words(seatChances.who,530,325,250,49,24,Milk);
-#if FESTIVAL_PROBE
-            summaryWho=ui.LastDropText;
-#endif
-            ui.Words(seatChances.misfire,780,325,250,49,26,OddsColors[1]);
-#if FESTIVAL_PROBE
-            summaryMisfire=ui.LastDropText;
-#endif
-            ui.Words(seatChances.heal,1030,325,250,49,26,OddsColors[2]);
-#if FESTIVAL_PROBE
-            summaryHeal=ui.LastDropText;
-#endif
-            ui.Words("보통 표 기준",1280,325,249,49,23,Slate);
-        }
-
         void SummarySheet()
         {
             var t=game.Turn;
-            ui.Words("확률 한눈에",89,18,431,89,47,Sun,Left);
+            ui.Words("전투 정보",89,18,431,89,47,Sun,Left);
             GuideClock(true);
-
-            bool known=OnNight?prediction.Battles>0 || nightTask!=null:oddsStage==game.Stage && !string.IsNullOrEmpty(estimate);
+            // The actual result is committed before the ticket turns over.
+            // Keep both the health and event history at their public state.
             int team=WaitingForFace?game.Team-t.TeamChange:game.Team;
-            string number=known?(OnNight?WinGuess():estimate):team+" / "+game.MaxTeam;
-            string caption=known?(OnNight?"이번 전투":Roster.Rounds[game.Stage])+" 시작 전 승률":"우리 팀 체력";
             ui.Box(85,128,417,218,Sun,17);
             ui.Box(94,136,398,202,Ink,15);
-            ui.Words(caption,119,145,344,52,29,Milk);
+            ui.Words("팀 체력",119,145,344,52,29,Milk);
 #if FESTIVAL_PROBE
             summaryScope=ui.LastDropText;
+            guideSurface=null;
 #endif
-            ui.Words(number,112,190,362,103,76,Sun);
+            ui.Words(team+" / "+game.MaxTeam,112,194,362,95,63,Sun);
 #if FESTIVAL_PROBE
-            summaryWin=ui.LastDropText;
+            summaryHealth=ui.LastDropText;
 #endif
-            string basis=known?"모의전 "+(OnNight?prediction.Battles.ToString("N0",CultureInfo.InvariantCulture):SampleSize)+"판 기준":
-                game.Count+"명이 함께 써";
-            if(known && OnNight && prediction.Battles==0) basis="모의전 진행 중";
-            ui.Words(basis,104,288,368,44,23,Slate);
-            ui.Words(Signing || Scheduled?"둘째 턴부터 기본 행동":"우리 팀 기본 행동",552,124,472,63,33,Milk,Left);
-            ui.Words("어떤 동작을 골라도 같아",1024,135,473,47,24,Aqua,Right);
-            SetChances(game.Rule);
-            ChanceColumns(530,204,999,showChanges:false);
-            ActionContext();
+            ui.Words("난이도    "+Shift.Names[t.Level],104,288,368,44,24,Aqua);
+            string title=Street?RoadGoal[(int)Trip.Goal]:OnNight?NightCatalog.Stage[Trip.Enemy]:
+                Roster.Rounds[game.Stage]+"    ·    "+Roster.Beasts[game.Stage];
+            ui.Words(title,556,125,943,67,36,White,Left);
+#if FESTIVAL_PROBE
+            summaryObjective=ui.LastDropText;
+#endif
+            ui.Words(BattleRule(),557,199,936,90,27,Milk,Left);
+#if FESTIVAL_PROBE
+            summaryRule=ui.LastDropText;
+#endif
+            if(Street) {
+                ui.Words(RoadNote+"    ·    서 있는 위치는 대상 선정에 영향을 주지 않습니다.",557,295,950,59,23,Slate,Left);
+#if FESTIVAL_PROBE
+                guideSurface=ui.LastDropText;
+#endif
+            } else {
+                ui.Words(OnNight?NightCatalog.StageRule[Trip.Enemy]:Roster.Signatures[game.Stage]+"    ·    "+Customs[game.Stage],557,286,936,76,24,Aqua,Left);
+            }
 
-            var rate=SpecialShare(t.Expanded,t.Gold,HasSignals,HasClauses,HasVisitors,HasMasks);
-            double normal=1-DeviceShare-rate;
             ui.Box(75,385,1452,247,Indigo,18);
-            ui.Words(sample!=null?"실제 경기의 턴 추첨":Signing || Scheduled?"둘째 턴부터 사건 추첨":"턴마다 한 장 추첨",
-                113,393,579,85,37,Sun,Left);
-            string note=WaitingForFace?(network?"추첨 중   ·   공개되면 여기에 표시돼":"확률표를 닫으면 추첨이 이어져"):
-                Signing?"첫 턴에는 약관이 반드시 나와":Scheduled?"첫 턴에는 방송이 반드시 나와":
-                sample!=null?"지금은 미리 정해진 사건 시연이야":
-                t.Draws==0?"대박과 쪽박 모두 희귀 사건에 들어가":
-                t.SpecialCount==0?"이번 판   "+t.Draws+"턴째   ·   아직 희귀 사건 없음":
-                "희귀 "+t.SpecialCount+"회   ·   최근   "+TurnTable.Name(game,t.Rare[0]);
-            ui.Words(note,693,411,793,52,25,Milk,Right);
+            bool history=t.Draws>0 && !WaitingForFace;
+            ui.Words(history?"이번 판 기록":"동작 선택",113,393,429,85,35,Sun,Left);
+            string note=WaitingForFace?(network?"사건 공개 중":"닫으면 추첨이 이어집니다."):
+                Signing?"첫 턴에 보스 규칙이 적용됩니다.":Scheduled?"첫 턴에 방송 사고가 발생합니다.":
+                sample!=null?"선택한 사건 연습 중":t.Draws==0?"":
+                t.SpecialCount==0?"총 "+t.Draws+"턴":"최근 사건    "+TurnTable.Name(game,t.Rare[0]);
+            if(note.Length>0) ui.Words(note,542,411,944,52,26,Milk,Right);
 #if FESTIVAL_PROBE
-            summaryNote=ui.LastDropText;
+            summaryNote=note.Length==0?null:ui.LastDropText;
             summaryIndex=0;
+            System.Array.Clear(summaryCounts,0,summaryCounts.Length);
+            summaryHint=null;
 #endif
-            ShareLabel(115,Milk,"보통",normal);
-            ShareLabel(598,Aqua,"구역 장치",DeviceShare);
-            ShareLabel(1075,Sun,"희귀 사건",rate);
-            const float width=1368;
-            float split=width*(float)normal,device=width*(float)DeviceShare;
-            ui.Box(115,577,split-3,21,Milk);
-            ui.Box(115+split,577,device-3,21,Aqua);
-            ui.Box(115+split+device,577,width-split-device,21,Sun);
-            ui.Words("종류별로 자세히 보기",90,654,495,62,27,Slate,Left);
-            ui.Words(OnNight?"사건과 장비에 따라 실제 결과가 달라져":"사건과 도장에 따라 실제 결과가 달라져",562,651,940,62,23,Milk,Right);
+            ui.Box(115,480,1368,2,Slate,0,.35f);
+            if(history) {
+                DrawCount(115,Milk,"일반 턴",t.Totals[0]);
+                DrawCount(598,Aqua,"구역 장치",t.Totals[4]);
+                DrawCount(1075,Sun,"희귀 사건",t.SpecialCount);
+            } else {
+                ui.Words("동작을 고르면 공격이나 회복이 무작위로 정해집니다.",116,494,1365,55,27,White,Left);
+#if FESTIVAL_PROBE
+                summaryHint=ui.LastDropText;
+#endif
+                ui.Words("아군을 맞히거나 적을 회복시킬 수도 있습니다.",116,551,1365,53,25,Aqua,Left);
+            }
+            ui.Words("사건 도감",90,654,495,62,27,Slate,Left);
         }
     }
 }

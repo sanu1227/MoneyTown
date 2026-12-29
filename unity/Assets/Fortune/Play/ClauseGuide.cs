@@ -48,12 +48,6 @@ namespace Sillyeok
             while((Trip.Signed&(1<<last))!=0) last++;
             return Q.Names[last]+" 확정";
         }
-        string ClauseRates()
-        {
-            if(Signing) return "첫 턴 약관   /   "+NextClause()+"   ·   Y 약관";
-            if(Scheduled) return BroadcastRates();
-            return "희귀 6%   검정 0.5%   장치 20%   금박 0.00004%   F9 방송   Y 약관";
-        }
         // The supervised set is drawn without replacement. Until the stamp
         // lands, the current clause is still one of the visible candidates.
         bool SigningNow => Trip.SignHere && game.Turn.Number==1 && WaitingForFace && game.Turn.Kind==Surprise.Clause;

@@ -811,7 +811,7 @@ try {
     }
     if ($Mode -eq 'Brief') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-brief','yes')) 'turns' 120
-        $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_OK scenes=4 rates=16 predictions=4 starts=4$'
+        $layout=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_OK scenes=4 difficulty=4 health=4 predictions=0 starts=4$'
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_MOVE_OK verb=5 doubled=1$' -Quiet)) { throw 'Missing first doubled gesture' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_FIRST_CARD_OK index=\d+ hits=[1-9]\d* line=' -Quiet)) { throw 'Missing first manual card result' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GEAR_RECEIPT_OK filled=[1-9]\d* slots=[1-9]\d* slot=\d+ item=\d+ column=-?\d+ amount=\d+$' -Quiet)) { throw 'Missing link to an item used in the expedition' }
@@ -1074,7 +1074,7 @@ try {
         $paper=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_INK_OK sealed=24 views=72 quiet=48 vertices=\d+$'
         if(!$paper) { throw 'Missing ticket art checks' }
         Write-Output $paper.Line
-        foreach($checkGuide in 'False columns=3 destinations=3','True columns=3 destinations=8') {
+        foreach($checkGuide in 'False emptyStats=0 destinations=3','True emptyStats=0 destinations=8') {
             $summary=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern "^FESTIVAL_SUMMARY_OK night=$checkGuide$"
             if(!$summary) { throw "Missing odds summary $checkGuide" }
             Write-Output $summary.Line

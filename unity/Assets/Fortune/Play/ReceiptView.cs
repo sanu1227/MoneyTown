@@ -43,35 +43,21 @@ namespace Sillyeok
 
         void PrintActions(RoundReceipt slip)
         {
-            var odds=ActionOdds.ForTeam(game.Starts[receiptStage].Rule);
             int total=slip.Rolls;
-            ui.Words("뽑은 행동",485,235,153,51,25,Ink,TextAnchor.MiddleLeft);
-            ui.Words("시작 확률",644,235,127,51,22,Indigo);
-            ui.Words("실제 결과",904,235,141,51,22,Indigo);
+            ui.Words("행동",485,235,200,51,25,Ink,TextAnchor.MiddleLeft);
+            ui.Words("횟수",904,235,132,51,23,Indigo,TextAnchor.MiddleRight);
             ui.Box(484,292,553,3,Ink);
             for(int i=0;i<4;i++) {
-                int faces=i==0?odds.Attack:i==1?odds.Misfire:i==2?odds.Heal:odds.Gift;
                 int times=i==0?slip.Attacks:i==1?slip.Misfires:i==2?slip.Saves:slip.Gifts;
-                float share=total==0?0:times/(float)total;
-                float y=309+i*73;
+                float y=316+i*81;
                 int shade=DrawInk[i];
                 ui.Box(485,y+13,8,33,shade,1);
-                ui.Words(DrawLabel[i],506,y+1,125,54,23,shade,TextAnchor.MiddleLeft);
-                ui.Words(faces*10+"%",644,y+1,127,54,26,Indigo);
-                ui.Box(785,y+18,130,22,0xd7d1c4);
-                if(times>0) ui.Box(785,y+18,130*share,22,shade);
-                // Keep a fixed printed mark at the advertised probability.
-                float mark=785+130*faces/(float)ActionOdds.Faces;
-                ui.Box(mark-3,y+10,6,38,Milk);
-                ui.Box(mark-1.5f,y+10,3,38,Ink);
-                int ink=times>0?shade:0x716d6b;
-                ui.Words(times+"번",926,y-2,110,36,25,ink,TextAnchor.MiddleRight);
-                string pct=total==0?"–":(100.0*times/total).ToString("0.#",System.Globalization.CultureInfo.InvariantCulture)+"%";
-                ui.Words(pct,925,y+32,111,30,19,ink,TextAnchor.MiddleRight);
+                ui.Words(DrawLabel[i],506,y+1,145,54,25,shade,TextAnchor.MiddleLeft);
+                ui.Box(662,y+18,254,22,0xd7d1c4);
+                if(times>0) ui.Box(662,y+18,254f*times/total,22,shade);
+                ui.Words(times+"회",924,y+1,112,54,26,times>0?shade:Indigo,TextAnchor.MiddleRight);
             }
-            ui.Box(484,609,553,2,Indigo);
-            ui.Words(total>0?"검은 선은 시작 확률, 막대는 사건을 반영한 결과야.":"이번 경기에는 추첨 차례가 없었어.",
-                479,618,565,47,21,Indigo);
+            ui.Box(484,637,553,2,Indigo);
             ui.Words("총 "+total+"번    /    합동기 "+slip.Duets+"번    /    두 배 "+slip.Doubles+"번",
                 474,661,575,54,25,Ink);
         }
@@ -125,8 +111,8 @@ namespace Sillyeok
             ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.86f);
             ui.Badge(64,27,308,75,Sun);
-            ui.Words(detailsOpen?"까랑의 모의전":"운빨 영수증",60,24,312,75,detailsOpen?38:41,Ink);
-            if(detailsOpen) Button("oddsMore","P   영수증",1279,32,255,65,Aqua,25);
+            ui.Words(detailsOpen?"팀 기록":"전투 기록",60,24,312,75,detailsOpen?38:41,Ink);
+            if(detailsOpen) Button("oddsMore","P   돌아가기",1279,32,255,65,Aqua,25);
             else Button("closeSlip","Esc   결산으로",1279,32,255,65,Milk,25);
             for(int stage=0;stage<3;stage++) {
                 string title=Roster.Rounds[stage]+"   "+Roster.Beasts[stage];
@@ -136,10 +122,10 @@ namespace Sillyeok
                 if(chosen) ui.Box(x+6,101,237,4,Sun);
             }
             if(detailsOpen) {
-                OddsDetail(receiptStage,true);
+                RoundDetails(receiptStage,true);
                 if(Invited) Invitation(true);
-                else ui.Words("← →   경기 변경      /      P   영수증      /      L   결산으로",69,766,1435,61,26,White,TextAnchor.MiddleLeft);
-                ui.Words("경기 전에 공개한 예측이야.   실제 횟수는 우리 팀 전체의 기본 행동과 합동기를 셌어.",
+                else ui.Words("← →   경기 변경      /      P   돌아가기      /      L   결산으로",69,766,1435,61,26,White,TextAnchor.MiddleLeft);
+                ui.Words("팀원 전체의 기본 행동과 합동기를 집계합니다.",
                     72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
                 return;
             }
@@ -189,7 +175,7 @@ namespace Sillyeok
             else {
                 ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  직원 선택",
                     70,773,840,68,26,White,TextAnchor.MiddleLeft);
-                Button("oddsMore","P   모의전",947,779,212,57,Sun,22);
+                Button("oddsMore","P   팀 기록",947,779,212,57,Sun,22);
             }
             ui.Words("영수증은 이 경기의 기본 행동과 합동기만 세. 결산표는 도장과 추가타까지 합친 모든 경기의 기록이야.",
                 72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);

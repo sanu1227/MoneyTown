@@ -168,9 +168,9 @@ namespace Sillyeok
             if(detailsOpen) {
                 ui.Box(0,0,1600,900,Ink,0,.86f);
                 ui.Badge(64,27,308,75,Sun);
-                ui.Words("까랑의 모의전",60,24,312,75,38,Ink);
-                ui.Words(Roster.Beasts[stage]+"   /   이번 경기부터 결승까지",417,25,730,77,30,Milk,TextAnchor.MiddleLeft);
-                OddsDetail(stage,false);
+                ui.Words("전투 규칙",60,24,312,75,38,Ink);
+                ui.Words(Roster.Rounds[stage]+"   /   "+Roster.Beasts[stage],417,25,730,77,30,Milk,TextAnchor.MiddleLeft);
+                RoundDetails(stage,false);
                 ReadingBar();
                 TurnNotice(750);
                 Button("oddsMore","P   돌아가기",1172,30,245,65,Milk,25);
@@ -183,34 +183,36 @@ namespace Sillyeok
             ui.RidePass(stage,stage==0 || feedback<2?1:Mathf.Clamp01((game.Age-2)/6f));
             ui.Words(Roster.Beasts[stage],64,85,791,94,72,White,TextAnchor.MiddleLeft,3);
             ui.Words("“"+Roster.Taunts[stage]+"”",68,167,792,51,31,Milk,TextAnchor.MiddleLeft,lettering:lettering);
-            // Give the opponent and the team's draw different parts of the
-            // poster. Holding the card restores the full odds and differences.
             ui.Badge(58,239,180,53,Aqua,11);
             ui.Words(Roster.Rules[game.Rule],60,238,174,53,24,Ink);
-            if(game.Rule==MarketRule.Payback) {
-                ui.Words(Roster.RuleInfo[game.Rule],253,228,620,37,23,White,TextAnchor.MiddleLeft);
-                ui.Words("돌려받는 쪽   ·   처음 행동한 직원 50%   /   DJ 쿵 50%",253,261,620,38,22,Aqua,TextAnchor.MiddleLeft);
-            } else ui.Words(Roster.RuleInfo[game.Rule],253,233,592,62,25,White,TextAnchor.MiddleLeft);
+            ui.Words(BattleRule(),253,220,592,86,25,White,TextAnchor.MiddleLeft);
             ui.Box(63,312,759,3,Slate,0,.32f);
-            ActionChances();
+            ui.Words("동작 결과",65,328,298,55,30,White,TextAnchor.MiddleLeft);
+            for(int i=0;i<4;i++) {
+                float x=65+i*192;
+                ui.ChanceIcon(i,x+84,416,62);
+                ui.Words(OddsLabels[i],x,448,168,53,25,Milk);
+            }
             float intro=Mathf.Clamp01(game.Age/12f);
             float offset=(1-intro)*(1-intro)*280;
             ui.Oval(1210+offset,441,430,39,Ink,0,.28f);
             DrawBeast(1210+offset,446,stage==2?337:studyOdds?261:294,0,feedback>0?5*Mathf.Sin(game.Age*.15f):0);
             ui.Box(860,457,710,58,Ink,11,.94f);
             ui.Words(Roster.Signatures[stage],870,456,166,56,23,Sun);
-            ui.Words(signatureOdds,1036,456,511,56,22,Milk);
-            WinForecast();
+            ui.Words(Customs[stage],1036,456,511,56,22,Milk);
+            ui.Badge(925,25,475,100,Ink,17);
+            ui.Words("난이도",954,26,137,96,28,Milk);
+            ui.Words(Shift.Names[game.Turn?.Level??0],1100,24,259,100,42,Sun);
             if(FirstPreview && !allFirstStamps) FirstSeals();
             else AllSeals();
             ReadingBar();
             // At y=740..783 the online row belongs to the friends' ready
             // markers. Never lay a clickable event strip over that row.
             if(studyOdds && !network) TurnNotice(750);
-            Button("oddsMore","P   상세",1442,81,141,56,Indigo,22);
+            Button("oddsMore","P   규칙",1442,81,141,56,Indigo,22);
             if(CanFoldPreview) Button("viewDraw","간단히",1442,211,141,56,Indigo,22);
             if(game.Turn!=null && (!studyOdds || network))
-                Button("turnGuide","F2   사건",1442,146,141,56,Indigo,21);
+                Button("turnGuide","F2   정보",1442,146,141,56,Indigo,21);
             PauseButton();
         }
 
@@ -312,8 +314,7 @@ namespace Sillyeok
                 }
                 if(beat.Finisher && beat.Landed) {
                     bool won=beat.Enemy==0;
-                    string estimate=roundForecasts[s.Stage];
-                    string verdict=(estimate==null?"":"예상 승률 "+estimate+"    /    ")+Roster.Rounds[s.Stage]+(won?" 승리!":" 패배");
+                    string verdict=Roster.Rounds[s.Stage]+(won?" 승리":" 패배");
                     ui.Badge(574,97,452,47,won?Sun:Chili,13);
                     ui.Words(verdict,587,96,426,47,23,won?Ink:White);
                 }
@@ -493,7 +494,9 @@ namespace Sillyeok
 
         void SealList(int shown)
         {
-            OddsRecap();
+            ui.Box(547,143,476,195,Ink,9,.96f);
+            ui.Words(Roster.Rules[game.Rule],573,150,424,55,27,Sun,TextAnchor.MiddleLeft);
+            ui.Words(BattleRule(),573,207,424,118,23,White,TextAnchor.UpperLeft);
             if(HasCard) QuickCard();
             ui.Box(22,143,504,629,Ink,10,.96f);
             ui.Words("이번 판의 도장",51,154,437,49,30,Sun,TextAnchor.MiddleLeft);

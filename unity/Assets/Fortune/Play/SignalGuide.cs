@@ -50,9 +50,6 @@ namespace Sillyeok
             }
             return "남은 "+left+"종   ·   각각 1/"+left;
         }
-        string BroadcastRates() => Scheduled?
-            "특집 첫 턴   /   "+ShowOdds(RemainingShows)+"   ·   F9 편성표":
-            "희귀 6%   검은 표 0.5%   금박 0.00004%   방송 0.000006%   장치 20%";
 
         // The two check columns are drawn from the same masks as the server.
         // They describe which shows have aired, never which is up next.

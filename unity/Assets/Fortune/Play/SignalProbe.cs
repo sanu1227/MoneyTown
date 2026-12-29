@@ -12,8 +12,8 @@ namespace Sillyeok
             int before=game.Now;
             Select("turnGuide"); yield return end;
             CheckThat(guidePage==GuidePage.Summary && turnGuide,"first guaranteed event");
-            CheckStripLabel(summaryNote,signing?"첫 턴에는 약관이 반드시 나와":"첫 턴에는 방송이 반드시 나와");
-            CheckStripLabel(summaryWin,WinGuess());
+            CheckStripLabel(summaryNote,signing?"첫 턴에 보스 규칙이 적용됩니다.":"첫 턴에 방송 사고가 발생합니다.");
+            CheckSummaryRules();
             if(Trip.Leg==0) Shot(signing?"summary-contract":Trip.Boss?"summary-broadcast-boss":"summary-broadcast");
             Select("turnGuide"); yield return end;
             CheckThat(!turnGuide && before==game.Now,"close before first turn");

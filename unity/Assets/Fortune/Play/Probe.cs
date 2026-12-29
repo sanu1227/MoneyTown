@@ -2028,9 +2028,9 @@ namespace Sillyeok
                             if(!OnNight) {
                                 int readyLabels=0;
                                 foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>())
-                                    if(label.isActiveAndEnabled && label.text=="다 봤어!") readyLabels++;
-                                CheckThat(readyLabels==people-1 && !studyOdds && ReadingGuide(Readers).Contains("바로 출발") &&
-                                    ReadingAction(Readers).Contains("다 봤어"),"room ready row "+readyLabels);
+                                    if(label.isActiveAndEnabled && label.text=="준비 완료") readyLabels++;
+                                CheckThat(readyLabels==people-1 && !studyOdds && ReadingGuide(Readers).Contains("바로 시작") &&
+                                    ReadingAction(Readers).Contains("준비 완료"),"room ready row "+readyLabels);
                                 foreach(var option in options)
                                     CheckThat(!option.Bounds.Overlaps(new Rect(40,740,1520,43)),"ready row covered by "+option.Id);
                             }

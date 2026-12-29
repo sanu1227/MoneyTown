@@ -18,13 +18,13 @@ namespace Sillyeok
                 bool on=Area("nightTraffic",56,628,342,104);
                 ui.Box(56,628,342,104,on?Sun:Indigo,10);
                 ui.Words("H   "+R.Vehicles[n.Zone]+"   /   "+power,64,628,326,38,21,on?Ink:Sun);
-                ui.Words(R.Chances[n.Round],64,661,326,33,18,on?Ink:White);
+                ui.Words("첫 적 기본기에 발동",64,661,326,33,19,on?Ink:White);
                 ui.Words("두 배·합동기 명중  ›  다른 적도 피해 1",61,691,331,37,17,on?Indigo:Aqua);
             } else {
                 bool on=Area("nightTraffic",47,234,1069,52);
                 ui.Badge(47,234,1069,52,on?Sun:Ink,8);
                 ui.Words("H   "+R.Vehicles[n.Zone]+"    /    "+power,68,231,402,54,22,on?Ink:Sun,Left);
-                ui.Words(R.Chances[n.Round],468,232,622,52,22,on?Indigo:White,Right);
+                ui.Words("적의 첫 기본기에 발동",468,232,622,52,22,on?Indigo:White,Right);
             }
         }
 

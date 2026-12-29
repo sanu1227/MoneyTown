@@ -27,7 +27,7 @@ namespace Sillyeok
         // only the public family weights, never a future reward.
         static string OpeningLink(NightKit k,int slot,bool recipes,out string order)
         {
-            order="한 장씩 자동 발동, 다음엔 남은 한 장";
+            order="두 장이 무작위 순서로 발동합니다.";
             if(slot==0) return "기질   "+C.Part[k.Items[0]]+"      ·      주력   "+C.Family[k.Main];
             if(k.FormSlot==2) {
                 string original=C.Part[k.Items[2]];
@@ -36,11 +36,10 @@ namespace Sillyeok
             }
             if(slot==2 && recipes) {
                 int family=k.Items[2]/C.PerFamily;
-                return "비밀 메뉴 "+Pct(k.Weight(family),NightOutlook.Tickets)+"   ·   두 번째 스킬도 "+C.Family[family]+"일 때";
+                return "비밀 메뉴   ·   두 번째 스킬도 "+C.Family[family]+" 계열일 때";
             }
             int other=C.Partners[k.Weapon];
-            return "스킬 변형 "+Pct(new NightOutlook(k).Form,NightOutlook.Tickets)+
-                "   ·   두 번째 스킬이 "+C.Family[k.Weapon]+" 또는 "+C.Family[other]+"일 때";
+            return "스킬 변형   ·   두 번째 스킬이 "+C.Family[k.Weapon]+" 또는 "+C.Family[other]+" 계열일 때";
         }
 
         void FirstGear()
@@ -87,15 +86,13 @@ namespace Sillyeok
             }
             bool study=Area("nightGearOdds",444,739,759,43);
             ui.Box(444,739,759,43,study?Sun:Ink,6,.96f);
-            string weights=study?"다음 특성    "+C.Family[k.Main]+" "+FamilyOdds(k.Weight(k.Main))+
-                "    "+C.Family[k.Support]+" "+FamilyOdds(k.Weight(k.Support))+
-                "    기타 "+FamilyOdds(70-k.Weight(k.Main)-k.Weight(k.Support)):pairing;
+            string weights=study?"주력   "+C.Family[k.Main]+"      보조   "+C.Family[k.Support]:pairing;
             ui.Words(weights,462,739,547,42,22,study?Ink:detail?Sun:Milk,Left);
 #if FESTIVAL_PROBE
             firstKitWeight=ui.LastDropText;
 #endif
-            ui.Words("조합 확률   ›",1012,739,166,42,22,study?Ink:Aqua,Right);
-            string hint=detail?(focusMouse?"클릭   직원증 열기":"Enter   직원증 열기"):"장비를 가리키면 전체 설명";
+            ui.Words("조합 보기   ›",1012,739,166,42,22,study?Ink:Aqua,Right);
+            string hint=detail?(focusMouse?"클릭   장비 보기":"Enter   장비 보기"):"장비에 마우스를 올려보세요.";
             ui.Words(hint,1217,742,332,38,21,detail?Sun:Milk,Right,2);
         }
 
@@ -109,8 +106,6 @@ namespace Sillyeok
             Paper(x,442,375,288,hot?Sun:Milk,8);
             ui.Box(x+10,451,355,51,Ink,7);
             ui.Words(slot==1?"무기":form?"변형 스킬":"스킬",x+24,451,154,49,26,form?Sun:Milk,Left);
-            ui.Words("먼저",x+198,452,60,48,21,Milk,Right);
-            ui.Words("50%",x+246,450,100,50,31,Aqua,Right);
             ui.Box(x+12,508,351,82,color,6,.21f);
             float hop=feedback==0?0:Hop((game.Age-slot*2)/13f);
             ItemIcon(code,x+56,548-3*hop,76+4*hop,false,-4-5*hop);

@@ -8,7 +8,6 @@ namespace Sillyeok
         static int BlackColor(int column) => column==0?0xffce75:column==1?0xf5a6df:0x87f5eb;
         static string BlackTitle(int column) => column==0?"대소동":column==1?"단체 사고":"폐장 특보";
         static string BlackOdds(int column) => column<2?"각 0.06%":"0.009% 이하";
-        string TurnRates(TurnState t) => HasMasks && !Signing && !Scheduled?"사건 6%    탈 3%    손님 3%    장치 20%    검은 표 0.5%":HasVisitors && !Signing && !Scheduled?"기본 사건 6%    손님 3%    장치 20%    검은 표 0.5%    U 손님":HasClauses?ClauseRates():HasSignals?BroadcastRates():t.Gold?"희귀 6%    검은 표 0.5%    금박 0.00004%    장치 20%":t.Expanded?"희귀 6%    검은 표 0.5%    장치 20%    보통 73.5%":"대박 2%     쪽박 2%     기묘 2%     장치 20%     보통 74%";
 
         string BlackCaption(TurnState t)
         {
@@ -34,8 +33,8 @@ namespace Sillyeok
             if(Area("turnGuide",42,y,HasWork?959:1516,38)) ui.Box(37,y-3,HasWork?971:1526,44,Sun,6);
             ui.Box(40,y,1520,37,Ink,9,.97f);
             ui.Box(47,y+2,216,33,Sun,8);
-            ui.Words("F2   턴 추첨표",57,y,196,36,19,Ink);
-            ui.Words(TurnRates(game.Turn),273,y,HasWork?706:864,36,20,Milk);
+            ui.Words("F2   전투 정보",57,y,196,36,19,Ink);
+            ui.Words("규칙 및 사건 기록",273,y,HasWork?706:864,36,20,Milk);
             if(HasWork) {
                 bool hot=Area("nightWork",1008,y,542,37);
                 ui.Box(1009,y+1,539,35,hot?Aqua:Indigo,7);
@@ -199,8 +198,8 @@ namespace Sillyeok
             bool brief=guidePage==GuidePage.Summary;
             Button("turnGuide","F2   닫기",1350,brief?32:20,184,brief?68:55,Milk,brief?26:23);
             if(!brief) {
-                if(game.Phase==Phase.Result) ui.Words("턴 확률표",72,17,202,61,34,Sun,Left);
-                else Button("turnSummary","‹  확률 요약",71,20,187,55,Sun,24);
+                if(game.Phase==Phase.Result) ui.Words("사건 도감",72,17,202,61,34,Sun,Left);
+                else Button("turnSummary","‹  전투 정보",71,20,187,55,Sun,24);
             }
             int count=1+(t.Expanded?1:0)+(t.Gold?1:0)+(HasSignals?1:0)+(HasClauses?1:0)+(HasBands?1:0)+(HasVisitors?1:0)+(HasMasks?1:0);
             float pitch=brief?Mathf.Min(486,1456f/count):1053f/count;
@@ -224,7 +223,7 @@ namespace Sillyeok
             if(t.Expanded) Tab(GuidePage.Black,"turnBlack","B   검은 표",0xd5b1ff);
             if(t.Gold) Tab(GuidePage.Gold,"turnGold","G   금박",0xffbe51);
             if(HasSignals) Tab(GuidePage.Signal,"turnSignals","F9   방송",Coral);
-            if(HasClauses) Tab(GuidePage.Clause,"turnClauses","Y   약관",Aqua);
+            if(HasClauses) Tab(GuidePage.Clause,"turnClauses","Y   보스 규칙",Aqua);
             if(HasBands) Tab(GuidePage.Band,"turnBands","F4   완장",BandColors[t.Level]);
             if(HasVisitors) Tab(GuidePage.Visitor,"turnVisitors","U   손님",VisitColor);
             if(HasMasks) Tab(GuidePage.Mask,"turnMasks","O   탈",MaskColor);

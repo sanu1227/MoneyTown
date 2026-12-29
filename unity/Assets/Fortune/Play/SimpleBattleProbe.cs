@@ -90,7 +90,7 @@ namespace Sillyeok
                 !forecastLifetime.IsCancellationRequested,"online preview"+status);
             Debug.Log("FESTIVAL_FRESH_PREVIEW_OK"+status);
             CheckPreviewNumbers();
-            VisibleLines("Space  다 봤어  0/"+seats);
+            VisibleLines("Space  준비 완료  0/"+seats);
             void Sent(string op,int count) => CheckThat(post.Sent==count && post.Operation==op &&
                 post.Pick==game.RoundKey && post.Run==room.Run && post.Turn==0 && game.Now==now,
                 "ready command "+op+" for "+seats);

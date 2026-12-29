@@ -47,7 +47,7 @@ namespace Sillyeok
             bool away=!room.Seats[seat].Online;
             bool ready=votes.Ready(seat);
             bool extra=votes.Reader==seat+1 && votes.Remaining>0;
-            string text=away?"자리 비움":ready?"다 봤어!":extra?"더 보는 중":"읽는 중";
+            string text=away?"자리 비움":ready?"준비 완료":extra?"시간 연장":"확인 중";
             int color=away?Slate:ready?Aqua:extra?Sun:Milk;
             ui.Box(x+25,y+199,w-50,43,Ink,8,.96f);
             if(ready) CheckMark(x+w*.5f-69,y+220,26,Aqua);
@@ -58,7 +58,7 @@ namespace Sillyeok
         {
             int waiting=game.Count-votes.Count;
             if(waiting==0) return "모두 준비 완료!";
-            if(!votes.Ready(me)) return waiting==1?"‘다 봤어’를 누르면 바로 출발해.":"다 읽으면 ‘다 봤어’를 눌러 줘.";
+            if(!votes.Ready(me)) return waiting==1?"준비하면 바로 시작합니다.":"모두 준비하면 시작합니다.";
             if(waiting>1) return "동료 "+waiting+"명 기다리는 중";
             for(int i=0;i<game.Count;i++) if(!votes.Ready(i))
                 return WaitingName(i)+(room.Seats[i].Online?" 확인 중":" 자리 비움");
@@ -66,7 +66,7 @@ namespace Sillyeok
         }
 
         string ReadingAction(Reading votes) =>
-            "Space  "+(votes.Ready(me)?"준비 취소":"다 봤어")+"  "+votes.Count+"/"+game.Count;
+            "Space  "+(votes.Ready(me)?"준비 취소":"준비 완료")+"  "+votes.Count+"/"+game.Count;
 
         void ReadingClock(int seconds,float x)
         {
@@ -74,9 +74,7 @@ namespace Sillyeok
             ui.Words(seconds+"초",x-65,836,130,48,31,White);
         }
 
-        // Once the first of six seals is fixed, each of the other three
-        // solo seats must match both its first draw and its one retry.
-        const string FourSeals="네 명 모두 같은 도장    1 / 46,656";
+        const string SealReminder="도장 효과는 조건을 만족하면 자동으로 발동합니다.";
 
         void ReadingBar()
         {
@@ -87,16 +85,15 @@ namespace Sillyeok
             ui.Box(0,794,1600,106,Ink,0,.96f);
             if(FirstPreview) {
                 ui.Box(0,794,1600,6,Sun);
-                ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,52,806,264,48,28,Aqua,TextAnchor.MiddleLeft);
-                ui.Words("네 명이 같이 써",54,849,258,38,22,Milk,TextAnchor.MiddleLeft);
+                ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,52,808,264,76,28,Aqua,TextAnchor.MiddleLeft);
                 if(detailsOpen) {
-                    ui.Words("첫 도장이 겹치면 한 번 더 뽑아.",314,804,638,42,24,Milk);
-                    ui.Words(FourSeals,314,845,638,45,25,Aqua);
+                    ui.Words("중복 도장은 한 번 더 뽑습니다.",314,804,638,42,24,Milk);
+                    ui.Words(SealReminder,314,845,638,45,25,Aqua);
 #if FESTIVAL_PROBE
                     sameSealText=ui.LastDropText;
 #endif
                 } else {
-                    ui.Words(allFirstStamps?"조건이 맞으면 도장이 저절로 터져.":"어떤 동작을 골라도 확률은 같아.",
+                    ui.Words(allFirstStamps?"도장은 조건을 만족하면 자동으로 발동합니다.":"대상과 효과는 무작위로 정해집니다.",
                         314,811,638,72,29,Milk);
                 }
                 Button("skip","Space   전투 시작",1241,814,306,69,Sun,26);
@@ -107,17 +104,17 @@ namespace Sillyeok
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,50,808,221,40,26,Aqua,TextAnchor.MiddleLeft);
             ui.Words(chargeText.Show("합동기",game.Charge,game.Capacity,"  "),50,849,221,37,22,Sun,TextAnchor.MiddleLeft);
             bool cardTip=bingoHint!=null && (studyOdds || detailsOpen);
-            string guide=game.Stage==0?"체력은 우리 팀 모두가 나눠 써.":game.Stage==1?
-                "기본 행동은 한 칸, 오발은 두 칸. 가득 차면 합동기!":"솜대장이 뺏은 체력은 사탕으로 반대편에 가.";
-            if(game.Stage==0 && game.Turn!=null) guide="어떤 표를 골라도 확률은 같아. 팀 체력은 하나야.";
+            string guide=game.Stage==0?"팀원 모두 한 체력을 공유합니다.":game.Stage==1?
+                "기본 행동은 한 칸, 오발은 두 칸을 채웁니다.":"솜대장이 빼앗은 체력은 반대편으로 넘어갑니다.";
+            if(game.Stage==0 && game.Turn!=null) guide="모든 팀원이 체력을 공유합니다.";
             if(studyOdds) guide=detailsOpen && !network && game.Stage==0 && game.Turn!=null && game.Count==4?
-                "중복은 한 번 더 추첨    ·    "+FourSeals:"다 읽었으면 Space로 시작해.";
+                SealReminder:"Space로 전투 시작";
             if(network && (votes.Count>0 || votes.Used)) guide=ReadingGuide(votes);
             ui.Words(guide,268,cardTip?804:814,657,cardTip?43:68,24,Milk);
             if(cardTip) ui.Words(bingoHint,268,845,657,45,21,Aqua);
             int seconds=(left+Frame.Rate-1)/Frame.Rate;
             if(network) ReadingClock(seconds,979);
-            else ui.Words(studyOdds?"멈춤":seconds+"초",931,813,96,68,28,studyOdds?Sun:White);
+            else if(studyOdds) ui.Words("정지",931,813,96,68,26,Sun);
             // Keep start first for keyboard navigation and the default Enter action.
             if(network) {
                 bool ready=votes.Ready(me);

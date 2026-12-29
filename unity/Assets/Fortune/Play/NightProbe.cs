@@ -72,7 +72,7 @@ namespace Sillyeok
                 prediction.Wins==prediction.Escapes,"all trial bosses and one forecast");
             Shot("trial");
             Select("nightMore"); yield return end;
-            CheckForecastPanels();
+            CheckRulePanels();
             Shot("estimate-practice");
             Select("nightMore"); yield return end;
             Select("nightSeat"+((me+1)%4)); yield return end;
@@ -560,10 +560,9 @@ namespace Sillyeok
                                 left.EndsWith(C.Label(saved)) && order.EndsWith(C.Part[skill]),"both form ingredients");
                             forms++;
                         } else {
-                            int hits=k.Weight(k.Weapon)+k.Weight(other);
-                            CheckThat(left.Contains(Pct(hits,70)) && left.Contains(C.Family[k.Weapon]) &&
-                                left.Contains(C.Family[other]) && right.Contains(Pct(k.Weight(family),70)) &&
-                                right.Contains(C.Family[family]) && right.Contains("비밀 메뉴"),"reachable second skill");
+                            CheckThat(left.Contains(C.Family[k.Weapon]) && left.Contains(C.Family[other]) &&
+                                right.Contains(C.Family[family]) && right.Contains("비밀 메뉴") &&
+                                !left.Contains("%") && !right.Contains("%"),"reachable second skill");
                             Fits(right,text);
                         }
                         hands++;
@@ -632,7 +631,7 @@ namespace Sillyeok
             for(int i=0;i<6;i++) yield return end;
             PracticeRate=0;
             CheckThat(studyOdds && game.Now==start && game.Roll==roll,"first trip waits for the reader");
-            CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="시간 제한 없음","ready on your own time");
+            CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="수동 시작","ready on your own time");
             Shot("first-kit");
             CheckOpeningLinks();
             for(int i=0;i<game.Count;i++) {
@@ -678,17 +677,17 @@ namespace Sillyeok
                         game.Roll==roll,"return to the same opening card "+seat+"/"+slot);
                     focus=options.FindIndex(c=>c.Id=="nightSeat"+seat);
                     yield return end;
-                    CheckThat(firstKitWeight.text.StartsWith("기질") && firstKitOrder.text.StartsWith("한 장씩"),
+                    CheckThat(firstKitWeight.text.StartsWith("기질") && firstKitOrder.text.StartsWith("두 장이"),
                         "leaving a card restores both opening lines");
                 }
                 if(i==1 || k.FormSlot==2) Shot("first-kit-seat"+seat);
                 focus=options.FindIndex(c=>c.Id=="nightGearOdds" && c.Active);
                 CheckThat(focus>=0,"growth route for selected crew");
                 yield return end;
-                CheckThat(firstKitWeight && firstKitWeight.text.Contains(C.Family[k.Main]+" 50%") &&
-                    firstKitWeight.text.Contains(C.Family[k.Support]+" 30%") &&
-                    firstKitWeight.text.EndsWith("기타 20%") && firstKitWeight.cachedTextGenerator.lineCount==1 &&
-                    firstKitWeight.cachedTextGenerator.fontSizeUsedForBestFit>=20,"family weights for "+seat);
+                CheckThat(firstKitWeight && firstKitWeight.text.Contains(C.Family[k.Main]) &&
+                    firstKitWeight.text.Contains(C.Family[k.Support]) &&
+                    !firstKitWeight.text.Contains("%") && firstKitWeight.cachedTextGenerator.lineCount==1 &&
+                    firstKitWeight.cachedTextGenerator.fontSizeUsedForBestFit>=20,"gear families for "+seat);
                 if(i==1) Shot("first-kit-weights");
                 Select("nightGearOdds"); yield return end;
                 CheckThat(ReadingNight && nightSheet && nightSeat==seat && nightTab==3,"selected growth chances");
@@ -697,11 +696,11 @@ namespace Sillyeok
                 CheckThat(gearSeat==seat && OwnGear && game.Now==start && game.Roll==roll,"same view after growth");
             }
             focus=options.FindIndex(c=>c.Id=="nightMore" && c.Active);
-            CheckThat(focus>=0 && options[focus].Bounds.y<200,"details at the win estimate");
+            CheckThat(focus>=0 && options[focus].Bounds.y<200,"rule details next to difficulty");
             yield return end;
             Shot("first-kit-odds");
             Select("nightMore"); yield return end;
-            CheckThat(!OwnGear && nightMore && !teamGear && studyOdds,"show odds with no duplicate controls");
+            CheckThat(!OwnGear && nightMore && !teamGear && studyOdds,"show rules with no duplicate controls");
             Select("nightMore"); yield return end;
             CheckThat(OwnGear && !teamGear,"return to cards");
             Select("nightTeamGear"); yield return end;
@@ -711,10 +710,10 @@ namespace Sillyeok
             Select("nightTeamGear"); yield return end;
             CheckThat(OwnGear && gearSeat==me && game.Now==start,"back to own first gear");
             Select("readMore"); yield return end;
-            CheckThat(!studyOdds && firstKitClock.text.EndsWith("초 뒤 시작") && game.Roll==roll,"optional countdown");
+            CheckThat(!studyOdds && firstKitClock.text=="자동 시작" && game.Roll==roll,"optional countdown");
             Shot("first-kit-auto");
             Select("readMore"); yield return end;
-            CheckThat(studyOdds && firstKitClock.text=="시간 제한 없음" && game.Roll==roll,"stop countdown without reroll");
+            CheckThat(studyOdds && firstKitClock.text=="수동 시작" && game.Roll==roll,"stop countdown without reroll");
             Select("nightTeamGear"); yield return end;
             focusMouse=mouse;
             Debug.Log("FESTIVAL_FIRST_GEAR_OK seats="+game.Count+" slots="+(game.Count*2));
@@ -834,22 +833,20 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_DROP_OK step="+n.Key+" slot="+slot+" size="+smallest+" seats="+game.Count+" receipt="+receipt+" links="+links);
         }
 
-        void CheckForecastPanels()
+        void CheckRulePanels()
         {
             CheckThat(nightMore && prediction.Battles==2048 && prediction.Trials==(Trip.LastFight?2048:192),
                 "two sample sizes "+Trip.Key);
-            string row="2048판 중 "+prediction.Wins+"승";
-            string next=Trip.LastFight?Trip.IsRehearsal?"연습 마지막 경기":"막차 탑승구":
-                "192판 중 "+prediction.Escapes+(Trip.IsStreetTrial?"회 통과":"회 귀가");
             var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
-            foreach(string value in new[]{row,next}) {
+            var k=Trip.Kits[me];
+            foreach(string value in new[]{"공격과 회복","주력 계열","보조 계열",C.Family[k.Main],C.Family[k.Support]}) {
                 var label=Array.Find(labels,c=>c.isActiveAndEnabled && c.text==value);
                 CheckThat(label!=null && label.cachedTextGenerator.lineCount==1 &&
-                    label.cachedTextGenerator.fontSizeUsedForBestFit>=22,"readable estimate "+value);
+                    label.cachedTextGenerator.fontSizeUsedForBestFit>=22,"readable rule or family "+value);
             }
-            if(Trip.LastFight) CheckThat(prediction.Wins==prediction.Escapes &&
-                !Array.Exists(labels,c=>c.isActiveAndEnabled && c.text.StartsWith("192판 중 ")),
-                "only one remaining fight");
+            CheckThat(!Array.Exists(labels,c=>c.isActiveAndEnabled &&
+                (c.text.Contains("승률") || c.text.Contains("판 중 "))),"no projected results");
+            if(Trip.LastFight) CheckThat(prediction.Wins==prediction.Escapes,"only one remaining fight");
         }
 
         void CheckExpeditionOdds()
@@ -1070,6 +1067,7 @@ namespace Sillyeok
                 if(run.State.Won) break;
             }
             CheckThat(seed<=100,"clear example");
+            shiftLevel=0; // Same rules as the RegularStreet search above.
             Practice(seed); yield return end;
             for(int i=0;i<3;i++) {
                 float deadline=Clock+15;
@@ -1080,7 +1078,7 @@ namespace Sillyeok
                     string trialBeforePreview=Trip.Id;
                     Shot("road-roll");
                     Select("nightMore"); yield return end;
-                    CheckForecastPanels();
+                    CheckRulePanels();
                     Shot("estimate-street");
                     Select("nightMore"); yield return end;
                     Select("nightSpeciesNext"); yield return end;
@@ -1173,6 +1171,7 @@ namespace Sillyeok
             uint seed=NightShowcase(new NightRoutes(3271).Next(),out int hero);
             Select("hero"+hero); yield return end;
             CheckThat(options.Exists(c=>c.Id=="start" && c.Active),"can start expedition");
+            shiftLevel=0; // NightShowcase searches the default WithTurns rules.
             Practice(seed);
             yield return end;
             int battles=0,legs=0,signFrames=0,earnedShots=0,contractShots=0;
@@ -1266,7 +1265,7 @@ namespace Sillyeok
                     Select("readMore"); yield return end;
                     CheckThat(studyOdds,"pause draw");
                     Select("nightMore"); yield return end;
-                    CheckForecastPanels();
+                    CheckRulePanels();
                     Shot("odds");
                     Select("nightMore"); yield return end;
                     Select("nightSeat"+((me+1)%4)); yield return end;
@@ -1310,7 +1309,7 @@ namespace Sillyeok
                 if(n.NewReward && step!=0) Shot("drop"+step);
                 if(n.Boss) {
                     Select("nightMore"); yield return end;
-                    CheckForecastPanels();
+                    CheckRulePanels();
                     if(step==3 || step==23) Shot("estimate-"+step);
                     Select("nightMore"); yield return end;
                 }
@@ -1320,7 +1319,7 @@ namespace Sillyeok
                     Shot("approach"+step);
                     if(step==1) {
                         Select("nightMore"); yield return end;
-                        CheckForecastPanels();
+                        CheckRulePanels();
                         Shot("mob-odds");
                         Select("nightMore"); yield return end;
                     }
@@ -1453,7 +1452,7 @@ namespace Sillyeok
                 battles++;
             }
             CheckThat(legs==6 && game.Phase==Phase.Result && game.Won && battles==Trip.Played &&
-                strong && chain && flight && swap,"complete six legs, contacts and ending");
+                strong && chain && flight && swap,"complete six legs, contacts and ending: "+legs+"/"+battles+" level="+game.Turn.Level+" won="+game.Won+" impacts="+strong+"/"+chain+"/"+flight+"/"+swap);
             CheckThat(groupDetails && wideDetails,"street and long turn records");
             Shot("result");
             CheckThat(StampAt(5)==(game.Won?RouteStamp.Aboard:RouteStamp.Stranded),"last stop is decided");

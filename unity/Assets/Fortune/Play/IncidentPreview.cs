@@ -50,9 +50,9 @@ namespace Sillyeok
         void ReadingButtons()
         {
             ui.Box(269,805,3,73,Indigo);
-            ReadingKey("nightSheet","Tab","직원증",282,184);
-            if(game.Turn!=null) ReadingKey("turnGuide","F2","사건 확률",476,197);
-            else ReadingLink("nightChances","조합 확률",476,808,197,65);
+            ReadingKey("nightSheet","Tab","장비",282,184);
+            if(game.Turn!=null) ReadingKey("turnGuide","F2","전투 정보",476,197);
+            else ReadingLink("nightChances","조합 보기",476,808,197,65);
             if(OwnGear) return;
             ReadingKey("nightMore","P",nightMore?"돌아가기":"더 보기",683,194);
             if(!ReadingExtras || game.Turn==null) return;
@@ -61,7 +61,7 @@ namespace Sillyeok
             if(kind!=Incident.None)
                 ReadingLink("nightCompare","N   "+(comparing?"돌아가기":IncidentLeft?IncidentTitle(kind):"사고 기록"),
                     47,744,345,45);
-            ReadingLink("nightChances","조합 확률   ›",432,744,255,45);
+            ReadingLink("nightChances","조합 보기   ›",432,744,255,45);
             if(HasWork) ReadingLink("nightWork","F6   "+JobStatus()+"   ›",812,744,724,45);
         }
 

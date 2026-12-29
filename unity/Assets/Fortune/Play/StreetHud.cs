@@ -245,13 +245,11 @@ namespace Sillyeok
             ui.Words(RoadName,42,9,CanFoldPreview?232:375,53,28,Milk,Left);
             ui.Words(RoadNote,43,65,350,43,21,Aqua,Left);
             ui.Box(425,19,3,90,Indigo);
-            ui.Words("이번 승률",457,11,201,42,22,White);
-            ui.Words(WinGuess(),453,47,209,66,42,Sun);
-            bool trial=n.SingleStreet;
-            ui.Words(trial?"실전 등장":n.IsStreetTrial?"세 길 통과":"최종 귀가",673,11,168,42,21,Slate);
-            ui.Words(trial?PracticeChance(n)+"%":WinGuess(true),667,49,180,62,31,Aqua);
+            ui.Words("난이도",457,11,379,42,22,White);
+            ui.Words(Shift.Names[game.Turn?.Level??0],453,47,387,66,38,Sun);
             ui.Box(865,19,3,90,Indigo);
-            ChanceColumns(883,9,704,true,false);
+            ui.Words("목표",907,11,641,42,22,Milk,Left);
+            ui.Words(RoadGoal[(int)n.Goal],906,49,642,62,31,Aqua,Left);
             RevealFooter();
             if(CanFoldPreview) Button("viewDraw","간단히",282,10,130,50,Indigo,21);
             if(n.Booth!=0) BoothIntro();
@@ -264,7 +262,7 @@ namespace Sillyeok
             }
             if(HasTraffic) RoadForecast(false);
             ui.Badge(1157,233,396,40,Ink,8);
-            ui.Words("기본 행동 확률   ·   "+RuleName(game.Rule),1174,231,356,41,18,Sun);
+            ui.Words(RuleName(game.Rule),1174,231,356,41,22,Sun);
             for(int i=0;i<game.Count;i++) {
                 var p=spots[i];
                 if(Area("nightSeat"+i,p.x-68,p.y-137,136,174)) ui.Oval(p.x,p.y,109,32,Sun,4);
@@ -277,8 +275,7 @@ namespace Sillyeok
             var n=Trip;
             if(n.Parade>0) {
                 ui.ParadeIcon(n.Parade,89,172,60,0,-8);
-                ui.Words(n.Mission,122,144,181,55,25,White);
-                ui.Words(NightParade.Percent[n.Parade]+"%",307,144,73,55,24,ParadeColors[n.Parade],Right);
+                ui.Words(n.Mission,122,144,260,55,25,White);
             } else ui.Words(n.Mission,64,144,329,55,29,White);
             if(n.Booth!=0) BoothIcon(n.Booth,96,172,51);
             else if(n.Detour!=0) ui.DetourIcon(n.Detour,96,172,51);

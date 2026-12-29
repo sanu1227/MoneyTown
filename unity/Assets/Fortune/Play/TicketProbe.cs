@@ -283,7 +283,7 @@ namespace Sillyeok
             Shot("lesson-first");
             Select("oddsMore"); yield return end;
             CheckThat(detailsOpen && !studyOdds && game.Now==now && Roster.Seals.Length==6 &&
-                sameSealText && sameSealText.text.EndsWith("1 / 46,656") &&
+                sameSealText && sameSealText.text==SealReminder && !sameSealText.text.Contains("%") &&
                 sameSealText.cachedTextGenerator.fontSizeUsedForBestFit>=22,"detail preserves first view");
             Shot("lesson-detail");
             Select("oddsMore"); yield return end;

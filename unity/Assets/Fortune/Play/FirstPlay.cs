@@ -11,11 +11,11 @@ namespace Sillyeok
         readonly string[] LessonKeys={"","","","","","","","추첨"};
         static readonly string[] LessonTips={
             "한 키를 눌러 달려 봐","공격을 시도해 봐","옆으로 훌쩍 피해 봐","파고들기를 해 봐",
-            "힘껏 내려찍어 봐","친구에게 한마디!","꾹 눌러 기록을 봐","내 차례를 지켜봐"
+            "힘껏 내려찍어 봐","친구에게 한마디!","길게 눌러 기록 확인","내 차례를 지켜봐"
         };
         static readonly string[] LessonHelp={
             "움직일 방향은 그때그때 뽑아.","동작은 바로, 적중은 추첨!","피하는 동작도 결과는 운이야.","내 차례에 이 동작이 나가.",
-            "어디에 맞을지는 운에 맡겨.","웃음 · 사과 · 칭찬 · 억울","시작 승률과 빙고를 볼 수 있어.","가만히 있어도 추첨은 계속돼."
+            "어디에 맞을지는 운에 맡겨.","웃음 · 사과 · 칭찬 · 억울","전투 기록과 빙고를 확인하세요.","가만히 있어도 추첨은 계속돼."
         };
         static readonly string[] LessonDone={
             "달리기 성공","공격 동작 성공","회피 동작 성공","파고들기 성공",
@@ -82,7 +82,7 @@ namespace Sillyeok
                 return ResultTip(visibleTurn.Team(me),visibleTurn.Foe(me));
             }
             oddsTip=true;
-            return "F2로 사건 확률 확인";
+            return "F2   전투 정보";
         }
 
         void CreditTurnTip(TurnState t)
