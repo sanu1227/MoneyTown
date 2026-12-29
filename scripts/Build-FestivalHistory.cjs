@@ -30,26 +30,29 @@ const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const counts = (map, key) => map.set(key, (map.get(key) || 0) + 1);
 const kinds = new Map(), dates = new Map(), releases = new Map();
 const next = '다음 빌드';
-let version = next, latest = '';
-// On this branch each preview tag includes all earlier commits. Walking from
-// newest to oldest assigns a commit to the first build which included it.
-const lines = git('log','--first-parent','--decorate=short','--decorate-refs=refs/tags/*',
-    '--format=%H%x09%ct%x09%D%x09%s',range).split('\n');
+// Visit every child before its parents. A release may live on the second
+// parent of a merge. Date alone would put unrelated work from the other
+// branch into that release. Carry the oldest reachable tag back per parent.
+const versions = [next], included = new Map();
+const lines = git('log','--date-order','--decorate=short','--decorate-refs=refs/tags/*',
+    '--format=%H%x09%ct%x09%D%x09%P%x09%s',range).split('\n');
 const history = lines.map(line => {
-    const [sha, ts, refs, ...subject] = line.split('\t');
+    const [sha, ts, refs, parents, ...subject] = line.split('\t');
     const title = subject.join(' ');
     const label = title.includes(': ') ? title.split(': ')[0] : '작업';
     const date = new Date(Number(ts) * 1000 + 9*3600000).toISOString().slice(0,16).replace('T',' ');
     const tag = refs.match(/tag: (v[0-9.]+(?:-preview)?)(?:,|$)/)?.[1];
-    if (tag) {
-        version = tag;
-        if (!latest) latest = tag;
+    const index = tag ? versions.push(tag) - 1 : included.get(sha) ?? 0;
+    const version = versions[index];
+    for (const parent of parents.split(' ')) {
+        if (index > (included.get(parent) ?? 0)) included.set(parent,index);
     }
     counts(kinds,label);
     counts(dates,date.slice(0,10));
     counts(releases,version);
     return {sha, date, version, label, title:title.replace(/^([^:]+): /,''), tag};
 });
+const latest = versions[1];
 const tags = git('tag','--merged',head,'--contains',origin).split('\n').filter(t => /^v[0-9.]+(?:-preview)?$/.test(t));
 if (history.length !== Number(git('rev-list','--count',range)) || history.at(-1)?.sha !== origin ||
     new Set(history.map(row => row.sha)).size !== history.length || !latest || tags.some(t => !releases.has(t))) {
@@ -63,7 +66,7 @@ const short = v => v.replace(/-preview$/,'');
 const files = git('ls-tree','-r','--name-only',head,'--',folder).split('\n').filter(f => /\.(?:png|jpg)$/.test(f));
 const images = new Set(files);
 const spots = new Map(), captions = new Map(), dims = new Map();
-const docs = ['README.md', ...['turns','play','expedition','clauses','broadcast','review'].map(s => 'docs/fortune-'+s+'.md')];
+const docs = ['README.md', ...['turns','play','expedition','clauses','broadcast','review','qa'].map(s => 'docs/fortune-'+s+'.md')];
 const pattern = /(!?)\[([^\]\n]+)\]\((?:docs\/)?art-concepts\/play\/([a-zA-Z0-9_-]+\.(?:png|jpg))\)/g;
 for (const doc of docs) {
     for (const [,isImage,caption,file] of git('show',head+':'+doc).matchAll(pattern)) {
