@@ -86,6 +86,7 @@ namespace Sillyeok
             int index=Array.IndexOf(args,"--festival-"+key);
             return index<0 || index+1>=args.Length ? "" : args[index+1];
         }
+        double strikeLoadMs;
         void StartChecks()
         {
             kind=Arg("probe");
@@ -105,6 +106,11 @@ namespace Sillyeok
                 if(type==LogType.Exception) Application.Quit(1);
             };
             CheckPackedImages();
+            var pool=GetComponentsInChildren<UnityEngine.UI.Graphic>(true);
+            CheckThat(session==null && screenView==null && stageLights==null && numberAt==-1 &&
+                voice==0 && ui.ArenaOffset==Vector2.zero && pool.Length>0,"strike preparation leaked into startup");
+            foreach(var item in pool) CheckThat(!item.isActiveAndEnabled,"first frame contains combat graphics");
+            Debug.Log(FormattableString.Invariant($"FESTIVAL_POOL_READY graphics={pool.Length} ms={strikeLoadMs:F3} visible=0 cues=0"));
             AudioListener.volume=0;
             readStory=kind!="solo" && kind!="clip" && kind!="album";
             StartCoroutine(Check());

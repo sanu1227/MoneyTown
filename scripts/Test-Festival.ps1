@@ -1887,18 +1887,33 @@ try {
             if (!(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_PROFILE_OK turns passes=3 scenes=6 contacts=80 deepest=4 frames=17820$' -Quiet)) {
                 throw "Missing turn workload. See $profileLog"
             }
+            if (!(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_POOL_READY graphics=[1-9][0-9]* ms=[0-9.]+ visible=0 cues=0$' -Quiet)) {
+                throw "Strike preparation was not verified. See $profileLog"
+            }
+            $contacts=@(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_FIRST_IMPACT ')
+            $tails=@(Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_TAIL ')
             foreach ($pass in 1..3) {
                 foreach ($scene in 'choose','guide','gear','quick','street','boss') {
                     $count=if ($scene -in 'choose','guide','gear') {360} else {1620}
                     $sample=@($frames.Line -match "^FESTIVAL_FRAME pass=$pass scene=$scene frames=$count ")
                     if ($sample.Count -ne 1) { throw "Missing turn sample $pass $scene" }
+                    if ($scene -in 'quick','street','boss') {
+                        $at=" pass=$pass scene=$scene frame=[0-9]+ wall=([0-9.]+) "
+                        if (@($contacts.Line -match $at).Count -ne 1 -or @($tails.Line -match $at).Count -ne 1) {
+                            throw "Missing first impact or slowest frame for $pass $scene"
+                        }
+                        $first=($contacts.Line -match $at)[0]
+                        if ($first -match $at -and [double]$Matches[1] -gt 16.67) {
+                            Write-Warning "$pass $scene first impact above 60 fps budget"
+                        }
+                    }
                     if ($sample[0] -match ' p95=([0-9.]+) ' -and [double]$Matches[1] -gt 16.67) {
                         Write-Warning "$pass $scene above 60 fps budget at p95"
                     }
                 }
             }
         }
-        Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME)').Line
+        Write-Output (Select-String -LiteralPath $profileLog -Pattern '^FESTIVAL_(PROFILE|FRAME|FIRST_IMPACT|TAIL|POOL_READY)').Line
         return
     }
     if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip','SparkClip','DuetClip') {

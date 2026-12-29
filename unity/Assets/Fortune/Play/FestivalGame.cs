@@ -73,8 +73,9 @@ namespace Sillyeok
             if(Application.isBatchMode) AudioListener.volume=0;
             ui=new Board(transform,this);
             previousMouse=ui.Pointer();
-            BuildSounds();
             feedback=Mathf.Clamp(PlayerPrefs.GetInt("festival.feedback",2),0,2);
+            PrimeStrike();
+            BuildSounds();
 
             Go(Page.Home);
             StartChecks();

@@ -503,7 +503,42 @@ namespace Sillyeok
             EventOverDouble(beat.Hit.From,game.Turn?.Stub??0,game.Turn?.Gilded??0)==0 &&
             beat.Hit.Combo==0 && beat.Hit.Tape==0 && !(OnNight && Trip.Mounted(beat.Hit));
 
-        void DrawExchange(HitBeat beat,float tick,float wind)
+        // Pool the graphics and compile the first contact paths before the
+        // first visible frame. The preview owns no match, RNG, input or sound.
+        void PrimeStrike()
+        {
+#if FESTIVAL_PROBE
+            double start=Time.realtimeSinceStartupAsDouble;
+#endif
+            var frame=new Frame {
+                Phase=Phase.Fight,Team=40,MaxTeam=40,Enemy=24,MaxEnemy=28,
+                Players=new[] {
+                    new Fighter { Hero=0, X=340, StartX=340, Y=680, StartY=680 },
+                    new Fighter { Hero=1, X=1260, StartX=1260, Y=360, StartY=360 }
+                }
+            };
+            frame.Hits.Add(new Impact { From=0, To=-1, Cause=Technique.Basic, Verb=5, Delta=-4 });
+            screenView=frame;
+            try {
+                ui.Begin();
+                const float tick=HitBeat.Flight+1;
+                DrawExchange(new HitBeat(frame,tick),tick,0,playSound:false);
+                ui.End();
+                Canvas.ForceUpdateCanvases();
+            } finally {
+                screenView=null;
+                stageLights=null;
+                numberAt=-1;
+                contactPrint=slashPrint=numberRect=default;
+                ui.Begin();
+                ui.End();
+            }
+#if FESTIVAL_PROBE
+            strikeLoadMs=(Time.realtimeSinceStartupAsDouble-start)*1000;
+#endif
+        }
+
+        void DrawExchange(HitBeat beat,float tick,float wind,bool playSound=true)
         {
 #if FESTIVAL_PROBE
             headlineShown=punchedNumber=null;
@@ -516,7 +551,7 @@ namespace Sillyeok
             var h=beat.Hit;
             PoseExchange(beat,tick,wind,out var push,out var point,out var origin);
             var stunt=Street?RideEmployee(wind):default;
-            ExchangeSound(beat,wind);
+            if(playSound) ExchangeSound(beat,wind);
             if(CameraMoves && !ShowingHistory && beat.Shock>0) {
                 float strength=(feedback==2?1:.36f)*beat.Power;
                 ui.ArenaOffset=strength*(push*(beat.Heavy?11:7)*beat.Kick+

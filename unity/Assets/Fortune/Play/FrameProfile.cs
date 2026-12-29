@@ -85,17 +85,37 @@ namespace Sillyeok
             var gpu=new Samples(count);
             var script=new Samples(count);
             var memory=new Samples(count);
+            // Keep diagnostic strings out of the timed loop. The first combat
+            // frame can be slow even when both frame percentiles look fine.
+            int worst=-1,tick=0,hit=-1,contacts=0,collectionsAtPeak=0;
+            double longest=-1,stepAtPeak=0,updateAtPeak=0;
+            int first=-1;
+            double firstWall=0,firstUpdate=0;
             int collections=GC.CollectionCount(0),slow=0,timed=0;
             double last=Time.realtimeSinceStartupAsDouble;
             ulong stamp=0;
             for(int i=0;i<count;i++) {
+                int before=GC.CollectionCount(0);
+                double start=Time.realtimeSinceStartupAsDouble;
                 step?.Invoke(i);
+                double stepMs=(Time.realtimeSinceStartupAsDouble-start)*1000;
                 FrameTimingManager.CaptureFrameTimings();
                 yield return draw;
                 double now=Time.realtimeSinceStartupAsDouble;
                 double ms=(now-last)*1000;
                 wall.Push(ms);
                 last=now;
+                if(first<0 && step!=null && game?.Latest!=null && game.Now>=game.Latest.At+HitBeat.Flight) {
+                    first=i; firstWall=ms; firstUpdate=perfMs;
+                }
+                if(ms>longest) {
+                    longest=ms; worst=i;
+                    stepAtPeak=stepMs; updateAtPeak=perfMs;
+                    collectionsAtPeak=GC.CollectionCount(0)-before;
+                    tick=game?.Now??0;
+                    hit=game?.Latest?.At??-1;
+                    contacts=game?.Hits.Count??0;
+                }
                 if(ms>1000d/60) slow++;
                 script.Push(perfMs);
                 memory.Push(allocated);
@@ -109,6 +129,12 @@ namespace Sillyeok
                 timed++;
             }
             int gc=GC.CollectionCount(0)-collections;
+            if(first>=0) Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "FESTIVAL_FIRST_IMPACT pass={0} scene={1} frame={2} wall={3:F3} update={4:F3}",
+                perfPass,label,first,firstWall,firstUpdate));
+            if(step!=null) Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                "FESTIVAL_TAIL pass={0} scene={1} frame={2} wall={3:F3} step={4:F3} update={5:F3} gc={6} tick={7} contacts={8} latest={9}",
+                perfPass,label,worst,longest,stepAtPeak,updateAtPeak,collectionsAtPeak,tick,contacts,hit));
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
                 "FESTIVAL_FRAME pass={0} scene={1} frames={2} avg={3:F3} p95={4:F3} p99={5:F3} slow={6} update={7:F3} update95={8:F3} alloc={9:F0} gc={10} timed={11} cpu95={12:F3} render95={13:F3} gpu95={14:F3}",
                 perfPass,label,count,wall.Mean,wall.Pct(95),wall.Pct(99),slow,script.Mean,script.Pct(95),
