@@ -152,6 +152,99 @@ namespace Sillyeok
             Shine(center,32*(1-time),time,shell.Core,a);
         }
 
+        // A wave breaks away from each side of the landing. The fast jet
+        // feeds a slower spiral. Both share the tangent at the water line.
+        void CrashSurf(Vector2 floor,int side,float t,SparkColors hue,float alignment)
+        {
+            float force=.5f+.34f*alignment+.16f*side;
+            float fade=1-Ease((t-.31f-.16f*force)/(.52f+.01f*force));
+            if(fade<=0) return;
+            float travel=Out(t*(1.15f-.21f*force));
+            float rise=Out(t*(3.5f-1.26f*force));
+            float swell=1-.61f*Ease((t-.34f-.18f*force)/.51f);
+            float reach=112+(385+127*force)*travel;
+            float r=(31+(51+52*force)*rise)*swell;
+            var right=Vector2.right*side;
+            var low=floor+Vector2.up*(3+(22+32*force)*travel);
+            var curl=low+right*reach-Vector2.up*r;
+            var wake=floor-right*7;
+            float width=(14+19*rise)*swell;
+            float roll=2.21f+(1.62f+.84f*force)*Out(t*1.86f);
+            // A broad, low fan beginning between the feet. Its tips arrive
+            // at the side rail first. The water has more mass and lags behind.
+            for(int j=0;j<8;j++) {
+                float phase=.5f+.5f*Mathf.Sin(j*5.36f+side);
+                float w=(5+14*phase)*swell;
+                var peak=low+right*reach*(.91f+.57f*phase);
+                peak.y-=r*(j*.39f-.34f)*(.61f+.76f*phase);
+                var tail=wake+right*(14+travel*j*20);
+                Blade(tail,peak,w*1.2f,.65f,Night,Night,Night,fade);
+                Blade(tail,Vector2.LerpUnclamped(tail,peak,.95f),w,.65f,hue.Edge,hue.Fire,hue.Core,fade);
+                Beam(tail,peak,w*.72f,.3f,White,hue.Core,fade,.39f*fade);
+                if(j%2==1) Light(peak,(peak-tail).normalized,60,9,hue.Core,.83f*fade);
+            }
+            Flare(floor,reach*1.21f,54*swell,hue.Core,.9f*fade);
+            Beam(wake,low+right*(reach+2*r),17*swell,0,White,hue.Core,fade,0);
+            // Outside ink, white foam, the saturated body and a thin
+            // dark return. The broken crest moves along the outer rim.
+            const int run=24,bend=32,rows=11;
+            for(int j=0;j<=run+bend;j++) {
+                float u=Mathf.Min(1,j/(float)run);
+                float v=Mathf.Max(0,(j-run)/(float)bend);
+                var normal=Unit(.25f*Tau-roll*v);
+                normal.x*=side;
+                float froth=.5f+.5f*Mathf.Sin(j*2.35f-13*t+side);
+                var center=j<run?Vector2.LerpUnclamped(wake,low+right*reach,u):
+                    curl+normal*(r*(1-.48f*v*v));
+                center+=right*((low.y-center.y)*(.24f+.26f*force));
+                center.y+=j<run?Mathf.Sin(u*10-t*6)*u*(1-u)*38:0;
+                float w=width*Out(u)*(1-v)*(1+.67f*v);
+                float foam=.49f+.37f*froth;
+                float cut=.17f*Mathf.Sin(j*.64f-12*t);
+                if(v>0) center+=normal*(w*froth*.36f);
+                int k=mesh.currentVertCount;
+                Point(center+normal*w*1.17f,Night,fade);
+                Point(center+normal*w*1.05f,Night,fade);
+                Point(center+normal*w*1.02f,White,fade);
+                Point(center+normal*w*foam,White,fade);
+                Point(center+normal*w*(foam-.03f),hue.Core,fade);
+                Point(center+normal*w*(.14f+cut),hue.Fire,fade);
+                Point(center+normal*w*(.10f+cut),hue.Edge,fade);
+                Point(center-normal*w*(.54f-cut),hue.Edge,fade);
+                Point(center-normal*w*(.56f-cut),hue.Core,fade);
+                Point(center-normal*w*(.76f+froth*.32f),White,fade);
+                Point(center-normal*w*(.92f+froth*.32f),Night,fade);
+                if(j==0) continue;
+                for(int n=k;n<k+rows-1;n++) {
+                    mesh.AddTriangle(n-rows,n-rows+1,n);
+                    mesh.AddTriangle(n,n-rows+1,n+1);
+                }
+            }
+            // A crest rolls over the lower streaks. The last flecks break
+            // away from it instead of forming a second, concentric circle.
+            Light(curl,right,2.6f*r,2.3f*r,hue.Fire,fade*.42f);
+            var lip=curl+right*r*(.38f+.28f*force);
+            NeonArc(lip,Vector2.right,r*1.1f,r*1.14f,.25f*Tau,-side*roll*.97f,
+                8*swell,hue,fade*.92f,26);
+            Ribbon(floor,low+right*reach*.67f+Vector2.up*(57*swell),lip+right*r*.99f,
+                width*.79f,hue,fade,travel);
+            Light(floor,right,reach*.96f,15*swell,hue.Core,fade*.83f);
+            // Foam tears free of the rim and falls under gravity.
+            for(int i=0;i<12;i++) {
+                float s=t-.018f*(i%5);
+                if(s<=0) continue;
+                float speed=76+27*((i*5+side+1)%9);
+                float angle=.18f+.178f*i+.23f*Mathf.Sin(i*7.32f+side);
+                var path=right*Mathf.Cos(angle)-Vector2.up*Mathf.Sin(angle);
+                var drop=lip+path*((.87f+.21f*(i%4))*r+speed*s)+Vector2.up*(184*s*s);
+                var trail=(path*speed+Vector2.up*(330*s)-right*137).normalized;
+                float d=(4+i*5%12)*swell;
+                Blade(drop-trail*d*3,drop+trail*d,d,.7f,Night,hue.Fire,White,fade);
+                Blade(drop-trail*d*1.8f,drop+trail*d*.9f,d*.72f,.63f,hue.Core,White,White,fade);
+                if(i%4==0) Shine(drop,1.4f*d,t*4,hue.Core,fade);
+            }
+        }
+
         void Aftershock(Vector2 floor,float t,SparkColors hue,float a)
         {
             float r=94+332*Out(t);

@@ -87,12 +87,21 @@ Shader "Sillyeok/PulseFloor"
                 float ridge=saturate(1-abs(ring));
                 float bell=ridge*ridge*(3-2*ridge);
                 float bend=_Strike.w*_Wave.y;
+                // A single, short push past the subject. The arena falls
+                // away from the point of contact while faces and UI keep
+                // their own scale. A fixed camera gets exactly zero travel.
+                float kick=smoothstep(.38,.91,_Wave.w)*_Wave.y;
+                float push=kick*(1-smoothstep(.14,2.47,_Wave.z));
+                float zoom=_Strike.w*push;
                 float2 sampleAt=v.pixel-direction*(ring*bell*57*bend)
-                    -offset*(_Strike.z*_Strike.w*.053);
+                    -offset*(_Strike.z*_Strike.w*.053+zoom*.078);
                 // Only the speeding pressure front separates its colors.
                 float2 shift=direction*(bell*bend*4.6);
                 half4 base=surface(sampleAt);
                 half3 scene=half3(surface(sampleAt+shift).r,base.g,surface(sampleAt-shift).b);
+                float2 streak=offset*(.022*zoom);
+                scene=lerp(scene,(surface(sampleAt+streak).rgb+surface(sampleAt-streak).rgb)*.5,
+                    zoom*.59);
 
                 float cone=saturate(1-distanceToHit/700);
                 float2 border=abs(v.pixel-float2(800,450))/float2(865,572);
@@ -100,6 +109,7 @@ Shader "Sillyeok/PulseFloor"
                 float sky=_Strike.z;
                 float shade=saturate(.16*sky+.40*sky*iris+.32*_Wave.w);
                 scene=lerp(scene,scene*half3(.31,.26,.5)+half3(.008,.012,.046),shade);
+                scene=lerp(scene,scene*half3(.26,.19,.45),push*(.56+.42*iris));
                 scene*=1-.26*bell*_Wave.y;
 
                 // Long blades of colored light transmit through the rotating
@@ -112,6 +122,11 @@ Shader "Sillyeok/PulseFloor"
                 half3 spill=tint*(.08+shaft*.76)*cone*sky;
                 spill+=lerp(tint,half3(1,1,.96),.35)*pow(ridge,9)*(_Wave.y*.79);
                 spill+=tint*bell*(.17*_Wave.y);
+                // Lines emerge from the peripheral shadows, with a smooth
+                // falloff around the impact and no noise between frames.
+                float fan=smoothstep(.65,.92,grain(direction*106+3.71));
+                float run=saturate((distanceToHit-206-154*beams-223*_Wave.x)/335);
+                spill+=tint*(.63*fan+.11*rays)*push*run;
                 scene+=spill;
 
                 // Horizontal broken streaks of reflected light run downstage

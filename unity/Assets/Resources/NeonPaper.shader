@@ -57,7 +57,35 @@ Shader "Sillyeok/NeonPaper"
                     float halo=rim*rim/(1+7*r2);
                     float white=0;
                     float power=halo;
-                    if(v.brush.z>3.5)
+                    if(v.brush.z>4.5)
+                    {
+                        // Shock front. Local y points out of a projected
+                        // ellipse, so the sharp lip leads the torn wake on
+                        // either side of the screen. x is arc distance.
+                        float x=uv.x, y=uv.y;
+                        float dx=max(.0001,fwidth(x));
+                        float detail=saturate(1.25-dx*42);
+                        float fibre=abs(frac(x*23.0+.31)-.5)*2;
+                        float rake=abs(frac(x*8.0+.14)-.5)*2;
+                        float cut=rake*rake+fibre*.28*detail;
+                        float lip=.41+.086*sin(x*14.7)+.035*detail*sin(x*57.9);
+                        float d=lip-y;
+                        float aa=clamp(fwidth(y)*.74,.015,.19);
+                        float body=1-smoothstep(.34,.66,cut)*.74;
+                        float thickness=.16+body*.56;
+                        float cover=smoothstep(-.08-aa,-.08+aa,d)*
+                            (1-smoothstep(thickness+.04-aa,thickness+.04+aa,d));
+                        float crest=1-smoothstep(.064,.095+aa,abs(d-.074));
+                        float hot=saturate(1-abs(d-.21)*3.4);
+                        float edge=smoothstep(-aa,aa,d)*(1-smoothstep(thickness-aa,thickness+aa,d));
+                        float filament=1-smoothstep(.025,.065+aa,abs(d-thickness*.81));
+                        float3 ink=lerp(float3(.045,.023,.12),v.color.rgb*(.51+1.42*hot),edge);
+                        ink+=float3(1,.96,.84)*(crest+.48*filament)*edge;
+                        float glow=saturate(1-abs(y-.19));
+                        float3 haloColor=v.color.rgb*glow*glow*.94;
+                        c=half4(ink*cover+haloColor*(1-cover),cover)*v.color.a;
+                    }
+                    else if(v.brush.z>3.5)
                     {
                         // Printed ribbon. Its ink keyline remains opaque in a
                         // bright scene. Fine grain fades on subpixel strokes.

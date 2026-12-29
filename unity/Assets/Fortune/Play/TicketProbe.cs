@@ -93,7 +93,7 @@ namespace Sillyeok
                     if(tick>=12) CheckThat(f.Pose==0 && reach==0 && f.Lift==0 && f.Tilt==0,"return home");
                     if(f.Pose!=1 && Mathf.Abs(f.Tilt)>.001f) {
                         var map=new PoseMap(f,hero);
-                        var points=Marks(hero,f.Pose);
+                        var points=Marks(hero,f.Drawing);
                         float shoe=Mathf.Max(map.Offset(points.Back).y,map.Offset(points.Front).y)-f.Lift;
                         bool air=card==3 && tick>2 && tick<6;
                         CheckThat(air?shoe<0:Mathf.Abs(shoe)<.01f,"rehearsal sole "+hero+"/"+card+" at "+tick);

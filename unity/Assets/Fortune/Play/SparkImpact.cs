@@ -30,8 +30,13 @@ namespace Sillyeok
             var alt=partner>=0?SparkColors.For(partner):hue;
             var center=Vector2.LerpUnclamped(origin,ground-new Vector2(0,82*scale),.29f);
 
+            // A pressure front travels freely during hit-stop. The distinctive
+            // attack drawings bloom a little later, as the bodies release.
             if(finish) Finale(center,land,hue,age,motion,loss,style,pair>=0?partner:-1);
+            Backblast(origin,ground,axis,age,size,hue,alt,heavy,finish,gesture,pair,style);
             if(fade<=0) return;
+            float spread=Out(motion/2.65f)*(heavy?pair>=0?.12f:.23f:.11f);
+            size*=1+spread;
             float r=(146+108*open)*size;
             Flare(ground,2.1f*r,.47f*r,hue.Fire,.63f*fade);
             if(heavy || partner>=0) {
@@ -42,6 +47,15 @@ namespace Sillyeok
             // a sunlit street and the dark bumper-car floor.
             Flare(center,r*2.15f,r*1.82f,Night,.77f*fade,28);
             Flare(center,r*1.58f,r*1.56f,hue.Fire,.85f*light,24);
+            if(heavy) {
+                float floorSize=Mathf.Min(1.52f,size)*(gesture==8?1.23f:1);
+                float groundFade=1-Ease((age-4.4f)/4.25f);
+                if(groundFade>0) BreakFloor(ground,floorSize,age,motion,hue,alt,groundFade);
+                if(finish && motion>=HitBeat.ToFloor) {
+                    float fall=motion-HitBeat.ToFloor;
+                    BreakFloor(land,1.12f,fall,fall,alt,hue,1-Ease(fall/5.35f));
+                }
+            }
             if(light>0) {
                 float kick=(1+.17f*Out(t*4))*size;
                 if(pair>=0) kick*=.47f;
@@ -62,6 +76,16 @@ namespace Sillyeok
             }
             Flare(origin,r*.72f,r*.61f,hue.Core,.74f*light);
             Flare(origin,r*.39f,r*.37f,White,light);
+            // The arrival is the last layer below the actors. Keep the lip
+            // in front of the fading wheel, watch or other launch drawing.
+            if(finish && motion>=HitBeat.ToFloor) {
+                float fall=(motion-HitBeat.ToFloor)/5.1f;
+                if(fall<1) {
+                    float tilt=Mathf.Clamp(axis.x,-1,1);
+                    CrashSurf(land,-1,fall,loss?Alarm:alt,-tilt);
+                    CrashSurf(land,1,fall,loss?Alarm:hue,tilt);
+                }
+            }
         }
 
         void Crown(Vector2 p,Vector2 u,float size,SparkColors ink,SparkColors alt,bool heavy,float a)

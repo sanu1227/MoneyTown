@@ -73,6 +73,8 @@ namespace Sillyeok
                     neighbors[count++]=chest+Vector2.up*cast[i].Lift;
             }
             bool shrink=labelSpace.Beside(owner,neighbors,count,digits,limit,reach,spark,fresh,compact);
+            if(!fresh && !smallAmount && !shrink)
+                shrink=labelSpace.FollowHit(owner,owner+lastNumberOffset,neighbors,count,limit,reach,compact);
             // Check the final size. Beside may have dropped the extra caption.
             if(fresh && recipient<0 && GoalBesideEnemy && roadSignCount>0)
                 shrink|=labelSpace.AllowRise(GaugeBody(BossSlot+contactUnit),owner,spark,shrink?compact.y*.5f:digits,
@@ -100,6 +102,7 @@ namespace Sillyeok
         // Clamp at the edge of the arena, then test the whole number and
         // subtitle. The same victim can move into it after the hit freeze.
         float lastNumberX,lastNumberRise;
+        Vector2 lastNumberOffset;
         bool smallAmount;
         // Only keys and booth objectives need a column of their own.
         // A plain badge can sit over a lane another player is about to use.
@@ -232,6 +235,7 @@ namespace Sillyeok
 #endif
             lastNumberX=x-origin;
             lastNumberRise=rect.y-row;
+            lastNumberOffset=rect.center-target.Chest;
         }
 
         Rect UnitGauge(int i) => unitBars[i];

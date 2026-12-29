@@ -837,9 +837,18 @@ try {
         if(!$coverage -or [int]$coverage.Matches[0].Groups[1].Value -ge 24000) {throw 'Missing duet hit, misfire, ending or rival coverage'}
         $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_INK_OK shapes=33 lit=1 fallback=1 seek=1 peak=[1-9]\d*$'
         if(!$ink) {throw 'Missing comparisons of animated and repeatable outlines'}
+        $weight=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_WEIGHT_OK drive=4 smash=4 crumple=4 release=4 catch=4$'
+        if(!$weight) {throw 'Missing four-hero windup, contact, compression or release'}
+        $faces=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_HOLD_FACES_OK crew=4 bosses=3 covered=0 prints=[1-9]\d*$'
+        if(!$faces) {throw 'Missing checks for contact flashes covering expressions'}
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_SURF_OK win=1 loss=1 fallback=1 early=0 rewind=1$' -Quiet)) {
+            throw 'Missing checks for landing time or rewind'
+        }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_SETTINGS_OK off=1 low=1 full=1 sounds=1$' -Quiet)) {
             throw 'Changing duet effects must preserve damage and play the sound once'
         }
+        Write-Output $weight.Line
+        Write-Output $faces.Line
         Write-Output $ink.Line
         Write-Output $coverage.Line
         return
@@ -997,7 +1006,7 @@ try {
         $clicks=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ARENA_CLICKS_OK margins=112 cards=4 floor=4$'
         if(!$clicks) {throw 'Missing card, ground or UI gap clicks'}
         Write-Output $clicks.Line
-        foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_ORDER_FACES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=384','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3','FESTIVAL_SEAL_HITS_OK seals=6 sounds=6 settings=12','FESTIVAL_METERS_OK cases=10 reduced=20 notes=3','FESTIVAL_DUET_METER_OK pairs=6 speeds=3 lead=54 landed=18 queued=1 overlap=1','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4',
+        foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_ORDER_FACES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=528','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3','FESTIVAL_SEAL_HITS_OK seals=6 sounds=6 settings=12','FESTIVAL_METERS_OK cases=10 reduced=20 notes=3','FESTIVAL_DUET_METER_OK pairs=6 speeds=3 lead=54 landed=18 queued=1 overlap=1','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4',
             'FESTIVAL_EXTRA_CHARGE_OK quick=5 expedition=3 settings=3 early=0 capped=1',
             'FESTIVAL_COVERED_AUTO_OK panels=4 early=0 manual=0 offline=0 duplicates=0 accepted=1',
             'FESTIVAL_COMIC_CLOCK_OK states=5 sent=1 timeout=0 early=1',

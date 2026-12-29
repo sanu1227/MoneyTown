@@ -318,3 +318,54 @@ NEW frame: The impact-absorbing LANDING KEYFRAME after a knockback. Each of our 
 3 BOTTOM LEFT: cute Bori with short chestnut bob, yellow star clip, white paper hat with single red stripe. Yellow apron atop red-white striped tee, cuffed dark grey-blue baggy pants, yellow sneakers. Crouched low with both feet on the floor in a skate stop, one hand extended to the side for balance, other arm tightly hugging a red white striped popcorn box full of popcorn to save it from falling.
 4 BOTTOM RIGHT: captain Sihu. Tall lean adult with silver whistle on jacket, swept white hair with black undercut, tiny ring earring. Matching double-striped purple tracksuit, purple sneakers. Recovering in a skater's sharp side lunge, front knee bent very low supporting weight, back leg extends out for balance, one palm pressed to ground and other arm extended back, looking towards RIGHT. Draw JUST these four isolated clean full body silhouettes, fully opaque fills. No loose objects outside silhouettes.
 ```
+
+## 0.92 전투 동작 원화
+
+2026-12-30 KST. 내장 이미지 생성 도구로 폐장조의 기존 원화에서 동작만 바꿨다. 채택한 세 원본의 크기는 각각 1254×1254이며 배경은 투명하다. 첫 강타 시안은 위 두 사람의 외곽 사각형이 겹쳐 게임에 넣지 않았다. 마지막 시안에서 여백을 확보한 뒤 게임 안에서 자세별로 배율을 맞췄다.
+
+## 21. 휘두르기 직전
+
+채택본 · [Drive.png](../../unity/Assets/Fortune/ClosingCrew/Drive.png) · 입력은 [Windup.png](../../unity/Assets/Fortune/ClosingCrew/Windup.png)
+
+```text
+Edit the attached original indie game sprite sheet Windup.png into the very NEXT hand-inked cel of each of the same four characters. This is the power stroke between the wind-up and the hit. Keep the EXACT character designs, faces, saturated colors, accessories, heavy tapered black outline, cel-shaded highlights, sparse fine screen-print grain, 3-head-tall chibi athletic proportions. New poses, dynamic and clearly different from wind-up, full body. Fast poses with readable limbs. All four characters look and strike towards screen RIGHT. Preserve the 2 by 2 arrangement on a transparent square canvas with four equal quarters, each with ample transparent border and a clear transparent gutter between them. One complete isolated character in each quadrant, from top of hair or prop down through the bottom of BOTH sneaker soles.
+TOP LEFT: red mechanic with black hair and a visor with one white star. Fierce clenched-teeth grin. Both yellow gloves grip the violet handle of his ONE red chunky toy mallet with a yellow star. He has driven up onto the toe of his rear foot, lunging forward. His arms have swung up and forward, BOTH gloved hands just ABOVE HIS FOREHEAD, the mallet head HIGH OVER HIS HEAD, up and RIGHT of his face. Front knee bent.
+TOP RIGHT: blue track jacket and blue headphone woman. One sneaker on the ground, jumping forward with one knee lifted. Her high ponytail whips back toward the left, face determined. Her left hand thrusts the ONE blue tambourine with yellow star high IN FRONT of her at eye height. Her right hand is about to hit it from below with the short gold stick.
+BOTTOM LEFT: girl with short dark-chestnut bob, white paper cap, gold star hairpin, red white striped T-shirt and yellow apron, yellow sneakers. Twists at waist into an overhand pitching motion. ONE red and white popcorn cup raised ABOVE HER HEAD in her right hand, her free arm bent low to balance, leaning forward in a huge step onto front foot, heel of rear shoe up. Popcorn stays inside the tub. Confident cute grin.
+BOTTOM RIGHT: silver haired, purple tracksuit guy with whistle necklace. Propels forward into an AIRBORNE side kick. Body leans back to the left, front purple sneaker springs diagonally up to the RIGHT, knee half bent, back leg tucked, strong diagonal, cool focused narrow eyes. Exactly two arms and two legs.
+These are animation cutouts, not a scene. No FX, no sparks or motion lines. No text, shadows on ground, boxes, border or watermark. Completely transparent canvas, no other elements. Do not crop anything.
+```
+
+## 22. 피격 순간
+
+채택본 · [Crumple.png](../../unity/Assets/Fortune/ClosingCrew/Crumple.png) · 입력은 [Windup.png](../../unity/Assets/Fortune/ClosingCrew/Windup.png)
+
+```text
+Edit this original game sprite sheet Windup.png into a MATCHING SHEET OF IMPACT REACTIONS for the same four people, one new animation keyframe each. As if a huge invisible bumper just struck each person from the RIGHT. Their torsos buckle, both knees give way while their shoes STILL TOUCH THE FLOOR, heads ducked forward and eyes scrunched tightly shut from the sudden thump, hair and fabric flying toward the LEFT. Round, funny wince faces and exaggerated line of action like a bouncy arcade comedy, no wounds or bruises. They are the ones taking the impact, not attacking. The next frame will send them flying, this is the short compression right before the knockback. All four still face RIGHT. Use the original identity and chibi proportions of each character, beautiful hand drawn chunky black tapered line, vibrant cel shading, light print texture.
+Preserve transparent square PNG, neat 2x2 grid. Draw one complete isolated full body in EACH QUADRANT, visual scale the same as input, everything including all limbs and props completely inside each quarter, at least a 4 percent clear transparent gutter at every edge and the central horizontal and vertical cut. No lettering, text, action lines, sparkles, impact symbols, sweat, shadow or ground.
+Top left: stocky red mechanic, star red sun visor and black flattop, square jaw, yellow work gloves, both gloves clutch one violet handle of his red plastic mallet with a large yellow star close against his stomach, head tilted forward, gritted teeth. Short wide bent leg stance wearing his red sneakers, weight shoved to left leg.
+Top right: blue tracksuit girl with shorts, knee socks, blue headphones and high navy ponytail whipping left. Wincing shut eyes, shoulders tightly tucked. Holds her blue and gold tambourine with yellow star against chest like a shield with one hand, small gold drumstick in her other hand, elastic stance on two bent legs.
+Bottom left: short chestnut bob popcorn girl with white paper cap, star hairpin, red-white striped shirt, yellow apron and yellow shoes. Eyes scrunched shut, cute puffy cheeks, crouching and hugging her single striped popcorn tub tightly with two arms, knees together, feet apart. Keep the tub full, no flying popcorn.
+Bottom right: silver hair, purple tracksuit guy, matching sneakers, whistle necklace. Upper body recoiling with arms crossed tight over torso, eyes clenched in a comical wince, knees flexed, one heel skidding out to the right. Exactly two arms two legs each. Big clear silhouettes, expressive and readable at small scale.
+```
+
+## 23. 강타 순간 첫 시안
+
+미채택 · 입력은 [Windup.png](../../unity/Assets/Fortune/ClosingCrew/Windup.png)
+
+```text
+Edit this original arcade game sprite sheet Windup.png. Redraw JUST the poses for a very dynamic, fully extended SMASH CONTACT KEYFRAME for these same four characters lunging toward screen RIGHT. This is the freeze frame at the moment of the hardest possible impact. Keep faces, specific clothes, hair, vivid colors, chunky black calligraphic contour lines, clean cel shading, tiny print grain, compact 3 heads tall athletic chibi adult proportions, and the equipment designs identical to the input. Exaggerated forced perspective on the striking prop or leading shoe, lively readable expressions. One attacking character per quadrant, same order as reference, all facing screen RIGHT. On a perfectly transparent square canvas make an even invisible 2x2 sprite grid, four separate full body cutouts, completely contained in their own square with blank margins on EVERY edge, including central gutter. Include both sneakers, whole prop, fingertips and hair.
+Top left, stocky red mechanic, black flattop and red sun visor with single white star, teeth bared in determined grin: whole body lunges low to the right, front knee bent, back foot braced far behind. BOTH yellow gloved hands have driven the violet handle of ONE big red cylindrical star toy mallet out in front, huge red mallet head is OUTSIDE his silhouette, at CHEST HEIGHT to the far RIGHT, right side of head of hammer points towards the viewer in 3/4 view with golden star in center of glossy red round end face. His face must be visible above the arms. Mallet not held in air, smash firmly forward!
+Top right, athletic blue track jacket girl, headphones, knee socks and dark high ponytail whipped behind her. Midair leap to right, left leg trailing to the left. Enthusiastic shouting mouth. Arms fully extended in front hitting the center of ONE large circular blue tambourine, gold star and gold metal jingles, with a gold baton. The drum is thrust far RIGHT in front of her at chest height. Show both hands, both shoes and ponytail.
+Bottom left: cute short chestnut bob, yellow star hairpin, white paper hat, yellow apron and red striped short sleeve shirt. Flying forward, completely committed to one long pitching arm punch towards right with ONE big red & white popcorn tub extended to far RIGHT, popcorn facing the viewer, NOTHING spilling out. Other arm pointing behind her, apron ties blowing to the LEFT. Back sneaker lifted. Fierce confident grin.
+Bottom right: silver haired lean man, purple tracksuit and whistle, cool narrow eyes. Powerful straight HORIZONTAL airborne side kick. Upper body leans to left, one fist raised, leading leg fully extended to the right, very large purple sneaker sole pointing partly at viewer at chest height, rear leg folded beneath and behind him. Anatomically correct joints, two arms, two legs.
+No lines of motion, no shadows, no visual effects, no bursts, no text, numbers or panels. No cropping, no overlap between cells. Pure transparent background.
+```
+
+## 24. 강타 순간 여백 보정
+
+채택본 · [Smash.png](../../unity/Assets/Fortune/ClosingCrew/Smash.png) · 입력은 23번 시안
+
+```text
+Precise layout correction of the attached transparent square combat sprite atlas with four original arcade characters. Keep EXACTLY these four full-body drawings in EXACTLY these poses with exactly these faces, props, clothing and black outline. Shrink each character uniformly in place to 87 percent of its current size, centred on the middle of its own quadrant, without changing any aspect ratio. Leave a generous continuous transparent border around all sides of every character. The left sneaker of the red mechanic must be fully in frame and the right edge of the blue tambourine must be fully in frame. Leave an extra-wide vertical transparent channel between the left and right columns so no two bounding boxes touch each other. Keep each character contained in its quadrant, with no extra elements, no text, no effects, no floor shadows. Preserve the empty transparent background and clean hard cel-shading. Output a square transparent RGBA PNG.
+```

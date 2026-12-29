@@ -448,6 +448,28 @@ namespace Sillyeok
                 return shrink;
             }
 
+            // A high recoil may close the gap under the sign. Before
+            // crossing to a new row, try the digits alone on the same
+            // shoulder. Keep the full ticket if the short one travels farther.
+            public bool FollowHit(Vector2 owner,Vector2 prior,Vector2[] neighbors,int length,
+                float maxY,float reach,Vector2 compact)
+            {
+                if(Cost==float.MaxValue || (Best.center-prior).sqrMagnitude<=86*86) return false;
+                var full=Best;
+                float cost=Cost;
+                int kind=Kind;
+                Start(compact.x,compact.y,minY);
+                Nearest(prior,maxY);
+                if(Cost<float.MaxValue) {
+                    Beside(owner,neighbors,length,compact.y*.5f,maxY,reach,default,false,compact);
+                    if((Best.center-owner).sqrMagnitude<=reach*reach &&
+                        (Best.center-prior).sqrMagnitude<(full.center-prior).sqrMagnitude) return true;
+                }
+                width=full.width; height=full.height;
+                Best=full; Cost=cost; Kind=kind;
+                return false;
+            }
+
             public Rect Take(float center,float top)
             {
                 if(Cost==float.MaxValue) Nearest(new Vector2(center,top+height*.5f),805);

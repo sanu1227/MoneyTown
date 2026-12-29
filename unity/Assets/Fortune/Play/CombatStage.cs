@@ -15,6 +15,12 @@ namespace Sillyeok
             public float Size,Lift,Tilt,StepAge,HeelShift,ResponseLean;
             public int Pose,Tint,Step;
             public bool Left;
+            // Pose controls depth and reactions. One pose can contain
+            // several drawn cels without changing that state.
+            public int Stroke;
+            public bool Compressed;
+            public int Drawing => Pose==2 && Stroke!=0?Stroke:Pose==3 && Compressed?PoseFrame.Crumple:Pose;
+            public float PrintSize(int hero) => Size*PoseFrame.PrintScale(hero,Drawing);
             public Vector2 Chest => Ground-new Vector2(0,Size*.43f+Lift);
         }
         readonly Figure[] cast=new Figure[BossSlot+6];
@@ -96,7 +102,10 @@ namespace Sillyeok
 
             if(Street) for(int i=0;i<s.Count;i++) RoadFooting(ref cast[i],i);
             if(TurnFight) { MakeRoom(); RehearseTickets(); RespondToTicket(tick); }
-            if(TurnFight) SettleSpring(beat,wind);
+            if(TurnFight) {
+                SettleSpring(beat,wind);
+                CoilCrew(beat,wind);
+            }
             if(!Replay && StreetWindup && s.Phase==Phase.Fight && wind<=4.5f && s.Cause!=Technique.Overtime) {
                 float t=Smooth((4.5f-wind)/3);
                 LeanBack(s.Actor,s.Verb,t);
@@ -159,7 +168,7 @@ namespace Sillyeok
             // Keep the raised prop on the same side of the body at launch.
             // Turn toward a cross-up with the striking pose, on the way out.
             float planted=f.Left?-1:1;
-            f.Pose=beat.Age<-.9f?4:beat.Motion<2.4f?2:5;
+            SetSwingDrawing(ref f,hero,beat);
             if(f.Pose!=4 && Mathf.Abs(direction.x)>.23f && seat!=beat.Hit.To) f.Left=direction.x<0;
             f.Step=0;
             strokes[seat]=(beat.Motion+1.5f)/5.6f;
@@ -184,6 +193,31 @@ namespace Sillyeok
             }
             // Even a self-hit begins on the rear foot.
             f.Ground.x-=planted*BraceStep(hero,verb)*(1-beat.FlightProgress);
+            if(feedback==2 && !ShowingHistory && (f.Pose==2 || f.Pose==5))
+                PassBehindStrike(beat,f);
+        }
+
+        // A crossing runner can clear the actor's chest and still run into
+        // the extended hammer or heel. Allow space for the entire arc.
+        void PassBehindStrike(HitBeat beat,Figure actor)
+        {
+            var h=beat.Hit;
+            float open=beat.FlightProgress*(1-Smooth((beat.Motion-.45f)/3.45f));
+            if(open<=0) return;
+            for(int i=0;i<game.Count;i++) {
+                if(i==h.From || i==h.To || i==h.Partner) continue;
+                ref var runner=ref cast[i];
+                if(runner.Pose!=1) continue;
+                float gap=(runner.Size+actor.Size)*.59f;
+                var delta=runner.Chest-actor.Chest;
+                float clear=gap-Mathf.Abs(delta.x);
+                if(clear<=0 || Mathf.Abs(delta.y)>=gap) continue;
+                float across=Smooth(1.53f*(1-Mathf.Abs(delta.y)/gap));
+                float shift=Mathf.Min(clear,runner.Size*.44f)*open*across;
+                // Pass on the same side of the extended weapon. Do not
+                // push a walker back if the route goes through the centre.
+                runner.Ground.x+=Mathf.Clamp(delta.x/(gap*.42f),-1,1)*shift;
+            }
         }
 
         // A passer-by dips out of the arc and plants one foot to the side.
@@ -278,7 +312,8 @@ namespace Sillyeok
         Vector2 ShoveVector(HitBeat beat,Vector2 push)
         {
             bool rival=beat.Hit.To<0,large=rival && !Street;
-            return new Vector2(push.x*(large?47:rival?56:76),push.y*(large?17:24));
+            float impulse=feedback==2 && beat.Heavy?(large?1.36f:1.17f):1;
+            return new Vector2(push.x*(large?47:rival?56:76),push.y*(large?17:24))*impulse;
         }
 
         void Flinch(ref Figure b,HitBeat beat,Vector2 push)
@@ -304,6 +339,13 @@ namespace Sillyeok
                     lean+=response.Twist(beat.Motion)*StyleAmount;
                 }
             }
+            if(beat.Heavy && feedback==2) {
+                // The shoulder gives first, the hips turn in flight and the
+                // feet catch underneath. Leave the held contact pose alone.
+                float flight=beat.Motion/beat.Footfall;
+                lean+=(large?9:12)*Hop(flight)*(1-1.5f*flight)-5*land;
+                lift*=large?1.53f:1.22f;
+            }
             b.Lift=(rival?b.Lift:0)+energy*lift*beat.RecoilLift;
             b.Tilt=(Street && rival?b.Tilt:0)-side*energy*lean;
             if(!rival && beat.Motion>=beat.Footfall) {
@@ -326,8 +368,23 @@ namespace Sillyeok
             float weight=Smooth(beat.Motion/1.2f)*(1-Smooth((beat.Motion-3.6f)/3));
             if(weight<=0) return;
             for(int i=0;i<game.Count;i++) {
-                if(i==h.From || i==h.To || i==h.Partner) continue;
+                if(i==h.To) continue;
                 ref var runner=ref cast[i];
+                if(i==h.From || i==h.Partner) {
+                    // The helper can stand on the opposite side of an
+                    // unlucky ally. Step back as the ally flies towards them.
+                    if(feedback==2 && beat.Heavy && h.Partner>=0 && (runner.Pose==2 || runner.Pose==5)) {
+                        float space=(runner.Size+target.Size)*.46f;
+                        var d=runner.Chest-target.Chest;
+                        float overlap=space-d.magnitude;
+                        if(overlap>0) {
+                            float side=game.Players[i].X-game.Players[h.To].X;
+                            if(Mathf.Abs(side)<1) side=runner.Left?1:-1;
+                            runner.Ground.x+=Mathf.Sign(side)*Mathf.Min(overlap,runner.Size*.62f)*weight;
+                        }
+                    }
+                    continue;
+                }
                 if(runner.Pose!=1) continue;
                 var delta=runner.Chest-target.Chest;
                 float room=(runner.Size+target.Size)*.46f;
@@ -406,8 +463,12 @@ namespace Sillyeok
                     }
                 } else {
                     if(regret!=0) RecoverFromMiss(h,h.From,regret);
+                    else CatchStrike(h.From,beat);
                     if(assist!=0) RecoverFromMiss(h,h.Partner,assist);
+                    else CatchStrike(h.Partner,beat);
                 }
+                if(h.To>=0 && beat.Landed && beat.Damaging && beat.Motion==0 && feedback==2 && !ShowingHistory)
+                    b.Compressed=true;
                 if(beat.Thrown) ThrowBody(beat,push);
                 else if(beat.Landed && !beat.Lifted && beat.Motion<8.2f) {
                     if(beat.Damaging) {
@@ -417,6 +478,7 @@ namespace Sillyeok
                         if(h.To>=0) strokes[h.To]=-1;
                         if(!same && Mathf.Abs(push.x)>.22f) b.Left=push.x>0;
                         Flinch(ref b,beat,push);
+                        if(b.Compressed) PlantFoot(ref b,game.Players[h.To].Hero);
                         if(h.To>=0 && feedback>0) ClearRecoil(beat,b);
                         RecoverStance(ref b,ready,beat);
                     } else if(OnNight && h.Delta==0 && h.Blocked>0) {
@@ -636,8 +698,9 @@ namespace Sillyeok
             float alpha=Smooth((reach-36)/65)*(1-Smooth((beat.Motion-.09f)/2.17f));
             if(alpha<.018f) return;
             var path=motion*(Mathf.Min(reach*.91f,172)/reach);
-            ui.AfterImage(game.Players[seat].Hero,f.Pose,f.Left,f.Ground-Vector2.up*f.Lift,
-                f.Size,f.Tilt,path,alpha);
+            int hero=game.Players[seat].Hero;
+            ui.AfterImage(hero,f.Drawing,f.Left,f.Ground-Vector2.up*f.Lift,
+                f.PrintSize(hero),f.Tilt,path,alpha);
         }
 
         void PaintCast(Impact h,HitBeat beat)
@@ -650,7 +713,15 @@ namespace Sillyeok
             // raised popcorn cup can be on the far side of the owner's face.
             if(feedback>0) for(int i=0;i<game.Count;i++) {
                 float t=strokes[i];
-                if(t>=0 && t<1) WeaponTrail(cast[i],game.Players[i].Hero,t);
+                if(t<0 || t>=1) continue;
+                var f=cast[i];
+                int hero=game.Players[i].Hero;
+                if(feedback==2 && !ShowingHistory && h!=null && (i==h.From || i==h.Partner) &&
+                    !(game.Turn?.Kind==Surprise.Mask && game.Turn.Star==i)) {
+                    if(f.Pose==2 || f.Pose==5)
+                        ui.ReserveSparks().Carry(f.Chest,WeaponPoint(f,hero),hero,f.Size,f.Left,
+                            beat.Motion,beat.ContactAge,f.Pose==5);
+                } else if(f.Pose!=1) WeaponTrail(f,hero,t);
             }
             int count=OrderCast(h,beat);
             LayerCrew(count);
@@ -671,8 +742,9 @@ namespace Sillyeok
                 // A sideways knockback rotates the whole trimmed sprite around
                 // its centre. Include the overlay stroke and the moving camera.
                 int hero=game.Players[i].Hero;
-                var frame=PoseFrame.At(PoseFrame.CrewSheet(hero,f.Pose),PoseFrame.CrewCell(hero,f.Pose));
-                float halfUnit=.5f*f.Size/PoseFrame.Cell;
+                int cel=f.Drawing;
+                var frame=PoseFrame.At(PoseFrame.CrewSheet(hero,cel),PoseFrame.CrewCell(hero,cel));
+                float halfUnit=.5f*f.PrintSize(hero)/PoseFrame.Cell;
                 float pad=Street?5:0,angle=f.Tilt*Mathf.Deg2Rad;
                 float w=(frame.Right-frame.Left)*halfUnit+pad,h=(frame.Bottom-frame.Top)*halfUnit+pad;
                 float c=Mathf.Abs(Mathf.Cos(angle)),s=Mathf.Abs(Mathf.Sin(angle));
@@ -702,21 +774,36 @@ namespace Sillyeok
                 ui.Rival(game.Night.Enemy,x,y-f.Lift,f.Size*1.16f,f.Size*scale,!f.Left,1,f.Tilt,f.Tint,baseLean:f.ResponseLean);
                 return;
             }
-            int stage=game.Stage;
-            string atlas=stage==2?"Plush":f.Pose==3?"RivalHit":"Rivals";
-            int index=stage==2?(f.Pose==3?2:f.Pose==4?3:f.Pose):stage*2+(f.Pose==1 || f.Pose==3 && beat.Heavy?1:0);
             ui.Oval(x,y,f.Size*.84f-f.Lift,f.Size*.13f,Ink,0,.21f);
+            RivalDrawing(beat,ref f,out string atlas,out int index);
+            ui.Actor(atlas,index,f.Ground.x,f.Ground.y,f.Size,!f.Left,f.Lift,f.Tilt,f.Tint);
+        }
+
+        // The hit print and the actor must use the same drawing and sole
+        // pivot. Changing the battle body itself would move scores and trails.
+        void RivalDrawing(HitBeat beat,ref Figure f,out string atlas,out int index)
+        {
+            int stage=game.Stage;
+            atlas=stage==2?"Plush":f.Pose==3?"RivalHit":"Rivals";
+            index=stage==2?(f.Pose==3?2:f.Pose==4?3:f.Pose):stage*2+(f.Pose==1 || f.Pose==3 && beat.Heavy?1:0);
+            if(feedback==2 && !ShowingHistory && f.Pose==3 && beat.Landed && beat.Heavy) {
+                // Compress on the held frame, spring up in the hit drawing,
+                // then brace on landing. The soft toy flops onto its back.
+                bool landed=beat.Thrown?beat.FloorAge>=0:beat.Motion>=beat.Footfall;
+                if(beat.Motion==0 || (landed && stage==2)) {
+                    atlas="RivalSquash";
+                    index=landed?3:stage;
+                } else if(landed) index=stage*2;
+            }
             if(f.ResponseLean!=0) {
                 // The quick rivals have different amounts of transparent
                 // padding below their feet. Pivot at the drawn sole.
                 var art=PoseFrame.At(atlas,index);
                 float height=(2*art.Ground-art.Top-art.Bottom)*f.Size/PoseFrame.Cell;
                 var pivot=Board.BaseOffset(height,f.Tilt,f.ResponseLean);
-                x+=pivot.x;
-                y+=pivot.y;
+                f.Ground+=pivot;
                 f.Tilt+=f.ResponseLean;
             }
-            ui.Actor(atlas,index,x,y,f.Size,!f.Left,f.Lift,f.Tilt,f.Tint);
         }
 
         void DrawFighter(int i)
@@ -738,7 +825,7 @@ namespace Sillyeok
                 float side=Mathf.Min(size*scale,(Mathf.Min(x,1600-x)-12)*1.58f);
                 WearCostume(ui,hero,turn.Stub,x,y-f.Lift-Mathf.Max(0,bob)*3,side,f.Left,
                     Mathf.Clamp(f.Tilt,-11,11)+bob*2,f.Tint,i==me);
-            } else ui.Crew(hero,f.Pose,x,y,size,f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
+            } else ui.Crew(hero,f.Drawing,x,y,f.PrintSize(hero),f.Left,f.Lift,f.Tilt,f.Tint,rim:Street?i==me?3.4f:2.4f:0,mine:i==me);
 #if FESTIVAL_PROBE
             if(kind=="night" || kind=="turns") {
                 float margin=ui.ActorClearance(Street || costume);

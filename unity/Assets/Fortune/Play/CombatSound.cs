@@ -923,6 +923,41 @@ namespace Sillyeok
             return Clip(win?"마지막 불꽃":"합선",pcm);
         }
 
+        // Printed into the same voice as the body hit. A hard attack is
+        // followed by air moving, then a slower resonant deck. No delayed
+        // audio jobs to duplicate on seek, reconnect or fast-forward.
+        static double BodyImpulse(double age,double phase,double low,double wood,double air,bool final)
+        {
+            const double turn=Math.PI*2;
+            double tap=Math.Min(1,age/.0028);
+            double attack=tap*Math.Exp(-age*(final?10:14.3));
+            double body=Math.Sin(phase)+.39*Math.Sin(phase*2.01)+.18*Math.Sin(phase*3.03);
+            double sound=(.73*body+.83*wood)*attack;
+
+            // A short woody snap and a low ring. Integrate the pitch drop
+            // analytically so the fundamental and harmonics stay locked.
+            double t=age-.017;
+            if(t>0) {
+                double floor=final?46:Math.Min(62,49+low*.107);
+                double bass=turn*(floor*t+1.02*(1-Math.Exp(-t*45)));
+                double rise=Math.Min(1,t*72);
+                double swell=rise*rise*Math.Exp(-t*(final?6.9:10.5));
+                double pulse=Math.Sin(bass)+.53*Math.Sin(2*bass+.31)+.18*Math.Sin(3*bass-.12);
+                sound+=(final?.59:.47)*swell*pulse;
+                sound+=(air-wood)*.78*Math.Min(1,t*1100)*Math.Exp(-t*116);
+            }
+            // The displaced air peaks near the release, well below the
+            // initial crack. Compact speakers still carry the 150–230 Hz band.
+            double release=age-(final?.074:.053);
+            if(release>0) {
+                double x=Math.Min(1,release/.022);
+                double tail=x*(2-x)*Math.Exp(-release*(final?11:17));
+                double roll=Math.Sin(turn*((final?142:171)*release+.4*(1-Math.Exp(-release*47))));
+                sound+=(.49*wood+.14*air+.18*roll)*tail;
+            }
+            return sound;
+        }
+
         static AudioClip CombatClip(int k,int surface=-1)
         {
             bool air=k>=Rush && k<Smack;
@@ -956,13 +991,7 @@ namespace Sillyeok
                     if(age<=0) sample=0;
                     else {
                         phase+=Math.PI*2*(low+157*Math.Exp(-age*54))/Hz;
-                        double boom=Math.Sin(phase)+.38*Math.Sin(phase*2.01)+.17*Math.Sin(phase*3.03);
-                        double envelope=Math.Min(1,age/.003)*Math.Exp(-age*(k==2?15:9));
-                        sample=(.73*boom+.82*bass)*envelope;
-                        if(k==FinishSound && age>.058) {
-                            double tail=age-.058;
-                            sample+=(lp*.4+.18*Math.Sin(phase*1.51))*Math.Exp(-tail*16)*Math.Min(1,tail*220);
-                        }
+                        sample=BodyImpulse(age,phase,low,bass,lp,k==FinishSound);
                     }
                 } else {
                     // A dry high transient, followed by the material's short
@@ -974,6 +1003,15 @@ namespace Sillyeok
                     double grit=lp*Math.Exp(-t*(style==6?31:63));
                     sample=skin*.78+wood+snap+.57*grit;
                     if(style==2 || style==3 || style==6) sample+=.29*(raw-lp)*Math.Exp(-t*36);
+                    // Even an ordinary tap has a short return through the
+                    // handle. Leave the deeper, longer ring to BodyImpulse.
+                    double a=t-.012;
+                    if(a>0 && a<.19) {
+                        double hz=74+.085*tone;
+                        double note=2*Math.PI*(hz*a+1.04*(1-Math.Exp(-a*68)));
+                        double envelope=Math.Min(1,a*120)*Math.Exp(-a*24)*Math.Min(1,(.19-a)*70);
+                        sample+=envelope*(.29*Math.Sin(note)+.14*Math.Sin(2*note+.23));
+                    }
                 }
                 s[i]=(float)(sample*Math.Min(1,t*2600)*Math.Min(1,(s.Length-i)/125.0));
             }

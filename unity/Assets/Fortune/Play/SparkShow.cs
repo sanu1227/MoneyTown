@@ -106,13 +106,13 @@ namespace Sillyeok
         SparkColors colors;
         int style,partner,gesture;
         float age,motion,scale,force;
-        bool heavy,finish,heal,guard,loss,charging;
+        bool heavy,finish,heal,guard,loss,charging,carrying,followThrough;
 
         internal void Prepare(HitBeat beat,Vector2 point,Vector2 push,Vector2 feet,Vector2 current,
             float size,int source,int assist,SparkColors hue,int verb)
         {
             lens=null;
-            charging=false;
+            charging=carrying=false;
             first=second=default;
             lettering=default;
             origin=point;
@@ -140,6 +140,7 @@ namespace Sillyeok
         {
             lens=null;
             charging=true;
+            carrying=false;
             lettering=default;
             origin=tip;
             gesture=verb;
@@ -159,6 +160,24 @@ namespace Sillyeok
             else first=path;
         }
 
+        internal void Carry(Vector2 torso,Vector2 grip,int hero,float size,bool left,
+            float travel,float clock,bool returning)
+        {
+            charging=false;
+            carrying=true;
+            followThrough=returning;
+            lens=null;
+            lettering=default;
+            origin=torso;
+            axis=new Vector2(left?-1:1,0);
+            ground=grip;
+            style=hero;
+            scale=size;
+            motion=travel;
+            age=clock;
+            SetVerticesDirty();
+        }
+
         internal void LeaveSpace(Rect value) => lettering=value;
 
         internal void CatchLight(SparkShow subject)
@@ -175,7 +194,7 @@ namespace Sillyeok
         internal int HealId => Resolved && !charging && heal?style:-1;
         internal int RivalId => Resolved && !charging && !guard && !heal && style>=4 && style<=6?style-4:-1;
 #endif
-        internal int DuetId => !charging && age>=0 && !guard && !heal?Duo.Find(style,partner):-1;
+        internal int DuetId => !charging && !carrying && age>=0 && !guard && !heal?Duo.Find(style,partner):-1;
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
@@ -194,6 +213,10 @@ namespace Sillyeok
                 return;
             }
             var ink=new SparkInk(mesh,lettering,luminous);
+            if(carrying) {
+                ink.HandArc(origin,ground,style,scale,axis.x,motion,age,followThrough);
+                return;
+            }
             if(charging) {
                 ink.Gather(origin,ground,scale,colors,motion,force,gesture,axis.x);
                 return;

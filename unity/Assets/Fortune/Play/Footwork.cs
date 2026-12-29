@@ -83,7 +83,7 @@ namespace Sillyeok
             float side=f.Left?-1:1, size=f.Size;
             float t=beat.FlightProgress, motion=beat.Motion;
             float ink=strength*(feedback==1?.46f:1);
-            var mark=Marks(hero,f.Pose);
+            var mark=Marks(hero,f.Drawing);
             var map=new PoseMap(f,hero);
             var rear=map.Offset(mark.Back);
             var toe=map.Offset(mark.Front);

@@ -373,7 +373,8 @@ namespace Sillyeok
         {
             int count=0;
             foreach(int hero in new[]{0,1,2,3})
-            foreach(int pose in new[]{0,4,2,5,PoseFrame.Cheer,PoseFrame.Dismay,PoseFrame.Flub,PoseFrame.Brace})
+            foreach(int pose in new[]{0,4,2,5,PoseFrame.Cheer,PoseFrame.Dismay,PoseFrame.Flub,PoseFrame.Brace,
+                PoseFrame.Drive,PoseFrame.Smash,PoseFrame.Crumple})
             foreach(int degrees in new[]{-12,8})
             foreach(bool left in new[]{true,false})
             foreach(float size in new[]{95f,124f,172f}) {
@@ -382,7 +383,7 @@ namespace Sillyeok
                 var marks=Marks(hero,pose);
                 var crop=PoseFrame.At(PoseFrame.CrewSheet(hero,pose),PoseFrame.CrewCell(hero,pose));
                 bool flip=hero==3 && pose==0?!left:left;
-                float scale=size/PoseFrame.Cell;
+                float scale=size*PoseFrame.PrintScale(hero,pose)/PoseFrame.Cell;
                 var center=new Vector2((crop.Left+crop.Right)*.5f,(crop.Top+crop.Bottom)*.5f);
                 Vector2 CanvasPoint(Vector2 pixel)
                 {
@@ -938,7 +939,7 @@ namespace Sillyeok
                         PoseExchange(beat,tick,wind,out _,out _,out _);
                         var body=cast[seat];
                         var map=new PoseMap(body,hero);
-                        var marks=Marks(hero,body.Pose);
+                        var marks=Marks(hero,body.Drawing);
                         float shoe=Mathf.Max(map.Offset(marks.Back).y,map.Offset(marks.Front).y)-body.Lift;
                         CheckThat(Mathf.Abs(shoe)<2.2f && Mathf.Abs(body.Ground.x-x)<16,
                             "spring planted "+hero+"/"+t);

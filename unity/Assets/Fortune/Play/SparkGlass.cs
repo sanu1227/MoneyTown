@@ -37,12 +37,13 @@ namespace Sillyeok
             // The flash peaks immediately. Unlike the body it must decay
             // through the hold, so the victim's expression comes back.
             float flare=(1-Ease(motion/(heavy?3.6f:2.9f)))*(.36f+.47f*(1-Ease(age/1.65f)));
+            if(!heal) flare*=.55f+.32f*(1-Ease(age/.91f));
             float lift=Out(t);
             float drift=1-Ease((t-.43f)/.57f);
             float r=size*(heavy?106:74)*(heal?.82f:1);
             if(flare>0) {
                 var sweep=Unit(-.061f);
-                var spark=p-u*(r*.12f);
+                var spark=p-u*(r*(heal?.12f:.23f));
                 Light(spark,sweep,r*1.92f,r*1.11f,hue.Fire,flare*.55f);
                 Light(spark,sweep,r*3.36f,r*.17f,hue.Core,flare*.76f);
                 Light(spark,sweep,r*1.44f,r*.87f,hue.Core,flare*.66f,2);

@@ -17,10 +17,28 @@ namespace Sillyeok
             new Vector2(851,833),new Vector2(917,809),new Vector2(909,887),
             new Vector2(857,751),new Vector2(897,741),new Vector2(901,797)
         };
+        static readonly Vector2[] CrumplePoints={
+            new Vector2(402,255),new Vector2(451,273),new Vector2(406,287),
+            new Vector2(1009,270),new Vector2(1053,286),new Vector2(1011,306),
+            new Vector2(377,873),new Vector2(443,862),new Vector2(417,905),
+            new Vector2(893,866),new Vector2(952,844),new Vector2(936,882)
+        };
+        static readonly Vector2[] SquashPoints={
+            new Vector2(191,390),new Vector2(271,397),new Vector2(214,464),
+            new Vector2(858,434),new Vector2(953,433),new Vector2(894,476),
+            new Vector2(242,1105),new Vector2(329,1102),new Vector2(289,1149)
+        };
         Vector2 ReactionPoint(Figure f,int hero,int landmark)
         {
+            if(hero<0) {
+                RivalDrawing(renderBeat,ref f,out string atlas,out int cell);
+                CheckThat(atlas=="RivalSquash" && cell==game.Stage,"boss pressure pose "+atlas+"/"+cell);
+                var boss=new PoseMap(f,PoseFrame.At(atlas,cell),!f.Left,f.Size);
+                return f.Ground-Vector2.up*f.Lift+boss.Offset(SquashPoints[3*cell+landmark]);
+            }
             var map=new PoseMap(f,hero);
-            return f.Ground-Vector2.up*f.Lift+map.Offset(ReactionPoints[3*hero+landmark]);
+            var marks=f.Drawing==PoseFrame.Crumple?CrumplePoints:ReactionPoints;
+            return f.Ground-Vector2.up*f.Lift+map.Offset(marks[3*hero+landmark]);
         }
 
         bool measuringSpark;
@@ -109,7 +127,9 @@ namespace Sillyeok
                                 float jump=Vector2.Distance(offset,previous);
                                 if(jump>110 && ++leaps<=15)
                                     Debug.Log("FESTIVAL_STREET_JUMP run="+run+" at="+h.At+" age="+beat.Age+" sub="+frame+
-                                        " to="+h.To+" from="+previous+" now="+offset+" compact="+smallAmount);
+                                        " to="+h.To+" from="+previous+" now="+offset+" compact="+smallAmount+
+                                        " body="+Body(h.To).Chest+" number="+numberRect+" action="+h.From+"/"+h.Verb+
+                                        " change="+h.Delta+" tossed="+beat.Thrown);
                                 widest=Mathf.Max(jump,widest);
                                 if(crossing) crossingJump=Mathf.Max(crossingJump,jump);
                             }

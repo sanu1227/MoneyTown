@@ -8,6 +8,7 @@ namespace Sillyeok
     {
         public const int Cell=627,Padding=6;
         public const int Cheer=6,Dismay=7,Flub=8,Brace=9;
+        public const int Drive=10,Smash=11,Crumple=12;
         // Top row of both group photographs, measured from the upper left.
         public const int Shoulders=426,HairSplit=614,ShoulderSplit=666;
         public readonly int Left,Top,Right,Bottom,Ground;
@@ -93,6 +94,30 @@ namespace Sillyeok
                     new PoseFrame(56,703,569,1214),
                     new PoseFrame(623,713,1181,1218,1210)
                 }},
+                {"Drive",new[]{
+                    new PoseFrame(39,9,609,618),
+                    new PoseFrame(642,79,1233,614),
+                    new PoseFrame(55,637,574,1246),
+                    new PoseFrame(617,652,1220,1139)
+                }},
+                {"Smash",new[]{
+                    new PoseFrame(75,183,530,498),
+                    new PoseFrame(710,161,1178,508),
+                    new PoseFrame(91,773,516,1120),
+                    new PoseFrame(709,769,1166,1084)
+                }},
+                {"Crumple",new[]{
+                    new PoseFrame(83,93,581,615),
+                    new PoseFrame(663,35,1140,616),
+                    new PoseFrame(130,663,581,1238),
+                    new PoseFrame(655,632,1171,1238)
+                }},
+                {"RivalSquash",new[]{
+                    new PoseFrame(36,270,589,631),
+                    new PoseFrame(620,292,1209,640),
+                    new PoseFrame(30,749,597,1205),
+                    new PoseFrame(637,740,1239,1209)
+                }},
                 {"RivalHit",new[]{
                     new PoseFrame(43,12,563,611),
                     new PoseFrame(634,31,1178,578),
@@ -102,7 +127,13 @@ namespace Sillyeok
             };
 
         public static string CrewSheet(int hero,int pose) => pose==4?"Windup":pose==5?"Finish":
-            pose==Cheer?"Cheer":pose==Dismay?"Dismay":pose==Flub?"Flub":pose==Brace?"Brace":Roster.Art[hero];
+            pose==Cheer?"Cheer":pose==Dismay?"Dismay":pose==Flub?"Flub":pose==Brace?"Brace":
+            pose==Drive?"Drive":pose==Smash?"Smash":pose==Crumple?"Crumple":Roster.Art[hero];
+        // Calibrate to the drawn head and stance, never the transparent
+        // margins. The extended implements need a wider box than the body.
+        internal static float PrintScale(int hero,int pose) => pose==Smash?
+            (hero==0?1.54f:hero==1?1.47f:hero==2?1.44f:1.49f):
+            pose==Crumple?(hero==0?1:hero==1?.93f:hero==2?.89f:.92f):1;
         public static int CrewCell(int hero,int pose) => pose>=4?hero:pose;
         // Sihu's resting stance is the one drawing that faces left.
         public static bool CrewFlip(int hero,int pose,bool left) => hero==3 && pose==0?!left:left;

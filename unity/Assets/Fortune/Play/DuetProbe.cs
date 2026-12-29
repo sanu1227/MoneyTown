@@ -15,12 +15,13 @@ namespace Sillyeok
             var p=new Vector2(800,415);
             var feet=p+new Vector2(0,117);
             int maximum=0;
-            int Draw(int source,int partner,int verb,float motion,bool luminous)
+            int Draw(int source,int partner,int verb,float motion,bool luminous,
+                bool finish=false,float shift=0,bool miss=false)
             {
                 mesh.Clear();
                 var ink=new SparkInk(mesh,new Rect(932,298,92,52),luminous);
-                ink.Impact(p,Vector2.right,feet,feet,source,partner,verb,SparkColors.For(source),
-                    motion+HitBeat.HeavyHold,motion,1,1,true,false,false,false,false);
+                ink.Impact(p,Vector2.right,feet,feet+Vector2.right*shift,source,partner,verb,SparkColors.For(source),
+                    motion+(finish?2.4f:HitBeat.HeavyHold),motion,1,1,true,finish,miss,false,false);
                 int n=mesh.currentVertCount;
                 maximum=Mathf.Max(maximum,n);
                 CheckThat(n>100 && n<24000 && mesh.currentIndexCount%3==0,"duet topology "+n);
@@ -53,7 +54,17 @@ namespace Sillyeok
                 for(int rival=4;rival<=6;rival++) Inspect(rival,-1,0);
                 for(int material=0;material<(int)MaterialHit.Count;material++) Inspect(RivalImpact.First+material,-1,0);
                 CheckThat(outlines.Count==33,"crew, duets, quick rivals and night materials");
+                // Moving just the predicted landing point must make no
+                // difference in mid-air. Rewind through the exact touchdown.
+                for(int side=0;side<2;side++) {
+                    int Print(float t,float shift) => Draw(1,2,0,HitBeat.ToFloor+t,lit,true,shift,side==1);
+                    int first=Print(0,0),spray=Print(1.8f,0);
+                    CheckThat(Print(-.01f,0)==Print(-.01f,135) && first!=Print(0,135) &&
+                        spray!=first && spray!=Print(1.8f,135) && first==Print(0,0),
+                        "landing starts at the feet "+lit+"/"+side);
+                }
             }
+            Debug.Log("FESTIVAL_SURF_OK win=1 loss=1 fallback=1 early=0 rewind=1");
             Debug.Log("FESTIVAL_DUET_INK_OK shapes=33 lit=1 fallback=1 seek=1 peak="+maximum);
         }
 
@@ -107,6 +118,10 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             int paid=Notes.Shifts;
             int streetMask=0,bossMask=0,helpMask=0,winMask=0,duoMask=0,missMask=0,loss=0,peak=0,frame=0;
+            int drives=0,smashes=0,compressed=0,released=0;
+            int protectedCrew=0,protectedBoss=0,printed=0;
+            using var brush=new UnityEngine.UI.VertexHelper();
+            var dots=new System.Collections.Generic.List<UIVertex>();
             PracticeRate=0;
             soloSpeed=shiftLevel=0;
             feedback=2;
@@ -159,12 +174,36 @@ namespace Sillyeok
                     displayAt=record?Clock-(f%step)/(float)MovieFps:Clock+90;
                     int answer=FirstDuetAnswer+sample.pair;
                     int heard=sample.pair<0?0:cueCounts[answer];
+                    if(!record) sparkSample=default;
                     yield return end;
                     var b=renderBeat;
                     var h=b.Hit;
                     int vertices=ui.SparkVertices;
                     peak=Mathf.Max(peak,vertices);
                     CheckThat(vertices<24000,"ink mesh budget "+tag+"/"+tick+"/"+vertices);
+                    if(!record && (offset==0 || offset==1) && b.Damaging && b.Heavy && b.Motion==0) {
+                        CheckThat(sparkSample.size>0,"contact star "+tag);
+                        int hero=h.To<0?-1:game.Players[h.To].Hero;
+                        int hidden=CoveredFeatures(brush,dots,Body(h.To),hero);
+                        CheckThat(hidden==0,"covered expression "+tag+"/"+offset+" mask="+hidden);
+                        if(hero<0) protectedBoss|=1<<game.Stage;
+                        else protectedCrew|=1<<hero;
+                        printed++;
+                    }
+                    if(!record && offset==-1) {
+                        for(int seat=0;seat<game.Count;seat++)
+                            CheckThat(cast[seat].Drawing!=PoseFrame.Smash && cast[seat].Drawing!=PoseFrame.Crumple,
+                                "no early impact cel "+tag);
+                        if(solo) {
+                            CheckThat(cast[i].Drawing==PoseFrame.Drive,"drive before contact "+tag);
+                            drives|=1<<i;
+                            Shot("drive-"+tag);
+                        }
+                    }
+                    if(!record && offset==3 && sample.to>=0 && sample.delta<0 && !final) {
+                        CheckThat(cast[sample.to].Drawing==3 && b.Motion>0,"release after recoil "+tag);
+                        released|=1<<game.Players[sample.to].Hero;
+                    }
                     if(stageLights!=null && !b.Landed) {
                         CheckThat(!stageLights.Resolved && stageLights.GestureId==0 &&
                             stageLights.RivalId<0 && stageLights.CrashId<0 && stageLights.DuetId<0,"no result in flight "+tag);
@@ -186,7 +225,15 @@ namespace Sillyeok
                                 "street impact "+tag+"/"+tick);
                             streetMask|=1<<material;
                         }
-                        if(solo) CheckThat(stageLights.GestureId==5+i && h.From==i,"gesture "+tag);
+                        if(solo) {
+                            CheckThat(stageLights.GestureId==5+i && h.From==i &&
+                                cast[i].Drawing==PoseFrame.Smash,"gesture and strike "+tag);
+                            smashes|=1<<i;
+                        }
+                        if(h.To>=0 && b.Damaging) {
+                            CheckThat(cast[h.To].Drawing==PoseFrame.Crumple,"hold on contact "+tag);
+                            compressed|=1<<game.Players[h.To].Hero;
+                        }
                         if(rival) {
                             CheckThat(stageLights.RivalId==i-4 && h.From<0,"rival "+tag);
                             bossMask|=1<<(i-4);
@@ -219,6 +266,13 @@ namespace Sillyeok
                         WriteBed(melody,rhythm);
                     } else if(offset==0 || offset==4 || offset==7 || final && (offset==34 || offset==39))
                         Shot("duet-"+tag+"-"+offset);
+                    if(!record && offset==1 && (solo || final || tag=="oops0" || tag=="oops4")) Shot("hold-"+tag);
+                    if(!record && final && offset==9) Shot("drop-"+tag);
+                    if(!record && final && offset==11) Shot("foam-"+tag);
+                    if(!record && solo && offset==9) {
+                        CheckThat(cast[i].Drawing==PoseFrame.Brace,"catch the weight "+tag);
+                        Shot("catch-"+tag);
+                    }
                     if(!record && tag=="end3" && offset==4) {
                         int team=game.Team,other=game.Enemy,sound=cueCounts[answer];
                         for(int level=0;level<3;level++) {
@@ -245,6 +299,11 @@ namespace Sillyeok
                 "duet coverage "+streetMask+"/"+bossMask+"/"+helpMask+"/"+winMask+"/"+loss);
             if(!record) {
                 CheckThat(duoMask==63 && missMask==63,"duet contacts "+duoMask+"/"+missMask);
+                CheckThat(drives==15 && smashes==15 && compressed==15 && released==15,
+                    "all contact cels "+drives+"/"+smashes+"/"+compressed+"/"+released);
+                Debug.Log("FESTIVAL_WEIGHT_OK drive=4 smash=4 crumple=4 release=4 catch=4");
+                CheckThat(protectedCrew==15 && protectedBoss==7,"face coverage "+protectedCrew+"/"+protectedBoss);
+                Debug.Log("FESTIVAL_HOLD_FACES_OK crew=4 bosses=3 covered=0 prints="+printed);
                 Debug.Log("FESTIVAL_DUETS_OK scenes="+draws.Length+" streets=8 bosses=3 heals=2 wins=6 loss=1 hits=6 misses=6 peak="+peak);
                 yield break;
             }

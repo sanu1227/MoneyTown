@@ -443,13 +443,38 @@ namespace Sillyeok
         static readonly Vector2[] FlinchFaces={
             new Vector2(907,840),new Vector2(884,818),new Vector2(884,847),new Vector2(884,769)
         };
+        static readonly Vector2[] CrumpleFaces={
+            new Vector2(416,271),new Vector2(1028,283),new Vector2(401,877),new Vector2(916,854)
+        };
+        static readonly Vector2[] SquashFaces={
+            new Vector2(221,417),new Vector2(899,449),new Vector2(280,1115),new Vector2(932,880)
+        };
+        static readonly Vector2[] RivalFaces={
+            new Vector2(270,143),new Vector2(887,166),new Vector2(316,833),new Vector2(902,903)
+        };
+
+        Vector2 RivalEdge(HitBeat beat,Figure f,float size,ref Vector2 point)
+        {
+            if(f.Pose!=3 || game.Night!=null) return default;
+            RivalDrawing(beat,ref f,out string atlas,out int cell);
+            var map=new PoseMap(f,PoseFrame.At(atlas,cell),!f.Left,f.Size);
+            var center=atlas=="RivalSquash"?SquashFaces[cell]:
+                atlas=="Plush"?new Vector2(296,815):RivalFaces[cell];
+            var face=f.Ground-Vector2.up*f.Lift+map.Offset(center);
+            return ClearFace(face,.169f*f.Size,size,ref point);
+        }
 
         static Vector2 FaceEdge(Figure f,int hero,float size,ref Vector2 point)
         {
             if(f.Pose!=3) return default;
-            Vector2 face=f.Ground-Vector2.up*f.Lift+new PoseMap(f,hero).Offset(FlinchFaces[hero]);
+            var center=f.Drawing==PoseFrame.Crumple?CrumpleFaces[hero]:FlinchFaces[hero];
+            Vector2 face=f.Ground-Vector2.up*f.Lift+new PoseMap(f,hero).Offset(center);
+            return ClearFace(face,.115f*f.Size,size,ref point);
+        }
+
+        static Vector2 ClearFace(Vector2 face,float radius,float size,ref Vector2 point)
+        {
             var toward=face-point;
-            float radius=.115f*f.Size;
             float distance=toward.magnitude;
             if(distance>=radius+100*size) return default;
             var axis=distance<.01f?Vector2.down:toward/distance;
@@ -492,6 +517,12 @@ namespace Sillyeok
                     point=recipient.Chest+new Vector2(side*.24f,.13f)*recipient.Size;
                 } else if(Street || h.To>=0) size=Mathf.Min(size*.83f,.74f);
                 if(h.Partner>=0) size*=.65f;
+                if(!heal && !simple) {
+                    // The contact ink shrinks inside the pause. Let the
+                    // expression read while the outer sheet is still moving.
+                    size*=1-.26f*Smooth(beat.ContactAge/.91f);
+                    fade*=1-.21f*Smooth(beat.ContactAge/1.24f);
+                }
             } else {
                 int code=PartSource(h);
                 if(SealHit(h)) {
@@ -517,7 +548,11 @@ namespace Sillyeok
             }
             if(push.sqrMagnitude<.01f) push=Vector2.right;
             int verb=ContactGesture(h,style);
-            var edge=front && !heal && h.To>=0?FaceEdge(Body(h.To),Weapon(h.To),size,ref point):default;
+            Vector2 edge=default;
+            if(front && !heal) {
+                if(h.To>=0) edge=FaceEdge(Body(h.To),Weapon(h.To),size,ref point);
+                else if(!simple) edge=RivalEdge(beat,Body(h.To),size,ref point);
+            }
 #if FESTIVAL_PROBE
             if(front && !heal && fade>.2f) sparkSample=(style,point,push,size,life,edge,verb);
             if(measuringSpark) return;
