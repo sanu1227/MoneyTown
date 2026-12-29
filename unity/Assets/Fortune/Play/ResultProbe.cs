@@ -351,6 +351,41 @@ namespace Sillyeok
                 " instant=2 gold=4 distinct="+separate);
         }
 
+        IEnumerator CheckResultAlone()
+        {
+            var end=new WaitForEndOfFrame();
+            foreach(var p in room.Seats) { p.Online=false; p.Ready=p.Lobby=false; }
+            var mine=room.Seats[me];
+            mine.Online=true;
+            room.ReturnSeconds=0;
+            room.CanRegroup=true;
+            focus=0; focusMouse=false; renderedResult=null;
+            yield return end;
+            CheckThat(!options[0].Active && options[focus].Id=="regroup" && options[focus].Active,
+                "last player can return to the lobby with Enter");
+            CheckResultBounds();
+            focus=options.FindIndex(c=>c.Id=="exit");
+            yield return end;
+            CheckThat(options[focus].Id=="exit","keep other active selection");
+            room.CanRegroup=false;
+            focus=0; renderedResult=null;
+            yield return end;
+            CheckThat(options[focus].Id=="again" && options[focus].Active,"legacy return to lobby");
+            VisibleLines("대기실로");
+            if(me!=0) {
+                room.CanRegroup=true;
+                mine.Ready=true;
+                var other=room.Seats[0];
+                other.Online=true;
+                foreach(string name in new[]{mine.Name,"나"}) {
+                    other.Name=name;
+                    renderedResult=null;
+                    yield return end;
+                    CheckThat(voteHint.text=="1P "+Roster.Names[other.Hero]+"\n선택 대기 중","disambiguate last voter");
+                }
+            }
+        }
+
         int returnedRows,returnedTools;
 
         // Real finished frames with a local stand-in for the lobby reports.
@@ -520,9 +555,9 @@ namespace Sillyeok
                     if(stage==5) { room.Seats[0].Online=true; room.Seats[0].Ready=true; }
                     renderedResult=null;
                     yield return end;
-                    string hint=stage==0?"나만 고르면 돼":stage==1?"선택이 갈렸어\n내 선택은 대기실":
-                        stage==2?names[0]+"\n선택 대기 중":stage==3?"친구 복귀 대기\n19초 남음":
-                        stage==4 && count==2?"친구를 기다리는 중":"재경기 준비 완료";
+                    string hint=stage==0?"선택해 주세요":stage==1?"선택이 다릅니다\n내 선택  ·  대기실":
+                        stage==2?names[0]+"\n선택 대기 중":stage==3?"재접속 대기 중":
+                        stage==4 && count==2?"대기실에서\n친구 초대 가능":"재경기 준비 완료";
                     CheckThat(voteHint && voteHint.text==hint && voteHint.cachedTextGenerator.lineCount<=2 &&
                         voteHint.cachedTextGenerator.fontSizeUsedForBestFit>=18 &&
                         voteHint.cachedTextGenerator.characterCountVisible>=hint.Length &&
@@ -533,6 +568,7 @@ namespace Sillyeok
                     if(stage==1) yield return CheckResultRows(true);
                     polls++;
                 }
+                yield return CheckResultAlone();
             }
             network=false; room=null;
             CheckThat(returnedRows==36 && returnedTools==12,"score focus coverage");

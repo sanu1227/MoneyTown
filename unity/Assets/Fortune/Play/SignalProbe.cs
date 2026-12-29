@@ -50,7 +50,7 @@ namespace Sillyeok
             Shot("contractMenu");
             Select("shiftMenu"); yield return end;
             Shot("waiverHome");
-            Activate("shiftWaiver"); yield return end;
+            Activate("shiftRegular"); yield return end;
             CheckThat(!WaiverOn && !ShowEnabled,"waiver off");
             Activate("shiftWaiver"); yield return end;
             Select("nightSolo"); yield return end;
@@ -132,7 +132,7 @@ namespace Sillyeok
             Shot("shift");
             Select("shiftMenu"); yield return end;
             Shot("ticket");
-            Activate("shiftBroadcast"); yield return end;
+            Activate("shiftRegular"); yield return end;
             CheckThat(!ShowEnabled,"turn off");
             Activate("shiftBroadcast"); yield return end;
             Select("nightSolo"); yield return end;

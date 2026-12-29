@@ -45,16 +45,28 @@ namespace Sillyeok
                     if(label.text=="재경기") votes++;
                 }
                 CheckThat(absent==people-1 && votes==1,"status by each name "+absent+" "+votes);
+                // Earlier replay checks can leave focus on a different tool.
+                // Exercise the same active selection Enter/A would confirm.
+                focus=options.FindIndex(c=>c.Id=="again");
+                focusMouse=false;
+                yield return end;
+                CheckThat(focus>=0 && options[focus].Id=="again" && options[focus].Active,"can focus undo");
                 Shot("hold");
-                Select("again");
+                Confirm(options[focus].Id);
                 while(room.Seats[0].Ready) {
                     yield return end;
                     CheckThat(Clock<until && page==Page.Game,"undo held vote");
                 }
+                if(room.ReturnSeconds>0 && !System.Array.Exists(room.Seats,s=>s.Online && s!=room.Seats[0]))
+                    CheckThat(options[focus].Id=="regroup" && options[focus].Active,"focus after undo while alone "+options[focus].Id);
+                Shot("after-undo");
             } else {
                 link.Dispose();
                 while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"result interrupt"); }
                 CheckThat(recovery.Queued && room!=null,"queued at result");
+                VisibleLines("결과 화면에 다시 연결 중입니다.");
+                VisibleLines("경기 종료");
+                Shot("result-disconnect");
                 while(page!=Page.Game) {
                     yield return end;
                     CheckThat(Clock<until,"return at result "+problem);
@@ -97,7 +109,7 @@ namespace Sillyeok
                 if(lobby==original-1 && again==1) break;
             }
             CheckThat(room.Seats[me].Ready==guest && room.Seats[me].Lobby!=guest,"each player's vote");
-            CheckThat(voteHint && voteHint.text=="선택이 갈렸어\n내 선택은 "+(guest?"재경기":"대기실"),"split vote visible");
+            CheckThat(voteHint && voteHint.text=="선택이 다릅니다\n내 선택  ·  "+(guest?"재경기":"대기실"),"split vote visible");
             Shot("split");
             File.WriteAllText(Path.Combine(folder,kind+"-vote.ok"),"seen");
             if(guest) {

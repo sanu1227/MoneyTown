@@ -30,9 +30,9 @@ namespace Sillyeok
             if(Down(KeyCode.F4) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt)) {
                 Activate("shiftMenu"); return true;
             }
-            if(Down(KeyCode.F9)) { Activate("shiftBroadcast"); return true; }
+            if(Down(KeyCode.F9)) { Activate(ShowEnabled?"shiftRegular":"shiftBroadcast"); return true; }
             if((shiftOpen || page==Page.NightHome || page==Page.Lobby) && Down(KeyCode.Y)) {
-                Activate("shiftWaiver"); return true;
+                Activate(WaiverOn?"shiftRegular":"shiftWaiver"); return true;
             }
             if(!shiftOpen) return false;
             if(Down(KeyCode.Escape) || Down(KeyCode.JoystickButton1)) Activate("shiftMenu");
@@ -54,6 +54,9 @@ namespace Sillyeok
                 Tone(0);
                 return;
             }
+            // The three rows are choices. Confirming the selected row again
+            // must not send a rule change or cancel another player's ready.
+            if(id=="shiftBroadcast" && ShowEnabled || id=="shiftWaiver" && WaiverOn) return;
             if(id=="shiftRegular") {
                 if(!ShowEnabled && !WaiverOn) return;
                 id=WaiverOn?"shiftWaiver":"shiftBroadcast";

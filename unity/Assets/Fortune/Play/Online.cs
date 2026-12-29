@@ -228,7 +228,7 @@ namespace Sillyeok
                         return;
                     }
                     if(creating && nightMode && !report.Expedition) {
-                        Lost("막차 원정을 지원하는 새 중계소가 필요해.",false);
+                        Lost("이 서버에서는 모험을 플레이할 수 없습니다.",false);
                         return;
                     }
                     if(room==null && creating && nightMode && (waiverTour && !report.Waiver || specialShow && !report.Party)) {
@@ -473,7 +473,10 @@ namespace Sillyeok
                 !down(KeyCode.V) || !(held(KeyCode.LeftControl) || held(KeyCode.RightControl)) ||
                 held(KeyCode.LeftAlt) || held(KeyCode.RightAlt)) return false;
             if(!Wire.ReadInvite(read(),out string key)) {
-                Say("방 코드 12자리를 복사하세요.");
+                string multi=page==Page.NightHome?"nightInvite":"multi";
+                focusMouse=false;
+                focus=Mathf.Max(0,options.FindIndex(c=>c.Id==multi));
+                Say("방 코드 12자리를 확인하세요.");
                 return true;
             }
             nightMode=page==Page.NightHome;
@@ -616,7 +619,7 @@ namespace Sillyeok
             string progress=internet?(creating?"방을 여는 중":"친구 방을 찾는 중"):
                 startingRelay?"내 PC에서 중계소 여는 중":"중계소에 연결 중";
             string sub=internet?"iroh 공개 중계망에 연결하고 있어. 잠시만 기다려 줘.":address;
-            Title(internet?"친구랑 한판":"중계석",wait?progress+new string('.',1+(int)(Clock*3)%3):"입장 안내",
+            Title(internet?"멀티 플레이":"직접 연결",wait?progress+new string('.',1+(int)(Clock*3)%3):"입장 안내",
                 wait?sub:problem);
             ui.Art("Broadcast",0,625,282,350,350);
             if(!wait) Button("retry",internet?"인터넷 방으로":"주소 다시 입력",493,705,377,79,Sun);

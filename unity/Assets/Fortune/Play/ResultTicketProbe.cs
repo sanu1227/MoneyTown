@@ -57,7 +57,7 @@ namespace Sillyeok
             CheckResultBounds();
             SimpleTarget("again");
             SimpleTarget("regroup");
-            CheckThat(ShortResult && options[0].Id=="again" && voteHint.text=="선택이 갈렸어\n내 선택은 대기실",
+            CheckThat(ShortResult && options[0].Id=="again" && voteHint.text=="선택이 다릅니다\n내 선택  ·  대기실",
                 "both votes on the summary");
             if(OnNight) {
                 CheckTripTicket();
@@ -68,7 +68,8 @@ namespace Sillyeok
             room.CanRegroup=false;
             renderedResult=null;
             yield return end;
-            CheckThat(!options.Exists(o=>o.Id=="regroup") && voteHint.text=="나만 고르면 돼","legacy rematch");
+            CheckThat(!options.Exists(o=>o.Id=="regroup") && voteHint.text=="선택해 주세요","legacy rematch");
+            yield return CheckResultAlone();
             network=false;
             room=null;
             renderedResult=null;

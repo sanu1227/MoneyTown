@@ -67,6 +67,12 @@ internal static class RegroupChecks
             Check(!Read().Seats[0].Lobby,"old room hides vote");
             for(int i=0;i<n;i++) Post(i,"ready",1);
             Check(Read().Run==2 && Read().State.Phase==Phase.Draw,"legacy rematch");
+            Finish();
+            for(int i=1;i<n;i++) rooms.Exit(players[i],ids[i],true);
+            Check(Read().Playing && !Read().CanRegroup && Read().State.Phase==Phase.Result,"alone on old results");
+            Post(0,"ready",1,2);
+            Check(!Read().Playing && Read().Run==2 && Read().Seats.Length==1 && !Read().Seats[0].Ready,
+                "legacy solo ready returns to the same lobby without starting a match");
             return;
         }
 

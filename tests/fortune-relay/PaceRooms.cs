@@ -19,8 +19,38 @@ internal static class PaceRooms
         Expedition=code==null && night,Shelf=1
     };
 
+    // 0.93 supports the current turn rules, but has no random flag in its
+    // handshake and sends the prior fixed-level confirmation while waiting.
+    static void CheckPriorClient(bool night)
+    {
+        int draws=0;
+        var hub=new Rooms(()=>41,night?"ABCDEF234567":null,()=>{ draws++; return 4; });
+        var create=Hello(null,0,night);
+        create.Value=Request.RandomDifficulty;
+        var host=hub.Enter(create);
+        Check(host.error==null,"open mixed room");
+        var old=Hello(host.player.Code,1,night);
+        Check(old.SupportsBlack && old.Value==0,"fixed lobby guest from 0.93");
+        var peer=hub.Enter(old);
+        Check(peer.error==null,"join with previous client");
+        var before=Wire.Decode<Report>(hub.Snapshot(host.player,host.id));
+        Check(before.RandomLevel && before.NewRules && before.Level==0,"wait for both clients");
+        Check(hub.Receive(peer.player,peer.id,new Request {Op="ready",Value=1,Screen=Shift.Confirmation(0,false)}),
+            "previous lobby confirmation");
+        Check(hub.Receive(host.player,host.id,new Request {Op="ready",Value=1,Screen=Shift.Confirmation(0,false,random:true)}),
+            "new lobby confirmation");
+        var a=Wire.Decode<Report>(hub.Snapshot(host.player,host.id));
+        var b=Wire.Decode<Report>(hub.Snapshot(peer.player,peer.id));
+        Check(a.IsValid() && b.IsValid() && a.Playing && b.Playing && draws==1 && a.Level==4 &&
+            a.State.Turn.Level==4 && b.Level==4 && b.State.Turn.Level==4,"0.93 and current share one level");
+        b.RandomLevel=false;
+        Check(b.IsValid(),"previous client does not need the new flag in combat");
+        Console.WriteLine($"ROOM_PREVIOUS_OK night={night} draws={draws} level={b.Level}");
+    }
+
     static void CheckRandomDifficulty(bool night)
     {
+        CheckPriorClient(night);
         int draws=0;
         int[] expected={5,5,1,0,2,3,4};
         var hub=new Rooms(()=>771,night?"ABCDEF234567":null,()=>expected[draws++]);

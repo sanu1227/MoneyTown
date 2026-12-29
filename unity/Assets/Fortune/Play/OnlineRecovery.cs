@@ -12,7 +12,7 @@ namespace Sillyeok
         void CancelRecovery()
         {
             recovery.Cancel();
-            problem="자동 복귀를 멈췄어. 자리가 남아 있으면 직접 돌아갈 수 있어.";
+            problem="자동 재접속을 중지했습니다.";
             focus=0;
             ClearChoices(options);
         }
@@ -21,7 +21,7 @@ namespace Sillyeok
         {
             var n=state.Night;
             if(n==null) return Roster.Rounds[state.Stage];
-            return (n.Leg+1)+"구간 "+(n.Boss?n.Final?"막차":"보스":(n.Round+1)+"길");
+            return (n.Leg+1)+"구간 "+(n.Boss?n.Final?"최종 보스":"보스":(n.Round+1)+"길");
         }
 
         void ReturnPanel()
@@ -29,30 +29,31 @@ namespace Sillyeok
             bool wait=page==Page.Waiting;
             bool retry=recovery.Queued;
             int count=recovery.Attempts+(retry?1:0);
-            string title=wait?"원래 자리로 돌아가는 중":retry?"연결이 잠깐 끊겼어":"연결이 끊겼어";
-            string caption=retry?"경기는 계속 진행돼. 중계소에 다시 연결할게.":wait?"자리와 지난 경기 기록을 확인하고 있어.":problem;
-            Title(internet?"친구랑 한판":"중계석",title,caption);
             var s=room.State;
+            bool finished=s.Phase==Phase.Result;
+            string title=wait?"다시 연결 중":"연결이 끊겼습니다";
+            string caption=retry || wait?finished?"결과 화면에 다시 연결 중입니다.":
+                "재접속 중에도 경기는 계속됩니다.":problem;
+            Title("멀티 플레이",title,caption);
             var p=room.Seats[room.Self];
             ui.Box(310,315,980,319,Ink,27,.93f);
             ui.Art("Broadcast",0,329,326,298,301);
-            ui.Words("마지막으로 받은 소식",672,333,542,53,24,Aqua,TextAnchor.MiddleLeft);
+            ui.Words("마지막 접속 정보",672,333,542,53,24,Aqua,TextAnchor.MiddleLeft);
             ui.Words(p.Name+"   /   "+ReturnPlace(s),670,389,530,70,40,White,TextAnchor.MiddleLeft);
-            ui.Words(s.Phase==Phase.Result?"경기 종료  ·  결산으로 복귀":"팀 체력  "+s.Team+" / "+s.MaxTeam,
+            ui.Words(finished?"경기 종료":"팀 체력  "+s.Team+" / "+s.MaxTeam,
                 674,462,522,48,27,Milk,TextAnchor.MiddleLeft);
-            string info=retry?Mathf.Max(1,Mathf.CeilToInt(recovery.Due-Clock))+"초 뒤 자동 복귀":
-                wait?(recovery.Dialing?"자동으로 연결 중":"복귀 중"):"직접 복귀할 수 있어";
+            string info=retry?"자동 재접속 대기 중":wait?"접속 중":"재접속 가능";
             if(retry || recovery.Dialing) info+="     "+count+" / "+Rejoin.Limit;
             ui.Badge(649,536,547,65,Sun);
             ui.Words(info,668,538,508,59,29,Ink);
-            if(wait) Button("exit","복귀 취소    Esc",609,701,382,86,White,28);
+            if(wait) Button("exit","접속 취소    Esc",609,701,382,86,White,28);
             else if(retry) {
-                Button("resume","지금 복귀",268,701,339,86,Aqua,30);
-                Button("cancelRecovery","자동 복귀 끄기    Esc",621,701,389,86,White,25);
-                Button("exit","처음으로",1026,701,303,86,White,26);
+                Button("resume","지금 재접속",268,701,339,86,Aqua,30);
+                Button("cancelRecovery","자동 재접속 중지    Esc",621,701,389,86,White,25);
+                Button("exit","메인 메뉴",1026,701,303,86,White,26);
             } else {
-                Button("resume","원래 자리로 복귀",439,701,391,86,Sun,28);
-                Button("exit","처음으로",851,701,303,86,White,26);
+                Button("resume","재접속",439,701,391,86,Sun,28);
+                Button("exit","메인 메뉴",851,701,303,86,White,26);
             }
         }
 

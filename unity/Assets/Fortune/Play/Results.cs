@@ -246,18 +246,23 @@ namespace Sillyeok
             bool split=lobby>0 && again>0;
             int left=online-again-lobby;
             float y=night?783:775,h=night?71:80;
-            Button("again",(mine.Ready?"재경기 취소":"재경기")+"   "+again+"/"+online,
-                night?920:931,y,night?320:327,h,Sun,night?25:27,online>=2 || mine.Ready || !room.CanRegroup);
+            bool alone=online<2;
+            bool canAgain=!alone || mine.Ready || !room.CanRegroup;
+            bool toLobby=alone && !room.CanRegroup && !mine.Ready && room.ReturnSeconds==0;
+            // If the last friend leaves, Enter/A must still target an active choice.
+            if(!canAgain && focus==pending.Count) focus++;
+            string againLabel=toLobby?"대기실로":(mine.Ready?"재경기 취소":"재경기")+"   "+again+"/"+online;
+            Button("again",againLabel,night?920:931,y,night?320:327,h,Sun,night?25:27,canAgain);
             if(room.CanRegroup)
                 Button("regroup",(mine.Lobby?"대기실 취소":"대기실")+"   "+lobby+"/"+online,
                     night?596:608,y,night?302:301,h,Aqua,night?24:26);
-            string hint=room.ReturnSeconds>0?"친구 복귀 대기\n"+room.ReturnSeconds+"초 남음":
-                online<2?room.CanRegroup?"대기실에서\n친구 초대":"친구를 기다리는 중":
-                split?"선택이 갈렸어\n"+(mine.Lobby?"내 선택은 대기실":mine.Ready?"내 선택은 재경기":"한쪽으로 모여 줘"):
+            string hint=room.ReturnSeconds>0?"재접속 대기 중":
+                alone?"대기실에서\n친구 초대 가능":
+                split?"선택이 다릅니다\n"+(mine.Lobby?"내 선택  ·  대기실":mine.Ready?"내 선택  ·  재경기":"같은 항목을 선택하세요"):
                 left==0?lobby>0?"대기실로 이동 중":"재경기 준비 완료":
-                left==1?last==me?"나만 고르면 돼":NameOf(last)+"\n선택 대기 중":
-                again+lobby>0?"아직 "+left+"명이\n고르는 중":
-                room.CanRegroup?"모두 같은 쪽을\n고르면 이동해":"모두 준비하면 출발!";
+                left==1?last==me?"선택해 주세요":WaitingName(last)+"\n선택 대기 중":
+                again+lobby>0?left+"명 선택 대기 중":
+                room.CanRegroup?"모두 같은 항목을\n선택하세요":"모두 준비하면 시작합니다";
             int x=night?304:373;
             ui.Words(hint,x,y,(room.CanRegroup?night?580:597:902)-x,h,22,
                 split || room.ReturnSeconds>0?Sun:White,border:night?2:0);

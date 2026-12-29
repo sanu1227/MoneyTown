@@ -282,6 +282,10 @@ namespace Sillyeok
             yield return end;
             CheckThat(shiftOpen && ShowEnabled==(next=="shiftBroadcast") && WaiverOn==(next=="shiftWaiver"),
                 "mutually exclusive adventure rules "+next);
+            SimpleClick(next);
+            yield return end;
+            CheckThat(shiftOpen && ShowEnabled==(next=="shiftBroadcast") && WaiverOn==(next=="shiftWaiver"),
+                "confirming the current rule keeps it "+next);
             SimpleClick("shiftMenu");
             yield return end;
             CheckThat(!shiftOpen && options[focus].Id=="shiftMenu" && selected==crew,
@@ -437,12 +441,16 @@ namespace Sillyeok
             yield return end;
             VisibleLines("Ctrl+V   방 코드 붙여넣기");
             Shot("poster-paste");
+            focus=options.FindIndex(c=>c.Id=="pause");
             value="abcd23";
             CheckThat(Paste() && reads==1 && page==Page.Home && !network && link==null,
                 "six characters stay local on the poster");
+            CheckThat(!focusMouse && options[focus].Id=="multi","invalid paste cannot focus quit");
+            focus=options.FindIndex(c=>c.Id=="solo");
             value="ABCD-2345-WXY0";
             CheckThat(Paste() && reads==2 && page==Page.Home && !network && link==null,
                 "invalid digit never arms join");
+            CheckThat(!focusMouse && options[focus].Id=="multi","invalid paste cannot start solo play");
             for(int n=0;n<2;n++) {
                 if(n==1) {
                     SimpleClick("homeMore");
