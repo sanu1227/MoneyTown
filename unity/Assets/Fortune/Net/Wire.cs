@@ -7,6 +7,9 @@ namespace Sillyeok
     [Serializable]
     public sealed class Request
     {
+        // Value is operation-specific. Reuse it on create to keep the 1 KiB
+        // hello budget, including on Unity where false fields are serialized.
+        public const int RandomDifficulty=1;
         public string Op, Code, Ticket, Name;
         public int Hero, Value, Protocol, Run, Screen;
         // Optional protocol-6 capability advertised with the first hello.
@@ -71,7 +74,7 @@ namespace Sillyeok
         public int Self, Run, Protocol, ReturnSeconds;
         public bool Playing, Retry, CanRegroup, Expedition, CanShareFinish;
         public int Shelf, Level, Pace;
-        public bool PaceRules;
+        public bool PaceRules, RandomLevel;
         public bool NewRules, GoldRules, StuntRules, MixRules, SignalRules, CarryRules, TrafficRules, ClauseRules, BandRules, TapeRules, VisitorRules, HabitRules, DetourRules, RecipeRules, MaskRules, RibbonRules, BoothRules, TransferRules, TandemRules, BonusRules, ParadeRules, RescueRules, DrinkRules, CharmRules, DodgeRules, KickRules, TuneRules, ScratchRules, Party, Waiver;
         public Seat[] Seats;
         public Frame State;
@@ -229,7 +232,7 @@ namespace Sillyeok
             if(ReturnSeconds!=0 && ((uint)ReturnSeconds>Wire.ReturnWindow || !absent || !Playing ||
                State?.Phase!=Phase.Result || !Wire.IsInvite(Code))) return false;
             if(!Readers.Valid(Playing?State:null,Seats)) return false;
-            if(!Playing) return Show==null;
+            if(!Playing) return Show==null && (!RandomLevel || Level==0);
             var s=State;
             if(Level!=(s?.Turn?.Level??0) || (NewRules && s?.Turn?.Expanded!=true) ||
                 GoldRules!=(s?.Turn?.Gold==true) || StuntRules!=(s?.Night?.Stunts==true) ||

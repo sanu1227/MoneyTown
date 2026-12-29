@@ -34,7 +34,7 @@ internal static class StreamChecks
             input.Veteran=true;
             if(op=="create") {
                 input.Expedition=true;
-                input.Level=2;
+                input.Value=Request.RandomDifficulty;
                 input.Waiver=true;
             }
             string legacy=JsonSerializer.Serialize(input,full);

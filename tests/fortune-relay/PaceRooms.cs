@@ -19,6 +19,66 @@ internal static class PaceRooms
         Expedition=code==null && night,Shelf=1
     };
 
+    static void CheckRandomDifficulty(bool night)
+    {
+        int draws=0;
+        int[] expected={5,5,1,0,2,3,4};
+        var hub=new Rooms(()=>771,night?"ABCDEF234567":null,()=>expected[draws++]);
+        var create=Hello(null,0,night);
+        create.Value=Request.RandomDifficulty;
+        create.Level=2;
+        Check(hub.Enter(create).error!=null,"cannot force level on random room");
+        create.Level=0;
+        var host=hub.Enter(Wire.Decode<Request>(Wire.Encode(create)));
+        Check(host.error==null,"random host");
+        string code=host.player.Code;
+        var guest=hub.Enter(Hello(code,1,night));
+        Check(guest.error==null,"random guest");
+        Report View(bool peer=false) {
+            var p=peer?guest:host;
+            var report=Wire.Decode<Report>(hub.Snapshot(p.player,p.id));
+            Check(report.IsValid() && report.RandomLevel,"valid random room");
+            return report;
+        }
+        void Send(bool peer,string op,int value,int run) {
+            var p=peer?guest:host;
+            Check(hub.Receive(p.player,p.id,new Request{Op=op,Run=run,Value=value}),"random command");
+        }
+        for(int run=0;run<expected.Length;run++) {
+            if(run==0 || run==2) {
+                Send(false,"level",4,run);
+                Send(true,"ready",1,run);
+                Check(!View().Playing && View(true).Level==0 && draws==run,"no lobby draws or manual selection");
+                Send(false,"ready",1,run);
+            } else {
+                Send(false,"next",1,run);
+                Check(draws==run && View(true).CanRegroup,"one vote does not draw");
+                Send(true,"next",1,run);
+            }
+            Send(false,"next",1,run);
+            var a=View(); var b=View(true);
+            Check(a.Playing && a.Run==run+1 && a.Level==expected[run] && a.Level==b.State.Turn.Level &&
+                a.Level==a.State.Turn.Level && draws==run+1,"one shared draw");
+            if(run==0) {
+                hub.Exit(guest.player,guest.id);
+                var resume=Hello(code,1,night);
+                resume.Op="resume"; resume.Ticket=b.Ticket;
+                guest=hub.Enter(resume);
+                Check(guest.error==null && View(true).Level==a.Level && draws==1,"reconnect preserves difficulty");
+            }
+            for(int i=0;i<100000;i++) {
+                if(i%500==0 && View().CanRegroup) break;
+                hub.Tick();
+            }
+            Check(View().CanRegroup && View(true).Level==expected[run] && draws==run+1,"stable through results");
+            if(run==1) {
+                Send(true,"next",2,2); Send(false,"next",2,2);
+                Check(!View().Playing && View().Level==0 && draws==2,"regroup clears old level");
+            }
+        }
+        Console.WriteLine($"ROOM_RANDOM_OK night={night} draws={draws} resume=1 regroup=1");
+    }
+
     static void CheckLobby(bool night)
     {
         var hub=new Rooms(()=>771);
@@ -382,6 +442,7 @@ internal static class PaceRooms
         for(int count=2;count<=4;count++) CheckOpening(count);
         Console.WriteLine("ROOM_SEALS_OK modern=3 mixed=9 resume=12");
         foreach(bool night in new[]{false,true}) {
+            CheckRandomDifficulty(night);
             CheckLobby(night);
             foreach(int count in new[]{2,3,4}) {
                 uint seed=(uint)(39956+count);
