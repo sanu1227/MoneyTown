@@ -9,7 +9,7 @@ namespace Sillyeok
         // Local presentation only. Looking at a hand or a replay never
         // overwrites the layout chosen for the rest of this session.
         bool detailedBattle;
-        string bonusChance;
+        string effectLabel;
         int momentIndex=-1;
         bool SimpleFight => TurnFight && !detailedBattle && !HoldingHands;
         // The live last blow is already Phase.Replay. Keep the arena layout
@@ -19,7 +19,7 @@ namespace Sillyeok
         bool CanSwitchView => TurnFight && !turnJournal.Pinned && !HoldingHands && !TicketsCovered;
         float TrayTop => SimpleFight?744:590;
 
-        // One view key for the forecast, battle and result. H already opens
+        // One view key for the briefing, battle and result. H already opens
         // the traffic page on an expedition and can be a custom action key.
         bool ViewKeys(System.Func<KeyCode,bool> down)
         {
@@ -46,11 +46,11 @@ namespace Sillyeok
 
         void BattleViewButtons(bool simple)
         {
-            Button("turnGuide","F2  확률표",1182,19,Replay && !OnNight?288:156,56,
+            Button("turnGuide","F2  전투 정보",1182,19,Replay && !OnNight?288:156,56,
                 simple && !Replay && oddsTip?Aqua:Indigo,21);
             if(!simple)
-                Button(OnNight?"nightSheet":"turnRecord",OnNight?"직원증":"기록",1051,19,122,56,Indigo,21);
-            if(Replay && OnNight) Button("nightSheet","직원증",1344,19,126,56,Indigo,21);
+                Button(OnNight?"nightSheet":"turnRecord",OnNight?"장비":"기록",1051,19,122,56,Indigo,21);
+            if(Replay && OnNight) Button("nightSheet","장비",1344,19,126,56,Indigo,21);
             if(!Replay && !turnJournal.Pinned && !HoldingHands)
                 Button("turnDetails",simple?"자세히":"간단히",1344,19,126,56,Indigo,21);
             if(sample!=null) Button("turnFilmList","목록",1476,19,106,56,Sun,20);
@@ -65,7 +65,7 @@ namespace Sillyeok
             hoveredHand=-1;
             seatLinks=0;
             resultTurn=t.Id;
-            bonusChance=null;
+            effectLabel=null;
 #if FESTIVAL_PROBE
             orderCaption=orderGesture=beforeResponse=null;
 #endif
@@ -139,7 +139,7 @@ namespace Sillyeok
         void LastExchange(HitBeat beat,float wind)
         {
             SimpleMeters(beat);
-            bonusChance=null;
+            effectLabel=null;
             if(!beat.Recap) {
                 if(OnNight) NightContact(beat,wind);
                 else if(beat.Caption) HitHeadline(beat);
@@ -161,15 +161,9 @@ namespace Sillyeok
             ReplayTag(beat);
             if(!beat.Finisher || !beat.Landed) return;
             bool win=beat.Enemy==0;
-            string result,forecast;
-            if(OnNight) {
-                result=Trip.IsRehearsal?(win?"보스 연습 성공!":"보스 연습 종료"):StopScore(NightFinish.Read(game));
-                forecast=BossForecast();
-            } else {
-                result=Roster.Rounds[game.Stage]+(win?" 승리!":" 패배");
-                forecast=roundForecasts[game.Stage];
-            }
-            if(!string.IsNullOrEmpty(forecast)) result+="    ·    예상 승률 "+forecast;
+            string result=OnNight?
+                Trip.IsRehearsal?(win?"보스 연습 성공":"보스 연습 실패"):StopScore(NightFinish.Read(game)):
+                Roster.Rounds[game.Stage]+(win?" 승리":" 패배");
             ui.Badge(542,808,516,72,Ink,14);
             ui.Words(result,555,812,490,62,29,win?Sun:Coral);
         }
@@ -233,15 +227,15 @@ namespace Sillyeok
                 bool pointing=focusMouse && raisedTurn==t.Id && (uint)raisedCard<4;
                 string prompt=sending?"보내는 중…":wait?"선택 완료":reviewing?"다음 동작 선택":
                     browsing?"Enter로 확정":pointing?"클릭으로 확정":"동작 하나 선택";
-                ui.Words(prompt,18,y+(explain?7:17),286,explain?51:59,33,wait?Aqua:Sun);
+                ui.Words(prompt,18,y+(explain && network?7:17),286,explain && network?51:59,33,wait?Aqua:Sun);
             }
 
-            if(explain) ui.Words(PickRule,15,y+54,292,41,25,Milk);
+            if(explain && network) ui.Words(PickRule,15,y+54,292,41,25,Milk);
             if(shortcut) {
                 string action=pastLink?"turnPast":OnNight?"nightSheet":"turnRecord";
                 string past=network?"지난 턴  ›":receiptTip?"지난 턴 결과 보기  ›":
                     momentIndex>=0?"지난 턴 전체  ›":"지난 턴  ›";
-                string label=pastLink?past:OnNight?"직원증  ›":"기록  ›";
+                string label=pastLink?past:OnNight?"장비  ›":"기록  ›";
                 Button(action,label,25,y+84,network?133:265,51,receiptTip || logTip?Aqua:Indigo,22);
             }
             if(network) {
@@ -255,8 +249,8 @@ namespace Sillyeok
                 ui.Words(state,shortcut?160:20,bar+6,shortcut?133:278,46,23,ink);
             } else if(!shortcut) {
                 string help=reviewing?ReviewHelp(wait):
-                    sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":"네 장 모두 확률은 같아";
-                ui.Words(help,17,y+(explain?94:77),288,50,explain?21:23,explain?Aqua:Milk);
+                    sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":automatic?"":PickRule;
+                if(help.Length!=0) ui.Words(help,17,y+77,288,50,23,Milk);
             }
         }
 
@@ -280,9 +274,9 @@ namespace Sillyeok
             }
             if(partner>=0) actor+=" + "+HandName(partner);
             if(hit.Blunder) {
-                if(hit.To<0) return actor+"    적한테 힐!  "+Plus(hit.Delta);
-                if(hit.From==hit.To && partner<0) return actor+"    셀프 펀치!  "+hit.Delta;
-                return actor+"  →  "+HandName(hit.To)+"    오발!  "+hit.Delta;
+                if(hit.To<0) return actor+"    적 회복  "+Plus(hit.Delta);
+                if(hit.From==hit.To && partner<0) return actor+"    자신에게 피해  "+hit.Delta;
+                return actor+"  →  "+HandName(hit.To)+"    오발  "+hit.Delta;
             }
             if(hit.To>=0) {
                 var hp=turnJournal.Health(index);
@@ -479,23 +473,15 @@ namespace Sillyeok
             int who=t.Order[position];
             int ink=who<0?Coral:who==me?Sun:Aqua;
             string name=who<0?(Street?"적 무리":"상대"):who==me?"내":smallName[who];
-            // Only show the odds on the frame which actually carries that
-            // headline. Do not borrow a roll from the next queued attack.
-            int action=beat.ActionColumn(game);
-            if(action>=0) {
-                SetChances(game.Rule);
-                bonusChance=OddsLabels[action]+" "+OddsValues[action];
-            }
-            // Keep the original seat highlighted throughout its chain.
-            // Reserve the whole name and gesture before the hit. The odds
-            // extend to the right, without pushing the ticket sideways.
+            // The headline already shows the target and amount. Reserve the
+            // extra label only for equipment that triggered this hit.
             var prior=visibleTurn.Preceding(game,beat,out int response);
             int speaker=-1;
             string answer=prior==null?TurnBanter.Retort(t,beat,out speaker):null;
             string line=answer??(prior==null && who>=0?TurnBanter.Line(t,who):null);
             float left=326+(5-t.Order.Length)*30;
             float x=left+146+60*t.Order.Length;
-            float right=x+326+(line==null?0:236)+(bonusChance==null && prior==null?0:160);
+            float right=x+326+(line==null?0:236)+(effectLabel==null && prior==null?0:160);
             ui.Badge(left,806,right-left,76,Ink,14);
             ui.Box(left+12,817,122,54,ink,9);
             ui.Words(limit.Warning?limit.Notice:t.Number+"턴",left+16,816,114,53,23,Ink);
@@ -522,9 +508,9 @@ namespace Sillyeok
 #endif
                 if(line!=null) ui.Words("“"+line+"”",x+320,815,229,55,25,Milk);
             }
-            if(bonusChance!=null) {
+            if(effectLabel!=null) {
                 ui.Box(right-165,821,151,46,Indigo,7);
-                ui.Words(bonusChance,right-162,820,145,45,21,Aqua);
+                ui.Words(effectLabel,right-162,820,145,45,21,Aqua);
             }
         }
 

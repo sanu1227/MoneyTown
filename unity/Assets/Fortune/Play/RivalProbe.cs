@@ -159,7 +159,7 @@ namespace Sillyeok
                             moveAnnounced=null;
                             yield return end;
                             if(moveAnnounced!=null) {
-                                string line=start?"급출발    ·    자해 확률 "+n.CrashChance+"%":
+                                string line=start?"급출발    ·    승차권 "+n.Tickets+"장":
                                     C.StageMove[n.Boss?n.Enemy:n.UnitArt(n.Pack.Acting)];
                                 CheckStripLabel(moveAnnounced,line);
                                 Shot("sign-"+key);

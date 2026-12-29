@@ -160,8 +160,7 @@ namespace Sillyeok
             return (t.TimedOut&(1<<i))!=0?"자동":receipt?"":Gestures[t.Picks[i]-5];
         }
 
-        static string DrawNote(int code,int size) =>
-            size>0?"뽑음 "+C.Label(code)+" "+DrawRate(size):"뽑음  "+C.Label(code);
+        static string DrawNote(int code) => "발동   "+C.Label(code);
 
         string SeatStatus(int i,bool hot,bool live,Impact card,bool narrow,ref bool duet)
         {
@@ -176,7 +175,7 @@ namespace Sillyeok
             if(!live && !hot && !t.Picking) return "";
             if(card!=null) {
                 if(Trip.Transferred(card)) return "환승 · "+NightTransfer.Names[Trip.Transfer(i).Result];
-                return DrawNote(card.Drawn-1,TurnJournal.OriginalOffer(game,card));
+                return DrawNote(card.Drawn-1);
             }
             var line=StatLine(Trip.On(i));
             if(line.Length<=(narrow?6:game.Count==4?11:game.Count==3?17:28)) return line;
@@ -207,7 +206,7 @@ namespace Sillyeok
                 seatDraws[i,0]=code;
                 seatNames[i]=ui.LastDropText;
 #endif
-                ui.Words("100%",left+49,865,53,29,18,ink,Left);
+                ui.Words("확정",left+49,865,53,29,18,ink,Left);
 #if FESTIVAL_PROBE
                 seatRates[i]=ui.LastDropText;
 #endif
@@ -227,7 +226,7 @@ namespace Sillyeok
                 j++;
             }
             float start=left+gap*count+5;
-            ui.Words("각 "+DrawRate(count),start,y-16,left+width-start,32,20,ink,Left);
+            ui.Words(count+"장",start,y-16,left+width-start,32,20,ink,Left);
 #if FESTIVAL_PROBE
             seatRates[i]=ui.LastDropText;
 #endif

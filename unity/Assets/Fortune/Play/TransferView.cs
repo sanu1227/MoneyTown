@@ -25,7 +25,7 @@ namespace Sillyeok
         static string TramOrder(NightKit k)
         {
             int d=X.Denominator(k);
-            return d==0?"이 손패는 무기를 이미 썼어":"무기가 마지막일 확률   "+DrawRate(d);
+            return d==0?"무기 사용 완료":d==1?"마지막 카드가 무기입니다.":"남은 카드 "+d+"장   ·   무기가 마지막이면 환승";
         }
 
         // A current transformation is what the odds badge on the left
@@ -65,12 +65,12 @@ namespace Sillyeok
         {
             var a=Trip.Transfer(h.From);
             int id=a.Result,hue=TramColors[id];
-            if(SimpleFight) { bonusChance="환승 "+X.Rates[id]; return; }
+            if(SimpleFight) { effectLabel=X.Names[id]; return; }
             ui.Box(470,148,660,50,Ink,9);
             ui.Box(482,152,239,40,hue,6);
             ui.Tram(id,507,169,65);
             ui.Words("환승   ·   "+X.Names[id],542,151,176,42,20,Ink);
-            ui.Words(X.Rates[id],729,151,105,42,21,hue);
+            ui.Words("환승",729,151,105,42,21,hue);
             ui.Words(PassengerName(h.From,a),842,151,273,42,21,White);
         }
 

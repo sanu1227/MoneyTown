@@ -1,4 +1,3 @@
-using System.Globalization;
 using UnityEngine;
 using static Sillyeok.Board;
 
@@ -28,15 +27,6 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             summaryCounts[summaryIndex++]=ui.LastDropText;
 #endif
-        }
-
-        // One basic action first picks a side, then one of its players.
-        // Keep the same rounding on the pre-fight guide and the hit photo.
-        static string PerPersonChance(int faces,int count)
-        {
-            int percent=ActionOdds.Percent(faces);
-            return (percent*100%count==0?"":"약 ")+
-                ((double)percent/count).ToString("0.##",CultureInfo.InvariantCulture)+"%";
         }
 
         void SummarySheet()

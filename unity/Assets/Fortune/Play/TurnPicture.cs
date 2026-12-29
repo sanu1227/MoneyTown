@@ -227,19 +227,13 @@ namespace Sillyeok
             return DetailMove(h);
         }
 
-        // The badge names a side and an action. Only a team-side roll
-        // makes a second draw for a particular person, including oneself.
-        string PhotoTargetOdds(Impact h,int column)
+        string PhotoTarget(Impact h,int column)
         {
-            string name=h.To==h.From && h.Partner<0?"자기":PhotoPlayer(h.To);
+            string name=h.To==h.From && h.Partner<0?"자신":PhotoPlayer(h.To);
             string what=column==1?"오발":"회복";
-            if(turnJournal.QuickRule==MarketRule.Popular)
-                return "인기 폭발   ·   "+name+"에게만 "+what+"   "+OddsValues[column];
-            return game.Count+"명 중 "+name+"에게 "+what+"   "+PerPersonChance(OddsFaces[column],game.Count);
+            return (turnJournal.QuickRule==MarketRule.Popular?"인기 폭발   ·   ":"")+name+"에게 "+what;
         }
 
-        // Read the saved street entry alongside the hit. The object inside
-        // game.Hits may already have been replaced by another room update.
         string PhotoNote(Impact h,StreetContact unit,TurnJournal.ContactHealth hp,int column=-1)
         {
             if(!OnNight) {
@@ -247,7 +241,7 @@ namespace Sillyeok
                     int card=EventOverDouble(h.From,turnJournal.Ticket,game.Turn?.Gilded??0);
                     if(card>0) return TurnTable.Rule(game,card);
                 }
-                if(column==1 || column==2) return PhotoTargetOdds(h,column);
+                if(column==1 || column==2) return PhotoTarget(h,column);
                 if(h.Delta==0) return "이미 체력이 가득 찼어.";
                 if(h.Partner>=0 && h.To>=0 && (h.To==h.From || h.To==h.Partner))
                     return h.Delta<0?"함께 휘두르다 둘 중 한 명이 맞았어.":"둘 중 한 명이 회복했어.";
@@ -446,7 +440,7 @@ namespace Sillyeok
 #endif
                 if(choices>0) {
                     ui.Box(619,461,2,33,Slate);
-                    ui.Words("확률 "+DrawRate(choices),624,453,132,47,22,Sun);
+                    ui.Words(choices==1?"확정":choices+"장 중 1장",624,453,132,47,22,Sun);
 #if FESTIVAL_PROBE
                     pictureRate=ui.LastDropText;
 #endif
@@ -464,7 +458,7 @@ namespace Sillyeok
             string moment=turnJournal.StreetMoment(game,turnJournal.Selected);
             if(column>=0) {
                 ui.Badge(234,211,168,41,OddsColors[column],7);
-                ui.Words(OddsLabels[column]+" "+OddsValues[column],238,211,158,40,21,Ink);
+                ui.Words(OddsLabels[column],238,211,158,40,21,Ink);
 #if FESTIVAL_PROBE
                 pictureOdds=ui.LastDropText;
 #endif

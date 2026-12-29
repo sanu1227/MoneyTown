@@ -56,7 +56,7 @@ namespace Sillyeok
         {
             if((k.Used&flag)!=0) return "사용 완료   ·   다음은 기본 스킬";
             int mask=OpenCards(k);
-            return (mask&(1<<slot))!=0?"다음 일반 행동   "+DrawRate(C.Bits(mask)):"전투마다 첫 발동";
+            return (mask&(1<<slot))!=0?"다음 일반 행동   "+DrawStatus(C.Bits(mask)):"전투마다 첫 발동";
         }
 
         void FormDetails(NightKit k)
@@ -117,7 +117,7 @@ namespace Sillyeok
             ui.Words(title,x+100,y+7,next?82:138,30,21,DeepSea,Left);
             if(next) {
                 ui.Box(x+184,y+6,96,32,Ink,4);
-                ui.Words(DrawRate(C.Bits(mask)),x+185,y+4,94,35,21,Aqua);
+                ui.Words(DrawStatus(C.Bits(mask)),x+185,y+4,94,35,21,Aqua);
 #if FESTIVAL_PROBE
                 gearOdds[i]=ui.LastDropText;
 #endif

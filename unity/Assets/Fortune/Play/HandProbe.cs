@@ -32,7 +32,7 @@ namespace Sillyeok
         {
             int cards=0,seen=0,columns=0;
             for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0) {
-                CheckHandRow(handDrawRate[columns++],DrawRate(C.Bits(mask)));
+                CheckHandRow(handDrawRate[columns++],DrawStatus(C.Bits(mask)));
                 if(!Trip.Taped || kit.FormSlot>=0 || T.Entry(kit,Trip.Leg)!=0 || slot<2 || slot>3) continue;
                 cards|=1<<slot;
                 int recipe=T.Recipe(kit,slot);
@@ -115,13 +115,11 @@ namespace Sillyeok
                     string name=C.Label(code);
                     CheckThat(measure.Populate(name,single) && measure.lineCount==1 && measure.characterCountVisible>=name.Length &&
                         measure.fontSizeUsedForBestFit>=16,"strip name "+code+" "+name+" at "+measure.fontSizeUsedForBestFit);
-                    for(int size=1;size<=3;size++) {
-                        string note=DrawNote(code,size);
-                        CheckThat(measure.Populate(note,strip) && measure.lineCount==1 &&
-                            measure.characterCountVisible>=note.Length && measure.fontSizeUsedForBestFit>=17,
-                            "live draw "+note+" at "+measure.fontSizeUsedForBestFit);
-                        smallest=Mathf.Min(smallest,measure.fontSizeUsedForBestFit);
-                    }
+                    string note=DrawNote(code);
+                    CheckThat(measure.Populate(note,strip) && measure.lineCount==1 &&
+                        measure.characterCountVisible>=note.Length && measure.fontSizeUsedForBestFit>=17,
+                        "live draw "+note+" at "+measure.fontSizeUsedForBestFit);
+                    smallest=Mathf.Min(smallest,measure.fontSizeUsedForBestFit);
                     count++;
                 }
             }
@@ -172,7 +170,7 @@ namespace Sillyeok
                     if(NightRecipe.Is(card)) shownMenus++; else shownForms++;
                 } else CheckThat(gearBases[i]==null,"stale gear after draw");
                 var label=gearOdds[i];
-                CheckThat((mask&(1<<i))==0?label==null:label && label.text==DrawRate(C.Bits(mask)) &&
+                CheckThat((mask&(1<<i))==0?label==null:label && label.text==DrawStatus(C.Bits(mask)) &&
                     label.cachedTextGenerator.fontSizeUsedForBestFit>=18,"gear rate "+i+" cards="+mask);
             }
             CheckThat(seen==(1<<C.Slots)-1,"twelve slots exactly once");
@@ -604,8 +602,7 @@ namespace Sillyeok
                     if(test && !game.Picking && game.Phase==Phase.Fight) {
                         yield return end;
                         string cardName=C.Label(h.Drawn-1);
-                        string expected=offered==3?"1/3":offered==2?"50%":"100%";
-                        CheckStripLabel(seatCardNotes[h.From],"뽑음 "+cardName+" "+expected);
+                        CheckStripLabel(seatCardNotes[h.From],"발동   "+cardName);
                         if(h.From!=me) liveFriends++;
                         if(ultimate) {
                             CheckThat(offered==1,"boss opener");

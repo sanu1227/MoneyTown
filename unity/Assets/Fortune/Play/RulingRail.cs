@@ -28,7 +28,7 @@ namespace Sillyeok
         {
             bool coin=limit.Toss;
             int verdict=coin?Sun:limit.Award?Aqua:Coral;
-            string name=coin?"끝장 추첨":TurnTable.Name(game,limit.Ticket);
+            string name=coin?"무작위 판정":TurnTable.Name(game,limit.Ticket);
             ui.Box(137,741,285,45,verdict,8);
             ui.Words(name,152,739,255,48,25,Ink);
 #if FESTIVAL_PROBE
@@ -48,7 +48,7 @@ namespace Sillyeok
             ui.Box(927,742,407,43,Coral,9);
             for(int i=0;i<2;i++) {
                 int x=i==0?459:938;
-                ui.Words(i==0?"승리   50%":"패배   50%",x,738,382,50,25,Ink);
+                ui.Words(i==0?"승리":"패배",x,738,382,50,25,Ink);
 #if FESTIVAL_PROBE
                 sampledHalf[i]=ui.LastDropText;
 #endif

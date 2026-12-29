@@ -53,7 +53,7 @@ namespace Sillyeok
                     for(int slot=1;slot<=10;slot++) if((mask&(1<<slot))!=0)
                         CheckThat(seatDraws[seat,col++]==kit.CardCode(slot,Trip.Recipes),"pending card "+seat+"/"+slot);
                     for(;col<3;col++) CheckThat(seatDraws[seat,col]==-1,"no spare card");
-                    CheckStripLabel(seatRates[seat],count==3?"각 1/3":count==2?"각 50%":"100%");
+                    CheckStripLabel(seatRates[seat],count==1?"확정":count+"장");
                     if(count==1) CheckStripLabel(seatNames[seat],C.Label(seatDraws[seat,0]));
                     else CheckThat(seatNames[seat]==null,"no stale last item");
                     stripHands++;

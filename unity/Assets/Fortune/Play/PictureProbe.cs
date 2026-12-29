@@ -618,8 +618,6 @@ namespace Sillyeok
                         CheckThat(book.Ready(game) && book.QuickRule==(plain?game.Rule:-1),"saved table after shuffle");
                         joined.Reset();
                         joined.Observe(game);
-                        var odds=ActionOdds.ForTeam(game.Rule);
-                        int[] faces={odds.Attack,odds.Misfire,odds.Heal,odds.Gift};
                         for(int i=0;i<book.Count;i++) {
                             var hit=book[i];
                             bool basic=hit.From>=0 && hit.Order==0 && (hit.Cause==Technique.Basic || hit.Cause==Technique.Duet);
@@ -673,18 +671,11 @@ namespace Sillyeok
                                 CheckStripLabel(pictureNote,"자동 합동기   ·   "+Gestures[hit.Verb-5]+" + "+Gestures[hit.PartnerVerb-5]);
                             if(column<0) CheckThat(pictureOdds==null,"no ordinary label on "+key);
                             else {
-                                int rate=100*faces[column]/ActionOdds.Faces;
-                                CheckStripLabel(pictureOdds,OddsLabels[column]+" "+rate+"%");
+                                CheckStripLabel(pictureOdds,OddsLabels[column]);
                                 if(hit.To>=0) {
-                                    bool fixedTarget=game.Rule==MarketRule.Popular;
-                                    decimal exact=(decimal)rate/n;
-                                    string amount=fixedTarget?rate+"%":(decimal.Round(exact,2)==exact?"":"약 ")+
-                                        exact.ToString("0.##",System.Globalization.CultureInfo.InvariantCulture)+"%";
-                                    string note=pictureNote.text;
-                                    CheckStripLabel(pictureNote,note);
-                                    string selectedName=hit.From==hit.To && hit.Partner<0?"자기":NameOf(hit.To);
-                                    CheckThat(note.EndsWith("   "+amount) && note.Contains(selectedName+"에게") &&
-                                        (fixedTarget?note.StartsWith("인기 폭발"):note.StartsWith(n+"명 중")),"individual odds "+note);
+                                    string name=hit.From==hit.To && hit.Partner<0?"자신":NameOf(hit.To);
+                                    string prefix=game.Rule==MarketRule.Popular?"인기 폭발   ·   ":"";
+                                    CheckStripLabel(pictureNote,prefix+name+"에게 "+(column==1?"오발":"회복"));
                                 }
                             }
                             if(sample) Shot("photo-odds-"+key);
@@ -1107,7 +1098,7 @@ namespace Sillyeok
                             if(h.Drawn>0) {
                                 CheckStripLabel(pictureCard,NightCatalog.Label(h.Drawn-1));
                                 CheckThat(optionsAtDraw>=1 && optionsAtDraw<=3,"hand size on a card photo");
-                                CheckStripLabel(pictureRate,"확률 "+(optionsAtDraw==1?"100%":optionsAtDraw==2?"50%":"1/3"));
+                                CheckStripLabel(pictureRate,optionsAtDraw==1?"확정":optionsAtDraw+"장 중 1장");
                                 CheckThat(pictureRate.rectTransform.position.x>pictureCard.rectTransform.position.x,
                                     "draw chance belongs to the card");
                                 CheckThat(HitItem(h)<0 && PhotoMove(h)==DetailMove(h),"draw is separate from gesture");

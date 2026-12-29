@@ -118,7 +118,7 @@ namespace Sillyeok
             } else {
                 Button("skip",OwnGear?"Space   전투 시작":"Space   바로 시작",1247,808,304,66,Sun,25);
                 if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Indigo,23);
-                else if(OwnGear) Button("readMore",studyOdds?"R   자동 시작 켜기":"R   멈추기",1023,809,208,65,Indigo,22);
+                else if(OwnGear) Button("readMore",studyOdds?"R   자동 시작 켜기":"R   자동 시작 끄기",1023,809,208,65,Indigo,22);
                 else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Indigo,23);
             }
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,44,801,232,40,25,Aqua,Left);

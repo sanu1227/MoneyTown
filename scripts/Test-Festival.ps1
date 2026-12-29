@@ -869,8 +869,8 @@ try {
     if ($Mode -eq 'Simple') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-simple','yes')) 'turns' 120
         $log=Join-Path $out 'turns.log'
-        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 chances=[1-3]$')) { throw 'Missing simplified battle checks' }
-        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_RATES_OK outcomes=4$')) { throw 'Missing action chances' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards=12 history=3 hits=3 firstContacts=[1-3]$')) { throw 'Missing simplified battle checks' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_DRAWS_OK outcomes=4 redundant=0$')) { throw 'Missing action headline checks' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1$')) { throw 'Missing counter and healing reactions' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_REPLY_OK links=[1-9]\d* changed=\d+$' -Quiet)) { throw 'Missing consecutive hits on the same turn' }
         foreach($count in 2,3,4) {
@@ -894,7 +894,7 @@ try {
                 throw "Missing final live shot for street=$street"
             }
         }
-        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_ORDER_OK reveals=[1-3] seats=1[2-5] odds=[1-9][0-9]*$')) { throw 'Missing live ticket order' }
+        if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_ORDER_OK reveals=[1-3] seats=1[2-5] contacts=[1-9][0-9]*$')) { throw 'Missing live ticket order' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_MOMENT_KEYS_OK shortcut=1 custom=1 all=1$')) { throw 'Missing previous moment shortcuts' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_LAST_MOMENT_OK opened=[1-9][0-9]*$')) { throw 'Missing previous turn highlight' }
         if(!(Select-String -LiteralPath $log -Pattern '^FESTIVAL_PAUSE_CARD_OK speed=3 settings=1 auto=2$')) { throw 'Missing compact pause checks' }

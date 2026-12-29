@@ -303,7 +303,7 @@ namespace Sillyeok
                 CheckStripLabel(trayTask,mine?"선택 완료":"동작 하나 선택");
                 string readyText="준비  "+turn.Ready+" / "+game.Count+"명";
                 CheckStripLabel(mine?trayNote:pickQueueText,readyText);
-                if(!mine) CheckStripLabel(trayNote,"효과와 대상은 추첨!");
+                if(!mine) CheckStripLabel(trayNote,"대상과 효과는 무작위");
                 CheckPrivateTicket(mine?3:-1);
                 CheckThat(mine?raisedCard==3:raisedCard<0 && cast[0].Pose==0,
                     "host rehearses privately before shared reveal");

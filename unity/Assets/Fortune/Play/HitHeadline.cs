@@ -219,7 +219,7 @@ namespace Sillyeok
             int partner=duo?HitPortrait(mate,-1):-1;
             int target=HitPortrait(h.To,trail.To);
             string actor=final?(BlackTicket.Ends(game.Turn?.Stub??0)?
-                TurnTable.Name(game,game.Turn.Stub):"끝장 추첨"):HitName(h.From,SideName(h,true),duo);
+                TurnTable.Name(game,game.Turn.Stub):"무작위 판정"):HitName(h.From,SideName(h,true),duo);
             if(duo) actor+=" + "+HitName(mate,NameOf(mate),true);
             string action=PlayName(h);
             bool multi=Street && trail.Spill!=0;

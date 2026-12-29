@@ -11,20 +11,10 @@ namespace Sillyeok
 
         string BlackCaption(TurnState t)
         {
-            switch(t.Stub) {
-                case 201: return "법인 카드 한도 초과";
-                case 202: return "상대 측에서 감사 인사 왔어.";
-                case 203: return "누구든 재채기 금지.";
-                case 204: return "영수증은 옆 사람한테.";
-                case 205: return NameOf(t.Star)+"만 빼고 다 퇴근했어.";
-                case 206: return NameOf(t.Star)+"한테 몰아줘. 내일도 나와야 돼.";
-                case 207: return "한 대씩 주고받자고 한 게 누군데?";
-                case 208: return "같은 민원이 네 번 접수됐습니다.";
-                case 209: return "다 먹은 줄 알았지?";
-                case 210: return "누가 저장 안 하고 껐어?";
-                case 211: return "10만 분의 1   ·   팀장님이 먼저 집에 갔다!";
-                default: return "10만 분의 1   ·   단톡방에서 내보내졌습니다.";
-            }
+            if(BlackTicket.Ends(t.Stub)) return "즉시 적용";
+            if(t.Stub==BlackTicket.Volunteer || t.Stub==BlackTicket.Scapegoat)
+                return "대상    "+NameOf(t.Star);
+            return "이번 턴에만 적용";
         }
 
         void TurnNotice(float y)
@@ -109,7 +99,7 @@ namespace Sillyeok
                 ui.Badge(395,y,810,98,Ink,20);
                 ui.Box(406,y+4,224,86,hue,17);
                 ui.Words(TurnTable.RideName(game),418,y+6,194,43,25,Ink);
-                ui.Words(t.Stub.ToString("000")+"   ·   10%",420,y+47,193,36,21,Ink);
+                ui.Words(t.Stub.ToString("000"),420,y+47,193,36,21,Ink);
                 ui.Words(TurnTable.Rule(game,t.Stub),638,y+6,522,48,25,White);
                 ui.Words(TurnChanges(t,good?"우리 쪽으로!":"상대 쪽으로!"),638,y+50,522,35,20,hue);
                 return;
@@ -130,17 +120,16 @@ namespace Sillyeok
             ui.Box(x+9,top+7,width-18,193,Ink,29);
             ui.Box(x+25,top+14,216,179,color,26);
             ui.Foil(t.Stub,x-33,top+104,1.08f+.21f*pop,feedback>0?age:0);
-            ui.Words(TurnTable.Categories[(int)t.Kind],x+76,top+22,145,69,42,Ink);
-            ui.Words(black?BlackTicket.Number(t.Stub):t.Stub.ToString("000")+" / 200",x+76,top+86,142,44,23,Ink);
-            ui.Words(BlackTicket.Rate(t.Stub),x+71,top+121,139,62,black?30:35,Ink);
+            ui.Words(TurnTable.Categories[(int)t.Kind],x+76,top+38,145,69,42,Ink);
+            ui.Words(black?BlackTicket.Number(t.Stub):t.Stub.ToString("000"),x+76,top+111,142,55,27,Ink);
             for(int j=0;j<10;j++) ui.Box(x+253-j*2.6f,top+16+j*17,4,9,Milk,0,.75f);
             float body=health?573:630;
             ui.Words(TurnTable.Name(game,t.Stub),x+261,top+8,body,81,51,color);
             string rule=t.Stub==12?"우리 카드가 모두 "+NameOf(t.Star)+"에게 몰린다":TurnTable.Rule(game,t.Stub);
             ui.Words(rule,x+253,top+85,body,57,29,Milk);
             string hint=black?BlackCaption(t):t.PowerChange!=0?"합동기   "+(game.Charge-t.PowerChange)+"   ›   "+game.Charge:
-                t.Stub==11?"위력 1과 8이 나올 확률은 각각 50%":
-                t.Stub==1 && Street?"다음 무리에는 적용되지 않아":
+                t.Stub==11?"위력은 1 또는 8":
+                t.Stub==1 && Street?"현재 무리에만 적용":
                 t.Stub==6?"회복 카드의 대상이 적으로 바뀜":
                 t.Stub==9?"현재 전투 중인 적만 교환":
                 t.Stub==1 || t.Stub==2 || t.Stub==5?"추첨 즉시 적용":"이번 턴에만 적용";

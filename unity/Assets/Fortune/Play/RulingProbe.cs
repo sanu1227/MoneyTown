@@ -18,9 +18,9 @@ namespace Sillyeok
                 return;
             }
             CheckThat(sampledCertain==null && sampledWarning==null,"one time call");
-            CheckStripLabel(sampledVerdict,"끝장 추첨");
-            CheckStripLabel(sampledHalf[0],"승리   50%");
-            CheckStripLabel(sampledHalf[1],"패배   50%");
+            CheckStripLabel(sampledVerdict,"무작위 판정");
+            CheckStripLabel(sampledHalf[0],"승리");
+            CheckStripLabel(sampledHalf[1],"패배");
             CheckThat(sampledHalf[0].color==sampledHalf[1].color &&
                 sampledHalf[0].rectTransform.position.x<sampledHalf[1].rectTransform.position.x,
                 "equal coin faces");

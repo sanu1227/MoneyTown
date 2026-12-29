@@ -77,13 +77,13 @@ namespace Sillyeok
         {
             var k=Trip.Kits[h.From];
             var a=Trip.Tie(h.From);
-            if(SimpleFight) { bonusChance="리본 "+R.Rates[a.Result]; return; }
+            if(SimpleFight) { effectLabel=R.Events[a.Result]; return; }
             int id=R.Id(k),hue=RibbonHue(id);
             ui.Box(471,148,658,47,Ink,9);
             ui.Box(484,152,246,37,hue,6);
             Bow(id,491,164,51);
             ui.Words(Shorten(NameOf(k.Giver),6)+"의 "+R.Color[id%4]+" 리본",523,151,197,39,20,Ink);
-            ui.Words(R.Rates[a.Result],736,149,98,43,21,hue);
+            ui.Words(R.Events[a.Result],736,149,98,43,21,hue);
             ui.Words((h.Combo==0?"기본 ":"합작 ")+RibbonRoute(a,k),839,148,204,43,22,White);
             ui.Words(a.Route!=0?RibbonStops[a.Route]:a.Amount(k)!=h.Delta?"적용 전":a.Bonus && a.Result<R.DayOff?"조건 +2":"",1033,150,86,40,18,hue);
         }

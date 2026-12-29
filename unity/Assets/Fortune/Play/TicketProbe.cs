@@ -6,7 +6,7 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        UnityEngine.UI.Text printedDraw,printedRate;
+        UnityEngine.UI.Text printedDraw;
 
         IEnumerator CheckDrawLabels()
         {
@@ -30,7 +30,7 @@ namespace Sillyeok
                     if(skip!=0) {
                         if((masked&skip)!=0) continue;
                         StepPractice(local); yield return end;
-                        CheckThat(!printedDraw && !printedRate,"no basic rate on event, follow-up or rival "+skip);
+                        CheckThat(!printedDraw,"no basic rate on event, follow-up or rival "+skip);
                         masked|=skip;
                         continue;
                     }
@@ -39,14 +39,12 @@ namespace Sillyeok
                     int bit=1<<(table*4+kind);
                     if((seen&bit)!=0 && (full!=0 || h.Delta!=0) && (pair!=0 || h.Partner<0)) continue;
                     yield return end;
-                    CheckThat(!printedDraw && !printedRate,"do not show category before arrival");
+                    CheckThat(!printedDraw,"do not show category before arrival");
                     flights++;
                     StepPractice(local); yield return end;
-                    int percent=(table==0?"6211":table==1?"4411":"5122")[kind]-'0';
                     CheckStripLabel(printedDraw,OddsLabels[kind]);
-                    CheckStripLabel(printedRate,percent*10+"%");
-                    CheckThat(h==headlineShown && printedRate.cachedTextGenerator.fontSizeUsedForBestFit>=24 &&
-                        printedDraw.cachedTextGenerator.fontSizeUsedForBestFit>=22,"legible draw on contact");
+                    CheckThat(h==headlineShown && !printedDraw.text.Contains("%") &&
+                        printedDraw.cachedTextGenerator.fontSizeUsedForBestFit>=22,"legible category on contact");
                     if((seen&bit)==0) Shot("draw-"+table+"-"+kind);
                     if(h.Delta==0 && full++==0) Shot("draw-full");
                     if(h.Partner>=0 && pair++==0) Shot("draw-pair");
@@ -171,7 +169,7 @@ namespace Sillyeok
                     previewAge=CardPoseAt(card);
                     yield return end;
                     CheckOpeningLabels();
-                    CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기","효과와 대상은 추첨!");
+                    CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기","대상과 효과는 무작위");
                     CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && entryQuote &&
                         entryQuote.text=="“"+Outtake.Boasts[card]+"”" &&
                         entryQuote.cachedTextGenerator.fontSizeUsedForBestFit>=21,"one local quote "+card);
@@ -184,7 +182,7 @@ namespace Sillyeok
             focusMouse=true;
             ticketPointer=options.Find(c=>c.Id==TurnButtons[1]).Bounds.center;
             yield return end;
-            CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기","효과와 대상은 추첨!");
+            CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기","대상과 효과는 무작위");
             CheckThat(raisedCard==1 && !t.Chosen(me),"mouse preview preserves the first hint");
             Shot("lesson-mouse");
             ticketPointer=null;
@@ -213,7 +211,7 @@ namespace Sillyeok
         {
             int locks=0;
             for(int seat=0;seat<game.Count;seat++) if(t.Chosen(seat)) locks|=1<<seat;
-            CheckStripLabel(trayNote,"효과와 대상은 추첨!");
+            CheckStripLabel(trayNote,"대상과 효과는 무작위");
             CheckStripLabel(pickQueueText,network?"준비  "+t.Ready+" / "+game.Count+"명":"왼쪽부터 차례로 행동해");
             if(!network) CheckStripLabel(trayClock,"클릭 또는 표시된 키");
             CheckThat(trayNote.cachedTextGenerator.fontSizeUsedForBestFit>=22 &&

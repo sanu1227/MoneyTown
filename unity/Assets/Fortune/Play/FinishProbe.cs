@@ -132,7 +132,7 @@ namespace Sillyeok
             CheckThat(stopKey==23 && nightSheet && nightTab==1,"last boss");
             var last=stopHistory[23];
             if(Ruling(last) && !BlackTicket.Ends(last.Hit.Ticket))
-                CheckThat(StopMove(last).Contains("승리 50%") && StopMove(last).Contains("패배 50%"),"timeout odds");
+                CheckThat(StopMove(last)=="시간 종료    ·    무작위 판정","explain the timeout");
             Shot("stop-result");
             Select("nightStopNext"); yield return end;
             CheckThat(stopKey==0,"wrap to first");

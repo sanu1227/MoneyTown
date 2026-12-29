@@ -167,17 +167,11 @@ namespace Sillyeok
         // only once the hit arrives. The action order stays in place.
         void QuickDrawLabel(int column)
         {
-            SetChances(game.Rule);
-            ui.Badge(25,82,314,54,Ink,9);
+            ui.Badge(25,82,239,54,Ink,9);
             ui.ChanceIcon(column,57,109,40);
-            ui.Words(OddsLabels[column],82,84,138,49,25,Milk);
+            ui.Words(OddsLabels[column],82,84,161,49,25,OddsColors[column]);
 #if FESTIVAL_PROBE
             printedDraw=ui.LastDropText;
-#endif
-            ui.Box(226,89,99,40,OddsColors[column],6);
-            ui.Words(OddsValues[column],230,86,91,43,27,Ink);
-#if FESTIVAL_PROBE
-            printedRate=ui.LastDropText;
 #endif
         }
 
@@ -189,7 +183,7 @@ namespace Sillyeok
             var readout=visibleTurn;
 #if FESTIVAL_PROBE
             ClearStripSamples();
-            printedDraw=printedRate=null;
+            printedDraw=null;
             printedHoles=-1;
 #endif
             if(SimpleFight) {
@@ -492,7 +486,7 @@ namespace Sillyeok
 
         string ReadyCount(TurnState t) => "준비  "+t.Ready+" / "+game.Count+"명";
 
-        const string PickRule="효과와 대상은 추첨!";
+        const string PickRule="대상과 효과는 무작위";
 
         void TicketPrompt(TurnState t,bool wait,bool reviewing,bool sending)
         {
@@ -615,10 +609,10 @@ namespace Sillyeok
             bool sealedTicket=WaitingForFace;
 
             if(limit.Pending && beat.Landed) {
-                ui.Words("승리 50%   패배 50%",137,740,299,49,22,Sun,Left);
+                ui.Words("시간 종료  ·  무작위 판정",137,740,299,49,22,Sun,Left);
             } else if(limit.Warning && t.Picking && t.Gilded==0) {
-                ui.Words("고를 땐 전투 시간 정지",137,734,300,29,19,Milk,Left);
-                ui.Words("시간 종료 시 승패 반반",137,760,300,30,19,Sun,Left);
+                ui.Words("동작 선택 중엔 시간 정지",137,734,300,29,19,Milk,Left);
+                ui.Words("시간이 끝나면 승패는 무작위",137,760,300,30,19,Sun,Left);
             } else if(speedHover && t.Picking) {
                 ui.Words("-  /  +     일반 행동 속도",137,740,299,49,21,Aqua,Left);
             } else if(t.Picking) {

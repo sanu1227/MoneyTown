@@ -248,18 +248,12 @@ namespace Sillyeok
             ui.Words("난이도",457,11,379,42,22,White);
             ui.Words(Shift.Names[game.Turn?.Level??0],453,47,387,66,38,Sun);
             ui.Box(865,19,3,90,Indigo);
-            ui.Words("목표",907,11,641,42,22,Milk,Left);
+            ui.Words(n.Mission,907,11,641,42,22,Milk,Left);
             ui.Words(RoadGoal[(int)n.Goal],906,49,642,62,31,Aqua,Left);
             RevealFooter();
             if(CanFoldPreview) Button("viewDraw","간단히",282,10,130,50,Indigo,21);
             if(n.Booth!=0) BoothIntro();
             else if(n.Detour!=0) DetourIntro();
-            else {
-                ui.Badge(326,147,946,74,Ink);
-                ui.Badge(337,154,232,60,Sun);
-                ui.Words(n.Mission,352,152,200,60,27,Ink);
-                ui.Words(n.Order,588,152,661,62,25,White);
-            }
             if(HasTraffic) RoadForecast(false);
             ui.Badge(1157,233,396,40,Ink,8);
             ui.Words(RuleName(game.Rule),1174,231,356,41,22,Sun);
@@ -283,10 +277,10 @@ namespace Sillyeok
             float span=(count==2?147:count==3?109:84);
             for(int i=0;i<count;i++) {
                 float x=228+(i-(count-1)*.5f)*span;
-                float y=366+(i%2)*10;
+                float y=350+(i%2)*10;
                 bool marked=(n.Marks&(1<<i))!=0;
                 int kind=NightState.Kind(i);
-                bool hot=Area("nightSpecies"+kind,x-span*.5f,260,span,141);
+                bool hot=Area("nightSpecies"+kind,x-span*.5f,237,span,158);
                 if(hot || kind==streetInfo) ui.Oval(x,y-4,span*.94f,32,hot?Milk:Sun);
                 ui.Oval(x,y,span*.76f,18,Ink,0,.2f);
                 ui.Rival(n.UnitArt(i),x,y,span*1.05f,108,i%2!=0);
@@ -294,7 +288,6 @@ namespace Sillyeok
                 else if(n.Goal==StreetGoal.Circuit) Socket(new Vector2(x,y-96),(n.CircuitA&(1<<i))!=0,true,31);
                 ui.Words(n.UnitHP(i).ToString(),x-29,y,58,40,22,White,border:2);
             }
-            ui.Words(n.Order,64,204,329,54,20,Ink);
         }
     }
 }

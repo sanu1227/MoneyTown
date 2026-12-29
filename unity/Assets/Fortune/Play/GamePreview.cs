@@ -246,7 +246,7 @@ namespace Sillyeok
                 if(OnNight && Trip.CanReroll)
                     Button("nightRoll","R   다시 뽑기",991,801,205,70,Indigo,23);
                 else if(!FirstPreview)
-                    Button("readMore",studyOdds?"R  자동 시작":"R  멈추기",991,801,205,70,Indigo,23);
+                    Button("readMore",studyOdds?"R   자동 시작 켜기":"R   자동 시작 끄기",978,801,218,70,Indigo,22);
             }
             if(OnNight && Trip.IsRehearsal) Button("nightReturn","나가기",579,801,159,70,Indigo,22);
             else if(!network && !OnNight && FirstPreview)

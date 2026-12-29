@@ -211,7 +211,7 @@ namespace Sillyeok
                 arrivalFlight=launch;
                 Draw();
                 CheckThat(Present==launch && renderBeat.Hit==h && !renderBeat.Landed &&
-                    visibleTurn.Receiver< -1 && headlineShown==null && bonusChance==null &&
+                    visibleTurn.Receiver< -1 && headlineShown==null && effectLabel==null &&
                     renderBeat.Team==first.State.Team && renderBeat.Enemy==first.State.Enemy,
                     "one frame of flight, no early target or health change");
                 string label=gap==6?"simple-gap":"simple-gap"+Mathf.RoundToInt(delay*1000);
@@ -425,7 +425,7 @@ namespace Sillyeok
                 Draw();
                 SimpleCards();
                 VisibleLines(ReadyCount(turn)+"   ·   8초");
-                VisibleLines("효과와 대상은 추첨!");
+                VisibleLines("대상과 효과는 무작위");
                 for(int i=0;i<Frame.Rate*5;i++) match.Tick();
                 Draw();
                 VisibleLines(ReadyCount(turn)+"   ·   3초");
@@ -746,7 +746,7 @@ namespace Sillyeok
             momentChecks++;
         }
 
-        IEnumerator CheckSimpleOdds()
+        IEnumerator CheckSimpleDraws()
         {
             int seen=0,replies=0;
             bool heckled=false;
@@ -811,16 +811,17 @@ namespace Sillyeok
                     int draw=beat.ActionColumn(game);
                     if(draw<0 || (seen&(1<<draw))!=0) continue;
                     yield return end;
-                    string expected=OddsLabels[draw]+" "+ActionOdds.Percent(OddsFaces[draw])+"%";
-                    CheckThat(SimpleFight && bonusChance==expected,"contact matches table "+draw+" / "+bonusChance);
-                    VisibleLines(expected);
-                    Shot("simple-odds"+draw);
+                    CheckThat(SimpleFight && headlineShown==h && effectLabel==null,
+                        "one headline for a basic action "+draw);
+                    foreach(var line in GetComponentsInChildren<UnityEngine.UI.Text>())
+                        CheckThat(!line.isActiveAndEnabled || !line.text.Contains("%"),"no second rate "+line.text);
+                    Shot("simple-draw"+draw);
                     seen|=1<<draw;
                 }
             }
             CheckThat(heckled,"actual friendly fire answers a boast");
             CheckThat(seen==15,"all four contact results "+seen);
-            Debug.Log("FESTIVAL_SIMPLE_RATES_OK outcomes=4");
+            Debug.Log("FESTIVAL_SIMPLE_DRAWS_OK outcomes=4 redundant=0");
             CheckThat(replies==7,"counter, actual healing and local reaction "+replies);
             Debug.Log("FESTIVAL_SIMPLE_REPLIES_OK counter=1 heal=1 mine=1");
         }
@@ -959,7 +960,7 @@ namespace Sillyeok
             if(h!=null && (!renderBeat.Landed || renderBeat.Caption) && h.At>=t.At && h.Order>0 && renderBeat.Index>0) {
                 var prior=game.Hits[renderBeat.Index-1];
                 CheckThat(visibleTurn.Actor==h.From && visibleTurn.Owner==seat &&
-                    h.Root==prior.Root && h.Order==prior.Order+1 && orderGesture==null && bonusChance==null,
+                    h.Root==prior.Root && h.Order==prior.Order+1 && orderGesture==null && effectLabel==null,
                     "follow-up keeps seat and does not inherit odds");
                 bool named=ReceiptIdentifiesActor(prior,h.From,h.Cause);
                 CheckStripLabel(beforeResponse,EarlierResult(prior,out _,named));
@@ -994,7 +995,7 @@ namespace Sillyeok
             selected=2;
             trialRoutes=new NightRoutes(17021);
             showHands=true;
-            int cards=0,hits=0,histories=0,chances=0,orders=0,early=0,allOdds=0;
+            int cards=0,hits=0,histories=0,firstContacts=0,orders=0,early=0,contacts=0;
             CheckThat(!detailedBattle,"new session starts with simple layout");
             for(int scene=0;scene<3;scene++) {
                 keys.Reset(scene==1);
@@ -1012,8 +1013,8 @@ namespace Sillyeok
                 int tick=game.Now,ready=turn.Ready;
                 CheckThat(game.Picking && !turn.Chosen(me),"opening pick "+scene);
                 SimpleCards();
-                int simple=VisibleLines("네 장 모두 확률은 같아");
-                VisibleLines("효과와 대상은 추첨!");
+                int simple=VisibleLines(PickRule);
+                VisibleLines("F2  전투 정보");
                 CheckMoment(false);
                 Shot("simple-pick"+scene);
                 SimpleClick("turnDetails");
@@ -1187,11 +1188,13 @@ namespace Sillyeok
                         orders++;
                         if(visibleSeat==me) Shot("simple-mine"+scene);
                     }
-                    if(bonusChance!=null) {
-                        VisibleLines(bonusChance);
-                        CheckThat(bonusChance.EndsWith("%"),"effect probability with source");
-                        allOdds++;
-                        if(!hit) chances++;
+                    if(effectLabel!=null) {
+                        VisibleLines(effectLabel);
+                        CheckThat(!effectLabel.Contains("%"),"show the equipment effect only");
+                    }
+                    if(headlineShown!=null) {
+                        contacts++;
+                        if(!hit) firstContacts++;
                     }
                     if(hit) continue;
                     Shot("simple-hit"+scene);
@@ -1203,9 +1206,9 @@ namespace Sillyeok
             CheckThat(early>0 && orders>=12,"four-tick reveal and live order coverage "+early+"/"+orders);
             CheckThat(followed>0,"at least one public chain");
             Debug.Log("FESTIVAL_REPLY_OK links="+followed+" changed="+otherSeat);
-            Debug.Log("FESTIVAL_ORDER_OK reveals="+early+" seats="+orders+" odds="+allOdds);
+            Debug.Log("FESTIVAL_ORDER_OK reveals="+early+" seats="+orders+" contacts="+contacts);
             yield return CheckHighlightPhoto();
-            yield return CheckSimpleOdds();
+            yield return CheckSimpleDraws();
             yield return SimpleRooms();
             CheckThat(momentChecks>0,"a highlight in a real turn");
             Debug.Log("FESTIVAL_LAST_MOMENT_OK opened="+momentChecks);
@@ -1213,8 +1216,8 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_PHOTO_PLAY_OK chains="+playbackCount+" contacts="+playbackContacts+
                 " longest="+playbackLongest+" replays="+(playbackCount*2));
             Debug.Log("FESTIVAL_SIMPLE_READERS_OK rooms=3 extensions=3 ready=6 undo=3");
-            CheckThat(cards==12 && hits==3 && histories==3 && chances>0,"selection, history and effect probability");
-            Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits+" chances="+chances);
+            CheckThat(cards==12 && hits==3 && histories==3 && firstContacts>0,"selection, history and visible hit");
+            Debug.Log("FESTIVAL_SIMPLE_OK scenes=3 rooms=3 cards="+cards+" history="+histories+" hits="+hits+" firstContacts="+firstContacts);
         }
     }
 }

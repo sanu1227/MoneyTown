@@ -33,7 +33,7 @@ namespace Sillyeok
                 CheckThat(SimpleFight && t.Picking && shownTipTurn==id && coaching && turnTip==lesson,
                     "visible first choices "+lesson);
                 if(lesson==0) {
-                    VisibleLines("네 장 모두 확률은 같아");
+                    VisibleLines(PickRule);
                     CheckThat(!receiptTip && !logTip && !oddsTip,"no secondary cue at first");
                 } else if(lesson==1) {
                     CheckThat(receiptTip && !logTip && !oddsTip,"one history cue");
@@ -312,7 +312,7 @@ namespace Sillyeok
             Debug.Log("FESTIVAL_BRIEF_GEAR_OK cards=2 keyboard=2 sameDraw=1");
         }
 
-        IEnumerator CheckBossRecap(string opening)
+        IEnumerator CheckBossRecap()
         {
             var end=new WaitForEndOfFrame();
             int key=Trip.Key;
@@ -322,7 +322,7 @@ namespace Sillyeok
                     displayAt=Clock+90;
                     yield return end;
                     string outcome=StopScore(NightFinish.Read(game));
-                    CheckLastExchange(beat,key,outcome+"    ·    예상 승률 "+opening);
+                    CheckLastExchange(beat,key,outcome);
                     if(Trip.Final) {
                         Shot("brief-bus-recap");
                         // A player who missed the forecast must still see the verdict.
@@ -363,7 +363,6 @@ namespace Sillyeok
                 CheckThat(ShortPreview && stop==stops && options[0].Id=="skip","route "+stop);
                 CheckPreviewNumbers();
                 CheckExpeditionOdds();
-                string opening=WinGuess();
                 if(n.Boss) {
                     bosses++;
                     if(n.GiftRound) VisibleLines("승리 보상  승차권 1장    ·    전투 후 선물 교환");
@@ -439,7 +438,7 @@ namespace Sillyeok
                     foreach(var k in n.Kits) if(k.Unwrapped>=0) opened++;
                     CheckThat(opened==game.Count,"friends received gifts");
                 } else if(n.Boss) {
-                    yield return CheckBossRecap(opening);
+                    yield return CheckBossRecap();
                     recaps++;
                 }
                 while(Replay && game.Now<75000) StepPractice(local);

@@ -36,7 +36,7 @@ namespace Sillyeok
             return null;
         }
 
-        static string DrawRate(int size) => size==1?"100%":size==2?"50%":"1/3";
+        static string DrawStatus(int size) => size==1?"확정":"후보";
         // Stamp the item beside its owner. A follow-up may be intercepted or
         // have no damage at all, so this stamp is separate from HP accounting.
         void HandPin(Impact card,float x,HitBeat beat,bool live)
@@ -205,7 +205,7 @@ namespace Sillyeok
                 handTitles[col-1]=ui.LastDropText;
 #endif
                 ui.Box(x+w-91,title+(tape?3:8),78,38,form?Sun:Indigo,7);
-                ui.Words(DrawRate(count),x+w-88,title+(tape?2:7),72,40,21,form?Ink:Milk);
+                ui.Words(DrawStatus(count),x+w-88,title+(tape?2:7),72,40,21,form?Ink:Milk);
 #if FESTIVAL_PROBE
                 handDrawRate[col-1]=ui.LastDropText;
 #endif
@@ -245,7 +245,7 @@ namespace Sillyeok
             recordDepth=depth;
 #endif
             if(depth>0) HandRecord(history,seat,left+span-14-width,foot,width);
-            else ui.Words("초상화 클릭   /   직원증",left+span-286,foot-1,269,42,19,Aqua,Right);
+            else ui.Words("초상화 클릭   /   장비",left+span-286,foot-1,269,42,19,Aqua,Right);
         }
     }
 }

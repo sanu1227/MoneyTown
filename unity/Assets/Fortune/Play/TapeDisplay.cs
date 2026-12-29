@@ -22,7 +22,7 @@ namespace Sillyeok
         {
             var h=beat.Hit;
             int recipe=T.Id(h.Tape),result=TapeResult(h),color=TapeColor(result);
-            if(SimpleFight) { bonusChance="테이프 "+T.Rate(recipe,result); return; }
+            if(SimpleFight) { effectLabel=T.Results[result]; return; }
             int adjusted=h.Raw+TapeChange(h);
             string label=adjusted==0?"= 0":(adjusted<0)!=(h.Raw<0)?
                 adjusted<0?"피해로!":"회복으로!":T.Low(T.Read(h.Tape))?"비상!":h.Delta!=adjusted?"적용 전":"";
@@ -30,7 +30,7 @@ namespace Sillyeok
             ui.Box(487,148,626,46,Ink,10);
             ui.Box(496,152,200,36,color,7);
             ui.TapeIcon(result,503,170,58,1,-angle);
-            ui.Words(T.Results[result]+"  "+T.Rate(recipe,result),534,151,155,37,20,Ink);
+            ui.Words(T.Results[result],534,151,155,37,20,Ink);
             ui.Words(TapeNumbers(h),706,148,260,43,22,White);
             ui.Words(label==""?"= "+Plus(adjusted):label,971,148,122,43,23,color);
         }

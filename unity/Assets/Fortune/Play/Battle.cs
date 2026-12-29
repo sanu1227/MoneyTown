@@ -27,7 +27,7 @@ namespace Sillyeok
             if(h.Cause==Technique.Overtime) {
                 int verdict=VerdictOf(h);
                 if(BlackTicket.Ends(verdict)) return "검은 표   ·   "+TurnTable.Rate(verdict);
-                return verdict==Moment.Timeout?"시간 초과   ·   승패 반반":"최종 판정";
+                return verdict==Moment.Timeout?"시간 종료   ·   무작위 판정":"최종 판정";
             }
             if(h.Cue==SealCue.Guest) return "첫 손님 · "+Technique.Name(h.Cause);
             if(h.Cue==SealCue.Twin) return "쌍도장 · "+Technique.Name(h.Cause);
@@ -474,7 +474,7 @@ namespace Sillyeok
                     ui.Box(26,884,434*fill,5,Aqua);
                 }
                 string mine=HeldSeals();
-                string status=buffered!=0?queuedInput[buffered]:Clock-lastInput<.6f?lastGesture[localVerb]:"확률 · 도장 · 기록";
+                string status=buffered!=0?queuedInput[buffered]:Clock-lastInput<.6f?lastGesture[localVerb]:"도장과 전투 기록";
                 if(HasCard) BingoMeter(tick,status,mine);
                 else {
                     ui.Words(historyKey+"     ·     "+status,1088,819,492,35,20,Sun,TextAnchor.MiddleRight);

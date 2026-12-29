@@ -205,7 +205,7 @@ namespace Sillyeok
             Shot("lastplay-"+label);
             if(last.Cause==Technique.Overtime) {
                 int code=BlackTicket.Ends(game.Turn.Stub)?game.Turn.Stub:Moment.Timeout;
-                string who=code==BlackTicket.Fired?"단체 해고":code==BlackTicket.Finish?"칼퇴 승인":"끝장 추첨";
+                string who=code==BlackTicket.Fired?"단체 해고":code==BlackTicket.Finish?"칼퇴 승인":"무작위 판정";
                 CheckThat(shownRuling==(feedback==0?int.MinValue:code) &&
                     (feedback==0 || !numberRect.Contains(rulingPoint)),"match replay mark "+label);
                 CheckThat(clip.Verdict==code && Caption(last).Lead==who &&
@@ -267,7 +267,7 @@ namespace Sillyeok
                 (8,"합동기 오발!","건우 + 시후  →  시후   -6",null),
                 (12,"랜덤 캡슐 폭발!","건우  →  해나   -8",null),
                 (15,"셀프 오발!","보리 자폭  ·  팀 체력 1 → 0","체력 압류   0.5%"),
-                (177,"끝장 추첨","끝장 추첨으로 팀 체력 0","철벽 서비스   0.5%"),
+                (177,"무작위 판정","무작위 판정으로 팀 체력 0","철벽 서비스   0.5%"),
                 (3571,"호랑이 베개 획득!","표 한 장으로 상대 체력 0","칼퇴 승인   0.001%"),
                 (10300,"즉시 탈락","표 한 장으로 팀 체력 0","단체 해고   0.001%"),
                 (6360062,"호랑이 베개 획득!","시후  →  솜대장   -8","놀이공원 인수   0.00001%"),

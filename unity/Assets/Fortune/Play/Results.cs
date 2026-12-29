@@ -352,8 +352,8 @@ namespace Sillyeok
                 if(h.Cause==Technique.Overtime) {
                     // An instant ticket also resolves via overtime. No player
                     // or rival chose its target, so don't attribute a shot.
-                    if(!s.Won) title=instant?"즉시 탈락":"끝장 추첨";
-                    line=(instant?"표 한 장으로":"끝장 추첨으로")+(s.Won?" 상대 체력 0":" 팀 체력 0");
+                    if(!s.Won) title=instant?"즉시 탈락":"무작위 판정";
+                    line=(instant?"표 한 장으로":"무작위 판정으로")+(s.Won?" 상대 체력 0":" 팀 체력 0");
                 } else {
                     if(!s.Won && h.Blunder)
                         title=h.Partner>=0?"합동기 오발!":h.Cause==Technique.Pouch?"랜덤 캡슐 폭발!":

@@ -73,7 +73,7 @@ namespace Sillyeok
             ui.Box(481,95,246,48,Sun,7);
             ui.Words(by,492,94,224,48,24,Ink);
             if(launch) {
-                ui.Words("급출발    ·    자해 확률 "+n.CrashChance+"%",737,93,373,49,24,White);
+                ui.Words("급출발    ·    승차권 "+n.Tickets+"장",737,93,373,49,24,White);
             } else {
                 RivalSeal(id,768,119,46+7*hop,11*hop);
                 ui.Words(C.StageMove[id],802,92,212,50,27,White,Left);

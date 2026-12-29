@@ -119,7 +119,7 @@ namespace Sillyeok
         }
         string LastMover(NightFinish row)
         {
-            if(Ruling(row)) return BlackTicket.Ends(row.Hit.Ticket)?TurnTable.Name(game,row.Hit.Ticket):"끝장 추첨";
+            if(Ruling(row)) return BlackTicket.Ends(row.Hit.Ticket)?TurnTable.Name(game,row.Hit.Ticket):"무작위 판정";
             return row.From<0?StopRival(row,true):NameOf(row.From);
         }
         string LastTarget(NightFinish row)
@@ -133,7 +133,7 @@ namespace Sillyeok
         string StopMove(NightFinish row)
         {
             var h=row.Hit;
-            if(Ruling(row)) return BlackTicket.Ends(h.Ticket)?"검은 표 한 장으로 승패 확정":"시간 초과    ·    승리 50%    /    패배 50%";
+            if(Ruling(row)) return BlackTicket.Ends(h.Ticket)?"검은 표 한 장으로 승패 확정":"시간 종료    ·    무작위 판정";
             if(row.Boss && row.Cause==Technique.NightSpecial && h.Source==C.Rival+1 && h.Order==0)
                 return C.StageMove[row.Stage(Trip)];
             if(PeakPair(h,out var a)) return PairLabel(a);
@@ -155,7 +155,7 @@ namespace Sillyeok
 
         string StopScore(NightFinish row)
         {
-            if(row.Boss) return row.Key==23?(row.Won?"막차 탑승!":"막차를 놓쳤어"):
+            if(row.Boss) return row.Key==23?(row.Won?"최종 보스전 승리":"최종 보스전 패배"):
                 row.Won?"승차권 +1":"승차권을 놓쳤어";
             int need=Trip.NeedAt(row.Key);
             if(!row.Won) return "체력 소진   ·   보스전 직행";
@@ -217,8 +217,8 @@ namespace Sillyeok
             if(row.Aid>0) return "피격 직전 먼저 회복  +"+row.Aid;
             if(ticket!="") return ticket;
             if(h.To==row.From) return row.From<0?"상대가 자기 편의 마지막 체력을 깎았어.":"마지막 체력을 직접 깎아 버렸어.";
-            if(row.Boss) return row.Key==23?"이 한 방으로 막차 탑승 여부가 갈렸어.":
-                row.Won?"급출발 때 마지막 보스의 자해 확률 +12%p":"다음 구간에서 다시 도전!";
+            if(row.Boss) return row.Key==23?"최종 보스전의 마지막 타격입니다.":
+                row.Won?"최종 보스전에서 유리해집니다.":"다음 구역에서 승차권을 얻을 수 있습니다.";
             return C.Orders[(int)row.Goal(Trip)];
         }
 

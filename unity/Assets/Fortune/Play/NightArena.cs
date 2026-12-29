@@ -201,8 +201,8 @@ namespace Sillyeok
                 }
                 if(n.IsStreetTrial) line=game.Enemy==0?"길을 열었어!":"팀 체력 소진!";
                 else if(n.IsRehearsal) line=game.Enemy==0?"보스 연습 성공!":"연습 끝! 또 뽑아 볼까?";
-                else if(n.Final) line=game.Enemy==0?"막차 탑승!":"막차가 떠났다!";
-                else if(n.Boss) line=game.Enemy==0?"승차권 +1    /    급출발 자해 확률 "+n.CrashChance+"%":"표를 놓쳤어! 다음 구간으로";
+                else if(n.Final) line=game.Enemy==0?"최종 보스전 승리":"최종 보스전 패배";
+                else if(n.Boss) line=game.Enemy==0?"보스전 승리   ·   승차권 +1":"보스전 패배   ·   다음 구역으로";
                 else line=game.Enemy==0?"보스전 시작 체력 +"+(game.Count*2):"팀 체력 소진! 보스전으로 직행";
             } else if(beat.Caption && (h.Order>0 || h.Source>0 || h.Double || h.Blunder || h.Partner>=0)) {
                 string from=h.Partner>=0?Pair(h.From,h.Partner):SideName(h,true);
@@ -221,7 +221,7 @@ namespace Sillyeok
                 if(TurnFight && game.Cause==Technique.Overtime) return;
                 if(game.Cause==Technique.NightSpecial) { MoveWindup(wind); return; }
                 line=game.Partner>=0?Pair(game.Actor,game.Partner)+"    합동기!":
-                    game.Cause==Technique.Overtime?"끝장 추첨    승리 50% · 패배 50%":
+                    game.Cause==Technique.Overtime?"시간 종료   ·   무작위 판정":
                     (Street && game.Actor<0 && n.Pack.Acting>=0?StreetTarget(n.Pack.Acting):NameOf(game.Actor))+
                     "    "+SpotlightMove();
             } else if(!Replay && n.LastCode>=0 && Present-n.LastAt>=2 && Present-n.LastAt<16 && n.LastOwner>=0) {
