@@ -646,10 +646,11 @@ namespace Sillyeok
                 ui.Pointer(pin,under?y-14:y+43,25,17,Ink,under);
                 ui.Pointer(pin,under?y-10:y+39,16,11,shade,under);
             }
-            if(actor) ui.Box(x-w*.5f-3,y-3,w+6,36,Ink,7);
+            bool mine=i==me;
+            if(mine || actor) ui.Box(x-w*.5f-3,y-3,w+6,36,mine && !actor?Sun:Ink,7);
             ui.Box(x-w*.5f,y,w,29,actor?Sun:Ink,6,actor?1:.93f);
-            ui.Box(x-w*.5f+6,y+4,4,21,shade,2);
-            ui.Words(name,x-w*.5f+10,y-1,w-16,28,18,actor?Ink:i==me||star?Sun:White);
+            ui.Box(x-w*.5f+6,y+4,4,21,mine && !actor?Sun:shade,2);
+            ui.Words(name,x-w*.5f+10,y-1,w-16,28,mine?21:18,actor?Ink:mine||star?Sun:White);
             if(warning) {
                 int verb=game.Actor==i?game.Verb:game.PartnerVerb;
                 string sign=verb==7?dashKey:verb==8?slamKey:"!";

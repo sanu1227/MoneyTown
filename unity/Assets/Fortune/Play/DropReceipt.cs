@@ -24,9 +24,9 @@ namespace Sillyeok
         void DrawBadge(NightKit k,int slot)
         {
             bool rare=UnlikelyDraw(k,slot);
-            ui.Box(1314,312,191,43,rare?Sun:Ink,7);
-            if(rare) ui.Star(new Vector2(1321,315),39,-11,1);
-            ui.Words("획득   "+DropRate(k,slot),1327,311,164,43,21,rare?Ink:Milk);
+            ui.Box(1266,312,239,43,rare?Sun:Ink,7);
+            if(rare) ui.Star(new Vector2(1273,315),39,-11,1);
+            ui.Words("획득 확률  "+DropRate(k,slot),1282,311,211,43,23,rare?Ink:Milk);
 #if FESTIVAL_PROBE
             shownChance=ui.LastDropText;
 #endif

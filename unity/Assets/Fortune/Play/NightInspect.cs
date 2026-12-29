@@ -129,14 +129,14 @@ namespace Sillyeok
         {
             int slot=nightSlot,code=k.Items[slot];
             Paper(973,288,579,561,Milk);
-            ui.Words(C.SlotName[slot]+(code>=0?"   /   "+C.Family[code/14]:""),1015,312,286,43,22,DeepSea,Left);
+            ui.Words(C.SlotName[slot]+(code>=0?"   /   "+C.Family[code/14]:""),1015,312,234,43,23,DeepSea,Left);
             if(code>=0) {
                 DrawBadge(k,slot);
                 ItemIcon(code,1074,425,113,false,-4);
                 ui.Words(C.Label(code),1152,369,359,68,31,Ink,Left);
                 if(slot==3 && Trip.Transfers && NightTransfer.Paired(k)) TransferSwitch(k);
-                else ui.Words(EquippedDetail(k,slot),1154,427,350,53,21,Berry,Left);
-                ui.Words(C.Info(code),1016,489,488,87,22,Indigo,Left);
+                else ui.Words(EquippedDetail(k,slot),1154,427,350,53,23,Berry,Left);
+                ui.Words(C.Info(code),1016,489,488,83,24,Indigo,Left);
             } else {
                 if(slot<11 && game.Phase!=Phase.Result && new NightOutlook(k).Next==slot)
                     Button("nightProspects","뽑힐 후보 보기  ›",1318,307,195,56,Sun,20);
@@ -179,9 +179,9 @@ namespace Sillyeok
                 string next=Trip.Rescues && k.Pieces==3?"수습반":Trip.Bonuses && NightBonus.Id(k)>=0?"사은품":null;
                 ui.Words(C.Suit[gear]+"   /   "+k.Pieces+"세트",1013,611,next!=null?306:492,46,24,Berry,Left);
                 if(next!=null) Button("nightClothes","F8   "+next,1327,604,172,53,Sun,21);
-                ui.Words("2개    "+C.Two[gear],1015,661,489,67,20,DeepSea,Left);
+                ui.Words("2개    "+C.Two[gear],1015,661,489,67,22,DeepSea,Left);
                 string mark=k.Pieces==3?"3개":k.Items[9]<0?"3개 모으면":"3개 미완성";
-                ui.Words(mark+"    "+C.Three[gear],1015,735,489,73,20,k.Pieces==3?DeepSea:0x535473,Left);
+                ui.Words(mark+"    "+C.Three[gear],1015,735,489,73,22,k.Pieces==3?DeepSea:0x535473,Left);
                 int parts=0;
                 for(int i=7;i<=9;i++) if(k.Items[i]>=0 && k.Items[i]/C.PerFamily==gear) parts|=1<<i;
                 return parts;

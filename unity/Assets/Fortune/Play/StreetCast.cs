@@ -361,24 +361,24 @@ namespace Sillyeok
                 int hp=streetHP[i],max=n.UnitHP(i);
                 string letter=UnitLetter(i);
                 var box=UnitGauge(i);
-                float x=box.xMax-120,barY=box.y+7;
-                const float span=81;
+                float x=box.xMax-130,barY=box.y+7;
+                const float span=86,thickness=18;
                 ui.Box(box.x,box.y,box.width,box.height,Ink,6,fade);
-                if(letter!="") ui.Words(letter,box.x+1,box.y-3,24,31,20,Sun,opacity:fade);
-                ui.Box(x,barY,span,12,0x59273f,2,fade);
+                if(letter!="") ui.Words(letter,box.x+1,box.y-2,24,36,22,Sun,opacity:fade);
+                ui.Box(x,barY,span,thickness,0x59273f,2,fade);
                 if(beat.Landed && beat.BarTrail>0 && beat.Damaging) {
                     var c=n.Pack.Trail[beat.Index];
                     int loss=c.To==i?-c.MainChange(beat.Hit.Delta):(c.Spill&(1<<i))!=0?1:0;
-                    if(loss>0) ui.Box(x,barY,span*Mathf.Min(1,(hp+loss*beat.BarTrail)/max),12,0xffce6a,2,fade);
+                    if(loss>0) ui.Box(x,barY,span*Mathf.Min(1,(hp+loss*beat.BarTrail)/max),thickness,0xffce6a,2,fade);
                 }
                 float filled=span*hp/max;
-                ui.Box(x,barY,filled,12,Chili,2,fade);
+                ui.Box(x,barY,filled,thickness,Chili,2,fade);
                 ui.Box(x+1,barY,filled-1,3,0xff9895,1,fade*.84f);
                 // At small window sizes avoid turning longer gauges into stripes.
                 int step=max<=10?1:5;
                 for(int j=step;j<max;j+=step)
-                    ui.Box(x-1+span*j/max,barY,1.6f,12,Ink,1,fade*(j%5==0?.9f:.5f));
-                ui.Words(hp.ToString(),box.xMax-40,box.y-3,39,31,22,hp*4<=max?Sun:White,opacity:fade);
+                    ui.Box(x-1+span*j/max,barY,1.6f,thickness,Ink,1,fade*(j%5==0?.9f:.5f));
+                ui.Words(hp.ToString(),box.xMax-44,box.y-3,43,37,27,hp*4<=max?Sun:White,opacity:fade);
             }
         }
 

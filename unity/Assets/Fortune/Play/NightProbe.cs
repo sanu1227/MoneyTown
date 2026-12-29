@@ -807,7 +807,7 @@ namespace Sillyeok
             CheckThat(nightSheet && nightSeat==game.Count-1 && nightSlot==slot,"jump to new slot "+slot);
             CheckGearGrid(n.Kits[nightSeat]);
             if(n.Key==0 || n.Key==15 || n.Key==20) Shot("gear-grid"+n.Key);
-            CheckThat(shownChance && shownChance.text.EndsWith(DropRate(n.Kits[nightSeat],slot)),"same chance in sheet");
+            CheckStripLabel(shownChance,"획득 확률  "+DropRate(n.Kits[nightSeat],slot));
             if(n.Key==20) {
                 int rares=0,checkedSlots=0;
                 for(int s=0;s<game.Count;s++) {

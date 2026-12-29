@@ -83,7 +83,7 @@ namespace Sillyeok
                     ui.Words("승리 보상  승차권 1장    ·    전투 후 선물 교환",250,624,538,48,24,Milk,Left);
                 } else if(Trip.Final && !Trip.IsRehearsal) {
                     ui.Words("승차권 "+Trip.Tickets+"장",88,568,714,48,24,Aqua);
-                    ui.Words("승차권이 많으면 보스가 피해를 입기 쉽습니다.",87,614,715,58,31,Milk);
+                    ui.Words("승차권이 많을수록 보스가 자기 기술에 맞기 쉽습니다.",87,614,715,58,31,Milk);
                 } else if(slot>=0 && kit.Items[slot]>=0) {
                     int code=kit.CardCode(slot,Trip.Recipes);
                     PreviewDrop(code,slot);

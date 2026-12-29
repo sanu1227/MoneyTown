@@ -172,7 +172,7 @@ namespace Sillyeok
             swapFont=Mathf.Min(swapFont,swapTitle.cachedTextGenerator.fontSizeUsedForBestFit);
             if(tail) {
                 int ahead=3-NightCatalog.Bits(clearedUnits);
-                string label=tagged && after?"표적 등장":ahead<=0?"오는 중":"앞에 "+ahead+"마리";
+                string label=tagged && after?"꼬리표 잡기":ahead<=0?"오는 중":"앞에 "+ahead+"마리";
                 CheckStripLabel(swapStatus,label);
                 swapFont=Mathf.Min(swapFont,swapStatus.cachedTextGenerator.fontSizeUsedForBestFit);
                 if(tagged && age==2) swapWait++;
@@ -387,7 +387,7 @@ namespace Sillyeok
                     f.Ground.x<0 || f.Ground.x>1600) continue;
                 var b=UnitGauge(i);
                 string id=Trip.Zone+"/"+Trip.Goal+" @"+game.Now+" unit "+i+" "+b;
-                CheckThat(b.width==(UnitLetter(i)==""?125:145) && b.height==26 && b.xMin>=0 && b.xMax<=1600 &&
+                CheckThat(b.width==(UnitLetter(i)==""?135:155) && b.height==32 && b.xMin>=0 && b.xMax<=1600 &&
                     b.yMin>=201 && b.yMax<=GaugeLimit+.01f,"HP bounds "+id);
                 if(numberRect.width>0) CheckThat(!numberRect.Overlaps(b),"HP and number "+id);
                 for(int j=0;j<roadSignCount;j++) CheckThat(!roadSigns[j].Overlaps(b),"HP and sign "+id);

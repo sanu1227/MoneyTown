@@ -198,10 +198,11 @@ namespace Sillyeok
                 roomPlungers++;
             }
 #endif
-            ui.Words(move,613,93,228,49,24,Milk);
+            ui.Words(move,613,89,228,30,22,Milk);
 #if FESTIVAL_PROBE
             plungerAction=ui.LastDropText;
 #endif
+            ui.Words("대상 추첨 중",613,117,228,28,20,Aqua);
             StrikeArrow(Slate,0);
             ui.Plunger(phase);
             ui.Words("?",1121,92,34,51,33,Ink);
@@ -268,7 +269,9 @@ namespace Sillyeok
             WatchHit(1,action);
 #endif
             if(split) {
-                ui.Words(note,613+pad,117,228-pad,27,20,text);
+                bool alarm=warning!=null && h.Order==0 && h.Aid==0;
+                if(alarm) ui.Box(639+pad,117,176-pad,28,Coral,6);
+                ui.Words(note,613+pad,alarm?115:117,228-pad,alarm?31:27,alarm?23:20,alarm?Ink:text);
 #if FESTIVAL_PROBE
                 WatchHit(2,note);
 #endif

@@ -11,6 +11,8 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             int saved=feedback,visits=Notes.Shifts,casts=0,pages=0,matches=0,adjusted=0,bonus=0;
+            CheckThat(RibbonEffect(-4)=="피해 4" && RibbonEffect(3)=="회복 3" &&
+                RibbonEffect(0)=="체력 변화 없음","signed ribbon amounts");
             if(!whole) { Select("turnFilm"); yield return end; }
             Select("turnFilmGroup4"); yield return end;
             Select("turnFilmRibbons"); yield return end;
@@ -53,7 +55,7 @@ namespace Sillyeok
                     var h=game.Latest;
                     if(h==null || h.At<=began || h.From!=who || !Trip.Tied(h)) continue;
                     if(h.At==game.Now) {
-                        CheckThat(Trip.Valid(game),"ribbon connection "+item);
+                        CheckThat(Trip.Valid(game) && !RibbonLanded(Trip.Tie(who)),"sealed ribbon in flight "+item);
                         if(save) {
                             yield return end;
                             CheckThat(headlineShown!=h,"flight concealed "+item);
@@ -71,14 +73,16 @@ namespace Sillyeok
                     if(item==66) CheckThat(tie.Route==RibbonNote.Pulled && h.Original<0 && h.To>=0 && h.Delta== -32,
                         "paid leave caught by magnet");
                     if(save) Shot("ribbon-hit"+item);
-                    if(item==0 || item>=64) {
-                        Select("nightSeat"+who); yield return end;
-                        Select("nightSlot11"); yield return end;
-                        CheckThat(nightSheet && nightSeat==who && nightSlot==11 && Trip.Tie(who).Seen,"ribbon receipt "+item);
-                        CheckGearLinks(10,11);
-                        Shot("ribbon-used"+item);
-                        Select("nightClose"); yield return end;
-                    }
+                    Select("nightSeat"+who); yield return end;
+                    Select("nightSlot11"); yield return end;
+                    CheckThat(nightSheet && nightSeat==who && nightSlot==11 && RibbonLanded(tie),"ribbon receipt "+item);
+                    CheckGearLinks(10,11);
+                    VisibleLines("실제   "+NameOf(h.To)+"   "+RibbonEffect(h.Delta)+
+                        (tie.Route==0?"":"   ·   "+RibbonStops[tie.Route]));
+                    VisibleLines("기본 "+RibbonEffect(h.Raw)+"   →   리본 적용 후 "+RibbonEffect(tie.Amount(k)));
+                    VisibleLines(R.Events[tie.Result]+"   ·   이 결과가 나올 확률 "+R.Rates[tie.Result]);
+                    if(save) Shot("ribbon-used"+item);
+                    Select("nightClose"); yield return end;
                     if(R.Paired(k.Items[10],k.Items[11])) matches++;
                     if(tie.Bonus) bonus++;
                     if(h.Delta!=tie.Amount(k)) adjusted++;

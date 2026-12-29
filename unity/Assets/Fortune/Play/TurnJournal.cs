@@ -136,6 +136,35 @@ namespace Sillyeok
             id==frame.Turn.Id-1 && key==frame.RoundKey;
         internal ContactHealth Health(int index) => marks[index];
 
+        // Split a complete seat by direction, in the order the two signs first
+        // appeared. The room's net is authoritative even after a late rejoin.
+        internal (int First,int Second) SplitChange(int start,int hits,bool enemy,int net)
+        {
+            if(start<0 || hits<1 || start+hits>Count) return default;
+            int first=0,gain=0,loss=0;
+            void Add(int delta)
+            {
+                if(first==0) first=delta;
+                if(delta>0) gain+=delta;
+                else loss+=delta;
+            }
+            for(int i=start;i<start+hits;i++) {
+                var h=contacts[i];
+                if(h==null) return default;
+                var hp=marks[i];
+                if(enemy) Add(hp.FoeAfter-hp.FoeBefore);
+                else {
+                    // An advance comes before impact, a foreman's adjustment after it.
+                    int direct=h.To<0?0:h.Delta;
+                    Add(h.Aid);
+                    Add(direct);
+                    Add(hp.TeamAfter-hp.TeamBefore-h.Aid-direct);
+                }
+            }
+            if(gain==0 || loss==0 || gain+loss!=net) return default;
+            return first<0?(loss,gain):(gain,loss);
+        }
+
         // A single true incident, never a prediction. Only compare complete
         // turns: on rejoin a missing first impact might be the best one.
         internal int Highlight(Frame frame)

@@ -36,6 +36,10 @@ namespace Sillyeok
                     "compact verdict and award must stay legible "+t.text);
             }
             VisibleLines(game.Won?"막차 탑승 성공!":"막차를 놓쳤어");
+            string final=FinalBossLine();
+            VisibleLines(final);
+            CheckThat(final.Contains(game.Won?"보스 체력 ":"팀 체력 ") && final.EndsWith(" → 0"),
+                "final contact explains which meter emptied");
             VisibleLines("전체 "+n.Played+"전 "+C.Bits(n.Victories)+"승    ·    승차권 "+n.Tickets+"장");
             CheckResultBounds();
         }
@@ -94,8 +98,10 @@ namespace Sillyeok
                 if(!label.isActiveAndEnabled || label.color.a<.5f || label.text.Length==0) continue;
                 if(label.text.StartsWith("리플레이   ")) {
                     CheckStripLabel(label,label.text);
+                    CheckThat(label.rectTransform.anchoredPosition.y> -150 &&
+                        label.cachedTextGenerator.fontSizeUsedForBestFit>=25,"rewind appears beside the health gauge");
                     recap=true;
-                } else if((label.rectTransform.anchoredPosition-new Vector2(923,-843)).sqrMagnitude<1) {
+                } else if((label.rectTransform.anchoredPosition-new Vector2(800,-843)).sqrMagnitude<1) {
                     CheckStripLabel(label,expectedVerdict??label.text);
                     verdict=true;
                 }
@@ -254,6 +260,7 @@ namespace Sillyeok
                 other=hurt.To==me?"나한테 오발":employee+"에게 오발";
             }
             VisibleLines("내 한 방");
+            VisibleLines("보기 ›");
             VisibleLines((best==NightHighlight.Damage?"적 피해 ":"팀 회복 ")+help.Value);
             VisibleLines(other+" "+hurt.Value);
         }

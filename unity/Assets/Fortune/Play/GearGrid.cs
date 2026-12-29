@@ -29,7 +29,7 @@ namespace Sillyeok
             }
             if(i==k.FormSlot && (k.Used&NightKit.FormFlag)==0) return "첫 발동에 변형";
             if(HasTape && (i==2 || i==3) && NightTape.Available(k,Trip.Leg)) return "개조 대기";
-            if(i==11 && Trip.Ribbons) return Trip.Tie(nightSeat).Seen?"리본 발동":NightRibbon.Color[NightRibbon.Id(k)%4]+" 리본";
+            if(i==11 && Trip.Ribbons) return RibbonLanded(Trip.Tie(nightSeat))?"리본 발동":NightRibbon.Color[NightRibbon.Id(k)%4]+" 리본";
             if(i>=7 && i<=9) {
                 if(k.Suit==code/C.PerFamily) return C.Family[k.Suit]+"  "+k.Pieces+"세트";
                 if(BonusPiece(k,i)) return "사은품 후보";
@@ -89,8 +89,8 @@ namespace Sillyeok
             ui.Box(x,y,293,112,paper,7);
             if(empty) {
                 // Repeated ? marks used to compete with every unlocked item.
-                ui.Words(C.SlotName[i],x+19,y+27,93,58,21,color,Left);
-                ui.Words(Arrival(C.RewardAt(i)),x+111,y+27,162,58,19,active?Indigo:Slate,Right);
+                ui.Words(C.SlotName[i],x+19,y+27,93,58,22,color,Left);
+                ui.Words(Arrival(C.RewardAt(i)),x+111,y+27,162,58,21,active?Indigo:Slate,Right);
                 return;
             }
             // The odds badge describes the card that can actually be drawn.
@@ -107,11 +107,14 @@ namespace Sillyeok
                 var a=Trip.Transfer(nightSeat);
                 if(a.Seen && Present>=a.At+HitBeat.Flight) ui.Tram(a.Result,x+68,y+82,54);
             }
-            string note=changed?"기본  "+C.Label(code):GearNote(k,i,code);
+            // Once the draw is over, the ticks already mark what fired.
+            // Leave a single explanation on the selected piece.
+            string note=changed?"기본  "+C.Label(code):
+                !chosen && game.Phase==Phase.Result?"":GearNote(k,i,code);
             bool fired=game.Phase==Phase.Result && !Trip.IsRehearsal?Sillyeok.GearReceipt.Played(k,i)>=0:
                 changed?(k.Fired&(menuCard?NightRecipe.Flag:NightKit.FormFlag))!=0:k.FiredSlot(i);
             string title=changed?(menuCard?"비밀 메뉴":"변형 스킬"):C.SlotName[i];
-            ui.Words(title,x+100,y+7,next?82:115,30,19,DeepSea,Left);
+            ui.Words(title,x+100,y+7,next?82:138,30,21,DeepSea,Left);
             if(next) {
                 ui.Box(x+184,y+6,96,32,Ink,4);
                 ui.Words(DrawRate(C.Bits(mask)),x+185,y+4,94,35,21,Aqua);
@@ -123,11 +126,11 @@ namespace Sillyeok
                 if(next) GearTick(x+22,y+91);
                 else GearTick(x+263,y+21);
             }
-            ui.Words(C.Label(card),x+99,y+35,177,note!=""?42:55,24,Ink,Left);
+            ui.Words(C.Label(card),x+99,y+35,182,note!=""?42:62,26,Ink,Left);
 #if FESTIVAL_PROBE
             gearNames[i]=ui.LastDropText;
 #endif
-            if(note!="") ui.Words(note,x+100,y+75,182,30,18,Indigo,Left);
+            if(note!="") ui.Words(note,x+100,y+75,182,30,20,Indigo,Left);
 #if FESTIVAL_PROBE
             gearBases[i]=changed?ui.LastDropText:null;
 #endif
@@ -193,7 +196,7 @@ namespace Sillyeok
                     "남은 "+C.Bits(mask)+"장 중 무작위로 1장. 다 쓰면 다시 섞어.",268,787,467,61,22,White,Left);
             } else {
                 ui.Words(done?"최종 장비":"장비 계열 확률",67,789,195,57,23,Sun,Left);
-                string info=done?"장비를 누르면 효과와 조합을 볼 수 있어.":
+                string info=done?"장비를 눌러 효과와 확률을 확인해 봐.":
                     C.Family[k.Main]+" 50%    "+C.Family[k.Support]+" 30%    나머지 20%";
                 if(done && !Trip.IsRehearsal) {
                     var r=new GearReceipt(Trip,nightSeat);

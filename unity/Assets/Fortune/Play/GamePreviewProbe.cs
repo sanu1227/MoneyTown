@@ -389,7 +389,7 @@ namespace Sillyeok
                 else if(n.GiftRound) yield return CheckGiftBrief();
                 else if(n.Final) {
                     VisibleLines("승차권 "+n.Tickets+"장");
-                    VisibleLines("승차권이 많으면 보스가 피해를 입기 쉽습니다.");
+                    VisibleLines("승차권이 많을수록 보스가 자기 기술에 맞기 쉽습니다.");
                     Shot("brief-last");
                 }
                 if(stop>0 && options.Exists(o=>o.Id=="nightSeat"+me)) {

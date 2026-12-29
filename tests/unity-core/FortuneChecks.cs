@@ -1366,8 +1366,49 @@ static class FortuneChecks
         Console.WriteLine($"Final replay: {total} games, {different} distinct, {misses} mistakes, lengths={lengths}");
     }
 
+    static void BanterCues()
+    {
+        var f=new Match(9,0,1,2,3).WithTurns(true).State;
+        f.Phase=Phase.Fight;
+        var t=f.Turn;
+        t.Step=TurnStep.Acting;
+        t.Picks[1]=5;
+        var h=new Impact {From=0,To=1,At=20,Root=1,Delta=-2};
+        f.Hits.Add(h);
+        string Read(int verb,float time=22) {
+            h.Verb=t.Picks[0]=verb;
+            return TurnBanter.Retort(t,new HitBeat(f,time),out _);
+        }
+        Must(Read(5,21.99f)==null && Read(5)=="적만 친다며?!" && Read(5,35)==null,"quip on contact only");
+        Must(Read(6)==null && Read(7)=="그게 치료야?!" && Read(8)=="왜 우리한테?!","four gestures");
+        h.To=0;
+        Must(Read(5)=="내가 적이었나?" && Read(6)=="다 피한다며?!","self hit and missed dodge");
+        h.To=-1; h.Delta=2;
+        Must(Read(7)=="적을 살렸잖아!" && Read(8)=="한 방에 회복!","wrong-side healing");
+        h.Delta=-1;
+        Must(Read(8)=="딱 1 깎았어!" && Read(5)==null,"one point and normal attack");
+        h.From=-1; h.To=1; t.Picks[1]=6;
+        Must(TurnBanter.Retort(t,new HitBeat(f,22),out int speaker)=="다 피한다며?!" && speaker==1,"victim's boast");
+        t.TimedOut=2;
+        Must(Read(5)==null,"no boast on timeout");
+        t.Picks[1]=7; h.From=0; t.TimedOut=1;
+        Must(Read(5)==null,"no blame for a timed-out attacker");
+        t.TimedOut=0; h.Order=1;
+        Must(Read(5)==null,"not a counter");
+        h.Order=0; t.At=21;
+        Must(Read(5)==null,"not another turn");
+        t.At=0; h.Delta=0;
+        Must(Read(5)==null,"no hit through a shield");
+        h.Delta=-2; t.Step=TurnStep.Picking;
+        Must(Read(5)==null,"no choices disclosed early");
+        t.Step=TurnStep.Acting; t.Expanded=false;
+        Must(Read(5)==null,"older rooms stay quiet");
+        Console.WriteLine("Banter cues passed | four gestures, actual speaker, impact timing, timeout, chains and legacy rooms");
+    }
+
     public static void Run()
     {
+        BanterCues();
         CheckBingo();
         CheckFinish();
         CheckOpeningOdds();
