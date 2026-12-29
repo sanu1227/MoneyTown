@@ -29,6 +29,9 @@ $project = Join-Path $PSScriptRoot 'unity'
 if ($Target -in @('Festival','FestivalQA')) {
     $project = & (Join-Path $PSScriptRoot 'scripts\Prepare-FestivalPlayer.ps1')
     $dest = Join-Path $PSScriptRoot "dist\$Target"
+    # A failed rebuild must not leave the previous network helpers certified.
+    $hashRecord = Join-Path $dest 'festival.build.sha256'
+    if (Test-Path -LiteralPath $hashRecord -PathType Leaf) { [IO.File]::WriteAllText($hashRecord,'') }
 }
 if ($Target -eq 'Editor') {
     Start-Process -FilePath $UnityPath -ArgumentList @('-projectPath',"`"$project`"")
@@ -64,6 +67,8 @@ if ($Target -in @('Festival','FestivalQA')) {
     foreach ($file in 'Sillyeok.exe','Relay\FortuneRelay.exe','Relay\FestivalTransit.exe','Relay\FestivalTransit-NOTICES.txt','UnityPlayer.dll') {
         if (-not (Test-Path -LiteralPath (Join-Path $dest $file))) { throw "누락된 실행 파일 $file" }
     }
+    . (Join-Path $PSScriptRoot 'scripts\FestivalVersion.ps1')
+    [IO.File]::WriteAllText($hashRecord,(Get-FestivalBuildHashes $dest))
     try {
         . (Join-Path $PSScriptRoot 'scripts\FestivalStorage.ps1')
         Complete-FestivalBuildCache $project

@@ -102,6 +102,7 @@ if ($PreviousHost) {
 # Fail before creating a Checks directory or running a long match. Keep
 # the in-player version check for older builds without a marker.
 Assert-FestivalPlayerVersion $base $currentBuild
+Assert-FestivalBuildHashes $base
 if($PreviousQA) {
     $prior=if($Expedition){$priorNightBuilds}else{$priorBuilds}
     Assert-FestivalPlayerVersion $PreviousQA $prior

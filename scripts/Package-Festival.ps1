@@ -16,6 +16,7 @@ $stamp=Join-Path $game 'festival.version'
 if(!(Test-Path -LiteralPath $stamp -PathType Leaf) -or [IO.File]::ReadAllText($stamp).Trim() -cne $build) {
     throw "Run Build-Unity.ps1 -Target Festival to publish version $build first."
 }
+Assert-FestivalBuildHashes $game
 $firstLine=Get-Content -LiteralPath (Join-Path $repo 'docs\fortune-start.txt') -Encoding UTF8 -TotalCount 1
 if(!$firstLine.TrimEnd().EndsWith(" $build")) {throw "Version $build missing on the first line of fortune-start.txt"}
 [void][IO.Directory]::CreateDirectory($notice)
