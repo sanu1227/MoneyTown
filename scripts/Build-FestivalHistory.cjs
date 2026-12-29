@@ -189,6 +189,7 @@ const clipTitles = {
     Expedition:'막차 원정', Streets:'일반전', Turns:'턴제 전투', Gold:'금박표',
     Rides:'구역 장치', Signals:'특집 방송', Clauses:'약관', Final:'최종 촬영본',
     Opening:'첫 경기', Comeback:'역전 한 방', Crew:'폐장조의 결승전',
+    Banter:'건우의 허세와 오발 · 한 방 컷이라며?',
     HeavyHits:'강타와 착지 · 네 동작과 여섯 합동기',
     Compare:'0.91과 0.92 비교 · 공격과 피격 동작 확대',
     Duets:'네 동작과 여섯 합동기',
