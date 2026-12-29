@@ -151,22 +151,38 @@ namespace Sillyeok
             SharePortrait(391,y+32,owner,first,color);
             string name=ticket?"추첨":owner==me?"나 · "+ShareName(owner):ShareName(owner);
             ui.Words(name,438,y+1,217,62,25,hot?Ink:Milk,Left);
-            if(team==0 && enemy==0) {
+            int hits=ticket?0:t.Hits[slot];
+            var own=turnJournal.SplitChange(first,hits,false,team);
+            var foe=turnJournal.SplitChange(first,hits,true,enemy);
+            bool ownVisible=team!=0 || own.First!=0,foeVisible=enemy!=0 || foe.First!=0;
+            if(!ownVisible && !foeVisible) {
                 string state=ticket?"합동기 "+Plus(t.PowerChange):t.Hits[slot]==0?"행동 없음":"체력 그대로";
                 ui.Words(state,683,y,352,63,22,hot?Indigo:Slate);
             } else {
-                if(team!=0) ShareDelta("우리 팀",team,team>0,669,y);
-                if(enemy!=0) ShareDelta("적",enemy,enemy<0,878,y);
+                if(ownVisible) ShareDelta("우리 팀",team,false,669,y,own,!foeVisible);
+                if(foeVisible) ShareDelta("적",enemy,true,ownVisible || foe.First==0?878:669,y,foe,!ownVisible);
             }
             if(first>=0) ui.Words(t.Hits[slot]+"타    ›",1106,y,130,63,24,hot?Indigo:Aqua,Right);
             else if(ticket && t.PowerChange!=0 && (team!=0 || enemy!=0))
                 ui.Words("합동기 "+Plus(t.PowerChange),1058,y,178,63,21,Sun,Right);
         }
 
-        void ShareDelta(string side,int delta,bool good,float x,float y)
+        static int ShareTint(int delta,bool enemy) => delta==0?Slate:(delta<0)==enemy?Aqua:Coral;
+
+        void ShareDelta(string side,int delta,bool enemy,float x,float y,(int First,int Second) split,bool alone)
         {
-            ui.Box(x,y+8,191,49,Ink,6);
-            ui.Words(side+"  "+Plus(delta),x+6,y+7,179,48,25,good?Aqua:Coral);
+            bool mixed=split.First!=0,stack=mixed && !alone;
+            ui.Box(x,y+(stack?2:8),mixed && alone?400:191,stack?61:49,Ink,6);
+            ui.Words(side+"  "+Plus(delta),x+6,y+(stack?1:7),179,stack?31:48,stack?22:25,ShareTint(delta,enemy));
+            if(!mixed) return;
+            float left=stack?x+6:x+168;
+            float top=stack?y+30:y+7;
+            float width=stack?89:112;
+            for(int i=0;i<2;i++) {
+                int part=i==0?split.First:split.Second;
+                string caption=stack?"":part<0?"피해 ":"회복 ";
+                ui.Words(caption+Plus(part),left+i*width,top,width,stack?31:48,22,ShareTint(part,enemy));
+            }
         }
 
         void ShareSlip(float x,float w,int owner,int position,int first,TurnState t,bool ordered)
@@ -185,11 +201,12 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             shareLabels[owner+2,0]=ui.LastDropText;
 #endif
-            ShareAmount(x,w,266,team,false);
+            int hits=draw?0:t.Hits[slot];
+            ShareAmount(x,w,266,team,false,turnJournal.SplitChange(first,hits,false,team));
 #if FESTIVAL_PROBE
             shareLabels[owner+2,1]=ui.LastDropText;
 #endif
-            ShareAmount(x,w,321,enemy,true);
+            ShareAmount(x,w,321,enemy,true,turnJournal.SplitChange(first,hits,true,enemy));
 #if FESTIVAL_PROBE
             shareLabels[owner+2,2]=ui.LastDropText;
 #endif
@@ -201,11 +218,12 @@ namespace Sillyeok
             ui.Words(footer,x+5,366,w-10,33,19,first>=0?Ink:Indigo);
         }
 
-        void ShareAmount(float x,float w,float y,int delta,bool enemy)
+        void ShareAmount(float x,float w,float y,int delta,bool enemy,(int First,int Second) split)
         {
-            int tint=delta==0?Slate:(delta<0)==enemy?Aqua:Coral;
-            ui.Box(x+6,y,w-12,45,delta==0?Indigo:Ink,4);
-            ui.Words(Plus(delta),x+12,y,w-24,43,26,tint);
+            bool mixed=split.First!=0;
+            ui.Box(x+6,y,w-12,45,!mixed && delta==0?Indigo:Ink,4);
+            if(mixed) ui.Words("("+Plus(split.First)+"  "+Plus(split.Second)+")",x+w*.39f,y,w*.61f-9,43,20,Milk);
+            ui.Words(Plus(delta),x+10,y,mixed?w*.39f-9:w-20,43,26,ShareTint(delta,enemy));
         }
     }
 }

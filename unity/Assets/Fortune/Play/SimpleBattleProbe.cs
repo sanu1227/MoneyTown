@@ -1096,6 +1096,11 @@ namespace Sillyeok
                             VisibleLines("다음 동작 선택");
                             CheckSimpleShares();
                             if(histories==0) {
+                                // The first coin hit costs eight, then a seal gives
+                                // two back. Both belong to the opponent's turn.
+                                CheckThat(turn.Team[0]==-6 && turn.Hits[0]==2,"opening coin and apology");
+                                VisibleLines("피해 -8");
+                                VisibleLines("회복 +2");
                                 Shot("simple-past");
                                 yield return CheckReviewControls();
                                 SimpleClick("turnRecap");

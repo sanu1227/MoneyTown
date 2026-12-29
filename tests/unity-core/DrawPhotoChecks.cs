@@ -207,6 +207,53 @@ static class DrawPhotoChecks
         }
     }
 
+    static int mixed,balanced,gainFirst,foeMixed,withAdvance;
+    static void CheckSplits(Frame s,TurnJournal book)
+    {
+        for(int seat=-1;seat<s.Count;seat++) {
+            int slot=seat+1,hits=s.Turn.Hits[slot];
+            int start=book.StartOf(s,seat,hits);
+            for(int side=0;side<2;side++) {
+                bool enemy=side==1;
+                int net=enemy?s.Turn.Foe[slot]:s.Turn.Team[slot];
+                var split=book.SplitChange(start,hits,enemy,net);
+                if(start<0) {
+                    Require(split==default,"no invented breakdown for a missing chain");
+                    continue;
+                }
+                int first=0,damage=0,heal=0;
+                bool advance=false;
+                void Track(int value) {
+                    if(first==0) first=value;
+                    if(value<0) damage-=value;
+                    else heal+=value;
+                }
+                for(int i=start;i<start+hits;i++) {
+                    var h=book[i];
+                    if(!enemy) {
+                        advance|=h.Aid>0;
+                        Track(h.Aid);
+                    }
+                    if((h.To<0)==enemy) Track(h.Delta);
+                    if(!enemy && s.Night.OnDuty && s.Turn.Level!=NightBand.Stroll &&
+                        !NightBand.Guards(s.Turn.Level) && s.Night.Band.Matches(h)) Track(s.Night.Band.Change);
+                }
+                Require(net==heal-damage,"recorded contacts must reconcile with the room");
+                if(heal==0 || damage==0) {
+                    Require(split==default,"unchanged single-direction receipt");
+                    continue;
+                }
+                Require(split==(first<0?(-damage,heal):(heal,-damage)),"sign order and exact totals");
+                Require(book.SplitChange(start,hits,enemy,net+1)==default,"reject inconsistent receipt");
+                mixed++;
+                if(first>0) gainFirst++;
+                if(net==0) balanced++;
+                if(enemy) foeMixed++;
+                if(advance) withAdvance++;
+            }
+        }
+    }
+
     public static void Run()
     {
         CheckHighlights();
@@ -242,6 +289,8 @@ static class DrawPhotoChecks
                     late.Reset();
                     late.Observe(s);
                     Require(live.Known==live.Count && late.Count==live.Count,"turn length");
+                    CheckSplits(s,live);
+                    CheckSplits(s,late);
                     int pick=live.Highlight(s);
                     Require(late.Highlight(s)==(late.Known==live.Count?pick:-1),"same complete or silent partial turn");
                     if(pick>=0) {
@@ -320,6 +369,8 @@ static class DrawPhotoChecks
         Console.WriteLine($"Photo meters {meters} checked, extra={surges} spent={spent} rejoined={recovered}");
         Console.WriteLine($"Live card offers {instant} checked for 2, 3 and 4 seats");
         Require(posted>0 && quiet>posted,"most real turns stay quiet");
+        Console.WriteLine($"Split receipts: mixed={mixed} net-zero={balanced} heal-first={gainFirst} foe={foeMixed} advance={withAdvance}");
+        Require(mixed>0 && balanced>0 && gainFirst>0 && foeMixed>0,"mixed health receipts covered");
         Console.WriteLine($"Last turn photos: posted={posted} quiet={quiet}");
         Console.WriteLine($"Card photos: sizes={draws[1]}/{draws[2]}/{draws[3]} ultimates={finals} " +
             $"forms={forms} recipes={recipes} bypassed={bypassed} missing={missing} retained={retained}");
