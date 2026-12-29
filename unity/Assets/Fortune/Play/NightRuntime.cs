@@ -111,7 +111,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             // A film can jump into a later leg of a full recorded campaign.
             // Do not settle the skipped legs in the QA profile.
-            if(recordingTurns && (kind=="clip" || kind=="turns" && Arg("sparks")=="yes")) return;
+            if(recordingTurns && (kind=="clip" || kind=="turns")) return;
 #endif
             if(n.Scored && n.Settled>nightPaid && Clock>=nightRetry) {
                 bool ok=journal.Settle(game,me,out var before);

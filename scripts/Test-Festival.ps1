@@ -832,9 +832,10 @@ try {
     }
     if ($Mode -eq 'Duets') {
         Confirm-FestivalProbe (Start-FestivalProbe 'turns' @('--festival-duets','yes')) 'turns' 210
-        $coverage=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUETS_OK scenes=28 bosses=3 heals=2 wins=6 loss=1 hits=6 misses=6 peak=(\d+)$'
+        if(Test-Path -LiteralPath (Join-Path $out 'last-bus-v1.json')) {throw 'Unplayed legs were settled in duet QA'}
+        $coverage=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUETS_OK scenes=36 streets=8 bosses=3 heals=2 wins=6 loss=1 hits=6 misses=6 peak=(\d+)$'
         if(!$coverage -or [int]$coverage.Matches[0].Groups[1].Value -ge 24000) {throw 'Missing duet hit, misfire, ending or rival coverage'}
-        $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_INK_OK shapes=25 lit=1 fallback=1 seek=1 peak=[1-9]\d*$'
+        $ink=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_INK_OK shapes=33 lit=1 fallback=1 seek=1 peak=[1-9]\d*$'
         if(!$ink) {throw 'Missing comparisons of animated and repeatable outlines'}
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_DUET_SETTINGS_OK off=1 low=1 full=1 sounds=1$' -Quiet)) {
             throw 'Changing duet effects must preserve damage and play the sound once'
@@ -1892,10 +1893,11 @@ try {
         return
     }
     if ($Mode -in 'Clip','Court','Combat','TurnClip','RivalClip','ImpactClip','FallClip','EntryClip','FootworkClip','ComebackClip','CrewClip','PaceClip','ReviewClip','GestureClip','ReturnClip','RulingClip','SplashClip','Story','NightClip','GoldClip','StuntClip','SignalClip','ClauseClip','SparkClip','DuetClip') {
-        $expected=if ($Mode -eq 'DuetClip') {2490} elseif ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
+        $expected=if ($Mode -eq 'DuetClip') {3210} elseif ($Mode -eq 'FallClip') {840} elseif ($Mode -in 'RulingClip','EntryClip','FootworkClip') {900} elseif ($Mode -in 'Court','SplashClip') {720} elseif ($Mode -eq 'Combat') {1500} elseif ($Mode -eq 'CrewClip') {2340} elseif ($Mode -eq 'PaceClip') {780} elseif ($Mode -eq 'GestureClip') {1440} elseif ($Mode -in 'RivalClip','ReturnClip') {1080} elseif ($Mode -eq 'Story') {2520} elseif ($Mode -in 'NightClip','TurnClip') {2580} else {1680}
         $clipArgs=if ($Mode -eq 'Clip') {@()} else {@(('--festival-'+$Mode.ToLowerInvariant()),'yes')}
         $preview=Start-FestivalProbe 'clip' $clipArgs
-        Confirm-FestivalProbe $preview 'clip' 360
+        $timeout=if ($Mode -eq 'DuetClip') {660} else {360}
+        Confirm-FestivalProbe $preview 'clip' $timeout
         $frames=(Get-ChildItem -LiteralPath (Join-Path $out 'frames') -Filter '*.jpg').Count
         if ($Mode -eq 'ClauseClip') {
             $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern '^FESTIVAL_CLAUSECLIP_OK frames=(\d+) episodes=3 hits='
@@ -2039,8 +2041,9 @@ try {
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'DuetClip') {
-            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_DUETCLIP_OK frames=$expected scenes=16 peak="
+            $evidence=Select-String -LiteralPath (Join-Path $out 'clip.log') -Pattern "^FESTIVAL_DUETCLIP_OK frames=$expected scenes=24 peak="
             if (!$evidence) { throw 'Missing duo showcase or audio checks' }
+            if(Test-Path -LiteralPath (Join-Path $out 'last-bus-v1.json')) {throw 'A movie must not settle skipped legs'}
             Write-Output $evidence.Line
         }
         if ($Mode -eq 'SparkClip') {

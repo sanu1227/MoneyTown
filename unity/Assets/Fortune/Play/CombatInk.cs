@@ -478,6 +478,9 @@ namespace Sillyeok
             float fade=1-Smooth((life-.38f)/.62f);
             int style=heal?h.To<0?8:7:h.Cause==Technique.Overtime?
                 VerdictOf(h)==BlackTicket.Fired?0:2:ImpactInk(beat);
+            // On heavy street hits the large silhouette replaces the rear
+            // ring of puffs, arcs or bolts. Keep the contact flash on top.
+            if(!front && stageLights!=null && beat.Heavy && style>=RivalImpact.First) return;
             float size=heal?.97f:.47f+.63f*beat.Power;
             if(front) {
                 if(heal) {

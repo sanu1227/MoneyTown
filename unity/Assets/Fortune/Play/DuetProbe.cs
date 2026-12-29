@@ -51,16 +51,18 @@ namespace Sillyeok
                     for(int mate=hero+1;mate<4;mate++) Inspect(hero,mate,0);
                 }
                 for(int rival=4;rival<=6;rival++) Inspect(rival,-1,0);
-                CheckThat(outlines.Count==25,"four moves per hero, six duets and three rivals");
+                for(int material=0;material<(int)MaterialHit.Count;material++) Inspect(RivalImpact.First+material,-1,0);
+                CheckThat(outlines.Count==33,"crew, duets, quick rivals and night materials");
             }
-            Debug.Log("FESTIVAL_DUET_INK_OK shapes=25 lit=1 fallback=1 seek=1 peak="+maximum);
+            Debug.Log("FESTIVAL_DUET_INK_OK shapes=33 lit=1 fallback=1 seek=1 peak="+maximum);
         }
 
         // Re-deal genuine matches. The reel and the assertions share the same
         // inputs, clocks and render path. No combat outcomes are injected.
         IEnumerator CheckDuets(bool record)
         {
-            const int scenes=16,step=MovieFps/Frame.Rate,frames=(9*30+7*80)*step;
+            const int nightStart=9,finalStart=nightStart+(int)MaterialHit.Count,scenes=finalStart+7;
+            const int step=MovieFps/Frame.Rate,frames=(finalStart*30+7*80)*step;
             (string tag,uint seed,int tick,int pair,int to,int delta)[] draws={
                 ("solo0",28,136,-1,-1,-4),
                 ("solo1",11,136,-1,-1,-4),
@@ -71,6 +73,15 @@ namespace Sillyeok
                 ("boss2",4,1983,-1,1,-4),
                 ("aid",2,280,-1,2,4),
                 ("feed",1,222,-1,-1,4),
+                // For street hits the seed field indexes a NightRoutes run.
+                ("felt",3,21639,-1,0,-9),
+                ("steel",0,1806,-1,3,-8),
+                ("water",5,14217,-1,1,-10),
+                ("ice",3,13835,-1,0,-9),
+                ("electric",4,4925,-1,3,-9),
+                ("fire",15,5614,-1,3,-9),
+                ("ticket",6,16787,-1,1,-8),
+                ("wind",0,23225,-1,2,-8),
                 ("end0",17,1499,0,-1,-4),
                 ("end1",5,1321,1,-1,-2),
                 ("end2",6,2791,2,-1,-3),
@@ -95,7 +106,7 @@ namespace Sillyeok
             if(!record) CheckDuetInk();
             var end=new WaitForEndOfFrame();
             int paid=Notes.Shifts;
-            int bossMask=0,helpMask=0,winMask=0,duoMask=0,missMask=0,loss=0,peak=0,frame=0;
+            int streetMask=0,bossMask=0,helpMask=0,winMask=0,duoMask=0,missMask=0,loss=0,peak=0,frame=0;
             PracticeRate=0;
             soloSpeed=shiftLevel=0;
             feedback=2;
@@ -108,9 +119,21 @@ namespace Sillyeok
             for(int i=0;i<(record?scenes:draws.Length);i++) {
                 var sample=draws[i];
                 string tag=sample.tag;
-                bool solo=i<4,rival=i>=4 && i<7,final=i>=9 && i<scenes;
-                selected=me=solo?i:0;
-                Practice(sample.seed);
+                bool solo=i<4,rival=i>=4 && i<7,final=i>=finalStart && i<scenes;
+                nightMode=i>=nightStart && i<finalStart;
+                selected=me=solo?i:nightMode?sample.to:0;
+                Match run=null;
+                if(nightMode) {
+                    var routes=new NightRoutes(1805);
+                    int index=(int)sample.seed;
+                    for(int j=0;j<index;j++) routes.Next();
+                    uint seed=unchecked((uint)(70881+index*4)*2654435761u);
+                    run=Match.ForNight(seed,new[]{0,1,2,3},routes.Next(),31).WithTurns(true,index%6);
+                    ClearOdds();
+                    local=null;
+                    game=run.State;
+                    Go(Page.Game);
+                } else Practice(sample.seed);
                 turnJournal.Reset();
                 int faces=0;
                 bool seen=false;
@@ -120,9 +143,12 @@ namespace Sillyeok
                     if(record) movieFrame=frame;
                     else if(f%step!=0) continue;
                     int offset=f/step-lead;
-                    int tick=sample.tick+offset,limit=5000;
+                    int tick=sample.tick+offset,limit=nightMode?30000:5000;
                     while(game.Now<tick && --limit>0 && game.Phase!=Phase.Result) {
-                        if(!solo) StepPractice(local);
+                        if(nightMode) {
+                            if(game.Picking) for(int j=0;j<4;j++) run.Stamp(j,game.Turn.Id,5+j);
+                            run.Tick();
+                        } else if(!solo) StepPractice(local);
                         else {
                             if(game.Picking) local.Stamp(game.Turn.Id,5+i);
                             local.Tick();
@@ -141,7 +167,7 @@ namespace Sillyeok
                     CheckThat(vertices<24000,"ink mesh budget "+tag+"/"+tick+"/"+vertices);
                     if(stageLights!=null && !b.Landed) {
                         CheckThat(!stageLights.Resolved && stageLights.GestureId==0 &&
-                            stageLights.RivalId<0 && stageLights.DuetId<0,"no result in flight "+tag);
+                            stageLights.RivalId<0 && stageLights.CrashId<0 && stageLights.DuetId<0,"no result in flight "+tag);
                     }
                     if(sample.pair>=0 && offset>=-1 && offset<=3)
                         CheckThat(cueCounts[answer]==heard+(offset==0 && f%step==0?1:0),
@@ -153,6 +179,13 @@ namespace Sillyeok
                         CheckThat(ui.FlareReady && ui.FloorLit && numberRect.width>0 && stageLights!=null &&
                             stageLights.Resolved && stageLights.DrawnVertices>200 && stageLights.DuetId==sample.pair,
                             "visible contact "+tag+"/"+vertices);
+                        if(nightMode) {
+                            int material=i-nightStart;
+                            CheckThat(Street && h.From<0 && h.Source==0 && b.Heavy &&
+                                stageLights.CrashId==material && NightMaterial(b)==(MaterialHit)material,
+                                "street impact "+tag+"/"+tick);
+                            streetMask|=1<<material;
+                        }
                         if(solo) CheckThat(stageLights.GestureId==5+i && h.From==i,"gesture "+tag);
                         if(rival) {
                             CheckThat(stageLights.RivalId==i-4 && h.From<0,"rival "+tag);
@@ -204,14 +237,15 @@ namespace Sillyeok
                     }
                 }
                 CheckThat(seen && (!final || faces==(sample.to<0?2:1)),"faces "+tag+"/"+faces);
+                CheckThat(Notes.Shifts==paid,"reel settled skipped shifts in "+tag);
             }
             cueCounts=null;
             movieFrame=-1;
-            CheckThat(bossMask==7 && helpMask==3 && winMask==63 && loss==1 && Notes.Shifts==paid,
-                "duet endings "+bossMask+"/"+winMask+"/"+loss);
+            CheckThat(streetMask==255 && bossMask==7 && helpMask==3 && winMask==63 && loss==1 && Notes.Shifts==paid,
+                "duet coverage "+streetMask+"/"+bossMask+"/"+helpMask+"/"+winMask+"/"+loss);
             if(!record) {
                 CheckThat(duoMask==63 && missMask==63,"duet contacts "+duoMask+"/"+missMask);
-                Debug.Log("FESTIVAL_DUETS_OK scenes="+draws.Length+" bosses=3 heals=2 wins=6 loss=1 hits=6 misses=6 peak="+peak);
+                Debug.Log("FESTIVAL_DUETS_OK scenes="+draws.Length+" streets=8 bosses=3 heals=2 wins=6 loss=1 hits=6 misses=6 peak="+peak);
                 yield break;
             }
             float volume=0;

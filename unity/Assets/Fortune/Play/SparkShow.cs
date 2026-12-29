@@ -171,6 +171,7 @@ namespace Sillyeok
         internal int DrawnVertices {get; private set;}
         internal bool Resolved => age>=0;
         internal int GestureId => gesture;
+        internal int CrashId => Resolved && heavy && !charging && !guard && !heal && style>=RivalImpact.First?style-RivalImpact.First:-1;
         internal int HealId => Resolved && !charging && heal?style:-1;
         internal int RivalId => Resolved && !charging && !guard && !heal && style>=4 && style<=6?style-4:-1;
 #endif

@@ -51,11 +51,15 @@ namespace Sillyeok
                 else if(style==1 || style==3) kick*=.85f;
                 Crown(center,axis,kick,hue,alt,heavy,light);
             }
-            if(pair>=0) Duet(center,ground,pair,size,t,fade);
-            else if(gesture!=0) Gesture(center,ground,axis,r,gesture,style,hue,t,fade);
-            else if(style>=4 && style<=6) Rival(center,axis,size,style,hue,open,fade);
-            else Signature(center,axis,r,style,hue,open,fade);
-            Shards(center,axis,t,size,hue,alt,heavy,fade);
+            if(heavy && style>=RivalImpact.First) {
+                Crash((MaterialHit)(style-RivalImpact.First),center,axis,size,t,hue,fade);
+            } else {
+                if(pair>=0) Duet(center,ground,pair,size,t,fade);
+                else if(gesture!=0) Gesture(center,ground,axis,r,gesture,style,hue,t,fade);
+                else if(style>=4 && style<=6) Rival(center,axis,size,style,hue,open,fade);
+                else Signature(center,axis,r,style,hue,open,fade);
+                Shards(center,axis,t,size,hue,alt,heavy,fade);
+            }
             Flare(origin,r*.72f,r*.61f,hue.Core,.74f*light);
             Flare(origin,r*.39f,r*.37f,White,light);
         }
