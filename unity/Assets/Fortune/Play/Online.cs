@@ -102,7 +102,7 @@ namespace Sillyeok
             var request=Request.Opening(operation,creating?null:code,resuming?room.Ticket:null,nickname,selected);
             request.Party=creating && nightMode && specialShow;
             request.Waiver=creating && nightMode && waiverTour;
-            if(creating) request.Value=Request.RandomDifficulty;
+            request.Value=Request.RandomDifficulty;
             request.Expedition=creating && nightMode;
             request.Shelf=journal.Book.Shelf;
             request.Pin=journal.Book.Pin;
@@ -257,7 +257,11 @@ namespace Sillyeok
                             invite=host+"#"+report.Code;
                         }
                     }
-                    if(page==Page.Lobby && room!=null && room.Pace!=report.Pace && !report.Playing)
+                    if(page==Page.Lobby && room!=null && !report.Playing && !room.Playing &&
+                        RandomRoom!=(report.RandomLevel && report.NewRules))
+                        Say(report.NewRules?"난이도가 다시 무작위로 정해집니다. 다시 준비해 주세요.":
+                            "이전 버전 참가자가 있어 보통으로 고정됐습니다. 다시 준비해 주세요.");
+                    else if(page==Page.Lobby && room!=null && room.Pace!=report.Pace && !report.Playing)
                         Say(report.PaceRules?"동작 속도   "+PaceLabel(report.Pace)+"   /   다시 준비해 주세요.":
                             "이전 버전 참가자가 있어 속도를 1배로 변경했습니다. 다시 준비해 주세요.");
                     else if(page==Page.Lobby && room!=null && room.Level!=report.Level && !report.Playing)
@@ -386,11 +390,11 @@ namespace Sillyeok
         // A report can arrive after the last paint but before a button click.
         // Never use that click to approve rules the player could not yet see.
         int visibleRun=-1,visibleRules;
-        bool visibleReady,visibleRandom;
-        int CurrentRules => Shift.Confirmation(room.Level,room.Party,room.Waiver,room.Pace);
+        bool visibleReady;
+        int CurrentRules => Shift.Confirmation(room.Level,room.Party,room.Waiver,room.Pace,RandomRoom);
         bool RandomRoom => room.RandomLevel && room.NewRules;
         bool LobbyApprovalCurrent => page==Page.Lobby && room!=null && visibleRun==room.Run &&
-            visibleRules==CurrentRules && visibleReady==room.Seats[me].Ready && visibleRandom==RandomRoom;
+            visibleRules==CurrentRules && visibleReady==room.Seats[me].Ready;
 
         void Ready(bool lobby=false)
         {
@@ -770,7 +774,6 @@ namespace Sillyeok
             visibleRun=room.Run;
             visibleRules=CurrentRules;
             visibleReady=mine.Ready;
-            visibleRandom=RandomRoom;
             Title(room.Expedition?"모험  /  대기실":"일반전  /  대기실",
                 internet?null:"방 코드   "+room.Code,internet?LobbyPrompt(ready,last):"초대 주소    "+invite);
 #if FESTIVAL_PROBE

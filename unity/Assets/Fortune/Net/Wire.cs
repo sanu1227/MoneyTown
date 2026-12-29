@@ -7,7 +7,8 @@ namespace Sillyeok
     [Serializable]
     public sealed class Request
     {
-        // Value is operation-specific. Reuse it on create to keep the 1 KiB
+        // Value is operation-specific. On create request a draw, on join or
+        // resume signal that Ready can echo the policy. Reuse it to keep the 1 KiB
         // hello budget, including on Unity where false fields are serialized.
         public const int RandomDifficulty=1;
         public string Op, Code, Ticket, Name;

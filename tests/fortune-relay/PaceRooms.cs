@@ -32,7 +32,9 @@ internal static class PaceRooms
         var host=hub.Enter(Wire.Decode<Request>(Wire.Encode(create)));
         Check(host.error==null,"random host");
         string code=host.player.Code;
-        var guest=hub.Enter(Hello(code,1,night));
+        var join=Hello(code,1,night);
+        join.Value=Request.RandomDifficulty;
+        var guest=hub.Enter(join);
         Check(guest.error==null,"random guest");
         Report View(bool peer=false) {
             var p=peer?guest:host;
@@ -42,8 +44,28 @@ internal static class PaceRooms
         }
         void Send(bool peer,string op,int value,int run) {
             var p=peer?guest:host;
-            Check(hub.Receive(p.player,p.id,new Request{Op=op,Run=run,Value=value}),"random command");
+            Check(hub.Receive(p.player,p.id,new Request{Op=op,Run=run,Value=value,
+                Screen=op=="ready"?Shift.Confirmation(0,false,random:true):0}),"random command");
         }
+        // The level field remains zero for both a fixed standard lobby and a
+        // lobby that will draw later. Neither approval can cross that change.
+        Send(false,"ready",1,0);
+        Check(View().Seats[0].Ready,"one approval before a mixed join");
+        var previous=hub.Enter(new Request{Op="join",Code=code,Protocol=Wire.Protocol,Hero=2,
+            SupportsTurns=true,SupportsLobby=true,SupportsPayback=true});
+        Check(previous.error==null && !View().NewRules && !View().Seats[0].Ready,"joining older peer clears ready");
+        Send(true,"ready",1,0);
+        Check(!View().Seats[1].Ready,"stale approval of random");
+        void Fixed(bool peer) {
+            var p=peer?guest:host;
+            Check(hub.Receive(p.player,p.id,new Request{Op="ready",Value=1}),"fixed approval");
+        }
+        Fixed(false); Fixed(true);
+        Check(View().Seats[0].Ready && View().Seats[1].Ready && draws==0,"wait for older peer");
+        hub.Exit(previous.player,previous.id,true);
+        Fixed(true);
+        Check(!View().Playing && View().NewRules && !View().Seats[0].Ready && !View().Seats[1].Ready &&
+            draws==0,"leave never rolls and a delayed fixed approval stays rejected");
         for(int run=0;run<expected.Length;run++) {
             if(run==0 || run==2) {
                 Send(false,"level",4,run);
@@ -62,7 +84,7 @@ internal static class PaceRooms
             if(run==0) {
                 hub.Exit(guest.player,guest.id);
                 var resume=Hello(code,1,night);
-                resume.Op="resume"; resume.Ticket=b.Ticket;
+                resume.Op="resume"; resume.Ticket=b.Ticket; resume.Value=Request.RandomDifficulty;
                 guest=hub.Enter(resume);
                 Check(guest.error==null && View(true).Level==a.Level && draws==1,"reconnect preserves difficulty");
             }

@@ -1589,7 +1589,8 @@ namespace Sillyeok
             bool creator=kind=="host",full=Arg("full")=="yes";
             float until=Clock+65;
             CheckThat(room.Expedition && nightMode && network && local==null && room.NewRules && room.GoldRules && room.StuntRules,"night lobby negotiated");
-            CheckThat(room.RandomLevel && room.Level==0,"no difficulty until game starts");
+            bool fixedHost=!creator && !room.RandomLevel;
+            CheckThat(fixedHost?Shift.Valid(room.Level):room.RandomLevel && room.Level==0,"difficulty policy before start");
             bool party=Arg("broadcast")=="yes",waiver=Arg("waiver")=="yes";
             if(creator) {
                 Select("shiftMenu"); yield return end;
@@ -1598,7 +1599,8 @@ namespace Sillyeok
                 if(waiver) { Select("shiftWaiver"); yield return end; }
                 Select("shiftMenu");
             }
-            while(room.Party!=party || room.Waiver!=waiver) {
+            // Pre-random expedition probes select level 3 before collecting ready votes.
+            while((fixedHost && room.Level!=3) || room.Party!=party || room.Waiver!=waiver) {
                 yield return end;
                 CheckThat(page==Page.Lobby && Clock<until,"shift update");
             }

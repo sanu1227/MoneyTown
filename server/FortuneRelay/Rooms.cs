@@ -15,6 +15,7 @@ public sealed partial class Rooms
         internal long LimitAt;
         internal long NextInvite;
         internal int Requests, BufferedPress, Shelf=1;
+        internal bool ConfirmsRandom;
         internal bool HasName, SupportsFinish, SupportsLobby, SupportsPayback, SupportsTurns, SupportsBlack, SupportsGold, SupportsStunts, SupportsMix, SupportsSignals, SupportsCarry, SupportsTraffic, SupportsClauses, SupportsBands, SupportsTape, SupportsVisitors, SupportsHabits, SupportsPace, SupportsDetours, SupportsRecipes, SupportsMasks, SupportsRibbons, SupportsBooths, SupportsTransfers, SupportsTandems, SupportsBonuses, SupportsParades, SupportsRescues, SupportsDrinks, SupportsCharms, SupportsDodges, SupportsKicks, SupportsTunes, SupportsScratches;
         public string Code => Room.Code;
     }
@@ -25,6 +26,13 @@ public sealed partial class Rooms
         internal int Run, Level, Pace, ExtraHalf;
         internal bool PaceRules => GoldRules && Clients.All(c=>c.SupportsPace);
         internal bool Party, Waiver, RandomLevel;
+        internal bool RollInLobby => Session==null && RandomLevel && NewRules;
+
+        internal void RulesChanged(bool wasRandom)
+        {
+            if(wasRandom!=RollInLobby)
+                foreach(var member in Clients) member.Public.Ready=false;
+        }
         internal bool DodgeRules => Expedition && (Session==null?Clients.All(c=>c.SupportsDodges):Session.State.Night?.Dodges==true);
         internal bool ScratchRules => Expedition && (Session==null?Clients.All(c=>c.SupportsScratches):Session.State.Night?.Scratches==true);
         internal bool TuneRules => Expedition && (Session==null?Clients.All(c=>c.SupportsTunes):Session.State.Night?.Tunes==true);
@@ -249,6 +257,8 @@ public sealed partial class Rooms
                         return (null,0,Wire.VersionError);
                     // An older player can resume a seat. Retire only the
                     // optional screening before that player sees a new id.
+                    bool beforeResume=room.RollInLobby;
+                    seat.ConfirmsRandom=packet.Value==Request.RandomDifficulty;
                     seat.SupportsFinish=packet.SupportsFinish;
                     if(!seat.SupportsFinish && room.Show!=null && Screening.IsFinish(room.Show.Pick))
                         room.Show=null;
@@ -290,6 +300,7 @@ public sealed partial class Rooms
                     seat.Connection=++serial;
                     seat.HeldUntil=0;
                     seat.Public.Online=true;
+                    room.RulesChanged(beforeResume);
                     return (seat,seat.Connection,null);
                 }
                 if(packet.Op!="join") return (null,0,"입장 정보를 확인해 줘.");
@@ -299,6 +310,7 @@ public sealed partial class Rooms
             int hero=packet.Hero;
             while(room.Clients.Any(c=>c.Public.Hero==hero)) hero=(hero+1)%4;
             var client=new Client { Room=room,Connection=++serial,Launch=launch };
+            client.ConfirmsRandom=packet.Value==Request.RandomDifficulty;
             client.SupportsFinish=packet.SupportsFinish;
             client.SupportsLobby=packet.SupportsLobby;
             client.SupportsTurns=packet.SupportsTurns;
@@ -340,7 +352,9 @@ public sealed partial class Rooms
             client.Public.Hero=hero;
             client.HasName=Wire.IsName(packet.Name);
             client.Public.Name=client.HasName?packet.Name:Roster.Names[hero];
+            bool beforeJoin=room.RollInLobby;
             room.Clients.Add(client);
+            room.RulesChanged(beforeJoin);
             if(!client.SupportsPace && room.Pace!=0) SetPace(room,0);
             return (client,client.Connection,null);
         }
@@ -505,7 +519,7 @@ public sealed partial class Rooms
             }
             if(msg.Op=="ready" && (r.Session==null || (r.Finished && !r.CanRegroup))) {
                 if(r.Show?.Contains(r.Clients.IndexOf(c))==true ||
-                    (c.SupportsBlack && r.Session==null && msg.Value==1 && (msg.Screen!=Shift.Confirmation(r.Level,r.Party,r.Waiver,r.Pace) || msg.Run!=r.Run))) return true;
+                    (c.SupportsBlack && r.Session==null && msg.Value==1 && (msg.Screen!=Shift.Confirmation(r.Level,r.Party,r.Waiver,r.Pace,c.ConfirmsRandom && r.RollInLobby) || msg.Run!=r.Run))) return true;
                 ReleaseRequests(r,c);
                 c.Public.Ready=msg.Value==1;
                 TryStart(r);
@@ -553,7 +567,11 @@ public sealed partial class Rooms
             ReleaseRequests(r,c);
             if(explicitLeave) c.Ticket=null;
             else if(invite!=null && r.Session!=null) c.HeldUntil=clock+Wire.ReturnWindow*Frame.Rate;
-            if(r.Session==null) r.Clients.Remove(c);
+            if(r.Session==null) {
+                bool beforeLeave=r.RollInLobby;
+                r.Clients.Remove(c);
+                r.RulesChanged(beforeLeave);
+            }
             if(r.Empty) {
                 r.EmptySince=clock;
                 if(explicitLeave || r.Session==null) active.Remove(r.Code);
