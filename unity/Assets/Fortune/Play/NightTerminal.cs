@@ -62,18 +62,10 @@ namespace Sillyeok
             }
         }
 
-        // A late join may miss the draw. Never estimate from the remaining HP.
-        string BossForecast()
-        {
-            if(!Trip.Boss || Trip.IsRehearsal) return null;
-            var odds=stopEstimates[Trip.Key];
-            return odds.Battles>0?ForecastText(odds):null;
-        }
+        static string LastBossResult(bool won) => won?"최종 보스전 승리":"최종 보스전 패배";
+        string AdventureBadge() => "모험   ·   "+Shift.Names[game.Turn?.Level??0];
 
-        static string LastBossResult(bool won) => won?"마지막 보스전 승리":"마지막 보스전 패배";
-
-        // Tickets come from the first five bosses. Only this fight decides
-        // whether we catch the bus. The preview can be absent after rejoining.
+        // Earlier bosses award tickets. Only the final boss decides victory.
         void NightOutcome()
         {
             var n=Trip;
@@ -82,7 +74,10 @@ namespace Sillyeok
             ui.Box(0,0,1600,106,Ink);
             ui.Box(0,0,1600,7,paper);
             ui.Badge(42,24,238,63,paper);
-            ui.Words(win?"막차 탑승 성공":"막차 놓침",48,23,219,61,28,Ink);
+            ui.Words(AdventureBadge(),48,23,219,61,25,Ink);
+#if FESTIVAL_PROBE
+            nightEndLevel=ui.LastDropText;
+#endif
             ui.Words(LastBossResult(win),300,7,450,55,33,White,Left);
 #if FESTIVAL_PROBE
             nightOutcomeTitle=ui.LastDropText;
@@ -91,19 +86,10 @@ namespace Sillyeok
             ui.Words(C.Stage[n.Enemy]+"   ·   "+left+" 남음",301,57,448,41,23,win?Aqua:Coral,Left);
 #if FESTIVAL_PROBE
             nightRemaining=ui.LastDropText;
-            nightEndOdds=null;
 #endif
             if(n.Scored && nightPaid==n.Settled && HasNewRecords) ResultFindings();
-            string forecast=BossForecast();
-            bool known=forecast!=null;
-            if(known) {
-                ui.Words("보스전 예상 승률   "+forecast,1100,10,439,46,26,Aqua,Right);
-#if FESTIVAL_PROBE
-                nightEndOdds=ui.LastDropText;
-#endif
-            }
             ui.Words("전체   "+n.Played+"전 "+C.Bits(n.Victories)+"승     ·     승차권 "+n.Tickets+"장",
-                1100,known?54:20,439,known?44:66,known?22:24,known?Slate:Milk,Right);
+                1100,20,439,66,24,Milk,Right);
 #if FESTIVAL_PROBE
             nightTotal=ui.LastDropText;
 #endif
@@ -151,7 +137,7 @@ namespace Sillyeok
             else {
                 if(n.IsStreetTrial) NightTop(PracticeName(n),C.Zone[n.Zone]+"   /   "+(escaped?n.Parade!=0?"행진 성공!":n.Booth!=0?"부스 통과!":n.Detour!=0?"샛길 통과!":"세 길 통과!":"체력 소진"));
                 else NightTop("보스 연습",C.Stage[n.Enemy]+"   /   "+(escaped?"승리":"패배"));
-                ui.Words(n.IsStreetTrial?n.SingleStreet?n.Mission+" 한 경기   ·   근무 기록 제외":"통과   "+n.Wins+" / 3   ·   근무 기록 제외":"보스전 한 경기   ·   근무 기록 제외",
+                ui.Words(n.IsStreetTrial && !n.SingleStreet?"통과   "+n.Wins+" / 3   ·   연습은 기록에 남지 않습니다.":"연습은 기록에 남지 않습니다.",
                     839,14,690,70,24,Milk,Right);
             }
             Paper(51,142,602,587,Milk);
@@ -179,19 +165,19 @@ namespace Sillyeok
                 ui.Words(nightPhoto?"결말 보기":"단체사진 보기",470,420,144,42,18,hot?Ink:Milk);
                 ui.Words(nightPhoto?C.Zone[n.Zone]+"   /   "+C.Stage[n.Enemy]:PostLines[end],84,481,536,70,22,Ink);
                 Dashes(88,555,536,Ink);
-                string worked=n.Waiver?"약관 체험   /   보스 "+C.Bits(n.Signed)+"명 서명":n.Party?"특집 방송   /   "+s.Turn.SignalCount+"건 송출":nightPaid<n.Settled?"저장 확인 중":"근무 "+Notes.Shifts+"칸  /  누적 퇴근 "+Notes.Escaped+"회";
+                string worked=n.Waiver?"보스 규칙 "+C.Bits(n.Signed)+"개 적용":n.Party?"방송 사고 "+s.Turn.SignalCount+"회":nightPaid<n.Settled?"저장 확인 중":"누적 보스전 "+Notes.Shifts+"회   ·   최종 승리 "+Notes.Escaped+"회";
                 ui.Words(worked,93,569,515,58,26,DeepSea);
-                string news=n.Waiver?"약관 체험은 수첩과 보상에서 제외돼.":n.Party?"특집은 수첩과 보상에서 제외돼.":nightPiece>=0?"새 장치  "+C.Machine[nightPiece]+"  ·  엽서 도착":
+                string news=n.Waiver || n.Party?"특수 규칙은 기록과 보상에서 제외됩니다.":nightPiece>=0?"새 장치  "+C.Machine[nightPiece]+"  ·  엽서 도착":
                     Notes.Shifts>=72?"금테 직원증 사용 중":
-                    "다음 엽서까지 "+(Notes.NextGoal-Notes.Shifts)+"칸";
+                    "다음 엽서까지 보스전 "+(Notes.NextGoal-Notes.Shifts)+"회";
                 bool earned=n.Scored && nightUnlock>=0;
                 ui.Words(news,93,621,514,earned?44:70,23,Berry);
                 if(earned) ui.Words("명찰 획득!   "+C.Badge[nightUnlock],93,662,514,41,21,DeepSea);
             }
 
             Paper(685,142,861,587,Indigo);
-            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Parade!=0?"퍼레이드 기록    /    ":n.Booth!=0?"부스 기록    /    ":n.Detour!=0?"샛길 기록    /    ":"일반전 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
-            ui.Words(ShowPeaks?"직원별 명장면":"오늘의 폐장조",723,257,185,62,26,Sun,Left);
+            if(n.IsRehearsal) ui.Words((n.IsStreetTrial?n.Parade!=0?"퍼레이드 기록    /    ":n.Booth!=0?"부스 기록    /    ":n.Detour!=0?"샛길 기록    /    ":"구역 기록    /    ":"보스전 기록    /    ")+C.Zone[n.Zone],731,172,753,66,31,Aqua,Left);
+            ui.Words(ShowPeaks?"개인 기록":"팀 기록",723,257,185,62,26,Sun,Left);
             if(n.Carries) ResultLink("nightCarry","F10","인계품 "+n.OpenedCases+"/5",909,260,168,54,inset:true);
             for(int j=0;j<H.Columns;j++) {
                 int col=PeakOrder[j];
@@ -263,15 +249,15 @@ namespace Sillyeok
         void NightEndButtons()
         {
             if(network) ResultVote(true);
-            else Button("again",Trip.IsRehearsal?"새 빌드 뽑기":"다시 원정",908,783,340,71,Sun,27);
+            else Button("again",Trip.IsRehearsal?"다시 연습":"다시 플레이",908,783,340,71,Sun,27);
             string badge=ShowPeaks && peakSeat>=0?Shorten(NameOf(peakSeat),4)+" 직원증":"직원증";
             Button("nightSheet","Tab   "+badge,51,783,242,71,Milk,24);
             if(!network) {
-                if(Trip.IsRehearsal) Button("nightReturn",Trip.IsStreetTrial?"다른 구역":"원정으로",311,783,240,71,Aqua,24);
+                if(Trip.IsRehearsal) Button("nightReturn",Trip.IsStreetTrial?"구역 선택":"모험 메뉴",311,783,240,71,Aqua,24);
                 else Button("nightReadBook","수첩 보기",311,783,240,71,Aqua,24);
-                Button("redraft","직원 바꾸기",605,783,289,71,Milk,24);
+                Button("redraft","캐릭터 변경",605,783,289,71,Milk,24);
             }
-            Button("exit",Hosting?ExitLabel:"처음으로",1262,783,285,71,White,24);
+            Button("exit",network?ExitLabel:"메인 메뉴",1262,783,285,71,White,24);
         }
     }
 }

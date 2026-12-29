@@ -23,9 +23,8 @@ namespace Sillyeok
             var n=Trip;
             CheckThat(ShortResult && n.Final && !n.IsRehearsal &&
                 game.Won==(game.Enemy==0),"show the outcome of the last boss");
-            string badge=game.Won?"마지막 보스전 승리":"마지막 보스전 패배";
-            var odds=stopEstimates[n.Key];
-            if(odds.Battles>0) badge+="  ·  예상 승률 "+ForecastText(odds);
+            string badge="모험   ·   "+Shift.Names[game.Turn.Level];
+            CheckNoForecasts();
             VisibleLines(badge);
             foreach(var t in GetComponentsInChildren<UnityEngine.UI.Text>()) {
                 if(!t.isActiveAndEnabled || t.color.a<.5f || string.IsNullOrEmpty(t.text)) continue;
@@ -35,7 +34,7 @@ namespace Sillyeok
                 CheckThat(t.cachedTextGenerator.fontSizeUsedForBestFit>=(t.text==badge?24:20),
                     "compact verdict and award must stay legible "+t.text);
             }
-            VisibleLines(game.Won?"막차 탑승 성공!":"막차를 놓쳤어");
+            VisibleLines(game.Won?"최종 보스전 승리":"최종 보스전 패배");
             string final=FinalBossLine();
             VisibleLines(final);
             CheckThat(final.Contains(game.Won?"보스 체력 ":"팀 체력 ") && final.EndsWith(" → 0"),
@@ -257,9 +256,9 @@ namespace Sillyeok
                 // The room scenario deliberately gives all four the same nickname.
                 string employee=Roster.Names[game.Players[hurt.To].Hero];
                 if(network) employee=(hurt.To+1)+"P "+employee;
-                other=hurt.To==me?"나한테 오발":employee+"에게 오발";
+                other=hurt.To==me?"자신에게 피해":employee+"에게 피해";
             }
-            VisibleLines("내 한 방");
+            VisibleLines("내 행동");
             VisibleLines("보기 ›");
             VisibleLines((best==NightHighlight.Damage?"적 피해 ":"팀 회복 ")+help.Value);
             VisibleLines(other+" "+hurt.Value);
@@ -308,7 +307,7 @@ namespace Sillyeok
             yield return end;
             CheckThat(peakSeat==me && peakGood==best && peakBad==worst &&
                 !CanFoldResult && !options.Exists(o=>o.Id=="viewResult"),"same personal photo, no inactive view switch");
-            VisibleLines("Esc   결산으로");
+            VisibleLines("Esc   결과로");
             Shot("endcard-my-peak");
             int friend=(me+1)%game.Count;
             SimpleClick("nightPeak"+friend);
@@ -379,12 +378,17 @@ namespace Sillyeok
                 int shortLines=VisibleLines("전체 기록  ›");
                 CheckResultBounds();
                 if(scene==2) CheckTripTicket();
-                if(scene>=3) VisibleLines(scene==3?"일반전 연습":"보스 연습");
+                CheckNoForecasts();
+                VisibleLines(scene>=3?"다시 연습":"다시 플레이");
+                VisibleLines("메인 메뉴");
+                if(scene>=3) VisibleLines(scene==3?"구역 연습":"보스 연습");
                 Shot("endcard-short"+scene);
                 if(scene<2) {
                     CheckThat(DescribeFinish(out var title,out var line,out _),"last hit for replay");
                     VisibleLines(title);
                     VisibleLines(line);
+                    VisibleLines("결정타 다시 보기");
+                    VisibleLines("0");
                     SimpleClick("lastPlay");
                     yield return end;
                     CheckThat(PlayingFinish && !CanFoldResult,"finish replay owns input");

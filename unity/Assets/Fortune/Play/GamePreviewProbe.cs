@@ -326,11 +326,11 @@ namespace Sillyeok
                     if(Trip.Final) {
                         Shot("brief-bus-recap");
                         // A player who missed the forecast must still see the verdict.
-                        var saved=stopEstimates[key];
-                        stopEstimates[key]=default;
+                        var saved=prediction;
+                        prediction=default;
                         yield return end;
                         CheckLastExchange(beat,key,outcome);
-                        stopEstimates[key]=saved;
+                        prediction=saved;
                     }
                     yield break;
                 }

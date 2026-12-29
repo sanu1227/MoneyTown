@@ -572,7 +572,9 @@ namespace Sillyeok
             ui.Box(PhotoBody.x,PhotoBody.y,PhotoBody.width,PhotoBody.height,Ink,9);
             ui.Box(216,194,1168,319,Milk,4);
             int column=book.ActionColumn(index);
+#if FESTIVAL_PROBE
             if(column>=0) SetChances(book.QuickRule);
+#endif
             PictureStill(h,partner,mark,pop,column);
             ui.Box(788,201,587,307,Indigo,5);
             ui.Box(796,208,571,48,tone,6);

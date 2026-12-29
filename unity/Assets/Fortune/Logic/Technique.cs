@@ -67,7 +67,7 @@ namespace Sillyeok
                 case Opener: return "첫인상  ×3";
                 case Pouch: return "랜덤 캡슐";
                 case Payback: return "되갚기";
-                case Overtime: return "끝장 추첨";
+                case Overtime: return "무작위 판정";
                 default: return IsSeal(cause)?Roster.Seals[cause]:"기본 행동";
             }
         }

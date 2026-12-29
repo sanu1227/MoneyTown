@@ -29,14 +29,13 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             int won=-1,lost=-1;
             for(int key=0;key<24;key++) if(Trip.WinnerAt(key)>=0) {
-                CheckThat(HasStop(key) && stopEstimates[key].Battles==Match.NightOdds.Samples,
-                    "estimate for a played fight "+key);
+                CheckThat(HasStop(key) && stopHistory[key].Won==(Trip.WinnerAt(key)==1),"played fight "+key);
                 if(Trip.WinnerAt(key)==1) {
-                    if(won<0 || stopEstimates[won].Wins>stopEstimates[key].Wins) won=key;
-                } else if(lost<0 || stopEstimates[lost].Wins<stopEstimates[key].Wins) lost=key;
+                    if(won<0 || stopHistory[won].Team>stopHistory[key].Team) won=key;
+                } else if(lost<0 || stopHistory[lost].Left>stopHistory[key].Left) lost=key;
             }
-            RankedStops(out int win,out int loss,out int saved,out int seen);
-            CheckThat(win==won && loss==lost && saved==Trip.Played && seen==saved && saved>0,"rank completed forecasts");
+            ClosestStops(out int win,out int loss,out int saved);
+            CheckThat(win==won && loss==lost && saved==Trip.Played && saved>0,"rank finished fights");
             foreach(bool pickWin in new[]{true,false}) {
                 int key=pickWin?win:loss;
                 string id=pickWin?"nightStopWin":"nightStopLoss";
@@ -50,19 +49,18 @@ namespace Sillyeok
                 CheckThat(ReadSheetKeys(k=>k==hot,k=>false) && stopKey==key,"rank shortcut "+hot);
                 yield return end;
                 var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
-                string text="예상 승률   "+ForecastText(stopEstimates[key]);
+                string text=pickWin?",    승리   ·   팀 체력 "+stopHistory[key].Team:".    패배   ·   적 체력 "+stopHistory[key].Left;
+                CheckThat(!Array.Exists(labels,t=>t.isActiveAndEnabled && t.text.Contains("승률")),"route has no forecasts");
                 CheckThat(Array.Exists(labels,t=>t.isActiveAndEnabled && t.text==text &&
                     t.cachedTextGenerator.lineCount==1 && t.cachedTextGenerator.fontSizeUsedForBestFit>=19),
-                    "forecast badge "+text);
+                    "remaining HP shortcut "+text);
                 stopAt=Clock-1; yield return end;
                 Shot(pickWin?"stop-comeback":"stop-upset");
             }
             Debug.Log("FESTIVAL_RANKED_OK saved="+saved+" win="+win+" loss="+loss);
         }
 
-        // Probe-only cells exercise a rounded tie and an incomplete return.
-        // Do not generate screenshots from these synthetic estimates.
-        IEnumerator CheckForecastTies()
+        IEnumerator CheckClosestTies()
         {
             var end=new WaitForEndOfFrame();
             int a=-1,b=-1;
@@ -71,20 +69,23 @@ namespace Sillyeok
                 else { b=key; break; }
             }
             CheckThat(a>=0 && b>a,"two wins for ranking");
-            RankedStops(out _,out _,out int loaded,out _);
-            CheckThat(loaded==0 && !options.Exists(c=>c.Id=="nightStopWin"),"no guessed history on a late return");
-            stopEstimates[a]=new Match.NightOdds.Result(1000,5,2048,192);
-            stopEstimates[b]=new Match.NightOdds.Result(999,80,2048,192);
+            ClosestStops(out _,out _,out int loaded);
+            CheckThat(loaded==Trip.Played && options.Exists(c=>c.Id=="nightStopWin" && c.Active),
+                "rejoined player can browse all finishes without local forecasts");
+            var rows=(NightFinish[])stopHistory.Clone();
+            for(int i=0;i<rows.Length;i++) if(i!=a && i!=b) stopHistory[i]=default;
+            stopHistory[a].Team=2;
+            stopHistory[b].Team=1;
             yield return end;
-            RankedStops(out int win,out int loss,out int saved,out int seen);
-            CheckThat(win==b && loss<0 && saved==2 && seen>saved && ForecastText(stopEstimates[a])==ForecastText(stopEstimates[b])
-                && !options.Exists(c=>c.Id=="nightStopLoss" && c.Active),"raw wins decide a rounded tie");
+            ClosestStops(out int win,out int loss,out int seen);
+            CheckThat(win==b && loss<0 && seen==2 && !options.Exists(c=>c.Id=="nightStopLoss" && c.Active),
+                "missing rows ignored and smaller margin wins");
             Select("nightStopWin"); yield return end;
-            CheckThat(stopKey==b,"second forecast lower");
-            stopEstimates[b]=stopEstimates[a];
+            CheckThat(stopKey==b,"one HP remaining");
+            stopHistory[b].Team=2;
             Select("nightStopWin"); yield return end;
-            CheckThat(stopKey==a,"true tie keeps earliest win");
-            Array.Clear(stopEstimates,0,stopEstimates.Length);
+            CheckThat(stopKey==a,"tie keeps earliest win");
+            Array.Copy(rows,stopHistory,rows.Length);
             Select("nightStopBack"); yield return end;
         }
 
@@ -97,10 +98,8 @@ namespace Sillyeok
             Go(Page.Game); yield return end;
             int tug=Trip.Key;
             CheckThat(BeforeLanding && RouteOutcome(tug)<0 && !HasStop(tug),"hide final contact in flight");
-            stopEstimates[tug]=new Match.NightOdds.Result(530,46,2048,192);
-            RankedStops(out int pendingWin,out int pendingLoss,out int savedBefore,out int seenBefore);
-            CheckThat(pendingWin<0 && pendingLoss<0 && seenBefore==0 && savedBefore==0,"hide ranks before landing");
-            stopEstimates[tug]=default;
+            ClosestStops(out int pendingWin,out int pendingLoss,out int seenBefore);
+            CheckThat(pendingWin<0 && pendingLoss<0 && seenBefore==0,"hide ranks before landing");
             Select("nightSheet"); yield return end;
             Select("nightTab1"); yield return end;
             CheckThat(!options.Exists(x=>x.Id=="nightStop"+tug),"no early button");
@@ -123,7 +122,7 @@ namespace Sillyeok
             ResetStops();
             yield return end;
             CheckNightOutcome();
-            CheckThat(nightEndOdds==null,"no estimate on a direct result rejoin");
+            CheckThat(nightEndLevel!=null,"difficulty on a direct result rejoin");
             int paid=Notes.Completed;
             var n=Trip;
             CheckThat(stopsReceived && n.Valid(game) && n.Finishes.Length==n.Played &&
@@ -140,7 +139,7 @@ namespace Sillyeok
             Select("nightStopBack"); yield return end;
             CheckThat(stopKey<0,"return to machine and crash odds");
             Shot("stop-odds");
-            yield return CheckForecastTies();
+            yield return CheckClosestTies();
             int seen=0;
             for(int key=0;key<24;key++) {
                 bool played=n.WinnerAt(key)>=0;

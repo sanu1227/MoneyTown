@@ -1987,7 +1987,7 @@ namespace Sillyeok
                     "night room rematch and delivery");
                 for(int index=0;index<6;index++) CheckThat(Trip.Zones[index]!=route[index],"no repeated zone");
                 while(prediction.Battles==0) { yield return end; CheckThat(Clock<until,"new estimate"); }
-                for(int past=1;past<24;past++) CheckThat(stopEstimates[past].Battles==0 && !HasStop(past),
+                for(int past=1;past<24;past++) CheckThat(!stopHistory[past].Hit.Seen && !HasStop(past),
                     "rematch clears estimates and hits "+past);
                 odds.Append(" next="+string.Join(".",Trip.Zones)+" "+prediction.Wins+"/"+prediction.Escapes);
                 Shot("rematch");

@@ -7,6 +7,7 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool detailsOpen;
+#if FESTIVAL_PROBE
         readonly TrialSheet[] sheets=new TrialSheet[3];
 
         // Keep just the aggregate of the same simulations that produced the
@@ -40,6 +41,7 @@ namespace Sillyeok
             }
         }
 
+#endif
         bool CanInspect => CanRead || (page==Page.Game && !menu && receiptOpen &&
             film==null && game?.Phase==Phase.Result);
 

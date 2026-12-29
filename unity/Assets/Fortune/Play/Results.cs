@@ -14,12 +14,11 @@ namespace Sillyeok
 
         // Unity retains the previous Canvas and its button rectangles. A room
         // report replaces the complete Frame, including ready/online changes.
-        // Never retain a countdown, playback, notice, menu or pending forecast.
+        // Never retain a countdown, playback, notice or menu.
         bool KeepResults()
         {
             if(OnNight || page!=Page.Game || session?.Phase!=Phase.Result || turnGuide || ComicOpen || menu || albumOpen || film!=null ||
-                Show!=null || Clock<noticeUntil || Clock<closeUntil || (endingOpen && Clock<endingAt+1.5f) ||
-                pendingOdds[0]!=null || pendingOdds[1]!=null || pendingOdds[2]!=null) {
+                Show!=null || Clock<noticeUntil || Clock<closeUntil || (endingOpen && Clock<endingAt+1.5f)) {
                 renderedResult=null;
                 return false;
             }
@@ -146,7 +145,7 @@ namespace Sillyeok
 
         void PrivateControls(HitBeat beat)
         {
-            Button("return",page==Page.Shelf?"목록   Esc":filmCell<0?"결산   Esc":"빙고   Esc",335,20,111,55,White,19);
+            Button("return",page==Page.Shelf?"목록   Esc":filmCell<0?"결과   Esc":"빙고   Esc",335,20,111,55,White,19);
             Button("hold",FilmProgress>=1?"Space  재생":pausedAt<0?"Space  정지":"Space  계속",
                 1075,822,177,61,Sun,21);
             Button("repeat","R  처음",1260,822,133,61,Milk,21);
@@ -308,7 +307,7 @@ namespace Sillyeok
             // The crew sprite and its ticket must never cover the name tag.
             ui.NextGroup();
             ui.Badge(75,182,166,46,Ink);
-            ui.Words(slip==null?"오늘의 직원":Roster.Rounds[s.Stage]+" 영수증",79,181,157,44,20,Sun);
+            ui.Words(slip==null?"하이라이트":Roster.Rounds[s.Stage]+" 기록",79,181,157,44,20,Sun);
 #if FESTIVAL_PROBE
             scoreRound=ui.LastDropText;
 #endif
@@ -329,7 +328,7 @@ namespace Sillyeok
             for(int x=87;x<502;x+=27) ui.Box(x,478,16,3,Indigo,0,.48f);
             ui.Oval(66,480,20,20,Ink);
             ui.Oval(527,480,20,20,Ink);
-            ui.Words((focusMouse?"클릭":"Enter")+"   ·   영수증 전체 보기",83,484,422,48,23,Indigo);
+            ui.Words((focusMouse?"클릭":"Enter")+"   ·   전투 기록 보기",83,484,422,48,23,Indigo);
 #if FESTIVAL_PROBE
             scoreGo=ui.LastDropText;
 #endif
@@ -342,18 +341,18 @@ namespace Sillyeok
             var s=game;
             var h=s.Latest;
             bool known=s.Turn!=null && h!=null && h.Delta<0 && (h.To<0)==s.Won;
-            title=s.Won?"호랑이 베개 획득!":Roster.Beasts[s.Stage]+"에게 졌어";
+            title=s.Won?"호랑이 베개 획득!":Roster.Rounds[s.Stage]+" 탈락";
             line=rare=null;
             if(known) {
                 int stub=s.Turn.Stub;
                 bool instant=BlackTicket.Ends(stub);
                 if(BlackTicket.Is(stub) || GoldTicket.Is(stub) || stub>=1 && stub<=TurnTable.Rare)
-                    rare=TurnTable.Name(s,stub)+"   "+TurnTable.Rate(stub);
+                    rare=TurnTable.Name(s,stub);
                 if(h.Cause==Technique.Overtime) {
                     // An instant ticket also resolves via overtime. No player
                     // or rival chose its target, so don't attribute a shot.
                     if(!s.Won) title=instant?"즉시 탈락":"무작위 판정";
-                    line=(instant?"표 한 장으로":"무작위 판정으로")+(s.Won?" 상대 체력 0":" 팀 체력 0");
+                    line=(instant?"특수 효과로":"시간 종료로")+(s.Won?" 상대 체력 0":" 팀 체력 0");
                 } else {
                     if(!s.Won && h.Blunder)
                         title=h.Partner>=0?"합동기 오발!":h.Cause==Technique.Pouch?"랜덤 캡슐 폭발!":
@@ -378,6 +377,14 @@ namespace Sillyeok
                 }
             }
             return known;
+        }
+
+        string RoundBadge()
+        {
+            if(game.Won) return "3전 전승!";
+            var h=game.Latest;
+            if(h!=null && (h.Blunder || h.Cause==Technique.Overtime)) return Roster.Rounds[game.Stage]+" 탈락";
+            return "일반전   ·   "+Shift.Names[game.Turn?.Level??0];
         }
 
         void QuickFinish()
@@ -413,6 +420,24 @@ namespace Sillyeok
 #endif
         }
 
+        void RoundResults(Moment focused)
+        {
+            if(Invited) return;
+            string label="";
+            if(focused!=null) {
+                label=Roster.Rounds[focused.Stage]+"   ·   "+Roster.Rules[focused.Rule];
+            } else {
+                for(int i=0;i<=game.Stage;i++) {
+                    if(i!=0) label+="   ·   ";
+                    label+=Roster.Rounds[i]+(i<game.Stage || game.Won?" 승":" 패");
+                }
+            }
+            ui.Words(label,443,104,398,50,22,focused!=null?Aqua:Sun);
+#if FESTIVAL_PROBE
+            resultRoundSummary=ui.LastDropText;
+#endif
+        }
+
         void Results()
         {
 #if FESTIVAL_PROBE
@@ -427,9 +452,9 @@ namespace Sillyeok
             ui.Box(0,0,1600,900,Ink,0,.83f);
             ui.Box(0,0,1600,8,s.Won?Sun:Chili);
             ui.Badge(62,36,245,66,s.Won?Sun:Chili);
-            ui.Words(s.Won?"3전 전승!":Roster.Rounds[s.Stage]+" 탈락",67,35,231,63,32,s.Won?Ink:White);
+            ui.Words(RoundBadge(),67,35,231,63,28,s.Won?Ink:White);
             if(!Invited) {
-                ui.Words(s.Won?"경품표 1,000장   ·   팀 체력 "+s.Team:s.Stage+"승 1패   ·   경품표 999장",
+                ui.Words(s.Won?"남은 팀 체력   "+s.Team:"남은 적 체력   "+s.Enemy,
                     72,110,361,47,24,Milk,TextAnchor.MiddleLeft);
                 if(s.Turn==null) ui.Words("추첨 "+s.BasicCount+"번     /     최고 "+s.Best+"연쇄     /     남은 체력 "+s.Team,
                     851,103,459,52,24,Aqua,TextAnchor.MiddleRight);
@@ -439,7 +464,7 @@ namespace Sillyeok
             ui.Box(562,168,979,380,Ink,16,.97f);
             const int first=914,stride=119,column=111;
             bool receipts=RoundReceipt.Available(s);
-            if(!receipts) ui.Words("직원",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
+            if(!receipts) ui.Words("플레이어",608,186,210,47,22,Slate,TextAnchor.MiddleLeft);
             for(int j=0;j<5;j++) {
                 int col=j<4?PeakOrder[j]:4;
                 ui.Words(col==4?Roster.Stats[col]:ScoreLabel(col),first+j*stride,186,column,47,22,
@@ -448,12 +473,12 @@ namespace Sillyeok
             ui.Box(595,242,905,2,Indigo);
 
             if(network) ResultVote(false);
-            else Button("again","한 판 더",923,775,335,80,Sun,31);
-            Button("exit",Hosting?ExitLabel:"처음으로",1276,775,243,80,Indigo,27);
+            else Button("again","다시 플레이",923,775,335,80,Sun,31);
+            Button("exit",network?ExitLabel:"메인 메뉴",1276,775,243,80,Indigo,27);
             if(s.Turn!=null) Button("viewResult","간단히",1360,28,173,62,Indigo,24);
             Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Indigo,25);
             if(!network) {
-                Button("redraft","직원 바꾸기",70,775,269,80,Indigo,25);
+                Button("redraft","캐릭터 변경",70,775,269,80,Indigo,25);
                 ui.Words(FilmKeys[s.Moments.Count],684,777,224,74,22,Slate,TextAnchor.MiddleLeft);
             }
             if(HasCard) {
@@ -462,13 +487,13 @@ namespace Sillyeok
             }
             // Register this hit area after the rematch button.
             QuickFinish();
-            int focusRound=-1;
-            for(int i=0;i<s.Moments.Count;i++) if(FilmCard(s.Moments[i],i)) focusRound=s.Moments[i].Stage;
-            TitlePath(focusRound);
+            Moment focused=null;
+            for(int i=0;i<s.Moments.Count;i++) if(FilmCard(s.Moments[i],i)) focused=s.Moments[i];
+            RoundResults(focused);
             for(int i=s.Stage+1;i<3;i++) UnvisitedStop(i);
             // Register the table after the next-game and replay controls.
             // Its highlight and the entire clickable row share one rectangle.
-            int hover=receipts && ResultLink("readSlip","L","내 영수증",591,181,292,52)?me:-1;
+            int hover=receipts && ResultLink("readSlip","L","내 기록",591,181,292,52)?me:-1;
             float row=278f/s.Count;
             for(int i=0;i<s.Count;i++) {
                 var p=s.Players[i];
@@ -540,13 +565,9 @@ namespace Sillyeok
             string caption=Roster.Describe(hit,subject,target,hit.Partner<0?null:NameOf(hit.Partner),VerdictOf(hit)).Replace("! ","!\n").Replace("  ›  ","\n");
             ui.Words(caption,x+147,y+38,282,64,22,White,TextAnchor.MiddleLeft);
             bool won=clip.Stage<game.Stage || game.Won;
-            string prediction=roundForecasts[clip.Stage];
-            string chance=prediction!=null?"이 경기 승률 "+prediction:pendingOdds[clip.Stage]!=null?"계산 중":null;
-            string result=won?"승리":"패배";
-            if(chance!=null) result=chance+"  ·  "+result;
-            ui.Words(result,x+147,y+103,283,38,22,won?Aqua:Coral,TextAnchor.MiddleLeft);
+            ui.Words(won?"승리":"패배",x+147,y+103,283,38,22,won?Aqua:Coral,TextAnchor.MiddleLeft);
 #if FESTIVAL_PROBE
-            resultForecast[clip.Stage]=ui.LastDropText;
+            resultRound[clip.Stage]=ui.LastDropText;
 #endif
             ui.Words("›",x+423,y+36,44,62,44,hot?Aqua:Slate);
             return hot;

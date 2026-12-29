@@ -66,7 +66,7 @@ namespace Sillyeok
         void PeakPair()
         {
             NightTop(NameOf(peakSeat)+"의 한 방","");
-            Button("nightPeakBack",ShortResult?"Esc   결산으로":"Esc   전체 기록",1323,22,224,59,Milk,23);
+            Button("nightPeakBack",ShortResult?"Esc   결과로":"Esc   전체 기록",1323,22,224,59,Milk,23);
             float span=819f/game.Count;
             for(int i=0;i<game.Count;i++) {
                 float x=283+span*i;

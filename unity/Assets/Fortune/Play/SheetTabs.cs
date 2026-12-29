@@ -148,7 +148,7 @@ namespace Sillyeok
                 ToggleActSheet(); return true;
             }
             if(nightTab==1 && !Trip.IsRehearsal && (down(KeyCode.Comma) || down(KeyCode.Period))) {
-                SelectUpset(down(KeyCode.Comma)); return true;
+                SelectClosest(down(KeyCode.Comma)); return true;
             }
             if(nightTab==1 && !Trip.IsRehearsal && (down(KeyCode.LeftBracket) || down(KeyCode.RightBracket))) {
                 ShiftStop(down(KeyCode.LeftBracket)?-1:1); return true;

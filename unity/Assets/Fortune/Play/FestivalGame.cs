@@ -88,7 +88,13 @@ namespace Sillyeok
             ReadControls();
             Debug.Log("SILLYEOK_READY art="+atlas.Length+" version="+Application.version);
         }
-        void OnDestroy() { CancelForecasts(); ui?.Release(); DropNews(); link?.Dispose(); }
+        void OnDestroy()
+        {
+#if FESTIVAL_PROBE
+            CancelForecasts();
+#endif
+            ui?.Release(); DropNews(); link?.Dispose();
+        }
 
         void Go(Page next)
         {
@@ -509,12 +515,14 @@ namespace Sillyeok
                 buffered=0;
                 lastPhase=phase;
                 if(!receiptOpen) detailsOpen=false;
-                if(oddsStage!=game.Stage) StartOdds();
+                if(oddsStage!=game.Stage) StartRound();
                 if(game.Phase==Phase.Draw) { fullPreview=detailedBattle; Tone(3); }
                 if(game.Phase==Phase.Fight) Tone(4);
                 if(game.Phase==Phase.Result) { fullResult=detailedBattle; awardedAt=Clock; Collect(); Tone(game.Won?6:7); }
             }
+#if FESTIVAL_PROBE
             UpdateOdds();
+#endif
         }
 
         // Kept separate from the match seed and Unity's visual random stream.

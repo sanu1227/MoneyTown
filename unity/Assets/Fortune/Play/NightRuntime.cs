@@ -16,8 +16,10 @@ namespace Sillyeok
         float nightRetry;
         int journalTab,journalPage,journalItem;
         int trialZone=-1,streetInfo;
+#if FESTIVAL_PROBE
         Task<Match.NightOdds.Result> nightTask;
         Match.NightOdds.Result prediction;
+#endif
         bool OnNight => page==Page.Game && game?.Night!=null;
         NightState Trip => game.Night;
         NightBook Notes => journal.Book;
@@ -73,9 +75,12 @@ namespace Sillyeok
             if(nightKey!=n.Key) {
                 ForgetPreview();
                 nightKey=n.Key; lastHorn=lastBoarding=-1; caseView=-1;
+#if FESTIVAL_PROBE
                 SetChances(game.Rule);
                 CancelForecasts();
-                prediction=default; comparing=nightMore=false; streetInfo=0;
+                prediction=default;
+#endif
+                comparing=nightMore=false; streetInfo=0;
                 readingFocus=sheetCaller=null;
                 gearSeat=me; teamGear=false;
                 // The first real trip may follow the short match, where the
@@ -83,22 +88,25 @@ namespace Sillyeok
                 // start now or resume the ordinary timer. No network pause.
                 studyOdds=n.CanReroll || (OpeningHand && !network && !automatic &&
                     sample==null && (Notes.Shifts==0 || TeachingTurn && turnTip==0));
+#if FESTIVAL_PROBE
                 if(game.Phase==Phase.Draw) {
                     // The worker receives a detached, already-public deal only.
                     var opening=new Match.NightOdds(game);
                     var token=ForecastToken;
                     nightTask=Task.Run(()=>opening.Simulate(token),token);
                 }
+#endif
                 if(n.NewReward) nightSlot=DropSlot(n.Key);
             }
+#if FESTIVAL_PROBE
             if(nightTask!=null && nightTask.IsCompleted) {
                 if(nightTask.Status==TaskStatus.RanToCompletion) {
                     prediction=nightTask.Result;
-                    if(game.Phase==Phase.Draw && game.Turn!=null && !n.IsRehearsal) stopEstimates[n.Key]=prediction;
                 }
                 else Debug.LogWarning("원정 승률을 계산할 수 없어요.");
                 nightTask=null;
             }
+#endif
             if(lastPhase!=(int)game.Phase) {
                 ClearChoices(options); focus=buffered=0;
                 lastPhase=(int)game.Phase;

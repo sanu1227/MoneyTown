@@ -10,7 +10,7 @@ namespace Sillyeok
         int AttractionColumn => boothChoice>0?1:signChoice>0?2:0;
         bool PickingAttraction => paradeChoice>0 || boothChoice>0 || signChoice>0;
         static string PracticeName(NightState n) => n.Parade!=0?"퍼레이드 연습":
-            n.Booth!=0?"부스 연습":n.Detour!=0?"샛길 연습":"일반전 연습";
+            n.Booth!=0?"부스 연습":n.Detour!=0?"샛길 연습":"구역 연습";
         static int PracticeChance(NightState n) => n.Parade!=0?NightParade.Percent[n.Parade]:
             n.Booth!=0?NightBooth.Chance:NightDetour.Percent[n.Detour];
         static string ParadeName(int parade) => C.StreetNames[(int)NightParade.Type(parade)];

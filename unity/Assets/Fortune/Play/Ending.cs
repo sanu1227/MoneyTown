@@ -71,7 +71,7 @@ namespace Sillyeok
                     ui.Words("…막대기만?",1200,150,346,144,44,ink,lettering:lettering,rotation:-2);
                 }
             }
-            Button("closeEnding","결산으로   Esc",1315,804,236,67,Sun,26);
+            Button("closeEnding","결과로   Esc",1315,804,236,67,Sun,26);
             Button("photo","P   기념사진",1051,804,232,67,Milk,26);
             if(Invited) Invitation(true,comic:true);
             else if(printError!=null) {

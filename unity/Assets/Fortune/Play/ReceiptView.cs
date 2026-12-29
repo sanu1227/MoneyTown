@@ -113,7 +113,7 @@ namespace Sillyeok
             ui.Badge(64,27,308,75,Sun);
             ui.Words(detailsOpen?"팀 기록":"전투 기록",60,24,312,75,detailsOpen?38:41,Ink);
             if(detailsOpen) Button("oddsMore","P   돌아가기",1279,32,255,65,Aqua,25);
-            else Button("closeSlip","Esc   결산으로",1279,32,255,65,Milk,25);
+            else Button("closeSlip","Esc   결과로",1279,32,255,65,Milk,25);
             for(int stage=0;stage<3;stage++) {
                 string title=Roster.Rounds[stage]+"   "+Roster.Beasts[stage];
                 int x=405+282*stage;
@@ -124,7 +124,7 @@ namespace Sillyeok
             if(detailsOpen) {
                 RoundDetails(receiptStage,true);
                 if(Invited) Invitation(true);
-                else ui.Words("← →   경기 변경      /      P   돌아가기      /      L   결산으로",69,766,1435,61,26,White,TextAnchor.MiddleLeft);
+                else ui.Words("← →   경기 변경      /      P   돌아가기      /      L   결과로",69,766,1435,61,26,White,TextAnchor.MiddleLeft);
                 ui.Words("팀원 전체의 기본 행동과 합동기를 집계합니다.",
                     72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
                 return;
@@ -173,11 +173,11 @@ namespace Sillyeok
             PrintTargets(slip);
             if(Invited) Invitation(true);
             else {
-                ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  직원 선택",
+                ui.Words("← →  경기 변경     /     0  우리 팀     /     1~"+game.Count+"  플레이어 선택",
                     70,773,840,68,26,White,TextAnchor.MiddleLeft);
                 Button("oddsMore","P   팀 기록",947,779,212,57,Sun,22);
             }
-            ui.Words("영수증은 이 경기의 기본 행동과 합동기만 세. 결산표는 도장과 추가타까지 합친 모든 경기의 기록이야.",
+            ui.Words("기본 행동과 합동기만 표시합니다. 도장과 추가타는 전체 기록에 포함됩니다.",
                 72,839,1456,48,22,Slate,TextAnchor.MiddleLeft);
             if(network) ui.Words(room.Seats[me].Ready?"재경기 준비 중":room.Seats[me].Lobby?"대기실 복귀 선택":"친구의 초대는 G로 수락",
                 1178,770,350,75,22,Aqua,TextAnchor.MiddleRight);

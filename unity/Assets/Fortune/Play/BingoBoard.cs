@@ -216,7 +216,7 @@ namespace Sillyeok
                 } else ui.Words("빈칸",x+112,y+108,329,40,21,Slate,TextAnchor.MiddleLeft);
             }
             if(!Invited) ui.Words("내 최고 기록   "+bestBingo+"줄     /     재경기에서는 새 판을 뽑아.",75,778,1120,70,25,Aqua,TextAnchor.MiddleLeft);
-            Button("closeBingo","결산으로    Esc",1211,775,314,80,Sun,26);
+            Button("closeBingo","결과로    Esc",1211,775,314,80,Sun,26);
             if(Invited) Invitation(true);
         }
     }

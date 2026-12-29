@@ -73,7 +73,7 @@ namespace Sillyeok
 
         public static string RulingName(int verdict) =>
             BlackTicket.Ends(verdict)?BlackTicket.Names[verdict-BlackTicket.First]:
-            verdict==Moment.Timeout?"끝장 추첨":"최종 판정";
+            verdict==Moment.Timeout?"무작위 판정":"최종 판정";
         public static string RulingSide(Impact h) => h.To<0?"상대 체력":"팀 체력";
 
         public static string Describe(Impact hit, Frame frame)

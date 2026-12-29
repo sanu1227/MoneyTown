@@ -13,6 +13,7 @@ namespace Sillyeok
             for(int i=0;i<C.Slots;i++) if(C.RewardAt(i)==key) return i;
             return -1;
         }
+#if FESTIVAL_PROBE
         string WinGuess(bool home=false)
         {
             if(prediction.Battles==0) return nightTask==null?"—":"…";
@@ -29,6 +30,7 @@ namespace Sillyeok
             int percent=home?sample.HomePercent:sample.WinPercent;
             return percent>=100?"99%+":percent<=0?"1% 미만":percent+"%";
         }
+#endif
         static string FamilyOdds(int weight) => (weight*100f/70).ToString("0.##")+"%";
         string NextHand(NightKit k)
         {

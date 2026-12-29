@@ -23,14 +23,13 @@ namespace Sillyeok
             ui.Box(0,745,1600,5,won?Sun:Coral);
 
             if(network) ResultVote(night);
-            else Button("again",!night?"한 판 더":Trip.IsRehearsal?"새 빌드 뽑기":"다시 원정",
-                922,779,329,79,Sun,30);
-            Button("exit",Hosting?ExitLabel:"처음으로",1270,779,258,79,Indigo,26);
+            else Button("again",night && Trip.IsRehearsal?"다시 연습":"다시 플레이",922,779,329,79,Sun,30);
+            Button("exit",network?ExitLabel:"메인 메뉴",1270,779,258,79,Indigo,26);
             Button("viewResult","전체 기록  ›",1343,29,191,62,Indigo,24);
             if(!network) {
                 if(night && Trip.IsRehearsal)
-                    Button("nightReturn",Trip.IsStreetTrial?"다른 구역":"원정으로",74,780,251,76,Milk,25);
-                else Button("redraft","직원 바꾸기",74,780,251,76,Milk,25);
+                    Button("nightReturn",Trip.IsStreetTrial?"구역 선택":"모험 메뉴",74,780,251,76,Milk,25);
+                else Button("redraft","캐릭터 변경",74,780,251,76,Milk,25);
             }
 
             if(night) NightTicket(feature);
@@ -49,12 +48,12 @@ namespace Sillyeok
             bool played=DescribeFinish(out string title,out string line,out string rare);
             Paper(598,168,941,383,Ink,15);
             ui.Badge(630,195,263,65,s.Won?Sun:Coral,12);
-            ui.Words(s.Won?"3전 전승!":Roster.Rounds[s.Stage]+" 탈락",644,195,235,63,32,Ink);
+            ui.Words(RoundBadge(),644,195,235,63,28,Ink);
             if(rare!=null) ui.Words(rare,905,193,595,65,28,Sun,Right);
             ui.Words(title,637,263,853,103,54,White,Left);
             if(played) {
                 ui.Words(line,637,361,854,63,33,s.Won?Aqua:Coral,Left);
-                if(!Invited) Button("lastPlay","0    결정타 다시 보기",631,442,379,77,Indigo,27);
+                if(!Invited) ResultLink("lastPlay","0","결정타 다시 보기",631,442,379,77);
             }
         }
 
@@ -71,7 +70,7 @@ namespace Sillyeok
             bool hot=Area("nightPeak"+me,723,461,782,80);
             ui.Box(723,461,782,80,hot?Sun:Indigo,11);
             ui.Box(735,472,143,56,hot?Ink:Milk,9);
-            ui.Words("내 한 방",741,470,131,58,25,hot?Sun:Ink);
+            ui.Words("내 행동",741,470,131,58,25,hot?Sun:Ink);
             bool both=helped.Seen && hurt.Seen;
             if(helped.Seen)
                 ui.Words(ScoreLabel(good)+" "+helped.Value,890,470,both?203:500,58,26,hot?Ink:Aqua);
@@ -80,7 +79,7 @@ namespace Sillyeok
                 string label="적 회복";
                 if(bad==NightHighlight.Friendly) {
                     ShortNames();
-                    label=hurt.To==me?"나한테 오발":HandName(hurt.To)+"에게 오발";
+                    label=hurt.To==me?"자신에게 피해":HandName(hurt.To)+"에게 피해";
                 }
                 ui.Words(label+" "+hurt.Value,both?1114:890,470,both?282:500,58,25,hot?Ink:Coral);
             }
@@ -154,20 +153,16 @@ namespace Sillyeok
                 ui.Words(nightPhoto?"결말 보기":"단체사진 보기",470,420,144,42,18,hot?Ink:Milk);
             }
             string caption=practice?C.Zone[n.Zone]+"   ·   "+(n.IsStreetTrial?n.Mission:C.Stage[n.Enemy]):
-                nightPhoto?"오늘의 폐장조":NightBook.Endings[end];
+                nightPhoto?"단체 사진":NightBook.Endings[end];
             ui.Words(caption,76,481,545,69,30,Ink);
             Paper(690,142,852,433,Ink,15);
-            // A five-ticket team can still lose. Name the deciding match
-            // in the existing badge and leave the running totals below.
-            string badge=practice?n.IsStreetTrial?"일반전 연습":"보스 연습":LastBossResult(won);
-            string forecast=BossForecast();
-            if(forecast!=null) badge+="  ·  예상 승률 "+forecast;
-            int width=practice?253:forecast==null?289:484;
+            string badge=practice?n.IsStreetTrial?PracticeName(n):"보스 연습":AdventureBadge();
+            int width=practice?253:320;
             ui.Badge(724,175,width,61,won?Sun:Coral,12);
             ui.Words(badge,739,172,width-32,65,30,Ink);
-            string title=practice?won?"연습 성공!":"연습 실패":won?"막차 탑승 성공!":"막차를 놓쳤어";
+            string title=practice?won?"연습 성공":"연습 실패":LastBossResult(won);
             ui.Words(title,729,240,772,89,56,White,Left);
-            string record=n.IsStreetTrial && !n.SingleStreet?"세 길 중 "+n.Wins+"곳 통과":
+            string record=n.IsStreetTrial && !n.SingleStreet?"통과   "+n.Wins+" / 3":
                 practice?(won?"남은 팀 체력    "+game.Team:"남은 적 체력    "+game.Enemy):"전체 "+n.Played+"전 "+C.Bits(n.Victories)+"승    ·    승차권 "+n.Tickets+"장";
             if(practice) ui.Words(record,729,349,772,65,31,won?Aqua:Coral,Left);
             else {
@@ -175,10 +170,10 @@ namespace Sillyeok
                 ui.Words(record,729,377,772,45,24,Milk,Left);
             }
             Dashes(730,427,765,Indigo);
-            string reward=practice?"연습 경기는 근무 수첩에 남지 않아":
-                n.Party?"특집 방송은 근무 기록에서 제외돼":n.Waiver?"약관 체험은 근무 기록에서 제외돼":
+            string reward=practice?"연습은 기록에 남지 않습니다.":
+                n.Party || n.Waiver?"특수 규칙은 기록에 남지 않습니다.":
                 nightPaid<n.Settled?"저장 확인 중…":nightUnlock>=0?"명찰 획득!    "+C.Badge[nightUnlock]:
-                nightPiece>=0?"새 장치    "+C.Machine[nightPiece]:"누적 근무   "+Notes.Shifts+"칸";
+                nightPiece>=0?"새 장치    "+C.Machine[nightPiece]:"누적 보스전   "+Notes.Shifts+"회";
             if(PeakLink()) {
                 // Share the heading with the award. Keep both tickets aligned
                 // and the bottom strip clear for a possible save warning.

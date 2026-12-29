@@ -7,21 +7,30 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        Text voteHint,resultTitle,resultTitleOdds,resultStrike,resultStub;
+        Text voteHint,resultTitle,resultRoundSummary,resultStrike,resultStub;
         Text scoreHint,scorePerson,scoreRound,scoreGo,slipQuote;
-        readonly Text[] resultForecast=new Text[3];
+        readonly Text[] resultRound=new Text[3];
         readonly Text[,] scores=new Text[4,5];
         readonly Text[] resultTools=new Text[5];
         int resultToolCount;
 
         readonly Text[] scoreNames=new Text[4];
-        Text nightOutcomeTitle,nightRemaining,nightEndOdds,nightTotal,endCaption;
+        Text nightOutcomeTitle,nightRemaining,nightEndLevel,nightTotal,endCaption;
+
+        void CheckNoForecasts()
+        {
+            foreach(var t in GetComponentsInChildren<Text>()) {
+                if(!t.isActiveAndEnabled || t.color.a<.5f || string.IsNullOrEmpty(t.text)) continue;
+                CheckThat(!t.text.Contains("승률") && !t.text.Contains("확률") && !t.text.Contains("계산 중") &&
+                    !t.text.Contains("탈출률") && !t.text.Contains("%"),"no predictions on results "+t.text);
+            }
+        }
 
         void CheckNightOutcome()
         {
             var n=Trip;
             CheckThat(n.Final && !n.IsRehearsal && game.Won==(game.Enemy==0),"final boss decides the result");
-            CheckStripLabel(nightOutcomeTitle,game.Won?"마지막 보스전 승리":"마지막 보스전 패배");
+            CheckStripLabel(nightOutcomeTitle,game.Won?"최종 보스전 승리":"최종 보스전 패배");
             string hp=game.Won?"팀 체력 "+game.Team:"보스 체력 "+game.Enemy;
             CheckStripLabel(nightRemaining,NightCatalog.Stage[n.Enemy]+"   ·   "+hp+" 남음");
             CheckStripLabel(nightTotal,"전체   "+n.Played+"전 "+NightCatalog.Bits(n.Victories)+"승     ·     승차권 "+n.Tickets+"장");
@@ -31,9 +40,8 @@ namespace Sillyeok
                 string label=(i==me?"나 · ":"")+NameOf(i)+(ShowPeaks && !voted?"   ›":"");
                 CheckStripLabel(scoreNames[i],label);
             }
-            var odds=stopEstimates[n.Key];
-            if(odds.Battles==0) CheckThat(nightEndOdds==null,"never infer odds from a finished game");
-            else CheckStripLabel(nightEndOdds,"보스전 예상 승률   "+ForecastText(odds));
+            CheckStripLabel(nightEndLevel,"모험   ·   "+Shift.Names[game.Turn?.Level??0]);
+            CheckNoForecasts();
         }
 
         void CheckResultLinks()
@@ -111,7 +119,7 @@ namespace Sillyeok
                 ui.Begin();
                 PaintPage();
                 CheckThat(options[focus].Id==id,"pointer at "+id);
-                if(!night) CheckThat(scoreGo.text=="클릭   ·   영수증 전체 보기","row pointer prompt");
+                if(!night) CheckThat(scoreGo.text=="클릭   ·   전투 기록 보기","row pointer prompt");
                 focusMouse=false;
                 previousMouse=ui.Pointer();
                 yield return end;
@@ -119,8 +127,8 @@ namespace Sillyeok
                 CheckScoreboard();
                 if(!night) {
                     CheckStripLabel(scorePerson,NameOf(seat));
-                    CheckStripLabel(scoreRound,Roster.Rounds[game.Stage]+" 영수증");
-                    CheckStripLabel(scoreGo,"Enter   ·   영수증 전체 보기");
+                    CheckStripLabel(scoreRound,Roster.Rounds[game.Stage]+" 기록");
+                    CheckStripLabel(scoreGo,"Enter   ·   전투 기록 보기");
                     CheckStripLabel(scoreHint,scoreHint.text);
                 }
                 string preview=night?null:scoreHint.text;
@@ -259,21 +267,21 @@ namespace Sillyeok
             // Real quick matches. No replacement of an event, a pick or the
             // highlight chosen by the game. The first one ends on turn one.
             var cases=new (uint seed,string title,string label,string ticket)[]{
-                (0x31415927u,"아군 오발!","보리  →  해나   -1","눈치 게임   0.06%"),
-                (1,"DJ 쿵에게 졌어","DJ 쿵  →  건우   -1","체력 압류   0.5%"),
+                (0x31415927u,"아군 오발!","보리  →  해나   -1","눈치 게임"),
+                (1,"준결승 탈락","DJ 쿵  →  건우   -1","체력 압류"),
                 (2,"과충전 발동!","해나  →  보리   -4",null),
                 (3,"호랑이 베개 획득!","솜대장 자폭  ·  적 체력 3 → 0",null),
                 (6,"호랑이 베개 획득!","시후 + 건우  →  솜대장   -3",null),
                 (8,"합동기 오발!","건우 + 시후  →  시후   -6",null),
                 (12,"랜덤 캡슐 폭발!","건우  →  해나   -8",null),
-                (15,"셀프 오발!","보리 자폭  ·  팀 체력 1 → 0","체력 압류   0.5%"),
-                (177,"무작위 판정","무작위 판정으로 팀 체력 0","철벽 서비스   0.5%"),
-                (3571,"호랑이 베개 획득!","표 한 장으로 상대 체력 0","칼퇴 승인   0.001%"),
-                (10300,"즉시 탈락","표 한 장으로 팀 체력 0","단체 해고   0.001%"),
-                (6360062,"호랑이 베개 획득!","시후  →  솜대장   -8","놀이공원 인수   0.00001%"),
-                (1070173,"합동기 오발!","시후 + 건우  →  건우   -12","단체 감봉   0.00001%"),
-                (2929798,"호랑이 베개 획득!","보리  →  솜대장   -20","퇴근 버튼   0.00001%"),
-                (2439804,"아군 오발!","건우  →  보리   -9","보스 대역   0.00001%")
+                (15,"셀프 오발!","보리 자폭  ·  팀 체력 1 → 0","체력 압류"),
+                (177,"무작위 판정","시간 종료로 팀 체력 0","철벽 서비스"),
+                (3571,"호랑이 베개 획득!","특수 효과로 상대 체력 0","칼퇴 승인"),
+                (10300,"즉시 탈락","특수 효과로 팀 체력 0","단체 해고"),
+                (6360062,"호랑이 베개 획득!","시후  →  솜대장   -8","놀이공원 인수"),
+                (1070173,"합동기 오발!","시후 + 건우  →  건우   -12","단체 감봉"),
+                (2929798,"호랑이 베개 획득!","보리  →  솜대장   -20","퇴근 버튼"),
+                (2439804,"아군 오발!","건우  →  보리   -9","보스 대역")
             };
             var end=new WaitForEndOfFrame();
             int separate=0,roomChecks=0;
@@ -302,6 +310,7 @@ namespace Sillyeok
                     CheckThat(openingWins>=0,"final predictions settled "+item.seed);
                     yield return end;
                 }
+                CheckNoForecasts();
                 CheckStripLabel(resultTitle,item.title);
                 CheckStripLabel(resultStrike,item.label);
                 if(item.ticket==null) CheckThat(resultStub==null,"no probability on a regular draw");
@@ -384,14 +393,14 @@ namespace Sillyeok
                 string mode=(nightMode?"night":"quick")+count;
                 var endOdds=default(Match.NightOdds.Result);
                 if(nightMode) {
-                    // Joining after the match cannot reconstruct the last preview.
+                    // Joining directly into the result must work without a local preview.
                     CheckScoreboard();
-                    CheckThat(nightEndOdds==null && final!=null && game.Won==(count==4),
+                    CheckThat(nightEndLevel!=null && final!=null && game.Won==(count==4),
                         "late arrival and final preview "+count);
                     if(count==2) CheckThat(Trip.Tickets==5 && !game.Won,"loss with five tickets");
                     if(count==4) CheckThat(Trip.Tickets<5 && game.Won,"win without all tickets");
                     Shot("result-arrival"+count);
-                    // Reopen the same result with no estimate on this client.
+                    // Reopen the same result without a local preview.
                     // The compact and detailed versions must agree even at five tickets.
                     int finishedAt=game.Now,paid=nightPaid;
                     Select("viewResult");
@@ -400,32 +409,32 @@ namespace Sillyeok
                     Shot("result-bus"+count);
                     Select("viewResult");
                     yield return end;
-                    CheckThat(!ShortResult && game.Now==finishedAt && nightPaid==paid && nightEndOdds==null,
+                    CheckThat(!ShortResult && game.Now==finishedAt && nightPaid==paid && nightEndLevel!=null,
                         "same run and rewards after reading the boss result");
                     CheckScoreboard();
                     Debug.Log("FESTIVAL_BUS_RESULT seats="+count+" tickets="+Trip.Tickets+" won="+game.Won);
                     endOdds=final.Simulate();
-                    stopEstimates[Trip.Key]=endOdds;
+                    prediction=endOdds;
                     yield return end;
                     CheckScoreboard();
-                    CheckThat(nightEndOdds!=null && endOdds.Battles==Match.NightOdds.Samples,"original preview");
+                    CheckThat(nightEndLevel!=null && endOdds.Battles==Match.NightOdds.Samples,"original preview");
                     Shot("result-final"+count);
                     Select("viewResult");
                     yield return end;
                     CheckTripTicket();
-                    Shot("result-forecast"+count);
+                    Shot("result-ticket"+count);
                     if(count==4) {
-                        // Exercise the widest labels after capturing the actual result.
+                        // Extreme QA forecasts must not move the earned badge or reveal a percentage.
                         int award=nightUnlock;
                         nightUnlock=14;
                         foreach(int wins in new[]{1,Match.NightOdds.Samples}) {
-                            stopEstimates[Trip.Key]=new Match.NightOdds.Result(wins,0,Match.NightOdds.Samples,0);
+                            prediction=new Match.NightOdds.Result(wins,0,Match.NightOdds.Samples,0);
                             yield return end;
                             CheckTripTicket();
                             VisibleLines("명찰 획득!    "+NightCatalog.Badge[14]);
                         }
                         nightUnlock=award;
-                        stopEstimates[Trip.Key]=endOdds;
+                        prediction=endOdds;
                         yield return end;
                         CheckTripTicket();
                         Debug.Log("FESTIVAL_BUS_LIMITS_OK small=1 perfect=1 restored=1");
@@ -435,7 +444,7 @@ namespace Sillyeok
                     CheckScoreboard();
                     CheckThat(!ShortResult && game.Now==finishedAt && nightPaid==paid,
                         "no clock or payout change while comparing forecasts");
-                    Debug.Log("FESTIVAL_BUS_FORECAST seats="+count+" odds="+ForecastText(endOdds));
+                    Debug.Log("FESTIVAL_BUS_SUMMARY seats="+count+" forecasts=0");
                     if(count==4) {
                         foreach(var id in new[]{"nightCarry","turnGuide","turnCut"}) {
                             if(!options.Exists(x=>x.Id==id)) continue;
@@ -454,34 +463,23 @@ namespace Sillyeok
                 } else {
                     float until=Clock+12;
                     while((openingWins<0 || System.Array.Exists(pendingOdds,job=>job!=null)) && Clock<until) yield return end;
-                    CheckThat(openingWins>=0 && resultTitle!=null,"settled forecast");
-                    CheckStripLabel(resultTitle,game.Won?"호랑이 베개 획득!":Roster.Beasts[game.Stage]+"에게 졌어");
-                    string path=(game.Stage==0?"예선 직전 우승 확률   ":"우승 확률 변화   ")+titleForecasts[0];
-                    for(int i=1;i<=game.Stage;i++) path+="  ›  "+titleForecasts[i];
-                    CheckStripLabel(resultTitleOdds,path);
-                    CheckThat(resultTitleOdds.cachedTextGenerator.fontSizeUsedForBestFit>=18,"title series readable");
-                    if(count==4) {
-                        var rates=new[]{"42%","61%","85%"};
-                        CheckThat(TitleSeries(0,rates,1)=="예선 직전 우승 확률   계산 중" &&
-                            TitleSeries(1,rates,2)=="우승 확률 변화   42%  ›  …" &&
-                            TitleSeries(2,rates,7)=="우승 확률 변화   계산 중" &&
-                            TitleSeries(2,rates,5)=="우승 확률 변화   …  ›  61%  ›  …" &&
-                            TitleSeries(2,rates,2)=="우승 확률 변화   42%  ›  …  ›  85%",
-                            "incomplete title estimates stay in order");
-                    }
-                    for(int stage=0;stage<=game.Stage;stage++) {
-                        CheckThat(!string.IsNullOrEmpty(roundForecasts[stage]),"forecast for stage "+stage);
-                        CheckStripLabel(resultForecast[stage],"이 경기 승률 "+roundForecasts[stage]+"  ·  "+
-                            (stage<game.Stage || game.Won?"승리":"패배"));
-                    }
+                    CheckThat(openingWins>=0 && resultTitle!=null,"result stable when QA simulation completes");
+                    CheckStripLabel(resultTitle,game.Won?"호랑이 베개 획득!":Roster.Rounds[game.Stage]+" 탈락");
+                    string path=count==3?"예선 패":"예선 승   ·   준결승 승   ·   결승 승";
+                    CheckStripLabel(resultRoundSummary,path);
+                    CheckThat(resultRoundSummary.cachedTextGenerator.fontSizeUsedForBestFit>=18,"round results readable");
+                    CheckNoForecasts();
+                    for(int stage=0;stage<=game.Stage;stage++)
+                        CheckStripLabel(resultRound[stage],stage<game.Stage || game.Won?"승리":"패배");
                     if(count>=3) Shot("result-"+mode);
                     for(int i=0;i<game.Moments.Count;i++) {
                         focus=options.FindIndex(x=>x.Id=="film"+i);
                         focusMouse=false;
-                        CheckThat(focus>=0,"film for title chance");
+                        CheckThat(focus>=0,"round highlight");
                         yield return end;
                         int stage=game.Moments[i].Stage;
-                        CheckStripLabel(resultTitleOdds,Roster.Rounds[stage]+" 직전 우승 확률   "+titleForecasts[stage]);
+                        CheckStripLabel(resultRoundSummary,Roster.Rounds[stage]+"   ·   "+Roster.Rules[game.Starts[stage].Rule]);
+                        CheckNoForecasts();
                         if(count==4 && stage==1) Shot("result-focused");
                         compared++;
                     }
@@ -502,8 +500,8 @@ namespace Sillyeok
                         }
                     }
                     focus=0; yield return end;
-                    CheckStripLabel(resultTitleOdds,path);
-                    CheckStripLabel(scoreRound,"오늘의 직원");
+                    CheckStripLabel(resultRoundSummary,path);
+                    CheckStripLabel(scoreRound,"하이라이트");
                     game.Award(out int featured);
                     CheckStripLabel(scorePerson,NameOf(featured));
                 }
@@ -518,7 +516,7 @@ namespace Sillyeok
                     if(stage==2) { room.Seats[me].Lobby=false; room.Seats[me].Ready=true; room.Seats[0].Ready=false; }
                     if(stage==3) { room.Seats[0].Online=false; room.ReturnSeconds=19; }
                     if(stage==4) { room.ReturnSeconds=0; room.CanRegroup=false; }
-                    if(nightMode && stage==3) stopEstimates[Trip.Key]=default;
+                    if(nightMode && stage==3) prediction=default;
                     if(stage==5) { room.Seats[0].Online=true; room.Seats[0].Ready=true; }
                     renderedResult=null;
                     yield return end;
@@ -539,10 +537,10 @@ namespace Sillyeok
             network=false; room=null;
             CheckThat(returnedRows==36 && returnedTools==12,"score focus coverage");
             Debug.Log("FESTIVAL_SCORE_RETURN_OK rows="+returnedRows+" tools="+returnedTools);
-            CheckThat(compared==7,"compare title and round chances "+compared);
-            Debug.Log("FESTIVAL_NIGHT_SCORE_OK previews=3 arrivals=3 wins=1 losses=2 overlap=0");
+            CheckThat(compared==7,"rounds and rules "+compared);
+            Debug.Log("FESTIVAL_NIGHT_SCORE_OK levels=3 arrivals=3 wins=1 losses=2 overlap=0");
             Debug.Log("FESTIVAL_SCORE_LINKS_OK tools=5 focus=5 overlap=0");
-            Debug.Log("FESTIVAL_SCORE_ODDS_OK films="+compared);
+            Debug.Log("FESTIVAL_SCORE_ROUNDS_OK films="+compared);
             Debug.Log("FESTIVAL_SCORE_OK modes=2 sizes=3 states="+polls+" stats=5");
             yield return CheckDecidingHits();
         }

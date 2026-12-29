@@ -78,7 +78,7 @@ namespace Sillyeok
                 ui.Words(Keepsakes.Clues[i],x+176,y+92,276,64,21,found?Indigo:White,TextAnchor.MiddleLeft);
             }
             ui.Words("이 PC에 보관해. 스티커를 몇 장 모아도 확률은 같아.",72,782,1110,65,23,Milk,TextAnchor.MiddleLeft);
-            Button("closeAlbum",page==Page.Book?"수첩으로":"결산으로",1259,775,264,78,Sun,28);
+            Button("closeAlbum",page==Page.Book?"수첩으로":"결과로",1259,775,264,78,Sun,28);
         }
     }
 }

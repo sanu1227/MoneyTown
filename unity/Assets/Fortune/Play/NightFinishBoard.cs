@@ -8,9 +8,6 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         readonly NightFinish[] stopHistory=new NightFinish[24];
-        // Forecasts are local previews, not part of the synchronized hit record.
-        // Never recalculate a missed preview from end-of-fight health or gear.
-        readonly Match.NightOdds.Result[] stopEstimates=new Match.NightOdds.Result[24];
         int stopKey=-1;
         bool stopsReceived;
         float stopAt;
@@ -25,7 +22,6 @@ namespace Sillyeok
         void ResetStops()
         {
             Array.Clear(stopHistory,0,stopHistory.Length);
-            Array.Clear(stopEstimates,0,stopEstimates.Length);
             stopKey=-1;
             stopsReceived=false;
         }
@@ -69,28 +65,24 @@ namespace Sillyeok
             }
         }
 
-        // Compare unrounded wins. The order of traversal breaks ties in
-        // favour of the earliest fight. Ignore the fight still in the air.
-        void RankedStops(out int comeback,out int upset,out int saved,out int seen)
+        // Use the final hit records that all seats receive, including rejoiners.
+        // Equal HP keeps the earlier fight. HasStop excludes hits still in flight.
+        void ClosestStops(out int win,out int loss,out int seen)
         {
-            comeback=upset=-1; saved=seen=0;
+            win=loss=-1; seen=0;
             for(int key=0;key<stopHistory.Length;key++) {
                 if(!HasStop(key)) continue;
                 seen++;
-                var cell=stopEstimates[key];
-                if(cell.Battles==0) continue;
-                saved++;
-                if(stopHistory[key].Won) {
-                    if(comeback<0 || (long)cell.Wins*stopEstimates[comeback].Battles<
-                        (long)stopEstimates[comeback].Wins*cell.Battles) comeback=key;
-                } else if(upset<0 || (long)cell.Wins*stopEstimates[upset].Battles>
-                    (long)stopEstimates[upset].Wins*cell.Battles) upset=key;
+                var row=stopHistory[key];
+                if(row.Won) {
+                    if(win<0 || row.Team<stopHistory[win].Team) win=key;
+                } else if(loss<0 || row.Left<stopHistory[loss].Left) loss=key;
             }
         }
 
-        void SelectUpset(bool won)
+        void SelectClosest(bool won)
         {
-            RankedStops(out int win,out int loss,out _,out _);
+            ClosestStops(out int win,out int loss,out _);
             int key=won?win:loss;
             if(key>=0) FocusStop(key);
         }
@@ -98,7 +90,7 @@ namespace Sillyeok
         void StopAction(string id)
         {
             if(!ReadingNight || nightTab!=1 || Trip.IsRehearsal) return;
-            if(id=="nightStopWin" || id=="nightStopLoss") SelectUpset(id=="nightStopWin");
+            if(id=="nightStopWin" || id=="nightStopLoss") SelectClosest(id=="nightStopWin");
             else if(id=="nightStopBack") SelectStop(-1);
             else if(id=="nightStopPrev") ShiftStop(-1);
             else if(id=="nightStopNext") ShiftStop(1);
@@ -156,7 +148,7 @@ namespace Sillyeok
         string StopScore(NightFinish row)
         {
             if(row.Boss) return row.Key==23?(row.Won?"최종 보스전 승리":"최종 보스전 패배"):
-                row.Won?"승차권 +1":"승차권을 놓쳤어";
+                row.Won?"승리   ·   승차권 +1":"보스전 패배";
             int need=Trip.NeedAt(row.Key);
             if(!row.Won) return "체력 소진   ·   보스전 직행";
             if(!row.FinishedJob(Trip)) return "상대 전원 퇴장!";
@@ -202,23 +194,22 @@ namespace Sillyeok
             var h=row.Hit;
             string ticket=PeakEvent(h);
             if(Ruling(row) && !BlackTicket.Ends(h.Ticket))
-                return "남은 체력과 관계없이 한쪽이 탈락해.";
+                return "시간이 끝나면 남은 체력과 관계없이 승패가 결정됩니다.";
             if(row.Won && row.Goal(Trip)>=StreetGoal.Relay && row.FinishedJob(Trip)) {
                 string pool=(h.To<0?"적":"팀")+"  "+row.PoolBefore+" → "+(h.To<0?row.Left:row.Team);
                 return ParadeResult(row)+"    /    "+pool;
             }
             if(h.Spill>0) return "주 표적 "+Plus(h.Delta+h.Spill)+"   ·   다른 "+h.Spill+"마리 각 -1"+
                 (ticket==""?"":"    /    "+ticket);
-            if(h.To>=0 && row.Won) return "팀 회복으로 마지막 한 칸을 당겼어!"+(PeakPair(h,out _)?"    /    "+ticket:"");
+            if(h.To>=0 && row.Won) return "팀 회복으로 목표 달성"+(PeakPair(h,out _)?"    /    "+ticket:"");
             if(Trip.Bands!=null && Trip.Bands.Length==6 && Trip.Bands[row.Key/4].At==h.At) {
                 var band=Trip.Bands[row.Key/4];
                 return NightBand.Outcome(game.Turn.Level,band.Face)+"    /    "+BandEffectText(game.Turn.Level,band);
             }
             if(row.Aid>0) return "피격 직전 먼저 회복  +"+row.Aid;
             if(ticket!="") return ticket;
-            if(h.To==row.From) return row.From<0?"상대가 자기 편의 마지막 체력을 깎았어.":"마지막 체력을 직접 깎아 버렸어.";
-            if(row.Boss) return row.Key==23?"최종 보스전의 마지막 타격입니다.":
-                row.Won?"최종 보스전에서 유리해집니다.":"다음 구역에서 승차권을 얻을 수 있습니다.";
+            if(h.To==row.From) return row.From<0?"적 자폭":"자기 공격에 맞아 탈락";
+            if(row.Boss) return "";
             return C.Orders[(int)row.Goal(Trip)];
         }
 
@@ -232,39 +223,38 @@ namespace Sillyeok
             string title=(leg+1)+"구간   "+C.Zone[zone]+"   /   "+(row.Boss?"보스":
                 (row.Key%4+1)+"길   "+C.StreetNames[(int)row.Goal(Trip)]);
             ui.Words(title,411,630,434,50,23,Sun,Left);
-            var odds=stopEstimates[row.Key];
-            bool estimated=odds.Battles>0;
-            if(estimated) {
-                ui.Box(864,636,194,40,Ink,5);
-                ui.Words("예상 승률   "+ForecastText(odds),868,635,186,42,21,tone);
-            }
-            ui.Words(h.Turn+"턴   "+(h.Order+1)+"타",917,estimated?730:630,139,estimated?42:50,21,Slate,Right);
+            ui.Words(h.Turn+"턴   "+(h.Order+1)+"타",917,630,139,50,21,Slate,Right);
             ui.Words(StopHeadline(row),408,675,653,57,31,White,Left);
-            ui.Words(StopMove(row)+(h.Spill>0?"     ·     주 표적  "+LastTarget(row):""),411,733,estimated?502:648,40,23,tone,Left);
-            ui.Words(StopNote(row),411,772,648,46,21,Milk,Left);
+            ui.Words(StopMove(row)+(h.Spill>0?"     ·     주 표적  "+LastTarget(row):""),411,733,648,40,23,tone,Left);
+            string note=StopNote(row);
+            if(note!="") ui.Words(note,411,772,648,46,21,Milk,Left);
             ui.Box(1082,638,452,180,Ink,9);
+            if(row.Boss) {
+                ui.Words(StopScore(row),1107,651,403,65,30,tone,Left);
+                ui.Words(row.Won?"남은 팀 체력":"남은 보스 체력",1107,731,253,56,23,Slate,Left);
+                ui.Words((row.Won?row.Team:row.Left).ToString(),1361,730,150,58,32,White,Right);
+                return;
+            }
             ui.Box(1099,654,92,40,tone,4);
-            ui.Words(row.Won?row.Boss?"승리":"통과":"실패",1099,653,92,40,22,Ink);
+            ui.Words(row.Won?"통과":"실패",1099,653,92,40,22,Ink);
             ui.Words(StopScore(row),1202,645,313,56,24,tone,Right);
             ui.Words("남은 팀 체력",1107,700,253,52,23,Slate,Left);
             ui.Words(row.Team.ToString(),1361,698,150,55,32,row.Won?White:Coral,Right);
             string remains=row.Left>0?"남은 적 체력  "+row.Left+(row.Won?"   ·   퇴장":""):
-                row.Boss?"보스 격파":"모두 소탕!";
+                "모두 소탕!";
             ui.Words(remains,1107,755,403,48,23,White,Left);
         }
 
         void RouteFooter()
         {
-            if(Trip.IsRehearsal || !Array.Exists(stopHistory,r=>r.Hit.Seen)) return;
-            RankedStops(out int win,out int loss,out int saved,out int seen);
-            if(saved==0) ui.Words("경기를 누르면 마지막 한 방이 보여. 이 기기에서 본 예고가 없어.",53,841,880,53,21,Milk,Left);
-            else {
-                ui.Words("예고 기록   "+saved+" / "+seen,53,841,221,53,21,Milk,Left);
-                Button("nightStopWin",win<0?"승리 기록 없음":",    승리 중 최저   "+ForecastText(stopEstimates[win]),
-                    285,845,321,46,Aqua,21,win>=0);
-                Button("nightStopLoss",loss<0?"패배 기록 없음":".    패배 중 최고   "+ForecastText(stopEstimates[loss]),
-                    624,845,326,46,Coral,21,loss>=0);
-            }
+            if(Trip.IsRehearsal) return;
+            ClosestStops(out int win,out int loss,out int seen);
+            if(seen==0) return;
+            ui.Words("전투 기록   "+seen+"개",53,841,221,53,21,Milk,Left);
+            Button("nightStopWin",win<0?"승리 기록 없음":",    승리   ·   팀 체력 "+stopHistory[win].Team,
+                285,845,321,46,Aqua,21,win>=0);
+            Button("nightStopLoss",loss<0?"패배 기록 없음":".    패배   ·   적 체력 "+stopHistory[loss].Left,
+                624,845,326,46,Coral,21,loss>=0);
             Button("nightStopBack","노선 설명",971,845,166,46,Milk,20,stopKey>=0);
             Button("nightStopPrev","[   이전 경기",1153,845,183,46,Aqua,20);
             Button("nightStopNext","]   다음 경기",1353,845,193,46,Aqua,20);
