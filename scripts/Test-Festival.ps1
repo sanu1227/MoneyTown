@@ -832,6 +832,7 @@ try {
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_GEAR_RECEIPT_OK filled=[1-9]\d* slots=[1-9]\d* slot=\d+ item=\d+ column=-?\d+ amount=\d+$' -Quiet)) { throw 'Missing link to an item used in the expedition' }
         if(!$layout) { throw 'Missing prebattle summary checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_LESSON_OK picks=3 tabs=2 restart=1$')) { throw 'Missing guided selections' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CLINIC_OK heals=4 unchanged=2 views=2$')) { throw 'Missing doubled seal healing' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_PATH_OK stages=\d+ choices=\d+ exit=home$')) { throw 'Missing first game path' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BRIEF_ROUTE_OK stops=24 gifts=4 exit=home$')) { throw 'Missing expedition path' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_BOSS_GOALS_OK ticket=5 bus=1$' -Quiet)) { throw 'Missing ticket and last boss goals' }
@@ -1018,7 +1019,7 @@ try {
         $locked=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_CAMERA_OK locked=4 bursts=2 slams=2$'
         if(!$locked) {throw 'Missing locked steps during final hit and landing'}
         Write-Output $locked.Line
-        $clicks=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ARENA_CLICKS_OK margins=112 cards=4 floor=4$'
+        $clicks=Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ARENA_CLICKS_OK margins=112 cards=8 ignoredFloor=16$'
         if(!$clicks) {throw 'Missing card, ground or UI gap clicks'}
         Write-Output $clicks.Line
         foreach($line in @('FESTIVAL_TURN_NAMES_OK views=27','FESTIVAL_ORDER_FACES_OK views=27','FESTIVAL_TURN_ORDER_OK waiting=1 active=1 done=1','FESTIVAL_FOOTING_OK poses=528','FESTIVAL_CREW_MOTION_OK heroes=4 poses=12','FESTIVAL_COUNTER_POSE_OK heroes=4 settings=3','FESTIVAL_SEAL_HITS_OK seals=6 sounds=6 settings=12','FESTIVAL_METERS_OK cases=10 reduced=20 notes=3','FESTIVAL_DUET_METER_OK pairs=6 speeds=3 lead=54 landed=18 queued=1 overlap=1','FESTIVAL_CREW_FACES_OK flubs=4 heals=4 braced=4',
@@ -1122,7 +1123,7 @@ try {
         if(!$proved) { throw 'Missing home or staff selection checks' }
         foreach($expect in @(
             'HOME_MENU_OK primary=2 visits=2','HOME_EXTRAS_OK fixed=6 folded=4',
-            'DRAFT_MENU_OK mode=normal fixed=8 folded=2','DRAFT_MENU_OK mode=adventure fixed=8 folded=3',
+            'DRAFT_MENU_OK mode=normal fixed=9 folded=2','DRAFT_MENU_OK mode=adventure fixed=9 folded=3',
             'LOBBY_MODES_OK fixed=2 random=1 guest=2 stale=10',
             'CONNECTION_EDITS_OK retry=4 lan=6 ime=3','DRAWN_LEVELS_OK modes=2 draws=14 repeat=2 samples=384'
         )) {

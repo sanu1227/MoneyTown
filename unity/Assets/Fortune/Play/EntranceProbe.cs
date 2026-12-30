@@ -208,7 +208,7 @@ namespace Sillyeok
         {
             CheckThat(page==Page.Draft && nightMode==adventure && !homeExtras && !shiftOpen &&
                 selected==crew && focus==crew && options[focus].Id=="hero"+crew,"mode switch keeps character "+crew);
-            EntryControls("hero0","hero1","hero2","hero3","start","back","nightSwitch","homeMore");
+            EntryControls("hero0","hero1","hero2","hero3","start","back","draftCurrent","nightSwitch","homeMore");
             if(!adventure) {
                 Activate("shiftMenu");
                 CheckThat(!shiftOpen,"normal draft ignores adventure menu shortcut");
@@ -221,13 +221,14 @@ namespace Sillyeok
             var tab=SimpleTarget("nightSwitch");
             CheckThat(normal.x<tour.x && Mathf.Abs(normal.y-tour.y)<1 &&
                 tab.Contains(normal)==adventure && tab.Contains(tour)!=adventure,"only the other mode is selectable");
-            CheckThat(!ClickOption(adventure?tour:normal) && selected==crew,"chosen mode has no hidden action");
+            CheckThat(ClickOption(adventure?tour:normal) && selected==crew && focus==crew && nightMode==adventure && page==Page.Draft,
+                "confirming the current mode returns to the same character");
         }
 
         IEnumerator CheckStaffExtras()
         {
             var end=new WaitForEndOfFrame();
-            string[] fixedIds={"hero0","hero1","hero2","hero3","start","back","nightSwitch","homeMore"};
+            string[] fixedIds={"hero0","hero1","hero2","hero3","start","back","draftCurrent","nightSwitch","homeMore"};
             int crew=selected;
             bool adventure=nightMode;
             CheckDraftTabs(crew,adventure);
@@ -236,8 +237,8 @@ namespace Sillyeok
             CheckThat(options.Count==0,"remove old staff controls");
             yield return end;
             if(adventure)
-                EntryControls("hero0","hero1","hero2","hero3","start","back","nightSwitch","coach","origin","shiftMenu","homeMore");
-            else EntryControls("hero0","hero1","hero2","hero3","start","back","nightSwitch","coach","origin","homeMore");
+                EntryControls("hero0","hero1","hero2","hero3","start","back","draftCurrent","nightSwitch","coach","origin","shiftMenu","homeMore");
+            else EntryControls("hero0","hero1","hero2","hero3","start","back","draftCurrent","nightSwitch","coach","origin","homeMore");
             CheckThat(homeExtras && options[focus].Id=="coach" && selected==crew,"first extra is the guide");
             EntryLabel("게임 시작",26,"start");
             EntryLabel("오프닝 다시 보기",19,"origin");
@@ -257,7 +258,7 @@ namespace Sillyeok
             SimpleClick("hero"+crew);
             yield return end;
             CheckDraftTabs(crew,adventure);
-            Debug.Log("FESTIVAL_DRAFT_MENU_OK mode="+(adventure?"adventure":"normal")+" fixed=8 folded="+(adventure?3:2));
+            Debug.Log("FESTIVAL_DRAFT_MENU_OK mode="+(adventure?"adventure":"normal")+" fixed=9 folded="+(adventure?3:2));
         }
 
         IEnumerator CheckAdventureMenu(string next)
@@ -524,7 +525,30 @@ namespace Sillyeok
                         CheckThat(selected==0 && focus==0 && StaffKeys(k=>k==KeyCode.LeftArrow),"before first employee");
                         yield return end;
                         CheckThat(selected==3 && focus==3,"wrap inside employee row");
-                        MoveChoice(1); MoveChoice(1);
+                        CheckThat(StaffKeys(k=>k==KeyCode.UpArrow) && options[focus].Id=="draftCurrent" &&
+                            selected==3,"up to the current mode leaves the character alone");
+                        yield return end;
+                        EntryLabel("← →   모드 선택       Enter   확정",24);
+                        CheckThat(StaffKeys(k=>k==KeyCode.RightArrow) && options[focus].Id=="nightSwitch" &&
+                            !nightMode && selected==3,"right highlights adventure without starting");
+                        yield return end;
+                        EntryLabel("모험    ·    6개 구역 · 마지막 보스 처치    ·    난이도 랜덤",21);
+                        if(bank==0) Shot("draft-mode");
+                        Confirm(options[focus].Id); yield return end;
+                        CheckDraftTabs(3,true);
+                        CheckThat(StaffKeys(k=>k==KeyCode.UpArrow) && StaffKeys(k=>k==KeyCode.LeftArrow) &&
+                            options[focus].Id=="nightSwitch" && StaffKeys(k=>k==KeyCode.RightArrow) &&
+                            options[focus].Id=="draftCurrent" && StaffKeys(k=>k==KeyCode.LeftArrow) &&
+                            options[focus].Id=="nightSwitch","move between mode tabs, not into extras");
+                        yield return end;
+                        EntryLabel("일반전    ·    3연승하면 우승  ·  남은 팀 체력으로 다음 라운드 진행    ·    난이도 랜덤",21);
+                        Confirm(options[focus].Id); yield return end;
+                        CheckDraftTabs(3,false);
+                        CheckThat(StaffKeys(k=>k==KeyCode.UpArrow),"return to tabs");
+                        CheckThat(StaffKeys(k=>k==KeyCode.DownArrow) && focus==3 && selected==3,"back to my character");
+                        CheckThat(StaffKeys(k=>k==KeyCode.DownArrow) && options[focus].Id=="start" && selected==3,
+                            "down straight to start");
+                        MoveChoice(1);
                         yield return end;
                         CheckThat(options[focus].Id=="back" && !StaffKeys(k=>k==KeyCode.LeftArrow),"leave other buttons navigable");
                         EntryLabel("게임 시작",26,"start");

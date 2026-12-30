@@ -49,11 +49,17 @@ namespace Sillyeok
                 CheckThat(ReadSheetKeys(k=>k==hot,k=>false) && stopKey==key,"rank shortcut "+hot);
                 yield return end;
                 var labels=GetComponentsInChildren<UnityEngine.UI.Text>();
-                string text=pickWin?",    승리   ·   팀 체력 "+stopHistory[key].Team:".    패배   ·   적 체력 "+stopHistory[key].Left;
+                var result=stopHistory[key];
+                string fight=(key/4+1)+"구역 "+(result.Boss?"보스":(key%4+1)+"길");
+                string text=(pickWin?",   ":".   ")+fight+(pickWin?"   승리  ›":"   패배  ›");
                 CheckThat(!Array.Exists(labels,t=>t.isActiveAndEnabled && t.text.Contains("승률")),"route has no forecasts");
                 CheckThat(Array.Exists(labels,t=>t.isActiveAndEnabled && t.text==text &&
                     t.cachedTextGenerator.lineCount==1 && t.cachedTextGenerator.fontSizeUsedForBestFit>=19),
-                    "remaining HP shortcut "+text);
+                    "shortcut names the historical fight "+text);
+                string hp=pickWin || result.Boss?(pickWin?result.Team:result.Left).ToString():
+                    result.Left>0?"남은 적 체력  "+result.Left:"모두 소탕!";
+                CheckThat(Array.Exists(labels,t=>t.isActiveAndEnabled && t.text==hp && t.cachedTextGenerator.lineCount==1),
+                    "remaining health stays in the selected record "+hp);
                 stopAt=Clock-1; yield return end;
                 Shot(pickWin?"stop-comeback":"stop-upset");
             }

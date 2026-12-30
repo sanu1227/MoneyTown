@@ -51,10 +51,10 @@ namespace Sillyeok
         {
             ui.Box(269,805,3,73,Indigo);
             ReadingKey("nightSheet","Tab","장비",282,184);
-            if(game.Turn!=null) ReadingKey("turnGuide","F2","전투 정보",476,197);
-            else ReadingLink("nightChances","조합 보기",476,808,197,65);
+            if(game.Turn==null) ReadingLink("nightChances","조합 보기",476,808,197,65);
+            else if(!CanFoldPreview) ReadingKey("turnGuide","F2","전투 정보",476,197);
             if(OwnGear) return;
-            ReadingKey("nightMore","P",nightMore?"돌아가기":"더 보기",683,194);
+            ReadingKey("nightMore","P",nightMore?"돌아가기":"더 보기",CanFoldPreview?476:683,194);
             if(!ReadingExtras || game.Turn==null) return;
             var kind=CurrentIncident;
             ui.Box(0,744,1600,46,Ink,0,.96f);

@@ -29,6 +29,27 @@ namespace Sillyeok
 #endif
         }
 
+        // Keep the goal on the arena. In F2, explain what changes the score
+        // in the space already reserved for the floor and targeting hint.
+        static string StreetTip(StreetGoal goal)
+        {
+            switch(goal) {
+                case StreetGoal.Balloons: return "맞은 적의 풍선이 터집니다. 체력이 가득 차면 다시 생깁니다.";
+                case StreetGoal.Claw: return "다른 적이 맞으면 집게가 옮겨 갑니다. 대상은 무작위입니다.";
+                case StreetGoal.Flip: return "적이 맞으면 판이 뒤집힙니다. 세 판의 색을 맞추세요.";
+                case StreetGoal.Darts: return "적 피해만큼 득점하고 7점을 넘긴 만큼 감점됩니다.";
+                case StreetGoal.Bowling: return "맨 앞의 핀이 맞으면 다른 핀도 함께 맞습니다.";
+                case StreetGoal.Tug: return "적 피해와 팀 회복은 +1점, 팀 피해와 적 회복은 −1점입니다.";
+                case StreetGoal.Relay: return "같은 사람이 연달아 공격하면 한 번만 셉니다.";
+                case StreetGoal.Flowers: return "적이 맞으면 한 칸, 누구든 회복하면 세 칸 전진합니다.";
+                case StreetGoal.Cars: return "한 대가 맞으면 다음 차의 체력도 1 줄어듭니다.";
+                case StreetGoal.Wave: return "연쇄 3타부터 피해나 회복이 생기면 통과합니다.";
+                case StreetGoal.Drums: return "피해와 회복은 숫자만 같으면 됩니다. 0은 건너뜁니다.";
+                case StreetGoal.Misfire: return "팀원이 우리 편을 때리거나 적을 회복시킨 뒤 살아남으면 통과합니다.";
+                default: return "서 있는 위치는 대상 선정에 영향을 주지 않습니다.";
+            }
+        }
+
         void SummarySheet()
         {
             var t=game.Turn;
@@ -60,7 +81,8 @@ namespace Sillyeok
             summaryRule=ui.LastDropText;
 #endif
             if(Street) {
-                ui.Words(RoadNote+"    ·    서 있는 위치는 대상 선정에 영향을 주지 않습니다.",557,295,950,59,23,Slate,Left);
+                string tip=StreetTip(Trip.Goal);
+                ui.Words(RoadNote+"    ·    "+tip,557,295,950,59,23,Slate,Left);
 #if FESTIVAL_PROBE
                 guideSurface=ui.LastDropText;
 #endif

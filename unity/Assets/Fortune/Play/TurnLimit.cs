@@ -10,7 +10,7 @@ namespace Sillyeok
         public bool Locked => BlackTicket.Ends(Ticket);
         public bool Award => Ticket==BlackTicket.Finish;
         public bool Toss => Drawing && !Locked;
-        public string Notice => Seconds>0?"끝장 "+Seconds+"초":Pending?"판정 대기":"마무리 중";
+        public string Notice => Seconds>0?Seconds+"초 뒤 판정":Pending?"판정 대기":"마무리 중";
 
         public TurnLimit(Frame s,HitBeat beat)
         {

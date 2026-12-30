@@ -18,7 +18,7 @@ namespace Sillyeok
                 case P.Cars: return "남은 차";
                 case P.Wave: return "최고 연쇄";
                 case P.Drums: return score==0?"두 번 같게!":"한 번 더!";
-                default: return "오발하면 통과!";
+                default: return "팀 체력 1 이상";
             }
         }
 
@@ -54,7 +54,7 @@ namespace Sillyeok
                 case StreetGoal.Wave: return "한 번에 "+(h.Order+1)+"타까지 이어졌어!";
                 case StreetGoal.Drums: return "두 번 연속 "+h.Value+"! 짝이 맞았어.";
                 case StreetGoal.Misfire:
-                    return h.To<0?"적을 살려서 우리가 이겼어.":h.To==row.From?"자기가 때리고 자기가 통과!":"우리 팀을 맞혀서 통과!";
+                    return h.To<0?"적을 회복시켜서 통과!":h.To==row.From?"자기가 때리고 자기가 통과!":"우리 팀을 맞혀서 통과!";
                 default: return "";
             }
         }

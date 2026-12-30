@@ -39,6 +39,34 @@ namespace Sillyeok
 
         bool HasStop(int key) => (uint)key<24 && stopHistory[key].Hit.Seen && RouteOutcome(key)>=0;
 
+        // A defeat can skip the rest of a district. Do not substitute an
+        // older match when the last one is missing after a reconnect.
+        int PreviousStop()
+        {
+            if(!OnNight || Trip.IsRehearsal) return -1;
+            for(int key=Trip.Key-1;key>=0;key--)
+                if((Trip.Visited&(1<<key))!=0) return HasStop(key)?key:-1;
+            return -1;
+        }
+
+        void PreviousButton(int key,float x,float y,bool compact)
+        {
+            var row=stopHistory[key];
+            string title=row.Boss?"보스전":C.StreetNames[(int)row.Goal(Trip)];
+            string result=row.Won?row.Boss?" 승리":" 통과":" 패배";
+            Button("nightPrevious",compact?"Home   직전 전투  ›":"Home   직전 전투    ·    "+title+result+"  ›",
+                x,y,compact?280:574,70,Indigo,24);
+        }
+
+        void OpenPrevious()
+        {
+            int previous=PreviousStop();
+            if(previous<0) return;
+            if(!ReadingNight) NightSheet(true,"nightPrevious");
+            JumpSheet(1,false);
+            SelectStop(previous);
+        }
+
         void SelectStop(int key)
         {
             stopKey=HasStop(key)?key:-1;
@@ -245,15 +273,30 @@ namespace Sillyeok
             ui.Words(remains,1107,755,403,48,23,White,Left);
         }
 
+        // Special encounters replace the map's base goal on entry.
+        // Never present the fallback as a scheduled fight.
+        string RouteGoal(int leg,int road)
+        {
+            var n=Trip;
+            int key=leg*4+road;
+            if((n.Visited&(1<<key))==0) {
+                if(key<n.Key) return "—";
+                if(key>n.Key && !n.IsRehearsal && (road==0?n.Parades:road==1?n.Booths:n.Detours)) return "미정";
+            }
+            return C.StreetNames[(int)n.GoalAt(leg,road)];
+        }
+
+        static string StopLocation(int key) => (key/4+1)+"구역 "+(key%4==3?"보스":(key%4+1)+"길");
+
         void RouteFooter()
         {
             if(Trip.IsRehearsal) return;
             ClosestStops(out int win,out int loss,out int seen);
             if(seen==0) return;
             ui.Words("전투 기록   "+seen+"개",53,841,221,53,21,Milk,Left);
-            Button("nightStopWin",win<0?"승리 기록 없음":",    승리   ·   팀 체력 "+stopHistory[win].Team,
+            Button("nightStopWin",win<0?"승리 기록 없음":",   "+StopLocation(win)+"   승리  ›",
                 285,845,321,46,Aqua,21,win>=0);
-            Button("nightStopLoss",loss<0?"패배 기록 없음":".    패배   ·   적 체력 "+stopHistory[loss].Left,
+            Button("nightStopLoss",loss<0?"패배 기록 없음":".   "+StopLocation(loss)+"   패배  ›",
                 624,845,326,46,Coral,21,loss>=0);
             Button("nightStopBack","노선 설명",971,845,166,46,Milk,20,stopKey>=0);
             Button("nightStopPrev","[   이전 경기",1153,845,183,46,Aqua,20);
@@ -280,7 +323,7 @@ namespace Sillyeok
                 ui.Box(x+10,y,221,40,hot || chosen?Ink:shade,6);
                 if(chosen || hot) ui.Box(x+13,y+3,215,34,hot?Aqua:Sun,5);
                 int ink=chosen || hot?Ink:here?Sun:White;
-                ui.Words(prefix+"   "+C.StreetNames[(int)n.GoalAt(leg,j)],x+15,y,view?189:211,39,19,ink);
+                ui.Words(prefix+"   "+RouteGoal(leg,j),x+15,y,view?189:211,39,19,ink);
                 if(view) ui.Words("›",x+202,y-1,26,38,25,ink);
             }
             bool can=HasStop(end),peek=can && Area("nightStop"+end,x+9,492,223,104);

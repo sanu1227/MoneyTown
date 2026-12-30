@@ -14,7 +14,7 @@ namespace Sillyeok
         KeyCode contested;
         string keyWarning;
         string moveKey,attackKey,dodgeKey,dashKey,slamKey,cheerKeys,historyKey,historyHint,historyClose;
-        string fightHelp,cheerHelp;
+        string fightHelp,cheerHelp,turnHelp,turnCheers;
         string[] queuedInput,lastGesture;
         string BindingId {
             get {
@@ -57,7 +57,10 @@ namespace Sillyeok
             LessonKeys[5]=cheerKeys;
             LessonKeys[6]=historyKey;
             fightHelp=moveKey+" 이동   "+attackKey+" 공격   "+dodgeKey+" 회피   "+dashKey+" 파고들기   "+slamKey+" 찍기";
-            cheerHelp=keys.Key(8)+" ㅋㅋㅋ   "+keys.Key(9)+" 미안!   "+keys.Key(10)+" 최고!   "+keys.Key(11)+" 억울해!   T 조작 안내";
+            turnHelp=TurnKey(0)+" "+Gestures[0]+"    "+TurnKey(1)+" "+Gestures[1];
+            turnHelp+="    "+TurnKey(2)+" "+Gestures[2]+"    "+TurnKey(3)+" "+Gestures[3];
+            turnCheers=keys.Key(8)+" ㅋㅋㅋ   "+keys.Key(9)+" 미안!   "+keys.Key(10)+" 최고!   "+keys.Key(11)+" 억울해!";
+            cheerHelp=turnCheers+"   T 조작 안내";
         }
 
         int GesturePressed(Func<KeyCode,bool> down)
@@ -81,7 +84,7 @@ namespace Sillyeok
                 SendCheer(i+1);
                 break;
             }
-            // Navigate consumes card and menu clicks before ground clicks.
+            // Buttons consume mouse clicks before remapped shortcuts.
             int press=GesturePressed(down),walk=0;
             for(int i=3;i>=0 && press==0;i--)
                 if(down(keys[i])) press=i+1;

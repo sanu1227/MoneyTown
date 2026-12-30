@@ -44,12 +44,17 @@ namespace Sillyeok
             ui.Words(stage,72,29,trip?542:364,61,28,Milk,Left);
 
             PreviewFooter();
-            Button("turnGuide","F2   전투 정보",1099,30,201,60,Indigo,23);
-            Button("viewDraw","자세히",1308,30,131,60,Indigo,23);
-            Button("pause","메뉴",1447,30,108,60,Indigo,22);
+            PreviewButtons(false);
             if(OnNight && Trip.GiftRound) PreviewWishes();
             else PreviewOpponent(street);
             PreviewTeam();
+        }
+
+        void PreviewButtons(bool expanded)
+        {
+            Button("turnGuide","F2   전투 정보",1099,30,201,60,Indigo,23);
+            if(CanFoldPreview) Button("viewDraw",expanded?"간단히":"자세히",1308,30,131,60,Indigo,23);
+            Button("pause","메뉴",1447,30,108,60,Indigo,22);
         }
 
         void PreviewTeam()
@@ -95,8 +100,10 @@ namespace Sillyeok
             } else {
                 int seal=game.Players[me].LastSeal;
                 ui.Seal(seal,new Vector2(153,623),90,-6);
-                ui.Words("도장    "+Roster.Seals[seal],221,579,539,45,25,Aqua,Left);
-                ui.Words(Roster.Effects[seal],220,620,540,50,29,Milk,Left);
+                string label=game.Stage==0?"도장    "+Roster.Seals[seal]:
+                    "새 도장    "+Roster.Seals[seal]+"     ·     총 "+C.Bits(game.Players[me].Seals)+"개";
+                ui.Words(label,221,579,539,45,25,Aqua,Left);
+                ui.Words(Roster.EffectsFor(game.Rule)[seal],220,620,540,50,29,Milk,Left);
             }
         }
 
@@ -218,7 +225,9 @@ namespace Sillyeok
             ui.Badge(894,561,615,137,Ink,16);
             ui.Words(title,920,567,561,63,43,Sun);
             string goal=street?RoadGoal[(int)Trip.Goal]:"상대 체력을 0으로 만드세요.";
-            if(OnNight && Trip.Boss && !Trip.IsRehearsal)
+            if(!OnNight && game.Rule==MarketRule.Clinic)
+                goal="이번 경기   ·   양쪽 회복량 2배";
+            else if(OnNight && Trip.Boss && !Trip.IsRehearsal)
                 goal=Trip.Final?"이 보스를 쓰러뜨리면 최종 승리":"이기면 승차권 1장  ·  져도 다음 구역으로";
             ui.Words(goal,917,631,566,52,27,White);
         }
@@ -231,9 +240,8 @@ namespace Sillyeok
             int seconds=Mathf.Max(0,(left+Frame.Rate-1)/Frame.Rate);
             ui.Box(0,773,1600,127,Ink,0,.97f);
             ui.Box(0,773,1600,6,Indigo);
-            if(timed) {
-                int duration=game.DrawTicks+(votes.Used?Reading.Extra:0);
-                ui.Box(0,773,1600*Mathf.Clamp01(left/(float)duration),6,Aqua);
+            if(!FirstPreview && !(OnNight && Trip.CanReroll)) {
+                ui.Box(0,773,1600*PreviewProgress(votes),6,studyOdds?Sun:Aqua);
                 if(network) ui.Words(seconds+"초 뒤 시작",760,795,220,80,26,seconds<=3?Coral:Aqua);
             }
             if(network) {
@@ -242,15 +250,18 @@ namespace Sillyeok
                 Button("readReady",ReadingAction(votes),1214,796,332,80,ready?Milk:Sun,27);
                 Button("readMore",votes.Used?"8초 추가됨":"R  8초 더",991,801,205,70,Indigo,24,!votes.Used);
             } else {
-                Button("skip","Space   전투 시작",1214,796,332,80,Sun,30);
+                Button("skip",StartLabel,1214,796,332,80,Sun,30);
                 if(OnNight && Trip.CanReroll)
                     Button("nightRoll","R   다시 뽑기",991,801,205,70,Indigo,23);
                 else if(!FirstPreview)
-                    Button("readMore",studyOdds?"R   자동 시작 켜기":"R   자동 시작 끄기",978,801,218,70,Indigo,22);
+                    Button("readMore",TimerLabel,978,801,218,70,Indigo,22);
             }
             if(OnNight && Trip.IsRehearsal) Button("nightReturn","나가기",579,801,159,70,Indigo,22);
-            else if(!network && (OpeningHand || !OnNight && game.Stage==0))
-                ui.Words(OpeningHand?"무기와 스킬은 전투 중 자동으로 발동합니다.":SealReminder,70,798,875,76,27,Milk,Left);
+            else if(!network && timed) ui.Words("자동 시작",764,798,196,76,25,Aqua);
+            int previous=PreviousStop();
+            if(previous>=0) PreviousButton(previous,51,801,network);
+            else if(!network && (OpeningHand || !OnNight && game.Stage==0) && !(OnNight && Trip.IsRehearsal))
+                ui.Words(OpeningHand?"무기와 스킬은 전투 중 자동으로 발동합니다.":SealReminder,70,798,timed?670:875,76,27,Milk,Left);
         }
     }
 }

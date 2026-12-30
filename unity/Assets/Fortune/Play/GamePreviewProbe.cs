@@ -37,13 +37,19 @@ namespace Sillyeok
                     CheckThat(!receiptTip && !logTip && !oddsTip,"no secondary cue at first");
                 } else if(lesson==1) {
                     CheckThat(receiptTip && !logTip && !oddsTip,"one history cue");
-                    VisibleLines("지난 턴 결과 보기  ›");
+                    VisibleLines("Home   지난 턴");
                     Shot("brief-coach-review");
-                    int first=TaughtChain();
+                    int first=MyCardChain();
                     CheckThat(first>=0 && momentIndex<0 && t.Hits[me+1]>0,"confirmed first card has a chain");
                     VisibleLines("내 휘두르기");
-                    string result=TaughtChange(first,t.Hits[me+1],t.Team[me+1],t.Foe[me+1],out _);
+                    string result=MyCardChange(first,t.Hits[me+1],t.Team[me+1],t.Foe[me+1],out _);
                     CheckStripLabel(firstResultText,result);
+                    var start=turnJournal.Health(first);
+                    var last=turnJournal.Health(first+t.Hits[me+1]-1);
+                    if(t.Team[me+1]!=0 && t.Foe[me+1]==0)
+                        CheckStripLabel(firstResultText,"내 차례   팀 "+start.TeamBefore+" → "+last.TeamAfter);
+                    if(t.Foe[me+1]!=0 && t.Team[me+1]==0)
+                        CheckStripLabel(firstResultText,"내 차례   적 "+start.FoeBefore+" → "+last.FoeAfter);
                     int prior=resultTurn;
                     resultTurn--;
                     CheckThat(!ReviewAction("turnFirstCard") && !PinnedReview,"new hand rejects old coaching link");
@@ -67,11 +73,14 @@ namespace Sillyeok
                     Debug.Log("FESTIVAL_FIRST_CARD_OK index="+first+" hits="+t.Hits[me+1]+" line="+result);
                     showHands=false;
                     yield return end;
-                    CheckThat(!receiptTip && logTip && !pastLink && TaughtChain()<0 &&
+                    CheckThat(!receiptTip && logTip && !pastLink && MyCardChain()<0 &&
                         !options.Exists(o=>o.Active && o.Id=="turnFirstCard"),"record cue when prior totals hidden");
                     SimpleClick("turnRecord");
                     yield return end;
                     CheckThat(ShowingHistory && !StampTurn(5),"read record instead of stamping");
+                    VisibleLines(turnHelp);
+                    VisibleLines(turnCheers);
+                    Shot("brief-turn-record");
                     Select("turnRecord");
                     showHands=true;
                     yield return end;
@@ -152,6 +161,18 @@ namespace Sillyeok
                 if(game.Phase==Phase.Draw) {
                     yield return end;
                     CheckThat(ShortPreview && options[0].Id=="skip","next stage starts folded "+previews);
+                    if(game.Stage==2) {
+                        SimpleClick("viewDraw");
+                        yield return end;
+                        CheckThat(studyOdds && fullPreview,"read the final rule");
+                        VisibleLines("결정타가 아니면 반대편이 피해만큼 회복합니다.");
+                        VisibleLines("Space   전투 시작");
+                        foreach(var text in GetComponentsInChildren<Text>())
+                            CheckThat(!text.isActiveAndEnabled || text.text!="Space로 전투 시작","one start action");
+                        Shot("brief-bite");
+                        SimpleClick("viewDraw");
+                        yield return end;
+                    }
                     SimpleClick("skip");
                     previews++;
                     continue;
@@ -173,6 +194,36 @@ namespace Sillyeok
             yield return end;
             CheckThat(page==Page.Home && !network && game==null && !homeExtras,"home after full game");
             Debug.Log("FESTIVAL_BRIEF_PATH_OK stages="+previews+" choices="+picks+" exit=home");
+        }
+
+        IEnumerator CheckClinicPreview()
+        {
+            var end=new WaitForEndOfFrame();
+            selected=0;
+            nightMode=false;
+            shiftLevel=0;
+            Practice(8u);
+            displayAt=Clock+180;
+            while(game.Stage==0 && game.Phase!=Phase.Result && game.Now<15000) StepPractice(local);
+            yield return end;
+            CheckThat(ShortPreview && game.Rule==MarketRule.Clinic && game.Players[me].LastSeal==4,
+                "natural double healing semifinal");
+            VisibleLines("이번 경기   ·   양쪽 회복량 2배");
+            VisibleLines("적을 회복시키면 팀 체력 8 회복");
+            Shot("brief-clinic");
+            SimpleClick("viewDraw");
+            yield return end;
+            VisibleLines("적을 회복시키면 팀 체력 8 회복");
+            VisibleLines("동료를 때리면 맞은 동료 4 회복");
+            VisibleLines("회복받으면 팀 체력 4 추가 회복");
+            VisibleLines("회복되면 아무에게나 피해 4");
+            CheckThat(Roster.Effects[4]=="적을 회복시키면 팀 체력 4 회복" &&
+                Roster.EffectsFor(MarketRule.Clinic)[1]=="맞으면 팀 체력 4 회복" &&
+                Roster.EffectsFor(MarketRule.Clinic)[0]==Roster.Effects[0],"damage and base effects unchanged");
+            Shot("brief-clinic-full");
+            ExitRoom();
+            yield return end;
+            Debug.Log("FESTIVAL_CLINIC_OK heals=4 unchanged=2 views=2");
         }
 
         const int PreviewRoute=3271;
@@ -384,6 +435,7 @@ namespace Sillyeok
                     if(bosses==1) Shot("brief-boss-goal");
                 }
                 if(stop==0) {
+                    CheckThat(!options.Exists(c=>c.Id=="nightPrevious"),"no previous battle before the first");
                     VisibleLines("무기와 스킬은 전투 중 자동으로 발동합니다.");
                     VisibleLines("내 무기");
                     VisibleLines("내 스킬");
@@ -399,7 +451,22 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(ViewKeys(k=>k==KeyCode.Escape) && ShortPreview,"back to forecast");
                     yield return end;
-                } else if(stop==1) Shot("brief-second");
+                } else if(stop==1) {
+                    Shot("brief-second");
+                    int now=game.Now;
+                    CheckThat(PreviousStop()==0 && ReadSheetKeys(k=>k==KeyCode.Home,k=>false),
+                        "open the previous battle between stops");
+                    yield return end;
+                    CheckThat(ReadingNight && nightTab==1 && stopKey==0 && game.Now==now,
+                        "same route, last fight selected");
+                    VisibleLines(StopHeadline(stopHistory[0]));
+                    Shot("brief-previous");
+                    Select("nightTab2"); yield return end;
+                    SimpleClick("nightPrevious"); yield return end;
+                    CheckThat(ReadingNight && nightTab==1 && stopKey==0,"empty log links back to the previous battle");
+                    Select("nightClose"); yield return end;
+                    CheckThat(ShortPreview && game.Now==now,"return to the same briefing without starting");
+                }
                 else if(n.GiftRound) yield return CheckGiftBrief();
                 else if(n.Final) {
                     VisibleLines("승차권 "+n.Tickets+"장");
@@ -431,6 +498,10 @@ namespace Sillyeok
                 CheckThat(SimpleFight && game.Picking,"same controls at stop "+stop);
                 while(InFight && game.Now<75000) StepPractice(local);
                 CheckThat(Replay,"natural end "+stop);
+                if(stop==0) {
+                    while(Replay && game.Age<=HitBeat.Flight) StepPractice(local);
+                    yield return end;
+                }
                 if(n.Boss) yield return end;
                 if(n.GiftRound) {
                     int receiver=n.GiftFor(me);
@@ -507,10 +578,14 @@ namespace Sillyeok
                 int initial=VisibleLines("난이도"),now=game.Now;
                 if(scene==0 || scene==3) VisibleLines("상대 체력을 0으로 만드세요.");
                 CheckPreviewNumbers();
+                var guideArea=SimpleTarget("turnGuide");
+                var toggleArea=SimpleTarget("viewDraw");
                 Shot("brief-start"+scene);
                 SimpleClick("viewDraw");
                 yield return end;
                 int full=VisibleLines("간단히");
+                CheckThat(SimpleTarget("turnGuide")==guideArea && SimpleTarget("viewDraw")==toggleArea,
+                    "buttons stay at the same coordinates when expanded");
                 foreach(var line in GetComponentsInChildren<Text>())
                     CheckThat(!line.isActiveAndEnabled || (!line.text.Contains("승률") && !line.text.Contains("모의전") &&
                         !line.text.Contains("확률") && !line.text.Contains("초 뒤 시작")),"no forecast after expanding "+line.text);
@@ -558,6 +633,7 @@ namespace Sillyeok
             }
             yield return CheckFirstRun();
             yield return CheckFullTrip();
+            yield return CheckClinicPreview();
             ticketPointer=null;
             Debug.Log("FESTIVAL_BRIEF_OK scenes=4 difficulty=4 health=4 predictions=0 starts=4");
         }

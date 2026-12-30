@@ -378,6 +378,7 @@ namespace Sillyeok
                 KeepPossibility(prospect);
                 return;
             }
+            if(id=="nightPrevious") { OpenPrevious(); return; }
             if(id=="nightFired") { OpenReceipt(); return; }
             if(id=="nightTeamGear") { SwitchGear(); return; }
             if(id=="nightGearOdds") { InspectGear(0); return; }
@@ -399,9 +400,17 @@ namespace Sillyeok
             if(TuneAction(id) || KickAction(id) || CourtAction(id) || CharmAction(id) || DrinkAction(id) || BillAction(id) || RescueAction(id)) return;
             if((id=="nightMix" || id=="nightClothes") && HasMix) {
                 if(!nightSheet) {
+                    // The F8 prompt on the reward screen refers to a waiting
+                    // responder. The shoe tab would otherwise cover that panel.
+                    bool rescue=id=="nightMix" && sample==null && !nightMore && CanRead && Trip.Responders()!=0;
                     NightSheet(true);
-                    nightSeat=PendantSeat(CupSeat(RescueSeat(nightSeat)));
-                    CourtFocus(); KickFocus();
+                    if(rescue) {
+                        tunePanel=kickPanel=dodgePanel=charmPanel=drinkPanel=false;
+                        nightSeat=RescueSeat(nightSeat);
+                    } else {
+                        nightSeat=PendantSeat(CupSeat(RescueSeat(nightSeat)));
+                        CourtFocus(); KickFocus();
+                    }
                 }
                 if(id=="nightClothes") tunePanel=kickPanel=dodgePanel=charmPanel=drinkPanel=false;
                 if(sample!=null && (sample.Mix || sample.Bonus || sample.Rescue || sample.Drink || sample.Charm || sample.Dodge || sample.Kick || sample.Tune)) {

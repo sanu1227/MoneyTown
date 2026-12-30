@@ -211,7 +211,7 @@ namespace Sillyeok
             if(t.PowerChange!=0) info+="    합동기 "+Plus(t.PowerChange);
             if(book.Known<book.Count) info+="    /    사진 "+(book.Count-book.Known)+"장 없음";
             else {
-                string hint=book.Pinned?"아래 초상화로 모아 보기":"누르면 한 타씩";
+                string hint=!book.Pinned?"누르면 한 타씩":focusMouse?"아래 초상화로 모아 보기":"PgUp / PgDn  인물별 보기";
                 for(int i=0;i<book.Count;i++) {
                     string moment=book.StreetMoment(game,i);
                     if(moment==null) continue;

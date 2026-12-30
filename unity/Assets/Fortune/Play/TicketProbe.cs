@@ -140,7 +140,7 @@ namespace Sillyeok
         int lessonFrame,introSeats,readySeats;
         UnityEngine.UI.Text pickPrompt,pastLabel,trayClock,trayNote,trayTask;
         int entryFlags;
-        UnityEngine.UI.Text entryQuote,stubQuote;
+        UnityEngine.UI.Text entryGesture;
         readonly UnityEngine.UI.Text[] entryKeys=new UnityEngine.UI.Text[4], entryActions=new UnityEngine.UI.Text[4];
 
         void CheckOpeningLabels(int locked=-1)
@@ -170,9 +170,9 @@ namespace Sillyeok
                     yield return end;
                     CheckOpeningLabels();
                     CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기","대상과 효과는 무작위");
-                    CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && entryQuote &&
-                        entryQuote.text=="“"+Outtake.Boasts[card]+"”" &&
-                        entryQuote.cachedTextGenerator.fontSizeUsedForBestFit>=21,"one local quote "+card);
+                    CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && entryGesture &&
+                        entryGesture.text==Gestures[card] &&
+                        entryGesture.cachedTextGenerator.fontSizeUsedForBestFit>=21,"one local gesture "+card);
                     if(preset==0 && card==3) Shot("lesson-preview");
                 }
             }
@@ -188,7 +188,7 @@ namespace Sillyeok
             ticketPointer=null;
             focusMouse=false;
             yield return end;
-            CheckThat(!entryQuote && !t.Chosen(me) && game.Now==now && t.Ready==ready &&
+            CheckThat(!entryGesture && !t.Chosen(me) && game.Now==now && t.Ready==ready &&
                 game.Players[me].Inputs==inputs,"leave preview without revealing or changing the draw");
             Debug.Log("FESTIVAL_FIRST_TICKETS_OK layouts=2 keys=8 previews=8");
         }
@@ -196,15 +196,18 @@ namespace Sillyeok
         void CheckPrivateTicket(int locked)
         {
             CheckOpeningLabels(locked);
-            int seen=0;
+            CheckThat(locked<0?!entryGesture:entryGesture && entryGesture.text==Gestures[locked],
+                "keep the first gesture private until reveal");
+            CheckNoTicketBoasts();
+        }
+
+        void CheckNoTicketBoasts()
+        {
             foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
                 if(!label.isActiveAndEnabled) continue;
-                for(int i=0;i<4;i++) if(label.text=="“"+Outtake.Boasts[i]+"”") {
-                    CheckThat(locked==i && label==entryQuote,"only my own locked line is visible");
-                    seen++;
-                }
+                foreach(string boast in Outtake.Boasts)
+                    CheckThat(label.text!=boast && label.text!="“"+boast+"”","no promises of card effects");
             }
-            CheckThat(seen==(locked<0?0:1),"keep the first gesture private until reveal");
         }
 
         void CheckEntrySeats(TurnState t)
@@ -310,7 +313,7 @@ namespace Sillyeok
         {
             var end=new WaitForEndOfFrame();
             var seeds=new uint[]{17,21,34,54,106};
-            var labels=new[]{"팀 체력 가득","적 -4 · 팀 -2","적 -4 · 팀 +2","적 +4 · 팀 +4","팀 -4 +4 = 0"};
+            var labels=new[]{"팀 회복 +0","적 -4 · 팀 -2","적 -4 · 팀 +2","적 +4 · 팀 +4","팀 -4 +4 = 0"};
             int original=shiftLevel;
             shiftLevel=0;
             for(int n=0;n<seeds.Length;n++) {
@@ -452,7 +455,7 @@ namespace Sillyeok
                     yield return CheckOpeningPreview(t);
                     int now=game.Now;
                     showHands=false; yield return end;
-                    CheckThat(!pastLabel && introSeats==0 && !entryQuote && entryFlags==15 &&
+                    CheckThat(!pastLabel && introSeats==0 && !entryGesture && entryFlags==15 &&
                         game.Now==now && !t.Chosen(me),"explicit trait setting");
                     showHands=true; yield return end;
                 }
@@ -537,13 +540,9 @@ namespace Sillyeok
         void CheckStubLine(int card,bool locked=false)
         {
             CheckOpeningLabels(locked?card:-1);
-            if(IntroQuickPick(game.Turn)) {
-                CheckThat(!stubQuote && entryQuote,"one line below my own portrait");
-                return;
-            }
-            CheckThat(!entryQuote && stubQuote && stubQuote.text==Outtake.Boasts[card] &&
-                stubQuote.cachedTextGenerator.lineCount==1 && stubQuote.cachedTextGenerator.fontSizeUsedForBestFit>=18,
-                "only my own ticket has a line "+card);
+            CheckThat(IntroQuickPick(game.Turn)?entryGesture && entryGesture.text==Gestures[card]:!entryGesture,
+                "use the real gesture below the opening portrait");
+            CheckNoTicketBoasts();
         }
 
         void CheckTicketPrompt(string action,string help,string note=null)
@@ -603,6 +602,9 @@ namespace Sillyeok
                 keys.Reset(true);
                 CheckThat(keys.Assign(slot,KeyCode.LeftArrow,true) && !Press(KeyCode.LeftArrow) &&
                     !Press(KeyCode.RightArrow) && !Browsing(t),"other arrow action takes priority "+slot);
+                CheckThat(Press(KeyCode.Return) && Browsing(t) && !Press(KeyCode.None) && Browsing(t) &&
+                    !Press(KeyCode.LeftArrow) && !Browsing(t) && !t.Chosen(me) && t.Ready==ready,
+                    "remapped arrow clears the Enter preview without confirming "+slot);
             }
             keys.Reset(false);
             int[] originals=new int[game.Count];
@@ -612,7 +614,7 @@ namespace Sillyeok
                 ticketPointer=options.Find(c=>c.Id==TurnButtons[card]).Bounds.center;
                 previewAge=CardPoseAt(card);
                 yield return end;
-                CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기",Gestures[card]+" 미리 보기");
+                CheckTicketPrompt("클릭으로 확정","← →  키보드로 보기",PickRule);
                 if(card==2) Shot("prompt-hover-"+scene);
                 CheckThat(raisedCard==card && cast[me].Pose==StubPoses[card] && !visibleTurn.Active(me),"my own ticket "+card);
                 yield return CheckPreviewReturn(scene,card);
@@ -634,7 +636,7 @@ namespace Sillyeok
                 previewAge=CardPoseAt(j);
                 yield return end;
                 CheckThat(raisedCard==j && t.Ready==ready && !t.Chosen(me) && cast[me].Pose==StubPoses[j],"key pose "+j);
-                CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기",Gestures[j]+" 미리 보기");
+                CheckTicketPrompt("Enter로 확정","← →  동작 바꾸기",PickRule);
                 CheckStubLine(j);
                 if(scene==2 || j==scene) Shot("preview-"+scene+"-"+j);
             }
@@ -646,7 +648,7 @@ namespace Sillyeok
             if(scene==1) {
                 testHoldHands=true;
                 yield return end;
-                CheckThat(raisedCard<0 && !stubQuote && !t.Chosen(me),"hand held above preview");
+                CheckThat(raisedCard<0 && !t.Chosen(me),"hand held above preview");
                 testHoldHands=null;
             }
             menu=true;

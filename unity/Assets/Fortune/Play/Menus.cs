@@ -34,7 +34,7 @@ namespace Sillyeok
             if((page!=Page.Home && page!=Page.NightHome && page!=Page.Draft) || menu || shiftOpen) return;
             homeExtras=!homeExtras;
             // First folded action occupies the fold button's previous index.
-            focus=page==Page.Draft?(RehearsalDraft?6:7):page==Page.Home?3:2;
+            focus=page==Page.Draft?(RehearsalDraft?6:8):page==Page.Home?3:2;
             ClearChoices(options);
         }
 
@@ -76,36 +76,48 @@ namespace Sillyeok
             return age<.14f?4:5;
         }
 
-        void ModeTab(bool adventure,float x)
+        static Rect ModeBounds(bool adventure) => new Rect(adventure?1342:1145,119,184,68);
+
+        void ModeTab(bool adventure)
         {
-            const float y=119,w=184,h=68;
+            var tab=ModeBounds(adventure);
+            float x=tab.x,y=tab.y,w=tab.width,h=tab.height;
             bool selectedMode=nightMode==adventure;
-            bool hot=!selectedMode && Area("nightSwitch",x,y,w,h);
-            ui.Box(x,y,w,h,selectedMode?Milk:hot?Aqua:Indigo,9);
-            ui.Words(adventure?"모험":"일반전",x+10,y,w-20,h-2,29,selectedMode || hot?Ink:White);
+            bool hot=Area(selectedMode?"draftCurrent":"nightSwitch",x,y,w,h);
+            if(hot) ui.Box(x-5,y-5,w+10,h+10,Sun,11);
+            ui.Box(x,y,w,h,selectedMode?Aqua:Indigo,9);
+            ui.Words(adventure?"모험":"일반전",x+10,y,w-20,h-2,29,selectedMode?Ink:White);
         }
 
         void Draft()
         {
+            // Only committing the tab changes the next game. Hover and focus
+            // share the same one-line preview, including unscored variants.
+            bool modes=!focusMouse && (uint)focus<options.Count && IsDraftTab(options[focus].Id);
+            bool preview=!RehearsalDraft && (focusMouse?ModeBounds(!nightMode).Contains(previousMouse):
+                modes && options[focus].Id=="nightSwitch");
+            bool adventure=preview?!nightMode:nightMode;
             string summary=trialParade>0?ParadeName(trialParade)+"  ·  퍼레이드 연습":
                 trialBooth>0?BoothName(trialBooth)+"  ·  첫 전투 이후부터 시작":
                 trialSign>0?SignName(trialSign)+"  ·  세 번째 전투부터 시작":
                 trialZone>=0?NightCatalog.Zone[trialZone]+"  ·  일반 전투 3회":
                 bossTrial?"마지막 보스와 대결":
-                !nightMode?"3연승하면 우승  ·  남은 팀 체력으로 다음 라운드 진행":WaiverOn?"보스 규칙":ShowEnabled?"방송 사고":"6개 구역 · 마지막 보스 처치";
-            bool unscored=RehearsalDraft || ShowEnabled || WaiverOn;
+                !adventure?"3연승하면 우승  ·  남은 팀 체력으로 다음 라운드 진행":waiverTour?"보스 규칙":specialShow?"방송 사고":"6개 구역 · 마지막 보스 처치";
+            if(preview) summary=(adventure?"모험":"일반전")+"    ·    "+summary;
+            bool unscored=RehearsalDraft || adventure && (specialShow || waiverTour);
             Title(RehearsalDraft?(bossTrial?"보스 연습":"구역 연습"):"솔로 플레이","캐릭터 선택",
                 summary+(unscored?"    ·    기록·보상 없음":"    ·    난이도 랜덤"));
             for(int hero=0;hero<4;hero++) StaffPass(hero);
             ui.Box(0,739,1600,161,Ink,0,.96f);
             ui.Box(0,739,1600,5,Colors[selected]);
-            ui.Words("← →   캐릭터 선택",79,777,746,80,29,Milk,Left);
+            ui.Words(modes?"← →   모드 선택       Enter   확정":
+                RehearsalDraft?"← →   캐릭터 선택":"← →   캐릭터 선택       ↑   모드 선택",79,777,795,80,27,Milk,Left);
             bool direct=focus==selected || focus==pending.Count;
             Button("start",direct?"Enter   게임 시작":"게임 시작",1005,774,332,86,Sun,31);
             Button("back",homeExtras?"뒤로":"Esc  뒤로",1350,774,178,86,Milk,26);
             if(!RehearsalDraft) {
-                ModeTab(false,1145);
-                ModeTab(true,1342);
+                ModeTab(nightMode);
+                ModeTab(!nightMode);
             }
             if(homeExtras) {
                 Button("coach",GuideLabel,448,46,272,60,Indigo,22);
@@ -155,7 +167,7 @@ namespace Sillyeok
         static readonly string[] Customs={
             "앞면은 아군, 뒷면은 꿀꺽통이 맞습니다.",
             "두 번 공격합니다. 대상은 매번 달라질 수 있습니다.",
-            "사탕을 빼앗긴 쪽의 체력이 반대편으로 넘어갑니다.",
+            "결정타가 아니면 반대편이 피해만큼 회복합니다.",
             "제일 좋아하는 장면은 결승에서 터진 자폭."
         };
         static readonly string[] Bonds={
@@ -268,7 +280,7 @@ namespace Sillyeok
             SettingKey(449,521,"F3","자동 선택");
             GuideRow(589,moveKey,"결과를 볼 때 무작위 이동");
             GuideRow(656,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
-            GuideRow(723,historyHint,OnNight?"장비와 전투 기록":"특성과 전투 기록");
+            GuideRow(723,historyHint,OnNight?"장비와 전투 기록":"도장과 전투 기록");
         }
 
         void EffectOption(string id,string title,float x,float y,float width,bool selected)
@@ -368,7 +380,7 @@ namespace Sillyeok
                 GuideRow(453,dodgeKey,"회피 시도");
                 GuideRow(524,dashKey+"  /  "+slamKey,"파고들기  /  내려찍기");
                 GuideRow(595,cheerKeys,"웃음 · 사과 · 칭찬 · 억울");
-                GuideRow(666,historyHint,OnNight?"장비와 전투 기록":"특성과 전투 기록");
+                GuideRow(666,historyHint,OnNight?"장비와 전투 기록":"도장과 전투 기록");
             }
             ui.Box(744,251,4,506,Indigo);
             ui.Words("소리와 화면",805,230,346,66,32,Aqua,TextAnchor.MiddleLeft);

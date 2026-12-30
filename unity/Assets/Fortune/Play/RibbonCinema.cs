@@ -11,7 +11,7 @@ namespace Sillyeok
             "원래 수치에서 빼기","원래 수치에 더하기","원래 방향으로 더 세게","방향을 뒤집고 더 세게"
         };
         static readonly string[] ParcelNotes={
-            "리본대로 첫 타가 바뀐다","리본 계산 후 부호가 뒤집힌다",
+            "리본대로 첫 타가 바뀐다","리본 효과로 피해와 회복이 바뀐다",
             "적을 때리거나 팀을 살린다. 위력 32","적을 살리거나 팀을 때린다. 위력 32"
         };
         static readonly string[] FriendText={

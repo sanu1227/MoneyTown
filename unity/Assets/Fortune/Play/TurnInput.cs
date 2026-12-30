@@ -28,6 +28,7 @@ namespace Sillyeok
 
         void ClearTurns()
         {
+            coachNoticeUntil=0;
             sample=null;
             comic=null;
             turnJournal.Reset();
@@ -196,6 +197,7 @@ namespace Sillyeok
             manualTipTurn=!autoPick && coaching && sample==null && !automatic && shownTipTurn==t.Id?t.Id:-1;
             reelTurn=-1;
             postedCard=verb-5;
+            manualReceipt=!autoPick && !automatic && !network && sample==null;
             sentTurn=t.Id;
             sentAt=Clock;
             Tone(PunchCue,.78f,.96f+(verb-5)*.047f);

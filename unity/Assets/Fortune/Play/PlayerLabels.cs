@@ -546,7 +546,7 @@ namespace Sillyeok
                 Tag(i,tick);
                 balloons[i]=default;
             }
-            if(!Replay) for(int i=0;i<game.Count;i++) Reaction(i,tick);
+            if(!Replay && !Tutoring) for(int i=0;i<game.Count;i++) Reaction(i,tick);
         }
 
         void Tag(int i,float tick)

@@ -31,7 +31,7 @@ namespace Sillyeok
             var end=new WaitForEndOfFrame();
             var route=new NightRoutes(1719);
             me=2; nightMode=true; local=null; network=false;
-            bool called=false,paused=false,chain=false,pending=false;
+            bool called=false,paused=false,chain=false,pending=false,recap=false;
             int won=0,lost=0,frames=0,shots=0;
             int original=feedback;
             for(int run=0;run<120;run++) {
@@ -55,7 +55,10 @@ namespace Sillyeok
                             yield return end;
                             CheckStripLabel(sampledWarning,limit.Notice);
                             CheckWheel(false);
-                            if(!called) { called=true; Shot("last-alert"); }
+                            if(!called) {
+                                CheckThat(limit.Seconds>0 && limit.Notice==limit.Seconds+"초 뒤 판정","named ruling countdown");
+                                called=true; Shot("last-alert");
+                            }
                             if(limit.Pending) { pending=true; Shot("last-bridge"); }
                             if(left<=0 && !limit.Pending) { chain=true; Shot("last-chain"); }
                             if(game.Picking) {
@@ -87,15 +90,30 @@ namespace Sillyeok
                     if(sampleCoin && game.Phase==Phase.Replay) {
                         CheckThat(game.Latest.Cause==Technique.Overtime,"coin lands");
                         if(game.Enemy==0) won++; else lost++;
+                        if(!recap && Trip.Boss) {
+                            while(Replay && game.Age<HitBeat.LiveFinish) match.Tick();
+                            displayAt=Clock+115;
+                            yield return end;
+                            CheckThat(renderBeat.Recap && renderBeat.Finisher && !renderBeat.Landed,
+                                "replay before the toss");
+                            VisibleLines("시간 종료   ·   무작위 판정");
+                            Shot("last-timeout");
+                            while(Replay && !new HitBeat(game,game.Now).Landed) match.Tick();
+                            yield return end;
+                            CheckThat(renderBeat.Landed && renderBeat.Recap,"ruling settles on contact");
+                            VisibleLines(StopScore(NightFinish.Read(game)));
+                            Shot("last-verdict");
+                            recap=true;
+                        }
                         sampleCoin=false;
                     }
-                    if(called && paused && chain && pending && won>0 && lost>0) break;
+                    if(called && paused && chain && pending && recap && won>0 && lost>0) break;
                 }
                 CheckThat(guard>0,"late game search");
-                if(called && paused && chain && pending && won>0 && lost>0) break;
+                if(called && paused && chain && pending && recap && won>0 && lost>0) break;
                 if(run%4==3) yield return end;
             }
-            CheckThat(called && paused && chain && pending && won>0 && lost>0,"clock coverage");
+            CheckThat(called && paused && chain && pending && recap && won>0 && lost>0,"clock coverage");
             feedback=original;
             int certain=0;
             var priorCounts=cueCounts;

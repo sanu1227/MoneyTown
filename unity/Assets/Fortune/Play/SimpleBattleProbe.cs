@@ -40,7 +40,9 @@ namespace Sillyeok
         void SimpleCards()
         {
             CheckThat(SimpleFight && !options.Exists(c=>c.Id=="turnRecord" || c.Id=="nightSheet" ||
-                c.Id=="turnPace" || c.Id=="turnCut"),"no advanced controls behind the arena");
+                c.Id=="turnCut"),"no advanced controls behind the arena");
+            CheckThat(options.Exists(c=>c.Id=="turnPace")==
+                (SpeedControl && (game.Turn.Number>1 || soloSpeed!=0 || automatic)),"solo pace after the first hand");
             for(int i=0;i<4;i++) {
                 var rect=SimpleTarget(TurnButtons[i]);
                 CheckThat(rect==TicketBounds(i) && rect.y>744 && rect.yMax<=900,"card hit area "+i);
@@ -61,6 +63,15 @@ namespace Sillyeok
                 var row=options.Find(o=>o.Id==ShareIds[i]);
                 CheckThat(row!=null && row.Bounds.y>60 && row.Bounds.yMax<TrayTop &&
                     !options.Exists(o=>o.Active && o.Id!=row.Id && o.Bounds.Overlaps(row.Bounds)),"one row per actor "+i);
+                int start=turnJournal.StartOf(game,i-1,t.Hits[i]);
+                if(start>=0) {
+                    var hit=turnJournal[start];
+                    int mate=turnJournal.PartnerAt(start);
+                    if(mate>=0 && i>0 && hit.From==i-1)
+                        VisibleLines(Shorten(HandName(i-1),4)+" + "+Shorten(HandName(mate),4));
+                    if(!OnNight && t.Hits[i]==1 && hit.Delta==0 && t.Team[i]==0 && t.Foe[i]==0)
+                        VisibleLines(ShareTarget(hit)+" 회복 +0  ·  체력 가득");
+                }
                 team+=t.Team[i];
                 enemy+=t.Foe[i];
                 if(t.Team[i]!=0) VisibleLines("우리 팀  "+Plus(t.Team[i]));
@@ -68,7 +79,7 @@ namespace Sillyeok
             }
             VisibleLines("팀   "+(game.Team-team)+" → "+game.Team);
             VisibleLines("적   "+(game.Enemy-enemy)+" → "+game.Enemy);
-            VisibleLines("한 타씩 보기   ›");
+            VisibleLines("End   타격 목록");
         }
 
         IEnumerator CheckRoomBriefing(System.Action draw)
@@ -682,8 +693,15 @@ namespace Sillyeok
                 "joint misfire in the previous hand");
             int index=momentIndex;
             int now=game.Now;
-            VisibleLines("지난 턴 전체  ›");
+            VisibleLines("Home   지난 턴");
+            VisibleLines("↑");
             Shot("simple-moment");
+            int speedBefore=soloSpeed;
+            for(int i=1;i<=3;i++) {
+                SimpleClick("turnPace"); yield return end;
+                CheckThat(soloSpeed==(speedBefore+i)%3 && !turn.Chosen(me) && game.Now==now,
+                    "change solo pace without using a card "+i);
+            }
             SimpleClick("turnMoment");
             yield return end;
             CheckMoment(false);
@@ -715,8 +733,13 @@ namespace Sillyeok
                 game.Now==now && !ReviewKeys(k=>k==KeyCode.UpArrow),"one keyboard jump without a pick");
             CheckThat(ReviewKeys(k=>k==KeyCode.Escape),"close highlight with keyboard");
             yield return end;
+            focusMouse=true;
             CheckThat(ReviewKeys(k=>k==KeyCode.Home),"Home still opens all players");
             yield return end;
+            CheckThat(!focusMouse && options[focus].Active && System.Array.IndexOf(ShareIds,options[focus].Id)>=0,
+                "keyboard opens on a viewable row with no arrow press");
+            VisibleLines("↑ ↓ 선택   Enter 보기");
+            Shot("simple-home-focus");
             CheckThat(PinnedReview && turnJournal.Shares && ReviewKeys(k=>k==KeyCode.Escape),
                 "full list always available");
             yield return end;
@@ -878,7 +901,17 @@ namespace Sillyeok
             int first=turnJournal.Selected;
             CheckThat(Press(KeyCode.RightArrow) && Press(KeyCode.LeftArrow) && turnJournal.Selected==first,
                 "move and return to first contact");
+            CheckThat(ReviewKeys(k=>k==KeyCode.Home) && !turnJournal.ChainOnly && turnJournal.Selected==first,
+                "Home clears the actor filter and keeps this hit");
+            yield return end;
+            CheckThat(ReviewKeys(k=>k==KeyCode.End) && !turnJournal.Shares && turnJournal.Selected<0,"End opens list");
+            yield return end;
             CheckThat(Press(KeyCode.KeypadEnter),"keyboard back");
+            yield return end;
+            CheckThat(turnJournal.Shares && ReviewKeys(k=>k==KeyCode.End) && !turnJournal.Shares,
+                "End also opens the list from the summary");
+            yield return end;
+            CheckThat(Press(KeyCode.Return),"return from list");
             yield return end;
             CheckThat(turnJournal.Shares && PinnedReview && game.Now==now && game.Turn.Id==id &&
                 !game.Turn.Chosen(me),"no choice posted behind the receipt");
@@ -891,7 +924,11 @@ namespace Sillyeok
 
         void CheckMoment(bool available)
         {
-            int photo=available?turnJournal.Highlight(game):-1;
+            int first=available?MyCardChain():-1;
+            bool preferCard=first>=0 && (receiptTip || game.Turn.Hits[me+1]>1);
+            int photo=available && !preferCard?turnJournal.Highlight(game):-1;
+            CheckThat(options.Exists(c=>c.Id=="turnFirstCard")== (first>=0 && photo<0),
+                "receipt belongs to the manual card");
             CheckThat(options.Exists(o=>o.Active && o.Id=="turnMoment")==(photo>=0),"only one relevant incident");
             if(photo<0) return;
             CheckThat(photo==momentIndex,"matching highlighted contact");
@@ -974,6 +1011,9 @@ namespace Sillyeok
                 return;
             }
             CheckThat(beforeResponse==null,"first hit never borrows a result from a previous turn");
+            int mine=System.Array.IndexOf(t.Order,me);
+            if(!automatic && (t.TimedOut&(1<<me))==0 && t.Chosen(me) &&
+                mine>System.Array.IndexOf(t.Order,seat)) VisibleLines("내 선택   "+Gestures[t.Picks[me]-5]);
             string answer=TurnBanter.Retort(t,renderBeat,out int speaker);
             if(answer!=null) {
                 CheckStripLabel(orderCaption,CardBoast(t,speaker));
@@ -1061,7 +1101,8 @@ namespace Sillyeok
                     yield return end;
                     CheckThat(raisedCard==i && cast[me].Pose==StubPoses[i] && !turn.Chosen(me),"hover "+scene+"/"+i);
                     VisibleLines("클릭으로 확정");
-                    CheckStripLabel(stubQuote,Outtake.Boasts[i]);
+                    CheckNoTicketBoasts();
+                    VisibleLines(PickRule);
                     if(scene==0 && i==0) Shot("banter-hover");
                     cards++;
                 }
@@ -1071,9 +1112,12 @@ namespace Sillyeok
                 CheckThat(raisedCard<0 && ClickOption(ticketPointer.Value) && turn.Ready==ready &&
                     !turn.Chosen(me) && game.Now==tick,"safe gap and no simulation on preview");
                 if(scene==1) {
-                    CheckThat(BrowseTickets(k=>k==KeyCode.RightArrow),"keyboard preview");
+                    CheckThat(BrowseTickets(k=>k==KeyCode.Return) && !turn.Chosen(me) && turn.Ready==ready,
+                        "Enter without focus previews before spending a turn");
                     yield return end;
                     VisibleLines("Enter로 확정");
+                    VisibleLines(PickRule);
+                    CheckThat(raisedCard==0 && Browsing(turn),"first keyboard card highlighted");
                     CheckThat(BrowseTickets(k=>k==KeyCode.Return) && turn.Picks[me]==5,"keyboard stamp");
                 } else {
                     SimpleClick(TurnButtons[scene]);
@@ -1116,7 +1160,7 @@ namespace Sillyeok
                         SimpleCards();
                         if(pastLink) {
                             CheckMoment(ShowMoment);
-                            if(histories==0 && momentIndex<0)
+                            if(histories==0 && momentIndex<0 && MyCardChain()<0)
                                 CheckThat(ReviewKeys(k=>k==KeyCode.UpArrow),"Up to all on quiet turns");
                             else SimpleClick("turnPast");
                             yield return end;

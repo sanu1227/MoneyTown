@@ -214,6 +214,7 @@ namespace Sillyeok
 #endif
             // A repaint can return the prize graphic to the shared pool.
             prizeTicket=null;
+            workSubject=-1;
             if(ComicOpen) DrawComic();
             else if(albumOpen) Album();
             else switch(page) {
@@ -279,6 +280,12 @@ namespace Sillyeok
             }
             if(ShiftKeys(pos)) return;
             if(ShowingPrint) { NewsKeys(pos); return; }
+            // On the release frame the retained choices still belong to the
+            // record panel. Enter must never trigger its background pause.
+            if(TurnFight && !OnNight && historyOpen && !keys.ToggleHistory && !Held(keys[FightKeys.History])) {
+                historyOpen=false;
+                ClearChoices(options);
+            }
             if(TurnKeys(pos)) return;
             if(NightKeys(pos)) return;
             if(!OnNight && EndingKeys(pos)) return;
@@ -289,6 +296,7 @@ namespace Sillyeok
                 (menu?(page==Page.Game || showGuide):(page==Page.Draft || InFight ||
                 page==Page.Game && game!=null && game.Phase==Phase.Draw))) {
                 Activate("coach");
+                if(!menu && TurnFight && game.Picking) coachNoticeUntil=Clock+1.4f;
                 return;
             }
             if(Input.GetKeyDown(KeyCode.F1) && !albumOpen && !bingoOpen && !receiptOpen && film==null && (page==Page.Home || page==Page.Game)) {
@@ -373,7 +381,8 @@ namespace Sillyeok
                     else OfferFilm();
                     return;
                 }
-                if(Input.GetKeyDown(KeyCode.Alpha0) && film==null && !receiptOpen && !bingoOpen) {
+                if(film==null && !receiptOpen && !bingoOpen &&
+                    (Down(KeyCode.Alpha0) || Down(KeyCode.Keypad0) || Down(KeyCode.O))) {
                     Activate("lastPlay"); return;
                 }
                 bool squares=bingoOpen || filmCell>=0;
@@ -418,13 +427,44 @@ namespace Sillyeok
                 hero=i; break;
             }
             if(hero<0) {
-                if(page!=Page.Draft || focus>=4 || focus>=options.Count) return false;
+                if(page!=Page.Draft || focus>=options.Count) return false;
+                if(DraftDirection(down)) return true;
+                if(focus>=4) return false;
                 int direction=down(KeyCode.LeftArrow)?-1:down(KeyCode.RightArrow)?1:0;
                 if(direction==0) return false;
                 hero=(selected+direction+4)%4;
             }
             if(page==Page.Draft) focusMouse=false;
             Activate((page==Page.Draft?"hero":"pick")+hero);
+            return true;
+        }
+
+        static bool IsDraftTab(string id) => id=="draftCurrent" || id=="nightSwitch";
+
+        // The employee row, mode switch and footer are separate rows.
+        // Visiting another row must never change the selected employee.
+        bool DraftDirection(Func<KeyCode,bool> down)
+        {
+            bool up=down(KeyCode.UpArrow),below=down(KeyCode.DownArrow);
+            string id=options[focus].Id;
+            string row="hero"+selected;
+            string above=RehearsalDraft?"homeMore":"draftCurrent";
+            string target=null;
+            if(IsDraftTab(id) && (down(KeyCode.LeftArrow) || down(KeyCode.RightArrow)))
+                target=down(KeyCode.RightArrow)==nightMode?"draftCurrent":"nightSwitch";
+            else if(!up && !below && !down(KeyCode.Tab)) return false;
+            else if(focus<4) target=up?above:"start";
+            else if(id=="start" || id=="back") {
+                if(up) target=row;
+                else if(below) target="homeMore";
+            } else if(IsDraftTab(id) && (up || below)) target=up?"homeMore":row;
+            else if(id=="homeMore" && !up) target=below && !RehearsalDraft?above:row;
+            if(target==null) return false;
+            int index=options.FindIndex(o=>o.Active && o.Id==target);
+            if(index<0) return false;
+            focusMouse=false;
+            focus=index;
+            Tone(0);
             return true;
         }
 
@@ -435,7 +475,7 @@ namespace Sillyeok
                 focus=(focus+step+options.Count)%options.Count;
                 if(options[focus].Active) break;
             }
-            if(page==Page.Draft && !shiftOpen && !menu && focus<4 && options[focus].Id=="hero"+focus) PickCrew(focus);
+            if(page==Page.Draft && !shiftOpen && !menu && focus<4 && options[focus].Id=="hero"+focus) focus=selected;
             Tone(0);
         }
 
@@ -473,11 +513,15 @@ namespace Sillyeok
                 }
                 return true;
             }
-            // UI gaps and letterboxing are not empty ground. Only return
-            // an unclaimed press to the mouse binding inside the arena.
+            // Targets are drawn after the vote. Clicking a target or empty
+            // floor must not submit the gesture bound to the left button.
             if(!TurnFight || menu) return false;
-            bool picking=game.Picking;
-            return pos.x<0 || pos.x>=1600 || pos.y<(picking?200:143) || pos.y>=(picking?590:732);
+            if(game.Picking) {
+                int owner=keys.Owner(KeyCode.Mouse0);
+                if(owner>=FightKeys.Attack && owner<=FightKeys.Slam || owner==FightKeys.ExtraAttack) return true;
+                return pos.x<0 || pos.x>=1600 || pos.y<200 || pos.y>=590;
+            }
+            return pos.x<0 || pos.x>=1600 || pos.y<143 || pos.y>=732;
         }
 
         void CombatInput(int press,int held)
@@ -662,6 +706,7 @@ namespace Sillyeok
             if(id=="hideShow") { DeclineFilm(); return; }
             if(id=="exitShow") { LeaveFilm(); return; }
             if(Watching) return;
+            if(id=="draftCurrent" && page==Page.Draft) { focus=selected; return; }
             if(id=="coach") { ToggleCoach(); return; }
             if(id=="trayResults" || id=="traySetup") { ShowResults(id=="trayResults"); return; }
             if(id.StartsWith("key",StringComparison.Ordinal)) { KeyAction(id); return; }

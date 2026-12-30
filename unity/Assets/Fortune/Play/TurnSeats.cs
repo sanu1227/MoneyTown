@@ -103,9 +103,9 @@ namespace Sillyeok
 
             if(first) {
                 if(preview) {
-                    ui.Words("“"+Outtake.Boasts[raisedCard]+"”",left,842,width,42,23,Milk,Left);
+                    ui.Words(Gestures[raisedCard],left,842,width,42,23,Milk,Left);
 #if FESTIVAL_PROBE
-                    entryQuote=ui.LastDropText;
+                    entryGesture=ui.LastDropText;
 #endif
                 }
 #if FESTIVAL_PROBE

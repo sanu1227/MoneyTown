@@ -87,6 +87,8 @@ namespace Sillyeok
             }
 
             SimpleMeters(beat);
+            if(SpeedControl && (t.Number>1 || soloSpeed!=0 || automatic))
+                Button("turnPace",PaceLabel(soloSpeed)+"  ›",1476,88,106,53,soloSpeed==0?Indigo:Aqua,21);
             if(!t.Picking) ActionCallout(beat,wind,true);
             else LastMoment();
             ui.NextGroup();
@@ -136,6 +138,13 @@ namespace Sillyeok
             ui.Words(label,78,87,225,56,28,Ink);
         }
 
+        void ReplayRuling(HitBeat beat)
+        {
+            if(!beat.Finisher || beat.Landed || beat.Hit?.Cause!=Technique.Overtime) return;
+            ui.Badge(471,88,658,57,Ink,10);
+            ui.Words(Reason(beat.Hit),498,90,605,50,23,Sun);
+        }
+
         void LastExchange(HitBeat beat,float wind)
         {
             SimpleMeters(beat);
@@ -157,6 +166,7 @@ namespace Sillyeok
             // Frame already knows the winner while the projectile is flying.
             // The live meters and the verdict must wait for the same contact.
             if(beat.Landed) HitHeadline(beat);
+            else ReplayRuling(beat);
             ui.NextGroup();
             ReplayTag(beat);
             if(!beat.Finisher || !beat.Landed) return;
@@ -226,15 +236,14 @@ namespace Sillyeok
             else {
                 bool pointing=focusMouse && raisedTurn==t.Id && (uint)raisedCard<4;
                 string prompt=sending?"보내는 중…":wait?"선택 완료":reviewing?"다음 동작 선택":
-                    browsing?"Enter로 확정":pointing?"클릭으로 확정":"동작 하나 선택";
+                    browsing?"Enter로 확정":pointing?"클릭으로 확정":PickPrompt;
                 ui.Words(prompt,18,y+(explain && network?7:17),286,explain && network?51:59,33,wait?Aqua:Sun);
             }
 
             if(explain && network) ui.Words(PickRule,15,y+54,292,41,25,Milk);
             if(shortcut) {
                 string action=pastLink?"turnPast":OnNight?"nightSheet":"turnRecord";
-                string past=network?"지난 턴  ›":receiptTip?"지난 턴 결과 보기  ›":
-                    momentIndex>=0?"지난 턴 전체  ›":"지난 턴  ›";
+                string past=network || keys.Owner(KeyCode.Home)>=0?"지난 턴  ›":"Home   지난 턴";
                 string label=pastLink?past:OnNight?"장비  ›":"기록  ›";
                 Button(action,label,25,y+84,network?133:265,51,receiptTip || logTip?Aqua:Indigo,22);
             }
@@ -249,7 +258,7 @@ namespace Sillyeok
                 ui.Words(state,shortcut?160:20,bar+6,shortcut?133:278,46,23,ink);
             } else if(!shortcut) {
                 string help=reviewing?ReviewHelp(wait):
-                    sample!=null?"한 턴 시연":browsing?"← →  동작 바꾸기":automatic?"":PickRule;
+                    sample!=null?"한 턴 시연":automatic?"":PickRule;
                 if(help.Length!=0) ui.Words(help,17,y+77,288,50,23,Milk);
             }
         }
@@ -264,15 +273,7 @@ namespace Sillyeok
             var hit=turnJournal[index];
             int partner=turnJournal.PartnerAt(index);
             string actor=HandName(hit.From);
-            // The comic may feature a completely different hit from this
-            // turn. Only quote the matching, manually chosen card.
-            if(hit.Blunder && hit.Order==0 && RecentCut(game)) {
-                var cut=game.Turn.Cuts[0];
-                if(!cut.Auto && cut.Irony && cut.At==hit.At && cut.From==hit.From &&
-                    cut.To==hit.To && cut.Speak==hit.From && cut.Verb==hit.Verb)
-                    actor+=" “"+Outtake.Boasts[cut.Verb-5]+"”";
-            }
-            if(partner>=0) actor+=" + "+HandName(partner);
+            if(partner>=0) actor="합동기  "+actor+" + "+HandName(partner);
             if(hit.Blunder) {
                 if(hit.To<0) return actor+"    적 회복  "+Plus(hit.Delta);
                 if(hit.From==hit.To && partner<0) return actor+"    자신에게 피해  "+hit.Delta;
@@ -286,42 +287,43 @@ namespace Sillyeok
             return actor+"    "+tag+"    적 "+hit.Delta;
         }
 
-        // The instructor only follows up a confirmed, manual card. The previous
-        // lineup owns a chain even if another employee intercepted its attack.
-        int TaughtChain()
+        // Only a confirmed local choice may be paired with the last turn.
+        // A room can time out or reconnect with a different selection.
+        bool manualReceipt;
+        int MyCardChain()
         {
             var t=game.Turn;
-            if(!ShowMoment || !receiptTip || !CanPoint(t) || firstPickTurn<0 ||
-                sentTurn!=firstPickTurn || t.Id!=firstPickTurn+1 || (uint)postedCard>=4)
+            if(!ShowMoment || t.Chosen(me) || sentTurn<0 || sentTurn+1!=t.Id || (uint)postedCard>=4)
                 return -1;
+            if(!manualReceipt && !(receiptTip && CanPoint(t) && firstPickTurn==sentTurn)) return -1;
             return turnJournal.StartOf(game,me,t.Hits[me+1]);
         }
 
-        string TaughtChange(int first,int hits,int team,int enemy,out int ink)
+        string MyCardChange(int first,int hits,int team,int enemy,out int ink)
         {
             ink=Milk;
             if(team==0 && enemy==0) {
                 var balance=TurnBalance.Read(turnJournal,game,me,hits);
                 return balance.Label+(balance.Paired?"  "+balance.Lead+" "+balance.Tail+" = 0":"");
             }
-            if(team!=0 && enemy!=0) return "우리 팀 "+Plus(team)+"   적 "+Plus(enemy);
+            // Earlier or later actors can undo this whole change. Use the
+            // witnessed boundaries of my action, not the end-of-turn meter.
+            var start=turnJournal.Health(first);
+            var end=turnJournal.Health(first+hits-1);
+            if(end.TeamAfter-start.TeamBefore!=team || end.FoeAfter-start.FoeBefore!=enemy)
+                return "내 차례   "+(team!=0?"팀 "+Plus(team)+"  ":"")+(enemy!=0?"적 "+Plus(enemy):"");
+            if(team!=0 && enemy!=0)
+                return "팀 "+start.TeamBefore+"→"+end.TeamAfter+"   적 "+start.FoeBefore+"→"+end.FoeAfter;
             ink=team<0 || enemy>0?Coral:Aqua;
-            if(hits==1) {
-                var h=turnJournal[first];
-                if(h.From==me && h.To>=0 && h.Delta==team && team!=0) {
-                    if(team>0) return "우리 팀 회복  "+Plus(team);
-                    return (h.To==me?"내가 맞음":HandName(h.To)+" 오발")+"  "+team;
-                }
-                if(h.To<0 && enemy!=0) return (enemy<0?"적 피해  ":"적 회복  ")+Plus(enemy);
-            }
-            return "합계   "+(team!=0?"우리 팀 "+Plus(team):"적 "+Plus(enemy));
+            return team!=0?"내 차례   팀 "+start.TeamBefore+" → "+end.TeamAfter:
+                "내 차례   적 "+start.FoeBefore+" → "+end.FoeAfter;
         }
 
-        void FirstCardResult(int first)
+        void MyCardResult(int first)
         {
             var t=game.Turn;
             int slot=me+1,hits=t.Hits[slot];
-            string line=TaughtChange(first,hits,t.Team[slot],t.Foe[slot],out int ink);
+            string line=MyCardChange(first,hits,t.Team[slot],t.Foe[slot],out int ink);
             bool hot=Area("turnFirstCard",424,89,752,62) && focusMouse;
             if(hot) ui.Box(419,84,762,72,Sun,12);
             ui.Badge(424,89,752,62,Ink,12);
@@ -334,16 +336,19 @@ namespace Sillyeok
             firstResultText=ui.LastDropText;
 #endif
             ui.Box(1012,95,151,50,hot?Sun:Milk,8);
-            bool key=!focusMouse && keys.Owner(KeyCode.UpArrow)<FightKeys.Attack;
+            bool key=keys.Owner(KeyCode.UpArrow)<FightKeys.Attack;
             ui.Words(hits+"타 보기  "+(key?"↑":"›"),1016,94,143,50,23,Ink);
         }
 
         void LastMoment()
         {
-            momentIndex=ShowMoment?turnJournal.Highlight(game):-1;
+            int first=MyCardChain();
+            // A chain is often the only way to explain two simultaneous
+            // changes. A quiet single hit still leaves room for a highlight.
+            bool preferCard=first>=0 && (receiptTip || game.Turn.Hits[me+1]>1);
+            momentIndex=ShowMoment && !preferCard?turnJournal.Highlight(game):-1;
             if(momentIndex<0) {
-                int first=TaughtChain();
-                if(first>=0) FirstCardResult(first);
+                if(first>=0) MyCardResult(first);
                 return;
             }
             string line=MomentCaption(momentIndex);
@@ -359,7 +364,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             momentCaption=ui.LastDropText;
 #endif
-            if(!focusMouse && keys.Owner(KeyCode.UpArrow)<FightKeys.Attack) {
+            if(keys.Owner(KeyCode.UpArrow)<FightKeys.Attack) {
                 ui.Box(x+width-47,96,37,36,Milk,5);
                 ui.Words("↑",x+width-47,93,37,39,26,Ink);
             } else ui.Words("›",x+width-46,88,37,53,34,hot?Sun:tone);
@@ -450,7 +455,7 @@ namespace Sillyeok
         void AnswerTicket(float x,string reply,float width)
         {
             ui.Box(x,817,width,54,Coral,10);
-            ui.Words(reply,x+7,815,width-14,55,29,Ink,lettering:lettering);
+            ui.Words(reply,x+7,815,width-14,55,25,Ink);
         }
 
         string CardBoast(TurnState t,int seat) =>
@@ -477,11 +482,18 @@ namespace Sillyeok
             // extra label only for equipment that triggered this hit.
             var prior=visibleTurn.Preceding(game,beat,out int response);
             int speaker=-1;
-            string answer=prior==null?TurnBanter.Retort(t,beat,out speaker):null;
-            string line=answer??(prior==null && who>=0?TurnBanter.Line(t,who):null);
+            string answer=!Tutoring && prior==null?TurnBanter.Retort(t,beat,out speaker):null;
+            string line=answer??(!Tutoring && prior==null && who>=0?TurnBanter.Line(t,who):null);
             float left=326+(5-t.Order.Length)*30;
             float x=left+146+60*t.Order.Length;
             float right=x+326+(line==null?0:236)+(effectLabel==null && prior==null?0:160);
+            // Keep my choice visible until my place in the queue comes up.
+            // Do not show a queued action for an automatic or timed-out hand.
+            if(!automatic && (t.TimedOut&(1<<me))==0 && t.Chosen(me) &&
+                System.Array.IndexOf(t.Order,me)>position) {
+                ui.Badge(left-234,814,224,60,Sun,10);
+                ui.Words("내 선택   "+Gestures[t.Picks[me]-5],left-226,814,208,58,24,Ink);
+            }
             ui.Badge(left,806,right-left,76,Ink,14);
             ui.Box(left+12,817,122,54,ink,9);
             ui.Words(limit.Warning?limit.Notice:t.Number+"턴",left+16,816,114,53,23,Ink);

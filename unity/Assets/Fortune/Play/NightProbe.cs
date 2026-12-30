@@ -319,16 +319,16 @@ namespace Sillyeok
             }
         }
 
-        UnityEngine.UI.Text activeDropText,shownChance,dropChain,dropOriginal;
+        UnityEngine.UI.Text activeDropText,shownOrigin,dropChain,dropOriginal;
         int dropParts;
-        readonly UnityEngine.UI.Text[] shownRates=new UnityEngine.UI.Text[4], shownBonuses=new UnityEngine.UI.Text[4];
+        readonly UnityEngine.UI.Text[] shownDrops=new UnityEngine.UI.Text[4], shownBonuses=new UnityEngine.UI.Text[4];
 
         int CheckReceipt(int slot,int skip)
         {
             int small=99;
             for(int i=0;i<game.Count;i++) {
                 if(i==skip) continue;
-                var line=shownRates[i];
+                var line=shownDrops[i];
                 var note=shownBonuses[i];
                 var k=Trip.Kits[i];
                 CheckThat(line && line.text==DropLine(k,slot),"draw receipt seat "+i+" slot "+slot);
@@ -337,7 +337,7 @@ namespace Sillyeok
                     CheckThat(forecast || DropNote(i,k,slot)==SeeDrop,"no missing perk on "+i+"/"+slot);
                 } else CheckThat(note.text.Length>0 && note.text!=SeeDrop,"active perk "+i+"/"+slot);
                 int hits=NightOutlook.DrawWeight(k,slot,k.Items[slot],out int total);
-                CheckThat(hits>0 && total>=hits && (slot==1?total==32:line.text.EndsWith(DropRate(k,slot))),"shown chance "+i+"/"+slot);
+                CheckThat(hits>0 && total>=hits && (slot!=1 || total==32) && !line.text.Contains("%") && !line.text.Contains("당첨"),"public drop label "+i+"/"+slot);
                 foreach(var label in new[]{line,note}) {
                     if(label==null) continue;
                     int size=label.cachedTextGenerator.fontSizeUsedForBestFit;
@@ -635,7 +635,7 @@ namespace Sillyeok
             for(int i=0;i<6;i++) yield return end;
             PracticeRate=0;
             CheckThat(studyOdds && game.Now==start && game.Roll==roll,"first trip waits for the reader");
-            CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="수동 시작","ready on your own time");
+            CheckThat(firstKitOwner.text=="내 장비" && firstKitClock.text=="시작 대기","ready on your own time");
             Shot("first-kit");
             CheckOpeningLinks();
             for(int i=0;i<game.Count;i++) {
@@ -717,7 +717,7 @@ namespace Sillyeok
             CheckThat(!studyOdds && firstKitClock.text=="자동 시작" && game.Roll==roll,"optional countdown");
             Shot("first-kit-auto");
             Select("readMore"); yield return end;
-            CheckThat(studyOdds && firstKitClock.text=="수동 시작" && game.Roll==roll,"stop countdown without reroll");
+            CheckThat(studyOdds && firstKitClock.text=="시작 대기" && game.Roll==roll,"stop countdown without reroll");
             Select("nightTeamGear"); yield return end;
             focusMouse=mouse;
             Debug.Log("FESTIVAL_FIRST_GEAR_OK seats="+game.Count+" slots="+(game.Count*2));
@@ -790,7 +790,7 @@ namespace Sillyeok
                 var text=activeDropText;
                 int code=k.CardCode(slot,n.Recipes);
                 CheckThat(dropOriginal && dropOriginal.text.StartsWith(C.Part[k.Items[slot]]) &&
-                    dropOriginal.text.EndsWith("당첨 "+DropRate(k,slot)) && dropOriginal.cachedTextGenerator.lineCount==1 &&
+                    dropOriginal.text.EndsWith(C.Family[k.Items[slot]/C.PerFamily]+" 계열") && dropOriginal.cachedTextGenerator.lineCount==1 &&
                     dropOriginal.cachedTextGenerator.fontSizeUsedForBestFit>=18,"preserve focused draw "+slot+"/"+i);
                 if(dropParts!=0) {
                     CheckThat(dropChain && C.Bits(dropParts)>=2 && (dropParts&(1<<slot))!=0 &&
@@ -806,23 +806,23 @@ namespace Sillyeok
                 smallest=System.Math.Min(smallest,text.cachedTextGenerator.fontSizeUsedForBestFit);
                 if(i==1 || code>=C.FormBase) Shot("unfold"+n.Key+"-"+i);
             }
-            shownChance=null;
+            shownOrigin=null;
             Select("nightSeat"+(game.Count-1)); yield return end;
             CheckThat(nightSheet && nightSeat==game.Count-1 && nightSlot==slot,"jump to new slot "+slot);
             CheckGearGrid(n.Kits[nightSeat]);
             if(n.Key==0 || n.Key==15 || n.Key==20) Shot("gear-grid"+n.Key);
-            CheckStripLabel(shownChance,"획득 확률  "+DropRate(n.Kits[nightSeat],slot));
+            CheckStripLabel(shownOrigin,Arrival(C.RewardAt(slot)));
             if(n.Key==20) {
                 int rares=0,checkedSlots=0;
                 for(int s=0;s<game.Count;s++) {
                     Select("nightSeat"+s); yield return end;
                     for(int j=0;j<C.Slots;j++) {
-                        shownChance=null;
+                        shownOrigin=null;
                         Select("nightSlot"+j); yield return end;
                         var kit=n.Kits[s];
                         CheckGearGrid(kit);
-                        CheckThat(shownChance && shownChance.text.EndsWith(DropRate(kit,j)) &&
-                            shownChance.cachedTextGenerator.fontSizeUsedForBestFit>=18,"chance after final gift "+s+"/"+j);
+                        CheckThat(shownOrigin && shownOrigin.text==Arrival(C.RewardAt(j)) &&
+                            shownOrigin.cachedTextGenerator.fontSizeUsedForBestFit>=18,"source after final gift "+s+"/"+j);
                         if(UnlikelyDraw(kit,j) && ++rares==1) Shot("drop-star");
                         checkedSlots++;
                     }
@@ -1208,6 +1208,15 @@ namespace Sillyeok
                         if(station>n.Leg) CheckThat(StampAt(station)==RouteStamp.Ahead,"future station");
                     }
                     CheckThat(ticketIcons==n.Tickets,"ticket punches match inventory");
+                    if(step==0) {
+                        Select("nightRoute"); yield return end;
+                        CheckThat(nightSheet && nightTab==1 && RouteGoal(0,0)==NightCatalog.StreetNames[(int)n.Goal] &&
+                            RouteGoal(0,1)=="미정" && RouteGoal(0,2)=="미정" && RouteGoal(1,0)=="미정",
+                            "only the current draw may replace pending goals");
+                        VisibleLines("2길   미정");
+                        Shot("route-first");
+                        Select("nightClose"); yield return end;
+                    }
                     if(step==23) {
                         Select("nightRoute"); yield return end;
                         CheckThat(nightSheet && nightTab==1,"open route before last fight");
@@ -1414,6 +1423,16 @@ namespace Sillyeok
                     } else if(age==3 && h.Combo>0 && contractShots<2) {
                         yield return end;
                         Shot("combo"+(++contractShots));
+                        CheckThat(workSubject==h.From && options.Exists(c=>c.Id=="nightWork"),
+                            "combo banner follows the hit");
+                        if(contractShots==1) Select("nightWork");
+                        else CheckThat(ReadSheetKeys(key=>key==KeyCode.F6,key=>false),"open work with F6");
+                        yield return end;
+                        CheckThat(ReadingNight && nightTab==4 && nightSeat==h.From,
+                            "work banner opens the featured fighter");
+                        VisibleLines(NightWork.Names[h.Combo-1]);
+                        Shot("combo-owner"+contractShots);
+                        Select("nightClose"); yield return end;
                     } else if(age==3 && !strong && h.Delta<=-4 && h.From>=0) {
                         yield return end;
                         Shot("hit"); strong=true;

@@ -95,6 +95,10 @@ namespace Sillyeok
         {
             bool open=ReadingNight;
             if(!open) sheetDirectory=false;
+            if(down(KeyCode.Home) && options.Exists(c=>c.Id=="nightPrevious")) {
+                Activate("nightPrevious");
+                return true;
+            }
             if(open && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1) ||
                 down(KeyCode.I) || down(KeyCode.Tab) || down(keys[FightKeys.History]) ||
                 historyOpen && !keys.ToggleHistory && !held(keys[FightKeys.History]))) {
@@ -173,7 +177,8 @@ namespace Sillyeok
                 case GearPage.Court: return NightDodge.Title;
                 case GearPage.Pendant: return NightCharm.Title;
                 case GearPage.Drink: return "리필 컵";
-                default: return Trip.Bonuses?"옷 조합":SheetPages[id];
+                default: return Trip.Rescues && NightRescue.Id(Trip.Kits[nightSeat])>=0?
+                    NightRescue.Title:Trip.Bonuses?"옷 조합":SheetPages[id];
             }
         }
 

@@ -173,7 +173,14 @@ namespace Sillyeok
             Shot("duck-ready");
             int ready=Trip.Responders();
             Select("nightMix"); yield return end;
-            CheckThat(nightTab==6 && (ready&(1<<nightSeat))!=0,"inspect a waiting responder");
+            CheckThat(nightTab==6 && (ready&(1<<nightSeat))!=0 && CurrentGear==GearPage.Outfit &&
+                SheetTitle(6)==R.Title,"inspect a waiting responder, not shoes");
+            Shot("duck-ready-seat");
+            Select("nightClose"); yield return end;
+            CheckThat(ReadSheetKeys(k=>k==KeyCode.F8,k=>false),"F8 from the same prompt");
+            yield return end;
+            CheckThat(nightTab==6 && (ready&(1<<nightSeat))!=0 && CurrentGear==GearPage.Outfit &&
+                SheetTitle(6)==R.Title,"F8 uses the visible responder shortcut");
             Select("nightSeat3"); yield return end;
             Select("nightTab0"); yield return end;
             CheckThat(ReadSheetKeys(k=>k==KeyCode.F8,k=>false),"open own picked seat");

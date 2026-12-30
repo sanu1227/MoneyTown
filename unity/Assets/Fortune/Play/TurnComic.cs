@@ -108,7 +108,7 @@ namespace Sillyeok
             ui.Box(0,701,1600,199,Ink);
             for(int i=0;i<comic.Length;i++) {
                 var row=comic[i];
-                Button("turnCutPick"+i,(i==0?"최근   ":"")+row.Turn+"턴",47+155*i,721,147,55,
+                Button("turnCutPick"+i,(OnNight?(row.Round/4+1)+"-"+(row.Round%4+1):Roster.Rounds[row.Round])+"  "+row.Number+"턴",47+155*i,721,147,55,
                     comicIndex==i?Sun:Indigo,21);
             }
             bool rush=network && game.Picking,due=false;
@@ -123,7 +123,7 @@ namespace Sillyeok
             comicClock=ui.LastDropText;
 #endif
             Button("turnCutBack",due?"F5   고르러 가기":"F5   닫기",47,795,200,69,due?Sun:Milk,23);
-            Button("turnCutNext","N    다음 컷",262,795,246,69,Indigo,23,comic.Length>1);
+            Button("turnCutNext","N    다른 장면",262,795,246,69,Indigo,23,comic.Length>1);
             Button("turnCutAgain","Space   다시 보기",523,795,317,69,Milk,23);
             Button("turnCutEnd","R    결말   /   "+Reactions[endingGag],855,795,374,69,Aqua,23);
             Button("turnCutSave",comicFile==null?"P   PNG 저장":"P   폴더 열기",1244,795,309,69,Sun,25);

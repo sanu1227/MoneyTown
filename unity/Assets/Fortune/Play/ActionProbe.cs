@@ -493,16 +493,18 @@ namespace Sillyeok
                 foreach(var point in misses) Click(point);
                 var t=game.Turn;
                 CheckThat(game.Picking && !t.Chosen(me) && game.Players[me].Inputs==inputs,"empty UI never chooses");
+                Click(new Vector2(14,506));
+                Click(new Vector2(805,421));
+                CheckThat(!t.Chosen(me) && game.Players[me].Inputs==inputs,"background and target never submit "+n);
                 int want=n<4?(bound+1)%4:bound;
-                if(n<4) Click(TicketBounds(want).center);
-                else Click(n==4?new Vector2(14,506):new Vector2(805,421));
+                Click(TicketBounds(want).center);
                 Click(TicketBounds((want+1)%4).center);
                 CheckThat(t.Picks[me]==5+want && game.Players[me].Inputs==inputs+1,"one chosen gesture "+n);
             }
             previousMouse=ui.Pointer();
             keys.CopyFrom(old);
             ControlHints();
-            Debug.Log("FESTIVAL_ARENA_CLICKS_OK margins="+(8*misses.Length)+" cards=4 floor=4");
+            Debug.Log("FESTIVAL_ARENA_CLICKS_OK margins="+(8*misses.Length)+" cards=8 ignoredFloor=16");
         }
 
         void CheckVolumeDrag()

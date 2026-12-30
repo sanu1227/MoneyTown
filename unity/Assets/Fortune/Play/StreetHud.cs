@@ -42,12 +42,12 @@ namespace Sillyeok
         static readonly string[] RoadGoal={
             "세 마리 모두 잡기", "두 마리씩 두 무리 잡기", "열쇠 든 두 마리 잡기",
             "여섯 마리 모두 잡기", "넷 다 잡기  ·  잡으면 폭발", "보스 쓰러뜨리기",
-            "물풍선 네 개 터뜨리기", "동그라미와 세모 하나씩 잡기", "꼬리표 단 마지막 적 잡기",
+            "풍선 4개가 모두 터지면 통과", "동그라미와 세모 하나씩 잡기", "꼬리표 단 마지막 적 잡기",
             "타격 75% 채우거나 전부 잡기", "아무나 한 마리 잡기",
-            "집게 바로 아래 적 맞히기", "세 판을 같은 면으로 맞추기", "피해로 딱 7점 · 넘으면 반사",
-            "한 번에 둘 쓰러뜨리기", "적 타격·우리 회복으로 +2",
-            "번갈아 적에게 피해 3회", "6칸 채우기  ·  회복은 3칸", "네 대 모두 멈추기",
-            "한 행동 3타째부터 체력 변화", "0 빼고 같은 숫자 두 번 연속", "오발 또는 적 회복 후 생존"
+            "집게 밑 명중 또는 전부 잡기", "세 판 색 통일 또는 전부 잡기", "딱 7점 또는 전부 잡기",
+            "둘 동시 처치 또는 전부 잡기", "2점 앞서기 또는 전부 잡기",
+            "번갈아 3타 또는 전부 잡기", "6칸 채우기 또는 전부 잡기", "네 대 모두 멈추기",
+            "연쇄 3타 이상 또는 전부 잡기", "같은 수 연속 또는 전부 잡기", "오발·적 회복 또는 전부 잡기"
         };
 
         void StreetProgress()
@@ -242,16 +242,18 @@ namespace Sillyeok
             ui.NextGroup();
             ui.Box(0,0,1600,128,Ink,0,.96f);
             ui.Box(0,124,1600,5,Sun);
-            ui.Words(RoadName,42,9,CanFoldPreview?232:375,53,28,Milk,Left);
-            ui.Words(RoadNote,43,65,350,43,21,Aqua,Left);
-            ui.Box(425,19,3,90,Indigo);
-            ui.Words("난이도",457,11,379,42,22,White);
-            ui.Words(Shift.Names[game.Turn?.Level??0],453,47,387,66,38,Sun);
-            ui.Box(865,19,3,90,Indigo);
-            ui.Words(n.Mission,907,11,641,42,22,Milk,Left);
-            ui.Words(RoadGoal[(int)n.Goal],906,49,642,62,31,Aqua,Left);
+            float divide=CanFoldPreview?332:425,goal=CanFoldPreview?548:865;
+            ui.Words(RoadName,42,9,divide-56,53,28,Milk,Left);
+            ui.Words(RoadNote,43,65,divide-57,43,21,Aqua,Left);
+            ui.Box(divide,19,3,90,Indigo);
+            ui.Words("난이도",divide+10,11,goal-divide-20,42,22,White);
+            ui.Words(Shift.Names[game.Turn?.Level??0],divide+10,47,goal-divide-20,66,38,Sun);
+            ui.Box(goal,19,3,90,Indigo);
+            float width=CanFoldPreview?478:641;
+            ui.Words(n.Mission,goal+26,11,width,42,22,Milk,Left);
+            ui.Words(RoadGoal[(int)n.Goal],goal+26,49,width,62,31,Aqua,Left);
             RevealFooter();
-            if(CanFoldPreview) Button("viewDraw","간단히",282,10,130,50,Indigo,21);
+            if(CanFoldPreview) PreviewButtons(true);
             if(n.Booth!=0) BoothIntro();
             else if(n.Detour!=0) DetourIntro();
             if(HasTraffic) RoadForecast(false);

@@ -7,13 +7,9 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
-        // This is a receipt for one draw. Opening a sheet later must not
-        // recalculate it with variants that were picked up afterwards.
-        static string DropRate(NightKit k,int slot)
-        {
-            int hits=NightOutlook.DrawWeight(k,slot,k.Items[slot],out int total);
-            return slot==11 || slot<=1?hits+"/"+total:Pct(hits,total);
-        }
+        // Keep distribution details in the optional prospect sheet.
+        // The equipment badge answers where the current item came from.
+        static string AcquiredAt(int slot) => Arrival(C.RewardAt(slot));
 
         static bool UnlikelyDraw(NightKit k,int slot)
         {
@@ -26,17 +22,17 @@ namespace Sillyeok
             bool rare=UnlikelyDraw(k,slot);
             ui.Box(1266,312,239,43,rare?Sun:Ink,7);
             if(rare) ui.Star(new Vector2(1273,315),39,-11,1);
-            ui.Words("획득 확률  "+DropRate(k,slot),1282,311,211,43,23,rare?Ink:Milk);
+            ui.Words(AcquiredAt(slot),1282,311,211,43,23,rare?Ink:Milk);
 #if FESTIVAL_PROBE
-            shownChance=ui.LastDropText;
+            shownOrigin=ui.LastDropText;
 #endif
         }
 
         string DropLine(NightKit k,int slot)
         {
             if(slot==1) return C.Part[k.Items[0]]+"  ·  "+C.Part[k.Items[2]];
-            if(slot==11) return NameOf(k.Giver)+" 선물   ·   "+DropRate(k,slot);
-            return C.Family[k.Items[slot]/C.PerFamily]+"   ·   당첨 "+DropRate(k,slot);
+            if(slot==11) return NameOf(k.Giver)+" 선물";
+            return C.Family[k.Items[slot]/C.PerFamily]+" 계열";
         }
 
         // Match the single line to the new part, not a permanent ability
@@ -50,15 +46,14 @@ namespace Sillyeok
             if(slot==10) return "보스전 첫 일반 행동";
             if(slot==7 || slot==8) {
                 if(slot==8 && k.Suit>=0) return "2세트 효과 보기   ›";
-                var outlook=new NightOutlook(k);
-                return "최종 2세트 이상   "+Pct(outlook.Pair,outlook.Denominator);
+                return "같은 계열 두 개로 세트 완성";
             }
             if(HasHabits && slot>=4 && slot<=6) {
                 int reply=H.Code(seat,k);
                 if(slot==4) return reply<0?"직업병   첫인상 대기":"직업병   "+H.Label(reply);
                 int d=H.Department(k,slot);
                 if(slot==5) return "직업병   "+HabitPowerRule[d];
-                return "직업병   폭주 ×"+H.Multiplier(d,H.Rush)+"   "+H.Rate(d,H.Rush);
+                return "직업병   폭주 시 "+H.Multiplier(d,H.Rush)+"배";
             }
             if(slot==3 && k.FormSlot==2) return "첫 스킬 변형 유지";
             return SeeDrop;
@@ -142,14 +137,14 @@ namespace Sillyeok
                 ui.Words(title,x+12,377,OpeningHand?234:slot>=0 || ready>0?452:721,59,OpeningHand?27:29,White,Left,2);
                 if(slot>=0 && ready==0 && k==null) {
                     ui.Box(915,386,262,42,Ink,7,.94f);
-                    ui.Words(slot==1?"무기당 "+DropRate(Trip.Kits[0],slot)+"   ·   올려서 확인":"카드에 마우스를 올려 봐",923,385,246,42,20,Sun);
+                    ui.Words("마우스 또는 방향키로 보기",923,385,246,42,20,Sun);
                 }
             }
             if(k==null) ui.Words(C.Machine[Trip.Machine]+"   /   첫 합동기",1187,383,357,47,21,Aqua,Right,2);
             else {
                 bool rare=UnlikelyDraw(k,slot);
                 ui.Box(1189,376,356,59,rare?Sun:Ink,7,.96f);
-                ui.Words(C.Part[k.Items[slot]]+"  ·  당첨 "+DropRate(k,slot),1201,376,333,57,23,rare?Ink:Milk);
+                ui.Words(C.Part[k.Items[slot]]+"   ·   "+C.Family[k.Items[slot]/C.PerFamily]+" 계열",1201,376,333,57,23,rare?Ink:Milk);
 #if FESTIVAL_PROBE
                 dropOriginal=ui.LastDropText;
 #endif

@@ -142,9 +142,9 @@ namespace Sillyeok
                     Button("nightProspects","뽑힐 후보 보기  ›",1318,307,195,56,Sun,20);
                 ui.Words(Arrival(C.RewardAt(slot))+" 때 지급",1013,367,489,82,32,Ink,Left);
                 ui.Words(slot==3 && Trip.Transfers?
-                    "다른 계열이면 환승   "+FamilyOdds(70-k.Weight(k.Items[2]/C.PerFamily))+"\n같은 계열이면 비밀 메뉴   "+FamilyOdds(k.Weight(k.Items[2]/C.PerFamily)):
-                    slot==11?"친구가 열어 주는 선물 셋 중 하나. 각각 1/3이야.":
-                    "기질과 보조 계열이 나올 확률은 합쳐서 80%. 나머지 14계열은 각각 약 1.43%야.",
+                    "두 스킬의 계열이 다르면 환승, 같으면 비밀 메뉴를 얻습니다.":
+                    slot==11?"친구가 열어 준 선물 세 개 중 하나를 받습니다.":
+                    "기질과 보조 계열에 맞는 장비가 더 자주 나옵니다.",
                     1016,461,487,105,22,Indigo,Left);
             }
             Dashes(1011,593,496,Ink);
@@ -300,7 +300,9 @@ namespace Sillyeok
             ui.Words("최근 12타   /   위가 최신",62,193,539,58,25,Sun,Left);
             ui.Words(BeforeLanding?"타격 중":(Street?"무리 공통     ":"상대 상태     ")+EmptyStatus(Trip.On(-1)),612,193,909,58,21,Aqua,Right);
             if(shown==0) {
-                ui.Words("첫 타가 들어오면 여기에 표시돼.",180,329,1240,159,34,Milk);
+                int previous=PreviousStop();
+                if(previous>=0) PreviousButton(previous,513,358,false);
+                else ui.Words("아직 전투 기록이 없습니다.",180,329,1240,159,34,Milk);
                 if(Street) for(int i=0;i<Trip.Front;i++)
                     ui.Rival(Trip.UnitArt(i),800+(i-(Trip.Front-1)*.5f)*238,683,211,173);
                 else ui.Rival(Trip.Enemy,800,750,424,250);

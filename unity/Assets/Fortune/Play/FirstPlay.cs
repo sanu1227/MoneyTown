@@ -30,6 +30,8 @@ namespace Sillyeok
 
         const int TurnTipCount=3;
         int turnTip,shownTipTurn=-1,manualTipTurn=-1,firstPickTurn=-1;
+        float coachNoticeUntil;
+        string PickPrompt => Clock<coachNoticeUntil?(coaching?"조작 안내 켬":"조작 안내 끔"):"동작 하나 선택";
         bool TeachingTurn => coaching && sample==null && !automatic && !PinnedReview;
 
         bool receiptTip,oddsTip,logTip;

@@ -190,13 +190,19 @@ namespace Sillyeok
                 if(h!=null && !beat.Landed) return;
             }
             if(beat.Recap) {
-                if(!n.IsRehearsal && game.Turn!=null && n.Boss && beat.Finisher && beat.Landed) {
+                // Wait for the deciding contact. The replay starts on the
+                // previous HP totals, before a time-limit ruling has landed.
+                if(game.Turn!=null && n.Boss && (!beat.Finisher || !beat.Landed)) {
+                    ReplayRuling(beat);
+                    return;
+                }
+                if(!n.IsRehearsal && game.Turn!=null && n.Boss) {
                     var row=NightFinish.Read(game);
                     int tone=row.Won?Aqua:Coral;
                     ui.Badge(420,88,760,62,Ink,10);
                     ui.Box(428,96,247,46,tone,6);
                     ui.Words(StopScore(row),435,95,233,45,23,Ink);
-                    ui.Words(StopHeadline(row),692,91,465,54,24,White);
+                    ui.Words(Ruling(row)?Reason(h):StopHeadline(row),692,91,465,54,24,White);
                     return;
                 }
                 if(n.IsStreetTrial) line=game.Enemy==0?"길을 열었어!":"팀 체력 소진!";

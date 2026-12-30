@@ -225,7 +225,9 @@ namespace Sillyeok
         int CheckStreetGoal()
         {
             CheckStripLabel(sightObjective,RoadGoal[(int)Trip.Goal]);
-            return sightObjective.cachedTextGenerator.fontSizeUsedForBestFit;
+            int size=sightObjective.cachedTextGenerator.fontSizeUsedForBestFit;
+            CheckThat(size>=19,"small goal "+Trip.Goal+" size "+size+" "+sightObjective.text);
+            return size;
         }
 
         IEnumerator CheckSight()
@@ -285,7 +287,11 @@ namespace Sillyeok
                                     int tick=game.Now;
                                     Select("turnGuide"); yield return end;
                                     CheckSummaryRules();
-                                    CheckStripLabel(guideSurface,RoadNote+"    ·    서 있는 위치는 대상 선정에 영향을 주지 않습니다.");
+                                    string tip=StreetTip(Trip.Goal);
+                                    CheckStripLabel(guideSurface,RoadNote+"    ·    "+tip);
+                                    if(Trip.Goal==StreetGoal.Balloons) CheckThat(tip.Contains("풍선"),"balloon reset");
+                                    if(Trip.Goal==StreetGoal.Claw) CheckThat(tip.Contains("집게"),"claw movement");
+                                    if(Trip.Goal==StreetGoal.Flip) CheckThat(tip.Contains("세 판"),"flip goal");
                                     Shot("floor-rule-"+StreetMap.Floor(Trip.Zone));
                                     Select("turnGuide"); yield return end;
                                     CheckThat(!turnGuide && game.Now==tick && game.Picking,"read the floor without picking");

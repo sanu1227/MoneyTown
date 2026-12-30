@@ -85,7 +85,7 @@ namespace Sillyeok
                     ui.Seal(stamp,new Vector2(146,y),81);
                     ui.Words(NameOf(seat),211,y-45,243,90,28,Ink,TextAnchor.MiddleLeft);
                     ui.Words(Roster.Seals[stamp],459,y-49,390,51,28,Ink,TextAnchor.MiddleLeft);
-                    ui.Words(Roster.Effects[stamp],460,y,394,51,23,Indigo,TextAnchor.MiddleLeft);
+                    ui.Words(Roster.EffectsFor(opening.Rule)[stamp],460,y,394,51,23,Indigo,TextAnchor.MiddleLeft);
                 }
             }
             int level=game.Turn?.Level??0;

@@ -115,43 +115,52 @@ namespace Sillyeok
             var rect=TicketBounds(i);
             float x=rect.x,y=rect.y;
             bool hot=Area(TurnButtons[i],x,y,rect.width,rect.height,!wait);
-            bool quote=hot && !SimpleFight && game.Turn.Expanded;
             int shade=hot?Sun:chosen?sending?Aqua:Mint:Indigo;
             int ink=hot || chosen?Ink:wait?Slate:Milk;
             ui.Box(x,y+8,298,104,shade,11);
             ui.Box(x+13,y+17,5,85,hot || chosen?Ink:wait?Slate:StubColors[i],2);
             ui.Box(x+30,y+30,86,59,Ink,6);
             ui.Words(chosen?sending?"내 선택":"확정":TurnKey(i),x+32,y+31,82,54,23,chosen?Mint:wait?Slate:Milk);
-            ui.Words(Gestures[i],x+127,y+(quote?15:29),158,55,26,ink);
-            if(quote)
-                ui.Words("“"+Outtake.Boasts[i]+"”",x+119,y+65,169,41,20,Ink);
+            ui.Words(Gestures[i],x+127,y+29,158,55,26,ink);
         }
 
         // Never pause the host, draw a new outcome or stamp a ticket when
         // browsing. The four ordinary ticket keys remain live below the photo.
+        bool ReviewKey(string action)
+        {
+            if(!ReviewAction(action)) return false;
+            focusMouse=false;
+            return true;
+        }
+
         bool ReviewKeys(Func<KeyCode,bool> down)
         {
             if(!CanReview) return false;
             if(PlayingPhoto && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1) ||
                 down(KeyCode.Return) || down(KeyCode.KeypadEnter) || down(KeyCode.JoystickButton0)))
-                return ReviewAction("turnStill");
+                return ReviewKey("turnStill");
             if(CanPlayPhoto && keys.Owner(KeyCode.R)<0 && down(KeyCode.R))
-                return ReviewAction(PlayingPhoto?"turnStill":"turnPlay");
+                return ReviewKey(PlayingPhoto?"turnStill":"turnPlay");
             if(turnJournal.Pinned && (down(KeyCode.Escape) || down(KeyCode.JoystickButton1)))
-                return ReviewAction("turnPhotoClose");
+                return ReviewKey("turnPhotoClose");
             // From the cards, Up opens the one visible strip or the usual
             // list. Inside the sheet Up moves rows.
             // Leave custom combat/cheer bindings and Home alone.
             if(SimpleFight && pastLink && !turnJournal.Pinned && down(KeyCode.UpArrow) &&
                 keys.Owner(KeyCode.UpArrow)<FightKeys.Attack)
-                return ReviewAction(ShowMoment && momentIndex>=0?"turnMoment":
-                    TaughtChain()>=0?"turnFirstCard":"turnPast");
-            if(down(KeyCode.PageUp) || down(KeyCode.JoystickButton2)) return ReviewAction("turnPhotoPrevSeat");
-            if(down(KeyCode.PageDown) || down(KeyCode.JoystickButton3)) return ReviewAction("turnPhotoNextSeat");
+                return ReviewKey(ShowMoment && momentIndex>=0?"turnMoment":
+                    MyCardChain()>=0?"turnFirstCard":"turnPast");
+            if(down(KeyCode.PageUp) || down(KeyCode.JoystickButton2)) return ReviewKey("turnPhotoPrevSeat");
+            if(down(KeyCode.PageDown) || down(KeyCode.JoystickButton3)) return ReviewKey("turnPhotoNextSeat");
+            if(SimpleFight && PinnedReview && !PlayingPhoto && down(KeyCode.End) && keys.Owner(KeyCode.End)<0) {
+                if(turnJournal.Shares) return ReviewKey("turnRecap");
+                if(turnJournal.Selected>=0) return ReviewKey("turnPhoto");
+            }
             if(down(KeyCode.Home) && keys.Owner(KeyCode.Home)<0)
-                return ReviewAction(turnJournal.FocusSeat>=0?"turnPhotoAll":"turnShares");
-            if(down(KeyCode.LeftBracket) || down(KeyCode.JoystickButton4)) return ReviewAction("turnPhotoPrev");
-            if(down(KeyCode.RightBracket) || down(KeyCode.JoystickButton5)) return ReviewAction("turnPhotoNext");
+                return ReviewKey(turnJournal.FocusSeat>=0 || SimpleFight && turnJournal.ChainOnly?
+                    "turnPhotoAll":"turnShares");
+            if(down(KeyCode.LeftBracket) || down(KeyCode.JoystickButton4)) return ReviewKey("turnPhotoPrev");
+            if(down(KeyCode.RightBracket) || down(KeyCode.JoystickButton5)) return ReviewKey("turnPhotoNext");
             return false;
         }
 
@@ -175,7 +184,7 @@ namespace Sillyeok
                 if(owner>=0) {
                     if((seatLinks&(1<<owner))==0 || !book.OpenChain(game,owner)) return false;
                 } else if(id=="turnFirstCard") {
-                    if(momentIndex>=0 || TaughtChain()<0 || !book.OpenChain(game,me)) return false;
+                    if(momentIndex>=0 || MyCardChain()<0 || !book.OpenChain(game,me)) return false;
                 } else if(id=="turnMoment") {
                     if(!ShowMoment || momentIndex<0 || momentIndex!=book.Highlight(game) ||
                         !book.Select(momentIndex)) return false;
@@ -230,29 +239,37 @@ namespace Sillyeok
         string PhotoTarget(Impact h,int column)
         {
             string name=h.To==h.From && h.Partner<0?"자신":PhotoPlayer(h.To);
-            string what=column==1?"오발":"회복";
-            return (turnJournal.QuickRule==MarketRule.Popular?"인기 폭발   ·   ":"")+name+"에게 "+what;
+            string what=column==1?"피해 "+(-h.Delta):h.Delta==0?"체력 가득 · 회복 0":"회복 "+h.Delta;
+            return (turnJournal.QuickRule==MarketRule.Popular?"인기 폭발   ·   ":"")+name+"   ·   "+what;
         }
 
         string PhotoNote(Impact h,StreetContact unit,TurnJournal.ContactHealth hp,int column=-1)
         {
             if(!OnNight) {
+                if(h.Cue==SealCue.Guest || h.Cue==SealCue.Twin) {
+                    string rule=h.Cue==SealCue.Guest?"첫 손님":"쌍도장";
+                    if(h.Delta==0) return rule+"   ·   체력이 가득 차서 회복 0";
+                    if(h.To<0 && h.Delta>0) return rule+"   ·   직전 대상인 적을 회복";
+                    return rule+"   ·   조건 없이 도장 발동";
+                }
                 if(h.Double) {
                     int card=EventOverDouble(h.From,turnJournal.Ticket,game.Turn?.Gilded??0);
                     if(card>0) return TurnTable.Rule(game,card);
                 }
                 if(column==1 || column==2) return PhotoTarget(h,column);
-                if(h.Delta==0) return "이미 체력이 가득 찼어.";
+                if(h.Delta==0) return "체력이 가득 차서 회복 0";
                 if(h.Partner>=0 && h.To>=0 && (h.To==h.From || h.To==h.Partner))
-                    return h.Delta<0?"함께 휘두르다 둘 중 한 명이 맞았어.":"둘 중 한 명이 회복했어.";
-                if(h.From==h.To) return h.Delta<0?"자기가 던진 걸 자기가 맞았어.":"직접 챙긴 회복";
-                if(h.From>=0 && h.To<0 && h.Delta>0) return "상대 체력을 채워 줬어.";
-                if(h.Blunder) return "옆 사람까지 같은 팀이야!";
+                    return "합동기   ·   "+PhotoPlayer(h.To)+(h.Delta<0?" 피해 ":" 회복 ")+Mathf.Abs(h.Delta);
+                if(h.From==h.To) return h.Delta<0?"자기 공격에 맞음":"자신의 체력 회복";
+                if(h.From>=0 && h.To<0 && h.Delta>0) return "적 체력 회복";
+                if(h.Blunder) return "동료에게 피해";
                 if(h.Partner>=0 && h.Verb>=5 && h.PartnerVerb>=5)
                     return "자동 합동기   ·   "+FinishName(h.Verb)+" + "+FinishName(h.PartnerVerb);
                 if(column==0 && h.Cause==Technique.Basic && (uint)(h.Verb-5)<4)
-                    return "동작은 골라도 표적은 추첨이야.";
-                return h.From<0?"상대가 뽑은 행동":h.Order>0?"직전 타격으로 발동":Reason(h);
+                    return NameOf(h.To)+"   ·   피해 "+(-h.Delta);
+                if(h.From>=0 && h.Order==0 && h.Cause==Technique.Basic && (uint)(h.Verb-5)<4)
+                    return ShareTarget(h)+(h.Delta>0?" 회복 +":" 피해 ")+Mathf.Abs(h.Delta);
+                return h.From<0?"상대 차례":h.Order>0?"직전 타격으로 발동":Reason(h);
             }
             string note="";
             if(h.Original!=h.To) note="표적 변경   "+(h.Original<0?"적":Shorten(NameOf(h.Original),5))+" → "+Shorten(NameOf(h.To),5)+"   ";
@@ -317,14 +334,14 @@ namespace Sillyeok
             int previous=turnJournal.Selected-1;
             if(h.Order>0 && previous>=0 && turnJournal[previous] is Impact prior && prior.Root==h.Root) {
                 string last=PhotoMove(prior);
-                return last==PhotoMove(h)?"같은 효과가 한 번 더 터졌어.":last+" 다음에 발동";
+                return last==PhotoMove(h)?"같은 효과 한 번 더 발동":last+" 다음에 발동";
             }
-            if(h.Blunder) return h.To<0?"상대 체력을 채워 줬어.":h.Partner>=0?"함께 휘두르다 우리 편이 맞았어.":
-                h.From==h.To?"던진 사람도 맞은 사람도 나.":"같은 팀이 맞았어.";
+            if(h.Blunder) return h.To<0?"적 체력 회복":h.Partner>=0?"합동기로 팀에 피해":
+                h.From==h.To?"자기 공격에 맞음":"동료에게 피해";
             if(h.Order>0) return "앞선 타격에 이어진 효과";
-            if(h.From<0) return "상대가 뽑은 행동";
-            if(h.Drawn>0) return "기본 행동 다음에 카드를 한 장 뽑았어.";
-            return h.Verb>=5 && h.Verb<9?"고른 몸짓    "+Gestures[h.Verb-5]:"자동 행동";
+            if(h.From<0) return "상대 차례";
+            if(h.Drawn>0) return "동작 후 장비 추첨";
+            return h.Verb>=5 && h.Verb<9?"선택한 동작    "+Gestures[h.Verb-5]:"자동 행동";
         }
 
         Figure PhotoFighter(int seat,int unit,float x,float feet,float size,bool acting,bool hurt,float pop,int reaction=0)
@@ -432,7 +449,7 @@ namespace Sillyeok
             if(h.Drawn>0 && (h.Drawn<=C.SuitBase || NightRecipe.Is(h.Drawn-1))) {
                 int choices=turnJournal.DrawOptions(game,turnJournal.Selected);
                 ui.Badge(237,453,526,49,Ink,7);
-                ui.Words("뽑은 카드",247,453,112,47,21,Aqua);
+                ui.Words("뽑은 장비",247,453,112,47,21,Aqua);
                 ImpactIcon(h.Drawn-1,385,477,36);
                 ui.Words(C.Label(h.Drawn-1),410,453,206,47,23,White,Left);
 #if FESTIVAL_PROBE
@@ -533,11 +550,11 @@ namespace Sillyeok
             simplePictureHeading=ui.LastDropText;
 #endif
             if(book.ChainOnly || seat>=0)
-                Button("turnPhotoAll",(book.Known==book.Count?"전체 ":"남은 ")+book.Known+"타 보기",883,113,267,58,Indigo,23);
+                Button("turnPhotoAll","Home  "+(book.Known==book.Count?"전체 ":"남은 ")+book.Known+"타",883,113,267,58,Indigo,23);
             else ui.Words(more?(FreeArrows?"← → 또는 휠로 넘기기":"휠 또는 [ ] 로 넘기기"):"사진 한 장",867,111,280,59,22,Slate);
             Button("turnPhotoClose","Esc   닫기",1173,113,198,58,Indigo,23);
             if(game.Turn.CutCount>0) Button("turnCut","F5  명장면",217,612,227,61,Indigo,23);
-            Button("turnPhoto","타격 목록  ›",1157,612,228,61,Indigo,23);
+            Button("turnPhoto","End  타격 목록",1157,612,228,61,Indigo,23);
         }
 
         void ContactPicture(TurnState t)

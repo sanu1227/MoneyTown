@@ -670,7 +670,7 @@ namespace Sillyeok
                             int id=game.Starts[Mathf.Min(game.Stage,j)].Stamps[i];
                             bool previous=j<game.Stage;
                             bool help=j>game.Stage;
-                            string expected=help?Roster.Effects[id]:Roster.Seals[id];
+                            string expected=help?Roster.EffectsFor(game.Rule)[id]:Roster.Seals[id];
                             bool found=false;
                             foreach(var t in labels) {
                                 if(!t.enabled || t.text!=expected) continue;

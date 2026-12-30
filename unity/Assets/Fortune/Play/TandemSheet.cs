@@ -24,8 +24,9 @@ namespace Sillyeok
 
         void OpenWork()
         {
-            NightSheet(true);
+            NightSheet(true,"nightWork");
             nightTab=4;
+            if((uint)workSubject<game.Count) nightSeat=workSubject;
             if(Trip.Tandems && sample?.Tandem==true) {
                 nightSeat=sample.Employee;
                 ToggleActSheet();

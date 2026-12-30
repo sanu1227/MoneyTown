@@ -19,7 +19,9 @@ namespace Sillyeok
             network?room.Seats[seat].Name:Roster.Names[game.Players[seat].Hero];
         string Describe(Impact h) => Caption(h).Description;
         string Pair(int actor,int partner) => NameOf(actor)+" + "+NameOf(partner);
-        string FinishName(int verb) => verb<5?"기본":game.Turn!=null?Gestures[verb-5]:Roster.Calls[verb];
+        // Moment.View restores the hits but has no live turn or card picker.
+        bool TurnGestures => game.Turn!=null || film!=null && screenView==review && review!=null;
+        string FinishName(int verb) => verb<5?"기본":TurnGestures?Gestures[verb-5]:Roster.Calls[verb];
         int DuoId(int from,int mate) => Duo.Find(Weapon(from),Weapon(mate));
 
         string Reason(Impact h)
@@ -41,7 +43,7 @@ namespace Sillyeok
             if(h.Cause!=Technique.Basic) return Technique.Name(h.Cause);
             if(h.From<0) return "상대 행동";
             if(h.Verb==0) return "자동 추첨";
-            return game.Turn!=null && h.Verb>=5?FinishName(h.Verb):Roster.Calls[h.Verb]+" 시도";
+            return TurnGestures && h.Verb>=5?FinishName(h.Verb):Roster.Calls[h.Verb]+" 시도";
         }
 
         void SendCheer(int cue)
@@ -88,12 +90,12 @@ namespace Sillyeok
             ui.Seal(current,new Vector2(x+50,y+(first?125:103)),size,seat%2==0?-6:5);
             ui.Words(Roster.Seals[current],x+92,y+(first?70:63),width-110,first?58:45,
                 first?32:29,Ink);
-            ui.Words(Roster.Effects[current],x+92,y+(first?126:104),width-115,39,21,Indigo);
+            ui.Words(Roster.EffectsFor(game.Rule)[current],x+92,y+(first?126:104),width-115,39,21,Indigo);
             if(first) return;
 
             // Read already-issued stamps in visit order, even after reconnect.
             ui.Box(x+18,y+147,width-36,2,Ink,0,.27f);
-            ui.Words("이전",x+12,y+149,51,40,19,Indigo);
+            ui.Words("보유",x+12,y+149,51,40,19,Indigo);
             float column=(width-82)/prior;
             for(int j=0;j<prior;j++) {
                 int stamp=game.Starts[j].Stamps[seat];
@@ -148,7 +150,8 @@ namespace Sillyeok
                 int i=ownFirst?PreviewSeat(slot):slot;
                 var p=game.Players[i];
                 float x=800-(w+16)*game.Count/2+slot*(w+16);
-                float y=541+Mathf.Max(0,11+4*slot-game.Age)*4;
+                // Expanding a paused draw must not freeze the cards under the footer.
+                float y=541+(HasShortPreview?0:Mathf.Max(0,11+4*slot-game.Age)*4);
                 ui.Box(x+3,y+8,w,196,Ink,12);
                 ui.Box(x,y,w,196,i==me?Sun:Ink,12);
                 ui.Box(x+6,y+6,w-12,184,i==me?0xfff1a2:Milk,9);
@@ -194,23 +197,33 @@ namespace Sillyeok
                 ui.Words(OddsLabels[i],x,448,168,53,25,Milk);
             }
             float intro=Mathf.Clamp01(game.Age/12f);
-            float offset=(1-intro)*(1-intro)*280;
+            float offset=HasShortPreview?0:(1-intro)*(1-intro)*280;
             ui.Oval(1210+offset,441,430,39,Ink,0,.28f);
             DrawBeast(1210+offset,446,stage==2?337:studyOdds?261:294,0,feedback>0?5*Mathf.Sin(game.Age*.15f):0);
             ui.Box(860,457,710,58,Ink,11,.94f);
             ui.Words(Roster.Signatures[stage],870,456,166,56,23,Sun);
             ui.Words(Customs[stage],1036,456,511,56,22,Milk);
-            ui.Badge(925,25,475,100,Ink,17);
-            ui.Words("난이도",954,26,137,96,28,Milk);
-            ui.Words(Shift.Names[game.Turn?.Level??0],1100,24,259,100,42,Sun);
+            if(HasShortPreview) {
+                ui.Badge(832,30,255,60,Ink,10);
+                ui.Words("난이도",844,29,82,60,20,Milk);
+                ui.Words(Shift.Names[game.Turn.Level],928,29,146,60,25,Sun);
+            } else {
+                ui.Badge(925,25,475,100,Ink,17);
+                ui.Words("난이도",954,26,137,96,28,Milk);
+                ui.Words(Shift.Names[game.Turn?.Level??0],1100,24,259,100,42,Sun);
+            }
             if(FirstPreview && !allFirstStamps) FirstSeals();
             else AllSeals();
             ReadingBar();
+            if(HasShortPreview) {
+                PreviewButtons(true);
+                Button("oddsMore","P   규칙",1414,104,141,56,Indigo,22);
+                return;
+            }
             // At y=740..783 the online row belongs to the friends' ready
             // markers. Never lay a clickable event strip over that row.
             if(studyOdds && !network) TurnNotice(750);
             Button("oddsMore","P   규칙",1442,81,141,56,Indigo,22);
-            if(CanFoldPreview) Button("viewDraw","간단히",1442,211,141,56,Indigo,22);
             if(game.Turn!=null && (!studyOdds || network))
                 Button("turnGuide","F2   정보",1442,146,141,56,Indigo,21);
             PauseButton();
@@ -287,7 +300,7 @@ namespace Sillyeok
                 LastExchange(beat,wind);
                 return;
             }
-            LearnByPlaying(beat);
+            if(!TurnFight) LearnByPlaying(beat);
             ui.NextGroup();
             Bars(beat,tick);
             ui.NextGroup();
@@ -462,7 +475,10 @@ namespace Sillyeok
             if(received) ChangeBadge(h,886,top+2,168);
             if(!Replay) {
                 ChargeMeter(beat);
-                if(coaching) LessonStrip();
+                if(TurnFight) {
+                    ui.Words(turnHelp,24,816,466,34,20,White,TextAnchor.MiddleLeft);
+                    ui.Words(turnCheers,24,851,466,34,19,Slate,TextAnchor.MiddleLeft);
+                } else if(coaching) LessonStrip();
                 else {
                     if(HandsVisible(beat)) RecentHands(beat,tick);
                     else {
@@ -483,13 +499,13 @@ namespace Sillyeok
             }
         }
 
-        static string[] SealPhrases()
+        static string[] SealPhrases(int rule)
         {
             var names=new string[Roster.Seals.Length];
-            for(int i=0;i<names.Length;i++) names[i]=Roster.Seals[i]+"    "+Roster.Effects[i];
+            for(int i=0;i<names.Length;i++) names[i]=Roster.Seals[i]+"    "+Roster.EffectsFor(rule)[i];
             return names;
         }
-        static readonly string[] legend=SealPhrases();
+        static readonly string[] legend=SealPhrases(MarketRule.First),clinicLegend=SealPhrases(MarketRule.Clinic);
         readonly string[] historyLabels=new string[7],historyEvents=new string[7];
         int historyTick=-1;
 
@@ -508,7 +524,7 @@ namespace Sillyeok
                     int stamp=game.Starts[j].Stamps[seat];
                     y+=29;
                     ui.Seal(stamp,new Vector2(61,y+16),29);
-                    ui.Words(legend[stamp],83,y,424,31,19,White,TextAnchor.MiddleLeft);
+                    ui.Words((game.Rule==MarketRule.Clinic?clinicLegend:legend)[stamp],83,y,424,31,19,White,TextAnchor.MiddleLeft);
                 }
             }
             ui.Box(1039,143,539,629,Ink,10,.96f);

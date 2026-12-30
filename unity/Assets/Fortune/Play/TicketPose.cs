@@ -18,26 +18,29 @@ namespace Sillyeok
         bool FreeArrows => keys.Owner(KeyCode.LeftArrow)<FightKeys.Attack &&
             keys.Owner(KeyCode.RightArrow)<FightKeys.Attack;
 
-        // Keyboard navigation is opt-in for each hand. Neither an inherited
-        // menu focus nor a cursor parked on a card changes Enter's quick pick.
+        // A fresh hand has no implicit default. Enter first shows the card
+        // that will be confirmed. Direct gesture keys still take one press.
         bool BrowseTickets(Func<KeyCode,bool> down)
         {
             if(!game.Picking) return false;
             var t=game.Turn;
-            if(focusMouse || PinnedReview || !FreeArrows) browseTurn=-1;
+            if(focusMouse || PinnedReview) browseTurn=-1;
             if(PinnedReview && SimpleFight) return BrowseReview(down);
-            if(!PinnedReview && !HoldingHands && !t.Chosen(me) && !Mailing(t) && FreeArrows &&
-                (down(KeyCode.LeftArrow) || down(KeyCode.RightArrow))) {
+            bool confirm=down(KeyCode.Return) || down(KeyCode.KeypadEnter) || down(KeyCode.JoystickButton0);
+            if(PinnedReview || HoldingHands || t.Chosen(me) || Mailing(t)) return confirm;
+            if(down(KeyCode.LeftArrow) || down(KeyCode.RightArrow)) {
+                if(!FreeArrows) { browseTurn=-1; return false; }
                 int step=down(KeyCode.RightArrow)?1:-1;
                 browseCard=Browsing(t)?(browseCard+4+step)%4:step>0?0:3;
-                browseTurn=t.Id;
-                focusMouse=false;
-                for(int i=0;i<options.Count;i++) if(options[i].Id==TurnButtons[browseCard]) { focus=i; break; }
-                Tone(0);
-                return true;
-            }
-            if(!down(KeyCode.Return) && !down(KeyCode.KeypadEnter) && !down(KeyCode.JoystickButton0)) return false;
-            StampTurn(5+(Browsing(t) && !PinnedReview?browseCard:0));
+            } else if(confirm) {
+                if(Browsing(t)) { StampTurn(5+browseCard); return true; }
+                int pointer=HoverTicket(t);
+                browseCard=pointer>=0?pointer:0;
+            } else return false;
+            browseTurn=t.Id;
+            focusMouse=false;
+            for(int i=0;i<options.Count;i++) if(options[i].Id==TurnButtons[browseCard]) { focus=i; break; }
+            Tone(0);
             return true;
         }
 

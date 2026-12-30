@@ -156,7 +156,9 @@ namespace Sillyeok
             ui.Box(420,149,166,40,hot?Ink:Aqua,6);
             ui.Words("F5  다시 보기",424,147,157,43,21,hot?Milk:Ink);
             string speaker=cut.Speak<0?NameOf(cut.Speak):smallName[cut.Speak];
-            string text=speaker+"  “"+Outtake.Boasts[cut.Verb-5]+"”   →   "+CutImpact(cut,false,true);
+            string actor=cut.From<0?NameOf(cut.From):smallName[cut.From];
+            string text=cut.Speak==cut.From?speaker+"  “"+Outtake.Boasts[cut.Verb-5]+"”":actor;
+            text+="   →   "+CutImpact(cut,false,true);
             ui.Words(text,594,146,580,45,21,hot?Ink:Milk);
 #if FESTIVAL_PROBE
             replayCaption=ui.LastDropText;
@@ -498,13 +500,13 @@ namespace Sillyeok
             // A solo replay pauses the automatic pick. An online room keeps
             // its own clock even while the local player is reading.
             bool auto=automatic && !wait && !reading && (network || !reviewing);
-            bool explain=first || t.Number==1 && !wait && !auto && !reviewing && !preview && sample==null;
+            bool explain=first || (t.Number==1 || preview) && !wait && !auto && !reviewing && sample==null;
             string note=reading?"손패 보는 중":explain?PickRule:network || wait || auto?ReadyCount(t):
                 reviewing?"지난 턴 보는 중":preview?PreviewTitles[raisedCard]:
                 TeachingTurn?"클릭 또는 표시된 키":"내 차례 준비";
             string task=sending?"보내는 중…":wait?"선택 완료":reading?"자동 선택 멈춤":
                 auto?"자동 선택 중":reviewing?"다음 동작 선택":
-                browsing?"Enter로 확정":preview?"클릭으로 확정":"동작 하나 선택";
+                browsing?"Enter로 확정":preview?"클릭으로 확정":PickPrompt;
             ui.Box(0,594,318,138,first?Sun:Indigo,18);
             ui.Words(note,30,598,263,35,first?24:21,first?Ink:Aqua,Left);
 #if FESTIVAL_PROBE
@@ -527,7 +529,7 @@ namespace Sillyeok
             } else {
                 string help=wait?"모두 고르면 시작":reading?"Shift 놓으면 계속":
                     auto?"F3로 자동 끄기":reviewing && automatic?"자동 선택 잠시 멈춤":
-                    browsing?"← →  동작 바꾸기":preview && FreeArrows?"← →  키보드로 보기":
+                    browsing && FreeArrows?"← →  동작 바꾸기":preview && FreeArrows?"← →  키보드로 보기":
                     first?"클릭 또는 표시된 키":sample!=null?"선택하면 시연 시작":FreeArrows && !reviewing?"← →  미리 보기":"시간 제한 없음";
                 ui.Words(help,30,678,265,42,first?23:20,first?Ink:Slate,Left);
             }
@@ -552,10 +554,9 @@ namespace Sillyeok
             else TicketPrompt(t,wait,reviewing,sending);
 
             int hero=game.Players[me].Hero;
-            bool portraitLine=IntroQuickPick(t);
 #if FESTIVAL_PROBE
             entryFlags=0;
-            entryQuote=stubQuote=null;
+            entryGesture=null;
 #endif
             for(int i=0;i<4;i++) {
                 bool chosen=ticket==i;
@@ -566,7 +567,6 @@ namespace Sillyeok
                 bool hot=!wait && raisedTurn==t.Id && raisedCard==i;
                 if(chosen || hot) y-=4;
                 int fill=chosen?sending?Aqua:Sun:hot?White:wait?Indigo:Milk;
-                bool quip=!Tutoring && t.Expanded && (simple || !portraitLine) && (chosen || hot);
                 bool pale=wait && !chosen;
                 if(hot || chosen) ui.Box(x-4,y-5,306,132,chosen && !sending?Mint:Aqua,15);
                 ui.Box(x,y,298,121,fill,14);
@@ -574,17 +574,8 @@ namespace Sillyeok
                 ui.Oval(x+112,y+1,21,21,Ink);
                 ui.Oval(x+112,y+120,21,21,Ink);
                 for(int j=0;j<7;j++) ui.Box(x+111,y+15+j*14,3,8,pale?Slate:Ink,0,.46f);
-                ui.Crew(hero,StubPoses[i],x+59,y+(quip?93:109),quip?87:101,false,0,i==1?-14:0,White,pale?.47f:1);
+                ui.Crew(hero,StubPoses[i],x+59,y+109,101,false,0,i==1?-14:0,White,pale?.47f:1);
                 TicketLabel(i,x,y,chosen,pale,sending);
-                // Keep the hand and last-turn totals visible. Only the ticket
-                // under the local pointer gets a line, inside its own stub.
-                if(quip) {
-                    ui.Box(x+3,y+83,116,33,Ink,6);
-                    ui.Words(Outtake.Boasts[i],x+5,y+82,112,34,20,chosen?Sun:Milk);
-#if FESTIVAL_PROBE
-                    stubQuote=ui.LastDropText;
-#endif
-                }
                 if(chosen) PunchSeal(x+263,y+30,39,sentTurn==t.Id?(Clock-sentAt)*Frame.Rate:4);
             }
         }
@@ -652,17 +643,16 @@ namespace Sillyeok
 
         bool PlaybackButtons()
         {
-            if(network && room!=null && room.Pace>0) {
-                Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Indigo,19);
+            bool sharedPace=network && room!=null && room.Pace>0;
+            bool compact=sharedPace || SpeedControl;
+            Button("turnAuto",automatic?"F3 자동 끄기":"F3 자동 켜기",compact?1350:1360,740,
+                compact?131:212,48,automatic?Sun:Indigo,compact?19:20);
+            if(sharedPace) {
                 ui.Badge(1490,740,94,48,Indigo,9);
                 ui.Words(PaceLabel(room.Pace),1496,739,82,47,21,DisplayRate>1?Aqua:Slate);
                 return false;
             }
-            if(!SpeedControl) {
-                Button("turnAuto",automatic?"F3   자동 켬":"F3   자동 끔",1360,740,212,48,automatic?Sun:Indigo,20);
-                return false;
-            }
-            Button("turnAuto",automatic?"F3 자동 켬":"F3 자동 끔",1350,740,131,48,automatic?Sun:Indigo,19);
+            if(!SpeedControl) return false;
             bool hover=Area("turnPace",1490,740,94,48);
             ui.Badge(1490,hover?737:740,94,48,hover?Sun:soloSpeed==0?Indigo:Aqua,9);
             ui.Words(PaceLabel(soloSpeed)+"  ›",1495,hover?736:739,83,47,21,!hover && soloSpeed==0?Milk:Ink);

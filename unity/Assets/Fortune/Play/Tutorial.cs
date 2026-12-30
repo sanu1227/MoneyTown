@@ -7,7 +7,9 @@ namespace Sillyeok
     {
         // One ordinary first turn. All four gestures hit the opponent first,
         // then a teammate hits us. Stop on the visible contact, not the roll.
-        const uint TutorialDeal=569;
+        // The first hit on us always fires a seal. First aid visibly
+        // restores two HP to the same target without a second casualty.
+        const uint TutorialDeal=3604103;
         enum TutorialStep { Off, Pick, Attack, EnemyHit, Ally, TeamHit, Remaining, Past, Summary }
         TutorialStep tutorial;
         bool tutorialFromSolo;
@@ -107,13 +109,12 @@ namespace Sillyeok
             if(down(KeyCode.V)) { SetFeedback((feedback+2)%3); return true; }
             if(tutorial==TutorialStep.Pick) {
                 if(BrowseTickets(down)) return true;
-                // A left click must hit a visible card or the exit. The live
-                // arena also accepts ground attacks, which would skip reading.
+                // Only a visible button or card can consume a left click.
                 if(down(KeyCode.Mouse0)) return false;
                 int verb=GesturePressed(down);
                 return verb!=0 && StampTurn(verb);
             }
-            bool confirm=down(KeyCode.Return) || down(KeyCode.KeypadEnter) || down(KeyCode.JoystickButton0);
+            bool confirm=down(KeyCode.Space) || down(KeyCode.Return) || down(KeyCode.KeypadEnter) || down(KeyCode.JoystickButton0);
             if(tutorial==TutorialStep.Summary) {
                 if(down(KeyCode.Tab) || down(KeyCode.RightArrow) || down(KeyCode.DownArrow)) MoveChoice(1);
                 else if(down(KeyCode.LeftArrow) || down(KeyCode.UpArrow)) MoveChoice(-1);

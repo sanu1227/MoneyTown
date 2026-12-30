@@ -42,18 +42,23 @@ namespace Sillyeok
             return "체력을 뺏길 쪽   ·   "+team+"    /    "+boss;
         }
         public static readonly string[] Seals = { "반사 신경", "응급처치", "과충전", "나눔의 미덕", "수상한 보상", "뒤늦은 사과" };
-        public static readonly string[] Effects = {
-            "맞으면 아무에게나 피해 2", "맞으면 팀 체력 2 회복", "회복되면 아무에게나 피해 4",
-            "회복받으면 팀 체력 2 추가 회복", "적을 회복시키면 팀 체력 4 회복", "동료를 때리면 팀 체력 2 회복"
+        // The clinic doubles healing before the health cap, never damage.
+        static string[] SealEffects(int heal) => new[] {
+            "맞으면 아무에게나 피해 2", "맞으면 팀 체력 "+heal+" 회복", "회복되면 아무에게나 피해 4",
+            "회복받으면 팀 체력 "+heal+" 추가 회복", "적을 회복시키면 팀 체력 "+(heal*2)+" 회복", "동료를 때리면 맞은 동료 "+heal+" 회복"
         };
+        public static readonly string[] Effects=SealEffects(2);
+        static readonly string[] ClinicEffects=SealEffects(4);
+        public static string[] EffectsFor(int rule) => rule==MarketRule.Clinic?ClinicEffects:Effects;
+
         public static readonly string[] Rules = { "첫 손님", "사탕 두 배", "인기 폭발", "막판 뒤집기", "첫인상", "쌍도장", "랜덤 캡슐", "꼬인 끈", "사탕 시식", "되갚기" };
         public static readonly string[] RuleInfo = {
-            "처음 공격받은 팀원의 도장이 발동합니다.",
+            "처음 맞은 팀원의 도장은 조건 없이 발동합니다.",
             "양쪽 모두 회복량이 두 배가 됩니다.",
             "아군에게 향하는 기본 효과가 한 명에게 집중됩니다. 대상은 주기적으로 바뀝니다.",
             "솜대장 체력이 절반 이하가 되면 도장 피해가 두 배가 됩니다.",
             "솜대장의 첫 행동은 효과가 세 배입니다.",
-            "첫 합동기 후 두 명의 새 도장이 차례로 발동합니다.",
+            "첫 합동기 때 두 사람의 새 도장이 조건 없이 발동합니다.",
             "합동기 후 누군가 피해 8을 받거나 체력 8을 회복합니다.",
             "평소보다 아군을 더 자주 맞힙니다.",
             "아군과 적 모두 평소보다 자주 회복합니다.",

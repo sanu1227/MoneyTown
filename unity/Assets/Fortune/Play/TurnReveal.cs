@@ -101,7 +101,7 @@ namespace Sillyeok
                 ui.Words(TurnTable.RideName(game),418,y+6,194,43,25,Ink);
                 ui.Words(t.Stub.ToString("000"),420,y+47,193,36,21,Ink);
                 ui.Words(TurnTable.Rule(game,t.Stub),638,y+6,522,48,25,White);
-                ui.Words(TurnChanges(t,good?"우리 쪽으로!":"상대 쪽으로!"),638,y+50,522,35,20,hue);
+                ui.Words(TurnChanges(t,good?"우리 팀 유리":"우리 팀 불리"),638,y+50,522,35,20,hue);
                 return;
             }
             bool black=BlackTicket.Is(t.Stub);
@@ -236,7 +236,7 @@ namespace Sillyeok
                 HasClauses && Trip.Waiver?(Signing?"첫 턴에 약관 확정   /   Y 약관":"보스 첫 턴을 제외한 확률   /   Y 약관"):
                 HasSignals && Trip.Party?(Scheduled?"첫 턴에 특집 확정   /   F9 방송":"특집을 제외한 턴의 확률   /   F9 방송"):
                 ended?t.Draws+"장 중 특별한 표가 한 번 이상 나올 확률  "+RareChance(t.Draws,t.Expanded,t.Gold,HasSignals,HasClauses,HasVisitors,HasMasks):
-                "매 턴 200장 중 한 장    ·    같은 번호도 또 나와";
+                "매 턴 200장 중 한 장을 뽑습니다. 같은 표가 다시 나올 수 있습니다.";
             ui.Words(hint,80,86,1166,46,24,Milk,Left);
             if(goldGuide) GoldGallery(false);
             else for(int i=0;i<3;i++) {
@@ -268,13 +268,13 @@ namespace Sillyeok
             ui.Words("013~032    "+TurnTable.RideRule(game,true),469,595,607,41,21,Ink,Left);
             ui.Words("033~052    "+TurnTable.RideRule(game,false),469,637,607,41,21,Ink,Left);
             ui.Box(1084,598,4,75,Indigo,0,.3f);
-            ui.Words(HasMasks?"보통 67.4999534%":HasVisitors?"보통 70.4999534%":HasClauses?"보통 73.4999534%":HasSignals?"보통 73.499954%":t.Gold?"보통 73.49996%":t.Expanded?"053~199    보통 73.5%":"053~200    보통 74%",1103,588,393,47,23,Ink);
+            ui.Words(HasMasks?"보통 약 67.5%":HasVisitors?"보통 약 70.5%":HasClauses || HasSignals || t.Gold?"보통 약 73.5%":t.Expanded?"053~199    보통 73.5%":"053~200    보통 74%",1103,588,393,47,23,Ink);
             ui.Words(HasMasks?"U 손님 3%     O 탈 대타 3%":HasVisitors?"U    손님 난입    3%":"추가 사건 없이 행동",1103,635,393,38,21,Indigo);
             ui.Words("이번 판   "+t.Draws+"턴     /     대박 "+t.Totals[1]+"   쪽박 "+t.Totals[2]+"   기묘 "+t.Totals[3]+"   장치 "+t.Totals[4]+(t.Expanded?"   검은 표 "+t.BlackCount:"")+(t.GoldCount>0?"   금박 "+t.GoldCount:"")+(t.SignalCount>0?"   방송 "+t.SignalCount:"")+(t.ClauseCount>0?"   약관 "+t.ClauseCount:"")+(HasVisitors?"   손님 "+t.VisitorCount:"")+(HasMasks?"   탈 "+t.MaskCount:""),
                 79,697,1080,53,24,Sun,Left);
             ui.Words(t.SpecialCount>4?"뽑음 표시와 아래 기록은 최근 네 장":"기본 행동과 합동기에 카드 효과 적용",1160,699,356,49,19,Slate,Right);
             if(t.SpecialCount==0) {
-                ui.Words("희귀 사건이 나오면 여기에 최근 네 장이 남아.   장비와 특성은 카드 효과 다음에 발동해.",80,752,1430,77,23,Milk,Left);
+                ui.Words(ended?"이번 판에는 특별한 표가 나오지 않았습니다.":"특별한 표가 나오면 여기에 최근 네 장이 표시됩니다.",80,752,1430,77,23,Milk,Left);
             } else for(int i=0;i<4 && t.Rare[i]!=0;i++) {
                 float x=76+i*365;
                 int card=t.Rare[i];

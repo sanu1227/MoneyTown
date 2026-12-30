@@ -17,6 +17,8 @@ namespace Sillyeok
             return n.TaskDone?"부업 완료    ·    도장 "+n.Earned(n.Leg)+" / 3":"부업    "+NightWork.Jobs[n.TaskIndex];
         }
 
+        // Keep the subject on the banner the player actually clicked, even during a hit.
+        int workSubject=-1;
         void ShowWork(HitBeat beat)
         {
             var n=Trip;
@@ -37,6 +39,7 @@ namespace Sillyeok
             string caption=justEarned?(n.WorkBy<0?"상대":NameOf(n.WorkBy))+" 덕에 부업 완료!":
                 usingBonus?NightWork.Names[NightWork.Combo(n.Kits[game.Actor])]:
                 hit?NightWork.Names[beat.Hit.Combo-1]+" 발동":JobStatus();
+            workSubject=justEarned?n.WorkBy:usingBonus?game.Actor:hit?beat.Hit.From:-1;
             if(Area("nightWork",1196,y,381,54)) ui.Box(1191,y-4,391,62,Aqua,10);
             ui.Box(1196,y,381,54,ink,9,.96f);
             ui.Words("F6",1209,y,54,52,19,ink==Ink?Sun:Indigo);
@@ -63,7 +66,7 @@ namespace Sillyeok
                 ui.Box(84,y+8,105,72,color,8);
                 ui.Words(complete?"도장":passed?"종료":now?"진행 중":(i+1)+"길",88,y+8,97,70,22,White);
                 ui.Words(NightWork.Titles[task],208,y+1,263,44,25,Ink,Left);
-                ui.Words(C.StreetNames[(int)n.GoalAt(n.Leg,i)],475,y+1,197,44,20,Indigo,Right);
+                ui.Words(RouteGoal(n.Leg,i),475,y+1,197,44,20,Indigo,Right);
                 ui.Words(NightWork.Jobs[task],209,y+42,464,39,21,Indigo,Left);
             }
             Dashes(80,706,607,Ink);

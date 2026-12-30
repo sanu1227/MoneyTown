@@ -177,7 +177,7 @@ namespace Sillyeok
             var cue=flying?beat.Hit.Cue:s.Cue;
             bool opening=cue!=SealCue.None;
             int band=gold || cause==Technique.Opener || cause==Technique.Pouch?Sun:heal?0x85ffab:0xff6371;
-            string name=cause==Technique.Overtime?"끝장":partner>=0?Pair(actor,partner):NameOf(actor);
+            string name=cause==Technique.Overtime?"판정":partner>=0?Pair(actor,partner):NameOf(actor);
             string action=cause==Technique.Overtime?"추첨":(heal?"회복":"공격")+(gold?"  ×2":cause==Technique.Opener?"  ×3":"");
             if(cause==Technique.Echo) action="두 번째 쿵";
             if(cause==Technique.Bloom) action="사탕 회복";

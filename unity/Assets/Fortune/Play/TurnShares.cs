@@ -117,7 +117,7 @@ namespace Sillyeok
         void SimpleShares(TurnState t)
         {
             bool draw=ChangedByTicket(t),order=turnJournal.HasLineup(game);
-            int rows=game.Count+1+(draw?1:0);
+            int rows=Tutoring?turnJournal.Count:game.Count+1+(draw?1:0);
             const float stride=72;
             float height=182+rows*stride,top=370-height*.5f;
             Paper(288,top,1024,height,Ink,18);
@@ -125,22 +125,44 @@ namespace Sillyeok
             ui.Words((t.Number-1)+"턴 결과",331,top+15,194,65,34,Sun,Left);
             ui.Words("팀   "+(game.Team-team)+" → "+game.Team,525,top+17,265,62,26,Milk);
             ui.Words("적   "+(game.Enemy-enemy)+" → "+game.Enemy,795,top+17,268,62,26,Milk);
+            if(!Tutoring && !focusMouse &&
+                ((uint)focus>=options.Count || System.Array.IndexOf(ShareIds,options[focus].Id)<0)) {
+                // Close is first. A ticket summary has no button. Prefer my
+                // own photo, or the first known one on a partial reconnect.
+                int row=-1;
+                for(int i=0;i<=game.Count;i++) {
+                    int who=ShareOwner(i,order);
+                    if(turnJournal.StartOf(game,who,t.Hits[who+1])<0) continue;
+                    if(row<0 || who==me) row=i;
+                }
+                focus=pending.Count+1+row;
+            }
             if(Tutoring) ui.Words("튜토리얼 완료",1066,top+22,213,55,25,Aqua);
             else Button("turnPhotoClose","Esc   닫기",1087,top+22,180,55,Indigo,22);
 
             for(int i=0;i<rows;i++) {
+                if(Tutoring) { TutorialRow(i,top+93+i*stride); continue; }
                 int owner=ShareOwner(i-(draw?1:0),order);
                 SimpleShareRow(t,owner,top+93+i*stride);
             }
             float bottom=top+height-75;
             if(Tutoring) {
-                ui.Words("솔로 플레이에서는 동료 세 명이 알아서 카드를 골라요.",316,bottom,968,53,26,Milk);
+                ui.Words("솔로 플레이에서는 동료 세 명이 자동으로 움직여요.",316,bottom,968,53,26,Milk);
                 return;
             }
             if(t.CutCount>0) Button("turnCut","F5   명장면",330,bottom,215,55,Indigo,22);
             if(!order || turnJournal.Known<turnJournal.Count)
                 ui.Words("기록이 남은 장면만 볼 수 있어",560,bottom,415,53,21,Slate);
-            Button("turnRecap","한 타씩 보기   ›",1000,bottom,266,55,Milk,23);
+            Button("turnRecap","End   타격 목록",1000,bottom,266,55,Milk,23);
+        }
+
+        string ShareTarget(Impact hit) => hit.To<0 && Street?"적":hit.To<0?NameOf(hit.To):smallName[hit.To];
+
+        void ShareContact(Impact hit,string prefix,float x,float y,float width,int ink)
+        {
+            string target=ShareTarget(hit);
+            string change=hit.Delta<0?" 피해 "+(-hit.Delta):" 회복 "+hit.Delta;
+            ui.Words(prefix+target+change,x,y,width,63,24,ink,Left);
         }
 
         void SimpleShareRow(TurnState t,int owner,float y)
@@ -149,21 +171,34 @@ namespace Sillyeok
             int slot=owner+1;
             int team=ticket?t.TeamChange:t.Team[slot],enemy=ticket?t.FoeChange:t.Foe[slot];
             int first=ticket?-1:turnJournal.StartOf(game,owner,t.Hits[slot]);
-            bool hot=!Tutoring && !ticket && Area(ShareIds[slot],329,y,943,65,first>=0);
+            bool hot=!ticket && Area(ShareIds[slot],329,y,943,65,first>=0);
             int color=ticket?Sun:owner<0?Coral:Colors[game.Players[owner].Hero];
             ui.Box(329,y,943,65,hot?Milk:Indigo,6);
             ui.Box(340,y+6,6,53,color,2);
             SharePortrait(391,y+32,owner,first,color);
-            string name=ticket?"추첨":owner==me?"나 · "+ShareName(owner):ShareName(owner);
+            string name=ticket?(turnJournal.Ticket>0?TurnTable.Name(game,turnJournal.Ticket):"추첨"):
+                owner==me?"나 · "+ShareName(owner):ShareName(owner);
+            int partner=first>=0 && turnJournal[first].From==owner?turnJournal.PartnerAt(first):-1;
+            if(partner>=0 && owner>=0)
+                name=Shorten(HandName(owner),4)+" + "+Shorten(HandName(partner),4);
             ui.Words(name,438,y+1,217,62,25,hot?Ink:Milk,Left);
             int hits=ticket?0:t.Hits[slot];
-            if(Tutoring) { TutorialRow(first,hits,team,enemy,y); return; }
             var own=turnJournal.SplitChange(first,hits,false,team);
             var foe=turnJournal.SplitChange(first,hits,true,enemy);
             bool ownVisible=team!=0 || own.First!=0,foeVisible=enemy!=0 || foe.First!=0;
-            if(!ownVisible && !foeVisible) {
-                string state=ticket?"합동기 "+Plus(t.PowerChange):t.Hits[slot]==0?"행동 없음":"체력 그대로";
-                ui.Words(state,683,y,352,63,22,hot?Indigo:Slate);
+            // A single plain hit has room for the actual recipient. Keep
+            // totals for chains, guards, aid and incomplete room histories.
+            var hit=hits==1 && first>=0?turnJournal[first]:null;
+            if(hit!=null && hit.From==owner && hit.Delta!=0 && (hit.To<0
+                ?enemy==hit.Delta && team==0:team==hit.Delta && enemy==0)) {
+                ShareContact(hit,"",671,y,206,hot?Ink:Milk);
+                ShareDelta(hit.To<0?"적":"우리 팀",hit.Delta,hit.To<0,887,y,default,true);
+            } else if(!ownVisible && !foeVisible) {
+                string state=ticket?"합동기 "+Plus(t.PowerChange):hits==0?"행동 없음":
+                    hit!=null && hit.Delta==0 && (hit.Overflow>0 || !OnNight)?
+                    ShareTarget(hit)+" 회복 +0  ·  체력 가득":first<0?"체력 그대로":
+                    TurnBalance.Read(turnJournal,game,owner,hits).Label;
+                ui.Words(state,664,y,417,63,23,hot?Indigo:Slate);
             } else {
                 if(ownVisible) ShareDelta("우리 팀",team,false,669,y,own,!foeVisible);
                 if(foeVisible) ShareDelta("적",enemy,true,ownVisible || foe.First==0?878:669,y,foe,!ownVisible);

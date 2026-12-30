@@ -31,7 +31,6 @@ namespace Sillyeok
             return percent>=100?"99%+":percent<=0?"1% 미만":percent+"%";
         }
 #endif
-        static string FamilyOdds(int weight) => (weight*100f/70).ToString("0.##")+"%";
         string NextHand(NightKit k)
         {
             if(k.Ultimate(Trip.Boss)) return "첫 일반 행동  ·  궁극기";
@@ -49,9 +48,17 @@ namespace Sillyeok
             else ui.Art(Venue,-1,0,0,1600,900);
             ui.Box(0,0,1600,900,Ink,0,.57f);
             string fight=n.Boss?n.Final?"마지막 보스":"구역 보스":n.Parade!=0?"첫길 퍼레이드":"일반전 "+(n.Round+1)+" / 3";
-            NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"모험   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,CanFoldPreview?423:579);
-            if(n.IsStreetTrial) ui.Words(n.SingleStreet?n.Mission:n.CanReroll?"R   장비 다시 뽑기":"일반 전투 3회",900,17,635,65,24,Aqua,Right);
-            else if(n.IsRehearsal) ui.Words("R   장비와 보스 다시 뽑기",906,17,630,65,24,Aqua,Right);
+            if(CanFoldPreview) {
+                ui.Box(0,0,1600,100,Ink);
+                ui.Box(0,0,1600,7,Sun);
+                string heading=n.IsRehearsal?n.IsStreetTrial?PracticeName(n):"보스 연습":(n.Leg+1)+"구역   "+C.Zone[n.Zone];
+                ui.Words(heading,53,5,379,53,30,Sun,Left);
+                ui.Words(n.IsRehearsal && n.CanReroll?"R   다시 뽑기":fight,54,54,375,41,22,Milk,Left);
+            } else {
+                NightTop(n.IsStreetTrial?PracticeName(n):n.IsRehearsal?"보스 연습":"모험   "+(n.Leg+1)+" / 6",C.Zone[n.Zone]+"     ·     "+fight,579);
+                if(n.IsStreetTrial) ui.Words(n.SingleStreet?n.Mission:n.CanReroll?"R   장비 다시 뽑기":"일반 전투 3회",900,17,635,65,24,Aqua,Right);
+                else if(n.IsRehearsal) ui.Words("R   장비와 보스 다시 뽑기",906,17,630,65,24,Aqua,Right);
+            }
             int color=n.Boss?Sun:Aqua;
             Paper(38,128,381,616,Milk,13);
             ui.Box(53,145,351,270,n.Boss?0xffab3c:0x84dfef,10);
@@ -72,8 +79,8 @@ namespace Sillyeok
             else {
                 Dashes(70,635,313,Ink);
                 ui.Words(n.Final?"승차권 "+n.Tickets+"장   ·   급출발에 사용":
-                n.HasScratch?"첫 할증 때 두 명이 복권을 긁습니다.":
-                n.Boss?"야간 할증   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):    "두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
+                n.HasScratch?"첫 추가 공격 대신 두 명이 복권을 긁어요.":
+                n.Boss?"추가 공격   ·   아군 한 명  −"+Shift.Incoming(game.Turn?.Level??0,n.Surcharge):    "두 배 · 합동기 명중 시 다른 적도 피해 1",65,651,326,58,21,n.Boss?Berry:DeepSea);
             }
             Paper(443,128,1114,236,Ink);
             ui.Box(720,153,3,181,Slate,0,.35f);
@@ -98,42 +105,40 @@ namespace Sillyeok
             else if(n.Final) FinalBuilds();
             else if(OwnGear) FirstGear();
             else RevealCards();
-            if(!n.IsRehearsal) RouteLine(890,15,682);
-            if(CanFoldPreview) Button("viewDraw","간단히",733,22,141,57,Indigo,22);
+            if(!n.IsRehearsal) RouteLine(CanFoldPreview?445:890,15,CanFoldPreview?634:682);
+            if(CanFoldPreview) PreviewButtons(true);
         }
 
         void RevealFooter()
         {
             var votes=Readers;
-            int extra=votes.Used?Reading.Extra:0;
             int left=game.DrawTicks-game.Age+votes.Remaining;
             int sec=(left+Frame.Rate-1)/Frame.Rate;
 
             int top=ReadingExtras?790:782;
             ui.Box(0,top,1600,900-top,Ink);
-            ui.Box(0,top,Mathf.Max(2,1600f*(1-left/(float)(game.DrawTicks+extra))),7,studyOdds?Sun:Aqua);
+            ui.Box(0,top,1600*PreviewProgress(votes),7,studyOdds?Sun:Aqua);
             if(network) {
                 bool ready=votes.Ready(me);
                 Button("readReady",ReadingAction(votes),
                     1247,808,304,66,ready?Milk:Sun,24);
                 Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1023,809,208,65,Indigo,23,!votes.Used);
             } else {
-                Button("skip",OwnGear?"Space   전투 시작":"Space   바로 시작",1247,808,304,66,Sun,25);
+                Button("skip",StartLabel,1247,808,304,66,Sun,25);
                 if(Trip.CanReroll) Button("nightRoll","R   다시 뽑기",1023,809,208,65,Indigo,23);
-                else if(OwnGear) Button("readMore",studyOdds?"R   자동 시작 켜기":"R   자동 시작 끄기",1023,809,208,65,Indigo,22);
-                else Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1023,809,208,65,Indigo,23);
+                else Button("readMore",TimerLabel,1023,809,208,65,Indigo,23);
             }
             ui.Words("팀 체력   "+game.Team+" / "+game.MaxTeam,44,801,232,40,25,Aqua,Left);
             ui.Words(Trip.IsStreetTrial?Trip.SingleStreet?PracticeName(Trip):"통과   "+Trip.Wins+" / 3":"승차권   "+Trip.Tickets+" / 5",44,839,232,38,23,Sun,Left);
             if(Trip.IsRehearsal) Button("nightReturn","나가기",889,810,121,63,Indigo,21);
             else if(network) ReadingClock(sec,951);
             else if(OwnGear) {
-                ui.Words(studyOdds?"수동 시작":"자동 시작",749,810,263,63,25,studyOdds?Aqua:White);
+                ui.Words(studyOdds?"시작 대기":"자동 시작",749,810,263,63,25,studyOdds?Aqua:White);
 #if FESTIVAL_PROBE
                 firstKitClock=ui.LastDropText;
 #endif
             }
-            else if(studyOdds) ui.Words("멈춤",889,810,124,63,26,Sun);
+            else if(!studyOdds) ui.Words("자동 시작",882,810,134,63,23,Aqua);
             ReadingButtons();
         }
         const string SeeDrop="장비 보기   ›";
@@ -160,17 +165,19 @@ namespace Sillyeok
             ui.Words(slot==7 || slot==8?DropNote(seat,k,slot):slot==3 && Trip.Transfers && NightTransfer.Paired(k)?(form?"변형과 환승 보기 ›":"환승 정보 ›"):menuCard?"비밀 메뉴   /   자세히 ›":form?"첫 발동 변형   /   자세히 ›":HasTape && k.Form<0 && (slot==1 || slot==3)?"테이프 개조 정보 ›":"장비 상세 ›",x+21,y+249,w-42,32,18,form?Sun:Aqua);
         }
 
+        static readonly string[] TraitDrop={"첫 특성","두 번째 특성","세 번째 특성"};
+
         void RevealCards()
         {
             var n=Trip;
             int slot=DropSlot(n.Key);
 #if FESTIVAL_PROBE
             activeDropText=null;
-            System.Array.Clear(shownRates,0,shownRates.Length);
+            System.Array.Clear(shownDrops,0,shownDrops.Length);
             System.Array.Clear(shownBonuses,0,shownBonuses.Length);
 #endif
             string title=n.Key==0?"오늘의 첫 장비":slot>=0?
-                (slot==11?"친구가 뽑아 준 유물":"새로 받은 "+PieceType(slot)):"다음에 나올 수 있는 기술";
+                (slot==11?"친구가 뽑아 준 유물":slot>=4 && slot<=6?"모두 "+TraitDrop[slot-4]+" 획득":"새 장비   ·   "+PieceType(slot)):"다음에 나올 수 있는 기술";
             int ready=C.Bits(n.Responders()),inspect=-1;
             if(OpeningHand) Button("nightTeamGear","V   내 장비",449,381,201,49,Indigo,22);
             if(ready>0) Button("nightMix","F8   수습반 "+ready+"명 대기",915,384,262,46,Aqua,20);
@@ -223,7 +230,7 @@ namespace Sillyeok
                         if(rare) ui.Box(x+17,lineY,w-34,36,Ink,8);
                         ui.Words(DropLine(k,slot),x+21,lineY,w-42,perk?32:36,perk?19:22,rare?Sun:DeepSea);
 #if FESTIVAL_PROBE
-                        shownRates[i]=ui.LastDropText;
+                        shownDrops[i]=ui.LastDropText;
 #endif
                         if(perk) {
                             ui.Box(x+11,y+253,w-22,31,Tints[focusItem/C.PerFamily],6,.18f);
@@ -255,7 +262,10 @@ namespace Sillyeok
             switch(game.Rule) {
                 case MarketRule.Knot: return "평소보다 아군을 더 자주 맞힙니다.";
                 case MarketRule.Clinic: return "양쪽 모두 첫 타의 회복량이 두 배가 됩니다.";
-                default: return "추가 규칙이 없습니다.";
+                default:
+                    if(Trip.Boss) return Trip.Final?"승차권이 많으면 보스가 자기 기술에 맞기 쉬워요.":
+                        "보스가 행동하면 아군 한 명이 추가로 공격받아요.";
+                    return "팀 체력이 0이 되기 전에 목표를 달성하세요.";
             }
         }
 
@@ -269,7 +279,7 @@ namespace Sillyeok
                 "공격이 아군에게 향할 수도 있습니다. 적이 여럿이면 그중 한 마리를 무작위로 고릅니다.",
                 485,458,1018,74,25,Indigo,Left);
             string note=n.Final?"급출발이 아군에게 향할 때 받는 피해    "+Shift.Incoming(game.Turn?.Level??0,game.Count+1):
-                n.HasScratch?"첫 할증 때 복권을 긁습니다. 별이 두 개면 무기 효과가 발동합니다.":
+                n.HasScratch?"첫 추가 공격 대신 복권을 긁어요. 별이 두 개면 무기 효과가 발동해요.":
                 n.Boss?"야간 할증이 발동하면 아군 한 명이 피해를 받습니다.":
                 "두 배 공격이나 합동기가 적중하면 다른 적도 피해를 1씩 받습니다.";
             ui.Words(note,485,528,1015,51,24,Berry,Left);

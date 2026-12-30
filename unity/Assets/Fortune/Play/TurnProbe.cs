@@ -200,7 +200,8 @@ namespace Sillyeok
             CheckThat(PinnedReview && automatic && !game.Turn.Chosen(me),"no auto stamp over pinned ledger");
             Shot("turnReadAuto");
             Select("turnRecap"); yield return end;
-            CheckThat(!turnJournal.Pinned && !ClickOption(new Vector2(14,506)),"release turn details");
+            CheckThat(!turnJournal.Pinned && !options.Exists(c=>c.Id=="turnSheetBody") &&
+                ClickOption(new Vector2(14,506)) && !game.Turn.Chosen(me),"release turn details without a floor pick");
             float deadline=Clock+3;
             while(!game.Turn.Chosen(me) && Clock<deadline) yield return end;
             CheckThat(automatic && game.Turn.Chosen(me),"autopick");

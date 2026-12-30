@@ -60,7 +60,7 @@ namespace Sillyeok
             if(total!=0) return new TurnBalance(Side(moved),first<0?-total:total,moved);
             if(blocked>0 && full!=0) return new TurnBalance("방어 · 회복 초과");
             if(blocked>0) return new TurnBalance(Side(stops)+" 방어 "+blocked);
-            if(full!=0) return new TurnBalance(Side(full)+(excess==0?" 체력 가득":" 초과 "+excess));
+            if(full!=0) return new TurnBalance(Side(full)+(excess==0?" 회복 +0":" 회복 초과 "+excess));
             if(tape) return new TurnBalance("테이프 상쇄");
             if(ribbon) return new TurnBalance("리본 상쇄");
             if(loss!=heal) return new TurnBalance(loss?"피해 무효":"회복 0");

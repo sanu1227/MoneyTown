@@ -219,7 +219,7 @@ namespace Sillyeok
             if(place=="late") {
                 int k=book.Selected;
                 CheckThat(k>0 && book[k-1]!=null && PhotoMove(book[k-1])==PhotoMove(book[k]) &&
-                    PhotoNote(book[k],book.StreetAt(k),book.Health(k))=="같은 효과가 한 번 더 터졌어.",
+                    PhotoNote(book[k],book.StreetAt(k),book.Health(k))=="같은 효과 한 번 더 발동",
                     "two successive contacts of the same move");
             }
             Shot("friend-"+place);
@@ -416,7 +416,7 @@ namespace Sillyeok
                             var line=TurnBalance.Read(turnJournal,game,i,hits);
                             string key=line.Paired?line.First<0?"lost":"gained":
                                 line.Label.Contains("방어")?"guard":line.Label.Contains("초과")?"waste":
-                                line.Label.Contains("가득")?"quick":line.Label.Contains("상쇄")?"cancel":null;
+                                !nightMode && line.Label.EndsWith(" 회복 +0",System.StringComparison.Ordinal)?"quick":line.Label.Contains("상쇄")?"cancel":null;
                             if(key==null || !saved.Add(key)) continue;
                             displayAt=Clock+115;
                             yield return end;
@@ -569,7 +569,9 @@ namespace Sillyeok
             int members=0,smallest=99,summaries=0;
             feedback=2;
             nightMode=false;
-            for(int run=0;run<60;run++) {
+            // Seed 64 reaches a semifinal twin stamp where Apology heals
+            // the opponent hit by the duet, bypassing the usual trigger.
+            for(int run=0;run<64;run++) {
                 int n=2+run%3;
                 var seats=new int[n];
                 for(int i=0;i<n;i++) seats[i]=i;
@@ -637,6 +639,9 @@ namespace Sillyeok
                             if(hit.Delta==0 && column==2) key="team-full";
                             if(hit.From==hit.To && hit.Partner<0 && column==1) key="self-hit";
                             bool sample=key!=null && shown.Add(key);
+                            bool firstSeal=hit.Cue==SealCue.Guest && hit.Delta!=0 && shown.Add("guest");
+                            bool twinHeal=hit.Cue==SealCue.Twin && hit.To<0 && hit.Delta>0 && shown.Add("twin-heal");
+                            bool twinSeal=hit.Cue==SealCue.Twin && hit.Delta!=0 && shown.Add("twin");
                             int member=network && hit.Partner>=0 && column==1?
                                 hit.From==hit.To?1:hit.Partner==hit.To?2:0:0;
                             bool pairSample=member>0 && (members&member)==0;
@@ -651,11 +656,17 @@ namespace Sillyeok
                                 protectedMoves++;
                                 CheckThat(PhotoMove(hit)==DetailMove(hit),"keep events and foe labels");
                             }
-                            if(!pairSample && !sample && !stamp && !newDouble) continue;
+                            if(!pairSample && !sample && !stamp && !newDouble && !firstSeal && !twinSeal && !twinHeal) continue;
                             displayAt=Clock+115;
                             CheckThat(book.Select(i),"photo odds selection");
                             yield return end;
                             CheckPhotoLife(i);
+                            if(firstSeal || twinSeal || twinHeal) {
+                                CheckStripLabel(pictureNote,(firstSeal?"첫 손님":"쌍도장")+
+                                    (hit.To<0 && hit.Delta>0?"   ·   직전 대상인 적을 회복":"   ·   조건 없이 도장 발동"));
+                                if(twinHeal) CheckThat(pictureTitle.text.Contains("뒤늦은 사과"),"apology heals the duet's target");
+                                Shot(firstSeal?"photo-guest":twinHeal?"photo-twin-heal":"photo-twin");
+                            }
                             if(newDouble) {
                                 doubleVerbs|=doubledFlag;
                                 CheckThat(pictureTitle.text==Gestures[hit.Verb-5]+" ×2" &&
@@ -675,7 +686,8 @@ namespace Sillyeok
                                 if(hit.To>=0) {
                                     string name=hit.From==hit.To && hit.Partner<0?"자신":NameOf(hit.To);
                                     string prefix=game.Rule==MarketRule.Popular?"인기 폭발   ·   ":"";
-                                    CheckStripLabel(pictureNote,prefix+name+"에게 "+(column==1?"오발":"회복"));
+                                    string change=hit.Delta<0?"피해 "+(-hit.Delta):hit.Delta==0?"체력 가득 · 회복 0":"회복 "+hit.Delta;
+                                    CheckStripLabel(pictureNote,prefix+name+"   ·   "+change);
                                 }
                             }
                             if(sample) Shot("photo-odds-"+key);
@@ -708,7 +720,7 @@ namespace Sillyeok
                                     string target=hit.To==hit.From?lead:mate;
                                     CheckStripLabel(photoFrom,lead+" + "+mate);
                                     CheckStripLabel(photoTo,target);
-                                    CheckThat(pictureNote.text.Contains(target+"에게"),"tagged victim odds");
+                                    CheckThat(pictureNote.text.Contains(target+"   ·   피해 "),"tagged victim odds");
                                     CheckPhotoLife(i);
                                     Shot("photo-duet-tagged");
                                 } else CheckThat(book.Select(i),"reopen second pair");
@@ -718,7 +730,7 @@ namespace Sillyeok
                                 CheckStripLabel(myOrderName,Tag(me));
                                 CheckStripLabel(photoFrom,Tag(hit.From)+" + "+Tag(hit.Partner));
                                 CheckStripLabel(photoTo,Tag(hit.To));
-                                CheckThat(pictureNote.text.Contains(Tag(hit.To)+"에게"),"same nickname, right victim");
+                                CheckThat(pictureNote.text.Contains(Tag(hit.To)+"   ·   피해 "),"same nickname, right victim");
                                 CheckPhotoLife(i);
                                 Shot("photo-duet-same-"+n);
                                 book.BackToList(); yield return end;
@@ -766,6 +778,7 @@ namespace Sillyeok
                 "photo odds cases "+string.Join(",",shown)+" rules "+rules);
             CheckThat(gestures==65535 && quiet==32 && shown.Contains("team-full") && shown.Contains("self-hit"),
                 "photographed gestures "+gestures+" simplified "+quiet);
+            CheckThat(shown.Contains("guest") && shown.Contains("twin") && shown.Contains("twin-heal"),"guest and twin stamp exceptions");
             CheckThat(members==3,"both duet members named "+members);
             CheckThat(summaries==1023,"per-person guide examples "+summaries);
             CheckThat(doubleVerbs==15 && protectedMoves>0,"doubled gestures "+doubleVerbs+", preserved "+protectedMoves);

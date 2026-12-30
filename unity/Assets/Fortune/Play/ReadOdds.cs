@@ -6,6 +6,15 @@ namespace Sillyeok
     public sealed partial class FestivalGame
     {
         bool studyOdds,allFirstStamps;
+        string StartLabel => !FirstPreview && !studyOdds?"Space   바로 시작":"Space   전투 시작";
+        string TimerLabel => studyOdds?"R   타이머 시작":"R   타이머 정지";
+
+        float PreviewProgress(Reading votes)
+        {
+            int duration=game.DrawTicks+(votes.Used?Reading.Extra:0);
+            int left=game.DrawTicks-game.Age+votes.Remaining;
+            return Mathf.Clamp01(1-left/(float)duration);
+        }
         bool CanRead => page==Page.Game && !menu && game?.Phase==Phase.Draw;
         Reading Readers => network && room!=null?room.Readers:default;
 
@@ -79,9 +88,7 @@ namespace Sillyeok
         void ReadingBar()
         {
             var votes=Readers;
-            int duration=game.DrawTicks+(votes.Used?Reading.Extra:0);
             int left=game.DrawTicks-game.Age+votes.Remaining;
-            float pct=Mathf.Clamp01(1-left/(float)duration);
             ui.Box(0,794,1600,106,Ink,0,.96f);
             if(FirstPreview) {
                 ui.Box(0,794,1600,6,Sun);
@@ -100,21 +107,22 @@ namespace Sillyeok
                 if(!detailsOpen) Button("readMore",allFirstStamps?"R   내 도장":"R   모두 보기",963,815,253,67,Indigo,24);
                 return;
             }
-            ui.Box(0,794,1600*pct,7,studyOdds?Sun:Aqua);
+            ui.Box(0,794,1600*PreviewProgress(votes),7,studyOdds?Sun:Aqua);
             ui.Words("팀 체력  "+game.Team+" / "+game.MaxTeam,50,808,221,40,26,Aqua,TextAnchor.MiddleLeft);
             ui.Words(chargeText.Show("합동기",game.Charge,game.Capacity,"  "),50,849,221,37,22,Sun,TextAnchor.MiddleLeft);
             bool cardTip=bingoHint!=null && (studyOdds || detailsOpen);
-            string guide=game.Stage==0?"팀원 모두 한 체력을 공유합니다.":game.Stage==1?
-                "기본 행동은 한 칸, 오발은 두 칸을 채웁니다.":"솜대장이 빼앗은 체력은 반대편으로 넘어갑니다.";
-            if(game.Stage==0 && game.Turn!=null) guide="모든 팀원이 체력을 공유합니다.";
-            if(studyOdds) guide=detailsOpen && !network && game.Stage==0 && game.Turn!=null && game.Count==4?
-                SealReminder:"Space로 전투 시작";
+            // The opponent card already explains the boss. Do not repeat
+            // that rule or the adjacent start button when the timer stops.
+            string guide=game.Stage==0?"모든 팀원이 체력을 공유합니다.":game.Stage==1?
+                "합동기 게이지는 기본 행동으로 한 칸, 오발로 두 칸 찹니다.":null;
+            if(studyOdds && detailsOpen && !network && game.Stage==0 && game.Turn!=null && game.Count==4)
+                guide=SealReminder;
             if(network && (votes.Count>0 || votes.Used)) guide=ReadingGuide(votes);
-            ui.Words(guide,268,cardTip?804:814,657,cardTip?43:68,24,Milk);
-            if(cardTip) ui.Words(bingoHint,268,845,657,45,21,Aqua);
+            if(guide!=null) ui.Words(guide,268,cardTip?804:814,645,cardTip?43:68,24,Milk);
+            if(cardTip) ui.Words(bingoHint,268,guide==null?814:845,645,guide==null?68:45,21,Aqua);
             int seconds=(left+Frame.Rate-1)/Frame.Rate;
             if(network) ReadingClock(seconds,979);
-            else if(studyOdds) ui.Words("정지",931,813,96,68,26,Sun);
+            else if(!studyOdds) ui.Words("자동 시작",920,813,119,68,22,Aqua);
             // Keep start first for keyboard navigation and the default Enter action.
             if(network) {
                 bool ready=votes.Ready(me);
@@ -122,8 +130,8 @@ namespace Sillyeok
                     1260,818,288,62,ready?Milk:Sun,23);
                 Button("readMore",votes.Used?"8초 추가됨":"R   8초 더",1047,818,190,62,Indigo,23,!votes.Used);
             } else {
-                Button("skip","Space   바로 시작",1260,818,288,62,Sun,24);
-                Button("readMore",studyOdds?"R   재개":"R   멈춰 보기",1047,818,190,62,Indigo,23);
+                Button("skip",StartLabel,1260,818,288,62,Sun,24);
+                Button("readMore",TimerLabel,1047,818,190,62,Indigo,23);
             }
         }
     }

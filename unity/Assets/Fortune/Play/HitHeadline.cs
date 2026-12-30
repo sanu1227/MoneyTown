@@ -202,7 +202,7 @@ namespace Sillyeok
 #if FESTIVAL_PROBE
             plungerAction=ui.LastDropText;
 #endif
-            ui.Words("대상 추첨 중",613,117,228,28,20,Aqua);
+            ui.Words(MaskTicket.Is(turn.Stub)?"동작 준비 중":"대상 추첨 중",613,117,228,28,20,Aqua);
             StrikeArrow(Slate,0);
             ui.Plunger(phase);
             ui.Words("?",1121,92,34,51,33,Ink);
