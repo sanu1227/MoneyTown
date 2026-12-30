@@ -4,7 +4,7 @@
 
 ## 최근 변경 찾기
 
-- [0.95 첫 플레이 점검](../fortune-qa.md#095-한-턴-연습)과 [조작 안내](../fortune-start.txt)를 먼저 본다. 첫 솔로 플레이와 홈의 T에서 한 턴을 연습한다. 오프닝을 봤는지와 튜토리얼을 끝냈거나 건너뛰었는지는 따로 저장한다. 난이도는 새 경기가 시작될 때 한 번만 뽑고 재접속 때 유지한다. 이전 버전 방장은 기존 설정을 쓴다.
+- [0.96 첫 플레이 점검](../fortune-qa.md#096-처음부터-끝까지)과 [조작 안내](../fortune-start.txt)를 먼저 본다. 첫 솔로 플레이와 홈의 T에서 한 턴을 연습한다. 오프닝을 봤는지와 튜토리얼을 끝냈거나 건너뛰었는지는 따로 저장한다. 난이도는 새 경기가 시작될 때 한 번만 뽑고 재접속 때 유지한다. 이전 버전 방장은 기존 설정을 쓴다.
 - Unity 빌드 후 `Build-Unity.ps1`이 게임 코드, 중계소, 연결 프로그램의 해시를 한 번에 기록한다. QA와 패키징은 이 기록을 대조한다. 새 빌드를 만들 때 예전 중계기 폴더를 복사하지 않는다.
 
 - [0.93](#093에-포함한-작업)에서 [카드 허세와 오발](../fortune-review.md#093-허세와-오발), [피해와 회복](../art-concepts/play/turn-mixed-hp.png), [장비와 리본](../art-concepts/play/gear-final-receipt.png)을 확인한다.
@@ -50,8 +50,10 @@
 
 ## 실행판과 작업 브랜치
 
-- 현행 Windows 개발판 `v0.95.0-preview`의 실행 파일은 `dist/Festival/Sillyeok.exe`다. `dist/Sillyeok-PC-0.95.0-preview.zip`은 341,254,813바이트다. 소스와 태그는 GitHub에 올리고 실행판과 영상은 로컬에 둔다.
-- SHA-256은 `6C155682D56F3C89EDAFC5AC0A5877073B0E9C7E2F299935B6D80820F34DFC32`이다. ZIP의 491개 파일과 일반판 시작을 확인했다. `scripts/Test-Festival.ps1 -Mode Tutorial`로 연습을, `-Mode Brief`로 연습 이후의 첫 게임까지 확인한다.
+- 현행 Windows 개발판 `v0.96.0-preview`의 실행 파일은 `dist/Festival/Sillyeok.exe`다. `dist/Sillyeok-PC-0.96.0-preview.zip`은 341,257,191바이트다. 소스와 태그는 GitHub에 올리고 실행판과 영상은 로컬에 둔다.
+- SHA-256은 `FCB0C319F595FF7C0F07EB2E1EB1491F22874680E524CD45BDB166CA2AC31244`이다. ZIP의 491개 파일과 일반판 시작을 확인했다.
+- `scripts/Test-Festival.ps1`에서 `-Mode Tutorial`은 한 턴 연습, `-Mode Brief`는 실전과 직전 전투 열기, `-Mode Pictures`는 도장과 판정 결과를 확인한다. [새 프로필로 직접 해 보기](../fortune-qa.md#검사판에서-화면만-보고-플레이하기)는 검사판 전용이다.
+- 이전 Windows 개발판 `v0.95.0-preview`의 압축본 `dist/Sillyeok-PC-0.95.0-preview.zip`은 341,254,813바이트다. SHA-256은 `6C155682D56F3C89EDAFC5AC0A5877073B0E9C7E2F299935B6D80820F34DFC32`이다.
 - 이전 Windows 개발판 `v0.94.0-preview`의 압축본 `dist/Sillyeok-PC-0.94.0-preview.zip`은 341,252,490바이트다.
 - SHA-256은 `144C182C3A893A11EF2463A2BFA6A21782E0EC6EC5815AF00A549A4EB0AD7B7B`다. 491개 항목의 내용이 실행 폴더와 일치한다. 시작 안내, 상세 안내, `모험-도감.html`이 포함된다. 게임과 중계 프로그램은 같은 ZIP에서 꺼내 쓴다.
 - [입장, 전투, 모험과 결과 검증](../fortune-qa.md)에 실제 화면과 테스트 범위를 남겼다. 일반판의 Direct3D 11 시작과 그림 119개, 동봉 중계소의 응답도 확인했다.
