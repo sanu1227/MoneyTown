@@ -15,7 +15,7 @@ namespace Sillyeok
         int resultToolCount;
 
         readonly Text[] scoreNames=new Text[4];
-        Text nightOutcomeTitle,nightRemaining,nightEndLevel,nightTotal,endCaption;
+        Text nightOutcomeTitle,nightRemaining,nightLastHit,nightEndLevel,nightTotal,endCaption;
 
         void CheckNoForecasts()
         {
@@ -32,7 +32,16 @@ namespace Sillyeok
             CheckThat(n.Final && !n.IsRehearsal && game.Won==(game.Enemy==0),"final boss decides the result");
             CheckStripLabel(nightOutcomeTitle,game.Won?"최종 보스전 승리":"최종 보스전 패배");
             string hp=game.Won?"팀 체력 "+game.Team:"보스 체력 "+game.Enemy;
-            CheckStripLabel(nightRemaining,NightCatalog.Stage[n.Enemy]+"   ·   "+hp+" 남음");
+            CheckStripLabel(nightRemaining,hp+" 남음");
+            CheckStripLabel(nightLastHit,FinalBossLine());
+            // A misfire can repeat the same long nickname as both partner and target.
+            const string misfire="합동기 오발!   나 + 파도랜드단골 → 파도랜드단골   ·   팀 체력 14 → 0";
+            using(var measure=new TextGenerator()) {
+                var settings=nightLastHit.GetGenerationSettings(nightLastHit.rectTransform.rect.size);
+                CheckThat(measure.Populate(misfire,settings) && measure.lineCount==1 &&
+                    measure.characterCountVisible>=misfire.Length && measure.fontSizeUsedForBestFit>=19,
+                    "long partner and target in final hit "+measure.fontSizeUsedForBestFit);
+            }
             CheckStripLabel(nightTotal,"전체   "+n.Played+"전 "+NightCatalog.Bits(n.Victories)+"승     ·     승차권 "+n.Tickets+"장");
             if(!nightPhoto) CheckStripLabel(endCaption,NightBook.Endings[game.Won?n.Tickets==5?6:1+n.Zone%5:0]);
             for(int i=0;i<game.Count;i++) {

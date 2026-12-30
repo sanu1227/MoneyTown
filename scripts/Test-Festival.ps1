@@ -805,9 +805,10 @@ try {
         if(!$layout) { throw 'Missing short results checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_ENDCARD_PHASES_OK live=5 recap=4 flights=[1-9]\d*$')) { throw 'Missing last exchange' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_TICKET_BOUNDS_OK frames=65 tilt=9 ')) { throw 'Missing rotated ticket bounds' }
+        if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_LAST_BITE_OK enemy=1 team=1 views=2$')) { throw 'Missing match-ending bite checks' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PUNCH_OK hit=1 tear=1 settings=3$')) { throw 'Missing hit-stop ticket' }
         if(!(Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_PERSONAL_PEAK_OK good=[03]/[1-9]\d* bad=[12]/[1-9]\d* return=1$')) { throw 'Missing expedition personal highlight' }
-        Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_(ENDCARD|PUNCH|TICKET_BOUNDS|PERSONAL_PEAK)_' | ForEach-Object { $_.Line }
+        Select-String -LiteralPath (Join-Path $out 'turns.log') -Pattern '^FESTIVAL_(ENDCARD|LAST_BITE|PUNCH|TICKET_BOUNDS|PERSONAL_PEAK)_' | ForEach-Object { $_.Line }
         return
     }
     if ($Mode -eq 'Walkthrough') {

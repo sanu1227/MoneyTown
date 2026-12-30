@@ -25,7 +25,7 @@ namespace Sillyeok
             if(network) ResultVote(night);
             else Button("again",night && Trip.IsRehearsal?"다시 연습":"다시 플레이",922,779,329,79,Sun,30);
             Button("exit",network?ExitLabel:"메인 메뉴",1270,779,258,79,Indigo,26);
-            Button("viewResult","전체 기록  ›",1343,29,191,62,Indigo,24);
+            Button("viewResult","/   전체 기록",1343,29,191,62,Indigo,24);
             if(!network) {
                 if(night && Trip.IsRehearsal)
                     Button("nightReturn",Trip.IsStreetTrial?"구역 선택":"모험 메뉴",74,780,251,76,Milk,25);
@@ -42,6 +42,18 @@ namespace Sillyeok
             }
         }
 
+        // A teammate can finish the match before the selected card is used.
+        // Being a partner in a combo doesn't consume the player's own turn.
+        bool EndedBeforeMyTurn()
+        {
+            var t=game.Turn;
+            return !automatic && t.Chosen(me) && (t.TimedOut&(1<<me))==0 &&
+                game.Latest!=null && game.Latest.Cause!=Technique.Overtime &&
+                t.Position>=0 && t.Hits[me+1]==0 && System.Array.IndexOf(t.Order,me)>t.Position;
+        }
+
+        const string TurnSkipped="내 차례 전에 경기 종료";
+
         void QuickTicket()
         {
             var s=game;
@@ -49,10 +61,14 @@ namespace Sillyeok
             Paper(598,168,941,383,Ink,15);
             ui.Badge(630,195,263,65,s.Won?Sun:Coral,12);
             ui.Words(RoundBadge(),644,195,235,63,28,Ink);
-            ui.Words(title,637,263,853,103,54,White,Left);
+            ui.Words(s.Won?"남은 팀 체력   "+s.Team:"남은 적 체력   "+s.Enemy,926,195,555,63,28,Milk,Right);
+            bool skipped=played && EndedBeforeMyTurn();
+            ui.Words(title,637,263,skipped?515:853,103,54,White,Left);
+            if(skipped) ui.Words(TurnSkipped,1160,270,321,90,25,Milk,Right);
             if(played) {
                 ui.Words(line,637,361,854,63,33,s.Won?Aqua:Coral,Left);
                 if(!Invited) ResultLink("lastPlay","0","결정타 다시 보기",631,442,379,77);
+                ResultLink("ending","E","뒷이야기",1033,442,294,77);
             }
         }
 
@@ -69,7 +85,7 @@ namespace Sillyeok
             bool hot=Area("nightPeak"+me,723,461,782,80);
             ui.Box(723,461,782,80,hot?Sun:Indigo,11);
             ui.Box(735,472,143,56,hot?Ink:Milk,9);
-            ui.Words("내 행동",741,470,131,58,25,hot?Sun:Ink);
+            ui.Words("최대 한 방",741,470,131,58,25,hot?Sun:Ink);
             bool both=helped.Seen && hurt.Seen;
             if(helped.Seen)
                 ui.Words(ScoreLabel(good)+" "+helped.Value,890,470,both?203:500,58,26,hot?Ink:Aqua);
@@ -160,7 +176,9 @@ namespace Sillyeok
             ui.Badge(724,175,width,61,won?Sun:Coral,12);
             ui.Words(badge,739,172,width-32,65,30,Ink);
             string title=practice?won?"연습 성공":"연습 실패":LastBossResult(won);
-            ui.Words(title,729,240,772,89,56,White,Left);
+            bool skipped=EndedBeforeMyTurn();
+            ui.Words(title,729,240,skipped?485:772,89,56,White,Left);
+            if(skipped) ui.Words(TurnSkipped,1222,240,279,89,23,Milk,Right);
             string record=n.IsStreetTrial && !n.SingleStreet?"통과   "+n.Wins+" / 3":
                 practice?(won?"남은 팀 체력    "+game.Team:"남은 적 체력    "+game.Enemy):"전체 "+n.Played+"전 "+C.Bits(n.Victories)+"승    ·    승차권 "+n.Tickets+"장";
             if(practice) ui.Words(record,729,349,772,65,31,won?Aqua:Coral,Left);

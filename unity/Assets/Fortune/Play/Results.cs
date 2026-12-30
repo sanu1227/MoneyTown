@@ -395,6 +395,8 @@ namespace Sillyeok
                         int before=after-(h.To<0?h.Delta:HitBeat.TeamDelta(s,h));
                         line=from+" 자폭  ·  "+(h.To<0?"적":"팀")+" 체력 "+before+" → "+after;
                     } else line=from+"  →  "+to+"   "+Roster.Change(h);
+                    // A lethal bite ends the match before the healing beat.
+                    if(h.Cause==Technique.Bite) line+="  ·  사탕 회복 없음";
                 }
             }
             return known;
@@ -495,7 +497,7 @@ namespace Sillyeok
             if(network) ResultVote(false);
             else Button("again","다시 플레이",923,775,335,80,Sun,31);
             Button("exit",network?ExitLabel:"메인 메뉴",1276,775,243,80,Indigo,27);
-            if(s.Turn!=null) Button("viewResult","간단히",1360,28,173,62,Indigo,24);
+            if(s.Turn!=null) Button("viewResult","/   간단히",1360,28,173,62,Indigo,24);
             Button("album",AlbumTitle,network?70:360,775,294,80,fresh!=0?Aqua:Indigo,25);
             if(!network) {
                 Button("redraft","캐릭터 변경",70,775,269,80,Indigo,25);
@@ -550,9 +552,8 @@ namespace Sillyeok
             if(s.Turn!=null && !Invited) {
                 var t=s.Turn;
                 bool recorded=t.CutCount>0;
-                string summary=t.Draws+(t.SpecialCount>0?"턴 · 희귀 "+t.SpecialCount+"장":"턴 기록");
-                if(!recorded) summary+="   ·   "+s.Best+"연쇄   ·   체력 "+s.Team;
-                ResultLink("turnGuide","F2",summary,850,99,recorded?239:481,57);
+                ui.Words("총 "+t.Draws+"턴",302,110,157,47,23,Aqua,TextAnchor.MiddleLeft);
+                ResultLink("turnGuide","F2","사건 도감",850,99,recorded?239:481,57);
                 if(recorded) ResultLink("turnCut","F5","주요 장면",1102,99,229,57);
             }
             ScoreCard(winner,trophy,hover);

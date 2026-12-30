@@ -205,7 +205,7 @@ namespace Sillyeok
             selected=0;
             foreach(var item in new[]{
                 (seed:19u,line:"보리 자폭  ·  팀 체력 4 → 0"),
-                (seed:47u,line:"솜대장 자폭  ·  적 체력 5 → 0"),
+                (seed:47u,line:"솜대장 자폭  ·  적 체력 5 → 0  ·  사탕 회복 없음"),
                 (seed:59u,line:"건우 자폭  ·  팀 체력 1 → 0")
             }) {
                 Practice(item.seed);
@@ -228,6 +228,14 @@ namespace Sillyeok
                 CheckThat(ShortResult && game.Latest.From==game.Latest.To &&
                     game.Latest.Cause!=Technique.Basic,"non-basic self-hit "+item.seed);
                 VisibleLines(item.line);
+                CheckThat(EndedBeforeMyTurn()==(item.seed==59),"only an unused choice gets a notice "+item.seed);
+                foreach(var field in GetComponentsInChildren<UnityEngine.UI.Text>())
+                    CheckThat(item.seed==59 || !field.isActiveAndEnabled || field.text!=TurnSkipped,
+                        "no skipped turn notice after acting");
+                if(item.seed==59) {
+                    VisibleLines(TurnSkipped);
+                    Shot("endcard-unused");
+                }
                 if(item.seed==19) Shot("endcard-self");
                 SimpleClick("viewResult");
                 yield return end;
@@ -236,6 +244,35 @@ namespace Sillyeok
                 yield return end;
             }
             Debug.Log("FESTIVAL_ENDCARD_SELF_OK seals=1 rivals=1 capsules=1 views=2");
+        }
+
+        IEnumerator CheckLastBite()
+        {
+            var end=new WaitForEndOfFrame();
+            foreach(uint seed in new[]{48u,9u}) {
+                Practice(seed);
+                displayAt=Clock+180;
+                while(game.Phase!=Phase.Result && game.Now<32000) StepPractice(local);
+                var h=game.Latest;
+                bool win=seed==48;
+                CheckThat(ShortResult && h!=null && h.Cause==Technique.Bite && game.Won==win &&
+                    (win?h.Delta==-1 && game.Team==27 && game.Enemy==0:game.Team==0 && game.Enemy==30),
+                    "lethal candy bite without a heal "+seed);
+                yield return end;
+                string line=win?"솜대장 자폭  ·  적 체력 1 → 0  ·  사탕 회복 없음":
+                    "솜대장  →  보리   -3  ·  사탕 회복 없음";
+                VisibleLines(line);
+                CheckThat(EndedBeforeMyTurn() && game.Turn.Hits[me+1]==0,"not my turn yet "+seed);
+                VisibleLines(TurnSkipped);
+                Shot(win?"endcard-bite":"endcard-bite-loss");
+                SimpleClick("viewResult");
+                yield return end;
+                CheckStripLabel(resultStrike,line);
+                if(win) Shot("endcard-bite-full");
+                SimpleClick("viewResult");
+                yield return end;
+            }
+            Debug.Log("FESTIVAL_LAST_BITE_OK enemy=1 team=1 views=2");
         }
 
         void CheckPeakLabels(out int best,out int worst)
@@ -267,7 +304,7 @@ namespace Sillyeok
                 if(network) employee=(hurt.To+1)+"P "+employee;
                 other=hurt.To==me?"자신에게 피해":employee+"에게 피해";
             }
-            VisibleLines("내 행동");
+            VisibleLines("최대 한 방");
             VisibleLines("보기 ›");
             VisibleLines((best==NightHighlight.Damage?"적 피해 ":"팀 회복 ")+help.Value);
             VisibleLines(other+" "+hurt.Value);
@@ -334,6 +371,7 @@ namespace Sillyeok
             ticketPointer=new Vector2(32,117);
             yield return CheckImpactTicket();
             yield return CheckSelfFinish();
+            yield return CheckLastBite();
             selected=2;
             nightRoutes=new NightRoutes(3271);
             trialRoutes=new NightRoutes(17021);
@@ -381,10 +419,10 @@ namespace Sillyeok
                 int now=game.Now;
                 bool hasLink=scene==2;
                 CheckThat(ShortResult && !detailedBattle && options[0].Id=="again" &&
-                    options.Count<=(hasLink?7:5) && options.Exists(o=>o.Id=="nightPeak"+me)==hasLink &&
+                    options.Count<=(hasLink?7:scene<2?6:5) && options.Exists(o=>o.Id=="nightPeak"+me)==hasLink &&
                     options.Exists(o=>o.Id=="nightFired")==hasLink,
                     "rematch first, optional tools folded "+scene);
-                int shortLines=VisibleLines("전체 기록  ›");
+                int shortLines=VisibleLines("/   전체 기록");
                 CheckResultBounds();
                 if(scene==2) CheckTripTicket();
                 CheckNoForecasts();
@@ -403,11 +441,22 @@ namespace Sillyeok
                             t.text.Contains(AwardLines[game.Prize])),"save the quote for the full result");
                     }
                     VisibleLines(line);
+                    VisibleLines(game.Won?"남은 팀 체력   "+game.Team:"남은 적 체력   "+game.Enemy);
+                    VisibleLines("뒷이야기");
+                    SimpleClick("ending"); yield return end;
+                    CheckThat(endingOpen && !CanFoldResult,"read the epilogue from the short result");
+                    Select("closeEnding"); yield return end;
+                    CheckThat(!endingOpen && ShortResult && options[focus].Id=="ending","back to the same result");
                     VisibleLines("결정타 다시 보기");
                     VisibleLines("0");
                     SimpleClick("lastPlay");
                     yield return end;
                     CheckThat(PlayingFinish && !CanFoldResult,"finish replay owns input");
+                    screenView=review;
+                    try {
+                        for(int i=0;i<Gestures.Length;i++)
+                            CheckThat(FinishName(5+i)==Gestures[i],"replay uses the same card name "+i);
+                    } finally { screenView=null; }
                     Activate("return");
                     yield return end;
                     CheckThat(film==null && ShortResult && options[focus].Id=="lastPlay","return to the ticket");
@@ -423,7 +472,9 @@ namespace Sillyeok
                 }
                 SimpleClick("viewResult");
                 yield return end;
-                int rows=VisibleLines("간단히");
+                int rows=VisibleLines("/   간단히");
+                VisibleLines("사건 도감");
+                if(!OnNight) VisibleLines("총 "+game.Turn.Draws+"턴");
                 CheckThat(fullResult && rows>shortLines && options[0].Id=="again","full stats reachable");
                 SimpleTarget("turnGuide");
                 SimpleTarget(OnNight?"nightSheet":"album");

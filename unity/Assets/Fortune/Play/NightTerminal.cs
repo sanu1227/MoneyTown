@@ -73,19 +73,23 @@ namespace Sillyeok
             int paper=win?Sun:Coral;
             ui.Box(0,0,1600,106,Ink);
             ui.Box(0,0,1600,7,paper);
-            ui.Badge(42,24,238,63,paper);
-            ui.Words(AdventureBadge(),48,23,219,61,25,Ink);
+            ui.Badge(42,10,238,48,paper);
+            ui.Words(AdventureBadge(),48,9,219,48,25,Ink);
 #if FESTIVAL_PROBE
             nightEndLevel=ui.LastDropText;
 #endif
-            ui.Words(LastBossResult(win),300,7,450,55,33,White,Left);
+            ui.Words(LastBossResult(win),300,7,253,55,32,White,Left);
 #if FESTIVAL_PROBE
             nightOutcomeTitle=ui.LastDropText;
 #endif
             string left=win?"팀 체력 "+game.Team:"보스 체력 "+game.Enemy;
-            ui.Words(C.Stage[n.Enemy]+"   ·   "+left+" 남음",301,57,448,41,23,win?Aqua:Coral,Left);
+            ui.Words(left+" 남음",555,8,194,54,22,win?Aqua:Coral,Right);
 #if FESTIVAL_PROBE
             nightRemaining=ui.LastDropText;
+#endif
+            ui.Words(FinalBossLine(),42,60,708,41,22,Milk,Left);
+#if FESTIVAL_PROBE
+            nightLastHit=ui.LastDropText;
 #endif
             if(n.Scored && nightPaid==n.Settled && HasNewRecords) ResultFindings();
             ui.Words("전체   "+n.Played+"전 "+C.Bits(n.Victories)+"승     ·     승차권 "+n.Tickets+"장",
@@ -236,10 +240,10 @@ namespace Sillyeok
                 float width=t.CutCount>0?970:1205;
                 ui.Box(55,727,1490,53,Ink,8);
                 if(!(ShowPeaks && (uint)peakSeat<s.Count))
-                    Button("viewResult","간단히",68,729,158,49,Indigo,22);
+                    Button("viewResult","/   간단히",68,729,158,49,Indigo,22);
                 ui.Words("총 "+t.Draws+"턴      돌발 사건 "+t.SpecialCount+"회      구역 장치 "+t.Totals[4]+"회",
                     252,731,width-214,44,21,Milk,Left);
-                ResultLink("turnGuide","F2","전투 정보",t.CutCount>0?1046:1282,729,242,49,from:238);
+                ResultLink("turnGuide","F2","사건 도감",t.CutCount>0?1046:1282,729,242,49,from:238);
                 if(t.CutCount>0) ResultLink("turnCut","F5","주요 장면",1299,729,231,49);
             }
             if(buttons) NightEndButtons();
