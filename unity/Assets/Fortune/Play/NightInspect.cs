@@ -244,8 +244,8 @@ namespace Sillyeok
             RouteFooter();
             if(HasStop(stopKey)) { StopPanel(stopHistory[stopKey]); return; }
             Paper(47,634,1504,201,Indigo);
-            ui.Words((n.IsRehearsal?"앞의 다섯 구간은 자동 진행   /   자해 확률   ":"급출발   /   마지막 보스가 자신을 칠 확률   ")+(n.CrashChance-12*(n.Tickets-TicketDisplay))+"%",90,651,775,63,28,Sun,Left);
-            ui.Words("보스전 시작 체력은 1인당 14. 일반전 승리당 2씩 더해.\n구역 보스 승리마다 승차권 한 장과 급출발 자해 확률 +12%p.",91,723,777,78,22,White,Left);
+            ui.Words(n.IsRehearsal?"앞의 다섯 구역은 자동 진행":"승차권   "+TicketDisplay+" / 5    ·    구역 보스 승리 시 한 장",90,651,775,63,28,Sun,Left);
+            ui.Words("보스전 시작 체력은 1인당 14, 일반전 승리마다 2씩 추가됩니다.\n승차권이 많을수록 마지막 보스가 자신을 칠 가능성이 커집니다.",91,723,777,78,22,White,Left);
             ui.Words(C.Machine[n.Machine]+"   /   "+(n.Dispensed?"사용함":"첫 합동기 때 발동"),902,651,603,63,25,Aqua,Left);
             ui.Words(C.MachineRule[n.Machine],902,721,594,81,23,White,Left);
         }

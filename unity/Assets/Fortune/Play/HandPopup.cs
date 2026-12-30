@@ -233,7 +233,7 @@ namespace Sillyeok
             string note=ultimate?"궁극기는 한 번만. 두 배 공격은 일반 패에서 뽑아.":
                 count==1?"마지막 장을 쓰고 나면 다시 섞어.":"한 번 쓴 패는 다른 패를 다 쓸 때까지 안 나와.";
             bool transfer=!ultimate && Trip.CanTransfer(seat);
-            if(tape) note="테이프 개조   ·   보통 표의 첫 개인 스킬에 구간당 한 번";
+            if(tape) note="테이프 개조   ·   보통 표의 첫 개인 스킬에 구역당 한 번";
             if(transfer) note=(tape?(count==1?"테이프 1회":"첫 보통 스킬에 테이프 1회")+"   ·   ":"")+"환승   /   "+TramOrder(k);
             var history=new HandHistory(game,seat,depth,handRecall);
             int cells=history.Known+(history.Missing>0?1:0);

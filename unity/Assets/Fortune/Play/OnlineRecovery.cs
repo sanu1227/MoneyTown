@@ -21,7 +21,7 @@ namespace Sillyeok
         {
             var n=state.Night;
             if(n==null) return Roster.Rounds[state.Stage];
-            return (n.Leg+1)+"구간 "+(n.Boss?n.Final?"최종 보스":"보스":(n.Round+1)+"길");
+            return (n.Leg+1)+"구역 "+(n.Boss?n.Final?"최종 보스":"보스":(n.Round+1)+"길");
         }
 
         void ReturnPanel()

@@ -82,7 +82,7 @@ namespace Sillyeok
                 ui.Box(x,656,295,155,hot?Aqua:active?Sun:Ink,8);
                 ui.Box(x+5,661,285,145,Indigo,6);
                 string summary=b.Seen?Shorten(NameOf(b.Owner),6):ShoeState(leg);
-                ui.Words((leg+1)+"구간    ·    "+summary,x+8,662,278,45,20,active?Sun:White);
+                ui.Words((leg+1)+"구역    ·    "+summary,x+8,662,278,45,20,active?Sun:White);
                 if(!b.Seen) {
                     ui.Words(C.Zone[Trip.Zones[leg]],x+15,716,264,67,22,Slate);
                     continue;
@@ -92,7 +92,7 @@ namespace Sillyeok
                 ui.Words(CallValue(b.To,b.Delta),x+110,755,166,39,21,Milk,Left);
             }
             Paper(734,291,818,551,Indigo);
-            ui.Words(a.Seen?(a.Leg+1)+"구간   ·   "+a.Turn+"턴":"신발이 날아갈 때",771,304,404,54,29,Sun,Left);
+            ui.Words(a.Seen?(a.Leg+1)+"구역   ·   "+a.Turn+"턴":"신발이 날아갈 때",771,304,404,54,29,Sun,Left);
             ui.Words(a.Seen?"첫 타 −"+a.Hit+"    ›    위력 "+B.Power(id,a.Turn,a.Fallen,a.Hit):
                 NightWork.Dept[department]+" 착지 확률",1129,309,382,49,22,Aqua,Right);
             for(int i=0;i<B.Outcomes;i++) {
@@ -111,8 +111,8 @@ namespace Sillyeok
                 ui.Words(KickInfo(a),776,737,731,41,22,White,Left);
             } else {
                 bool live=Trip.Flying(game) && game.Actor==nightSeat;
-                ui.Words(live?"날아간다!   닿으면 결과 공개":"5·6구간 일반전에서 적을 단독 기본기로 쓰러뜨리면 발동",776,690,728,46,22,Sun,Left);
-                ui.Words("구간당 한 번   ·   적이 남은 보통 턴만   ·   금박, 탑승, 추가타 제외",776,735,731,39,20,White,Left);
+                ui.Words(live?"날아간다!   닿으면 결과 공개":"5·6구역 일반전에서 적을 단독 기본기로 쓰러뜨리면 발동",776,690,728,46,22,Sun,Left);
+                ui.Words("구역당 한 번   ·   적이 남은 보통 턴만   ·   금박, 탑승, 추가타 제외",776,735,731,39,20,White,Left);
             }
             ui.Words("1~"+game.Count+"   직원 전환       ·       E   옷 조합",776,779,729,42,20,Slate,Left);
         }

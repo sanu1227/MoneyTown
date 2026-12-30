@@ -14,7 +14,7 @@ namespace Sillyeok
         static readonly string[] StationNames={"정문","물가","직원 구역","소등 점검","공연","퇴근길"};
         static string No(int number) => number.ToString("00");
         static string Plus(int v) => v>0?"+"+v:v.ToString();
-        static string Arrival(int step) => (step/4+1)+"구간 "+(step%4==3?"보스전":"입장");
+        static string Arrival(int step) => (step/4+1)+"구역 "+(step%4==3?"보스전":"입장");
         static string Shorten(string text,int max=7) => text.Length>max?text.Substring(0,max-1)+"…":text;
         static string RuleName(int rule) => rule==MarketRule.Knot?"꼬인 끈":rule==MarketRule.Clinic?"사탕 두 배":"평소대로";
         void Paper(float x,float y,float w,float h,int color,float slope=12)

@@ -124,7 +124,7 @@ namespace Sillyeok
                 bool active=ticket.Seen && a.Seen && ticket.Leg==a.Leg;
                 ui.Box(x,668,294,143,hot?Aqua:active?Sun:Ink,8);
                 ui.Box(x+5,673,284,133,Indigo,6);
-                ui.Words((leg+1)+"구간   "+(ticket.Seen?ThrowPair(ticket.Pitcher,ticket.Owner):CourtState(leg)),
+                ui.Words((leg+1)+"구역   "+(ticket.Seen?ThrowPair(ticket.Pitcher,ticket.Owner):CourtState(leg)),
                     x+14,680,266,36,20,active?Sun:White,Left);
                 if(ticket.Seen) {
                     ui.CourtBall(ticket.Id,x+49,755,81,6);
@@ -133,7 +133,7 @@ namespace Sillyeok
                 } else ui.Words(C.Zone[Trip.Zones[leg]],x+16,722,261,71,21,Slate,Left);
             }
             Paper(734,291,818,551,Indigo);
-            ui.Words(a.Seen?(a.Leg+1)+"구간   ·   "+a.Turn+"턴":"피구 한 번에",772,305,312,60,31,Sun,Left);
+            ui.Words(a.Seen?(a.Leg+1)+"구역   ·   "+a.Turn+"턴":"피구 한 번에",772,305,312,60,31,Sun,Left);
             ui.Words(match?"같은 부서    ·    받아치기 80%":"다른 부서    ·    받아치기 60%",1084,311,423,53,22,match?Mint:Milk,Right);
             for(int i=0;i<D.Loose.Length;i++) {
                 float y=374+i*48;
@@ -151,7 +151,7 @@ namespace Sillyeok
             } else {
                 bool live=Trip.Returning(game) && game.Actor==catcher && game.Latest.From==pitcher;
                 ui.Words(live?"받았다!   닿으면 결과 공개":"보통 턴에 친구에게 공이 가면 한 번 더 던져.",776,686,729,48,24,Sun,Left);
-                ui.Words("3·4구간 일반전에서 각 한 번   ·   금박과 예약된 추가타 제외",776,733,729,44,21,Milk,Left);
+                ui.Words("3·4구역 일반전에서 각 한 번   ·   금박과 예약된 추가타 제외",776,733,729,44,21,Milk,Left);
             }
             ui.Words((coat>=2?"체력 변화가 0이면 회복으로 복사    /    ":"")+
                 "1~"+game.Count+" 받는 사람"+(game.Count>2?"     [  ] 던진 사람":""),776,778,729,42,20,Slate,Left);

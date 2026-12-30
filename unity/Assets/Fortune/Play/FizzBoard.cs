@@ -89,7 +89,7 @@ namespace Sillyeok
             ui.Words(F.Cups[cup],313,521,366,55,31,Berry,Left);
             Dashes(80,595,593,Indigo);
             ui.Words("우리 팀 리필 기록",80,607,327,48,24,Ink,Left);
-            ui.Words("1·2구간 일반전에서 한 잔씩",394,610,281,43,19,DeepSea,Right);
+            ui.Words("1·2구역 일반전에서 한 잔씩",394,610,281,43,19,DeepSea,Right);
             for(int leg=0;leg<F.Legs;leg++) {
                 float x=78+305*leg;
                 var a=OpenDrink(leg);
@@ -97,7 +97,7 @@ namespace Sillyeok
                 bool active=a.Seen && seen.Seen && a.At==seen.At;
                 ui.Box(x,667,294,144,hot?Aqua:active?Sun:Ink,9);
                 ui.Box(x+5,672,284,134,Indigo,5);
-                ui.Words((leg+1)+"구간   "+(a.Seen?Shorten(NameOf(a.Owner),7):DrinkSlot(leg)),x+18,677,260,42,22,active?Sun:White,Left);
+                ui.Words((leg+1)+"구역   "+(a.Seen?Shorten(NameOf(a.Owner),7):DrinkSlot(leg)),x+18,677,260,42,22,active?Sun:White,Left);
                 if(a.Seen) {
                     ui.SodaCup(a.Id,x+50,755,77,active?1:0,7);
                     ui.Words(SodaName(a.Id,a.Result),x+94,715,183,42,23,SodaHue(a.Result),Left);
@@ -106,7 +106,7 @@ namespace Sillyeok
             }
 
             Paper(735,291,817,551,Indigo);
-            ui.Words(seen.Seen?(seen.Leg+1)+"구간   ·   "+seen.Turn+"턴":"리필이 뜨면",774,307,334,63,32,Sun,Left);
+            ui.Words(seen.Seen?(seen.Leg+1)+"구역   ·   "+seen.Turn+"턴":"리필이 뜨면",774,307,334,63,32,Sun,Left);
             ui.Words(seen.Seen?("넘친 회복 "+seen.Waste+"   ›   X = "+Mathf.Min(F.Limit,seen.Waste)):
                 "X = 넘친 회복량   ·   최대 8",1080,311,430,55,22,Milk,Right);
             for(int i=0;i<F.Weights.Length;i++) {

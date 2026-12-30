@@ -73,11 +73,11 @@ namespace Sillyeok
             ui.Oval(735,276,94,94,hue);
             ui.Rival(4*z+3,735,318,97,87,false,1,-5,rim:2);
             ui.Words(C.Zone[z]+"   /   "+Bag.Names[z],811,223,679,55,28,hue,Left);
-            string facts=item==null?"보스전에서 마지막으로 행동한 직원이 다음 구간에 보내.":
+            string facts=item==null?"보스전에서 마지막으로 행동한 직원이 다음 구역에 보내.":
                 "기본 1   +   부업 "+n.Earned(leg)+"   +   보스 승리 "+n.WinnerAt(leg*4+3)+"      /      "+NightStunt.MotorText(z);
             ui.Words(facts,812,275,677,46,20,Milk,Left);
             if(item==null) {
-                ui.Words("다음 구간에 도착하면",690,351,798,62,33,Berry,Left);
+                ui.Words("다음 구역에 도착하면",690,351,798,62,33,Berry,Left);
                 ui.Words("보낸 직원은 이 짐을 직접 열 수 없어.\n세 길 중 다른 직원이 보통 표로 행동하면 한 번 열려.\n놀이기구에 탄 차례나 금박이 붙은 카드는 지나가.",
                     692,410,813,124,23,Ink,Left);
                 ui.Words("위력은 기본 1에 부업 도장, 보스 승리, 받는 직원의 합작 단계와\n출발지 보너스를 더해. 첫 타에 승부가 나면 다음 길까지 기다려.",
@@ -112,7 +112,7 @@ namespace Sillyeok
                             ui.Words(Bag.Filling[effect],992,y,330,49,21,Ink,Left);
                             ui.Words("위력 "+Bag.Power(n,leg,j,at),1323,y,165,49,22,Ink,Right);
                         }
-                    } else ui.Words("보스전에는 따라오지 않아. 다음 구간에는 새 짐이 와.",
+                    } else ui.Words("보스전에는 따라오지 않아. 다음 구역에는 새 짐이 와.",
                         702,498,797,90,22,Indigo,Left);
                 }
             }

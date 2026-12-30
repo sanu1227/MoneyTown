@@ -220,7 +220,7 @@ namespace Sillyeok
             ui.Box(45,621,1510,214,Ink,14);
             ui.Box(50,626,1500,204,Indigo,11);
             StopScene(row,zone);
-            string title=(leg+1)+"구간   "+C.Zone[zone]+"   /   "+(row.Boss?"보스":
+            string title=(leg+1)+"구역   "+C.Zone[zone]+"   /   "+(row.Boss?"보스":
                 (row.Key%4+1)+"길   "+C.StreetNames[(int)row.Goal(Trip)]);
             ui.Words(title,411,630,434,50,23,Sun,Left);
             ui.Words(h.Turn+"턴   "+(h.Order+1)+"타",917,630,139,50,21,Slate,Right);
@@ -291,7 +291,7 @@ namespace Sillyeok
             }
             ui.Rival(boss,x+49,584,78,83,false,leg>n.Leg?.7f:1);
             ui.Words(C.Stage[boss],x+87,494,138,50,19,Ink);
-            string label=won==1?"승리":won==0?"패배":current?"현재 구간":"예정";
+            string label=won==1?"승리":won==0?"패배":current?"현재 구역":"예정";
             ui.Box(x+91,547,129,37,won==1?DeepSea:won==0?Berry:current?Indigo:Ink,5);
             ui.Words(label+(can?"   ›":""),x+91,546,129,37,19);
         }

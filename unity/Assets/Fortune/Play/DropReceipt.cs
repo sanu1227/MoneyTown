@@ -64,7 +64,7 @@ namespace Sillyeok
             return SeeDrop;
         }
         static readonly string[] HabitPowerRule={
-            "구간 번호 + 1", "체력 따라 3 또는 7", "첫 수치 + 1 · 최대 8", "합동기 잔량 + 2"
+            "구역 번호 + 1", "체력 따라 3 또는 7", "첫 수치 + 1 · 최대 8", "합동기 잔량 + 2"
         };
 
         // The draw receipt explains only the combination this card unlocked.

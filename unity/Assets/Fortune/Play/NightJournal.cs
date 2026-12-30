@@ -144,7 +144,7 @@ namespace Sillyeok
         void CatalogZones()
         {
             int start=journalPage*20,id=start+journalItem;
-            JournalArrows(C.Section[journalPage],6,"구역이나 임무를 눌러 봐    /    PgUp · PgDn   구간 전환");
+            JournalArrows(C.Section[journalPage],6,"구역이나 임무를 눌러 봐    /    PgUp · PgDn   구역 전환");
             for(int row=0;row<5;row++) {
                 float y=286+row*113;
                 int zone=5*journalPage+row;
@@ -233,7 +233,7 @@ namespace Sillyeok
         void CatalogWall()
         {
             int total=Notes.Wall.Length;
-            if(total>0) JournalArrows("친구 유물 사진",total,"마지막 구간에서 유물이 발동하면 최근 사진 8장을 보관해.");
+            if(total>0) JournalArrows("친구 유물 사진",total,"마지막 구역에서 유물이 발동하면 최근 사진 8장을 보관해.");
             else ui.Words("친구가 뽑아 준 유물이 발동하면 기념사진이 생겨.",62,198,1425,79,25,White,Left);
             Paper(48,283,820,555,Milk);
             if(total==0) {

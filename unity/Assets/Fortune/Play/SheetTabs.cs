@@ -240,7 +240,7 @@ namespace Sillyeok
                         case GearPage.Drink: return "넘친 회복량으로 터지는 효과";
                         default: return "입은 장비로 일어나는 일";
                     }
-                case 7: return "앞 구간에서 보낸 짐과 배달 결과";
+                case 7: return "앞 구역에서 보낸 짐과 배달 결과";
                 case 8: return "어느 길에 무슨 차가 나타났는지";
                 default: return "직원별 직업병과 발동 조건";
             }

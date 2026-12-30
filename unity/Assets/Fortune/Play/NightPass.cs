@@ -181,7 +181,7 @@ namespace Sillyeok
                 values=new[]{d.RibbonTypes(1),d.RibbonTypes(2),d.RibbonTypes(3),d.RibbonCount};
                 max=new[]{64,64,64,64};
             } else if(title>=36) {
-                labels=new[]{"구간","탈 수집","세 결말","착용 결과"};
+                labels=new[]{"구역","탈 수집","세 결말","착용 결과"};
                 values=new[]{d.VisitedGroups,d.CostumeCount,d.TripleCount,d.FitCount};
                 max=new[]{MaskTicket.Groups,MaskTicket.Suits,MaskTicket.Suits,MaskTicket.Count};
             }

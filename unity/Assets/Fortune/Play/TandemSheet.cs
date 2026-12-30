@@ -71,7 +71,7 @@ namespace Sillyeok
                 int fill=hot?Sun:picked?Aqua:note.Seen?Ink:0xdde3ef;
                 int ink=hot || picked || !note.Seen?Indigo:White;
                 ui.Box(x,753,138,68,fill,6);
-                ui.Words((i+1)+"구간",x+5,753,128,33,18,ink);
+                ui.Words((i+1)+"구역",x+5,753,128,33,18,ink);
                 ui.Words(note.Seen?T.Outcomes[note.Result]:done || Trip.IsRehearsal && i!=Trip.Leg?"—":"대기",
                     x+4,782,130,36,19,ink==White?ActHues[note.Result]:ink);
             }
@@ -87,7 +87,7 @@ namespace Sillyeok
                 ui.Words(T.Rate(i),1016,y,95,52,22,ink,Right);
                 ui.Words(T.Rules[i],1140,y,370,52,21,hit?Ink:Milk,Left);
             }
-            ui.Words("2구간부터 구간당 한 번. 일반전 기계가 돈 뒤\n금박·돌발 탑승이 없는 첫 보통 표 합동기에 발동해.",
+            ui.Words("2구역부터 구역당 한 번. 일반전 기계가 돈 뒤\n금박·돌발 탑승이 없는 첫 보통 표 합동기에 발동해.",
                 867,742,647,82,21,White,Left);
         }
 
@@ -104,8 +104,8 @@ namespace Sillyeok
                     76,601,706,103,23,Indigo);
                 return;
             }
-            string title=leg==Trip.Leg && VisibleAct(leg).Seen?"이미 공연한 구간":leg==Trip.Leg && n.Boss?"일반전 종료":"조합 미리 보기";
-            ui.Words((leg+1)+"구간   /   "+title,75,301,700,43,24,Indigo,Left);
+            string title=leg==Trip.Leg && VisibleAct(leg).Seen?"이미 공연한 구역":leg==Trip.Leg && n.Boss?"일반전 종료":"조합 미리 보기";
+            ui.Words((leg+1)+"구역   /   "+title,75,301,700,43,24,Indigo,Left);
             ui.Box(68,349,722,84,Ink,8);
             ItemIcon(k.Items[slot],117,391,69);
             ui.Words(NameOf(nightSeat)+"   ·   "+C.Label(k.Items[slot]),168,351,598,42,24,White,Left);
@@ -146,7 +146,7 @@ namespace Sillyeok
         void ActStub(TandemNote a)
         {
             int slot=T.Slot(a.Leg);
-            ui.Words((a.Leg+1)+"구간   "+C.Zone[Trip.Zones[a.Leg]]+"   /   "+(a.Key%4+1)+"길 "+a.Turn+"턴",75,304,487,52,23,Indigo,Left);
+            ui.Words((a.Leg+1)+"구역   "+C.Zone[Trip.Zones[a.Leg]]+"   /   "+(a.Key%4+1)+"길 "+a.Turn+"턴",75,304,487,52,23,Indigo,Left);
             Button("nightActPreview","조합 보기  ›",590,306,193,49,Sun,21);
             ui.Box(69,371,720,99,Ink,7);
             ui.Clapper(a.Id,134,414,115,.85f,5);

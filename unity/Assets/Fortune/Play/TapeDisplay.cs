@@ -48,7 +48,7 @@ namespace Sillyeok
             ui.TapeIcon(result,1034,626,59);
             ui.Words(T.Names[recipe],1070,602,272,46,27,Ink,Left);
             ui.Box(1334,607,175,37,used?Indigo:DeepSea,6);
-            ui.Words(here?"이번 구간 사용":used?"다음 구간 대기":"테이프 대기",1342,606,159,38,18,White);
+            ui.Words(here?"이번 구역 사용":used?"다음 구역 대기":"테이프 대기",1342,606,159,38,18,White);
             ui.Words(T.Actions[recipe/4]+"   /   "+C.SlotName[slot]+"  "+T.Parts[part],1013,647,495,37,21,DeepSea,Left);
             int rows=T.Weight(recipe,T.Jackpot)>0?3:2;
             float cell=495f/rows;
@@ -61,7 +61,7 @@ namespace Sillyeok
                 ui.Words(T.Rate(recipe,i),x+6,721,cell-19,36,23,landed?Ink:White);
             }
             ui.Words(T.Powers[part],1015,763,489,34,19,Ink,Left);
-            ui.Words(used?"다음 구간에서 다시 감아. 변형이 생기면 졸업!":"구역마다 보통 표에서 처음 쓴 스킬에 한 번",1015,797,489,34,19,Berry,Left);
+            ui.Words(used?"다음 구역에서 다시 감아. 변형이 생기면 졸업!":"구역마다 보통 표에서 처음 쓴 스킬에 한 번",1015,797,489,34,19,Berry,Left);
             return slot;
         }
     }

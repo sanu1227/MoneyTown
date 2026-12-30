@@ -34,7 +34,7 @@ namespace Sillyeok
             if(Street) StreetProgress();
             else {
                 ui.Badge(21,19,355,59,Ink);
-                ui.Words((n.IsRehearsal?"연습":(n.Leg+1)+"구간")+"  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
+                ui.Words((n.IsRehearsal?"연습":(n.Leg+1)+"구역")+"  /  "+C.Zone[n.Zone],43,21,305,52,24,Sun,Left);
                 if(beat.Recap) ReplayTag(beat);
                 else {
                     ui.Badge(28,84,282,41,Ink,9);

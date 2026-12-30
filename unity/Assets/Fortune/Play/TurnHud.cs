@@ -196,7 +196,7 @@ namespace Sillyeok
             if(Street) StreetProgress();
             else {
                 ui.Badge(21,18,374,59,Ink);
-                string title=expedition?(Trip.IsRehearsal?"연습":(Trip.Leg+1)+"구간")+"   /   "+C.Zone[Trip.Zone]:
+                string title=expedition?(Trip.IsRehearsal?"연습":(Trip.Leg+1)+"구역")+"   /   "+C.Zone[Trip.Zone]:
                     Roster.Rounds[s.Stage]+"   /   "+Roster.Streets[s.Stage];
                 ui.Words(title,45,20,324,53,24,Milk,Left);
 #if FESTIVAL_PROBE

@@ -1808,7 +1808,7 @@ namespace Sillyeok
                 link.Dispose();
                 while(page!=Page.Lost) { yield return end; CheckThat(Clock<until,"night disconnect"); }
                 CheckThat(recovery.Queued && room!=null,"night recovery queued");
-                CheckThat(ReturnPlace(room.State).StartsWith("1구간 "),"resume expedition label");
+                CheckThat(ReturnPlace(room.State).StartsWith("1구역 "),"resume expedition label");
                 Shot("return-place");
                 while(page!=Page.Game) {
                     yield return end;
@@ -1816,7 +1816,7 @@ namespace Sillyeok
                 }
                 CheckRoomPace();
                 CheckThat(automatic,"keeping auto stamps on return");
-                CheckThat(ReturnPlace(game).StartsWith("1구간 ") && Clock<recoveredUntil,"announce actual step");
+                CheckThat(ReturnPlace(game).StartsWith("1구역 ") && Clock<recoveredUntil,"announce actual step");
                 CheckThat(me==initial && room.Run==1 && Trip.Id==run && recovery.Attempts==1 &&
                     string.Join(".",Trip.Zones)==track && nightMode,"kept seat and route");
                 Shot("rejoined");

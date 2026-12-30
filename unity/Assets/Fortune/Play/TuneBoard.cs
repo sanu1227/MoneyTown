@@ -107,7 +107,7 @@ namespace Sillyeok
                 bool hot=receipt.Seen && Area("nightFix"+leg,x,713,193,100);
                 bool active=marked && tuneLeg==leg;
                 ui.Box(x,713,193,100,active?Ink:hot?Sun:receipt.Seen?Aqua:0xd8d5c8,8);
-                ui.Words((leg+1)+"구간"+(receipt.Seen?"  ●":""),x+4,718,185,39,21,active?Sun:Ink);
+                ui.Words((leg+1)+"구역"+(receipt.Seen?"  ●":""),x+4,718,185,39,21,active?Sun:Ink);
                 ui.Words(receipt.Seen?T.Outcome(receipt.Id,receipt.Result):RepairStatus(leg),
                     x+4,760,185,40,22,active?White:Indigo);
             }
@@ -125,11 +125,11 @@ namespace Sillyeok
                 ui.Words(T.Rule(id,j),1103,y,410,40,20,chosen?Ink:White,Left);
             }
             if(marked) {
-                ui.Words((note.Leg+1)+"구간   "+note.Turn+"턴     "+TuneNumbers(note),
+                ui.Words((note.Leg+1)+"구역   "+note.Turn+"턴     "+TuneNumbers(note),
                     767,717,754,48,22,Sun,Left);
                 ui.Words(TuneActual(note),766,766,752,49,24,Aqua,Left);
             } else {
-                ui.Words("4~6구간 보스전   ·   첫 합동기의 기계 한 번만 수리해.",769,713,758,51,23,Sun,Left);
+                ui.Words("4~6구역 보스전   ·   첫 합동기의 기계 한 번만 수리해.",769,713,758,51,23,Sun,Left);
                 ui.Words("보통 턴만 해당해. 금박이거나 첫 타로 끝나면 수리할 수 없어.",769,762,757,57,21,Milk,Left);
             }
         }

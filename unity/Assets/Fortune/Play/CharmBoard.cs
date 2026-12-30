@@ -69,7 +69,7 @@ namespace Sillyeok
             ui.Badge(78,382,202,190,Ink,10);
             ui.Badge(84,388,190,178,Indigo,7);
             CharmPin(zone,179,474,176,feedback==0?0:Mathf.Sin(Clock*3)*7);
-            ui.Words("앞 구간   "+C.Stage[Ch.Art(zone)]+(won?"  승리":"  패배"),306,376,371,41,21,DeepSea,Left);
+            ui.Words("앞 구역   "+C.Stage[Ch.Art(zone)]+(won?"  승리":"  패배"),306,376,371,41,21,DeepSea,Left);
             ui.Words(Ch.Names[zone],304,415,373,55,34,Ink,Left);
             ui.Words(ring<0?"특성 대기":"첫 특성   "+C.Label(kit.Items[4]),306,484,371,38,21,DeepSea,Left);
             ui.Words(ring<0?"아직 미정":C.Family[ring]+"   ·   "+Ch.Engravings[ring],304,523,373,49,25,Berry,Left);
@@ -84,10 +84,10 @@ namespace Sillyeok
                 bool hot=known && Area("nightPendant"+i,x,713,113,99);
                 ui.Badge(x,713,113,99,i==leg?Sun:hot?Aqua:known?Indigo:0xd6d9e7,7);
                 if(known) CharmPin(Trip.Zones[i-1],x+56,743,61);
-                ui.Words((i+1)+"구간"+(row.Seen?" ●":""),x+2,773,109,36,20,i==leg || hot || !known?Ink:Milk);
+                ui.Words((i+1)+"구역"+(row.Seen?" ●":""),x+2,773,109,36,20,i==leg || hot || !known?Ink:Milk);
             }
             Paper(734,291,818,551,Indigo);
-            ui.Words((leg+1)+"구간 보스전",772,305,414,60,31,Sun,Left);
+            ui.Words((leg+1)+"구역 보스전",772,305,414,60,31,Sun,Left);
             ui.Words("키링 1회당   ·   "+(won?"이전 보스 승리":"이전 보스 패배"),1149,312,356,50,21,Milk,Right);
             for(int i=0;i<Ch.Win.Length;i++) {
                 float y=374+i*48;
@@ -105,7 +105,7 @@ namespace Sillyeok
                     776,688,729,61,28,Sun,Left);
                 ui.Words(PendantDetails(a),776,751,729,49,22,White,Left);
             } else {
-                string text=leg!=Trip.Leg || game.Phase==Phase.Result || Replay?"이 구간에선 울리지 않았어.":
+                string text=leg!=Trip.Leg || game.Phase==Phase.Result || Replay?"이 구역에선 울리지 않았어.":
                     Trip.Jingling(game)?"열리는 중   ·   "+Shorten(NameOf(game.Actor),6)+" 할증 −"+(-game.Latest.Delta):
                     "보통 턴에 할증을 맞은 사람의 키링이 울려.";
                 ui.Words(text,776,687,723,58,27,Sun,Left);

@@ -230,7 +230,7 @@ namespace Sillyeok
                 if(machine) b.RepairUnit(Trip.Machine,sx,454-up,137,-6-air*26);
                 else b.KickBoot(h.Source-1-NightKick.Start,sx,454-up,138,-8-air*33);
             }
-            string where=(h.Key/4+1)+"구간    "+C.Zone[zone]+"    /    "+(h.Key%4==3?"보스":(h.Key%4+1)+"길");
+            string where=(h.Key/4+1)+"구역    "+C.Zone[zone]+"    /    "+(h.Key%4==3?"보스":(h.Key%4+1)+"길");
             b.Box(x+9,215,716,54,Ink,0,.89f);
             b.Words(where,x+25,217,459,48,23,White,Left);
             b.Words(h.Turn+"턴    "+(h.Order+1)+"타",x+487,216,219,50,23,accent,Right);

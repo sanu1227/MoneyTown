@@ -59,7 +59,7 @@ namespace Sillyeok
             ui.Words("›",772,269,55,118,53,Berry);
             ui.Box(829,263,475,147,Indigo,9);
             ui.Words(CallValue(a.To,a.Delta),858,270,411,72,36,good?Aqua:Coral,Left);
-            ui.Words(Ch.FacesText[a.Result]+"   ·   "+(PreviousWin(a.Leg)?"지난 구간 승리":"지난 구간 패배"),861,344,418,51,23,Milk,Left);
+            ui.Words(Ch.FacesText[a.Result]+"   ·   "+(PreviousWin(a.Leg)?"지난 구역 승리":"지난 구역 패배"),861,344,418,51,23,Milk,Left);
             string effect=a.Result<=Ch.Reverse?Ch.Effects[a.Zone]+"    /    "+Ch.Engravings[a.Ring]:Ch.Rules[a.Result];
             ui.Words(effect,295,419,1007,53,24,Indigo);
             ui.Words(PendantDetails(a),295,475,1007,63,28,Berry);

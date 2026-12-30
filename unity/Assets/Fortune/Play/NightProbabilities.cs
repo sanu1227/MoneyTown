@@ -76,7 +76,7 @@ namespace Sillyeok
         void InspectRelics(NightKit k)
         {
             bool known=k.Giver>=0;
-            string note=known?NameOf(k.Giver)+"의 선물":"5구간 보스전에서 후보 셋 공개";
+            string note=known?NameOf(k.Giver)+"의 선물":"5구역 보스전에서 후보 셋 공개";
             ui.Words(note,88,458,615,54,26,Berry,Left);
             if(!known) {
                 ui.Words("친구가 유물 상자를 열어 줘.\n내 기질, 친구 기질, 무작위 계열이 한 자리씩.\n기질이 겹치면 내 보조 계열이 대신 들어와.",

@@ -18,7 +18,7 @@ namespace Sillyeok
             bool simple=game.Turn!=null && !detailedBattle;
             bool sent=mine.Unwrapped>=0;
             int remaining=Mathf.Max(0,Mathf.CeilToInt(((sent?n.Replay:6*Frame.Rate)-game.Age)/(float)Frame.Rate));
-            string next=sent?remaining+"초 뒤 마지막 구간으로":remaining+"초 후 자동 개봉";
+            string next=sent?remaining+"초 뒤 마지막 구역으로":remaining+"초 후 자동 개봉";
             NightTop("다섯 번째 보스","친구 선물 개봉",686);
             ui.Words(next,1012,17,526,67,24,Sun,Right);
             ui.Words(NameOf(receiver)+(sent?"에게 보낸 선물":"에게 줄 선물"),54,120,845,77,37,White,Left,2);

@@ -65,11 +65,11 @@ namespace Sillyeok
             tab==M.Dodge?C.Family[Z.Ball(slot)]+"  ×  "+NightWork.Dept[Z.Coat(slot)]+" 작업복":C.Suit[slot];
         static string CrewGoal(int tab) => tab==M.Pair?"둘째 구역부터 일반전에서 합동기":
             tab==M.Parcel?"넷째 구역부터 보스전에서 무기 적중":
-            tab==M.Refill?"1·2구간 일반전에서 회복이 전부 넘치면":
-            tab==M.Charm?"다음 구간 보스전에서 할증을 맞으면":
-            tab==M.Kick?"5·6구간 일반전에서 혼자 기본기로 적 처치":
-            tab==M.Tune?"4~6구간 보스전에서 첫 합동기로 기계 가동":
-            tab==M.Dodge?"3·4구간 일반전에서 친구의 첫 타를 받으면":
+            tab==M.Refill?"1·2구역 일반전에서 회복이 전부 넘치면":
+            tab==M.Charm?"다음 구역 보스전에서 할증을 맞으면":
+            tab==M.Kick?"5·6구역 일반전에서 혼자 기본기로 적 처치":
+            tab==M.Tune?"4~6구역 보스전에서 첫 합동기로 기계 가동":
+            tab==M.Dodge?"3·4구역 일반전에서 친구의 첫 타를 받으면":
             "다섯째 구역부터 일반전에서 동료가 실수하면";
         static string CrewActor(int tab,M a)
         {
@@ -99,7 +99,7 @@ namespace Sillyeok
             if(tab==M.Parcel) return D.Places[page/2]+(page%2==0?"   1~8":"   9~16");
             if(tab==M.Pair) return page==0?"적 또는 짝꿍":"원래 표적 또는 반반";
             if(tab==M.Kick) return "신발 "+(page*2+1)+"·"+(page*2+2);
-            if(tab==M.Charm) return (page+1)+"구간 보스";
+            if(tab==M.Charm) return (page+1)+"구역 보스";
             if(tab==M.Refill || tab==M.Dodge) return (tab==M.Refill?"맛 ":"공 ")+(page*2+1)+"·"+(page*2+2);
             return page==0?"근무복  1~8":"근무복  9~16";
         }

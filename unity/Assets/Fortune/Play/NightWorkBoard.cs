@@ -51,7 +51,7 @@ namespace Sillyeok
             if(n.Tandems && duetSheet) { ActSheet(); return; }
             Paper(47,291,681,551,Milk);
             ui.Box(63,306,649,85,Ink,10);
-            ui.Words((n.Leg+1)+"구간    "+C.Zone[n.Zone],87,310,400,75,32,Sun,Left);
+            ui.Words((n.Leg+1)+"구역    "+C.Zone[n.Zone],87,310,400,75,32,Sun,Left);
             ui.Words("부업 "+n.Earned(n.Leg)+" / 3",490,315,196,64,26,Aqua,Right);
             for(int i=0;i<3;i++) {
                 int task=NightWork.Task(n.Zone,i),key=n.Leg*4+i;

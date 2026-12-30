@@ -448,7 +448,7 @@ namespace Sillyeok
                     while(Replay && game.Age<100) StepPractice(local);
                     yield return end;
                     CheckThat(!options.Exists(c=>c.Id=="nightOpen"),"opened parcel button retired");
-                    VisibleLines(Mathf.CeilToInt((n.Replay-game.Age)/(float)Frame.Rate)+"초 뒤 마지막 구간으로");
+                    VisibleLines(Mathf.CeilToInt((n.Replay-game.Age)/(float)Frame.Rate)+"초 뒤 마지막 구역으로");
                     Shot("brief-unwrap");
                     foreach(var k in n.Kits) if(k.Unwrapped>=0) opened++;
                     CheckThat(opened==game.Count,"friends received gifts");

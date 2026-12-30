@@ -93,7 +93,7 @@ namespace Sillyeok
             int ult=k.Items[10],gift=k.Items[11]>=0?k.Items[11]:k.Unwrapped;
             if(ult<0 || k.Giver<0) {
                 ui.Words("마지막 보스전   /   선물 리본",1015,613,481,43,24,Berry,Left);
-                ui.Words(ult<0?"4구간에서 궁극기가 나와. 5구간 보스의\n선물 후보 셋과 어떤 리본이 되는지 보여 줄게.":
+                ui.Words(ult<0?"4구역에서 궁극기가 나와. 5구역 보스의\n선물 후보 셋과 어떤 리본이 되는지 보여 줄게.":
                     C.Part[ult]+"에 붙을 리본은 친구가 뽑아 줘.\n"+R.Conditions[ult/14]+" 위력 +2.",
                     1015,663,487,86,21,Indigo,Left);
                 ui.Words("첫 화면  F2  ›  P   조합 64개 미리 보기",1015,761,487,51,21,DeepSea,Left);

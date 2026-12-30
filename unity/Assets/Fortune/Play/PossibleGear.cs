@@ -49,7 +49,7 @@ namespace Sillyeok
                     string action=H.Sign(dept,note.Delta)>0?"회복":"피해";
                     effect="첫 기록   "+HabitTarget(note.Target)+" "+Plus(note.Delta)+"    →    "+
                         HabitTarget(HabitAim(nightSeat,next))+" "+action+" "+H.Power(-1,0,note.Delta,false,0)+
-                        "\n같은 표적에게 다시 행동할 때 구간당 최대 한 번.";
+                        "\n같은 표적에게 다시 행동할 때 구역당 최대 한 번.";
                 } else if(slot==4) effect=HabitBranches[dept]+"   ·   첫 개인 행동으로 체력이 바뀌면 표적을 기억해.";
                 else if(slot==5) effect="기본 위력 3 대신   "+H.Force[dept];
                 else effect=HabitOdds(dept,H.Plain)+"    "+HabitOdds(dept,H.Flip)+"    "+HabitOdds(dept,H.Rush);

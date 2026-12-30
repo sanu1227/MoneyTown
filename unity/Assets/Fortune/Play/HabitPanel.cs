@@ -78,7 +78,7 @@ namespace Sillyeok
                 int key=spent?a.Key:n.Key;
                 bool low=2*(spent?a.Health:game.Team)<=game.MaxTeam;
                 int basic=H.Raw(k,key,low,spent?a.Charge:game.Charge,H.Plain);
-                ui.Words(spent?"이번 구간에 나온 값":"지금 발동한다면",x+30,380,465,45,19,Indigo,Left);
+                ui.Words(spent?"이번 구역에 나온 값":"지금 발동한다면",x+30,380,465,45,19,Indigo,Left);
                 for(int j=0;j<3;j++) {
                     float row=430+68*j;
                     bool hit=spent && a.Ending==j;
@@ -103,10 +103,10 @@ namespace Sillyeok
                 float col=x+27+81*leg;
                 int mark=leg==n.Leg && !spent?0:a.Mark(leg);
                 ui.Box(col,715,70,64,leg==n.Leg?Sun:Indigo,5);
-                ui.Words((leg+1)+"구간",col+2,717,66,28,16,leg==n.Leg?Ink:Slate);
+                ui.Words((leg+1)+"구역",col+2,717,66,28,16,leg==n.Leg?Ink:Slate);
                 ui.Words(mark>0?H.Endings[mark-1]:"·",col+2,743,66,32,17,leg==n.Leg?Ink:mark==3?Sun:Aqua);
             }
-            ui.Words("개인당 구간마다 한 번   ·   팀에서 한 턴에 한 명   ·   합작기, 탑승, 개조, 인계품, 짝짝이와 겹치면 다음 기회에 발동",
+            ui.Words("개인당 구역마다 한 번   ·   팀에서 한 턴에 한 명   ·   합작기, 탑승, 개조, 인계품, 짝짝이와 겹치면 다음 기회에 발동",
                 56,817,1494,50,20,Milk,Left);
         }
 
