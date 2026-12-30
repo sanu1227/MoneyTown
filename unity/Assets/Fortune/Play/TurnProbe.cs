@@ -7,6 +7,20 @@ namespace Sillyeok
 {
     public sealed partial class FestivalGame
     {
+        // The collection still lists rarity. Keep live event captions about
+        // the action that is about to play, even in the full battle layout.
+        void CheckEventCaption(string message,string extraRate=null)
+        {
+            VisibleLines(message);
+            foreach(var label in GetComponentsInChildren<UnityEngine.UI.Text>()) {
+                if(!label.isActiveAndEnabled || label.color.a<.5f) continue;
+                var line=label.text;
+                CheckThat(!line.StartsWith("매 턴 ") && !line.StartsWith("이 손님을 만났을 때") &&
+                    !line.StartsWith("탈 전체 ") && !line.Contains("억 분의 1") &&
+                    !line.Contains("1,000만 분의 1") && line!=extraRate,"live event odds "+line);
+            }
+        }
+
         // Leave each section through its own first reel. Its last tab is
         // remembered, so a shortcut on another shelf may no longer exist.
         IEnumerator LeaveScreening(bool whole)
@@ -485,6 +499,15 @@ namespace Sillyeok
                         if(age==40) {
                             CheckThat(game.Turn.Stub==VisitorTicket.First+visit && Trip.Valid(game) &&
                                 game.Turn.Star==sample.Employee && !Trip.Scored,"natural visitor "+visit);
+                            int card=game.Turn.Stub;
+                            CheckEventCaption("이번 턴만 적용",
+                                VisitorTicket.Visitors[VisitorTicket.Guest(card)]+"   "+VisitorTicket.Rate(card));
+                            VisibleLines(VisitorTicket.Rules[visit]);
+                            if(visit==16) {
+                                string order=Shorten(NameOf(game.Turn.Order[0]),6);
+                                for(int seat=1;seat<game.Count;seat++) order+="  →  "+Shorten(NameOf(game.Turn.Order[seat]),6);
+                                VisibleLines(order);
+                            }
                             if(visit%4==0 || visit==15 || visit==23) Shot("guest"+visit);
                             visits++;
                         }
@@ -537,6 +560,7 @@ namespace Sillyeok
                         if(age==56 || age==117 || age==136) {
                             if(age==117) feedback=0;
                             yield return end;
+                            if(age==56 || age==117) CheckEventCaption("이번 경기 끝까지",GoldTicket.Rate);
                             Shot("gold"+index+"-"+age);
                             feedback=2;
                         }
@@ -590,6 +614,7 @@ namespace Sillyeok
                             if(age==97) {
                                 CheckThat(t.Kind==Surprise.Clause && t.Star==sample.Employee &&
                                     t.Stub==ClauseTicket.First+signed/2 && Trip.Valid(game),"clause casting "+signed);
+                                CheckEventCaption(ClauseTicket.Rules[signed/2]);
                                 agreements++;
                                 Shot("clause"+signed);
                             }
@@ -619,6 +644,7 @@ namespace Sillyeok
                             yield return end;
                             if(age==43) {
                                 CheckThat(game.Turn.Star==sample.Employee && !Trip.Party && Trip.Valid(game),"signal casting");
+                                CheckEventCaption(SignalTicket.Rules[game.Turn.Stub-SignalTicket.First]);
                                 broadcasts++;
                                 Shot("broadcast"+episode);
                             }

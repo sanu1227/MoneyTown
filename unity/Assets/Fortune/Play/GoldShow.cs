@@ -83,13 +83,12 @@ namespace Sillyeok
             ui.Box(x+34,95,499,82,Ink,9);
             ui.Words("폐장조    /    특별 발행",x+46,96,475,78,32,Honey);
             ui.Words("금박 표",x+27,186,505,95,72,Ink,lettering:lettering);
-            ui.Words(time<GoldOpen?"199-?":GoldTicket.Number(t.Stub),x+28,262,499,128,92,Ink);
-            ui.Words("1,000만 분의 1",x+37,390,480,65,41,Caramel);
+            ui.Words(time<GoldOpen?"199-?":GoldTicket.Number(t.Stub),x+28,287,499,150,92,Ink);
             for(int j=0;j<21;j++) ui.Box(x+25+j*24,474,15,4,Ink);
             ui.Oval(x+7,476,42,42,Ink);
             ui.Oval(x+550,476,42,42,Ink);
-            ui.Words(GoldTicket.Rate,x+18,488,507,82,58,Ink);
-            ui.Words("이 경기의 남은 보통 턴에도 적용",x+18,566,495,54,23,Ink);
+            ui.Words("이번 경기 끝까지",x+18,489,507,76,39,Ink);
+            ui.Words("다른 사건이 나오면 그 턴만 쉽니다",x+18,566,495,54,23,Ink);
             float bx=671+440*fly;
             ui.Box(bx,78,856,576,Ink,19);
             ui.Box(bx+5,83,846,566,hue,18);

@@ -77,6 +77,7 @@ namespace Sillyeok
                             t.Position==-1 && t.SeenMask(t.Stub) && Trip.Valid(game),"costume seal "+item);
                         seen++;
                         yield return end;
+                        CheckEventCaption("이번 턴만 적용",M.Modes[M.Fit(t.Stub)]+"   "+M.Rates[M.Fit(t.Stub)]);
                         if(capture) Shot("mask-show"+item);
                     }
                     if(!struck && t.Step==TurnStep.Acting && t.Position==0 && game.Now-t.At==3) {

@@ -98,8 +98,8 @@ namespace Sillyeok
             ui.Box(panel,139,849,488,Ink,28);
             ui.Box(panel+12,151,825,464,Milk,19);
             ui.Box(panel+30,169,789,64,Ink,10);
-            ui.Words("탈 대타     "+M.Number(stub),panel+54,167,390,64,29,hue,Left);
-            ui.Words("매 턴   "+M.Rates[fit],panel+436,167,350,64,29,White,Right);
+            ui.Words("탈 대타",panel+54,167,390,64,29,hue,Left);
+            ui.Words("이번 턴만 적용",panel+436,167,350,64,29,White,Right);
             ui.Words(M.Title(id),panel+46,237,522,98,55,Ink,Left);
             ui.Box(panel+578,252,228,65,hue,11);
             ui.Words(M.Modes[fit],panel+580,251,224,64,30,Ink);
@@ -108,8 +108,6 @@ namespace Sillyeok
             ui.Words(M.Acts[id]+"    →    "+MaskAim(t),panel+46,410,762,86,42,M.Reverse(stub)?0xa42e4d:0x126342,Left);
             ui.Words(CostumeDetail(t),panel+46,503,755,46,26,Ink,Left);
             ui.Words("첫 타 뒤 생존 시   "+M.Tag(id)+"     /     장비로 결과가 바뀔 수 있어",panel+46,549,763,43,22,Indigo,Left);
-            ui.Badge(435,643,736,60,hue,12);
-            ui.Words("탈 전체  3%    ·    이 탈  0.1%    ·    이 탈 안에서  "+M.Odds[fit],449,642,708,58,24,Ink);
         }
 
         void MaskRail(TurnState t)
@@ -117,7 +115,7 @@ namespace Sillyeok
             int id=M.Suit(t.Stub),fit=M.Fit(t.Stub);
             ui.Rival(M.Boss(id),162,789,69,49,M.Reverse(t.Stub));
             ui.Words(Shorten(NameOf(t.Star),6)+"   "+M.Acts[id],205,734,238,32,20,FittingColors[fit],Left);
-            ui.Words(M.Modes[fit]+"   "+M.Rates[fit],205,764,238,26,17,Milk,Left);
+            ui.Words(M.Modes[fit],205,764,238,26,17,Milk,Left);
         }
     }
 }

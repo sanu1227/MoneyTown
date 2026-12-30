@@ -58,10 +58,7 @@ namespace Sillyeok
             ui.Badge(62,122,212,57,Sun,7);
             ui.Words("제 197 조",65,121,207,56,27,Ink);
             ui.Words("파도랜드   /   깨알 약관",303,119,600,59,26,White,Left);
-            int possible=official?Unread+1:0;
-            string odds=official?"약관 체험   ·   보스 "+(Trip.Leg+1)+" / 6   ·   "+(possible==1?"마지막 한 장":"1 / "+possible):
-                "정규 추첨   ·   10억 분의 1   /   "+Q.Rate;
-            ui.Words(odds,794,119,732,60,26,Sun,Right);
+            if(official) ui.Words("보스 "+(Trip.Leg+1)+" / 6",794,119,732,60,26,Sun,Right);
             if(tick<ProgrammeOpen) {
                 ui.Words("여기, 서명 한 번만 해 주세요.",129,192,1342,97,51,Milk,lettering:lettering);
                 int tickNumber=(int)(tick/4);

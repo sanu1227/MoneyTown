@@ -33,20 +33,25 @@ namespace Sillyeok
             ui.Box(594+offset,158,864,458,Ink,38);
             ui.Box(608+offset,170,836,434,Milk,36);
             ui.Box(625+offset,186,794,64,Ink,15);
-            ui.Words("손님 난입    /    "+V.Number(card),652+offset,185,432,64,30,hue,Left);
-            ui.Words("매 턴  "+V.Rate(card),1083+offset,185,309,64,31,Milk,Right);
+            ui.Words("손님 난입",652+offset,185,432,64,30,hue,Left);
+            ui.Words("이번 턴만 적용",1083+offset,185,309,64,31,Milk,Right);
             ui.Words(V.Names[card-V.First],650+offset,254,753,118,72,Ink,Left);
             ui.Words("“"+V.Lines[card-V.First]+"”",641+offset,358,747,91,43,Indigo,Left,lettering:lettering);
             ui.Box(608+offset,459,782,3,Ink);
-            ui.Words(V.Rules[card-V.First],639+offset,476,743,63,33,Ink,Left);
-            string note=card==V.First+15?"단체 사진   /   "+(t.PhotoSide==1?"적":Shorten(NameOf(t.Star),7)):
-                "첫 직원   "+Shorten(NameOf(t.Order[0]),7)+"      마지막 직원   "+Shorten(NameOf(t.Order[game.Count-1]),7);
-            ui.Words(note,633+offset,541,748,44,24,Indigo,Left);
+            int effect=card-V.First;
+            string note=null;
+            if(effect==15) note="피해 대상   "+(t.PhotoSide==1?"적":Shorten(NameOf(t.Star),7));
+            else if(effect==0 || effect==1 || effect==10 || effect==12 || effect==14 || effect>=16 && effect<=21) {
+                // Position matters for these rules. The first and last names
+                // alone cannot explain the middle two hits of a rising scale.
+                note=Shorten(NameOf(t.Order[0]),6);
+                for(int i=1;i<game.Count;i++) note+="  →  "+Shorten(NameOf(t.Order[i]),6);
+            }
+            ui.Words(V.Rules[effect],639+offset,note==null?499:476,743,63,33,Ink,Left);
+            if(note!=null) ui.Words(note,639+offset,541,743,44,24,Indigo,Left);
             ui.Visitor(guest,x+17-bounce*9,156-17*bounce+pose*3,431+18*bounce,pose*2-11*slide);
             ui.Badge(x+20,544,395,78,Ink,12);
             ui.Words(V.Visitors[guest],x+34,544,367,75,38,hue);
-            ui.Badge(426,638,750,59,hue,13);
-            ui.Words("이 손님을 만났을 때    "+V.Weights[act]+"%     /     이번 턴만 적용",448,637,706,59,26,Ink);
         }
 
         void VisitorRail(TurnState t)
@@ -54,7 +59,7 @@ namespace Sillyeok
             int guest=V.Guest(t.Stub);
             ui.Visitor(guest,127,737,53);
             ui.Words(TurnTable.Name(game,t.Stub),185,734,255,32,20,ParkTints[guest],Left);
-            ui.Words(V.Visitors[guest]+"   "+V.Rate(t.Stub),185,763,253,27,16,Milk,Left);
+            ui.Words(V.Visitors[guest],185,763,253,27,16,Milk,Left);
         }
 
         // Six customer buttons are shared between F2 in a match and the
